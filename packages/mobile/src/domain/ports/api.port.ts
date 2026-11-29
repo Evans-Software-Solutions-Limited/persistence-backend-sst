@@ -106,6 +106,11 @@ import type {
 } from "@/domain/models/progress";
 import type { CoachOverview } from "@/domain/models/coachOverview";
 import type {
+  CoachCalorieAdherence,
+  CoachClientMealPlans,
+  CoachRecipeShare,
+} from "@/domain/models/coachMealPlans";
+import type {
   AiSummaryModule,
   ClientDetail,
   ClientDetailNote,
@@ -199,6 +204,10 @@ import type {
   ResourceMediaUpload,
   ResourceSaveError,
 } from "@/domain/models/coachResources";
+import type {
+  CoachPhotosApiError,
+  CoachProgressPhotos,
+} from "@/domain/models/coachProgressPhotos";
 
 /**
  * Port for remote SST API operations.
@@ -1945,6 +1954,54 @@ export interface ApiPort extends ReferralsPort {
   getSetupMealPlans(): Promise<Result<SetupMealPlan[], ApiError>>;
   /** `GET /trainers/me/resources`: the coach's library for C11q. */
   getSetupResources(): Promise<Result<SetupResource[], ApiError>>;
+
+  // -- PER-135 (APP-D4): coach meal plans on a client (BE-D2) --
+  //
+  // Library edits go through the plans queue (`nutritionPlans.command.ts`);
+  // these client actions need a connection.
+
+  /** `GET /trainers/me/clients/:clientId/meal-plans`: plans, usage, target. */
+  getCoachClientMealPlans(
+    clientId: string,
+  ): Promise<Result<CoachClientMealPlans, ApiError>>;
+  /** `POST …/meal-plans` with `Idempotency-Key`: send a plan with a note. */
+  assignCoachMealPlan(
+    clientId: string,
+    planId: string,
+    note: string | null,
+    idempotencyKey: string,
+  ): Promise<Result<void, ApiError>>;
+  /** `PATCH …/meal-plans/:assignmentId`: change the note. */
+  updateCoachPlanNote(
+    clientId: string,
+    assignmentId: string,
+    note: string | null,
+  ): Promise<Result<void, ApiError>>;
+  /** `DELETE …/meal-plans/:assignmentId`: the client stops seeing it. */
+  removeCoachPlanAssignment(
+    clientId: string,
+    assignmentId: string,
+  ): Promise<Result<void, ApiError>>;
+  /** `POST …/recipes/:recipeId/share`: the client gets their own copy. */
+  shareCoachRecipe(
+    clientId: string,
+    recipeId: string,
+  ): Promise<Result<CoachRecipeShare, ApiError>>;
+  /** `GET …/adherence?window=7d` → calories, when the coach tracks them. */
+  getCoachClientCalorieAdherence(
+    clientId: string,
+  ): Promise<Result<CoachCalorieAdherence | null, ApiError>>;
+
+  // -- PER-138 (APP-F2): a client's progress photos, coach side (C3.4) --
+
+  /**
+   * `GET /trainers/me/clients/:clientId/progress-photos`: the client's ready
+   * sets with 5-minute view links. A 403 carries `denial` (switch off, not
+   * shared, coaching ended) so the tab can say which.
+   */
+  getCoachClientProgressPhotos(
+    clientId: string,
+  ): Promise<Result<CoachProgressPhotos, CoachPhotosApiError>>;
 
   // -- PER-136 (APP-E1): coach-client messages (BE-E1b) --
 

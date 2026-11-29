@@ -8,6 +8,8 @@ import { FormsLibraryContainer } from "./forms/FormsLibraryContainer";
 import { InviteContainer } from "./invite/InviteContainer";
 import { InvitedClientContainer } from "./invited/InvitedClientContainer";
 import { ResourcesLibraryContainer } from "./resources/ResourcesLibraryContainer";
+import { MealPlansLibraryContainer } from "./nutrition/MealPlansLibraryContainer";
+import { PlanEditorContainer } from "./nutrition/PlanEditorContainer";
 import { SetupContainer } from "./setup/SetupContainer";
 import { CoachLayout } from "./shell/CoachLayout";
 import { CoachCallback, CoachSignIn } from "./shell/CoachSignIn";
@@ -76,6 +78,19 @@ export default function CoachApp() {
         <Route
           path="library/resources"
           element={<ResourcesLibraryContainer />}
+        />
+        {/* PER-135: Library → Meal plans (C1). */}
+        <Route
+          path="library/meal-plans"
+          element={<MealPlansLibraryContainer />}
+        />
+        <Route
+          path="library/meal-plans/new"
+          element={<PlanEditorContainer />}
+        />
+        <Route
+          path="library/meal-plans/:planId/edit"
+          element={<PlanEditorContainer key="edit" />}
         />
         {/* PER-136: Messages (C6a). */}
         <Route path="messages/:channelId?" element={<MessagesPage />} />

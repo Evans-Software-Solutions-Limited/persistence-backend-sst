@@ -24,6 +24,14 @@ import type {
 } from "../api/types";
 import { CoachApiContext } from "../hooks/coachQueries";
 import {
+  ADHERENCE,
+  CLIENT_MEAL_PLANS,
+  FOODS,
+  LIBRARY_PLANS,
+  RECIPES,
+  SAVED_MEALS,
+} from "./mealPlanFixtures";
+import {
   NotificationsApiContext,
   type NotificationsApi,
 } from "../notifications/api";
@@ -387,6 +395,20 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
     removeClientResource: vi.fn().mockResolvedValue(undefined),
     createResourceUpload: vi.fn(),
     putUpload: vi.fn().mockResolvedValue(undefined),
+    // PER-135: meal-plan library and the Nutrition tab.
+    libraryPlans: vi.fn().mockResolvedValue(LIBRARY_PLANS),
+    createPlan: vi.fn(),
+    replacePlan: vi.fn(),
+    archivePlan: vi.fn().mockResolvedValue(undefined),
+    clientMealPlans: vi.fn().mockResolvedValue(CLIENT_MEAL_PLANS),
+    assignPlan: vi.fn(),
+    patchAssignmentNote: vi.fn(),
+    removeAssignment: vi.fn().mockResolvedValue(undefined),
+    shareRecipe: vi.fn(),
+    recipes: vi.fn().mockResolvedValue(RECIPES),
+    savedMeals: vi.fn().mockResolvedValue(SAVED_MEALS),
+    searchFoods: vi.fn().mockResolvedValue(FOODS),
+    clientAdherence: vi.fn().mockResolvedValue(ADHERENCE),
     // PER-136: no conversations unless a test adds some.
     chatToken: vi.fn().mockResolvedValue({
       apiKey: "stream-key",

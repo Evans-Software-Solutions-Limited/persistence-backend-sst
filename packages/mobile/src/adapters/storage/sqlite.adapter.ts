@@ -124,6 +124,7 @@ import type {
   ClientResource,
   CoachResource,
 } from "@/domain/models/coachResources";
+import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
 
 const DB_NAME = "persistence.db";
 
@@ -1062,6 +1063,17 @@ ${indentSyncQueueDdl(8)}
         PRIMARY KEY (user_id, profile_id)
       );
       CREATE TABLE IF NOT EXISTS cached_coach_client_settings (
+        user_id TEXT NOT NULL,
+        client_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, client_id)
+      );
+      -- PER-138 a client's progress photos, coach side (C3.4): the list
+      -- with its view links, per coach and client. Images are cached by
+      -- photo id by expo-image. New TABLE, so CREATE TABLE IF NOT EXISTS
+      -- covers upgrading installs too.
+      CREATE TABLE IF NOT EXISTS cached_coach_client_photos (
         user_id TEXT NOT NULL,
         client_id TEXT NOT NULL,
         payload TEXT NOT NULL,
@@ -4741,6 +4753,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_my_resources;
       DELETE FROM cached_coach_client_profiles;
       DELETE FROM cached_coach_client_settings;
+      DELETE FROM cached_coach_client_photos;
       DELETE FROM cached_chat_threads;
       DELETE FROM cached_chat_messages;
       DELETE FROM chat_outbox;
@@ -5009,6 +5022,34 @@ ${indentSyncQueueDdl(12)}
         [next.entityId, next.endpoint, next.payload, r.id],
       );
     }
+  }
+
+  // -- PER-138 (APP-F2): a client's progress photos, coach side --
+
+  getCachedCoachClientPhotos(
+    userId: string,
+    clientId: string,
+  ): CoachClientPhotosCache | null {
+    return this.readClientBlob<CoachClientPhotosCache>(
+      "cached_coach_client_photos",
+      userId,
+      clientId,
+    );
+  }
+
+  cacheCoachClientPhotos(
+    userId: string,
+    clientId: string,
+    value: CoachClientPhotosCache,
+  ): void {
+    this.writeClientBlob("cached_coach_client_photos", userId, clientId, value);
+  }
+
+  clearCachedCoachClientPhotos(userId: string, clientId: string): void {
+    this.getDb().runSync(
+      `DELETE FROM cached_coach_client_photos WHERE user_id = ? AND client_id = ?`,
+      [userId, clientId],
+    );
   }
 }
 

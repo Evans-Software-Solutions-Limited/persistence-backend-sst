@@ -88,6 +88,40 @@ Uses the merged BE-A1 routes (#540, PER-108); web reference was #549.
   for the C11p/q pickers — PER-135 (#577) and PER-143 (#580) add their own
   readers of those two routes; fold them together once both merge.
 
+### 2026-11-27 — APP-F2: coach client Photos tab and compare, web + iPhone ([PER-138](https://linear.app/evans-software-solutions/issue/PER-138); branch `claude/per-138-coach-photos-tab`)
+
+Web + mobile, over the air on 1.2.0: no backend, migration or native change.
+Reads the merged BE-F1 coach route `GET /trainers/me/clients/:clientId/progress-photos` (#553).
+
+- **Access:** the server decides. Its 403 codes map to states:
+  `photos_off`, `photo_sharing_not_granted` → "not shared",
+  `not_your_client` → "coaching ended". A refusal replaces anything
+  already shown, isn't retried (web), and on mobile drops the cached list.
+  `account_deleted` (the coach's own account pending deletion) is NOT a
+  refusal: generic failure, cache kept (Inspector Brad, #582). The mobile
+  tab re-reads cache + server on refocus, so a refusal compare got shows
+  on the tab too.
+- **Links and images:** coach view links last 5 minutes, so both clients
+  read again on every open and every 4 minutes. Images are cached by photo
+  id, never by link: mobile through `PhotoImage` (`expo-image`
+  `cacheKey` = photo id, disk); web through `photos/usePhotoSrc.ts`
+  (fetch → object URL per photo id, 150 kept per session, falls back to
+  the link itself if the fetch fails).
+- **Web (C3.4a):** `coach/photos/` (own API context, lib, CSS, so the
+  shared coach API files are untouched). `ClientPage` gets `photos` at the
+  end of `WEB_TABS`. Sets by date (clicking one compares it with the
+  latest), pose tabs, side by side or wipe (range input), earlier/later
+  date selects, strip (weight kg, body fat %, weeks apart).
+- **Mobile (C3.4b/c):** `ClientDetailContainer` renders
+  `ClientPhotosContainer` for the Photos tab; compare is
+  `/clients/[id]/photos-compare`. New port method
+  `getCoachClientProgressPhotos` (via `requestRaw` so the 403 `code`
+  survives, as `denial`); cache `cached_coach_client_photos` (per coach and
+  client, new table, cleared on sign-out). Wipe = responder drag plus
+  accessibility increment/decrement. Weight in the coach's unit.
+- **Not on the canvas (flagged on the PR):** the five state messages,
+  "Compare needs two dates", the offline note, web wipe/date selects.
+
 ### 2026-11-27 — APP-C3 web: coach Today, Notifications and notification settings ([PER-131](https://linear.app/evans-software-solutions/issue/PER-131), 1 of 2; branch `claude/per-131-coach-notifications`)
 
 - **Web only.** The iPhone part waits for Brad's answer on where the Notifications entry goes (ticket asks to confirm; question posted on PER-131, 26 Nov).
@@ -176,6 +210,45 @@ backend, migration, native or app-version change.
   times" counts (opened stamped once), no Video type / durations, no C5b
   "Shared with" / "Opens" columns or "Also in" / "Replace file", no
   Collections chip.
+
+### 2026-11-27 — APP-D4: coach meal-plan library, edit plan, send to client, Nutrition tab ([PER-135](https://linear.app/evans-software-solutions/issue/PER-135); branch `claude/per-135-coach-meal-plans`)
+
+Web + iPhone, over the merged PER-118 routes (and PER-114's adherence read).
+No backend route, migration, native change or local-DB schema change.
+
+- **Shared limits:** `MEAL_PLAN_LIMITS` gains `storedNameMax` 80,
+  `storedMealNameMax` 40 and `noteMax` 500 (what the API already enforced
+  after trimming); pinned in `form-limits/src/index.test.ts`. Core untouched.
+- **Web** (`packages/web/src/coach/nutrition/`, `lib/mealPlans.ts`,
+  `lib/planForm.ts`): Library → Meal plans (C2: Plans / Recipes / Meals,
+  delete, send, share a recipe), editor at `/coach/library/meal-plans/new`
+  and `/:planId/edit[?client=]` (C3: wheel + Target · Planned · To plan vs
+  the client's own target, portion steppers ×0.25, add / rename / remove
+  meals, full replace with `expectedRevision`, 409 → server copy + notice),
+  Add to a meal dialog (C4: foods search, your recipes, saved meals), Send /
+  Change the note (C5, `Idempotency-Key` per dialog), client Nutrition tab
+  `/coach/clients/:id/nutrition` (C3.2: target, plans with status + usage,
+  ⋯ Edit / Change the note / Remove, calorie line from PER-114, `?send=`
+  after building a plan for the client). `nutrition` appended to
+  `WEB_TABS`; Library sub-nav links Meal plans. Offline: banners, edits kept
+  on screen, writes wait (no web queue, same as the forms editor).
+- **iPhone** (`src/ui/{containers,presenters}/coachMealPlans/`): the coach
+  library IS the coach's own plans, so it reuses the PER-133 plans cache and
+  queue (`useNutritionPlans` create / save / remove, revision-checked, 409
+  conflict notice) and the plan draft + `fuel/plan-add` page for C4. Library
+  → Meals segment, editor route `/(app)/coach-meal-plans/edit`, client
+  Nutrition tab (C3.2b) with the plan-opened sheet (C3.2c), send / note /
+  remove / share sheets. Port methods appended: `getCoachClientMealPlans`,
+  `assignCoachMealPlan`, `updateCoachPlanNote`, `removeCoachPlanAssignment`,
+  `shareCoachRecipe`, `getCoachClientCalorieAdherence` (online only; last
+  read stays on screen offline, no cache table).
+- **Differences from the canvas** (17 Nov decisions win): no per-plan
+  targets ("Days without a plan" card is the client's target card); no
+  "can't receive plans yet" state; no "Send a nudge" (no backend); the C3.2
+  per-day "What Sam ate" list is PER-127's, so only the calorie summary line
+  shows here; library rows don't say "With N clients" (no API field); no
+  "Import a recipe from a link" on the web library; pronouns use the name.
+- **Not verified:** no device run, nothing against staging.
 
 ### 2026-11-26 — BE-B2: AI weekly summary by area, with the first-week rule ([PER-115](https://linear.app/evans-software-solutions/issue/PER-115); branch `claude/per-115-ai-weekly-summary`)
 

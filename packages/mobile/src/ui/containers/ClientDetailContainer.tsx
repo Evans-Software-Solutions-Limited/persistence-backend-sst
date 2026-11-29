@@ -42,6 +42,8 @@ import { ClientCheckInsContainer } from "@/ui/containers/ClientCheckInsContainer
 import { ClientResourcesContainer } from "@/ui/containers/coachResources/ClientResourcesContainer";
 import { ClientSettingsContainer } from "@/ui/containers/coachClients/ClientSettingsContainer";
 import { firstName } from "@/domain/services/coachClientProfiles.service";
+import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientNutritionContainer";
+import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
@@ -504,6 +506,18 @@ export function ClientDetailContainer() {
             refreshKey={tabRefreshKey}
             ending={false}
             onEndCoaching={onRemoveClient}
+          />
+        ) : tab === "nutrition" ? (
+          <ClientNutritionContainer
+            key={`${id}-${tabRefreshKey}`}
+            clientId={id}
+            clientName={detail.data?.client.name ?? name ?? null}
+          />
+        ) : tab === "photos" ? (
+          <ClientPhotosContainer
+            clientId={id}
+            clientName={detail.data?.client.name ?? name ?? null}
+            refreshKey={tabRefreshKey}
           />
         ) : (
           <View paddingHorizontal={20}>

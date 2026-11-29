@@ -16,6 +16,7 @@ import {
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { CoachLibraryHubContainer } from "@/ui/containers/CoachLibraryHubContainer";
 import { CoachResourcesLibraryContainer } from "@/ui/containers/coachResources/CoachResourcesLibraryContainer";
+import { CoachMealPlansLibraryContainer } from "@/ui/containers/coachMealPlans/CoachMealPlansLibraryContainer";
 import {
   CoachLibraryPresenter,
   isLibrarySegment,
@@ -109,6 +110,8 @@ export function CoachLibraryContainer() {
         <CoachLibraryHubContainer embedded />
       ) : segment === "resources" ? (
         <CoachResourcesLibraryContainer />
+      ) : segment === "meals" ? (
+        <CoachMealPlansLibraryContainer />
       ) : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>
           <InDevelopment
