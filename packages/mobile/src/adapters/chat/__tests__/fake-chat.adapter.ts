@@ -163,9 +163,12 @@ export class FakeChatTransport implements ChatTransportPort {
     return this.listeners.size;
   }
 
+  /** Answers for `removeDevice`, in order; then ok. */
+  removeResults: Result<void, ChatError>[] = [];
+
   async removeDevice(token: string): Promise<Result<void, ChatError>> {
     this.removedDevices.push(token);
-    return ok(undefined);
+    return this.removeResults.shift() ?? ok(undefined);
   }
 
   async addDevice(

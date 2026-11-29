@@ -203,6 +203,8 @@ export class StreamTransport implements ChatTransport {
 
   async disconnect() {
     this.generation += 1;
+    // A later connect must start afresh, not get this cancelled one.
+    this.connecting = null;
     const client = this.client;
     this.off?.();
     this.off = null;

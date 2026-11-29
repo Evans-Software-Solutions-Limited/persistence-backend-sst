@@ -99,6 +99,26 @@ describe("StreamTransport (PER-136)", () => {
     expect(t.isConnectedAs("coach")).toBe(true);
   });
 
+  it("connect, disconnect, connect again (StrictMode) gets a live connection", async () => {
+    const f = fakeClient();
+    let release!: () => void;
+    f.raw.connectUser.mockImplementationOnce(
+      () => new Promise<undefined>((r) => (release = () => r(undefined))),
+    );
+    const create = vi.fn(() => f.client);
+    const t = new StreamTransport(create);
+    const first = t.connect("k", "coach", async () => "t");
+    await Promise.resolve();
+    await Promise.resolve();
+    await t.disconnect();
+    const second = t.connect("k", "coach", async () => "t");
+    release();
+    await expect(first).rejects.toMatchObject({ status: null });
+    await expect(second).resolves.toBeUndefined();
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(t.isConnectedAs("coach")).toBe(true);
+  });
+
   it("a disconnect during connect closes the new client", async () => {
     const f = fakeClient();
     let release!: () => void;

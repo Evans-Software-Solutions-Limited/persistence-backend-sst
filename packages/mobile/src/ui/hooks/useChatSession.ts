@@ -11,6 +11,7 @@ import {
   type ChatUnavailable,
 } from "@/application/commands/chat.command";
 import type { ChatTransportPort } from "@/domain/ports/chat.port";
+import type { NotificationsPort } from "@/domain/ports/notifications.port";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 import { useOnlineStatus } from "./useOnlineStatus";
@@ -45,15 +46,31 @@ export function resetRegisteredChatDevice(): void {
  * Remove this phone's Stream push device for `userId` while still connected
  * as them (Inspector Brad, #584): signing out, or turning into a coach,
  * must stop Stream pushing their messages to this phone. Never throws.
+ *
+ * `registered` only knows this launch, so a device registered on an earlier
+ * run (an athlete who has since become a coach) is looked up from the phone
+ * when notifications are allowed; removing a device Stream doesn't know is
+ * harmless. The record is kept until Stream confirms the removal.
  */
 export async function unregisterChatDevice(
   chat: ChatTransportPort,
   userId: string,
+  notifications: Pick<
+    NotificationsPort,
+    "getNativePushToken" | "getPermissionStatus"
+  >,
 ): Promise<void> {
-  const device = registered;
-  if (!device || device.userId !== userId) return;
-  registered = null;
-  if (chat.isConnectedAs(userId)) await chat.removeDevice(device.token);
+  if (!chat.isConnectedAs(userId)) return;
+  let token = registered?.userId === userId ? registered.token : null;
+  if (!token && notifications.getNativePushToken) {
+    if ((await notifications.getPermissionStatus()) !== "granted") return;
+    const native = await notifications.getNativePushToken();
+    if (!native.ok) return;
+    token = native.value.token;
+  }
+  if (!token || !chat.isConnectedAs(userId)) return;
+  const removed = await chat.removeDevice(token);
+  if (removed.ok && registered?.userId === userId) registered = null;
 }
 
 /**
@@ -129,7 +146,7 @@ export function useChatSession(opts: {
       await flushChatOutboxCommand(deps, userId);
       if (cancelled) return;
       if (!opts.registerPush) {
-        await unregisterChatDevice(chat, userId);
+        await unregisterChatDevice(chat, userId, notifications);
         return;
       }
       if (!notifications.getNativePushToken) return;
@@ -164,12 +181,18 @@ export function useChatSession(opts: {
     () => () => {
       if (chat) {
         void (async () => {
-          if (userId) await unregisterChatDevice(chat, userId);
-          await chat.disconnect();
+          if (userId) {
+            await unregisterChatDevice(chat, userId, notifications);
+            // A direct switch to another account may have connected it
+            // meanwhile: only close the connection that is still ours.
+            if (chat.isConnectedAs(userId)) await chat.disconnect();
+          } else {
+            await chat.disconnect();
+          }
         })();
       }
       useChatStatus.getState().setStatus("idle");
     },
-    [chat, userId],
+    [chat, userId, notifications],
   );
 }

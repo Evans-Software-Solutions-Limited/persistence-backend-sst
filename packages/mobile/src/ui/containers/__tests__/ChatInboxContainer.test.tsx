@@ -225,9 +225,54 @@ describe("ChatInboxContainer (C6c)", () => {
     await act(async () => {});
     await act(async () => v.setRegisterPush(false, <ChatInboxContainer />));
     expect(h.chat.removedDevices).toEqual(["apns"]);
-    // Nothing registered any more: a later sign-out removes nothing again.
+    // Sign-out removes the phone's token again (looked up; harmless when
+    // Stream no longer has it), then disconnects.
     await act(async () => v.unmount());
+    expect(h.chat.removedDevices).toEqual(["apns", "apns"]);
+    expect(h.chat.connectedAs).toBeNull();
+  });
+
+  it("a coach removes a device registered on an earlier launch", async () => {
+    // Fresh launch: nothing registered in memory, but the phone's token may
+    // still be on Stream from when this person was an athlete.
+    const h = chatHarness({ registerPush: false });
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(h.chat.devices).toEqual([]);
     expect(h.chat.removedDevices).toEqual(["apns"]);
+  });
+
+  it("a failed removal is tried again on sign-out", async () => {
+    const h = chatHarness({ registerPush: true });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    h.chat.removeResults.push(fail(OFFLINE));
+    await act(async () => v.setRegisterPush(false, <ChatInboxContainer />));
+    expect(h.chat.removedDevices).toEqual(["apns"]);
+    await act(async () => v.unmount());
+    expect(h.chat.removedDevices).toEqual(["apns", "apns"]);
+  });
+
+  it("no lookup without notification permission", async () => {
+    const h = chatHarness({
+      registerPush: false,
+      notifications: {
+        getPermissionStatus: jest.fn(async () => "denied" as const),
+      },
+    });
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(h.chat.removedDevices).toEqual([]);
+  });
+
+  it("a direct switch to another account keeps the new connection", async () => {
+    const h = chatHarness({ registerPush: true });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    // The next account connected before the old session's cleanup ran.
+    h.chat.connectedAs = "user-2";
+    await act(async () => v.unmount());
+    expect(h.chat.connectedAs).toBe("user-2");
   });
 
   it("does nothing without a chat adapter", async () => {
