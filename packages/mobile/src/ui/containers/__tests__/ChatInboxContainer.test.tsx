@@ -1,6 +1,6 @@
 import { act, fireEvent } from "@testing-library/react-native";
 import { AppState, type AppStateStatus } from "react-native";
-import { fail } from "@/shared/errors";
+import { fail, ok } from "@/shared/errors";
 import { OFFLINE } from "@/adapters/chat/__tests__/fake-chat.adapter";
 import {
   ChatInboxContainer,
@@ -308,6 +308,92 @@ describe("ChatInboxContainer (C6c)", () => {
     await act(async () => h.netInfo.setConnected(false));
     await act(async () => h.netInfo.setConnected(true));
     await act(async () => release());
+    expect(h.chat.connectedAs).toBe(ME);
+  });
+
+  /** Hold every `getChatToken` until `release()`, as on a slow network. */
+  function holdToken(h: ReturnType<typeof chatHarness>): () => void {
+    const waiting: (() => void)[] = [];
+    const token = h.api.chatToken;
+    h.api.getChatToken = jest.fn(
+      () =>
+        new Promise((r) => {
+          waiting.push(() => r({ ok: true, value: token }));
+        }),
+    ) as typeof h.api.getChatToken;
+    return () => waiting.splice(0).forEach((go) => go());
+  }
+
+  /** Who Stream was connected as when each device was removed. */
+  function removalsAs(h: ReturnType<typeof chatHarness>): (string | null)[] {
+    const seen: (string | null)[] = [];
+    const remove = h.chat.removeDevice.bind(h.chat);
+    h.chat.removeDevice = (token: string) => {
+      seen.push(h.chat.connectedAs);
+      return remove(token);
+    };
+    return seen;
+  }
+
+  it("signed out while the token loads: the device goes, then the connection", async () => {
+    // An athlete whose phone was registered on an earlier launch signs out
+    // before the connect lands (Inspector Brad, #584).
+    const h = chatHarness({ registerPush: true });
+    const release = holdToken(h);
+    const seen = removalsAs(h);
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => v.unmount());
+    expect(h.chat.removedDevices).toEqual([]);
+    await act(async () => release());
+    expect(h.chat.removedDevices).toEqual(["apns"]);
+    expect(seen).toEqual([ME]);
+    expect(h.chat.devices).toEqual([]);
+    expect(h.chat.connectedAs).toBeNull();
+  });
+
+  it("signed out while the token loads, no permission: closed, no lookup", async () => {
+    const getNativePushToken = jest.fn(async () =>
+      ok({ token: "apns", provider: "apn" as const }),
+    );
+    const h = chatHarness({
+      registerPush: true,
+      notifications: {
+        getPermissionStatus: jest.fn(async () => "denied" as const),
+        getNativePushToken,
+      },
+    });
+    const release = holdToken(h);
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => v.unmount());
+    await act(async () => release());
+    expect(getNativePushToken).not.toHaveBeenCalled();
+    expect(h.chat.removedDevices).toEqual([]);
+    expect(h.chat.connectedAs).toBeNull();
+  });
+
+  it("backgrounded while the token loads: the device stays for pushes", async () => {
+    const h = chatHarness({ registerPush: true });
+    const release = holdToken(h);
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => appStateListener?.("background"));
+    await act(async () => release());
+    expect(h.chat.removedDevices).toEqual([]);
+    expect(h.chat.connectedAs).toBeNull();
+  });
+
+  it("signed out, then back in as the same user: the late connect stays", async () => {
+    const h = chatHarness({ registerPush: true });
+    const release = holdToken(h);
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => v.unmount());
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => release());
+    expect(h.chat.removedDevices).toEqual([]);
     expect(h.chat.connectedAs).toBe(ME);
   });
 

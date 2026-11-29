@@ -44,10 +44,19 @@ let registered: { userId: string; token: string } | null = null;
  */
 let wanted: string | null = null;
 
+/**
+ * The user whose session was last torn down by signing out (or switching
+ * account), not by backgrounding. A connect that lands after that removes
+ * the push device before closing, so Stream stops pushing the signed-out
+ * athlete's messages to this phone (Inspector Brad, #584).
+ */
+let signedOut: string | null = null;
+
 /** Test-only: forget the registered device between tests. */
 export function resetRegisteredChatDevice(): void {
   registered = null;
   wanted = null;
+  signedOut = null;
 }
 
 /**
@@ -129,6 +138,7 @@ export function useChatSession(opts: {
       return;
     }
     wanted = userId;
+    if (signedOut === userId) signedOut = null;
     const deps: ChatDeps = { api, storage, chat };
     let cancelled = false;
     const unsubscribe = chat.subscribe((event) => {
@@ -149,9 +159,14 @@ export function useChatSession(opts: {
       if (cancelled) {
         // Signed out or backgrounded while the token was fetched: don't
         // leave a websocket open as this user (Stream would hold back their
-        // pushes), unless a newer run still wants them connected.
+        // pushes), unless a newer run still wants them connected. After a
+        // sign-out the push device goes first, while still connected as
+        // them; in the background it stays, so they still get pushes.
         if (wanted !== userId && chat.isConnectedAs(userId)) {
-          await chat.disconnect();
+          if (signedOut === userId) {
+            await unregisterChatDevice(chat, userId, notifications);
+          }
+          if (chat.isConnectedAs(userId)) await chat.disconnect();
         }
         return;
       }
@@ -200,6 +215,12 @@ export function useChatSession(opts: {
   // The device goes first, while still connected as the old user.
   useEffect(
     () => () => {
+      if (chat && userId) {
+        // A connect still waiting on its token must not keep (or register)
+        // this user once they're gone.
+        if (wanted === userId) wanted = null;
+        signedOut = userId;
+      }
       if (chat) {
         void (async () => {
           if (userId) {
