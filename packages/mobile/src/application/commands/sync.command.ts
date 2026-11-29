@@ -43,6 +43,7 @@ import {
   applyCoachClientConflict,
   applyCoachClientSyncSuccess,
   COACH_CLIENT_ENTITIES,
+  isCoachClientChainBlocked,
 } from "./coachClientProfiles.command";
 import type { ApiError } from "@/shared/errors/result";
 import type { PendingProgressPhotoSet } from "@/domain/models/progressPhotos";
@@ -719,6 +720,11 @@ export function isMutationEligible(
     return !storage
       .getQueuedEntriesForEntity(entry.entityType, entityId)
       .some((older) => older.id < entry.id && isAutoResolvableSyncEntry(older));
+  }
+  // PER-125: an invited client's profile and set-up writes (one revision
+  // chain per profile) and a client's settings go one at a time, in order.
+  if (COACH_CLIENT_ENTITIES.includes(entry.entityType)) {
+    return !isCoachClientChainBlocked(storage, entry);
   }
   if (
     entry.entityType !== "profile" ||

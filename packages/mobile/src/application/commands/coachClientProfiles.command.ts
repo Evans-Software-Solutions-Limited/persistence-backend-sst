@@ -380,18 +380,65 @@ export function dismissProfileConflict(
   });
 }
 
-/** A copy-from or invite answered online: the cache takes the server row. */
+/**
+ * An online action of this phone's own (invite, resend, cancel, copy-from)
+ * answered, and moved the server's revision on (Inspector Brad, #583).
+ * Writes still queued from this phone are its own: they move to the new
+ * revision rather than 409 against it, and the cache keeps the phone's
+ * copy of what they change (the profile fields of a queued edit, the
+ * sections of queued set-up writes). Everything else is the server's.
+ */
 export function adoptProfileDetail(
   deps: CoachClientDeps,
   detail: ClientProfileDetail,
 ): void {
-  const cached = deps.storage.getCachedCoachClientProfile(
-    deps.userId,
-    detail.id,
+  const { storage, userId } = deps;
+  const cached = storage.getCachedCoachClientProfile(userId, detail.id);
+  const live = liveProfileEntries(storage, userId, detail.id);
+  if (!cached || live.length === 0) {
+    storage.cacheCoachClientProfile(userId, {
+      ...detail,
+      conflictAt: cached?.conflictAt ?? null,
+    });
+    return;
+  }
+  for (const e of live) {
+    const body = parseObject(e.payload);
+    if (
+      e.method !== "DELETE" &&
+      body &&
+      typeof body.expectedRevision === "number"
+    ) {
+      storage.updateMutationPayload(e.id, {
+        ...body,
+        expectedRevision: detail.revision,
+      });
+    }
+  }
+  const setup = { ...detail.setup };
+  for (const e of live) {
+    if (e.entityType !== COACH_CLIENT_SETUP_ENTITY) continue;
+    const section = e.entityId!.split(":")[2] as SetupSection | undefined;
+    if (!section) continue;
+    if (cached.setup[section]) setup[section] = cached.setup[section];
+    else delete setup[section];
+  }
+  const profileEdited = live.some(
+    (e) => e.entityType === COACH_CLIENT_PROFILE_ENTITY,
   );
-  deps.storage.cacheCoachClientProfile(deps.userId, {
+  storage.cacheCoachClientProfile(userId, {
     ...detail,
-    conflictAt: cached?.conflictAt ?? null,
+    ...(profileEdited
+      ? {
+          displayName: cached.displayName,
+          contactEmail: cached.contactEmail,
+          contactPhone: cached.contactPhone,
+          goal: cached.goal,
+          privateNotes: cached.privateNotes,
+        }
+      : {}),
+    setup,
+    conflictAt: cached.conflictAt ?? null,
   });
 }
 
@@ -529,6 +576,55 @@ export function dismissSettingsConflict(
     ...cached,
     conflictAt: null,
   });
+}
+
+/**
+ * The ordering chain a queued row belongs to: one per profile (its own and
+ * its sections' rows share the profile's revision) and one per client's
+ * settings. Null for any other row.
+ */
+export function coachClientChain(entry: {
+  entityType: string;
+  entityId: string | null;
+}): string | null {
+  if (!entry.entityId) return null;
+  const [userId, id] = entry.entityId.split(":");
+  if (!userId || !id) return null;
+  if (
+    entry.entityType === COACH_CLIENT_PROFILE_ENTITY ||
+    entry.entityType === COACH_CLIENT_SETUP_ENTITY
+  ) {
+    return `profile|${userId}:${id}`;
+  }
+  if (entry.entityType === COACH_CLIENT_SETTINGS_ENTITY) {
+    return `settings|${userId}:${id}`;
+  }
+  return null;
+}
+
+/**
+ * FIFO per chain (Inspector Brad, #583): a row waits while an older live row
+ * on its chain is queued or in flight. Two drains could otherwise send two
+ * writes with the same `expectedRevision`, and the second would earn a false
+ * 409 that drops the newer edit. Once the older one answers, `rebaseLater`
+ * moves this row to the server's new revision before it goes.
+ */
+export function isCoachClientChainBlocked(
+  storage: StoragePort,
+  entry: SyncQueueEntry,
+): boolean {
+  // The snapshot may predate an id swap earlier in this drain.
+  const current = storage.getMutationById(entry.id) ?? entry;
+  const chain = coachClientChain(current);
+  if (!chain) return false;
+  return storage
+    .getUncompletedMutations()
+    .some(
+      (older) =>
+        older.id < entry.id &&
+        isAutoResolvableSyncEntry(older) &&
+        coachClientChain(older) === chain,
+    );
 }
 
 // ── The drain's side ─────────────────────────────────────────────────────────

@@ -303,6 +303,8 @@ export function useInviteActions() {
 
   const send = useCallback(
     async (id: string): Promise<boolean> => {
+      // Queued edits go first, so the invite doesn't overtake them.
+      await actions.flush();
       // Reuse the key until a send succeeds, so a retry never makes two codes.
       const key = keys.current.get(id) ?? newIdempotencyKey("invite");
       keys.current.set(id, key);
@@ -317,7 +319,7 @@ export function useInviteActions() {
       await refetch(id);
       return true;
     },
-    [api, refetch],
+    [actions, api, refetch],
   );
 
   const issue = useCallback(
@@ -369,6 +371,7 @@ export function useInviteActions() {
       try {
         const id = await serverId(rawId);
         if (!id) return false;
+        await actions.flush();
         const result = await api.cancelClientInvite(id);
         if (!result.ok) {
           setRefusal(inviteRefusalOf(result.error));
@@ -380,7 +383,7 @@ export function useInviteActions() {
         setBusy(false);
       }
     },
-    [api, refetch, serverId],
+    [actions, api, refetch, serverId],
   );
 
   const copyFrom = useCallback(

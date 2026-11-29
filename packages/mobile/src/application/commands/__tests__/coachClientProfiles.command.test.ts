@@ -111,6 +111,8 @@ class FakeServer {
   keys = new Map<string, string>();
   calls: Call[] = [];
   offline = false;
+  /** While set, replies wait for it (a request still in flight). */
+  hold: Promise<void> | null = null;
   private seq = 0;
 
   fetch = async (
@@ -123,6 +125,7 @@ class FakeServer {
     const key = init.headers["Idempotency-Key"];
     this.calls.push({ url, method: init.method, body, key });
     if (this.offline) throw new TypeError("Network request failed");
+    if (this.hold) await this.hold;
     const reply = (status: number, json: unknown) => ({
       ok: status >= 200 && status < 300,
       status,
@@ -675,5 +678,143 @@ describe("sync success edge cases", () => {
       null,
     );
     expect(cached("p-9")?.revision).toBe(3);
+  });
+});
+
+describe("one chain at a time (Inspector Brad, #583)", () => {
+  /** Starts a drain whose first request stays in flight until released. */
+  function holdServer() {
+    let release!: () => void;
+    server.hold = new Promise<void>((r) => {
+      release = () => {
+        server.hold = null;
+        r();
+      };
+    });
+    return release;
+  }
+
+  it("two quick settings changes both land, revision 2 → 3 → 4, no conflict", async () => {
+    server.settings.set("c1", settings(2));
+    storage.cacheCoachClientSettings(USER, "c1", {
+      ...settings(2),
+      conflictAt: null,
+    });
+    const release = holdServer();
+    patchSettingsCommand(deps(), "c1", { features: { photos: false } });
+    const first = drain();
+    await Promise.resolve();
+    await Promise.resolve();
+    patchSettingsCommand(deps(), "c1", { alertMode: "mute" });
+    // A second drain while the first change is in flight: the newer one waits.
+    await drain();
+    expect(server.calls).toHaveLength(1);
+    release();
+    await first;
+    await drain();
+    expect(queued()).toHaveLength(0);
+    expect(server.calls.map((c) => c.body.expectedRevision)).toEqual([2, 3]);
+    expect(server.settings.get("c1")).toMatchObject({
+      revision: 4,
+      alertMode: "mute",
+    });
+    expect(server.settings.get("c1")?.features.photos).toBe(false);
+    expect(storage.getCachedCoachClientSettings(USER, "c1")).toMatchObject({
+      revision: 4,
+      alertMode: "mute",
+      conflictAt: null,
+    });
+  });
+
+  it("two quick section saves both land, revision 3 → 4 → 5, no conflict", async () => {
+    seed("p-9", 3);
+    const release = holdServer();
+    saveSetupSectionCommand(deps(), "p-9", "starter_form", [
+      { refId: "f-1", config: {}, sortOrder: 0 },
+    ]);
+    const first = drain();
+    await Promise.resolve();
+    await Promise.resolve();
+    saveSetupSectionCommand(deps(), "p-9", "resource", [
+      { refId: "r-1", config: {}, sortOrder: 0 },
+    ]);
+    await drain();
+    expect(server.calls).toHaveLength(1);
+    release();
+    await first;
+    await drain();
+    expect(queued()).toHaveLength(0);
+    expect(server.calls.map((c) => c.body.expectedRevision)).toEqual([3, 4]);
+    expect(cached("p-9")).toMatchObject({ revision: 5, conflictAt: null });
+    expect(cached("p-9")?.setup.resource?.[0]?.refId).toBe("r-1");
+    expect(cached("p-9")?.setup.starter_form?.[0]?.refId).toBe("f-1");
+  });
+
+  it("rows on other chains don't wait", async () => {
+    seed("p-9", 3);
+    seed("p-8", 1);
+    server.settings.set("c1", settings(2));
+    storage.cacheCoachClientSettings(USER, "c1", {
+      ...settings(2),
+      conflictAt: null,
+    });
+    saveSetupSectionCommand(deps(), "p-9", "resource", []);
+    saveSetupSectionCommand(deps(), "p-8", "resource", []);
+    patchSettingsCommand(deps(), "c1", { trackCalories: true });
+    await drain();
+    expect(server.calls).toHaveLength(3);
+    expect(queued()).toHaveLength(0);
+  });
+});
+
+describe("own online actions keep queued set-up (Inspector Brad, #583)", () => {
+  it("set-up queued, then an invite moves the revision on: the edits still land", async () => {
+    seed("p-9", 3);
+    server.offline = true;
+    saveSetupSectionCommand(deps(), "p-9", "resource", [
+      { refId: "r-1", config: {}, sortOrder: 0 },
+    ]);
+    updateProfileCommand(deps(), "p-9", { goal: "Mine" });
+    await drain(); // can't reach the server
+    // The invite (online, on another route) moved the revision on…
+    const invite = {
+      code: "LN4Q8T",
+      link: "l",
+      expiresAt: "2026-12-04T00:00:00Z",
+      status: "active" as const,
+    };
+    server.profiles.set("p-9", detail("p-9", 4, { invite }));
+    // …and the hook's refetch adopts that answer.
+    adoptProfileDetail(deps(), detail("p-9", 4, { invite }));
+    expect(cached("p-9")).toMatchObject({
+      revision: 4,
+      invite,
+      goal: "Mine",
+      setup: { resource: [{ refId: "r-1" }] },
+    });
+    server.offline = false;
+    await drain();
+    await drain();
+    expect(queued()).toHaveLength(0);
+    expect(server.profiles.get("p-9")).toMatchObject({
+      goal: "Mine",
+      revision: 6,
+      setup: { resource: [{ refId: "r-1" }] },
+    });
+    expect(cached("p-9")).toMatchObject({ conflictAt: null, revision: 6 });
+  });
+
+  it("a section emptied on the phone stays empty when the server still has it", () => {
+    seed("p-9", 3);
+    server.offline = true;
+    saveSetupSectionCommand(deps(), "p-9", "meal_plan", []);
+    adoptProfileDetail(
+      deps(),
+      detail("p-9", 4, {
+        setup: { meal_plan: [{ refId: "pl", config: {}, sortOrder: 0 }] },
+      }),
+    );
+    expect(cached("p-9")?.setup.meal_plan).toBeUndefined();
+    expect(JSON.parse(queued()[0]!.payload).expectedRevision).toBe(4);
   });
 });
