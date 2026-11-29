@@ -27,6 +27,8 @@ export function PhotosContainer({ client }: { client: RosterClient }) {
     staleTime: 0,
     refetchOnMount: "always",
     refetchInterval: PHOTOS_REFRESH_MS,
+    // A refusal is the server's answer: show it at once, never retry it.
+    retry: (failures, e) => denialOf(e) === null && failures < 3,
   });
   const [pose, setPose] = useState<PhotoPose>("front");
   const [mode, setMode] = useState<CompareMode>("side");

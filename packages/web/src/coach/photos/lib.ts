@@ -23,12 +23,15 @@ const MONTHS = [
   "Dec",
 ];
 
-/** The server's 403 codes, as the state the tab shows. */
+/**
+ * The server's 403 codes, as the state the tab shows. `account_deleted` is
+ * left out on purpose: it means the coach's own account is pending deletion,
+ * not that coaching ended, so it shows the generic failure.
+ */
 const DENIALS: Record<string, PhotosDenial> = {
   photos_off: "photos_off",
   photo_sharing_not_granted: "not_shared",
   not_your_client: "ended",
-  account_deleted: "ended",
 };
 
 /**

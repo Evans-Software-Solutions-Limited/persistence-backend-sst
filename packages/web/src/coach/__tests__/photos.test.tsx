@@ -14,6 +14,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import { ClientPage } from "../clients/ClientPage";
 import {
   PHOTOS_REFRESH_MS,
@@ -58,11 +59,16 @@ const CANVAS: ClientPhotos = {
 
 function open(clientPhotos: PhotosApi["clientPhotos"]) {
   const photos = { clientPhotos: vi.fn(clientPhotos) };
+  // The tab sets its own `retry` (refusals are never retried); keep the
+  // retries it does make instant here.
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay: 0 } },
+  });
   const utils = renderCoach(
     <PhotosApiContext.Provider value={photos}>
       <ClientPage />
     </PhotosApiContext.Provider>,
-    { route: ROUTE, path: PATH, api: fakeApi() },
+    { route: ROUTE, path: PATH, api: fakeApi(), queryClient },
   );
   return { ...utils, photos };
 }
@@ -275,11 +281,10 @@ describe("Client → Photos (C3.4a)", () => {
 
   it("offline with nothing loaded, and other failures, can be retried", async () => {
     setOnline(false);
-    let calls = 0;
-    open(async () => {
-      calls += 1;
-      if (calls === 1) throw apiError(0, null, true);
-      if (calls === 2) throw apiError(500, { message: "boom" });
+    let answer: "offline" | "boom" | "ok" = "offline";
+    const { photos } = open(async () => {
+      if (answer === "offline") throw apiError(0, null, true);
+      if (answer === "boom") throw apiError(500, { message: "boom" });
       return CANVAS;
     });
     expect(
@@ -287,13 +292,38 @@ describe("Client → Photos (C3.4a)", () => {
         "You're offline. Sam's photos load when you're back online.",
       ),
     ).toBeTruthy();
+    // Failures other than a refusal are retried (3 times) before showing.
+    expect(photos.clientPhotos).toHaveBeenCalledTimes(4);
     setOnline(true);
+    answer = "boom";
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(
       await screen.findByText("We couldn't load Sam's photos."),
     ).toBeTruthy();
+    answer = "ok";
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("6 sets · every 1–2 weeks")).toBeTruthy();
+  });
+
+  it("a refusal shows its state at once, with no retries", async () => {
+    const { photos } = open(async () => {
+      throw apiError(403, { code: "photos_off" });
+    });
+    expect(await screen.findByText("Photos are off for Sam")).toBeTruthy();
+    expect(photos.clientPhotos).toHaveBeenCalledTimes(1);
+  });
+
+  it("the coach's own account pending deletion is a failure, not coaching ended", async () => {
+    open(async () => {
+      throw apiError(403, {
+        code: "account_deleted",
+        message: "Your account is scheduled for deletion.",
+      });
+    });
+    expect(
+      await screen.findByText("We couldn't load Sam's photos."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Coaching has ended")).toBeNull();
   });
 
   it("re-reads every 4 minutes so view links stay fresh, keeping images by photo id", async () => {

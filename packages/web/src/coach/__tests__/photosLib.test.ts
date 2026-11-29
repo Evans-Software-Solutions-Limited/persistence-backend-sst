@@ -20,7 +20,8 @@ describe("photos lib (PER-138)", () => {
       "not_shared",
     );
     expect(denialOf(apiError(403, { code: "not_your_client" }))).toBe("ended");
-    expect(denialOf(apiError(403, { code: "account_deleted" }))).toBe("ended");
+    // The coach's own account pending deletion, not coaching ended.
+    expect(denialOf(apiError(403, { code: "account_deleted" }))).toBeNull();
     expect(denialOf(apiError(403, { code: "not_a_trainer" }))).toBeNull();
     expect(denialOf(apiError(403, null))).toBeNull();
     expect(denialOf(apiError(500, { code: "photos_off" }))).toBeNull();

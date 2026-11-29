@@ -7,8 +7,12 @@ Reads the merged BE-F1 coach route `GET /trainers/me/clients/:clientId/progress-
 
 - **Access:** the server decides. Its 403 codes map to states:
   `photos_off`, `photo_sharing_not_granted` → "not shared",
-  `not_your_client` / `account_deleted` → "coaching ended". A refusal
-  replaces anything already shown, and on mobile drops the cached list.
+  `not_your_client` → "coaching ended". A refusal replaces anything
+  already shown, isn't retried (web), and on mobile drops the cached list.
+  `account_deleted` (the coach's own account pending deletion) is NOT a
+  refusal: generic failure, cache kept (Inspector Brad, #582). The mobile
+  tab re-reads cache + server on refocus, so a refusal compare got shows
+  on the tab too.
 - **Links and images:** coach view links last 5 minutes, so both clients
   read again on every open and every 4 minutes. Images are cached by photo
   id, never by link: mobile through `PhotoImage` (`expo-image`

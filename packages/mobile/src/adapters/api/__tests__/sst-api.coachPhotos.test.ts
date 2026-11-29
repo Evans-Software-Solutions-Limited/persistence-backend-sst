@@ -65,7 +65,6 @@ describe("SSTApiAdapter — coach client photos", () => {
     ["photos_off", "photos_off"],
     ["photo_sharing_not_granted", "not_shared"],
     ["not_your_client", "ended"],
-    ["account_deleted", "ended"],
   ])("a 403 %s carries denial %s", async (code, denial) => {
     jsonOnce({ code, message: "No" }, 403);
     const result = await new SSTApiAdapter().getCoachClientProgressPhotos("c");
@@ -83,6 +82,15 @@ describe("SSTApiAdapter — coach client photos", () => {
       "c",
     );
     expect(!forbidden.ok && forbidden.error.denial).toBeUndefined();
+
+    // The coach's own account pending deletion isn't "coaching ended".
+    jsonOnce({ code: "account_deleted", message: "Restore it" }, 403);
+    const pending = await new SSTApiAdapter().getCoachClientProgressPhotos("c");
+    expect(!pending.ok && pending.error).toMatchObject({
+      status: 403,
+      message: "Restore it",
+    });
+    expect(!pending.ok && pending.error.denial).toBeUndefined();
 
     jsonOnce({ error: "boom" }, 500);
     const server = await new SSTApiAdapter().getCoachClientProgressPhotos("c");

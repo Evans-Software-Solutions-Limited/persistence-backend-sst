@@ -22,10 +22,26 @@ const mockParams: {
   pose?: string;
   setId?: string;
 } = {};
+/** Focus callbacks of mounted screens; calling them = coming back. */
+const mockFocus = new Set<() => void>();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: (cb: () => void) => {
+    const React = jest.requireActual("react") as typeof import("react");
+    React.useEffect(() => {
+      mockFocus.add(cb);
+      cb();
+      return () => {
+        mockFocus.delete(cb);
+      };
+    }, [cb]);
+  },
 }));
+const refocus = () =>
+  act(() => {
+    for (const cb of [...mockFocus]) cb();
+  });
 const mockProfile: { weightUnit: "kg" | "lb" | null } = { weightUnit: null };
 jest.mock("@/ui/hooks/useProfilePage", () => ({
   useProfilePage: () => ({
@@ -133,6 +149,7 @@ function setup(opts: { online?: boolean } = {}) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockFocus.clear();
   for (const k of Object.keys(mockParams)) {
     delete mockParams[k as keyof typeof mockParams];
   }
@@ -255,6 +272,64 @@ describe("C3.4b Photos tab (PER-138)", () => {
     expect(await view.findByTestId("client-photos-error")).toBeTruthy();
     fireEvent.press(view.getByTestId("client-photos-retry"));
     expect(await view.findByText("Latest · 26 Oct")).toBeTruthy();
+  });
+
+  it("coming back from a refused compare shows the refusal, not the old photos", async () => {
+    const { api, storage, render } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(tab());
+    expect(await view.findByText("Latest · 26 Oct")).toBeTruthy();
+    // Coaching ends; compare opens on top and gets the refusal.
+    mockParams.id = CLIENT;
+    mockParams.name = "Sam Patel";
+    api.coachClientPhotoFailures.push(denied("ended"), denied("ended"));
+    const compare = render(<ClientPhotoCompareContainer />);
+    expect(await compare.findByText("Coaching has ended")).toBeTruthy();
+    expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
+    compare.unmount();
+    // Back on the client page: the tab re-reads.
+    expect(view.getByText("Latest · 26 Oct")).toBeTruthy();
+    refocus();
+    expect(await view.findByTestId("client-photos-ended")).toBeTruthy();
+    expect(view.queryByText("Latest · 26 Oct")).toBeNull();
+    expect(api.coachClientPhotoCalls).toHaveLength(3);
+  });
+
+  it("coming back offline after compare dropped the list doesn't show it", async () => {
+    const { api, storage, render } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(tab());
+    expect(await view.findByText("Latest · 26 Oct")).toBeTruthy();
+    storage.clearCachedCoachClientPhotos(COACH, CLIENT);
+    api.coachClientPhotoFailures.push({
+      kind: "api",
+      code: "network",
+      message: "offline",
+    });
+    refocus();
+    expect(await view.findByTestId("client-photos-offline_empty")).toBeTruthy();
+  });
+
+  it("the coach's own account pending deletion is a failure and keeps the saved photos", async () => {
+    const { api, storage, render } = setup();
+    storage.cacheCoachClientPhotos(COACH, CLIENT, {
+      sets: CANVAS,
+      asOf: "2026-11-26T10:00:00.000Z",
+    });
+    // The adapter gives `account_deleted` no denial (see its test).
+    api.coachClientPhotoFailures.push({
+      kind: "api",
+      code: "server",
+      status: 403,
+      message: "Restore it to continue coaching.",
+    });
+    const view = render(tab());
+    await waitFor(() => expect(api.coachClientPhotoCalls).toHaveLength(1));
+    expect(view.getByText("Latest · 26 Oct")).toBeTruthy();
+    expect(view.queryByText("Coaching has ended")).toBeNull();
+    expect(
+      storage.getCachedCoachClientPhotos(COACH, CLIENT)?.sets,
+    ).toHaveLength(6);
   });
 
   it("reads again on pull-to-refresh and every 4 minutes, for fresh links", async () => {

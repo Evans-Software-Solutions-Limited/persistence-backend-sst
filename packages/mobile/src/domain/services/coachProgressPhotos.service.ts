@@ -7,12 +7,16 @@ import type {
 
 /** PER-138: pure helpers for the coach's Photos tab and compare (C3.4). */
 
-/** The server's 403 codes, as the state the tab shows. */
+/**
+ * The server's 403 codes, as the state the tab shows. `account_deleted` is
+ * left out on purpose: it means the coach's own account is pending deletion
+ * ("Restore it to continue coaching"), not that coaching ended, so it is a
+ * plain failure and the cached photos stay.
+ */
 const DENIALS: Record<string, CoachPhotosDenial> = {
   photos_off: "photos_off",
   photo_sharing_not_granted: "not_shared",
   not_your_client: "ended",
-  account_deleted: "ended",
 };
 
 /** A 403 body's `code` as a denial, or undefined for any other answer. */

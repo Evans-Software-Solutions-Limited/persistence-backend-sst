@@ -23,6 +23,8 @@ export type CoachClientPhotosState = {
   error: ApiError | null;
   isRefreshing: boolean;
   refresh(): Promise<void>;
+  /** Re-read the saved list (no network). */
+  reload(): void;
 };
 
 const NO_SETS: ProgressPhotoSet[] = [];
@@ -95,6 +97,12 @@ export function useCoachClientPhotos(
     }
   }, [api, storage, userId, clientId]);
 
+  /**
+   * Re-read the saved list, with no network: another screen (compare) may
+   * have dropped it after a refusal while this one stayed mounted.
+   */
+  const reload = useCallback(() => setData(readCache()), [readCache]);
+
   useEffect(() => {
     void refresh();
   }, [refresh, opts.refreshKey]);
@@ -116,5 +124,6 @@ export function useCoachClientPhotos(
     error,
     isRefreshing,
     refresh,
+    reload,
   };
 }

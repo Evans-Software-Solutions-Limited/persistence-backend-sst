@@ -43,7 +43,8 @@ describe("coach progress photos (PER-138)", () => {
       "not_shared",
     );
     expect(denialFromResponse(403, "not_your_client")).toBe("ended");
-    expect(denialFromResponse(403, "account_deleted")).toBe("ended");
+    // The coach's own account pending deletion, not coaching ended.
+    expect(denialFromResponse(403, "account_deleted")).toBeUndefined();
     expect(denialFromResponse(403, "not_a_trainer")).toBeUndefined();
     expect(denialFromResponse(403, undefined)).toBeUndefined();
     expect(denialFromResponse(404, "photos_off")).toBeUndefined();

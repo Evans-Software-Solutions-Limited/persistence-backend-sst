@@ -1,4 +1,5 @@
-import { useRouter } from "expo-router";
+import { useCallback, useRef } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCoachClientPhotos } from "@/ui/hooks/useCoachClientPhotos";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { ClientPhotosTabPresenter } from "@/ui/presenters/coachPhotos/ClientPhotosTabPresenter";
@@ -13,6 +14,8 @@ import {
 /**
  * C3.4b Photos tab on the client page (PER-138): the latest set, then the
  * earlier ones; Compare, a latest photo or an earlier set opens C3.4c.
+ * Coming back to the page (e.g. from compare) re-reads the saved list and the
+ * server, so a refusal compare got is shown here too.
  */
 export function ClientPhotosContainer(p: {
   clientId: string;
@@ -25,6 +28,19 @@ export function ClientPhotosContainer(p: {
   const photos = useCoachClientPhotos(p.clientId, {
     refreshKey: p.refreshKey,
   });
+  const { reload, refresh } = photos;
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      // The mount already reads; only a return to the page reads again.
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      reload();
+      void refresh();
+    }, [reload, refresh]),
+  );
   const state = photosState(photos, online);
   const [latest, ...earlier] = photos.sets;
 
