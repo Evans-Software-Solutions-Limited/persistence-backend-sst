@@ -5,6 +5,8 @@ import { Text, View } from "@tamagui/core";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { IconMessage } from "@/ui/components/icons";
 import { CoachAvatar, Eyebrow } from "./coaching/coachingKit";
+import type { AthleteResource } from "@/domain/models/coachResources";
+import { CoachTabResources } from "./coachResources/CoachTabResources";
 
 /**
  * <CoachTabPresenter> — the athlete's Coach tab (PER-126): canvas C2e, and
@@ -17,11 +19,10 @@ import { CoachAvatar, Eyebrow } from "./coaching/coachingKit";
  *
  * Due forms lead the tab (C10p, PER-130), passed in as `forms`. Messages
  * (PER-136): the Message button beside the coach's name and the latest
- * message, passed in as `messages`. The other C2e sections (plan,
- * resources) belong to other tickets. Until
- * each lands it shows as a marked placeholder (Brad, 23 Nov: "make it clear
- * not there until in development"); the release ships only once the
- * platform is complete.
+ * message, passed in as `messages`. Resources (PER-143) closes it, as on
+ * C2e. The plan section belongs to other tickets. Until it lands it shows
+ * as a marked placeholder (Brad, 23 Nov: "make it clear not there until in
+ * development"); the release ships only once the platform is complete.
  */
 
 export type CoachTabCoach = {
@@ -47,6 +48,9 @@ export type CoachTabPresenterProps = {
   onRefresh(): void;
   /** C10p/r: the selected coach's forms (to fill in, done), PER-130. */
   forms?: ReactNode;
+  /** PER-143: the selected coach's resources (null while none is cached). */
+  resources?: AthleteResource[] | null;
+  onOpenResource?(assignmentId: string): void;
   /** C2e: the Message button opens the thread (PER-136); null hides it. */
   onMessage?: (() => void) | null;
   /** C2e: the latest message from the coach (PER-136). */
@@ -61,12 +65,6 @@ export function inDevelopmentSections(firstName: string) {
       eyebrow: `Your plan from ${firstName}`,
       title: "Programme and meal plans",
       ticket: "PER-140, PER-133",
-    },
-    {
-      key: "resources",
-      eyebrow: "Resources",
-      title: `Videos and files from ${firstName}`,
-      ticket: "PER-122",
     },
   ] as const;
 }
@@ -190,6 +188,14 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
             </View>
           ))}
         </View>
+
+        {p.resources !== undefined && (
+          <CoachTabResources
+            firstName={coach.firstName}
+            rows={p.resources}
+            onOpen={p.onOpenResource ?? (() => {})}
+          />
+        )}
       </ScrollView>
     </View>
   );

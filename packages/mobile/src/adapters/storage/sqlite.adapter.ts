@@ -109,6 +109,11 @@ import type {
   PendingProgressPhotoSet,
   ProgressPhotosCache,
 } from "@/domain/models/progressPhotos";
+import type {
+  AthleteResource,
+  ClientResource,
+  CoachResource,
+} from "@/domain/models/coachResources";
 
 const DB_NAME = "persistence.db";
 
@@ -1016,6 +1021,26 @@ ${indentSyncQueueDdl(8)}
         updated_at TEXT NOT NULL,
         PRIMARY KEY (user_id, request_id)
       );
+      -- PER-143 coach resources: the coach's library, each client's
+      -- Resources tab and the athlete's resources. New TABLEs, so CREATE
+      -- TABLE IF NOT EXISTS covers upgrading installs too.
+      CREATE TABLE IF NOT EXISTS cached_coach_resources (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cached_coach_client_resources (
+        user_id TEXT NOT NULL,
+        client_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, client_id)
+      );
+      CREATE TABLE IF NOT EXISTS cached_my_resources (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
       -- PER-136 coach-client messages: threads, each thread's last 100
       -- messages, and the outbox of messages written offline (with their
       -- client-made message ids). New TABLEs, so CREATE TABLE IF NOT EXISTS
@@ -1352,8 +1377,9 @@ ${indentSyncQueueDdl(12)}
         entry.method,
         // Stamped ONCE, here, and never rewritten — that is the whole property.
         // A key regenerated per attempt would make every retry look like a new
-        // request, which is exactly the duplicate this prevents.
-        newIdempotencyKey(entry),
+        // request, which is exactly the duplicate this prevents. A caller that
+        // already sent the write online passes that attempt's key (PER-143).
+        entry.idempotencyKey ?? newIdempotencyKey(entry),
       ],
     );
   }
@@ -4679,6 +4705,10 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM pending_progress_photos;
       DELETE FROM cached_form_requests;
       DELETE FROM form_request_local;
+
+      DELETE FROM cached_coach_resources;
+      DELETE FROM cached_coach_client_resources;
+      DELETE FROM cached_my_resources;
       DELETE FROM cached_chat_threads;
       DELETE FROM cached_chat_messages;
       DELETE FROM chat_outbox;
@@ -4757,6 +4787,61 @@ ${indentSyncQueueDdl(12)}
       reps: row.reps,
       recordedAt: row.recorded_at,
     }));
+  }
+
+  // -- PER-143 (APP-I1): coach resources --
+
+  getCachedCoachResources(userId: string): CoachResource[] | null {
+    return this.readBlob<CoachResource[]>("cached_coach_resources", userId);
+  }
+
+  cacheCoachResources(userId: string, value: CoachResource[]): void {
+    this.writeBlob("cached_coach_resources", userId, value);
+  }
+
+  getCachedCoachClientResources(
+    userId: string,
+    clientId: string,
+  ): ClientResource[] | null {
+    return this.readClientBlob<ClientResource[]>(
+      "cached_coach_client_resources",
+      userId,
+      clientId,
+    );
+  }
+
+  cacheCoachClientResources(
+    userId: string,
+    clientId: string,
+    value: ClientResource[],
+  ): void {
+    this.writeClientBlob(
+      "cached_coach_client_resources",
+      userId,
+      clientId,
+      value,
+    );
+  }
+
+  getAllCachedCoachClientResources(
+    userId: string,
+  ): { clientId: string; value: ClientResource[] }[] {
+    const rows = this.getDb().getAllSync(
+      `SELECT client_id, payload FROM cached_coach_client_resources WHERE user_id = ?`,
+      [userId],
+    ) as { client_id: string; payload: string }[];
+    return rows.map((r) => ({
+      clientId: r.client_id,
+      value: JSON.parse(r.payload) as ClientResource[],
+    }));
+  }
+
+  getCachedMyResources(userId: string): AthleteResource[] | null {
+    return this.readBlob<AthleteResource[]>("cached_my_resources", userId);
+  }
+
+  cacheMyResources(userId: string, value: AthleteResource[]): void {
+    this.writeBlob("cached_my_resources", userId, value);
   }
 }
 

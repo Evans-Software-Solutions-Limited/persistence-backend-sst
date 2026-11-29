@@ -39,12 +39,11 @@ import {
 } from "@/ui/presenters/coachForms/ClientTabStrip";
 import { InDevelopment } from "@/ui/presenters/coachForms/kit";
 import { ClientCheckInsContainer } from "@/ui/containers/ClientCheckInsContainer";
+import { ClientResourcesContainer } from "@/ui/containers/coachResources/ClientResourcesContainer";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
-const TAB_TICKETS: Partial<Record<ClientTab, string>> = {
-  resources: "PER-122",
-};
+const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
 
 /**
  * Build the <BodyTrendPresenter> props from a trend series — the same
@@ -486,6 +485,12 @@ export function ClientDetailContainer() {
       tabBody={
         tab === "overview" || !id ? null : tab === "check-ins" ? (
           <ClientCheckInsContainer
+            clientId={id}
+            clientName={detail.data?.client.name ?? name ?? null}
+            refreshKey={tabRefreshKey}
+          />
+        ) : tab === "resources" ? (
+          <ClientResourcesContainer
             clientId={id}
             clientName={detail.data?.client.name ?? name ?? null}
             refreshKey={tabRefreshKey}

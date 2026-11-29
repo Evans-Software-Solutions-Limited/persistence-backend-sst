@@ -28,6 +28,7 @@ import {
 import { applyServerErrors, applyValues, firstMessage } from "@/lib/form";
 import { ClientSettingsView } from "../settings/ClientSettings";
 import { CheckinsContainer } from "../checkins/CheckinsContainer";
+import { ClientResourcesContainer } from "../resources/ClientResourcesContainer";
 import { Avatar, BackLink, LoadError, Loading } from "../ui/parts";
 import { IconChat } from "../ui/icons";
 import { ClientTabs, type ClientTab } from "./ClientTabs";
@@ -37,6 +38,7 @@ import { ClientMessagesTab } from "../chat/MessagesPage";
 const WEB_TABS: Record<string, ClientTab> = {
   "check-ins": "Check-ins", // PER-129 (C3.3)
   settings: "Settings", // PER-124 (C3.9)
+  resources: "Resources", // PER-143 (C3.7)
   messages: "Messages", // PER-136 (C3.6)
 };
 const OPEN_TABS: ClientTab[] = Object.values(WEB_TABS);
@@ -87,6 +89,8 @@ export function ClientPage() {
       />
       {selected === "Check-ins" ? (
         <CheckinsContainer key={client.id} client={client} />
+      ) : selected === "Resources" ? (
+        <ClientResourcesContainer key={client.id} client={client} />
       ) : selected === "Messages" ? (
         <ClientMessagesTab key={client.id} client={client} />
       ) : (

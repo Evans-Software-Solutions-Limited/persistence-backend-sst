@@ -263,14 +263,17 @@ describe("CoachTabContainer", () => {
   it("marks every not-yet-built C2e section as in development", async () => {
     const utils = setup({ server: [ELLIE] });
     await act(async () => {});
-    for (const key of ["plan", "resources"]) {
+    for (const key of ["plan"]) {
       expect(utils.getByTestId(`coach-tab-dev-${key}`)).toBeTruthy();
     }
     expect(utils.getByText("Your plan from Ellie")).toBeTruthy();
-    expect(utils.getAllByText(/In development/).length).toBe(2);
+    expect(utils.getAllByText(/In development/).length).toBe(1);
     // PER-136: messages are built, so they're no longer a placeholder.
     expect(utils.queryByTestId("coach-tab-dev-messages")).toBeNull();
     expect(utils.queryByTestId("coach-tab-dev-forms")).toBeNull();
+    // PER-143: Resources is live.
+    expect(utils.queryByTestId("coach-tab-dev-resources")).toBeNull();
+    expect(utils.getByTestId("coach-tab-resources")).toBeTruthy();
   });
 
   it("pull to refresh re-reads the coaches", async () => {
