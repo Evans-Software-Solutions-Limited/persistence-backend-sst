@@ -44,6 +44,10 @@ const QUIET_FIELDS: (keyof NotificationSettingsValues)[] = [
 /** What one queued save changes: one channel, or the quiet-hours block. */
 type SaveJob = { kind: "channel"; key: string } | { kind: "quiet" };
 
+/** The fields a job saves, as one key (one channel, or quiet hours). */
+const fieldsOf = (job: SaveJob) =>
+  job.kind === "channel" ? `channel:${job.key}` : "quiet";
+
 /**
  * Container for C6b (PER-131): `GET/PUT /trainers/me/notification-settings`.
  * Every change is checked by the form's resolver, then saved with the
@@ -153,6 +157,10 @@ export function NotificationSettingsContainer() {
    */
   function hold() {
     pending.current += 1;
+    // A new change starts afresh. Jobs never clear these, so a failure's
+    // message survives the jobs queued behind it (Inspector Brad, #578).
+    setError(null);
+    setNotice(null);
   }
 
   /** One pending change is done; when none are left, show the server copy. */
@@ -162,17 +170,21 @@ export function NotificationSettingsContainer() {
     if (pending.current === 0 && latest) resetTo(latest);
   }
 
+  /** The newest job queued for each set of fields. */
+  const newest = useRef(new Map<string, number>());
+  const jobCount = useRef(0);
+
   /** Queue a held change's save. `sendNow` never throws: the chain holds. */
   function enqueue(job: SaveJob): Promise<void> {
-    queue.current = queue.current.then(() => sendNow(job)).finally(release);
+    const id = ++jobCount.current;
+    newest.current.set(fieldsOf(job), id);
+    queue.current = queue.current.then(() => sendNow(job, id)).finally(release);
     return queue.current;
   }
 
-  async function sendNow(job: SaveJob) {
+  async function sendNow(job: SaveJob, id: number) {
     const before = cached();
     if (!before) return;
-    setError(null);
-    setNotice(null);
     try {
       const saved = await api.putSettings({
         ...bodyFor(job),
@@ -191,10 +203,14 @@ export function NotificationSettingsContainer() {
         return;
       }
       // This change didn't save: what's desired for its fields goes back to
-      // the server's copy. Other queued changes still go.
+      // the server's copy, unless a newer change to the same fields is still
+      // queued (Inspector Brad, #578): that one sends the coach's latest
+      // choice, even when this job had already sent it. Others still go.
       const want = wanted();
       const server = settingsToValues(before);
-      if (job.kind === "channel") {
+      if (newest.current.get(fieldsOf(job)) !== id) {
+        // A newer job for these fields will send what the coach chose.
+      } else if (job.kind === "channel") {
         want.channels = {
           ...want.channels,
           [job.key]: server.channels[job.key]!,

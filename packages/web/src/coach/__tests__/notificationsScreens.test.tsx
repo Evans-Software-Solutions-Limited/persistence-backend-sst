@@ -1108,6 +1108,135 @@ describe("Inspector Brad #578", () => {
     ).toBe("off");
   });
 
+  // Round 6: messages survive queued jobs; a failure never wipes a newer choice.
+  function controlledPut() {
+    const calls: Array<{
+      resolve: (v: unknown) => void;
+      reject: (e: unknown) => void;
+    }> = [];
+    const putSettings = vi.fn(
+      (_body: Record<string, unknown>) =>
+        new Promise((resolve, reject) => {
+          calls.push({ resolve, reject });
+        }),
+    );
+    return { calls, putSettings };
+  }
+
+  it("a 409 on the first of two queued saves keeps its notice after the queue drains", async () => {
+    const { calls, putSettings } = controlledPut();
+    renderSettings(fakeNotificationsApi({ putSettings }));
+    fireEvent.change(await screen.findByLabelText("New record"), {
+      target: { value: "off" },
+    });
+    fireEvent.change(screen.getByLabelText("Check-in submitted"), {
+      target: { value: "off" },
+    });
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
+    const current = notificationSettings({ revision: 9 });
+    await act(async () =>
+      calls[0]!.reject(apiError(409, { code: "revision_conflict", current })),
+    );
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
+    await act(async () =>
+      calls[1]!.resolve(notificationSettings({ revision: 10 })),
+    );
+    await waitFor(() =>
+      expect(
+        (screen.getByLabelText("New record") as HTMLSelectElement).value,
+      ).toBe("push"),
+    );
+    expect(screen.getByText(/Updated on another device/)).toBeTruthy();
+  });
+
+  it("a 500 on the first save keeps its error, and doesn't wipe a newer choice for the same event", async () => {
+    const { calls, putSettings } = controlledPut();
+    renderSettings(
+      fakeNotificationsApi({
+        settings: vi
+          .fn()
+          .mockResolvedValue(notificationSettings({ emailAvailable: true })),
+        putSettings,
+      }),
+    );
+    const record = (await screen.findByLabelText(
+      "New record",
+    )) as HTMLSelectElement;
+    fireEvent.change(record, { target: { value: "off" } });
+    fireEvent.change(record, { target: { value: "email" } });
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
+    await act(async () => calls[0]!.reject(apiError(500, null)));
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
+    expect(putSettings.mock.calls[1]![0]).toEqual({
+      channels: { record_hit: "email" },
+      expectedRevision: 2,
+    });
+    await act(async () =>
+      calls[1]!.resolve(
+        notificationSettings({
+          emailAvailable: true,
+          revision: 3,
+          channels: { ...notificationSettings().channels, record_hit: "email" },
+        }),
+      ),
+    );
+    await waitFor(() => expect(record.value).toBe("email"));
+    expect(screen.getByText("We couldn't save that change.")).toBeTruthy();
+  });
+
+  it("Off fails while Email is queued behind it: Email is what's saved", async () => {
+    const { calls, putSettings } = controlledPut();
+    renderSettings(
+      fakeNotificationsApi({
+        settings: vi
+          .fn()
+          .mockResolvedValue(notificationSettings({ emailAvailable: true })),
+        putSettings,
+      }),
+    );
+    const record = (await screen.findByLabelText(
+      "New record",
+    )) as HTMLSelectElement;
+    fireEvent.change(record, { target: { value: "off" } });
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
+    expect(putSettings.mock.calls[0]![0]).toEqual({
+      channels: { record_hit: "off" },
+      expectedRevision: 2,
+    });
+    fireEvent.change(record, { target: { value: "email" } });
+    await act(async () => calls[0]!.reject(apiError(500, null)));
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
+    expect(putSettings.mock.calls[1]![0]).toEqual({
+      channels: { record_hit: "email" },
+      expectedRevision: 2,
+    });
+    expect(screen.getByText("We couldn't save that change.")).toBeTruthy();
+  });
+
+  it("a failed quiet-hours save doesn't wipe a newer time queued behind it", async () => {
+    const { calls, putSettings } = controlledPut();
+    renderSettings(
+      fakeNotificationsApi({
+        settings: vi.fn().mockResolvedValue(quietOn()),
+        putSettings,
+      }),
+    );
+    const from = (await screen.findByLabelText("From")) as HTMLInputElement;
+    focusOn(from);
+    fireEvent.change(from, { target: { value: "22:00" } });
+    blurOff(from);
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
+    focusOn(from);
+    fireEvent.change(from, { target: { value: "23:00" } });
+    blurOff(from);
+    await act(async () => calls[0]!.reject(apiError(500, null)));
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
+    expect(putSettings.mock.calls[1]![0]).toEqual({
+      quietHours: { enabled: true, from: "23:00", until: "07:00" },
+      expectedRevision: 2,
+    });
+  });
+
   it("when a chip's count drops to 0, Today falls back to All", async () => {
     const n = fakeNotificationsApi({
       today: vi.fn().mockResolvedValue(todayPayload()),
