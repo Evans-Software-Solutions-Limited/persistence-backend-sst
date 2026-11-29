@@ -97,6 +97,13 @@ async function connected(f = fakeClient()) {
   return { adapter, f, token };
 }
 
+async function waitForCall(fn: jest.Mock) {
+  for (let i = 0; i < 20 && fn.mock.calls.length === 0; i++) {
+    await Promise.resolve();
+  }
+  expect(fn).toHaveBeenCalled();
+}
+
 describe("StreamChatAdapter", () => {
   it("connects once per user, disconnects and reconnects as another", async () => {
     const { adapter, f } = await connected();
@@ -144,6 +151,41 @@ describe("StreamChatAdapter", () => {
       },
     });
     expect(adapter.isConnectedAs("coach")).toBe(false);
+  });
+
+  it("a failed connect that a newer connect replaced leaves the new client open", async () => {
+    const a = fakeClient();
+    const b = fakeClient();
+    let rejectA: (e: Error) => void = () => undefined;
+    a.raw.connectUser.mockImplementationOnce(
+      () =>
+        new Promise<undefined>((_, reject) => {
+          rejectA = reject;
+        }),
+    );
+    const clients = [a.client, b.client];
+    const adapter = new StreamChatAdapter(() => clients.shift()!);
+    const first = adapter.connect({
+      apiKey: "k",
+      userId: "athlete-a",
+      token: async () => "ta",
+    });
+    await waitForCall(a.raw.connectUser);
+    // B signs in while A's handshake is still in flight: A's client closes.
+    const second = await adapter.connect({
+      apiKey: "k",
+      userId: "user-b",
+      token: async () => "tb",
+    });
+    expect(second.ok).toBe(true);
+    expect(a.raw.disconnectUser).toHaveBeenCalledTimes(1);
+    // A's handshake then fails because its client was closed.
+    rejectA(new Error("closed"));
+    const res = await first;
+    expect(res.ok).toBe(false);
+    expect(adapter.isConnectedAs("user-b")).toBe(true);
+    expect(b.raw.disconnectUser).not.toHaveBeenCalled();
+    expect(b.unsubscribe).not.toHaveBeenCalled();
   });
 
   it("builds a real client by default", async () => {

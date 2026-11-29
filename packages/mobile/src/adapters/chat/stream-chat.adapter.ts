@@ -114,7 +114,9 @@ export class StreamChatAdapter implements ChatTransportPort {
       client.connectUser({ id: input.userId }, input.token),
     );
     if (!result.ok) {
-      await this.disconnect();
+      // A newer connect may already have replaced (and closed) this client;
+      // only tear down if this failed client is still the current one.
+      if (this.client === client) await this.disconnect();
       return result;
     }
     return ok(undefined);
