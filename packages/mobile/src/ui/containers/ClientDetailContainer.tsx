@@ -42,6 +42,7 @@ import { ClientCheckInsContainer } from "@/ui/containers/ClientCheckInsContainer
 import { ClientResourcesContainer } from "@/ui/containers/coachResources/ClientResourcesContainer";
 import { ClientSettingsContainer } from "@/ui/containers/coachClients/ClientSettingsContainer";
 import { firstName } from "@/domain/services/coachClientProfiles.service";
+import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientNutritionContainer";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {
@@ -488,6 +489,12 @@ export function ClientDetailContainer() {
             refreshKey={tabRefreshKey}
             ending={false}
             onEndCoaching={onRemoveClient}
+          />
+        ) : tab === "nutrition" ? (
+          <ClientNutritionContainer
+            key={`${id}-${tabRefreshKey}`}
+            clientId={id}
+            clientName={detail.data?.client.name ?? name ?? null}
           />
         ) : (
           <View paddingHorizontal={20}>
