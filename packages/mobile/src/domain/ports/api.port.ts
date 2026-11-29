@@ -203,6 +203,10 @@ import type {
   ResourceMediaUpload,
   ResourceSaveError,
 } from "@/domain/models/coachResources";
+import type {
+  CoachPhotosApiError,
+  CoachProgressPhotos,
+} from "@/domain/models/coachProgressPhotos";
 
 /**
  * Port for remote SST API operations.
@@ -1986,6 +1990,17 @@ export interface ApiPort extends ReferralsPort {
   getCoachClientCalorieAdherence(
     clientId: string,
   ): Promise<Result<CoachCalorieAdherence | null, ApiError>>;
+
+  // -- PER-138 (APP-F2): a client's progress photos, coach side (C3.4) --
+
+  /**
+   * `GET /trainers/me/clients/:clientId/progress-photos`: the client's ready
+   * sets with 5-minute view links. A 403 carries `denial` (switch off, not
+   * shared, coaching ended) so the tab can say which.
+   */
+  getCoachClientProgressPhotos(
+    clientId: string,
+  ): Promise<Result<CoachProgressPhotos, CoachPhotosApiError>>;
 }
 
 /** An invited-client call refused with the server's own `code`. */

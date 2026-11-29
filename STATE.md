@@ -43,6 +43,40 @@ Uses the merged BE-A1 routes (#540, PER-108); web reference was #549.
   for the C11p/q pickers — PER-135 (#577) and PER-143 (#580) add their own
   readers of those two routes; fold them together once both merge.
 
+### 2026-11-27 — APP-F2: coach client Photos tab and compare, web + iPhone ([PER-138](https://linear.app/evans-software-solutions/issue/PER-138); branch `claude/per-138-coach-photos-tab`)
+
+Web + mobile, over the air on 1.2.0: no backend, migration or native change.
+Reads the merged BE-F1 coach route `GET /trainers/me/clients/:clientId/progress-photos` (#553).
+
+- **Access:** the server decides. Its 403 codes map to states:
+  `photos_off`, `photo_sharing_not_granted` → "not shared",
+  `not_your_client` → "coaching ended". A refusal replaces anything
+  already shown, isn't retried (web), and on mobile drops the cached list.
+  `account_deleted` (the coach's own account pending deletion) is NOT a
+  refusal: generic failure, cache kept (Inspector Brad, #582). The mobile
+  tab re-reads cache + server on refocus, so a refusal compare got shows
+  on the tab too.
+- **Links and images:** coach view links last 5 minutes, so both clients
+  read again on every open and every 4 minutes. Images are cached by photo
+  id, never by link: mobile through `PhotoImage` (`expo-image`
+  `cacheKey` = photo id, disk); web through `photos/usePhotoSrc.ts`
+  (fetch → object URL per photo id, 150 kept per session, falls back to
+  the link itself if the fetch fails).
+- **Web (C3.4a):** `coach/photos/` (own API context, lib, CSS, so the
+  shared coach API files are untouched). `ClientPage` gets `photos` at the
+  end of `WEB_TABS`. Sets by date (clicking one compares it with the
+  latest), pose tabs, side by side or wipe (range input), earlier/later
+  date selects, strip (weight kg, body fat %, weeks apart).
+- **Mobile (C3.4b/c):** `ClientDetailContainer` renders
+  `ClientPhotosContainer` for the Photos tab; compare is
+  `/clients/[id]/photos-compare`. New port method
+  `getCoachClientProgressPhotos` (via `requestRaw` so the 403 `code`
+  survives, as `denial`); cache `cached_coach_client_photos` (per coach and
+  client, new table, cleared on sign-out). Wipe = responder drag plus
+  accessibility increment/decrement. Weight in the coach's unit.
+- **Not on the canvas (flagged on the PR):** the five state messages,
+  "Compare needs two dates", the offline note, web wipe/date selects.
+
 ### 2026-11-27 — APP-C3 web: coach Today, Notifications and notification settings ([PER-131](https://linear.app/evans-software-solutions/issue/PER-131), 1 of 2; branch `claude/per-131-coach-notifications`)
 
 - **Web only.** The iPhone part waits for Brad's answer on where the Notifications entry goes (ticket asks to confirm; question posted on PER-131, 26 Nov).
