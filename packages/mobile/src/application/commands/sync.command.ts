@@ -39,6 +39,12 @@ import {
   applyCoachFormsSyncSuccess,
   COACH_FORMS_ENTITIES,
 } from "./coachForms.command";
+import {
+  applyCoachClientConflict,
+  applyCoachClientSyncSuccess,
+  COACH_CLIENT_ENTITIES,
+  isCoachClientChainBlocked,
+} from "./coachClientProfiles.command";
 import type { ApiError } from "@/shared/errors/result";
 import type { PendingProgressPhotoSet } from "@/domain/models/progressPhotos";
 import {
@@ -715,6 +721,11 @@ export function isMutationEligible(
       .getQueuedEntriesForEntity(entry.entityType, entityId)
       .some((older) => older.id < entry.id && isAutoResolvableSyncEntry(older));
   }
+  // PER-125: an invited client's profile and set-up writes (one revision
+  // chain per profile) and a client's settings go one at a time, in order.
+  if (COACH_CLIENT_ENTITIES.includes(entry.entityType)) {
+    return !isCoachClientChainBlocked(storage, entry);
+  }
   if (
     entry.entityType !== "profile" ||
     entry.entityId === null ||
@@ -1052,6 +1063,17 @@ export async function processSyncQueue(
           response.status === 409 &&
           COACH_FORMS_ENTITIES.includes(entry.entityType) &&
           applyCoachFormsConflict(storage, entry, body)
+        ) {
+          failed++;
+          continue;
+        }
+        // PER-125: an invited client or C3.9 settings changed on another
+        // device (or the client accepted). The cache takes the server copy,
+        // the queued writes are dropped and the screens say so.
+        if (
+          response.status === 409 &&
+          COACH_CLIENT_ENTITIES.includes(entry.entityType) &&
+          applyCoachClientConflict(storage, entry, body)
         ) {
           failed++;
           continue;
@@ -1459,6 +1481,24 @@ export async function processSyncQueue(
         } catch (err) {
           console.warn(
             "[sync] coach resource create succeeded but response capture failed; the next read reconciles:",
+            err,
+          );
+        }
+      }
+
+      // PER-125: an invited-client or settings write synced. Take the
+      // server's copy, swap an offline profile's `local-…` id and rebase later
+      // queued writes. Non-fatal: the request already succeeded.
+      if (COACH_CLIENT_ENTITIES.includes(entry.entityType)) {
+        try {
+          const body =
+            entry.method === "DELETE"
+              ? {}
+              : ((await response.json()) as { data?: unknown });
+          applyCoachClientSyncSuccess(storage, entry, body.data ?? null);
+        } catch (err) {
+          console.warn(
+            "[sync] coach client write succeeded but response capture failed; the next read reconciles:",
             err,
           );
         }

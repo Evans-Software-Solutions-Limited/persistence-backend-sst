@@ -136,3 +136,11 @@ export const COACH_CLIENT_RESOURCES_TABLES = [
 ] as const;
 /** PER-143 the athlete's resources (Coach tab). */
 export const MY_RESOURCES_TABLES = ["cached_my_resources"] as const;
+/** PER-125 the coach's invited clients (profile, set-up and code). */
+export const COACH_CLIENT_PROFILES_TABLES = [
+  "cached_coach_client_profiles",
+] as const;
+/** PER-125 C3.9 settings, per client. */
+export const COACH_CLIENT_SETTINGS_TABLES = [
+  "cached_coach_client_settings",
+] as const;
