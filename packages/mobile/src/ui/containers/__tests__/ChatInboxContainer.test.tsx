@@ -6,7 +6,10 @@ import {
   ChatInboxContainer,
   inboxNotice,
 } from "@/ui/containers/ChatInboxContainer";
-import { useChatStatus } from "@/ui/hooks/useChatSession";
+import {
+  resetRegisteredChatDevice,
+  useChatStatus,
+} from "@/ui/hooks/useChatSession";
 import { channel, chatHarness, ME, message } from "./chatTestKit";
 
 const mockPush = jest.fn();
@@ -21,6 +24,7 @@ jest.mock("expo-router", () => ({
 let appStateListener: ((s: AppStateStatus) => void) | null = null;
 beforeEach(() => {
   mockPush.mockReset();
+  resetRegisteredChatDevice();
   useChatStatus.setState({ status: "idle", openChannelId: null });
   jest.spyOn(AppState, "addEventListener").mockImplementation((_t, l) => {
     appStateListener = l as (s: AppStateStatus) => void;
@@ -203,6 +207,27 @@ describe("ChatInboxContainer (C6c)", () => {
     noToken.render(<ChatInboxContainer />);
     await act(async () => {});
     expect(noToken.chat.devices).toEqual([]);
+  });
+
+  it("signing out removes the Stream push device before disconnecting", async () => {
+    const h = chatHarness({ registerPush: true });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(h.chat.devices).toEqual([{ token: "apns", provider: "apn" }]);
+    await act(async () => v.unmount());
+    expect(h.chat.removedDevices).toEqual(["apns"]);
+    expect(h.chat.connectedAs).toBeNull();
+  });
+
+  it("switching to coach (no Stream push) removes the device", async () => {
+    const h = chatHarness({ registerPush: true });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => v.setRegisterPush(false, <ChatInboxContainer />));
+    expect(h.chat.removedDevices).toEqual(["apns"]);
+    // Nothing registered any more: a later sign-out removes nothing again.
+    await act(async () => v.unmount());
+    expect(h.chat.removedDevices).toEqual(["apns"]);
   });
 
   it("does nothing without a chat adapter", async () => {

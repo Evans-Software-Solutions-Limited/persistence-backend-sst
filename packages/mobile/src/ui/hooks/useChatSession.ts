@@ -10,6 +10,7 @@ import {
   type ChatDeps,
   type ChatUnavailable,
 } from "@/application/commands/chat.command";
+import type { ChatTransportPort } from "@/domain/ports/chat.port";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 import { useOnlineStatus } from "./useOnlineStatus";
@@ -31,6 +32,29 @@ export const useChatStatus = create<ChatSessionState>((set) => ({
   setStatus: (status) => set({ status }),
   setOpenChannel: (openChannelId) => set({ openChannelId }),
 }));
+
+/** The Stream push device this phone registered, and for whom. */
+let registered: { userId: string; token: string } | null = null;
+
+/** Test-only: forget the registered device between tests. */
+export function resetRegisteredChatDevice(): void {
+  registered = null;
+}
+
+/**
+ * Remove this phone's Stream push device for `userId` while still connected
+ * as them (Inspector Brad, #584): signing out, or turning into a coach,
+ * must stop Stream pushing their messages to this phone. Never throws.
+ */
+export async function unregisterChatDevice(
+  chat: ChatTransportPort,
+  userId: string,
+): Promise<void> {
+  const device = registered;
+  if (!device || device.userId !== userId) return;
+  registered = null;
+  if (chat.isConnectedAs(userId)) await chat.removeDevice(device.token);
+}
 
 /**
  * PER-136: owns the Stream connection while the tabs are mounted. When
@@ -103,12 +127,20 @@ export function useChatSession(opts: {
       await refreshChatThreadsCommand(deps, userId);
       if (cancelled) return;
       await flushChatOutboxCommand(deps, userId);
-      if (cancelled || !opts.registerPush) return;
+      if (cancelled) return;
+      if (!opts.registerPush) {
+        await unregisterChatDevice(chat, userId);
+        return;
+      }
       if (!notifications.getNativePushToken) return;
       if ((await notifications.getPermissionStatus()) !== "granted") return;
       const native = await notifications.getNativePushToken();
       if (!cancelled && native.ok) {
-        await chat.addDevice(native.value.token, native.value.provider);
+        const added = await chat.addDevice(
+          native.value.token,
+          native.value.provider,
+        );
+        if (added.ok) registered = { userId, token: native.value.token };
       }
     })();
     return () => {
@@ -127,9 +159,15 @@ export function useChatSession(opts: {
   ]);
 
   // Signing out (or another account) closes the connection.
+  // The device goes first, while still connected as the old user.
   useEffect(
     () => () => {
-      void chat?.disconnect();
+      if (chat) {
+        void (async () => {
+          if (userId) await unregisterChatDevice(chat, userId);
+          await chat.disconnect();
+        })();
+      }
       useChatStatus.getState().setStatus("idle");
     },
     [chat, userId],

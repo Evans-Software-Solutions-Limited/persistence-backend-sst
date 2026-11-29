@@ -65,6 +65,8 @@ export interface ChatTransportPort {
   markRead(channelId: string): Promise<Result<void, ChatError>>;
   /** Listen to live events. Returns an unsubscribe. */
   subscribe(listener: (event: ChatEvent) => void): () => void;
+  /** Stop Stream pushing to this phone (sign-out, or now a coach). */
+  removeDevice(token: string): Promise<Result<void, ChatError>>;
   /** Register this phone for Stream's own pushes (athletes only). */
   addDevice(
     token: string,

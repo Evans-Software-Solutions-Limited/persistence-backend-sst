@@ -281,6 +281,15 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     [transport],
   );
 
+  // Signing out leaves the workspace (this provider unmounts): close the
+  // Stream websocket so it doesn't stay open as the old coach (#584).
+  useEffect(
+    () => () => {
+      void transport.disconnect();
+    },
+    [transport],
+  );
+
   useEffect(() => {
     if (!online) {
       dispatch({ type: "status", status: "offline" });

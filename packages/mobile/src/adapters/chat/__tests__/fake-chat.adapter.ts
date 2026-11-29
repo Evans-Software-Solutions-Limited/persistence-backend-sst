@@ -50,10 +50,13 @@ export class FakeChatTransport implements ChatTransportPort {
   /** Answers for `sendMessage`, in order; then it stores the message. */
   sendResults: (ChatError | null)[] = [];
   sendCalls: { channelId: string; input: ChatSendInput }[] = [];
+  /** When set, each send waits for it (to hold a flush in flight). */
+  sendGate: Promise<void> | null = null;
   uploadResults: Result<string, ChatError>[] = [];
   uploadCalls: { channelId: string; uri: string }[] = [];
   markReadCalls: string[] = [];
   devices: { token: string; provider: string }[] = [];
+  removedDevices: string[] = [];
   disconnects = 0;
   private listeners = new Set<(e: ChatEvent) => void>();
 
@@ -108,6 +111,7 @@ export class FakeChatTransport implements ChatTransportPort {
     input: ChatSendInput,
   ): Promise<Result<ChatMessage, ChatError>> {
     this.sendCalls.push({ channelId, input });
+    if (this.sendGate) await this.sendGate;
     const scripted = this.sendResults.shift();
     if (scripted) return fail(scripted);
     const list = this.server.get(channelId) ?? [];
@@ -157,6 +161,11 @@ export class FakeChatTransport implements ChatTransportPort {
 
   get listenerCount(): number {
     return this.listeners.size;
+  }
+
+  async removeDevice(token: string): Promise<Result<void, ChatError>> {
+    this.removedDevices.push(token);
+    return ok(undefined);
   }
 
   async addDevice(

@@ -481,6 +481,16 @@ describe("Client Messages tab (C3.6a)", () => {
   });
 });
 
+describe("sign-out (Inspector Brad, #584)", () => {
+  it("leaving the workspace disconnects Stream", async () => {
+    const { t, view } = setup();
+    await screen.findByText("Of course.");
+    expect(t.connected).toBe(ME);
+    view.unmount();
+    await waitFor(() => expect(t.connected).toBeNull());
+  });
+});
+
 describe("rail and helpers", () => {
   function Badge() {
     const n = useUnreadThreads();

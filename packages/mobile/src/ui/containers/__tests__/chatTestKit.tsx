@@ -87,9 +87,10 @@ export function chatHarness(
     netInfo,
     ...(opts.withChat === false ? {} : { chat }),
   };
+  let registerPush = opts.registerPush ?? false;
   const wrap = (ui: ReactElement) => (
     <AdapterProvider adapters={adapters}>
-      <Session registerPush={opts.registerPush ?? false}>{ui}</Session>
+      <Session registerPush={registerPush}>{ui}</Session>
     </AdapterProvider>
   );
   const render = (ui: ReactElement) => {
@@ -97,6 +98,11 @@ export function chatHarness(
     return {
       ...utils,
       rerenderWith: (next: ReactElement) => utils.rerender(wrap(next)),
+      /** Re-render with `registerPush` changed (e.g. switched to coach). */
+      setRegisterPush: (next: boolean, ui: ReactElement) => {
+        registerPush = next;
+        utils.rerender(wrap(ui));
+      },
     };
   };
   return { api, storage, netInfo, chat, notifications, render };

@@ -147,21 +147,51 @@ export class StreamTransport implements ChatTransport {
     this.create = create ?? ((key) => new StreamChat(key, { timeout: 15_000 }));
   }
 
-  async connect(apiKey: string, userId: string, token: () => Promise<string>) {
-    if (this.client && this.userId === userId) return;
+  /** The connect in progress, so concurrent callers share one client. */
+  private connecting: { userId: string; promise: Promise<void> } | null = null;
+  /** Bumped by every disconnect: a connect that finishes after one closes. */
+  private generation = 0;
+
+  connect(
+    apiKey: string,
+    userId: string,
+    token: () => Promise<string>,
+  ): Promise<void> {
+    if (this.client && this.userId === userId) return Promise.resolve();
+    if (this.connecting?.userId === userId) return this.connecting.promise;
+    const promise = this.open(apiKey, userId, token).finally(() => {
+      if (this.connecting?.promise === promise) this.connecting = null;
+    });
+    this.connecting = { userId, promise };
+    return promise;
+  }
+
+  private async open(
+    apiKey: string,
+    userId: string,
+    token: () => Promise<string>,
+  ) {
     await this.disconnect();
+    const generation = this.generation;
     const client = this.create(apiKey);
     const sub = client.on((e) => {
       const mapped = mapEvent(e);
       if (mapped) for (const l of [...this.listeners]) l(mapped);
     });
-    this.off = () => sub.unsubscribe();
+    const off = () => sub.unsubscribe();
+    this.off = off;
     try {
       await client.connectUser({ id: userId }, token);
     } catch (err) {
-      this.off();
-      this.off = null;
+      off();
+      if (this.off === off) this.off = null;
       throw toFailure(err);
+    }
+    if (generation !== this.generation) {
+      // Disconnected (signed out) while connecting: don't keep it open.
+      sub.unsubscribe();
+      await client.disconnectUser().catch(() => undefined);
+      throw new ChatTransportError(null, "Chat was disconnected");
     }
     this.client = client;
     this.userId = userId;
@@ -172,6 +202,7 @@ export class StreamTransport implements ChatTransport {
   }
 
   async disconnect() {
+    this.generation += 1;
     const client = this.client;
     this.off?.();
     this.off = null;

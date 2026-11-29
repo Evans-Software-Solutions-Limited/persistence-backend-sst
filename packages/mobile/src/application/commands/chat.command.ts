@@ -25,6 +25,7 @@ import {
   composerAccess,
   isSendable,
   mergeMessages,
+  outboxAsMessage,
   reconcileThreads,
   refusedCopy,
   sendableOutbox,
@@ -269,10 +270,32 @@ export function flushChatOutboxCommand(
   userId: string,
 ): Promise<FlushResult> {
   const running = inFlight.get(userId);
-  if (running) return running;
-  const run = flush(deps, userId).finally(() => inFlight.delete(userId));
+  if (running) {
+    // A message queued while a run is in flight isn't in that run's
+    // snapshot: ask the run to go round once more when it finishes.
+    rerun.add(userId);
+    return running;
+  }
+  const run = drain(deps, userId).finally(() => inFlight.delete(userId));
   inFlight.set(userId, run);
   return run;
+}
+
+const rerun = new Set<string>();
+
+/**
+ * Flush, then again while calls arrived during the pass (Inspector Brad,
+ * #584). Bounded: a pass never asks for another itself, and an offline pass
+ * (something left waiting) stops; the reconnect flushes the rest.
+ */
+async function drain(deps: ChatDeps, userId: string): Promise<FlushResult> {
+  let result: FlushResult;
+  do {
+    rerun.delete(userId);
+    result = await flush(deps, userId);
+  } while (rerun.has(userId) && result.waiting === 0);
+  rerun.delete(userId);
+  return result;
 }
 
 async function flush(deps: ChatDeps, userId: string): Promise<FlushResult> {
@@ -312,6 +335,9 @@ async function sendOne(
     message: string,
   ) => {
     if (kind === "duplicate") {
+      // An earlier send landed: keep it in the thread as sent until the
+      // next load brings Stream's copy (Inspector Brad, #584).
+      recordMessage(deps, userId, outboxAsMessage(item), true);
       deps.storage.removeChatOutboxItem(userId, item.id);
       return "sent" as const;
     }

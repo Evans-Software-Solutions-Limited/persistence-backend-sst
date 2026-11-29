@@ -80,6 +80,42 @@ function fakeClient(channel = fakeChannel()) {
 }
 
 describe("StreamTransport (PER-136)", () => {
+  it("concurrent connects share one client (Inspector Brad, #584)", async () => {
+    const f = fakeClient();
+    let release!: () => void;
+    f.raw.connectUser.mockImplementationOnce(
+      () => new Promise<undefined>((r) => (release = () => r(undefined))),
+    );
+    const create = vi.fn(() => f.client);
+    const t = new StreamTransport(create);
+    const a = t.connect("k", "coach", async () => "t");
+    const b = t.connect("k", "coach", async () => "t");
+    await Promise.resolve();
+    await Promise.resolve();
+    release();
+    await Promise.all([a, b]);
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(f.raw.connectUser).toHaveBeenCalledTimes(1);
+    expect(t.isConnectedAs("coach")).toBe(true);
+  });
+
+  it("a disconnect during connect closes the new client", async () => {
+    const f = fakeClient();
+    let release!: () => void;
+    f.raw.connectUser.mockImplementationOnce(
+      () => new Promise<undefined>((r) => (release = () => r(undefined))),
+    );
+    const t = new StreamTransport(() => f.client);
+    const a = t.connect("k", "coach", async () => "t");
+    await Promise.resolve();
+    await Promise.resolve();
+    await t.disconnect();
+    release();
+    await expect(a).rejects.toMatchObject({ status: null });
+    expect(t.isConnectedAs("coach")).toBe(false);
+    expect(f.raw.disconnectUser).toHaveBeenCalled();
+  });
+
   it("connects once, maps events, and reconnects as another user", async () => {
     const f = fakeClient();
     const t = new StreamTransport(() => f.client);

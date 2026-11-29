@@ -78,6 +78,7 @@ function fakeClient(channel = fakeChannel()) {
     channel: jest.fn(() => channel),
     queryChannels: jest.fn(async () => [channel]),
     addDevice: jest.fn(async () => ({})),
+    removeDevice: jest.fn(async () => ({})),
   };
   return {
     client: client as unknown as StreamChat,
@@ -231,6 +232,13 @@ describe("StreamChatAdapter", () => {
       value: undefined,
     });
     expect(f.raw.addDevice).toHaveBeenCalledWith("tok", "apn");
+    expect(await adapter.removeDevice("tok")).toEqual({
+      ok: true,
+      value: undefined,
+    });
+    expect(f.raw.removeDevice).toHaveBeenCalledWith("tok");
+    f.raw.removeDevice.mockRejectedValueOnce(new Error("no"));
+    expect((await adapter.removeDevice("tok")).ok).toBe(false);
   });
 
   it("passes Stream errors through", async () => {

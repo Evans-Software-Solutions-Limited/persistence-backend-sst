@@ -246,6 +246,13 @@ export class StreamChatAdapter implements ChatTransportPort {
     return result.ok ? ok(undefined) : result;
   }
 
+  async removeDevice(token: string): Promise<Result<void, ChatError>> {
+    const result = await attempt(() =>
+      this.requireClient().removeDevice(token),
+    );
+    return result.ok ? ok(undefined) : result;
+  }
+
   private emit(event: Event): void {
     const mapped = mapEvent(event);
     if (!mapped) return;

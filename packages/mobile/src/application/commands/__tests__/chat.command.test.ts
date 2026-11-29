@@ -246,6 +246,47 @@ describe("outbox replay", () => {
     expect(chat.sendCalls.map((c) => c.input.id)).toEqual(["msg-1"]);
     expect(chat.server.get(CH)).toHaveLength(1);
     expect(storage.getChatOutbox(COACH)).toEqual([]);
+    // It stays in the thread as sent (Inspector Brad, #584).
+    expect(storage.getCachedChatMessages(COACH, CH).map((m) => m.id)).toEqual([
+      "msg-1",
+    ]);
+    expect(storage.getCachedChatThreads(COACH)[0]!.lastMessage!.id).toBe(
+      "msg-1",
+    );
+  });
+
+  it("a message queued while a flush is in flight goes in a second pass", async () => {
+    const { deps, chat, storage } = await ready();
+    let open!: () => void;
+    chat.sendGate = new Promise((r) => (open = r));
+    queueChatMessageCommand(deps, COACH, CH, draft("first"));
+    const first = flushChatOutboxCommand(deps, COACH);
+    await Promise.resolve();
+    queueChatMessageCommand(deps, COACH, CH, draft("second"));
+    const joined = flushChatOutboxCommand(deps, COACH);
+    chat.sendGate = null;
+    open();
+    await Promise.all([first, joined]);
+    expect(chat.sendCalls.map((c) => c.input.text)).toEqual([
+      "first",
+      "second",
+    ]);
+    expect(storage.getChatOutbox(COACH)).toEqual([]);
+  });
+
+  it("an offline pass doesn't loop on a rerun request", async () => {
+    const { deps, chat } = await ready();
+    let open!: () => void;
+    chat.sendGate = new Promise((r) => (open = r));
+    chat.sendResults.push(OFFLINE);
+    queueChatMessageCommand(deps, COACH, CH, draft("one"));
+    const first = flushChatOutboxCommand(deps, COACH);
+    await Promise.resolve();
+    void flushChatOutboxCommand(deps, COACH);
+    chat.sendGate = null;
+    open();
+    expect((await first).waiting).toBe(1);
+    expect(chat.sendCalls).toHaveLength(1);
   });
 
   it("a dropped connection keeps the message and the order", async () => {
