@@ -896,15 +896,18 @@ describe("ClientDetailRepository.getClientDetail", () => {
 
   // ── Module g (AI summary) read — the aggregate NEVER infers ─────────────────
 
+  // PER-156: the shared cache — the latest row in the cycle, here from the
+  // day before the concluded day, so today's generation is still unspent.
   const CACHED_ROW = {
     id: "sum-1",
+    coversDate: "2026-07-06",
     summary: "Solid week — hit calories 4/6 logged days. Focus: protein.",
     model: "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
     refreshCount: 0,
     generatedAt: new Date("2026-07-08T06:00:00.000Z"),
   };
 
-  it("aiSummary — cached row for the concluded day, refresh unused + coach can spend ⇒ canManualRefresh true", async () => {
+  it("aiSummary — the latest cached row, today's generation unspent + coach can spend ⇒ canManualRefresh true", async () => {
     countSummaryTodayMock.mockResolvedValue(3); // under the 40 default
     (getDb as any).mockReturnValue(
       makeDb({
@@ -921,7 +924,8 @@ describe("ClientDetailRepository.getClientDetail", () => {
     );
     expect(out.aiSummary).toEqual({
       summary: CACHED_ROW.summary,
-      coversDate: COVERS_DATE,
+      // The day the cached summary covers, not the concluded day.
+      coversDate: "2026-07-06",
       generatedAt: "2026-07-08T06:00:00.000Z",
       canManualRefresh: true,
     });
@@ -931,12 +935,12 @@ describe("ClientDetailRepository.getClientDetail", () => {
     );
   });
 
-  it("aiSummary — the one manual refresh already spent (refresh_count ≥ 1) ⇒ canManualRefresh false, no entitlement/ceiling read", async () => {
+  it("aiSummary — already generated today (covers the concluded day) ⇒ canManualRefresh false, no entitlement/ceiling read", async () => {
     (getDb as any).mockReturnValue(
       makeDb({
         byTable: {
           profiles: [{ tz: "Europe/London" }],
-          client_ai_summaries: [{ ...CACHED_ROW, refreshCount: 1 }],
+          client_ai_summaries: [{ ...CACHED_ROW, coversDate: COVERS_DATE }],
         },
       }),
     );
@@ -947,7 +951,7 @@ describe("ClientDetailRepository.getClientDetail", () => {
     );
     expect(out.aiSummary.summary).toBe(CACHED_ROW.summary);
     expect(out.aiSummary.canManualRefresh).toBe(false);
-    // Short-circuits on the spent refresh — never spends a read on entitlement.
+    // Short-circuits on the daily cap — never spends a read on entitlement.
     expect(assertEntitlementMock).not.toHaveBeenCalled();
     expect(countSummaryTodayMock).not.toHaveBeenCalled();
   });

@@ -1309,6 +1309,10 @@ export const clientAiSummaries = pgTable(
       week: number;
       of: number | null;
     }>(),
+    // PER-156: a hash of the evidence the summary was made from. The read
+    // reuses the latest row while the current evidence hashes the same. Null
+    // on rows written before it (treated as stale).
+    evidenceKey: text("evidence_key"),
   },
   (t) => [
     uniqueIndex("client_ai_summaries_trainer_client_date_key").on(
@@ -4240,3 +4244,5 @@ export * from "./progressPhotosSchema";
 export * from "./coachResourcesSchema";
 // PER-120 (design E): coach–client chat channels (Stream).
 export * from "./chatSchema";
+// PER-156: AI weekly summary generation leases.
+export * from "./aiSummaryCacheSchema";

@@ -1,5 +1,48 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-29 — BE: AI weekly summary as a shared cache, generated on read ([PER-156](https://linear.app/evans-software-solutions/issue/PER-156); branch `claude/per-156-ai-summary-cache`)
+
+Backend only, additive. Builds on PER-115 (#576). Brad's 29 Nov decisions.
+
+- **Read:** new `GET /trainers/me/clients/:clientId/ai-summary`; the 1.2.0
+  `POST` (same path, `{ manual? }`) runs the same `readWeeklySummary`
+  (`trainers/services/weeklySummaryRead.ts`). Gates: `resolveCoachScope`
+  (403) → `ai_access` (402) → first week → read-audit → cache.
+- **First week:** now 7 days after the relationship's `activated_at`
+  (`firstSummaryOn = start + 7`), replacing PER-115's "Monday after the first
+  full week". `state: 'firstWeek'` + `firstSummaryOn`, no reads, no AI.
+- **Cache:** the latest `client_ai_summaries` row in the current coaching
+  cycle (`getLatest` joins the active relationship, `generated_at >=
+  activated_at`). Every device and the client-detail aggregate (module g, now
+  `getLatest`) see it. New column `evidence_key` (`v1:` + sha256 of the
+  key-sorted evidence).
+- **Rule** (`weeklySummaryCache.ts`): (1) a row already generated for today's
+  concluded client-local day → serve (daily cap, UNIQUE(trainer, client,
+  covers_date)); (2) under 24h old → serve without reading evidence
+  (`manual` skips only this); (3) load evidence, same key → serve; different →
+  regenerate. Switched-off areas are never loaded, so they can't trigger one.
+  No evidence → cached row kept, or `summary: null` with no AI call.
+- **One AI call:** lease table `client_ai_summary_claims` (PK trainer+client,
+  `claim_token`, `claimed_until`), claimed by one `INSERT … ON CONFLICT DO
+  UPDATE … WHERE claimed_until < now`. Losers serve the cache with
+  `refreshing: true`, or (no cache) poll for the winner's row up to 15s then
+  `state: 'generating'`. With a cache, the holder waits 8s for the AI, else
+  serves the cache `refreshing: true` (no background work in Lambda; an
+  unfinished lease expires after 60s). AI failure / ceiling / budget → cache
+  if any, else the old 503/429s.
+- **Response additions:** `state` gains `'generating'`; new `refreshing`.
+  `coversDate` is now the cached row's day. `canManualRefresh` = today's
+  generation unspent and under the per-coach ceiling. `updateRefresh`/
+  `getForDay` removed; manual refresh no longer gets a second call per day.
+- **Migration:** `20261129231500_client_ai_summary_cache.sql` (+ rollback).
+  Not run anywhere.
+- Tests: `weeklySummaryCache.integration.test.ts` (PGlite: first week, two
+  devices, concurrent reads = 1 call, regeneration, 24h, daily cap, switch
+  gating, 403/isolation, lease expiry, migration up/down/up), handler unit
+  suite rewritten, `weeklySummaryCache.test.ts`.
+- Not verified: real Bedrock, staging, Lambda behaviour of the timed-out
+  generation.
+
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 
 Screens for design E on PER-120's backend (#570). Plain `stream-chat@9.55.0`

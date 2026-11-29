@@ -28,6 +28,7 @@ import {
   AI_COACH_SUMMARY_ENDPOINT,
   ClientAiSummaryRepository,
 } from "./clientAiSummaryRepository";
+import { generatedToday } from "../trainers/services/weeklySummaryCache";
 import { assertEntitlement } from "../entitlement/assertEntitlement";
 import {
   addDaysISO,
@@ -224,25 +225,21 @@ export class ClientDetailRepository {
   }
 
   /**
-   * Module g read — the cached summary row for the concluded day, or a null
-   * shell. NEVER triggers a Bedrock inference (design.md § Module g): the
-   * generation path is the POST endpoint only. `canManualRefresh` mirrors the
-   * design contract — a row exists, its one manual refresh is unused
-   * (refresh_count < 1), the coach still has `ai_access`, AND the coach is under
-   * the per-coach daily ceiling. The entitlement + ceiling reads are cheap and
-   * only run when a refreshable row actually exists (no row / spent row →
-   * short-circuit false, zero extra reads).
+   * Module g read — the shared cached summary for this coach and client
+   * (PER-156: the latest one in the current coaching cycle, the same one every
+   * device and the summary route see), or a null shell. NEVER triggers an
+   * inference: generation happens on the summary route's read.
+   * `canManualRefresh` (the 1.2.0 Regenerate button) is true while today's one
+   * generation is unspent, the coach still has `ai_access`, AND the coach is
+   * under the per-coach daily ceiling. The entitlement + ceiling reads only run
+   * when a refreshable row exists.
    */
   private async getAiSummaryModule(
     trainerId: string,
     clientId: string,
     coversDate: string,
   ): Promise<AiSummaryModule> {
-    const row = await this.aiSummaries.getForDay(
-      trainerId,
-      clientId,
-      coversDate,
-    );
+    const row = await this.aiSummaries.getLatest(trainerId, clientId);
     if (!row) {
       return {
         summary: null,
@@ -252,10 +249,11 @@ export class ClientDetailRepository {
       };
     }
     const canManualRefresh =
-      row.refreshCount < 1 && (await this.coachCanSpendOnSummary(trainerId));
+      !generatedToday(row.coversDate, coversDate) &&
+      (await this.coachCanSpendOnSummary(trainerId));
     return {
       summary: row.summary,
-      coversDate,
+      coversDate: row.coversDate,
       generatedAt: row.generatedAt,
       canManualRefresh,
     };
