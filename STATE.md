@@ -15,6 +15,39 @@
 - Inspector Brad #578, round 4 (29 Nov): a reset clears the stale error on a refused (never sent) time unless it's still being typed in; settings controls are disabled only offline, not while a save runs (the save queue keeps order), so a click right after a time field's blur registers.
 - Inspector Brad #578, round 5 (29 Nov): settings saves redesigned around a `desired` ref (latest value per field) and a pending count. Each change holds a pending slot before its async check, updates `desired` and queues a job; a job builds its body from `desired` when sent, with the latest revision. The form resets to the server copy (and `desired` with it) only when nothing is pending: on drain, or a refetch. A 409 sets `desired` to the server copy; a failed save reverts only its own fields.
 - Inspector Brad #578, round 6 (29 Nov): notice and error clear when the coach makes a change (`hold()`), not when a job is sent, so a failure's message survives queued jobs. A failed job reverts its fields only if it's still the newest job queued for them (per-field job ids), so a newer choice, even one already coalesced into the failed body, is sent by the later job.
+
+### 2026-11-27 — APP-I2 part 1: web coach calendar and schedule sheet ([PER-144](https://linear.app/evans-software-solutions/issue/PER-144); branch `claude/per-144-coach-calendar`)
+
+Web only (part 1 of 2; the iPhone and athlete screens follow). Uses BE-I2
+(#568). No backend, mobile, native or migration change.
+
+- **Calendar (C4a)** at `/coach/today/calendar`: a week grid (Mon–Sun,
+  `?week=YYYY-MM-DD`), the five-colour key, sessions laid side by side when
+  they overlap, forms due grouped per day and form ("Weekly check-in due ·
+  11 clients", opens who and links their Check-ins tab), cancelled sessions
+  faded, a now line, empty / failed / offline states. Queue | Calendar tabs;
+  Queue links to PER-131's `/coach/today` (not on main until #578 merges).
+- **Session dialog:** kind, when, where / video link, workout, weekly,
+  reminder, notes, each attendee's answer. Edit and Cancel for sessions that
+  haven't started; a repeating session cancels "this one" or "this and
+  later" (`?scope=series`).
+- **Schedule sheet (C4c)**, react-hook-form + TypeBox
+  (`calendar/scheduleForm.ts`): kind tabs, date, time, length, where or video
+  link, workout (`GET /workouts?type=mine`), weekly repeat (up to 26), and
+  "Sam gets: Invite + reminder …". From Client Detail's header (new
+  Schedule button, `ScheduleFromClient`) it books that client only; from
+  the calendar it adds a client picker and Your training. Edits send only
+  changed fields with `expectedRevision`; 422 `invalid_session` / 404
+  `workout_not_found` land on fields; 409 `revision_conflict` reloads and
+  says so. `Idempotency-Key` per sheet.
+- **Shared files:** all new code in `packages/web/src/coach/calendar/` with
+  its own API context, queries and CSS. `CoachApp.tsx` gets one route before
+  the catch-all; `ClientPage.tsx` one import and one line in the header.
+  After a write it invalidates the calendar and `["coach","notifications",
+  "today"]` (PER-131's Today key) by literal key.
+- **Tests:** `calendarLib.test.ts`, `calendar.test.tsx` (new files ≈98%
+  lines).
+
 ### 2026-11-27 — Coach resources screens, web + iPhone + athlete ([PER-143](https://linear.app/evans-software-solutions/issue/PER-143); branch `claude/per-143-resources`)
 
 App only, on the merged BE-I1 routes (PER-122 #563, PER-150 #574). No
