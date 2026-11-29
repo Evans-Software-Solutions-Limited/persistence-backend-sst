@@ -15,6 +15,46 @@
 - Inspector Brad #578, round 4 (29 Nov): a reset clears the stale error on a refused (never sent) time unless it's still being typed in; settings controls are disabled only offline, not while a save runs (the save queue keeps order), so a click right after a time field's blur registers.
 - Inspector Brad #578, round 5 (29 Nov): settings saves redesigned around a `desired` ref (latest value per field) and a pending count. Each change holds a pending slot before its async check, updates `desired` and queues a job; a job builds its body from `desired` when sent, with the latest revision. The form resets to the server copy (and `desired` with it) only when nothing is pending: on drain, or a refetch. A 409 sets `desired` to the server copy; a failed save reverts only its own fields.
 - Inspector Brad #578, round 6 (29 Nov): notice and error clear when the coach makes a change (`hold()`), not when a job is sent, so a failure's message survives queued jobs. A failed job reverts its fields only if it's still the newest job queued for them (per-field job ids), so a newer choice, even one already coalesced into the failed body, is sent by the later job.
+### 2026-11-27 — Coach resources screens, web + iPhone + athlete ([PER-143](https://linear.app/evans-software-solutions/issue/PER-143); branch `claude/per-143-resources`)
+
+App only, on the merged BE-I1 routes (PER-122 #563, PER-150 #574). No
+backend, migration, native or app-version change.
+
+- **Web** (`packages/web/src/coach/resources/`): client tab C3.7a at
+  `/coach/clients/:id/resources` (list with Opened / Not opened, Remove,
+  "Add resources for {name}" picker: search, multi-select, Upload new, Link,
+  "Add N for {name}"); Library → Resources C5b at `/coach/library/resources`
+  (search, All · Files · Links, detail panel, Share with several clients,
+  Delete = removed from every client). Upload = presigned
+  `POST /trainers/me/media/uploads` → PUT → `POST /trainers/me/resources`.
+  Link and Upload are react-hook-form + TypeBox (`lib/resources.ts`), 422s
+  mapped onto fields. 403 `resources_off` shown in words; the tab also reads
+  C3.9 settings and says up front when Resources is off (remove still works).
+- **iPhone coach** (`packages/mobile/src/ui/{containers,presenters}/coachResources/`):
+  C3.7b tab (replaces the placeholder), C3.7c Add resources sheet, Link sheet
+  and photo-name sheet (RHF), Library → Resources segment with Share and
+  Delete. Upload uses the shared `imagePicker.ts` flow + JPEG conversion,
+  online only, no expo-file-system, no document picker (PDF upload is web
+  only).
+- **Athlete**: Coach tab "Resources" section (replaces the placeholder),
+  filtered to the selected coach, opens links / short-lived file links via
+  `Linking`; expired file links are re-fetched (needs a connection).
+- **Offline** (`application/commands/coachResources.command.ts`): caches
+  `cached_coach_resources`, `cached_coach_client_resources`,
+  `cached_my_resources`. Queued: link create (keyed), assign, opened stamp.
+  An offline link's `local-…` id is swapped in the library, client tabs and
+  queued assigns on sync (`applyCoachResourcesSyncSuccess`, hooked in
+  `sync.command.ts`). Online link/assign go direct so 422 / 403 show at once;
+  a queued assign later refused with `resources_off` shows a dismissable note.
+- Shared-file touches (appended): mobile ports/adapters/in-memory doubles,
+  `tables.ts`, `sync.command.ts`, sqlite schema; `requestRaw` now sends an
+  `Idempotency-Key` when given. Web `coachApi`, `helpers.tsx`, `coach.css`,
+  `icons.tsx`, `ClientPage` WEB_TABS, `FormsLibrary` LibraryTabs (Resources
+  link).
+- Differences from the canvas (API has no data for them): no "Opened 3
+  times" counts (opened stamped once), no Video type / durations, no C5b
+  "Shared with" / "Opens" columns or "Also in" / "Replace file", no
+  Collections chip.
 
 ### 2026-11-26 — BE-B2: AI weekly summary by area, with the first-week rule ([PER-115](https://linear.app/evans-software-solutions/issue/PER-115); branch `claude/per-115-ai-weekly-summary`)
 
