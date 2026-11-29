@@ -7,7 +7,7 @@ import {
   vi,
   type Mock,
 } from "vitest";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import {
   MAX_CACHED,
   clearPhotoCache,
@@ -139,5 +139,52 @@ describe("usePhotoSrc (PER-138)", () => {
     expect(
       fetchMock.mock.calls.filter(([u]) => u.includes("/keep.")),
     ).toHaveLength(1);
+  });
+
+  it("a load shared with a tile that left still shows on the tile that stayed", async () => {
+    // Fill the cache with photos on screen, so a new photo nobody holds
+    // would be the first to go.
+    const full = ids("e", MAX_CACHED);
+    const view = render(<Tiles ids={full} />);
+    await waitFor(() =>
+      expect(full.every((id) => srcOf(id)?.startsWith("blob:"))).toBe(true),
+    );
+    let finish: () => void = () => {};
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<FakeResponse>((resolve) => {
+          finish = () =>
+            resolve({ ok: true, blob: async () => new Blob(["jpg"]) });
+        }),
+    );
+    // Two tiles of the same photo wait on one download; the first leaves.
+    function Pair({ both }: { both: boolean }) {
+      return (
+        <>
+          <Tiles ids={full} />
+          {both && <Tile key="left" p={photo("shared")} />}
+          <span data-testid="stay-wrap">
+            <Tile key="stay" p={photo("shared")} />
+          </span>
+        </>
+      );
+    }
+    view.rerender(<Pair both />);
+    view.rerender(<Pair both={false} />);
+    await act(async () => {
+      finish();
+      await Promise.resolve();
+    });
+    await waitFor(() =>
+      expect(
+        document
+          .querySelector('[data-testid="stay-wrap"] img')
+          ?.getAttribute("src"),
+      ).toMatch(/^blob:/),
+    );
+    expect(
+      fetchMock.mock.calls.filter(([u]) => u.includes("/shared.")),
+    ).toHaveLength(1);
+    expect(revoked).toEqual([]);
   });
 });

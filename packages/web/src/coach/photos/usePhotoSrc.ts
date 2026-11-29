@@ -106,13 +106,18 @@ export function usePhotoSrc(photo: ClientPhoto | null): string | null {
       load(id, urlRef.current).then(
         () => {
           if (!live) {
-            prune();
+            // Deferred, so mounted tiles waiting on the same load take
+            // their reference before anything is pruned.
+            queueMicrotask(prune);
             return;
           }
           const src = acquire(id);
           if (src) {
             holding = true;
             setHeld({ id, src });
+          } else {
+            // Evicted before this tile could hold it: use the view link.
+            setFailedId(id);
           }
         },
         () => {
