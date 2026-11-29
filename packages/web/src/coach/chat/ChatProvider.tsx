@@ -305,6 +305,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       try {
         dispatch({ type: "status", status: "connecting" });
         const first = await api.chatToken();
+        // Unmounted (signed out) while the token was fetched: don't connect.
+        if (cancelled) return;
         let initial: string | null = first.token;
         await transport.connect(first.apiKey, first.userId, async () => {
           if (initial) {

@@ -275,6 +275,42 @@ describe("ChatInboxContainer (C6c)", () => {
     expect(h.chat.connectedAs).toBe("user-2");
   });
 
+  it("backgrounded while the token loads: the late connect is closed", async () => {
+    const h = chatHarness();
+    let release!: () => void;
+    const token = h.api.chatToken;
+    h.api.getChatToken = jest.fn(
+      () =>
+        new Promise((r) => {
+          release = () => r({ ok: true, value: token });
+        }),
+    ) as typeof h.api.getChatToken;
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => appStateListener?.("background"));
+    await act(async () => release());
+    expect(h.chat.connectedAs).toBeNull();
+  });
+
+  it("a rerun that still wants the user keeps the late connect", async () => {
+    const h = chatHarness();
+    let release!: () => void;
+    const token = h.api.chatToken;
+    h.api.getChatToken = jest.fn(
+      () =>
+        new Promise((r) => {
+          release = () => r({ ok: true, value: token });
+        }),
+    ) as typeof h.api.getChatToken;
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    // Going offline and back reruns the session for the same user.
+    await act(async () => h.netInfo.setConnected(false));
+    await act(async () => h.netInfo.setConnected(true));
+    await act(async () => release());
+    expect(h.chat.connectedAs).toBe(ME);
+  });
+
   it("does nothing without a chat adapter", async () => {
     const h = chatHarness({ withChat: false });
     const v = h.render(<ChatInboxContainer />);

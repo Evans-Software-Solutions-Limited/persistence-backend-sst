@@ -37,9 +37,17 @@ export const useChatStatus = create<ChatSessionState>((set) => ({
 /** The Stream push device this phone registered, and for whom. */
 let registered: { userId: string; token: string } | null = null;
 
+/**
+ * The user the latest session run wants connected, or null (signed out,
+ * backgrounded). A connect that finishes after its run was cancelled checks
+ * this before keeping the websocket open (Inspector Brad, #584).
+ */
+let wanted: string | null = null;
+
 /** Test-only: forget the registered device between tests. */
 export function resetRegisteredChatDevice(): void {
   registered = null;
+  wanted = null;
 }
 
 /**
@@ -106,8 +114,12 @@ export function useChatSession(opts: {
   const active = opts.enabled && !!chat && !!userId && foreground;
 
   useEffect(() => {
-    if (!chat || !userId) return;
+    if (!chat || !userId) {
+      wanted = null;
+      return;
+    }
     if (!active) {
+      wanted = null;
       void chat.disconnect();
       useChatStatus.getState().setStatus("idle");
       return;
@@ -116,6 +128,7 @@ export function useChatSession(opts: {
       useChatStatus.getState().setStatus("offline");
       return;
     }
+    wanted = userId;
     const deps: ChatDeps = { api, storage, chat };
     let cancelled = false;
     const unsubscribe = chat.subscribe((event) => {
@@ -133,7 +146,15 @@ export function useChatSession(opts: {
     useChatStatus.getState().setStatus("connecting");
     void (async () => {
       const connected = await connectChatCommand(deps, userId);
-      if (cancelled) return;
+      if (cancelled) {
+        // Signed out or backgrounded while the token was fetched: don't
+        // leave a websocket open as this user (Stream would hold back their
+        // pushes), unless a newer run still wants them connected.
+        if (wanted !== userId && chat.isConnectedAs(userId)) {
+          await chat.disconnect();
+        }
+        return;
+      }
       if (!connected.ok) {
         useChatStatus.getState().setStatus(connected.error);
         // The thread list still loads, so cached threads stay current.

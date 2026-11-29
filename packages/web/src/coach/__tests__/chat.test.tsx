@@ -482,6 +482,37 @@ describe("Client Messages tab (C3.6a)", () => {
 });
 
 describe("sign-out (Inspector Brad, #584)", () => {
+  it("unmounting while the token loads never connects", async () => {
+    const t = new FakeTransport();
+    let release!: () => void;
+    const api = fakeApi({
+      chatChannels: vi.fn().mockResolvedValue([channel()]),
+      chatToken: vi.fn(
+        () =>
+          new Promise((r) => {
+            release = () =>
+              r({ apiKey: "k", userId: ME, token: "t", expiresAt: "x" });
+          }),
+      ),
+    });
+    const view = renderCoach(
+      <ChatTransportContext.Provider value={() => t}>
+        <ChatProvider>
+          <MessagesPage />
+        </ChatProvider>
+      </ChatTransportContext.Provider>,
+      {
+        route: "/coach/messages/coach-rel-1",
+        path: "/coach/messages/:channelId?",
+        api,
+      },
+    );
+    await waitFor(() => expect(api.chatToken).toHaveBeenCalled());
+    view.unmount();
+    await act(async () => release());
+    expect(t.connected).toBeNull();
+  });
+
   it("leaving the workspace disconnects Stream", async () => {
     const { t, view } = setup();
     await screen.findByText("Of course.");
