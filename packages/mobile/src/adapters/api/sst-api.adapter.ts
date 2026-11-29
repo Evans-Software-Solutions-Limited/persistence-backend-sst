@@ -234,6 +234,7 @@ import type {
   WaterToday,
 } from "@/domain/models/nutrition";
 import type { InvitePreview, MyCoaching } from "@/domain/models/myCoaching";
+import type { ChatChannel, ChatToken } from "@/domain/models/chat";
 import type {
   AthleteFormRequests,
   FormAnswerUpload,
@@ -3756,6 +3757,16 @@ export class SSTApiAdapter implements ApiPort {
     );
     const denial = denialFromResponse(status, json?.code);
     return fail<CoachPhotosApiError>(denial ? { ...base, denial } : base);
+  }
+
+  // -- PER-136 (APP-E1): coach-client messages --
+
+  async getChatToken(): Promise<Result<ChatToken, ApiError>> {
+    return this.requestEnvelope<ChatToken>("/chat/token", { method: "POST" });
+  }
+
+  async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {
+    return this.requestEnvelope<ChatChannel[]>("/chat/channels");
   }
 }
 

@@ -409,6 +409,15 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
     savedMeals: vi.fn().mockResolvedValue(SAVED_MEALS),
     searchFoods: vi.fn().mockResolvedValue(FOODS),
     clientAdherence: vi.fn().mockResolvedValue(ADHERENCE),
+    // PER-136: no conversations unless a test adds some.
+    chatToken: vi.fn().mockResolvedValue({
+      apiKey: "stream-key",
+      userId: "coach-1",
+      token: "stream-token",
+      expiresAt: "2099-01-01T00:00:00.000Z",
+    }),
+    chatChannels: vi.fn().mockResolvedValue([]),
+    workouts: vi.fn().mockResolvedValue([{ id: "w-upper", name: "Upper B" }]),
     ...over,
   };
   return api;

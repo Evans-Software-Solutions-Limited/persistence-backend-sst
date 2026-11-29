@@ -14,6 +14,7 @@ import { SetupContainer } from "./setup/SetupContainer";
 import { CoachLayout } from "./shell/CoachLayout";
 import { CoachCallback, CoachSignIn } from "./shell/CoachSignIn";
 import { WhoContainer } from "./who/WhoContainer";
+import { MessagesPage } from "./chat/MessagesPage";
 import { NotificationSettingsContainer } from "./notifications/NotificationSettingsContainer";
 import { NotificationsContainer } from "./notifications/NotificationsContainer";
 import { TodayContainer } from "./notifications/TodayContainer";
@@ -91,6 +92,8 @@ export default function CoachApp() {
           path="library/meal-plans/:planId/edit"
           element={<PlanEditorContainer key="edit" />}
         />
+        {/* PER-136: Messages (C6a). */}
+        <Route path="messages/:channelId?" element={<MessagesPage />} />
         {/* PER-131: Today (C2a), Notifications (C10e) and settings (C6b). */}
         <Route path="today" element={<TodayContainer />} />
         <Route path="notifications" element={<NotificationsContainer />} />

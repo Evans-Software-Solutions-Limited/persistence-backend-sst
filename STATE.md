@@ -1,5 +1,50 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
+
+Screens for design E on PER-120's backend (#570). Plain `stream-chat@9.55.0`
+JS client only (pure JS, added to mobile and web; no Stream RN SDK, no native
+module, no app.json change). Channel type `coaching`, queried with
+`type: "coaching"`; the app never creates channels or changes members. No
+backend, migration or native change.
+
+- **Mobile:** `ChatTransportPort` (`domain/ports/chat.port.ts`) +
+  `StreamChatAdapter` (`adapters/chat/`, optional `chat` adapter in
+  `providers.tsx`). Pure rules in `domain/services/chat.service.ts`; commands
+  in `application/commands/chat.command.ts`. New SQLite tables
+  `cached_chat_threads` (per channel), `cached_chat_messages` (last 100 per
+  channel, one JSON row) and `chat_outbox` (per message, client-made id);
+  all wiped with the other caches. A message is queued first, then
+  `flushChatOutboxCommand` sends oldest-first with the stored id (single
+  flight per user; stops at the first network failure to keep order).
+  Stream "already exists" = sent; 4xx (frozen, no access) = `failed` with
+  Retry / Delete; 5xx/network = stays pending. Photos upload once
+  (`uploadedImageUrl` kept). `GET /chat/channels` drops threads the server no
+  longer lists (athlete after coaching ends) with their messages and outbox.
+- **Session:** `useChatSession` in the tabs layout (coach, or coached
+  athlete): token → connect → live events → refresh → flush; disconnects in
+  the background. Athletes who aren't trainer-eligible register the native
+  APNs/FCM token with Stream (`addDevice`, only when notifications are already
+  granted); coaches never do (their pushes come from coach events, Brad 26 Nov).
+- **Push taps:** `chatPushRoute.ts`. Stream payload (`sender: stream.chat`,
+  `channel_id`/`cid`, top level or under `stream`) → `/chat/<channelId>`;
+  coach event `kind: message_received` + `clientId` → `/chat/client-<id>`.
+- **iPhone screens:** coach Messages tab = inbox (C6c); thread route
+  `app/(app)/chat/[channelId].tsx` (C6d / C3.6b); client detail header
+  message button and Messages tab open the thread (back to the client);
+  Messages badge = threads with unread. Athlete Coach tab: Message button by
+  the coach's name + latest-message card (hidden when the coach switched
+  Messages off). Composer = react-hook-form + TypeBox (`ui/forms/chatForms.ts`);
+  coach can attach a photo (phone camera / library via the shared picker)
+  and link a workout, meal plan or form.
+- **Web:** `/coach/messages/:channelId?` (C6a) and the client Messages tab
+  (C3.6a) under `ChatProvider` (in `CoachLayout`); rail Messages link live with
+  the unread count; header Message button. Composer = react-hook-form +
+  TypeBox (`coach/chat/chatForm.ts`). No offline outbox on the web: a failed
+  send shows "Not sent" with Retry (same id) / Delete.
+- Not verified: real Stream (grants, push payload shape, duplicate-id error
+  text), any device or browser run, staging.
+
 ### 2026-11-27 — APP-A2: iPhone add client (C11f–s), invited client (C11i), C3.9 settings, offline caches ([PER-125](https://linear.app/evans-software-solutions/issue/PER-125); branch `claude/per-125-iphone-add-client`)
 
 Mobile only, over the air on 1.2.0: no backend, migration or native change.

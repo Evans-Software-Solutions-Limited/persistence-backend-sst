@@ -144,3 +144,10 @@ export const COACH_CLIENT_PROFILES_TABLES = [
 export const COACH_CLIENT_SETTINGS_TABLES = [
   "cached_coach_client_settings",
 ] as const;
+/** PER-136 coach-client message threads (the inbox). */
+export const CHAT_THREAD_TABLES = ["cached_chat_threads"] as const;
+/** PER-136 each thread's last 100 messages, and the outbox. */
+export const CHAT_MESSAGE_TABLES = [
+  "cached_chat_messages",
+  "chat_outbox",
+] as const;

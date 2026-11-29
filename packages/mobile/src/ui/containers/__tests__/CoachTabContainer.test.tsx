@@ -10,12 +10,15 @@ import type {
   LocalFormState,
 } from "@/domain/models/athleteForms";
 import type { Adapters } from "@/shared/types";
+import type { ChatThread } from "@/domain/models/chat";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   CoachTabContainer,
   coachingSince,
+  latestFromCoach,
 } from "@/ui/containers/CoachTabContainer";
+import { notifyChatChanged } from "@/application/commands/chat.command";
 
 const mockParams: { coachId?: string; nav?: string } = {};
 const mockFocus: { cb: (() => void | (() => void)) | null } = { cb: null };
@@ -120,6 +123,29 @@ function setup(opts: {
   /** Re-render as a new navigation to the (still mounted) tab would. */
   const renavigate = () => utils.rerender(tree());
   return { api, storage, netInfo, renavigate, ...utils };
+}
+
+/** PER-136: a cached thread with a coach (by their user id). */
+function seedThread(
+  storage: InMemoryStorageAdapter,
+  trainerId: string,
+  over: Partial<ChatThread> = {},
+): ChatThread {
+  const t: ChatThread = {
+    relationshipId: "r",
+    channelId: `coach-${trainerId}`,
+    otherParty: { id: trainerId, name: "Ellie Hart", avatarUrl: null },
+    state: "active",
+    lastMessage: null,
+    unread: 0,
+    otherLastReadAt: null,
+    ...over,
+  };
+  storage.cacheChatThreads("athlete-1", [
+    ...storage.getCachedChatThreads("athlete-1"),
+    t,
+  ]);
+  return t;
 }
 
 describe("CoachTabContainer", () => {
@@ -237,11 +263,13 @@ describe("CoachTabContainer", () => {
   it("marks every not-yet-built C2e section as in development", async () => {
     const utils = setup({ server: [ELLIE] });
     await act(async () => {});
-    for (const key of ["messages", "plan"]) {
+    for (const key of ["plan"]) {
       expect(utils.getByTestId(`coach-tab-dev-${key}`)).toBeTruthy();
     }
     expect(utils.getByText("Your plan from Ellie")).toBeTruthy();
-    expect(utils.getAllByText(/In development/).length).toBe(2);
+    expect(utils.getAllByText(/In development/).length).toBe(1);
+    // PER-136: messages are built, so they're no longer a placeholder.
+    expect(utils.queryByTestId("coach-tab-dev-messages")).toBeNull();
     expect(utils.queryByTestId("coach-tab-dev-forms")).toBeNull();
     // PER-143: Resources is live.
     expect(utils.queryByTestId("coach-tab-dev-resources")).toBeNull();
@@ -414,5 +442,93 @@ describe("coachingSince", () => {
     );
     expect(coachingSince(null, now)).toBe("Your coach");
     expect(coachingSince("not a date", now)).toBe("Your coach");
+  });
+});
+
+describe("Coach tab messages (PER-136, C2e)", () => {
+  beforeEach(() => {
+    mockPush.mockReset();
+    delete mockParams.coachId;
+    delete mockParams.nav;
+  });
+
+  it("shows the latest message, unread, and opens the thread", async () => {
+    const utils = setup({ server: [ELLIE] });
+    seedThread(utils.storage, "t-rel-ellie", {
+      unread: 1,
+      lastMessage: {
+        id: "m",
+        channelId: "coach-t-rel-ellie",
+        userId: "t-rel-ellie",
+        text: "Great week. Add 2.5 kg on Lower A.",
+        createdAt: new Date().toISOString(),
+        attachments: [],
+      },
+    });
+    await act(async () => notifyChatChanged());
+    expect(utils.getByText("Great week. Add 2.5 kg on Lower A.")).toBeTruthy();
+    expect(utils.getByTestId("coach-tab-messages-unread")).toBeTruthy();
+    fireEvent.press(utils.getByTestId("coach-tab-messages"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/chat/coach-t-rel-ellie");
+    fireEvent.press(utils.getByTestId("coach-tab-message"));
+    expect(mockPush).toHaveBeenCalledTimes(2);
+  });
+
+  it("before any message it invites one; with no thread it says it's coming", async () => {
+    const utils = setup({ server: [ELLIE] });
+    await act(async () => {});
+    expect(utils.getByTestId("coach-tab-messages-pending")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-message")).toBeNull();
+    seedThread(utils.storage, "t-rel-ellie");
+    await act(async () => notifyChatChanged());
+    expect(utils.getByText("No messages yet. Say hello.")).toBeTruthy();
+  });
+
+  it("hidden when the coach switched Messages off", async () => {
+    const off = { ...ELLIE, features: { ...ELLIE.features, messages: false } };
+    const utils = setup({ server: [off] });
+    seedThread(utils.storage, "t-rel-ellie");
+    await act(async () => notifyChatChanged());
+    expect(utils.queryByTestId("coach-tab-messages")).toBeNull();
+    expect(utils.queryByTestId("coach-tab-message")).toBeNull();
+  });
+
+  it("latestFromCoach counts this phone's unsent message", () => {
+    const thread: ChatThread = {
+      relationshipId: "r",
+      channelId: "c",
+      otherParty: { id: "t", name: null, avatarUrl: null },
+      state: "active",
+      lastMessage: null,
+      unread: 0,
+      otherLastReadAt: null,
+    };
+    const item = {
+      id: "o",
+      channelId: "c",
+      userId: "me",
+      text: "hi",
+      link: null,
+      localImageUri: null,
+      uploadedImageUrl: null,
+      createdAt: "2026-11-29T10:00:00.000Z",
+      status: "pending" as const,
+      error: null,
+      attempts: 0,
+    };
+    expect(latestFromCoach(thread, [item], "me")!.id).toBe("o");
+    expect(latestFromCoach(thread, [], "me")).toBeNull();
+    const newer = {
+      ...thread,
+      lastMessage: {
+        id: "s",
+        channelId: "c",
+        userId: "t",
+        text: "x",
+        createdAt: "2026-11-29T11:00:00.000Z",
+        attachments: [],
+      },
+    };
+    expect(latestFromCoach(newer, [item], "me")!.id).toBe("s");
   });
 });

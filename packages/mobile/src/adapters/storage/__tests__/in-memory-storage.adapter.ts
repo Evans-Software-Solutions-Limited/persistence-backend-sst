@@ -70,6 +70,11 @@ import type {
   AthleteFormRequests,
   LocalFormState,
 } from "@/domain/models/athleteForms";
+import type {
+  ChatMessage,
+  ChatOutboxItem,
+  ChatThread,
+} from "@/domain/models/chat";
 import type { UserMeal } from "@/domain/models/userMeals";
 import type {
   NutritionPlansCache,
@@ -1317,6 +1322,71 @@ export class InMemoryStorageAdapter implements StoragePort {
     this.formLocals.get(userId)?.delete(requestId);
   }
 
+  // PER-136: cached_chat_threads + cached_chat_messages + chat_outbox.
+  private chatThreads = new Map<string, ChatThread[]>();
+  private chatMessages = new Map<string, ChatMessage[]>();
+  private chatOutbox = new Map<string, Map<string, ChatOutboxItem>>();
+
+  getCachedChatThreads(userId: string): ChatThread[] {
+    return JSON.parse(
+      JSON.stringify(this.chatThreads.get(userId) ?? []),
+    ) as ChatThread[];
+  }
+
+  cacheChatThreads(userId: string, threads: ChatThread[]): void {
+    this.chatThreads.set(
+      userId,
+      JSON.parse(JSON.stringify(threads)) as ChatThread[],
+    );
+  }
+
+  getCachedChatMessages(userId: string, channelId: string): ChatMessage[] {
+    return JSON.parse(
+      JSON.stringify(this.chatMessages.get(`${userId}|${channelId}`) ?? []),
+    ) as ChatMessage[];
+  }
+
+  cacheChatMessages(
+    userId: string,
+    channelId: string,
+    messages: ChatMessage[],
+  ): void {
+    this.chatMessages.set(
+      `${userId}|${channelId}`,
+      JSON.parse(JSON.stringify(messages)) as ChatMessage[],
+    );
+  }
+
+  removeChatChannel(userId: string, channelId: string): void {
+    this.chatThreads.set(
+      userId,
+      (this.chatThreads.get(userId) ?? []).filter(
+        (t) => t.channelId !== channelId,
+      ),
+    );
+    this.chatMessages.delete(`${userId}|${channelId}`);
+    const box = this.chatOutbox.get(userId);
+    for (const [id, item] of box ?? []) {
+      if (item.channelId === channelId) box!.delete(id);
+    }
+  }
+
+  getChatOutbox(userId: string): ChatOutboxItem[] {
+    return [...(this.chatOutbox.get(userId)?.values() ?? [])]
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+      .map((i) => JSON.parse(JSON.stringify(i)) as ChatOutboxItem);
+  }
+
+  saveChatOutboxItem(userId: string, item: ChatOutboxItem): void {
+    const box = this.chatOutbox.get(userId) ?? new Map();
+    box.set(item.id, JSON.parse(JSON.stringify(item)) as ChatOutboxItem);
+    this.chatOutbox.set(userId, box);
+  }
+
+  removeChatOutboxItem(userId: string, id: string): void {
+    this.chatOutbox.get(userId)?.delete(id);
+  }
+
   cacheActiveSession(userId: string, session: WorkoutSession): void {
     this.activeSessions.set(userId, cloneSession(session));
     // Inspector Brad PR #62 (high severity, belt-and-braces): drop a
@@ -1802,6 +1872,9 @@ export class InMemoryStorageAdapter implements StoragePort {
     this.myCoaches.clear();
     this.formRequests.clear();
     this.formLocals.clear();
+    this.chatThreads.clear();
+    this.chatMessages.clear();
+    this.chatOutbox.clear();
     this.trainingLogIds.clear();
     this.trainingLogRecords.clear();
     this.metadata.clear();

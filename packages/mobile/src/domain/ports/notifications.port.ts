@@ -70,6 +70,15 @@ export interface NotificationsPort {
    * `string | null` deepLink can't express that difference.
    */
   getLastNotificationResponse(): Promise<NotificationResponseInfo | null>;
+
+  /**
+   * PER-136: the raw native push token (APNs on iOS, FCM on Android) for
+   * registering this phone with Stream's own push (athletes). Never sent to
+   * our backend. Optional so test doubles needn't provide it.
+   */
+  getNativePushToken?(): Promise<
+    Result<{ token: string; provider: "apn" | "firebase" }, NotificationError>
+  >;
 }
 
 /**

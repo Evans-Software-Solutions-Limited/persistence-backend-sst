@@ -1,8 +1,6 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { useCoachLibraryTab } from "@/state/coach-library-tab";
 import { CoachLibraryContainer } from "@/ui/containers/CoachLibraryContainer";
-import { CoachMessagesPresenter } from "@/ui/presenters/coachForms/CoachMessagesPresenter";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   COACH,
   makeForm,
@@ -159,15 +157,5 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
     expect(view.getByTestId("coach-library-title").props.children).toBe(
       "Programmes",
     );
-  });
-});
-
-describe("Messages tab", () => {
-  it("is In development (PER-92)", () => {
-    const view = renderWithTheme(<CoachMessagesPresenter />);
-    expect(view.getByTestId("coach-messages-placeholder")).toBeTruthy();
-    expect(
-      view.getByText("In development (PER-92). Not in this build yet."),
-    ).toBeTruthy();
   });
 });

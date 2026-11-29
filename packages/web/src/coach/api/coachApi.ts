@@ -41,6 +41,9 @@ import type {
   PlanAssignment,
   PlanInput,
   RecipeShare,
+  ChatChannel,
+  ChatToken,
+  WorkoutSummary,
 } from "./types";
 
 /**
@@ -681,6 +684,22 @@ export const coachApi = {
     (
       await coachFetch<Data<ClientAdherence>>(
         `/trainers/me/clients/${encodeURIComponent(clientId)}/adherence?window=7d`,
+      )
+    ).data,
+
+  // PER-136: coach-client messages (BE-E1b). Not under /trainers/me: both
+  // coaches and athletes call these, and the API authorizes them itself.
+  chatToken: async () =>
+    (await coachFetch<Data<ChatToken>>("/chat/token", json("POST"))).data,
+
+  chatChannels: async () =>
+    (await coachFetch<Data<ChatChannel[]>>("/chat/channels")).data,
+
+  /** The coach's own workouts, for linking one in a message (PER-136). */
+  workouts: async () =>
+    (
+      await coachFetch<{ data: WorkoutSummary[] }>(
+        "/workouts?type=mine&limit=100&ownerLibraryOnly=true",
       )
     ).data,
 };

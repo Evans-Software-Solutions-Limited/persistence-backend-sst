@@ -919,11 +919,6 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
         .refreshKey,
     ).toBe(1);
 
-    fireEvent.press(strip().getByTestId("client-tab-messages"));
-    const placeholder = renderWithTheme(<>{props().tabBody}</>);
-    expect(
-      placeholder.getByText("In development (PER-92). Not in this build yet."),
-    ).toBeTruthy();
     fireEvent.press(strip().getByTestId("client-tab-notes"));
     expect(
       renderWithTheme(<>{props().tabBody}</>).getByTestId(
@@ -961,6 +956,36 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
       pathname: "/(app)/clients/[id]/habits",
       params: { id: "client-1", name: "Jordan" },
     });
+    expect(props().tabBody).toBeNull();
+  });
+
+  it("PER-136: Messages and the header button open the client's thread", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    const thread = {
+      pathname: "/(app)/chat/[channelId]",
+      params: {
+        channelId: "client-client-1",
+        back: "Jordan Blake",
+        from: "client",
+      },
+    };
+    fireEvent.press(strip().getByTestId("client-tab-messages"));
+    expect(mockPush).toHaveBeenLastCalledWith(thread);
+    expect(props().tabBody).toBeNull();
+    mockPush.mockClear();
+    act(() => props().onMessage!());
+    expect(mockPush).toHaveBeenLastCalledWith(thread);
+  });
+
+  it("?tab=messages opens on Overview (Messages is its own screen)", async () => {
+    mockParams.tab = "messages";
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
     expect(props().tabBody).toBeNull();
   });
 

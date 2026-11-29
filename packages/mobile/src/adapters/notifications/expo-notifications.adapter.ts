@@ -20,6 +20,7 @@ import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { AppState } from "react-native";
 import { resolveNotificationRoute } from "@/application/notifications/deep-link";
+import { chatRouteFromPush } from "@/application/notifications/chatPushRoute";
 import { runNativePermissionRequest } from "@/lib/nativePermissionQueue";
 import type {
   LocalNotification,
@@ -44,6 +45,15 @@ function extractDeepLink(
   const data = response?.notification?.request?.content?.data as
     | Record<string, unknown>
     | undefined;
+  // PER-136: a message push opens its thread. Stream's APNs payload can sit
+  // outside `data`, so the raw trigger payload is checked too.
+  const trigger = response?.notification?.request?.trigger as
+    | { payload?: unknown }
+    | null
+    | undefined;
+  const chatRoute =
+    chatRouteFromPush(data) ?? chatRouteFromPush(trigger?.payload);
+  if (chatRoute) return chatRoute;
   // Tolerate both `deepLink` (handlers/spec) and `deeplink` (DB triggers).
   const deepLink = data?.deepLink ?? data?.deeplink;
   const notificationType = data?.notification_type ?? data?.type;
@@ -230,6 +240,31 @@ export class ExpoNotificationsAdapter implements NotificationsPort {
     const response = await Notifications.getLastNotificationResponseAsync();
     if (!response) return null;
     return toResponseInfo(response);
+  }
+
+  /**
+   * PER-136: the native APNs / FCM token, for Stream's own push (athletes).
+   * Only called once notifications are allowed, so it never prompts.
+   */
+  async getNativePushToken(): Promise<
+    Result<{ token: string; provider: "apn" | "firebase" }, NotificationError>
+  > {
+    try {
+      const result = await Notifications.getDevicePushTokenAsync();
+      const token =
+        typeof result.data === "string" ? result.data : String(result.data);
+      return ok({
+        token,
+        provider: result.type === "ios" ? "apn" : "firebase",
+      });
+    } catch (err) {
+      return fail({
+        kind: "notification",
+        code: "token_failed",
+        message:
+          err instanceof Error ? err.message : "Failed to get the device token",
+      });
+    }
   }
 
   async scheduleLocalNotification(

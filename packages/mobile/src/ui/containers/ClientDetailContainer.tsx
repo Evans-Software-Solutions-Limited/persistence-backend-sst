@@ -44,11 +44,10 @@ import { ClientSettingsContainer } from "@/ui/containers/coachClients/ClientSett
 import { firstName } from "@/domain/services/coachClientProfiles.service";
 import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientNutritionContainer";
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
+import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
-const TAB_TICKETS: Partial<Record<ClientTab, string>> = {
-  messages: "PER-92",
-};
+const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
 
 /**
  * Build the <BodyTrendPresenter> props from a trend series — the same
@@ -109,7 +108,8 @@ export function ClientDetailContainer() {
   } = useLocalSearchParams<{ id: string; name?: string; tab?: string }>();
   // PER-129: the C3 tab strip. Overview is the single-scroll content below.
   const [tab, setTab] = useState<ClientTab>(
-    isClientTab(tabParam) ? tabParam : "overview",
+    // Messages opens its own screen (PER-136), so it's never the open tab.
+    isClientTab(tabParam) && tabParam !== "messages" ? tabParam : "overview",
   );
   const [tabRefreshKey, setTabRefreshKey] = useState(0);
   const detail = useGetClientDetail(id);
@@ -412,6 +412,20 @@ export function ClientDetailContainer() {
     [id, name, detail.data, router],
   );
 
+  // PER-136 (C3.6b): the header message button and the Messages tab open
+  // the conversation with this client, back to the client.
+  const onMessage = useCallback(() => {
+    if (!id) return;
+    router.push({
+      pathname: "/(app)/chat/[channelId]",
+      params: {
+        channelId: `${CLIENT_THREAD_PREFIX}${id}`,
+        back: detail.data?.client.name ?? name ?? "Client",
+        from: "client",
+      },
+    } as never);
+  }, [id, name, detail.data, router]);
+
   const onAddNote = useCallback(() => {
     if (!id) return;
     openNoteCreate(id, refreshAll);
@@ -460,12 +474,14 @@ export function ClientDetailContainer() {
       online={online}
       onRegenerateSummary={onRegenerateSummary}
       onRemoveClient={onRemoveClient}
+      onMessage={onMessage}
       tabStrip={
         <ClientTabStrip
           active={tab}
           onChange={(next) => {
             // Habits already has its own screen (18-habit-setup).
             if (next === "habits") onManageHabits();
+            else if (next === "messages") onMessage();
             else setTab(next);
           }}
         />

@@ -577,3 +577,26 @@ export interface RecipeShare {
   sourceRecipeId: string;
   created: boolean;
 }
+
+// ─── Messages (PER-136, chat/chatHandlers.ts) ────────────────────────────────
+
+export interface ChatToken {
+  apiKey: string;
+  userId: string;
+  token: string;
+  expiresAt: string;
+}
+
+/** One coaching conversation (`GET /chat/channels`). */
+export interface ChatChannel {
+  relationshipId: string;
+  /** Stream channel id (`coach-<relationshipId>`), type `coaching`. */
+  channelId: string;
+  otherParty: { id: string; name: string | null; avatarUrl: string | null };
+  state: "active" | "frozen";
+}
+
+export interface WorkoutSummary {
+  id: string;
+  name: string;
+}

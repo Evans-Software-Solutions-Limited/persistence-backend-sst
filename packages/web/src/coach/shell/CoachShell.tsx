@@ -9,6 +9,7 @@ import {
   IconUsers,
 } from "../ui/icons";
 import { Avatar } from "../ui/parts";
+import { useUnreadThreads } from "../chat/ChatProvider";
 
 /**
  * The K-layout rail (canvas C11a/C3.9/C8). Today and Notifications
@@ -17,8 +18,8 @@ import { Avatar } from "../ui/parts";
  * rather than link to an empty page.
  */
 export interface CoachShellProps {
-  /** Which place is open (PER-129 adds Library, PER-131 Today and Notifications). */
-  active?: "clients" | "library" | "today" | "notifications";
+  /** Which place is open (PER-129 adds Library, PER-131 Today and Notifications, PER-136 Messages). */
+  active?: "clients" | "library" | "today" | "notifications" | "messages";
   coachName: string;
   coachInitials: string;
   activeCount: number | null;
@@ -38,6 +39,26 @@ function Later({ icon, label }: { icon: ReactNode; label: string }) {
       <span style={{ flex: 1 }}>{label}</span>
       <span className="sr-only">({LATER})</span>
     </span>
+  );
+}
+
+/** PER-136: Messages, with the number of threads with something unread. */
+function MessagesLink({ current }: { current: boolean }) {
+  const unread = useUnreadThreads();
+  return (
+    <Link
+      to="/coach/messages"
+      className="coach-nav-item"
+      aria-current={current ? "page" : undefined}
+    >
+      <IconChat />
+      <span style={{ flex: 1 }}>Messages</span>
+      {!!unread && (
+        <span className="count mono" aria-label={`${unread} unread`}>
+          {unread}
+        </span>
+      )}
+    </Link>
   );
 }
 
@@ -108,7 +129,7 @@ export function CoachShell({
             <IconBook />
             <span style={{ flex: 1 }}>Library</span>
           </Link>
-          <Later icon={<IconChat />} label="Messages" />
+          <MessagesLink current={active === "messages"} />
           <Later icon={<IconUser />} label="You" />
         </nav>
         <div className="spacer" style={{ flex: 1 }} />

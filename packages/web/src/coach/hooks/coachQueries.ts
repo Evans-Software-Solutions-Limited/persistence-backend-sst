@@ -47,6 +47,8 @@ export const coachKeys = {
   recipes: ["coach", "recipes"] as const,
   savedMeals: ["coach", "saved-meals"] as const,
   foodSearch: (query: string) => ["coach", "food-search", query] as const,
+  chatChannels: ["coach", "chat-channels"] as const,
+  workouts: ["coach", "workouts"] as const,
 };
 
 /** `navigator.onLine`, kept live by the browser's online/offline events. */

@@ -211,6 +211,7 @@ import type {
   RemoteRecap,
 } from "@/domain/models/trainingReads";
 import type { InvitePreview, MyCoaching } from "@/domain/models/myCoaching";
+import type { ChatChannel, ChatToken } from "@/domain/models/chat";
 import type {
   AthleteFormRequests,
   FormAnswerUpload,
@@ -4724,6 +4725,38 @@ export class InMemoryApiAdapter implements ApiPort {
       JSON.parse(
         JSON.stringify({ sets, asOf: "2026-11-27T10:00:00.000Z" }),
       ) as CoachProgressPhotos,
+    );
+  }
+
+  // -- PER-136 (APP-E1): coach-client messages --
+
+  public chatToken: ChatToken = {
+    apiKey: "stream-key",
+    userId: "user-1",
+    token: "stream-token",
+    expiresAt: "2026-11-30T10:00:00.000Z",
+  };
+  /** Answers for `getChatToken`, in order; then `chatToken`. */
+  public chatTokenResults: Result<ChatToken, ApiError>[] = [];
+  public getChatTokenCalls = 0;
+
+  async getChatToken(): Promise<Result<ChatToken, ApiError>> {
+    this.getChatTokenCalls += 1;
+    return this.chatTokenResults.shift() ?? this.mayFail({ ...this.chatToken });
+  }
+
+  public chatChannels: ChatChannel[] = [];
+  /** Answers for `getChatChannels`, in order; then `chatChannels`. */
+  public chatChannelsResults: Result<ChatChannel[], ApiError>[] = [];
+  public getChatChannelsCalls = 0;
+
+  async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {
+    this.getChatChannelsCalls += 1;
+    return (
+      this.chatChannelsResults.shift() ??
+      this.mayFail(
+        JSON.parse(JSON.stringify(this.chatChannels)) as ChatChannel[],
+      )
     );
   }
 }

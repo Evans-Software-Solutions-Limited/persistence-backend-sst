@@ -423,6 +423,7 @@ describe("rail", () => {
     expect(placeFor("/coach/today")).toBe("today");
     expect(placeFor("/coach/notifications/settings")).toBe("notifications");
     expect(placeFor("/coach/library/forms")).toBe("library");
+    expect(placeFor("/coach/messages/abc")).toBe("messages");
     expect(placeFor("/coach/clients")).toBe("clients");
   });
 

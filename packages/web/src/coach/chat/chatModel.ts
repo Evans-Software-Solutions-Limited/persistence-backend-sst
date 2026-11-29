@@ -1,0 +1,250 @@
+/**
+ * Coach–client messages on the web (PER-136, canvas C6a / C3.6a). Pure
+ * rules: Stream's wire shapes in, what the screens show out. The phone app
+ * has the same rules (packages/mobile chat.service.ts).
+ */
+
+export const CHAT_CHANNEL_TYPE = "coaching";
+export const CHAT_TEXT_MAX = 2000;
+export const CHAT_MESSAGE_LIMIT = 100;
+export const LINK_ATTACHMENT_TYPE = "persistence_link";
+
+export const LINK_KINDS = ["meal_plan", "workout", "form"] as const;
+export type LinkKind = (typeof LINK_KINDS)[number];
+
+export interface ChatLink {
+  kind: LinkKind;
+  id: string;
+  title: string;
+}
+
+export type ChatAttachment =
+  | { type: "image"; url: string }
+  | { type: "link"; link: ChatLink };
+
+export interface ChatMessage {
+  id: string;
+  userId: string;
+  text: string;
+  createdAt: string;
+  attachments: ChatAttachment[];
+  system?: boolean;
+}
+
+/** Stream's read state and last message for one channel. */
+export interface ThreadSummary {
+  channelId: string;
+  lastMessage: ChatMessage | null;
+  unread: number;
+  otherLastReadAt: string | null;
+}
+
+/** A message sent from this page that Stream hasn't confirmed. */
+export interface PendingMessage {
+  message: ChatMessage;
+  status: "sending" | "failed";
+  error: string | null;
+  /** What to resend (same id: Stream keeps one message per id). */
+  link: ChatLink | null;
+  imageUrl: string | null;
+}
+
+const LINK_LABEL: Record<LinkKind, string> = {
+  meal_plan: "Meal plan",
+  workout: "Workout",
+  form: "Form",
+};
+
+export const linkLabel = (kind: LinkKind) => LINK_LABEL[kind];
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+const str = (v: unknown): string | null =>
+  typeof v === "string" && v.length > 0 ? v : null;
+
+function toIso(v: unknown): string | null {
+  if (v instanceof Date) {
+    return Number.isNaN(v.getTime()) ? null : v.toISOString();
+  }
+  const s = str(v);
+  if (!s) return null;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function attachmentFrom(raw: unknown): ChatAttachment | null {
+  if (!isRecord(raw)) return null;
+  if (raw.type === "image") {
+    const url = str(raw.image_url) ?? str(raw.thumb_url);
+    return url ? { type: "image", url } : null;
+  }
+  if (raw.type === LINK_ATTACHMENT_TYPE) {
+    const id = str(raw.item_id);
+    const title = str(raw.title);
+    const kind = raw.link_kind;
+    if (!id || !title || !(LINK_KINDS as readonly unknown[]).includes(kind)) {
+      return null;
+    }
+    return { type: "link", link: { kind: kind as LinkKind, id, title } };
+  }
+  return null;
+}
+
+/** A Stream message as ours; deleted, thread replies and broken ones: null. */
+export function fromStreamMessage(raw: unknown): ChatMessage | null {
+  if (!isRecord(raw)) return null;
+  const id = str(raw.id);
+  const user = isRecord(raw.user) ? raw.user : null;
+  const userId = str(user?.id) ?? str(raw.user_id);
+  const createdAt = toIso(raw.created_at);
+  if (!id || !userId || !createdAt) return null;
+  if (raw.type === "deleted" || raw.deleted_at) return null;
+  if (str(raw.parent_id) && raw.show_in_channel !== true) return null;
+  return {
+    id,
+    userId,
+    text: typeof raw.text === "string" ? raw.text : "",
+    createdAt,
+    attachments: Array.isArray(raw.attachments)
+      ? raw.attachments
+          .map(attachmentFrom)
+          .filter((a): a is ChatAttachment => a !== null)
+      : [],
+    ...(raw.type === "system" ? { system: true } : {}),
+  };
+}
+
+export function toStreamAttachments(
+  link: ChatLink | null,
+  imageUrl: string | null,
+): Record<string, string>[] {
+  const out: Record<string, string>[] = [];
+  if (imageUrl) out.push({ type: "image", image_url: imageUrl });
+  if (link) {
+    out.push({
+      type: LINK_ATTACHMENT_TYPE,
+      link_kind: link.kind,
+      item_id: link.id,
+      title: link.title,
+    });
+  }
+  return out;
+}
+
+/** Messages by id (newer wins), oldest first, the last `limit`. */
+export function mergeMessages(
+  a: readonly ChatMessage[],
+  b: readonly ChatMessage[],
+  limit = CHAT_MESSAGE_LIMIT,
+): ChatMessage[] {
+  const byId = new Map<string, ChatMessage>();
+  for (const m of [...a, ...b]) byId.set(m.id, m);
+  const all = [...byId.values()].sort((x, y) =>
+    x.createdAt.localeCompare(y.createdAt),
+  );
+  return all.slice(Math.max(0, all.length - limit));
+}
+
+export function isReadByOther(m: ChatMessage, otherLastReadAt: string | null) {
+  return (
+    !!otherLastReadAt &&
+    new Date(otherLastReadAt).getTime() >= new Date(m.createdAt).getTime()
+  );
+}
+
+/** "You: …", or what a photo / link message is. */
+export function previewOf(m: ChatMessage | null, me: string): string {
+  if (!m) return "No messages yet";
+  let body = m.text.trim();
+  if (!body) {
+    const link = m.attachments.find((a) => a.type === "link");
+    body =
+      link?.type === "link"
+        ? `${linkLabel(link.link.kind)} · ${link.link.title}`
+        : m.attachments.some((a) => a.type === "image")
+          ? "Photo"
+          : "Message";
+  }
+  return m.userId === me ? `You: ${body}` : body;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+
+/** "11:40", "Yest.", "Mon", "28 Oct" (C6a list). */
+export function listTime(iso: string | null, now: Date): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const day = (x: Date) =>
+    new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((day(now) - day(d)) / 86_400_000);
+  if (days <= 0) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (days === 1) return "Yest.";
+  if (days < 7) return DAYS[d.getDay()]!;
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+export function clockTime(iso: string): string {
+  const d = new Date(iso);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** Duplicate id → already sent; 4xx → refused; else try again. */
+export function sendErrorKind(err: {
+  status?: number | null;
+  message?: string;
+}): "duplicate" | "refused" | "retry" {
+  const message = err.message ?? "";
+  if (/already exists/i.test(message)) return "duplicate";
+  const status = err.status ?? 0;
+  if (status === 0 || status === 429 || status >= 500) return "retry";
+  return status >= 400 ? "refused" : "retry";
+}
+
+export function sendErrorCopy(err: { message?: string }): string {
+  return /frozen/i.test(err.message ?? "")
+    ? "Not sent. This conversation has ended."
+    : "Not sent.";
+}
+
+/** Links and photos in a thread, newest first ("Shared in this chat"). */
+export function sharedItems(messages: readonly ChatMessage[]) {
+  return messages
+    .flatMap((m) =>
+      m.attachments.map((a, i) => ({
+        key: `${m.id}-${i}`,
+        attachment: a,
+        createdAt: m.createdAt,
+      })),
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name;
+}
+
+/** The line above the composer for a connection state (null when fine). */
+export function composerNotice(status: string): string | null {
+  switch (status) {
+    case "offline":
+      return "You're offline. Messages send when you're back online.";
+    case "not_configured":
+      return "Messages aren't available yet.";
+    case "error":
+      return "Messages couldn't connect. Try again shortly.";
+    case "connecting":
+      return "Connecting…";
+    default:
+      return null;
+  }
+}
+
+/** Where a link opens on the web (forms only, so far). */
+export function linkHref(link: ChatLink): string | null {
+  return link.kind === "form"
+    ? `/coach/library/forms/${encodeURIComponent(link.id)}`
+    : null;
+}
