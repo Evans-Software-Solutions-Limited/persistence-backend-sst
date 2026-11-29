@@ -8,6 +8,7 @@ import {
   summaryOf,
   toChatError,
 } from "../stream-chat.adapter";
+import { ok } from "@/shared/errors";
 
 type Handler = (e: Event) => void;
 
@@ -211,6 +212,62 @@ describe("StreamChatAdapter", () => {
     expect(f.raw.connectUser).toHaveBeenCalledTimes(1);
     expect(adapter.pendingConnect("coach")).toBeNull();
     expect(adapter.isConnectedAs("coach")).toBe(false);
+  });
+
+  it("a same-user connect while the old client closes shares the connect", async () => {
+    const a = fakeClient();
+    const b = fakeClient();
+    const spare = fakeClient();
+    const made = [a.client, b.client, spare.client];
+    const create = jest.fn(() => made.shift()!);
+    const adapter = new StreamChatAdapter(create);
+    await adapter.connect({ apiKey: "k", userId: "a", token: async () => "t" });
+    let closed: () => void = () => undefined;
+    a.raw.disconnectUser.mockImplementationOnce(
+      () =>
+        new Promise<undefined>(
+          (resolve) => (closed = () => resolve(undefined)),
+        ),
+    );
+    const input = { apiKey: "k", userId: "b", token: async () => "t" };
+    const first = adapter.connect(input);
+    await waitForCall(a.raw.disconnectUser);
+    // B's rerun arrives while A's socket is still closing.
+    const second = adapter.connect(input);
+    closed();
+    expect(await first).toEqual(ok(undefined));
+    expect(await second).toEqual(ok(undefined));
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(spare.raw.connectUser).not.toHaveBeenCalled();
+    expect(adapter.isConnectedAs("b")).toBe(true);
+  });
+
+  it("a disconnect while the old client closes cancels the connect", async () => {
+    const a = fakeClient();
+    const b = fakeClient();
+    const made = [a.client, b.client];
+    const adapter = new StreamChatAdapter(() => made.shift()!);
+    await adapter.connect({ apiKey: "k", userId: "a", token: async () => "t" });
+    let closed: () => void = () => undefined;
+    a.raw.disconnectUser.mockImplementationOnce(
+      () =>
+        new Promise<undefined>(
+          (resolve) => (closed = () => resolve(undefined)),
+        ),
+    );
+    const pending = adapter.connect({
+      apiKey: "k",
+      userId: "b",
+      token: async () => "t",
+    });
+    await waitForCall(a.raw.disconnectUser);
+    const off = adapter.disconnect();
+    closed();
+    await off;
+    const res = await pending;
+    expect(res.ok).toBe(false);
+    expect(b.raw.connectUser).not.toHaveBeenCalled();
+    expect(adapter.isConnectedAs("b")).toBe(false);
   });
 
   it("builds a real client by default", async () => {

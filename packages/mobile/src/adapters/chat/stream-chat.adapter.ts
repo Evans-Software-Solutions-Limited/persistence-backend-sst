@@ -87,6 +87,14 @@ export function summaryOf(channel: Channel, userId: string): ThreadSummary {
  * Stream's own offline storage needs a native module, so it isn't used; the
  * commands keep our SQLite cache and outbox instead.
  */
+/** What a connect cancelled by a disconnect (or a newer connect) returns. */
+const CHAT_CANCELLED: ChatError = {
+  kind: "chat",
+  status: null,
+  code: null,
+  message: "Chat was disconnected",
+};
+
 export class StreamChatAdapter implements ChatTransportPort {
   private client: StreamChat | null = null;
   private userId: string | null = null;
@@ -111,29 +119,37 @@ export class StreamChatAdapter implements ChatTransportPort {
     const pending = this.pendingConnect(input.userId);
     if (pending) return pending;
     if (this.client && this.userId === input.userId) return ok(undefined);
-    await this.disconnect();
-    const client = this.create(input.apiKey);
-    this.client = client;
-    this.userId = input.userId;
-    const sub = client.on((event) => this.emit(event));
-    this.unsubscribeClient = () => sub.unsubscribe();
-    const promise = (async (): Promise<Result<void, ChatError>> => {
+    // Register this connect before anything awaits, so a same-user caller
+    // that arrives while the old client is still closing shares it instead
+    // of building a second client (Inspector Brad, #584).
+    const entry: {
+      userId: string;
+      promise: Promise<Result<void, ChatError>>;
+    } = { userId: input.userId, promise: Promise.resolve(ok(undefined)) };
+    entry.promise = (async (): Promise<Result<void, ChatError>> => {
+      await this.closeClient();
+      // A disconnect, or a connect for someone else, replaced this one
+      // while the old client closed: don't open a client nobody wants.
+      if (this.pending !== entry) return fail(CHAT_CANCELLED);
+      const client = this.create(input.apiKey);
+      this.client = client;
+      this.userId = input.userId;
+      const sub = client.on((event) => this.emit(event));
+      this.unsubscribeClient = () => sub.unsubscribe();
       const result = await attempt(() =>
         client.connectUser({ id: input.userId }, input.token),
       );
-      // Still this client's handshake (a replacing connect or disconnect
-      // has already cleared `pending` otherwise).
-      if (this.client === client) this.pending = null;
+      if (this.pending === entry) this.pending = null;
       if (!result.ok) {
         // A newer connect may already have replaced (and closed) this
         // client; only tear down if it is still the current one.
-        if (this.client === client) await this.disconnect();
+        if (this.client === client) await this.closeClient();
         return result;
       }
       return ok(undefined);
     })();
-    this.pending = { userId: input.userId, promise };
-    return promise;
+    this.pending = entry;
+    return entry.promise;
   }
 
   pendingConnect(userId: string): Promise<Result<void, ChatError>> | null {
@@ -147,8 +163,13 @@ export class StreamChatAdapter implements ChatTransportPort {
   }
 
   async disconnect(): Promise<void> {
-    const client = this.client;
     this.pending = null;
+    await this.closeClient();
+  }
+
+  /** Close the current client without cancelling a connect in progress. */
+  private async closeClient(): Promise<void> {
+    const client = this.client;
     this.unsubscribeClient?.();
     this.unsubscribeClient = null;
     this.client = null;
