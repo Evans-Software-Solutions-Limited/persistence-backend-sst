@@ -611,12 +611,10 @@ describe("Inspector Brad #578", () => {
     expect(until.disabled).toBe(false);
     focusOn(until);
     fireEvent.change(until, { target: { value: "06:30" } });
-    finish(notificationSettings({ revision: 3 }));
-    await waitFor(() =>
-      expect(
-        (screen.getByLabelText("New record") as HTMLSelectElement).disabled,
-      ).toBe(false),
-    );
+    expect(
+      (screen.getByLabelText("New record") as HTMLSelectElement).disabled,
+    ).toBe(false);
+    await act(async () => finish(notificationSettings({ revision: 3 })));
     // The time typed during the save is still there.
     expect(until.value).toBe("06:30");
   });
@@ -839,6 +837,98 @@ describe("Inspector Brad #578", () => {
       (screen.getByLabelText("New record") as HTMLSelectElement).value,
     ).toBe("off");
     expect(until.value).toBe("05:45");
+  });
+
+  it("a refused time gives way to the server's value, without a stale error", async () => {
+    const n = fakeNotificationsApi({
+      settings: vi.fn().mockResolvedValue(
+        notificationSettings({
+          quietHours: { enabled: true, from: "21:00", until: "07:00" },
+        }),
+      ),
+      putSettings: vi.fn().mockResolvedValue(
+        notificationSettings({
+          revision: 3,
+          channels: { ...notificationSettings().channels, record_hit: "off" },
+          quietHours: { enabled: true, from: "21:00", until: "07:00" },
+        }),
+      ),
+    });
+    renderSettings(n);
+    const until = (await screen.findByLabelText("Until")) as HTMLInputElement;
+    focusOn(until);
+    fireEvent.change(until, { target: { value: "21:00" } });
+    blurOff(until);
+    expect(
+      await screen.findByText("Start and end need to be different times."),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("New record"), {
+      target: { value: "off" },
+    });
+    await waitFor(() => expect(until.value).toBe("07:00"));
+    expect(
+      screen.queryByText("Start and end need to be different times."),
+    ).toBeNull();
+    expect(until.getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("a click on the toggle right after editing a time registers, and both save in order", async () => {
+    const saves: Array<(v: unknown) => void> = [];
+    const n = fakeNotificationsApi({
+      settings: vi.fn().mockResolvedValue(
+        notificationSettings({
+          quietHours: { enabled: true, from: "21:00", until: "07:00" },
+        }),
+      ),
+      putSettings: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            saves.push(resolve);
+          }),
+      ),
+    });
+    renderSettings(n);
+    const from = await screen.findByLabelText("From");
+    focusOn(from);
+    fireEvent.change(from, { target: { value: "21:30" } });
+    const toggle = screen.getByRole("switch", { name: "Use quiet hours" });
+    // Mousedown on the toggle blurs the time field and starts its save.
+    blurOff(from);
+    await waitFor(() => expect(n.putSettings).toHaveBeenCalledTimes(1));
+    expect((toggle as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(toggle);
+    await act(async () =>
+      saves[0]!(
+        notificationSettings({
+          revision: 3,
+          quietHours: { enabled: true, from: "21:30", until: "07:00" },
+        }),
+      ),
+    );
+    await waitFor(() => expect(n.putSettings).toHaveBeenCalledTimes(2));
+    expect(n.putSettings.mock.calls[0]![0]).toEqual({
+      quietHours: { enabled: true, from: "21:30", until: "07:00" },
+      expectedRevision: 2,
+    });
+    expect(n.putSettings.mock.calls[1]![0]).toEqual({
+      quietHours: { enabled: false, from: "21:30", until: "07:00" },
+      expectedRevision: 3,
+    });
+    await act(async () =>
+      saves[1]!(
+        notificationSettings({
+          revision: 4,
+          quietHours: { enabled: false, from: "21:30", until: "07:00" },
+        }),
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole("switch", { name: "Use quiet hours" })
+          .getAttribute("aria-checked"),
+      ).toBe("false"),
+    );
   });
 
   it("when a chip's count drops to 0, Today falls back to All", async () => {

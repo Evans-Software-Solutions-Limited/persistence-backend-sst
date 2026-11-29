@@ -22,7 +22,6 @@ export interface NotificationSettingsViewProps {
   errors: { quietFrom?: string; quietUntil?: string };
   timeZone: string;
   emailAvailable: boolean;
-  busy: boolean;
   offlineAsOf: string | null;
   notice: string | null;
   error: string | null;
@@ -83,7 +82,8 @@ function TimeField({
 
 export function NotificationSettingsView(p: NotificationSettingsViewProps) {
   const offline = p.offlineAsOf !== null;
-  const off = offline || p.busy;
+  // Not disabled while a save runs: saves queue in order (Inspector Brad, #578).
+  const off = offline;
   return (
     <>
       <BackLink to="/coach/notifications" label="Notifications" />

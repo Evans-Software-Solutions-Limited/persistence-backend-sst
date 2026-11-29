@@ -12,6 +12,7 @@
 - Inspector Brad #578 fixes (27 Nov): quiet-hours times save on blur, never disabled mid-save, and saves run one at a time with the revision the last one returned; programme end dates (`YYYY-MM-DD`) parse on the local calendar (`calendarDate`); Mark all read sends the loaded unread ids, not `{all: true}`; Today's filter falls back to All when its chip disappears.
 - Inspector Brad #578, second pass (27 Nov): the settings form resets to the server copy whenever it changes (save, refetch, 409), keeping only the time field being typed in, so nothing stays dirty or gets re-sent stale. Mark all read sends ids when every unread event is loaded, else `{all: true}` (over-200 case; server `asOf` bound is Brad's call).
 - Inspector Brad #578, round 3 (27 Nov): a channel change validates and saves only `channels`; the field "being typed in" is the focused ref only while its input is `document.activeElement` (an unmounted field follows the server again); the error-path reset keeps that field, and a 409 relies on the cache-driven reset.
+- Inspector Brad #578, round 4 (29 Nov): a reset clears the stale error on a refused (never sent) time unless it's still being typed in; settings controls are disabled only offline, not while a save runs (the save queue keeps order), so a click right after a time field's blur registers.
 
 ### 2026-11-25 — BE-E1b Stream chat: tokens, channels per relationship, freeze on end, webhook ([PER-120](https://linear.app/evans-software-solutions/issue/PER-120); branch `claude/per-120-stream-chat-backend`)
 

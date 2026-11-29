@@ -33,6 +33,8 @@ const TIME_INPUT_IDS: Record<TimeField, string> = {
   quietUntil: "quiet-until",
 };
 
+const TIME_FIELDS: TimeField[] = ["quietFrom", "quietUntil"];
+
 const QUIET_FIELDS: (keyof NotificationSettingsValues)[] = [
   "quietEnabled",
   "quietFrom",
@@ -54,7 +56,6 @@ export function NotificationSettingsContainer() {
   const queryClient = useQueryClient();
   const online = useOnline();
   const q = useNotificationSettings();
-  const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -85,6 +86,10 @@ export function NotificationSettingsContainer() {
     const typing = typingField();
     if (typing) next[typing] = form.getValues(typing);
     form.reset(next, { keepErrors: true });
+    // A time the form refused was never sent, so the server's value replaces
+    // it: drop its error too, unless the coach is still typing in it
+    // (Inspector Brad, #578).
+    form.clearErrors(TIME_FIELDS.filter((f) => f !== typing));
   }
 
   /**
@@ -101,17 +106,15 @@ export function NotificationSettingsContainer() {
   }, [data]);
 
   const queue = useRef<Promise<void>>(Promise.resolve());
-  const pending = useRef(0);
 
-  /** Queue a save behind any save already in flight. */
+  /**
+   * Queue a save behind any save already in flight. The queue is what keeps
+   * saves in order, so no control is disabled while one runs: a click that
+   * lands just after a time field's blur still registers (Inspector Brad,
+   * #578). `saveNow` never throws, so the chain never breaks.
+   */
   function save(input: NotificationSettingsInput): Promise<void> {
-    pending.current += 1;
-    setBusy(true);
-    const run = queue.current.then(() => saveNow(input));
-    queue.current = run.finally(() => {
-      pending.current -= 1;
-      if (pending.current === 0) setBusy(false);
-    });
+    queue.current = queue.current.then(() => saveNow(input));
     return queue.current;
   }
 
@@ -211,7 +214,6 @@ export function NotificationSettingsContainer() {
       errors={fieldMessages(form.formState.errors, ["quietFrom", "quietUntil"])}
       timeZone={s.timeZone}
       emailAvailable={s.emailAvailable}
-      busy={busy}
       offlineAsOf={online ? null : clock(new Date(q.dataUpdatedAt))}
       notice={notice}
       error={error}
