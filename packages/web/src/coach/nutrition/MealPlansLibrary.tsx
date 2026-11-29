@@ -42,7 +42,7 @@ export function MealPlansLibrary(p: MealPlansLibraryProps) {
   ];
   return (
     <>
-      <LibraryTabs current="Meal plans" />
+      <LibraryTabs current="meal-plans" />
       <header style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
         <div style={{ flex: 1 }}>
           <h1 className="h1">Meal plans</h1>

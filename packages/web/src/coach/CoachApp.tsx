@@ -6,6 +6,7 @@ import { FormEditorContainer } from "./forms/FormEditorContainer";
 import { FormsLibraryContainer } from "./forms/FormsLibraryContainer";
 import { InviteContainer } from "./invite/InviteContainer";
 import { InvitedClientContainer } from "./invited/InvitedClientContainer";
+import { ResourcesLibraryContainer } from "./resources/ResourcesLibraryContainer";
 import { MealPlansLibraryContainer } from "./nutrition/MealPlansLibraryContainer";
 import { PlanEditorContainer } from "./nutrition/PlanEditorContainer";
 import { SetupContainer } from "./setup/SetupContainer";
@@ -67,6 +68,11 @@ export default function CoachApp() {
         <Route
           path="library/forms/:formId/:action?"
           element={<FormsLibraryContainer />}
+        />
+        {/* PER-143: Library → Resources (C5b). */}
+        <Route
+          path="library/resources"
+          element={<ResourcesLibraryContainer />}
         />
         {/* PER-135: Library → Meal plans (C1). */}
         <Route

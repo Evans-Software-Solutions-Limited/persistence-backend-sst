@@ -35,45 +35,50 @@ import {
 import { Avatar, Dialog, Notice, OfflineBanner } from "../ui/parts";
 import { RuleFields } from "./RuleFields";
 
-/** Library sections built on the web, by tab label (C10a). */
-const LIVE_LIBRARY_TABS: Record<string, string> = {
-  "Meal plans": "/coach/library/meal-plans", // PER-135 (C1)
-};
-
-/** The Library sub-nav (C10a). Tabs not on the web yet are shown but inert. */
-export function LibraryTabs({ current = "Forms" }: { current?: string }) {
-  const later = ["Workouts", "Programmes", "Meal plans", "Resources"];
+/**
+ * The Library sub-nav (C10a). Meal plans (PER-135), Forms and Resources
+ * (PER-143) are on the web; the rest are shown but inert.
+ */
+export function LibraryTabs({
+  current = "forms",
+}: {
+  current?: "forms" | "resources" | "meal-plans";
+}) {
+  const later = ["Workouts", "Programmes"];
   return (
     <div className="tabs" role="tablist" aria-label="Library">
-      {later.map((t) =>
-        LIVE_LIBRARY_TABS[t] ? (
-          <Link
-            key={t}
-            role="tab"
-            aria-selected={current === t}
-            to={LIVE_LIBRARY_TABS[t]}
-          >
-            {t}
-          </Link>
-        ) : (
-          <span
-            key={t}
-            role="tab"
-            aria-selected={false}
-            aria-disabled="true"
-            aria-label={`${t}, not on the web yet`}
-            title="Not on the web yet"
-          >
-            {t}
-          </span>
-        ),
-      )}
+      {later.map((t) => (
+        <span
+          key={t}
+          role="tab"
+          aria-selected={false}
+          aria-disabled="true"
+          aria-label={`${t}, not on the web yet`}
+          title="Not on the web yet"
+        >
+          {t}
+        </span>
+      ))}
       <Link
         role="tab"
-        aria-selected={current === "Forms"}
+        aria-selected={current === "meal-plans"}
+        to="/coach/library/meal-plans"
+      >
+        Meal plans
+      </Link>
+      <Link
+        role="tab"
+        aria-selected={current === "forms"}
         to="/coach/library/forms"
       >
         Forms
+      </Link>
+      <Link
+        role="tab"
+        aria-selected={current === "resources"}
+        to="/coach/library/resources"
+      >
+        Resources
       </Link>
     </div>
   );
