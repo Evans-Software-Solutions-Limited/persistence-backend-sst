@@ -92,6 +92,11 @@ import type {
   PendingProgressPhotoSet,
   ProgressPhotosCache,
 } from "@/domain/models/progressPhotos";
+import type {
+  AthleteResource,
+  ClientResource,
+  CoachResource,
+} from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
 
 /**
@@ -273,7 +278,9 @@ export class InMemoryStorageAdapter implements StoragePort {
       createdAt: new Date().toISOString(),
       entitlementVerdict: null,
       // Mirrors the SQLite adapter: stamped once at enqueue, never rewritten.
-      idempotencyKey: `${entry.entityId ?? `${entry.entityType}:${entry.operation}`}-${this.nextId}`,
+      idempotencyKey:
+        entry.idempotencyKey ??
+        `${entry.entityId ?? `${entry.entityType}:${entry.operation}`}-${this.nextId}`,
       nextAttemptAt: null,
       deferCount: 0,
       dispatchCount: 0,
@@ -1815,6 +1822,7 @@ export class InMemoryStorageAdapter implements StoragePort {
     this.clearCoachFormsForTest();
     this.progressPhotosCache.clear();
     this.pendingProgressPhotos.clear();
+    this.clearCoachResourcesForTest();
     this.coachClientPhotos.clear();
     this.nextId = 1;
   }
@@ -2239,6 +2247,59 @@ export class InMemoryStorageAdapter implements StoragePort {
           a.exerciseId.localeCompare(b.exerciseId) || a.setNumber - b.setNumber,
       )
       .map((row) => ({ ...row }));
+  }
+
+  // -- PER-143 (APP-I1): coach resources --
+
+  private coachResourcesCache = new Map<string, string>();
+  private coachClientResourcesCache = new Map<string, string>();
+  private myResourcesCache = new Map<string, string>();
+  getCachedCoachResources(userId: string): CoachResource[] | null {
+    const raw = this.coachResourcesCache.get(userId);
+    return raw ? (JSON.parse(raw) as CoachResource[]) : null;
+  }
+  cacheCoachResources(userId: string, value: CoachResource[]): void {
+    this.coachResourcesCache.set(userId, JSON.stringify(value));
+  }
+  getCachedCoachClientResources(
+    userId: string,
+    clientId: string,
+  ): ClientResource[] | null {
+    const raw = this.coachClientResourcesCache.get(`${userId}|${clientId}`);
+    return raw ? (JSON.parse(raw) as ClientResource[]) : null;
+  }
+  cacheCoachClientResources(
+    userId: string,
+    clientId: string,
+    value: ClientResource[],
+  ): void {
+    this.coachClientResourcesCache.set(
+      `${userId}|${clientId}`,
+      JSON.stringify(value),
+    );
+  }
+  getAllCachedCoachClientResources(
+    userId: string,
+  ): { clientId: string; value: ClientResource[] }[] {
+    return [...this.coachClientResourcesCache.entries()]
+      .filter(([key]) => key.startsWith(`${userId}|`))
+      .map(([key, raw]) => ({
+        clientId: key.slice(userId.length + 1),
+        value: JSON.parse(raw) as ClientResource[],
+      }));
+  }
+  getCachedMyResources(userId: string): AthleteResource[] | null {
+    const raw = this.myResourcesCache.get(userId);
+    return raw ? (JSON.parse(raw) as AthleteResource[]) : null;
+  }
+  cacheMyResources(userId: string, value: AthleteResource[]): void {
+    this.myResourcesCache.set(userId, JSON.stringify(value));
+  }
+  /** Test-only: drop the PER-143 caches. */
+  clearCoachResourcesForTest(): void {
+    this.coachResourcesCache.clear();
+    this.coachClientResourcesCache.clear();
+    this.myResourcesCache.clear();
   }
 
   // -- PER-138 (APP-F2): a client's progress photos, coach side --
