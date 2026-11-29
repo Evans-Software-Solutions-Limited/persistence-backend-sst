@@ -1,12 +1,18 @@
 import { Text, View } from "@tamagui/core";
-import { memo } from "react";
+import { memo, type ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Avatar } from "@/ui/components/foundation/Avatar";
 import { Bar } from "@/ui/components/foundation/Bar";
 import { Btn } from "@/ui/components/foundation/Btn";
+import { IconBtn } from "@/ui/components/foundation/IconBtn";
 import { Pill } from "@/ui/components/foundation/Pill";
 import { toneHex } from "@/ui/components/foundation/tones";
-import { IconChevronR, iconDefaults } from "@/ui/components/icons";
+import {
+  IconChevronD,
+  IconChevronR,
+  IconChevronUp,
+  iconDefaults,
+} from "@/ui/components/icons";
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import { relativeTime } from "@/ui/presenters/coach/RecentActivityFeedPresenter";
 import { BAND_DISPLAY } from "./clientBand";
@@ -51,6 +57,15 @@ export type ClientRowProps = {
   onDecline?: (relationshipId: string) => void;
   /** True while THIS row's accept/decline call is in flight — disables both buttons. */
   busy?: boolean;
+  /**
+   * PER-151 (C8c): give the row an expand control in place of the chevron.
+   * Tapping the row itself still opens the client.
+   */
+  onToggleExpand?: (id: string) => void;
+  /** PER-151: whether the row's area is open. */
+  expanded?: boolean;
+  /** PER-151: the area shown under the row while it's expanded. */
+  expandedArea?: ReactNode;
 };
 
 /** "{programLabel · }{lastSeen} ago" — omits the programLabel segment when null. */
@@ -74,6 +89,9 @@ function ClientRowBase({
   onAccept,
   onDecline,
   busy = false,
+  onToggleExpand,
+  expanded = false,
+  expandedArea,
 }: ClientRowProps) {
   const display = client.band ? BAND_DISPLAY[client.band] : null;
   const subtitle = buildClientSubtitle(client, now);
@@ -88,7 +106,8 @@ function ClientRowBase({
     onAccept != null &&
     onDecline != null;
 
-  return (
+  const open = expanded && onToggleExpand != null;
+  const row = (
     <Pressable
       testID={testID}
       onPress={() => onPress(client.id)}
@@ -102,7 +121,7 @@ function ClientRowBase({
         gap={12}
         paddingVertical={12}
         paddingHorizontal={14}
-        borderBottomWidth={isLast ? 0 : 1}
+        borderBottomWidth={isLast || open ? 0 : 1}
         borderColor="$border"
         minHeight={44}
       >
@@ -200,9 +219,42 @@ function ClientRowBase({
           ) : null}
         </View>
 
-        <IconChevronR {...iconDefaults({ size: 14 })} color="#8A8A98" />
+        {onToggleExpand ? (
+          <IconBtn
+            tone="ghost"
+            size={44}
+            icon={
+              open ? (
+                <IconChevronUp {...iconDefaults({ size: 16 })} />
+              ) : (
+                <IconChevronD {...iconDefaults({ size: 16 })} />
+              )
+            }
+            onPress={() => onToggleExpand(client.id)}
+            accessibilityLabel={`${open ? "Hide" : "Show"} more for ${displayName}`}
+            accessibilityState={{ expanded: open }}
+            testID={testID ? `${testID}-expand` : undefined}
+          />
+        ) : (
+          <IconChevronR {...iconDefaults({ size: 14 })} color="#8A8A98" />
+        )}
       </View>
     </Pressable>
+  );
+  if (!open) return row;
+  return (
+    <View>
+      {row}
+      <View
+        paddingHorizontal={14}
+        paddingBottom={14}
+        borderBottomWidth={isLast ? 0 : 1}
+        borderColor="$border"
+        testID={testID ? `${testID}-area` : undefined}
+      >
+        {expandedArea}
+      </View>
+    </View>
   );
 }
 

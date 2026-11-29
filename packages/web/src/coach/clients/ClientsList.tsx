@@ -1,13 +1,31 @@
+import { Fragment, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { InviteState } from "../lib/setup";
-import { IconChevron, IconClock, IconPlus } from "../ui/icons";
+import { firstName } from "../lib/people";
+import { IconChevronDown, IconClock, IconPlus } from "../ui/icons";
 import { Avatar, Notice, OfflineBanner } from "../ui/parts";
+import { Slot } from "./frame";
 
 /**
  * Clients (C11e on C8): Invited above Active. Active rows keep the C8 columns
  * the web has data for (client, programme, last active); Check-in and
  * Adherence arrive with PER-129 and PER-127.
+ *
+ * PER-151 (C8a): clicking an active row opens the client; its expand control
+ * opens the row's area below it, one row at a time.
  */
+
+/**
+ * PER-151: what other tickets put in an expanded client row (C8a). An empty
+ * slot shows its titled section with a neutral line; a filled one replaces
+ * that section, heading included.
+ */
+export interface ClientRowSlots {
+  /** PER-128: the AI weekly summary (headline and area lines). */
+  aiSummary?: ReactNode;
+  /** PER-142: the small Worked map, top muscles and "+N more". */
+  muscles?: ReactNode;
+}
 
 export interface InvitedRow {
   profileId: string;
@@ -32,6 +50,18 @@ export interface ClientsListViewProps {
   error: string | null;
   offlineAsOf: string | null;
   onResend: (profileId: string) => void;
+  /** PER-151: the active row whose area is open, if any. */
+  expandedId?: string | null;
+  onToggleExpand?: (clientId: string) => void;
+  /** PER-151: open the client's page (a click anywhere on the row). */
+  onOpen?: (clientId: string) => void;
+  /** PER-151: the expanded area's slots for a client. */
+  rowSlots?: (clientId: string) => ClientRowSlots;
+}
+
+/** Clicks on the row's own link or button do their own thing. */
+function fromControl(e: MouseEvent) {
+  return (e.target as HTMLElement).closest("a, button") !== null;
 }
 
 export function InviteStatePill({ state }: { state: InviteState }) {
@@ -65,6 +95,10 @@ export function ClientsListView({
   error,
   offlineAsOf,
   onResend,
+  expandedId = null,
+  onToggleExpand,
+  onOpen,
+  rowSlots,
 }: ClientsListViewProps) {
   const offline = offlineAsOf !== null;
   return (
@@ -180,30 +214,105 @@ export function ClientsListView({
                 <th scope="col">Programmes</th>
                 <th scope="col">Active</th>
                 <th scope="col">
-                  <span className="sr-only">Open</span>
+                  <span className="sr-only">More</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {active.map((r) => (
-                <tr key={r.clientId}>
-                  <td>
-                    <Link to={`/coach/clients/${r.clientId}`} className="who">
-                      <Avatar initials={r.initials} size={36} seed={r.name} />
-                      {r.name}
-                    </Link>
-                  </td>
-                  <td>{r.programLabel ?? "No programme"}</td>
-                  <td className="mono">{r.lastActive ?? "–"}</td>
-                  <td style={{ width: 24, color: "var(--muted)" }}>
-                    <IconChevron size={16} />
-                  </td>
-                </tr>
-              ))}
+              {active.map((r) => {
+                const open = expandedId === r.clientId;
+                const areaId = `client-row-${r.clientId}`;
+                return (
+                  <Fragment key={r.clientId}>
+                    <tr
+                      className="roster-row"
+                      onClick={(e) => {
+                        if (!fromControl(e)) onOpen?.(r.clientId);
+                      }}
+                    >
+                      <td>
+                        <Link
+                          to={`/coach/clients/${r.clientId}`}
+                          className="who"
+                        >
+                          <Avatar
+                            initials={r.initials}
+                            size={36}
+                            seed={r.name}
+                          />
+                          {r.name}
+                        </Link>
+                      </td>
+                      <td>{r.programLabel ?? "No programme"}</td>
+                      <td className="mono">{r.lastActive ?? "–"}</td>
+                      <td style={{ width: 44 }}>
+                        <button
+                          type="button"
+                          className={`ibtn roster-x${open ? " on" : ""}`}
+                          aria-expanded={open}
+                          aria-controls={areaId}
+                          aria-label={`${open ? "Hide" : "Show"} more for ${r.name}`}
+                          onClick={() => onToggleExpand?.(r.clientId)}
+                        >
+                          <IconChevronDown size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr className="roster-area">
+                        <td colSpan={4} id={areaId}>
+                          <ExpandedRow
+                            clientId={r.clientId}
+                            name={r.name}
+                            slots={rowSlots?.(r.clientId) ?? {}}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </table>
         )}
       </section>
     </>
+  );
+}
+
+/** C8a expanded row: AI summary and muscles side by side, then Open. */
+function ExpandedRow({
+  clientId,
+  name,
+  slots,
+}: {
+  clientId: string;
+  name: string;
+  slots: ClientRowSlots;
+}) {
+  return (
+    <div data-frame="client-row-area">
+      <div className="grid-2">
+        <div>
+          <Slot
+            id="row-ai-summary"
+            title="AI weekly summary"
+            content={slots.aiSummary}
+          />
+        </div>
+        <div>
+          <Slot
+            id="row-muscles"
+            title="Muscles hit · last 7 days"
+            content={slots.muscles}
+          />
+        </div>
+      </div>
+      <div className="footer-bar" style={{ marginTop: 12 }}>
+        <Link className="btn v sm" to={`/coach/clients/${clientId}`}>
+          Open {firstName(name)}
+        </Link>
+      </div>
+    </div>
   );
 }

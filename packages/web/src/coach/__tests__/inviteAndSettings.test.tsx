@@ -446,11 +446,10 @@ describe("Client settings (C3.9)", () => {
 
   it("opens on Settings with the client header; other tabs not on the web yet", async () => {
     renderCoach(<ClientPage />, {
-      route: `/coach/clients/${CLIENT_ID}`,
+      route: PAGE,
       path: PATH,
       api: fakeApi(),
     });
-    await waitFor(() => expect(currentPath()).toBe(PAGE));
     expect(
       await screen.findByRole("heading", { name: "Sam Patel" }),
     ).toBeTruthy();
@@ -460,7 +459,7 @@ describe("Client settings (C3.9)", () => {
         .getAttribute("aria-selected"),
     ).toBe("true");
     expect(
-      screen.getByRole("tab", { name: "Overview, not on the web yet" }),
+      screen.getByRole("tab", { name: "Body, not on the web yet" }),
     ).toBeTruthy();
     expect(await screen.findByText("Features for Sam")).toBeTruthy();
     expect(screen.queryByText("Training plan")).toBeNull();

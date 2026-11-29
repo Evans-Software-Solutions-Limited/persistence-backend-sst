@@ -42,15 +42,19 @@ import type {
 import type { ActiveProgramme } from "@/domain/models/progress";
 import type { CoachClientAssignment } from "@/domain/ports/api.port";
 import { relativeTime } from "@/ui/presenters/coach/RecentActivityFeedPresenter";
+import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
 
 /**
- * <ClientDetailPresenter> — the full single-scroll Client Detail screen
- * (M8 Coach Phase 5). Ports `~/Downloads/handoff/design-source/screens/
- * client-detail.jsx` section order 1:1:
+ * <ClientDetailPresenter> — the Client Detail screen (M8 Coach Phase 5).
+ * PER-151: Overview follows the C3 canvas order (K2b, C3b–c, C10f band):
  *
- *   ClientHeader → LiveSessionCTA → QuickActionsRow → AISummaryCard →
- *   GoalCard → [Body-trend + Log-weight, kept from #146] → TargetsCard →
- *   ThisWeekCard → AdherenceBreakdown → ProgrammeCard → CoachNotesCard.
+ *   ClientHeader → tab strip → LiveSessionCTA → QuickActionsRow →
+ *   [This week · PER-127] → AI summary [PER-128; today's card meanwhile] →
+ *   [Last 7 days] → [Muscles · PER-142] → ProgrammeCard → Upcoming →
+ *   GoalCard → Body trend → TargetsCard → AdherenceBreakdown →
+ *   [Latest check-in] → [Progress photos] → CoachNotesCard.
+ *
+ * Bracketed sections are `overviewSlots` (dashed placeholders until filled).
  *
  * Pure presentational; cache-first (renders whatever aggregate data is present,
  * blocking loader/error only when there's nothing at all — the CoachYou
@@ -137,9 +141,38 @@ export type ClientDetailProps = {
   tabStrip?: ReactNode;
   /**
    * PER-129: the open tab's body when it isn't Overview. Overview (null) is
-   * the single-scroll content below, unchanged.
+   * the C3 frame below (PER-151).
    */
   tabBody?: ReactNode;
+  /** PER-151: sections other tickets put on the C3 Overview. */
+  overviewSlots?: ClientOverviewSlots;
+  /** PER-151: a section link opens one of the client's tabs. */
+  onOpenTab?: (tab: OverviewLinkTab) => void;
+};
+
+/** PER-151: the tabs an Overview section links to. */
+export type OverviewLinkTab = "check-ins" | "photos";
+
+/**
+ * PER-151: what other tickets put on the client's Overview (C3, K2b, C3b–c).
+ * Every slot is optional. An empty slot shows a dashed placeholder naming
+ * its ticket, except the AI summary, which shows the existing summary card
+ * until PER-128 replaces it. A filled slot replaces the placeholder,
+ * heading included.
+ */
+export type ClientOverviewSlots = {
+  /** PER-127: the "This week" band that leads the page (C10f), per area. */
+  thisWeek?: ReactNode;
+  /** PER-128: the AI weekly summary grid (headline, areas, "Worth a check-in"). */
+  aiSummary?: ReactNode;
+  /** Training · last 7 days: the week strip, sessions and totals. */
+  lastSevenDays?: ReactNode;
+  /** PER-142: Worked map, "Muscles hit · last 7 days", "+N more", PRs carousel. */
+  muscles?: ReactNode;
+  /** Latest check-in, with Review. */
+  checkIn?: ReactNode;
+  /** Latest progress photos, with Compare. */
+  photos?: ReactNode;
 };
 
 export function ClientDetailPresenter(props: ClientDetailProps) {
@@ -175,6 +208,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
   } = props;
 
   const insets = useSafeAreaInsets();
+  const slots = props.overviewSlots ?? {};
 
   if (isLoading && detail === null) {
     return (
@@ -219,7 +253,16 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
         {props.tabBody ? (
           props.tabBody
         ) : (
-          <View paddingHorizontal={16} gap={16} marginTop={4}>
+          // PER-151: the C3 Overview frame (K2b, C3b–c, C10f band), one
+          // column in the canvas order: plan line and actions, This week,
+          // AI summary, training and muscles, programmes, body, nutrition,
+          // check-in, photos, notes. Existing cards keep their data.
+          <View
+            paddingHorizontal={16}
+            gap={16}
+            marginTop={4}
+            testID="client-overview"
+          >
             <LiveSessionCTA activeProgramme={activeProgramme} />
 
             <QuickActionsRow
@@ -229,11 +272,46 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
               onSendBrief={onSendBrief}
             />
 
-            <AISummaryCard
-              aiSummary={detail?.aiSummary ?? null}
-              isGenerating={isGeneratingSummary}
-              online={online}
-              onRegenerate={onRegenerateSummary}
+            <FrameSlot
+              id="this-week"
+              title="This week"
+              ticket="PER-127"
+              content={slots.thisWeek}
+            />
+
+            {slots.aiSummary ?? (
+              <AISummaryCard
+                aiSummary={detail?.aiSummary ?? null}
+                isGenerating={isGeneratingSummary}
+                online={online}
+                onRegenerate={onRegenerateSummary}
+              />
+            )}
+
+            <FrameSlot
+              id="last-7-days"
+              title="Last 7 days · training"
+              content={slots.lastSevenDays}
+            />
+
+            <FrameSlot
+              id="muscles"
+              title="Muscles · last 7 days"
+              ticket="PER-142"
+              content={slots.muscles}
+            />
+
+            <ProgrammeSection
+              activeProgramme={activeProgramme}
+              onOpenProgramme={onOpenProgramme}
+              onAssignProgramme={onAssignProgramme}
+              onAssignWorkout={onAssignWorkout}
+            />
+
+            <UpcomingSessionsCard
+              assignments={assignments}
+              onSwap={onSwapWorkout}
+              onStart={onStartSession}
             />
 
             {detail?.goal ? (
@@ -262,17 +340,32 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
 
             <AdherenceBreakdown adherence={detail?.adherence ?? null} />
 
-            <ProgrammeSection
-              activeProgramme={activeProgramme}
-              onOpenProgramme={onOpenProgramme}
-              onAssignProgramme={onAssignProgramme}
-              onAssignWorkout={onAssignWorkout}
+            <FrameSlot
+              id="check-in"
+              title="Latest check-in"
+              content={slots.checkIn}
+              link={
+                props.onOpenTab
+                  ? {
+                      label: "Check-ins",
+                      onPress: () => props.onOpenTab!("check-ins"),
+                    }
+                  : undefined
+              }
             />
 
-            <UpcomingSessionsCard
-              assignments={assignments}
-              onSwap={onSwapWorkout}
-              onStart={onStartSession}
+            <FrameSlot
+              id="photos"
+              title="Progress photos"
+              content={slots.photos}
+              link={
+                props.onOpenTab
+                  ? {
+                      label: "Compare",
+                      onPress: () => props.onOpenTab!("photos"),
+                    }
+                  : undefined
+              }
             />
 
             <CoachNotesCard
