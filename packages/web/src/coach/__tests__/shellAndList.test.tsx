@@ -78,8 +78,11 @@ describe("CoachLayout", () => {
     const nav = screen.getByRole("navigation", { name: "Main" });
     const clients = within(nav).getByRole("link", { name: /Clients/ });
     await waitFor(() => expect(clients.textContent).toContain("1"));
+    // PER-131 built Today and PER-136 Messages; You is still to come.
+    expect(within(nav).getByRole("link", { name: /Today/ })).toBeTruthy();
+    expect(within(nav).getByRole("link", { name: /Messages/ })).toBeTruthy();
     expect(
-      within(nav).getByText("Today").closest("[aria-disabled]"),
+      within(nav).getByText("You").closest("[aria-disabled]"),
     ).toBeTruthy();
   });
 
