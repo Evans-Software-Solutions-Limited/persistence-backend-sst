@@ -1,5 +1,35 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-29 — Chat push devices through the server; release after offline sign-out ([PER-153](https://linear.app/evans-software-solutions/issue/PER-153); branch `claude/per-153-chat-device-release`)
+
+Fixes the #584 gap: a phone that signed out offline (or before chat
+connected) kept its Stream push device under the old athlete.
+
+- **Migration** `20261129224153_chat_push_devices.sql` (+ rollback): one row
+  per push token → holder `user_id`, provider `apn|firebase`, RLS on, no
+  policies. Additive, idempotent. **Not run anywhere.**
+- **Backend** (`chat/chatDevices.ts`, routes in `chatHandlers.ts`):
+  `POST /chat/devices {token, provider}` (JWT; coaches = trainer side of any
+  `chat_channels` row → 403 `chat_push_coach`; no chat → 403; takes the token
+  off any other holder in Stream + our table, then Stream `addDevice` with the
+  secret), `POST /chat/devices/remove {token}` (JWT; own device only, another
+  user's → 404), `POST /chat/devices/release {token}` (no auth; in-memory
+  60/hour per trusted source IP; removes from whoever holds it; unknown
+  token → same 200). Tokens only in bodies; handlers parse bodies themselves
+  (no `t.Object`, whose 422 echoes values) and log `safeErrorSummary` only.
+  `StreamChatClient.addDevice/removeDevice` (REST `/devices`; query string
+  kept out of error messages).
+- **Mobile:** `application/commands/chat-device.command.ts` runs every device
+  call in one serial queue. The phone no longer calls Stream `addDevice` (port
+  method removed). `useChatSession` registers through the server; on sign-out
+  / account switch it queues `releaseChatDeviceOnSignOutCommand` (writes the
+  token to AsyncStorage `persistence.chatPushRelease`, which survives
+  `storage.clearAll()`, then calls release); the client `removeDevice` stays
+  as a fallback. Root `ChatDeviceReleaseBootstrap` (`useChatDeviceRelease`)
+  retries a pending release when online/foreground, signed in or not. A
+  successful registration of the same token clears the record.
+- Not verified: real Stream device API responses, any device run, staging.
+
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 
 Screens for design E on PER-120's backend (#570). Plain `stream-chat@9.55.0`

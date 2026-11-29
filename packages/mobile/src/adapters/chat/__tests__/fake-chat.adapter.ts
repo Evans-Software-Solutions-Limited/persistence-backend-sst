@@ -55,7 +55,6 @@ export class FakeChatTransport implements ChatTransportPort {
   uploadResults: Result<string, ChatError>[] = [];
   uploadCalls: { channelId: string; uri: string }[] = [];
   markReadCalls: string[] = [];
-  devices: { token: string; provider: string }[] = [];
   removedDevices: string[] = [];
   disconnects = 0;
   private listeners = new Set<(e: ChatEvent) => void>();
@@ -172,13 +171,5 @@ export class FakeChatTransport implements ChatTransportPort {
   async removeDevice(token: string): Promise<Result<void, ChatError>> {
     this.removedDevices.push(token);
     return this.removeResults.shift() ?? ok(undefined);
-  }
-
-  async addDevice(
-    token: string,
-    provider: "apn" | "firebase",
-  ): Promise<Result<void, ChatError>> {
-    this.devices.push({ token, provider });
-    return ok(undefined);
   }
 }

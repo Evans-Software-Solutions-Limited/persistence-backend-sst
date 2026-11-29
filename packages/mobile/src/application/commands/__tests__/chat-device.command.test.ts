@@ -1,0 +1,281 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
+import {
+  phonePushDevice,
+  registerChatDeviceCommand,
+  registeredChatDeviceToken,
+  releaseChatDeviceOnSignOutCommand,
+  releasePendingChatDeviceCommand,
+  removeChatDeviceCommand,
+  resetChatDevicesForTests,
+  type PushTokenSource,
+} from "@/application/commands/chat-device.command";
+import {
+  asyncStorageChatReleaseStore,
+  CHAT_RELEASE_STORAGE_KEY,
+  memoryChatReleaseStore,
+} from "@/state/chat-push-release";
+import { fail, ok, type ApiError } from "@/shared/errors";
+
+/** PER-153: Stream push devices through the server, one call at a time. */
+
+const A = "athlete-a";
+const B = "athlete-b";
+const PHONE = { token: "apns-1", provider: "apn" as const };
+
+const granted: PushTokenSource = {
+  getPermissionStatus: async () => "granted",
+  getNativePushToken: async () => ok(PHONE),
+};
+
+const err = (status?: number): ApiError => ({
+  kind: "api",
+  code: status ? "server" : "network",
+  message: "no",
+  ...(status ? { status } : {}),
+});
+
+let store = memoryChatReleaseStore();
+let api: InMemoryApiAdapter;
+
+/** The in-memory server acts for whoever `chatToken` names. */
+const signedInAs = (userId: string) => {
+  api.chatToken = { ...api.chatToken, userId };
+};
+
+beforeEach(() => {
+  store = memoryChatReleaseStore();
+  resetChatDevicesForTests(store);
+  api = new InMemoryApiAdapter();
+});
+
+describe("phonePushDevice", () => {
+  it("reads the native token only with permission, and never prompts", async () => {
+    expect(await phonePushDevice(granted)).toEqual(PHONE);
+    expect(
+      await phonePushDevice({
+        ...granted,
+        getPermissionStatus: async () => "denied",
+      }),
+    ).toBeNull();
+    expect(
+      await phonePushDevice({ ...granted, getNativePushToken: undefined }),
+    ).toBeNull();
+    expect(
+      await phonePushDevice({
+        ...granted,
+        getNativePushToken: async () =>
+          fail({ kind: "notification", code: "token_failed", message: "x" }),
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("registerChatDeviceCommand", () => {
+  it("registers through the server and remembers it for this launch", async () => {
+    signedInAs(A);
+    expect(await registerChatDeviceCommand(api, A, PHONE)).toBe(true);
+    expect(api.chatDeviceHolders.get(PHONE.token)).toBe(A);
+    expect(registeredChatDeviceToken(A)).toBe(PHONE.token);
+    expect(registeredChatDeviceToken(B)).toBeNull();
+  });
+
+  it("skips a user who is no longer wanted by their turn", async () => {
+    expect(await registerChatDeviceCommand(api, A, PHONE, () => false)).toBe(
+      false,
+    );
+    expect(api.chatDeviceCalls).toEqual([]);
+  });
+
+  it("a refusal (e.g. a coach) registers nothing", async () => {
+    api.chatDeviceResults.register.push(fail(err(403)));
+    expect(await registerChatDeviceCommand(api, A, PHONE)).toBe(false);
+    expect(registeredChatDeviceToken(A)).toBeNull();
+  });
+
+  it("ends a pending release of the same token, not of another one", async () => {
+    store.value = PHONE.token;
+    await registerChatDeviceCommand(api, B, PHONE);
+    expect(store.value).toBeNull();
+    store.value = "older-token";
+    await registerChatDeviceCommand(api, B, PHONE);
+    expect(store.value).toBe("older-token");
+  });
+});
+
+describe("removeChatDeviceCommand", () => {
+  it("removes the caller's own device and forgets it", async () => {
+    signedInAs(A);
+    await registerChatDeviceCommand(api, A, PHONE);
+    expect(await removeChatDeviceCommand(api, A, PHONE.token)).toBe(true);
+    expect(api.chatDeviceHolders.size).toBe(0);
+    expect(registeredChatDeviceToken(A)).toBeNull();
+  });
+
+  it("user isolation: the server refuses another user's device", async () => {
+    signedInAs(A);
+    await registerChatDeviceCommand(api, A, PHONE);
+    signedInAs(B);
+    expect(await removeChatDeviceCommand(api, B, PHONE.token)).toBe(false);
+    expect(api.chatDeviceHolders.get(PHONE.token)).toBe(A);
+    expect(registeredChatDeviceToken(A)).toBe(PHONE.token);
+  });
+});
+
+describe("sign-out release", () => {
+  it("online: records the token, the server releases it, the record goes", async () => {
+    signedInAs(A);
+    await registerChatDeviceCommand(api, A, PHONE);
+    await releaseChatDeviceOnSignOutCommand(api, A, granted);
+    expect(api.chatDeviceCalls.at(-1)).toEqual({
+      op: "release",
+      token: PHONE.token,
+    });
+    expect(api.chatDeviceHolders.size).toBe(0);
+    expect(store.value).toBeNull();
+    expect(registeredChatDeviceToken(A)).toBeNull();
+  });
+
+  it("offline, then online while signed out: released on the next try", async () => {
+    signedInAs(A);
+    await registerChatDeviceCommand(api, A, PHONE);
+    api.chatDeviceResults.release.push(fail(err()));
+    await releaseChatDeviceOnSignOutCommand(api, A, granted);
+    expect(store.value).toBe(PHONE.token);
+    expect(api.chatDeviceHolders.get(PHONE.token)).toBe(A);
+
+    await releasePendingChatDeviceCommand(api);
+    expect(api.chatDeviceHolders.size).toBe(0);
+    expect(store.value).toBeNull();
+    // Nothing pending: no more calls.
+    const calls = api.chatDeviceCalls.length;
+    await releasePendingChatDeviceCommand(api);
+    expect(api.chatDeviceCalls).toHaveLength(calls);
+  });
+
+  it("offline, then online signed in as another user (a coach, who never registers): still released", async () => {
+    signedInAs(A);
+    await registerChatDeviceCommand(api, A, PHONE);
+    api.chatDeviceResults.release.push(fail(err()));
+    await releaseChatDeviceOnSignOutCommand(api, A, granted);
+    signedInAs(B);
+    await releasePendingChatDeviceCommand(api);
+    expect(api.chatDeviceHolders.size).toBe(0);
+    expect(store.value).toBeNull();
+  });
+
+  it("keeps the record on rate limits, timeouts and server errors; drops it on a final refusal", async () => {
+    store.value = PHONE.token;
+    for (const status of [429, 408, 502, 503]) {
+      api.chatDeviceResults.release.push(fail(err(status)));
+      await releasePendingChatDeviceCommand(api);
+      expect(store.value).toBe(PHONE.token);
+    }
+    api.chatDeviceResults.release.push(fail(err(422)));
+    await releasePendingChatDeviceCommand(api);
+    expect(store.value).toBeNull();
+  });
+
+  it("a release is queued behind the next registration's turn, never after it", async () => {
+    signedInAs(A);
+    await registerChatDeviceCommand(api, A, PHONE);
+    // A signs out and B signs in at once: both queued, release first.
+    let releaseServer!: () => void;
+    const release = api.releaseChatDevice.bind(api);
+    api.releaseChatDevice = (token) =>
+      new Promise((r) => {
+        releaseServer = () => r(release(token));
+      });
+    const signOut = releaseChatDeviceOnSignOutCommand(api, A, granted);
+    signedInAs(B);
+    const signIn = registerChatDeviceCommand(api, B, PHONE);
+    await new Promise((r) => setTimeout(r, 0));
+    // The release is in flight; B's registration waits its turn.
+    expect(api.chatDeviceCalls.map((c) => c.op)).toEqual(["register"]);
+    expect(releaseServer).toBeDefined();
+    releaseServer();
+    await Promise.all([signOut, signIn]);
+    expect(api.chatDeviceCalls.map((c) => c.op)).toEqual([
+      "register",
+      "release",
+      "register",
+    ]);
+    expect(api.chatDeviceHolders.get(PHONE.token)).toBe(B);
+    expect(store.value).toBeNull();
+  });
+
+  it("does nothing once another account registered this phone", async () => {
+    signedInAs(B);
+    await registerChatDeviceCommand(api, B, PHONE);
+    await releaseChatDeviceOnSignOutCommand(api, A, granted);
+    expect(api.chatDeviceHolders.get(PHONE.token)).toBe(B);
+    expect(store.value).toBeNull();
+  });
+
+  it("looks the token up when this launch registered nothing; none without permission", async () => {
+    api.chatDeviceHolders.set(PHONE.token, A);
+    await releaseChatDeviceOnSignOutCommand(api, A, granted);
+    expect(api.chatDeviceHolders.size).toBe(0);
+
+    await releaseChatDeviceOnSignOutCommand(api, A, {
+      ...granted,
+      getPermissionStatus: async () => "denied",
+    });
+    expect(api.chatDeviceCalls.filter((c) => c.op === "release")).toHaveLength(
+      1,
+    );
+    expect(store.value).toBeNull();
+  });
+
+  it("a thrown call never breaks the line", async () => {
+    api.releaseChatDevice = jest.fn(async () => {
+      throw new Error("boom");
+    });
+    store.value = PHONE.token;
+    await expect(releasePendingChatDeviceCommand(api)).rejects.toThrow("boom");
+    signedInAs(A);
+    expect(await registerChatDeviceCommand(api, A, PHONE)).toBe(true);
+  });
+});
+
+describe("asyncStorageChatReleaseStore", () => {
+  const storage = AsyncStorage as jest.Mocked<typeof AsyncStorage>;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it("keeps only the token under one device-global key", async () => {
+    await asyncStorageChatReleaseStore.set("t1");
+    expect(storage.setItem).toHaveBeenCalledWith(
+      CHAT_RELEASE_STORAGE_KEY,
+      "t1",
+    );
+    storage.getItem.mockResolvedValueOnce("t1");
+    expect(await asyncStorageChatReleaseStore.get()).toBe("t1");
+    storage.getItem.mockResolvedValueOnce("");
+    expect(await asyncStorageChatReleaseStore.get()).toBeNull();
+  });
+
+  it("clears only the same token", async () => {
+    storage.getItem.mockResolvedValueOnce("t2");
+    await asyncStorageChatReleaseStore.clear("t1");
+    expect(storage.removeItem).not.toHaveBeenCalled();
+    storage.getItem.mockResolvedValueOnce("t1");
+    await asyncStorageChatReleaseStore.clear("t1");
+    expect(storage.removeItem).toHaveBeenCalledWith(CHAT_RELEASE_STORAGE_KEY);
+  });
+
+  it("never throws on storage failures", async () => {
+    storage.getItem.mockRejectedValueOnce(new Error("x"));
+    expect(await asyncStorageChatReleaseStore.get()).toBeNull();
+    storage.setItem.mockRejectedValueOnce(new Error("x"));
+    await expect(
+      asyncStorageChatReleaseStore.set("t"),
+    ).resolves.toBeUndefined();
+    storage.getItem.mockRejectedValueOnce(new Error("x"));
+    await expect(
+      asyncStorageChatReleaseStore.clear("t"),
+    ).resolves.toBeUndefined();
+  });
+});
