@@ -27,6 +27,7 @@ import {
   resolveProfileId,
   saveSetupSectionCommand,
   updateProfileCommand,
+  waitForProfileIdle,
 } from "../coachClientProfiles.command";
 import { saveFormCommand } from "../coachForms.command";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -816,5 +817,79 @@ describe("own online actions keep queued set-up (Inspector Brad, #583)", () => {
     );
     expect(cached("p-9")?.setup.meal_plan).toBeUndefined();
     expect(JSON.parse(queued()[0]!.payload).expectedRevision).toBe(4);
+  });
+});
+
+describe("writes on the wire vs own online actions (Inspector Brad, #583)", () => {
+  it("a late success never moves the cache back past an adopted answer", () => {
+    seed("p-9", 3);
+    saveSetupSectionCommand(deps(), "p-9", "resource", [
+      { refId: "r-1", config: {}, sortOrder: 0 },
+    ]);
+    const put = queued()[0]!;
+    storage.markMutationInFlight(put.id);
+    // An invite was adopted meanwhile (revision 5, a live code)…
+    const invite = {
+      code: "LN4Q8T",
+      link: "l",
+      expiresAt: "2026-12-04T00:00:00Z",
+      status: "active" as const,
+    };
+    storage.cacheCoachClientProfile(USER, {
+      ...detail("p-9", 5, {
+        invite,
+        setup: { resource: [{ refId: "r-1", config: {}, sortOrder: 0 }] },
+      }),
+      conflictAt: null,
+    });
+    // …then the PUT's answer arrives, from before the invite.
+    applyCoachClientSyncSuccess(
+      storage,
+      put,
+      detail("p-9", 4, { invite: null }),
+    );
+    expect(cached("p-9")).toMatchObject({ revision: 5, invite });
+  });
+
+  it("waits while a write is on the wire, then lets the action go", async () => {
+    seed("p-9", 3);
+    saveSetupSectionCommand(deps(), "p-9", "resource", []);
+    const row = queued()[0]!;
+    storage.markMutationInFlight(row.id);
+    let rounds = 0;
+    const idle = await waitForProfileIdle(storage, USER, "p-9", {
+      flush: async () => {
+        rounds += 1;
+        // The other drain's request fails on its 3rd look: back to queued.
+        if (rounds === 3) storage.markMutationFailed(row.id, "offline");
+      },
+      sleep: async () => {},
+      intervalMs: 10,
+    });
+    expect(idle).toBe(true);
+    expect(rounds).toBe(3);
+  });
+
+  it("gives up after the timeout while a write stays on the wire", async () => {
+    seed("p-9", 3);
+    saveSetupSectionCommand(deps(), "p-9", "resource", []);
+    storage.markMutationInFlight(queued()[0]!.id);
+    const slept: number[] = [];
+    const idle = await waitForProfileIdle(storage, USER, "p-9", {
+      flush: async () => {},
+      sleep: async (ms) => {
+        slept.push(ms);
+      },
+      timeoutMs: 30,
+      intervalMs: 10,
+    });
+    expect(idle).toBe(false);
+    expect(slept).toEqual([10, 10, 10]);
+    // Other profiles aren't held up.
+    expect(
+      await waitForProfileIdle(storage, USER, "p-other", {
+        flush: async () => {},
+      }),
+    ).toBe(true);
   });
 });

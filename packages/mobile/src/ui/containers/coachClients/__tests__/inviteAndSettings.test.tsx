@@ -381,6 +381,52 @@ describe("C11i invited client", () => {
     );
   });
 
+  it("Resend waits for a set-up write on the wire, then rebases the one that failed", async () => {
+    const h = open();
+    h.server.offline = true;
+    h.api.clientProfiles["p-lena"] = profile("p-lena", {
+      setup: FULL_SETUP,
+      invite: LIVE,
+      revision: 7,
+    });
+    const { saveSetupSectionCommand } = jest.requireActual(
+      "@/application/commands/coachClientProfiles.command",
+    );
+    saveSetupSectionCommand(
+      { storage: h.storage, userId: COACH },
+      "p-lena",
+      "resource",
+      [],
+    );
+    const row = h.storage.getUncompletedMutations()[0]!;
+    h.storage.markMutationInFlight(row.id);
+    const view = h.render(<InvitedClientContainer />);
+    fireEvent.press(view.getByTestId("invited-resend"));
+    // The PUT is still on the wire: nothing goes to the server yet.
+    await new Promise((r) => setTimeout(r, 400));
+    expect(h.api.coachClientCalls.some((c) => c.startsWith("issue:"))).toBe(
+      false,
+    );
+    // The other drain's request fails: the resend goes, and the refetch
+    // moves the queued PUT to the server's revision.
+    act(() => h.storage.markMutationFailed(row.id, "offline"));
+    await waitFor(
+      () =>
+        expect(
+          h.api.coachClientCalls.some((c) => c.startsWith("issue:p-lena")),
+        ).toBe(true),
+      { timeout: 3000 },
+    );
+    await waitFor(() =>
+      expect(
+        JSON.parse(h.storage.getMutationById(row.id)!.payload).expectedRevision,
+      ).toBe(7),
+    );
+    expect(
+      h.storage.getCachedCoachClientProfile(COACH, "p-lena")?.setup.resource,
+    ).toBeUndefined();
+  });
+
   it("a refused cancel says why and keeps the invite", async () => {
     const h = open();
     h.api.coachClientFailures.cancel = {

@@ -114,6 +114,7 @@ export type InviteRefusal =
   | "no_seats"
   | "not_editable"
   | "not_found"
+  | "syncing"
   | "failed";
 
 export type CoachDeclarationStatus = {

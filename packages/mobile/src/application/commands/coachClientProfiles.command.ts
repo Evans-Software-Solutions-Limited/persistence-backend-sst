@@ -627,6 +627,40 @@ export function isCoachClientChainBlocked(
     );
 }
 
+/**
+ * Wait until none of this profile's queued writes is on the wire, so an
+ * online action (invite, resend, cancel, copy-from) can't overtake one and
+ * the adopted answer can rebase every row still queued (Inspector Brad,
+ * #583). Drains as it waits. False when it timed out.
+ */
+export async function waitForProfileIdle(
+  storage: StoragePort,
+  userId: string,
+  profileId: string,
+  opts: {
+    flush: () => Promise<void>;
+    timeoutMs?: number;
+    intervalMs?: number;
+    sleep?: (ms: number) => Promise<void>;
+  },
+): Promise<boolean> {
+  const timeout = opts.timeoutMs ?? 15_000;
+  const interval = opts.intervalMs ?? 250;
+  const sleep =
+    opts.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+  let waited = 0;
+  for (;;) {
+    await opts.flush();
+    const onTheWire = liveProfileEntries(storage, userId, profileId).some(
+      (e) => e.status === "in_flight",
+    );
+    if (!onTheWire) return true;
+    if (waited >= timeout) return false;
+    await sleep(interval);
+    waited += interval;
+  }
+}
+
 // ── The drain's side ─────────────────────────────────────────────────────────
 
 function userOf(entry: SyncQueueEntry): string | null {
@@ -737,7 +771,12 @@ export function applyCoachClientSyncSuccess(
   }
   const from = entry.method === "POST" ? 0 : sentRevision(entry);
   const cached = storage.getCachedCoachClientProfile(userId, profileId);
-  if (rebaseLater(storage, later, from, data.revision) && cached) {
+  const queuedLater = rebaseLater(storage, later, from, data.revision);
+  // A late answer: the cache already holds a newer server copy (an invite,
+  // resend or copy-from adopted meanwhile). Never move it backwards
+  // (Inspector Brad, #583).
+  if (cached && cached.revision > data.revision) return;
+  if (queuedLater && cached) {
     storage.cacheCoachClientProfile(userId, {
       ...cached,
       revision: data.revision,

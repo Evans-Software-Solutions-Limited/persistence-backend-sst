@@ -15,6 +15,7 @@ import {
   liveCoachClientEntries,
   liveProfileEntries,
   liveSettingsEntries,
+  waitForProfileIdle,
   patchSettingsCommand,
   reconcileInvitedProfiles,
   reconcileProfileDetail,
@@ -221,6 +222,9 @@ export function useCoachClientActions(): CoachClientActions {
   }, [storage, userId, flush]);
 }
 
+/** How long an online invite action waits for a write on the wire. */
+export const PROFILE_IDLE_TIMEOUT_MS = 15_000;
+
 /** Map an invite call's refusal to the screen's terms. */
 export function inviteRefusalOf(error: CoachClientApiError): InviteRefusal {
   if (error.code === "network" || error.code === "timeout") return "offline";
@@ -241,6 +245,7 @@ export const INVITE_REFUSAL_COPY: Record<InviteRefusal, string> = {
   no_seats: "No client seats left. Remove a client or change your plan.",
   not_editable: "This client has already accepted or the invite was cancelled.",
   not_found: "We couldn't find this client.",
+  syncing: "Still saving your changes. Try again in a moment.",
   failed: "Something went wrong. Try again.",
 };
 
@@ -292,6 +297,23 @@ export function useInviteActions() {
     [actions, netInfo],
   );
 
+  /**
+   * Queued edits for this profile go first, and none may still be on the
+   * wire when the online call goes out (Inspector Brad, #583).
+   */
+  const settled = useCallback(
+    async (id: string): Promise<boolean> => {
+      if (!userId) return true;
+      const idle = await waitForProfileIdle(storage, userId, id, {
+        flush: actions.flush,
+        timeoutMs: PROFILE_IDLE_TIMEOUT_MS,
+      });
+      if (!idle) setRefusal("syncing");
+      return idle;
+    },
+    [actions, storage, userId],
+  );
+
   const refetch = useCallback(
     async (id: string) => {
       const detail = await api.getClientProfile(id);
@@ -303,8 +325,7 @@ export function useInviteActions() {
 
   const send = useCallback(
     async (id: string): Promise<boolean> => {
-      // Queued edits go first, so the invite doesn't overtake them.
-      await actions.flush();
+      if (!(await settled(id))) return false;
       // Reuse the key until a send succeeds, so a retry never makes two codes.
       const key = keys.current.get(id) ?? newIdempotencyKey("invite");
       keys.current.set(id, key);
@@ -319,7 +340,7 @@ export function useInviteActions() {
       await refetch(id);
       return true;
     },
-    [actions, api, refetch],
+    [api, refetch, settled],
   );
 
   const issue = useCallback(
@@ -371,7 +392,7 @@ export function useInviteActions() {
       try {
         const id = await serverId(rawId);
         if (!id) return false;
-        await actions.flush();
+        if (!(await settled(id))) return false;
         const result = await api.cancelClientInvite(id);
         if (!result.ok) {
           setRefusal(inviteRefusalOf(result.error));
@@ -383,7 +404,7 @@ export function useInviteActions() {
         setBusy(false);
       }
     },
-    [actions, api, refetch, serverId],
+    [api, refetch, serverId, settled],
   );
 
   const copyFrom = useCallback(
@@ -394,7 +415,7 @@ export function useInviteActions() {
         const id = await serverId(rawId);
         if (!id) return false;
         // Queued section edits go first, so the copy starts from them.
-        await actions.flush();
+        if (!(await settled(id))) return false;
         const result = await api.copyClientSetup(id, sourceClientId);
         if (!result.ok) {
           setRefusal(inviteRefusalOf(result.error));
@@ -406,7 +427,7 @@ export function useInviteActions() {
         setBusy(false);
       }
     },
-    [actions, api, serverId, storage, userId],
+    [api, serverId, settled, storage, userId],
   );
 
   return {
