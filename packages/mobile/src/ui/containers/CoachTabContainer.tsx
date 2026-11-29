@@ -16,6 +16,38 @@ import {
 } from "@/ui/presenters/CoachTabPresenter";
 import { CoachFormsSection } from "@/ui/presenters/athleteForms/CoachFormsSection";
 import { coachInitials } from "@/ui/presenters/coaching/coachingKit";
+import { chatThreadRoute } from "@/application/notifications/chatPushRoute";
+import type {
+  ChatMessage,
+  ChatOutboxItem,
+  ChatThread,
+} from "@/domain/models/chat";
+import {
+  listTime,
+  outboxAsMessage,
+  previewOf,
+} from "@/domain/services/chat.service";
+import { useChatThreads } from "@/ui/hooks/useChat";
+import { CoachMessageCard } from "@/ui/presenters/chat/CoachMessageCard";
+
+/** The newest message in a thread, counting this phone's unsent ones. */
+export function latestFromCoach(
+  thread: ChatThread,
+  outbox: readonly ChatOutboxItem[],
+  myId: string,
+): ChatMessage | null {
+  const mine = outbox
+    .filter((o) => o.channelId === thread.channelId && o.userId === myId)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const out = mine[mine.length - 1];
+  if (
+    out &&
+    (!thread.lastMessage || out.createdAt > thread.lastMessage.createdAt)
+  ) {
+    return outboxAsMessage(out);
+  }
+  return thread.lastMessage;
+}
 
 const MONTHS = [
   "January",
@@ -54,6 +86,8 @@ export function toCoachTabCoach(c: MyCoach, now: Date): CoachTabCoach {
     firstName: firstName(c.name),
     initials: coachInitials(c.name) || "?",
     subtitle: coachingSince(c.since, now),
+    // C3.9: the coach can switch Messages off for this client.
+    messages: c.features?.messages !== false,
   };
 }
 
@@ -79,6 +113,7 @@ export function CoachTabContainer() {
       : `${params.coachId}|${params.nav ?? ""}`;
   const my = useMyCoaches();
   const forms = useAthleteForms();
+  const chat = useChatThreads();
   const online = useOnlineStatus();
   // A chip tap wins until the next You → Coaching navigation.
   const [picked, setPicked] = useState<{
@@ -142,6 +177,26 @@ export function CoachTabContainer() {
     } as never);
   }, [focused, showIntro, coachId, router]);
 
+  // PER-136: the thread with the selected coach (one per coach).
+  const thread = selected
+    ? (chat.threads.find((t) => t.otherParty.id === selected.trainerId) ?? null)
+    : null;
+  const openThread = () => {
+    if (!thread) return;
+    router.push(chatThreadRoute(thread.channelId) as never);
+  };
+  const latest = useMemo(() => {
+    if (!thread) return null;
+    const last = latestFromCoach(thread, chat.outbox, chat.userId ?? "");
+    return last
+      ? {
+          preview: previewOf(last, chat.userId ?? ""),
+          time: listTime(last.createdAt, new Date()),
+        }
+      : null;
+  }, [thread, chat.outbox, chat.userId]);
+  const showMessages = selected?.messages === true;
+
   return (
     <CoachTabPresenter
       coaches={coaches}
@@ -153,6 +208,18 @@ export function CoachTabContainer() {
         void refresh();
         void refreshForms({ silent: true });
       }}
+      onMessage={showMessages && thread ? openThread : null}
+      messages={
+        showMessages && selected ? (
+          <CoachMessageCard
+            coachFirstName={selected.firstName}
+            latest={latest}
+            unread={thread?.unread ?? 0}
+            available={thread !== null}
+            onOpen={openThread}
+          />
+        ) : null
+      }
       forms={
         view ? (
           <CoachFormsSection

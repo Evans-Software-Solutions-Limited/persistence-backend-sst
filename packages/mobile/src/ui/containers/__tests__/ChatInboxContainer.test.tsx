@@ -1,0 +1,232 @@
+import { act, fireEvent } from "@testing-library/react-native";
+import { AppState, type AppStateStatus } from "react-native";
+import { fail } from "@/shared/errors";
+import { OFFLINE } from "@/adapters/chat/__tests__/fake-chat.adapter";
+import {
+  ChatInboxContainer,
+  inboxNotice,
+} from "@/ui/containers/ChatInboxContainer";
+import { useChatStatus } from "@/ui/hooks/useChatSession";
+import { channel, chatHarness, ME, message } from "./chatTestKit";
+
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: mockPush }),
+  useFocusEffect: (cb: () => void | (() => void)) => {
+    const React = jest.requireActual("react") as typeof import("react");
+    React.useEffect(() => cb(), [cb]);
+  },
+}));
+
+let appStateListener: ((s: AppStateStatus) => void) | null = null;
+beforeEach(() => {
+  mockPush.mockReset();
+  useChatStatus.setState({ status: "idle", openChannelId: null });
+  jest.spyOn(AppState, "addEventListener").mockImplementation((_t, l) => {
+    appStateListener = l as (s: AppStateStatus) => void;
+    return { remove: jest.fn() } as never;
+  });
+});
+
+const TWO = [
+  channel(),
+  channel({
+    relationshipId: "rel-2",
+    channelId: "coach-rel-2",
+    otherParty: { id: "client-2", name: "Sam Patel", avatarUrl: null },
+  }),
+];
+
+describe("ChatInboxContainer (C6c)", () => {
+  it("connects, lists threads newest first with unread, and opens one", async () => {
+    const h = chatHarness({ channels: TWO });
+    h.chat.summaries = [
+      {
+        channelId: "coach-rel-1",
+        lastMessage: message("a", "client-1", 5, { text: "Can we swap?" }),
+        unread: 2,
+        otherLastReadAt: null,
+      },
+      {
+        channelId: "coach-rel-2",
+        lastMessage: message("b", ME, 1, {
+          channelId: "coach-rel-2",
+          text: "How's the calf?",
+        }),
+        unread: 0,
+        otherLastReadAt: null,
+      },
+    ];
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(h.chat.connectCalls).toEqual([{ apiKey: "stream-key", userId: ME }]);
+    expect(useChatStatus.getState().status).toBe("ready");
+    expect(v.getByText("Can we swap?")).toBeTruthy();
+    expect(v.getByText("You: How's the calf?")).toBeTruthy();
+    expect(v.getByTestId("chat-inbox-unread")).toBeTruthy();
+    expect(v.getByLabelText("Unread, 1")).toBeTruthy();
+
+    fireEvent.press(v.getByTestId("chat-inbox-unread"));
+    expect(v.queryByText("You: How's the calf?")).toBeNull();
+    fireEvent.press(v.getByTestId("chat-inbox-all"));
+    fireEvent.changeText(v.getByTestId("chat-inbox-search"), "sam");
+    expect(v.queryByText("Can we swap?")).toBeNull();
+    fireEvent.changeText(v.getByTestId("chat-inbox-search"), "zzz");
+    expect(v.getByText("No messages match your search.")).toBeTruthy();
+    fireEvent.changeText(v.getByTestId("chat-inbox-search"), "");
+
+    fireEvent.press(v.getByTestId("chat-inbox-row-coach-rel-1"));
+    expect(mockPush).toHaveBeenCalledWith("/(app)/chat/coach-rel-1");
+  });
+
+  it("offline: shows the cached threads and says so", async () => {
+    const h = chatHarness({ online: false });
+    h.storage.cacheChatThreads(ME, [
+      {
+        ...channel(),
+        lastMessage: message("a", "client-1", 1),
+        unread: 0,
+        otherLastReadAt: null,
+      },
+    ]);
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(v.getByTestId("chat-inbox-row-coach-rel-1")).toBeTruthy();
+    expect(v.getByTestId("chat-inbox-notice")).toBeTruthy();
+    expect(useChatStatus.getState().status).toBe("offline");
+    // Back online: it connects again.
+    await act(async () => h.netInfo.setConnected(true));
+    expect(useChatStatus.getState().status).toBe("ready");
+  });
+
+  it("frozen threads say coaching ended; empty and unread states", async () => {
+    const h = chatHarness({ channels: [channel({ state: "frozen" })] });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(v.getByText(/Coaching ended/)).toBeTruthy();
+    fireEvent.press(v.getByTestId("chat-inbox-unread"));
+    expect(v.getByText("You're all caught up.")).toBeTruthy();
+
+    const empty = chatHarness({ channels: [] });
+    const e = empty.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(e.getByTestId("chat-inbox-empty")).toBeTruthy();
+  });
+
+  it("not configured: still lists threads, with a notice", async () => {
+    const h = chatHarness();
+    h.api.chatTokenResults.push(
+      fail({ kind: "api", code: "server", status: 503, message: "x" }),
+    );
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(useChatStatus.getState().status).toBe("not_configured");
+    expect(v.getByText("Messages aren't available yet.")).toBeTruthy();
+    expect(v.getByTestId("chat-inbox-row-coach-rel-1")).toBeTruthy();
+  });
+
+  it("disconnects in the background and reconnects in the foreground", async () => {
+    const h = chatHarness();
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => appStateListener?.("background"));
+    expect(h.chat.disconnects).toBeGreaterThan(0);
+    expect(useChatStatus.getState().status).toBe("idle");
+    await act(async () => appStateListener?.("active"));
+    expect(h.chat.connectCalls).toHaveLength(2);
+  });
+
+  it("applies live messages and flushes the outbox when Stream reconnects", async () => {
+    const h = chatHarness();
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () =>
+      h.chat.emit({
+        type: "message",
+        channelId: "coach-rel-1",
+        message: message("live", "client-1", 30, { text: "Just now" }),
+      }),
+    );
+    expect(v.getByText("Just now")).toBeTruthy();
+    h.storage.saveChatOutboxItem(ME, {
+      id: "queued",
+      channelId: "coach-rel-1",
+      userId: ME,
+      text: "later",
+      link: null,
+      localImageUri: null,
+      uploadedImageUrl: null,
+      createdAt: new Date(Date.UTC(2026, 10, 29, 9, 40)).toISOString(),
+      status: "pending",
+      error: null,
+      attempts: 0,
+    });
+    await act(async () => h.chat.emit({ type: "connection", online: false }));
+    expect(h.chat.sendCalls).toHaveLength(0);
+    await act(async () => h.chat.emit({ type: "connection", online: true }));
+    expect(h.chat.sendCalls.map((c) => c.input.id)).toEqual(["queued"]);
+  });
+
+  it("pull to refresh re-reads threads", async () => {
+    const h = chatHarness();
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    const before = h.api.getChatChannelsCalls;
+    await act(async () => {
+      v.getByTestId("chat-inbox")
+        .findByProps({ refreshing: false })
+        .props.onRefresh();
+    });
+    expect(h.api.getChatChannelsCalls).toBe(before + 1);
+  });
+
+  it("registers Stream push only when asked, with permission", async () => {
+    const h = chatHarness({ registerPush: true });
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(h.chat.devices).toEqual([{ token: "apns", provider: "apn" }]);
+
+    const denied = chatHarness({
+      registerPush: true,
+      notifications: {
+        getPermissionStatus: jest.fn(async () => "denied" as const),
+      },
+    });
+    denied.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(denied.chat.devices).toEqual([]);
+
+    const noToken = chatHarness({
+      registerPush: true,
+      notifications: { getNativePushToken: undefined },
+    });
+    noToken.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(noToken.chat.devices).toEqual([]);
+  });
+
+  it("does nothing without a chat adapter", async () => {
+    const h = chatHarness({ withChat: false });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(h.api.getChatChannelsCalls).toBe(0);
+    expect(v.getByTestId("chat-inbox-empty")).toBeTruthy();
+  });
+
+  it("a failed connect after a transport error is offline", async () => {
+    const h = chatHarness();
+    h.chat.connectResults.push(fail(OFFLINE));
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(useChatStatus.getState().status).toBe("offline");
+  });
+});
+
+describe("inboxNotice", () => {
+  it("has a line per state", () => {
+    expect(inboxNotice("offline")).toMatch(/offline/);
+    expect(inboxNotice("error")).toMatch(/couldn't connect/);
+    expect(inboxNotice("ready")).toBeNull();
+    expect(inboxNotice("not_available")).toBeNull();
+  });
+});

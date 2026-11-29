@@ -1,3 +1,4 @@
+import type { ChatTransportPort } from "@/domain/ports/chat.port";
 import type { ApiPort } from "@/domain/ports/api.port";
 import type { AuthPort } from "@/domain/ports/auth.port";
 import type { HealthPort } from "@/domain/ports/health.port";
@@ -33,4 +34,9 @@ export interface Adapters {
    * the binary, which App Review flagged under Guideline 2.1.
    */
   purchases?: PurchasesPort;
+  /**
+   * PER-136: coach-client messages over the plain `stream-chat` JS client.
+   * Optional so test harnesses that don't touch chat needn't provide one.
+   */
+  chat?: ChatTransportPort;
 }

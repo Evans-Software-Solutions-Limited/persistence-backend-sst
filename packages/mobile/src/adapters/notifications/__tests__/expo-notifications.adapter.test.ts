@@ -22,6 +22,10 @@ jest.mock("expo-notifications", () => ({
     remove: jest.fn(),
   })),
   getLastNotificationResponseAsync: jest.fn(async () => null),
+  getDevicePushTokenAsync: jest.fn(async () => ({
+    type: "ios",
+    data: "apns-token",
+  })),
 }));
 let mockProjectId: unknown = "project-id";
 jest.mock("expo-constants", () => ({
@@ -581,3 +585,86 @@ it.each(["notification_type", "type"])(
     });
   },
 );
+
+describe("PER-136 chat pushes", () => {
+  it("a Stream push opens its thread, from data or the APNs payload", async () => {
+    jest
+      .mocked(Notifications.getLastNotificationResponseAsync)
+      .mockResolvedValueOnce(
+        response({ sender: "stream.chat", channel_id: "coach-rel-1" }),
+      );
+    await expect(adapter.getLastNotificationResponse()).resolves.toEqual({
+      id: "notification-id",
+      deepLink: "/(app)/chat/coach-rel-1",
+    });
+    const apns = {
+      notification: {
+        request: {
+          identifier: "n2",
+          content: { data: {} },
+          trigger: {
+            payload: {
+              stream: { sender: "stream.chat", cid: "coaching:coach-rel-2" },
+            },
+          },
+        },
+      },
+    } as unknown as Notifications.NotificationResponse;
+    jest
+      .mocked(Notifications.getLastNotificationResponseAsync)
+      .mockResolvedValueOnce(apns);
+    await expect(adapter.getLastNotificationResponse()).resolves.toEqual({
+      id: "n2",
+      deepLink: "/(app)/chat/coach-rel-2",
+    });
+  });
+
+  it("a coach's message push opens the client's thread", async () => {
+    jest
+      .mocked(Notifications.getLastNotificationResponseAsync)
+      .mockResolvedValueOnce(
+        response({
+          kind: "message_received",
+          clientId: "client-9",
+          deepLink: "persistencemobile://clients",
+        }),
+      );
+    await expect(adapter.getLastNotificationResponse()).resolves.toEqual({
+      id: "notification-id",
+      deepLink: "/(app)/chat/client-client-9",
+    });
+  });
+
+  it("reads the native token for Stream (APNs or FCM)", async () => {
+    await expect(adapter.getNativePushToken()).resolves.toEqual({
+      ok: true,
+      value: { token: "apns-token", provider: "apn" },
+    });
+    jest
+      .mocked(Notifications.getDevicePushTokenAsync)
+      .mockResolvedValueOnce({ type: "android", data: "fcm" } as never);
+    await expect(adapter.getNativePushToken()).resolves.toEqual({
+      ok: true,
+      value: { token: "fcm", provider: "firebase" },
+    });
+    jest
+      .mocked(Notifications.getDevicePushTokenAsync)
+      .mockResolvedValueOnce({ type: "web", data: { k: 1 } } as never);
+    const web = await adapter.getNativePushToken();
+    expect(web.ok && web.value.provider).toBe("firebase");
+    jest
+      .mocked(Notifications.getDevicePushTokenAsync)
+      .mockRejectedValueOnce(new Error("no token"));
+    await expect(adapter.getNativePushToken()).resolves.toMatchObject({
+      ok: false,
+      error: { code: "token_failed", message: "no token" },
+    });
+    jest
+      .mocked(Notifications.getDevicePushTokenAsync)
+      .mockRejectedValueOnce("weird");
+    await expect(adapter.getNativePushToken()).resolves.toMatchObject({
+      ok: false,
+      error: { message: "Failed to get the device token" },
+    });
+  });
+});

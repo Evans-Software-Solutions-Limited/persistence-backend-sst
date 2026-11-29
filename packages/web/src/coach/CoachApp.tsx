@@ -10,6 +10,7 @@ import { SetupContainer } from "./setup/SetupContainer";
 import { CoachLayout } from "./shell/CoachLayout";
 import { CoachCallback, CoachSignIn } from "./shell/CoachSignIn";
 import { WhoContainer } from "./who/WhoContainer";
+import { MessagesPage } from "./chat/MessagesPage";
 
 /**
  * Remount a screen for each client profile. A route that only changes
@@ -66,6 +67,8 @@ export default function CoachApp() {
           path="library/forms/:formId/:action?"
           element={<FormsLibraryContainer />}
         />
+        {/* PER-136: Messages (C6a). */}
+        <Route path="messages/:channelId?" element={<MessagesPage />} />
         <Route path="*" element={<Navigate to="clients" replace />} />
       </Route>
     </Routes>

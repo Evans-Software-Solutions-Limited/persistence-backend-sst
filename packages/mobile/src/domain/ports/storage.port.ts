@@ -64,6 +64,11 @@ import type {
   LocalFormState,
 } from "@/domain/models/athleteForms";
 import type {
+  ChatMessage,
+  ChatOutboxItem,
+  ChatThread,
+} from "@/domain/models/chat";
+import type {
   ClientForm,
   CoachFormConflict,
   CoachFormStats,
@@ -922,6 +927,27 @@ export interface StoragePort {
   getLocalFormStates(userId: string): LocalFormState[];
   saveLocalFormState(userId: string, state: LocalFormState): void;
   removeLocalFormState(userId: string, requestId: string): void;
+
+  /**
+   * PER-136 (APP-E1): coach-client messages. Threads (`cached_chat_threads`,
+   * one row per channel), each thread's last 100 messages
+   * (`cached_chat_messages`, one row per channel) and messages written on
+   * this phone and not yet sent (`chat_outbox`, one row per message).
+   */
+  getCachedChatThreads(userId: string): ChatThread[];
+  /** Replace every cached thread of the user. */
+  cacheChatThreads(userId: string, threads: ChatThread[]): void;
+  getCachedChatMessages(userId: string, channelId: string): ChatMessage[];
+  cacheChatMessages(
+    userId: string,
+    channelId: string,
+    messages: ChatMessage[],
+  ): void;
+  /** Forget a channel's thread, messages and outbox (access ended). */
+  removeChatChannel(userId: string, channelId: string): void;
+  getChatOutbox(userId: string): ChatOutboxItem[];
+  saveChatOutboxItem(userId: string, item: ChatOutboxItem): void;
+  removeChatOutboxItem(userId: string, id: string): void;
 
   /**
    * Write-through the entire session as a full upsert. Replaces the

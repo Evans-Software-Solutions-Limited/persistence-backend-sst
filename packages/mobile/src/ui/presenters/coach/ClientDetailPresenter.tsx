@@ -131,6 +131,8 @@ export type ClientDetailProps = {
    * action on the menu today.
    */
   onRemoveClient: () => void;
+  /** PER-136: the header message button opens the conversation. */
+  onMessage?: () => void;
   /** PER-129: the C3 tab strip, under the header. */
   tabStrip?: ReactNode;
   /**
@@ -210,6 +212,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
           activeProgramme={activeProgramme}
           onBack={onBack}
           onRemoveClient={onRemoveClient}
+          onMessage={props.onMessage}
         />
         {props.tabStrip}
 
@@ -291,12 +294,14 @@ function ClientHeader({
   activeProgramme,
   onBack,
   onRemoveClient,
+  onMessage,
 }: {
   detail: ClientDetail | null;
   fallbackName: string | null;
   activeProgramme: ActiveProgramme | null;
   onBack: () => void;
   onRemoveClient: () => void;
+  onMessage?: () => void;
 }) {
   // QA-15 (device-QA batch, BRIEF-7): a `??` chain doesn't catch an empty
   // string (onboarding may not have set a name yet), so fall back explicitly
@@ -354,6 +359,7 @@ function ClientHeader({
             tone="ghost"
             accessibilityLabel="Message client"
             testID="client-detail-message"
+            onPress={onMessage}
           />
           <IconBtn
             icon={<IconMore_v size={17} />}

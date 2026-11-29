@@ -43,6 +43,11 @@ import type {
   AthleteFormRequests,
   LocalFormState,
 } from "@/domain/models/athleteForms";
+import type {
+  ChatMessage,
+  ChatOutboxItem,
+  ChatThread,
+} from "@/domain/models/chat";
 import type { HabitConfig } from "@/domain/models/habit-config";
 import type {
   ReferenceEntry,
@@ -1010,6 +1015,32 @@ ${indentSyncQueueDdl(8)}
         payload TEXT NOT NULL,
         updated_at TEXT NOT NULL,
         PRIMARY KEY (user_id, request_id)
+      );
+      -- PER-136 coach-client messages: threads, each thread's last 100
+      -- messages, and the outbox of messages written offline (with their
+      -- client-made message ids). New TABLEs, so CREATE TABLE IF NOT EXISTS
+      -- covers upgrades too.
+      CREATE TABLE IF NOT EXISTS cached_chat_threads (
+        user_id TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, channel_id)
+      );
+      CREATE TABLE IF NOT EXISTS cached_chat_messages (
+        user_id TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, channel_id)
+      );
+      CREATE TABLE IF NOT EXISTS chat_outbox (
+        user_id TEXT NOT NULL,
+        id TEXT NOT NULL,
+        channel_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, id)
       );
 
       CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue(status, created_at);
@@ -3525,6 +3556,91 @@ ${indentSyncQueueDdl(12)}
     );
   }
 
+  // -- PER-136 (APP-E1): coach-client messages --
+
+  getCachedChatThreads(userId: string): ChatThread[] {
+    const rows = this.getDb().getAllSync(
+      `SELECT payload FROM cached_chat_threads WHERE user_id = ?`,
+      [userId],
+    ) as { payload: string }[];
+    return rows.map((r) => JSON.parse(r.payload) as ChatThread);
+  }
+
+  cacheChatThreads(userId: string, threads: ChatThread[]): void {
+    const db = this.getDb();
+    const now = new Date().toISOString();
+    db.withTransactionSync(() => {
+      db.runSync(`DELETE FROM cached_chat_threads WHERE user_id = ?`, [userId]);
+      for (const t of threads) {
+        db.runSync(
+          `INSERT INTO cached_chat_threads (user_id, channel_id, payload, synced_at) VALUES (?, ?, ?, ?)`,
+          [userId, t.channelId, JSON.stringify(t), now],
+        );
+      }
+    });
+  }
+
+  getCachedChatMessages(userId: string, channelId: string): ChatMessage[] {
+    const row = this.getDb().getFirstSync(
+      `SELECT payload FROM cached_chat_messages WHERE user_id = ? AND channel_id = ?`,
+      [userId, channelId],
+    ) as { payload: string } | null;
+    return row ? (JSON.parse(row.payload) as ChatMessage[]) : [];
+  }
+
+  cacheChatMessages(
+    userId: string,
+    channelId: string,
+    messages: ChatMessage[],
+  ): void {
+    this.getDb().runSync(
+      `INSERT INTO cached_chat_messages (user_id, channel_id, payload, synced_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(user_id, channel_id) DO UPDATE SET payload = excluded.payload, synced_at = excluded.synced_at`,
+      [userId, channelId, JSON.stringify(messages), new Date().toISOString()],
+    );
+  }
+
+  removeChatChannel(userId: string, channelId: string): void {
+    const db = this.getDb();
+    db.withTransactionSync(() => {
+      db.runSync(
+        `DELETE FROM cached_chat_threads WHERE user_id = ? AND channel_id = ?`,
+        [userId, channelId],
+      );
+      db.runSync(
+        `DELETE FROM cached_chat_messages WHERE user_id = ? AND channel_id = ?`,
+        [userId, channelId],
+      );
+      db.runSync(
+        `DELETE FROM chat_outbox WHERE user_id = ? AND channel_id = ?`,
+        [userId, channelId],
+      );
+    });
+  }
+
+  getChatOutbox(userId: string): ChatOutboxItem[] {
+    const rows = this.getDb().getAllSync(
+      `SELECT payload FROM chat_outbox WHERE user_id = ? ORDER BY created_at`,
+      [userId],
+    ) as { payload: string }[];
+    return rows.map((r) => JSON.parse(r.payload) as ChatOutboxItem);
+  }
+
+  saveChatOutboxItem(userId: string, item: ChatOutboxItem): void {
+    this.getDb().runSync(
+      `INSERT INTO chat_outbox (user_id, id, channel_id, payload, created_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(user_id, id) DO UPDATE SET payload = excluded.payload`,
+      [userId, item.id, item.channelId, JSON.stringify(item), item.createdAt],
+    );
+  }
+
+  removeChatOutboxItem(userId: string, id: string): void {
+    this.getDb().runSync(
+      `DELETE FROM chat_outbox WHERE user_id = ? AND id = ?`,
+      [userId, id],
+    );
+  }
+
   cacheActiveSession(userId: string, session: WorkoutSession): void {
     const db = this.getDb();
     const now = new Date().toISOString();
@@ -4563,6 +4679,9 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM pending_progress_photos;
       DELETE FROM cached_form_requests;
       DELETE FROM form_request_local;
+      DELETE FROM cached_chat_threads;
+      DELETE FROM cached_chat_messages;
+      DELETE FROM chat_outbox;
     `);
   }
 

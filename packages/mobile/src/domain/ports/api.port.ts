@@ -79,6 +79,7 @@ import type {
   FormAnswerUpload,
   FormResponseSubmit,
 } from "@/domain/models/athleteForms";
+import type { ChatChannel, ChatToken } from "@/domain/models/chat";
 import type { Result, ApiError } from "@/shared/errors";
 import type { ReferralsPort } from "@/domain/ports/referrals.port";
 import type { PaginatedResult, PaginationParams } from "@/shared/types";
@@ -1837,6 +1838,20 @@ export interface ApiPort extends ReferralsPort {
     input: { fromMealprintPlanId: string; name?: string },
     idempotencyKey: string,
   ): Promise<Result<NutritionPlan, ApiError>>;
+
+  // -- PER-136 (APP-E1): coach-client messages (BE-E1b) --
+
+  /**
+   * `POST /chat/token`: a 24-hour Stream token for the caller's own Stream
+   * user. 503 `chat_not_configured` / `chat_unavailable`, 403
+   * `chat_not_available` (no active or frozen channel).
+   */
+  getChatToken(): Promise<Result<ChatToken, ApiError>>;
+  /**
+   * `GET /chat/channels`: the caller's coaching channels. Coaches see active
+   * and frozen; athletes active only.
+   */
+  getChatChannels(): Promise<Result<ChatChannel[], ApiError>>;
 }
 
 /**

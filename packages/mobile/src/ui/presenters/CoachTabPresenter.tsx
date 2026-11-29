@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
+import { IconMessage } from "@/ui/components/icons";
 import { CoachAvatar, Eyebrow } from "./coaching/coachingKit";
 
 /**
@@ -14,8 +15,10 @@ import { CoachAvatar, Eyebrow } from "./coaching/coachingKit";
  * there are two or more (Brad, 23 Nov — one coach looks exactly like C2e).
  * Tapping a chip shows that coach.
  *
- * Due forms lead the tab (C10p, PER-130), passed in as `forms`. The other
- * C2e sections (messages, plan, resources) belong to other tickets. Until
+ * Due forms lead the tab (C10p, PER-130), passed in as `forms`. Messages
+ * (PER-136): the Message button beside the coach's name and the latest
+ * message, passed in as `messages`. The other C2e sections (plan,
+ * resources) belong to other tickets. Until
  * each lands it shows as a marked placeholder (Brad, 23 Nov: "make it clear
  * not there until in development"); the release ships only once the
  * platform is complete.
@@ -30,6 +33,8 @@ export type CoachTabCoach = {
   initials: string;
   /** "Coaching you since August" / "Your coach from today". */
   subtitle: string;
+  /** PER-136: the coach left Messages on for this client (C3.9). */
+  messages?: boolean;
 };
 
 export type CoachTabPresenterProps = {
@@ -42,17 +47,15 @@ export type CoachTabPresenterProps = {
   onRefresh(): void;
   /** C10p/r: the selected coach's forms (to fill in, done), PER-130. */
   forms?: ReactNode;
+  /** C2e: the Message button opens the thread (PER-136); null hides it. */
+  onMessage?: (() => void) | null;
+  /** C2e: the latest message from the coach (PER-136). */
+  messages?: ReactNode;
 };
 
 /** Placeholders for C2e sections still being built, in canvas order. */
 export function inDevelopmentSections(firstName: string) {
   return [
-    {
-      key: "messages",
-      eyebrow: null,
-      title: `Messages from ${firstName}`,
-      ticket: "PER-92",
-    },
     {
       key: "plan",
       eyebrow: `Your plan from ${firstName}`,
@@ -144,9 +147,32 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
               {coach.subtitle}
             </Text>
           </View>
+          {p.onMessage ? (
+            <Pressable
+              onPress={p.onMessage}
+              accessibilityRole="button"
+              accessibilityLabel={`Message ${coach.firstName}`}
+              testID="coach-tab-message"
+            >
+              <View
+                width={44}
+                height={44}
+                borderRadius={9999}
+                borderWidth={1}
+                borderColor="$accentTrainer"
+                backgroundColor="$accentTrainerDim"
+                alignItems="center"
+                justifyContent="center"
+              >
+                <IconMessage size={18} color="#C4B5FD" />
+              </View>
+            </Pressable>
+          ) : null}
         </View>
 
         {p.forms}
+
+        {p.messages}
 
         <View marginTop={18}>
           {inDevelopmentSections(coach.firstName).map((s) => (

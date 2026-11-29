@@ -8,6 +8,9 @@ import { useUserMode } from "../../../src/state/user-mode";
 import { useMyCoaches } from "../../../src/ui/hooks/useMyCoaches";
 import { useAthleteForms } from "../../../src/ui/hooks/useAthleteForms";
 import { dueCount } from "../../../src/domain/services/athleteForms.service";
+import { unreadThreadCount } from "../../../src/domain/services/chat.service";
+import { useChatSession } from "../../../src/ui/hooks/useChatSession";
+import { useChatThreads } from "../../../src/ui/hooks/useChat";
 import { color } from "../../../src/ui/theme";
 import { TabBar, type TabSpec } from "../../../src/ui/components/foundation";
 import {
@@ -91,6 +94,17 @@ export const COACH_TABS: TabSpec[] = [
   { id: "messages", icon: IconMessage, label: "Messages" },
   { id: "you", icon: IconChart, label: "You" },
 ];
+
+/**
+ * PER-136 (C2): the Messages badge is the number of threads with unread
+ * messages, hidden at zero.
+ */
+export function coachTabsWithUnread(unreadThreads: number): TabSpec[] {
+  if (unreadThreads <= 0) return COACH_TABS;
+  return COACH_TABS.map((t) =>
+    t.id === "messages" ? { ...t, badge: String(unreadThreads) } : t,
+  );
+}
 
 /**
  * Hidden routes that redirect to a visible tab on their own (the old Programs
@@ -225,14 +239,25 @@ export default function TabsLayout() {
   const dueForms = forms.data
     ? dueCount(forms.requests, forms.locals)
     : coaches.reduce((n, c) => n + (c.due?.forms ?? 0), 0);
+  // PER-136: one Stream connection while the tabs are up, for coaches and
+  // coached athletes. Athletes who aren't coaches also register for Stream's
+  // own pushes; coaches get message pushes from coach events instead.
+  const isTrainerEligible = useUserMode((s) => s.isTrainerEligible);
+  useChatSession({
+    enabled: mode === "coach" || showCoachTab,
+    registerPush: mode === "athlete" && !isTrainerEligible,
+  });
+  const chatThreads = useChatThreads();
+  const unreadChats =
+    mode === "coach" ? unreadThreadCount(chatThreads.threads) : 0;
   const tabs = useMemo(
     () =>
       mode === "coach"
-        ? COACH_TABS
+        ? coachTabsWithUnread(unreadChats)
         : showCoachTab
           ? athleteTabsWithCoach(dueForms)
           : ATHLETE_TABS,
-    [mode, showCoachTab, dueForms],
+    [mode, showCoachTab, dueForms, unreadChats],
   );
   const renderTabBar = useCallback(
     (props: NavTabBarProps) => (

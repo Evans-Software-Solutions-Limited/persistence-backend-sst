@@ -14,6 +14,7 @@ import { coachKeys, useCoachProfile, useRoster } from "../hooks/coachQueries";
 import { initials } from "../lib/people";
 import { LoadError, Loading } from "../ui/parts";
 import { CoachShell } from "./CoachShell";
+import { ChatProvider } from "../chat/ChatProvider";
 
 /**
  * Container for every signed-in coach page: session → profile → role →
@@ -159,20 +160,26 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
 
   const name = profile.data!.fullName ?? "Coach";
   return (
-    <CoachShell
-      active={
-        location.pathname.startsWith("/coach/library") ? "library" : "clients"
-      }
-      coachName={name}
-      coachInitials={initials(name)}
-      activeCount={
-        roster.data
-          ? roster.data.data.filter((c) => c.status === "active").length
-          : null
-      }
-      onSignOut={onSignOut}
-    >
-      <Outlet />
-    </CoachShell>
+    <ChatProvider>
+      <CoachShell
+        active={
+          location.pathname.startsWith("/coach/library")
+            ? "library"
+            : location.pathname.startsWith("/coach/messages")
+              ? "messages"
+              : "clients"
+        }
+        coachName={name}
+        coachInitials={initials(name)}
+        activeCount={
+          roster.data
+            ? roster.data.data.filter((c) => c.status === "active").length
+            : null
+        }
+        onSignOut={onSignOut}
+      >
+        <Outlet />
+      </CoachShell>
+    </ChatProvider>
   );
 }

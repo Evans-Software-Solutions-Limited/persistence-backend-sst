@@ -18,6 +18,7 @@ import { RNNetInfoAdapter } from "@/adapters/netInfo";
 import { ExpoNotificationsAdapter } from "@/adapters/notifications";
 import { RevenueCatPurchasesAdapter } from "@/adapters/purchases";
 import { SQLiteStorageAdapter } from "@/adapters/storage";
+import { StreamChatAdapter } from "@/adapters/chat/stream-chat.adapter";
 import type { PurchasesPort } from "@/domain/ports/purchases.port";
 import type { ApiError } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
@@ -156,6 +157,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
       togetherProvisioning,
       togetherLobby,
       purchases: createPurchasesAdapter(),
+      // PER-136: Stream chat over the plain `stream-chat` JS client.
+      chat: new StreamChatAdapter(),
     };
   }, []);
 

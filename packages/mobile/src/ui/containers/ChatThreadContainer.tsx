@@ -1,0 +1,218 @@
+import { useMemo, useState } from "react";
+import { Alert } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useForm } from "react-hook-form";
+
+import type { ChatLink } from "@/domain/models/chat";
+import {
+  composerAccess,
+  firstNameOf,
+  partyName,
+} from "@/domain/services/chat.service";
+import { useUserMode } from "@/state/user-mode";
+import {
+  chatComposerResolver,
+  EMPTY_COMPOSER,
+  type ChatComposerValues,
+} from "@/ui/forms/chatForms";
+import { useChatThread } from "@/ui/hooks/useChat";
+import type { ChatStatus } from "@/ui/hooks/useChatSession";
+import { useCoachFormsLibrary } from "@/ui/hooks/useCoachForms";
+import { pickFormPhoto } from "@/ui/hooks/formPhotoPicker";
+import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
+import { useWorkouts } from "@/ui/hooks/useWorkouts";
+import {
+  ChatLinkPickerPresenter,
+  type LinkPickerSection,
+} from "@/ui/presenters/chat/ChatLinkPickerPresenter";
+import { ChatThreadPresenter } from "@/ui/presenters/chat/ChatThreadPresenter";
+
+/** The line above a thread for a connection state (null when fine). */
+export function threadNotice(status: ChatStatus): string | null {
+  switch (status) {
+    case "offline":
+      return "You're offline. Messages send when you're back online.";
+    case "not_configured":
+      return "Messages aren't available yet.";
+    case "error":
+      return "Couldn't connect. Messages send once it reconnects.";
+    default:
+      return null;
+  }
+}
+
+/** Where a link opens, for the coach and for the athlete. */
+export function linkRoute(
+  link: ChatLink,
+  role: "coach" | "athlete",
+): { pathname: string; params?: Record<string, string> } {
+  if (role === "coach") {
+    if (link.kind === "workout") {
+      return { pathname: "/(app)/workouts/[id]", params: { id: link.id } };
+    }
+    if (link.kind === "form") {
+      return { pathname: "/(app)/coach-forms/[id]", params: { id: link.id } };
+    }
+    return { pathname: "/(app)/(tabs)/library" };
+  }
+  if (link.kind === "workout") return { pathname: "/(app)/(tabs)/train" };
+  if (link.kind === "meal_plan") return { pathname: "/(app)/(tabs)/fuel" };
+  return { pathname: "/(app)/(tabs)/coach" };
+}
+
+/** The coach's workouts, meal plans and forms, for the link picker. */
+function useLinkSections(enabled: boolean): LinkPickerSection[] {
+  const workouts = useWorkouts({ autoRefresh: false });
+  const plans = useNutritionPlans(enabled);
+  const forms = useCoachFormsLibrary({ enabled });
+  return useMemo(
+    () => [
+      {
+        kind: "workout",
+        title: "Workouts",
+        items: workouts.mine.workouts.map((w) => ({ id: w.id, title: w.name })),
+      },
+      {
+        kind: "meal_plan",
+        title: "Meal plans",
+        items: plans.cache.mine
+          .filter((p) => !p.archivedAt)
+          .map((p) => ({ id: p.id, title: p.name })),
+      },
+      {
+        kind: "form",
+        title: "Forms",
+        items: (forms.data?.forms ?? [])
+          .filter((f) => !f.archivedAt)
+          .map((f) => ({ id: f.id, title: f.title })),
+      },
+    ],
+    [workouts.mine.workouts, plans.cache.mine, forms.data],
+  );
+}
+
+/**
+ * <ChatThreadContainer> — one conversation (C6d, C3.6b, athlete Coach tab;
+ * PER-136). `channelId` is a Stream channel id, or `client-<clientId>` from a
+ * coach's message push. `back` names where it was opened from; `from=client`
+ * (opened inside the client) hides the "week" button that would open it
+ * again. The composer is a react-hook-form (TypeBox schema).
+ */
+export function ChatThreadContainer() {
+  const router = useRouter();
+  const params = useLocalSearchParams<{
+    channelId: string;
+    back?: string;
+    from?: string;
+  }>();
+  const role = useUserMode((s) => (s.mode === "coach" ? "coach" : "athlete"));
+  const chat = useChatThread(params.channelId ?? "");
+  const [picking, setPicking] = useState(false);
+  const sections = useLinkSections(role === "coach");
+
+  const form = useForm<ChatComposerValues>({
+    resolver: chatComposerResolver,
+    defaultValues: EMPTY_COMPOSER,
+  });
+  const values = form.watch();
+
+  const thread = chat.thread;
+  const name = thread
+    ? partyName(
+        thread.otherParty,
+        role === "coach" ? "Your client" : "Your coach",
+      )
+    : role === "coach"
+      ? "Your client"
+      : "Your coach";
+  const first = firstNameOf(name);
+  const access = composerAccess(thread);
+
+  const submit = form.handleSubmit((v) => {
+    const queued = chat.send(v);
+    if (queued.ok) {
+      form.reset(EMPTY_COMPOSER);
+      return;
+    }
+    form.setError("text", {
+      message:
+        queued.error === "read_only"
+          ? (access.notice ?? "This conversation is read only.")
+          : "Write a message, or add a photo or link.",
+    });
+  });
+
+  const addPhoto = async () => {
+    const uri = await pickFormPhoto();
+    if (uri) form.setValue("imageUri", uri, { shouldValidate: false });
+  };
+
+  const onAttach = () => {
+    if (role !== "coach") {
+      void addPhoto();
+      return;
+    }
+    Alert.alert("Add to message", undefined, [
+      { text: "Photo", onPress: () => void addPhoto() },
+      {
+        text: "Workout, meal plan or form",
+        onPress: () => setPicking(true),
+      },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  };
+
+  return (
+    <>
+      <ChatThreadPresenter
+        backLabel={params.back || (role === "coach" ? "Messages" : "Coach")}
+        onBack={() => router.back()}
+        action={
+          role === "coach" && thread && params.from !== "client"
+            ? {
+                label: `${first}’s week`,
+                onPress: () =>
+                  router.push({
+                    pathname: "/(app)/clients/[id]",
+                    params: { id: thread.otherParty.id, name },
+                  } as never),
+              }
+            : null
+        }
+        role={role}
+        myId={chat.userId ?? ""}
+        items={chat.items}
+        isLoading={chat.isLoading}
+        connectionNote={threadNotice(chat.status)}
+        readOnlyNote={access.notice}
+        composer={{
+          text: values.text,
+          placeholder: `Message ${first}`,
+          link: values.link,
+          imageUri: values.imageUri,
+          error: form.formState.errors.text?.message ?? null,
+          onChangeText: (t) => {
+            form.setValue("text", t);
+            if (form.formState.errors.text) form.clearErrors("text");
+          },
+          onAttach,
+          onRemoveLink: () => form.setValue("link", null),
+          onRemoveImage: () => form.setValue("imageUri", null),
+          onSend: () => void submit(),
+        }}
+        onRetry={chat.retry}
+        onDiscard={chat.discard}
+        onOpenLink={(link) => router.push(linkRoute(link, role) as never)}
+      />
+      <ChatLinkPickerPresenter
+        visible={picking}
+        sections={sections}
+        onClose={() => setPicking(false)}
+        onPick={(link) => {
+          form.setValue("link", link);
+          setPicking(false);
+        }}
+      />
+    </>
+  );
+}

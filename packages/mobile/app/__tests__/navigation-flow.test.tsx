@@ -76,6 +76,13 @@ jest.mock("../../src/ui/hooks/useMyCoaches", () => ({
 jest.mock("../../src/ui/hooks/useAthleteForms", () => ({
   useAthleteForms: () => ({ data: null, requests: [], locals: [] }),
 }));
+// PER-136: no chat connection or threads here.
+jest.mock("../../src/ui/hooks/useChatSession", () => ({
+  useChatSession: () => undefined,
+}));
+jest.mock("../../src/ui/hooks/useChat", () => ({
+  useChatThreads: () => ({ threads: [] }),
+}));
 // eslint-disable-next-line import/first
 import { useUserMode } from "../../src/state/user-mode";
 // eslint-disable-next-line import/first

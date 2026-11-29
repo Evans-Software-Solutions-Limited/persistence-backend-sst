@@ -35,6 +35,8 @@ export const coachKeys = {
   responses: (clientId: string) => ["coach", "responses", clientId] as const,
   settings: (clientId: string) => ["coach", "settings", clientId] as const,
   declaration: ["coach", "declaration"] as const,
+  chatChannels: ["coach", "chat-channels"] as const,
+  workouts: ["coach", "workouts"] as const,
 };
 
 /** `navigator.onLine`, kept live by the browser's online/offline events. */

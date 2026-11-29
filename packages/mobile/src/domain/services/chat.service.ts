@@ -1,0 +1,514 @@
+/**
+ * Pure rules for coach–client messages (PER-136, APP-E1). No I/O: the
+ * commands feed in what Stream and the cache hold, and the screens render
+ * what comes out.
+ */
+import {
+  CHAT_LINK_KINDS,
+  CHAT_MESSAGE_LIMIT,
+  CHAT_TEXT_MAX,
+  type ChatAttachment,
+  type ChatChannel,
+  type ChatLink,
+  type ChatLinkKind,
+  type ChatMessage,
+  type ChatOutboxItem,
+  type ChatParty,
+  type ChatThread,
+} from "@/domain/models/chat";
+
+/** The attachment type our link cards travel as in Stream. */
+export const LINK_ATTACHMENT_TYPE = "persistence_link";
+
+const LINK_LABEL: Record<ChatLinkKind, string> = {
+  meal_plan: "Meal plan",
+  workout: "Workout",
+  form: "Form",
+};
+
+export function linkKindLabel(kind: ChatLinkKind): string {
+  return LINK_LABEL[kind];
+}
+
+/** The display name for the other person ("Your client" / "Your coach"). */
+export function partyName(party: ChatParty, fallback: string): string {
+  return party.name?.trim() || fallback;
+}
+
+export function firstNameOf(name: string): string {
+  return name.trim().split(/\s+/)[0] ?? name;
+}
+
+export function initialsOf(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters =
+    parts.length > 1
+      ? `${parts[0]![0]}${parts[parts.length - 1]![0]}`
+      : (parts[0]?.slice(0, 2) ?? "");
+  return letters.toUpperCase() || "?";
+}
+
+// ─── Stream wire → our model ────────────────────────────────────────────────
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+const str = (v: unknown): string | null =>
+  typeof v === "string" && v.length > 0 ? v : null;
+
+const isLinkKind = (v: unknown): v is ChatLinkKind =>
+  typeof v === "string" && (CHAT_LINK_KINDS as readonly string[]).includes(v);
+
+function toIso(v: unknown): string | null {
+  if (v instanceof Date) {
+    return Number.isNaN(v.getTime()) ? null : v.toISOString();
+  }
+  const s = str(v);
+  if (!s) return null;
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+function attachmentFrom(raw: unknown): ChatAttachment | null {
+  if (!isRecord(raw)) return null;
+  if (raw.type === "image") {
+    const url = str(raw.image_url) ?? str(raw.asset_url) ?? str(raw.thumb_url);
+    return url ? { type: "image", url } : null;
+  }
+  if (raw.type === LINK_ATTACHMENT_TYPE) {
+    const id = str(raw.item_id);
+    const title = str(raw.title);
+    if (!isLinkKind(raw.link_kind) || !id || !title) return null;
+    return { type: "link", link: { kind: raw.link_kind, id, title } };
+  }
+  return null;
+}
+
+/**
+ * A Stream message (from the API or a websocket event) as our model. Deleted
+ * messages, replies in threads and anything without an id or a sender are
+ * left out (null).
+ */
+export function fromStreamMessage(
+  raw: unknown,
+  channelId: string,
+): ChatMessage | null {
+  if (!isRecord(raw)) return null;
+  const id = str(raw.id);
+  const user = isRecord(raw.user) ? raw.user : null;
+  const userId = str(user?.id) ?? str(raw.user_id);
+  const createdAt = toIso(raw.created_at);
+  if (!id || !userId || !createdAt) return null;
+  if (raw.type === "deleted" || raw.deleted_at) return null;
+  if (str(raw.parent_id) && raw.show_in_channel !== true) return null;
+  const attachments = Array.isArray(raw.attachments)
+    ? raw.attachments
+        .map(attachmentFrom)
+        .filter((a): a is ChatAttachment => a !== null)
+    : [];
+  return {
+    id,
+    channelId,
+    userId,
+    text: typeof raw.text === "string" ? raw.text : "",
+    createdAt,
+    attachments,
+    ...(raw.type === "system" ? { system: true } : {}),
+  };
+}
+
+/** The Stream attachments for a message we send. */
+export function toStreamAttachments(
+  link: ChatLink | null,
+  imageUrl: string | null,
+): Record<string, string>[] {
+  const out: Record<string, string>[] = [];
+  if (imageUrl) out.push({ type: "image", image_url: imageUrl });
+  if (link) {
+    out.push({
+      type: LINK_ATTACHMENT_TYPE,
+      link_kind: link.kind,
+      item_id: link.id,
+      title: link.title,
+    });
+  }
+  return out;
+}
+
+// ─── Messages and the outbox ────────────────────────────────────────────────
+
+const byTime = (a: { createdAt: string }, b: { createdAt: string }) =>
+  a.createdAt.localeCompare(b.createdAt);
+
+/**
+ * Cached plus incoming messages, one per id (incoming wins), oldest first,
+ * trimmed to the last `CHAT_MESSAGE_LIMIT`.
+ */
+export function mergeMessages(
+  cached: readonly ChatMessage[],
+  incoming: readonly ChatMessage[],
+  limit = CHAT_MESSAGE_LIMIT,
+): ChatMessage[] {
+  const byId = new Map<string, ChatMessage>();
+  for (const m of cached) byId.set(m.id, m);
+  for (const m of incoming) byId.set(m.id, m);
+  const all = [...byId.values()].sort(byTime);
+  return all.slice(Math.max(0, all.length - limit));
+}
+
+export type TimelineStatus = "sent" | "pending" | "sending" | "failed";
+
+export type TimelineItem = {
+  message: ChatMessage;
+  status: TimelineStatus;
+  /** The outbox item behind a message not yet sent. */
+  outbox: ChatOutboxItem | null;
+  /** For own sent messages: the other person has read it. */
+  read: boolean;
+};
+
+/** An outbox item shown as a message (its photo from the phone). */
+export function outboxAsMessage(item: ChatOutboxItem): ChatMessage {
+  const attachments: ChatAttachment[] = [];
+  const image = item.uploadedImageUrl ?? item.localImageUri;
+  if (image) attachments.push({ type: "image", url: image });
+  if (item.link) attachments.push({ type: "link", link: item.link });
+  return {
+    id: item.id,
+    channelId: item.channelId,
+    userId: item.userId,
+    text: item.text,
+    createdAt: item.createdAt,
+    attachments,
+  };
+}
+
+export function isReadByOther(
+  message: ChatMessage,
+  otherLastReadAt: string | null,
+): boolean {
+  if (!otherLastReadAt) return false;
+  return (
+    new Date(otherLastReadAt).getTime() >= new Date(message.createdAt).getTime()
+  );
+}
+
+/**
+ * The thread as shown: Stream's messages, then this phone's unsent ones.
+ * An outbox item that Stream already has (same id) shows once, as sent.
+ */
+export function timeline(
+  messages: readonly ChatMessage[],
+  outbox: readonly ChatOutboxItem[],
+  channelId: string,
+  myId: string,
+  otherLastReadAt: string | null,
+): TimelineItem[] {
+  const ids = new Set(messages.map((m) => m.id));
+  const sent: TimelineItem[] = messages.map((m) => ({
+    message: m,
+    status: "sent",
+    outbox: null,
+    read: m.userId === myId && isReadByOther(m, otherLastReadAt),
+  }));
+  const waiting: TimelineItem[] = outbox
+    .filter((o) => o.channelId === channelId && !ids.has(o.id))
+    .sort(byTime)
+    .map((o) => ({
+      message: outboxAsMessage(o),
+      status: o.status,
+      outbox: o,
+      read: false,
+    }));
+  return [...sent, ...waiting];
+}
+
+/** Outbox items ready to send, oldest first. */
+export function sendableOutbox(
+  outbox: readonly ChatOutboxItem[],
+): ChatOutboxItem[] {
+  return outbox.filter((o) => o.status !== "failed").sort(byTime);
+}
+
+export type SendErrorKind = "duplicate" | "refused" | "retry";
+
+/**
+ * How a failed send is handled:
+ * - `duplicate`: Stream already has a message with this id (an earlier send
+ *   landed), so it counts as sent.
+ * - `refused`: the thread is frozen, gone or not ours; it won't succeed by
+ *   retrying, so the item waits for Retry or Delete.
+ * - `retry`: no connection or a server hiccup; it stays queued.
+ */
+export function classifySendError(err: {
+  status?: number | null;
+  code?: number | string | null;
+  message?: string | null;
+}): SendErrorKind {
+  const message = err.message ?? "";
+  if (/already exists/i.test(message)) return "duplicate";
+  const status = err.status ?? null;
+  if (status === null || status === 0) return "retry";
+  if (status === 429 || status >= 500) return "retry";
+  if (/frozen/i.test(message)) return "refused";
+  if (status >= 400) return "refused";
+  return "retry";
+}
+
+/** Copy for a refused send, shown under the message. */
+export function refusedCopy(message: string | null | undefined): string {
+  if (message && /frozen/i.test(message)) {
+    return "Not sent. This conversation has ended.";
+  }
+  return "Not sent. Tap to retry.";
+}
+
+// ─── Threads and the inbox ──────────────────────────────────────────────────
+
+/** Stream's per-channel summary, as the transport reports it. */
+export type ThreadSummary = {
+  channelId: string;
+  lastMessage: ChatMessage | null;
+  unread: number;
+  otherLastReadAt: string | null;
+};
+
+/**
+ * The cached threads matched to the server's channel list. Threads the
+ * server no longer lists are dropped (an athlete's ended coaching: access
+ * stops at once), and their ids are returned so their messages and outbox
+ * go too.
+ */
+export function reconcileThreads(
+  cached: readonly ChatThread[],
+  channels: readonly ChatChannel[],
+): { threads: ChatThread[]; removed: string[] } {
+  const byId = new Map(cached.map((t) => [t.channelId, t]));
+  const listed = new Set(channels.map((c) => c.channelId));
+  const threads = channels.map((c): ChatThread => {
+    const hit = byId.get(c.channelId);
+    return {
+      ...c,
+      lastMessage: hit?.lastMessage ?? null,
+      unread: hit?.unread ?? 0,
+      otherLastReadAt: hit?.otherLastReadAt ?? null,
+    };
+  });
+  const removed = cached
+    .map((t) => t.channelId)
+    .filter((id) => !listed.has(id));
+  return { threads, removed };
+}
+
+/** Stream's summaries laid over the threads (unknown channels ignored). */
+export function applySummaries(
+  threads: readonly ChatThread[],
+  summaries: readonly ThreadSummary[],
+): ChatThread[] {
+  const byId = new Map(summaries.map((s) => [s.channelId, s]));
+  return threads.map((t) => {
+    const s = byId.get(t.channelId);
+    if (!s) return t;
+    return {
+      ...t,
+      lastMessage: s.lastMessage ?? t.lastMessage,
+      unread: s.unread,
+      otherLastReadAt: s.otherLastReadAt ?? t.otherLastReadAt,
+    };
+  });
+}
+
+/** A new message in a thread: last message, and unread unless it's open. */
+export function applyIncoming(
+  thread: ChatThread,
+  message: ChatMessage,
+  myId: string,
+  isOpen: boolean,
+): ChatThread {
+  const newer =
+    !thread.lastMessage || thread.lastMessage.createdAt <= message.createdAt;
+  const fromOther = message.userId !== myId && !message.system;
+  const repeat = thread.lastMessage?.id === message.id;
+  return {
+    ...thread,
+    lastMessage: newer ? message : thread.lastMessage,
+    unread: fromOther && !isOpen && !repeat ? thread.unread + 1 : thread.unread,
+  };
+}
+
+/** One line under the name in the inbox. */
+export function previewOf(message: ChatMessage | null, myId: string): string {
+  if (!message) return "No messages yet";
+  const own = message.userId === myId;
+  const text = message.text.trim();
+  let body = text;
+  if (!body) {
+    const link = message.attachments.find((a) => a.type === "link");
+    const image = message.attachments.some((a) => a.type === "image");
+    body =
+      link && link.type === "link"
+        ? `${linkKindLabel(link.link.kind)} · ${link.link.title}`
+        : image
+          ? "Photo"
+          : "Message";
+  }
+  return own ? `You: ${body}` : body;
+}
+
+const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** "11:40", "Yest.", "Mon", "28 Oct" (C6 inbox). */
+export function listTime(iso: string | null, now: Date): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const startOf = (x: Date) =>
+    new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((startOf(now) - startOf(d)) / 86_400_000);
+  if (days <= 0) return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (days === 1) return "Yest.";
+  if (days < 7) return DAYS[d.getDay()]!;
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+/** "11:52" under a bubble. */
+export function clockTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+export type InboxFilter = "all" | "unread";
+
+export type InboxRow = {
+  channelId: string;
+  relationshipId: string;
+  otherPartyId: string;
+  name: string;
+  initials: string;
+  preview: string;
+  time: string;
+  unread: number;
+  frozen: boolean;
+  /** This phone has messages waiting to send in it. */
+  waiting: boolean;
+};
+
+/**
+ * The inbox (C6a/c): newest activity first, unread in bold. Searches the
+ * name and the last message; the Unread chip keeps only unread threads.
+ */
+export function inboxRows(
+  threads: readonly ChatThread[],
+  outbox: readonly ChatOutboxItem[],
+  myId: string,
+  opts: { filter: InboxFilter; query: string; now: Date; fallbackName: string },
+): InboxRow[] {
+  const q = opts.query.trim().toLowerCase();
+  const rows = threads.map((t) => {
+    const mine = outbox.filter((o) => o.channelId === t.channelId).sort(byTime);
+    const lastOut = mine[mine.length - 1];
+    const last =
+      lastOut && (!t.lastMessage || lastOut.createdAt > t.lastMessage.createdAt)
+        ? outboxAsMessage(lastOut)
+        : t.lastMessage;
+    const name = partyName(t.otherParty, opts.fallbackName);
+    return {
+      row: {
+        channelId: t.channelId,
+        relationshipId: t.relationshipId,
+        otherPartyId: t.otherParty.id,
+        name,
+        initials: initialsOf(name),
+        preview: previewOf(last, myId),
+        time: listTime(last?.createdAt ?? null, opts.now),
+        unread: t.unread,
+        frozen: t.state === "frozen",
+        waiting: mine.length > 0,
+      },
+      at: last?.createdAt ?? "",
+    };
+  });
+  return rows
+    .filter(({ row }) => opts.filter === "all" || row.unread > 0)
+    .filter(
+      ({ row }) =>
+        !q ||
+        row.name.toLowerCase().includes(q) ||
+        row.preview.toLowerCase().includes(q),
+    )
+    .sort(
+      (a, b) =>
+        b.at.localeCompare(a.at) || a.row.name.localeCompare(b.row.name),
+    )
+    .map(({ row }) => row);
+}
+
+/** Threads with something unread (the Messages badge, C2). */
+export function unreadThreadCount(threads: readonly ChatThread[]): number {
+  return threads.filter((t) => t.unread > 0).length;
+}
+
+export type ComposerAccess = { canSend: boolean; notice: string | null };
+
+/**
+ * Whether the composer shows. A frozen thread is read-only for the coach
+ * (C9d); the athlete never sees one (it isn't listed).
+ */
+export function composerAccess(thread: ChatThread | null): ComposerAccess {
+  if (!thread) {
+    return {
+      canSend: false,
+      notice: "This conversation isn't available.",
+    };
+  }
+  if (thread.state === "frozen") {
+    return {
+      canSend: false,
+      notice: "Coaching has ended. This conversation is read only.",
+    };
+  }
+  return { canSend: true, notice: null };
+}
+
+/** A draft worth sending: some text, a photo or a link, within the limit. */
+export function isSendable(draft: {
+  text: string;
+  link: ChatLink | null;
+  imageUri: string | null;
+}): boolean {
+  const text = draft.text.trim();
+  if (text.length > CHAT_TEXT_MAX) return false;
+  return text.length > 0 || draft.link !== null || draft.imageUri !== null;
+}
+
+/** Links and photos shared in a thread, newest first (C6a / C3.6a side). */
+export function sharedItems(
+  messages: readonly ChatMessage[],
+): { messageId: string; attachment: ChatAttachment; createdAt: string }[] {
+  return messages
+    .flatMap((m) =>
+      m.attachments.map((a) => ({
+        messageId: m.id,
+        attachment: a,
+        createdAt: m.createdAt,
+      })),
+    )
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}

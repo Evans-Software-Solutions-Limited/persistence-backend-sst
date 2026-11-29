@@ -1,0 +1,444 @@
+/**
+ * Coach–client messages on the phone (PER-136, APP-E1; design E).
+ *
+ * Reads are cache-first: `cached_chat_threads` and `cached_chat_messages`
+ * (the last 100 per thread) keep every conversation readable offline. A
+ * message written on the phone goes into `chat_outbox` first, with a message
+ * id made here; `flushChatOutboxCommand` sends it with that same id once
+ * connected, so a replay after a dropped connection is the same message to
+ * Stream, never a duplicate. Photos wait in the outbox until they upload.
+ */
+import type { ApiPort } from "@/domain/ports/api.port";
+import type { ChatEvent, ChatTransportPort } from "@/domain/ports/chat.port";
+import type { StoragePort } from "@/domain/ports/storage.port";
+import {
+  CHAT_MESSAGE_LIMIT,
+  type ChatDraft,
+  type ChatMessage,
+  type ChatOutboxItem,
+  type ChatThread,
+} from "@/domain/models/chat";
+import {
+  applyIncoming,
+  applySummaries,
+  classifySendError,
+  composerAccess,
+  isSendable,
+  mergeMessages,
+  reconcileThreads,
+  refusedCopy,
+  sendableOutbox,
+  toStreamAttachments,
+  type ThreadSummary,
+} from "@/domain/services/chat.service";
+import { newIdempotencyKey } from "@/shared/utils/idempotency";
+import { fail, ok, type ApiError, type Result } from "@/shared/errors";
+
+export type ChatDeps = {
+  api: ApiPort;
+  storage: StoragePort;
+  chat: ChatTransportPort;
+  now?: () => Date;
+  newId?: () => string;
+};
+
+/** Why chat can't be used right now. */
+export type ChatUnavailable =
+  | "offline"
+  | "not_configured"
+  | "not_available"
+  | "error";
+
+// ─── Change notifications ───────────────────────────────────────────────────
+
+const listeners = new Set<() => void>();
+
+/**
+ * Re-read chat in every mounted hook, now. The storage change bus is
+ * debounced (and missing where the native listener isn't), so a sent
+ * message would otherwise appear a beat late.
+ */
+export function notifyChatChanged(): void {
+  for (const l of [...listeners]) l();
+}
+
+export function onChatChanged(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+const nowOf = (deps: ChatDeps) => (deps.now ? deps.now() : new Date());
+
+export function unavailableFrom(error: ApiError): ChatUnavailable {
+  if (error.code === "network" || error.code === "timeout") return "offline";
+  if (error.status === 503) return "not_configured";
+  if (error.status === 403) return "not_available";
+  return "error";
+}
+
+// ─── Connecting ─────────────────────────────────────────────────────────────
+
+/**
+ * Open the Stream connection with a server-issued token (the secret never
+ * leaves the server). Stream asks for a fresh token when one expires.
+ */
+export async function connectChatCommand(
+  deps: ChatDeps,
+  userId: string,
+): Promise<Result<void, ChatUnavailable>> {
+  if (deps.chat.isConnectedAs(userId)) return ok(undefined);
+  const first = await deps.api.getChatToken();
+  if (!first.ok) return fail(unavailableFrom(first.error));
+  if (first.value.userId !== userId) return fail("error");
+  let initial: string | null = first.value.token;
+  const connected = await deps.chat.connect({
+    apiKey: first.value.apiKey,
+    userId,
+    token: async () => {
+      if (initial) {
+        const t = initial;
+        initial = null;
+        return t;
+      }
+      const next = await deps.api.getChatToken();
+      if (!next.ok) throw new Error(next.error.message);
+      return next.value.token;
+    },
+  });
+  if (!connected.ok) {
+    return fail(connected.error.status === null ? "offline" : "error");
+  }
+  return ok(undefined);
+}
+
+// ─── Threads ────────────────────────────────────────────────────────────────
+
+/**
+ * Refresh the thread list from `GET /chat/channels`, then (when connected)
+ * last messages and unread counts from Stream. A thread the server no
+ * longer lists is forgotten with its messages and outbox: for an athlete,
+ * access stops the moment coaching ends.
+ */
+export async function refreshChatThreadsCommand(
+  deps: ChatDeps,
+  userId: string,
+): Promise<Result<ChatThread[], ChatUnavailable>> {
+  const channels = await deps.api.getChatChannels();
+  if (!channels.ok) return fail(unavailableFrom(channels.error));
+  const { threads, removed } = reconcileThreads(
+    deps.storage.getCachedChatThreads(userId),
+    channels.value,
+  );
+  for (const id of removed) deps.storage.removeChatChannel(userId, id);
+  deps.storage.cacheChatThreads(userId, threads);
+  notifyChatChanged();
+  if (!deps.chat.isConnectedAs(userId) || threads.length === 0) {
+    return ok(threads);
+  }
+  const summaries = await deps.chat.queryThreads(userId);
+  if (!summaries.ok) return ok(threads);
+  const merged = applySummaries(
+    deps.storage.getCachedChatThreads(userId),
+    summaries.value,
+  );
+  deps.storage.cacheChatThreads(userId, merged);
+  notifyChatChanged();
+  return ok(merged);
+}
+
+function updateThread(
+  deps: ChatDeps,
+  userId: string,
+  channelId: string,
+  change: (t: ChatThread) => ChatThread,
+): void {
+  const threads = deps.storage.getCachedChatThreads(userId);
+  if (!threads.some((t) => t.channelId === channelId)) return;
+  deps.storage.cacheChatThreads(
+    userId,
+    threads.map((t) => (t.channelId === channelId ? change(t) : t)),
+  );
+}
+
+function applySummary(t: ChatThread, s: ThreadSummary): ChatThread {
+  return applySummaries([t], [s])[0]!;
+}
+
+/** Load a thread's latest messages from Stream into the cache. */
+export async function loadChatThreadCommand(
+  deps: ChatDeps,
+  userId: string,
+  channelId: string,
+): Promise<Result<ChatMessage[], ChatUnavailable>> {
+  if (!deps.chat.isConnectedAs(userId)) return fail("offline");
+  const loaded = await deps.chat.loadMessages(
+    channelId,
+    userId,
+    CHAT_MESSAGE_LIMIT,
+  );
+  if (!loaded.ok) {
+    return fail(loaded.error.status === null ? "offline" : "error");
+  }
+  const messages = mergeMessages(
+    deps.storage.getCachedChatMessages(userId, channelId),
+    loaded.value.messages,
+  );
+  deps.storage.cacheChatMessages(userId, channelId, messages);
+  updateThread(deps, userId, channelId, (t) =>
+    applySummary(t, loaded.value.summary),
+  );
+  // Anything in the outbox that Stream already has went through.
+  const ids = new Set(messages.map((m) => m.id));
+  for (const item of deps.storage.getChatOutbox(userId)) {
+    if (item.channelId === channelId && ids.has(item.id)) {
+      deps.storage.removeChatOutboxItem(userId, item.id);
+    }
+  }
+  notifyChatChanged();
+  return ok(messages);
+}
+
+/** Mark a thread read: at once on the phone, and in Stream when connected. */
+export async function markChatReadCommand(
+  deps: ChatDeps,
+  userId: string,
+  channelId: string,
+): Promise<void> {
+  const thread = deps.storage
+    .getCachedChatThreads(userId)
+    .find((t) => t.channelId === channelId);
+  if (thread && thread.unread > 0) {
+    updateThread(deps, userId, channelId, (t) => ({ ...t, unread: 0 }));
+    notifyChatChanged();
+  }
+  if (deps.chat.isConnectedAs(userId)) await deps.chat.markRead(channelId);
+}
+
+// ─── Sending ────────────────────────────────────────────────────────────────
+
+export type QueueRefusal = "empty" | "read_only";
+
+/**
+ * Put a message in the outbox (it shows straight away as "Sending…").
+ * Refused for an empty draft or a thread that is read-only.
+ */
+export function queueChatMessageCommand(
+  deps: ChatDeps,
+  userId: string,
+  channelId: string,
+  draft: ChatDraft,
+): Result<ChatOutboxItem, QueueRefusal> {
+  const thread =
+    deps.storage
+      .getCachedChatThreads(userId)
+      .find((t) => t.channelId === channelId) ?? null;
+  if (!composerAccess(thread).canSend) return fail("read_only");
+  if (!isSendable(draft)) return fail("empty");
+  const item: ChatOutboxItem = {
+    id: deps.newId ? deps.newId() : newIdempotencyKey("msg"),
+    channelId,
+    userId,
+    text: draft.text.trim(),
+    link: draft.link,
+    localImageUri: draft.imageUri,
+    uploadedImageUrl: null,
+    createdAt: nowOf(deps).toISOString(),
+    status: "pending",
+    error: null,
+    attempts: 0,
+  };
+  deps.storage.saveChatOutboxItem(userId, item);
+  notifyChatChanged();
+  return ok(item);
+}
+
+export type FlushResult = { sent: number; failed: number; waiting: number };
+
+const inFlight = new Map<string, Promise<FlushResult>>();
+
+/**
+ * Send the outbox, oldest first, each with its own message id. One run per
+ * user at a time (a second call joins the first), so an item is never sent
+ * twice at once. Stops at the first message that can't go for want of a
+ * connection, so messages keep their order.
+ */
+export function flushChatOutboxCommand(
+  deps: ChatDeps,
+  userId: string,
+): Promise<FlushResult> {
+  const running = inFlight.get(userId);
+  if (running) return running;
+  const run = flush(deps, userId).finally(() => inFlight.delete(userId));
+  inFlight.set(userId, run);
+  return run;
+}
+
+async function flush(deps: ChatDeps, userId: string): Promise<FlushResult> {
+  const result: FlushResult = { sent: 0, failed: 0, waiting: 0 };
+  const queue = sendableOutbox(deps.storage.getChatOutbox(userId));
+  if (!deps.chat.isConnectedAs(userId)) {
+    return { ...result, waiting: queue.length };
+  }
+  for (let i = 0; i < queue.length; i += 1) {
+    const outcome = await sendOne(deps, userId, queue[i]!);
+    if (outcome === "sent") result.sent += 1;
+    else if (outcome === "failed") result.failed += 1;
+    else {
+      result.waiting = queue.length - i;
+      break;
+    }
+  }
+  notifyChatChanged();
+  return result;
+}
+
+async function sendOne(
+  deps: ChatDeps,
+  userId: string,
+  start: ChatOutboxItem,
+): Promise<"sent" | "failed" | "waiting"> {
+  let item: ChatOutboxItem = {
+    ...start,
+    status: "sending",
+    attempts: start.attempts + 1,
+  };
+  deps.storage.saveChatOutboxItem(userId, item);
+  notifyChatChanged();
+
+  const settle = (
+    kind: ReturnType<typeof classifySendError>,
+    message: string,
+  ) => {
+    if (kind === "duplicate") {
+      deps.storage.removeChatOutboxItem(userId, item.id);
+      return "sent" as const;
+    }
+    if (kind === "refused") {
+      deps.storage.saveChatOutboxItem(userId, {
+        ...item,
+        status: "failed",
+        error: refusedCopy(message),
+      });
+      return "failed" as const;
+    }
+    deps.storage.saveChatOutboxItem(userId, { ...item, status: "pending" });
+    return "waiting" as const;
+  };
+
+  if (item.localImageUri && !item.uploadedImageUrl) {
+    const uploaded = await deps.chat.uploadImage(
+      item.channelId,
+      item.localImageUri,
+    );
+    if (!uploaded.ok) {
+      const kind = classifySendError(uploaded.error);
+      return settle(
+        kind === "duplicate" ? "retry" : kind,
+        uploaded.error.message,
+      );
+    }
+    item = { ...item, uploadedImageUrl: uploaded.value };
+    deps.storage.saveChatOutboxItem(userId, item);
+  }
+
+  const sent = await deps.chat.sendMessage(item.channelId, {
+    id: item.id,
+    text: item.text,
+    attachments: toStreamAttachments(item.link, item.uploadedImageUrl),
+  });
+  if (!sent.ok)
+    return settle(classifySendError(sent.error), sent.error.message);
+
+  deps.storage.removeChatOutboxItem(userId, item.id);
+  recordMessage(deps, userId, sent.value, true);
+  return "sent";
+}
+
+/** Retry a message that was refused ("Not sent"). */
+export function retryChatMessageCommand(
+  deps: ChatDeps,
+  userId: string,
+  id: string,
+): void {
+  const item = deps.storage.getChatOutbox(userId).find((o) => o.id === id);
+  if (!item) return;
+  deps.storage.saveChatOutboxItem(userId, {
+    ...item,
+    status: "pending",
+    error: null,
+  });
+  notifyChatChanged();
+}
+
+/** Delete a message that hasn't been sent. */
+export function discardChatMessageCommand(
+  deps: ChatDeps,
+  userId: string,
+  id: string,
+): void {
+  deps.storage.removeChatOutboxItem(userId, id);
+  notifyChatChanged();
+}
+
+// ─── Live events ────────────────────────────────────────────────────────────
+
+function recordMessage(
+  deps: ChatDeps,
+  userId: string,
+  message: ChatMessage,
+  isOpen: boolean,
+): void {
+  const cached = deps.storage.getCachedChatMessages(userId, message.channelId);
+  deps.storage.cacheChatMessages(
+    userId,
+    message.channelId,
+    mergeMessages(cached, [message]),
+  );
+  updateThread(deps, userId, message.channelId, (t) =>
+    applyIncoming(t, message, userId, isOpen),
+  );
+}
+
+/**
+ * A websocket event into the cache. `openChannelId` is the thread on
+ * screen: a message arriving there isn't counted as unread.
+ */
+export function applyChatEventCommand(
+  deps: ChatDeps,
+  userId: string,
+  event: ChatEvent,
+  openChannelId: string | null,
+): void {
+  if (event.type === "message") {
+    recordMessage(
+      deps,
+      userId,
+      event.message,
+      openChannelId === event.channelId,
+    );
+    if (event.message.userId === userId) {
+      const waiting = deps.storage
+        .getChatOutbox(userId)
+        .find((o) => o.id === event.message.id);
+      if (waiting) deps.storage.removeChatOutboxItem(userId, waiting.id);
+    }
+    notifyChatChanged();
+    return;
+  }
+  if (event.type === "read") {
+    updateThread(deps, userId, event.channelId, (t) =>
+      event.userId === userId
+        ? { ...t, unread: 0 }
+        : {
+            ...t,
+            otherLastReadAt:
+              !t.otherLastReadAt || event.at > t.otherLastReadAt
+                ? event.at
+                : t.otherLastReadAt,
+          },
+    );
+    notifyChatChanged();
+  }
+}

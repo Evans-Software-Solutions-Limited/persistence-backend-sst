@@ -1,0 +1,193 @@
+import { useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useQuery } from "@tanstack/react-query";
+import type { ChatChannel } from "../api/types";
+import {
+  COACH_NETWORK_MODE,
+  coachKeys,
+  useCoachApi,
+} from "../hooks/coachQueries";
+import { Dialog } from "../ui/parts";
+import {
+  composerNotice,
+  firstName,
+  linkLabel,
+  type ChatLink,
+  type LinkKind,
+} from "./chatModel";
+import {
+  composerResolver,
+  EMPTY_COMPOSER,
+  type ComposerValues,
+} from "./chatForm";
+import { useChat } from "./ChatProvider";
+import { ThreadView } from "./ThreadView";
+
+/** Pick a workout, meal plan or form to link (the coach's own). */
+function LinkPicker({
+  onPick,
+  onClose,
+}: {
+  onPick(link: ChatLink): void;
+  onClose(): void;
+}) {
+  const api = useCoachApi();
+  const opts = { networkMode: COACH_NETWORK_MODE, staleTime: 60_000 } as const;
+  const workouts = useQuery({
+    queryKey: coachKeys.workouts,
+    queryFn: () => api.workouts(),
+    ...opts,
+  });
+  const plans = useQuery({
+    queryKey: coachKeys.mealPlans,
+    queryFn: () => api.mealPlans(),
+    ...opts,
+  });
+  const forms = useQuery({
+    queryKey: coachKeys.forms,
+    queryFn: () => api.forms(),
+    ...opts,
+  });
+  const sections: {
+    kind: LinkKind;
+    title: string;
+    items?: { id: string; title: string }[];
+  }[] = [
+    {
+      kind: "workout",
+      title: "Workouts",
+      items: workouts.data?.map((w) => ({ id: w.id, title: w.name })),
+    },
+    {
+      kind: "meal_plan",
+      title: "Meal plans",
+      items: plans.data?.map((m) => ({ id: m.id, title: m.name })),
+    },
+    {
+      kind: "form",
+      title: "Forms",
+      items: forms.data
+        ?.filter((f) => !f.archivedAt)
+        .map((f) => ({ id: f.id, title: f.title })),
+    },
+  ];
+  return (
+    <Dialog title="Send a workout, plan or form" onClose={onClose}>
+      {sections.map((s) => (
+        <div key={s.kind} style={{ marginTop: 12 }}>
+          <p className="eb">{s.title}</p>
+          {!s.items ? (
+            <p className="hint">Loading…</p>
+          ) : s.items.length === 0 ? (
+            <p className="hint">{`No ${linkLabel(s.kind).toLowerCase()}s yet.`}</p>
+          ) : (
+            <ul style={{ listStyle: "none", padding: 0, margin: 0 }}>
+              {s.items.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="lk"
+                    onClick={() =>
+                      onPick({ kind: s.kind, id: item.id, title: item.title })
+                    }
+                  >
+                    {item.title}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ))}
+      <div
+        style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}
+      >
+        <button type="button" className="btn ghost sm" onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    </Dialog>
+  );
+}
+
+/**
+ * <ThreadPane> — the conversation with one client, used by Messages (C6a)
+ * and the client's Messages tab (C3.6a). The composer is a react-hook-form
+ * with a TypeBox schema; sending goes through the chat provider.
+ */
+export function ThreadPane({ channel }: { channel: ChatChannel }) {
+  const chat = useChat();
+  const [file, setFile] = useState<File | null>(null);
+  const [picking, setPicking] = useState(false);
+  const form = useForm<ComposerValues>({
+    resolver: composerResolver,
+    defaultValues: EMPTY_COMPOSER,
+  });
+  const values = form.watch();
+  const { openThread } = chat;
+  useEffect(
+    () => openThread(channel.channelId),
+    [openThread, channel.channelId],
+  );
+
+  const name = channel.otherParty.name?.trim() || "your client";
+  const frozen = channel.state === "frozen";
+  const submit = form.handleSubmit(async (v) => {
+    const input = { text: v.text, link: v.link, file };
+    form.reset(EMPTY_COMPOSER);
+    setFile(null);
+    await chat.send(channel.channelId, input);
+  });
+
+  return (
+    <>
+      <ThreadView
+        me={chat.me ?? ""}
+        messages={chat.messages[channel.channelId] ?? []}
+        pending={chat.pending[channel.channelId] ?? []}
+        otherLastReadAt={
+          chat.summaries[channel.channelId]?.otherLastReadAt ?? null
+        }
+        loading={chat.status === "connecting"}
+        readOnly={
+          frozen ? "Coaching has ended. This conversation is read only." : null
+        }
+        notice={composerNotice(chat.status)}
+        composer={{
+          text: values.text,
+          placeholder: `Message ${firstName(name)}`,
+          link: values.link,
+          photo: values.photo,
+          error: form.formState.errors.text?.message ?? null,
+          disabled: chat.status !== "ready",
+          onText: (t) => {
+            form.setValue("text", t);
+            if (form.formState.errors.text) form.clearErrors("text");
+          },
+          onPhoto: (f) => {
+            setFile(f);
+            form.setValue("photo", f.name);
+          },
+          onPickLink: () => setPicking(true),
+          onRemoveLink: () => form.setValue("link", null),
+          onRemovePhoto: () => {
+            setFile(null);
+            form.setValue("photo", null);
+          },
+          onSend: () => void submit(),
+        }}
+        onRetry={(id) => void chat.retry(channel.channelId, id)}
+        onDiscard={(id) => chat.discard(channel.channelId, id)}
+      />
+      {picking && (
+        <LinkPicker
+          onClose={() => setPicking(false)}
+          onPick={(link) => {
+            form.setValue("link", link);
+            setPicking(false);
+          }}
+        />
+      )}
+    </>
+  );
+}

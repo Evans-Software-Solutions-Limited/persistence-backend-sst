@@ -90,8 +90,13 @@ jest.mock("expo-router", () => {
 type MockModeReturn = "athlete" | "coach";
 const mockMode = jest.fn<MockModeReturn, []>();
 jest.mock("../../src/state/user-mode", () => ({
-  useUserMode: (selector: (s: { mode: MockModeReturn }) => unknown) =>
-    selector({ mode: mockMode() }),
+  useUserMode: (
+    selector: (s: {
+      mode: MockModeReturn;
+      isTrainerEligible: boolean;
+    }) => unknown,
+  ) =>
+    selector({ mode: mockMode(), isTrainerEligible: mockMode() === "coach" }),
 }));
 
 // PER-126: the athlete's coaches decide whether the Coach tab shows.
@@ -122,6 +127,16 @@ jest.mock("../../src/ui/hooks/useAthleteForms", () => ({
   useAthleteForms: () => mockForms.value,
 }));
 
+// PER-136: the chat session and the cached threads (Messages badge).
+const mockChatSession = jest.fn();
+const mockChat: { threads: { unread: number }[] } = { threads: [] };
+jest.mock("../../src/ui/hooks/useChatSession", () => ({
+  useChatSession: (opts: unknown) => mockChatSession(opts),
+}));
+jest.mock("../../src/ui/hooks/useChat", () => ({
+  useChatThreads: () => ({ threads: mockChat.threads }),
+}));
+
 // eslint-disable-next-line import/first
 import { fireEvent, render, within } from "@testing-library/react-native";
 // eslint-disable-next-line import/first
@@ -137,6 +152,7 @@ import TabsLayout, {
   COACH_TABS,
   NavTabBar,
   athleteTabsWithCoach,
+  coachTabsWithUnread,
   TAB_BAR_BOTTOM_GAP,
   TAB_BAR_CONTENT_HEIGHT,
   tabBarHeight,
@@ -590,5 +606,49 @@ describe("NavTabBar — tabPress contract + stranded-route guard (review #87)", 
       mode: "athlete",
     });
     expect(navigation.navigate).toHaveBeenCalledWith("index");
+  });
+});
+
+describe("PER-136 Messages badge and chat session", () => {
+  afterEach(() => {
+    mockChat.threads = [];
+  });
+
+  it("the badge counts threads with unread messages, hidden at zero", () => {
+    expect(coachTabsWithUnread(0)).toBe(COACH_TABS);
+    expect(coachTabsWithUnread(3).find((t) => t.id === "messages")?.badge).toBe(
+      "3",
+    );
+    expect(
+      coachTabsWithUnread(3).find((t) => t.id === "today")?.badge,
+    ).toBeUndefined();
+  });
+
+  it("coach: one chat session, no Stream push, badge on Messages", () => {
+    mockMode.mockReturnValue("coach");
+    mockChat.threads = [{ unread: 2 }, { unread: 0 }, { unread: 1 }];
+    const { getByTestId } = renderLayout();
+    expect(mockChatSession).toHaveBeenLastCalledWith({
+      enabled: true,
+      registerPush: false,
+    });
+    expect(within(getByTestId("nav-tab-bar")).getByText("2")).toBeTruthy();
+  });
+
+  it("athlete with no coach: no session; coached athlete registers push", () => {
+    mockMode.mockReturnValue("athlete");
+    mockCoaches.list = [];
+    renderLayout();
+    expect(mockChatSession).toHaveBeenLastCalledWith({
+      enabled: false,
+      registerPush: true,
+    });
+    mockCoaches.list = [{ relationshipId: "r", due: { forms: 0 } }];
+    renderLayout();
+    expect(mockChatSession).toHaveBeenLastCalledWith({
+      enabled: true,
+      registerPush: true,
+    });
+    mockCoaches.list = [];
   });
 });

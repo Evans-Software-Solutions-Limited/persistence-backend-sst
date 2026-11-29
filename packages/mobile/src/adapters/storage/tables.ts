@@ -128,3 +128,10 @@ export const PENDING_PROGRESS_PHOTO_TABLES = [
 export const FORM_REQUESTS_TABLES = ["cached_form_requests"] as const;
 /** PER-130 each due form's draft and send state on this phone. */
 export const FORM_LOCAL_TABLES = ["form_request_local"] as const;
+/** PER-136 coach-client message threads (the inbox). */
+export const CHAT_THREAD_TABLES = ["cached_chat_threads"] as const;
+/** PER-136 each thread's last 100 messages, and the outbox. */
+export const CHAT_MESSAGE_TABLES = [
+  "cached_chat_messages",
+  "chat_outbox",
+] as const;
