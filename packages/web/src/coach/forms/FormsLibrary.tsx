@@ -35,13 +35,16 @@ import {
 import { Avatar, Dialog, Notice, OfflineBanner } from "../ui/parts";
 import { RuleFields } from "./RuleFields";
 
-/** The Library sub-nav (C10a): Forms and Resources (PER-143) are on the web. */
+/**
+ * The Library sub-nav (C10a). Meal plans (PER-135), Forms and Resources
+ * (PER-143) are on the web; the rest are shown but inert.
+ */
 export function LibraryTabs({
   current = "forms",
 }: {
-  current?: "forms" | "resources";
+  current?: "forms" | "resources" | "meal-plans";
 }) {
-  const later = ["Workouts", "Programmes", "Meal plans"];
+  const later = ["Workouts", "Programmes"];
   return (
     <div className="tabs" role="tablist" aria-label="Library">
       {later.map((t) => (
@@ -56,6 +59,13 @@ export function LibraryTabs({
           {t}
         </span>
       ))}
+      <Link
+        role="tab"
+        aria-selected={current === "meal-plans"}
+        to="/coach/library/meal-plans"
+      >
+        Meal plans
+      </Link>
       <Link
         role="tab"
         aria-selected={current === "forms"}

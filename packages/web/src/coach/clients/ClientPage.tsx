@@ -30,6 +30,7 @@ import { ScheduleFromClient } from "../calendar/ScheduleFromClient";
 import { ClientSettingsView } from "../settings/ClientSettings";
 import { CheckinsContainer } from "../checkins/CheckinsContainer";
 import { ClientResourcesContainer } from "../resources/ClientResourcesContainer";
+import { NutritionTabContainer } from "../nutrition/NutritionTabContainer";
 import { PhotosContainer } from "../photos/PhotosContainer";
 import { Avatar, BackLink, LoadError, Loading } from "../ui/parts";
 import { ClientTabs, type ClientTab } from "./ClientTabs";
@@ -39,6 +40,7 @@ const WEB_TABS: Record<string, ClientTab> = {
   "check-ins": "Check-ins", // PER-129 (C3.3)
   settings: "Settings", // PER-124 (C3.9)
   resources: "Resources", // PER-143 (C3.7)
+  nutrition: "Nutrition", // PER-135 (C3.2)
   photos: "Photos", // PER-138 (C3.4)
 };
 const OPEN_TABS: ClientTab[] = Object.values(WEB_TABS);
@@ -91,6 +93,8 @@ export function ClientPage() {
         <CheckinsContainer key={client.id} client={client} />
       ) : selected === "Resources" ? (
         <ClientResourcesContainer key={client.id} client={client} />
+      ) : selected === "Nutrition" ? (
+        <NutritionTabContainer key={client.id} client={client} />
       ) : selected === "Photos" ? (
         <PhotosContainer key={client.id} client={client} />
       ) : (
