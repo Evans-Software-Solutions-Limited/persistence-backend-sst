@@ -41,15 +41,28 @@ const QUIET_FIELDS: (keyof NotificationSettingsValues)[] = [
   "quietUntil",
 ];
 
+/** What one queued save changes: one channel, or the quiet-hours block. */
+type SaveJob = { kind: "channel"; key: string } | { kind: "quiet" };
+
 /**
  * Container for C6b (PER-131): `GET/PUT /trainers/me/notification-settings`.
  * Every change is checked by the form's resolver, then saved with the
  * settings' revision. A 409 loads the server's copy and says so; a 400 about
  * quiet hours lands on the time field.
  *
- * Saves run one at a time, each with the revision the previous one returned,
- * so two quick changes never conflict with each other. Time fields save when
- * the coach leaves the field, not on each keystroke (Inspector Brad, #578).
+ * How saves and the form fit together (Inspector Brad, #578):
+ * - `desired` holds the latest value the coach chose for every field. Each
+ *   change updates it and queues a save.
+ * - Saves run one at a time. Each builds its body from `desired` when it is
+ *   sent (not when it was queued), with the revision the last save returned,
+ *   so a later edit to the same field is what gets stored and nothing goes
+ *   out stale.
+ * - While saves are pending, the form is left alone (it already shows what
+ *   the coach chose). When the queue drains, or the server copy changes with
+ *   nothing pending (a refetch), the form and `desired` reset to the server's
+ *   copy, keeping only the time field the coach is typing in.
+ * - Time fields save when the coach leaves them; controls are disabled only
+ *   offline.
  */
 export function NotificationSettingsContainer() {
   const api = useNotificationsApi();
@@ -65,11 +78,21 @@ export function NotificationSettingsContainer() {
 
   /** The time field the coach is typing in, if any. */
   const focused = useRef<TimeField | null>(null);
+  /** The latest value the coach chose for every field. */
+  const desired = useRef<NotificationSettingsValues | null>(null);
+  /** Saves queued or in flight. */
+  const pending = useRef(0);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  /** A server refusal to show on a time field once the queue drains. */
+  const fieldError = useRef<{ field: TimeField; message: string } | null>(null);
+
+  const cached = () =>
+    queryClient.getQueryData<NotificationSettings>(notificationKeys.settings);
 
   /**
    * The field the coach is still typing in: only while its input really has
    * focus. A field that unmounted while focused (quiet hours turned off here
-   * or on another device) no longer counts (Inspector Brad, #578).
+   * or on another device) no longer counts.
    */
   function typingField(): TimeField | null {
     const f = focused.current;
@@ -80,75 +103,110 @@ export function NotificationSettingsContainer() {
     return f;
   }
 
-  /** Reset to a server copy, keeping only the time field being typed in. */
+  /**
+   * Show the server's copy and make it what's desired, keeping only the time
+   * field being typed in. A refused time was never sent, so its error goes
+   * too, unless the coach is still typing in it.
+   */
   function resetTo(settings: NotificationSettings) {
     const next = settingsToValues(settings);
+    desired.current = settingsToValues(settings);
     const typing = typingField();
     if (typing) next[typing] = form.getValues(typing);
     form.reset(next, { keepErrors: true });
-    // A time the form refused was never sent, so the server's value replaces
-    // it: drop its error too, unless the coach is still typing in it
-    // (Inspector Brad, #578).
     form.clearErrors(TIME_FIELDS.filter((f) => f !== typing));
+    const refused = fieldError.current;
+    fieldError.current = null;
+    if (refused) {
+      form.setError(refused.field, {
+        type: "server",
+        message: refused.message,
+      });
+    }
   }
 
-  /**
-   * Show the server's copy whenever it changes (a save landing, a refetch, a
-   * 409's current copy), so nothing stays dirty and a stale value is never
-   * sent later (Inspector Brad, #578). Only the time field the coach is
-   * typing in keeps what they've typed; it saves when they leave it.
-   */
+  // A new server copy with nothing pending (first load, a refetch): show it.
+  // While saves are pending, the drain below shows the final copy instead.
   const data = q.data;
   useEffect(() => {
-    if (data) resetTo(data);
+    if (data && pending.current === 0) resetTo(data);
     // resetTo reads refs and the stable form; only the data matters here.
     // oxlint-disable-next-line react/exhaustive-deps
   }, [data]);
 
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  function wanted(): NotificationSettingsValues {
+    if (!desired.current) desired.current = settingsToValues(cached()!);
+    return desired.current;
+  }
+
+  /** The body for a job, from what the coach wants now. */
+  function bodyFor(job: SaveJob): NotificationSettingsInput {
+    const want = wanted();
+    return job.kind === "channel"
+      ? { channels: { [job.key]: want.channels[job.key]! } }
+      : quietInput(want);
+  }
 
   /**
-   * Queue a save behind any save already in flight. The queue is what keeps
-   * saves in order, so no control is disabled while one runs: a click that
-   * lands just after a time field's blur still registers (Inspector Brad,
-   * #578). `saveNow` never throws, so the chain never breaks.
+   * Count a change as pending from the moment the coach makes it, before its
+   * (async) check, so a save landing meanwhile doesn't reset the form under it.
    */
-  function save(input: NotificationSettingsInput): Promise<void> {
-    queue.current = queue.current.then(() => saveNow(input));
+  function hold() {
+    pending.current += 1;
+  }
+
+  /** One pending change is done; when none are left, show the server copy. */
+  function release() {
+    pending.current -= 1;
+    const latest = cached();
+    if (pending.current === 0 && latest) resetTo(latest);
+  }
+
+  /** Queue a held change's save. `sendNow` never throws: the chain holds. */
+  function enqueue(job: SaveJob): Promise<void> {
+    queue.current = queue.current.then(() => sendNow(job)).finally(release);
     return queue.current;
   }
 
-  async function saveNow(input: NotificationSettingsInput) {
-    // The newest copy: a save that just finished has put its revision here.
-    const before = queryClient.getQueryData<NotificationSettings>(
-      notificationKeys.settings,
-    );
+  async function sendNow(job: SaveJob) {
+    const before = cached();
     if (!before) return;
     setError(null);
     setNotice(null);
     try {
       const saved = await api.putSettings({
-        ...input,
+        ...bodyFor(job),
         expectedRevision: before.revision,
       });
       queryClient.setQueryData(notificationKeys.settings, saved);
     } catch (e) {
       if (isCoachApiError(e) && e.code === "revision_conflict") {
         const latest = e.body?.current as NotificationSettings | undefined;
-        // The effect shows `latest` (keeping a field being typed in).
         queryClient.setQueryData(notificationKeys.settings, latest ?? before);
+        // Another device won: what's desired becomes the server's copy, so
+        // saves still queued send nothing stale.
+        desired.current = settingsToValues(latest ?? before);
         if (!latest) void q.refetch();
         setNotice(CONFLICT_NOTICE);
         return;
       }
-      // Put the form back to what's saved, keeping a field error if any.
-      resetTo(before);
+      // This change didn't save: what's desired for its fields goes back to
+      // the server's copy. Other queued changes still go.
+      const want = wanted();
+      const server = settingsToValues(before);
+      if (job.kind === "channel") {
+        want.channels = {
+          ...want.channels,
+          [job.key]: server.channels[job.key]!,
+        };
+      } else {
+        want.quietEnabled = server.quietEnabled;
+        want.quietFrom = server.quietFrom;
+        want.quietUntil = server.quietUntil;
+      }
       const onField = quietServerError(e);
       if (onField) {
-        form.setError(onField.field, {
-          type: "server",
-          message: onField.message,
-        });
+        fieldError.current = onField;
         return;
       }
       setError(
@@ -159,21 +217,34 @@ export function NotificationSettingsContainer() {
     }
   }
 
-  /**
-   * Check and save one part of the form. A channel change checks only the
-   * channels, so a bad quiet-hours time on screen never blocks it
-   * (Inspector Brad, #578).
-   */
-  async function change(
-    next: Partial<NotificationSettingsValues>,
-    input: (v: NotificationSettingsValues) => NotificationSettingsInput,
-    fields: (keyof NotificationSettingsValues)[],
-  ) {
+  /** A channel change: checks only the channels, so a bad time never blocks it. */
+  async function changeChannel(kind: string, channel: Channel) {
+    hold();
+    const channels = { ...form.getValues("channels"), [kind]: channel };
+    applyValues(form, { ...form.getValues(), channels });
+    form.clearErrors("channels");
+    if (!(await form.trigger("channels"))) return release();
+    const want = wanted();
+    want.channels = { ...want.channels, [kind]: channel };
+    await enqueue({ kind: "channel", key: kind });
+  }
+
+  /** A quiet-hours change: checks the quiet fields, then saves them. */
+  async function changeQuiet(next: Partial<NotificationSettingsValues>) {
+    hold();
     const values = { ...form.getValues(), ...next };
     applyValues(form, values);
-    form.clearErrors(fields);
-    if (!(await form.trigger(fields))) return;
-    await save(input(values));
+    form.clearErrors(QUIET_FIELDS);
+    if (!(await form.trigger(QUIET_FIELDS))) {
+      // Nothing to send. Keep the refused time and its error on screen.
+      pending.current -= 1;
+      return;
+    }
+    const want = wanted();
+    want.quietEnabled = values.quietEnabled;
+    want.quietFrom = values.quietFrom;
+    want.quietUntil = values.quietUntil;
+    await enqueue({ kind: "quiet" });
   }
 
   if (q.isPending) return <Loading />;
@@ -217,16 +288,10 @@ export function NotificationSettingsContainer() {
       offlineAsOf={online ? null : clock(new Date(q.dataUpdatedAt))}
       notice={notice}
       error={error}
-      onChannel={(kind, channel) =>
-        void change(
-          { channels: { ...channels, [kind]: channel } },
-          () => ({ channels: { [kind]: channel } }),
-          ["channels"],
-        )
-      }
+      onChannel={(kind, channel) => void changeChannel(kind, channel)}
       onQuietEnabled={(on) => {
         const v = form.getValues();
-        void change(
+        void changeQuiet(
           on
             ? {
                 quietEnabled: true,
@@ -234,8 +299,6 @@ export function NotificationSettingsContainer() {
                 quietUntil: v.quietUntil || DEFAULT_QUIET.until,
               }
             : { quietEnabled: false },
-          quietInput,
-          QUIET_FIELDS,
         );
       }}
       onQuietTimeFocus={(field) => {
@@ -247,15 +310,17 @@ export function NotificationSettingsContainer() {
       }}
       onQuietTimeDone={() => {
         focused.current = null;
+        // Unchanged from what the coach last chose (queued or saved): nothing
+        // to send.
         const v = form.getValues();
-        const saved = s.quietHours;
+        const want = wanted();
         if (
-          v.quietFrom === (saved.from ?? "") &&
-          v.quietUntil === (saved.until ?? "")
+          v.quietFrom === want.quietFrom &&
+          v.quietUntil === want.quietUntil
         ) {
           return;
         }
-        void change({}, quietInput, QUIET_FIELDS);
+        void changeQuiet({});
       }}
     />
   );

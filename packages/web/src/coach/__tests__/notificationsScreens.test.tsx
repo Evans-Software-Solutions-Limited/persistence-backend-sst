@@ -931,6 +931,183 @@ describe("Inspector Brad #578", () => {
     );
   });
 
+  // Round 5: one design for saves and the form (`desired` + a pending count).
+  function deferredPut() {
+    const saves: Array<(v: unknown) => void> = [];
+    const putSettings = vi.fn(
+      (_body: Record<string, unknown>) =>
+        new Promise((resolve) => {
+          saves.push(resolve);
+        }),
+    );
+    return { saves, putSettings };
+  }
+  const quietOn = () =>
+    notificationSettings({
+      quietHours: { enabled: true, from: "21:00", until: "07:00" },
+    });
+
+  it("two quick channel changes: the second never jumps back, and both land", async () => {
+    const { saves, putSettings } = deferredPut();
+    renderSettings(fakeNotificationsApi({ putSettings }));
+    const record = (await screen.findByLabelText(
+      "New record",
+    )) as HTMLSelectElement;
+    const checkIn = screen.getByLabelText(
+      "Check-in submitted",
+    ) as HTMLSelectElement;
+    fireEvent.change(record, { target: { value: "off" } });
+    fireEvent.change(checkIn, { target: { value: "off" } });
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
+    const first = notificationSettings({
+      revision: 3,
+      channels: { ...notificationSettings().channels, record_hit: "off" },
+    });
+    await act(async () => saves[0]!(first));
+    // The first save landing doesn't put Check-in back while its save waits.
+    expect(checkIn.value).toBe("off");
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
+    expect(putSettings.mock.calls[1]![0]).toEqual({
+      channels: { check_in_completed: "off" },
+      expectedRevision: 3,
+    });
+    await act(async () =>
+      saves[1]!(
+        notificationSettings({
+          revision: 4,
+          channels: {
+            ...notificationSettings().channels,
+            record_hit: "off",
+            check_in_completed: "off",
+          },
+        }),
+      ),
+    );
+    expect(checkIn.value).toBe("off");
+    expect(record.value).toBe("off");
+  });
+
+  it("a queued quiet-hours edit survives an earlier save landing; the toggle then sends it", async () => {
+    const { saves, putSettings } = deferredPut();
+    renderSettings(
+      fakeNotificationsApi({
+        settings: vi.fn().mockResolvedValue(quietOn()),
+        putSettings,
+      }),
+    );
+    fireEvent.change(await screen.findByLabelText("New record"), {
+      target: { value: "off" },
+    });
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
+    const from = screen.getByLabelText("From") as HTMLInputElement;
+    focusOn(from);
+    fireEvent.change(from, { target: { value: "22:00" } });
+    blurOff(from);
+    // The channel save lands (its copy still has From at 21:00).
+    await act(async () =>
+      saves[0]!(
+        notificationSettings({
+          revision: 3,
+          channels: { ...notificationSettings().channels, record_hit: "off" },
+          quietHours: { enabled: true, from: "21:00", until: "07:00" },
+        }),
+      ),
+    );
+    expect(from.value).toBe("22:00");
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
+    expect(putSettings.mock.calls[1]![0]).toEqual({
+      quietHours: { enabled: true, from: "22:00", until: "07:00" },
+      expectedRevision: 3,
+    });
+    fireEvent.click(screen.getByRole("switch", { name: "Use quiet hours" }));
+    await act(async () =>
+      saves[1]!(
+        notificationSettings({
+          revision: 4,
+          quietHours: { enabled: true, from: "22:00", until: "07:00" },
+        }),
+      ),
+    );
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(3));
+    expect(putSettings.mock.calls[2]![0]).toEqual({
+      quietHours: { enabled: false, from: "22:00", until: "07:00" },
+      expectedRevision: 4,
+    });
+  });
+
+  it("changing a time back while its save is in flight stores the final value", async () => {
+    const { saves, putSettings } = deferredPut();
+    renderSettings(
+      fakeNotificationsApi({
+        settings: vi.fn().mockResolvedValue(quietOn()),
+        putSettings,
+      }),
+    );
+    const from = (await screen.findByLabelText("From")) as HTMLInputElement;
+    focusOn(from);
+    fireEvent.change(from, { target: { value: "22:00" } });
+    blurOff(from);
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
+    // Back to 21:00 (the server's value) before the first save lands.
+    focusOn(from);
+    fireEvent.change(from, { target: { value: "21:00" } });
+    blurOff(from);
+    await act(async () =>
+      saves[0]!(
+        notificationSettings({
+          revision: 3,
+          quietHours: { enabled: true, from: "22:00", until: "07:00" },
+        }),
+      ),
+    );
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
+    expect(putSettings.mock.calls[1]![0]).toEqual({
+      quietHours: { enabled: true, from: "21:00", until: "07:00" },
+      expectedRevision: 3,
+    });
+    await act(async () =>
+      saves[1]!(
+        notificationSettings({
+          revision: 4,
+          quietHours: { enabled: true, from: "21:00", until: "07:00" },
+        }),
+      ),
+    );
+    expect(from.value).toBe("21:00");
+  });
+
+  it("a failed channel save goes back to the server's value; a queued change still saves", async () => {
+    const putSettings = vi
+      .fn()
+      .mockRejectedValueOnce(apiError(500, null))
+      .mockResolvedValueOnce(
+        notificationSettings({
+          revision: 3,
+          channels: {
+            ...notificationSettings().channels,
+            check_in_completed: "off",
+          },
+        }),
+      );
+    renderSettings(fakeNotificationsApi({ putSettings }));
+    const record = (await screen.findByLabelText(
+      "New record",
+    )) as HTMLSelectElement;
+    fireEvent.change(record, { target: { value: "off" } });
+    fireEvent.change(screen.getByLabelText("Check-in submitted"), {
+      target: { value: "off" },
+    });
+    await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
+    expect(putSettings.mock.calls[1]![0]).toEqual({
+      channels: { check_in_completed: "off" },
+      expectedRevision: 2,
+    });
+    await waitFor(() => expect(record.value).toBe("push"));
+    expect(
+      (screen.getByLabelText("Check-in submitted") as HTMLSelectElement).value,
+    ).toBe("off");
+  });
+
   it("when a chip's count drops to 0, Today falls back to All", async () => {
     const n = fakeNotificationsApi({
       today: vi.fn().mockResolvedValue(todayPayload()),
