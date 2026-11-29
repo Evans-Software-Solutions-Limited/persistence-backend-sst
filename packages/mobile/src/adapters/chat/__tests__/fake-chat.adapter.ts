@@ -78,6 +78,9 @@ export class FakeChatTransport implements ChatTransportPort {
     return this.connectedAs === userId;
   }
 
+  /** Tests set this to simulate a handshake still in flight. */
+  pendingConnect?: (userId: string) => Promise<Result<void, ChatError>> | null;
+
   async disconnect(): Promise<void> {
     this.disconnects += 1;
     this.connectedAs = null;

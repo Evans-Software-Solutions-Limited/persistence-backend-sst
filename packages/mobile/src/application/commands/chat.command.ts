@@ -9,7 +9,11 @@
  * Stream, never a duplicate. Photos wait in the outbox until they upload.
  */
 import type { ApiPort } from "@/domain/ports/api.port";
-import type { ChatEvent, ChatTransportPort } from "@/domain/ports/chat.port";
+import type {
+  ChatError,
+  ChatEvent,
+  ChatTransportPort,
+} from "@/domain/ports/chat.port";
 import type { StoragePort } from "@/domain/ports/storage.port";
 import {
   CHAT_MESSAGE_LIMIT,
@@ -95,6 +99,10 @@ export async function connectChatCommand(
   userId: string,
   stillWanted: () => boolean = () => true,
 ): Promise<Result<void, ChatUnavailable>> {
+  // A handshake still in flight for this user: wait for its real result,
+  // so "connecting" is never reported as connected (Inspector Brad, #584).
+  const pending = deps.chat.pendingConnect?.(userId);
+  if (pending) return connectedResult(await pending);
   if (deps.chat.isConnectedAs(userId)) return ok(undefined);
   const first = await deps.api.getChatToken();
   if (!first.ok) return fail(unavailableFrom(first.error));
@@ -115,6 +123,12 @@ export async function connectChatCommand(
       return next.value.token;
     },
   });
+  return connectedResult(connected);
+}
+
+function connectedResult(
+  connected: Result<void, ChatError>,
+): Result<void, ChatUnavailable> {
   if (!connected.ok) {
     return fail(connected.error.status === null ? "offline" : "error");
   }

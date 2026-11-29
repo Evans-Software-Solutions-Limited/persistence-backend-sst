@@ -115,6 +115,20 @@ describe("connectChatCommand", () => {
     expect(chat.connectCalls).toEqual([]);
   });
 
+  it("a second connect during the handshake waits for its real result", async () => {
+    const { deps, api, chat } = setup();
+    // The transport is still connecting as this user (isConnectedAs is
+    // already true), and that handshake will fail.
+    chat.isConnectedAs = (id: string) => id === COACH;
+    chat.pendingConnect = (id: string) =>
+      id === COACH ? Promise.resolve(fail(OFFLINE)) : null;
+    expect(await connectChatCommand(deps, COACH)).toEqual(fail("offline"));
+    expect(api.getChatTokenCalls).toBe(0);
+    chat.pendingConnect = (id: string) =>
+      id === COACH ? Promise.resolve(ok(undefined)) : null;
+    expect(await connectChatCommand(deps, COACH)).toEqual(ok(undefined));
+  });
+
   it("unavailableFrom covers each case", () => {
     expect(unavailableFrom({ kind: "api", code: "network", message: "" })).toBe(
       "offline",

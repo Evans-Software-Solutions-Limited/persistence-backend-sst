@@ -42,6 +42,12 @@ export interface ChatTransportPort {
   }): Promise<Result<void, ChatError>>;
   /** True while connected (or connecting) as this user. */
   isConnectedAs(userId: string): boolean;
+  /**
+   * The handshake still in flight for this user, if any, so a second caller
+   * waits for the real result instead of treating "connecting" as connected
+   * (Inspector Brad, #584).
+   */
+  pendingConnect?(userId: string): Promise<Result<void, ChatError>> | null;
   disconnect(): Promise<void>;
   /** Last message, unread and read state for each of the user's channels. */
   queryThreads(userId: string): Promise<Result<ThreadSummary[], ChatError>>;

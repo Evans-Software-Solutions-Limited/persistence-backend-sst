@@ -188,6 +188,31 @@ describe("StreamChatAdapter", () => {
     expect(b.unsubscribe).not.toHaveBeenCalled();
   });
 
+  it("a same-user connect during the handshake shares its real result", async () => {
+    const f = fakeClient();
+    let rejectHandshake: (e: Error) => void = () => undefined;
+    f.raw.connectUser.mockImplementationOnce(
+      () =>
+        new Promise<undefined>((_, reject) => {
+          rejectHandshake = reject;
+        }),
+    );
+    const adapter = new StreamChatAdapter(() => f.client);
+    const input = { apiKey: "k", userId: "coach", token: async () => "t" };
+    const first = adapter.connect(input);
+    await waitForCall(f.raw.connectUser);
+    expect(adapter.pendingConnect("coach")).not.toBeNull();
+    expect(adapter.pendingConnect("other")).toBeNull();
+    const second = adapter.connect(input);
+    rejectHandshake(new Error("Network Error"));
+    const [a, b] = await Promise.all([first, second]);
+    expect(a.ok).toBe(false);
+    expect(b).toEqual(a);
+    expect(f.raw.connectUser).toHaveBeenCalledTimes(1);
+    expect(adapter.pendingConnect("coach")).toBeNull();
+    expect(adapter.isConnectedAs("coach")).toBe(false);
+  });
+
   it("builds a real client by default", async () => {
     jest
       .mocked(MockStreamChat)

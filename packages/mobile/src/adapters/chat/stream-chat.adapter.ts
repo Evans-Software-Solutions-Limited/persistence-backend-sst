@@ -92,6 +92,10 @@ export class StreamChatAdapter implements ChatTransportPort {
   private userId: string | null = null;
   private readonly listeners = new Set<(event: ChatEvent) => void>();
   private unsubscribeClient: (() => void) | null = null;
+  private pending: {
+    userId: string;
+    promise: Promise<Result<void, ChatError>>;
+  } | null = null;
 
   constructor(
     private readonly create: (apiKey: string) => StreamChat = (apiKey) =>
@@ -103,6 +107,9 @@ export class StreamChatAdapter implements ChatTransportPort {
     userId: string;
     token: () => Promise<string>;
   }): Promise<Result<void, ChatError>> {
+    // A same-user caller during the handshake shares its real result.
+    const pending = this.pendingConnect(input.userId);
+    if (pending) return pending;
     if (this.client && this.userId === input.userId) return ok(undefined);
     await this.disconnect();
     const client = this.create(input.apiKey);
@@ -110,16 +117,29 @@ export class StreamChatAdapter implements ChatTransportPort {
     this.userId = input.userId;
     const sub = client.on((event) => this.emit(event));
     this.unsubscribeClient = () => sub.unsubscribe();
-    const result = await attempt(() =>
-      client.connectUser({ id: input.userId }, input.token),
-    );
-    if (!result.ok) {
-      // A newer connect may already have replaced (and closed) this client;
-      // only tear down if this failed client is still the current one.
-      if (this.client === client) await this.disconnect();
-      return result;
-    }
-    return ok(undefined);
+    const promise = (async (): Promise<Result<void, ChatError>> => {
+      const result = await attempt(() =>
+        client.connectUser({ id: input.userId }, input.token),
+      );
+      // Still this client's handshake (a replacing connect or disconnect
+      // has already cleared `pending` otherwise).
+      if (this.client === client) this.pending = null;
+      if (!result.ok) {
+        // A newer connect may already have replaced (and closed) this
+        // client; only tear down if it is still the current one.
+        if (this.client === client) await this.disconnect();
+        return result;
+      }
+      return ok(undefined);
+    })();
+    this.pending = { userId: input.userId, promise };
+    return promise;
+  }
+
+  pendingConnect(userId: string): Promise<Result<void, ChatError>> | null {
+    return this.pending && this.pending.userId === userId
+      ? this.pending.promise
+      : null;
   }
 
   isConnectedAs(userId: string): boolean {
@@ -128,6 +148,7 @@ export class StreamChatAdapter implements ChatTransportPort {
 
   async disconnect(): Promise<void> {
     const client = this.client;
+    this.pending = null;
     this.unsubscribeClient?.();
     this.unsubscribeClient = null;
     this.client = null;
