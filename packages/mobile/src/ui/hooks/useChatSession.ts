@@ -52,11 +52,45 @@ let wanted: string | null = null;
  */
 let signedOut: string | null = null;
 
+/**
+ * A sign-out teardown still running (device removal, then disconnect). A run
+ * for the same user waits for it, so its `addDevice` can't be undone by the
+ * removal (Inspector Brad, #584).
+ */
+let teardown: { userId: string; done: Promise<void> } | null = null;
+
 /** Test-only: forget the registered device between tests. */
 export function resetRegisteredChatDevice(): void {
   registered = null;
   wanted = null;
   signedOut = null;
+  teardown = null;
+}
+
+/**
+ * After `userId` signed out: remove this phone's push device while still
+ * connected as them, then close the connection, unless they signed back in
+ * meanwhile (the new run keeps it) or another account now holds it.
+ */
+function tearDownChat(
+  chat: ChatTransportPort,
+  userId: string,
+  notifications: Pick<
+    NotificationsPort,
+    "getNativePushToken" | "getPermissionStatus"
+  >,
+): Promise<void> {
+  const done = (async () => {
+    await unregisterChatDevice(chat, userId, notifications);
+    if (wanted !== userId && chat.isConnectedAs(userId)) {
+      await chat.disconnect();
+    }
+  })();
+  const mine = { userId, done };
+  teardown = mine;
+  return done.finally(() => {
+    if (teardown === mine) teardown = null;
+  });
 }
 
 /**
@@ -155,7 +189,19 @@ export function useChatSession(opts: {
     });
     useChatStatus.getState().setStatus("connecting");
     void (async () => {
-      const connected = await connectChatCommand(deps, userId);
+      // Signed out and straight back in: let the old teardown finish first,
+      // so its device removal can't land after this run's `addDevice`.
+      if (teardown?.userId === userId) await teardown.done;
+      if (cancelled) return;
+      // Once the token arrives, connect only if this user is still wanted,
+      // or just signed out with nobody else in (to remove their device).
+      // Another user signed in meanwhile: their connection stays, and their
+      // `addDevice` moves this phone's token to them.
+      const connected = await connectChatCommand(
+        deps,
+        userId,
+        () => wanted === userId || (wanted === null && signedOut === userId),
+      );
       if (cancelled) {
         // Signed out or backgrounded while the token was fetched: don't
         // leave a websocket open as this user (Stream would hold back their
@@ -164,9 +210,10 @@ export function useChatSession(opts: {
         // them; in the background it stays, so they still get pushes.
         if (wanted !== userId && chat.isConnectedAs(userId)) {
           if (signedOut === userId) {
-            await unregisterChatDevice(chat, userId, notifications);
+            await tearDownChat(chat, userId, notifications);
+          } else {
+            await chat.disconnect();
           }
-          if (chat.isConnectedAs(userId)) await chat.disconnect();
         }
         return;
       }
@@ -224,10 +271,9 @@ export function useChatSession(opts: {
       if (chat) {
         void (async () => {
           if (userId) {
-            await unregisterChatDevice(chat, userId, notifications);
             // A direct switch to another account may have connected it
-            // meanwhile: only close the connection that is still ours.
-            if (chat.isConnectedAs(userId)) await chat.disconnect();
+            // meanwhile: only the connection that is still ours is closed.
+            await tearDownChat(chat, userId, notifications);
           } else {
             await chat.disconnect();
           }

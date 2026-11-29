@@ -84,15 +84,22 @@ export function unavailableFrom(error: ApiError): ChatUnavailable {
 /**
  * Open the Stream connection with a server-issued token (the secret never
  * leaves the server). Stream asks for a fresh token when one expires.
+ *
+ * `stillWanted` is asked once the token arrives: when it says no (the user
+ * signed out and someone else signed in meanwhile), nothing connects, so the
+ * stale connect can't replace the newer user's connection (Inspector Brad,
+ * #584). The caller has moved on, so the "error" it gets back isn't shown.
  */
 export async function connectChatCommand(
   deps: ChatDeps,
   userId: string,
+  stillWanted: () => boolean = () => true,
 ): Promise<Result<void, ChatUnavailable>> {
   if (deps.chat.isConnectedAs(userId)) return ok(undefined);
   const first = await deps.api.getChatToken();
   if (!first.ok) return fail(unavailableFrom(first.error));
   if (first.value.userId !== userId) return fail("error");
+  if (!stillWanted()) return fail("error");
   let initial: string | null = first.value.token;
   const connected = await deps.chat.connect({
     apiKey: first.value.apiKey,

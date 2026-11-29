@@ -49,17 +49,23 @@ export function chatHarness(
     withChat?: boolean;
     registerPush?: boolean;
     notifications?: Partial<Adapters["notifications"]>;
+    /** Who is signed in (default `ME`). */
+    userId?: string;
+    /** Share one transport between harnesses, like the app's one adapter. */
+    chat?: FakeChatTransport;
   } = {},
 ) {
   const api = new InMemoryApiAdapter();
   api.chatChannels = opts.channels ?? [channel()];
+  const userId = opts.userId ?? ME;
+  api.chatToken = { ...api.chatToken, userId };
   const storage = new InMemoryStorageAdapter();
   const netInfo = new InMemoryNetInfoAdapter(opts.online ?? true);
-  const chat = new FakeChatTransport();
+  const chat = opts.chat ?? new FakeChatTransport();
   const session: AuthSession = {
     accessToken: "t",
     refreshToken: "r",
-    userId: ME,
+    userId,
     email: "c@example.com",
     expiresAt: Date.now() + 60_000,
   };

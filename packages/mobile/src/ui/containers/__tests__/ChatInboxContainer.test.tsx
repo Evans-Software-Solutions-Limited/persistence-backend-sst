@@ -397,6 +397,84 @@ describe("ChatInboxContainer (C6c)", () => {
     expect(h.chat.connectedAs).toBe(ME);
   });
 
+  /**
+   * Hold every `removeDevice` until `release()`, and log when removals
+   * finish and devices are added.
+   */
+  function holdRemoval(h: ReturnType<typeof chatHarness>) {
+    const waiting: (() => void)[] = [];
+    const log: string[] = [];
+    const remove = h.chat.removeDevice.bind(h.chat);
+    const add = h.chat.addDevice.bind(h.chat);
+    h.chat.removeDevice = (token: string) =>
+      new Promise((r) => {
+        waiting.push(() => {
+          log.push("removed");
+          r(remove(token));
+        });
+      });
+    h.chat.addDevice = (token, provider) => {
+      log.push("added");
+      return add(token, provider);
+    };
+    return { log, release: () => waiting.splice(0).forEach((go) => go()) };
+  }
+
+  it("back in while a late connect removes the device: the session stays, registered", async () => {
+    const h = chatHarness({ registerPush: true });
+    const releaseToken = holdToken(h);
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => v.unmount());
+    const removal = holdRemoval(h);
+    await act(async () => releaseToken());
+    expect(h.chat.connectedAs).toBe(ME);
+    // The same athlete signs back in while the removal is in flight.
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    // The new session's token arrives before the removal finishes.
+    await act(async () => releaseToken());
+    await act(async () => removal.release());
+    await act(async () => releaseToken());
+    expect(h.chat.connectedAs).toBe(ME);
+    expect(removal.log).toEqual(["removed", "added"]);
+    expect(useChatStatus.getState().status).toBe("ready");
+  });
+
+  it("back in while sign-out removes the device: the session stays, registered", async () => {
+    const h = chatHarness({ registerPush: true });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    const removal = holdRemoval(h);
+    await act(async () => v.unmount());
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => removal.release());
+    expect(h.chat.connectedAs).toBe(ME);
+    expect(removal.log).toEqual(["removed", "added"]);
+  });
+
+  it("signed out while the token loads, then another account: the stale connect never runs", async () => {
+    const a = chatHarness({ registerPush: true });
+    const releaseA = holdToken(a);
+    const va = a.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => va.unmount());
+    const b = chatHarness({
+      registerPush: true,
+      userId: "user-2",
+      chat: a.chat,
+    });
+    b.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(a.chat.connectedAs).toBe("user-2");
+    await act(async () => releaseA());
+    // B's connection stays; B's `addDevice` holds this phone's token.
+    expect(a.chat.connectedAs).toBe("user-2");
+    expect(a.chat.connectCalls.map((c) => c.userId)).toEqual(["user-2"]);
+    expect(a.chat.devices).toEqual([{ token: "apns", provider: "apn" }]);
+  });
+
   it("does nothing without a chat adapter", async () => {
     const h = chatHarness({ withChat: false });
     const v = h.render(<ChatInboxContainer />);

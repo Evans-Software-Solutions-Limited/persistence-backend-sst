@@ -100,6 +100,21 @@ describe("connectChatCommand", () => {
     expect(await connectChatCommand(deps, COACH)).toEqual(fail("error"));
   });
 
+  it("a connect no longer wanted when the token arrives never connects", async () => {
+    const { deps, api, chat } = setup();
+    let wanted = true;
+    const fetch = api.getChatToken.bind(api);
+    api.getChatToken = async () => {
+      const token = await fetch();
+      wanted = false; // signed out, someone else in, while it loaded
+      return token;
+    };
+    expect(await connectChatCommand(deps, COACH, () => wanted)).toEqual(
+      fail("error"),
+    );
+    expect(chat.connectCalls).toEqual([]);
+  });
+
   it("unavailableFrom covers each case", () => {
     expect(unavailableFrom({ kind: "api", code: "network", message: "" })).toBe(
       "offline",
