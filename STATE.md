@@ -32,6 +32,12 @@ mobile change.
   Set-up step's Programme section (`WEB_SECTIONS`, `ProgrammeEditor`).
   Forms: react-hook-form + TypeBox (`programmeForm.ts`, `workoutForm.ts`,
   `assignForm.ts`), server 400/422 mapped to fields.
+- Inspector Brad round 1 (5f8eb85, 2 low): programme Duplicate now ignores a
+  second click while a copy is in flight (ref guard in
+  `useDuplicateProgramme` + both buttons disabled on `busy`); the workout
+  builder keeps a saved null `targetSets` / `restSeconds` as null on save
+  and only applies 3 sets / 90 s when the set editor or rest stepper first
+  touches the exercise (collapsed rest shows "—").
 - Not verified: any browser run, staging data, the `next` read against a real
   database (unit-tested with stubs only).
 
