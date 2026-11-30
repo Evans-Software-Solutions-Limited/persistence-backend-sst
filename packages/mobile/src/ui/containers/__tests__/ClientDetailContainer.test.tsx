@@ -1021,3 +1021,53 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     await waitFor(() => expect(props().tabBody).not.toBeNull());
   });
 });
+
+describe("ClientDetailContainer — This week band (PER-127)", () => {
+  const WEEK = {
+    training: {
+      from: "2026-11-24",
+      to: "2026-11-30",
+      target: 4,
+      done: 3,
+      label: "3 of 4 in the last 7 days",
+      state: "behind" as const,
+    },
+    calories: null,
+  };
+
+  beforeEach(() => {
+    mockCaptured.props = null;
+    mockParams.tab = undefined;
+  });
+
+  type BandProps = {
+    last7Days: unknown;
+    offlineLine: string | null;
+    onOpenSettings: () => void;
+  };
+  const band = () =>
+    (props().overviewSlots?.thisWeek as ReactElement<BandProps>).props;
+
+  it("fills the Overview slot from the detail's last7Days", async () => {
+    const { adapters, api } = makeAdapters(true);
+    api.clientDetails["client-1"] = fullDetail({ last7Days: WEEK });
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail?.last7Days).toEqual(WEEK));
+    expect(band().last7Days).toEqual(WEEK);
+    expect(band().offlineLine).toBeNull();
+    act(() => band().onOpenSettings());
+    await waitFor(() => expect(props().tabBody).not.toBeNull());
+  });
+
+  it("offline, says when the cached figures were read", async () => {
+    const { adapters } = makeAdapters(false);
+    adapters.storage.cacheClientDetail(
+      "trainer-1",
+      "client-1",
+      fullDetail({ last7Days: WEEK }),
+    );
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    expect(band().offlineLine).toMatch(/^Offline · as of \d\d:\d\d$/);
+  });
+});

@@ -37,6 +37,7 @@ import { IconChat } from "../ui/icons";
 import { ClientTabs, type ClientTab } from "./ClientTabs";
 import { ClientMessagesTab } from "../chat/MessagesPage";
 import { ClientOverviewView } from "./ClientOverview";
+import { ThisWeekBandContainer } from "./Adherence";
 import { ClientTrainingView } from "./ClientTraining";
 
 /** Tabs built on the web so far, by URL segment. */
@@ -97,7 +98,11 @@ export function ClientPage() {
         hrefFor={(t) => `/coach/clients/${client.id}/${segmentOf(t)}`}
       />
       {selected === "Overview" ? (
-        <ClientOverviewView key={client.id} client={client} />
+        <ClientOverviewView
+          key={client.id}
+          client={client}
+          slots={{ thisWeek: <ThisWeekBandContainer client={client} /> }}
+        />
       ) : selected === "Training" ? (
         <ClientTrainingView key={client.id} client={client} />
       ) : selected === "Check-ins" ? (

@@ -15,6 +15,7 @@ import {
 } from "@/ui/components/icons";
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import { relativeTime } from "@/ui/presenters/coach/RecentActivityFeedPresenter";
+import { AdherenceFigures } from "./AdherencePresenters";
 import { BAND_DISPLAY } from "./clientBand";
 
 /**
@@ -93,7 +94,11 @@ function ClientRowBase({
   expanded = false,
   expandedArea,
 }: ClientRowProps) {
-  const display = client.band ? BAND_DISPLAY[client.band] : null;
+  // PER-127 (C8c): with the server's per-area adherence, the row shows one
+  // figure per tracked area in place of the flags and the blended % bar. A
+  // payload without it (an older server or cache) keeps the old look.
+  const perArea = client.adherenceByArea !== undefined;
+  const display = !perArea && client.band ? BAND_DISPLAY[client.band] : null;
   const subtitle = buildClientSubtitle(client, now);
   // QA-15 (device-QA batch, BRIEF-7): onboarding may not have set a name yet —
   // fall back rather than render a blank row (mirrors CoachYouContainer's
@@ -144,7 +149,7 @@ function ClientRowBase({
             >
               {displayName}
             </Text>
-            {client.flags.map((flag, i) => (
+            {(perArea ? [] : client.flags).map((flag, i) => (
               <Pill key={`${flag.label}-${i}`} tone={flag.tone} size="xs">
                 {flag.label}
               </Pill>
@@ -218,6 +223,13 @@ function ClientRowBase({
             </View>
           ) : null}
         </View>
+
+        {perArea ? (
+          <AdherenceFigures
+            byArea={client.adherenceByArea}
+            testID={testID ? `${testID}-adherence` : undefined}
+          />
+        ) : null}
 
         {onToggleExpand ? (
           <IconBtn

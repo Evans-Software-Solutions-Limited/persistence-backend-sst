@@ -5,6 +5,7 @@ import { useInviteActions } from "../invite/useInviteActions";
 import { clockTime, initials, lastActive } from "../lib/people";
 import { summaryInviteState } from "../lib/setup";
 import { LoadError, Loading } from "../ui/parts";
+import { RowFactsContainer, RowThisWeek } from "./Adherence";
 import { ClientsListView } from "./ClientsList";
 
 export function ClientsListContainer() {
@@ -20,6 +21,7 @@ export function ClientsListContainer() {
   );
 
   if (roster.isPending) return <Loading />;
+  const active = roster.data?.data.filter((c) => c.status === "active") ?? [];
   if (!roster.data) {
     return (
       <LoadError
@@ -42,15 +44,14 @@ export function ClientsListContainer() {
           goal: p.goal,
           state: summaryInviteState(p.inviteStatus, p.inviteExpiresAt, now),
         }))}
-        active={roster.data.data
-          .filter((c) => c.status === "active")
-          .map((c) => ({
-            clientId: c.id,
-            name: c.name,
-            initials: c.initials || initials(c.name),
-            programLabel: c.programLabel,
-            lastActive: lastActive(c.lastSeenAt, now),
-          }))}
+        active={active.map((c) => ({
+          clientId: c.id,
+          name: c.name,
+          initials: c.initials || initials(c.name),
+          programLabel: c.programLabel,
+          lastActive: lastActive(c.lastSeenAt, now),
+          adherenceByArea: c.adherenceByArea,
+        }))}
         busyId={invite.busyId}
         error={invite.error}
         offlineAsOf={online ? null : clockTime(roster.dataUpdatedAt)}
@@ -62,6 +63,16 @@ export function ClientsListContainer() {
           setExpandedId((open) => (open === id ? null : id))
         }
         onOpen={(id) => void navigate(`/coach/clients/${id}`)}
+        rowSlots={(id) => ({
+          // PER-127: This week from the roster; Next session and Weight read
+          // only for the open row.
+          thisWeek: (
+            <RowThisWeek
+              byArea={active.find((c) => c.id === id)?.adherenceByArea}
+            />
+          ),
+          facts: <RowFactsContainer clientId={id} />,
+        })}
       />
       {invite.dialog}
     </>

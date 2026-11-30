@@ -66,6 +66,27 @@ describe("SSTApiAdapter coach meal plans (PER-135)", () => {
     expect(call(m).url).toContain(
       "/trainers/me/clients/c1/adherence?window=7d",
     );
+    // PER-127: the per-day list comes through when the server sends it.
+    const perDay = [
+      { date: "2026-11-23", kcal: 2480, targetKcal: 2500, result: "on" },
+    ];
+    reply({
+      data: {
+        calories: {
+          daysOnTarget: 1,
+          daysCounted: 1,
+          daysNotLogged: 0,
+          perDay,
+        },
+      },
+    });
+    const days = await api.getCoachClientCalorieAdherence("c1");
+    expect(days.ok && days.value).toEqual({
+      daysOnTarget: 1,
+      daysCounted: 1,
+      daysNotLogged: 0,
+      perDay,
+    });
     reply({ data: { asOf: "t" } });
     const none = await api.getCoachClientCalorieAdherence("c1");
     expect(none.ok && none.value).toBeNull();

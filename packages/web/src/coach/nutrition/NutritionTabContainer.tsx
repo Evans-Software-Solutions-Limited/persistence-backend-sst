@@ -102,6 +102,7 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
         assignments={assignments ?? (plans.isError ? [] : null)}
         target={plans.data?.target ?? null}
         calories={calories}
+        calorieDays={adherence.data?.calories ?? null}
         loggedThisWeek={assignments ? loggedThisWeek(assignments) : 0}
         selectedId={selectedId}
         menuFor={find(menuId)}

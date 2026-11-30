@@ -1,5 +1,34 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-30 — APP-B1 per-area adherence on coach web + iPhone ([PER-127](https://linear.app/evans-software-solutions/issue/PER-127); branch `claude/per-127-per-area-adherence`)
+
+Screens only, reading PER-114's one calculation (`computeAdherence`). No
+backend, endpoint, migration or native change; every new wire field is
+optional, so older servers, older caches and 1.2.0 phones are unaffected.
+Nothing is recalculated on the device; areas are never blended; only tracked
+areas show (the server leaves the others out, `{}` = "Not tracked").
+
+- **Web:** `coach/lib/adherence.ts` (pure display helpers),
+  `clients/Adherence.tsx` (`AdherenceCell`, `ThisWeekBand(Container)`,
+  `RowThisWeek`, `RowFacts(Container)`), `nutrition/WhatTheyAte.tsx`.
+  C8 table gains an Adherence column from roster `adherenceByArea`. C3
+  Overview `thisWeek` slot = band from `GET …/adherence?window=7d` (same
+  query key as the Nutrition tab), offline "as of". `ClientRowSlots` gains
+  `thisWeek` + `facts` (appended): This week lines from the roster; Next
+  session from the PER-123 calendar (next 28 days, not cancelled/declined);
+  Weight from `GET /clients/:id/body-trend?window=7d` (latest, change over
+  the 7 days). Nutrition tab: "What {first} ate · 7 days" from
+  `calories.perDay` replaces the one-line calories section when days exist.
+- **iPhone:** `domain/models/adherence.ts`, `domain/services/adherence.service.ts`,
+  `presenters/coach/AdherencePresenters.tsx`. `ClientRow` shows per-area
+  figures in place of the flag pills and the blended % bar when the payload
+  has `adherenceByArea` (old cached payloads keep the old look). Overview
+  `thisWeek` slot from the cached detail's `last7Days` (offline "as of" from
+  `getClientDetailAge`). C3.2b per-day list from `perDay` (adapter passes it
+  through). The C8c expanded row has no PER-127 lines on the canvas.
+- **Checks:** prettier, web typecheck/lint/build/test:unit, mobile
+  typecheck/lint/test:unit (see the PR).
+
 ### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)
 
 Brad's 29 Nov decisions on PER-138's canvas differences. Web + mobile only;

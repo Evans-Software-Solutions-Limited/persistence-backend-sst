@@ -87,8 +87,9 @@ describe("Client Overview (C3)", () => {
       "Coach notes",
     ]);
     expect(within(frame).getByText("Lean bulk · Wk 6 / 12")).toBeTruthy();
-    // Every slot not built yet says so; Programmes has data.
-    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(10);
+    // Every slot not built yet says so; Programmes has data and This week
+    // is PER-127's band.
+    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(9);
   });
 
   it("section links go to the client's tabs", async () => {
@@ -231,7 +232,7 @@ describe("Clients list expandable rows (C8a)", () => {
       within(area)
         .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(["AI weekly summary", "Muscles hit · last 7 days"]);
+    ).toEqual(["AI weekly summary", "Muscles hit · last 7 days", "This week"]);
     expect(within(area).getAllByText(NOT_YET)).toHaveLength(2);
     // Expanding doesn't open the client.
     expect(currentPath()).toBe("/coach/clients");
