@@ -46,6 +46,7 @@ import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientN
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
+import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -477,6 +478,22 @@ export function ClientDetailContainer() {
       onRemoveClient={onRemoveClient}
       onMessage={onMessage}
       onOpenTab={setTab}
+      overviewSlots={
+        id
+          ? {
+              // PER-142: Worked map, muscles hit, "+N more", PRs carousel.
+              muscles: (
+                <ClientMusclesContainer
+                  clientId={id}
+                  clientName={detail.data?.client.name ?? name ?? null}
+                  place="overview"
+                  refreshKey={tabRefreshKey}
+                  onOpenTraining={() => setTab("training")}
+                />
+              ),
+            }
+          : undefined
+      }
       tabStrip={
         <ClientTabStrip
           active={tab}
@@ -523,7 +540,20 @@ export function ClientDetailContainer() {
           />
         ) : tab === "training" ? (
           // PER-151: the C3.1 frame; PER-140 / PER-142 fill its slots.
-          <ClientTrainingPresenter activeProgramme={activeProgramme} />
+          <ClientTrainingPresenter
+            activeProgramme={activeProgramme}
+            slots={{
+              // PER-142: Worked / Strength · 4 weeks, muscles hit, PRs.
+              muscles: (
+                <ClientMusclesContainer
+                  clientId={id}
+                  clientName={detail.data?.client.name ?? name ?? null}
+                  place="training"
+                  refreshKey={tabRefreshKey}
+                />
+              ),
+            }}
+          />
         ) : (
           <View paddingHorizontal={20}>
             <InDevelopment
