@@ -12,6 +12,8 @@ export function ClientsListContainer() {
   const [now] = useState(() => Date.now());
   const online = useOnline();
   const navigate = useNavigate();
+  // PER-151 (C8a): one expanded row at a time.
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   // Resend only makes a new code; the invite page is where it is shared.
   const invite = useInviteActions(
     (id) => void navigate(`/coach/clients/invited/${id}/invite`),
@@ -55,6 +57,11 @@ export function ClientsListContainer() {
         onResend={(id) => {
           void invite.issue(id);
         }}
+        expandedId={expandedId}
+        onToggleExpand={(id) =>
+          setExpandedId((open) => (open === id ? null : id))
+        }
+        onOpen={(id) => void navigate(`/coach/clients/${id}`)}
       />
       {invite.dialog}
     </>
