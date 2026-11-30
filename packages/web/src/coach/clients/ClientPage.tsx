@@ -36,6 +36,8 @@ import { Avatar, BackLink, LoadError, Loading } from "../ui/parts";
 import { IconChat } from "../ui/icons";
 import { ClientTabs, type ClientTab } from "./ClientTabs";
 import { ClientMessagesTab } from "../chat/MessagesPage";
+import { ClientOverviewView } from "./ClientOverview";
+import { ClientTrainingView } from "./ClientTraining";
 
 /** Tabs built on the web so far, by URL segment. */
 const WEB_TABS: Record<string, ClientTab> = {
@@ -45,21 +47,23 @@ const WEB_TABS: Record<string, ClientTab> = {
   nutrition: "Nutrition", // PER-135 (C3.2)
   photos: "Photos", // PER-138 (C3.4)
   messages: "Messages", // PER-136 (C3.6)
+  overview: "Overview", // PER-151 (C3 frame)
+  training: "Training", // PER-151 (C3.1 frame)
 };
 const OPEN_TABS: ClientTab[] = Object.values(WEB_TABS);
 const segmentOf = (tab: ClientTab) =>
-  Object.keys(WEB_TABS).find((k) => WEB_TABS[k] === tab) ?? "settings";
+  Object.keys(WEB_TABS).find((k) => WEB_TABS[k] === tab) ?? "overview";
 
 /**
- * An active client's page (C3, K layout). On the web so far the Check-ins
- * (C3.3) and Settings (C3.9) tabs are built; the others come with their
+ * An active client's page (C3, K layout). The bare client URL, or a tab not
+ * on the web yet, opens Overview. Tabs not in `WEB_TABS` come with their
  * tickets.
  */
 export function ClientPage() {
   const { clientId = "", tab } = useParams();
   const roster = useRoster();
   if (!tab || !WEB_TABS[tab]) {
-    return <Navigate to={`/coach/clients/${clientId}/settings`} replace />;
+    return <Navigate to={`/coach/clients/${clientId}/overview`} replace />;
   }
   if (roster.isPending) return <Loading />;
   const client = roster.data?.data.find(
@@ -92,7 +96,11 @@ export function ClientPage() {
         lockedReason=""
         hrefFor={(t) => `/coach/clients/${client.id}/${segmentOf(t)}`}
       />
-      {selected === "Check-ins" ? (
+      {selected === "Overview" ? (
+        <ClientOverviewView key={client.id} client={client} />
+      ) : selected === "Training" ? (
+        <ClientTrainingView key={client.id} client={client} />
+      ) : selected === "Check-ins" ? (
         <CheckinsContainer key={client.id} client={client} />
       ) : selected === "Resources" ? (
         <ClientResourcesContainer key={client.id} client={client} />
