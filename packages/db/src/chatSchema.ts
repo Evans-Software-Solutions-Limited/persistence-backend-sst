@@ -6,7 +6,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { ptClientRelationships } from "./schema";
+import { profiles, ptClientRelationships } from "./schema";
 
 // ─── Coach–client chat (PER-120, design E, migration 7) ──────────────────────
 // Migration: 20261125162525_chat_channels.sql. One Stream channel per
@@ -51,3 +51,35 @@ export const chatChannels = pgTable(
 
 export type ChatChannel = typeof chatChannels.$inferSelect;
 export type NewChatChannel = typeof chatChannels.$inferInsert;
+
+// ─── Chat push devices (PER-153) ─────────────────────────────────────────────
+// Migration: 20261129224153_chat_push_devices.sql. Which Stream user holds
+// each phone's push device, so the server can move a token to a new holder
+// and release it after an offline sign-out. One row per token; the token is
+// never logged.
+
+export const CHAT_PUSH_DEVICE_PROVIDERS = ["apn", "firebase"] as const;
+export type ChatPushDeviceProvider =
+  (typeof CHAT_PUSH_DEVICE_PROVIDERS)[number];
+
+export const chatPushDevices = pgTable(
+  "chat_push_devices",
+  {
+    token: text("token").primaryKey(),
+    provider: text("provider").$type<ChatPushDeviceProvider>().notNull(),
+    // Cascades with the profile: the account purge deletes an erased
+    // account's rows, raw tokens included (Inspector Brad, #587).
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("chat_push_devices_user_idx").on(t.userId)],
+);
+
+export type ChatPushDevice = typeof chatPushDevices.$inferSelect;

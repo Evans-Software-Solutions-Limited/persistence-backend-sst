@@ -256,8 +256,8 @@ describe("ClientsContainer", () => {
       api.shouldFail = false;
       const callsBefore = getSub.mock.calls.length;
       fireEvent.press(screen.getByText("Retry"));
-      // The retry's answer takes ~1 s locally; waitFor's 1 s default timed
-      // out on CI (12c951c). Allow it the time the read takes.
+      // Retry is a full refetch and re-render; on a loaded CI runner that
+      // can take longer than waitFor's 1 s default (PER-153 CI flake).
       await waitFor(
         () =>
           expect(screen.queryByTestId("clients-subscription-error")).toBeNull(),
