@@ -32,6 +32,7 @@ import {
 } from "@/domain/services/chat.service";
 import { useChatThreads } from "@/ui/hooks/useChat";
 import { CoachMessageCard } from "@/ui/presenters/chat/CoachMessageCard";
+import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSection";
 
 /** The newest message in a thread, counting this phone's unsent ones. */
 export function latestFromCoach(
@@ -140,14 +141,23 @@ export function CoachTabContainer() {
   const resources = useMyResources();
   const openResource = useOpenResource(resources);
   const refreshResources = resources.refresh;
+  // PER-144: upcoming sessions with the selected coach, cache-first.
+  const sessions = useMyCoachSessionsSection({
+    coachId: selected?.trainerId ?? null,
+    showCoach: false,
+    online,
+    testID: "coach-tab-sessions",
+  });
+  const refreshSessions = sessions.refresh;
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
       void refresh({ silent: true });
       void refreshForms({ silent: true });
       void refreshResources({ silent: true });
+      refreshSessions();
       return () => setFocused(false);
-    }, [refresh, refreshForms, refreshResources]),
+    }, [refresh, refreshForms, refreshResources, refreshSessions]),
   );
   const coachResources = useMemo(
     () =>
@@ -223,7 +233,9 @@ export function CoachTabContainer() {
         void refresh();
         void refreshForms({ silent: true });
         void refreshResources();
+        refreshSessions();
       }}
+      sessions={sessions.element}
       onMessage={showMessages && thread ? openThread : null}
       messages={
         showMessages && selected ? (

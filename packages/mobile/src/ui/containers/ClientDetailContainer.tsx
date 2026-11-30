@@ -46,6 +46,7 @@ import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientN
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
+import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -113,6 +114,8 @@ export function ClientDetailContainer() {
     isClientTab(tabParam) && tabParam !== "messages" ? tabParam : "overview",
   );
   const [tabRefreshKey, setTabRefreshKey] = useState(0);
+  // PER-144 part 2: the C4c schedule sheet, from the header button.
+  const [scheduling, setScheduling] = useState(false);
   const detail = useGetClientDetail(id);
   const trend = useGetClientBodyTrend(id);
   const { api, netInfo, storage } = useAdapters();
@@ -440,7 +443,7 @@ export function ClientDetailContainer() {
     [id, openNoteEdit, refreshAll],
   );
 
-  return (
+  const page = (
     <ClientDetailPresenter
       detail={detail.data}
       clientName={name ?? null}
@@ -534,6 +537,25 @@ export function ClientDetailContainer() {
           </View>
         )
       }
+      onSchedule={id ? () => setScheduling(true) : undefined}
     />
+  );
+  if (!scheduling || !id) return page;
+  // PER-144 part 2 (C4c): book a session with this client only.
+  return (
+    <>
+      {page}
+      <ScheduleSheetContainer
+        target={{
+          mode: "create",
+          client: { id, name: detail.data?.client.name ?? name ?? "Client" },
+        }}
+        onClose={() => setScheduling(false)}
+        onSaved={(message) => {
+          setScheduling(false);
+          Alert.alert(message);
+        }}
+      />
+    </>
   );
 }

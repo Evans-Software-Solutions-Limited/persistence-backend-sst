@@ -1,0 +1,563 @@
+import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
+import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
+import type {
+  CoachCalendarCache,
+  CoachSession,
+  MyCoachSessions,
+} from "@/domain/models/coachCalendar";
+import type { SyncQueueEntry } from "@/domain/ports/storage.port";
+import {
+  at,
+  mySession,
+  session,
+} from "@/domain/services/__tests__/coachCalendarFixtures";
+import { processSyncQueue } from "../sync.command";
+import {
+  COACH_SESSION_ENTITY,
+  MY_SESSION_ANSWER_ENTITY,
+  answerEndpoint,
+  applyCoachSessionRefusal,
+  applyCoachSessionSyncSuccess,
+  dismissCalendarConflict,
+  isSettledAnswerRefusal,
+  liveEntries,
+  localBase,
+  queueAnswerCommand,
+  queueCancelSessionCommand,
+  queueCreateSessionCommand,
+  queueEditSessionCommand,
+  reconcileCoachCalendar,
+  reconcileMySessions,
+  rememberCancelled,
+  rememberServerCopy,
+  rememberSessions,
+  sessionEndpoint,
+  sessionSyncState,
+} from "../coachCalendar.command";
+
+const U = "coach-1";
+const STAMP = new Date("2026-10-27T10:00:00.000Z");
+
+let storage: InMemoryStorageAdapter;
+const deps = () => ({ storage, userId: U, now: () => STAMP });
+
+function calendar(sessions: CoachSession[] = [session()]): CoachCalendarCache {
+  return {
+    from: at(12, 0),
+    to: at(31, 0),
+    sessions,
+    formsDue: [],
+    asOf: at(27, 9),
+  };
+}
+
+const entries = (type = COACH_SESSION_ENTITY): SyncQueueEntry[] =>
+  storage.getUncompletedMutations().filter((e) => e.entityType === type);
+
+const body = (e: SyncQueueEntry) =>
+  JSON.parse(e.payload) as Record<string, unknown>;
+
+beforeEach(() => {
+  storage = new InMemoryStorageAdapter();
+});
+
+describe("online answers go in the cache", () => {
+  it("does nothing without a cached calendar", () => {
+    rememberSessions(deps(), [session()]);
+    expect(storage.getCachedCoachCalendar(U)).toBeNull();
+  });
+
+  it("merges, cancels and takes the server's copy", () => {
+    storage.cacheCoachCalendar(U, calendar());
+    rememberSessions(deps(), [session({ id: "s2", startsAt: at(29, 7) })]);
+    expect(storage.getCachedCoachCalendar(U)!.sessions).toHaveLength(2);
+    rememberCancelled(deps(), session(), "this");
+    expect(
+      storage.getCachedCoachCalendar(U)!.sessions.find((s) => s.id === "s1")!
+        .cancelledAt,
+    ).toBe(STAMP.toISOString());
+    rememberServerCopy(deps(), session({ revision: 5 }));
+    expect(storage.getCachedCoachCalendar(U)!.sessions[0]!.revision).toBe(5);
+  });
+
+  it("clears the conflict note once", () => {
+    dismissCalendarConflict(deps());
+    storage.cacheCoachCalendar(U, { ...calendar(), conflict: true });
+    dismissCalendarConflict(deps());
+    expect(storage.getCachedCoachCalendar(U)!.conflict).toBe(false);
+  });
+});
+
+describe("queued writes", () => {
+  const input = {
+    kind: "in_person" as const,
+    startsAt: at(29, 7),
+    durationMin: 60,
+    location: "Studio A",
+    clientIds: ["c-sam"],
+    repeat: { frequency: "weekly" as const, count: 2 },
+  };
+
+  it("books offline with the online attempt's key", () => {
+    storage.cacheCoachCalendar(U, calendar());
+    const made = queueCreateSessionCommand(deps(), input, {
+      idempotencyKey: "key-1",
+      names: { "c-sam": "Sam Patel" },
+      workoutName: null,
+    });
+    expect(made).toHaveLength(2);
+    expect(made[0]!.id).toMatch(/^local-/);
+    const [e] = entries();
+    expect(e).toMatchObject({
+      method: "POST",
+      endpoint: "/trainers/me/sessions",
+      idempotencyKey: "key-1",
+      entityId: `${U}:${made[0]!.id}`,
+    });
+    expect(storage.getCachedCoachCalendar(U)!.sessions).toHaveLength(3);
+    expect(localBase(made[1]!.id)).toBe(made[0]!.id);
+    expect(sessionSyncState(storage, U, made[1]!.id)).toBe("waiting");
+    expect(sessionSyncState(storage, U, "s1")).toBe("synced");
+    storage.markMutationInFlight(e!.id);
+    storage.markMutationDispatched(e!.id);
+    expect(sessionSyncState(storage, U, made[0]!.id)).toBe("sending");
+    expect(sessionSyncState(storage, U, "local-unknown")).toBe("synced");
+  });
+
+  it("queues an edit with its revision and folds the next one in", () => {
+    storage.cacheCoachCalendar(U, calendar([session({ revision: 3 })]));
+    queueEditSessionCommand(
+      deps(),
+      session({ revision: 3 }),
+      { durationMin: 45, expectedRevision: 3 },
+      "this",
+      null,
+    );
+    queueEditSessionCommand(
+      deps(),
+      session({ revision: 3 }),
+      { location: "Studio B", expectedRevision: 3 },
+      "this",
+      null,
+    );
+    queueEditSessionCommand(
+      deps(),
+      session({ revision: 3 }),
+      { notes: "x" },
+      "series",
+      null,
+    );
+    const [first, second] = entries();
+    expect(entries()).toHaveLength(2);
+    expect(first!.endpoint).toBe(sessionEndpoint("s1", "this"));
+    expect(body(first!)).toEqual({
+      durationMin: 45,
+      location: "Studio B",
+      expectedRevision: 3,
+    });
+    expect(second!.endpoint).toBe("/trainers/me/sessions/s1?scope=series");
+    const cached = storage.getCachedCoachCalendar(U)!.sessions[0]!;
+    expect(cached).toMatchObject({ durationMin: 45, location: "Studio B" });
+  });
+
+  it("drops a booking that hasn't been sent, refuses one being sent", () => {
+    storage.cacheCoachCalendar(U, calendar());
+    const [local] = queueCreateSessionCommand(deps(), input, {
+      idempotencyKey: "k",
+      names: {},
+      workoutName: null,
+    });
+    expect(queueCancelSessionCommand(deps(), local!, "this")).toBe("dropped");
+    expect(entries()).toHaveLength(0);
+    expect(storage.getCachedCoachCalendar(U)!.sessions).toHaveLength(1);
+
+    const [sent] = queueCreateSessionCommand(deps(), input, {
+      idempotencyKey: "k2",
+      names: {},
+      workoutName: null,
+    });
+    const [e] = entries();
+    storage.markMutationInFlight(e!.id);
+    storage.markMutationDispatched(e!.id);
+    expect(queueCancelSessionCommand(deps(), sent!, "this")).toBe("busy");
+    // A local session with no create left (it already synced) just goes.
+    expect(
+      queueCancelSessionCommand(deps(), session({ id: "local-old" }), "this"),
+    ).toBe("dropped");
+  });
+
+  it("queues a cancel and drops edits it makes pointless", () => {
+    const a = session({ id: "a", seriesId: "S", startsAt: at(21, 7) });
+    const b = session({ id: "b", seriesId: "S", startsAt: at(28, 7) });
+    storage.cacheCoachCalendar(U, calendar([a, b]));
+    queueEditSessionCommand(deps(), b, { notes: "x" }, "this", null);
+    queueEditSessionCommand(deps(), b, { notes: "y" }, "series", null);
+    expect(queueCancelSessionCommand(deps(), a, "series")).toBe("queued");
+    const left = entries();
+    expect(left.map((e) => e.method)).toEqual(["DELETE"]);
+    expect(left[0]!.endpoint).toBe("/trainers/me/sessions/a?scope=series");
+    expect(
+      storage.getCachedCoachCalendar(U)!.sessions.every((s) => s.cancelledAt),
+    ).toBe(true);
+  });
+
+  it("cancels without a cached calendar", () => {
+    queueEditSessionCommand(deps(), session(), { notes: "x" }, "series", null);
+    expect(queueCancelSessionCommand(deps(), session(), "this")).toBe("queued");
+    // The series edit isn't covered by a "this" cancel.
+    expect(entries().map((e) => e.method)).toEqual(["PATCH", "DELETE"]);
+  });
+});
+
+describe("the athlete's answers", () => {
+  const mine = (): MyCoachSessions => ({
+    sessions: [mySession()],
+    from: at(27, 0),
+    to: at(30, 0),
+    asOf: at(27, 0),
+  });
+
+  it("shows the answer at once and keeps only the newest unsent one", () => {
+    storage.cacheMyCoachSessions(U, mine());
+    queueAnswerCommand(deps(), "m1", "accepted");
+    expect(storage.getCachedMyCoachSessions(U)!.sessions[0]!.status).toBe(
+      "accepted",
+    );
+    queueAnswerCommand(deps(), "m1", "declined");
+    const list = entries(MY_SESSION_ANSWER_ENTITY);
+    expect(list).toHaveLength(1);
+    expect(body(list[0]!)).toEqual({ status: "declined" });
+    expect(list[0]!.endpoint).toBe(answerEndpoint("m1"));
+  });
+
+  it("queues without a cache, and settles refused answers", () => {
+    queueAnswerCommand(deps(), "m9", "accepted");
+    const [e] = entries(MY_SESSION_ANSWER_ENTITY);
+    expect(isSettledAnswerRefusal(e!, 409)).toBe(true);
+    expect(isSettledAnswerRefusal(e!, 404)).toBe(true);
+    expect(isSettledAnswerRefusal(e!, 500)).toBe(false);
+  });
+
+  it("reads keep answers still queued", () => {
+    const server = {
+      ...mine(),
+      sessions: [
+        mySession(),
+        mySession({ id: "m2" }),
+        mySession({ id: "m3", cancelledAt: at(27, 1) }),
+      ],
+    };
+    expect(reconcileMySessions(storage, U, server)).toBe(server);
+    queueAnswerCommand(deps(), "m1", "accepted");
+    queueAnswerCommand(deps(), "m3", "declined");
+    storage.enqueueMutation({
+      entityType: MY_SESSION_ANSWER_ENTITY,
+      entityId: `${U}:m2`,
+      operation: "update",
+      payload: { status: "maybe" },
+      endpoint: answerEndpoint("m2"),
+      method: "POST",
+    });
+    const out = reconcileMySessions(storage, U, server);
+    expect(out.sessions.map((s) => s.status)).toEqual([
+      "accepted",
+      "invited",
+      "invited",
+    ]);
+  });
+});
+
+describe("sync replay", () => {
+  function entry(over: Partial<SyncQueueEntry>): SyncQueueEntry {
+    storage.enqueueMutation({
+      entityType: COACH_SESSION_ENTITY,
+      entityId: `${U}:s1`,
+      operation: "update",
+      payload: { expectedRevision: 1 },
+      endpoint: sessionEndpoint("s1", "this"),
+      method: "PATCH",
+    });
+    const e = storage.getUncompletedMutations().at(-1)!;
+    return { ...e, ...over };
+  }
+
+  it("swaps a create's local sessions for the server's", () => {
+    storage.cacheCoachCalendar(U, calendar());
+    const [local] = queueCreateSessionCommand(
+      deps(),
+      { kind: "video", startsAt: at(29, 7), durationMin: 45 },
+      { idempotencyKey: "k", names: {}, workoutName: null },
+    );
+    const [create] = entries();
+    const server = session({ id: "srv", kind: "video", startsAt: at(29, 7) });
+    applyCoachSessionSyncSuccess(storage, create!, {
+      data: server,
+      series: [server],
+    });
+    const ids = storage.getCachedCoachCalendar(U)!.sessions.map((s) => s.id);
+    expect(ids).toEqual(["s1", "srv"]);
+    expect(ids).not.toContain(local!.id);
+  });
+
+  it("takes an edit's copies and moves later queued edits on", () => {
+    const a = session({ id: "s1", seriesId: "S", revision: 1 });
+    const b = session({
+      id: "b",
+      seriesId: "S",
+      startsAt: at(30, 7),
+      revision: 1,
+    });
+    storage.cacheCoachCalendar(U, calendar([a, b]));
+    queueEditSessionCommand(deps(), a, { notes: "1" }, "series", null);
+    const [sent] = entries();
+    storage.markMutationInFlight(sent!.id);
+    // Later edits, made while the first was sending.
+    queueEditSessionCommand(deps(), a, { notes: "2" }, "series", null);
+    queueEditSessionCommand(deps(), b, { notes: "3" }, "this", null);
+    queueEditSessionCommand(
+      deps(),
+      { ...b, revision: 7 },
+      { notes: "4" },
+      "series",
+      null,
+    );
+    applyCoachSessionSyncSuccess(storage, sent!, {
+      data: { ...a, notes: "1", revision: 2 },
+      series: [
+        { ...a, notes: "1", revision: 2 },
+        { ...b, notes: "1", revision: 2 },
+      ],
+    });
+    const later = entries().filter((e) => e.id !== sent!.id);
+    expect(later.map((e) => body(e).expectedRevision)).toEqual([2, 2, 7]);
+    // Both sessions still have queued edits: the phone's content stays,
+    // with the server's revision.
+    const cached = storage.getCachedCoachCalendar(U)!.sessions;
+    expect(cached.map((s) => s.revision)).toEqual([2, 2]);
+  });
+
+  it("takes the server copy when nothing else is queued, ignores the rest", () => {
+    storage.cacheCoachCalendar(U, calendar());
+    const e = entry({});
+    applyCoachSessionSyncSuccess(storage, e, {
+      data: session({ notes: "server", revision: 2 }),
+    });
+    storage.discardEntries([e.id]);
+    applyCoachSessionSyncSuccess(storage, e, {
+      data: session({ notes: "server", revision: 2 }),
+    });
+    expect(storage.getCachedCoachCalendar(U)!.sessions[0]!.notes).toBe(
+      "server",
+    );
+    applyCoachSessionSyncSuccess(storage, { ...e, method: "DELETE" }, {});
+    applyCoachSessionSyncSuccess(storage, { ...e, entityType: "other" }, {});
+    applyCoachSessionSyncSuccess(storage, e, null);
+    applyCoachSessionSyncSuccess(
+      storage,
+      { ...e, entityId: null },
+      {
+        data: session(),
+      },
+    );
+  });
+
+  it("handles a 404 and a 409 with the server's copy", () => {
+    storage.cacheCoachCalendar(U, calendar());
+    const gone = entry({});
+    expect(applyCoachSessionRefusal(storage, gone, 404, "")).toBe(true);
+    expect(entries()).toHaveLength(0);
+
+    const lost = entry({});
+    entry({}); // a later queued edit of the same session
+    const current = session({ notes: "theirs", revision: 4 });
+    expect(
+      applyCoachSessionRefusal(
+        storage,
+        lost,
+        409,
+        JSON.stringify({ code: "revision_conflict", current }),
+      ),
+    ).toBe(true);
+    expect(entries()).toHaveLength(0);
+    const cache = storage.getCachedCoachCalendar(U)!;
+    expect(cache.conflict).toBe(true);
+    expect(cache.sessions[0]!.notes).toBe("theirs");
+  });
+
+  it("leaves other refusals to the drain", () => {
+    const e = entry({});
+    expect(applyCoachSessionRefusal(storage, e, 409, "not json")).toBe(false);
+    expect(applyCoachSessionRefusal(storage, e, 500, "{}")).toBe(false);
+    expect(
+      applyCoachSessionRefusal(storage, { ...e, method: "POST" }, 404, ""),
+    ).toBe(false);
+    expect(
+      applyCoachSessionRefusal(storage, { ...e, entityId: null }, 404, ""),
+    ).toBe(false);
+    // Without a cached calendar the 409 still drops the edit.
+    expect(
+      applyCoachSessionRefusal(
+        storage,
+        e,
+        409,
+        JSON.stringify({ current: session() }),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("reads keep queued intent", () => {
+  it("returns the server's range when nothing is queued", () => {
+    const server = calendar([session({ notes: "server" })]);
+    expect(reconcileCoachCalendar(storage, U, server)).toEqual(server);
+    storage.cacheCoachCalendar(U, { ...calendar(), conflict: true });
+    expect(reconcileCoachCalendar(storage, U, server).conflict).toBe(true);
+  });
+
+  it("keeps the phone's copy of queued sessions and offline bookings in range", () => {
+    storage.cacheCoachCalendar(U, calendar([session(), session({ id: "x" })]));
+    queueEditSessionCommand(deps(), session(), { notes: "mine" }, "this", null);
+    const [inside] = queueCreateSessionCommand(
+      deps(),
+      { kind: "video", startsAt: at(29, 7), durationMin: 30 },
+      { idempotencyKey: "k", names: {}, workoutName: null },
+    );
+    queueCreateSessionCommand(
+      deps(),
+      {
+        kind: "video",
+        startsAt: new Date(2026, 11, 1).toISOString(),
+        durationMin: 30,
+      },
+      { idempotencyKey: "k2", names: {}, workoutName: null },
+    );
+    // An edit of a session this phone's cache doesn't hold.
+    queueEditSessionCommand(
+      deps(),
+      session({ id: "y" }),
+      { notes: "lost" },
+      "this",
+      null,
+    );
+    const server = calendar([
+      session({ notes: "server" }),
+      session({ id: "x", notes: "server" }),
+      session({ id: "y", notes: "server", startsAt: at(30, 7) }),
+    ]);
+    const out = reconcileCoachCalendar(storage, U, server);
+    expect(out.sessions.map((s) => `${s.id}:${s.notes}`)).toEqual([
+      "x:server",
+      "s1:mine",
+      `${inside!.id}:null`,
+      "y:server",
+    ]);
+    expect(liveEntries(storage, COACH_SESSION_ENTITY, U)).toHaveLength(4);
+  });
+});
+
+describe("the drain", () => {
+  it("sends a booking and an answer, and settles a refused answer", async () => {
+    await storage.initialize();
+    storage.cacheCoachCalendar(U, calendar());
+    const calls: { url: string; method: string; key?: string }[] = [];
+    const server = session({ id: "srv", startsAt: at(29, 7) });
+    (globalThis as Record<string, unknown>).fetch = jest.fn(
+      async (
+        url: string,
+        init: { method: string; headers: Record<string, string> },
+      ) => {
+        calls.push({
+          url,
+          method: init.method,
+          key: init.headers["Idempotency-Key"],
+        });
+        if (url.includes("/respond")) {
+          const json = { code: "session_started" };
+          return {
+            ok: false,
+            status: 409,
+            text: async () => JSON.stringify(json),
+            json: async () => json,
+          };
+        }
+        if (url.includes("scope=")) {
+          const json = {
+            code: "revision_conflict",
+            current: session({ notes: "theirs", revision: 3 }),
+          };
+          return {
+            ok: false,
+            status: 409,
+            text: async () => JSON.stringify(json),
+            json: async () => json,
+          };
+        }
+        const json = { data: server, series: [server] };
+        return {
+          ok: true,
+          status: 201,
+          text: async () => JSON.stringify(json),
+          json: async () => json,
+        };
+      },
+    );
+    queueCreateSessionCommand(
+      deps(),
+      { kind: "in_person", startsAt: at(29, 7), durationMin: 60 },
+      { idempotencyKey: "key-9", names: {}, workoutName: null },
+    );
+    queueEditSessionCommand(deps(), session(), { notes: "x" }, "this", null);
+    queueAnswerCommand(deps(), "m1", "accepted");
+    const r = await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+      "POST https://api.test/trainers/me/sessions",
+      "PATCH https://api.test/trainers/me/sessions/s1?scope=this",
+      "POST https://api.test/users/me/coach-sessions/m1/respond",
+    ]);
+    expect(calls[0]!.key).toBe("key-9");
+    expect(r.succeeded).toBe(2);
+    expect(storage.getUncompletedMutations()).toHaveLength(0);
+    const cache = storage.getCachedCoachCalendar(U)!;
+    expect(cache.sessions.map((s) => s.id)).toEqual(["s1", "srv"]);
+    expect(cache.sessions[0]!.notes).toBe("theirs");
+    expect(cache.conflict).toBe(true);
+  });
+
+  it("keeps going when the create's answer can't be read", async () => {
+    await storage.initialize();
+    (globalThis as Record<string, unknown>).fetch = jest.fn(async () => ({
+      ok: true,
+      status: 201,
+      text: async () => "",
+      json: async () => {
+        throw new Error("bad json");
+      },
+    }));
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    queueCreateSessionCommand(
+      deps(),
+      { kind: "in_person", startsAt: at(29, 7), durationMin: 60 },
+      { idempotencyKey: "k", names: {}, workoutName: null },
+    );
+    const r = await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    expect(r.succeeded).toBe(1);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("uses the real clock when none is given", () => {
+    storage.cacheCoachCalendar(U, calendar());
+    rememberCancelled({ storage, userId: U }, session(), "this");
+    expect(storage.getCachedCoachCalendar(U)!.sessions[0]!.cancelledAt).toEqual(
+      expect.any(String),
+    );
+  });
+});

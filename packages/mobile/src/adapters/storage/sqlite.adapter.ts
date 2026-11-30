@@ -130,6 +130,10 @@ import type {
   CoachNotificationSettings,
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
+import type {
+  CoachCalendarCache,
+  MyCoachSessions,
+} from "@/domain/models/coachCalendar";
 
 const DB_NAME = "persistence.db";
 
@@ -1125,6 +1129,19 @@ ${indentSyncQueueDdl(8)}
         synced_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS cached_coach_notification_settings (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
+      -- PER-144 the coach's calendar (visible week ± 2 weeks) and the
+      -- athlete's upcoming coach sessions, one payload per user. New
+      -- TABLEs, so CREATE TABLE IF NOT EXISTS covers upgrading installs.
+      CREATE TABLE IF NOT EXISTS cached_coach_calendar (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cached_my_coach_sessions (
         user_id TEXT PRIMARY KEY,
         payload TEXT NOT NULL,
         synced_at TEXT NOT NULL
@@ -4783,6 +4800,8 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_coach_notifications;
       DELETE FROM cached_coach_today;
       DELETE FROM cached_coach_notification_settings;
+      DELETE FROM cached_coach_calendar;
+      DELETE FROM cached_my_coach_sessions;
     `);
   }
 
@@ -5110,6 +5129,24 @@ ${indentSyncQueueDdl(12)}
     value: CoachNotificationSettings,
   ): void {
     this.writeBlob("cached_coach_notification_settings", userId, value);
+  }
+
+  // -- PER-144 part 2 (APP-I2 on iPhone): calendar and bookings --
+
+  getCachedCoachCalendar(userId: string): CoachCalendarCache | null {
+    return this.readBlob<CoachCalendarCache>("cached_coach_calendar", userId);
+  }
+
+  cacheCoachCalendar(userId: string, value: CoachCalendarCache): void {
+    this.writeBlob("cached_coach_calendar", userId, value);
+  }
+
+  getCachedMyCoachSessions(userId: string): MyCoachSessions | null {
+    return this.readBlob<MyCoachSessions>("cached_my_coach_sessions", userId);
+  }
+
+  cacheMyCoachSessions(userId: string, value: MyCoachSessions): void {
+    this.writeBlob("cached_my_coach_sessions", userId, value);
   }
 }
 

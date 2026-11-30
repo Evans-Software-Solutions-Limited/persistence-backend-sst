@@ -95,6 +95,10 @@ import type {
   CoachNotificationSettings,
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
+import type {
+  CoachCalendarCache,
+  MyCoachSessions,
+} from "@/domain/models/coachCalendar";
 
 /**
  * One row in the recent-sets cache. Keyed by (userId, exerciseId,
@@ -1519,6 +1523,14 @@ export interface StoragePort {
     userId: string,
     value: CoachNotificationSettings,
   ): void;
+
+  // -- PER-144 part 2 (APP-I2 on iPhone): calendar and bookings --
+  /** The coach's calendar range (`cached_coach_calendar`), or null. */
+  getCachedCoachCalendar(userId: string): CoachCalendarCache | null;
+  cacheCoachCalendar(userId: string, value: CoachCalendarCache): void;
+  /** The athlete's upcoming sessions (`cached_my_coach_sessions`), or null. */
+  getCachedMyCoachSessions(userId: string): MyCoachSessions | null;
+  cacheMyCoachSessions(userId: string, value: MyCoachSessions): void;
 }
 
 /**

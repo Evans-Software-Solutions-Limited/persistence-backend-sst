@@ -11,6 +11,7 @@ import type {
 } from "@/domain/models/athleteForms";
 import type { Adapters } from "@/shared/types";
 import type { ChatThread } from "@/domain/models/chat";
+import type { MyCoachSession } from "@/domain/models/coachCalendar";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
@@ -530,5 +531,100 @@ describe("Coach tab messages (PER-136, C2e)", () => {
       },
     };
     expect(latestFromCoach(newer, [item], "me")!.id).toBe("s");
+  });
+});
+
+describe("Coach tab upcoming sessions (PER-144)", () => {
+  const future = (d: number, h: number) =>
+    new Date(2030, 0, d, h).toISOString();
+  const booking = (over: Partial<MyCoachSession> = {}): MyCoachSession => ({
+    id: "m1",
+    kind: "in_person",
+    startsAt: future(10, 7),
+    endsAt: future(10, 8),
+    durationMin: 60,
+    location: "Studio A",
+    videoUrl: null,
+    workout: null,
+    seriesId: null,
+    reminderMinutes: 120,
+    cancelledAt: null,
+    revision: 1,
+    updatedAt: future(1, 9),
+    status: "invited",
+    coach: { id: ELLIE.trainerId, name: "Ellie Hart", avatarUrl: null },
+    ...over,
+  });
+
+  it("lists the selected coach's sessions; answers show at once and are queued", async () => {
+    const utils = setup({ server: [ELLIE, MARCUS] });
+    utils.api.mySessions = [
+      booking(),
+      booking({
+        id: "m2",
+        status: "accepted",
+        startsAt: future(11, 7),
+        endsAt: future(11, 8),
+      }),
+      booking({
+        id: "m3",
+        cancelledAt: future(1, 1),
+        startsAt: future(12, 7),
+        endsAt: future(12, 8),
+      }),
+      booking({
+        id: "m4",
+        coach: { id: MARCUS.trainerId, name: "Marcus Lee", avatarUrl: null },
+      }),
+    ];
+    await act(async () => {});
+    expect(utils.getByTestId("coach-tab-sessions")).toBeTruthy();
+    expect(utils.getByText("Thu 10 Jan · 07:00")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-sessions-row-m4")).toBeNull();
+    expect(utils.getByText("Going")).toBeTruthy();
+    expect(utils.getByText("Cancelled")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-sessions-accept-m3")).toBeNull();
+    await act(async () => {
+      fireEvent.press(utils.getByTestId("coach-tab-sessions-accept-m1"));
+    });
+    expect(utils.getAllByText("Going")).toHaveLength(2);
+    expect(
+      utils.storage
+        .getUncompletedMutations()
+        .filter((e) => e.entityType === "my_coach_session_answer"),
+    ).toHaveLength(1);
+    await act(async () => {
+      fireEvent.press(utils.getByTestId("coach-tab-sessions-decline-m2"));
+    });
+    expect(utils.getAllByText("Declined").length).toBeGreaterThan(0);
+    // The other coach's chip shows theirs.
+    fireEvent.press(
+      utils.getByTestId(`coach-tab-chip-${MARCUS.relationshipId}`),
+    );
+    expect(utils.getByTestId("coach-tab-sessions-row-m4")).toBeTruthy();
+    fireEvent(utils.getByTestId("coach-tab"), "refresh");
+    await act(async () => {});
+  });
+
+  it("says answers send later when offline, and folds the rest into +N more", async () => {
+    const utils = setup({ server: [ELLIE], online: false });
+    utils.api.mySessions = Array.from({ length: 7 }, (_, i) =>
+      booking({
+        id: `b${i}`,
+        startsAt: future(10 + i, 7),
+        endsAt: future(10 + i, 8),
+      }),
+    );
+    await act(async () => {});
+    expect(
+      utils.getByText("You're offline. Answers send when you're back."),
+    ).toBeTruthy();
+    expect(utils.getByText("+2 more")).toBeTruthy();
+  });
+
+  it("hides the section with nothing upcoming", async () => {
+    const utils = setup({ server: [ELLIE] });
+    await act(async () => {});
+    expect(utils.queryByTestId("coach-tab-sessions")).toBeNull();
   });
 });

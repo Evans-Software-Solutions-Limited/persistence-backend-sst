@@ -1,5 +1,51 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-30 — APP-I2 part 2: iPhone calendar (C4b), schedule sheet (C4c), athlete upcoming sessions, offline ([PER-144](https://linear.app/evans-software-solutions/issue/PER-144), 2 of 2; branch `claude/per-144-iphone-calendar`)
+
+Mobile only, on the merged BE-I2 routes (PER-123, #568). No backend,
+migration, native or app-version change. Brad, 29 Nov: Calendar is an icon
+in the coach Today header that opens its own page.
+
+- **Domain:** `domain/models/coachCalendar.ts` (wire shapes 1:1 with #568),
+  `domain/services/coachCalendar.service.ts` (ported from the web's
+  `coach/calendar/lib.ts`: labels, five-colour key, C4b agenda with
+  Done / Next / Declined / Cancelled, forms due per day and form, week-strip
+  dots, the visible week ± 2 weeks window, optimistic create / edit / cancel,
+  athlete upcoming rows).
+- **Offline:** new SQLite tables `cached_coach_calendar` (one range per
+  coach + a `conflict` note) and `cached_my_coach_sessions` (cleared on
+  sign-out). `application/commands/coachCalendar.command.ts`: entity
+  `coach_session` (POST keyed with the online attempt's Idempotency-Key;
+  PATCH `?scope=` + `expectedRevision`, folded into a never-sent edit of the
+  same session and scope; DELETE `?scope=`) and `my_coach_session_answer`
+  (POST respond, newest unsent answer wins). A session booked offline has a
+  `local-…` id (repeats `<id>-2`…); until it syncs it can only be cancelled
+  as a whole (drops the queued create), never edited, so no queued row ever
+  carries a local id in its endpoint. Sync success swaps the create's local
+  sessions for the server series; an edit's success rebases later queued
+  edits (target: from the sent revision; other series members: only when the
+  server moved them by exactly one). `sync.command.ts` gained three blocks:
+  409 / 404 on a session edit or cancel (cache takes `current`, queued edits
+  dropped, calendar says "changed on another device"), the success capture,
+  and a settled answer refusal (409 / 404 → resolved). Reads overlay queued
+  intent (`reconcileCoachCalendar`, `reconcileMySessions`).
+- **Screens:** `/coach-calendar` (`CoachCalendarContainer`, C4b: back to
+  Today, selected day eyebrow, week label with prev / next, week strip with
+  dots, agenda rows, forms due expand to clients → Check-ins tab, violet +
+  FAB). Session sheet (details, answers, Edit, Cancel / this and later).
+  `ScheduleSheetContainer` (C4c, react-hook-form + TypeBox in
+  `ui/forms/scheduleSessionForms.ts`, ported from the web form): from the
+  calendar (Who + Your training) and from Client Detail (new header calendar
+  button, this client only). Online writes go straight to the API so 422 /
+  404 land on fields and 409 shows the latest copy; offline / no answer →
+  queued. Athlete: `useMyCoachSessionsSection` renders "Upcoming sessions"
+  with Accept / Decline in the Coach tab (selected coach, after the forms)
+  and on Home (every coach, "With Ellie"; only while coached, coaches read
+  from the cache only).
+- **Shared files:** appended only at list ends (ports, adapters, tables,
+  `sync.command.ts` imports / blocks).
+- Not verified: any device or staging run.
+
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)
 
 Web build of Brad's signed-off C12 boards (29 Nov decisions on PER-152),
