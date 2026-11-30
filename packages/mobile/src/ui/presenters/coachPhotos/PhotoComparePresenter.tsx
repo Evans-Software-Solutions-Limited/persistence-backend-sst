@@ -26,9 +26,10 @@ import {
 } from "./ClientPhotosTabPresenter";
 
 /**
- * C3.4c on iPhone: pick a pose, then two dates; side by side, or drag to
- * wipe from one to the other. Weight, body fat and time apart below, then
- * every date as a thumbnail of the chosen pose.
+ * C3.4c on iPhone: pose tabs and both date pickers (Earlier, Later) show as
+ * soon as it opens (PER-158); side by side, or drag to wipe from one to the
+ * other. Weight, body fat and time apart below, then every date as a
+ * thumbnail of the chosen pose.
  */
 
 export type CompareSide = {
@@ -434,7 +435,7 @@ export function PhotoComparePresenter(p: PhotoCompareProps) {
               lineHeight={16}
               color="$text3"
             >
-              {`Only you and ${p.clientFirst} see these. They disappear for you if coaching ends.`}
+              {`Only ${p.clientFirst} and your other coaches see these. They disappear for you if coaching ends.`}
             </Text>
           </>
         )}
