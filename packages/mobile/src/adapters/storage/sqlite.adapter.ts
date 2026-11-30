@@ -125,6 +125,11 @@ import type {
   CoachResource,
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
+import type {
+  CoachFeedPage,
+  CoachNotificationSettings,
+  CoachTodayPayload,
+} from "@/domain/models/coachNotifications";
 import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 
 const DB_NAME = "persistence.db";
@@ -1106,6 +1111,24 @@ ${indentSyncQueueDdl(8)}
         payload TEXT NOT NULL,
         created_at TEXT NOT NULL,
         PRIMARY KEY (user_id, id)
+      );
+      -- PER-131 coach Notifications (the latest 200 events), Today and C6
+      -- notification settings, one payload per coach. New TABLEs, so
+      -- CREATE TABLE IF NOT EXISTS covers upgrading installs too.
+      CREATE TABLE IF NOT EXISTS cached_coach_notifications (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cached_coach_today (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cached_coach_notification_settings (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
       );
       -- PER-142 a client's training review, coach side (C3, C3.1, C8):
       -- Worked, Strength over 4 weeks and PRs hit, per coach and client.
@@ -4768,6 +4791,9 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_chat_threads;
       DELETE FROM cached_chat_messages;
       DELETE FROM chat_outbox;
+      DELETE FROM cached_coach_notifications;
+      DELETE FROM cached_coach_today;
+      DELETE FROM cached_coach_notification_settings;
       DELETE FROM cached_coach_client_training;
     `);
   }
@@ -5062,6 +5088,40 @@ ${indentSyncQueueDdl(12)}
       `DELETE FROM cached_coach_client_photos WHERE user_id = ? AND client_id = ?`,
       [userId, clientId],
     );
+  }
+
+  // -- PER-131 (APP-C3 part 2): coach Notifications, Today and settings --
+
+  getCachedCoachNotifications(userId: string): CoachFeedPage | null {
+    return this.readBlob<CoachFeedPage>("cached_coach_notifications", userId);
+  }
+
+  cacheCoachNotifications(userId: string, value: CoachFeedPage): void {
+    this.writeBlob("cached_coach_notifications", userId, value);
+  }
+
+  getCachedCoachToday(userId: string): CoachTodayPayload | null {
+    return this.readBlob<CoachTodayPayload>("cached_coach_today", userId);
+  }
+
+  cacheCoachToday(userId: string, value: CoachTodayPayload): void {
+    this.writeBlob("cached_coach_today", userId, value);
+  }
+
+  getCachedCoachNotificationSettings(
+    userId: string,
+  ): CoachNotificationSettings | null {
+    return this.readBlob<CoachNotificationSettings>(
+      "cached_coach_notification_settings",
+      userId,
+    );
+  }
+
+  cacheCoachNotificationSettings(
+    userId: string,
+    value: CoachNotificationSettings,
+  ): void {
+    this.writeBlob("cached_coach_notification_settings", userId, value);
   }
 
   // -- PER-142 (APP-H2): a client's training review, coach side --

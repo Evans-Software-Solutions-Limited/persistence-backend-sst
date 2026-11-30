@@ -13,6 +13,11 @@ import CoachApp from "../CoachApp";
 import { loadSession } from "../api/coachAuth";
 import type { CoachApi } from "../api/coachApi";
 import { CoachApiContext } from "../hooks/coachQueries";
+import {
+  NotificationsApiContext,
+  type NotificationsApi,
+} from "../notifications/api";
+import { fakeNotificationsApi } from "./notificationsFixtures";
 import { ClientPage } from "../clients/ClientPage";
 import { InvitedClientContainer } from "../invited/InvitedClientContainer";
 import { CopyFromDialog } from "../setup/CopyFromDialog";
@@ -64,12 +69,16 @@ function app(route: string, api = fakeApi()) {
       }
     >
       <CoachApiContext.Provider value={api as unknown as CoachApi}>
-        <MemoryRouter initialEntries={[route]}>
-          <Routes>
-            <Route path="/coach/*" element={<CoachApp />} />
-            <Route path="*" element={<p>site</p>} />
-          </Routes>
-        </MemoryRouter>
+        <NotificationsApiContext.Provider
+          value={fakeNotificationsApi() as unknown as NotificationsApi}
+        >
+          <MemoryRouter initialEntries={[route]}>
+            <Routes>
+              <Route path="/coach/*" element={<CoachApp />} />
+              <Route path="*" element={<p>site</p>} />
+            </Routes>
+          </MemoryRouter>
+        </NotificationsApiContext.Provider>
       </CoachApiContext.Provider>
     </QueryClientProvider>,
   );
@@ -111,15 +120,13 @@ describe("coach routes and sign-in", () => {
     ).toBeTruthy();
   });
 
-  it("the callback stores the session and opens Clients", async () => {
+  it("the callback stores the session and opens Today", async () => {
     const b = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, "");
     const token = `${b({})}.${b({ exp: 9_999_999_999 })}.s`;
     app(`/coach/callback#access_token=${token}&refresh_token=r`);
     expect(await screen.findByText("Ellie Hart")).toBeTruthy();
     expect(loadSession()?.refreshToken).toBe("r");
-    expect(
-      await screen.findByRole("heading", { name: "Clients" }),
-    ).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Today" })).toBeTruthy();
   });
 
   it("unknown coach paths go to sign-in when signed out", async () => {

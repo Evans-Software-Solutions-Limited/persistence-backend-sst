@@ -32,6 +32,53 @@ native change; the Records slot on C3.1 is left for PER-159.
   workout; one PR card per lift (strongest record type); top rows per board
   (web 5/5/4, iPhone 5/4/3).
 
+### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)
+
+Web build of Brad's signed-off C12 boards (29 Nov decisions on PER-152),
+plus one small additive backend read. No migration, no native change, no
+mobile change.
+
+- **Backend (additive):** `GET /trainers/me/programs/:id` assignments gain
+  `next: { workoutId, workoutName, number, of } | null` (sequence
+  assignments only; `of` = workouts created for the assignment, null when
+  the programme is ongoing). One extra grouped query
+  (`loadNextWorkouts` in `programs/sequenceProgress.ts`) and only when a
+  sequence assignment has a Next; the ownership check is the existing
+  `created_by = trainerId` on the programme row. 1.2.0 phones ignore it.
+- **form-limits:** `PROGRAM_LIMITS` appended (name 120, description 2000,
+  1–104 weeks or Ongoing, 1–7 days, 50 workouts) — the values the programme
+  routes already enforced; the create/update handlers now read them.
+- **Web:** `packages/web/src/coach/library/` with its own `LibraryApiContext`
+  (programme routes, `/workouts?type=mine&limit=200`, workout create/update,
+  `workout-assignments`, `/exercises`, muscle groups, equipment). Routes
+  appended at the end of `CoachApp`'s list. Library tabs: Workouts ·
+  Programmes are live links in the shipped order. Programme list/detail/
+  builder (drag + arrow-key reorder, How it runs, Brad's builder note), Assign
+  dialog for several clients (one assign call per client, no `startDate`, the
+  two Show in… switches, per-client S10 refusals), Duplicate = read + create
+  "Copy of …" with the same workout ids, delete keeps the 409 (S11). Workout
+  list/preview/builder with the C5 set editor (`workoutBuilder.ts` mirrors
+  PER-139's rules: old ranges stay as saved until a set changes), Add
+  exercises (chip → muscle groups by name), Create a workout in place from
+  the programme builder. Single workout assign from Workouts (no due date).
+  Set-up step's Programme section (`WEB_SECTIONS`, `ProgrammeEditor`).
+  Forms: react-hook-form + TypeBox (`programmeForm.ts`, `workoutForm.ts`,
+  `assignForm.ts`), server 400/422 mapped to fields.
+- Inspector Brad round 1 (5f8eb85, 2 low): programme Duplicate now ignores a
+  second click while a copy is in flight (ref guard in
+  `useDuplicateProgramme` + both buttons disabled on `busy`); the workout
+  builder keeps a saved null `targetSets` / `restSeconds` as null on save
+  and only applies 3 sets / 90 s when the set editor or rest stepper first
+  touches the exercise (collapsed rest shows "—").
+- Inspector Brad round 2 (029163d, 1 low): the server kept rewriting a sent
+  `restSeconds: null` as 90. `WorkoutRepository.toWorkoutExerciseInsert`
+  now defaults only an omitted rest (`=== undefined ? 90`); an explicit null
+  is stored as null. Phones always send a number (`?? 90` in the mobile
+  commands), so nothing changes for them. Loadout variations copy the
+  parent's rest through the same helper, so a null rest now stays null there too.
+- Not verified: any browser run, staging data, the `next` read against a real
+  database (unit-tested with stubs only).
+
 ### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)
 
 Brad's 29 Nov decisions on PER-138's canvas differences. Web + mobile only;
@@ -46,6 +93,37 @@ no backend, migration or native change.
   coaches see these. They disappear for you if coaching ends."
   (`PhotoComparePresenter.tsx`). The web Photos tab never had this line
   (C3.4a doesn't draw it), so nothing changes there.
+
+### 2026-11-29 — APP-C3 part 2: iPhone coach Today, Notifications and settings, offline marks; web opens on Today ([PER-131](https://linear.app/evans-software-solutions/issue/PER-131), 2 of 2; branch `claude/per-131-iphone-notifications`)
+
+Brad, 29 Nov: Notifications (and later Calendar, PER-144 part 2) are icons
+in the coach header that open their own pages. No backend, migration or
+native change; uses the merged BE-C2 routes (#548).
+
+- **Mobile:** pure rules in `domain/services/coachNotifications.service.ts`
+  (ported from the web's `coach/notifications/lib.ts`; iPhone differences:
+  C10k pill "Not done", message-type Today actions open the client's thread,
+  Plan next opens the client). New SQLite tables `cached_coach_notifications`
+  (latest 200), `cached_coach_today`, `cached_coach_notification_settings`
+  (cleared on sign-out). Queue (`coachNotifications.command.ts`): read marks
+  (`coach_event_read`, `{ids}` ≤500 per body or `{all:true}`; ids a waiting
+  mark covers aren't re-queued) and Today done marks
+  (`coach_today_actioned`, one per event). Reads overlay queued marks
+  (`reconcileCoachFeed` / `reconcileCoachToday`). `sync.command.ts` gained
+  one refusal block: a done mark answered 404 `event_not_found` is resolved.
+  Settings saves are online only (design C D6 queues only marks).
+- **Screens:** Today tab = `CoachTodayContainer` (C2b; replaces the old
+  roster-derived `CoachHomeContainer`, deleted with its sub-presenters):
+  header bell with unread count + Invite client; strip Need you · Clients ·
+  Training · Calories (per area); Next booking line; chips; five rows then
+  "+N more". `/coach-notifications` (C10k, gear → settings, C10l filter kept
+  in `state/coach-notifications-filter.ts`), `/coach-notifications/settings`
+  (C6e; react-hook-form + TypeBox in `ui/forms/coachNotificationSettingsForms.ts`,
+  the web's queued-save design with `desired` + per-field newest job).
+- **Web:** workspace index, catch-all and magic-link callback land on
+  `/coach/today` (absolute: a relative target under the splat kept appending);
+  Today header has Queue | Calendar tabs → `/coach/today/calendar`.
+- Not verified: any device or browser run, staging.
 
 ### 2026-11-29 — C3 Overview / C3.1 Training frames and C8 expandable client rows, web + iPhone ([PER-151](https://linear.app/evans-software-solutions/issue/PER-151); branch `claude/per-151-coach-client-frames`)
 

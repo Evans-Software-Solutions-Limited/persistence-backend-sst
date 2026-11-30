@@ -39,6 +39,8 @@ import {
   fakeNotificationsApi,
   type FakeNotificationsApi,
 } from "./notificationsFixtures";
+import { LibraryApiContext, type LibraryApi } from "../library/api";
+import { fakeLibraryApi, type FakeLibraryApi } from "./libraryFixtures";
 import { TrainingApiContext, type TrainingApi } from "../training/api";
 import { fakeTrainingApi } from "./trainingFixtures";
 
@@ -502,6 +504,7 @@ export function renderCoach(
     path,
     api,
     notifications = fakeNotificationsApi(),
+    library = fakeLibraryApi(),
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     }),
@@ -512,6 +515,8 @@ export function renderCoach(
     api: FakeApi;
     /** PER-131: the notifications routes (a quiet fake by default). */
     notifications?: FakeNotificationsApi;
+    /** PER-152: programmes and workouts (none by default). */
+    library?: FakeLibraryApi;
     queryClient?: QueryClient;
     /** PER-142: the training-review read (an empty week by default). */
     training?: TrainingApi;
@@ -524,17 +529,19 @@ export function renderCoach(
         <NotificationsApiContext.Provider
           value={notifications as unknown as NotificationsApi}
         >
-          <TrainingApiContext.Provider value={training}>
-            <MemoryRouter initialEntries={[route]}>
-              <div className="persistence-coach">
-                <Routes>
-                  <Route path={path} element={ui} />
-                  <Route path="*" element={<p>elsewhere</p>} />
-                </Routes>
-              </div>
-              <LocationSpy />
-            </MemoryRouter>
-          </TrainingApiContext.Provider>
+          <LibraryApiContext.Provider value={library as unknown as LibraryApi}>
+            <TrainingApiContext.Provider value={training}>
+              <MemoryRouter initialEntries={[route]}>
+                <div className="persistence-coach">
+                  <Routes>
+                    <Route path={path} element={ui} />
+                    <Route path="*" element={<p>elsewhere</p>} />
+                  </Routes>
+                </div>
+                <LocationSpy />
+              </MemoryRouter>
+            </TrainingApiContext.Provider>
+          </LibraryApiContext.Provider>
         </NotificationsApiContext.Provider>
       </CoachApiContext.Provider>
     </QueryClientProvider>,

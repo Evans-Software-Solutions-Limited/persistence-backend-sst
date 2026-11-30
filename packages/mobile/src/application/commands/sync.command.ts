@@ -65,6 +65,7 @@ import {
   applyCoachResourcesSyncSuccess,
   COACH_RESOURCE_ENTITY,
 } from "./coachResources.command";
+import { isGoneTodayActioned } from "./coachNotifications.command";
 
 /** A non-OK HTTP response from a sync POST/PUT/DELETE, carrying the status so
  * the drain can classify permanent vs transient failures. */
@@ -1537,6 +1538,17 @@ export async function processSyncQueue(
           err.status,
           message.slice(message.indexOf(": ") + 2),
         )
+      ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
+      // PER-131: a queued Today "done" for an item the server no longer has
+      // (404 `event_not_found`): nothing left to mark, so it's resolved.
+      if (
+        err instanceof SyncHttpError &&
+        isGoneTodayActioned(entry, err.status)
       ) {
         storage.markMutationCompleted(entry.id);
         succeeded++;

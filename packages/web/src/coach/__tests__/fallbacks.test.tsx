@@ -97,7 +97,8 @@ describe("when the library or roster can't load", () => {
 
   it("an unknown section in the address opens the first one", async () => {
     renderCoach(<SetupContainer />, {
-      route: at("programme"),
+      // Resources has no web editor (Programme does since PER-152).
+      route: at("resource"),
       path: SETUP,
       api: fakeApi(),
     });
