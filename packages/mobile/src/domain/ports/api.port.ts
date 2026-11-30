@@ -1547,11 +1547,13 @@ export interface ApiPort extends ReferralsPort {
    * `POST /users/me/form-requests/:id/response` with `Idempotency-Key`. The
    * raw status and body, so the caller can tell 201 from 409
    * `request_closed` and map 422 `invalid_answers` onto the questions.
+   * `prefilled`: ids of kept "Filled for you" answers (PER-154).
    */
   submitFormResponse(
     requestId: string,
     answers: Record<string, unknown>,
     idempotencyKey: string,
+    prefilled?: readonly string[],
   ): Promise<Result<FormResponseSubmit, ApiError>>;
   /** `POST /users/me/media/uploads` (`form_answer`, JPEG) with `Idempotency-Key`. */
   createFormAnswerUpload(

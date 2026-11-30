@@ -277,6 +277,7 @@ export async function submitResponse(
   requestId: string,
   answers: unknown,
   clientRequestId: string | null,
+  prefilled: readonly string[] = [],
   now = new Date(),
 ): Promise<SubmitResult> {
   let pendingEvent: string | null = null;
@@ -380,8 +381,8 @@ export async function submitResponse(
       clientId,
       version[0]!.questions as Question[],
       checked.value,
+      prefilled,
       now,
-      request.sentAt,
     );
     await tx
       .update(coachFormRequests)

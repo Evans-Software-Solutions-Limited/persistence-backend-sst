@@ -607,8 +607,34 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
     const call = fetchMock.mock.calls.find((c) =>
       String(c[0]).includes("/users/me/form-requests/req-1/response"),
     );
+    // The kept sessions answer is listed as filled in; the changed weight
+    // isn't, so the server saves it to Body (Inspector Brad, #590).
     expect(JSON.parse(call![1].body)).toEqual({
       answers: { sessions: 3, weight: 83 },
+      prefilled: ["sessions"],
+    });
+  });
+
+  it("a kept Filled for you weight is sent as filled in, so Body doesn't save it again", async () => {
+    const utils = setup({
+      requests: [PREFILL_REQUEST],
+      storage: withTrainAndBody(),
+      online: false,
+      locals: [localState({ answers: { q0: "PR" }, step: 2 })],
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe(
+      "82.4",
+    );
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    await waitFor(() => expect(utils.local()?.sentAt).not.toBeNull());
+    const call = fetchMock.mock.calls.find((c) =>
+      String(c[0]).includes("/users/me/form-requests/req-1/response"),
+    );
+    expect(JSON.parse(call![1].body)).toEqual({
+      answers: { win: "PR", sessions: 3, weight: 82.4 },
+      prefilled: ["sessions", "weight"],
     });
   });
 

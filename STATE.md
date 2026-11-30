@@ -42,17 +42,20 @@ Backend changes are additive (1.2.0 never calls the new route).
   skipped) becomes one `body_measurements` row at submit time, then
   `safeEvaluateStreaks(measurement_logged)`. A replay returns before the
   insert and a resubmit is 409, so the offline queue can't duplicate it.
-  An answer equal to the latest weigh-in from 7 days before `sent_at` (to 0.1 in the
-  question's unit, i.e. an unchanged "Filled for you") isn't saved again.
-  No mobile change: Body refetches `/body-trend` when shown.
+  A kept "Filled for you" weight isn't saved again: the phone sends the
+  ids of kept filled answers as optional body `prefilled: string[]`
+  (`prefilledIds`, queue payload and direct send), and the server skips the
+  weight question when its id is listed. No server-side guess from recent
+  weigh-ins (06246ba's `sent_at` window could drop a real weigh-in on a
+  long-open form). Phones without prefill (1.2.0) omit it, so every weight
+  they send is saved. Body refetches `/body-trend` when shown.
 - **Pause has no "until":** kept as "Paused by Ellie" (orchestrator call).
 - **Copy:** `HEALTH_SCREENING_COPY` set (Brad, 29 Nov) with
   `healthScreeningCopy(firstName)`; coach declaration draft markers removed
   (text and version unchanged).
-- **Inspector Brad fixes (709e95f, 3 low):** the unchanged-weight check now
-  looks from 7 days before the request's `sent_at` (not before receive
-  time), so a late offline submit doesn't save the filled weigh-in again;
-  a history cursor whose id isn't a UUID, or whose year is outside 1–9999,
+- **Inspector Brad fixes (709e95f, 3 low; 06246ba, 1 low):** the
+  unchanged-weight check is the phone's `prefilled` list (above), so neither
+  a late offline submit nor a long-open form gets it wrong; a history cursor whose id isn't a UUID, or whose year is outside 1–9999,
   reads from the start instead of a 500; prefill still fills a question the
   saved draft left blank (`""`/`null`), only a real answer blocks it.
 - Not verified: device, staging, a real push tap.

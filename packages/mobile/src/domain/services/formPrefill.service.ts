@@ -165,6 +165,23 @@ export function applyPrefill<T>(
   return out;
 }
 
+/**
+ * The ids of the questions whose filled-in answer the athlete kept
+ * unchanged, sent with the response as `prefilled`. A kept weight is the
+ * latest weigh-in coming back, so the server doesn't save it to Body again;
+ * a changed or typed one is a new weigh-in (Inspector Brad, #590).
+ */
+export function prefilledIds(
+  questions: readonly Question[],
+  prefill: readonly PrefillAnswer[],
+  values: Record<string, unknown>,
+): string[] {
+  return prefill
+    .filter((p) => values[`q${p.index}`] === p.value)
+    .map((p) => questions[p.index]?.id)
+    .filter((id): id is string => typeof id === "string");
+}
+
 export type FilledRow = {
   index: number;
   /** The question's prompt ("Sessions done"). */

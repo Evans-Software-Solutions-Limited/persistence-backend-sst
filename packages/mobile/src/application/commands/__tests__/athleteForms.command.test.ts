@@ -237,6 +237,23 @@ describe("offline send → replay (Idempotency-Key)", () => {
     expect(server.responses.get("req-1")?.answers).toEqual({ energy: 3 });
   });
 
+  it("kept Filled for you answers go with the queued send, and with a re-send", () => {
+    server.offline = true;
+    queueFormResponseCommand(deps(), request("req-1"), {}, { weight: 82.4 }, [
+      "weight",
+    ]);
+    expect(JSON.parse(queued()[0]!.payload)).toEqual({
+      answers: { weight: 82.4 },
+      prefilled: ["weight"],
+    });
+    // Sent again with the weight changed: no longer filled in.
+    queueFormResponseCommand(deps(), request("req-1"), {}, { weight: 83 });
+    expect(queued()).toHaveLength(1);
+    expect(JSON.parse(queued()[0]!.payload)).toEqual({
+      answers: { weight: 83 },
+    });
+  });
+
   it("a replay after a lost reply is the stored response, not a second one", async () => {
     queueFormResponseCommand(deps(), request("req-1"), {}, { energy: 4 });
     const key = queued()[0]!.idempotencyKey!;
@@ -754,6 +771,13 @@ describe("sendFormNowCommand (photos need a connection)", () => {
     ]);
     expect(after.q0).toEqual({ uri: "file://front.jpg", mediaId: "media-1" });
     expect(local("req-p")?.sentAt).toBe(NOW.toISOString());
+  });
+
+  it("sends the kept Filled for you ids with the response", async () => {
+    await sendFormNowCommand(sendDeps(), photoRequest, draft, photos, toApi, [
+      "weight",
+    ]);
+    expect(api.submitFormResponseCalls[0]!.prefilled).toEqual(["weight"]);
   });
 
   it("a ready upload (replay) isn't put again", async () => {

@@ -28,6 +28,7 @@ describe("formWeightAnswer", () => {
       weightQ({ id: "c" }),
     ];
     expect(formWeightAnswer(questions, { b: 200, c: 90 })).toEqual({
+      questionId: "b",
       kg: 90.72,
       answer: 200,
       unit: "lb",

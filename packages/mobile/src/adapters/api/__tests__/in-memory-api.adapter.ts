@@ -2771,14 +2771,21 @@ export class InMemoryApiAdapter implements ApiPort {
     requestId: string;
     answers: Record<string, unknown>;
     idempotencyKey: string;
+    prefilled?: string[];
   }[] = [];
 
   async submitFormResponse(
     requestId: string,
     answers: Record<string, unknown>,
     idempotencyKey: string,
+    prefilled: readonly string[] = [],
   ): Promise<Result<FormResponseSubmit, ApiError>> {
-    this.submitFormResponseCalls.push({ requestId, answers, idempotencyKey });
+    this.submitFormResponseCalls.push({
+      requestId,
+      answers,
+      idempotencyKey,
+      ...(prefilled.length > 0 ? { prefilled: [...prefilled] } : {}),
+    });
     return (
       this.submitFormResponseResults.shift() ??
       ok({ status: 201, json: { data: { id: `resp-${requestId}` } } })

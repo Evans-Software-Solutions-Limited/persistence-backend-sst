@@ -135,6 +135,8 @@ export type AthleteFormActions = {
     request: AthleteFormRequest,
     draft: Record<string, AnswerValue>,
     answers: Record<string, unknown>,
+    /** Ids of kept "Filled for you" answers (PER-154). */
+    prefilled?: readonly string[],
   ) => void;
   /** Photos: upload, then send straight away (needs a connection). */
   sendNow: (
@@ -144,6 +146,7 @@ export type AthleteFormActions = {
     toApiAnswers: (
       values: Record<string, AnswerValue>,
     ) => Record<string, unknown>,
+    prefilled?: readonly string[],
   ) => Promise<{ outcome: SendNowOutcome; draft: Record<string, AnswerValue> }>;
   /**
    * PER-154 (C4f): save a sent form's progress photos (front, side, back) to
@@ -181,7 +184,7 @@ export function useAthleteFormActions(): AthleteFormActions {
         markJoinIntroSeenCommand({ storage, userId: uid }, requests);
         notifyFormLocalsChanged();
       },
-      queueSend: (request, draft, answers) => {
+      queueSend: (request, draft, answers, prefilled) => {
         const uid = userRef.current;
         if (!uid) return;
         queueFormResponseCommand(
@@ -189,11 +192,12 @@ export function useAthleteFormActions(): AthleteFormActions {
           request,
           draft,
           answers,
+          prefilled,
         );
         notifyFormLocalsChanged();
         void drain();
       },
-      sendNow: async (request, draft, photos, toApiAnswers) => {
+      sendNow: async (request, draft, photos, toApiAnswers, prefilled) => {
         const uid = userRef.current;
         if (!uid) {
           return { outcome: { kind: "failed", reason: "network" }, draft };
@@ -210,6 +214,7 @@ export function useAthleteFormActions(): AthleteFormActions {
           draft,
           photos,
           toApiAnswers,
+          prefilled,
         );
         notifyFormLocalsChanged();
         return result;

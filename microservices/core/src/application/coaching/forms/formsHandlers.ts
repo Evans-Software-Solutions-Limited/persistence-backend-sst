@@ -670,6 +670,7 @@ export const athleteFormRequestsHandler = authed()
         ctx.params.id,
         ctx.body.answers,
         readIdempotencyKey(ctx.headers),
+        ctx.body.prefilled ?? [],
       );
       if ("ok" in result) {
         ctx.set.status = 201;
@@ -695,7 +696,14 @@ export const athleteFormRequestsHandler = authed()
     },
     {
       params: t.Object({ id: uuid }),
-      body: t.Object({ answers: t.Unknown() }),
+      body: t.Object({
+        answers: t.Unknown(),
+        // PER-154: ids of questions the phone filled in ("Filled for you")
+        // that the athlete left unchanged. Optional; older phones omit it.
+        prefilled: t.Optional(
+          t.Array(t.String({ maxLength: 200 }), { maxItems: 100 }),
+        ),
+      }),
     },
   );
 

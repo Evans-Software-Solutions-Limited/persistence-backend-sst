@@ -1,5 +1,3 @@
-import { and, desc, eq, gte, isNotNull, lte } from "drizzle-orm";
-import { bodyMeasurements } from "@persistence/db";
 import { MeasurementRepository } from "../../repositories/measurementRepository";
 import type { Question } from "./questions";
 
@@ -15,16 +13,17 @@ import type { Question } from "./questions";
  *   however often the phone's offline queue replays it.
  * - The answer is in the question's unit: kg (or no unit) or lb. Any other
  *   unit isn't synced, the same rule the phone's "Filled for you" uses.
- * - An answer equal to what "Filled for you" showed (the latest weigh-in from
- *   the 7 days before the phone opened the form, to 0.1 in the question's
- *   unit) is that weigh-in coming back, so it isn't saved again. The phone
- *   can open the form any time after it was sent, and an offline submit can
- *   arrive days later, so the window runs from 7 days before the request was
- *   sent up to now (Inspector Brad, #590).
+ * - An answer the phone filled in and the athlete kept unchanged ("Filled
+ *   for you", C4f) is the latest weigh-in coming back, so it isn't saved
+ *   again. Only the phone knows that: it lists those question ids in the
+ *   submit's `prefilled`. The server used to guess from recent weigh-ins,
+ *   but it can't know when the phone opened the form, so a long-open form
+ *   could drop a real weigh-in (Inspector Brad, #590). A phone without
+ *   "Filled for you" never sends `prefilled`, and every weight it sends is
+ *   typed, so it's saved.
  */
 
 const LB_PER_KG = 2.2046226218;
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** `body_measurements.weight_kg` is numeric(5, 2). */
 const MAX_WEIGHT_KG = 999.99;
 
@@ -41,13 +40,11 @@ export function weightUnitOf(q: Question): WeightUnit | null {
   return null;
 }
 
-const round1 = (n: number) => Math.round(n * 10) / 10;
-
 /** The form's first answered weight question, as kg, or null. */
 export function formWeightAnswer(
   questions: readonly Question[],
   answers: Record<string, unknown>,
-): { kg: number; answer: number; unit: WeightUnit } | null {
+): { questionId: string; kg: number; answer: number; unit: WeightUnit } | null {
   for (const q of questions) {
     if (q.type !== "number" || q.prefill !== "weight") continue;
     const answer = answers[q.id];
@@ -57,13 +54,14 @@ export function formWeightAnswer(
     const kg =
       Math.round((unit === "kg" ? answer : answer / LB_PER_KG) * 100) / 100;
     if (kg <= 0 || kg > MAX_WEIGHT_KG) continue;
-    return { kg, answer, unit };
+    return { questionId: q.id, kg, answer, unit };
   }
   return null;
 }
 
 /**
- * Save the form's weight answer to Body, in the caller's transaction.
+ * Save the form's weight answer to Body, in the caller's transaction, unless
+ * the phone says it's the unchanged "Filled for you" answer (`prefilled`).
  * Returns true when a weigh-in was written.
  */
 export async function syncFormWeightToBody(
@@ -71,30 +69,11 @@ export async function syncFormWeightToBody(
   clientId: string,
   questions: readonly Question[],
   answers: Record<string, unknown>,
+  prefilled: readonly string[],
   now: Date,
-  sentAt: Date,
 ): Promise<boolean> {
   const weight = formWeightAnswer(questions, answers);
-  if (!weight) return false;
-  const opened = Math.min(sentAt.getTime(), now.getTime());
-  const latest = await tx
-    .select({ weightKg: bodyMeasurements.weightKg })
-    .from(bodyMeasurements)
-    .where(
-      and(
-        eq(bodyMeasurements.userId, clientId),
-        isNotNull(bodyMeasurements.weightKg),
-        gte(bodyMeasurements.measuredAt, new Date(opened - 7 * DAY_MS)),
-        lte(bodyMeasurements.measuredAt, now),
-      ),
-    )
-    .orderBy(desc(bodyMeasurements.measuredAt))
-    .limit(1);
-  const prior = latest[0] ? Number(latest[0].weightKg) : null;
-  if (prior !== null && Number.isFinite(prior)) {
-    const shown = round1(weight.unit === "kg" ? prior : prior * LB_PER_KG);
-    if (shown === round1(weight.answer)) return false;
-  }
+  if (!weight || prefilled.includes(weight.questionId)) return false;
   await new MeasurementRepository().create(
     clientId,
     { weightKg: weight.kg.toFixed(2), measuredAt: now },

@@ -290,12 +290,13 @@ const answer = (
   requestId: string,
   answers: unknown,
   key?: string,
+  prefilled?: unknown,
 ) =>
   http(
     "POST",
     `/users/me/form-requests/${requestId}/response`,
     athlete,
-    { answers },
+    prefilled === undefined ? { answers } : { answers, prefilled },
     key,
   );
 
@@ -3051,12 +3052,18 @@ describe("weight answers are saved to Body (PER-154, C4d)", () => {
       weightKg: "82.37",
       measuredAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
     });
-    // The phone filled 82.4 (to 0.1 kg) and the athlete kept it.
+    // The phone filled 82.4 (to 0.1 kg) and the athlete kept it, so it
+    // lists the question in `prefilled`.
     const kept = await sendForm();
-    expect((await answer(ATHLETE_C, kept.id, { weight: 82.4 })).status).toBe(
-      201,
-    );
+    expect(
+      (
+        await answer(ATHLETE_C, kept.id, { weight: 82.4 }, undefined, [
+          "weight",
+        ])
+      ).status,
+    ).toBe(201);
     expect(await weighIns()).toHaveLength(1);
+    expect(streaks.evaluate).not.toHaveBeenCalled();
     // A changed weight is a new weigh-in.
     const changed = await sendForm();
     expect((await answer(ATHLETE_C, changed.id, { weight: 81.9 })).status).toBe(
@@ -3068,17 +3075,33 @@ describe("weight answers are saved to Body (PER-154, C4d)", () => {
     ]);
   });
 
-  it("a weigh-in older than 7 days isn't what the phone filled, so the same weight is saved", async () => {
+  it("a typed weight equal to a recent weigh-in is still saved: only the phone's prefilled list skips it", async () => {
     await db.insert(schema.bodyMeasurements).values({
       userId: ATHLETE_C,
       weightKg: "82.40",
-      measuredAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+      measuredAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
     });
+    // A phone without "Filled for you" (1.2.0) never sends `prefilled`.
     const req = await sendForm();
     expect((await answer(ATHLETE_C, req.id, { weight: 82.4 })).status).toBe(
       201,
     );
-    expect(await weighIns()).toHaveLength(2);
+    // A prefilled id that isn't the weight question doesn't skip it.
+    const other = await sendForm();
+    expect(
+      (await answer(ATHLETE_C, other.id, { weight: 82.4 }, undefined, ["mood"]))
+        .status,
+    ).toBe(201);
+    expect(await weighIns()).toHaveLength(3);
+    // `prefilled` must be a list of ids.
+    const bad = await sendForm();
+    for (const prefilled of ["weight", [1], Array(101).fill("x")]) {
+      expect(
+        (await answer(ATHLETE_C, bad.id, { weight: 80 }, undefined, prefilled))
+          .status,
+      ).toBe(422);
+    }
+    expect(await weighIns()).toHaveLength(3);
   });
 
   it("a late offline submit still matches the weigh-in the phone filled when the form opened", async () => {
@@ -3096,10 +3119,32 @@ describe("weight answers are saved to Body (PER-154, C4d)", () => {
       .update(schema.coachFormRequests)
       .set({ sentAt: new Date(Date.now() - 3 * day) })
       .where(eq(schema.coachFormRequests.id, req.id));
+    expect(
+      (await answer(ATHLETE_C, req.id, { weight: 82.4 }, "late-1", ["weight"]))
+        .status,
+    ).toBe(201);
+    expect(await weighIns()).toHaveLength(1);
+    expect(streaks.evaluate).not.toHaveBeenCalled();
+  });
+  it("a typed weight equal to an old weigh-in on a long-open form is a new weigh-in", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    // A one-off form with no due date, sent 30 days ago. The last weigh-in
+    // was 25 days ago, so the phone filled nothing; the athlete steps on
+    // the scale today and types the same 82.4 (Inspector Brad, #590).
+    await db.insert(schema.bodyMeasurements).values({
+      userId: ATHLETE_C,
+      weightKg: "82.40",
+      measuredAt: new Date(Date.now() - 25 * day),
+    });
+    const req = await sendForm();
+    await db
+      .update(schema.coachFormRequests)
+      .set({ sentAt: new Date(Date.now() - 30 * day), dueAt: null })
+      .where(eq(schema.coachFormRequests.id, req.id));
     expect((await answer(ATHLETE_C, req.id, { weight: 82.4 })).status).toBe(
       201,
     );
-    expect(await weighIns()).toHaveLength(1);
-    expect(streaks.evaluate).not.toHaveBeenCalled();
+    expect(await weighIns()).toHaveLength(2);
+    expect(streaks.evaluate).toHaveBeenCalledTimes(1);
   });
 });

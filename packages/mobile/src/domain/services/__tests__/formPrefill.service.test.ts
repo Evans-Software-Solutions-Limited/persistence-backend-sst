@@ -2,6 +2,7 @@ import type { Question } from "@/domain/models/coachForms";
 import type { BodyTrendPoint } from "@/domain/models/progress";
 import {
   applyPrefill,
+  prefilledIds,
   filledRows,
   prefillAnswers,
   prefillNote,
@@ -204,6 +205,23 @@ describe("applying prefill", () => {
       q1: "",
       q2: "82.4",
     });
+  });
+
+  it("sends the ids of the filled answers the athlete kept", () => {
+    expect(
+      prefilledIds(questions, prefill, { q0: "", q1: "4", q2: "82.4" }),
+    ).toEqual(["s", "w"]);
+    expect(
+      prefilledIds(questions, prefill, { q0: "", q1: "5", q2: "82.4" }),
+    ).toEqual(["w"]);
+    // A filled answer for a question the version doesn't have is skipped.
+    expect(
+      prefilledIds(
+        questions,
+        [{ index: 9, value: "1", label: "1", source: "Train" }],
+        { q9: "1" },
+      ),
+    ).toEqual([]);
   });
 
   it("the card lists unchanged filled answers on other screens", () => {

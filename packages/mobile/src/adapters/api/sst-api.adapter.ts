@@ -2644,12 +2644,13 @@ export class SSTApiAdapter implements ApiPort {
     requestId: string,
     answers: Record<string, unknown>,
     idempotencyKey: string,
+    prefilled: readonly string[] = [],
   ): Promise<Result<FormResponseSubmit, ApiError>> {
     return this.requestRaw<unknown>(
       `/users/me/form-requests/${encodeURIComponent(requestId)}/response`,
       {
         method: "POST",
-        body: { answers },
+        body: prefilled.length > 0 ? { answers, prefilled } : { answers },
         idempotencyKey,
         timeoutMs: 20_000,
       },

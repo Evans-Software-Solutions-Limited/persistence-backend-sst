@@ -178,7 +178,12 @@ export function queueFormResponseCommand(
   request: AthleteFormRequest,
   draft: Record<string, AnswerValue>,
   answers: Record<string, unknown>,
+  prefilled: readonly string[] = [],
 ): LocalFormState {
+  // PER-154: kept "Filled for you" answers, so Body doesn't save a kept
+  // weight again. Left out when empty, like a phone without prefill.
+  const payload =
+    prefilled.length > 0 ? { answers, prefilled: [...prefilled] } : { answers };
   const state = update(deps, request, (_s, now) => ({
     answers: draft,
     submittedAt: now,
@@ -199,14 +204,14 @@ export function queueFormResponseCommand(
     (e) => e.dispatchCount === 0 && e.status !== "in_flight",
   );
   if (unsent) {
-    deps.storage.updateMutationPayload(unsent.id, { answers });
+    deps.storage.updateMutationPayload(unsent.id, payload);
     return state;
   }
   deps.storage.enqueueMutation({
     entityType: FORM_RESPONSE_ENTITY,
     entityId,
     operation: "create",
-    payload: { answers },
+    payload,
     endpoint: formResponseEndpoint(request.id),
     method: "POST",
   });
@@ -438,6 +443,7 @@ export async function sendFormNowCommand(
   toApiAnswers: (
     values: Record<string, AnswerValue>,
   ) => Record<string, unknown>,
+  prefilled: readonly string[] = [],
 ): Promise<{ outcome: SendNowOutcome; draft: Record<string, AnswerValue> }> {
   const keyFor = (p: { field: string; uri: string }) => `${p.field}|${p.uri}`;
   // One send per form: a queued row for it (dead, or revived on reconnect
@@ -501,6 +507,7 @@ export async function sendFormNowCommand(
     request.id,
     toApiAnswers(values),
     keys.submitKey!,
+    prefilled,
   );
   if (!sent.ok) return failed("network");
   const { status, json } = sent.value;
