@@ -23,6 +23,7 @@ import {
 } from "../lib/setup";
 import { LoadError, Loading } from "../ui/parts";
 import { InvitedClientView } from "./InvitedClient";
+import { useProgrammes } from "../library/queries";
 
 /** The invited client's page (C11d). */
 export function InvitedClientContainer() {
@@ -49,9 +50,16 @@ export function InvitedClientContainer() {
   const [copied, setCopied] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const programmes = useProgrammes();
   const lib = useMemo(
-    () => buildLibrary(library.forms, library.schedules, library.plans),
-    [library.forms, library.schedules, library.plans],
+    () =>
+      buildLibrary(
+        library.forms,
+        library.schedules,
+        library.plans,
+        programmes.data,
+      ),
+    [library.forms, library.schedules, library.plans, programmes.data],
   );
 
   useEffect(() => {

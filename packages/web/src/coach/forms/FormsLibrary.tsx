@@ -36,29 +36,30 @@ import { Avatar, Dialog, Notice, OfflineBanner } from "../ui/parts";
 import { RuleFields } from "./RuleFields";
 
 /**
- * The Library sub-nav (C10a). Meal plans (PER-135), Forms and Resources
- * (PER-143) are on the web; the rest are shown but inert.
+ * The Library sub-nav (C10a, C12a). Workouts and Programmes (PER-152), Meal
+ * plans (PER-135), Forms and Resources (PER-143), in the shipped order.
  */
 export function LibraryTabs({
   current = "forms",
 }: {
-  current?: "forms" | "resources" | "meal-plans";
+  current?: "forms" | "resources" | "meal-plans" | "workouts" | "programmes";
 }) {
-  const later = ["Workouts", "Programmes"];
   return (
     <div className="tabs" role="tablist" aria-label="Library">
-      {later.map((t) => (
-        <span
-          key={t}
-          role="tab"
-          aria-selected={false}
-          aria-disabled="true"
-          aria-label={`${t}, not on the web yet`}
-          title="Not on the web yet"
-        >
-          {t}
-        </span>
-      ))}
+      <Link
+        role="tab"
+        aria-selected={current === "workouts"}
+        to="/coach/library/workouts"
+      >
+        Workouts
+      </Link>
+      <Link
+        role="tab"
+        aria-selected={current === "programmes"}
+        to="/coach/library/programmes"
+      >
+        Programmes
+      </Link>
       <Link
         role="tab"
         aria-selected={current === "meal-plans"}

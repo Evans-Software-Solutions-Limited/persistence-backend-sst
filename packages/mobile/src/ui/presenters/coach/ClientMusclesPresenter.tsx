@@ -1,0 +1,583 @@
+import { useState } from "react";
+import { Pressable, ScrollView } from "react-native";
+import { Text, View } from "@tamagui/core";
+import { Trophy } from "lucide-react-native";
+import type {
+  CoachPrHit,
+  CoachTrainingReview,
+  CoachWorkedRow,
+} from "@/domain/models/coachTrainingReview";
+import {
+  REVIEW_COLORS,
+  TONE_COLOR,
+  TOP_ROWS,
+  VIOLET_SHADES,
+  changeText,
+  drawerSubtitle,
+  liftText,
+  liftedText,
+  musclesText,
+  prCards,
+  prDate,
+  recordResult,
+  setsText,
+  strengthLabel,
+  strengthRegions,
+  strengthTone,
+  topRows,
+  violetShade,
+  workedLabel,
+  workedRegions,
+  type MusclesPlace,
+} from "@/domain/services/coachTrainingReview.service";
+import { MUSCLE_DISPLAY_LABELS } from "@persistence/training-metrics";
+import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
+import { MuscleMap } from "@/ui/components/summary/MuscleMap";
+
+/**
+ * PER-142 (APP-H2): the client's muscle map on iPhone (canvas C3c Overview,
+ * C3.1c Training, C3.1e drawer, C8c expanded row; notes cn11 / n31).
+ *
+ * - **Worked · last 7 days:** violet by hard sets, gold where a PR this week
+ *   trains the muscle; "Muscles hit" rows with sets and weight lifted.
+ *   "+N more" is a plain violet text link that opens a drawer (C3.1e).
+ * - **Strength · 4 weeks:** each muscle's main lift and its e1RM change.
+ * - **PRs hit:** a small swipeable card carousel, under the map.
+ *
+ * The C8 row shows the small Worked map, top muscles and the PRs, no tabs.
+ */
+
+const MAP_HEIGHT: Record<MusclesPlace, number> = {
+  overview: 130,
+  training: 130,
+  row: 90,
+};
+
+export type ClientMusclesProps = {
+  place: MusclesPlace;
+  review: CoachTrainingReview | null;
+  /** The server refused: coaching ended, so nothing is shown. */
+  denied: boolean;
+  /** The last read failed, and why. */
+  failed: false | "offline" | "server";
+  /** Showing a kept answer while offline: its "as of" time, else null. */
+  offlineAsOf: string | null;
+  clientFirst: string;
+  weightUnit?: "kg" | "lb";
+  onRetry: () => void;
+  /** Overview's "Training" link. */
+  onOpenTraining?: () => void;
+};
+
+export function ClientMusclesPresenter(p: ClientMusclesProps) {
+  const [tab, setTab] = useState<"worked" | "strength">("worked");
+  const [drawer, setDrawer] = useState(false);
+  const unit = p.weightUnit ?? "kg";
+  const id = `muscles-${p.place}`;
+
+  const body = (() => {
+    if (p.denied) {
+      return (
+        <Note testID={`${id}-denied`}>
+          {`${p.clientFirst}'s training isn't shared with you any more.`}
+        </Note>
+      );
+    }
+    if (!p.review) {
+      if (!p.failed) return <Note testID={`${id}-loading`}>Loading…</Note>;
+      return (
+        <View flexDirection="row" alignItems="center" gap={8} flexWrap="wrap">
+          <Note testID={`${id}-error`}>
+            {p.failed === "offline"
+              ? `You're offline. ${p.clientFirst}'s training loads when you're back online.`
+              : `We couldn't load ${p.clientFirst}'s training.`}
+          </Note>
+          <Link label="Try again" onPress={p.onRetry} testID={`${id}-retry`} />
+        </View>
+      );
+    }
+    const review = p.review;
+    return (
+      <View gap={10}>
+        {p.offlineAsOf ? (
+          <Note testID={`${id}-offline`}>
+            {`Offline · showing ${p.clientFirst}'s training as of ${p.offlineAsOf}`}
+          </Note>
+        ) : null}
+        {p.place === "row" || tab === "worked" ? (
+          <Worked
+            review={review}
+            place={p.place}
+            unit={unit}
+            onMore={() => setDrawer(true)}
+            testID={id}
+          />
+        ) : (
+          <Strength review={review} unit={unit} testID={id} />
+        )}
+        {tab === "worked" || p.place === "row" ? (
+          <PrsCarousel
+            prs={review.prsHit}
+            timeZone={review.timezone}
+            unit={unit}
+            testID={id}
+          />
+        ) : null}
+        <MusclesDrawer
+          visible={drawer}
+          onClose={() => setDrawer(false)}
+          review={review}
+          clientFirst={p.clientFirst}
+          unit={unit}
+        />
+      </View>
+    );
+  })();
+
+  if (p.place === "row") {
+    return (
+      <View gap={6} testID={id}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <View gap={8} testID={id}>
+      <View flexDirection="row" alignItems="center" gap={8}>
+        <Text
+          flex={1}
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={15}
+          color="$text"
+          accessibilityRole="header"
+        >
+          {p.place === "overview" ? "Muscles · last 7 days" : "Muscles"}
+        </Text>
+        {p.onOpenTraining ? (
+          <Link
+            label="Training"
+            onPress={p.onOpenTraining}
+            testID={`${id}-training`}
+          />
+        ) : null}
+      </View>
+      {p.denied ? null : <MapTabs tab={tab} onChange={setTab} testID={id} />}
+      {body}
+    </View>
+  );
+}
+
+function Note(p: { children: string; testID?: string }) {
+  return (
+    <Text fontFamily="$body" fontSize={12.5} color="$text3" testID={p.testID}>
+      {p.children}
+    </Text>
+  );
+}
+
+function Link(p: { label: string; onPress: () => void; testID?: string }) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="link"
+      hitSlop={12}
+      testID={p.testID}
+    >
+      <Text
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={13}
+        color="$accentTrainer"
+      >
+        {p.label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function MapTabs(p: {
+  tab: "worked" | "strength";
+  onChange: (t: "worked" | "strength") => void;
+  testID: string;
+}) {
+  const tabs = [
+    ["worked", "Worked"],
+    ["strength", "Strength"],
+  ] as const;
+  return (
+    <View flexDirection="row" gap={4} accessibilityRole="tablist">
+      {tabs.map(([key, label]) => {
+        const on = p.tab === key;
+        return (
+          <Pressable
+            key={key}
+            onPress={() => p.onChange(key)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            testID={`${p.testID}-tab-${key}`}
+          >
+            <View
+              height={34}
+              paddingHorizontal={10}
+              justifyContent="center"
+              borderBottomWidth={2}
+              borderBottomColor={on ? "$accentTrainer" : "transparent"}
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={13}
+                color={on ? "$text" : "$text3"}
+              >
+                {label}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function Eyebrow(p: { children: string; color?: string; flex?: number }) {
+  return (
+    <Text
+      flex={p.flex}
+      fontFamily="$body"
+      fontWeight="600"
+      fontSize={10}
+      letterSpacing={1.4}
+      color={(p.color ?? "$text3") as never}
+    >
+      {p.children.toUpperCase()}
+    </Text>
+  );
+}
+
+const swatch = (r: CoachWorkedRow) =>
+  r.pr ? REVIEW_COLORS.gold : violetShade((r.level || 1) as 1 | 2 | 3 | 4);
+
+function MuscleRow(p: {
+  r: CoachWorkedRow;
+  unit: "kg" | "lb";
+  testID: string;
+}) {
+  const { r } = p;
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={8}
+      paddingVertical={5}
+      borderBottomWidth={1}
+      borderBottomColor="$border"
+      accessible
+      accessibilityLabel={`${r.label}, ${setsText(r.hardSets)}, ${liftedText(
+        r.volumeKg,
+        p.unit,
+      )}${r.pr ? ", PR this week" : ""}`}
+      testID={p.testID}
+    >
+      <View
+        width={10}
+        height={10}
+        borderRadius={3}
+        style={{ backgroundColor: swatch(r) }}
+      />
+      <Text
+        flex={1}
+        fontFamily="$body"
+        fontWeight="500"
+        fontSize={13}
+        color="$text"
+      >
+        {r.label}
+      </Text>
+      <Text fontFamily="$mono" fontSize={12} color="$text2">
+        {setsText(r.hardSets)}
+      </Text>
+      <Text
+        width={70}
+        textAlign="right"
+        fontFamily="$mono"
+        fontSize={12}
+        color="$text3"
+      >
+        {liftedText(r.volumeKg, p.unit)}
+      </Text>
+    </View>
+  );
+}
+
+function Worked(p: {
+  review: CoachTrainingReview;
+  place: MusclesPlace;
+  unit: "kg" | "lb";
+  onMore: () => void;
+  testID: string;
+}) {
+  const { shown, more } = topRows(p.review.worked, TOP_ROWS[p.place]);
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={p.place === "row" ? 12 : 16}
+    >
+      <MuscleMap
+        muscles={{
+          regions: workedRegions(p.review.worked),
+          accessibilityLabel: workedLabel(p.review),
+        }}
+        colors={VIOLET_SHADES}
+        height={MAP_HEIGHT[p.place]}
+        gap={4}
+        gender={p.review.bodyType}
+        testID={`${p.testID}-map`}
+      />
+      <View flex={1} minWidth={0}>
+        <View flexDirection="row" gap={8} paddingBottom={2}>
+          <Eyebrow flex={1}>Muscles hit · last 7 days</Eyebrow>
+          <Eyebrow>Sets</Eyebrow>
+          <View width={70} alignItems="flex-end">
+            <Eyebrow>Lifted</Eyebrow>
+          </View>
+        </View>
+        {shown.length === 0 ? (
+          <Note testID={`${p.testID}-empty`}>
+            No training logged in the last 7 days.
+          </Note>
+        ) : (
+          shown.map((r) => (
+            <MuscleRow
+              key={r.muscle}
+              r={r}
+              unit={p.unit}
+              testID={`${p.testID}-row-${r.muscle}`}
+            />
+          ))
+        )}
+        {more.length > 0 ? (
+          <Pressable
+            onPress={p.onMore}
+            accessibilityRole="link"
+            hitSlop={8}
+            style={{ alignSelf: "flex-start", minHeight: 32 }}
+            testID={`${p.testID}-more`}
+          >
+            <Text
+              paddingTop={6}
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={12.5}
+              color="$accentTrainer"
+            >
+              {`+${more.length} more`}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+function Strength(p: {
+  review: CoachTrainingReview;
+  unit: "kg" | "lb";
+  testID: string;
+}) {
+  return (
+    <View flexDirection="row" alignItems="center" gap={16}>
+      <MuscleMap
+        muscles={{
+          regions: strengthRegions(p.review.strength),
+          accessibilityLabel: strengthLabel(p.review.strength),
+        }}
+        colors={VIOLET_SHADES}
+        height={MAP_HEIGHT.training}
+        gap={4}
+        gender={p.review.bodyType}
+        testID={`${p.testID}-strength-map`}
+      />
+      <View flex={1} minWidth={0}>
+        <View flexDirection="row" gap={8} paddingBottom={2}>
+          <Eyebrow flex={1}>Strength · 4 weeks</Eyebrow>
+          <Eyebrow>Change</Eyebrow>
+        </View>
+        {p.review.strength.length === 0 ? (
+          <Note testID={`${p.testID}-strength-empty`}>
+            No lifts to compare over the last 4 weeks.
+          </Note>
+        ) : (
+          p.review.strength.map((r) => {
+            const tone = strengthTone(r);
+            return (
+              <View
+                key={r.muscle}
+                flexDirection="row"
+                alignItems="center"
+                gap={8}
+                paddingVertical={5}
+                borderBottomWidth={1}
+                borderBottomColor="$border"
+                testID={`${p.testID}-strength-${r.muscle}-${tone}`}
+              >
+                <View
+                  width={10}
+                  height={10}
+                  borderRadius={3}
+                  style={{ backgroundColor: TONE_COLOR[tone] }}
+                />
+                <View flex={1} minWidth={0}>
+                  <Text
+                    fontFamily="$body"
+                    fontWeight="500"
+                    fontSize={13}
+                    color="$text"
+                  >
+                    {MUSCLE_DISPLAY_LABELS[r.muscle]}
+                  </Text>
+                  <Text
+                    fontFamily="$body"
+                    fontSize={11.5}
+                    color="$text3"
+                    numberOfLines={1}
+                  >
+                    {liftText(r, p.unit)}
+                    {r.record ? <Text color="$gold">{" · record"}</Text> : null}
+                  </Text>
+                </View>
+                <Text
+                  fontFamily="$mono"
+                  fontWeight="600"
+                  fontSize={12}
+                  style={{
+                    color: tone === "flat" ? "#8A8A98" : TONE_COLOR[tone],
+                  }}
+                >
+                  {changeText(r.change1RmPct)}
+                </Text>
+              </View>
+            );
+          })
+        )}
+      </View>
+    </View>
+  );
+}
+
+function PrsCarousel(p: {
+  prs: CoachPrHit[];
+  timeZone: string;
+  unit: "kg" | "lb";
+  testID: string;
+}) {
+  const cards = prCards(p.prs);
+  if (cards.length === 0) return null;
+  return (
+    <View gap={8} marginTop={4}>
+      <View flexDirection="row" alignItems="baseline" gap={8}>
+        <Eyebrow flex={1} color="$gold">{`PRs hit · ${cards.length}`}</Eyebrow>
+        <Text fontFamily="$body" fontWeight="500" fontSize={11} color="$text3">
+          Swipe
+        </Text>
+      </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={138}
+        decelerationRate="fast"
+        accessibilityRole="list"
+        accessibilityLabel={`${cards.length} personal ${
+          cards.length === 1 ? "record" : "records"
+        } in the last 7 days`}
+        contentContainerStyle={{ gap: 8, paddingRight: 16 }}
+        testID={`${p.testID}-prs`}
+      >
+        {cards.map((c) => (
+          <View
+            key={c.exerciseId}
+            width={130}
+            padding={12}
+            borderRadius={14}
+            borderWidth={1}
+            gap={3}
+            style={{
+              backgroundColor: "rgba(245,197,24,0.08)",
+              borderColor: "rgba(245,197,24,0.3)",
+            }}
+            testID={`${p.testID}-pr-${c.exerciseId}`}
+          >
+            <Trophy size={16} color={REVIEW_COLORS.gold} strokeWidth={1.75} />
+            <Text
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={13}
+              lineHeight={17}
+              color="$text"
+              numberOfLines={1}
+            >
+              {c.exerciseName}
+            </Text>
+            <Text
+              fontFamily="$mono"
+              fontWeight="600"
+              fontSize={16}
+              color="$goldBright"
+            >
+              {recordResult(c.recordType, c.value, p.unit)}
+            </Text>
+            <Text fontFamily="$body" fontSize={11} color="$text3">
+              {[prDate(c.achievedAt, p.timeZone), musclesText(c.muscles)]
+                .filter(Boolean)
+                .join(" · ")}
+            </Text>
+          </View>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+/** C3.1e: every muscle worked, in a drawer. */
+function MusclesDrawer(p: {
+  visible: boolean;
+  onClose: () => void;
+  review: CoachTrainingReview;
+  clientFirst: string;
+  unit: "kg" | "lb";
+}) {
+  return (
+    <BottomSheet
+      visible={p.visible}
+      onClose={p.onClose}
+      title="Muscles hit · last 7 days"
+      accent="trainer"
+      height="tall"
+    >
+      <View gap={6} paddingBottom={16} testID="muscles-drawer">
+        <Text fontFamily="$body" fontSize={12.5} color="$text3">
+          {drawerSubtitle(p.clientFirst, p.review, p.unit)}
+        </Text>
+        <View flexDirection="row" gap={8} paddingTop={6}>
+          <Eyebrow flex={1}>Muscle</Eyebrow>
+          <Eyebrow>Sets</Eyebrow>
+          <View width={70} alignItems="flex-end">
+            <Eyebrow>Lifted</Eyebrow>
+          </View>
+        </View>
+        {p.review.worked.map((r) => (
+          <MuscleRow
+            key={r.muscle}
+            r={r}
+            unit={p.unit}
+            testID={`muscles-drawer-row-${r.muscle}`}
+          />
+        ))}
+        <Text fontFamily="$body" fontSize={11.5} color="$text3" marginTop={6}>
+          Gold = a PR on a lift for that muscle this week.
+        </Text>
+      </View>
+    </BottomSheet>
+  );
+}

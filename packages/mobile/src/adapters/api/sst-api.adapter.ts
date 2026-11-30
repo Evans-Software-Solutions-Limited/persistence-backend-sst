@@ -92,6 +92,7 @@ import {
 import type {
   ApiPort,
   CoachClientApiError,
+  CoachSettingsSaveError,
   InviteApiError,
   LoadoutApiError,
   MealprintApiError,
@@ -303,6 +304,14 @@ import type {
   CoachProgressPhotos,
 } from "@/domain/models/coachProgressPhotos";
 import { denialFromResponse } from "@/domain/services/coachProgressPhotos.service";
+import {
+  COACH_FEED_LIMIT,
+  type CoachFeedPage,
+  type CoachNotificationSettings,
+  type CoachNotificationSettingsInput,
+  type CoachTodayPayload,
+} from "@/domain/models/coachNotifications";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 
 type ApiSuccessResponse<T> = { data: T };
 type ApiErrorResponse = { error: string };
@@ -3768,7 +3777,108 @@ export class SSTApiAdapter implements ApiPort {
   async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {
     return this.requestEnvelope<ChatChannel[]>("/chat/channels");
   }
+
+  // -- PER-131 (APP-C3 part 2): coach Notifications, Today and settings --
+
+  /** The feed isn't wrapped in `data`: it's `{ data, nextCursor, … }`. */
+  async getCoachNotifications(): Promise<Result<CoachFeedPage, ApiError>> {
+    const result = await this.request<CoachFeedPage>(
+      "/trainers/me/notifications",
+      { params: { limit: COACH_FEED_LIMIT } },
+    );
+    if (!result.ok) return result;
+    const page = result.value;
+    if (!page || !Array.isArray(page.data)) {
+      return fail({ kind: "api", code: "server", message: "Bad feed" });
+    }
+    return ok(page);
+  }
+
+  async getCoachToday(): Promise<Result<CoachTodayPayload, ApiError>> {
+    return this.requestEnvelope<CoachTodayPayload>("/trainers/me/today");
+  }
+
+  async getCoachNotificationSettings(): Promise<
+    Result<CoachNotificationSettings, ApiError>
+  > {
+    return this.requestEnvelope<CoachNotificationSettings>(
+      "/trainers/me/notification-settings",
+    );
+  }
+
+  async putCoachNotificationSettings(
+    input: CoachNotificationSettingsInput,
+  ): Promise<Result<CoachNotificationSettings, CoachSettingsSaveError>> {
+    const result = await this.requestRaw<{
+      data?: CoachNotificationSettings;
+      code?: unknown;
+      message?: unknown;
+      current?: CoachNotificationSettings;
+    }>("/trainers/me/notification-settings", { method: "PUT", body: input });
+    if (!result.ok) return result;
+    const { status, json } = result.value;
+    if (status >= 200 && status < 300 && json?.data) return ok(json.data);
+    const base = mapHttpErrorToApiError(
+      status,
+      status >= 200 && status < 300 ? "Unexpected response" : "",
+      json,
+    );
+    return fail<CoachSettingsSaveError>({
+      ...base,
+      ...(typeof json?.code === "string" ? { serverCode: json.code } : {}),
+      ...(typeof json?.message === "string"
+        ? { serverMessage: json.message }
+        : {}),
+      ...(status === 409 ? { current: json?.current ?? null } : {}),
+    });
+  }
+  // -- PER-142 (APP-H2): a client's training review, coach side --
+
+  async getCoachClientTrainingReview(
+    clientId: string,
+  ): Promise<Result<CoachTrainingReview, ApiError>> {
+    return this.requestEnvelope<CoachTrainingReview>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/training-review`,
+      { params: { window: "7d" } },
+    );
+  }
+
+  // -- PER-153: Stream push devices through the server. Tokens go in the
+  // body, never the URL (the request log records paths). --
+
+  async registerChatDevice(input: {
+    token: string;
+    provider: "apn" | "firebase";
+  }): Promise<Result<void, ApiError>> {
+    const result = await this.requestEnvelope<unknown>("/chat/devices", {
+      method: "POST",
+      body: { token: input.token, provider: input.provider },
+      timeoutMs: CHAT_DEVICE_TIMEOUT_MS,
+    });
+    return result.ok ? ok(undefined) : result;
+  }
+
+  async removeChatDevice(token: string): Promise<Result<void, ApiError>> {
+    const result = await this.requestEnvelope<unknown>("/chat/devices/remove", {
+      method: "POST",
+      body: { token },
+      timeoutMs: CHAT_DEVICE_TIMEOUT_MS,
+    });
+    return result.ok ? ok(undefined) : result;
+  }
+
+  async releaseChatDevice(token: string): Promise<Result<void, ApiError>> {
+    // Unauthenticated on the server; a signed-in caller's JWT is ignored.
+    const result = await this.requestEnvelope<unknown>(
+      "/chat/devices/release",
+      { method: "POST", body: { token }, timeoutMs: CHAT_DEVICE_TIMEOUT_MS },
+    );
+    return result.ok ? ok(undefined) : result;
+  }
 }
+
+/** PER-153: a device call gives up after this, so sign-out never hangs. */
+const CHAT_DEVICE_TIMEOUT_MS = 10_000;
 
 /**
  * The PR read endpoints (`/users/me/prs`, `/users/me/home`) omit

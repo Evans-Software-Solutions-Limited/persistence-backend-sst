@@ -111,8 +111,10 @@ import type {
   SentClientBrief,
   MealprintApiError,
   MealPlanApiError,
+  CoachSettingsSaveError,
 } from "@/domain/ports/api.port";
 import { DEFAULT_MEALPRINT_PREFERENCES } from "@/domain/models/mealprint";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 import type {
   MealPlan,
   MealprintPreferences,
@@ -268,6 +270,12 @@ import type {
   CoachPhotosApiError,
   CoachProgressPhotos,
 } from "@/domain/models/coachProgressPhotos";
+import type {
+  CoachFeedPage,
+  CoachNotificationSettings,
+  CoachNotificationSettingsInput,
+  CoachTodayPayload,
+} from "@/domain/models/coachNotifications";
 
 /**
  * In-memory API adapter for testing.
@@ -4758,5 +4766,191 @@ export class InMemoryApiAdapter implements ApiPort {
         JSON.parse(JSON.stringify(this.chatChannels)) as ChatChannel[],
       )
     );
+  }
+
+  // -- PER-131 (APP-C3 part 2): coach Notifications, Today and settings --
+
+  public coachFeed: CoachFeedPage = {
+    data: [],
+    nextCursor: null,
+    unreadCount: 0,
+  };
+  /** Answers for `getCoachNotifications`, in order; then `coachFeed`. */
+  public coachFeedResults: Result<CoachFeedPage, ApiError>[] = [];
+  public getCoachNotificationsCalls = 0;
+
+  async getCoachNotifications(): Promise<Result<CoachFeedPage, ApiError>> {
+    this.getCoachNotificationsCalls += 1;
+    return (
+      this.coachFeedResults.shift() ??
+      this.mayFail(JSON.parse(JSON.stringify(this.coachFeed)) as CoachFeedPage)
+    );
+  }
+
+  public coachToday: CoachTodayPayload = {
+    queue: [],
+    counts: { total: 0, byKind: {} },
+    schedule: [],
+    strip: {},
+  };
+  /** Answers for `getCoachToday`, in order; then `coachToday`. */
+  public coachTodayResults: Result<CoachTodayPayload, ApiError>[] = [];
+  public getCoachTodayCalls = 0;
+
+  async getCoachToday(): Promise<Result<CoachTodayPayload, ApiError>> {
+    this.getCoachTodayCalls += 1;
+    return (
+      this.coachTodayResults.shift() ??
+      this.mayFail(
+        JSON.parse(JSON.stringify(this.coachToday)) as CoachTodayPayload,
+      )
+    );
+  }
+
+  public coachNotificationSettings: CoachNotificationSettings = {
+    channels: {},
+    defaults: {},
+    quietHours: { enabled: false, from: null, until: null },
+    timeZone: "Europe/London",
+    emailAvailable: false,
+    revision: 0,
+    updatedAt: null,
+  };
+  /** Answers for `getCoachNotificationSettings`, in order. */
+  public coachNotificationSettingsResults: Result<
+    CoachNotificationSettings,
+    ApiError
+  >[] = [];
+
+  async getCoachNotificationSettings(): Promise<
+    Result<CoachNotificationSettings, ApiError>
+  > {
+    return (
+      this.coachNotificationSettingsResults.shift() ??
+      this.mayFail(
+        JSON.parse(
+          JSON.stringify(this.coachNotificationSettings),
+        ) as CoachNotificationSettings,
+      )
+    );
+  }
+
+  /** Answers for `putCoachNotificationSettings`, in order. */
+  public putCoachNotificationSettingsResults: (
+    | Result<CoachNotificationSettings, CoachSettingsSaveError>
+    | Promise<Result<CoachNotificationSettings, CoachSettingsSaveError>>
+  )[] = [];
+  public putCoachNotificationSettingsCalls: CoachNotificationSettingsInput[] =
+    [];
+
+  async putCoachNotificationSettings(
+    input: CoachNotificationSettingsInput,
+  ): Promise<Result<CoachNotificationSettings, CoachSettingsSaveError>> {
+    this.putCoachNotificationSettingsCalls.push(
+      JSON.parse(JSON.stringify(input)) as CoachNotificationSettingsInput,
+    );
+    const queued = this.putCoachNotificationSettingsResults.shift();
+    if (queued) return queued;
+    const s = this.coachNotificationSettings;
+    this.coachNotificationSettings = {
+      ...s,
+      channels: { ...s.channels, ...(input.channels ?? {}) },
+      quietHours: input.quietHours ?? s.quietHours,
+      revision: s.revision + 1,
+    };
+    return this.mayFail(
+      JSON.parse(
+        JSON.stringify(this.coachNotificationSettings),
+      ) as CoachNotificationSettings,
+    );
+  }
+
+  // -- PER-142 (APP-H2): a client's training review, coach side --
+
+  /** The review per client; a client with none answers 404. */
+  public coachTrainingReviews = new Map<string, CoachTrainingReview>();
+  /** Answers for the next reads, in order, before the map is used. */
+  public coachTrainingResults: Result<CoachTrainingReview, ApiError>[] = [];
+  public coachTrainingCalls: string[] = [];
+
+  async getCoachClientTrainingReview(
+    clientId: string,
+  ): Promise<Result<CoachTrainingReview, ApiError>> {
+    this.coachTrainingCalls.push(clientId);
+    const next = this.coachTrainingResults.shift();
+    if (next) return next;
+    const review = this.coachTrainingReviews.get(clientId);
+    if (!review) {
+      return fail({
+        kind: "api",
+        code: "not_found",
+        message: "Not your client",
+        status: 404,
+      });
+    }
+    return this.mayFail(
+      JSON.parse(JSON.stringify(review)) as CoachTrainingReview,
+    );
+  }
+
+  // -- PER-153: Stream push devices through the server --
+
+  /** The server's record: which user holds each push token. */
+  public chatDeviceHolders = new Map<string, string>();
+  /** Every device call, in order. */
+  public chatDeviceCalls: {
+    op: "register" | "remove" | "release";
+    token: string;
+    userId?: string;
+  }[] = [];
+  /** Answers per call, in order; then the modelled server answers. */
+  public chatDeviceResults: {
+    register: Result<void, ApiError>[];
+    remove: Result<void, ApiError>[];
+    release: Result<void, ApiError>[];
+  } = { register: [], remove: [], release: [] };
+
+  /** The signed-in user the authenticated device routes act for. */
+  private get chatDeviceUser(): string {
+    return this.chatToken.userId;
+  }
+
+  async registerChatDevice(input: {
+    token: string;
+    provider: "apn" | "firebase";
+  }): Promise<Result<void, ApiError>> {
+    const userId = this.chatDeviceUser;
+    this.chatDeviceCalls.push({ op: "register", token: input.token, userId });
+    const queued = this.chatDeviceResults.register.shift();
+    if (queued) return queued;
+    // The server moves the token: any other holder loses it.
+    this.chatDeviceHolders.set(input.token, userId);
+    return ok(undefined);
+  }
+
+  async removeChatDevice(token: string): Promise<Result<void, ApiError>> {
+    const userId = this.chatDeviceUser;
+    this.chatDeviceCalls.push({ op: "remove", token, userId });
+    const queued = this.chatDeviceResults.remove.shift();
+    if (queued) return queued;
+    const holder = this.chatDeviceHolders.get(token);
+    if (holder && holder !== userId) {
+      return fail({
+        kind: "api",
+        code: "not_found",
+        status: 404,
+        message: "That device isn't registered to you.",
+      });
+    }
+    this.chatDeviceHolders.delete(token);
+    return ok(undefined);
+  }
+
+  async releaseChatDevice(token: string): Promise<Result<void, ApiError>> {
+    this.chatDeviceCalls.push({ op: "release", token });
+    const queued = this.chatDeviceResults.release.shift();
+    if (queued) return queued;
+    this.chatDeviceHolders.delete(token);
+    return ok(undefined);
   }
 }

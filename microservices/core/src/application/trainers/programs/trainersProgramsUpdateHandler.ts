@@ -6,6 +6,7 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
+import { PROGRAM_LIMITS as L } from "@persistence/form-limits";
 import { todayIso } from "./shared";
 
 /**
@@ -68,16 +69,21 @@ export const trainersProgramsUpdateHandler = new Elysia()
     {
       params: t.Object({ id: t.String({ minLength: 1 }) }),
       body: t.Object({
-        name: t.Optional(t.String({ minLength: 1, maxLength: 120 })),
+        name: t.Optional(t.String({ minLength: 1, maxLength: L.nameMax })),
         description: t.Optional(
-          t.Union([t.String({ maxLength: 2000 }), t.Null()]),
+          t.Union([t.String({ maxLength: L.descriptionMax }), t.Null()]),
         ),
         durationWeeks: t.Optional(
-          t.Union([t.Integer({ minimum: 1, maximum: 104 }), t.Null()]),
+          t.Union([
+            t.Integer({ minimum: L.minWeeks, maximum: L.maxWeeks }),
+            t.Null(),
+          ]),
         ),
-        daysPerWeek: t.Optional(t.Integer({ minimum: 1, maximum: 7 })),
+        daysPerWeek: t.Optional(
+          t.Integer({ minimum: L.minDaysPerWeek, maximum: L.maxDaysPerWeek }),
+        ),
         workoutIds: t.Optional(
-          t.Array(t.String({ minLength: 1 }), { maxItems: 50 }),
+          t.Array(t.String({ minLength: 1 }), { maxItems: L.maxWorkouts }),
         ),
       }),
     },
