@@ -113,6 +113,7 @@ import type {
   CoachResource,
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 
 /**
  * In-memory storage adapter for testing.
@@ -1910,6 +1911,7 @@ export class InMemoryStorageAdapter implements StoragePort {
     this.pendingProgressPhotos.clear();
     this.clearCoachResourcesForTest();
     this.coachClientPhotos.clear();
+    this.coachClientTraining.clear();
     this.nextId = 1;
   }
 
@@ -2516,6 +2518,35 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   clearCachedCoachClientPhotos(userId: string, clientId: string): void {
     this.coachClientPhotos.delete(`${userId}|${clientId}`);
+  }
+
+  // -- PER-142 (APP-H2): a client's training review, coach side --
+
+  private coachClientTraining = new Map<string, CoachTrainingReview>();
+
+  getCachedCoachClientTraining(
+    userId: string,
+    clientId: string,
+  ): CoachTrainingReview | null {
+    const hit = this.coachClientTraining.get(`${userId}|${clientId}`);
+    return hit
+      ? (JSON.parse(JSON.stringify(hit)) as CoachTrainingReview)
+      : null;
+  }
+
+  cacheCoachClientTraining(
+    userId: string,
+    clientId: string,
+    value: CoachTrainingReview,
+  ): void {
+    this.coachClientTraining.set(
+      `${userId}|${clientId}`,
+      JSON.parse(JSON.stringify(value)) as CoachTrainingReview,
+    );
+  }
+
+  clearCachedCoachClientTraining(userId: string, clientId: string): void {
+    this.coachClientTraining.delete(`${userId}|${clientId}`);
   }
 }
 

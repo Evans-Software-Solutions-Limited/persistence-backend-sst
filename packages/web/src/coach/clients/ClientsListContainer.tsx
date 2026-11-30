@@ -6,6 +6,7 @@ import { clockTime, initials, lastActive } from "../lib/people";
 import { summaryInviteState } from "../lib/setup";
 import { LoadError, Loading } from "../ui/parts";
 import { ClientsListView } from "./ClientsList";
+import { MusclesContainer } from "../training/MusclesContainer";
 
 export function ClientsListContainer() {
   const roster = useRoster();
@@ -62,6 +63,16 @@ export function ClientsListContainer() {
           setExpandedId((open) => (open === id ? null : id))
         }
         onOpen={(id) => void navigate(`/coach/clients/${id}`)}
+        rowSlots={(id) => ({
+          // PER-142: the small Worked map, top muscles and "+N more".
+          muscles: (
+            <MusclesContainer
+              clientId={id}
+              clientName={roster.data.data.find((c) => c.id === id)?.name ?? ""}
+              place="row"
+            />
+          ),
+        })}
       />
       {invite.dialog}
     </>

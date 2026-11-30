@@ -208,6 +208,7 @@ import type {
   CoachPhotosApiError,
   CoachProgressPhotos,
 } from "@/domain/models/coachProgressPhotos";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 
 /**
  * Port for remote SST API operations.
@@ -2016,6 +2017,17 @@ export interface ApiPort extends ReferralsPort {
    * and frozen; athletes active only.
    */
   getChatChannels(): Promise<Result<ChatChannel[], ApiError>>;
+
+  // -- PER-142 (APP-H2): a client's training review, coach side (BE-H1) --
+
+  /**
+   * `GET /trainers/me/clients/:clientId/training-review?window=7d`: Worked
+   * (7 days), Strength over 4 weeks and PRs hit. A 403 / 404 means the
+   * coach can no longer see this client.
+   */
+  getCoachClientTrainingReview(
+    clientId: string,
+  ): Promise<Result<CoachTrainingReview, ApiError>>;
 }
 
 /** An invited-client call refused with the server's own `code`. */

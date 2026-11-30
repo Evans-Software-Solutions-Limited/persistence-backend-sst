@@ -125,6 +125,7 @@ import type {
   CoachResource,
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 
 const DB_NAME = "persistence.db";
 
@@ -1105,6 +1106,16 @@ ${indentSyncQueueDdl(8)}
         payload TEXT NOT NULL,
         created_at TEXT NOT NULL,
         PRIMARY KEY (user_id, id)
+      );
+      -- PER-142 a client's training review, coach side (C3, C3.1, C8):
+      -- Worked, Strength over 4 weeks and PRs hit, per coach and client.
+      -- New TABLE, so CREATE TABLE IF NOT EXISTS covers upgrades too.
+      CREATE TABLE IF NOT EXISTS cached_coach_client_training (
+        user_id TEXT NOT NULL,
+        client_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, client_id)
       );
 
       CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue(status, created_at);
@@ -4757,6 +4768,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_chat_threads;
       DELETE FROM cached_chat_messages;
       DELETE FROM chat_outbox;
+      DELETE FROM cached_coach_client_training;
     `);
   }
 
@@ -5048,6 +5060,39 @@ ${indentSyncQueueDdl(12)}
   clearCachedCoachClientPhotos(userId: string, clientId: string): void {
     this.getDb().runSync(
       `DELETE FROM cached_coach_client_photos WHERE user_id = ? AND client_id = ?`,
+      [userId, clientId],
+    );
+  }
+
+  // -- PER-142 (APP-H2): a client's training review, coach side --
+
+  getCachedCoachClientTraining(
+    userId: string,
+    clientId: string,
+  ): CoachTrainingReview | null {
+    return this.readClientBlob<CoachTrainingReview>(
+      "cached_coach_client_training",
+      userId,
+      clientId,
+    );
+  }
+
+  cacheCoachClientTraining(
+    userId: string,
+    clientId: string,
+    value: CoachTrainingReview,
+  ): void {
+    this.writeClientBlob(
+      "cached_coach_client_training",
+      userId,
+      clientId,
+      value,
+    );
+  }
+
+  clearCachedCoachClientTraining(userId: string, clientId: string): void {
+    this.getDb().runSync(
+      `DELETE FROM cached_coach_client_training WHERE user_id = ? AND client_id = ?`,
       [userId, clientId],
     );
   }
