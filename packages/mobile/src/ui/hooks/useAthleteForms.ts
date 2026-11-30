@@ -128,6 +128,7 @@ export type AthleteFormActions = {
     request: AthleteFormRequest,
     answers: Record<string, AnswerValue>,
     step: number,
+    prefilled?: Record<string, string>,
   ) => void;
   markIntroSeen: (requests: readonly AthleteFormRequest[]) => void;
   /** No photos: wait on the phone and send through the queue. */
@@ -173,10 +174,16 @@ export function useAthleteFormActions(): AthleteFormActions {
 
   return useMemo<AthleteFormActions>(
     () => ({
-      saveDraft: (request, answers, step) => {
+      saveDraft: (request, answers, step, prefilled) => {
         const uid = userRef.current;
         if (!uid) return;
-        saveFormDraftCommand({ storage, userId: uid }, request, answers, step);
+        saveFormDraftCommand(
+          { storage, userId: uid },
+          request,
+          answers,
+          step,
+          prefilled,
+        );
       },
       markIntroSeen: (requests) => {
         const uid = userRef.current;

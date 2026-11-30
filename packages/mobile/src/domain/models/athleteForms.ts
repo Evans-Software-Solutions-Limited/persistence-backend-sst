@@ -120,6 +120,12 @@ export type LocalFormState = {
   uploadKeys: Record<string, string>;
   /** C10q "Later" (or starting one): the joining-forms page has been seen. */
   introSeen: boolean;
+  /**
+   * PER-154 (C4f): the answers "Filled for you" put in, by field, with the
+   * value it put there. Kept with the draft so a form resumed days later
+   * still knows a kept weight came from Body. Absent on older drafts.
+   */
+  prefilled?: Record<string, string>;
 };
 
 /** Exact copy for a 409 `request_closed` (PER-130 ticket, design C D6). */

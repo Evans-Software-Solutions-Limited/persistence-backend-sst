@@ -638,6 +638,60 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
     });
   });
 
+  it("the draft remembers which answers were filled in, and with what", async () => {
+    const utils = setup({
+      requests: [PREFILL_REQUEST],
+      storage: withTrainAndBody(),
+    });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    await waitFor(() => expect(utils.local()?.step).toBe(1));
+    expect(utils.local()?.prefilled).toEqual({ q1: "3", q2: "82.4" });
+  });
+
+  it("a resumed draft's kept filled answers are still sent as filled in, even once this open can't fill them", async () => {
+    // Filled in on an earlier open. Since then the training log is gone
+    // and a newer weigh-in (83.0) was logged, so this open fills nothing
+    // over the draft; the kept 82.4 must still not become a new weigh-in
+    // (Inspector Brad, #590).
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheBodyTrend(USER, [
+      {
+        date: ago(1).slice(0, 10),
+        measuredAt: ago(1),
+        weightKg: 83,
+        bodyFat: null,
+      },
+    ]);
+    const utils = setup({
+      requests: [PREFILL_REQUEST],
+      storage,
+      online: false,
+      locals: [
+        localState({
+          answers: { q0: "PR", q1: "3", q2: "82.4" },
+          step: 2,
+          prefilled: { q1: "3", q2: "82.4" },
+        }),
+      ],
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe(
+      "82.4",
+    );
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    await waitFor(() => expect(utils.local()?.sentAt).not.toBeNull());
+    const call = fetchMock.mock.calls.find((c) =>
+      String(c[0]).includes("/users/me/form-requests/req-1/response"),
+    );
+    expect(JSON.parse(call![1].body)).toEqual({
+      answers: { win: "PR", sessions: 3, weight: 82.4 },
+      prefilled: ["sessions", "weight"],
+    });
+  });
+
   it("an answer saved on the phone wins over a filled one", async () => {
     const utils = setup({
       requests: [PREFILL_REQUEST],

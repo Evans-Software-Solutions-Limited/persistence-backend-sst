@@ -94,7 +94,10 @@ export function saveFormDraftCommand(
   request: AthleteFormRequest,
   answers: Record<string, AnswerValue>,
   step: number,
+  /** PER-154: the answers "Filled for you" put in (`filledInValues`). */
+  prefilled?: Record<string, string>,
 ): LocalFormState {
+  const filled = prefilled ? { prefilled } : {};
   return update(deps, request, (s) => {
     // Editing a send whose queue row died (retries used up) makes it a
     // draft for real: the dead row goes, so a reconnect can't revive and
@@ -107,9 +110,9 @@ export function saveFormDraftCommand(
       JSON.stringify(s.answers) !== JSON.stringify(answers) &&
       discardDeadRows(deps.storage, `${deps.userId}:${request.id}`)
     ) {
-      return { answers, step, submittedAt: null };
+      return { answers, step, submittedAt: null, ...filled };
     }
-    return { answers, step };
+    return { answers, step, ...filled };
   });
 }
 

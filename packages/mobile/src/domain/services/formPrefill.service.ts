@@ -166,20 +166,44 @@ export function applyPrefill<T>(
 }
 
 /**
+ * Every answer "Filled for you" has put in for this form, by field: the
+ * ones an earlier open filled (kept with the draft), plus the ones this
+ * open fills, as `applyPrefill` does. A resumed draft keeps a value filled
+ * days ago even when this open can't fill it any more, or would fill
+ * something else (Inspector Brad, #590).
+ */
+export function filledInValues(
+  saved: Record<string, unknown> | undefined,
+  savedFilled: Record<string, string> | undefined,
+  prefill: readonly PrefillAnswer[],
+): Record<string, string> {
+  const out: Record<string, string> = { ...savedFilled };
+  for (const p of prefill) {
+    const key = `q${p.index}`;
+    const kept = saved && Object.hasOwn(saved, key) ? saved[key] : undefined;
+    if (kept !== undefined && kept !== null && kept !== "") continue;
+    out[key] = p.value;
+  }
+  return out;
+}
+
+/**
  * The ids of the questions whose filled-in answer the athlete kept
  * unchanged, sent with the response as `prefilled`. A kept weight is the
- * latest weigh-in coming back, so the server doesn't save it to Body again;
- * a changed or typed one is a new weigh-in (Inspector Brad, #590).
+ * weigh-in it was filled from coming back, so the server doesn't save it to
+ * Body again; a changed or typed one is a new weigh-in.
  */
 export function prefilledIds(
   questions: readonly Question[],
-  prefill: readonly PrefillAnswer[],
+  filled: Record<string, string>,
   values: Record<string, unknown>,
 ): string[] {
-  return prefill
-    .filter((p) => values[`q${p.index}`] === p.value)
-    .map((p) => questions[p.index]?.id)
-    .filter((id): id is string => typeof id === "string");
+  return questions
+    .filter((_q, i) => {
+      const key = `q${i}`;
+      return Object.hasOwn(filled, key) && values[key] === filled[key];
+    })
+    .map((q) => q.id);
 }
 
 export type FilledRow = {

@@ -163,6 +163,14 @@ describe("drafts", () => {
     });
   });
 
+  it("keeps what Filled for you put in, until a save says otherwise", () => {
+    const r = request("req-1");
+    saveFormDraftCommand(deps(), r, { q0: "82.4" }, 0, { q0: "82.4" });
+    // A save that doesn't pass it (older callers) leaves it as it was.
+    saveFormDraftCommand(deps(), r, { q0: "82.4", q1: 3 }, 1);
+    expect(local("req-1")?.prefilled).toEqual({ q0: "82.4" });
+  });
+
   it("a fresh state for a request it hasn't seen", () => {
     expect(localStateFor(storage, USER, request("new"), "t")).toMatchObject({
       requestId: "new",

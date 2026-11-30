@@ -48,7 +48,11 @@ Backend changes are additive (1.2.0 never calls the new route).
   weight question when its id is listed. No server-side guess from recent
   weigh-ins (06246ba's `sent_at` window could drop a real weigh-in on a
   long-open form). Phones without prefill (1.2.0) omit it, so every weight
-  they send is saved. Body refetches `/body-trend` when shown.
+  they send is saved. The draft (`LocalFormState.prefilled`, field → value)
+  remembers what each open filled in (`filledInValues`), so a draft resumed
+  after the weigh-in aged out, or after a newer one, still sends a kept value
+  as filled in (Inspector Brad, 2af88dd). Body refetches `/body-trend` when
+  shown.
 - **Pause has no "until":** kept as "Paused by Ellie" (orchestrator call).
 - **Copy:** `HEALTH_SCREENING_COPY` set (Brad, 29 Nov) with
   `healthScreeningCopy(firstName)`; coach declaration draft markers removed

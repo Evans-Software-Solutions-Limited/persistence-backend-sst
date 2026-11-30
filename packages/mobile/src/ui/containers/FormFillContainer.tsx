@@ -12,6 +12,7 @@ import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
 import {
   applyPrefill,
   filledRows,
+  filledInValues,
   prefillNote,
   prefilledIds,
 } from "@/domain/services/formPrefill.service";
@@ -156,6 +157,11 @@ function FormFill(p: {
   // PER-154 (C4f "Filled for you"): Train and Body answers, under any
   // answer the athlete already saved.
   const prefill = useFormPrefill(request, p.userId);
+  // Every answer filled in for this form, this open or an earlier one: kept
+  // with the draft, so a kept weight is still sent as filled in.
+  const [filled] = useState(() =>
+    filledInValues(p.local?.answers, p.local?.prefilled, prefill),
+  );
   const capture = useProgressPhotoCapture();
   const rhf = useForm<AnswerValues>({
     resolver: form.resolver,
@@ -231,13 +237,13 @@ function FormFill(p: {
     const timer = setTimeout(
       () => {
         savedOnce.current = true;
-        saveDraft(request, rhf.getValues(), step);
+        saveDraft(request, rhf.getValues(), step, filled);
         setSaved(true);
       },
       savedOnce.current ? SAVE_DELAY_MS : 0,
     );
     return () => clearTimeout(timer);
-  }, [snapshot, step, request, rhf, saveDraft]);
+  }, [snapshot, step, request, rhf, saveDraft, filled]);
 
   const done = () => {
     if (p.joining) {
@@ -250,7 +256,7 @@ function FormFill(p: {
   const send = async (answers: AnswerValues) => {
     if (sendingRef.current) return;
     setBanner(null);
-    const kept = prefilledIds(questions, prefill, answers);
+    const kept = prefilledIds(questions, filled, answers);
     if (!hasPhotoAnswer(questions, answers)) {
       sendingRef.current = true;
       actions.queueSend(request, answers, form.toApiAnswers(answers), kept);

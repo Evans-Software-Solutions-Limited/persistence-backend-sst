@@ -2,6 +2,7 @@ import type { Question } from "@/domain/models/coachForms";
 import type { BodyTrendPoint } from "@/domain/models/progress";
 import {
   applyPrefill,
+  filledInValues,
   prefilledIds,
   filledRows,
   prefillAnswers,
@@ -207,21 +208,35 @@ describe("applying prefill", () => {
     });
   });
 
-  it("sends the ids of the filled answers the athlete kept", () => {
+  it("remembers what earlier opens filled in, adding what this one fills", () => {
+    // First open: nothing saved, both filled.
+    expect(filledInValues(undefined, undefined, prefill)).toEqual({
+      q1: "4",
+      q2: "82.4",
+    });
+    // Resumed: the weight was filled days ago and kept; this open has
+    // nothing for it (old weigh-in) or something newer, so the draft's
+    // record stands. A blank sessions answer takes this open's fill.
     expect(
-      prefilledIds(questions, prefill, { q0: "", q1: "4", q2: "82.4" }),
+      filledInValues({ q1: "", q2: "82.4" }, { q2: "82.4" }, [prefill[0]!]),
+    ).toEqual({ q1: "4", q2: "82.4" });
+    expect(
+      filledInValues({ q2: "82.4" }, { q2: "82.4" }, [
+        { index: 2, value: "83", label: "83 kg", source: "Body" },
+      ]),
+    ).toEqual({ q2: "82.4" });
+  });
+
+  it("sends the ids of the filled answers the athlete kept", () => {
+    const filled = { q1: "4", q2: "82.4" };
+    expect(
+      prefilledIds(questions, filled, { q0: "", q1: "4", q2: "82.4" }),
     ).toEqual(["s", "w"]);
     expect(
-      prefilledIds(questions, prefill, { q0: "", q1: "5", q2: "82.4" }),
+      prefilledIds(questions, filled, { q0: "", q1: "5", q2: "82.4" }),
     ).toEqual(["w"]);
     // A filled answer for a question the version doesn't have is skipped.
-    expect(
-      prefilledIds(
-        questions,
-        [{ index: 9, value: "1", label: "1", source: "Train" }],
-        { q9: "1" },
-      ),
-    ).toEqual([]);
+    expect(prefilledIds(questions, { q9: "1" }, { q9: "1" })).toEqual([]);
   });
 
   it("the card lists unchanged filled answers on other screens", () => {
