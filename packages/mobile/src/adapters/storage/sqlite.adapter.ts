@@ -130,6 +130,7 @@ import type {
   CoachNotificationSettings,
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 import type {
   CoachCalendarCache,
   MyCoachSessions,
@@ -1133,6 +1134,15 @@ ${indentSyncQueueDdl(8)}
         payload TEXT NOT NULL,
         synced_at TEXT NOT NULL
       );
+      -- PER-142 a client's training review, coach side (C3, C3.1, C8):
+      -- Worked, Strength over 4 weeks and PRs hit, per coach and client.
+      -- New TABLE, so CREATE TABLE IF NOT EXISTS covers upgrades too.
+      CREATE TABLE IF NOT EXISTS cached_coach_client_training (
+        user_id TEXT NOT NULL,
+        client_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, client_id)
       -- PER-144 the coach's calendar (visible week ± 2 weeks) and the
       -- athlete's upcoming coach sessions, one payload per user. New
       -- TABLEs, so CREATE TABLE IF NOT EXISTS covers upgrading installs.
@@ -4800,6 +4810,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_coach_notifications;
       DELETE FROM cached_coach_today;
       DELETE FROM cached_coach_notification_settings;
+      DELETE FROM cached_coach_client_training;
       DELETE FROM cached_coach_calendar;
       DELETE FROM cached_my_coach_sessions;
     `);
@@ -5129,6 +5140,39 @@ ${indentSyncQueueDdl(12)}
     value: CoachNotificationSettings,
   ): void {
     this.writeBlob("cached_coach_notification_settings", userId, value);
+  }
+
+  // -- PER-142 (APP-H2): a client's training review, coach side --
+
+  getCachedCoachClientTraining(
+    userId: string,
+    clientId: string,
+  ): CoachTrainingReview | null {
+    return this.readClientBlob<CoachTrainingReview>(
+      "cached_coach_client_training",
+      userId,
+      clientId,
+    );
+  }
+
+  cacheCoachClientTraining(
+    userId: string,
+    clientId: string,
+    value: CoachTrainingReview,
+  ): void {
+    this.writeClientBlob(
+      "cached_coach_client_training",
+      userId,
+      clientId,
+      value,
+    );
+  }
+
+  clearCachedCoachClientTraining(userId: string, clientId: string): void {
+    this.getDb().runSync(
+      `DELETE FROM cached_coach_client_training WHERE user_id = ? AND client_id = ?`,
+      [userId, clientId],
+    );
   }
 
   // -- PER-144 part 2 (APP-I2 on iPhone): calendar and bookings --

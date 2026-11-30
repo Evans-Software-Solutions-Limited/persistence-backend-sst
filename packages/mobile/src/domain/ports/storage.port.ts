@@ -95,6 +95,7 @@ import type {
   CoachNotificationSettings,
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 import type {
   CoachCalendarCache,
   MyCoachSessions,
@@ -1523,6 +1524,22 @@ export interface StoragePort {
     userId: string,
     value: CoachNotificationSettings,
   ): void;
+  /**
+   * PER-142 (APP-H2): a client's training review for their coach (C3, C3.1,
+   * C8) in `cached_coach_client_training`, so the muscle map shows offline
+   * with its "as of" time. Null until the first successful read.
+   */
+  getCachedCoachClientTraining(
+    userId: string,
+    clientId: string,
+  ): CoachTrainingReview | null;
+  cacheCoachClientTraining(
+    userId: string,
+    clientId: string,
+    value: CoachTrainingReview,
+  ): void;
+  /** Drop it when the server refuses access (coaching ended). */
+  clearCachedCoachClientTraining(userId: string, clientId: string): void;
 
   // -- PER-144 part 2 (APP-I2 on iPhone): calendar and bookings --
   /** The coach's calendar range (`cached_coach_calendar`), or null. */

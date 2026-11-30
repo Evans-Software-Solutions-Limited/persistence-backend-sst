@@ -312,6 +312,7 @@ import {
   type CoachNotificationSettingsInput,
   type CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 import type {
   CoachCalendarRange,
   CoachSession,
@@ -3840,6 +3841,16 @@ export class SSTApiAdapter implements ApiPort {
         : {}),
       ...(status === 409 ? { current: json?.current ?? null } : {}),
     });
+  }
+  // -- PER-142 (APP-H2): a client's training review, coach side --
+
+  async getCoachClientTrainingReview(
+    clientId: string,
+  ): Promise<Result<CoachTrainingReview, ApiError>> {
+    return this.requestEnvelope<CoachTrainingReview>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/training-review`,
+      { params: { window: "7d" } },
+    );
   }
 
   // -- PER-144 part 2 (APP-I2 on iPhone): calendar, sessions, bookings --

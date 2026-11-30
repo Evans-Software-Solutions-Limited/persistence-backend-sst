@@ -1,5 +1,6 @@
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
+import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -1010,8 +1011,35 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     }>;
     expect(body.type).toBe(ClientTrainingPresenter);
     expect(
-      renderWithTheme(<>{props().tabBody}</>).getByTestId("client-training"),
+      renderWithTheme(
+        <AdapterProvider adapters={adapters}>
+          {props().tabBody}
+        </AdapterProvider>,
+      ).getByTestId("client-training"),
     ).toBeTruthy();
+    // PER-142 fills the Muscles slot.
+    const slots = (
+      body.props as { slots?: { muscles?: ReactElement<{ place: string }> } }
+    ).slots;
+    expect(slots?.muscles?.type).toBe(ClientMusclesContainer);
+    expect(slots?.muscles?.props.place).toBe("training");
+  });
+
+  it("PER-142: the Overview's Muscles slot, whose Training link opens the tab", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    const muscles = props().overviewSlots?.muscles as ReactElement<{
+      place: string;
+      onOpenTraining: () => void;
+    }>;
+    expect(muscles.type).toBe(ClientMusclesContainer);
+    expect(muscles.props.place).toBe("overview");
+    act(() => muscles.props.onOpenTraining());
+    expect((props().tabBody as ReactElement).type).toBe(
+      ClientTrainingPresenter,
+    );
   });
 
   it("PER-151: an Overview section link opens that tab", async () => {
