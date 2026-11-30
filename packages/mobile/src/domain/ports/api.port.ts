@@ -208,6 +208,12 @@ import type {
   CoachPhotosApiError,
   CoachProgressPhotos,
 } from "@/domain/models/coachProgressPhotos";
+import type {
+  CoachFeedPage,
+  CoachNotificationSettings,
+  CoachNotificationSettingsInput,
+  CoachTodayPayload,
+} from "@/domain/models/coachNotifications";
 
 /**
  * Port for remote SST API operations.
@@ -2016,7 +2022,33 @@ export interface ApiPort extends ReferralsPort {
    * and frozen; athletes active only.
    */
   getChatChannels(): Promise<Result<ChatChannel[], ApiError>>;
+
+  // -- PER-131 (APP-C3 part 2): coach Notifications, Today and settings --
+
+  /** `GET /trainers/me/notifications?limit=200`: the latest 200 events. */
+  getCoachNotifications(): Promise<Result<CoachFeedPage, ApiError>>;
+  /** `GET /trainers/me/today`: queue, counts, schedule and strip. */
+  getCoachToday(): Promise<Result<CoachTodayPayload, ApiError>>;
+  /** `GET /trainers/me/notification-settings` (C6). */
+  getCoachNotificationSettings(): Promise<
+    Result<CoachNotificationSettings, ApiError>
+  >;
+  /**
+   * `PUT /trainers/me/notification-settings`. Raw, so a 409 carries the
+   * server's copy (`current`) and a 400 its `code` and `message`.
+   */
+  putCoachNotificationSettings(
+    input: CoachNotificationSettingsInput,
+  ): Promise<Result<CoachNotificationSettings, CoachSettingsSaveError>>;
 }
+
+/** A refused settings save, with what the server said. */
+export type CoachSettingsSaveError = ApiError & {
+  serverCode?: string;
+  serverMessage?: string;
+  /** 409 `revision_conflict`: the server's copy, when it sent one. */
+  current?: CoachNotificationSettings | null;
+};
 
 /** An invited-client call refused with the server's own `code`. */
 export type CoachClientApiError = ApiError & { serverCode?: string };

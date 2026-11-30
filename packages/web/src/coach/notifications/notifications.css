@@ -9,6 +9,27 @@
   gap: 10px;
   flex-wrap: wrap;
 }
+/* Queue | Calendar, matching the calendar page's .cal-tabs (PER-144). */
+.persistence-coach .nt-tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.persistence-coach .nt-tabs [role="tab"] {
+  height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  font: 800 20px var(--font);
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  text-decoration: none;
+}
+.persistence-coach .nt-tabs [role="tab"][aria-selected="true"] {
+  font-size: 28px;
+  color: var(--ink);
+  border-bottom-color: var(--violet);
+}
 .persistence-coach .nt-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);

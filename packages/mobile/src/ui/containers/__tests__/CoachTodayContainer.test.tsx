@@ -1,0 +1,288 @@
+import { act, fireEvent } from "@testing-library/react-native";
+import type { TrainerClient } from "@/domain/models/trainerClient";
+import { COACH_TODAY_ACTIONED_ENTITY } from "@/application/commands/coachNotifications.command";
+import { CoachTodayContainer } from "@/ui/containers/CoachTodayContainer";
+import {
+  ME,
+  NOW,
+  SAM,
+  TOM,
+  at,
+  coachEvent,
+  harness,
+  todayItem,
+} from "./coachNotificationsKit";
+
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: mockPush, back: jest.fn() }),
+  useFocusEffect: (cb: () => void | (() => void)) => {
+    const React = jest.requireActual("react") as typeof import("react");
+    React.useEffect(() => cb(), [cb]);
+  },
+}));
+const mockSync = jest.fn(async () => ({}));
+jest.mock("@/application/commands/sync.command", () => ({
+  ...jest.requireActual("@/application/commands/sync.command"),
+  processSyncQueue: () => mockSync(),
+}));
+
+beforeEach(() => {
+  mockPush.mockReset();
+  mockSync.mockClear();
+});
+
+const roster = [
+  { id: "c-sam", status: "active" },
+  { id: "c-tom", status: "active" },
+  { id: "c-x", status: "pending" },
+] as unknown as TrainerClient[];
+
+function queue() {
+  return [
+    todayItem({ eventId: "t1" }),
+    todayItem({
+      eventId: "t2",
+      kind: "message_received",
+      action: "reply",
+      client: TOM,
+      facts: { preview: "Swap Thursday?" },
+    }),
+    todayItem({
+      eventId: "t3",
+      kind: "invite_expired",
+      action: "resend_invite",
+      client: null,
+      facts: { profileId: "p1", displayName: "Lena Ortiz" },
+    }),
+    todayItem({
+      eventId: "t4",
+      kind: "programme_ending",
+      action: "plan_next_programme",
+      facts: { programName: "Strength", remaining: 1 },
+    }),
+    todayItem({
+      eventId: "t5",
+      kind: "odd_kind",
+      action: "unknown",
+      client: null,
+      facts: {},
+    }),
+    todayItem({ eventId: "t6", kind: "form_missed", action: "nudge_client" }),
+    todayItem({
+      eventId: "t7",
+      kind: "client_accepted",
+      action: "welcome_client",
+      readAt: at(25, 13),
+    }),
+  ];
+}
+
+function setUp(online = true) {
+  const h = harness({ online });
+  h.api.trainerClients = roster;
+  h.api.coachToday = {
+    queue: queue(),
+    counts: {
+      total: 7,
+      byKind: {
+        check_in_completed: 1,
+        message_received: 1,
+        invite_expired: 1,
+        programme_ending: 1,
+        odd_kind: 1,
+        form_missed: 1,
+        client_accepted: 1,
+      },
+    },
+    schedule: [
+      {
+        id: "s1",
+        kind: "video",
+        startsAt: at(25, 15),
+        endsAt: at(25, 16),
+        durationMin: 60,
+        location: null,
+        workout: null,
+        cancelledAt: null,
+        attendees: [
+          { clientId: "c1", name: "Priya Shah", status: "confirmed" },
+        ],
+      },
+    ],
+    strip: { training: { done: 9, target: 12, clients: 3 } },
+  };
+  h.api.coachFeed = {
+    data: [coachEvent(), coachEvent({ id: "e2" })],
+    nextCursor: null,
+    unreadCount: 4,
+  };
+  return h;
+}
+
+const settle = () => act(async () => {});
+
+describe("CoachTodayContainer (C2b)", () => {
+  it("shows the header, strip, next booking, chips and five rows", async () => {
+    const h = setUp();
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+    expect(v.getByText("Wed 25 Nov")).toBeTruthy();
+    expect(v.getByLabelText("Notifications, 4 unread")).toBeTruthy();
+    expect(v.getByTestId("coach-today-notifications-badge")).toBeTruthy();
+    expect(v.getByLabelText("7 Need you")).toBeTruthy();
+    expect(v.getByLabelText("2 Clients")).toBeTruthy();
+    expect(v.getByLabelText("9/12 Training")).toBeTruthy();
+    expect(v.queryByTestId("coach-today-cell-calories")).toBeNull();
+    expect(v.getByText(/Priya Shah · Video call/)).toBeTruthy();
+    expect(v.getByLabelText("All, 7")).toBeTruthy();
+    expect(v.getByLabelText("Flags, 2")).toBeTruthy();
+    expect(v.getByTestId("coach-today-row-t5")).toBeTruthy();
+    expect(v.queryByTestId("coach-today-row-t6")).toBeNull();
+    expect(
+      v.getByText("+2 more · a missed form and a new client"),
+    ).toBeTruthy();
+    fireEvent.press(v.getByTestId("coach-today-more"));
+    expect(v.getByTestId("coach-today-row-t7")).toBeTruthy();
+    expect(v.queryByTestId("coach-today-more")).toBeNull();
+    expect(
+      v.getByLabelText("Message: Sam Patel, Accepted your invite"),
+    ).toBeTruthy();
+  });
+
+  it("each action opens its place and marks the item done (queued)", async () => {
+    const h = setUp();
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+
+    fireEvent.press(v.getByTestId("coach-today-action-t1"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/clients/[id]",
+      params: { id: "c-sam", tab: "check-ins" },
+    });
+    await settle();
+    expect(v.queryByTestId("coach-today-row-t1")).toBeNull();
+    expect(
+      h.storage
+        .getUncompletedMutations()
+        .filter((e) => e.entityType === COACH_TODAY_ACTIONED_ENTITY)
+        .map((e) => e.entityId),
+    ).toEqual([`${ME}:t1`]);
+    expect(mockSync).toHaveBeenCalled();
+
+    fireEvent.press(v.getByTestId("coach-today-action-t2"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/chat/[channelId]",
+      params: { channelId: "client-c-tom", back: "Today" },
+    });
+    fireEvent.press(v.getByTestId("coach-today-action-t3"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/coach-clients/[profileId]",
+      params: { profileId: "p1" },
+    });
+    fireEvent.press(v.getByTestId("coach-today-action-t4"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/clients/[id]",
+      params: { id: "c-sam" },
+    });
+    mockPush.mockClear();
+    await settle();
+    // A plain Done only marks it.
+    fireEvent.press(v.getByTestId("coach-today-action-t5"));
+    await settle();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(v.queryByTestId("coach-today-row-t5")).toBeNull();
+    expect(v.getByLabelText("All, 2")).toBeTruthy();
+  });
+
+  it("tapping a person opens them; the practice row has no person to open", async () => {
+    const h = setUp();
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+    fireEvent.press(v.getByTestId("coach-today-person-t2"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/clients/[id]",
+      params: { id: "c-tom" },
+    });
+    fireEvent.press(v.getByTestId("coach-today-person-t3"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/coach-clients/[profileId]",
+      params: { profileId: "p1" },
+    });
+    expect(v.queryByTestId("coach-today-person-t5")).toBeNull();
+  });
+
+  it("header icons open Notifications and Add client", async () => {
+    const h = setUp();
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+    fireEvent.press(v.getByTestId("coach-today-notifications"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/coach-notifications",
+    });
+    fireEvent.press(v.getByTestId("coach-today-invite"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/coach-clients/add",
+    });
+    fireEvent(v.getByTestId("coach-today-scroll"), "refresh");
+    await settle();
+  });
+
+  it("chips filter, and fall back to All when theirs empties", async () => {
+    const h = setUp();
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+    fireEvent.press(v.getByTestId("coach-today-chip-messages"));
+    expect(v.getByTestId("coach-today-row-t2")).toBeTruthy();
+    expect(v.queryByTestId("coach-today-row-t1")).toBeNull();
+    fireEvent.press(v.getByTestId("coach-today-action-t2"));
+    await settle();
+    expect(v.queryByTestId("coach-today-chip-messages")).toBeNull();
+    expect(v.getByTestId("coach-today-row-t1")).toBeTruthy();
+  });
+
+  it("all clear, no bookings, no unread", async () => {
+    const h = harness();
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+    expect(v.getByTestId("coach-today-empty")).toBeTruthy();
+    expect(v.queryByTestId("coach-today-next")).toBeNull();
+    expect(v.getByLabelText("Notifications")).toBeTruthy();
+    expect(v.queryByTestId("coach-today-notifications-badge")).toBeNull();
+  });
+
+  it("offline: the cached Today shows, and says so", async () => {
+    const h = setUp(false);
+    h.storage.cacheCoachToday(ME, {
+      queue: [todayItem({ client: SAM })],
+      counts: { total: 1, byKind: { check_in_completed: 1 } },
+      schedule: [],
+      strip: {},
+    });
+    h.api.shouldFail = true;
+    h.api.failError = { kind: "api", code: "not_found", message: "x" };
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+    expect(v.getByTestId("coach-today-notice")).toBeTruthy();
+    expect(v.getByTestId("coach-today-row-t1")).toBeTruthy();
+    // The roster didn't load: no Clients cell rather than a wrong one.
+    expect(v.queryByTestId("coach-today-cell-clients")).toBeNull();
+  });
+
+  it("nothing cached and the read fails: online and offline copy", async () => {
+    const h = harness();
+    h.api.shouldFail = true;
+    h.api.failError = { kind: "api", code: "not_found", message: "x" };
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    expect(v.getByTestId("coach-today-loader")).toBeTruthy();
+    await settle();
+    expect(v.getByText("Couldn't load Today.")).toBeTruthy();
+
+    const off = harness({ online: false });
+    off.api.shouldFail = true;
+    off.api.failError = { kind: "api", code: "not_found", message: "x" };
+    const o = off.render(<CoachTodayContainer />);
+    await settle();
+    expect(o.getByText("You're offline. Connect to load Today.")).toBeTruthy();
+  });
+});

@@ -90,6 +90,11 @@ import type {
   CoachResource,
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
+import type {
+  CoachFeedPage,
+  CoachNotificationSettings,
+  CoachTodayPayload,
+} from "@/domain/models/coachNotifications";
 
 /**
  * One row in the recent-sets cache. Keyed by (userId, exerciseId,
@@ -1498,6 +1503,22 @@ export interface StoragePort {
   ): void;
   /** Drop it when the server refuses access (switch off, coaching ended). */
   clearCachedCoachClientPhotos(userId: string, clientId: string): void;
+
+  // -- PER-131 (APP-C3 part 2): coach Notifications, Today and settings --
+  /** The latest 200 coach events (`cached_coach_notifications`), or null. */
+  getCachedCoachNotifications(userId: string): CoachFeedPage | null;
+  cacheCoachNotifications(userId: string, value: CoachFeedPage): void;
+  /** The coach's Today (`cached_coach_today`), or null. */
+  getCachedCoachToday(userId: string): CoachTodayPayload | null;
+  cacheCoachToday(userId: string, value: CoachTodayPayload): void;
+  /** C6 settings (`cached_coach_notification_settings`), or null. */
+  getCachedCoachNotificationSettings(
+    userId: string,
+  ): CoachNotificationSettings | null;
+  cacheCoachNotificationSettings(
+    userId: string,
+    value: CoachNotificationSettings,
+  ): void;
 }
 
 /**

@@ -1,5 +1,36 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-29 — APP-C3 part 2: iPhone coach Today, Notifications and settings, offline marks; web opens on Today ([PER-131](https://linear.app/evans-software-solutions/issue/PER-131), 2 of 2; branch `claude/per-131-iphone-notifications`)
+
+Brad, 29 Nov: Notifications (and later Calendar, PER-144 part 2) are icons
+in the coach header that open their own pages. No backend, migration or
+native change; uses the merged BE-C2 routes (#548).
+
+- **Mobile:** pure rules in `domain/services/coachNotifications.service.ts`
+  (ported from the web's `coach/notifications/lib.ts`; iPhone differences:
+  C10k pill "Not done", message-type Today actions open the client's thread,
+  Plan next opens the client). New SQLite tables `cached_coach_notifications`
+  (latest 200), `cached_coach_today`, `cached_coach_notification_settings`
+  (cleared on sign-out). Queue (`coachNotifications.command.ts`): read marks
+  (`coach_event_read`, `{ids}` ≤500 per body or `{all:true}`; ids a waiting
+  mark covers aren't re-queued) and Today done marks
+  (`coach_today_actioned`, one per event). Reads overlay queued marks
+  (`reconcileCoachFeed` / `reconcileCoachToday`). `sync.command.ts` gained
+  one refusal block: a done mark answered 404 `event_not_found` is resolved.
+  Settings saves are online only (design C D6 queues only marks).
+- **Screens:** Today tab = `CoachTodayContainer` (C2b; replaces the old
+  roster-derived `CoachHomeContainer`, deleted with its sub-presenters):
+  header bell with unread count + Invite client; strip Need you · Clients ·
+  Training · Calories (per area); Next booking line; chips; five rows then
+  "+N more". `/coach-notifications` (C10k, gear → settings, C10l filter kept
+  in `state/coach-notifications-filter.ts`), `/coach-notifications/settings`
+  (C6e; react-hook-form + TypeBox in `ui/forms/coachNotificationSettingsForms.ts`,
+  the web's queued-save design with `desired` + per-field newest job).
+- **Web:** workspace index, catch-all and magic-link callback land on
+  `/coach/today` (absolute: a relative target under the splat kept appending);
+  Today header has Queue | Calendar tabs → `/coach/today/calendar`.
+- Not verified: any device or browser run, staging.
+
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 
 Screens for design E on PER-120's backend (#570). Plain `stream-chat@9.55.0`
