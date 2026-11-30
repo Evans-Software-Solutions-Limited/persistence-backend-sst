@@ -4894,6 +4894,67 @@ export class InMemoryApiAdapter implements ApiPort {
     );
   }
 
+  // -- PER-153: Stream push devices through the server --
+
+  /** The server's record: which user holds each push token. */
+  public chatDeviceHolders = new Map<string, string>();
+  /** Every device call, in order. */
+  public chatDeviceCalls: {
+    op: "register" | "remove" | "release";
+    token: string;
+    userId?: string;
+  }[] = [];
+  /** Answers per call, in order; then the modelled server answers. */
+  public chatDeviceResults: {
+    register: Result<void, ApiError>[];
+    remove: Result<void, ApiError>[];
+    release: Result<void, ApiError>[];
+  } = { register: [], remove: [], release: [] };
+
+  /** The signed-in user the authenticated device routes act for. */
+  private get chatDeviceUser(): string {
+    return this.chatToken.userId;
+  }
+
+  async registerChatDevice(input: {
+    token: string;
+    provider: "apn" | "firebase";
+  }): Promise<Result<void, ApiError>> {
+    const userId = this.chatDeviceUser;
+    this.chatDeviceCalls.push({ op: "register", token: input.token, userId });
+    const queued = this.chatDeviceResults.register.shift();
+    if (queued) return queued;
+    // The server moves the token: any other holder loses it.
+    this.chatDeviceHolders.set(input.token, userId);
+    return ok(undefined);
+  }
+
+  async removeChatDevice(token: string): Promise<Result<void, ApiError>> {
+    const userId = this.chatDeviceUser;
+    this.chatDeviceCalls.push({ op: "remove", token, userId });
+    const queued = this.chatDeviceResults.remove.shift();
+    if (queued) return queued;
+    const holder = this.chatDeviceHolders.get(token);
+    if (holder && holder !== userId) {
+      return fail({
+        kind: "api",
+        code: "not_found",
+        status: 404,
+        message: "That device isn't registered to you.",
+      });
+    }
+    this.chatDeviceHolders.delete(token);
+    return ok(undefined);
+  }
+
+  async releaseChatDevice(token: string): Promise<Result<void, ApiError>> {
+    this.chatDeviceCalls.push({ op: "release", token });
+    const queued = this.chatDeviceResults.release.shift();
+    if (queued) return queued;
+    this.chatDeviceHolders.delete(token);
+    return ok(undefined);
+  }
+
   // -- PER-155: Library → Resources "Shared with" --
 
   public resourceShares: ResourceShares[] = [];

@@ -123,6 +123,21 @@ export function isNotFound(err: unknown): boolean {
   );
 }
 
+/**
+ * Stream's "no such device": removing a device the user doesn't have
+ * (PER-153). Stream may answer 400 rather than 404 for it.
+ */
+function isMissingDevice(err: unknown): boolean {
+  return (
+    err instanceof StreamApiError &&
+    err.status === 400 &&
+    /(not found|does ?n[o']t exist)/i.test(err.message)
+  );
+}
+
+/** Push providers the app registers with Stream (PER-153). */
+export type ChatPushProvider = "apn" | "firebase";
+
 export interface StreamUser {
   id: string;
   name?: string;
@@ -365,20 +380,63 @@ export class StreamChatClient {
     }
   }
 
+  /**
+   * Register a push device for `userId` (PER-153). Server-side only: our
+   * server first takes the token off whoever held it (`chatDevices.ts`), and
+   * the phone never adds its own devices. The token goes in the body.
+   */
+  async addDevice(
+    token: string,
+    provider: ChatPushProvider,
+    userId: string,
+  ): Promise<void> {
+    await this.request("POST", "/devices", {
+      id: token,
+      push_provider: provider,
+      user_id: userId,
+    });
+  }
+
+  /**
+   * Remove a push device from `userId` (PER-153). A device or user Stream
+   * doesn't have counts as removed. Stream takes the token as a query
+   * parameter, which `request` keeps out of every error message.
+   */
+  async removeDevice(token: string, userId: string): Promise<void> {
+    try {
+      await this.request("DELETE", "/devices", undefined, {
+        id: token,
+        user_id: userId,
+      });
+    } catch (err) {
+      if (isNotFound(err) || isMissingDevice(err)) return;
+      throw err;
+    }
+  }
+
   private channelPath(channelId: string): string {
     return `/channels/${STREAM_CHANNEL_TYPE}/${encodeURIComponent(channelId)}`;
   }
 
+  /**
+   * `query` goes on the URL but never into an error message: it can hold a
+   * push token (PER-153), and errors are logged.
+   */
   private async request(
-    method: "GET" | "POST" | "PUT" | "PATCH",
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
     path: string,
     body?: unknown,
+    query: Record<string, string> = {},
   ): Promise<unknown> {
     const serverToken = await signHs256Jwt(
       { server: true },
       this.config.apiSecret,
     );
-    const url = `${STREAM_API_BASE}${path}?api_key=${encodeURIComponent(this.config.apiKey)}`;
+    const params = new URLSearchParams({
+      api_key: this.config.apiKey,
+      ...query,
+    });
+    const url = `${STREAM_API_BASE}${path}?${params.toString()}`;
     let res: Pick<Response, "ok" | "status" | "text">;
     try {
       res = await this.fetchImpl(url, {
