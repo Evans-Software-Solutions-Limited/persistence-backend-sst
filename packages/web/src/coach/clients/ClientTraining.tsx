@@ -1,0 +1,62 @@
+import type { ReactNode } from "react";
+import type { RosterClient } from "../api/types";
+import { FrameSection, Slot } from "./frame";
+
+/**
+ * PER-151: what other tickets put on the client's Training tab (C3.1, K3a).
+ * Every slot is optional; an empty one shows its titled section with a
+ * neutral line. A filled slot replaces that section, heading included.
+ */
+export interface ClientTrainingSlots {
+  /** PER-140: programmes in order with Next, single workouts, Start session. */
+  programmes?: ReactNode;
+  /** Last 7 days: the week strip, sessions and totals. */
+  lastSevenDays?: ReactNode;
+  /** Coach changes to the programme. */
+  coachChanges?: ReactNode;
+  /** PER-142: Worked / Strength · 4 weeks map, muscles hit, PRs carousel. */
+  muscles?: ReactNode;
+  /** Records. */
+  records?: ReactNode;
+}
+
+/**
+ * C3.1 Training on the web (K3a / C3.1a): programmes, the last 7 days and
+ * coach changes on the left; muscles and records on the right. Until PER-140
+ * fills it, Programmes shows the roster's programme.
+ */
+export function ClientTrainingView({
+  client,
+  slots = {},
+}: {
+  client: RosterClient;
+  slots?: ClientTrainingSlots;
+}) {
+  return (
+    <div className="grid-2" data-frame="client-training">
+      <div>
+        {slots.programmes ?? (
+          <FrameSection id="programmes" title="Programmes">
+            <p className="sub" style={{ margin: "4px 0 8px" }}>
+              {client.programLabel ?? "No programme"}
+            </p>
+          </FrameSection>
+        )}
+        <Slot
+          id="last-7-days"
+          title="Last 7 days"
+          content={slots.lastSevenDays}
+        />
+        <Slot
+          id="coach-changes"
+          title="Coach changes"
+          content={slots.coachChanges}
+        />
+      </div>
+      <div>
+        <Slot id="muscles" title="Muscles" content={slots.muscles} />
+        <Slot id="records" title="Records" content={slots.records} />
+      </div>
+    </div>
+  );
+}
