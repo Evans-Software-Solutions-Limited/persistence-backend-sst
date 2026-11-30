@@ -39,6 +39,7 @@ import { ClientMessagesTab } from "../chat/MessagesPage";
 import { ClientOverviewView } from "./ClientOverview";
 import { ThisWeekBandContainer } from "./Adherence";
 import { ClientTrainingView } from "./ClientTraining";
+import { MusclesContainer } from "../training/MusclesContainer";
 
 /** Tabs built on the web so far, by URL segment. */
 const WEB_TABS: Record<string, ClientTab> = {
@@ -101,10 +102,34 @@ export function ClientPage() {
         <ClientOverviewView
           key={client.id}
           client={client}
-          slots={{ thisWeek: <ThisWeekBandContainer client={client} /> }}
+          slots={{
+            // PER-142: Worked map, muscles hit, "+N more", PRs.
+            muscles: (
+              <MusclesContainer
+                clientId={client.id}
+                clientName={client.name}
+                place="overview"
+              />
+            ),
+            // PER-127: the This week band (C10f).
+            thisWeek: <ThisWeekBandContainer client={client} />,
+          }}
         />
       ) : selected === "Training" ? (
-        <ClientTrainingView key={client.id} client={client} />
+        <ClientTrainingView
+          key={client.id}
+          client={client}
+          slots={{
+            // PER-142: Worked / Strength · 4 weeks, muscles hit, PRs.
+            muscles: (
+              <MusclesContainer
+                clientId={client.id}
+                clientName={client.name}
+                place="training"
+              />
+            ),
+          }}
+        />
       ) : selected === "Check-ins" ? (
         <CheckinsContainer key={client.id} client={client} />
       ) : selected === "Resources" ? (

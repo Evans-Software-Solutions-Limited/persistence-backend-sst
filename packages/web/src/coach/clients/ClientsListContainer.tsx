@@ -7,6 +7,7 @@ import { summaryInviteState } from "../lib/setup";
 import { LoadError, Loading } from "../ui/parts";
 import { RowFactsContainer, RowThisWeek } from "./Adherence";
 import { ClientsListView } from "./ClientsList";
+import { MusclesContainer } from "../training/MusclesContainer";
 
 export function ClientsListContainer() {
   const roster = useRoster();
@@ -64,6 +65,14 @@ export function ClientsListContainer() {
         }
         onOpen={(id) => void navigate(`/coach/clients/${id}`)}
         rowSlots={(id) => ({
+          // PER-142: the small Worked map, top muscles and "+N more".
+          muscles: (
+            <MusclesContainer
+              clientId={id}
+              clientName={roster.data.data.find((c) => c.id === id)?.name ?? ""}
+              place="row"
+            />
+          ),
           // PER-127: This week from the roster; Next session and Weight read
           // only for the open row.
           thisWeek: (

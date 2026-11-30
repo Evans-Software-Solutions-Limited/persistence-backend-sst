@@ -10,7 +10,9 @@ import { getDb, type Db } from "@persistence/db/client";
 import { initialsFromName } from "./trainerRepository";
 import { currentWeek } from "../programs/scheduling";
 import {
+  loadNextWorkouts,
   programmeOrderFieldsFor,
+  type NextWorkout,
   type ProgrammeOrderFields,
 } from "../programs/sequenceProgress";
 
@@ -58,6 +60,12 @@ export interface ProgramAssignmentEntry extends ProgrammeOrderFields {
   status: string;
   /** 1-based calendar week the client is currently in. */
   currentWeek: number;
+  /**
+   * PER-152 (C12b): the client's Next workout and "workout N of 48" for a
+   * `sequence` assignment; null for a dated one, or once every workout is
+   * done. Additive: older bundles ignore it.
+   */
+  next: NextWorkout | null;
 }
 
 export interface ProgramDetail extends ProgramSummary {
@@ -101,6 +109,14 @@ export type DeleteProgramResult =
   | "deleted"
   | "not_found"
   | "has_live_assignments";
+
+function nextWorkoutFor(
+  order: ProgrammeOrderFields,
+  nextWorkouts: Map<string, NextWorkout>,
+): NextWorkout | null {
+  if (order.scheduleMode !== "sequence" || !order.nextAssignmentId) return null;
+  return nextWorkouts.get(order.nextAssignmentId) ?? null;
+}
 
 function toIso(d: Date | string | null): string | null {
   if (d === null) return null;
@@ -481,6 +497,14 @@ export class ProgramRepository {
       })),
       today,
     );
+    // Ownership is already settled: the programme row above is the caller's,
+    // and these Next ids come from its own assignments.
+    const nextIds = [...order.values()]
+      .map((o) => o.nextAssignmentId)
+      .filter((id): id is string => id !== null);
+    const nextWorkouts = await loadNextWorkouts(db, nextIds, {
+      ongoing: program.durationWeeks === null,
+    });
 
     return {
       id: program.id,
@@ -512,6 +536,7 @@ export class ProgramRepository {
         status: a.status,
         currentWeek: currentWeek(a.startDate, today, program.durationWeeks),
         ...order.get(a.id)!,
+        next: nextWorkoutFor(order.get(a.id)!, nextWorkouts),
       })),
     };
   }

@@ -1,0 +1,349 @@
+import { SET_TARGET_LIMITS } from "@persistence/form-limits";
+import type {
+  CoachWorkout,
+  WorkoutExercise,
+  WorkoutInput,
+  WorkoutVisibility,
+} from "./types";
+
+/**
+ * The workout builder (C12f) and the C5 set editor on the web (PER-152).
+ * Pure: the same rules as the iPhone set editor (PER-139,
+ * `useWorkoutForm.tsx`). Each set has its own reps, 1–20 sets and 1–100
+ * reps, no weight. An exercise that only has the old range ("3 × 8–12")
+ * stays as saved until one of its sets is changed.
+ */
+
+export const MAX_SETS = SET_TARGET_LIMITS.maxSets;
+export const MAX_REPS = SET_TARGET_LIMITS.maxReps;
+export const DEFAULT_SETS = 3;
+export const DEFAULT_REPS = 10;
+export const DEFAULT_REST = 90;
+export const REST_STEP = 15;
+export const MAX_REST = 600;
+
+export interface BuilderExercise {
+  key: string;
+  exerciseId: string;
+  name: string;
+  /** "Chest · Barbell", when the library told us. */
+  detail: string;
+  supersetGroup: number | null;
+  /** Per-set reps; null = the old range below, unchanged. */
+  reps: number[] | null;
+  /** Null as saved (a timed exercise, say) until the set editor touches it. */
+  targetSets: number | null;
+  targetRepsMin: number;
+  targetRepsMax: number;
+  targetDurationSeconds: number | null;
+  /** Null as saved until the rest stepper is used. */
+  restSeconds: number | null;
+  notes: string | null;
+}
+
+export interface WorkoutValues {
+  name: string;
+  description: string;
+  visibility: WorkoutVisibility;
+  showInOwnerLibrary: boolean;
+  exercises: BuilderExercise[];
+}
+
+let seq = 0;
+const newKey = () => `ex-${Date.now().toString(36)}-${seq++}`;
+
+export function clampReps(n: number): number {
+  if (!Number.isFinite(n)) return 1;
+  return Math.min(MAX_REPS, Math.max(1, Math.round(n)));
+}
+
+const cap = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
+
+export function emptyWorkout(): WorkoutValues {
+  return {
+    name: "",
+    description: "",
+    visibility: "private",
+    // A coach-built workout stays out of their own library unless they ask.
+    showInOwnerLibrary: false,
+    exercises: [],
+  };
+}
+
+export function fromExercise(ex: WorkoutExercise): BuilderExercise {
+  const reps =
+    ex.setTargets && ex.setTargets.length > 0
+      ? ex.setTargets.map((s) => s.reps)
+      : null;
+  return {
+    key: ex.id || newKey(),
+    exerciseId: ex.exerciseId,
+    name: ex.exercise?.name ?? "Exercise",
+    detail: cap(ex.exercise?.category ?? ""),
+    supersetGroup: ex.supersetGroup,
+    reps,
+    // Kept as saved: the defaults only apply once the editor touches them,
+    // so an untouched exercise isn't rewritten as 3 sets / 90 s on Save.
+    targetSets: ex.targetSets,
+    targetRepsMin: ex.targetRepsMin,
+    targetRepsMax: ex.targetRepsMax,
+    targetDurationSeconds: ex.targetDurationSeconds,
+    restSeconds: ex.restSeconds,
+    notes: ex.notes,
+  };
+}
+
+export function workoutValues(w: CoachWorkout): WorkoutValues {
+  return {
+    name: w.name,
+    description: w.description ?? "",
+    visibility: w.visibility,
+    showInOwnerLibrary: w.showInOwnerLibrary,
+    exercises: [...w.exercises]
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map(fromExercise),
+  };
+}
+
+/** A new exercise from the picker: 3 sets of 10. */
+export function newExercise(
+  exerciseId: string,
+  name: string,
+  detail: string,
+  supersetGroup: number | null = null,
+): BuilderExercise {
+  const reps = Array.from({ length: DEFAULT_SETS }, () => DEFAULT_REPS);
+  return {
+    key: newKey(),
+    exerciseId,
+    name,
+    detail,
+    supersetGroup,
+    reps,
+    targetSets: DEFAULT_SETS,
+    targetRepsMin: DEFAULT_REPS,
+    targetRepsMax: DEFAULT_REPS,
+    targetDurationSeconds: null,
+    restSeconds: DEFAULT_REST,
+    notes: null,
+  };
+}
+
+/** The reps to edit: an old range becomes one set per target at its top. */
+export function repsOf(ex: BuilderExercise): number[] {
+  if (ex.reps) return [...ex.reps];
+  const count = Math.max(1, ex.targetSets ?? DEFAULT_SETS);
+  return Array.from({ length: count }, () =>
+    clampReps(ex.targetRepsMax || DEFAULT_REPS),
+  );
+}
+
+function withReps(ex: BuilderExercise, reps: number[]): BuilderExercise {
+  return {
+    ...ex,
+    reps,
+    targetSets: reps.length,
+    targetRepsMin: Math.min(...reps),
+    targetRepsMax: Math.max(...reps),
+  };
+}
+
+/** Type a set's reps (kept to 1–100). Raw keeps 0 so Save can say why. */
+export function setReps(
+  ex: BuilderExercise,
+  index: number,
+  value: number,
+  raw = false,
+): BuilderExercise {
+  const reps = repsOf(ex);
+  if (index < 0 || index >= reps.length) return ex;
+  reps[index] = raw
+    ? Math.round(Number.isFinite(value) ? value : 0)
+    : clampReps(value);
+  return withReps(ex, reps);
+}
+
+export function stepReps(
+  ex: BuilderExercise,
+  index: number,
+  by: number,
+): BuilderExercise {
+  const reps = repsOf(ex);
+  if (index < 0 || index >= reps.length) return ex;
+  return setReps(ex, index, reps[index]! + by);
+}
+
+export function addSet(ex: BuilderExercise): BuilderExercise {
+  const reps = repsOf(ex);
+  if (reps.length >= MAX_SETS) return ex;
+  reps.push(reps[reps.length - 1] ?? DEFAULT_REPS);
+  return withReps(ex, reps);
+}
+
+export function removeSet(ex: BuilderExercise, index: number): BuilderExercise {
+  const reps = repsOf(ex);
+  if (reps.length <= 1) return ex;
+  reps.splice(Math.min(index, reps.length - 1), 1);
+  return withReps(ex, reps);
+}
+
+export function sameRepsForAll(ex: BuilderExercise): BuilderExercise {
+  const reps = repsOf(ex);
+  return withReps(
+    ex,
+    reps.map(() => reps[0]!),
+  );
+}
+
+export function stepRest(ex: BuilderExercise, by: number): BuilderExercise {
+  return {
+    ...ex,
+    restSeconds: Math.min(
+      MAX_REST,
+      Math.max(0, (ex.restSeconds ?? DEFAULT_REST) + by),
+    ),
+  };
+}
+
+/** "2:30"; "—" when no rest is saved. */
+export function restLabel(seconds: number | null): string {
+  if (seconds === null) return "—";
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+const setWord = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
+
+/** Collapsed card line: "3 sets · 10, 8, 8" (or "3 sets · 8–12 reps"). */
+export function setsLine(ex: {
+  reps: number[] | null;
+  targetSets: number | null;
+  targetRepsMin: number;
+  targetRepsMax: number;
+}): string {
+  if (ex.reps && ex.reps.length > 0) {
+    return `${setWord(ex.reps.length)} · ${ex.reps.join(", ")}`;
+  }
+  const range =
+    ex.targetRepsMin === ex.targetRepsMax
+      ? `${ex.targetRepsMax}`
+      : `${ex.targetRepsMin}–${ex.targetRepsMax}`;
+  return `${setWord(ex.targetSets ?? 0)} · ${range} reps`;
+}
+
+/** The same line for a saved workout's exercise (C12b, C12e). */
+export function exerciseLine(ex: WorkoutExercise): string {
+  return setsLine({
+    reps: ex.setTargets?.length ? ex.setTargets.map((s) => s.reps) : null,
+    targetSets: ex.targetSets ?? 0,
+    targetRepsMin: ex.targetRepsMin,
+    targetRepsMax: ex.targetRepsMax,
+  });
+}
+
+export function setCount(w: Pick<CoachWorkout, "exercises">): number {
+  return w.exercises.reduce(
+    (n, ex) => n + (ex.setTargets?.length || ex.targetSets || 0),
+    0,
+  );
+}
+
+/** "5 exercises · 16 sets · about 60 min" (C12e preview). */
+export function workoutMeta(w: CoachWorkout): string {
+  const n = w.exercises.length;
+  const parts = [
+    `${n} ${n === 1 ? "exercise" : "exercises"}`,
+    setWord(setCount(w)),
+  ];
+  if (w.estimatedDurationMinutes) {
+    parts.push(`about ${w.estimatedDurationMinutes} min`);
+  }
+  return parts.join(" · ");
+}
+
+/** Superset letters in order of first appearance: A, B, C… */
+export function supersetLetters(
+  exercises: readonly { supersetGroup: number | null }[],
+): Map<number, string> {
+  const out = new Map<number, string>();
+  for (const ex of exercises) {
+    if (ex.supersetGroup === null || out.has(ex.supersetGroup)) continue;
+    out.set(ex.supersetGroup, String.fromCharCode(65 + (out.size % 26)));
+  }
+  return out;
+}
+
+export function nextSupersetGroup(exercises: readonly BuilderExercise[]) {
+  return exercises.reduce((m, ex) => Math.max(m, ex.supersetGroup ?? 0), 0) + 1;
+}
+
+/** Remove one exercise; a superset left with one member stops being one. */
+export function removeExercise(
+  list: BuilderExercise[],
+  index: number,
+): BuilderExercise[] {
+  const gone = list[index];
+  const next = list.filter((_, i) => i !== index);
+  if (gone?.supersetGroup == null) return next;
+  const left = next.filter((ex) => ex.supersetGroup === gone.supersetGroup);
+  if (left.length !== 1) return next;
+  return next.map((ex) =>
+    ex.supersetGroup === gone.supersetGroup
+      ? { ...ex, supersetGroup: null }
+      : ex,
+  );
+}
+
+/** Move an exercise up or down one place. */
+export function moveExercise(
+  list: BuilderExercise[],
+  index: number,
+  by: -1 | 1,
+): BuilderExercise[] {
+  const to = index + by;
+  if (index < 0 || index >= list.length || to < 0 || to >= list.length) {
+    return list;
+  }
+  const next = [...list];
+  [next[index], next[to]] = [next[to]!, next[index]!];
+  return next;
+}
+
+/**
+ * The API body. An exercise with per-set reps sends `setTargets` (and the
+ * derived old columns, as the server stores them); one left on its old
+ * range sends no `setTargets`, so the server keeps what it has.
+ */
+export function toWorkoutInput(v: WorkoutValues): WorkoutInput {
+  return {
+    name: v.name.trim(),
+    description: v.description.trim() || null,
+    visibility: v.visibility,
+    showInOwnerLibrary: v.showInOwnerLibrary,
+    exercises: v.exercises.map((ex, i) => ({
+      exerciseId: ex.exerciseId,
+      sortOrder: i,
+      supersetGroup: ex.supersetGroup,
+      targetSets: ex.reps ? ex.reps.length : ex.targetSets,
+      targetRepsMin: ex.reps ? Math.min(...ex.reps) : ex.targetRepsMin,
+      targetRepsMax: ex.reps ? Math.max(...ex.reps) : ex.targetRepsMax,
+      targetDurationSeconds: ex.targetDurationSeconds,
+      restSeconds: ex.restSeconds,
+      notes: ex.notes,
+      ...(ex.reps ? { setTargets: ex.reps.map((reps) => ({ reps })) } : {}),
+    })),
+  };
+}
+
+export function sameWorkout(a: WorkoutValues, b: WorkoutValues): boolean {
+  return (
+    JSON.stringify(toWorkoutInput(a)) === JSON.stringify(toWorkoutInput(b))
+  );
+}
+
+/** A copy for Duplicate: "Copy of Upper A", the same exercises and sets. */
+export function duplicateInput(w: CoachWorkout): WorkoutInput {
+  const v = workoutValues(w);
+  return toWorkoutInput({ ...v, name: `Copy of ${w.name}` });
+}

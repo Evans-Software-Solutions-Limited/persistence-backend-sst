@@ -18,6 +18,12 @@ import { MessagesPage } from "./chat/MessagesPage";
 import { NotificationSettingsContainer } from "./notifications/NotificationSettingsContainer";
 import { NotificationsContainer } from "./notifications/NotificationsContainer";
 import { TodayContainer } from "./notifications/TodayContainer";
+import { PerParam } from "./library/PerParam";
+import { ProgrammeBuilderContainer } from "./library/ProgrammeBuilderContainer";
+import { ProgrammeDetailContainer } from "./library/ProgrammeDetailContainer";
+import { ProgrammesLibraryContainer } from "./library/ProgrammesLibraryContainer";
+import { WorkoutBuilderContainer } from "./library/WorkoutBuilderContainer";
+import { WorkoutsLibraryContainer } from "./library/WorkoutsLibraryContainer";
 
 /**
  * Remount a screen for each client profile. A route that only changes
@@ -39,7 +45,8 @@ export default function CoachApp() {
       <Route path="login" element={<CoachSignIn />} />
       <Route path="callback" element={<CoachCallback />} />
       <Route element={<CoachLayout />}>
-        <Route index element={<Navigate to="clients" replace />} />
+        {/* PER-131: the workspace opens on Today (Brad, 29 Nov). */}
+        <Route index element={<Navigate to="/coach/today" replace />} />
         <Route path="clients" element={<ClientsListContainer />} />
         <Route path="clients/new" element={<WhoContainer />} />
         <Route
@@ -101,10 +108,42 @@ export default function CoachApp() {
           path="notifications/settings"
           element={<NotificationSettingsContainer />}
         />
-        <Route path="*" element={<Navigate to="clients" replace />} />
+        {/* Absolute: a relative target under a splat resolves from the
+            unknown path itself and keeps appending to it. */}
+        <Route path="*" element={<Navigate to="/coach/today" replace />} />
         {/* PER-144: Today → Calendar (C4a). Routes rank by how specific
             they are, so this still wins over the catch-all above. */}
         <Route path="today/calendar" element={<CalendarContainer />} />
+        {/* PER-152: Library → Workouts and Programmes (C12). */}
+        <Route path="library/workouts" element={<WorkoutsLibraryContainer />} />
+        <Route
+          path="library/workouts/new"
+          element={<WorkoutBuilderContainer key="new" />}
+        />
+        <Route
+          path="library/workouts/:workoutId/edit"
+          element={
+            <PerParam name="workoutId" screen={WorkoutBuilderContainer} />
+          }
+        />
+        <Route
+          path="library/programmes"
+          element={<ProgrammesLibraryContainer />}
+        />
+        <Route
+          path="library/programmes/new"
+          element={<ProgrammeBuilderContainer key="new" />}
+        />
+        <Route
+          path="library/programmes/:programId"
+          element={<ProgrammeDetailContainer />}
+        />
+        <Route
+          path="library/programmes/:programId/edit"
+          element={
+            <PerParam name="programId" screen={ProgrammeBuilderContainer} />
+          }
+        />
       </Route>
     </Routes>
   );

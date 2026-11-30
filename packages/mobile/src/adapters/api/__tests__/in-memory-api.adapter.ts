@@ -111,8 +111,10 @@ import type {
   SentClientBrief,
   MealprintApiError,
   MealPlanApiError,
+  CoachSettingsSaveError,
 } from "@/domain/ports/api.port";
 import { DEFAULT_MEALPRINT_PREFERENCES } from "@/domain/models/mealprint";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 import type {
   MealPlan,
   MealprintPreferences,
@@ -268,6 +270,12 @@ import type {
   CoachPhotosApiError,
   CoachProgressPhotos,
 } from "@/domain/models/coachProgressPhotos";
+import type {
+  CoachFeedPage,
+  CoachNotificationSettings,
+  CoachNotificationSettingsInput,
+  CoachTodayPayload,
+} from "@/domain/models/coachNotifications";
 
 /**
  * In-memory API adapter for testing.
@@ -4757,6 +4765,131 @@ export class InMemoryApiAdapter implements ApiPort {
       this.mayFail(
         JSON.parse(JSON.stringify(this.chatChannels)) as ChatChannel[],
       )
+    );
+  }
+
+  // -- PER-131 (APP-C3 part 2): coach Notifications, Today and settings --
+
+  public coachFeed: CoachFeedPage = {
+    data: [],
+    nextCursor: null,
+    unreadCount: 0,
+  };
+  /** Answers for `getCoachNotifications`, in order; then `coachFeed`. */
+  public coachFeedResults: Result<CoachFeedPage, ApiError>[] = [];
+  public getCoachNotificationsCalls = 0;
+
+  async getCoachNotifications(): Promise<Result<CoachFeedPage, ApiError>> {
+    this.getCoachNotificationsCalls += 1;
+    return (
+      this.coachFeedResults.shift() ??
+      this.mayFail(JSON.parse(JSON.stringify(this.coachFeed)) as CoachFeedPage)
+    );
+  }
+
+  public coachToday: CoachTodayPayload = {
+    queue: [],
+    counts: { total: 0, byKind: {} },
+    schedule: [],
+    strip: {},
+  };
+  /** Answers for `getCoachToday`, in order; then `coachToday`. */
+  public coachTodayResults: Result<CoachTodayPayload, ApiError>[] = [];
+  public getCoachTodayCalls = 0;
+
+  async getCoachToday(): Promise<Result<CoachTodayPayload, ApiError>> {
+    this.getCoachTodayCalls += 1;
+    return (
+      this.coachTodayResults.shift() ??
+      this.mayFail(
+        JSON.parse(JSON.stringify(this.coachToday)) as CoachTodayPayload,
+      )
+    );
+  }
+
+  public coachNotificationSettings: CoachNotificationSettings = {
+    channels: {},
+    defaults: {},
+    quietHours: { enabled: false, from: null, until: null },
+    timeZone: "Europe/London",
+    emailAvailable: false,
+    revision: 0,
+    updatedAt: null,
+  };
+  /** Answers for `getCoachNotificationSettings`, in order. */
+  public coachNotificationSettingsResults: Result<
+    CoachNotificationSettings,
+    ApiError
+  >[] = [];
+
+  async getCoachNotificationSettings(): Promise<
+    Result<CoachNotificationSettings, ApiError>
+  > {
+    return (
+      this.coachNotificationSettingsResults.shift() ??
+      this.mayFail(
+        JSON.parse(
+          JSON.stringify(this.coachNotificationSettings),
+        ) as CoachNotificationSettings,
+      )
+    );
+  }
+
+  /** Answers for `putCoachNotificationSettings`, in order. */
+  public putCoachNotificationSettingsResults: (
+    | Result<CoachNotificationSettings, CoachSettingsSaveError>
+    | Promise<Result<CoachNotificationSettings, CoachSettingsSaveError>>
+  )[] = [];
+  public putCoachNotificationSettingsCalls: CoachNotificationSettingsInput[] =
+    [];
+
+  async putCoachNotificationSettings(
+    input: CoachNotificationSettingsInput,
+  ): Promise<Result<CoachNotificationSettings, CoachSettingsSaveError>> {
+    this.putCoachNotificationSettingsCalls.push(
+      JSON.parse(JSON.stringify(input)) as CoachNotificationSettingsInput,
+    );
+    const queued = this.putCoachNotificationSettingsResults.shift();
+    if (queued) return queued;
+    const s = this.coachNotificationSettings;
+    this.coachNotificationSettings = {
+      ...s,
+      channels: { ...s.channels, ...(input.channels ?? {}) },
+      quietHours: input.quietHours ?? s.quietHours,
+      revision: s.revision + 1,
+    };
+    return this.mayFail(
+      JSON.parse(
+        JSON.stringify(this.coachNotificationSettings),
+      ) as CoachNotificationSettings,
+    );
+  }
+
+  // -- PER-142 (APP-H2): a client's training review, coach side --
+
+  /** The review per client; a client with none answers 404. */
+  public coachTrainingReviews = new Map<string, CoachTrainingReview>();
+  /** Answers for the next reads, in order, before the map is used. */
+  public coachTrainingResults: Result<CoachTrainingReview, ApiError>[] = [];
+  public coachTrainingCalls: string[] = [];
+
+  async getCoachClientTrainingReview(
+    clientId: string,
+  ): Promise<Result<CoachTrainingReview, ApiError>> {
+    this.coachTrainingCalls.push(clientId);
+    const next = this.coachTrainingResults.shift();
+    if (next) return next;
+    const review = this.coachTrainingReviews.get(clientId);
+    if (!review) {
+      return fail({
+        kind: "api",
+        code: "not_found",
+        message: "Not your client",
+        status: 404,
+      });
+    }
+    return this.mayFail(
+      JSON.parse(JSON.stringify(review)) as CoachTrainingReview,
     );
   }
 }
