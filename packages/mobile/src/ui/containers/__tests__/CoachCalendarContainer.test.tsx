@@ -1,6 +1,9 @@
 import { act, fireEvent } from "@testing-library/react-native";
 import type { TrainerClient } from "@/domain/models/trainerClient";
-import { COACH_SESSION_ENTITY } from "@/application/commands/coachCalendar.command";
+import {
+  COACH_SESSION_ENTITY,
+  queueEditSessionCommand,
+} from "@/application/commands/coachCalendar.command";
 import { fail } from "@/shared/errors/result";
 import {
   at,
@@ -563,5 +566,72 @@ describe("CoachCalendarContainer (C4b)", () => {
     expect(v.getByTestId("calendar-conflict")).toBeTruthy();
     fireEvent.press(v.getByTestId("calendar-conflict-dismiss"));
     expect(v.queryByTestId("calendar-conflict")).toBeNull();
+  });
+
+  it("online: an edit or cancel of a session with a queued write queues behind it", async () => {
+    const h = setUp();
+    const v = h.render(<CoachCalendarContainer now={now} />);
+    await settle();
+    const next = h.storage
+      .getCachedCoachCalendar(ME)!
+      .sessions.find((s) => s.id === "next")!;
+    // An offline edit still waiting (in backoff, or before the drain runs).
+    queueEditSessionCommand(
+      { storage: h.storage, userId: ME },
+      next,
+      { notes: "queued note" },
+      "this",
+      null,
+    );
+    fireEvent.press(v.getByTestId("calendar-row-next"));
+    fireEvent.press(v.getByTestId("session-edit"));
+    fireEvent.press(v.getByTestId("schedule-length"));
+    fireEvent.press(v.getByTestId("schedule-length-options-60"));
+    await act(async () => {
+      fireEvent.press(v.getByTestId("schedule-submit"));
+    });
+    expect(h.api.updateCoachSessionCalls).toHaveLength(0);
+    const queued = () =>
+      h.storage
+        .getUncompletedMutations()
+        .filter((e) => e.entityType === COACH_SESSION_ENTITY);
+    expect(queued()).toHaveLength(1);
+    expect(JSON.parse(queued()[0]!.payload)).toEqual({
+      notes: "queued note",
+      durationMin: 60,
+      expectedRevision: 1,
+    });
+
+    fireEvent.press(v.getByTestId("calendar-row-next"));
+    fireEvent.press(v.getByTestId("session-cancel"));
+    await act(async () => {
+      fireEvent.press(v.getByTestId("session-cancel-confirm"));
+    });
+    expect(h.api.cancelCoachSessionCalls).toHaveLength(0);
+    expect(queued().map((e) => e.method)).toEqual(["DELETE"]);
+  });
+
+  it("online: an edit that gets no answer is queued as maybe sent", async () => {
+    const h = setUp();
+    const v = h.render(<CoachCalendarContainer now={now} />);
+    await settle();
+    h.api.updateCoachSessionResults.push(
+      fail({ kind: "api", code: "timeout", message: "slow" }),
+    );
+    fireEvent.press(v.getByTestId("calendar-row-next"));
+    fireEvent.press(v.getByTestId("session-edit"));
+    fireEvent.changeText(v.getByTestId("schedule-notes"), "first");
+    await act(async () => {
+      fireEvent.press(v.getByTestId("schedule-submit"));
+    });
+    expect(h.api.updateCoachSessionCalls).toHaveLength(1);
+    const [row] = h.storage
+      .getUncompletedMutations()
+      .filter((e) => e.entityType === COACH_SESSION_ENTITY);
+    expect(row!.dispatchCount).toBe(1);
+    expect(JSON.parse(row!.payload)).toEqual({
+      notes: "first",
+      expectedRevision: 1,
+    });
   });
 });

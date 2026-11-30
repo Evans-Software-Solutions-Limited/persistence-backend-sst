@@ -7,6 +7,7 @@ import {
 import {
   COACH_SESSION_ENTITY,
   MY_SESSION_ANSWER_ENTITY,
+  hasQueuedWrites,
   liveEntries,
   queueAnswerCommand,
   queueCancelSessionCommand,
@@ -169,7 +170,11 @@ export function useCoachSessionActions(
     ): Promise<SessionWriteResult> => {
       if (!userId) return { ok: false, error: SIGNED_OUT };
       const deps = { storage, userId };
-      if (online) {
+      // A write of this session still queued goes first: this edit queues
+      // behind it rather than racing it with the same revision.
+      const sendNow =
+        online && !hasQueuedWrites(storage, userId, target, scope);
+      if (sendNow) {
         const result = await api.updateCoachSession(target.id, patch, scope);
         if (result.ok) {
           rememberSessions(deps, result.value.series);
@@ -184,7 +189,10 @@ export function useCoachSessionActions(
           return { ok: false, error: result.error };
         }
       }
-      queueEditSessionCommand(deps, target, patch, scope, workoutName);
+      // Sent but unanswered: the server may already hold it.
+      queueEditSessionCommand(deps, target, patch, scope, workoutName, {
+        maybeSent: sendNow,
+      });
       await drain();
       return { ok: true, queued: true, sessions: [] };
     },
@@ -201,7 +209,11 @@ export function useCoachSessionActions(
     > => {
       if (!userId) return { ok: false, error: SIGNED_OUT };
       const deps = { storage, userId };
-      if (online && !target.id.startsWith("local-")) {
+      if (
+        online &&
+        !target.id.startsWith("local-") &&
+        !hasQueuedWrites(storage, userId, target, scope)
+      ) {
         const result = await api.cancelCoachSession(target.id, scope);
         if (result.ok) {
           rememberCancelled(deps, target, scope);

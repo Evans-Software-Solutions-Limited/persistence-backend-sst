@@ -141,6 +141,18 @@ in the coach Today header that opens its own page.
   `coaching/sessions/__tests__/sessionPushContract.test.ts`.
 - **Shared files:** appended only at list ends (ports, adapters, tables,
   `sync.command.ts` imports / blocks).
+- **Inspector Brad on 4cd13e0, fixed:** (1) the #594 hand merge dropped
+  the `);` closing `cached_coach_client_training`, so init failed on every
+  launch; restored, and the new `sqliteInitDdl.test.ts` runs the real
+  `initialize()` + `clearAll()` on Node's `node:sqlite` (expo-sqlite mocked
+  onto it), so a broken init statement now fails CI. (2) An online edit
+  with no answer is queued "maybe sent" (dispatched, never folded into);
+  a replay 409 `revision_conflict` whose `current` is exactly one revision
+  on and holds every sent field counts as synced, and later edits rebase.
+  (3) Online edit / cancel queue behind a queued write of the same session
+  (or one a "this and later" write reaches) instead of racing it
+  (`hasQueuedWrites`). (4) Reads keep the later occurrences a queued
+  "this and later" edit or cancel already changed.
 - Not verified: any device or staging run.
 
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)

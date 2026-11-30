@@ -1143,6 +1143,7 @@ ${indentSyncQueueDdl(8)}
         payload TEXT NOT NULL,
         synced_at TEXT NOT NULL,
         PRIMARY KEY (user_id, client_id)
+      );
       -- PER-144 the coach's calendar (visible week ± 2 weeks) and the
       -- athlete's upcoming coach sessions, one payload per user. New
       -- TABLEs, so CREATE TABLE IF NOT EXISTS covers upgrading installs.

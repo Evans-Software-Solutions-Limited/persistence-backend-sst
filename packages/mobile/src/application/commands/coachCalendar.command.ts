@@ -154,6 +154,60 @@ export function sessionSyncState(
   return isFoldable(create) ? "waiting" : "sending";
 }
 
+/** Sessions a queued "this and later" write of `target` reaches. */
+function seriesFrom(
+  sessions: readonly CoachSession[],
+  target: CoachSession,
+): CoachSession[] {
+  if (!target.seriesId) return [target];
+  return sessions.filter(
+    (s) =>
+      s.id === target.id ||
+      (s.seriesId === target.seriesId && s.startsAt >= target.startsAt),
+  );
+}
+
+/**
+ * Ids of the cached sessions a queued write still covers: the session each
+ * row is keyed on and, for a "this and later" edit or cancel, the series'
+ * later occurrences it already changed on the phone.
+ */
+function queuedSessionIds(
+  live: readonly SyncQueueEntry[],
+  sessions: readonly CoachSession[],
+): Set<string> {
+  const ids = new Set<string>();
+  for (const e of live) {
+    const id = sessionOf(e);
+    if (!id) continue;
+    ids.add(id);
+    if (!e.endpoint.endsWith("scope=series")) continue;
+    const target = sessions.find((s) => s.id === id);
+    if (target) for (const s of seriesFrom(sessions, target)) ids.add(s.id);
+  }
+  return ids;
+}
+
+/**
+ * Whether a write of `target` with `scope` overlaps one still queued. Then
+ * the new write goes in the queue behind it, not straight to the API: an
+ * online PATCH would carry the queued revision and miss the queued fields,
+ * and its answer would overwrite them in the cache.
+ */
+export function hasQueuedWrites(
+  storage: StoragePort,
+  userId: string,
+  target: CoachSession,
+  scope: SessionScope,
+): boolean {
+  const live = liveEntries(storage, COACH_SESSION_ENTITY, userId);
+  if (live.length === 0) return false;
+  const sessions = storage.getCachedCoachCalendar(userId)?.sessions ?? [];
+  const queued = queuedSessionIds(live, sessions);
+  const reach = scope === "series" ? seriesFrom(sessions, target) : [];
+  return [target, ...reach].some((s) => queued.has(s.id));
+}
+
 // ── The server answered online ─────────────────────────────────────────────
 
 /** A create or edit the server accepted online: its copies go in the cache. */
@@ -230,6 +284,11 @@ export function queueCreateSessionCommand(
  * Edit a session offline. Folds into a never-sent edit of the same session
  * and scope (keeping that edit's revision); otherwise queues a PATCH with
  * the revision the phone has.
+ *
+ * `maybeSent`: an online attempt got no answer, so the server may already
+ * hold this edit. The row is queued as sent: later edits don't fold into
+ * it (its replay may 409 against itself, see `applyCoachSessionRefusal`)
+ * and queue behind it instead.
  */
 export function queueEditSessionCommand(
   deps: CoachCalendarDeps,
@@ -237,6 +296,7 @@ export function queueEditSessionCommand(
   patch: CoachSessionPatch,
   scope: SessionScope,
   workoutName: string | null,
+  opts: { maybeSent?: boolean } = {},
 ): void {
   const { storage, userId } = deps;
   writeSessions(deps, (sessions) =>
@@ -247,11 +307,15 @@ export function queueEditSessionCommand(
   );
   const endpoint = sessionEndpoint(session.id, scope);
   const { expectedRevision: _ignored, ...fields } = patch;
-  const waiting = storage
-    .getQueuedEntriesForEntity(COACH_SESSION_ENTITY, `${userId}:${session.id}`)
-    .find(
-      (e) => e.method === "PATCH" && e.endpoint === endpoint && isFoldable(e),
-    );
+  const entityId = `${userId}:${session.id}`;
+  const waiting = opts.maybeSent
+    ? undefined
+    : storage
+        .getQueuedEntriesForEntity(COACH_SESSION_ENTITY, entityId)
+        .find(
+          (e) =>
+            e.method === "PATCH" && e.endpoint === endpoint && isFoldable(e),
+        );
   if (waiting) {
     const body = parseObject(waiting.payload) ?? {};
     storage.updateMutationPayload(waiting.id, { ...body, ...fields });
@@ -259,12 +323,18 @@ export function queueEditSessionCommand(
   }
   storage.enqueueMutation({
     entityType: COACH_SESSION_ENTITY,
-    entityId: `${userId}:${session.id}`,
+    entityId,
     operation: "update",
     payload: { ...fields, expectedRevision: session.revision },
     endpoint,
     method: "PATCH",
   });
+  if (opts.maybeSent) {
+    const row = storage
+      .getQueuedEntriesForEntity(COACH_SESSION_ENTITY, entityId)
+      .at(-1);
+    if (row) storage.markMutationDispatched(row.id);
+  }
 }
 
 export type CancelOutcome = "dropped" | "queued" | "busy";
@@ -487,6 +557,13 @@ export function applyCoachSessionRefusal(
   const body = parseObject(bodyText);
   const current = body?.current as CoachSession | undefined;
   if (!current || typeof current.id !== "string") return false;
+  if (body?.code === "revision_conflict" && alreadyApplied(entry, current)) {
+    // Our own edit, already on the server (its first send got no answer):
+    // it synced. Later edits move on from the revision it made.
+    applyCoachSessionSyncSuccess(storage, entry, { data: current });
+    storage.markMutationCompleted(entry.id);
+    return true;
+  }
   const stale = storage
     .getQueuedEntriesForEntity(COACH_SESSION_ENTITY, `${userId}:${id}`)
     .filter(
@@ -506,12 +583,52 @@ export function applyCoachSessionRefusal(
   return true;
 }
 
+/**
+ * A PATCH whose 409 copy is exactly one revision on from the one it sent
+ * and already holds every field it sent: the server took this edit before.
+ */
+function alreadyApplied(entry: SyncQueueEntry, current: CoachSession): boolean {
+  if (entry.method !== "PATCH" || current.cancelledAt) return false;
+  const body = parseObject(entry.payload);
+  const sent = sentRevision(entry);
+  if (!body || sent === null || current.revision !== sent + 1) return false;
+  const same = (a: unknown, b: unknown) => (a ?? null) === (b ?? null);
+  return Object.entries(body).every(([field, value]) => {
+    switch (field) {
+      case "expectedRevision":
+        return true;
+      case "startsAt":
+        return (
+          typeof value === "string" &&
+          Date.parse(value) === Date.parse(current.startsAt)
+        );
+      case "workoutId":
+        return same(value, current.workout?.id);
+      case "clientIds": {
+        if (!Array.isArray(value)) return false;
+        const have = current.attendees.map((a) => a.clientId).sort();
+        return [...(value as string[])].sort().join() === have.join();
+      }
+      case "kind":
+      case "durationMin":
+      case "location":
+      case "videoUrl":
+      case "notes":
+      case "reminderMinutes":
+        return same(value, current[field]);
+      default:
+        return false;
+    }
+  });
+}
+
 // ── Reads keep queued intent ───────────────────────────────────────────────
 
 /**
  * A calendar read keeps the phone's copy of every session with a write still
- * queued (it's newer), and sessions booked offline that the server hasn't
- * seen, when they fall in the range read.
+ * queued (it's newer), including the later occurrences a queued "this and
+ * later" edit or cancel reaches, and sessions booked offline that the server
+ * hasn't seen, when they fall in the range read.
  */
 export function reconcileCoachCalendar(
   storage: StoragePort,
@@ -522,7 +639,7 @@ export function reconcileCoachCalendar(
   const live = liveEntries(storage, COACH_SESSION_ENTITY, userId);
   const conflict = cached?.conflict ? { conflict: true } : {};
   if (!cached || live.length === 0) return { ...server, ...conflict };
-  const pending = new Set(live.map(sessionOf));
+  const pending = queuedSessionIds(live, cached.sessions);
   const touched = (s: CoachSession) =>
     pending.has(s.id) ||
     (isLocalSessionId(s.id) && pending.has(localBase(s.id)));
