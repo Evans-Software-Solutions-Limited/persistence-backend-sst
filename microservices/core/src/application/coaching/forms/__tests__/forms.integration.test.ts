@@ -3075,6 +3075,44 @@ describe("weight answers are saved to Body (PER-154, C4d)", () => {
     ]);
   });
 
+  it("a kept first weight question doesn't hide a changed second one", async () => {
+    const twoWeights = [
+      {
+        id: "am",
+        type: "number",
+        prompt: "Morning weight",
+        unit: "kg",
+        prefill: "weight",
+      },
+      {
+        id: "pm",
+        type: "number",
+        prompt: "Evening weight",
+        unit: "kg",
+        prefill: "weight",
+      },
+    ];
+    // Both filled with 82.4; the morning one kept, the evening one changed
+    // to 83 (Inspector Brad, #590).
+    const req = await sendForm(twoWeights);
+    expect(
+      (await answer(ATHLETE_C, req.id, { am: 82.4, pm: 83 }, undefined, ["am"]))
+        .status,
+    ).toBe(201);
+    expect((await weighIns()).map((r) => r.weightKg)).toEqual(["83.00"]);
+    // Both kept: nothing new.
+    const kept = await sendForm(twoWeights);
+    expect(
+      (
+        await answer(ATHLETE_C, kept.id, { am: 82.4, pm: 82.4 }, undefined, [
+          "am",
+          "pm",
+        ])
+      ).status,
+    ).toBe(201);
+    expect(await weighIns()).toHaveLength(1);
+  });
+
   it("a typed weight equal to a recent weigh-in is still saved: only the phone's prefilled list skips it", async () => {
     await db.insert(schema.bodyMeasurements).values({
       userId: ATHLETE_C,

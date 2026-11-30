@@ -60,8 +60,9 @@ export function formWeightAnswer(
 }
 
 /**
- * Save the form's weight answer to Body, in the caller's transaction, unless
- * the phone says it's the unchanged "Filled for you" answer (`prefilled`).
+ * Save the form's first answered weight question that the phone doesn't list
+ * as an unchanged "Filled for you" answer (`prefilled`) to Body, in the
+ * caller's transaction.
  * Returns true when a weigh-in was written.
  */
 export async function syncFormWeightToBody(
@@ -72,8 +73,13 @@ export async function syncFormWeightToBody(
   prefilled: readonly string[],
   now: Date,
 ): Promise<boolean> {
-  const weight = formWeightAnswer(questions, answers);
-  if (!weight || prefilled.includes(weight.questionId)) return false;
+  // Kept questions are left out before picking, so a kept first weight
+  // question doesn't hide a changed second one (Inspector Brad, #590).
+  const weight = formWeightAnswer(
+    questions.filter((q) => !prefilled.includes(q.id)),
+    answers,
+  );
+  if (!weight) return false;
   await new MeasurementRepository().create(
     clientId,
     { weightKg: weight.kg.toFixed(2), measuredAt: now },
