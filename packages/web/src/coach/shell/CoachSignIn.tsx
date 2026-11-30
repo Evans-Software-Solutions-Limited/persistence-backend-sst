@@ -153,7 +153,7 @@ export function CoachCallback() {
   useEffect(() => {
     if (!parsed.session) return;
     saveSession(parsed.session);
-    void navigate("/coach/clients", { replace: true });
+    void navigate("/coach/today", { replace: true });
   }, [parsed, navigate]);
   return (
     <div className="persistence-coach">
