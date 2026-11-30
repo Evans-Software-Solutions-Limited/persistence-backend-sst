@@ -133,6 +133,7 @@ export function ProgrammesLibraryContainer() {
         onNew={() => void navigate("/coach/library/programmes/new")}
         onOpen={(id) => void navigate(`/coach/library/programmes/${id}`)}
         onAssign={setAssignId}
+        duplicating={duplicate.busy}
         onDuplicate={(id) =>
           void duplicate.run(id).then((copy) => {
             if (copy) show(`Created ${copy.name}`);

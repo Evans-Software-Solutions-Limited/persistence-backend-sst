@@ -27,6 +27,8 @@ export interface ProgrammeDetailProps {
   onEdit: () => void;
   onAssign: () => void;
   onDuplicate: () => void;
+  /** A copy is being made: Duplicate waits for it. */
+  duplicating: boolean;
   onOpenWorkout: (workoutId: string) => void;
   onAskRemove: (assignmentId: string) => void;
   onCancelRemove: () => void;
@@ -53,7 +55,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
           type="button"
           className="btn sm"
           onClick={p.onDuplicate}
-          disabled={offline}
+          disabled={offline || p.duplicating}
         >
           <IconCopy size={16} />
           Duplicate

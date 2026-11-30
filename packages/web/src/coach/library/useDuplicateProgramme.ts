@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { isCoachApiError } from "../api/coachApi";
 import { useLibraryApi } from "./api";
@@ -16,8 +16,13 @@ export function useDuplicateProgramme() {
   const queryClient = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Guards a second click before React re-renders with `busy`: the create
+  // has no idempotency key, so a second run would make a second copy.
+  const inFlight = useRef(false);
 
   async function run(id: string): Promise<ProgramDetail | null> {
+    if (inFlight.current) return null;
+    inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
@@ -45,6 +50,7 @@ export function useDuplicateProgramme() {
       );
       return null;
     } finally {
+      inFlight.current = false;
       setBusy(false);
     }
   }

@@ -32,6 +32,8 @@ export interface ProgrammesLibraryProps {
   onOpen: (id: string) => void;
   onAssign: (id: string) => void;
   onDuplicate: (id: string) => void;
+  /** A copy is being made: Duplicate waits for it. */
+  duplicating: boolean;
   onAskDelete: (id: string) => void;
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
@@ -214,7 +216,7 @@ function Row(p: ProgrammesLibraryProps & { prog: ProgramSummary }) {
             type="button"
             className="btn xs ghost"
             onClick={() => p.onDuplicate(prog.id)}
-            disabled={offline}
+            disabled={offline || p.duplicating}
             aria-label={`Duplicate ${prog.name}`}
           >
             Duplicate

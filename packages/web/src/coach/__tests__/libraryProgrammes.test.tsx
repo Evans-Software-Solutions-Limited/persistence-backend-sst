@@ -352,6 +352,34 @@ describe("C12a Library → Programmes", () => {
     ).toBeTruthy();
   });
 
+  it("a double-click on Duplicate makes one copy", async () => {
+    let finish: (v: ReturnType<typeof detail>) => void = () => {};
+    const library = fakeLibraryApi({
+      programmes: vi.fn().mockResolvedValue(PROGRAMMES),
+      createProgramme: vi.fn(
+        () =>
+          new Promise<ReturnType<typeof detail>>((r) => {
+            finish = r;
+          }),
+      ),
+    });
+    openList(library);
+    const btn = await screen.findByRole("button", {
+      name: "Duplicate Lean bulk · Upper / Lower",
+    });
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    await waitFor(() => expect(library.createProgramme).toHaveBeenCalled());
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(btn);
+    finish(detail({ id: "copy", name: "Copy of Lean bulk · Upper / Lower" }));
+    expect(
+      await screen.findByText("Created Copy of Lean bulk · Upper / Lower"),
+    ).toBeTruthy();
+    expect(library.createProgramme).toHaveBeenCalledTimes(1);
+    expect((btn as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it("Duplicate failures show a banner", async () => {
     const library = fakeLibraryApi({
       programmes: vi.fn().mockResolvedValue(PROGRAMMES),
@@ -693,6 +721,29 @@ describe("C12b Programme detail", () => {
     await waitFor(() =>
       expect(currentPath()).toBe("/coach/library/programmes/copy-2"),
     );
+  });
+
+  it("a double-click on the header Duplicate makes one copy", async () => {
+    let finish: (v: ReturnType<typeof detail>) => void = () => {};
+    const library = fakeLibraryApi({
+      createProgramme: vi.fn(
+        () =>
+          new Promise<ReturnType<typeof detail>>((r) => {
+            finish = r;
+          }),
+      ),
+    });
+    openDetail(library);
+    const btn = await screen.findByRole("button", { name: "Duplicate" });
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    await waitFor(() => expect(library.createProgramme).toHaveBeenCalled());
+    expect((btn as HTMLButtonElement).disabled).toBe(true);
+    finish(detail({ id: "copy-3" }));
+    await waitFor(() =>
+      expect(currentPath()).toBe("/coach/library/programmes/copy-3"),
+    );
+    expect(library.createProgramme).toHaveBeenCalledTimes(1);
   });
 
   it("Edit order goes to the builder; Assign from Clients on it", async () => {

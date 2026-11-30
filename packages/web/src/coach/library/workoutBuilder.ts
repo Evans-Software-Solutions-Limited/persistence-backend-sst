@@ -31,11 +31,13 @@ export interface BuilderExercise {
   supersetGroup: number | null;
   /** Per-set reps; null = the old range below, unchanged. */
   reps: number[] | null;
-  targetSets: number;
+  /** Null as saved (a timed exercise, say) until the set editor touches it. */
+  targetSets: number | null;
   targetRepsMin: number;
   targetRepsMax: number;
   targetDurationSeconds: number | null;
-  restSeconds: number;
+  /** Null as saved until the rest stepper is used. */
+  restSeconds: number | null;
   notes: string | null;
 }
 
@@ -80,11 +82,13 @@ export function fromExercise(ex: WorkoutExercise): BuilderExercise {
     detail: cap(ex.exercise?.category ?? ""),
     supersetGroup: ex.supersetGroup,
     reps,
-    targetSets: ex.targetSets ?? DEFAULT_SETS,
+    // Kept as saved: the defaults only apply once the editor touches them,
+    // so an untouched exercise isn't rewritten as 3 sets / 90 s on Save.
+    targetSets: ex.targetSets,
     targetRepsMin: ex.targetRepsMin,
     targetRepsMax: ex.targetRepsMax,
     targetDurationSeconds: ex.targetDurationSeconds,
-    restSeconds: ex.restSeconds ?? DEFAULT_REST,
+    restSeconds: ex.restSeconds,
     notes: ex.notes,
   };
 }
@@ -128,7 +132,7 @@ export function newExercise(
 /** The reps to edit: an old range becomes one set per target at its top. */
 export function repsOf(ex: BuilderExercise): number[] {
   if (ex.reps) return [...ex.reps];
-  const count = Math.max(1, ex.targetSets);
+  const count = Math.max(1, ex.targetSets ?? DEFAULT_SETS);
   return Array.from({ length: count }, () =>
     clampReps(ex.targetRepsMax || DEFAULT_REPS),
   );
@@ -194,12 +198,16 @@ export function sameRepsForAll(ex: BuilderExercise): BuilderExercise {
 export function stepRest(ex: BuilderExercise, by: number): BuilderExercise {
   return {
     ...ex,
-    restSeconds: Math.min(MAX_REST, Math.max(0, ex.restSeconds + by)),
+    restSeconds: Math.min(
+      MAX_REST,
+      Math.max(0, (ex.restSeconds ?? DEFAULT_REST) + by),
+    ),
   };
 }
 
-/** "2:30". */
-export function restLabel(seconds: number): string {
+/** "2:30"; "—" when no rest is saved. */
+export function restLabel(seconds: number | null): string {
+  if (seconds === null) return "—";
   const m = Math.floor(seconds / 60);
   const s = seconds % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
@@ -210,7 +218,7 @@ const setWord = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
 /** Collapsed card line: "3 sets · 10, 8, 8" (or "3 sets · 8–12 reps"). */
 export function setsLine(ex: {
   reps: number[] | null;
-  targetSets: number;
+  targetSets: number | null;
   targetRepsMin: number;
   targetRepsMax: number;
 }): string {
@@ -221,7 +229,7 @@ export function setsLine(ex: {
     ex.targetRepsMin === ex.targetRepsMax
       ? `${ex.targetRepsMax}`
       : `${ex.targetRepsMin}–${ex.targetRepsMax}`;
-  return `${setWord(ex.targetSets)} · ${range} reps`;
+  return `${setWord(ex.targetSets ?? 0)} · ${range} reps`;
 }
 
 /** The same line for a saved workout's exercise (C12b, C12e). */

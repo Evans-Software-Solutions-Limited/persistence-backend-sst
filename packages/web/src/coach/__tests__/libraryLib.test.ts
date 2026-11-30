@@ -346,12 +346,56 @@ describe("set editor rules (C5 on the web, PER-139's rules)", () => {
     );
     expect(old.reps).toBeNull();
     expect(old.name).toBe("Exercise");
-    expect(old.restSeconds).toBe(90);
+    expect(old.restSeconds).toBeNull();
     expect(old.key).toMatch(/^ex-/);
     expect(setsLine(old)).toBe("3 sets · 8–12 reps");
     expect(repsOf(old)).toEqual([12, 12, 12]);
     expect(repsOf({ ...old, targetSets: 0, targetRepsMax: 0 })).toEqual([10]);
-    expect(fromExercise(exercise({ targetSets: null })).targetSets).toBe(3);
+    expect(fromExercise(exercise({ targetSets: null })).targetSets).toBeNull();
+  });
+
+  it("keeps a saved null set count and rest until the editor touches them", () => {
+    // A timed exercise saved with only a duration: no sets, no rest.
+    const timed = exercise({
+      name: "Plank",
+      setTargets: undefined,
+      targetSets: null,
+      targetRepsMin: 0,
+      targetRepsMax: 0,
+      targetDurationSeconds: 60,
+      restSeconds: null,
+    });
+    const w = workout({ exercises: [timed] });
+    const sent = toWorkoutInput(workoutValues(w)).exercises[0];
+    expect(sent).toMatchObject({
+      targetSets: null,
+      restSeconds: null,
+      targetDurationSeconds: 60,
+    });
+    expect(sent).not.toHaveProperty("setTargets");
+    expect(duplicateInput(w).exercises[0]).toMatchObject({
+      targetSets: null,
+      restSeconds: null,
+    });
+    // An edit that doesn't touch it isn't a change.
+    expect(sameWorkout(workoutValues(w), workoutValues(w))).toBe(true);
+    expect(
+      sameWorkout(
+        workoutValues(w),
+        workoutValues({
+          ...w,
+          exercises: [{ ...timed, targetSets: 3, restSeconds: 90 }],
+        }),
+      ),
+    ).toBe(false);
+    // The editor starts from the defaults once it's touched.
+    const b = fromExercise(timed);
+    expect(repsOf(b)).toEqual([10, 10, 10]);
+    expect(addSet(b).reps).toEqual([10, 10, 10, 10]);
+    expect(stepRest(b, 15).restSeconds).toBe(105);
+    expect(stepRest(b, -15).restSeconds).toBe(75);
+    expect(restLabel(b.restSeconds)).toBe("—");
+    expect(setsLine(b)).toBe("0 sets · 0 reps");
   });
 
   it("edits sets: type, step, add, remove, same for all, rest", () => {

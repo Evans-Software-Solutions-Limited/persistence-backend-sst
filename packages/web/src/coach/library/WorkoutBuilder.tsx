@@ -423,7 +423,7 @@ function ExerciseCard(
                 type="button"
                 className="ibtn"
                 aria-label="Less rest"
-                disabled={ex.restSeconds <= 0}
+                disabled={ex.restSeconds !== null && ex.restSeconds <= 0}
                 onClick={() => change(stepRest(ex, -REST_STEP))}
               >
                 −

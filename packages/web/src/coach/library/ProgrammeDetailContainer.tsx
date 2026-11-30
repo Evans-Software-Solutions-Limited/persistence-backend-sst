@@ -93,6 +93,7 @@ export function ProgrammeDetailContainer() {
           void navigate(`/coach/library/programmes/${prog.id}/edit`)
         }
         onAssign={() => setAssigning(true)}
+        duplicating={duplicate.busy}
         onDuplicate={() =>
           void duplicate.run(prog.id).then((copy) => {
             if (copy) void navigate(`/coach/library/programmes/${copy.id}`);
