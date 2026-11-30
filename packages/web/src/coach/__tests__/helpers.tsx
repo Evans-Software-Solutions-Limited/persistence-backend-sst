@@ -39,6 +39,8 @@ import {
   fakeNotificationsApi,
   type FakeNotificationsApi,
 } from "./notificationsFixtures";
+import { LibraryApiContext, type LibraryApi } from "../library/api";
+import { fakeLibraryApi, type FakeLibraryApi } from "./libraryFixtures";
 
 /** Shared fixtures and a fake API for the coach container tests. */
 
@@ -500,6 +502,7 @@ export function renderCoach(
     path,
     api,
     notifications = fakeNotificationsApi(),
+    library = fakeLibraryApi(),
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     }),
@@ -509,6 +512,8 @@ export function renderCoach(
     api: FakeApi;
     /** PER-131: the notifications routes (a quiet fake by default). */
     notifications?: FakeNotificationsApi;
+    /** PER-152: programmes and workouts (none by default). */
+    library?: FakeLibraryApi;
     queryClient?: QueryClient;
   },
 ) {
@@ -519,15 +524,17 @@ export function renderCoach(
         <NotificationsApiContext.Provider
           value={notifications as unknown as NotificationsApi}
         >
-          <MemoryRouter initialEntries={[route]}>
-            <div className="persistence-coach">
-              <Routes>
-                <Route path={path} element={ui} />
-                <Route path="*" element={<p>elsewhere</p>} />
-              </Routes>
-            </div>
-            <LocationSpy />
-          </MemoryRouter>
+          <LibraryApiContext.Provider value={library as unknown as LibraryApi}>
+            <MemoryRouter initialEntries={[route]}>
+              <div className="persistence-coach">
+                <Routes>
+                  <Route path={path} element={ui} />
+                  <Route path="*" element={<p>elsewhere</p>} />
+                </Routes>
+              </div>
+              <LocationSpy />
+            </MemoryRouter>
+          </LibraryApiContext.Provider>
         </NotificationsApiContext.Provider>
       </CoachApiContext.Provider>
     </QueryClientProvider>,

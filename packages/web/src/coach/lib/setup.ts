@@ -19,14 +19,15 @@ import { effectiveRule, ruleDetail, ruleSummary } from "./schedule";
  */
 
 /**
- * Sections with a web editor, in the canvas order. Programme (PER-112) and
- * resources (PER-122) have no live backend handler yet, so they are not
- * listed; when their tickets ship, add them here with an editor. A section
- * that still answers 422 `section_unavailable` is hidden at run time too.
+ * Sections with a web editor, in the canvas order. Programme has one since
+ * PER-152. Resources (PER-122) has no web editor yet, so it is not listed.
+ * A section that still answers 422 `section_unavailable` is hidden at run
+ * time too.
  */
 export const WEB_SECTIONS: readonly SetupSection[] = [
   "starter_form",
   "repeating_form",
+  "programme",
   "nutrition_target",
   "meal_plan",
   "welcome_message",
@@ -47,6 +48,17 @@ export interface Library {
   forms: Map<string, CoachForm>;
   schedules: Map<string, FormSchedule>;
   plans: Map<string, MealPlan>;
+  /** PER-152: the coach's programmes, for the Programme section. */
+  programmes?: Map<string, SetupProgramme>;
+}
+
+/** What the set-up step shows of a programme. */
+export interface SetupProgramme {
+  id: string;
+  name: string;
+  durationWeeks: number | null;
+  daysPerWeek: number;
+  workoutCount: number;
 }
 
 export function emptyLibrary(): Library {
@@ -57,12 +69,25 @@ export function buildLibrary(
   forms: CoachForm[] | undefined,
   schedules: FormSchedule[] | undefined,
   plans: MealPlan[] | undefined,
+  programmes?: SetupProgramme[],
 ): Library {
   return {
     forms: new Map((forms ?? []).map((f) => [f.id, f])),
     schedules: new Map((schedules ?? []).map((s) => [s.id, s])),
     plans: new Map((plans ?? []).map((p) => [p.id, p])),
+    programmes: new Map((programmes ?? []).map((p) => [p.id, p])),
   };
+}
+
+export function programmeTitle(lib: Library, id: string | null): string {
+  return (id && lib.programmes?.get(id)?.name) || "Programme";
+}
+
+/** "12 wk · 4 a week · 4 workouts" / "Ongoing · 3 a week · 3 workouts". */
+export function programmeMeta(p: SetupProgramme | undefined): string {
+  if (!p) return "";
+  const length = p.durationWeeks === null ? "Ongoing" : `${p.durationWeeks} wk`;
+  return `${length} · ${p.daysPerWeek} a week · ${plural(p.workoutCount, "workout", "workouts")}`;
 }
 
 export function itemsOf(
@@ -143,6 +168,10 @@ export function checklistSummary(
       return items.length === 1
         ? (lib.plans.get(items[0].refId ?? "")?.name ?? "1 plan")
         : plural(items.length, "plan", "plans");
+    case "programme":
+      return items.length === 1
+        ? programmeTitle(lib, items[0].refId)
+        : plural(items.length, "programme", "programmes");
     case "welcome_message":
       return `“${truncate(String((items[0].config.text as string | undefined) ?? ""), 25)}”`;
     default:
@@ -179,6 +208,8 @@ export function overviewSummary(
       return items
         .map((i) => lib.plans.get(i.refId ?? "")?.name ?? "Meal plan")
         .join(" · ");
+    case "programme":
+      return items.map((i) => programmeTitle(lib, i.refId)).join(" · ");
     case "welcome_message":
       return `“${truncate(String((items[0].config.text as string | undefined) ?? ""), 48)}”`;
     default:
@@ -285,6 +316,9 @@ export function readyLines(
     lines.push(
       `Targets: ${formatKcal(t.dailyKcal)} kcal · ${formatKcal(t.proteinG)} g protein`,
     );
+  }
+  for (const item of itemsOf(detail, "programme")) {
+    lines.push(programmeTitle(lib, item.refId));
   }
   for (const item of itemsOf(detail, "meal_plan")) {
     lines.push(lib.plans.get(item.refId ?? "")?.name ?? "A meal plan");
