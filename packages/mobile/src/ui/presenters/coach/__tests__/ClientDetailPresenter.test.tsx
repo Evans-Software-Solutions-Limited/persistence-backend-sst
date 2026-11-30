@@ -1,5 +1,5 @@
 import { fireEvent } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { ScrollView, Text } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
   ClientDetailPresenter,
@@ -724,6 +724,22 @@ describe("ClientDetailPresenter — C3 Overview frame (PER-151)", () => {
     expect(onOpenTab).toHaveBeenLastCalledWith("check-ins");
     fireEvent.press(getByTestId("slot-photos-link"));
     expect(onOpenTab).toHaveBeenLastCalledWith("photos");
+  });
+
+  it("a section link scrolls the page back to the top", () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    try {
+      const { getByTestId } = render({ onOpenTab: jest.fn() });
+      // Other scrollers on the page settle on mount; only the press counts.
+      scrollTo.mockClear();
+      fireEvent.press(getByTestId("slot-check-in-link"));
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+      scrollTo.mockClear();
+      fireEvent.press(getByTestId("slot-photos-link"));
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+    } finally {
+      scrollTo.mockRestore();
+    }
   });
 
   it("without a tab handler the sections have no link", () => {

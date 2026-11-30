@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { RefreshControl, ScrollView, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
@@ -209,6 +209,17 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
 
   const insets = useSafeAreaInsets();
   const slots = props.overviewSlots ?? {};
+  const scrollRef = useRef<ScrollView>(null);
+  const { onOpenTab } = props;
+  // A section link sits far down the Overview. Without this the new tab
+  // opens at the old offset, header off-screen. The tab strip keeps its
+  // offset: it sits under the header, so the coach is already near the top.
+  const openTab = onOpenTab
+    ? (tab: OverviewLinkTab) => {
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+        onOpenTab(tab);
+      }
+    : undefined;
 
   if (isLoading && detail === null) {
     return (
@@ -233,6 +244,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
   return (
     <View flex={1} paddingTop={insets.top} testID="client-detail">
       <ScrollView
+        ref={scrollRef}
         testID="client-detail-scroll"
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingBottom: 100 }}
@@ -345,10 +357,10 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
               title="Latest check-in"
               content={slots.checkIn}
               link={
-                props.onOpenTab
+                openTab
                   ? {
                       label: "Check-ins",
-                      onPress: () => props.onOpenTab!("check-ins"),
+                      onPress: () => openTab("check-ins"),
                     }
                   : undefined
               }
@@ -359,10 +371,10 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
               title="Progress photos"
               content={slots.photos}
               link={
-                props.onOpenTab
+                openTab
                   ? {
                       label: "Compare",
-                      onPress: () => props.onOpenTab!("photos"),
+                      onPress: () => openTab("photos"),
                     }
                   : undefined
               }
