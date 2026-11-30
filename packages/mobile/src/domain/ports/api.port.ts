@@ -216,6 +216,7 @@ import type {
   CoachNotificationSettingsInput,
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 
 /**
  * Port for remote SST API operations.
@@ -2042,6 +2043,38 @@ export interface ApiPort extends ReferralsPort {
   putCoachNotificationSettings(
     input: CoachNotificationSettingsInput,
   ): Promise<Result<CoachNotificationSettings, CoachSettingsSaveError>>;
+  // -- PER-142 (APP-H2): a client's training review, coach side (BE-H1) --
+
+  /**
+   * `GET /trainers/me/clients/:clientId/training-review?window=7d`: Worked
+   * (7 days), Strength over 4 weeks and PRs hit. A 403 / 404 means the
+   * coach can no longer see this client.
+   */
+  getCoachClientTrainingReview(
+    clientId: string,
+  ): Promise<Result<CoachTrainingReview, ApiError>>;
+
+  // -- PER-153: Stream push devices through the server --
+
+  /**
+   * `POST /chat/devices`: give this phone's push token to the caller (the
+   * server takes it off any other user first). Athletes only: 403
+   * `chat_push_coach` for coaches, 403 `chat_not_available` without a chat.
+   */
+  registerChatDevice(input: {
+    token: string;
+    provider: "apn" | "firebase";
+  }): Promise<Result<void, ApiError>>;
+  /**
+   * `POST /chat/devices/remove`: remove the caller's own device. 404
+   * `device_not_found` when another user holds it.
+   */
+  removeChatDevice(token: string): Promise<Result<void, ApiError>>;
+  /**
+   * `POST /chat/devices/release`: unauthenticated. Release this phone's token
+   * from whoever holds it (signed out while offline). Unknown tokens are fine.
+   */
+  releaseChatDevice(token: string): Promise<Result<void, ApiError>>;
 
   // -- PER-157: reopening Mealprint shows the last result --
 
