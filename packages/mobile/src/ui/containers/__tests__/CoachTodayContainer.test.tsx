@@ -195,6 +195,20 @@ describe("CoachTodayContainer (C2b)", () => {
     expect(v.getByLabelText("All, 2")).toBeTruthy();
   });
 
+  it("a done mark reloads the feed, so the bell drops the event the server read", async () => {
+    const h = setUp();
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+    expect(v.getByLabelText("Notifications, 4 unread")).toBeTruthy();
+
+    // The actioned POST also sets readAt server-side: the next feed is lower.
+    h.api.coachFeed = { ...h.api.coachFeed!, unreadCount: 3 };
+    fireEvent.press(v.getByTestId("coach-today-action-t5"));
+    await settle();
+    expect(mockSync).toHaveBeenCalled();
+    expect(v.getByLabelText("Notifications, 3 unread")).toBeTruthy();
+  });
+
   it("tapping a person opens them; the practice row has no person to open", async () => {
     const h = setUp();
     const v = h.render(<CoachTodayContainer now={() => NOW} />);

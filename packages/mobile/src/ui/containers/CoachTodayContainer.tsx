@@ -39,7 +39,8 @@ import {
  * Reads `GET /trainers/me/today` cache-first (SQLite, so it opens offline),
  * the feed for the bell's unread count, and the roster for the Clients
  * cell. Acting on a row opens the place to act and marks it done; a plain
- * Done only marks it. Done marks are queued, so they work offline too.
+ * Done only marks it. Done marks are queued, so they work offline too; once
+ * one drains the feed reloads, since the server also reads the event.
  */
 export function CoachTodayContainer({
   now = () => new Date(),
@@ -122,7 +123,11 @@ export function CoachTodayContainer({
     if (action.kind === "open") {
       router.push(routeForTarget(action.target, "Today") as never);
     }
-    void markDone(eventId);
+    // The done mark also sets readAt server-side: reload the feed once it
+    // has drained so the bell's unread count follows (as the web does).
+    void markDone(eventId)
+      .then(() => refreshFeed({ silent: true }))
+      .catch(() => {});
   };
 
   const onOpenPerson = (eventId: string) => {
