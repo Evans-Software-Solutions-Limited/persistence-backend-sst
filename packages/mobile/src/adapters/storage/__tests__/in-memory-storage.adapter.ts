@@ -113,6 +113,10 @@ import type {
   CoachResource,
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
+import type {
+  CoachClientChanges,
+  CoachClientTrainingWeek,
+} from "@/domain/models/coachClientSections";
 
 /**
  * In-memory storage adapter for testing.
@@ -2516,6 +2520,42 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   clearCachedCoachClientPhotos(userId: string, clientId: string): void {
     this.coachClientPhotos.delete(`${userId}|${clientId}`);
+  }
+
+  // -- PER-159: coach client Overview / Training sections --
+  private coachTrainingWeeks = new Map<string, string>();
+  private coachChanges = new Map<string, string>();
+
+  getCachedCoachClientTrainingWeek(
+    userId: string,
+    clientId: string,
+  ): CoachClientTrainingWeek | null {
+    const hit = this.coachTrainingWeeks.get(`${userId}|${clientId}`);
+    return hit ? (JSON.parse(hit) as CoachClientTrainingWeek) : null;
+  }
+
+  cacheCoachClientTrainingWeek(
+    userId: string,
+    clientId: string,
+    value: CoachClientTrainingWeek,
+  ): void {
+    this.coachTrainingWeeks.set(`${userId}|${clientId}`, JSON.stringify(value));
+  }
+
+  getCachedCoachClientChanges(
+    userId: string,
+    clientId: string,
+  ): CoachClientChanges | null {
+    const hit = this.coachChanges.get(`${userId}|${clientId}`);
+    return hit ? (JSON.parse(hit) as CoachClientChanges) : null;
+  }
+
+  cacheCoachClientChanges(
+    userId: string,
+    clientId: string,
+    value: CoachClientChanges,
+  ): void {
+    this.coachChanges.set(`${userId}|${clientId}`, JSON.stringify(value));
   }
 }
 

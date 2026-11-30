@@ -1,0 +1,686 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { ClientPage } from "../clients/ClientPage";
+import type { ClientPhotos } from "../photos/types";
+import type {
+  ClientDetailSlice,
+  CoachChanges,
+  HabitsWeek,
+  TrainingWeek,
+} from "../clients/sections/types";
+import {
+  bodyView,
+  changeText,
+  dayLabel,
+  dayMonth,
+  habitTarget,
+  hours,
+  minutes,
+  monthOf,
+  recordValue,
+  signed,
+  stripRecord,
+  volume,
+  weekdayLetter,
+} from "../clients/sections/lib";
+import {
+  CLIENT_ID,
+  apiError,
+  fakeApi,
+  fakePhotosApi,
+  fakeSectionsApi,
+  renderCoach,
+  setOnline,
+  settings,
+} from "./helpers";
+
+/**
+ * PER-159: the C3 Overview and C3.1 Training sections on the web, through
+ * the client page: data, empty, switch off, refused, offline and failed.
+ */
+
+const PATH = "/coach/clients/:clientId/:tab?";
+
+afterEach(() => {
+  cleanup();
+  setOnline(true);
+});
+
+const WEEK: TrainingWeek = {
+  timezone: "Europe/London",
+  from: "2026-10-20",
+  to: "2026-10-26",
+  days: [
+    {
+      date: "2026-10-20",
+      sessions: [{ id: "s1", name: "Upper A" }],
+      record: null,
+    },
+    {
+      date: "2026-10-21",
+      sessions: [{ id: "s2", name: "Lower A" }],
+      record: { exerciseName: "Squat", recordType: "3rm", value: 142.5 },
+    },
+    { date: "2026-10-22", sessions: [], record: null },
+    { date: "2026-10-23", sessions: [], record: null },
+    { date: "2026-10-24", sessions: [], record: null },
+    { date: "2026-10-25", sessions: [], record: null },
+    { date: "2026-10-26", sessions: [], record: null },
+  ],
+  sessions: [
+    {
+      id: "s2",
+      name: "Lower A",
+      date: "2026-10-21",
+      startedAt: "2026-10-21T07:00:00.000Z",
+      durationSeconds: 3660,
+      volumeKg: 5300,
+      sets: 23,
+      record: true,
+    },
+    {
+      id: "s1",
+      name: "Upper A",
+      date: "2026-10-20",
+      startedAt: "2026-10-20T07:00:00.000Z",
+      durationSeconds: 3240,
+      volumeKg: 3800,
+      sets: 1,
+      record: false,
+    },
+  ],
+  totals: { workouts: 2, durationSeconds: 6900, volumeKg: 9100, sets: 24 },
+  prs: 1,
+  sessionsTarget: 4,
+  asOf: "2026-10-26T12:00:00.000Z",
+};
+
+const DETAIL: ClientDetailSlice = {
+  goal: {
+    id: "g1",
+    title: "Lean bulk",
+    targetDate: "2027-01-31",
+    weight: { startKg: 80.2, nowKg: 82.4, targetKg: 84 },
+  },
+  prs: [
+    {
+      type: "1rm",
+      exerciseName: "Squat",
+      value: 142.5,
+      unit: "kg",
+      achievedAt: "2026-10-21T07:40:00.000Z",
+    },
+    {
+      type: "10rm",
+      exerciseName: "Hip thrust",
+      value: 160,
+      unit: "kg",
+      achievedAt: null,
+    },
+  ],
+  notes: [
+    {
+      id: "n1",
+      noteType: "progress",
+      title: "Knee",
+      content: "Left knee: no deep lunges.",
+      createdAt: "2026-10-14T10:00:00.000Z",
+    },
+    {
+      id: "n2",
+      noteType: "progress",
+      title: "Times",
+      content: "Prefers early sessions.",
+      createdAt: "2026-10-01T10:00:00.000Z",
+    },
+    {
+      id: "n3",
+      noteType: "progress",
+      title: "Old",
+      content: "An older note.",
+      createdAt: "2026-09-01T10:00:00.000Z",
+    },
+  ],
+};
+
+const HABITS: HabitsWeek = {
+  from: "2026-10-20",
+  to: "2026-10-26",
+  habits: [
+    {
+      goalId: "h1",
+      category: "steps",
+      label: "Steps",
+      targetValue: 8000,
+      unit: "steps",
+      daysDone: 6,
+      days: [true, true, true, true, true, true, false],
+    },
+    {
+      goalId: "h2",
+      category: "custom",
+      label: "Creatine",
+      targetValue: 1,
+      unit: "x",
+      daysDone: 7,
+      days: [true, true, true, true, true, true, true],
+    },
+  ],
+  asOf: "x",
+};
+
+const CHANGES: CoachChanges = {
+  changes: [
+    {
+      kind: "programme_added",
+      at: "2026-10-27T09:00:00.000Z",
+      name: "Mobility",
+      fromName: null,
+    },
+    {
+      kind: "workout_swapped",
+      at: "2026-10-13T09:00:00.000Z",
+      name: "Split squats",
+      fromName: "Lunges",
+    },
+  ],
+  asOf: "x",
+};
+
+function photoSet(): ClientPhotos {
+  const photo = (pose: "front" | "side" | "back") => ({
+    id: `p-${pose}`,
+    pose,
+    bytes: 1,
+    width: 10,
+    height: 10,
+    url: `https://cdn.test/${pose}`,
+    expiresAt: "2026-10-26T12:05:00.000Z",
+  });
+  return {
+    sets: [
+      {
+        id: "set-1",
+        takenOn: "2026-10-26",
+        source: "camera",
+        status: "ready",
+        createdAt: "2026-10-26T08:00:00.000Z",
+        updatedAt: "2026-10-26T08:00:00.000Z",
+        photos: [photo("front"), photo("side"), photo("back")],
+        weight: null,
+        bodyFat: null,
+      },
+    ],
+    asOf: "2026-10-26T12:00:00.000Z",
+  };
+}
+
+/** A section once the client page has loaded. */
+const section = (container: HTMLElement, id: string) => {
+  const el = container.querySelector<HTMLElement>(`[data-slot="${id}"]`);
+  if (!el) throw new Error(`no ${id} section yet`);
+  return el;
+};
+
+/** Waits for the page, then the section. */
+const findSection = (container: HTMLElement, id: string) =>
+  waitFor(() => section(container, id));
+
+function openOverview(
+  opts: {
+    sections?: ReturnType<typeof fakeSectionsApi>;
+    photos?: ReturnType<typeof fakePhotosApi>;
+    api?: ReturnType<typeof fakeApi>;
+  } = {},
+) {
+  return renderCoach(<ClientPage />, {
+    route: `/coach/clients/${CLIENT_ID}/overview`,
+    path: PATH,
+    api: opts.api ?? fakeApi(),
+    sections: opts.sections,
+    photos: opts.photos,
+  });
+}
+
+function openTraining(sections = fakeSectionsApi()) {
+  return renderCoach(<ClientPage />, {
+    route: `/coach/clients/${CLIENT_ID}/training`,
+    path: PATH,
+    api: fakeApi(),
+    sections,
+  });
+}
+
+describe("Overview sections (C3)", () => {
+  it("fills Training, Body, Habits, notes, check-in and photos", async () => {
+    // jsdom has no object URLs; the tiles only need to render.
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockRejectedValue(new Error("no images in tests"));
+    const sections = fakeSectionsApi({
+      trainingWeek: vi.fn().mockResolvedValue(WEEK),
+      clientDetail: vi.fn().mockResolvedValue(DETAIL),
+      bodyTrend: vi.fn().mockResolvedValue([
+        { date: "2026-10-10", weightKg: 81.5, bodyFat: 15 },
+        { date: "2026-10-20", weightKg: 82, bodyFat: null },
+        { date: "2026-10-25", weightKg: 82.4, bodyFat: 14.5 },
+      ]),
+      habitsWeek: vi.fn().mockResolvedValue(HABITS),
+    });
+    const photos = fakePhotosApi({
+      clientPhotos: vi.fn().mockResolvedValue(photoSet()),
+    });
+    const { container } = openOverview({ sections, photos });
+
+    const training = await waitFor(() => {
+      const s = section(container, "last-7-days");
+      expect(within(s).getByText("Lower A")).toBeTruthy();
+      return s;
+    });
+    expect(within(training).getByText("Squat 142.5")).toBeTruthy();
+    expect(within(training).getAllByText("Rest")).toHaveLength(5);
+    expect(within(training).getByText("9.1 t")).toBeTruthy();
+    expect(within(training).getByText("1:55 h")).toBeTruthy();
+    expect(within(training).getByText("/4")).toBeTruthy();
+    expect(within(training).getByText("PR")).toBeTruthy();
+
+    const body = await waitFor(() => {
+      const s = section(container, "body");
+      expect(within(s).getByText("82.4")).toBeTruthy();
+      return s;
+    });
+    expect(within(body).getByText("+0.4 this week")).toBeTruthy();
+    expect(within(body).getByText("14.5 %")).toBeTruthy();
+    expect(within(body).getByText("84 kg by Jan")).toBeTruthy();
+
+    const habits = await waitFor(() => {
+      const s = section(container, "habits");
+      expect(within(s).getByText("Steps")).toBeTruthy();
+      return s;
+    });
+    expect(within(habits).getByText("8,000")).toBeTruthy();
+    expect(within(habits).getByLabelText("6 of 7 days")).toBeTruthy();
+    expect(within(habits).getByText("7 / 7")).toBeTruthy();
+
+    const notes = section(container, "notes");
+    expect(within(notes).getByText("Left knee: no deep lunges.")).toBeTruthy();
+    expect(within(notes).queryByText("An older note.")).toBeNull();
+
+    const checkIn = await waitFor(() => {
+      const s = section(container, "check-in");
+      expect(within(s).getByText("Energy this week")).toBeTruthy();
+      return s;
+    });
+    expect(within(checkIn).getByText("New")).toBeTruthy();
+    expect(within(checkIn).getByText(/Work deadline/)).toBeTruthy();
+    expect(within(checkIn).getByText("up from before")).toBeTruthy();
+    expect(
+      within(checkIn)
+        .getByRole("link", { name: "Review check-in" })
+        .getAttribute("href"),
+    ).toBe(`/coach/clients/${CLIENT_ID}/check-ins`);
+
+    const photosSection = await waitFor(() => {
+      const s = section(container, "photos");
+      expect(
+        within(s).getByRole("heading", { name: "Progress photos · 26 Oct" }),
+      ).toBeTruthy();
+      return s;
+    });
+    expect(
+      within(photosSection).getByRole("img", { name: "Front" }),
+    ).toBeTruthy();
+    expect(
+      within(photosSection).getByRole("link", { name: "Compare" }),
+    ).toBeTruthy();
+    fetchSpy.mockRestore();
+  });
+
+  it("says when each section has nothing yet", async () => {
+    const { container } = openOverview({
+      api: fakeApi({
+        responses: vi.fn().mockResolvedValue({ data: [], nextCursor: null }),
+      }),
+    });
+    expect(
+      await within(await findSection(container, "last-7-days")).findByText(
+        "No workouts from Sam in the last 7 days.",
+      ),
+    ).toBeTruthy();
+    expect(
+      await within(await findSection(container, "body")).findByText(
+        "No weigh-ins from Sam yet.",
+      ),
+    ).toBeTruthy();
+    expect(
+      await within(await findSection(container, "habits")).findByText(
+        "Sam has no habits set.",
+      ),
+    ).toBeTruthy();
+    expect(
+      await within(await findSection(container, "notes")).findByText(
+        "No notes on Sam yet.",
+      ),
+    ).toBeTruthy();
+    expect(
+      await within(await findSection(container, "check-in")).findByText(
+        "No check-ins from Sam yet.",
+      ),
+    ).toBeTruthy();
+    const photos = await findSection(container, "photos");
+    expect(
+      await within(photos).findByText("No progress photos from Sam yet."),
+    ).toBeTruthy();
+  });
+
+  it("names a weekly target even with no workouts", async () => {
+    const sections = fakeSectionsApi({
+      trainingWeek: vi.fn().mockResolvedValue({
+        ...WEEK,
+        days: [],
+        sessions: [],
+        totals: { workouts: 0, durationSeconds: 0, volumeKg: 0, sets: 0 },
+      }),
+    });
+    const { container } = openOverview({ sections });
+    expect(
+      await within(await findSection(container, "last-7-days")).findByText(
+        "No workouts from Sam in the last 7 days (target 4 a week).",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("respects the C3.9 switches: no read, and a link to Settings", async () => {
+    const sections = fakeSectionsApi();
+    const photos = fakePhotosApi();
+    const api = fakeApi({
+      settings: vi.fn().mockResolvedValue(
+        settings({
+          features: {
+            nutrition: true,
+            checkIns: false,
+            photos: false,
+            habits: false,
+            messages: true,
+            resources: true,
+          },
+        }),
+      ),
+    });
+    const { container } = openOverview({ sections, photos, api });
+    expect(
+      await within(await findSection(container, "habits")).findByText(
+        "Habits are switched off for Sam.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(section(container, "check-in")).getByText(
+        "Check-ins are switched off for Sam.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(section(container, "photos")).getByText(
+        "Progress photos are switched off for Sam.",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(section(container, "habits"))
+        .getByRole("link", { name: "Settings" })
+        .getAttribute("href"),
+    ).toBe(`/coach/clients/${CLIENT_ID}/settings`);
+    // Training and Body have no switch.
+    expect(
+      await within(await findSection(container, "body")).findByText(
+        "No weigh-ins from Sam yet.",
+      ),
+    ).toBeTruthy();
+    // A switch read before the query started means no request at all.
+    await waitFor(() => expect(sections.trainingWeek).toHaveBeenCalled());
+  });
+
+  it("shows the server's refusals: habits off, photos off or not shared", async () => {
+    const sections = fakeSectionsApi({
+      habitsWeek: vi
+        .fn()
+        .mockRejectedValue(apiError(403, { code: "habits_off" })),
+    });
+    const photos = fakePhotosApi({
+      clientPhotos: vi
+        .fn()
+        .mockRejectedValue(
+          apiError(403, { code: "photo_sharing_not_granted" }),
+        ),
+    });
+    const { container } = openOverview({ sections, photos });
+    expect(
+      await within(await findSection(container, "habits")).findByText(
+        "Habits are switched off for Sam.",
+      ),
+    ).toBeTruthy();
+    expect(
+      await within(await findSection(container, "photos")).findByText(
+        "Sam hasn't shared progress photos with you.",
+      ),
+    ).toBeTruthy();
+    // A refusal is never retried.
+    expect(sections.habitsWeek).toHaveBeenCalledTimes(1);
+    cleanup();
+
+    const photosOff = fakePhotosApi({
+      clientPhotos: vi
+        .fn()
+        .mockRejectedValue(apiError(403, { code: "photos_off" })),
+    });
+    const second = openOverview({ photos: photosOff });
+    expect(
+      await within(await findSection(second.container, "photos")).findByText(
+        "Progress photos are switched off for Sam.",
+      ),
+    ).toBeTruthy();
+    cleanup();
+
+    const ended = fakePhotosApi({
+      clientPhotos: vi
+        .fn()
+        .mockRejectedValue(apiError(403, { code: "not_your_client" })),
+    });
+    const third = openOverview({ photos: ended });
+    expect(
+      await within(await findSection(third.container, "photos")).findByText(
+        "Coaching with Sam has ended.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("offline: each section says it loads when back online, and retries", async () => {
+    setOnline(false);
+    const offline = apiError(0, null, true);
+    const sections = fakeSectionsApi({
+      trainingWeek: vi
+        .fn()
+        .mockRejectedValueOnce(offline)
+        .mockResolvedValue(WEEK),
+      clientDetail: vi.fn().mockRejectedValue(offline),
+    });
+    const { container } = openOverview({ sections });
+    const training = await findSection(container, "last-7-days");
+    expect(
+      await within(training).findByText(
+        "You're offline. Sam's training will show when you're back online.",
+        {},
+        { timeout: 8000 },
+      ),
+    ).toBeTruthy();
+    expect(
+      await within(await findSection(container, "notes")).findByText(
+        "You're offline. Sam's notes will show when you're back online.",
+        {},
+        { timeout: 8000 },
+      ),
+    ).toBeTruthy();
+    expect(
+      within(section(container, "body")).getByText(
+        "You're offline. Sam's body data will show when you're back online.",
+      ),
+    ).toBeTruthy();
+    setOnline(true);
+    fireEvent.click(within(training).getByRole("button", { name: "Retry" }));
+    expect(await within(training).findByText("Lower A")).toBeTruthy();
+  }, 20_000);
+
+  it("a failed read says so (online)", async () => {
+    const sections = fakeSectionsApi({
+      bodyTrend: vi.fn().mockRejectedValue(apiError(500, { message: "x" })),
+    });
+    const { container } = openOverview({ sections });
+    expect(
+      await within(await findSection(container, "body")).findByText(
+        "We couldn't load Sam's body data.",
+        {},
+        { timeout: 8000 },
+      ),
+    ).toBeTruthy();
+  }, 20_000);
+});
+
+describe("Training sections (C3.1)", () => {
+  it("fills Last 7 days, Records and Coach changes", async () => {
+    const { container } = openTraining(
+      fakeSectionsApi({
+        trainingWeek: vi.fn().mockResolvedValue(WEEK),
+        clientDetail: vi.fn().mockResolvedValue(DETAIL),
+        coachChanges: vi.fn().mockResolvedValue(CHANGES),
+      }),
+    );
+    const week = await waitFor(() => {
+      const s = section(container, "last-7-days");
+      expect(within(s).getByText("Wed 21 · Lower A")).toBeTruthy();
+      return s;
+    });
+    expect(within(week).getByText("61 min · 5.3 t · 23 sets")).toBeTruthy();
+    expect(within(week).getByText("54 min · 3.8 t · 1 set")).toBeTruthy();
+    expect(within(week).getByText("Record")).toBeTruthy();
+    expect(within(week).getByText("Done")).toBeTruthy();
+    expect(within(week).getByText("1:55 h")).toBeTruthy();
+
+    const records = await waitFor(() => {
+      const s = section(container, "records");
+      expect(within(s).getByText("142.5 kg")).toBeTruthy();
+      return s;
+    });
+    expect(within(records).getByText("160 kg × 10")).toBeTruthy();
+    expect(within(records).getByText("21 Oct")).toBeTruthy();
+
+    const changes = await waitFor(() => {
+      const s = section(container, "coach-changes");
+      expect(within(s).getByText("Mobility programme added")).toBeTruthy();
+      return s;
+    });
+    expect(within(changes).getByText("Lunges → Split squats")).toBeTruthy();
+    expect(within(changes).getByText("13 Oct")).toBeTruthy();
+  });
+
+  it("empty states", async () => {
+    const { container } = openTraining();
+    expect(
+      await within(await findSection(container, "last-7-days")).findByText(
+        "No workouts from Sam in the last 7 days.",
+      ),
+    ).toBeTruthy();
+    expect(
+      await within(await findSection(container, "records")).findByText(
+        "No records from Sam yet.",
+      ),
+    ).toBeTruthy();
+    expect(
+      await within(await findSection(container, "coach-changes")).findByText(
+        "You haven't changed Sam's training yet.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("a failed read says so, with Retry", async () => {
+    const coachChanges = vi
+      .fn()
+      .mockRejectedValue(apiError(403, { code: "not_your_client" }));
+    const { container } = openTraining(fakeSectionsApi({ coachChanges }));
+    const changes = await findSection(container, "coach-changes");
+    expect(
+      await within(changes).findByText("We couldn't load Sam's coach changes."),
+    ).toBeTruthy();
+    fireEvent.click(within(changes).getByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(coachChanges).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("section wording (lib)", () => {
+  it("words volume, time and dates as the canvas does", () => {
+    expect(volume(18_600)).toBe("18.6 t");
+    expect(volume(850.4)).toBe("850 kg");
+    expect(hours(14_700)).toBe("4:05 h");
+    expect(minutes(3480)).toBe("58 min");
+    expect(dayLabel("2026-10-24")).toBe("Sat 24");
+    expect(weekdayLetter("2026-10-20")).toBe("T");
+    expect(dayMonth("2026-09-30T22:00:00.000Z")).toBe("30 Sep");
+    expect(monthOf("2027-01-31")).toBe("Jan");
+    expect(signed(0.4)).toBe("+0.4");
+    expect(signed(-0.25)).toBe("−0.3");
+    expect(signed(0)).toBe("0");
+  });
+
+  it("words records and coach changes", () => {
+    expect(recordValue("1rm", 142.5)).toBe("142.5 kg");
+    expect(recordValue("max_weight", 100)).toBe("100 kg");
+    expect(recordValue("5rm", 120)).toBe("120 kg × 5");
+    expect(recordValue("max_volume", 4200)).toBe("4,200 kg volume");
+    expect(stripRecord({ exerciseName: "Hip thrust", value: 160 })).toBe(
+      "Hip thrust 160",
+    );
+    const at = "2026-10-01T00:00:00.000Z";
+    expect(
+      changeText({ kind: "programme_added", at, name: null, fromName: null }),
+    ).toBe("A programme added");
+    expect(
+      changeText({ kind: "workout_added", at, name: "Core", fromName: null }),
+    ).toBe("Core added");
+    expect(
+      changeText({ kind: "workout_removed", at, name: null, fromName: null }),
+    ).toBe("A workout removed");
+    expect(
+      changeText({ kind: "workout_swapped", at, name: null, fromName: null }),
+    ).toBe("A workout → another workout");
+  });
+
+  it("words habit targets", () => {
+    const h = HABITS.habits[0]!;
+    expect(habitTarget(h)).toBe("8,000");
+    expect(habitTarget({ ...h, targetValue: 3, unit: "L" })).toBe("3 L");
+    expect(habitTarget({ ...h, targetValue: 7, unit: "h" })).toBe("7 h");
+    expect(habitTarget({ ...h, targetValue: null })).toBeNull();
+    expect(habitTarget({ ...h, targetValue: 1 })).toBeNull();
+  });
+
+  it("builds the Body numbers from the goal and the trend", () => {
+    expect(bodyView(DETAIL.goal, [])).toEqual({
+      weightKg: 82.4,
+      weekChangeKg: null,
+      bodyFat: null,
+      targetKg: 84,
+      targetDate: "2027-01-31",
+    });
+    expect(bodyView(null, [])).toEqual({
+      weightKg: null,
+      weekChangeKg: null,
+      bodyFat: null,
+      targetKg: null,
+      targetDate: null,
+    });
+    // Only readings within 7 days of the latest count for the change.
+    expect(
+      bodyView(null, [
+        { date: "2026-10-01", weightKg: 70, bodyFat: null },
+        { date: "2026-10-20", weightKg: 80, bodyFat: 12 },
+      ]).weekChangeKg,
+    ).toBeNull();
+  });
+});

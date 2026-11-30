@@ -23,6 +23,8 @@ import type {
   Roster,
 } from "../api/types";
 import { CoachApiContext } from "../hooks/coachQueries";
+import { SectionsApiContext, type SectionsApi } from "../clients/sections/api";
+import { PhotosApiContext, type PhotosApi } from "../photos/api";
 import {
   ADHERENCE,
   CLIENT_MEAL_PLANS,
@@ -500,6 +502,8 @@ export function renderCoach(
     path,
     api,
     notifications = fakeNotificationsApi(),
+    sections = fakeSectionsApi(),
+    photos = fakePhotosApi(),
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     }),
@@ -509,6 +513,10 @@ export function renderCoach(
     api: FakeApi;
     /** PER-131: the notifications routes (a quiet fake by default). */
     notifications?: FakeNotificationsApi;
+    /** PER-159: the Overview / Training section reads (empty by default). */
+    sections?: FakeSectionsApi;
+    /** PER-159: the photo route the Overview reads (no sets by default). */
+    photos?: FakePhotosApi;
     queryClient?: QueryClient;
   },
 ) {
@@ -519,15 +527,21 @@ export function renderCoach(
         <NotificationsApiContext.Provider
           value={notifications as unknown as NotificationsApi}
         >
-          <MemoryRouter initialEntries={[route]}>
-            <div className="persistence-coach">
-              <Routes>
-                <Route path={path} element={ui} />
-                <Route path="*" element={<p>elsewhere</p>} />
-              </Routes>
-            </div>
-            <LocationSpy />
-          </MemoryRouter>
+          <SectionsApiContext.Provider
+            value={sections as unknown as SectionsApi}
+          >
+            <PhotosApiContext.Provider value={photos as unknown as PhotosApi}>
+              <MemoryRouter initialEntries={[route]}>
+                <div className="persistence-coach">
+                  <Routes>
+                    <Route path={path} element={ui} />
+                    <Route path="*" element={<p>elsewhere</p>} />
+                  </Routes>
+                </div>
+                <LocationSpy />
+              </MemoryRouter>
+            </PhotosApiContext.Provider>
+          </SectionsApiContext.Provider>
         </NotificationsApiContext.Provider>
       </CoachApiContext.Provider>
     </QueryClientProvider>,
@@ -542,4 +556,56 @@ export function setOnline(online: boolean) {
   });
   window.dispatchEvent(new Event(online ? "online" : "offline"));
   onlineManager.setOnline(online);
+}
+
+// ─── PER-159: Overview / Training section reads ─────────────────────────────
+
+export type FakeSectionsApi = {
+  [K in keyof SectionsApi]: ReturnType<typeof vi.fn>;
+};
+
+/** Every section read answers with nothing in it. */
+export function fakeSectionsApi(
+  over: Partial<FakeSectionsApi> = {},
+): FakeSectionsApi {
+  return {
+    trainingWeek: vi.fn().mockResolvedValue({
+      timezone: "Europe/London",
+      from: "2026-10-22",
+      to: "2026-10-28",
+      days: [],
+      sessions: [],
+      totals: { workouts: 0, durationSeconds: 0, volumeKg: 0, sets: 0 },
+      prs: 0,
+      sessionsTarget: null,
+      asOf: "2026-10-28T12:00:00.000Z",
+    }),
+    habitsWeek: vi.fn().mockResolvedValue({
+      from: "2026-10-22",
+      to: "2026-10-28",
+      habits: [],
+      asOf: "2026-10-28T12:00:00.000Z",
+    }),
+    coachChanges: vi
+      .fn()
+      .mockResolvedValue({ changes: [], asOf: "2026-10-28T12:00:00.000Z" }),
+    clientDetail: vi.fn().mockResolvedValue({ goal: null, prs: [], notes: [] }),
+    bodyTrend: vi.fn().mockResolvedValue([]),
+    ...over,
+  };
+}
+
+export type FakePhotosApi = {
+  [K in keyof PhotosApi]: ReturnType<typeof vi.fn>;
+};
+
+export function fakePhotosApi(
+  over: Partial<FakePhotosApi> = {},
+): FakePhotosApi {
+  return {
+    clientPhotos: vi
+      .fn()
+      .mockResolvedValue({ sets: [], asOf: "2026-10-28T12:00:00.000Z" }),
+    ...over,
+  };
 }

@@ -1,5 +1,5 @@
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
-import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
+import { ClientTrainingContainer } from "@/ui/containers/coachClients/ClientSectionsContainers";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -999,10 +999,29 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     const body = props().tabBody as ReactElement<{
       activeProgramme: unknown;
     }>;
-    expect(body.type).toBe(ClientTrainingPresenter);
+    // PER-159: the container fills Last 7 days, Records and Coach changes.
+    expect(body.type).toBe(ClientTrainingContainer);
+    const tab = renderWithTheme(
+      <AdapterProvider adapters={adapters}>{props().tabBody}</AdapterProvider>,
+    );
+    expect(tab.getByTestId("client-training")).toBeTruthy();
     expect(
-      renderWithTheme(<>{props().tabBody}</>).getByTestId("client-training"),
+      await tab.findByTestId("section-training-last-7-days-empty"),
     ).toBeTruthy();
+  });
+
+  it("PER-159: the Overview gets its Last 7 days, check-in and photos slots", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    const slots = props().overviewSlots!;
+    expect(slots.lastSevenDays).toBeTruthy();
+    expect(slots.checkIn).toBeTruthy();
+    expect(slots.photos).toBeTruthy();
+    await waitFor(() =>
+      expect(api.coachTrainingWeekCalls).toContain("client-1"),
+    );
   });
 
   it("PER-151: an Overview section link opens that tab", async () => {

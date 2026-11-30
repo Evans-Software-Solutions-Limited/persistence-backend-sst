@@ -87,8 +87,9 @@ describe("Client Overview (C3)", () => {
       "Coach notes",
     ]);
     expect(within(frame).getByText("Lean bulk · Wk 6 / 12")).toBeTruthy();
-    // Every slot not built yet says so; Programmes has data.
-    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(10);
+    // Slots other tickets fill say so (This week, AI summary, muscles,
+    // nutrition); PER-159 fills the rest, and Programmes has data.
+    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(4);
   });
 
   it("section links go to the client's tabs", async () => {
@@ -175,7 +176,8 @@ describe("Client Training (C3.1)", () => {
       "Records",
     ]);
     expect(within(frame).getByText("Lean bulk · Wk 6 / 12")).toBeTruthy();
-    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(4);
+    // Only PER-142's Muscles waits; PER-159 fills the rest.
+    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(1);
   });
 
   it("filled slots replace their sections, Programmes included", () => {

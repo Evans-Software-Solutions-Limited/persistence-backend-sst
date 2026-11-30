@@ -1,0 +1,214 @@
+import {
+  sessionTotals,
+  windowTotals,
+  type TrainingSession,
+} from "@persistence/training-metrics";
+import { addDaysISO, localDateISO } from "../../streaks/period";
+import type { WindowRecord } from "../../training/trainingReadRepository";
+
+/**
+ * PER-159: pure response builders for the coach's client Overview (C3) and
+ * Training tab (C3.1) sections that had no read yet: the last 7 days of
+ * training, habits over 7 days and the coach's changes to the client's
+ * training. The handlers do the scope check and the reads.
+ */
+
+export type LocalWindow = { from: string; to: string };
+
+/** The last 7 local days, today included. */
+export function lastSevenDays(now: Date, tz: string): LocalWindow {
+  const to = localDateISO(now, tz);
+  return { from: addDaysISO(to, -6), to };
+}
+
+/** Every local day in the window, oldest first. */
+export function windowDays(w: LocalWindow): string[] {
+  const out: string[] = [];
+  for (let d = w.from; d <= w.to; d = addDaysISO(d, 1)) out.push(d);
+  return out;
+}
+
+// ─── Training · last 7 days (C3) / Last 7 days (C3.1) ────────────────────────
+
+/**
+ * `GET /trainers/me/clients/:clientId/training-week`.
+ *
+ * - **days**: each of the 7 local days, oldest first, with the workouts that
+ *   started on it and the day's first record (the canvas week strip:
+ *   "Tue · Lower A · Squat 142.5").
+ * - **sessions**: the workouts, newest first, with length, volume, completed
+ *   sets and whether a record was set in it.
+ * - **totals** and **prs** for the window; **sessionsTarget** is the
+ *   sessions-per-week target THIS coach set (C3.9), or null.
+ */
+export function trainingWeekModel(p: {
+  window: LocalWindow;
+  timezone: string;
+  sessions: readonly TrainingSession[];
+  records: readonly WindowRecord[];
+  sessionsTarget: number | null;
+  asOf: string;
+}) {
+  const dayOf = (iso: string) => localDateISO(new Date(iso), p.timezone);
+  const inWindow = p.sessions.filter((s) => {
+    const d = dayOf(s.startedAt);
+    return d >= p.window.from && d <= p.window.to;
+  });
+  const records = p.records.filter((r) => {
+    const d = dayOf(r.achievedAt);
+    return d >= p.window.from && d <= p.window.to;
+  });
+  const recordSessions = new Set(
+    records.flatMap((r) => (r.sessionId ? [r.sessionId] : [])),
+  );
+  const recordLine = (r: WindowRecord) => ({
+    exerciseName: r.exerciseName,
+    recordType: r.recordType,
+    value: r.value,
+  });
+
+  const days = windowDays(p.window).map((date) => {
+    const daySessions = inWindow.filter((s) => dayOf(s.startedAt) === date);
+    // Records come newest first; the strip shows the day's earliest one.
+    const dayRecords = records.filter((r) => dayOf(r.achievedAt) === date);
+    const first = dayRecords[dayRecords.length - 1];
+    return {
+      date,
+      sessions: daySessions.map((s) => ({ id: s.id, name: s.name })),
+      record: first ? recordLine(first) : null,
+    };
+  });
+
+  const sessions = [...inWindow]
+    .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt))
+    .map((s) => {
+      const t = sessionTotals(s);
+      return {
+        id: s.id,
+        name: s.name,
+        date: dayOf(s.startedAt),
+        startedAt: s.startedAt,
+        durationSeconds: t.durationSeconds,
+        volumeKg: Math.round(t.volumeKg * 10) / 10,
+        sets: t.sets,
+        record: recordSessions.has(s.id),
+      };
+    });
+
+  const totals = windowTotals(inWindow);
+  return {
+    timezone: p.timezone,
+    from: p.window.from,
+    to: p.window.to,
+    days,
+    sessions,
+    totals: { ...totals, volumeKg: Math.round(totals.volumeKg * 10) / 10 },
+    prs: records.length,
+    sessionsTarget: p.sessionsTarget,
+    asOf: p.asOf,
+  };
+}
+
+// ─── Habits · 7 days (C3) ────────────────────────────────────────────────────
+
+export type HabitConfigRow = {
+  goalId: string;
+  category: string | null;
+  label: string | null;
+  targetValue: string | number | null;
+  unit: string | null;
+};
+
+export type HabitCompletionRow = {
+  goalId: string;
+  /** The client's local day (YYYY-MM-DD, or a Date from the driver). */
+  day: string | Date;
+};
+
+const isoDay = (v: string | Date): string =>
+  v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);
+
+/**
+ * `GET /trainers/me/clients/:clientId/habits-week`: each active habit the
+ * client has (calories left out: that's Nutrition), its target, and the days
+ * in the last 7 with a completion — the same "done that day" rule History
+ * uses. Habits keep the order they were read in.
+ */
+export function habitsWeekModel(p: {
+  window: LocalWindow;
+  configs: readonly HabitConfigRow[];
+  completions: readonly HabitCompletionRow[];
+  asOf: string;
+}) {
+  const daysList = windowDays(p.window);
+  const doneBy = new Map<string, Set<string>>();
+  for (const c of p.completions) {
+    const day = isoDay(c.day);
+    if (day < p.window.from || day > p.window.to) continue;
+    const set = doneBy.get(c.goalId) ?? new Set<string>();
+    set.add(day);
+    doneBy.set(c.goalId, set);
+  }
+  const habits = p.configs
+    .filter((c) => c.category !== "calories")
+    .map((c) => {
+      const done = doneBy.get(c.goalId) ?? new Set<string>();
+      const target = c.targetValue == null ? null : Number(c.targetValue);
+      return {
+        goalId: c.goalId,
+        category: c.category ?? "",
+        label: c.label?.trim() || "Habit",
+        targetValue: target != null && Number.isFinite(target) ? target : null,
+        unit: c.unit ?? "",
+        daysDone: done.size,
+        days: daysList.map((d) => done.has(d)),
+      };
+    });
+  return {
+    from: p.window.from,
+    to: p.window.to,
+    habits,
+    asOf: p.asOf,
+  };
+}
+
+// ─── Coach changes (C3.1) ────────────────────────────────────────────────────
+
+export type CoachChangeKind =
+  | "programme_added"
+  | "workout_added"
+  | "workout_swapped"
+  | "workout_removed";
+
+export type CoachChangeRow = {
+  kind: CoachChangeKind;
+  at: Date | string;
+  /** The programme or workout added or removed; the workout swapped in. */
+  name: string | null;
+  /** The workout swapped out. */
+  fromName?: string | null;
+};
+
+const iso = (v: Date | string) =>
+  v instanceof Date ? v.toISOString() : new Date(v).toISOString();
+
+/**
+ * `GET /trainers/me/clients/:clientId/coach-changes`: the changes THIS coach
+ * made to the client's training, newest first, at most `limit`.
+ */
+export function coachChangesModel(p: {
+  rows: readonly CoachChangeRow[];
+  limit: number;
+  asOf: string;
+}) {
+  const changes = [...p.rows]
+    .map((r) => ({
+      kind: r.kind,
+      at: iso(r.at),
+      name: r.name ?? null,
+      fromName: r.kind === "workout_swapped" ? (r.fromName ?? null) : null,
+    }))
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, p.limit);
+  return { changes, asOf: p.asOf };
+}

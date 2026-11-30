@@ -303,6 +303,10 @@ import type {
   CoachProgressPhotos,
 } from "@/domain/models/coachProgressPhotos";
 import { denialFromResponse } from "@/domain/services/coachProgressPhotos.service";
+import type {
+  CoachClientChanges,
+  CoachClientTrainingWeek,
+} from "@/domain/models/coachClientSections";
 
 type ApiSuccessResponse<T> = { data: T };
 type ApiErrorResponse = { error: string };
@@ -3767,6 +3771,24 @@ export class SSTApiAdapter implements ApiPort {
 
   async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {
     return this.requestEnvelope<ChatChannel[]>("/chat/channels");
+  }
+
+  // -- PER-159: coach client Overview / Training sections --
+
+  async getCoachClientTrainingWeek(
+    clientId: string,
+  ): Promise<Result<CoachClientTrainingWeek, ApiError>> {
+    return this.requestEnvelope<CoachClientTrainingWeek>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/training-week`,
+    );
+  }
+
+  async getCoachClientChanges(
+    clientId: string,
+  ): Promise<Result<CoachClientChanges, ApiError>> {
+    return this.requestEnvelope<CoachClientChanges>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/coach-changes`,
+    );
   }
 }
 

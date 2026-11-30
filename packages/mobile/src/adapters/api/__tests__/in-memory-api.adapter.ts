@@ -268,6 +268,10 @@ import type {
   CoachPhotosApiError,
   CoachProgressPhotos,
 } from "@/domain/models/coachProgressPhotos";
+import type {
+  CoachClientChanges,
+  CoachClientTrainingWeek,
+} from "@/domain/models/coachClientSections";
 
 /**
  * In-memory API adapter for testing.
@@ -4758,5 +4762,53 @@ export class InMemoryApiAdapter implements ApiPort {
         JSON.parse(JSON.stringify(this.chatChannels)) as ChatChannel[],
       )
     );
+  }
+
+  // -- PER-159: coach client Overview / Training sections --
+
+  /** Per client; a client with none answers an empty week. */
+  public coachTrainingWeeks = new Map<string, CoachClientTrainingWeek>();
+  public coachTrainingWeekCalls: string[] = [];
+  /** Failures for the next training-week reads, in order. */
+  public coachTrainingWeekFailures: ApiError[] = [];
+
+  async getCoachClientTrainingWeek(
+    clientId: string,
+  ): Promise<Result<CoachClientTrainingWeek, ApiError>> {
+    this.coachTrainingWeekCalls.push(clientId);
+    const failure = this.coachTrainingWeekFailures.shift();
+    if (failure) return fail(failure);
+    const week: CoachClientTrainingWeek = this.coachTrainingWeeks.get(
+      clientId,
+    ) ?? {
+      timezone: "Europe/London",
+      from: "2026-11-21",
+      to: "2026-11-27",
+      days: [],
+      sessions: [],
+      totals: { workouts: 0, durationSeconds: 0, volumeKg: 0, sets: 0 },
+      prs: 0,
+      sessionsTarget: null,
+      asOf: "2026-11-27T10:00:00.000Z",
+    };
+    return ok(JSON.parse(JSON.stringify(week)) as CoachClientTrainingWeek);
+  }
+
+  /** Per client; a client with none answers no changes. */
+  public coachChanges = new Map<string, CoachClientChanges>();
+  public coachChangesCalls: string[] = [];
+  public coachChangesFailures: ApiError[] = [];
+
+  async getCoachClientChanges(
+    clientId: string,
+  ): Promise<Result<CoachClientChanges, ApiError>> {
+    this.coachChangesCalls.push(clientId);
+    const failure = this.coachChangesFailures.shift();
+    if (failure) return fail(failure);
+    const changes = this.coachChanges.get(clientId) ?? {
+      changes: [],
+      asOf: "2026-11-27T10:00:00.000Z",
+    };
+    return ok(JSON.parse(JSON.stringify(changes)) as CoachClientChanges);
   }
 }

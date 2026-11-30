@@ -208,6 +208,10 @@ import type {
   CoachPhotosApiError,
   CoachProgressPhotos,
 } from "@/domain/models/coachProgressPhotos";
+import type {
+  CoachClientChanges,
+  CoachClientTrainingWeek,
+} from "@/domain/models/coachClientSections";
 
 /**
  * Port for remote SST API operations.
@@ -2016,6 +2020,17 @@ export interface ApiPort extends ReferralsPort {
    * and frozen; athletes active only.
    */
   getChatChannels(): Promise<Result<ChatChannel[], ApiError>>;
+
+  // -- PER-159: coach client Overview / Training sections --
+
+  /** `GET /trainers/me/clients/:clientId/training-week`: last 7 days. */
+  getCoachClientTrainingWeek(
+    clientId: string,
+  ): Promise<Result<CoachClientTrainingWeek, ApiError>>;
+  /** `GET /trainers/me/clients/:clientId/coach-changes`: this coach's. */
+  getCoachClientChanges(
+    clientId: string,
+  ): Promise<Result<CoachClientChanges, ApiError>>;
 }
 
 /** An invited-client call refused with the server's own `code`. */

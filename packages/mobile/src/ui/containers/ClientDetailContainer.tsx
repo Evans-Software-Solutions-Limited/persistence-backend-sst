@@ -45,7 +45,10 @@ import { firstName } from "@/domain/services/coachClientProfiles.service";
 import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientNutritionContainer";
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
-import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
+import {
+  ClientTrainingContainer,
+  useOverviewSectionSlots,
+} from "@/ui/containers/coachClients/ClientSectionsContainers";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -189,6 +192,14 @@ export function ClientDetailContainer() {
     () => buildClientBodyTrend(trend.data ?? [], weightUnit),
     [trend.data, weightUnit],
   );
+
+  // PER-159: Last 7 days, Latest check-in and Photos on the Overview.
+  const overviewSlots = useOverviewSectionSlots({
+    clientId: id ?? "",
+    clientName: detail.data?.client.name ?? name ?? null,
+    weightUnit,
+    onOpenTab: setTab,
+  });
 
   // AI Client Summary (M8 Coach Phase 6, design.md § Module g). ONLINE-ONLY —
   // a direct adapter call, never the sync queue (mirrors Snap AI). The server
@@ -477,6 +488,7 @@ export function ClientDetailContainer() {
       onRemoveClient={onRemoveClient}
       onMessage={onMessage}
       onOpenTab={setTab}
+      overviewSlots={overviewSlots}
       tabStrip={
         <ClientTabStrip
           active={tab}
@@ -522,8 +534,17 @@ export function ClientDetailContainer() {
             refreshKey={tabRefreshKey}
           />
         ) : tab === "training" ? (
-          // PER-151: the C3.1 frame; PER-140 / PER-142 fill its slots.
-          <ClientTrainingPresenter activeProgramme={activeProgramme} />
+          // PER-151: the C3.1 frame; PER-159 fills Last 7 days, Records and
+          // Coach changes; PER-140 / PER-142 fill programmes and muscles.
+          <ClientTrainingContainer
+            clientId={id}
+            clientName={detail.data?.client.name ?? name ?? null}
+            activeProgramme={activeProgramme}
+            prs={detail.data?.prs ?? null}
+            prsError={detail.error}
+            onRetryRecords={() => void refreshDetail()}
+            weightUnit={weightUnit}
+          />
         ) : (
           <View paddingHorizontal={20}>
             <InDevelopment

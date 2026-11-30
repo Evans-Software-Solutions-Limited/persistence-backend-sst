@@ -1,0 +1,204 @@
+import { useMemo } from "react";
+import type { PrHighlight } from "@/domain/models/clientDetail";
+import type { ActiveProgramme } from "@/domain/models/progress";
+import {
+  previousResponse,
+  recentDay,
+  responseSummary,
+} from "@/domain/services/coachForms.service";
+import { recordsNewestFirst } from "@/domain/services/coachClientSections.service";
+import type { ApiError } from "@/shared/errors";
+import type { WeightUnit } from "@/shared/utils/units";
+import type { CachedResourceState } from "@/ui/hooks/useCachedResource";
+import { useCoachClientPhotos } from "@/ui/hooks/useCoachClientPhotos";
+import { useClientSettings } from "@/ui/hooks/useCoachClientProfiles";
+import {
+  useCoachClientChanges,
+  useCoachClientTrainingWeek,
+} from "@/ui/hooks/useCoachClientSections";
+import { useCoachFormResponses } from "@/ui/hooks/useCoachForms";
+import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import {
+  firstNameOf,
+  photosState,
+  setRowView,
+  showingOffline,
+} from "@/ui/containers/coachPhotos/coachPhotoViews";
+import type { ClientOverviewSlots } from "@/ui/presenters/coach/ClientDetailPresenter";
+import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
+import {
+  CoachChangesSection,
+  OverviewCheckInSection,
+  OverviewPhotosSection,
+  OverviewTrainingSection,
+  RecordsSection,
+  TrainingWeekSection,
+  type SectionState,
+} from "@/ui/presenters/coach/ClientSectionsPresenters";
+
+/**
+ * PER-159: reads (cache first, so offline shows the last saved copy) and
+ * hands PER-151's iPhone slots their sections. Slots other tickets own
+ * (This week, AI summary, muscles, programmes) stay as they are.
+ */
+
+const isConnection = (e: ApiError | null) =>
+  e !== null && (e.code === "network" || e.code === "timeout");
+
+/** A cached resource (and an optional switch) as a section's state. */
+export function sectionState<T, R = T>(
+  r: Pick<CachedResourceState<T>, "data" | "error">,
+  online: boolean,
+  opts: {
+    off?: boolean;
+    select?: (data: T) => R;
+    asOf?: (data: T) => string | null;
+  } = {},
+): SectionState<R> {
+  if (opts.off) return { kind: "off" };
+  if (r.data != null)
+    return {
+      kind: "ready",
+      data: opts.select ? opts.select(r.data) : (r.data as unknown as R),
+      offline: !online || isConnection(r.error),
+      asOf: opts.asOf ? opts.asOf(r.data) : null,
+    };
+  if (r.error)
+    return { kind: "error", offline: !online || isConnection(r.error) };
+  return { kind: "loading" };
+}
+
+/** The Overview's Last 7 days, Latest check-in and Photos slots. */
+export function useOverviewSectionSlots(p: {
+  clientId: string;
+  clientName: string | null;
+  weightUnit: WeightUnit;
+  onOpenTab: (tab: "training" | "check-ins" | "photos") => void;
+}): Pick<ClientOverviewSlots, "lastSevenDays" | "checkIn" | "photos"> {
+  const online = useOnlineStatus();
+  const clientFirst = firstNameOf(p.clientName);
+  const features = useClientSettings(p.clientId, {
+    enabled: p.clientId.length > 0,
+  }).data?.features;
+  const checkInsOff = features?.checkIns === false;
+  const week = useCoachClientTrainingWeek(p.clientId);
+  const responses = useCoachFormResponses(p.clientId, {
+    enabled: !checkInsOff,
+  });
+  const photos = useCoachClientPhotos(p.clientId);
+
+  const latestCheckIn = useMemo(() => {
+    const all = responses.data ?? [];
+    const latest = [...all].sort((a, b) =>
+      b.submittedAt.localeCompare(a.submittedAt),
+    )[0];
+    if (!latest) return null;
+    return {
+      title: latest.title,
+      day: recentDay(latest.submittedAt),
+      summary: responseSummary(latest, previousResponse(all, latest)),
+      isNew: latest.reviewedAt == null,
+    };
+  }, [responses.data]);
+
+  const photosKind = photosState(photos, online);
+  const photoState: SectionState<ReturnType<typeof setRowView> | null> =
+    photosKind === "photos_off" || features?.photos === false
+      ? { kind: "off" }
+      : photosKind === "loading"
+        ? { kind: "loading" }
+        : photosKind === "error" || photosKind === "offline_empty"
+          ? { kind: "error", offline: photosKind === "offline_empty" }
+          : {
+              kind: "ready",
+              data: photos.sets[0] ? setRowView(photos.sets[0]) : null,
+              offline: showingOffline(photos, online),
+              asOf: null,
+            };
+
+  return {
+    lastSevenDays: (
+      <OverviewTrainingSection
+        state={sectionState(week, online, { asOf: (w) => w.asOf })}
+        clientFirst={clientFirst}
+        weightUnit={p.weightUnit}
+        onOpenTraining={() => p.onOpenTab("training")}
+        onRetry={() => void week.refresh()}
+      />
+    ),
+    checkIn: (
+      <OverviewCheckInSection
+        state={sectionState(
+          { data: responses.data, error: responses.error },
+          online,
+          { off: checkInsOff, select: () => latestCheckIn },
+        )}
+        clientFirst={clientFirst}
+        onReview={() => p.onOpenTab("check-ins")}
+        onRetry={() => void responses.refresh()}
+      />
+    ),
+    photos: (
+      <OverviewPhotosSection
+        state={photoState}
+        refusal={
+          photosKind === "not_shared" || photosKind === "ended"
+            ? photosKind
+            : null
+        }
+        clientFirst={clientFirst}
+        onCompare={() => p.onOpenTab("photos")}
+        onRetry={() => void photos.refresh()}
+      />
+    ),
+  };
+}
+
+/** C3.1 Training with the sections this ticket fills (PER-151 frame). */
+export function ClientTrainingContainer(p: {
+  clientId: string;
+  clientName: string | null;
+  activeProgramme: ActiveProgramme | null;
+  /** The Client Detail aggregate's records, or null before it lands. */
+  prs: PrHighlight[] | null;
+  prsError: ApiError | null;
+  onRetryRecords: () => void;
+  weightUnit: WeightUnit;
+}) {
+  const online = useOnlineStatus();
+  const clientFirst = firstNameOf(p.clientName);
+  const week = useCoachClientTrainingWeek(p.clientId);
+  const changes = useCoachClientChanges(p.clientId);
+  return (
+    <ClientTrainingPresenter
+      activeProgramme={p.activeProgramme}
+      slots={{
+        lastSevenDays: (
+          <TrainingWeekSection
+            state={sectionState(week, online, { asOf: (w) => w.asOf })}
+            clientFirst={clientFirst}
+            weightUnit={p.weightUnit}
+            onRetry={() => void week.refresh()}
+          />
+        ),
+        records: (
+          <RecordsSection
+            state={sectionState({ data: p.prs, error: p.prsError }, online, {
+              select: recordsNewestFirst,
+            })}
+            clientFirst={clientFirst}
+            weightUnit={p.weightUnit}
+            onRetry={p.onRetryRecords}
+          />
+        ),
+        coachChanges: (
+          <CoachChangesSection
+            state={sectionState(changes, online, { asOf: (c) => c.asOf })}
+            clientFirst={clientFirst}
+            onRetry={() => void changes.refresh()}
+          />
+        ),
+      }}
+    />
+  );
+}

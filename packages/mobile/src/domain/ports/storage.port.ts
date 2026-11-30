@@ -90,6 +90,10 @@ import type {
   CoachResource,
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
+import type {
+  CoachClientChanges,
+  CoachClientTrainingWeek,
+} from "@/domain/models/coachClientSections";
 
 /**
  * One row in the recent-sets cache. Keyed by (userId, exerciseId,
@@ -1498,6 +1502,28 @@ export interface StoragePort {
   ): void;
   /** Drop it when the server refuses access (switch off, coaching ended). */
   clearCachedCoachClientPhotos(userId: string, clientId: string): void;
+
+  // -- PER-159: coach client Overview / Training sections --
+  /** The last read of a client's 7 days (`cached_coach_client_training_week`). */
+  getCachedCoachClientTrainingWeek(
+    userId: string,
+    clientId: string,
+  ): CoachClientTrainingWeek | null;
+  cacheCoachClientTrainingWeek(
+    userId: string,
+    clientId: string,
+    value: CoachClientTrainingWeek,
+  ): void;
+  /** The last read of this coach's changes (`cached_coach_client_changes`). */
+  getCachedCoachClientChanges(
+    userId: string,
+    clientId: string,
+  ): CoachClientChanges | null;
+  cacheCoachClientChanges(
+    userId: string,
+    clientId: string,
+    value: CoachClientChanges,
+  ): void;
 }
 
 /**

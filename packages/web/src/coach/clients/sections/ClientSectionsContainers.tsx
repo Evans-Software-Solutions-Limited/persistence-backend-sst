@@ -1,0 +1,250 @@
+import { useQuery, type UseQueryResult } from "@tanstack/react-query";
+import { isCoachApiError } from "../../api/coachApi";
+import type { RosterClient } from "../../api/types";
+import {
+  COACH_NETWORK_MODE,
+  coachKeys,
+  useCoachApi,
+  useOnline,
+} from "../../hooks/coachQueries";
+import { firstName } from "../../lib/people";
+import { photosKey, usePhotosApi } from "../../photos/api";
+import { denialOf, newestFirst } from "../../photos/lib";
+import { ClientOverviewView } from "../ClientOverview";
+import { ClientTrainingView } from "../ClientTraining";
+import { sectionKeys, useSectionsApi } from "./api";
+import {
+  BodySection,
+  CheckInSection,
+  HabitsSection,
+  NotesSection,
+  OverviewTrainingSection,
+  PhotosSection,
+} from "./OverviewSections";
+import type { SectionState } from "./parts";
+import {
+  CoachChangesSection,
+  LastSevenDaysSection,
+  RecordsSection,
+} from "./TrainingSections";
+
+/**
+ * PER-159: reads the data behind the Overview and Training sections and
+ * hands each PER-151 slot its section. Slots other tickets own (This week,
+ * AI summary, muscles, programmes, nutrition) stay empty here.
+ */
+
+/**
+ * A refusal is the server's answer, and offline the request never left:
+ * show either at once. Anything else is tried twice more.
+ */
+const retry = (failures: number, e: unknown) =>
+  !(isCoachApiError(e) && (e.status === 403 || e.offline)) && failures < 2;
+
+/** A query (and an optional switch) as a section's state. */
+function stateOf<T, R = T>(
+  q: UseQueryResult<T, unknown>,
+  online: boolean,
+  opts: { off?: boolean; select?: (data: T) => R } = {},
+): SectionState<R> {
+  if (opts.off) return { kind: "off" };
+  if (q.data !== undefined)
+    return {
+      kind: "ready",
+      data: opts.select ? opts.select(q.data) : (q.data as unknown as R),
+    };
+  if (q.isPending && q.fetchStatus !== "idle") return { kind: "loading" };
+  return {
+    kind: "error",
+    offline: !online || (isCoachApiError(q.error) && q.error.offline),
+    retry: () => void q.refetch(),
+  };
+}
+
+/** The coach's C3.9 switches for this client; undefined until read. */
+function useFeatures(clientId: string) {
+  const api = useCoachApi();
+  const q = useQuery({
+    queryKey: coachKeys.settings(clientId),
+    queryFn: () => api.settings(clientId),
+    networkMode: COACH_NETWORK_MODE,
+  });
+  return q.data?.features;
+}
+
+function useTrainingWeek(clientId: string) {
+  const api = useSectionsApi();
+  return useQuery({
+    queryKey: sectionKeys.trainingWeek(clientId),
+    queryFn: () => api.trainingWeek(clientId),
+    networkMode: COACH_NETWORK_MODE,
+    retry,
+  });
+}
+
+function useClientDetail(clientId: string) {
+  const api = useSectionsApi();
+  return useQuery({
+    queryKey: sectionKeys.clientDetail(clientId),
+    queryFn: () => api.clientDetail(clientId),
+    networkMode: COACH_NETWORK_MODE,
+    retry,
+  });
+}
+
+/** C3 Overview with the sections this ticket fills. */
+export function ClientOverviewContainer({ client }: { client: RosterClient }) {
+  const coachApi = useCoachApi();
+  const api = useSectionsApi();
+  const photosApi = usePhotosApi();
+  const online = useOnline();
+  const clientFirst = firstName(client.name);
+  const tab = (segment: string) => `/coach/clients/${client.id}/${segment}`;
+  const settingsHref = tab("settings");
+  const features = useFeatures(client.id);
+  const checkInsOff = features?.checkIns === false;
+  const habitsOff = features?.habits === false;
+  const photosOff = features?.photos === false;
+
+  const week = useTrainingWeek(client.id);
+  const detail = useClientDetail(client.id);
+  const trend = useQuery({
+    queryKey: sectionKeys.bodyTrend(client.id),
+    queryFn: () => api.bodyTrend(client.id),
+    networkMode: COACH_NETWORK_MODE,
+    retry,
+  });
+  const habits = useQuery({
+    queryKey: sectionKeys.habitsWeek(client.id),
+    queryFn: () => api.habitsWeek(client.id),
+    networkMode: COACH_NETWORK_MODE,
+    enabled: !habitsOff,
+    retry,
+  });
+  const responses = useQuery({
+    queryKey: coachKeys.responses(client.id),
+    queryFn: () => coachApi.responses(client.id),
+    networkMode: COACH_NETWORK_MODE,
+    enabled: !checkInsOff,
+    retry,
+  });
+  const photos = useQuery({
+    queryKey: photosKey(client.id),
+    queryFn: () => photosApi.clientPhotos(client.id),
+    networkMode: COACH_NETWORK_MODE,
+    enabled: !photosOff,
+    retry,
+  });
+
+  const habitsRefused =
+    isCoachApiError(habits.error) && habits.error.code === "habits_off";
+  const photoDenial = denialOf(photos.error);
+
+  const bodyState: SectionState<{
+    goal: NonNullable<typeof detail.data>["goal"];
+    trend: NonNullable<typeof trend.data>;
+  }> =
+    detail.data !== undefined && trend.data !== undefined
+      ? { kind: "ready", data: { goal: detail.data.goal, trend: trend.data } }
+      : detail.data === undefined
+        ? stateOf(detail, online, { select: () => ({ goal: null, trend: [] }) })
+        : stateOf(trend, online, {
+            select: (t) => ({ goal: detail.data!.goal, trend: t }),
+          });
+
+  return (
+    <ClientOverviewView
+      client={client}
+      slots={{
+        lastSevenDays: (
+          <OverviewTrainingSection
+            state={stateOf(week, online)}
+            clientFirst={clientFirst}
+            link={{ label: "Training", to: tab("training") }}
+          />
+        ),
+        body: <BodySection state={bodyState} clientFirst={clientFirst} />,
+        habits: (
+          <HabitsSection
+            state={stateOf(habits, online, {
+              off: habitsOff || habitsRefused,
+            })}
+            clientFirst={clientFirst}
+            settingsHref={settingsHref}
+          />
+        ),
+        notes: (
+          <NotesSection
+            state={stateOf(detail, online, { select: (d) => d.notes })}
+            clientFirst={clientFirst}
+          />
+        ),
+        checkIn: (
+          <CheckInSection
+            state={stateOf(responses, online, {
+              off: checkInsOff,
+              select: (page) => page.data,
+            })}
+            clientFirst={clientFirst}
+            link={{ label: "Check-ins", to: tab("check-ins") }}
+            settingsHref={settingsHref}
+          />
+        ),
+        photos: (
+          <PhotosSection
+            state={stateOf(photos, online, {
+              off: photosOff || photoDenial === "photos_off",
+              select: (p) => newestFirst(p.sets),
+            })}
+            refusal={
+              photoDenial && photoDenial !== "photos_off" ? photoDenial : null
+            }
+            clientFirst={clientFirst}
+            link={{ label: "Compare", to: tab("photos") }}
+            settingsHref={settingsHref}
+          />
+        ),
+      }}
+    />
+  );
+}
+
+/** C3.1 Training with the sections this ticket fills. */
+export function ClientTrainingContainer({ client }: { client: RosterClient }) {
+  const api = useSectionsApi();
+  const online = useOnline();
+  const clientFirst = firstName(client.name);
+  const week = useTrainingWeek(client.id);
+  const detail = useClientDetail(client.id);
+  const changes = useQuery({
+    queryKey: sectionKeys.coachChanges(client.id),
+    queryFn: () => api.coachChanges(client.id),
+    networkMode: COACH_NETWORK_MODE,
+    retry,
+  });
+  return (
+    <ClientTrainingView
+      client={client}
+      slots={{
+        lastSevenDays: (
+          <LastSevenDaysSection
+            state={stateOf(week, online)}
+            clientFirst={clientFirst}
+          />
+        ),
+        records: (
+          <RecordsSection
+            state={stateOf(detail, online, { select: (d) => d.prs })}
+            clientFirst={clientFirst}
+          />
+        ),
+        coachChanges: (
+          <CoachChangesSection
+            state={stateOf(changes, online)}
+            clientFirst={clientFirst}
+          />
+        ),
+      }}
+    />
+  );
+}
