@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import type { PrHighlight } from "@/domain/models/clientDetail";
 import type { ActiveProgramme } from "@/domain/models/progress";
 import {
@@ -166,6 +166,8 @@ export function ClientTrainingContainer(p: {
   prsError: ApiError | null;
   onRetryRecords: () => void;
   weightUnit: WeightUnit;
+  /** PER-142's Muscles section, passed through to its slot. */
+  muscles?: ReactNode;
 }) {
   const online = useOnlineStatus();
   const clientFirst = firstNameOf(p.clientName);
@@ -175,6 +177,7 @@ export function ClientTrainingContainer(p: {
     <ClientTrainingPresenter
       activeProgramme={p.activeProgramme}
       slots={{
+        muscles: p.muscles,
         lastSevenDays: (
           <TrainingWeekSection
             state={sectionState(week, online, { asOf: (w) => w.asOf })}

@@ -1,5 +1,37 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-30 — APP-H2 coach muscle map: Worked, Strength · 4 weeks, PRs hit, web + iPhone ([PER-142](https://linear.app/evans-software-solutions/issue/PER-142); branch `claude/per-142-coach-muscle-map`)
+
+Fills PER-151's muscle slots from `GET /trainers/me/clients/:clientId/
+training-review?window=7d` (PER-113). No backend, endpoint, migration or
+native change; the Records slot on C3.1 is left for PER-159.
+
+- **Web:** new `coach/training/` module (own `TrainingApiContext`, like
+  photos): `MusclesContainer` (one React Query key per client, shared by
+  Overview, Training and the C8 row; offline keeps the last answer with "as
+  of") → `MusclesView` (Worked | Strength tabs, map, "Muscles hit" rows,
+  "+N more" hover list, PRs carousel; the row variant is map + top 4 only).
+  Body art: `bodyPaths.ts` is react-native-body-highlighter 3.2.0's MIT path
+  data (male/female, front/back, hair dropped), generated from its
+  `dist/assets` and loaded with a dynamic import (own 88 KB chunk), so no
+  new dependency. Rules in `review.ts`. Wired in `ClientPage` (overview +
+  training slots) and `ClientsListContainer` (`rowSlots`). Test helper
+  `renderCoach` takes `training` (empty week by default).
+- **iPhone:** `ApiPort.getCoachClientTrainingReview`, cache
+  `cached_coach_client_training` (new table, `StoragePort` get/cache/clear,
+  wiped on sign-out), `useCoachTrainingReview` (cache-first, refresh on
+  open / pull-to-refresh, 403/404 drops the cache), `ClientMusclesContainer`
+  → `ClientMusclesPresenter` (tabs, map, rows, "+N more" drawer C3.1e, PRs
+  carousel; row variant has map, top 3 and PRs). `MuscleMap` gained optional
+  `colors` and per-region `fill` (defaults unchanged for the You page).
+  Rules in `domain/services/coachTrainingReview.service.ts`. Wired in
+  `ClientDetailContainer` (overview + training slots) and `ClientsContainer`
+  (`rowSlots`).
+- **Rules:** gold = a PR this week on a lift training the muscle; Strength
+  tones gold record / green ≥ +1.5 % / red ≤ −1.5 % / grey otherwise or one
+  workout; one PR card per lift (strongest record type); top rows per board
+  (web 5/5/4, iPhone 5/4/3).
+
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)
 
 Web build of Brad's signed-off C12 boards (29 Nov decisions on PER-152),

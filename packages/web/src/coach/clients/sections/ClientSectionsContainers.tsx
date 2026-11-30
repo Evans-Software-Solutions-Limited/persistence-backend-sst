@@ -10,8 +10,14 @@ import {
 import { firstName } from "../../lib/people";
 import { photosKey, usePhotosApi } from "../../photos/api";
 import { denialOf, newestFirst } from "../../photos/lib";
-import { ClientOverviewView } from "../ClientOverview";
-import { ClientTrainingView } from "../ClientTraining";
+import {
+  ClientOverviewView,
+  type ClientOverviewSlots,
+} from "../ClientOverview";
+import {
+  ClientTrainingView,
+  type ClientTrainingSlots,
+} from "../ClientTraining";
 import { sectionKeys, useSectionsApi } from "./api";
 import {
   BodySection,
@@ -93,7 +99,14 @@ function useClientDetail(clientId: string) {
 }
 
 /** C3 Overview with the sections this ticket fills. */
-export function ClientOverviewContainer({ client }: { client: RosterClient }) {
+export function ClientOverviewContainer({
+  client,
+  slots,
+}: {
+  client: RosterClient;
+  /** Slots other tickets fill (PER-142 muscles, …), passed through. */
+  slots?: ClientOverviewSlots;
+}) {
   const coachApi = useCoachApi();
   const api = useSectionsApi();
   const photosApi = usePhotosApi();
@@ -156,6 +169,7 @@ export function ClientOverviewContainer({ client }: { client: RosterClient }) {
     <ClientOverviewView
       client={client}
       slots={{
+        ...slots,
         lastSevenDays: (
           <OverviewTrainingSection
             state={stateOf(week, online)}
@@ -210,7 +224,14 @@ export function ClientOverviewContainer({ client }: { client: RosterClient }) {
 }
 
 /** C3.1 Training with the sections this ticket fills. */
-export function ClientTrainingContainer({ client }: { client: RosterClient }) {
+export function ClientTrainingContainer({
+  client,
+  slots,
+}: {
+  client: RosterClient;
+  /** Slots other tickets fill (PER-142 muscles, …), passed through. */
+  slots?: ClientTrainingSlots;
+}) {
   const api = useSectionsApi();
   const online = useOnline();
   const clientFirst = firstName(client.name);
@@ -226,6 +247,7 @@ export function ClientTrainingContainer({ client }: { client: RosterClient }) {
     <ClientTrainingView
       client={client}
       slots={{
+        ...slots,
         lastSevenDays: (
           <LastSevenDaysSection
             state={stateOf(week, online)}

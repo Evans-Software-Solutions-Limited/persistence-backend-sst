@@ -45,6 +45,7 @@ import { firstName } from "@/domain/services/coachClientProfiles.service";
 import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientNutritionContainer";
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
+import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import {
   ClientTrainingContainer,
   useOverviewSectionSlots,
@@ -488,7 +489,24 @@ export function ClientDetailContainer() {
       onRemoveClient={onRemoveClient}
       onMessage={onMessage}
       onOpenTab={setTab}
-      overviewSlots={overviewSlots}
+      overviewSlots={{
+        ...(id
+          ? {
+              // PER-142: Worked map, muscles hit, "+N more", PRs carousel.
+              muscles: (
+                <ClientMusclesContainer
+                  clientId={id}
+                  clientName={detail.data?.client.name ?? name ?? null}
+                  place="overview"
+                  refreshKey={tabRefreshKey}
+                  onOpenTraining={() => setTab("training")}
+                />
+              ),
+            }
+          : {}),
+        // PER-159: Last 7 days, Latest check-in and Photos.
+        ...overviewSlots,
+      }}
       tabStrip={
         <ClientTabStrip
           active={tab}
@@ -535,7 +553,7 @@ export function ClientDetailContainer() {
           />
         ) : tab === "training" ? (
           // PER-151: the C3.1 frame; PER-159 fills Last 7 days, Records and
-          // Coach changes; PER-140 / PER-142 fill programmes and muscles.
+          // Coach changes; PER-142 fills muscles; PER-140 programmes.
           <ClientTrainingContainer
             clientId={id}
             clientName={detail.data?.client.name ?? name ?? null}
@@ -544,6 +562,15 @@ export function ClientDetailContainer() {
             prsError={detail.error}
             onRetryRecords={() => void refreshDetail()}
             weightUnit={weightUnit}
+            muscles={
+              // PER-142: Worked / Strength · 4 weeks, muscles hit, PRs.
+              <ClientMusclesContainer
+                clientId={id}
+                clientName={detail.data?.client.name ?? name ?? null}
+                place="training"
+                refreshKey={tabRefreshKey}
+              />
+            }
           />
         ) : (
           <View paddingHorizontal={20}>

@@ -36,6 +36,7 @@ import { Avatar, BackLink, LoadError, Loading } from "../ui/parts";
 import { IconChat } from "../ui/icons";
 import { ClientTabs, type ClientTab } from "./ClientTabs";
 import { ClientMessagesTab } from "../chat/MessagesPage";
+import { MusclesContainer } from "../training/MusclesContainer";
 import {
   ClientOverviewContainer,
   ClientTrainingContainer,
@@ -99,9 +100,35 @@ export function ClientPage() {
         hrefFor={(t) => `/coach/clients/${client.id}/${segmentOf(t)}`}
       />
       {selected === "Overview" ? (
-        <ClientOverviewContainer key={client.id} client={client} />
+        <ClientOverviewContainer
+          key={client.id}
+          client={client}
+          slots={{
+            // PER-142: Worked map, muscles hit, "+N more", PRs.
+            muscles: (
+              <MusclesContainer
+                clientId={client.id}
+                clientName={client.name}
+                place="overview"
+              />
+            ),
+          }}
+        />
       ) : selected === "Training" ? (
-        <ClientTrainingContainer key={client.id} client={client} />
+        <ClientTrainingContainer
+          key={client.id}
+          client={client}
+          slots={{
+            // PER-142: Worked / Strength · 4 weeks, muscles hit, PRs.
+            muscles: (
+              <MusclesContainer
+                clientId={client.id}
+                clientName={client.name}
+                place="training"
+              />
+            ),
+          }}
+        />
       ) : selected === "Check-ins" ? (
         <CheckinsContainer key={client.id} client={client} />
       ) : selected === "Resources" ? (

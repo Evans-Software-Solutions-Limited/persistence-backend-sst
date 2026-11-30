@@ -114,6 +114,7 @@ import type {
   CoachSettingsSaveError,
 } from "@/domain/ports/api.port";
 import { DEFAULT_MEALPRINT_PREFERENCES } from "@/domain/models/mealprint";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 import type {
   MealPlan,
   MealprintPreferences,
@@ -4865,6 +4866,34 @@ export class InMemoryApiAdapter implements ApiPort {
       JSON.parse(
         JSON.stringify(this.coachNotificationSettings),
       ) as CoachNotificationSettings,
+    );
+  }
+
+  // -- PER-142 (APP-H2): a client's training review, coach side --
+
+  /** The review per client; a client with none answers 404. */
+  public coachTrainingReviews = new Map<string, CoachTrainingReview>();
+  /** Answers for the next reads, in order, before the map is used. */
+  public coachTrainingResults: Result<CoachTrainingReview, ApiError>[] = [];
+  public coachTrainingCalls: string[] = [];
+
+  async getCoachClientTrainingReview(
+    clientId: string,
+  ): Promise<Result<CoachTrainingReview, ApiError>> {
+    this.coachTrainingCalls.push(clientId);
+    const next = this.coachTrainingResults.shift();
+    if (next) return next;
+    const review = this.coachTrainingReviews.get(clientId);
+    if (!review) {
+      return fail({
+        kind: "api",
+        code: "not_found",
+        message: "Not your client",
+        status: 404,
+      });
+    }
+    return this.mayFail(
+      JSON.parse(JSON.stringify(review)) as CoachTrainingReview,
     );
   }
 
