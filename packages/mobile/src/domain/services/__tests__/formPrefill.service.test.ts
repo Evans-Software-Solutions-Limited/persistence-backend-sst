@@ -190,6 +190,22 @@ describe("applying prefill", () => {
     });
   });
 
+  it("still fills a question the saved draft left blank", () => {
+    // A draft saves every field, so an untouched number question is saved
+    // as "" (or null in older drafts). Only a real answer blocks the fill.
+    expect(
+      applyPrefill(
+        { q0: "Hit a PR", q1: "", q2: "" },
+        { q0: "Hit a PR", q1: "", q2: null },
+        prefill,
+      ),
+    ).toEqual({ q0: "Hit a PR", q1: "4", q2: "82.4" });
+    expect(applyPrefill({ q1: "" }, { q1: "0" }, prefill)).toEqual({
+      q1: "",
+      q2: "82.4",
+    });
+  });
+
   it("the card lists unchanged filled answers on other screens", () => {
     const values = { q0: "", q1: "4", q2: "82.4" };
     expect(filledRows(questions, prefill, values, 0)).toEqual([

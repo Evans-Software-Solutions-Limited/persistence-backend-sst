@@ -146,7 +146,9 @@ export function prefillAnswers(
 
 /**
  * Defaults with the filled-in answers on top, except where the saved draft
- * already has an answer: the athlete's own answer always wins.
+ * already has an answer: the athlete's own answer always wins. A draft saves
+ * every field, so a question it left blank ("" or null) is still filled
+ * (Inspector Brad, #590).
  */
 export function applyPrefill<T>(
   defaults: Record<string, T | string>,
@@ -156,7 +158,8 @@ export function applyPrefill<T>(
   const out = { ...defaults };
   for (const p of prefill) {
     const key = `q${p.index}`;
-    if (saved && Object.hasOwn(saved, key)) continue;
+    const kept = saved && Object.hasOwn(saved, key) ? saved[key] : undefined;
+    if (kept !== undefined && kept !== null && kept !== "") continue;
     out[key] = p.value;
   }
   return out;

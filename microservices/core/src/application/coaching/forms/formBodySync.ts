@@ -16,8 +16,11 @@ import type { Question } from "./questions";
  * - The answer is in the question's unit: kg (or no unit) or lb. Any other
  *   unit isn't synced, the same rule the phone's "Filled for you" uses.
  * - An answer equal to what "Filled for you" showed (the latest weigh-in from
- *   the last 7 days, to 0.1 in the question's unit) is that weigh-in coming
- *   back, so it isn't saved again.
+ *   the 7 days before the phone opened the form, to 0.1 in the question's
+ *   unit) is that weigh-in coming back, so it isn't saved again. The phone
+ *   can open the form any time after it was sent, and an offline submit can
+ *   arrive days later, so the window runs from 7 days before the request was
+ *   sent up to now (Inspector Brad, #590).
  */
 
 const LB_PER_KG = 2.2046226218;
@@ -69,9 +72,11 @@ export async function syncFormWeightToBody(
   questions: readonly Question[],
   answers: Record<string, unknown>,
   now: Date,
+  sentAt: Date,
 ): Promise<boolean> {
   const weight = formWeightAnswer(questions, answers);
   if (!weight) return false;
+  const opened = Math.min(sentAt.getTime(), now.getTime());
   const latest = await tx
     .select({ weightKg: bodyMeasurements.weightKg })
     .from(bodyMeasurements)
@@ -79,7 +84,7 @@ export async function syncFormWeightToBody(
       and(
         eq(bodyMeasurements.userId, clientId),
         isNotNull(bodyMeasurements.weightKg),
-        gte(bodyMeasurements.measuredAt, new Date(now.getTime() - 7 * DAY_MS)),
+        gte(bodyMeasurements.measuredAt, new Date(opened - 7 * DAY_MS)),
         lte(bodyMeasurements.measuredAt, now),
       ),
     )

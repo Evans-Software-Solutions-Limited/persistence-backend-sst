@@ -42,13 +42,19 @@ Backend changes are additive (1.2.0 never calls the new route).
   skipped) becomes one `body_measurements` row at submit time, then
   `safeEvaluateStreaks(measurement_logged)`. A replay returns before the
   insert and a resubmit is 409, so the offline queue can't duplicate it.
-  An answer equal to the latest weigh-in of the last 7 days (to 0.1 in the
+  An answer equal to the latest weigh-in from 7 days before `sent_at` (to 0.1 in the
   question's unit, i.e. an unchanged "Filled for you") isn't saved again.
   No mobile change: Body refetches `/body-trend` when shown.
 - **Pause has no "until":** kept as "Paused by Ellie" (orchestrator call).
 - **Copy:** `HEALTH_SCREENING_COPY` set (Brad, 29 Nov) with
   `healthScreeningCopy(firstName)`; coach declaration draft markers removed
   (text and version unchanged).
+- **Inspector Brad fixes (709e95f, 3 low):** the unchanged-weight check now
+  looks from 7 days before the request's `sent_at` (not before receive
+  time), so a late offline submit doesn't save the filled weigh-in again;
+  a history cursor whose id isn't a UUID, or whose year is outside 1–9999,
+  reads from the start instead of a 500; prefill still fills a question the
+  saved draft left blank (`""`/`null`), only a real answer blocks it.
 - Not verified: device, staging, a real push tap.
 
 ### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)

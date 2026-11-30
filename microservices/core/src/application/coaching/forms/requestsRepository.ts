@@ -381,6 +381,7 @@ export async function submitResponse(
       version[0]!.questions as Question[],
       checked.value,
       now,
+      request.sentAt,
     );
     await tx
       .update(coachFormRequests)
@@ -474,13 +475,25 @@ export interface AthletePausedFormDTO {
 export const HISTORY_PAGE = 30;
 export const HISTORY_MAX = 50;
 
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * `<sent_at ISO>_<request id>`, or null for anything else. The id goes into a
+ * uuid comparison and the date into a timestamptz one, so an id that isn't a
+ * UUID or a year Postgres can't hold reads from the start instead of a 500
+ * (Inspector Brad, #590).
+ */
 function parseHistoryCursor(raw: string | undefined) {
   if (!raw) return null;
   const at = raw.indexOf("_");
   if (at <= 0) return null;
   const date = new Date(raw.slice(0, at));
   const id = raw.slice(at + 1);
-  return Number.isNaN(date.getTime()) || id === "" ? null : { date, id };
+  const year = date.getUTCFullYear();
+  return Number.isNaN(year) || year < 1 || year > 9999 || !UUID_RE.test(id)
+    ? null
+    : { date, id };
 }
 
 /**

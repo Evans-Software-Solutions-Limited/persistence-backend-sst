@@ -2792,7 +2792,17 @@ describe("athlete form history and paused forms (PER-154)", () => {
     ]);
     expect(page2.json.data.nextCursor).toBeNull();
     // A junk cursor reads from the start.
-    for (const junk of ["junk", "_x", "nope_abc", "2026-01-01T00:00:00Z_"]) {
+    // So does an id that isn't a UUID or a date Postgres can't hold
+    // (Inspector Brad, #590), instead of a 500.
+    for (const junk of [
+      "junk",
+      "_x",
+      "nope_abc",
+      "2026-01-01T00:00:00Z_",
+      "2026-11-01T00:00:00.000Z_x",
+      `-010000-01-01T00:00:00.000Z_${ids[0]}`,
+      `+010000-01-01T00:00:00.000Z_${ids[0]}`,
+    ]) {
       const res = await history(
         ATHLETE_C,
         `?cursor=${encodeURIComponent(junk)}`,
@@ -3069,5 +3079,27 @@ describe("weight answers are saved to Body (PER-154, C4d)", () => {
       201,
     );
     expect(await weighIns()).toHaveLength(2);
+  });
+
+  it("a late offline submit still matches the weigh-in the phone filled when the form opened", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    // Weighed in 8 days ago. The form was sent 3 days ago and opened then
+    // (offline), so the phone filled 82.4 from that weigh-in. The queue only
+    // sends it now, when the weigh-in is more than 7 days old.
+    await db.insert(schema.bodyMeasurements).values({
+      userId: ATHLETE_C,
+      weightKg: "82.40",
+      measuredAt: new Date(Date.now() - 8 * day),
+    });
+    const req = await sendForm();
+    await db
+      .update(schema.coachFormRequests)
+      .set({ sentAt: new Date(Date.now() - 3 * day) })
+      .where(eq(schema.coachFormRequests.id, req.id));
+    expect((await answer(ATHLETE_C, req.id, { weight: 82.4 })).status).toBe(
+      201,
+    );
+    expect(await weighIns()).toHaveLength(1);
+    expect(streaks.evaluate).not.toHaveBeenCalled();
   });
 });
