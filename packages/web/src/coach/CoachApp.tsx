@@ -18,6 +18,12 @@ import { MessagesPage } from "./chat/MessagesPage";
 import { NotificationSettingsContainer } from "./notifications/NotificationSettingsContainer";
 import { NotificationsContainer } from "./notifications/NotificationsContainer";
 import { TodayContainer } from "./notifications/TodayContainer";
+import { PerParam } from "./library/PerParam";
+import { ProgrammeBuilderContainer } from "./library/ProgrammeBuilderContainer";
+import { ProgrammeDetailContainer } from "./library/ProgrammeDetailContainer";
+import { ProgrammesLibraryContainer } from "./library/ProgrammesLibraryContainer";
+import { WorkoutBuilderContainer } from "./library/WorkoutBuilderContainer";
+import { WorkoutsLibraryContainer } from "./library/WorkoutsLibraryContainer";
 
 /**
  * Remount a screen for each client profile. A route that only changes
@@ -105,6 +111,36 @@ export default function CoachApp() {
         {/* PER-144: Today → Calendar (C4a). Routes rank by how specific
             they are, so this still wins over the catch-all above. */}
         <Route path="today/calendar" element={<CalendarContainer />} />
+        {/* PER-152: Library → Workouts and Programmes (C12). */}
+        <Route path="library/workouts" element={<WorkoutsLibraryContainer />} />
+        <Route
+          path="library/workouts/new"
+          element={<WorkoutBuilderContainer key="new" />}
+        />
+        <Route
+          path="library/workouts/:workoutId/edit"
+          element={
+            <PerParam name="workoutId" screen={WorkoutBuilderContainer} />
+          }
+        />
+        <Route
+          path="library/programmes"
+          element={<ProgrammesLibraryContainer />}
+        />
+        <Route
+          path="library/programmes/new"
+          element={<ProgrammeBuilderContainer key="new" />}
+        />
+        <Route
+          path="library/programmes/:programId"
+          element={<ProgrammeDetailContainer />}
+        />
+        <Route
+          path="library/programmes/:programId/edit"
+          element={
+            <PerParam name="programId" screen={ProgrammeBuilderContainer} />
+          }
+        />
       </Route>
     </Routes>
   );

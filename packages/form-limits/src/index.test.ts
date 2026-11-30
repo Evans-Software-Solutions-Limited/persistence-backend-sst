@@ -8,6 +8,7 @@ import {
   MEAL_PLAN_LIMITS,
   SET_TARGET_LIMITS,
   USER_MEAL_LIMITS,
+  PROGRAM_LIMITS,
 } from "./index";
 
 /**
@@ -65,5 +66,15 @@ describe("form limits", () => {
     });
     // PER-139: the set limits core enforced since PER-111.
     expect(SET_TARGET_LIMITS).toEqual({ maxSets: 20, maxReps: 100 });
+    // PER-152: the programme limits core enforced since specs/19-programs.
+    expect(PROGRAM_LIMITS).toEqual({
+      nameMax: 120,
+      descriptionMax: 2000,
+      minWeeks: 1,
+      maxWeeks: 104,
+      minDaysPerWeek: 1,
+      maxDaysPerWeek: 7,
+      maxWorkouts: 50,
+    });
   });
 });

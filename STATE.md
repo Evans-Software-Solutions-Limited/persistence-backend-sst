@@ -1,5 +1,40 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)
+
+Web build of Brad's signed-off C12 boards (29 Nov decisions on PER-152),
+plus one small additive backend read. No migration, no native change, no
+mobile change.
+
+- **Backend (additive):** `GET /trainers/me/programs/:id` assignments gain
+  `next: { workoutId, workoutName, number, of } | null` (sequence
+  assignments only; `of` = workouts created for the assignment, null when
+  the programme is ongoing). One extra grouped query
+  (`loadNextWorkouts` in `programs/sequenceProgress.ts`) and only when a
+  sequence assignment has a Next; the ownership check is the existing
+  `created_by = trainerId` on the programme row. 1.2.0 phones ignore it.
+- **form-limits:** `PROGRAM_LIMITS` appended (name 120, description 2000,
+  1–104 weeks or Ongoing, 1–7 days, 50 workouts) — the values the programme
+  routes already enforced; the create/update handlers now read them.
+- **Web:** `packages/web/src/coach/library/` with its own `LibraryApiContext`
+  (programme routes, `/workouts?type=mine&limit=200`, workout create/update,
+  `workout-assignments`, `/exercises`, muscle groups, equipment). Routes
+  appended at the end of `CoachApp`'s list. Library tabs: Workouts ·
+  Programmes are live links in the shipped order. Programme list/detail/
+  builder (drag + arrow-key reorder, How it runs, Brad's builder note), Assign
+  dialog for several clients (one assign call per client, no `startDate`, the
+  two Show in… switches, per-client S10 refusals), Duplicate = read + create
+  "Copy of …" with the same workout ids, delete keeps the 409 (S11). Workout
+  list/preview/builder with the C5 set editor (`workoutBuilder.ts` mirrors
+  PER-139's rules: old ranges stay as saved until a set changes), Add
+  exercises (chip → muscle groups by name), Create a workout in place from
+  the programme builder. Single workout assign from Workouts (no due date).
+  Set-up step's Programme section (`WEB_SECTIONS`, `ProgrammeEditor`).
+  Forms: react-hook-form + TypeBox (`programmeForm.ts`, `workoutForm.ts`,
+  `assignForm.ts`), server 400/422 mapped to fields.
+- Not verified: any browser run, staging data, the `next` read against a real
+  database (unit-tested with stubs only).
+
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 
 Screens for design E on PER-120's backend (#570). Plain `stream-chat@9.55.0`
