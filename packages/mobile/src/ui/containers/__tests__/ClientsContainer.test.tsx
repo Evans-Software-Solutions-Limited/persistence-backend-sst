@@ -256,8 +256,12 @@ describe("ClientsContainer", () => {
       api.shouldFail = false;
       const callsBefore = getSub.mock.calls.length;
       fireEvent.press(screen.getByText("Retry"));
-      await waitFor(() =>
-        expect(screen.queryByTestId("clients-subscription-error")).toBeNull(),
+      // The retry's answer takes ~1 s locally; waitFor's 1 s default timed
+      // out on CI (12c951c). Allow it the time the read takes.
+      await waitFor(
+        () =>
+          expect(screen.queryByTestId("clients-subscription-error")).toBeNull(),
+        { timeout: 5000 },
       );
       expect(getSub.mock.calls.length).toBeGreaterThan(callsBefore);
       expect(screen.queryByTestId("clients-gate")).toBeNull();
