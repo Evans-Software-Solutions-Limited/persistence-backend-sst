@@ -157,6 +157,16 @@ describe("Client → Photos (C3.4a)", () => {
     );
   });
 
+  it("shows the Earlier and Later date pickers as soon as it opens (PER-158)", async () => {
+    open(async () => CANVAS);
+    await screen.findByText("6 sets · every 1–2 weeks");
+    // No click first: both pickers are there, on the first and latest dates.
+    const earlier = screen.getByLabelText("Earlier date") as HTMLSelectElement;
+    const later = screen.getByLabelText("Later date") as HTMLSelectElement;
+    expect(earlier.selectedOptions[0]?.textContent).toBe("15 Sep");
+    expect(later.selectedOptions[0]?.textContent).toBe("26 Oct");
+  });
+
   it("switches pose, picks any two dates, and wipes between them", async () => {
     open(async () => CANVAS);
     await screen.findByText("6 sets · every 1–2 weeks");
