@@ -39,6 +39,12 @@ connected) kept its Stream push device under the old athlete.
   now `REFERENCES profiles(id) ON DELETE CASCADE` (migration edited in place,
   still not run): the purge hard-deletes the profile as its final step, so an
   erased account's rows and raw tokens go with it.
+- **Inspector Brad round 2 (#587):** the "theirs now" skip in
+  `releaseChatDeviceOnSignOutCommand` applies only to this launch's in-memory
+  registration. A stored registration naming another account is stale (that
+  session ended with the app closed) and is now released on sign-out, so a
+  coach or an unregistered athlete signing out no longer leaves the earlier
+  athlete holding the phone. Merged main (#586) first; STATE.md conflict only.
 
 ### 2026-11-29 — C3 Overview / C3.1 Training frames and C8 expandable client rows, web + iPhone ([PER-151](https://linear.app/evans-software-solutions/issue/PER-151); branch `claude/per-151-coach-client-frames`)
 

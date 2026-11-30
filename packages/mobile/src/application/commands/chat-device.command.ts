@@ -159,8 +159,12 @@ export function releaseChatDeviceOnSignOutCommand(
 ): Promise<void> {
   return serial(async () => {
     const known = registered ?? (await store.getRegistered());
-    // Another account registered this phone since: it's theirs now.
-    if (known && known.userId !== userId) return;
+    // Another account registered this phone on this launch: it's theirs now.
+    // A stored registration from an earlier launch that names someone else
+    // is stale (their session ended without a sign-out here): release it.
+    // Each account switch on this launch queues its release before the next
+    // registration, so a stored record can't belong to a live session.
+    if (registered && registered.userId !== userId) return;
     registered = null;
     const token =
       known?.token ??

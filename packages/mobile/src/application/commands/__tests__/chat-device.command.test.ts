@@ -276,10 +276,33 @@ describe("sign-out release", () => {
       expect(store.value).toBe(PHONE.token);
     });
 
-    it("another account's stored registration is left alone", async () => {
+    it("a stale stored registration from another account is released, even offline", async () => {
+      // A registered on an earlier launch; A's session then ended with the
+      // app closed (token revoked), so A's sign-out never ran here.
+      await coldStart();
+      // B signs in on this launch but never registers (a coach, or a refused
+      // registration), then signs out offline.
+      signedInAs(B);
+      const native = jest.fn(hanging.getNativePushToken);
+      api.chatDeviceResults.release.push(fail(err()));
+      await releaseChatDeviceOnSignOutCommand(api, B, {
+        ...hanging,
+        getNativePushToken: native,
+      });
+      expect(native).not.toHaveBeenCalled();
+      expect(store.value).toBe(PHONE.token);
+      expect(store.registered).toBeNull();
+
+      // Back online: A no longer holds the phone.
+      await releasePendingChatDeviceCommand(api);
+      expect(api.chatDeviceHolders.size).toBe(0);
+      expect(store.value).toBeNull();
+    });
+
+    it("another account registered on this launch: still left alone", async () => {
+      await coldStart();
       signedInAs(B);
       await registerChatDeviceCommand(api, B, PHONE);
-      resetChatDevicesForTests(store);
       await releaseChatDeviceOnSignOutCommand(api, A, granted);
       expect(api.chatDeviceHolders.get(PHONE.token)).toBe(B);
       expect(store.value).toBeNull();
