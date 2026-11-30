@@ -22,8 +22,10 @@ import {
   formMeta,
   formatKcal,
   planMeta,
+  programmeMeta,
   questionTypeLabel,
   targetNumbers,
+  type SetupProgramme,
 } from "../lib/setup";
 import {
   IconChevronDown,
@@ -817,6 +819,88 @@ export function MealPlanEditor({
               type="button"
               className="act"
               disabled={disabled}
+              onClick={() =>
+                onChange(
+                  renumber([
+                    ...items,
+                    { refId: p.id, config: {}, sortOrder: items.length },
+                  ]),
+                )
+              }
+            >
+              Add
+            </button>
+          </div>
+        ))
+      )}
+    </>
+  );
+}
+
+// ─── Programme (PER-152) ─────────────────────────────────────────────────────
+
+export function ProgrammeEditor({
+  items,
+  onChange,
+  disabled,
+  clientFirst,
+  programmes,
+}: EditorBase & { programmes: SetupProgramme[] }) {
+  const byId = new Map(programmes.map((p) => [p.id, p]));
+  const chosen = new Set(items.map((i) => i.refId));
+  const available = programmes.filter((p) => !chosen.has(p.id));
+  return (
+    <>
+      <Heading
+        title="Programme"
+        sub={`${clientFirst} does the workouts in order, with Next. No start date. Optional.`}
+      />
+      {items.length === 0 && (
+        <p className="sub" style={{ margin: "4px 0 8px" }}>
+          No programme added. Pick one from your Library, or skip this.
+        </p>
+      )}
+      {items.map((item, index) => {
+        const prog = byId.get(item.refId ?? "");
+        const name = prog?.name ?? "Programme";
+        return (
+          <div className="row" key={item.refId ?? index}>
+            <span className="tx">
+              <span className="n">{name}</span>
+              <span className="s">{programmeMeta(prog)}</span>
+            </span>
+            <button
+              type="button"
+              className="lk danger"
+              aria-label={`Remove ${name}`}
+              disabled={disabled}
+              onClick={() =>
+                onChange(renumber(items.filter((_, i) => i !== index)))
+              }
+            >
+              Remove
+            </button>
+          </div>
+        );
+      })}
+      {programmes.length === 0 ? (
+        <p className="hint">No programmes in your Library yet.</p>
+      ) : (
+        available.map((p) => (
+          <div className="row" key={p.id}>
+            <span className="tx">
+              <span className="n">{p.name}</span>
+              <span className="s">
+                {p.workoutCount === 0
+                  ? "Add workouts to this programme first"
+                  : programmeMeta(p)}
+              </span>
+            </span>
+            <button
+              type="button"
+              className="act"
+              aria-label={`Add ${p.name}`}
+              disabled={disabled || p.workoutCount === 0}
               onClick={() =>
                 onChange(
                   renumber([
