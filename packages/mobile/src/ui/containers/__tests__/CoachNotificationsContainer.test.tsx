@@ -1,0 +1,305 @@
+import { act, fireEvent } from "@testing-library/react-native";
+import { COACH_EVENT_READ_ENTITY } from "@/application/commands/coachNotifications.command";
+import { NO_FEED_FILTER } from "@/domain/services/coachNotifications.service";
+import { useCoachNotificationsFilter } from "@/state/coach-notifications-filter";
+import {
+  CoachNotificationsContainer,
+  FILTER_PEOPLE_SHOWN,
+} from "@/ui/containers/CoachNotificationsContainer";
+import {
+  ME,
+  NOW,
+  SAM,
+  TOM,
+  at,
+  coachEvent,
+  harness,
+} from "./coachNotificationsKit";
+
+const mockPush = jest.fn();
+const mockBack = jest.fn();
+jest.mock("expo-router", () => ({
+  useRouter: () => ({ push: mockPush, back: mockBack }),
+  useFocusEffect: (cb: () => void | (() => void)) => {
+    const React = jest.requireActual("react") as typeof import("react");
+    React.useEffect(() => cb(), [cb]);
+  },
+}));
+const mockSync = jest.fn(async () => ({}));
+jest.mock("@/application/commands/sync.command", () => ({
+  ...jest.requireActual("@/application/commands/sync.command"),
+  processSyncQueue: () => mockSync(),
+}));
+
+beforeEach(() => {
+  mockPush.mockReset();
+  mockBack.mockReset();
+  useCoachNotificationsFilter.getState().setFilter(NO_FEED_FILTER);
+});
+
+const LENA = { id: "c-lena", name: "Lena Ortiz", avatarUrl: null };
+
+function events() {
+  return [
+    coachEvent({ id: "s1" }),
+    coachEvent({
+      id: "s2",
+      kind: "workout_completed",
+      payload: { workoutName: "Upper B", rating: 4, note: "Heavy" },
+    }),
+    coachEvent({
+      id: "t1",
+      kind: "form_missed",
+      client: TOM,
+      payload: { formTitle: "Weekly check-in" },
+    }),
+    coachEvent({
+      id: "t2",
+      kind: "message_received",
+      client: TOM,
+      payload: {},
+      readAt: at(25, 10),
+    }),
+    coachEvent({
+      id: "l1",
+      kind: "client_accepted",
+      client: LENA,
+      readAt: at(24, 10),
+    }),
+    coachEvent({
+      id: "p1",
+      kind: "invite_expired",
+      client: null,
+      payload: { profileId: "prof-1", displayName: "Kai Evans" },
+      readAt: at(24, 9),
+    }),
+    coachEvent({
+      id: "x1",
+      kind: "brand_new",
+      client: null,
+      payload: {},
+      readAt: at(23, 9),
+    }),
+  ];
+}
+
+function setUp(unreadCount = 3, online = true) {
+  const h = harness({ online });
+  h.api.coachFeed = { data: events(), nextCursor: null, unreadCount };
+  return h;
+}
+
+const settle = () => act(async () => {});
+const reads = (h: ReturnType<typeof harness>) =>
+  h.storage
+    .getUncompletedMutations()
+    .filter((e) => e.entityType === COACH_EVENT_READ_ENTITY)
+    .map((e) => JSON.parse(e.payload) as unknown);
+
+describe("CoachNotificationsContainer (C10k)", () => {
+  it("groups by client with counts; quiet clients fold away", async () => {
+    const h = setUp();
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    expect(v.getByLabelText("All, 3")).toBeTruthy();
+    expect(v.getByLabelText("Check-ins, 1")).toBeTruthy();
+    expect(v.getByLabelText("Workouts, 1")).toBeTruthy();
+    expect(v.getByLabelText("Missed and outstanding, 1")).toBeTruthy();
+    expect(v.getByText("2 new")).toBeTruthy();
+    expect(v.getByText("1 new · 1 outstanding")).toBeTruthy();
+    expect(v.getByText("Today 09:00 · rated 4/5 · “Heavy”")).toBeTruthy();
+    expect(v.getByText("Not done")).toBeTruthy();
+    expect(v.queryByTestId("coach-note-group-client:c-lena")).toBeNull();
+    fireEvent.press(v.getByTestId("coach-notes-show-quiet"));
+    expect(v.getByTestId("coach-note-group-client:c-lena")).toBeTruthy();
+    expect(v.getByText("Joined")).toBeTruthy();
+    expect(v.queryByTestId("coach-notes-show-quiet")).toBeNull();
+    // The practice can't be opened.
+    expect(v.queryByTestId("coach-note-open-practice")).toBeNull();
+  });
+
+  it("opens people and actions, back, and settings", async () => {
+    const h = setUp();
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    fireEvent.press(v.getByTestId("coach-note-open-client:c-sam"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/clients/[id]",
+      params: { id: "c-sam" },
+    });
+    fireEvent.press(v.getByTestId("coach-note-action-s1"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/clients/[id]",
+      params: { id: "c-sam", tab: "check-ins" },
+    });
+    fireEvent.press(v.getByTestId("coach-notes-show-quiet"));
+    fireEvent.press(v.getByTestId("coach-note-action-t2"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/chat/[channelId]",
+      params: { channelId: "client-c-tom", back: "Notifications" },
+    });
+    fireEvent.press(v.getByTestId("coach-note-action-p1"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/coach-clients/[profileId]",
+      params: { profileId: "prof-1" },
+    });
+    fireEvent.press(v.getByTestId("coach-notes-settings"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/coach-notifications/settings",
+    });
+    fireEvent.press(v.getByTestId("coach-notes-back"));
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("marks one client, then everything, read (queued, shown at once)", async () => {
+    const h = setUp();
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    fireEvent.press(v.getByTestId("coach-note-mark-client:c-tom"));
+    await settle();
+    expect(reads(h)).toEqual([{ ids: ["t1"] }]);
+    expect(v.getByLabelText("All, 2")).toBeTruthy();
+    expect(v.queryByTestId("coach-note-mark-client:c-tom")).toBeNull();
+    fireEvent.press(v.getByTestId("coach-notes-mark-all"));
+    await settle();
+    expect(reads(h)).toEqual([{ ids: ["t1"] }, { ids: ["s1", "s2"] }]);
+    expect(v.queryByTestId("coach-notes-mark-all")).toBeNull();
+  });
+
+  it("mark all sends all when some unread events aren't loaded", async () => {
+    const h = setUp(40);
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    fireEvent.press(v.getByTestId("coach-notes-mark-all"));
+    await settle();
+    expect(reads(h)).toEqual([{ all: true }]);
+  });
+
+  it("type chips filter, and the filter page picks types and clients", async () => {
+    const h = setUp();
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    fireEvent.press(v.getByTestId("coach-notes-chip-workouts"));
+    expect(v.queryByTestId("coach-note-row-s1")).toBeNull();
+    expect(v.getByTestId("coach-note-row-s2")).toBeTruthy();
+    fireEvent.press(v.getByTestId("coach-notes-chip-all"));
+    expect(v.getByTestId("coach-note-row-s1")).toBeTruthy();
+
+    fireEvent.press(v.getByTestId("coach-notes-clients"));
+    expect(v.getByTestId("coach-notes-filter-view")).toBeTruthy();
+    expect(v.getByText("Show 7 notifications")).toBeTruthy();
+    // Every type starts ticked; unticking one keeps the others.
+    fireEvent.press(v.getByTestId("coach-filter-type-workouts"));
+    expect(v.getByText("Show 2 notifications")).toBeTruthy();
+    fireEvent.press(v.getByTestId("coach-filter-type-forms"));
+    fireEvent.press(v.getByTestId("coach-filter-type-missed"));
+    expect(v.getByText("Show 1 notification")).toBeTruthy();
+    // The last ticked type stays ticked.
+    fireEvent.press(v.getByTestId("coach-filter-type-check-ins"));
+    expect(v.getByText("Show 1 notification")).toBeTruthy();
+    fireEvent.press(v.getByTestId("coach-filter-reset"));
+    expect(v.getByText("Show 7 notifications")).toBeTruthy();
+    fireEvent.press(v.getByTestId("coach-filter-type-workouts"));
+    fireEvent.press(v.getByTestId("coach-filter-type-workouts"));
+    expect(v.getByText("Show 7 notifications")).toBeTruthy();
+
+    fireEvent.press(v.getByTestId("coach-filter-person-client:c-tom"));
+    fireEvent.press(v.getByTestId("coach-filter-person-client:c-sam"));
+    expect(v.getByText("Show 4 notifications")).toBeTruthy();
+    fireEvent.press(v.getByTestId("coach-filter-person-client:c-sam"));
+    fireEvent.press(v.getByTestId("coach-filter-apply"));
+    expect(v.getByLabelText("Clients: Tom Reid")).toBeTruthy();
+    expect(v.queryByTestId("coach-note-group-client:c-sam")).toBeNull();
+    expect(useCoachNotificationsFilter.getState().filter.who).toEqual([
+      "client:c-tom",
+    ]);
+
+    fireEvent.press(v.getByTestId("coach-notes-filter"));
+    fireEvent.press(v.getByTestId("coach-filter-person-client:c-sam"));
+    fireEvent.press(v.getByTestId("coach-filter-apply"));
+    expect(v.getByLabelText("Clients: 2 clients")).toBeTruthy();
+
+    fireEvent.press(v.getByTestId("coach-notes-filter"));
+    fireEvent.press(v.getByTestId("coach-filter-all-clients"));
+    fireEvent.press(v.getByTestId("coach-filter-type-workouts"));
+    fireEvent.press(v.getByTestId("coach-filter-type-forms"));
+    fireEvent.press(v.getByTestId("coach-filter-apply"));
+    // Two types picked: no single chip is on.
+    expect(
+      v.getByTestId("coach-notes-chip-all").props.accessibilityState,
+    ).toEqual({ selected: false });
+
+    fireEvent.press(v.getByTestId("coach-notes-filter"));
+    fireEvent.press(v.getByTestId("coach-filter-back"));
+    expect(v.queryByTestId("coach-notes-filter-view")).toBeNull();
+  });
+
+  it("lists five clients in the filter, then +N more", async () => {
+    const h = harness();
+    const people = Array.from({ length: FILTER_PEOPLE_SHOWN + 2 }, (_, i) => ({
+      id: `c${i}`,
+      name: `Client ${String.fromCharCode(65 + i)}`,
+      avatarUrl: null,
+    }));
+    h.api.coachFeed = {
+      data: people.map((c, i) => coachEvent({ id: `e${i}`, client: c })),
+      nextCursor: null,
+      unreadCount: people.length,
+    };
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    fireEvent.press(v.getByTestId("coach-notes-filter"));
+    expect(v.getByText("+2 more clients")).toBeTruthy();
+    expect(v.queryByText("Client G")).toBeNull();
+    fireEvent.press(v.getByTestId("coach-filter-more-people"));
+    expect(v.getByText("Client G")).toBeTruthy();
+  });
+
+  it("a remembered client that's left the feed is ignored", async () => {
+    useCoachNotificationsFilter
+      .getState()
+      .setFilter({ types: [], who: ["client:gone"] });
+    const h = setUp();
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    expect(v.getByLabelText("Clients: All clients")).toBeTruthy();
+    expect(v.getByTestId("coach-note-group-client:c-sam")).toBeTruthy();
+  });
+
+  it("empty, offline with a cache, and failed loads", async () => {
+    const empty = harness();
+    const e = empty.render(<CoachNotificationsContainer />);
+    await settle();
+    expect(e.getByTestId("coach-notes-empty")).toBeTruthy();
+
+    const off = setUp(3, false);
+    off.storage.cacheCoachNotifications(ME, {
+      data: [coachEvent({ client: SAM })],
+      nextCursor: null,
+      unreadCount: 1,
+    });
+    off.api.shouldFail = true;
+    off.api.failError = { kind: "api", code: "not_found", message: "x" };
+    const o = off.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    expect(o.getByTestId("coach-notes-notice")).toBeTruthy();
+    fireEvent(o.getByTestId("coach-notes"), "touchStart");
+
+    const bad = harness();
+    bad.api.shouldFail = true;
+    bad.api.failError = { kind: "api", code: "not_found", message: "x" };
+    const b = bad.render(<CoachNotificationsContainer />);
+    expect(b.getByTestId("coach-notes-loader")).toBeTruthy();
+    await settle();
+    expect(b.getByText("Couldn't load your notifications.")).toBeTruthy();
+
+    const badOff = harness({ online: false });
+    badOff.api.shouldFail = true;
+    badOff.api.failError = { kind: "api", code: "not_found", message: "x" };
+    const bo = badOff.render(<CoachNotificationsContainer />);
+    await settle();
+    expect(
+      bo.getByText("You're offline. Connect to load your notifications."),
+    ).toBeTruthy();
+  });
+});

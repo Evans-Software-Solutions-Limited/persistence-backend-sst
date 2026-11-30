@@ -151,5 +151,15 @@ export const CHAT_MESSAGE_TABLES = [
   "cached_chat_messages",
   "chat_outbox",
 ] as const;
+/** PER-131 the coach's notifications feed (latest 200 events). */
+export const COACH_NOTIFICATIONS_TABLES = [
+  "cached_coach_notifications",
+] as const;
+/** PER-131 the coach's Today queue, strip and schedule. */
+export const COACH_TODAY_TABLES = ["cached_coach_today"] as const;
+/** PER-131 C6 coach notification settings. */
+export const COACH_NOTIFICATION_SETTINGS_TABLES = [
+  "cached_coach_notification_settings",
+] as const;
 /** PER-154 the athlete's past forms: done, missed and paused. */
 export const FORM_HISTORY_TABLES = ["cached_form_history"] as const;

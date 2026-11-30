@@ -39,7 +39,8 @@ export default function CoachApp() {
       <Route path="login" element={<CoachSignIn />} />
       <Route path="callback" element={<CoachCallback />} />
       <Route element={<CoachLayout />}>
-        <Route index element={<Navigate to="clients" replace />} />
+        {/* PER-131: the workspace opens on Today (Brad, 29 Nov). */}
+        <Route index element={<Navigate to="/coach/today" replace />} />
         <Route path="clients" element={<ClientsListContainer />} />
         <Route path="clients/new" element={<WhoContainer />} />
         <Route
@@ -101,7 +102,9 @@ export default function CoachApp() {
           path="notifications/settings"
           element={<NotificationSettingsContainer />}
         />
-        <Route path="*" element={<Navigate to="clients" replace />} />
+        {/* Absolute: a relative target under a splat resolves from the
+            unknown path itself and keeps appending to it. */}
+        <Route path="*" element={<Navigate to="/coach/today" replace />} />
         {/* PER-144: Today → Calendar (C4a). Routes rank by how specific
             they are, so this still wins over the catch-all above. */}
         <Route path="today/calendar" element={<CalendarContainer />} />
