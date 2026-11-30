@@ -54,6 +54,8 @@ import {
   WelcomeEditor,
 } from "./SectionEditors";
 import { SetupStepView } from "./SetupStep";
+import { ProgrammeEditor } from "./SectionEditors";
+import { useProgrammes } from "../library/queries";
 
 const NOT_EDITABLE =
   "This client has already accepted or the invite was cancelled, so the set-up can't change here.";
@@ -83,6 +85,7 @@ export function SetupContainer() {
   const detailQ = useClientProfile(profileId);
   const library = useLibrary();
   const roster = useRoster();
+  const programmes = useProgrammes();
 
   const [drafts, setDrafts] = useState<Drafts>({});
   const [hidden, setHidden] = useState<SetupSection[]>([]);
@@ -154,8 +157,14 @@ export function SetupContainer() {
   }, [toast]);
 
   const lib = useMemo(
-    () => buildLibrary(library.forms, library.schedules, library.plans),
-    [library.forms, library.schedules, library.plans],
+    () =>
+      buildLibrary(
+        library.forms,
+        library.schedules,
+        library.plans,
+        programmes.data,
+      ),
+    [library.forms, library.schedules, library.plans, programmes.data],
   );
   const preview = usePreview(detailQ.data, lib);
 
@@ -364,6 +373,11 @@ export function SetupContainer() {
       break;
     case "meal_plan":
       editor = <MealPlanEditor {...editorProps} plans={library.plans ?? []} />;
+      break;
+    case "programme":
+      editor = (
+        <ProgrammeEditor {...editorProps} programmes={programmes.data ?? []} />
+      );
       break;
     default:
       editor = <WelcomeEditor {...editorProps} />;

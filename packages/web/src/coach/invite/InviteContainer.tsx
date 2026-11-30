@@ -18,6 +18,7 @@ import { LoadError, Loading } from "../ui/parts";
 import { usePreview } from "../setup/usePreview";
 import { InviteStepView } from "./InviteStep";
 import { useInviteActions } from "./useInviteActions";
+import { useProgrammes } from "../library/queries";
 
 /** A QR image for the invite link (the same deep link the iPhone QR holds). */
 function useQrDataUrl(text: string | null): string | null {
@@ -53,9 +54,16 @@ export function InviteContainer() {
   const actions = useInviteActions();
   const tried = useRef(false);
   const [copied, setCopied] = useState(false);
+  const programmes = useProgrammes();
   const lib = useMemo(
-    () => buildLibrary(library.forms, library.schedules, library.plans),
-    [library.forms, library.schedules, library.plans],
+    () =>
+      buildLibrary(
+        library.forms,
+        library.schedules,
+        library.plans,
+        programmes.data,
+      ),
+    [library.forms, library.schedules, library.plans, programmes.data],
   );
   const preview = usePreview(detailQ.data, lib);
   const detail = detailQ.data;
