@@ -280,16 +280,6 @@ export class StreamChatAdapter implements ChatTransportPort {
     };
   }
 
-  async addDevice(
-    token: string,
-    provider: "apn" | "firebase",
-  ): Promise<Result<void, ChatError>> {
-    const result = await attempt(() =>
-      this.requireClient().addDevice(token, provider),
-    );
-    return result.ok ? ok(undefined) : result;
-  }
-
   async removeDevice(token: string): Promise<Result<void, ChatError>> {
     const result = await attempt(() =>
       this.requireClient().removeDevice(token),

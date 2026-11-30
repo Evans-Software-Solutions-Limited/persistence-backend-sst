@@ -71,11 +71,10 @@ export interface ChatTransportPort {
   markRead(channelId: string): Promise<Result<void, ChatError>>;
   /** Listen to live events. Returns an unsubscribe. */
   subscribe(listener: (event: ChatEvent) => void): () => void;
-  /** Stop Stream pushing to this phone (sign-out, or now a coach). */
+  /**
+   * Stop Stream pushing to this phone (sign-out, or now a coach). A fallback
+   * since PER-153: the server removes devices. The phone never ADDS one; it
+   * registers through `ApiPort.registerChatDevice`.
+   */
   removeDevice(token: string): Promise<Result<void, ChatError>>;
-  /** Register this phone for Stream's own pushes (athletes only). */
-  addDevice(
-    token: string,
-    provider: "apn" | "firebase",
-  ): Promise<Result<void, ChatError>>;
 }

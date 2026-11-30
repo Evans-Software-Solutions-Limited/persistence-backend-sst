@@ -76,6 +76,8 @@ export class FakeStream {
   deletedUsers: string[] = [];
   /** Status the user-delete task reports (`completed` by default). */
   taskStatus: "completed" | "failed" | "running" = "completed";
+  /** Push devices per user: token → provider (PER-153). */
+  devices = new Map<string, Map<string, string>>();
   /** Every call fails with a 500 while true. */
   down = false;
   /** Fail calls whose "METHOD path" matches, `times` times (default always). */
@@ -93,6 +95,7 @@ export class FakeStream {
       this.channelTypes.set(t, { grants: BUILT_IN_DEFAULT_GRANTS() });
     }
     this.deletedUsers = [];
+    this.devices.clear();
     this.taskStatus = "completed";
     this.calls = [];
     this.down = false;
@@ -190,6 +193,27 @@ export class FakeStream {
           ? { error: { description: "boom" } }
           : {}),
       });
+    }
+    // PER-153: push devices, per user. Like the worst case of the real API,
+    // adding a token for one user leaves it on any other user, so the server
+    // has to take it off them itself.
+    if (method === "POST" && path === "/devices") {
+      const userId = body.user_id as string;
+      if (!this.users.has(userId)) {
+        return reply(400, { code: 4, message: `user ${userId} missing` });
+      }
+      const mine = this.devices.get(userId) ?? new Map<string, string>();
+      mine.set(body.id as string, body.push_provider as string);
+      this.devices.set(userId, mine);
+      return reply(201, {});
+    }
+    if (method === "DELETE" && path === "/devices") {
+      const id = url.searchParams.get("id") ?? "";
+      const userId = url.searchParams.get("user_id") ?? "";
+      if (!this.devices.get(userId)?.delete(id)) {
+        return reply(404, { code: 16, message: "device not found" });
+      }
+      return reply(200, {});
     }
     const m = /^\/channels\/([^/]+)\/([^/]+)(\/query|\/message)?$/.exec(path);
     if (!m) return reply(404, { code: 16, message: "unknown route" });

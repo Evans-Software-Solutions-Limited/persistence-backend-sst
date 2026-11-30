@@ -78,7 +78,6 @@ function fakeClient(channel = fakeChannel()) {
     disconnectUser: jest.fn(async () => undefined),
     channel: jest.fn(() => channel),
     queryChannels: jest.fn(async () => [channel]),
-    addDevice: jest.fn(async () => ({})),
     removeDevice: jest.fn(async () => ({})),
   };
   return {
@@ -351,11 +350,8 @@ describe("StreamChatAdapter", () => {
       ok: true,
       value: undefined,
     });
-    expect(await adapter.addDevice("tok", "apn")).toEqual({
-      ok: true,
-      value: undefined,
-    });
-    expect(f.raw.addDevice).toHaveBeenCalledWith("tok", "apn");
+    // PER-153: the phone never adds its own Stream device.
+    expect("addDevice" in adapter).toBe(false);
     expect(await adapter.removeDevice("tok")).toEqual({
       ok: true,
       value: undefined,
@@ -401,8 +397,6 @@ describe("StreamChatAdapter", () => {
     );
     f.channel.markRead.mockRejectedValueOnce(new Error("no"));
     expect((await adapter.markRead("coach-1")).ok).toBe(false);
-    f.raw.addDevice.mockRejectedValueOnce(new Error("no"));
-    expect((await adapter.addDevice("t", "firebase")).ok).toBe(false);
   });
 
   it("forwards mapped events to subscribers until they unsubscribe", async () => {

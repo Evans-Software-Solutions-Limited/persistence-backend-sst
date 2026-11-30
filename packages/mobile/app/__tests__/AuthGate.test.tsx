@@ -159,6 +159,13 @@ jest.mock("../../src/ui/hooks/useReferenceListBootstrap", () => ({
   useReferenceListBootstrap: () => mockUseReferenceListBootstrap(),
 }));
 
+// PER-153: same again (useAdapters). Its behaviour is covered in
+// src/ui/hooks/__tests__/useChatDeviceRelease.test.tsx.
+const mockUseChatDeviceRelease = jest.fn<void, []>();
+jest.mock("../../src/ui/hooks/useChatDeviceRelease", () => ({
+  useChatDeviceRelease: () => mockUseChatDeviceRelease(),
+}));
+
 // eslint-disable-next-line import/first
 import { render, waitFor } from "@testing-library/react-native";
 // eslint-disable-next-line import/first
@@ -207,6 +214,16 @@ describe("AuthGate", () => {
     render(<RootLayout />);
 
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("runs the chat push release at the root, signed out too (PER-153)", () => {
+    mockUseAuth.mockReturnValue({ session: null, isLoading: false });
+    mockUseSegments.mockReturnValue([]);
+    mockUseChatDeviceRelease.mockClear();
+
+    render(<RootLayout />);
+
+    expect(mockUseChatDeviceRelease).toHaveBeenCalled();
   });
 
   it("redirects unauthenticated user to sign-in when on root", async () => {
