@@ -9,7 +9,10 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
-import { programmeOrder } from "@/domain/services/programmeOrder.service";
+import {
+  SyncTracker,
+  programmeOrder,
+} from "@/domain/services/programmeOrder.service";
 
 /** How far back the training log is read for workouts done offline. */
 const RECENT_DAYS = 14;
@@ -20,6 +23,9 @@ const RECENT_DAYS = 14;
  * phone finished after it still count towards Next).
  */
 const firstSeen = new WeakMap<object, string>();
+
+/** When this phone saw finished sessions reach the server (app lifetime). */
+const syncs = new SyncTracker();
 function seenAt(read: object): string {
   const at = firstSeen.get(read);
   if (at) return at;
@@ -109,11 +115,14 @@ export function TrainOverviewContainer() {
         : null;
     return programmeOrder(
       rows,
-      log.sessions.map((s) => ({
-        id: s.id,
-        workoutId: s.workoutId,
-        completedAt: s.completedAt,
-      })),
+      syncs.observe(
+        log.sessions.map((s) => ({
+          id: s.id,
+          workoutId: s.workoutId,
+          completedAt: s.completedAt,
+        })),
+        new Date().toISOString(),
+      ),
       readAt,
       new Date().toISOString().slice(0, 10),
     );

@@ -21,6 +21,13 @@ export type LocalCompletion = {
   id: string;
   workoutId: string | null;
   completedAt: string | null;
+  /**
+   * When this phone saw the session reach the server (its `local-…` id
+   * turned into a server id), if it saw that happen. A read that returned
+   * before then can't include it, however early the workout finished
+   * (Inspector Brad, #598).
+   */
+  syncedAt?: string | null;
 };
 
 export type ProgrammeOrder = {
@@ -34,8 +41,9 @@ const isSequence = (i: TodaysTrainingItem) =>
   typeof i.sequenceIndex === "number";
 
 /**
- * True when a finished workout isn't in the server read yet: it was
- * finished after the read, or it hasn't reached the server at all.
+ * True when a finished workout isn't in the server read yet: it hasn't
+ * reached the server at all, it reached the server after the read, or it
+ * was finished after the read.
  */
 export function isNewerThanRead(
   done: LocalCompletion,
@@ -44,7 +52,42 @@ export function isNewerThanRead(
   if (!done.workoutId || !done.completedAt) return false;
   if (done.id.startsWith("local-")) return true;
   if (!readAt) return false;
+  if (done.syncedAt && Date.parse(done.syncedAt) > Date.parse(readAt))
+    return true;
   return Date.parse(done.completedAt) > Date.parse(readAt);
+}
+
+/**
+ * Notes when sessions reach the server. A finished session keeps its
+ * workout and finish time when the training log renames it from `local-…`
+ * to its server id, so a server-id session matching one seen earlier as
+ * local synced at the moment it's first seen with its new id. Sessions
+ * never seen as local here (synced earlier, or backfilled) get no time and
+ * are judged by when they finished.
+ */
+export class SyncTracker {
+  private readonly localKeys = new Set<string>();
+  private readonly synced = new Map<string, string>();
+
+  /** `sessions` with `syncedAt` filled in where this phone saw the sync. */
+  observe(
+    sessions: readonly LocalCompletion[],
+    now: string,
+  ): LocalCompletion[] {
+    return sessions.map((s) => {
+      const key = `${s.workoutId ?? ""}|${s.completedAt ?? ""}`;
+      if (s.id.startsWith("local-")) {
+        this.localKeys.add(key);
+        return s;
+      }
+      let at = this.synced.get(s.id);
+      if (!at && this.localKeys.has(key)) {
+        at = now;
+        this.synced.set(s.id, at);
+      }
+      return at ? { ...s, syncedAt: at } : s;
+    });
+  }
 }
 
 /**

@@ -384,6 +384,44 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
     );
   });
 
+  it("keeps Next moved on when a refresh lands before the session sync (Inspector Brad, #598)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    const api = adapters.api as InMemoryApiAdapter;
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-race", "Upper A"),
+      seqRow(1, "w-race-b", "Lower A"),
+    ]);
+    // Finished offline a minute ago; not on the server yet.
+    const done = finished("local-race", "w-race");
+    const earlier = new Date(Date.now() - 60_000).toISOString();
+    storage.saveTrainingLogEntry(USER, {
+      ...done,
+      startedAt: earlier,
+      completedAt: earlier,
+    });
+
+    renderContainer(adapters);
+    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Lower A"));
+
+    // Back online: the refresh returns before the queued session lands, so
+    // the server still has Upper A open.
+    await act(async () => {
+      props().onRefresh();
+    });
+    await waitFor(() => expect(props().isRefreshing).toBe(false));
+    expect(props().inOrder?.[0]?.name).toBe("Lower A");
+
+    // Then the session syncs and the log row takes its server id.
+    act(() => {
+      storage.linkTrainingLogSessionId("local-race", "srv-race");
+      storage.emitChange("training_log");
+    });
+    await waitFor(() =>
+      expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]),
+    );
+  });
+
   it("Start opens the session for Next, behind the free-tier lock", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheHome(USER, homePayload());

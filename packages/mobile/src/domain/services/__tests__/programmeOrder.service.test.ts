@@ -3,6 +3,7 @@ import type {
   TodaysTrainingItem,
 } from "@/domain/models/progress";
 import {
+  SyncTracker,
   isNewerThanRead,
   isSequenceProgramme,
   minutesLabel,
@@ -186,5 +187,43 @@ describe("programme helpers", () => {
     expect(minutesLabel(55)).toBe("about 55 min");
     expect(minutesLabel(null)).toBeNull();
     expect(minutesLabel(0)).toBeNull();
+  });
+});
+
+describe("sync time (Inspector Brad, #598)", () => {
+  it("a session that reached the server after the read still counts", () => {
+    // Finished 10:00 offline, read returned 10:30, synced 10:31.
+    const synced = {
+      ...done("srv-1", "A", "2026-11-30T10:00:00.000Z"),
+      syncedAt: "2026-11-30T10:31:00.000Z",
+    };
+    expect(isNewerThanRead(synced, "2026-11-30T10:30:00.000Z")).toBe(true);
+    // A read after the sync includes it: the server wins.
+    expect(isNewerThanRead(synced, "2026-11-30T10:35:00.000Z")).toBe(false);
+  });
+
+  it("SyncTracker stamps a server id that was local before, once", () => {
+    const t = new SyncTracker();
+    const local = done("local-1", "A", "2026-11-30T10:00:00.000Z");
+    expect(t.observe([local], "2026-11-30T10:05:00.000Z")).toEqual([local]);
+    const renamed = { ...local, id: "srv-1" };
+    expect(t.observe([renamed], "2026-11-30T10:31:00.000Z")[0]).toEqual({
+      ...renamed,
+      syncedAt: "2026-11-30T10:31:00.000Z",
+    });
+    // Later reads keep the first time it was seen synced.
+    expect(t.observe([renamed], "2026-11-30T11:00:00.000Z")[0]!.syncedAt).toBe(
+      "2026-11-30T10:31:00.000Z",
+    );
+  });
+
+  it("SyncTracker leaves sessions it never saw as local alone", () => {
+    const t = new SyncTracker();
+    const backfilled = done("srv-9", "A", "2026-11-01T10:00:00.000Z");
+    expect(t.observe([backfilled], "2026-11-30T10:31:00.000Z")).toEqual([
+      backfilled,
+    ]);
+    const blank = { id: "srv-8", workoutId: null, completedAt: null };
+    expect(t.observe([blank], "2026-11-30T10:31:00.000Z")).toEqual([blank]);
   });
 });
