@@ -35,15 +35,31 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-function setup(online: boolean, prepare?: (api: InMemoryApiAdapter) => void) {
+function setup(
+  online: boolean,
+  prepare?: (api: InMemoryApiAdapter) => void,
+  signedInAs?: string,
+  prepareAuth?: (auth: InMemoryAuthAdapter) => void,
+) {
   const api = new InMemoryApiAdapter();
   api.chatDeviceHolders.set("apns-pending", "athlete-a");
   prepare?.(api);
   const netInfo = new InMemoryNetInfoAdapter(online);
+  // Signed out (no session at all) unless `signedInAs` names someone.
+  const auth = new InMemoryAuthAdapter();
+  if (signedInAs) {
+    auth.currentSession = {
+      accessToken: "tok",
+      refreshToken: "rtok",
+      userId: signedInAs,
+      email: "x@y.com",
+      expiresAt: Date.now() + 3_600_000,
+    };
+  }
+  prepareAuth?.(auth);
   const adapters: Adapters = {
     api,
-    // Signed out: no session at all.
-    auth: new InMemoryAuthAdapter(),
+    auth,
     storage: new InMemoryStorageAdapter(),
     health: new StubHealthAdapter(),
     notifications: new StubNotificationsAdapter(),
@@ -100,5 +116,77 @@ describe("useChatDeviceRelease", () => {
     const { api } = setup(true);
     await act(async () => {});
     expect(api.chatDeviceCalls).toEqual([]);
+  });
+
+  describe("a registration stored by an earlier launch", () => {
+    const staleA = { userId: "athlete-a", token: "apns-pending" };
+
+    beforeEach(() => {
+      // A's session ended with the app closed: no release was ever recorded.
+      store = memoryChatReleaseStore(null, staleA);
+      resetChatDevicesForTests(store);
+    });
+
+    it("nobody signed in: released at launch", async () => {
+      const { api } = setup(true);
+      await act(async () => {});
+      expect(releases(api)).toEqual(["apns-pending"]);
+      expect(api.chatDeviceHolders.size).toBe(0);
+      expect(store.registered).toBeNull();
+    });
+
+    it("someone else signed in (a coach, who never registers): released at session start, not at their sign-out", async () => {
+      const { api } = setup(true, undefined, "coach-b");
+      await act(async () => {});
+      expect(api.chatDeviceHolders.size).toBe(0);
+      expect(store.registered).toBeNull();
+    });
+
+    it("offline: recorded, then released on reconnecting", async () => {
+      const { api, netInfo } = setup(false, (a) =>
+        a.chatDeviceResults.release.push(
+          fail({ kind: "api", code: "network", message: "offline" }),
+        ),
+      );
+      await act(async () => {});
+      expect(store.registered).toBeNull();
+      expect(store.value).toBe("apns-pending");
+      await act(async () => netInfo.setConnected(true));
+      expect(api.chatDeviceHolders.size).toBe(0);
+      expect(store.value).toBeNull();
+    });
+
+    it("waits while auth restores: a session still coming back isn't nobody", async () => {
+      jest.useFakeTimers();
+      try {
+        // Both session reads hang, as they can at a cold start offline.
+        const { api } = setup(true, undefined, undefined, (auth) => {
+          auth.getSession = () => new Promise(() => undefined);
+          auth.getPersistedSession = () => new Promise(() => undefined);
+        });
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(2500);
+        });
+        expect(releases(api)).toEqual([]);
+        expect(store.registered).toEqual(staleA);
+
+        // Auth gives up after 3 s with no session: nobody, so released.
+        await act(async () => {
+          await jest.advanceTimersByTimeAsync(1000);
+        });
+        expect(releases(api)).toEqual(["apns-pending"]);
+        expect(store.registered).toBeNull();
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("the same athlete signed back in: left alone", async () => {
+      const { api } = setup(true, undefined, "athlete-a");
+      await act(async () => {});
+      expect(api.chatDeviceHolders.get("apns-pending")).toBe("athlete-a");
+      expect(store.registered).toEqual(staleA);
+      expect(releases(api)).toEqual([]);
+    });
   });
 });

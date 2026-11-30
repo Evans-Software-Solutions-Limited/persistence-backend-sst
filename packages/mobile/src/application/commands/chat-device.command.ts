@@ -182,6 +182,32 @@ export function releaseChatDeviceOnSignOutCommand(
 }
 
 /**
+ * A registration stored by an earlier launch for someone other than
+ * `currentUserId` (null: nobody signed in) is stale: that athlete's session
+ * ended with the app closed, so their sign-out never ran here and they still
+ * hold this phone's token. Release it now, at session start or with nobody
+ * signed in, rather than waiting for the next sign-out: until then their
+ * coach's messages would reach whoever is using the phone. Call it only once
+ * auth has settled, or a session still being restored looks like nobody.
+ *
+ * Does nothing when this launch registered (the sign-out path owns that
+ * device) or the stored registration is the signed-in user's own.
+ */
+export function releaseStaleChatDeviceCommand(
+  api: ChatDeviceApi,
+  currentUserId: string | null,
+): Promise<void> {
+  return serial(async () => {
+    if (registered) return;
+    const stored = await store.getRegistered();
+    if (!stored || stored.userId === currentUserId) return;
+    await store.set(stored.token);
+    await store.clearRegistered(stored.token);
+    await releaseNow(api);
+  });
+}
+
+/**
  * Release a token still pending from an earlier sign-out. Safe to call at
  * any time, signed in or not; does nothing when no record is pending.
  */

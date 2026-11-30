@@ -45,6 +45,17 @@ connected) kept its Stream push device under the old athlete.
   session ended with the app closed) and is now released on sign-out, so a
   coach or an unregistered athlete signing out no longer leaves the earlier
   athlete holding the phone. Merged main (#586) first; STATE.md conflict only.
+- **Inspector Brad round 3 (#587):** a stale stored registration is no longer
+  released only at the next sign-out. `releaseStaleChatDeviceCommand` (serial
+  queue) releases it when this launch registered nothing and the stored record
+  names someone other than the signed-in user, or anyone when nobody is signed
+  in. `useChatDeviceRelease` calls it once auth has settled (never while a
+  session is still restoring), online or not; offline it leaves the release
+  record for the reconnect retry. CI's one failure (`ClientsContainer` PER-77
+  Retry test) was a 1 s `waitFor` timing out on a loaded runner; it passes
+  locally 3/3 and now waits up to 5 s. Merged main (#588): mobile `api.port.ts`,
+  `sst-api.adapter.ts` and the in-memory API adapter resolved by hand, both
+  sides kept. Migration timestamp unchanged (`20261129224153`).
 
 ### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)
 

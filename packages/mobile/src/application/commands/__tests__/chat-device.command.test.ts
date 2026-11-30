@@ -7,6 +7,7 @@ import {
   registeredChatDeviceToken,
   releaseChatDeviceOnSignOutCommand,
   releasePendingChatDeviceCommand,
+  releaseStaleChatDeviceCommand,
   removeChatDeviceCommand,
   resetChatDevicesForTests,
   type PushTokenSource,
@@ -349,6 +350,64 @@ describe("sign-out release", () => {
     await expect(releasePendingChatDeviceCommand(api)).rejects.toThrow("boom");
     signedInAs(A);
     expect(await registerChatDeviceCommand(api, A, PHONE)).toBe(true);
+  });
+});
+
+describe("releaseStaleChatDeviceCommand", () => {
+  /** A registered on an earlier run; their session then ended unseen. */
+  const staleFromA = async () => {
+    signedInAs(A);
+    await registerChatDeviceCommand(api, A, PHONE);
+    resetChatDevicesForTests(store);
+  };
+
+  it("someone else signed in (a coach, or an athlete who never registers): released at session start", async () => {
+    await staleFromA();
+    signedInAs(B);
+    await releaseStaleChatDeviceCommand(api, B);
+    expect(api.chatDeviceHolders.size).toBe(0);
+    expect(store.registered).toBeNull();
+    expect(store.value).toBeNull();
+  });
+
+  it("nobody signed in: released too", async () => {
+    await staleFromA();
+    await releaseStaleChatDeviceCommand(api, null);
+    expect(api.chatDeviceHolders.size).toBe(0);
+    expect(store.registered).toBeNull();
+  });
+
+  it("offline: the release record stays for the next try", async () => {
+    await staleFromA();
+    api.chatDeviceResults.release.push(fail(err()));
+    await releaseStaleChatDeviceCommand(api, null);
+    expect(store.value).toBe(PHONE.token);
+    expect(store.registered).toBeNull();
+    await releasePendingChatDeviceCommand(api);
+    expect(api.chatDeviceHolders.size).toBe(0);
+    expect(store.value).toBeNull();
+  });
+
+  it("the stored registration is the signed-in user's own: left alone", async () => {
+    await staleFromA();
+    await releaseStaleChatDeviceCommand(api, A);
+    expect(api.chatDeviceHolders.get(PHONE.token)).toBe(A);
+    expect(store.registered).toEqual({ userId: A, token: PHONE.token });
+    expect(api.chatDeviceCalls.filter((c) => c.op === "release")).toEqual([]);
+  });
+
+  it("this launch registered: the sign-out path owns it, so nothing changes", async () => {
+    signedInAs(B);
+    await registerChatDeviceCommand(api, B, PHONE);
+    await releaseStaleChatDeviceCommand(api, A);
+    await releaseStaleChatDeviceCommand(api, null);
+    expect(api.chatDeviceHolders.get(PHONE.token)).toBe(B);
+    expect(store.registered).toEqual({ userId: B, token: PHONE.token });
+  });
+
+  it("nothing stored: does nothing", async () => {
+    await releaseStaleChatDeviceCommand(api, B);
+    expect(api.chatDeviceCalls).toEqual([]);
   });
 });
 
