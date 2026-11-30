@@ -184,10 +184,6 @@ export function MealprintOneMealContainer({
         date: activeDate,
         steer: steerText === "" ? undefined : steerText,
         occasion,
-        // PER-157: the same request within 3 hours today comes back from
-        // the server's store at no cost. "Show 3 more" sends the ideas
-        // already shown, so it always gets new ones.
-        reuseRecent: true,
       });
     },
     [online, suggest, occasion, shape, activeDate],
@@ -199,7 +195,8 @@ export function MealprintOneMealContainer({
 
   // PER-157: reopening Mealprint shows the last ideas for this day (also a
   // search the person cancelled, which the server finished and kept), with
-  // the options that made them.
+  // the options that made them. This is the only place a stored result is
+  // used: Suggest always makes a fresh AI call (Brad, 30 Nov).
   const recent = useRecentMealprint(
     "meal_suggest",
     activeDate,
@@ -217,7 +214,6 @@ export function MealprintOneMealContainer({
           ...(request.steer ? { steer: request.steer } : {}),
           occasion: request.occasion,
           notWantedMeals: request.notWantedMeals,
-          reuseRecent: true,
         },
         result,
       );

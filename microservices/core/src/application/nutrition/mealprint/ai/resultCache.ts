@@ -5,23 +5,27 @@ import type { NutritionPreferenceDTO } from "../../../repositories/nutritionPref
 import type { NutritionTargetDTO } from "../../../repositories/nutritionTargetRepository";
 
 /**
- * PER-157 — reuse a recent Mealprint result when nothing has changed.
+ * PER-157 — show the last Mealprint result again when Mealprint is reopened.
  *
  * Cancelling during generation closes Mealprint, but an AI call can't be
  * stopped once sent, so the server finishes it and stores the result here.
- * The next request with the same inputs (or reopening Mealprint) gets that
- * result back without a second AI call.
+ * Reopening Mealprint (`GET /nutrition/ai/mealprint/recent`) shows the newest
+ * stored result while it still fits, at no cost.
+ *
+ * ⚠ **Brad, 30 Nov: an explicit Generate always makes a fresh AI call.** The
+ * store is only ever read by the reopen route; meal-suggest and plan-generate
+ * write to it and never answer from it.
  *
  * ## The window: the same day, and under 3 hours old
  *
  * - **Same day.** One meal works against what is left of the phone's day, and
  *   a Whole day is for one day. A new day is a new answer.
- * - **Under 3 hours.** The cache key covers the inputs the call reads directly
- *   (target, preferences, the day's logged food, the request options). The
- *   candidate pool also draws on the person's saved foods, recipes and meals
- *   and on the curated library, which aren't in the key; 3 hours bounds how
- *   stale that can be while still covering "closed it and came back later".
- *   It also stays well inside the daily ceilings, so it never hides a reset.
+ * - **Under 3 hours.** Reopen shows a result only while the state it was made
+ *   from still matches (target, preferences and, for One meal, the day's
+ *   logged food). The candidate pool also draws on the person's saved foods,
+ *   recipes and meals and on the curated library, which aren't in the hash;
+ *   3 hours bounds how stale that can be while still covering "closed it and
+ *   came back later".
  */
 export const MEALPRINT_CACHE_TTL_MS = 3 * 60 * 60 * 1000;
 
@@ -207,14 +211,8 @@ export function stateHashFor(
   return buildKey(kind, localDate, state, {}).stateHash;
 }
 
-/** The two repository calls the handlers need (a narrow seam for tests). */
+/** The repository call the handlers need (a narrow seam for tests). */
 export type MealprintResultCacheStore = {
-  findFresh(
-    userId: string,
-    kind: MealprintCacheKind,
-    inputHash: string,
-    localDate: string,
-  ): Promise<{ result: Record<string, unknown>; createdAt: string } | null>;
   store(
     userId: string,
     input: {
@@ -229,41 +227,20 @@ export type MealprintResultCacheStore = {
 };
 
 /**
- * The stored response for these inputs, or null. Best effort: a failed read
- * is logged and treated as a miss, so the request still gets an answer.
- * A hit adds `cachedAt` (when the result was made) to the original `data`.
+ * How long a handler waits for the cache write before replying anyway
+ * (Inspector Brad, #593). The model call already has the route budget minus
+ * `POST_MODEL_RESERVE_MS`; an unbounded write after it could push a charged
+ * answer past the gateway timeout. A second is plenty for one upsert and one
+ * prune on the pooler; a slower write carries on without holding the reply.
  */
-export async function reuseCachedResult(
-  cache: MealprintResultCacheStore,
-  userId: string,
-  key: MealprintCacheKey,
-): Promise<{ data: Record<string, unknown> } | null> {
-  try {
-    const hit = await cache.findFresh(
-      userId,
-      key.kind,
-      key.inputHash,
-      key.localDate,
-    );
-    if (!hit) return null;
-    console.info(
-      `[mealprint-cache] hit user=${userId} kind=${key.kind} cachedAt=${hit.createdAt}`,
-    );
-    return { data: { ...hit.result, cachedAt: hit.createdAt } };
-  } catch (error) {
-    console.error(
-      `[mealprint-cache] read failed kind=${key.kind}: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-    );
-    return null;
-  }
-}
+export const KEEP_RESULT_TIMEOUT_MS = 1_000;
 
 /**
- * Keep a finished result. Best effort: the person already has their answer,
- * so a failed write is logged and never fails the response. This runs before
- * the response is sent, so a call the person cancelled is still kept.
+ * Keep a finished result so reopening Mealprint can show it. Best effort:
+ * the person already has their answer, so a failed write is logged and never
+ * fails the response, and a slow one stops being waited for after
+ * {@link KEEP_RESULT_TIMEOUT_MS}. This runs before the response is sent, so
+ * a call the person cancelled is still kept.
  */
 export async function keepResult(
   cache: MealprintResultCacheStore,
@@ -271,20 +248,37 @@ export async function keepResult(
   key: MealprintCacheKey,
   data: Record<string, unknown>,
 ): Promise<void> {
-  try {
-    await cache.store(userId, {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const write = cache
+    .store(userId, {
       kind: key.kind,
       inputHash: key.inputHash,
       stateHash: key.stateHash,
       localDate: key.localDate,
       request: key.request,
       result: data,
-    });
-  } catch (error) {
-    console.error(
-      `[mealprint-cache] write failed kind=${key.kind}: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
+    })
+    .then(
+      () => "stored" as const,
+      (error: unknown) => {
+        console.error(
+          `[mealprint-cache] write failed kind=${key.kind}: ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+        );
+        return "failed" as const;
+      },
+    );
+  const outcome = await Promise.race([
+    write,
+    new Promise<"slow">((resolve) => {
+      timer = setTimeout(() => resolve("slow"), KEEP_RESULT_TIMEOUT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
+  if (outcome === "slow") {
+    console.warn(
+      `[mealprint-cache] write still running after ${KEEP_RESULT_TIMEOUT_MS}ms kind=${key.kind}; replying without waiting`,
     );
   }
 }

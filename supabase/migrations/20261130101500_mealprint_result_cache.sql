@@ -8,15 +8,18 @@
 --
 --   * input_hash  — sha256 of the call's kind, the target, the preferences,
 --                   the day's logged food (One meal only) and the request
---                   options. A repeat request with the same hash reuses the
---                   stored result: no AI call, no usage row, no charge.
+--                   options. A newer result for the same hash replaces the
+--                   row.
 --   * state_hash  — the same hash without the request options. Reopening
 --                   Mealprint shows the newest result only while this still
---                   matches (GET /nutrition/ai/mealprint/recent).
---   * local_date  — the phone's day the result is for. A result is reused
+--                   matches (GET /nutrition/ai/mealprint/recent), at no cost.
+--   * local_date  — the phone's day the result is for. A result is shown
 --                   only on that day and for 3 hours (MEALPRINT_CACHE_TTL_MS).
 --   * request     — the request options, so the phone can restore its screen.
 --   * result      — the response's `data` object, exactly as first returned.
+--
+-- Read only on reopen: an explicit Generate always makes a fresh AI call
+-- (Brad, 30 Nov).
 --
 -- One row per (user, kind, input hash): a newer result for the same inputs
 -- replaces the older one. Rows past the window are pruned on write.

@@ -176,11 +176,6 @@ export type PlanGenerateInput = {
   readonly effortLevel?: EffortLevel;
   readonly steer?: string;
   readonly notWantedMeals?: readonly NotWantedMeal[];
-  /**
-   * PER-157: reuse a day generated from exactly these inputs in the last 3
-   * hours today, at no cost (no AI call). Absent always makes a fresh call.
-   */
-  readonly reuseRecent?: boolean;
 };
 
 /** One of Your meals, as `plan-generate` takes it (BE-D3). */
@@ -1013,11 +1008,6 @@ export type MealSuggestInput = {
   readonly steer?: string;
   readonly occasion?: SuggestOccasion;
   readonly notWantedMeals?: readonly NotWantedMeal[];
-  /**
-   * PER-157: reuse a result for exactly these inputs from the last 3 hours
-   * today, at no cost (no AI call). Absent always makes a fresh call.
-   */
-  readonly reuseRecent?: boolean;
 };
 
 /**

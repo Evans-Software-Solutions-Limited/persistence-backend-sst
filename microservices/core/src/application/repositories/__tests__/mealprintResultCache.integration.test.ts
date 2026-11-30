@@ -121,16 +121,16 @@ describe("20261130101500_mealprint_result_cache.sql", () => {
 });
 
 describe("MealprintResultCacheRepository (PGlite)", () => {
-  it("cache hit: the same inputs on the same day within 3 hours", async () => {
+  const latest = (
+    userId: string,
+    now: Date,
+    kind = "meal_suggest" as const,
+    day = DAY,
+  ) => repo.findLatest(userId, kind, day, now);
+
+  it("reopen hit: the newest result of the kind for the day within 3 hours", async () => {
     await repo.store(USER_A, entry(), T0);
-    const hit = await repo.findFresh(
-      USER_A,
-      "meal_suggest",
-      HASH_1,
-      DAY,
-      later(60_000),
-    );
-    expect(hit).toEqual({
+    expect(await latest(USER_A, later(60_000))).toEqual({
       kind: "meal_suggest",
       stateHash: STATE,
       localDate: DAY,
@@ -140,38 +140,22 @@ describe("MealprintResultCacheRepository (PGlite)", () => {
     });
   });
 
-  it("cache miss on other inputs, another kind or another day", async () => {
+  it("miss for another kind or another day", async () => {
     await repo.store(USER_A, entry(), T0);
     const now = later(60_000);
+    expect(await repo.findLatest(USER_A, "plan_generate", DAY, now)).toBeNull();
     expect(
-      await repo.findFresh(USER_A, "meal_suggest", HASH_2, DAY, now),
-    ).toBeNull();
-    expect(
-      await repo.findFresh(USER_A, "plan_generate", HASH_1, DAY, now),
-    ).toBeNull();
-    expect(
-      await repo.findFresh(USER_A, "meal_suggest", HASH_1, "2026-12-01", now),
+      await repo.findLatest(USER_A, "meal_suggest", "2026-12-01", now),
     ).toBeNull();
   });
 
   it("an expired entry is a miss, and is pruned on the next write", async () => {
     await repo.store(USER_A, entry(), T0);
     const expired = later(MEALPRINT_CACHE_TTL_MS + 1);
-    expect(
-      await repo.findFresh(USER_A, "meal_suggest", HASH_1, DAY, expired),
-    ).toBeNull();
-    expect(
-      await repo.findLatest(USER_A, "meal_suggest", DAY, expired),
-    ).toBeNull();
+    expect(await latest(USER_A, expired)).toBeNull();
     // Still within the window just before 3 hours.
     expect(
-      await repo.findFresh(
-        USER_A,
-        "meal_suggest",
-        HASH_1,
-        DAY,
-        later(MEALPRINT_CACHE_TTL_MS - 1000),
-      ),
+      await latest(USER_A, later(MEALPRINT_CACHE_TTL_MS - 1000)),
     ).not.toBeNull();
 
     await repo.store(USER_A, entry({ inputHash: HASH_2 }), expired);
@@ -184,20 +168,13 @@ describe("MealprintResultCacheRepository (PGlite)", () => {
   it("user isolation: identical inputs never cross between people", async () => {
     await repo.store(USER_B, entry(), T0);
     const now = later(60_000);
-    expect(
-      await repo.findFresh(USER_A, "meal_suggest", HASH_1, DAY, now),
-    ).toBeNull();
-    expect(await repo.findLatest(USER_A, "meal_suggest", DAY, now)).toBeNull();
+    expect(await latest(USER_A, now)).toBeNull();
 
     // Each person gets their own row for the same hash.
     await repo.store(USER_A, entry({ result: { mine: true } }), T0);
     expect(await rowCount()).toBe(2);
-    expect(
-      (await repo.findFresh(USER_A, "meal_suggest", HASH_1, DAY, now))?.result,
-    ).toEqual({ mine: true });
-    expect(
-      (await repo.findFresh(USER_B, "meal_suggest", HASH_1, DAY, now))?.result,
-    ).toEqual(entry().result);
+    expect((await latest(USER_A, now))?.result).toEqual({ mine: true });
+    expect((await latest(USER_B, now))?.result).toEqual(entry().result);
   });
 
   it("the prune only removes the writer's own expired rows", async () => {
@@ -215,18 +192,12 @@ describe("MealprintResultCacheRepository (PGlite)", () => {
     const t1 = later(2 * 60 * 60 * 1000);
     await repo.store(USER_A, entry({ result: { second: true } }), t1);
     expect(await rowCount()).toBe(1);
-    const hit = await repo.findFresh(
-      USER_A,
-      "meal_suggest",
-      HASH_1,
-      DAY,
-      later(MEALPRINT_CACHE_TTL_MS + 60_000),
-    );
+    const hit = await latest(USER_A, later(MEALPRINT_CACHE_TTL_MS + 60_000));
     expect(hit?.result).toEqual({ second: true });
     expect(hit?.createdAt).toBe(t1.toISOString());
   });
 
-  it("findLatest returns the newest result of the kind for the day", async () => {
+  it("returns the newest of several results for the day", async () => {
     await repo.store(USER_A, entry(), T0);
     await repo.store(
       USER_A,
@@ -238,20 +209,13 @@ describe("MealprintResultCacheRepository (PGlite)", () => {
       entry({ kind: "plan_generate", inputHash: HASH_1 }),
       later(120_000),
     );
-    const latest = await repo.findLatest(
-      USER_A,
-      "meal_suggest",
-      DAY,
-      later(180_000),
-    );
-    expect(latest?.request).toEqual({ shape: "snack" });
+    expect((await latest(USER_A, later(180_000)))?.request).toEqual({
+      shape: "snack",
+    });
   });
 
   it("defaults `now` to the current time", async () => {
     await repo.store(USER_A, entry());
-    expect(
-      await repo.findFresh(USER_A, "meal_suggest", HASH_1, DAY),
-    ).not.toBeNull();
     expect(await repo.findLatest(USER_A, "meal_suggest", DAY)).not.toBeNull();
   });
 });

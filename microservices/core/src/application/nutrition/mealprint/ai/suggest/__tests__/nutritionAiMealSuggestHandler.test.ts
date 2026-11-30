@@ -101,7 +101,6 @@ vi.mock(
   },
 );
 import { fakeResultCache } from "../../__tests__/fakeResultCache";
-import { MEALPRINT_CACHE_TTL_MS } from "../../resultCache";
 vi.mock("../../suggestModel", async () => {
   const actual =
     await vi.importActual<typeof import("../../suggestModel")>(
@@ -687,9 +686,9 @@ describe("nutritionAiMealSuggestHandler", () => {
   });
 });
 
-// ── PER-157: reuse a recent result when nothing changed ─────────────────────
+// ── PER-157: keep the result for reopening; a tap is always fresh ───────────
 
-describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
+describe("nutritionAiMealSuggestHandler — kept for reopening (PER-157)", () => {
   const BODY = {
     shape: "meal",
     date: "2026-08-03",
@@ -715,6 +714,25 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
     customName: null,
     userMealId: null,
   };
+
+  /** meal-suggest plus the reopen route, as the phone sees them. */
+  async function app() {
+    const { default: Elysia } = await import("elysia");
+    const { coreErrorHandler } =
+      await import("../../../../../../shared/errorHandler");
+    const suggestMod = await import("../nutritionAiMealSuggestHandler");
+    const recentMod =
+      await import("../../recent/nutritionAiMealprintRecentHandler");
+    return new Elysia()
+      .use(coreErrorHandler)
+      .use(suggestMod.nutritionAiMealSuggestHandler)
+      .use(recentMod.nutritionAiMealprintRecentHandler);
+  }
+  const reopen = (date = BODY.date) =>
+    new Request(
+      `http://localhost/nutrition/ai/mealprint/recent?kind=meal_suggest&date=${date}`,
+      { headers: { authorization: "Bearer token" } },
+    );
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -747,7 +765,7 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
   });
 
   it("keeps a finished result with the options that made it, before replying", async () => {
-    const h = await handler();
+    const h = await app();
     const res = await h.handle(post(BODY));
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
@@ -766,173 +784,63 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
       },
     });
     expect(stored.result).toEqual(body.data);
-    // A fresh answer reads exactly as before PER-157.
+    // The answer reads exactly as before PER-157.
     expect(body.data).not.toHaveProperty("cachedAt");
   });
 
-  it("cache hit: the same inputs with reuseRecent return the stored result, with no AI call and no charge", async () => {
-    const h = await handler();
-    const first = (await (await h.handle(post(BODY))).json()) as any;
-    expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
-    expect(usageMocks.record).toHaveBeenCalledTimes(1);
-    const ceilingChecks = usageMocks.countForUserToday.mock.calls.length;
-    const budgetChecks = aiBudget.calls.length;
+  it("Brad, 30 Nov: a tap within the window with identical inputs makes an AI call and charges usage", async () => {
+    const h = await app();
+    await h.handle(post(BODY));
+    fakeResultCache.advance(60_000);
+    // Even an older build that still sends the retired flag gets a fresh call.
+    for (const body of [BODY, { ...BODY, reuseRecent: true }]) {
+      const res = await h.handle(post(body));
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as any).data).not.toHaveProperty("cachedAt");
+    }
+    expect(composeSuggestionsMock).toHaveBeenCalledTimes(3);
+    expect(usageMocks.record).toHaveBeenCalledTimes(3);
+    expect(usageMocks.countForUserToday).toHaveBeenCalledTimes(3);
+    expect(aiBudget.calls).toHaveLength(3);
+    // The newest answer replaces the older one for these inputs.
+    expect(fakeResultCache.rows).toHaveLength(1);
+  });
 
-    const res = await h.handle(post({ ...BODY, reuseRecent: true }));
+  it("the daily ceiling still applies to a repeat tap", async () => {
+    const h = await app();
+    await h.handle(post(BODY));
+    usageMocks.countForUserToday.mockResolvedValue(20);
+    const res = await h.handle(post(BODY));
+    expect(res.status).toBe(429);
+    expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reopening restores the stored result with no AI call and no charge", async () => {
+    const h = await app();
+    const first = (await (await h.handle(post(BODY))).json()) as any;
+    const res = await h.handle(reopen());
     expect(res.status).toBe(200);
-    const second = (await res.json()) as any;
-    const { cachedAt, ...rest } = second.data;
+    const { data } = (await res.json()) as any;
+    const { cachedAt, ...rest } = data.result;
     expect(rest).toEqual(first.data);
     expect(typeof cachedAt).toBe("string");
-    // No AI call, no usage row (so nothing is charged against the AI budget
-    // or the daily ceiling), and neither guard is even consulted.
+    expect(data.request).toMatchObject({ steer: "something warm" });
     expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
     expect(usageMocks.record).toHaveBeenCalledTimes(1);
-    expect(usageMocks.countForUserToday.mock.calls.length).toBe(ceilingChecks);
-    expect(aiBudget.calls.length).toBe(budgetChecks);
-    expect(fakeResultCache.store).toHaveBeenCalledTimes(1);
   });
 
-  it("a hit still answers when the daily ceiling and the AI budget are spent", async () => {
-    const h = await handler();
+  it("reopening shows nothing once the day's logged food changed", async () => {
+    const h = await app();
     await h.handle(post(BODY));
-    usageMocks.countForUserToday.mockResolvedValue(999);
-    aiBudget.allowed = false;
-    const res = await h.handle(post({ ...BODY, reuseRecent: true }));
-    expect(res.status).toBe(200);
-    expect(((await res.json()) as any).data.cachedAt).toEqual(
-      expect.any(String),
-    );
-  });
-
-  it("a hit still needs Premium+ (402 before any read)", async () => {
-    const h = await handler();
-    await h.handle(post(BODY));
-    assertEntitlementMock.mockResolvedValue({
-      allowed: false,
-      reason: "tier",
-      currentTier: "premium",
-      upgradeTo: "premium_plus",
-      upgradePriceMonthly: 29.99,
-    });
-    const res = await h.handle(post({ ...BODY, reuseRecent: true }));
-    expect(res.status).toBe(402);
-    expect(fakeResultCache.findFresh).not.toHaveBeenCalled();
-  });
-
-  it.each([
-    ["the steer", () => ({ body: { ...BODY, steer: "something cold" } })],
-    ["the shape", () => ({ body: { ...BODY, shape: "snack" } })],
-    ["the occasion", () => ({ body: { ...BODY, occasion: "cheat_meal" } })],
-    [
-      "the meals already shown",
-      () => ({
-        body: {
-          ...BODY,
-          notWantedMeals: [{ name: "Yogurt bowl", ingredients: ["Yogurt"] }],
-        },
-      }),
-    ],
-    ["the day", () => ({ body: { ...BODY, date: "2026-08-04" } })],
-    [
-      "the target",
-      () => {
-        targetMocks.get.mockResolvedValue({ ...TARGET, dailyKcal: 2400 });
-        return { body: BODY };
-      },
-    ],
-    [
-      "the preferences",
-      () => {
-        prefMocks.get.mockResolvedValue({
-          ...PREFS,
-          avoidFoods: ["mushrooms"],
-        });
-        return { body: BODY };
-      },
-    ],
-    [
-      "the day's logged food (a new entry)",
-      () => {
-        entryMocks.listByDate.mockResolvedValue([
-          ENTRY,
-          { ...ENTRY, id: "e2", kcal: 150 },
-        ]);
-        return { body: BODY };
-      },
-    ],
-    [
-      "the day's logged food (an edited entry)",
-      () => {
-        entryMocks.listByDate.mockResolvedValue([{ ...ENTRY, servings: 2 }]);
-        return { body: BODY };
-      },
-    ],
-  ])("cache miss when %s changed: a fresh AI call", async (_label, change) => {
-    const h = await handler();
-    await h.handle(post(BODY));
-    const { body } = change();
-    const res = await h.handle(post({ ...body, reuseRecent: true }));
-    expect(res.status).toBe(200);
-    expect(((await res.json()) as any).data).not.toHaveProperty("cachedAt");
-    expect(composeSuggestionsMock).toHaveBeenCalledTimes(2);
-    expect(usageMocks.record).toHaveBeenCalledTimes(2);
-  });
-
-  it("the order logged food was read in doesn't matter", async () => {
-    entryMocks.listByDate.mockResolvedValue([
-      ENTRY,
-      { ...ENTRY, id: "e2", kcal: 150 },
-    ]);
-    const h = await handler();
-    await h.handle(post(BODY));
-    entryMocks.listByDate.mockResolvedValue([
-      { ...ENTRY, id: "e2", kcal: 150 },
-      ENTRY,
-    ]);
-    const res = await h.handle(post({ ...BODY, reuseRecent: true }));
-    expect(((await res.json()) as any).data.cachedAt).toEqual(
-      expect.any(String),
-    );
-    expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("an expired entry (over 3 hours old) is a miss: a fresh AI call", async () => {
-    const h = await handler();
-    await h.handle(post(BODY));
-    fakeResultCache.advance(MEALPRINT_CACHE_TTL_MS + 1000);
-    const res = await h.handle(post({ ...BODY, reuseRecent: true }));
-    expect(((await res.json()) as any).data).not.toHaveProperty("cachedAt");
-    expect(composeSuggestionsMock).toHaveBeenCalledTimes(2);
-    expect(usageMocks.record).toHaveBeenCalledTimes(2);
-  });
-
-  it("just inside 3 hours is still a hit", async () => {
-    const h = await handler();
-    await h.handle(post(BODY));
-    fakeResultCache.advance(MEALPRINT_CACHE_TTL_MS - 60_000);
-    const res = await h.handle(post({ ...BODY, reuseRecent: true }));
-    expect(((await res.json()) as any).data.cachedAt).toEqual(
-      expect.any(String),
-    );
-    expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("without reuseRecent (1.2.0's 'Show me something else'), the same request always makes a fresh call", async () => {
-    const h = await handler();
-    await h.handle(post(BODY));
-    const res = await h.handle(post(BODY));
-    expect(((await res.json()) as any).data).not.toHaveProperty("cachedAt");
-    expect(composeSuggestionsMock).toHaveBeenCalledTimes(2);
-    expect(fakeResultCache.findFresh).not.toHaveBeenCalled();
-    // The newer answer replaces the older one for these inputs.
-    expect(fakeResultCache.rows).toHaveLength(1);
+    entryMocks.listByDate.mockResolvedValue([ENTRY, { ...ENTRY, id: "e2" }]);
+    const res = await h.handle(reopen());
+    expect(await res.json()).toEqual({ data: null });
   });
 
   it("empty answers (no AI call) are not kept", async () => {
     targetMocks.get.mockResolvedValue(null);
-    const h = await handler();
-    const res = await h.handle(post({ ...BODY, reuseRecent: true }));
+    const h = await app();
+    const res = await h.handle(post(BODY));
     expect(((await res.json()) as any).data.emptyReason).toBe("no_targets");
     expect(fakeResultCache.store).not.toHaveBeenCalled();
   });
@@ -943,27 +851,17 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
         await import("../../../../services/aiBedrockClient")
       ).AiUnavailableError("down"),
     );
-    const h = await handler();
+    const h = await app();
     const res = await h.handle(post(BODY));
     expect(res.status).toBe(503);
     expect(fakeResultCache.store).not.toHaveBeenCalled();
   });
 
-  it("a failed cache read falls back to a fresh call; a failed write still answers", async () => {
-    fakeResultCache.findFresh.mockRejectedValueOnce(new Error("db down"));
+  it("a failed cache write still answers", async () => {
     fakeResultCache.store.mockRejectedValueOnce(new Error("db down"));
-    const h = await handler();
-    const res = await h.handle(post({ ...BODY, reuseRecent: true }));
+    const h = await app();
+    const res = await h.handle(post(BODY));
     expect(res.status).toBe(200);
     expect(((await res.json()) as any).data.suggestions).toHaveLength(1);
-    expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("reads the day's state once on a miss with reuseRecent", async () => {
-    const h = await handler();
-    await h.handle(post({ ...BODY, reuseRecent: true }));
-    expect(entryMocks.listByDate).toHaveBeenCalledTimes(1);
-    expect(targetMocks.get).toHaveBeenCalledTimes(1);
-    expect(prefMocks.get).toHaveBeenCalledTimes(1);
   });
 });

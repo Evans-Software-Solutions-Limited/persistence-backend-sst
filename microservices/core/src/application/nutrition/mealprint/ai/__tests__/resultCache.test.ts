@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   canonicalJson,
+  keepResult,
   mealSuggestCacheKey,
   planGenerateCacheKey,
   stateHashFor,
@@ -122,5 +123,43 @@ describe("cache keys", () => {
     });
     expect(key.localDate).toBe("2026-11-30");
     expect(key.request.planDate).toBeNull();
+  });
+});
+
+describe("keepResult (Inspector Brad #593: bounded so the reply isn't held up)", () => {
+  afterEach(() => vi.useRealTimers());
+
+  const key = mealSuggestCacheKey({
+    body: { shape: "meal", date: "2026-11-30" },
+    target: TARGET,
+    preferences: PREFS,
+    entries: [],
+  });
+
+  it("gives up waiting on a slow write after about a second, so the response still goes out", async () => {
+    vi.useFakeTimers();
+    const store = {
+      // A pooler that never answers.
+      store: vi.fn(() => new Promise<void>(() => undefined)),
+    };
+    let done = false;
+    const kept = keepResult(store, "u", key, { meals: [] }).then(() => {
+      done = true;
+    });
+    await vi.advanceTimersByTimeAsync(999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(2);
+    await kept;
+    expect(done).toBe(true);
+    expect(store.store).toHaveBeenCalledTimes(1);
+  });
+
+  it("a write that finishes in time is simply awaited", async () => {
+    const store = { store: vi.fn(async () => undefined) };
+    await keepResult(store, "u", key, { meals: [] });
+    expect(store.store).toHaveBeenCalledWith(
+      "u",
+      expect.objectContaining({ kind: "meal_suggest", result: { meals: [] } }),
+    );
   });
 });

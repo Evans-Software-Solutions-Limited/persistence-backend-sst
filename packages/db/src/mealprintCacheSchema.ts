@@ -12,8 +12,9 @@ import { profiles } from "./schema";
 
 // ─── Mealprint result cache (PER-157) ────────────────────────────────────────
 // Migration: 20261130101500_mealprint_result_cache.sql. One finished One meal
-// or Whole day result per user and input hash, reused for 3 hours on the same
-// day so a repeat request (or a cancelled one) costs no second AI call.
+// or Whole day result per user and input hash, shown again when Mealprint is
+// reopened (same day, under 3 hours), including a call the person cancelled.
+// An explicit Generate always makes a fresh AI call (Brad, 30 Nov).
 
 export const MEALPRINT_CACHE_KINDS = ["meal_suggest", "plan_generate"] as const;
 export type MealprintCacheKind = (typeof MEALPRINT_CACHE_KINDS)[number];

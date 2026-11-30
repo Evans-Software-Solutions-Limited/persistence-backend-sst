@@ -312,7 +312,7 @@ function setup(prepare?: (api: InMemoryApiAdapter) => void) {
   prepare?.(api);
   const storage = new InMemoryStorageAdapter();
   void storage.initialize();
-  storage.cacheUserMeals(USER, MEALS);
+  storage.cacheUserMeals(USER, api.userMeals);
   storage.cacheNutritionTarget(USER, TARGET);
   const session: AuthSession = {
     accessToken: "t",
@@ -1485,7 +1485,7 @@ describe("Mealprint — reuse a recent result (PER-157)", () => {
     { name: "Dinner", logSlot: "dinner" as const },
   ];
 
-  it("One meal asks the server to reuse a recent result", async () => {
+  it("Brad, 30 Nov: One meal's Suggest never asks for a stored result", async () => {
     mockParams = { mode: "meal" };
     const { api } = setup((a) => {
       a.mealSuggestResult = IDEAS;
@@ -1496,7 +1496,7 @@ describe("Mealprint — reuse a recent result (PER-157)", () => {
     ]);
     await act(async () => mockProbe.home!.onSubmit());
     await waitFor(() => expect(mockProbe.screen).toBe("ideas"));
-    expect(api.suggestMealsCalls[0]).toMatchObject({ reuseRecent: true });
+    expect(api.suggestMealsCalls[0]).not.toHaveProperty("reuseRecent");
   });
 
   it("reopening One meal shows the last ideas with the options that made them", async () => {
@@ -1528,8 +1528,8 @@ describe("Mealprint — reuse a recent result (PER-157)", () => {
       shape: "snack",
       occasion: "eating_out",
       steer: "Nando's",
-      reuseRecent: true,
     });
+    expect(api.suggestMealsCalls[0]).not.toHaveProperty("reuseRecent");
     expect(
       api.suggestMealsCalls[0]!.notWantedMeals!.map((m) => m.name),
     ).toEqual(["Wings", "Soup", "Stew"]);
@@ -1565,7 +1565,7 @@ describe("Mealprint — reuse a recent result (PER-157)", () => {
     expect(api.getRecentMealprintCalls).toHaveLength(0);
   });
 
-  it("Whole day asks the server to reuse a recent day", async () => {
+  it("Brad, 30 Nov: Whole day's Generate never asks for a stored day", async () => {
     mockParams = { mode: "day" };
     const { api } = setup((a) => {
       a.planGenerateResult = DAY_RESULT;
@@ -1573,7 +1573,7 @@ describe("Mealprint — reuse a recent result (PER-157)", () => {
     await waitFor(() => expect(mockProbe.screen).toBe("home-day"));
     await act(async () => mockProbe.home!.onSubmit());
     await waitFor(() => expect(mockProbe.screen).toBe("day"));
-    expect(api.generatePlanCalls[0]).toMatchObject({ reuseRecent: true });
+    expect(api.generatePlanCalls[0]).not.toHaveProperty("reuseRecent");
   });
 
   it("reopening Whole day shows the last day with its options, without an AI call", async () => {
@@ -1598,9 +1598,54 @@ describe("Mealprint — reuse a recent result (PER-157)", () => {
     expect(api.generatePlanCalls).toHaveLength(0);
   });
 
-  it("an older day made with mealsPerDay restores too", async () => {
+  it("a day made with mealsPerDay isn't shown once Your meals are set up (Inspector Brad #593)", async () => {
+    mockParams = { mode: "day" };
+    const { api } = setup((a) => {
+      a.recentMealprint.plan_generate = {
+        kind: "plan_generate",
+        request: {
+          planDate: null,
+          mealsPerDay: 3,
+          effortLevel: null,
+          steer: null,
+          notWantedMeals: [],
+          meals: null,
+        },
+        result: DAY_RESULT,
+        cachedAt: "2026-11-30T09:00:00.000Z",
+      };
+    });
+    await waitFor(() => expect(mockProbe.screen).toBe("home-day"));
+    expect(api.getRecentMealprintCalls).toHaveLength(1);
+    expect(api.generatePlanCalls).toHaveLength(0);
+  });
+
+  it("a day made from Your meals isn't shown once they're cleared below two (Inspector Brad #593)", async () => {
+    mockParams = { mode: "day" };
+    const { api } = setup((a) => {
+      a.userMeals = MEALS.slice(0, 1);
+      a.recentMealprint.plan_generate = {
+        kind: "plan_generate",
+        request: {
+          planDate: TODAY,
+          mealsPerDay: null,
+          effortLevel: "balanced",
+          steer: null,
+          notWantedMeals: [],
+          meals: DAY_MEALS,
+        },
+        result: DAY_RESULT,
+        cachedAt: "2026-11-30T09:00:00.000Z",
+      };
+    });
+    await waitFor(() => expect(mockProbe.screen).toBe("home-day"));
+    expect(api.getRecentMealprintCalls).toHaveLength(1);
+  });
+
+  it("a day made with mealsPerDay restores when there are still no Your meals", async () => {
     mockParams = { mode: "day" };
     setup((a) => {
+      a.userMeals = MEALS.slice(0, 1);
       a.recentMealprint.plan_generate = {
         kind: "plan_generate",
         request: {

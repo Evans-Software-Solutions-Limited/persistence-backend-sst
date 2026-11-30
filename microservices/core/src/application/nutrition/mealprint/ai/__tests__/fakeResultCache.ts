@@ -43,28 +43,9 @@ export const fakeResultCache = {
   reset() {
     rows.length = 0;
     clock.now = () => new Date();
-    fakeResultCache.findFresh.mockClear();
     fakeResultCache.findLatest.mockClear();
     fakeResultCache.store.mockClear();
   },
-  findFresh: vi.fn(
-    async (
-      userId: string,
-      kind: MealprintCacheKind,
-      inputHash: string,
-      localDate: string,
-    ) => {
-      const row = rows.find(
-        (r) =>
-          r.userId === userId &&
-          r.kind === kind &&
-          r.inputHash === inputHash &&
-          r.localDate === localDate &&
-          fresh(r),
-      );
-      return row ? out(row) : null;
-    },
-  ),
   findLatest: vi.fn(
     async (userId: string, kind: MealprintCacheKind, localDate: string) => {
       const row = rows

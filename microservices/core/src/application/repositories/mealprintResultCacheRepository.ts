@@ -52,36 +52,11 @@ const toResult = (row: Row): MealprintCachedResult => ({
  * Every method takes the caller's `userId` first and filters on it, so one
  * person can never read another's result even with an identical input hash.
  * A row counts only while it is on the requested day and younger than
- * {@link MEALPRINT_CACHE_TTL_MS}.
+ * {@link MEALPRINT_CACHE_TTL_MS}. Only the reopen route reads it (Brad,
+ * 30 Nov: an explicit Generate is always a fresh AI call).
  */
 export class MealprintResultCacheRepository {
   static readonly key = "MealprintResultCacheRepository";
-
-  /** The stored result for exactly these inputs, if it's still in the window. */
-  async findFresh(
-    userId: string,
-    kind: MealprintCacheKind,
-    inputHash: string,
-    localDate: string,
-    now: Date = new Date(),
-  ): Promise<MealprintCachedResult | null> {
-    const cutoff = new Date(now.getTime() - MEALPRINT_CACHE_TTL_MS);
-    const rows = await getDb()
-      .select(SELECTION)
-      .from(mealprintResultCache)
-      .where(
-        and(
-          eq(mealprintResultCache.userId, userId),
-          eq(mealprintResultCache.kind, kind),
-          eq(mealprintResultCache.inputHash, inputHash),
-          eq(mealprintResultCache.localDate, localDate),
-          gt(mealprintResultCache.createdAt, cutoff),
-        ),
-      )
-      .limit(1);
-    const row = rows[0];
-    return row ? toResult(row) : null;
-  }
 
   /** The newest result of this kind for the day, if it's still in the window. */
   async findLatest(

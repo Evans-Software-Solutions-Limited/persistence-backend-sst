@@ -23,6 +23,7 @@ import {
   type MealPlan,
   type NotWantedMeal,
   type PlanSwapMeal,
+  type PlanGenerateMealSlot,
 } from "@/domain/models/mealprint";
 import type { NutritionEntry } from "@/domain/models/nutrition";
 import type { NutritionPlan } from "@/domain/models/nutritionPlans";
@@ -284,9 +285,6 @@ export function MealprintDayContainer({
             }),
         effortLevel: effort,
         ...(steer ? { steer } : {}),
-        // PER-157: the same request within 3 hours today comes back from
-        // the server's store at no cost (swaps change single meals).
-        reuseRecent: true,
       });
     })();
   }, [
@@ -303,18 +301,21 @@ export function MealprintDayContainer({
 
   // PER-157: reopening Mealprint shows the last day made today (also one the
   // person cancelled, which the server finished and kept), with the options
-  // that made it. Skipped if Your meals have changed since.
+  // that made it. This is the only place a stored day is used: Generate
+  // always makes a fresh AI call (Brad, 30 Nov).
+  //
+  // Skipped unless the stored day was made from exactly what Generate would
+  // send now: the same Your meals, or none on both sides. That catches Your
+  // meals set up, changed or cleared since (Inspector Brad, #593); the server
+  // can't, because `meals` is a request option, not part of its state hash.
   const recent = useRecentMealprint(
     "plan_generate",
     today,
     online,
     ({ request, result }) => {
       if (generate.stage !== "idle" || step !== "config") return;
-      const current = mealsForGenerate(userMeals.meals);
       if (
-        request.meals !== null &&
-        current &&
-        JSON.stringify(current) !== JSON.stringify(request.meals)
+        !sameGenerateMeals(mealsForGenerate(userMeals.meals), request.meals)
       ) {
         return;
       }
@@ -332,7 +333,6 @@ export function MealprintDayContainer({
             ? { effortLevel: request.effortLevel }
             : {}),
           ...(request.steer ? { steer: request.steer } : {}),
-          reuseRecent: true,
         },
         result,
       );
@@ -972,5 +972,24 @@ function MealprintRestoring({ testID }: { testID: string }) {
     >
       <PLogoDrawLoader />
     </View>
+  );
+}
+
+/**
+ * Whether Your meals as Generate would send them now match the ones a stored
+ * day was made from: both none, or the same names and slots in the same order
+ * (compared field by field, since the server's JSON may order keys
+ * differently).
+ */
+function sameGenerateMeals(
+  current: readonly PlanGenerateMealSlot[] | null,
+  stored: readonly PlanGenerateMealSlot[] | null,
+): boolean {
+  if (current === null || stored === null) return current === stored;
+  return (
+    current.length === stored.length &&
+    current.every(
+      (m, i) => m.name === stored[i]!.name && m.logSlot === stored[i]!.logSlot,
+    )
   );
 }
