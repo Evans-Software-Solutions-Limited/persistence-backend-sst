@@ -3853,6 +3853,39 @@ export class SSTApiAdapter implements ApiPort {
     );
   }
 
+  // -- PER-153: Stream push devices through the server. Tokens go in the
+  // body, never the URL (the request log records paths). --
+
+  async registerChatDevice(input: {
+    token: string;
+    provider: "apn" | "firebase";
+  }): Promise<Result<void, ApiError>> {
+    const result = await this.requestEnvelope<unknown>("/chat/devices", {
+      method: "POST",
+      body: { token: input.token, provider: input.provider },
+      timeoutMs: CHAT_DEVICE_TIMEOUT_MS,
+    });
+    return result.ok ? ok(undefined) : result;
+  }
+
+  async removeChatDevice(token: string): Promise<Result<void, ApiError>> {
+    const result = await this.requestEnvelope<unknown>("/chat/devices/remove", {
+      method: "POST",
+      body: { token },
+      timeoutMs: CHAT_DEVICE_TIMEOUT_MS,
+    });
+    return result.ok ? ok(undefined) : result;
+  }
+
+  async releaseChatDevice(token: string): Promise<Result<void, ApiError>> {
+    // Unauthenticated on the server; a signed-in caller's JWT is ignored.
+    const result = await this.requestEnvelope<unknown>(
+      "/chat/devices/release",
+      { method: "POST", body: { token }, timeoutMs: CHAT_DEVICE_TIMEOUT_MS },
+    );
+    return result.ok ? ok(undefined) : result;
+  }
+
   // -- PER-144 part 2 (APP-I2 on iPhone): calendar, sessions, bookings --
 
   async getCoachCalendar(
@@ -3928,6 +3961,9 @@ export class SSTApiAdapter implements ApiPort {
     return this.requestEnvelope<MyCoachSessions>("/users/me/coach-sessions");
   }
 }
+
+/** PER-153: a device call gives up after this, so sign-out never hangs. */
+const CHAT_DEVICE_TIMEOUT_MS = 10_000;
 
 /**
  * The PR read endpoints (`/users/me/prs`, `/users/me/home`) omit

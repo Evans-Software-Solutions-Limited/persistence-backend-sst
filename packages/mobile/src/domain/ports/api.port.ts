@@ -2061,6 +2061,28 @@ export interface ApiPort extends ReferralsPort {
     clientId: string,
   ): Promise<Result<CoachTrainingReview, ApiError>>;
 
+  // -- PER-153: Stream push devices through the server --
+
+  /**
+   * `POST /chat/devices`: give this phone's push token to the caller (the
+   * server takes it off any other user first). Athletes only: 403
+   * `chat_push_coach` for coaches, 403 `chat_not_available` without a chat.
+   */
+  registerChatDevice(input: {
+    token: string;
+    provider: "apn" | "firebase";
+  }): Promise<Result<void, ApiError>>;
+  /**
+   * `POST /chat/devices/remove`: remove the caller's own device. 404
+   * `device_not_found` when another user holds it.
+   */
+  removeChatDevice(token: string): Promise<Result<void, ApiError>>;
+  /**
+   * `POST /chat/devices/release`: unauthenticated. Release this phone's token
+   * from whoever holds it (signed out while offline). Unknown tokens are fine.
+   */
+  releaseChatDevice(token: string): Promise<Result<void, ApiError>>;
+
   // -- PER-144 part 2 (APP-I2 on iPhone): calendar, sessions, bookings --
 
   /** `GET /trainers/me/calendar?from=&to=` (at most 62 days). */

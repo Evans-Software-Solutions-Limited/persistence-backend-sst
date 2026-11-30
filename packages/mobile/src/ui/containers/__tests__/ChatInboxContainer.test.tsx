@@ -10,7 +10,20 @@ import {
   resetRegisteredChatDevice,
   useChatStatus,
 } from "@/ui/hooks/useChatSession";
+import { memoryChatReleaseStore } from "@/state/chat-push-release";
 import { channel, chatHarness, ME, message } from "./chatTestKit";
+
+/** The phone's "release pending" record (PER-153), fresh per test. */
+let releaseStore = memoryChatReleaseStore();
+
+/** Server-side device calls of one kind, as `[userId?, token]` pairs. */
+const deviceCalls = (
+  h: ReturnType<typeof chatHarness>,
+  op: "register" | "remove" | "release",
+) =>
+  h.api.chatDeviceCalls
+    .filter((c) => c.op === op)
+    .map((c) => (op === "release" ? c.token : `${c.userId}:${c.token}`));
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
@@ -24,7 +37,8 @@ jest.mock("expo-router", () => ({
 let appStateListener: ((s: AppStateStatus) => void) | null = null;
 beforeEach(() => {
   mockPush.mockReset();
-  resetRegisteredChatDevice();
+  releaseStore = memoryChatReleaseStore();
+  resetRegisteredChatDevice(releaseStore);
   useChatStatus.setState({ status: "idle", openChannelId: null });
   jest.spyOn(AppState, "addEventListener").mockImplementation((_t, l) => {
     appStateListener = l as (s: AppStateStatus) => void;
@@ -184,11 +198,14 @@ describe("ChatInboxContainer (C6c)", () => {
     expect(h.api.getChatChannelsCalls).toBe(before + 1);
   });
 
-  it("registers Stream push only when asked, with permission", async () => {
+  it("registers Stream push through the server only when asked, with permission", async () => {
     const h = chatHarness({ registerPush: true });
     h.render(<ChatInboxContainer />);
     await act(async () => {});
-    expect(h.chat.devices).toEqual([{ token: "apns", provider: "apn" }]);
+    // PER-153: through our server, never from the phone.
+    expect(deviceCalls(h, "register")).toEqual([`${ME}:apns`]);
+    expect(h.api.chatDeviceHolders.get("apns")).toBe(ME);
+    expect("addDevice" in h.chat).toBe(false);
 
     const denied = chatHarness({
       registerPush: true,
@@ -198,7 +215,7 @@ describe("ChatInboxContainer (C6c)", () => {
     });
     denied.render(<ChatInboxContainer />);
     await act(async () => {});
-    expect(denied.chat.devices).toEqual([]);
+    expect(deviceCalls(denied, "register")).toEqual([]);
 
     const noToken = chatHarness({
       registerPush: true,
@@ -206,40 +223,93 @@ describe("ChatInboxContainer (C6c)", () => {
     });
     noToken.render(<ChatInboxContainer />);
     await act(async () => {});
-    expect(noToken.chat.devices).toEqual([]);
+    expect(deviceCalls(noToken, "register")).toEqual([]);
   });
 
-  it("signing out removes the Stream push device before disconnecting", async () => {
+  it("a failed registration is tried again on the next connect", async () => {
+    const h = chatHarness({ registerPush: true });
+    h.api.chatDeviceResults.register.push(
+      fail({ kind: "api", code: "server", status: 502, message: "down" }),
+    );
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(h.api.chatDeviceHolders.size).toBe(0);
+    await act(async () => h.netInfo.setConnected(false));
+    await act(async () => h.netInfo.setConnected(true));
+    expect(deviceCalls(h, "register")).toEqual([`${ME}:apns`, `${ME}:apns`]);
+    expect(h.api.chatDeviceHolders.get("apns")).toBe(ME);
+  });
+
+  it("online sign-out: the server releases the device, the phone removes it too, then disconnects", async () => {
     const h = chatHarness({ registerPush: true });
     const v = h.render(<ChatInboxContainer />);
     await act(async () => {});
-    expect(h.chat.devices).toEqual([{ token: "apns", provider: "apn" }]);
+    expect(h.api.chatDeviceHolders.get("apns")).toBe(ME);
     await act(async () => v.unmount());
+    expect(deviceCalls(h, "release")).toEqual(["apns"]);
+    expect(h.api.chatDeviceHolders.size).toBe(0);
+    expect(releaseStore.value).toBeNull();
     expect(h.chat.removedDevices).toEqual(["apns"]);
     expect(h.chat.connectedAs).toBeNull();
   });
 
-  it("switching to coach (no Stream push) removes the device", async () => {
+  it("offline sign-out keeps the release pending until it reaches the server", async () => {
+    const h = chatHarness({ registerPush: true });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    const offline = fail({
+      kind: "api",
+      code: "network",
+      message: "offline",
+    } as const);
+    h.api.chatDeviceResults.release.push(offline);
+    await act(async () => v.unmount());
+    // Only the token is kept, for when the phone is next online.
+    expect(releaseStore.value).toBe("apns");
+    expect(h.api.chatDeviceHolders.get("apns")).toBe(ME);
+  });
+
+  it("switching to coach (no Stream push) removes the device on the server and the phone", async () => {
     const h = chatHarness({ registerPush: true });
     const v = h.render(<ChatInboxContainer />);
     await act(async () => {});
     await act(async () => v.setRegisterPush(false, <ChatInboxContainer />));
+    expect(deviceCalls(h, "remove")).toEqual([`${ME}:apns`]);
+    expect(h.api.chatDeviceHolders.size).toBe(0);
     expect(h.chat.removedDevices).toEqual(["apns"]);
-    // Sign-out removes the phone's token again (looked up; harmless when
-    // Stream no longer has it), then disconnects.
+    // Sign-out releases the phone's token again (looked up; harmless when
+    // nobody holds it), then disconnects.
     await act(async () => v.unmount());
+    expect(deviceCalls(h, "release")).toEqual(["apns"]);
     expect(h.chat.removedDevices).toEqual(["apns", "apns"]);
     expect(h.chat.connectedAs).toBeNull();
   });
 
-  it("a coach removes a device registered on an earlier launch", async () => {
+  it("a coach never registers, and removes a device registered on an earlier launch", async () => {
     // Fresh launch: nothing registered in memory, but the phone's token may
     // still be on Stream from when this person was an athlete.
     const h = chatHarness({ registerPush: false });
+    h.api.chatDeviceHolders.set("apns", ME);
     h.render(<ChatInboxContainer />);
     await act(async () => {});
-    expect(h.chat.devices).toEqual([]);
+    expect(deviceCalls(h, "register")).toEqual([]);
+    expect(deviceCalls(h, "remove")).toEqual([`${ME}:apns`]);
+    expect(h.api.chatDeviceHolders.size).toBe(0);
     expect(h.chat.removedDevices).toEqual(["apns"]);
+  });
+
+  it("a coach without notification permission makes no device calls", async () => {
+    const h = chatHarness({
+      registerPush: false,
+      notifications: {
+        getPermissionStatus: jest.fn(async () => "denied" as const),
+      },
+    });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () => v.unmount());
+    expect(h.api.chatDeviceCalls).toEqual([]);
+    expect(releaseStore.value).toBeNull();
   });
 
   it("a failed removal is tried again on sign-out", async () => {
@@ -348,7 +418,9 @@ describe("ChatInboxContainer (C6c)", () => {
     await act(async () => release());
     expect(h.chat.removedDevices).toEqual(["apns"]);
     expect(seen).toEqual([ME]);
-    expect(h.chat.devices).toEqual([]);
+    // Never registered (signed out first); the server released it anyway.
+    expect(deviceCalls(h, "register")).toEqual([]);
+    expect(deviceCalls(h, "release")).toEqual(["apns"]);
     expect(h.chat.connectedAs).toBeNull();
   });
 
@@ -405,7 +477,7 @@ describe("ChatInboxContainer (C6c)", () => {
     const waiting: (() => void)[] = [];
     const log: string[] = [];
     const remove = h.chat.removeDevice.bind(h.chat);
-    const add = h.chat.addDevice.bind(h.chat);
+    const register = h.api.registerChatDevice.bind(h.api);
     h.chat.removeDevice = (token: string) =>
       new Promise((r) => {
         waiting.push(() => {
@@ -413,9 +485,9 @@ describe("ChatInboxContainer (C6c)", () => {
           r(remove(token));
         });
       });
-    h.chat.addDevice = (token, provider) => {
+    h.api.registerChatDevice = (input) => {
       log.push("added");
-      return add(token, provider);
+      return register(input);
     };
     return { log, release: () => waiting.splice(0).forEach((go) => go()) };
   }
@@ -469,10 +541,70 @@ describe("ChatInboxContainer (C6c)", () => {
     await act(async () => {});
     expect(a.chat.connectedAs).toBe("user-2");
     await act(async () => releaseA());
-    // B's connection stays; B's `addDevice` holds this phone's token.
+    // B's connection stays; B's registration holds this phone's token.
     expect(a.chat.connectedAs).toBe("user-2");
     expect(a.chat.connectCalls.map((c) => c.userId)).toEqual(["user-2"]);
-    expect(a.chat.devices).toEqual([{ token: "apns", provider: "apn" }]);
+    expect(deviceCalls(b, "register")).toEqual(["user-2:apns"]);
+    expect(b.api.chatDeviceHolders.get("apns")).toBe("user-2");
+  });
+
+  describe("PER-153: the same phone, signed out and back in", () => {
+    /** One server shared by two harnesses on one phone. */
+    function samePhone() {
+      const a = chatHarness({ registerPush: true });
+      const b = chatHarness({
+        registerPush: true,
+        userId: "user-2",
+        chat: a.chat,
+      });
+      b.api.chatDeviceHolders = a.api.chatDeviceHolders;
+      return { a, b };
+    }
+
+    it("another user signing in on the same phone: A's device is released, then B holds it", async () => {
+      const { a, b } = samePhone();
+      const va = a.render(<ChatInboxContainer />);
+      await act(async () => {});
+      expect(a.api.chatDeviceHolders.get("apns")).toBe(ME);
+      await act(async () => va.unmount());
+      b.render(<ChatInboxContainer />);
+      await act(async () => {});
+      expect(deviceCalls(a, "release")).toEqual(["apns"]);
+      expect(deviceCalls(b, "register")).toEqual(["user-2:apns"]);
+      expect(b.api.chatDeviceHolders.get("apns")).toBe("user-2");
+      expect(releaseStore.value).toBeNull();
+    });
+
+    it("signed out offline, then another user signs in first: B's registration moves the token and ends the pending release", async () => {
+      const { a, b } = samePhone();
+      const va = a.render(<ChatInboxContainer />);
+      await act(async () => {});
+      a.api.chatDeviceResults.release.push(
+        fail({ kind: "api", code: "network", message: "offline" }),
+      );
+      await act(async () => va.unmount());
+      expect(releaseStore.value).toBe("apns");
+      b.render(<ChatInboxContainer />);
+      await act(async () => {});
+      expect(b.api.chatDeviceHolders.get("apns")).toBe("user-2");
+      // Nothing left to release: a later retry can't undo B's device.
+      expect(releaseStore.value).toBeNull();
+    });
+
+    it("signed out, then straight back in as the same athlete: released, then registered again", async () => {
+      const h = chatHarness({ registerPush: true });
+      const v = h.render(<ChatInboxContainer />);
+      await act(async () => {});
+      await act(async () => v.unmount());
+      h.render(<ChatInboxContainer />);
+      await act(async () => {});
+      expect(h.api.chatDeviceCalls.map((c) => c.op)).toEqual([
+        "register",
+        "release",
+        "register",
+      ]);
+      expect(h.api.chatDeviceHolders.get("apns")).toBe(ME);
+    });
   });
 
   it("does nothing without a chat adapter", async () => {

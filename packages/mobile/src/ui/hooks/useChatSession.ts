@@ -10,6 +10,15 @@ import {
   type ChatDeps,
   type ChatUnavailable,
 } from "@/application/commands/chat.command";
+import {
+  phonePushDevice,
+  registerChatDeviceCommand,
+  registeredChatDeviceToken,
+  releaseChatDeviceOnSignOutCommand,
+  removeChatDeviceCommand,
+  resetChatDevicesForTests,
+} from "@/application/commands/chat-device.command";
+import type { ChatReleaseStore } from "@/state/chat-push-release";
 import type { ChatTransportPort } from "@/domain/ports/chat.port";
 import type { NotificationsPort } from "@/domain/ports/notifications.port";
 import { useAdapters } from "./useAdapters";
@@ -34,9 +43,6 @@ export const useChatStatus = create<ChatSessionState>((set) => ({
   setOpenChannel: (openChannelId) => set({ openChannelId }),
 }));
 
-/** The Stream push device this phone registered, and for whom. */
-let registered: { userId: string; token: string } | null = null;
-
 /**
  * The user the latest session run wants connected, or null (signed out,
  * backgrounded). A connect that finishes after its run was cancelled checks
@@ -59,9 +65,12 @@ let signedOut: string | null = null;
  */
 let teardown: { userId: string; done: Promise<void> } | null = null;
 
-/** Test-only: forget the registered device between tests. */
-export function resetRegisteredChatDevice(): void {
-  registered = null;
+/**
+ * Test-only: forget the registered device between tests. `store` replaces
+ * the device-global "release pending" record (PER-153).
+ */
+export function resetRegisteredChatDevice(store?: ChatReleaseStore): void {
+  resetChatDevicesForTests(store);
   wanted = null;
   signedOut = null;
   teardown = null;
@@ -94,14 +103,15 @@ function tearDownChat(
 }
 
 /**
- * Remove this phone's Stream push device for `userId` while still connected
- * as them (Inspector Brad, #584): signing out, or turning into a coach,
- * must stop Stream pushing their messages to this phone. Never throws.
+ * Remove this phone's Stream push device for `userId` from the phone itself,
+ * while still connected as them (Inspector Brad, #584). Since PER-153 the
+ * server does this (release on sign-out, remove when now a coach); this
+ * stays as a fallback. Never throws.
  *
- * `registered` only knows this launch, so a device registered on an earlier
- * run (an athlete who has since become a coach) is looked up from the phone
- * when notifications are allowed; removing a device Stream doesn't know is
- * harmless. The record is kept until Stream confirms the removal.
+ * The registration only knows this launch, so a device registered on an
+ * earlier run (an athlete who has since become a coach) is looked up from
+ * the phone when notifications are allowed; removing a device Stream doesn't
+ * know is harmless.
  */
 export async function unregisterChatDevice(
   chat: ChatTransportPort,
@@ -112,16 +122,11 @@ export async function unregisterChatDevice(
   >,
 ): Promise<void> {
   if (!chat.isConnectedAs(userId)) return;
-  let token = registered?.userId === userId ? registered.token : null;
-  if (!token && notifications.getNativePushToken) {
-    if ((await notifications.getPermissionStatus()) !== "granted") return;
-    const native = await notifications.getNativePushToken();
-    if (!native.ok) return;
-    token = native.value.token;
-  }
+  const token =
+    registeredChatDeviceToken(userId) ??
+    (await phonePushDevice(notifications))?.token;
   if (!token || !chat.isConnectedAs(userId)) return;
-  const removed = await chat.removeDevice(token);
-  if (removed.ok && registered?.userId === userId) registered = null;
+  await chat.removeDevice(token);
 }
 
 /**
@@ -229,18 +234,25 @@ export function useChatSession(opts: {
       await flushChatOutboxCommand(deps, userId);
       if (cancelled) return;
       if (!opts.registerPush) {
+        // Coaches never register (PER-153): the server removes this phone's
+        // device from them, and the phone does too, as a fallback.
+        const token =
+          registeredChatDeviceToken(userId) ??
+          (await phonePushDevice(notifications))?.token;
+        if (token) await removeChatDeviceCommand(api, userId, token);
         await unregisterChatDevice(chat, userId, notifications);
         return;
       }
-      if (!notifications.getNativePushToken) return;
-      if ((await notifications.getPermissionStatus()) !== "granted") return;
-      const native = await notifications.getNativePushToken();
-      if (!cancelled && native.ok) {
-        const added = await chat.addDevice(
-          native.value.token,
-          native.value.provider,
+      // PER-153: registered through our server, never from the phone, so
+      // the server can take the token off this athlete after sign-out.
+      const device = await phonePushDevice(notifications);
+      if (!cancelled && device) {
+        await registerChatDeviceCommand(
+          api,
+          userId,
+          device,
+          () => wanted === userId,
         );
-        if (added.ok) registered = { userId, token: native.value.token };
       }
     })();
     return () => {
@@ -267,6 +279,10 @@ export function useChatSession(opts: {
         // this user once they're gone.
         if (wanted === userId) wanted = null;
         signedOut = userId;
+        // PER-153: queued now, before any next sign-in can register, so the
+        // release never undoes it. Offline, the "release pending" record
+        // stays until the phone is next online (`useChatDeviceRelease`).
+        void releaseChatDeviceOnSignOutCommand(api, userId, notifications);
       }
       if (chat) {
         void (async () => {
@@ -281,6 +297,6 @@ export function useChatSession(opts: {
       }
       useChatStatus.getState().setStatus("idle");
     },
-    [chat, userId, notifications],
+    [chat, userId, notifications, api],
   );
 }
