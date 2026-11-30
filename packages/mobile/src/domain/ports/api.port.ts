@@ -214,6 +214,7 @@ import type {
   CoachNotificationSettingsInput,
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 
 /**
  * Port for remote SST API operations.
@@ -2040,6 +2041,16 @@ export interface ApiPort extends ReferralsPort {
   putCoachNotificationSettings(
     input: CoachNotificationSettingsInput,
   ): Promise<Result<CoachNotificationSettings, CoachSettingsSaveError>>;
+  // -- PER-142 (APP-H2): a client's training review, coach side (BE-H1) --
+
+  /**
+   * `GET /trainers/me/clients/:clientId/training-review?window=7d`: Worked
+   * (7 days), Strength over 4 weeks and PRs hit. A 403 / 404 means the
+   * coach can no longer see this client.
+   */
+  getCoachClientTrainingReview(
+    clientId: string,
+  ): Promise<Result<CoachTrainingReview, ApiError>>;
 }
 
 /** A refused settings save, with what the server said. */
