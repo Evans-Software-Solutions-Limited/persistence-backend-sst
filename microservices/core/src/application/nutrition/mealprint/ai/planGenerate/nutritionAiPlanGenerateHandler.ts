@@ -14,6 +14,7 @@ import { AiUsageLogService } from "../../../../repositories/aiUsageLogService";
 import { NutritionTargetService } from "../../../../repositories/nutritionTargetService";
 import { NutritionPreferenceService } from "../../../../repositories/nutritionPreferenceService";
 import { MealprintCandidateService } from "../../../../repositories/mealprintCandidateService";
+import { MealprintResultCacheService } from "../../../../repositories/mealprintResultCacheService";
 import {
   AiUnavailableError,
   AiUnreadableError,
@@ -42,6 +43,11 @@ import {
   type NamedPlanMeal,
 } from "../planModel";
 import { assessCompositionPortion, maxMealKcal } from "../portionPolicy";
+import {
+  keepResult,
+  planGenerateCacheKey,
+  reuseCachedResult,
+} from "../resultCache";
 
 const ENDPOINT = "/nutrition/ai/plan-generate";
 
@@ -110,6 +116,8 @@ interface VerifiedPlanMeal {
  *
  *   1. auth                                     → 401
  *   2. `meal_ai` entitlement                    → 402 (hard Premium+ gate)
+ *   2b. `reuseRecent` + a stored result for
+ *       exactly these inputs (PER-157)          → 200, the stored result
  *   3. daily ceiling                            → 429
  *   4. targets exist                            → 200 empty (no_targets)
  *   5. candidate assembly (deterministic)       → 200 empty (no_candidates)
@@ -137,6 +145,7 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
   .use(NutritionTargetService)
   .use(NutritionPreferenceService)
   .use(MealprintCandidateService)
+  .use(MealprintResultCacheService)
   .post(
     "/nutrition/ai/plan-generate",
     async (ctx) => {
@@ -151,6 +160,32 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
         const verdict = await assertEntitlement(userId, "meal_ai");
         if (!verdict.allowed) {
           throw new EntitlementError(verdict, "meal_ai");
+        }
+
+        const readState = () =>
+          Promise.all([
+            ctx.NutritionTargetRepository.get(userId),
+            ctx.NutritionPreferenceRepository.get(userId),
+          ]);
+
+        // PER-157: with `reuseRecent`, a day generated from exactly these
+        // inputs in the last few hours (same day) is returned as it was — no
+        // AI call and no usage row, so it costs nothing and doesn't touch the
+        // daily ceiling or the AI budget. Opt-in, so 1.2.0 phones keep getting
+        // a fresh day every time they ask.
+        let state: Awaited<ReturnType<typeof readState>> | null = null;
+        if (ctx.body.reuseRecent === true) {
+          state = await readState();
+          const [target, preferences] = state;
+          const cached = await reuseCachedResult(
+            ctx.MealprintResultCacheRepository,
+            userId,
+            planGenerateCacheKey({ body: ctx.body, target, preferences }),
+          );
+          if (cached) {
+            responseSizeBytes = Buffer.byteLength(JSON.stringify(cached));
+            return cached;
+          }
         }
 
         // 3. Daily ceiling. Same best-effort-under-concurrency contract as the
@@ -171,10 +206,7 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
           return AI_BUDGET_EXHAUSTED_BODY;
         }
 
-        const [target, preferences] = await Promise.all([
-          ctx.NutritionTargetRepository.get(userId),
-          ctx.NutritionPreferenceRepository.get(userId),
-        ]);
+        const [target, preferences] = state ?? (await readState());
         // PER-119: `meals` (the person's own meals) replaces `mealsPerDay` —
         // one generated meal per entry, in order, labelled with its name.
         // Absent keeps the 1.2.0 contract exactly.
@@ -450,6 +482,14 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
             labelCheckRequired: true,
           },
         };
+        // PER-157: kept before replying, so a day the person cancelled (the
+        // phone stopped waiting; the AI call still finished) can be reused.
+        await keepResult(
+          ctx.MealprintResultCacheRepository,
+          userId,
+          planGenerateCacheKey({ body: ctx.body, target, preferences }),
+          body.data,
+        );
         responseSizeBytes = Buffer.byteLength(JSON.stringify(body));
         return body;
       } catch (error) {
@@ -521,6 +561,10 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
             { minItems: 2, maxItems: 6 },
           ),
         ),
+        // PER-157: reuse a day generated from exactly these inputs in the
+        // last few hours (same day), at no cost. Absent (1.2.0) always makes
+        // a fresh call.
+        reuseRecent: t.Optional(t.Boolean()),
       }),
     },
   );

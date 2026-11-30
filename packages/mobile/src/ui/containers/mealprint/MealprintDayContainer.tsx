@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
 import { useForm } from "react-hook-form";
+import { View } from "@tamagui/core";
 import { getApiBaseUrl } from "@/adapters/api";
 import { localIdFactory } from "@/application/commands/localId";
 import {
@@ -70,6 +71,8 @@ import { usePlanAccept } from "@/ui/hooks/usePlanAccept";
 import { usePlanGenerate } from "@/ui/hooks/usePlanGenerate";
 import { usePlanSwap } from "@/ui/hooks/usePlanSwap";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
+import { useRecentMealprint } from "@/ui/hooks/useRecentMealprint";
+import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { MealprintDayPresenter } from "@/ui/presenters/mealprint/MealprintDayPresenter";
 import {
   MealprintLoggedPresenter,
@@ -281,6 +284,9 @@ export function MealprintDayContainer({
             }),
         effortLevel: effort,
         ...(steer ? { steer } : {}),
+        // PER-157: the same request within 3 hours today comes back from
+        // the server's store at no cost (swaps change single meals).
+        reuseRecent: true,
       });
     })();
   }, [
@@ -294,6 +300,44 @@ export function MealprintDayContainer({
     preferences.data,
     effort,
   ]);
+
+  // PER-157: reopening Mealprint shows the last day made today (also one the
+  // person cancelled, which the server finished and kept), with the options
+  // that made it. Skipped if Your meals have changed since.
+  const recent = useRecentMealprint(
+    "plan_generate",
+    today,
+    online,
+    ({ request, result }) => {
+      if (generate.stage !== "idle" || step !== "config") return;
+      const current = mealsForGenerate(userMeals.meals);
+      if (
+        request.meals !== null &&
+        current &&
+        JSON.stringify(current) !== JSON.stringify(request.meals)
+      ) {
+        return;
+      }
+      if (request.effortLevel !== null) setEffortLevel(request.effortLevel);
+      steerForm.setValue("steer", request.steer ?? "");
+      generate.restore(
+        {
+          planDate: request.planDate ?? today,
+          ...(request.meals !== null
+            ? { meals: request.meals }
+            : request.mealsPerDay !== null
+              ? { mealsPerDay: request.mealsPerDay }
+              : {}),
+          ...(request.effortLevel !== null
+            ? { effortLevel: request.effortLevel }
+            : {}),
+          ...(request.steer ? { steer: request.steer } : {}),
+          reuseRecent: true,
+        },
+        result,
+      );
+    },
+  );
 
   useEffect(() => {
     if (generate.stage !== "ready" || generate.result === null) return;
@@ -873,6 +917,10 @@ export function MealprintDayContainer({
     );
   }
 
+  if (recent.checking) {
+    return <MealprintRestoring testID="mealprint-day-restoring" />;
+  }
+
   return (
     <MealprintHomePresenter
       tab="day"
@@ -909,5 +957,20 @@ export function MealprintDayContainer({
       onSubmit={onGenerate}
       submitDisabled={!online}
     />
+  );
+}
+
+/** The first frame while the last day is fetched (PER-157). */
+function MealprintRestoring({ testID }: { testID: string }) {
+  return (
+    <View
+      flex={1}
+      backgroundColor="$bg"
+      alignItems="center"
+      justifyContent="center"
+      testID={testID}
+    >
+      <PLogoDrawLoader />
+    </View>
   );
 }

@@ -44,6 +44,8 @@ import type {
   PlanSwapInput,
   PlanSwapResult,
   SetMealprintPreferencesInput,
+  RecentMealprint,
+  RecentMealprintKind,
 } from "@/domain/models/mealprint";
 import type { ProfilePageData } from "@/domain/models/profilePage";
 import type {
@@ -2016,6 +2018,18 @@ export interface ApiPort extends ReferralsPort {
    * and frozen; athletes active only.
    */
   getChatChannels(): Promise<Result<ChatChannel[], ApiError>>;
+
+  // -- PER-157: reopening Mealprint shows the last result --
+
+  /**
+   * `GET /nutrition/ai/mealprint/recent?kind=&date=`: the newest stored One
+   * meal or Whole day result for the day, or null when there's none that
+   * still fits. No AI call, no cost. 402 without Premium+.
+   */
+  getRecentMealprint(
+    kind: RecentMealprintKind,
+    date: string,
+  ): Promise<Result<RecentMealprint | null, ApiError>>;
 }
 
 /** An invited-client call refused with the server's own `code`. */

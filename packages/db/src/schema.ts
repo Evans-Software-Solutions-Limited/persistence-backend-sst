@@ -4240,3 +4240,5 @@ export * from "./progressPhotosSchema";
 export * from "./coachResourcesSchema";
 // PER-120 (design E): coach–client chat channels (Stream).
 export * from "./chatSchema";
+// PER-157: Mealprint result cache (reuse a recent result when nothing changed).
+export * from "./mealprintCacheSchema";

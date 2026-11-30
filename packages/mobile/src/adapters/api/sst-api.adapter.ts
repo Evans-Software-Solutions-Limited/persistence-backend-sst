@@ -76,6 +76,8 @@ import type {
   PlanSwapInput,
   PlanSwapResult,
   SetMealprintPreferencesInput,
+  RecentMealprint,
+  RecentMealprintKind,
 } from "@/domain/models/mealprint";
 import type {
   ReferenceEntry,
@@ -3767,6 +3769,18 @@ export class SSTApiAdapter implements ApiPort {
 
   async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {
     return this.requestEnvelope<ChatChannel[]>("/chat/channels");
+  }
+
+  // -- PER-157: reopening Mealprint shows the last result --
+
+  async getRecentMealprint(
+    kind: RecentMealprintKind,
+    date: string,
+  ): Promise<Result<RecentMealprint | null, ApiError>> {
+    return this.requestEnvelope<RecentMealprint | null>(
+      "/nutrition/ai/mealprint/recent",
+      { params: { kind, date } },
+    );
   }
 }
 

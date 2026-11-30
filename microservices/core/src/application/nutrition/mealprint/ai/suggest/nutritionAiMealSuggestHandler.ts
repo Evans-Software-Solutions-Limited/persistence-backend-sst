@@ -16,6 +16,7 @@ import { NutritionEntryService } from "../../../../repositories/nutritionEntrySe
 import { NutritionTargetService } from "../../../../repositories/nutritionTargetService";
 import { NutritionPreferenceService } from "../../../../repositories/nutritionPreferenceService";
 import { MealprintCandidateService } from "../../../../repositories/mealprintCandidateService";
+import { MealprintResultCacheService } from "../../../../repositories/mealprintResultCacheService";
 import {
   AiUnavailableError,
   AiUnreadableError,
@@ -49,6 +50,11 @@ import {
   verifySuggestions,
 } from "../verifyComposition";
 import { maxCheatMealKcal, maxMealKcal } from "../portionPolicy";
+import {
+  keepResult,
+  mealSuggestCacheKey,
+  reuseCachedResult,
+} from "../resultCache";
 
 const ENDPOINT = "/nutrition/ai/meal-suggest";
 
@@ -87,6 +93,8 @@ const POST_MODEL_RESERVE_MS = 3_500;
  *
  *   1. auth                                           → 401
  *   2. `meal_ai` entitlement                          → 402  (hard gate, no taster)
+ *   2b. `reuseRecent` and a stored result for exactly
+ *       these inputs (PER-157)                        → 200, the stored result
  *   3. daily ceiling                                  → 429
  *   4. remaining budget is usable                     → 200 with an empty result
  *   5. candidate assembly (deterministic)             → 200 with an empty result
@@ -149,6 +157,7 @@ export const nutritionAiMealSuggestHandler = new Elysia()
   .use(NutritionTargetService)
   .use(NutritionPreferenceService)
   .use(MealprintCandidateService)
+  .use(MealprintResultCacheService)
   .post(
     "/nutrition/ai/meal-suggest",
     async (ctx) => {
@@ -166,6 +175,39 @@ export const nutritionAiMealSuggestHandler = new Elysia()
         const verdict = await assertEntitlement(userId, "meal_ai");
         if (!verdict.allowed) {
           throw new EntitlementError(verdict, "meal_ai");
+        }
+
+        const today = ctx.body.date;
+        const readState = () =>
+          Promise.all([
+            ctx.NutritionEntryRepository.listByDate(userId, today),
+            ctx.NutritionTargetRepository.get(userId),
+            ctx.NutritionPreferenceRepository.get(userId),
+          ]);
+
+        // PER-157: with `reuseRecent`, a result for exactly these inputs from
+        // the last few hours today is returned as it was — no AI call, no
+        // usage row, so it costs nothing and doesn't touch the daily ceiling
+        // or the AI budget. Opt-in, because 1.2.0's "Show me something else"
+        // re-sends the same request and expects a new answer.
+        let state: Awaited<ReturnType<typeof readState>> | null = null;
+        if (ctx.body.reuseRecent === true) {
+          state = await readState();
+          const [entries, target, preferences] = state;
+          const cached = await reuseCachedResult(
+            ctx.MealprintResultCacheRepository,
+            userId,
+            mealSuggestCacheKey({
+              body: ctx.body,
+              target,
+              preferences,
+              entries,
+            }),
+          );
+          if (cached) {
+            responseSizeBytes = Buffer.byteLength(JSON.stringify(cached));
+            return cached;
+          }
         }
 
         // 3. Daily ceiling. Best-effort under concurrency (counted rows commit
@@ -194,13 +236,7 @@ export const nutritionAiMealSuggestHandler = new Elysia()
         // Amendment 2026-08 § A.2: `occasion` defaults to `on_plan`, matching the
         // original single-occasion behaviour when a client omits it.
         const occasion: SuggestOccasion = ctx.body.occasion ?? "on_plan";
-        const today = ctx.body.date;
-
-        const [entries, target, preferences] = await Promise.all([
-          ctx.NutritionEntryRepository.listByDate(userId, today),
-          ctx.NutritionTargetRepository.get(userId),
-          ctx.NutritionPreferenceRepository.get(userId),
-        ]);
+        const [entries, target, preferences] = state ?? (await readState());
 
         const respondEmpty = (
           emptyReason: "no_targets" | "budget_exhausted" | "no_candidates",
@@ -455,6 +491,14 @@ export const nutritionAiMealSuggestHandler = new Elysia()
             labelCheckRequired: true,
           },
         };
+        // PER-157: kept before replying, so a call the person cancelled (the
+        // phone stopped waiting; the AI call still finished) can be reused.
+        await keepResult(
+          ctx.MealprintResultCacheRepository,
+          userId,
+          mealSuggestCacheKey({ body: ctx.body, target, preferences, entries }),
+          body.data,
+        );
         responseSizeBytes = Buffer.byteLength(JSON.stringify(body));
         return body;
       } catch (error) {
@@ -523,6 +567,9 @@ export const nutritionAiMealSuggestHandler = new Elysia()
         // name (amendment § A.1 table) — same field, same bound.
         steer: t.Optional(t.String({ maxLength: 200 })),
         notWantedMeals: notWantedMealsSchema,
+        // PER-157: reuse a result for exactly these inputs from the last few
+        // hours today, at no cost. Absent (1.2.0) always makes a fresh call.
+        reuseRecent: t.Optional(t.Boolean()),
       }),
     },
   );
