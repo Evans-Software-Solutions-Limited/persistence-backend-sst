@@ -4898,7 +4898,10 @@ export class InMemoryApiAdapter implements ApiPort {
 
   public resourceShares: ResourceShares[] = [];
   /** Answers for `getCoachResourceShares`, in order; then `resourceShares`. */
-  public resourceSharesResults: Result<ResourceShares[], ApiError>[] = [];
+  public resourceSharesResults: (
+    | Result<ResourceShares[], ApiError>
+    | Promise<Result<ResourceShares[], ApiError>>
+  )[] = [];
   public getCoachResourceSharesCalls = 0;
 
   async getCoachResourceShares(): Promise<Result<ResourceShares[], ApiError>> {

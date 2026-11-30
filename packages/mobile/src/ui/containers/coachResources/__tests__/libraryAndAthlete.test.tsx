@@ -588,4 +588,71 @@ describe("Library → Resources: Shared with (PER-155)", () => {
         .refreshing,
     ).toBe(false);
   });
+
+  /** A shares read that answers only when the test says so. */
+  function pendingSharesRead(api: { resourceSharesResults: unknown[] }) {
+    let answer!: (
+      shares: { resourceId: string; clientIds: string[] }[],
+    ) => void;
+    api.resourceSharesResults.push(
+      new Promise((resolve) => {
+        answer = (value) => resolve({ ok: true, value });
+      }),
+    );
+    return (shares: { resourceId: string; clientIds: string[] }[]) =>
+      act(async () => {
+        answer(shares);
+      });
+  }
+
+  it("a share made while a shares read is running is read again after it", async () => {
+    const { view, api } = setupLibrary();
+    await waitFor(() => view.getByTestId("resources-library-row-r2-detail"));
+    await waitFor(() => expect(api.getCoachResourceSharesCalls).toBe(1));
+
+    // Coming back to the tab starts a read that was sent before the share.
+    const answerOld = pendingSharesRead(api);
+    await act(async () => {
+      mockFocus();
+    });
+    expect(api.getCoachResourceSharesCalls).toBe(2);
+
+    fireEvent.press(view.getByTestId("resources-library-row-r2"));
+    await pressAlert("Share with clients");
+    fireEvent.press(view.getByTestId("share-resource-client-c-sam"));
+    api.resourceShares = [{ resourceId: "r2", clientIds: ["c-sam"] }];
+    await act(async () => {
+      fireEvent.press(view.getByTestId("share-resource-save"));
+    });
+    expect(api.resourceCalls).toContain("assign:r2>c-sam");
+
+    // The older read lands with the list from before the share.
+    await answerOld([]);
+    await waitFor(() =>
+      expect(
+        view.getByTestId("resources-library-row-r2-detail").props.children,
+      ).toBe("Shared with Sam"),
+    );
+    expect(api.getCoachResourceSharesCalls).toBe(3);
+  });
+
+  it("a delete made while a shares read is running is read again after it", async () => {
+    const { view, api } = setupLibrary();
+    await waitFor(() => view.getByTestId("resources-library-row-r1-detail"));
+    await waitFor(() => expect(api.getCoachResourceSharesCalls).toBe(1));
+
+    const answerOld = pendingSharesRead(api);
+    await act(async () => {
+      mockFocus();
+    });
+    expect(api.getCoachResourceSharesCalls).toBe(2);
+
+    fireEvent.press(view.getByTestId("resources-library-row-r1"));
+    await pressAlert("Delete");
+    await pressAlert("Delete");
+    expect(api.resourceCalls).toContain("archive:r1");
+
+    await answerOld([{ resourceId: "r1", clientIds: ["c-sam"] }]);
+    await waitFor(() => expect(api.getCoachResourceSharesCalls).toBe(3));
+  });
 });

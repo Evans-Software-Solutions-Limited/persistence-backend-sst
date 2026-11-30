@@ -151,7 +151,7 @@ export function CoachResourcesLibraryContainer() {
         `Shared ${sharing.title} with ${n === 1 ? "1 client" : `${n} clients`}.`,
       );
       setSharing(null);
-      void refreshShares({ silent: true });
+      void refreshShares({ silent: true, waitForInFlight: true });
     } finally {
       setBusy(false);
     }
@@ -195,7 +195,7 @@ export function CoachResourcesLibraryContainer() {
                       return;
                     }
                     setNotice(`Deleted ${resource.title}.`);
-                    void refreshShares({ silent: true });
+                    void refreshShares({ silent: true, waitForInFlight: true });
                   },
                 },
               ],
