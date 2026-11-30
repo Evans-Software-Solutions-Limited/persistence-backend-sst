@@ -233,17 +233,37 @@ export async function readWeeklySummary(input: {
   };
 
   /**
-   * Today's evidence check kept the cached summary. Record it, so the
-   * client-detail aggregate keeps showing it today (1.2.0 phones POST
-   * whenever it shows none), and offer no Regenerate: a manual refresh would
-   * find the same evidence and keep it again.
+   * The read answers with the cached summary after deciding not to replace
+   * it now. Record that, so the client-detail aggregate shows it for the rest
+   * of today: 1.2.0 phones ignore the POST response, re-read the aggregate and
+   * POST again whenever it shows none.
    */
-  const keep = async (row: ClientAiSummaryRow): Promise<SummaryReadResult> => {
+  const confirmShown = async (
+    row: ClientAiSummaryRow,
+  ): Promise<ClientAiSummaryRow> => {
     await summaries
       .confirm(trainerId, clientId, row.id, coversDate)
       .catch(() => undefined);
-    return ok(readyModule({ ...row, confirmedCoversDate: coversDate }, false));
+    return { ...row, confirmedCoversDate: coversDate };
   };
+
+  /**
+   * Today's evidence check kept the cached summary. Regenerate stays offered:
+   * evidence can still arrive today (a check-in, a late-synced log), and a
+   * tap with unchanged evidence keeps the row and spends nothing.
+   */
+  const keep = async (row: ClientAiSummaryRow): Promise<SummaryReadResult> =>
+    serve(await confirmShown(row));
+
+  /**
+   * A refresh is due but can't finish now (ceiling, budget, another request's
+   * lease, the inline wait): the cached summary, shown today, no Regenerate.
+   */
+  const fallback = async (
+    row: ClientAiSummaryRow,
+    refreshing = false,
+  ): Promise<SummaryReadResult> =>
+    ok(readyModule(await confirmShown(row), false, refreshing));
 
   const cached = await summaries.getLatest(trainerId, clientId);
   if (
@@ -277,19 +297,19 @@ export async function readWeeklySummary(input: {
   // A new summary is due. Cost gates first; each falls back to the cache.
   if ((await usedToday()) >= AI_COACH_SUMMARY_DAILY_LIMIT) {
     return cached
-      ? ok(readyModule(cached, false))
+      ? fallback(cached)
       : { status: 429, body: { error: "ai_daily_limit" } };
   }
   if (!(await hasAiBudget(trainerId, AI_COACH_SUMMARY_ENDPOINT))) {
     return cached
-      ? ok(readyModule(cached, false))
+      ? fallback(cached)
       : { status: 429, body: AI_BUDGET_EXHAUSTED_BODY };
   }
 
   // One AI call per relationship at a time, across every device and Lambda.
   const token = await summaries.claim(trainerId, clientId, timing.leaseMs);
   if (!token) {
-    if (cached) return ok(readyModule(cached, false, true));
+    if (cached) return fallback(cached, true);
     const winner = await waitForPeer(summaries, trainerId, clientId, timing);
     return winner
       ? serve(winner)
@@ -341,10 +361,11 @@ export async function readWeeklySummary(input: {
 
   const outcome = await within(run, timing.inlineWaitMs);
   if (outcome.kind === "done") return ok(outcome.value);
-  if (outcome.kind === "timeout") return ok(readyModule(cached, false, true));
+  if (outcome.kind === "timeout") return fallback(cached, true);
   if (outcome.error instanceof ClientSummaryUnavailableError) {
-    // The AI failed: today's generation is unspent, so a later read retries.
-    return serve(cached);
+    // The AI failed: today's generation is unspent, so Regenerate (or the GET
+    // client's next read) retries. The 1.2.0 aggregate shows the cached row.
+    return serve(await confirmShown(cached));
   }
   throw outcome.error;
 }

@@ -16,13 +16,13 @@ import type { WeeklySummaryEvidence } from "./weeklySummary";
  *     button) skips only this step.
  *  3. Evidence — otherwise, load the evidence and hash it. The same hash as
  *     the cached summary's means its evidence window still matches: serve it
- *     and record that it was kept today (`keptToday`). A different hash means
+ *     and record that a read kept it today (`keptToday`). A different hash means
  *     new evidence (a session, a food log, a form answer or check-in, a
  *     switch change, or days rolling through the 7-day window): regenerate.
  *
  * The client-detail aggregate never loads evidence. It shows the cached
  * summary only while the read would serve it as it is (`aggregateShowsCached`:
- * steps 1–2, or kept by today's evidence check) and `summary: null`
+ * steps 1–2, or kept by a read today) and `summary: null`
  * otherwise, so the 1.2.0 phone's lazy POST (fired only on a null summary)
  * runs step 3.
  *
@@ -51,10 +51,14 @@ export function cachedStep(input: {
 }
 
 /**
- * True when a read already checked the evidence for today's concluded day and
- * kept the cached summary (its evidence still matched, or there was nothing
- * to regenerate from). The evidence window ends on the concluded day, so
- * this holds for the rest of the day unless a coach changes a switch.
+ * True when a read today already decided to keep the cached summary: its
+ * evidence still matched, there was nothing to regenerate from, or a refresh
+ * was due but couldn't run (the daily ceiling, the AI budget, another
+ * request's lease, the inline wait, an AI failure). It only stops the 1.2.0
+ * aggregate hiding the row (and so the phone POSTing on every open); it says
+ * nothing about the evidence staying the same, because it doesn't: a
+ * check-in submitted today or a late-synced log can change it. So it never
+ * hides the Regenerate button (`regenerateCouldRun`).
  */
 export function keptToday(
   confirmedCoversDate: LocalDate | null,
@@ -65,26 +69,25 @@ export function keptToday(
 
 /**
  * Whether the 1.2.0 Regenerate button could do anything (before the cost
- * gates): not once today's generation is spent, and not once today's evidence
- * check kept the summary, because a manual refresh would only keep it again.
+ * gates): only while today's one generation is unspent. It stays offered
+ * after a read kept the summary today, because evidence can arrive later the
+ * same day; a tap with unchanged evidence keeps the row and spends nothing.
  */
 export function regenerateCouldRun(
-  row: { coversDate: LocalDate; confirmedCoversDate: LocalDate | null },
+  row: { coversDate: LocalDate },
   coversDate: LocalDate,
 ): boolean {
-  return (
-    !generatedToday(row.coversDate, coversDate) &&
-    !keptToday(row.confirmedCoversDate, coversDate)
-  );
+  return !generatedToday(row.coversDate, coversDate);
 }
 
 /**
  * Whether the client-detail aggregate shows the cached row (see the header):
- * an automatic read would serve it without evidence, or today's evidence
- * check already kept it. Otherwise the aggregate shows no summary, so a 1.2.0
- * phone POSTs and the read checks the evidence. Recording `keptToday` on
- * reuse is what stops that POST repeating on every open while the evidence
- * stays the same.
+ * an automatic read would serve it without evidence, or a read today already
+ * kept it. Otherwise the aggregate shows no summary, so a 1.2.0 phone POSTs
+ * and the read checks the evidence. Recording `keptToday` whenever the read
+ * answers with the cached row is what stops that POST repeating on every
+ * open, and what lets the 1.2.0 card (which ignores the POST response and
+ * re-reads this aggregate) show the cached row on the read's fallbacks.
  */
 export function aggregateShowsCached(
   row: {

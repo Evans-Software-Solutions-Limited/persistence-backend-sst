@@ -71,7 +71,7 @@ describe("keptToday, regenerateCouldRun and aggregateShowsCached (the 1.2.0 cont
     expect(keptToday("2026-11-25", "2026-11-25")).toBe(true);
   });
 
-  it("Regenerate could run only while today's generation is unspent and today's check hasn't kept the row", () => {
+  it("Regenerate could run while today's generation is unspent, even after a read kept the row today", () => {
     expect(regenerateCouldRun(row(), "2026-11-25")).toBe(true);
     expect(
       regenerateCouldRun(row({ coversDate: "2026-11-25" }), "2026-11-25"),
@@ -81,7 +81,7 @@ describe("keptToday, regenerateCouldRun and aggregateShowsCached (the 1.2.0 cont
         row({ confirmedCoversDate: "2026-11-25" }),
         "2026-11-25",
       ),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it("the aggregate shows a row the read would serve as it is, and hides one the read must check", () => {

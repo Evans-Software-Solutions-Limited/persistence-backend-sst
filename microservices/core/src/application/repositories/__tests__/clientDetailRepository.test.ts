@@ -1022,7 +1022,7 @@ describe("ClientDetailRepository.getClientDetail", () => {
     expect(assertEntitlementMock).not.toHaveBeenCalled();
   });
 
-  it("aiSummary — over 24h old but kept by today's evidence check ⇒ shown, with no Regenerate", async () => {
+  it("aiSummary — over 24h old but kept by a read today ⇒ shown, Regenerate still offered", async () => {
     (getDb as any).mockReturnValue(
       makeDb({
         byTable: {
@@ -1039,7 +1039,7 @@ describe("ClientDetailRepository.getClientDetail", () => {
       NOW,
     );
     expect(out.aiSummary.summary).toBe(CACHED_ROW.summary);
-    expect(out.aiSummary.canManualRefresh).toBe(false);
-    expect(assertEntitlementMock).not.toHaveBeenCalled();
+    expect(out.aiSummary.canManualRefresh).toBe(true);
+    expect(assertEntitlementMock).toHaveBeenCalled();
   });
 });

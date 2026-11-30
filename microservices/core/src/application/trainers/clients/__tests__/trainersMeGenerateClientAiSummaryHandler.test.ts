@@ -422,14 +422,14 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       expect(recordMock).not.toHaveBeenCalled();
     });
 
-    it("after winning the lease, a row whose evidence key now matches is kept: released, confirmed, no Regenerate", async () => {
+    it("after winning the lease, a row whose evidence key now matches is kept: released, confirmed, Regenerate still offered", async () => {
       getLatestMock
         .mockResolvedValueOnce(row())
         .mockResolvedValueOnce(row({ evidenceKey: KEY }));
       const res = await call(get());
       expect(res.body.data).toMatchObject({
         summary: "Cached summary text.",
-        canManualRefresh: false,
+        canManualRefresh: true,
         refreshing: false,
       });
       expect(releaseMock).toHaveBeenCalledTimes(1);
@@ -499,8 +499,9 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       getLatestMock.mockResolvedValue(row({ evidenceKey: KEY }));
       const res = await call(get());
       expect(res.body.data.summary).toBe("Cached summary text.");
-      // Regenerate would only keep it again, so it isn't offered.
-      expect(res.body.data.canManualRefresh).toBe(false);
+      // Evidence can still arrive today (a check-in, a late sync), so
+      // Regenerate stays offered; with unchanged evidence it spends nothing.
+      expect(res.body.data.canManualRefresh).toBe(true);
       expect(loadEvidenceMock).toHaveBeenCalledTimes(1);
       expect(generateSummaryMock).not.toHaveBeenCalled();
       // Kept today: recorded so the aggregate keeps showing it (1.2.0).
@@ -521,13 +522,14 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       expect(res.body.data.summary).toBe("Cached summary text.");
     });
 
-    it("a fresh summary already kept today offers no Regenerate (and reads no ceiling)", async () => {
+    it("a fresh summary already kept today still offers Regenerate (evidence can arrive later today)", async () => {
       getLatestMock.mockResolvedValue(
         row({ ...FRESH(), confirmedCoversDate: "2026-11-25" }),
       );
       const res = await call(get());
-      expect(res.body.data.canManualRefresh).toBe(false);
-      expect(countForUserTodayMock).not.toHaveBeenCalled();
+      expect(res.body.data.canManualRefresh).toBe(true);
+      countForUserTodayMock.mockResolvedValue(40);
+      expect((await call(get())).body.data.canManualRefresh).toBe(false);
     });
 
     it("an old summary with new evidence is regenerated", async () => {
@@ -555,8 +557,9 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       getLatestMock.mockResolvedValue(row({ ...FRESH(), evidenceKey: KEY }));
       const res = await call(post({ manual: true }));
       expect(generateSummaryMock).not.toHaveBeenCalled();
-      // …and stops offering a button that would do nothing.
-      expect(res.body.data.canManualRefresh).toBe(false);
+      expect(recordMock).not.toHaveBeenCalled();
+      // …and keeps the button: a later check-in today could still change it.
+      expect(res.body.data.canManualRefresh).toBe(true);
     });
 
     it("an old summary with no evidence left is kept, not blanked", async () => {
@@ -564,7 +567,7 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       loadEvidenceMock.mockResolvedValue({});
       const res = await call(get());
       expect(res.body.data.summary).toBe("Cached summary text.");
-      expect(res.body.data.canManualRefresh).toBe(false);
+      expect(res.body.data.canManualRefresh).toBe(true);
       expect(confirmMock).toHaveBeenCalledTimes(1);
       expect(generateSummaryMock).not.toHaveBeenCalled();
     });
@@ -594,13 +597,19 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       expect(generateSummaryMock).not.toHaveBeenCalled();
     });
 
-    it("at the ceiling with a cache → the cached summary", async () => {
+    it("at the ceiling with a cache → the cached summary, recorded as shown today (1.2.0 aggregate)", async () => {
       getLatestMock.mockResolvedValue(row());
       countForUserTodayMock.mockResolvedValue(40);
       const res = await call(get());
       expect(res.status).toBe(200);
       expect(res.body.data.summary).toBe("Cached summary text.");
       expect(res.body.data.canManualRefresh).toBe(false);
+      expect(confirmMock).toHaveBeenCalledWith(
+        "trainer-1",
+        "client-1",
+        "sum-1",
+        "2026-11-25",
+      );
     });
 
     it("AI budget spent with no cache → 429 ai_budget_exhausted (#525)", async () => {
@@ -619,6 +628,7 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       getLatestMock.mockResolvedValue(row());
       const res = await call(get());
       expect(res.body.data.summary).toBe("Cached summary text.");
+      expect(confirmMock).toHaveBeenCalledTimes(1);
       expect(generateSummaryMock).not.toHaveBeenCalled();
     });
 
@@ -640,6 +650,7 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
         refreshing: true,
         canManualRefresh: false,
       });
+      expect(confirmMock).toHaveBeenCalledTimes(1);
       expect(generateSummaryMock).not.toHaveBeenCalled();
     });
 
@@ -691,6 +702,7 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       expect(res.status).toBe(200);
       expect(res.body.data.summary).toBe("Cached summary text.");
       expect(res.body.data.canManualRefresh).toBe(true);
+      expect(confirmMock).toHaveBeenCalledTimes(1);
     });
 
     it("a slow generation with a cache → the cached summary straight away, refreshing; the new one is stored when it lands", async () => {
@@ -705,6 +717,7 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
         summary: "Cached summary text.",
         refreshing: true,
       });
+      expect(confirmMock).toHaveBeenCalledTimes(1);
       expect(insertGeneratedMock).not.toHaveBeenCalled();
       land(WEEKLY);
       await vi.waitFor(() => expect(releaseMock).toHaveBeenCalledTimes(1));

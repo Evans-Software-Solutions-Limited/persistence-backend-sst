@@ -236,14 +236,15 @@ export class ClientDetailRepository {
    * The 1.2.0 contract: 1.2.0 phones fire their lazy `POST …/ai-summary` only
    * when this `summary` is null, then read the aggregate again. So the row is
    * shown only while the summary read would serve it without checking the
-   * evidence (generated today, under 24h old, or kept by today's evidence
-   * check); otherwise the shell is returned, the POST fires, and the read
-   * decides whether to reuse the row (recording that it kept it today) or
-   * regenerate it.
+   * evidence (generated today, under 24h old, or kept by a read today);
+   * otherwise the shell is returned, the POST fires, and the read decides
+   * whether to regenerate the row or keep it. Every answer that keeps it (same
+   * evidence, none, or a refresh that can't run now: ceiling, budget, lease,
+   * timeout, AI failure) records that, so this shows it for the rest of today.
    *
    * `canManualRefresh` (the 1.2.0 Regenerate button) is true while today's one
-   * generation is unspent and today's evidence check hasn't kept the row, the
-   * coach still has `ai_access`, AND the coach is under the per-coach daily
+   * generation is unspent (even after a read kept the row today: evidence can
+   * still arrive today), the coach still has `ai_access`, AND the coach is under the per-coach daily
    * ceiling. The entitlement + ceiling reads only run when a refreshable row
    * exists. Public for the PGlite 1.2.0 contract suite.
    */

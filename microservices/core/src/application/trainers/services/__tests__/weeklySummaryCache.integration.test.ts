@@ -50,9 +50,10 @@ vi.mock("../../../entitlement/assertEntitlement", async (original) => ({
   ...(await original<object>()),
   assertEntitlement: async () => ({ allowed: true }),
 }));
+const budget = vi.hoisted(() => ({ allowed: true }));
 vi.mock("../../../ai/aiBudget", () => ({
   AI_BUDGET_EXHAUSTED_BODY: { error: "ai_budget_exhausted" },
-  hasAiBudget: async () => true,
+  hasAiBudget: async () => budget.allowed,
 }));
 const sdk = vi.hoisted(() => ({
   create: null as unknown as ReturnType<typeof import("vitest").vi.fn>,
@@ -71,7 +72,11 @@ import Elysia from "elysia";
 import { coreErrorHandler } from "../../../../shared/errorHandler";
 import { trainersMeGenerateClientAiSummaryHandler } from "../../clients/trainersMeGenerateClientAiSummaryHandler";
 import { SUMMARY_READ_TIMING } from "../weeklySummaryRead";
-import { ClientAiSummaryRepository } from "../../../repositories/clientAiSummaryRepository";
+import {
+  AI_COACH_SUMMARY_DAILY_LIMIT,
+  AI_COACH_SUMMARY_ENDPOINT,
+  ClientAiSummaryRepository,
+} from "../../../repositories/clientAiSummaryRepository";
 import { ClientDetailRepository } from "../../../repositories/clientDetailRepository";
 import { addDays, localDateIn } from "../../../adherence/computeAdherence";
 
@@ -361,6 +366,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(NOW);
   calls = 0;
+  budget.allowed = true;
   sdk.create = vi.fn(async () => toolResponse());
   Object.assign(SUMMARY_READ_TIMING, { pollMs: 5, peerWaitMs: 2_000 });
   await rebuild();
@@ -550,12 +556,12 @@ describe("the 1.2.0 client-detail contract (aggregate + lazy POST)", () => {
     expect(await count("ai_usage_log")).toBe(2);
   });
 
-  it("unchanged evidence: the POST reuses the cache and the aggregate shows it again, with no Regenerate and no POST on every open", async () => {
+  it("unchanged evidence: the POST reuses the cache and the aggregate shows it again, with no POST on every open", async () => {
     await open120();
     vi.setSystemTime(at(25));
     const reused = await open120();
     expect(reused.summary).toContain("Summary 1.");
-    expect(reused.canManualRefresh).toBe(false);
+    expect(reused.canManualRefresh).toBe(true);
     expect(sdk.create).toHaveBeenCalledTimes(1);
 
     // Later the same client-local day the aggregate still shows it.
@@ -569,7 +575,7 @@ describe("the 1.2.0 client-detail contract (aggregate + lazy POST)", () => {
     expect(sdk.create).toHaveBeenCalledTimes(1);
   });
 
-  it("Regenerate with unchanged evidence: one tap spends nothing, then the button goes on both reads", async () => {
+  it("Regenerate with unchanged evidence: a tap spends nothing, and the button stays for new evidence later that day", async () => {
     await open120();
     vi.setSystemTime(at(14)); // a new client-local day, the summary 14h old
     const offered = await aggregate();
@@ -581,10 +587,110 @@ describe("the 1.2.0 client-detail contract (aggregate + lazy POST)", () => {
       body: { manual: true },
     });
     expect(tap.json.data.headline).toBe("Summary 1.");
-    expect(tap.json.data.canManualRefresh).toBe(false);
-    expect((await aggregate()).canManualRefresh).toBe(false);
-    expect((await readSummary(COACH_A)).json.data.canManualRefresh).toBe(false);
+    expect(tap.json.data.canManualRefresh).toBe(true);
+    expect((await aggregate()).canManualRefresh).toBe(true);
+    await readSummary(COACH_A, { method: "POST", body: { manual: true } });
     expect(sdk.create).toHaveBeenCalledTimes(1);
+    expect(await count("ai_usage_log")).toBe(1);
+  });
+
+  it("evidence that arrives after today's check (a check-in submitted today) can still be summarised: Regenerate stays offered", async () => {
+    await open120();
+    // The next morning the evidence still matches: the POST keeps the row.
+    vi.setSystemTime(at(25)); // 11:00 London on the 27th, 25h old
+    expect((await aggregate()).summary).toBeNull();
+    expect((await open120()).summary).toContain("Summary 1.");
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+
+    // At 12:00 the client submits a check-in (inside the rolling 7 days).
+    vi.setSystemTime(at(26));
+    await checkIn(at(26));
+    vi.setSystemTime(at(27));
+    const later = await aggregate();
+    expect(later.summary).toContain("Summary 1.");
+    expect(later.canManualRefresh).toBe(true);
+
+    const tap = await readSummary(COACH_A, {
+      method: "POST",
+      body: { manual: true },
+    });
+    expect(tap.json.data.headline).toBe("Summary 2.");
+    expect(sdk.create).toHaveBeenCalledTimes(2);
+    const after = await aggregate();
+    expect(after.summary).toContain("Summary 2.");
+    expect(after.canManualRefresh).toBe(false);
+  });
+
+  describe("a refresh that is due but can't run today still shows the cached summary", () => {
+    /** A day on, with a new session: a refresh is due. */
+    async function due(): Promise<void> {
+      await open120();
+      vi.setSystemTime(at(25));
+      await session(at(24));
+    }
+
+    /** Two opens on 1.2.0: the card shows Summary 1, and the second doesn't POST again. */
+    async function expectCachedShown(): Promise<void> {
+      const shown = await open120();
+      expect(shown.summary).toContain("Summary 1.");
+      vi.setSystemTime(at(26));
+      const claims = vi.spyOn(ClientAiSummaryRepository.prototype, "getLatest");
+      expect((await open120()).summary).toContain("Summary 1.");
+      // One aggregate read, no POST.
+      expect(claims).toHaveBeenCalledTimes(1);
+      claims.mockRestore();
+    }
+
+    it("the coach is at the daily ceiling", async () => {
+      await due();
+      for (let i = 0; i < AI_COACH_SUMMARY_DAILY_LIMIT; i += 1) {
+        await pg.query(
+          `insert into ai_usage_log (user_id, endpoint, created_at) values ($1, $2, $3)`,
+          [COACH_A, AI_COACH_SUMMARY_ENDPOINT, at(24.5).toISOString()],
+        );
+      }
+      await expectCachedShown();
+      expect((await aggregate()).canManualRefresh).toBe(false);
+      expect(sdk.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("the AI budget is spent", async () => {
+      await due();
+      budget.allowed = false;
+      await expectCachedShown();
+      expect(sdk.create).toHaveBeenCalledTimes(1);
+    });
+
+    it("another request holds the lease; its summary replaces the cached one when it lands", async () => {
+      await due();
+      await pg.query(
+        `insert into client_ai_summary_claims (trainer_id, client_id, claim_token, claimed_until) values ($1, $2, $3, $4)`,
+        [COACH_A, ATHLETE_C, randomUUID(), at(26.5).toISOString()],
+      );
+      await expectCachedShown();
+      await pg.query(`delete from client_ai_summary_claims`);
+      vi.setSystemTime(at(27));
+      expect((await readSummary(COACH_A)).json.data.headline).toBe(
+        "Summary 2.",
+      );
+      expect((await aggregate()).summary).toContain("Summary 2.");
+    });
+
+    it("the AI fails: the cached summary is shown and Regenerate offered to retry", async () => {
+      await due();
+      sdk.create = vi.fn(async () => {
+        throw new Error("bedrock down");
+      });
+      const shown = await open120();
+      expect(shown.summary).toContain("Summary 1.");
+      expect(shown.canManualRefresh).toBe(true);
+      sdk.create = vi.fn(async () => toolResponse());
+      const retry = await readSummary(COACH_A, {
+        method: "POST",
+        body: { manual: true },
+      });
+      expect(retry.json.data.headline).toBe("Summary 2.");
+    });
   });
 });
 

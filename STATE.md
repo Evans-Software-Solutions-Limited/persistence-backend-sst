@@ -89,7 +89,24 @@ Backend only, additive. Builds on PER-115 (#576). Brad's 29 Nov decisions.
     today or with the same evidence key is served and the lease released (no
     second AI call or usage charge).
   - `canManualRefresh` is false on both reads once today's check has kept the
-    row (`regenerateCouldRun`).
+    row (`regenerateCouldRun`). Reverted in the second round below.
+- **Fix round 2 (#585 Inspector leads on 78f595c, 30 Nov):**
+  - `keptToday` no longer hides Regenerate: evidence changes during the day (a
+    check-in submitted today is inside the rolling 7 days; late-synced logs).
+    `regenerateCouldRun` is now only "today's generation unspent"; a tap with
+    unchanged evidence keeps the row and spends nothing. `confirmed_covers_date`
+    now only stops the 1.2.0 aggregate hiding the row.
+  - Every read answer that returns the cached row records it as shown today
+    (`confirmShown`): the daily ceiling, the AI budget, a lost lease, the 8s
+    inline-wait timeout and an AI failure, as well as the evidence keep. A
+    1.2.0 card (which ignores the POST response) now shows the cached summary
+    on those fallbacks instead of going blank and re-POSTing on every open.
+    A peer's new row still replaces it (generated today wins). Trade-off: after
+    an AI failure the 1.2.0 phone doesn't auto-retry that day; Regenerate is
+    offered.
+  - Tests: integration cases for a check-in after today's keep (Regenerate
+    offered, regenerates) and for each fallback on 1.2.0 (ceiling, budget,
+    lease, AI failure); all failed on 78f595c.
 
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 
