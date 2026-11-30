@@ -213,6 +213,153 @@ describe("ProgramRepository", () => {
         clientInitials: "",
         currentWeek: 1,
       });
+      // Dated assignments: no Next, and no extra query for it.
+      expect(out!.assignments[0]!.next).toBeNull();
+      expect(db.select).toHaveBeenCalledTimes(3);
+    });
+
+    // PER-152 (C12b): each client's Next and "workout N of 48".
+    const sequenceAssignments = [
+      {
+        id: "pa-1",
+        clientId: "client-1",
+        clientName: "Sam Patel",
+        avatarUrl: null,
+        startDate: "2026-06-01",
+        endDate: null,
+        status: "started",
+        scheduleMode: "sequence",
+      },
+      {
+        id: "pa-2",
+        clientId: "client-2",
+        clientName: "Priya Shah",
+        avatarUrl: null,
+        startDate: "2026-06-01",
+        endDate: null,
+        status: "assigned",
+        scheduleMode: "sequence",
+      },
+      {
+        id: "pa-3",
+        clientId: "client-3",
+        clientName: "Ben Okafor",
+        avatarUrl: null,
+        startDate: "2026-06-01",
+        endDate: "2026-06-28",
+        status: "assigned",
+        scheduleMode: "dated",
+      },
+    ];
+
+    it("adds each sequence client's Next workout and position", async () => {
+      const db = makeDb({
+        selects: [
+          [{ ...programRow, durationWeeks: 4, daysPerWeek: 3 }],
+          [],
+          sequenceAssignments,
+          // loadSequenceProgress: pa-2 has finished every workout.
+          [
+            {
+              programAssignmentId: "pa-1",
+              sequenceCount: 12,
+              nextSequenceIndex: 4,
+              nextAssignmentId: "wa-5",
+            },
+            {
+              programAssignmentId: "pa-2",
+              sequenceCount: 12,
+              nextSequenceIndex: null,
+              nextAssignmentId: null,
+            },
+          ],
+          // loadNextWorkouts
+          [
+            {
+              id: "wa-5",
+              sequenceIndex: 4,
+              workoutId: "w-lower",
+              workoutName: "Lower A",
+              total: 12,
+            },
+          ],
+        ],
+      });
+      vi.mocked(getDb).mockReturnValue(db);
+
+      const out = await repo.get(TRAINER, "prog-1", TODAY);
+      expect(out!.assignments.map((a) => a.next)).toEqual([
+        { workoutId: "w-lower", workoutName: "Lower A", number: 5, of: 12 },
+        null,
+        null,
+      ]);
+      expect(out!.assignments[0]!.nextAssignmentId).toBe("wa-5");
+    });
+
+    it("an ongoing programme has no 'of N'", async () => {
+      const db = makeDb({
+        selects: [
+          [{ ...programRow, durationWeeks: null }],
+          [],
+          [sequenceAssignments[0]],
+          [
+            {
+              programAssignmentId: "pa-1",
+              sequenceCount: 12,
+              nextSequenceIndex: 10,
+              nextAssignmentId: "wa-11",
+            },
+          ],
+          [
+            // A row without a sequence index is ignored, not shown as Next.
+            {
+              id: "wa-x",
+              sequenceIndex: null,
+              workoutId: "w-x",
+              workoutName: "Stray",
+              total: 1,
+            },
+            {
+              id: "wa-11",
+              sequenceIndex: 10,
+              workoutId: "w-mob",
+              workoutName: "Mobility reset",
+              total: 12,
+            },
+          ],
+        ],
+      });
+      vi.mocked(getDb).mockReturnValue(db);
+
+      const out = await repo.get(TRAINER, "prog-1", TODAY);
+      expect(out!.assignments[0]!.next).toEqual({
+        workoutId: "w-mob",
+        workoutName: "Mobility reset",
+        number: 11,
+        of: null,
+      });
+    });
+
+    it("Next whose workout row is gone reads as no Next", async () => {
+      const db = makeDb({
+        selects: [
+          [programRow],
+          [],
+          [sequenceAssignments[0]],
+          [
+            {
+              programAssignmentId: "pa-1",
+              sequenceCount: 12,
+              nextSequenceIndex: 0,
+              nextAssignmentId: "wa-1",
+            },
+          ],
+          [],
+        ],
+      });
+      vi.mocked(getDb).mockReturnValue(db);
+      const out = await repo.get(TRAINER, "prog-1", TODAY);
+      expect(out!.assignments[0]!.next).toBeNull();
     });
   });
 

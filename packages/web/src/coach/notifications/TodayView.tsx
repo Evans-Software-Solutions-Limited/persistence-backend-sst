@@ -81,7 +81,17 @@ export function TodayView(p: TodayViewProps) {
       <header className="nt-head">
         <div style={{ flex: 1 }}>
           <span className="sub">{p.dateLabel}</span>
-          <h1 className="h1">Today</h1>
+          <h1 className="sr-only">Today</h1>
+          {/* Queue | Calendar (canvas C2a / C4a); the calendar page (PER-144)
+              shows the same pair with Calendar selected. */}
+          <div className="nt-tabs" role="tablist" aria-label="Today">
+            <span role="tab" aria-selected="true">
+              Queue
+            </span>
+            <Link role="tab" aria-selected="false" to="/coach/today/calendar">
+              Calendar
+            </Link>
+          </div>
         </div>
         <Link to="/coach/clients/new" className="btn v sm">
           <IconPlus size={16} />

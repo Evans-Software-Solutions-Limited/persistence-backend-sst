@@ -104,3 +104,20 @@ export const SET_TARGET_LIMITS = {
   maxSets: 20,
   maxReps: 100,
 } as const;
+
+/**
+ * Coach programmes (PER-152, C12c): `POST`/`PUT /trainers/me/programs`.
+ * Name 1 to `nameMax`, description up to `descriptionMax`, `minWeeks`–
+ * `maxWeeks` or Ongoing (null), `minDaysPerWeek`–`maxDaysPerWeek`, and up
+ * to `maxWorkouts` workouts in the cycle. The web programme builder checks
+ * the same values (`packages/web/src/coach/library/programmeForm.ts`).
+ */
+export const PROGRAM_LIMITS = {
+  nameMax: 120,
+  descriptionMax: 2000,
+  minWeeks: 1,
+  maxWeeks: 104,
+  minDaysPerWeek: 1,
+  maxDaysPerWeek: 7,
+  maxWorkouts: 50,
+} as const;
