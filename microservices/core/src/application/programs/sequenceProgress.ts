@@ -1,5 +1,5 @@
-import { and, inArray, sql } from "drizzle-orm";
-import { workoutAssignments } from "@persistence/db";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { workoutAssignments, workouts } from "@persistence/db";
 import type { DbOrTx } from "../repositories/personalRecordsRepository";
 import {
   weekOfProgramme,
@@ -155,6 +155,63 @@ export async function programmeOrderFieldsFor<
       }),
     ]),
   );
+}
+
+/**
+ * Where a client is up to in a `sequence` programme, for the coach's
+ * programme detail (PER-152, C12b: "Next Lower A · workout 22 of 48").
+ */
+export interface NextWorkout {
+  workoutId: string;
+  workoutName: string;
+  /** 1-based position of Next in programme order. */
+  number: number;
+  /**
+   * Workouts in all for a programme with a length; null for an ongoing one,
+   * whose workouts keep being added ("workout 11", no "of N").
+   */
+  of: number | null;
+}
+
+/**
+ * Next's workout for each given Next (`nextAssignmentId`), keyed by that id,
+ * in ONE query. The caller has already scoped the ids to a programme it owns.
+ * `of` counts the workouts created for the assignment, so a programme edited
+ * after assigning still reads against what the client actually has.
+ */
+export async function loadNextWorkouts(
+  db: DbOrTx,
+  nextAssignmentIds: string[],
+  options: { ongoing: boolean },
+): Promise<Map<string, NextWorkout>> {
+  const ids = [...new Set(nextAssignmentIds)];
+  const out = new Map<string, NextWorkout>();
+  if (ids.length === 0) return out;
+  const rows = await db
+    .select({
+      id: workoutAssignments.id,
+      sequenceIndex: workoutAssignments.sequenceIndex,
+      workoutId: workouts.id,
+      workoutName: workouts.name,
+      // Table name written out so the outer column stays qualified inside
+      // the correlated subquery (as in `isNextOrNotSequenced` below).
+      total: sql<number>`(select count(*)::int from workout_assignments wa_all
+        where wa_all.program_assignment_id = "workout_assignments"."program_assignment_id"
+          and wa_all.sequence_index is not null)`,
+    })
+    .from(workoutAssignments)
+    .innerJoin(workouts, eq(workouts.id, workoutAssignments.workoutId))
+    .where(inArray(workoutAssignments.id, ids));
+  for (const r of rows) {
+    if (r.sequenceIndex === null) continue;
+    out.set(r.id, {
+      workoutId: r.workoutId,
+      workoutName: r.workoutName,
+      number: Number(r.sequenceIndex) + 1,
+      of: options.ongoing ? null : Number(r.total),
+    });
+  }
+  return out;
 }
 
 /**

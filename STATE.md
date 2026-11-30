@@ -38,6 +38,54 @@ additive, no native change. Migration `20261130101500_mealprint_result_cache.sql
 - Not verified: Lambda finishing after the phone disconnects (expected for
   API Gateway + Lambda, not tested on staging), any device run, staging.
 
+### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)
+
+Web build of Brad's signed-off C12 boards (29 Nov decisions on PER-152),
+plus one small additive backend read. No migration, no native change, no
+mobile change.
+
+- **Backend (additive):** `GET /trainers/me/programs/:id` assignments gain
+  `next: { workoutId, workoutName, number, of } | null` (sequence
+  assignments only; `of` = workouts created for the assignment, null when
+  the programme is ongoing). One extra grouped query
+  (`loadNextWorkouts` in `programs/sequenceProgress.ts`) and only when a
+  sequence assignment has a Next; the ownership check is the existing
+  `created_by = trainerId` on the programme row. 1.2.0 phones ignore it.
+- **form-limits:** `PROGRAM_LIMITS` appended (name 120, description 2000,
+  1–104 weeks or Ongoing, 1–7 days, 50 workouts) — the values the programme
+  routes already enforced; the create/update handlers now read them.
+- **Web:** `packages/web/src/coach/library/` with its own `LibraryApiContext`
+  (programme routes, `/workouts?type=mine&limit=200`, workout create/update,
+  `workout-assignments`, `/exercises`, muscle groups, equipment). Routes
+  appended at the end of `CoachApp`'s list. Library tabs: Workouts ·
+  Programmes are live links in the shipped order. Programme list/detail/
+  builder (drag + arrow-key reorder, How it runs, Brad's builder note), Assign
+  dialog for several clients (one assign call per client, no `startDate`, the
+  two Show in… switches, per-client S10 refusals), Duplicate = read + create
+  "Copy of …" with the same workout ids, delete keeps the 409 (S11). Workout
+  list/preview/builder with the C5 set editor (`workoutBuilder.ts` mirrors
+  PER-139's rules: old ranges stay as saved until a set changes), Add
+  exercises (chip → muscle groups by name), Create a workout in place from
+  the programme builder. Single workout assign from Workouts (no due date).
+  Set-up step's Programme section (`WEB_SECTIONS`, `ProgrammeEditor`).
+  Forms: react-hook-form + TypeBox (`programmeForm.ts`, `workoutForm.ts`,
+  `assignForm.ts`), server 400/422 mapped to fields.
+- Inspector Brad round 1 (5f8eb85, 2 low): programme Duplicate now ignores a
+  second click while a copy is in flight (ref guard in
+  `useDuplicateProgramme` + both buttons disabled on `busy`); the workout
+  builder keeps a saved null `targetSets` / `restSeconds` as null on save
+  and only applies 3 sets / 90 s when the set editor or rest stepper first
+  touches the exercise (collapsed rest shows "—").
+- Inspector Brad round 2 (029163d, 1 low): the server kept rewriting a sent
+  `restSeconds: null` as 90. `WorkoutRepository.toWorkoutExerciseInsert`
+  now defaults only an omitted rest (`=== undefined ? 90`); an explicit null
+  is stored as null. Phones always send a number (`?? 90` in the mobile
+  commands), so nothing changes for them. Loadout variations copy the
+  parent's rest through the same helper, so a null rest now stays null there too.
+- Not verified: any browser run, staging data, the `next` read against a real
+  database (unit-tested with stubs only).
+
+
 ### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)
 
 Brad's 29 Nov decisions on PER-138's canvas differences. Web + mobile only;
