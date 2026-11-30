@@ -1,4 +1,5 @@
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
+import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -987,6 +988,30 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     renderWith(adapters);
     await waitFor(() => expect(props().detail).not.toBeNull());
     expect(props().tabBody).toBeNull();
+  });
+
+  it("PER-151: Training renders the C3.1 frame with the live programme", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    fireEvent.press(strip().getByTestId("client-tab-training"));
+    const body = props().tabBody as ReactElement<{
+      activeProgramme: unknown;
+    }>;
+    expect(body.type).toBe(ClientTrainingPresenter);
+    expect(
+      renderWithTheme(<>{props().tabBody}</>).getByTestId("client-training"),
+    ).toBeTruthy();
+  });
+
+  it("PER-151: an Overview section link opens that tab", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    act(() => props().onOpenTab!("photos"));
+    expect((props().tabBody as ReactElement).type).toBe(ClientPhotosContainer);
   });
 
   it("?tab=check-ins opens on Check-ins", async () => {

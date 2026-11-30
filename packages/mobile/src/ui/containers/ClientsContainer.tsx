@@ -32,6 +32,7 @@ import { profileInitials } from "@/domain/services/coachClientProfiles.service";
 import { InvitedListPresenter } from "@/ui/presenters/coachClients/InvitedListPresenter";
 import { inviteLine } from "@/ui/containers/coachClients/InvitedClientContainer";
 import { coachClientRoutes } from "@/ui/containers/coachClients/routes";
+import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 import { color } from "@/ui/theme/tokens";
 import {
   ClientsListPresenter,
@@ -188,6 +189,15 @@ export function ClientsContainer() {
     router.push(`/(app)/clients/${id}`);
   }, []);
 
+  // PER-151 (C8c): the expanded row's Message opens the same thread route as
+  // the client page header (PER-136), with Clients as the way back.
+  const onMessageClient = useCallback((id: string) => {
+    router.push({
+      pathname: "/(app)/chat/[channelId]",
+      params: { channelId: `${CLIENT_THREAD_PREFIX}${id}`, back: "Clients" },
+    } as never);
+  }, []);
+
   const onSwitchToAthlete = useCallback(() => {
     void switchMode("athlete", "clients");
   }, [switchMode]);
@@ -318,6 +328,7 @@ export function ClientsContainer() {
       onDeclineClient={onDeclineClient}
       pendingActionIds={pendingActionIds}
       invitedSection={invitedSection}
+      onMessageClient={onMessageClient}
     />
   );
 }
