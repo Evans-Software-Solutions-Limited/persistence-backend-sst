@@ -382,6 +382,43 @@ describe("overlapping reads (Inspector Brad, #594)", () => {
   });
 });
 
+describe("an older refusal (Inspector Brad, #594 round 2)", () => {
+  it("is still applied, so a later offline failure can't keep the review", async () => {
+    const { api, storage, render, wrap } = setup();
+    storage.cacheCoachClientTraining(COACH, CLIENT, REVIEW);
+    const answers: ((r: unknown) => void)[] = [];
+    jest
+      .spyOn(api, "getCoachClientTrainingReview")
+      .mockImplementation(
+        () => new Promise((res) => answers.push(res as never)),
+      );
+    const el = (key: number) => (
+      <ClientMusclesContainer
+        clientId={CLIENT}
+        clientName="Sam Patel"
+        place="overview"
+        refreshKey={key}
+      />
+    );
+    const view = render(el(0));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    view.rerender(wrap(el(1)));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    // The older (mount) read is refused…
+    await act(async () =>
+      answers[0]!(
+        fail({ kind: "api", code: "server", message: "No", status: 403 }),
+      ),
+    );
+    expect(storage.getCachedCoachClientTraining(COACH, CLIENT)).toBeNull();
+    expect(view.getByTestId("muscles-overview-denied")).toBeTruthy();
+    // …then the newer one fails offline: still nothing shown or kept.
+    await act(async () => answers[1]!(fail(network)));
+    expect(view.getByTestId("muscles-overview-denied")).toBeTruthy();
+    expect(storage.getCachedCoachClientTraining(COACH, CLIENT)).toBeNull();
+  });
+});
+
 describe("C8c expanded row", () => {
   it("the small map, the top three, the PRs; no tabs or heading", async () => {
     const { api, render } = setup();

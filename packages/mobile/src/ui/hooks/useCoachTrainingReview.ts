@@ -63,11 +63,14 @@ export function useCoachTrainingReview(
     setRefreshing(true);
     const result = await api.getCoachClientTrainingReview(clientId);
     const now = current.current;
-    // A late answer for another coach or client, after leaving, or from a
-    // read a newer one replaced is dropped: an older 200 must never bring
-    // back a review a newer refusal just cleared.
+    // A late answer for another coach or client, or after leaving, is
+    // dropped. An older answer from a read a newer one replaced is dropped
+    // too, so an older 200 can't bring back a review a newer refusal
+    // cleared. A refusal is always applied: clearing is the safe direction.
+    const stale =
+      mine !== latest.current && !(!result.ok && refused(result.error));
     if (
-      mine !== latest.current ||
+      stale ||
       !now.mounted ||
       now.userId !== userId ||
       now.clientId !== clientId

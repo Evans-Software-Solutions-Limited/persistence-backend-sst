@@ -475,10 +475,7 @@ describe("on the client page", () => {
     const training = {
       review: vi
         .fn()
-        // The first read and its 3 retries fail.
-        .mockRejectedValueOnce(new CoachApiError(500, { message: "boom" }))
-        .mockRejectedValueOnce(new CoachApiError(500, { message: "boom" }))
-        .mockRejectedValueOnce(new CoachApiError(500, { message: "boom" }))
+        // The first read fails (retries are off in this client).
         .mockRejectedValueOnce(new CoachApiError(500, { message: "boom" }))
         .mockResolvedValue(REVIEW),
     };
@@ -569,6 +566,43 @@ describe("Inspector Brad leads (#594)", () => {
       await screen.findByText("Sam's training isn't shared with you any more."),
     ).toBeTruthy();
     expect(screen.queryByText("PRs hit · 3")).toBeNull();
+  });
+
+  it("a refusal survives a later failure that isn't one (round 2)", async () => {
+    const training = {
+      review: vi
+        .fn()
+        .mockResolvedValueOnce(REVIEW)
+        .mockRejectedValueOnce(
+          new CoachApiError(404, { code: "not_found", message: "No" }),
+        )
+        .mockRejectedValue(new CoachApiError(0, null, true)),
+    };
+    const { queryClient } = renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/overview`,
+      path: PATH,
+      api: fakeApi(),
+      training,
+      queryClient: new QueryClient({
+        defaultOptions: { queries: { retry: false, retryDelay: 0 } },
+      }),
+    });
+    expect(await screen.findByText("PRs hit · 3")).toBeTruthy();
+    await queryClient.refetchQueries({ queryKey: trainingKey(CLIENT_ID) });
+    expect(
+      await screen.findByText("Sam's training isn't shared with you any more."),
+    ).toBeTruthy();
+    // Offline now: the next read fails, but the old week must not come back.
+    setOnline(false);
+    await queryClient.refetchQueries({ queryKey: trainingKey(CLIENT_ID) });
+    await waitFor(() =>
+      expect(training.review.mock.calls.length).toBeGreaterThan(2),
+    );
+    expect(
+      screen.getByText("Sam's training isn't shared with you any more."),
+    ).toBeTruthy();
+    expect(screen.queryByText("PRs hit · 3")).toBeNull();
+    expect(screen.queryByText(/Offline · showing Sam's training/)).toBeNull();
   });
 
   it('a real click on "+N more" (enter, focus, click) leaves the list open', () => {
