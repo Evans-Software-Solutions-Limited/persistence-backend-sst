@@ -37,7 +37,12 @@ import {
   type SummaryArea,
   type WeeklySummaryEvidence,
 } from "./weeklySummary";
-import { cachedStep, evidenceKey, generatedToday } from "./weeklySummaryCache";
+import {
+  cachedStep,
+  evidenceKey,
+  generatedToday,
+  regenerateCouldRun,
+} from "./weeklySummaryCache";
 import { loadWeeklySummaryEvidence } from "./weeklySummaryEvidenceRepository";
 
 /**
@@ -146,7 +151,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * The cache (see `weeklySummaryCache.ts` for the rule): one summary per
  * coach–client relationship, so every device sees the same one. When the rule
  * says a new one is due, the cost gates run (per-coach daily ceiling, AI
- * budget), then a lease is claimed so that only one request calls the AI:
+ * budget), then a lease is claimed so that only one request calls the AI
+ * (the holder reads the cache again first, in case a peer just stored one):
  *
  *  - no cached summary: generate inline and wait for it. Concurrent readers
  *    without the lease wait for the holder's row, then answer 'generating'.
@@ -221,9 +227,22 @@ export async function readWeeklySummary(input: {
   /** The cached summary, offering the 1.2.0 Regenerate button if it could run. */
   const serve = async (row: ClientAiSummaryRow): Promise<SummaryReadResult> => {
     const canManualRefresh =
-      !generatedToday(row.coversDate, coversDate) &&
+      regenerateCouldRun(row, coversDate) &&
       (await usedToday()) < AI_COACH_SUMMARY_DAILY_LIMIT;
     return ok(readyModule(row, canManualRefresh));
+  };
+
+  /**
+   * Today's evidence check kept the cached summary. Record it, so the
+   * client-detail aggregate keeps showing it today (1.2.0 phones POST
+   * whenever it shows none), and offer no Regenerate: a manual refresh would
+   * find the same evidence and keep it again.
+   */
+  const keep = async (row: ClientAiSummaryRow): Promise<SummaryReadResult> => {
+    await summaries
+      .confirm(trainerId, clientId, row.id, coversDate)
+      .catch(() => undefined);
+    return ok(readyModule({ ...row, confirmedCoversDate: coversDate }, false));
   };
 
   const cached = await summaries.getLatest(trainerId, clientId);
@@ -248,7 +267,7 @@ export async function readWeeklySummary(input: {
   if (cached && (cached.evidenceKey === key || allowed.length === 0)) {
     // Same evidence window: reuse. No evidence: nothing to regenerate from,
     // so keep the cached summary rather than blank it.
-    return serve(cached);
+    return keep(cached);
   }
   if (allowed.length === 0) {
     // Nothing tracked and nothing logged: no AI call and no summary.
@@ -275,6 +294,21 @@ export async function readWeeklySummary(input: {
     return winner
       ? serve(winner)
       : ok(emptyModule("generating", coversDate, evidence.programme ?? null));
+  }
+
+  // Re-check the cache now the lease is ours: another request may have
+  // stored a summary and released the lease between our first read and the
+  // claim. Generating again would be a second AI call (and a second usage
+  // charge) whose insert then loses the once-a-day conflict.
+  const latest = await summaries.getLatest(trainerId, clientId);
+  if (latest) {
+    const spent = generatedToday(latest.coversDate, coversDate);
+    if (spent || latest.evidenceKey === key) {
+      await summaries
+        .release(trainerId, clientId, token)
+        .catch(() => undefined);
+      return spent ? serve(latest) : keep(latest);
+    }
   }
 
   const run = generateAndStore({

@@ -28,7 +28,8 @@ import * as schema from "@persistence/db/schema";
  * Covers: the first-week gate, a cache hit across reads from two devices,
  * concurrent reads making one AI call, regeneration on new evidence, the
  * 24-hour freshness window, the daily cap, switch gating, another coach's
- * 403 and separate per-relationship caches, the lease, and the migration.
+ * 403 and separate per-relationship caches, the lease, the 1.2.0
+ * client-detail contract (aggregate + lazy POST), and the migration.
  */
 
 const holder = vi.hoisted(() => ({ db: null as unknown }));
@@ -70,6 +71,9 @@ import Elysia from "elysia";
 import { coreErrorHandler } from "../../../../shared/errorHandler";
 import { trainersMeGenerateClientAiSummaryHandler } from "../../clients/trainersMeGenerateClientAiSummaryHandler";
 import { SUMMARY_READ_TIMING } from "../weeklySummaryRead";
+import { ClientAiSummaryRepository } from "../../../repositories/clientAiSummaryRepository";
+import { ClientDetailRepository } from "../../../repositories/clientDetailRepository";
+import { addDays, localDateIn } from "../../../adherence/computeAdherence";
 
 const MIGRATIONS = "../../../../../../../supabase/migrations/";
 const ROLLBACKS = "../../../../../../../supabase/rollbacks/";
@@ -152,7 +156,9 @@ async function rebuild(withMigration = true): Promise<void> {
     "alter table pt_client_relationships drop column activated_at, drop column client_profile_id;",
   );
   // client_ai_summaries as it was before this migration.
-  await pg.exec("alter table client_ai_summaries drop column evidence_key;");
+  await pg.exec(
+    "alter table client_ai_summaries drop column evidence_key, drop column confirmed_covers_date;",
+  );
   await pg.exec(
     await read(MIGRATIONS, "20260626110000_trainer_invite_codes.sql"),
   );
@@ -208,6 +214,33 @@ async function readSummary(
   );
   const text = await res.text();
   return { status: res.status, json: text ? JSON.parse(text) : null };
+}
+
+/**
+ * The client-detail aggregate's module g, as coach A's 1.2.0 phone reads it:
+ * the concluded day is yesterday in the client's zone, as in the aggregate.
+ */
+function aggregate() {
+  const now = new Date();
+  const coversDate = addDays(localDateIn(now, "Europe/London"), -1);
+  return new ClientDetailRepository().getAiSummaryModule(
+    COACH_A,
+    ATHLETE_C,
+    coversDate,
+    now,
+  );
+}
+
+/**
+ * One 1.2.0 screen open (`ClientDetailContainer`): read the aggregate; when
+ * its `summary` is null, fire the lazy POST once, ignore its response and
+ * read the aggregate again.
+ */
+async function open120() {
+  const first = await aggregate();
+  if (first.summary != null) return first;
+  await readSummary(COACH_A, { method: "POST", body: { manual: false } });
+  return aggregate();
 }
 
 let calls = 0;
@@ -498,6 +531,63 @@ describe("the regeneration rule", () => {
   });
 });
 
+describe("the 1.2.0 client-detail contract (aggregate + lazy POST)", () => {
+  it("the aggregate shows a summary only while the read would serve it, so the 1.2.0 auto-POST keeps it fresh", async () => {
+    const first = await open120();
+    expect(first.summary).toContain("Summary 1.");
+    expect(first.canManualRefresh).toBe(false);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+
+    // A day on, with a new session: the aggregate no longer shows the old
+    // summary, so the 1.2.0 POST fires and regenerates it.
+    vi.setSystemTime(at(25));
+    await session(at(24));
+    expect((await aggregate()).summary).toBeNull();
+    const next = await open120();
+    expect(next.summary).toContain("Summary 2.");
+    expect(next.coversDate).toBe("2026-11-26");
+    expect(sdk.create).toHaveBeenCalledTimes(2);
+    expect(await count("ai_usage_log")).toBe(2);
+  });
+
+  it("unchanged evidence: the POST reuses the cache and the aggregate shows it again, with no Regenerate and no POST on every open", async () => {
+    await open120();
+    vi.setSystemTime(at(25));
+    const reused = await open120();
+    expect(reused.summary).toContain("Summary 1.");
+    expect(reused.canManualRefresh).toBe(false);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+
+    // Later the same client-local day the aggregate still shows it.
+    vi.setSystemTime(at(30));
+    expect((await aggregate()).summary).toContain("Summary 1.");
+
+    // The next day the evidence is checked again.
+    vi.setSystemTime(at(38));
+    expect((await aggregate()).summary).toBeNull();
+    expect((await open120()).summary).toContain("Summary 1.");
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("Regenerate with unchanged evidence: one tap spends nothing, then the button goes on both reads", async () => {
+    await open120();
+    vi.setSystemTime(at(14)); // a new client-local day, the summary 14h old
+    const offered = await aggregate();
+    expect(offered.summary).toContain("Summary 1.");
+    expect(offered.canManualRefresh).toBe(true);
+
+    const tap = await readSummary(COACH_A, {
+      method: "POST",
+      body: { manual: true },
+    });
+    expect(tap.json.data.headline).toBe("Summary 1.");
+    expect(tap.json.data.canManualRefresh).toBe(false);
+    expect((await aggregate()).canManualRefresh).toBe(false);
+    expect((await readSummary(COACH_A)).json.data.canManualRefresh).toBe(false);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("switch gating", () => {
   it("a form answer moves the summary only while Check-ins is on", async () => {
     await pg.query(
@@ -588,6 +678,52 @@ describe("the lease", () => {
     expect(await count("client_ai_summary_claims")).toBe(0);
   });
 
+  it("a request that wins the lease after another has stored today's summary serves it: one AI call, usage charged once", async () => {
+    // B reads the (empty) cache and the evidence while A is generating, and
+    // only reaches `claim` after A has inserted its row and released the lease.
+    const claim = ClientAiSummaryRepository.prototype.claim;
+    let claims = 0;
+    let bAtClaim!: () => void;
+    const bReachedClaim = new Promise<void>((r) => (bAtClaim = r));
+    let aDone!: () => void;
+    const aFinished = new Promise<void>((r) => (aDone = r));
+    const spy = vi
+      .spyOn(ClientAiSummaryRepository.prototype, "claim")
+      .mockImplementation(async function (
+        this: ClientAiSummaryRepository,
+        ...args: Parameters<typeof claim>
+      ) {
+        claims += 1;
+        if (claims === 2) {
+          bAtClaim();
+          await aFinished;
+        }
+        return claim.apply(this, args);
+      });
+    sdk.create = vi.fn(async () => {
+      await bReachedClaim;
+      return toolResponse();
+    });
+
+    const a = readSummary(COACH_A);
+    await vi.waitFor(() => expect(claims).toBe(1));
+    const b = readSummary(COACH_A, { method: "POST" });
+    const aRes = await a;
+    aDone();
+    const bRes = await b;
+    spy.mockRestore();
+
+    expect(claims).toBe(2);
+    expect(aRes.json.data.headline).toBe("Summary 1.");
+    expect(bRes.json.data.headline).toBe("Summary 1.");
+    expect(bRes.json.data.canManualRefresh).toBe(false);
+    expect(sdk.create).toHaveBeenCalledTimes(1);
+    expect(await count("ai_usage_log")).toBe(1);
+    expect(await count("client_ai_summaries")).toBe(1);
+    // B released the lease it won.
+    expect(await count("client_ai_summary_claims")).toBe(0);
+  });
+
   it("a live lease with no cache → waits, then 'generating'", async () => {
     Object.assign(SUMMARY_READ_TIMING, { peerWaitMs: 20 });
     await pg.query(
@@ -617,6 +753,12 @@ describe(`migration ${MIGRATION}`, () => {
             where table_name = 'client_ai_summaries' and column_name = 'evidence_key'`,
         )
       ).rows.length,
+      confirmed: (
+        await pg.query(
+          `select 1 from information_schema.columns
+            where table_name = 'client_ai_summaries' and column_name = 'confirmed_covers_date'`,
+        )
+      ).rows.length,
       claims: (
         await pg.query(
           `select 1 from information_schema.tables where table_name = 'client_ai_summary_claims'`,
@@ -626,7 +768,7 @@ describe(`migration ${MIGRATION}`, () => {
 
     await pg.exec(forward);
     await pg.exec(forward);
-    expect(await shape()).toEqual({ column: 1, claims: 1 });
+    expect(await shape()).toEqual({ column: 1, confirmed: 1, claims: 1 });
     expect(
       (await pg.query("select summary, evidence_key from client_ai_summaries"))
         .rows,
@@ -634,12 +776,12 @@ describe(`migration ${MIGRATION}`, () => {
 
     await pg.exec(rollback);
     await pg.exec(rollback);
-    expect(await shape()).toEqual({ column: 0, claims: 0 });
+    expect(await shape()).toEqual({ column: 0, confirmed: 0, claims: 0 });
     expect(
       (await pg.query("select summary from client_ai_summaries")).rows,
     ).toEqual([{ summary: "Old paragraph." }]);
 
     await pg.exec(forward);
-    expect(await shape()).toEqual({ column: 1, claims: 1 });
+    expect(await shape()).toEqual({ column: 1, confirmed: 1, claims: 1 });
   });
 });

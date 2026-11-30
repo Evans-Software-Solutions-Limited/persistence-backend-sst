@@ -77,6 +77,7 @@ describe("ClientAiSummaryRepository", () => {
       ask: null,
       weekOfProgramme: null,
       evidenceKey: null,
+      confirmedCoversDate: null,
     });
     expect(innerJoin).toHaveBeenCalledTimes(1);
     expect(where).toHaveBeenCalledTimes(1);
@@ -96,12 +97,28 @@ describe("ClientAiSummaryRepository", () => {
         ask: "Ask about sleep.",
         weekOfProgramme: { week: 3, of: 8 },
         evidenceKey: "v1:abc",
+        confirmedCoversDate: "2026-07-07",
       },
     ]);
     const row = await new ClientAiSummaryRepository().getLatest("t", "c");
     expect(row?.generatedAt).toBe("2026-07-08T06:00:00.000Z");
     expect(row?.areas).toEqual(AREAS);
     expect(row?.evidenceKey).toBe("v1:abc");
+    expect(row?.confirmedCoversDate).toBe("2026-07-07");
+  });
+
+  it("confirm records the kept day on that row only, scoped to the coach and client", async () => {
+    const where = vi.fn().mockResolvedValue(undefined);
+    const set = vi.fn().mockReturnValue({ where });
+    (getDb as any).mockReturnValue({ update: () => ({ set }) });
+    await new ClientAiSummaryRepository().confirm(
+      "trainer-1",
+      "client-1",
+      "sum-1",
+      "2026-07-07",
+    );
+    expect(set).toHaveBeenCalledWith({ confirmedCoversDate: "2026-07-07" });
+    expect(where).toHaveBeenCalledTimes(1);
   });
 
   it("getLatest returns null with no row", async () => {

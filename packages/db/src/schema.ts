@@ -1313,6 +1313,11 @@ export const clientAiSummaries = pgTable(
     // reuses the latest row while the current evidence hashes the same. Null
     // on rows written before it (treated as stale).
     evidenceKey: text("evidence_key"),
+    // PER-156: the concluded client-local day on which a read last checked
+    // the evidence and kept this row (it still matched, or there was nothing
+    // to regenerate from). The aggregate keeps showing the row for that day,
+    // so 1.2.0 phones don't re-POST on every open. Null until kept once.
+    confirmedCoversDate: date("confirmed_covers_date"),
   },
   (t) => [
     uniqueIndex("client_ai_summaries_trainer_client_date_key").on(

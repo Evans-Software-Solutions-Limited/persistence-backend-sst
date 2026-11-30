@@ -992,4 +992,54 @@ describe("ClientDetailRepository.getClientDetail", () => {
     expect(out.aiSummary.canManualRefresh).toBe(false);
     expect(countSummaryTodayMock).not.toHaveBeenCalled();
   });
+
+  // PER-156 1.2.0 contract: 1.2.0 phones POST only when `summary` is null.
+  const STALE_ROW = {
+    ...CACHED_ROW,
+    generatedAt: new Date("2026-07-07T06:00:00.000Z"), // 30h before NOW
+  };
+
+  it("aiSummary — over 24h old and not kept today ⇒ the null shell, so a 1.2.0 phone POSTs and the read decides", async () => {
+    (getDb as any).mockReturnValue(
+      makeDb({
+        byTable: {
+          profiles: [{ tz: "Europe/London" }],
+          client_ai_summaries: [STALE_ROW],
+        },
+      }),
+    );
+    const out = await new ClientDetailRepository().getClientDetail(
+      "trainer-1",
+      "client-1",
+      NOW,
+    );
+    expect(out.aiSummary).toEqual({
+      summary: null,
+      coversDate: COVERS_DATE,
+      generatedAt: null,
+      canManualRefresh: false,
+    });
+    expect(assertEntitlementMock).not.toHaveBeenCalled();
+  });
+
+  it("aiSummary — over 24h old but kept by today's evidence check ⇒ shown, with no Regenerate", async () => {
+    (getDb as any).mockReturnValue(
+      makeDb({
+        byTable: {
+          profiles: [{ tz: "Europe/London" }],
+          client_ai_summaries: [
+            { ...STALE_ROW, confirmedCoversDate: COVERS_DATE },
+          ],
+        },
+      }),
+    );
+    const out = await new ClientDetailRepository().getClientDetail(
+      "trainer-1",
+      "client-1",
+      NOW,
+    );
+    expect(out.aiSummary.summary).toBe(CACHED_ROW.summary);
+    expect(out.aiSummary.canManualRefresh).toBe(false);
+    expect(assertEntitlementMock).not.toHaveBeenCalled();
+  });
 });

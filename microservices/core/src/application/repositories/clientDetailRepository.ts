@@ -28,7 +28,10 @@ import {
   AI_COACH_SUMMARY_ENDPOINT,
   ClientAiSummaryRepository,
 } from "./clientAiSummaryRepository";
-import { generatedToday } from "../trainers/services/weeklySummaryCache";
+import {
+  regenerateCouldRun,
+  aggregateShowsCached,
+} from "../trainers/services/weeklySummaryCache";
 import { assertEntitlement } from "../entitlement/assertEntitlement";
 import {
   addDaysISO,
@@ -129,7 +132,7 @@ export class ClientDetailRepository {
       this.getAdherence(trainerId, clientId, windowStart, todayISO),
       this.volume.completedSessionCount(clientId, tz, weekStart, weekEnd),
       this.getWorkoutsPlannedThisWeek(clientId, todayISO, weekStart, weekEnd),
-      this.getAiSummaryModule(trainerId, clientId, coversDate),
+      this.getAiSummaryModule(trainerId, clientId, coversDate, now),
       this.coaching.get(trainerId, clientId),
     ]);
 
@@ -229,18 +232,29 @@ export class ClientDetailRepository {
    * (PER-156: the latest one in the current coaching cycle, the same one every
    * device and the summary route see), or a null shell. NEVER triggers an
    * inference: generation happens on the summary route's read.
+   *
+   * The 1.2.0 contract: 1.2.0 phones fire their lazy `POST …/ai-summary` only
+   * when this `summary` is null, then read the aggregate again. So the row is
+   * shown only while the summary read would serve it without checking the
+   * evidence (generated today, under 24h old, or kept by today's evidence
+   * check); otherwise the shell is returned, the POST fires, and the read
+   * decides whether to reuse the row (recording that it kept it today) or
+   * regenerate it.
+   *
    * `canManualRefresh` (the 1.2.0 Regenerate button) is true while today's one
-   * generation is unspent, the coach still has `ai_access`, AND the coach is
-   * under the per-coach daily ceiling. The entitlement + ceiling reads only run
-   * when a refreshable row exists.
+   * generation is unspent and today's evidence check hasn't kept the row, the
+   * coach still has `ai_access`, AND the coach is under the per-coach daily
+   * ceiling. The entitlement + ceiling reads only run when a refreshable row
+   * exists. Public for the PGlite 1.2.0 contract suite.
    */
-  private async getAiSummaryModule(
+  async getAiSummaryModule(
     trainerId: string,
     clientId: string,
     coversDate: string,
+    now: Date,
   ): Promise<AiSummaryModule> {
     const row = await this.aiSummaries.getLatest(trainerId, clientId);
-    if (!row) {
+    if (!row || !aggregateShowsCached(row, coversDate, now)) {
       return {
         summary: null,
         coversDate,
@@ -249,7 +263,7 @@ export class ClientDetailRepository {
       };
     }
     const canManualRefresh =
-      !generatedToday(row.coversDate, coversDate) &&
+      regenerateCouldRun(row, coversDate) &&
       (await this.coachCanSpendOnSummary(trainerId));
     return {
       summary: row.summary,

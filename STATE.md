@@ -42,6 +42,21 @@ Backend only, additive. Builds on PER-115 (#576). Brad's 29 Nov decisions.
   suite rewritten, `weeklySummaryCache.test.ts`.
 - Not verified: real Bedrock, staging, Lambda behaviour of the timed-out
   generation.
+- **Fix round (#585 Inspector leads, 30 Nov):**
+  - 1.2.0 contract: the aggregate (module g) shows the cached row only while
+    the read would serve it as it is (generated today, under 24h old, or kept
+    by today's evidence check, `aggregateShowsCached`); otherwise
+    `summary: null`, so the 1.2.0 lazy POST fires and the read decides.
+    New nullable column `client_ai_summaries.confirmed_covers_date` (same
+    migration, not run), set when the read reuses a row because the evidence
+    still matched or there was none, so the aggregate keeps showing it that
+    day instead of re-POSTing on every open. The read's own rule is unchanged
+    (it still checks evidence past 24h, so a switch flip still regenerates).
+  - After winning the lease the read calls `getLatest` again; a row generated
+    today or with the same evidence key is served and the lease released (no
+    second AI call or usage charge).
+  - `canManualRefresh` is false on both reads once today's check has kept the
+    row (`regenerateCouldRun`).
 
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 

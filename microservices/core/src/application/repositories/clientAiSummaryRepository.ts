@@ -53,6 +53,11 @@ export type ClientAiSummaryRow = {
   weekOfProgramme: WeekOfProgramme | null;
   /** PER-156 evidence hash; null on rows written before it. */
   evidenceKey: string | null;
+  /**
+   * PER-156: the concluded day a read last checked the evidence and kept this
+   * row; null until it has been kept once.
+   */
+  confirmedCoversDate: string | null;
 };
 
 /** The columns a generation writes (PER-115 + PER-156). */
@@ -104,6 +109,7 @@ export class ClientAiSummaryRepository {
         ask: clientAiSummaries.ask,
         weekOfProgramme: clientAiSummaries.weekOfProgramme,
         evidenceKey: clientAiSummaries.evidenceKey,
+        confirmedCoversDate: clientAiSummaries.confirmedCoversDate,
       })
       .from(clientAiSummaries)
       .innerJoin(
@@ -149,7 +155,31 @@ export class ClientAiSummaryRepository {
       ask: r.ask ?? null,
       weekOfProgramme: r.weekOfProgramme ?? null,
       evidenceKey: r.evidenceKey ?? null,
+      confirmedCoversDate: r.confirmedCoversDate ?? null,
     };
+  }
+
+  /**
+   * Record that a read checked the evidence for `coversDate` and kept this
+   * row (PER-156). Scoped to the coach and client as well as the row id, so a
+   * stray id can never touch another relationship's summary.
+   */
+  async confirm(
+    trainerId: string,
+    clientId: string,
+    id: string,
+    coversDate: string,
+  ): Promise<void> {
+    await getDb()
+      .update(clientAiSummaries)
+      .set({ confirmedCoversDate: coversDate })
+      .where(
+        and(
+          eq(clientAiSummaries.id, id),
+          eq(clientAiSummaries.trainerId, trainerId),
+          eq(clientAiSummaries.clientId, clientId),
+        ),
+      );
   }
 
   /**

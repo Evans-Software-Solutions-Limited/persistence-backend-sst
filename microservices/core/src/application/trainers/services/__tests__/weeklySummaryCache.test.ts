@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   REGENERATE_AFTER_MS,
+  aggregateShowsCached,
   cachedStep,
   evidenceKey,
   generatedToday,
+  keptToday,
+  regenerateCouldRun,
 } from "../weeklySummaryCache";
 
 const NOW = new Date("2026-11-26T10:00:00Z");
@@ -51,6 +54,69 @@ describe("cachedStep — the regeneration rule's first two steps (PER-156)", () 
   it("generatedToday compares the cached day with the concluded day", () => {
     expect(generatedToday("2026-11-25", "2026-11-25")).toBe(true);
     expect(generatedToday("2026-11-24", "2026-11-25")).toBe(false);
+  });
+});
+
+describe("keptToday, regenerateCouldRun and aggregateShowsCached (the 1.2.0 contract)", () => {
+  const row = (over: Record<string, unknown> = {}) => ({
+    coversDate: "2026-11-23",
+    generatedAt: hoursAgo(50),
+    confirmedCoversDate: null as string | null,
+    ...over,
+  });
+
+  it("keptToday is true only once today's evidence check kept the row", () => {
+    expect(keptToday(null, "2026-11-25")).toBe(false);
+    expect(keptToday("2026-11-24", "2026-11-25")).toBe(false);
+    expect(keptToday("2026-11-25", "2026-11-25")).toBe(true);
+  });
+
+  it("Regenerate could run only while today's generation is unspent and today's check hasn't kept the row", () => {
+    expect(regenerateCouldRun(row(), "2026-11-25")).toBe(true);
+    expect(
+      regenerateCouldRun(row({ coversDate: "2026-11-25" }), "2026-11-25"),
+    ).toBe(false);
+    expect(
+      regenerateCouldRun(
+        row({ confirmedCoversDate: "2026-11-25" }),
+        "2026-11-25",
+      ),
+    ).toBe(false);
+  });
+
+  it("the aggregate shows a row the read would serve as it is, and hides one the read must check", () => {
+    // Over 24h old, not kept today: hidden, so a 1.2.0 phone POSTs.
+    expect(aggregateShowsCached(row(), "2026-11-25", NOW)).toBe(false);
+    // Kept by an earlier day's check only: still hidden.
+    expect(
+      aggregateShowsCached(
+        row({ confirmedCoversDate: "2026-11-24" }),
+        "2026-11-25",
+        NOW,
+      ),
+    ).toBe(false);
+    // Kept today, generated today, or under 24h old: shown.
+    expect(
+      aggregateShowsCached(
+        row({ confirmedCoversDate: "2026-11-25" }),
+        "2026-11-25",
+        NOW,
+      ),
+    ).toBe(true);
+    expect(
+      aggregateShowsCached(
+        row({ coversDate: "2026-11-25" }),
+        "2026-11-25",
+        NOW,
+      ),
+    ).toBe(true);
+    expect(
+      aggregateShowsCached(
+        row({ generatedAt: hoursAgo(23) }),
+        "2026-11-25",
+        NOW,
+      ),
+    ).toBe(true);
   });
 });
 
