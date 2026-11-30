@@ -44,6 +44,8 @@ export type MusclesPlace = "overview" | "training" | "row";
 export type MusclesState =
   | { kind: "loading" }
   | { kind: "error"; offline: boolean }
+  /** The server refused (403 / 404): nothing is shown, kept or not. */
+  | { kind: "denied" }
   | { kind: "ready"; review: TrainingReview; offlineAsOf: string | null };
 
 const MAP_HEIGHT: Record<MusclesPlace, number> = {
@@ -69,6 +71,13 @@ export function MusclesView({
   const [tab, setTab] = useState<"worked" | "strength">("worked");
   const body = (() => {
     if (state.kind === "loading") return <p className="hint">Loading…</p>;
+    if (state.kind === "denied") {
+      return (
+        <p className="hint" role="status">
+          {clientFirst}&apos;s training isn&apos;t shared with you any more.
+        </p>
+      );
+    }
     if (state.kind === "error") {
       return (
         <p className="hint" role="status">
@@ -222,7 +231,10 @@ function MoreList({ rows }: { rows: WorkedRow[] }) {
         className="tr-more-btn"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => setOpen((o) => !o)}
+        // A click opens rather than toggles: a real click (or a tap, or
+        // Enter after tabbing in) follows mouseenter / focus, which already
+        // opened it. Escape and blur close it.
+        onClick={() => setOpen(true)}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
         onKeyDown={(e) => {

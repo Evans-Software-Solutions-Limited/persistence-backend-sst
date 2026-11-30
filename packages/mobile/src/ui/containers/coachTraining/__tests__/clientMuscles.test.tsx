@@ -345,6 +345,43 @@ describe("C3 Overview muscles (PER-142)", () => {
   });
 });
 
+describe("overlapping reads (Inspector Brad, #594)", () => {
+  it("an older answer can't bring back what a newer refusal cleared", async () => {
+    const { api, storage, render, wrap } = setup();
+    storage.cacheCoachClientTraining(COACH, CLIENT, REVIEW);
+    const answers: ((r: Parameters<typeof Promise.resolve>[0]) => void)[] = [];
+    jest
+      .spyOn(api, "getCoachClientTrainingReview")
+      .mockImplementation(
+        () => new Promise((res) => answers.push(res as never)),
+      );
+    const el = (key: number) => (
+      <ClientMusclesContainer
+        clientId={CLIENT}
+        clientName="Sam Patel"
+        place="overview"
+        refreshKey={key}
+      />
+    );
+    const view = render(el(0));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    // Pull-to-refresh while the first read is still out.
+    view.rerender(wrap(el(1)));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    // The newer read is refused first…
+    await act(async () =>
+      answers[1]!(
+        fail({ kind: "api", code: "server", message: "No", status: 403 }),
+      ),
+    );
+    expect(view.getByTestId("muscles-overview-denied")).toBeTruthy();
+    // …then the older 200 lands: it is dropped.
+    await act(async () => answers[0]!(ok(REVIEW)));
+    expect(view.getByTestId("muscles-overview-denied")).toBeTruthy();
+    expect(storage.getCachedCoachClientTraining(COACH, CLIENT)).toBeNull();
+  });
+});
+
 describe("C8c expanded row", () => {
   it("the small map, the top three, the PRs; no tabs or heading", async () => {
     const { api, render } = setup();

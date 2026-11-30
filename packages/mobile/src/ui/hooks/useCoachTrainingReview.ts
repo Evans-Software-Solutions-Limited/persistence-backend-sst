@@ -54,13 +54,24 @@ export function useCoachTrainingReview(
     };
   }, [readCache, userId, clientId]);
 
+  /** Each read's number; only the latest read's answer is applied. */
+  const latest = useRef(0);
+
   const refresh = useCallback(async () => {
     if (!userId || !clientId) return;
+    const mine = ++latest.current;
     setRefreshing(true);
     const result = await api.getCoachClientTrainingReview(clientId);
     const now = current.current;
-    // A late answer for another coach or client, or after leaving, is dropped.
-    if (!now.mounted || now.userId !== userId || now.clientId !== clientId) {
+    // A late answer for another coach or client, after leaving, or from a
+    // read a newer one replaced is dropped: an older 200 must never bring
+    // back a review a newer refusal just cleared.
+    if (
+      mine !== latest.current ||
+      !now.mounted ||
+      now.userId !== userId ||
+      now.clientId !== clientId
+    ) {
       return;
     }
     setRefreshing(false);

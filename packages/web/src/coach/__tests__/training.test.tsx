@@ -15,6 +15,11 @@ import { ClientsListContainer } from "../clients/ClientsListContainer";
 import { MusclesView, type MusclesState } from "../training/MusclesView";
 import { trainingApi, trainingKey } from "../training/api";
 import {
+  bodyPathsLoader,
+  resetBodyPathsForTest,
+} from "../training/useBodyPaths";
+import { QueryClient } from "@tanstack/react-query";
+import {
   changeText,
   liftText,
   liftedText,
@@ -435,6 +440,12 @@ describe("C8 expanded row", () => {
   });
 });
 
+/** The section sets its own `retry`; keep retries instant in tests. */
+const fastRetries = () =>
+  new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay: 0 } },
+  });
+
 describe("on the client page", () => {
   it("Overview shows the client's week from the training review", async () => {
     const training = fakeTrainingApi(REVIEW);
@@ -464,6 +475,10 @@ describe("on the client page", () => {
     const training = {
       review: vi
         .fn()
+        // The first read and its 3 retries fail.
+        .mockRejectedValueOnce(new CoachApiError(500, { message: "boom" }))
+        .mockRejectedValueOnce(new CoachApiError(500, { message: "boom" }))
+        .mockRejectedValueOnce(new CoachApiError(500, { message: "boom" }))
         .mockRejectedValueOnce(new CoachApiError(500, { message: "boom" }))
         .mockResolvedValue(REVIEW),
     };
@@ -472,6 +487,7 @@ describe("on the client page", () => {
       path: PATH,
       api: fakeApi(),
       training,
+      queryClient: fastRetries(),
     });
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("PRs hit · 3")).toBeTruthy();
@@ -486,6 +502,7 @@ describe("on the client page", () => {
       path: PATH,
       api: fakeApi(),
       training,
+      queryClient: fastRetries(),
     });
     expect(
       await screen.findByText(/Sam's training loads when you're back online/),
@@ -506,6 +523,82 @@ describe("on the client page", () => {
         /Offline · showing Sam's training as of \d\d:\d\d/,
       ),
     ).toBeTruthy();
+  });
+});
+
+describe("Inspector Brad leads (#594)", () => {
+  const refused = () =>
+    new CoachApiError(403, { code: "not_your_client", message: "No" });
+
+  it("a refusal on first load shows at once and isn't retried", async () => {
+    const training = { review: vi.fn().mockRejectedValue(refused()) };
+    renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/overview`,
+      path: PATH,
+      api: fakeApi(),
+      training,
+      queryClient: new QueryClient({
+        defaultOptions: { queries: { retry: 3, retryDelay: 0 } },
+      }),
+    });
+    expect(
+      await screen.findByText("Sam's training isn't shared with you any more."),
+    ).toBeTruthy();
+    expect(training.review).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
+  it("a refusal after a loaded week replaces it", async () => {
+    const training = {
+      review: vi
+        .fn()
+        .mockResolvedValueOnce(REVIEW)
+        .mockRejectedValue(
+          new CoachApiError(404, { code: "not_found", message: "No" }),
+        ),
+    };
+    const { queryClient } = renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/overview`,
+      path: PATH,
+      api: fakeApi(),
+      training,
+    });
+    expect(await screen.findByText("PRs hit · 3")).toBeTruthy();
+    await queryClient.refetchQueries({ queryKey: trainingKey(CLIENT_ID) });
+    expect(
+      await screen.findByText("Sam's training isn't shared with you any more."),
+    ).toBeTruthy();
+    expect(screen.queryByText("PRs hit · 3")).toBeNull();
+  });
+
+  it('a real click on "+N more" (enter, focus, click) leaves the list open', () => {
+    view(ready());
+    const more = screen.getByRole("button", { name: "+4 more" });
+    fireEvent.mouseEnter(more.parentElement!);
+    fireEvent.focus(more);
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("group", { name: "More muscles" })).toBeTruthy();
+  });
+
+  it("the map's art loads again after a failed chunk fetch, once back online", async () => {
+    resetBodyPathsForTest();
+    const real = bodyPathsLoader.load;
+    const load = vi
+      .spyOn(bodyPathsLoader, "load")
+      .mockRejectedValueOnce(new Error("chunk failed"))
+      .mockImplementation(real);
+    const { container } = view(ready());
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(1));
+    expect(container.querySelector("path[data-slug]")).toBeNull();
+    window.dispatchEvent(new Event("online"));
+    await waitFor(() =>
+      expect(
+        container.querySelector('path[data-slug="quadriceps"]'),
+      ).not.toBeNull(),
+    );
+    expect(load).toHaveBeenCalledTimes(2);
+    load.mockRestore();
   });
 });
 
