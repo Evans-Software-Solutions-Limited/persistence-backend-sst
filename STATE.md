@@ -122,6 +122,12 @@ Backend only, additive. Builds on PER-115 (#576). Brad's 29 Nov decisions.
   - Tests: integration cases for a check-in after today's keep (Regenerate
     offered, regenerates) and for each fallback on 1.2.0 (ceiling, budget,
     lease, AI failure); all failed on 78f595c.
+- **Fix round 3 (#585 Inspector lead on 049d52d, 30 Nov):** Regenerate is
+  withdrawn when the coach's #525 AI budget is spent: `hasAiBudget` added to
+  the aggregate's `coachCanSpendOnSummary` and to the read's `serve()` (a tap
+  would only hit the budget gate). The cached row is still served. The budget
+  integration case now asserts `canManualRefresh === false` (failed on
+  049d52d).
 
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 

@@ -632,11 +632,14 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       expect(generateSummaryMock).not.toHaveBeenCalled();
     });
 
-    it("a cache hit never checks the budget", async () => {
+    it("a cache hit is served with the budget spent; only Regenerate is withdrawn", async () => {
       aiBudget.allowed = false;
       getLatestMock.mockResolvedValue(FRESH());
-      await call(get());
-      expect(aiBudget.calls).toHaveLength(0);
+      const res = await call(get());
+      expect(res.body.data.summary).toBe("Cached summary text.");
+      expect(res.body.data.canManualRefresh).toBe(false);
+      expect(loadEvidenceMock).not.toHaveBeenCalled();
+      expect(claimMock).not.toHaveBeenCalled();
     });
   });
 

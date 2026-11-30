@@ -658,6 +658,8 @@ describe("the 1.2.0 client-detail contract (aggregate + lazy POST)", () => {
       await due();
       budget.allowed = false;
       await expectCachedShown();
+      // A tap would land on the same budget gate: no Regenerate offered.
+      expect((await aggregate()).canManualRefresh).toBe(false);
       expect(sdk.create).toHaveBeenCalledTimes(1);
     });
 

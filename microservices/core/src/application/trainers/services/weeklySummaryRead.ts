@@ -226,9 +226,12 @@ export async function readWeeklySummary(input: {
 
   /** The cached summary, offering the 1.2.0 Regenerate button if it could run. */
   const serve = async (row: ClientAiSummaryRow): Promise<SummaryReadResult> => {
+    // Offered only if a tap could reach the AI: not past the per-coach
+    // ceiling or the #525 budget (both would just serve this row again).
     const canManualRefresh =
       regenerateCouldRun(row, coversDate) &&
-      (await usedToday()) < AI_COACH_SUMMARY_DAILY_LIMIT;
+      (await usedToday()) < AI_COACH_SUMMARY_DAILY_LIMIT &&
+      (await hasAiBudget(trainerId, AI_COACH_SUMMARY_ENDPOINT));
     return ok(readyModule(row, canManualRefresh));
   };
 

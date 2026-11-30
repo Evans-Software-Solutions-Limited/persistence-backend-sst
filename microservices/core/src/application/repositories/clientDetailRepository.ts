@@ -33,6 +33,7 @@ import {
   aggregateShowsCached,
 } from "../trainers/services/weeklySummaryCache";
 import { assertEntitlement } from "../entitlement/assertEntitlement";
+import { hasAiBudget } from "../ai/aiBudget";
 import {
   addDaysISO,
   localDateISO,
@@ -244,9 +245,9 @@ export class ClientDetailRepository {
    *
    * `canManualRefresh` (the 1.2.0 Regenerate button) is true while today's one
    * generation is unspent (even after a read kept the row today: evidence can
-   * still arrive today), the coach still has `ai_access`, AND the coach is under the per-coach daily
-   * ceiling. The entitlement + ceiling reads only run when a refreshable row
-   * exists. Public for the PGlite 1.2.0 contract suite.
+   * still arrive today), the coach still has `ai_access`, is under the
+   * per-coach daily ceiling AND has #525 AI budget left. The entitlement,
+   * ceiling and budget reads only run when a refreshable row exists. Public for the PGlite 1.2.0 contract suite.
    */
   async getAiSummaryModule(
     trainerId: string,
@@ -276,7 +277,7 @@ export class ClientDetailRepository {
 
   /**
    * Whether the coach may spend another summary inference right now: has
-   * `ai_access` AND is under the per-coach daily ceiling. Used only to gate the
+   * `ai_access`, is under the per-coach daily ceiling AND has AI budget left. Used only to gate the
    * manual-refresh affordance on a read — a read never spends a token.
    */
   private async coachCanSpendOnSummary(trainerId: string): Promise<boolean> {
@@ -286,7 +287,10 @@ export class ClientDetailRepository {
       trainerId,
       AI_COACH_SUMMARY_ENDPOINT,
     );
-    return usedToday < AI_COACH_SUMMARY_DAILY_LIMIT;
+    if (usedToday >= AI_COACH_SUMMARY_DAILY_LIMIT) return false;
+    // A tap with the #525 budget spent lands on the read's budget gate and
+    // changes nothing, so don't offer the button.
+    return hasAiBudget(trainerId, AI_COACH_SUMMARY_ENDPOINT);
   }
 
   private async getHeader(

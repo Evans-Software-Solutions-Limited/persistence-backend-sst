@@ -74,6 +74,8 @@ const assertEntitlementMock = vi.hoisted(() =>
 vi.mock("../../entitlement/assertEntitlement", () => ({
   assertEntitlement: assertEntitlementMock,
 }));
+const hasAiBudgetMock = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("../../ai/aiBudget", () => ({ hasAiBudget: hasAiBudgetMock }));
 const countSummaryTodayMock = vi.hoisted(() => vi.fn(async () => 0));
 vi.mock("../aiUsageLogRepository", () => ({
   AiUsageLogRepository: vi.fn(function () {
@@ -954,6 +956,29 @@ describe("ClientDetailRepository.getClientDetail", () => {
     // Short-circuits on the daily cap — never spends a read on entitlement.
     expect(assertEntitlementMock).not.toHaveBeenCalled();
     expect(countSummaryTodayMock).not.toHaveBeenCalled();
+  });
+
+  it("aiSummary — coach's AI budget spent ⇒ canManualRefresh false (a tap would hit the budget gate)", async () => {
+    hasAiBudgetMock.mockResolvedValueOnce(false);
+    (getDb as any).mockReturnValue(
+      makeDb({
+        byTable: {
+          profiles: [{ tz: "Europe/London" }],
+          client_ai_summaries: [CACHED_ROW],
+        },
+      }),
+    );
+    const out = await new ClientDetailRepository().getClientDetail(
+      "trainer-1",
+      "client-1",
+      NOW,
+    );
+    expect(out.aiSummary.summary).toBe(CACHED_ROW.summary);
+    expect(out.aiSummary.canManualRefresh).toBe(false);
+    expect(hasAiBudgetMock).toHaveBeenCalledWith(
+      "trainer-1",
+      "/trainers/me/clients/:clientId/ai-summary",
+    );
   });
 
   it("aiSummary — coach over the daily ceiling ⇒ canManualRefresh false", async () => {
