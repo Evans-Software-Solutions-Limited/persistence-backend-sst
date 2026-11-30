@@ -15,6 +15,25 @@ import {
   setupCoachForms,
 } from "@/ui/containers/__tests__/coachFormsTestKit";
 
+// The Library tab stays mounted under expo-router Tabs; `mockFocus()` stands
+// in for the coach coming back to it from another screen.
+const mockFocusCallbacks = new Set<() => void>();
+function mockFocus() {
+  for (const cb of mockFocusCallbacks) cb();
+}
+jest.mock("expo-router", () => ({
+  useFocusEffect: (cb: () => void) => {
+    const React = jest.requireActual("react") as typeof import("react");
+    React.useEffect(() => {
+      mockFocusCallbacks.add(cb);
+      cb();
+      return () => {
+        mockFocusCallbacks.delete(cb);
+      };
+    }, [cb]);
+  },
+}));
+
 jest.mock("@/ui/hooks/imagePicker", () => ({
   chooseImageSource: jest.fn(async () => null),
   pickImage: jest.fn(),
@@ -541,5 +560,32 @@ describe("Library → Resources: Shared with (PER-155)", () => {
     await waitFor(() =>
       expect(api.getCoachResourceSharesCalls).toBeGreaterThan(afterDelete),
     );
+  });
+
+  it("coming back to the Library reads it again (shared from a client's tab)", async () => {
+    const { view, api } = setupLibrary();
+    await waitFor(() => view.getByTestId("resources-library-row-r2-detail"));
+    await waitFor(() => expect(api.getCoachResourceSharesCalls).toBe(1));
+    expect(
+      view.getByTestId("resources-library-row-r2-detail").props.children,
+    ).toBe("Not shared yet");
+
+    // Shared with Sam from Sam's Resources tab while the Library stayed
+    // mounted; nothing here wrote the shares cache.
+    api.resourceShares = [{ resourceId: "r2", clientIds: ["c-sam"] }];
+    await act(async () => {
+      mockFocus();
+    });
+    await waitFor(() =>
+      expect(
+        view.getByTestId("resources-library-row-r2-detail").props.children,
+      ).toBe("Shared with Sam"),
+    );
+    expect(api.getCoachResourceSharesCalls).toBe(2);
+    // Silent: no pull spinner.
+    expect(
+      view.getByTestId("resources-library").props.refreshControl.props
+        .refreshing,
+    ).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
+import { useFocusEffect } from "expo-router";
 import type { CoachResource } from "@/domain/models/coachResources";
 import {
   matchesQuery,
@@ -39,6 +40,20 @@ export function CoachResourcesLibraryContainer() {
   const clientsQ = useGetTrainerClients();
   const sharesQ = useCoachResourceShares();
   const refreshShares = sharesQ.refresh;
+  // The tab stays mounted under Tabs, so sharing or removing from a client's
+  // Resources tab (or ending coaching) would leave "Shared with" stale. Read
+  // it again, silently, each time the coach comes back. The first focus is
+  // skipped: the mount refresh already covers it.
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!focusedOnce.current) {
+        focusedOnce.current = true;
+        return;
+      }
+      void refreshShares({ silent: true });
+    }, [refreshShares]),
+  );
   const reload = library.reload;
   const actions = useCoachResourceActions({ online, onLocalWrite: reload });
   const [filter, setFilter] = useState<ResourceFilter>("all");
