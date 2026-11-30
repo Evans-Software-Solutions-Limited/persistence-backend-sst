@@ -692,6 +692,32 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
     });
   });
 
+  it("sent untouched, before any draft save, it still records what was filled in", async () => {
+    // A one-question weight check-in, sent as filled. If its queue row
+    // later dies and it's sent again, the record keeps the weight listed
+    // as filled in (Inspector Brad, #590).
+    const weightOnly = request("req-1", {
+      version: {
+        id: "v",
+        version: 1,
+        questions: [PREFILL_REQUEST.version.questions[2]!],
+      },
+    });
+    const utils = setup({
+      requests: [weightOnly],
+      storage: withTrainAndBody(),
+      online: false,
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe(
+      "82.4",
+    );
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    await waitFor(() => expect(utils.local()?.submittedAt).not.toBeNull());
+    expect(utils.local()?.prefilled).toEqual({ q0: "82.4" });
+  });
+
   it("an answer saved on the phone wins over a filled one", async () => {
     const utils = setup({
       requests: [PREFILL_REQUEST],

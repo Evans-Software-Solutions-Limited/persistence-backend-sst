@@ -14,7 +14,6 @@ import {
   filledRows,
   filledInValues,
   prefillNote,
-  prefilledIds,
 } from "@/domain/services/formPrefill.service";
 import {
   isWaiting,
@@ -256,10 +255,9 @@ function FormFill(p: {
   const send = async (answers: AnswerValues) => {
     if (sendingRef.current) return;
     setBanner(null);
-    const kept = prefilledIds(questions, filled, answers);
     if (!hasPhotoAnswer(questions, answers)) {
       sendingRef.current = true;
-      actions.queueSend(request, answers, form.toApiAnswers(answers), kept);
+      actions.queueSend(request, answers, form.toApiAnswers(answers), filled);
       done();
       return;
     }
@@ -278,7 +276,7 @@ function FormFill(p: {
       answers,
       photos,
       form.toApiAnswers,
-      kept,
+      filled,
     );
     setBusy(false);
     // Uploaded photos keep their media ids, so a retry doesn't redo them.

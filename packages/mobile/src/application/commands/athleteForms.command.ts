@@ -20,6 +20,7 @@
 import type { StoragePort, SyncQueueEntry } from "@/domain/ports/storage.port";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 import type { ApiPort } from "@/domain/ports/api.port";
+import { prefilledIds } from "@/domain/services/formPrefill.service";
 import type {
   AnswerValue,
   AthleteFormRequest,
@@ -88,6 +89,13 @@ function update(
   return next;
 }
 
+/** Record what "Filled for you" put in; nothing to record keeps the old. */
+function rememberFilled(
+  filled: Record<string, string> | undefined,
+): Partial<LocalFormState> {
+  return filled && Object.keys(filled).length > 0 ? { prefilled: filled } : {};
+}
+
 /** "Saved as you go": the answers so far and the question on screen. */
 export function saveFormDraftCommand(
   deps: AthleteFormsDeps,
@@ -97,7 +105,7 @@ export function saveFormDraftCommand(
   /** PER-154: the answers "Filled for you" put in (`filledInValues`). */
   prefilled?: Record<string, string>,
 ): LocalFormState {
-  const filled = prefilled ? { prefilled } : {};
+  const filled = rememberFilled(prefilled);
   return update(deps, request, (s) => {
     // Editing a send whose queue row died (retries used up) makes it a
     // draft for real: the dead row goes, so a reconnect can't revive and
@@ -181,17 +189,22 @@ export function queueFormResponseCommand(
   request: AthleteFormRequest,
   draft: Record<string, AnswerValue>,
   answers: Record<string, unknown>,
-  prefilled: readonly string[] = [],
+  /** PER-154: what "Filled for you" put in (`filledInValues`). */
+  filled: Record<string, string> = {},
 ): LocalFormState {
-  // PER-154: kept "Filled for you" answers, so Body doesn't save a kept
-  // weight again. Left out when empty, like a phone without prefill.
-  const payload =
-    prefilled.length > 0 ? { answers, prefilled: [...prefilled] } : { answers };
+  // Kept "Filled for you" answers go as `prefilled`, so Body doesn't save a
+  // kept weight again; left out when none, like a phone without prefill.
+  const prefilled = prefilledIds(request.version.questions, filled, draft);
+  const payload = prefilled.length > 0 ? { answers, prefilled } : { answers };
   const state = update(deps, request, (_s, now) => ({
     answers: draft,
     submittedAt: now,
     sentAt: null,
     rejected: null,
+    // Recorded with the send too, not only by a draft save: a form sent
+    // untouched and sent again after its row died still lists a kept
+    // weight (Inspector Brad, #590).
+    ...rememberFilled(filled),
   }));
   const entityId = `${deps.userId}:${request.id}`;
   // A dead row from an earlier send (retries used up, refused for good)
@@ -446,7 +459,8 @@ export async function sendFormNowCommand(
   toApiAnswers: (
     values: Record<string, AnswerValue>,
   ) => Record<string, unknown>,
-  prefilled: readonly string[] = [],
+  /** PER-154: what "Filled for you" put in (`filledInValues`). */
+  filled: Record<string, string> = {},
 ): Promise<{ outcome: SendNowOutcome; draft: Record<string, AnswerValue> }> {
   const keyFor = (p: { field: string; uri: string }) => `${p.field}|${p.uri}`;
   // One send per form: a queued row for it (dead, or revived on reconnect
@@ -463,6 +477,11 @@ export async function sendFormNowCommand(
   }
   if (queuedRows.length > 0) {
     deps.storage.discardEntries(queuedRows.map((e) => e.id));
+  }
+  // Kept with the form before anything goes, so a failed send, a 422 or a
+  // retry still knows what was filled in (Inspector Brad, #590).
+  if (Object.keys(filled).length > 0) {
+    update(deps, request, () => rememberFilled(filled));
   }
   const keys = ensureSubmitKeysCommand(
     deps,
@@ -510,7 +529,7 @@ export async function sendFormNowCommand(
     request.id,
     toApiAnswers(values),
     keys.submitKey!,
-    prefilled,
+    prefilledIds(request.version.questions, filled, values),
   );
   if (!sent.ok) return failed("network");
   const { status, json } = sent.value;

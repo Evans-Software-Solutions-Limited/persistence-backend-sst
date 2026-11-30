@@ -51,7 +51,9 @@ Backend changes are additive (1.2.0 never calls the new route).
   they send is saved. The draft (`LocalFormState.prefilled`, field → value)
   remembers what each open filled in (`filledInValues`), so a draft resumed
   after the weigh-in aged out, or after a newer one, still sends a kept value
-  as filled in (Inspector Brad, 2af88dd). Body refetches `/body-trend` when
+  as filled in (Inspector Brad, 2af88dd). The record is also written by
+  the send itself (queue and photo send), so a form sent untouched and sent
+  again after a dead row, a 422 or a failed send keeps it (0c3b613). Body refetches `/body-trend` when
   shown.
 - **Pause has no "until":** kept as "Paused by Ellie" (orchestrator call).
 - **Copy:** `HEALTH_SCREENING_COPY` set (Brad, 29 Nov) with

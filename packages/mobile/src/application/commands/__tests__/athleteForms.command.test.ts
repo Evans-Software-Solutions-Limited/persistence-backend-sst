@@ -247,18 +247,30 @@ describe("offline send → replay (Idempotency-Key)", () => {
 
   it("kept Filled for you answers go with the queued send, and with a re-send", () => {
     server.offline = true;
-    queueFormResponseCommand(deps(), request("req-1"), {}, { weight: 82.4 }, [
-      "weight",
-    ]);
+    queueFormResponseCommand(
+      deps(),
+      request("req-1"),
+      { q0: "4" },
+      { energy: 4 },
+      { q0: "4" },
+    );
     expect(JSON.parse(queued()[0]!.payload)).toEqual({
-      answers: { weight: 82.4 },
-      prefilled: ["weight"],
+      answers: { energy: 4 },
+      prefilled: ["energy"],
     });
-    // Sent again with the weight changed: no longer filled in.
-    queueFormResponseCommand(deps(), request("req-1"), {}, { weight: 83 });
+    // The record goes with the send, not only with a draft save.
+    expect(local("req-1")?.prefilled).toEqual({ q0: "4" });
+    // Sent again with the answer changed: no longer filled in.
+    queueFormResponseCommand(
+      deps(),
+      request("req-1"),
+      { q0: "5" },
+      { energy: 5 },
+      { q0: "4" },
+    );
     expect(queued()).toHaveLength(1);
     expect(JSON.parse(queued()[0]!.payload)).toEqual({
-      answers: { weight: 83 },
+      answers: { energy: 5 },
     });
   });
 
@@ -782,10 +794,13 @@ describe("sendFormNowCommand (photos need a connection)", () => {
   });
 
   it("sends the kept Filled for you ids with the response", async () => {
-    await sendFormNowCommand(sendDeps(), photoRequest, draft, photos, toApi, [
-      "weight",
-    ]);
-    expect(api.submitFormResponseCalls[0]!.prefilled).toEqual(["weight"]);
+    api.submitFormResponseResults.push(ok({ status: 500, json: null }));
+    await sendFormNowCommand(sendDeps(), photoRequest, draft, photos, toApi, {
+      q1: "",
+    });
+    expect(api.submitFormResponseCalls[0]!.prefilled).toEqual(["note"]);
+    // A failed send still keeps the record for the retry.
+    expect(local("req-p")?.prefilled).toEqual({ q1: "" });
   });
 
   it("a ready upload (replay) isn't put again", async () => {
