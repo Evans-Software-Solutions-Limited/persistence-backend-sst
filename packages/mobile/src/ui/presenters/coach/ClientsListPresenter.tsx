@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
@@ -19,6 +19,7 @@ import type { ApiError } from "@/shared/errors";
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import { AdherenceLegend } from "./AdherenceLegend";
 import { ClientRow } from "./ClientRow";
+import { ClientRowArea, type ClientRowSlots } from "./ClientRowArea";
 
 /**
  * <ClientsListPresenter> — the coach Clients tab roster.
@@ -95,6 +96,13 @@ export type ClientsListPresenterProps = {
   testID?: string;
   /** PER-125: the coach's invited clients, shown above the roster (C11e). */
   invitedSection?: ReactNode;
+  /**
+   * PER-151 (C8c): the expanded area's slots for an active client. Each
+   * active row gets an expand control; one row is open at a time.
+   */
+  rowSlots?: (clientId: string) => ClientRowSlots;
+  /** PER-151: the expanded row's Message button opens the client's thread. */
+  onMessageClient?: (clientId: string) => void;
 };
 
 /** Filter the roster by segment status then case-insensitive name match. */
@@ -207,6 +215,12 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
 
   const insets = useSafeAreaInsets();
   const [showLegend, setShowLegend] = useState(false);
+  // PER-151: one expanded row at a time (UI state only).
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const toggleExpand = useCallback(
+    (id: string) => setExpandedId((open) => (open === id ? null : id)),
+    [],
+  );
 
   const filtered = useMemo(
     () => filterClients(clients, segment, searchQuery),
@@ -454,6 +468,21 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
                   busy={
                     client.relationshipId != null &&
                     (pendingActionIds?.has(client.relationshipId) ?? false)
+                  }
+                  onToggleExpand={
+                    client.status === "active" ? toggleExpand : undefined
+                  }
+                  expanded={expandedId === client.id}
+                  expandedArea={
+                    expandedId === client.id ? (
+                      <ClientRowArea
+                        clientId={client.id}
+                        name={client.name}
+                        slots={props.rowSlots?.(client.id)}
+                        onOpen={onOpenClient}
+                        onMessage={props.onMessageClient}
+                      />
+                    ) : null
                   }
                 />
               ))}
