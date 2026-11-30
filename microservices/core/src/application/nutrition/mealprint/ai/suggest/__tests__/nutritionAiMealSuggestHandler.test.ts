@@ -750,7 +750,7 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
     const h = await handler();
     const res = await h.handle(post(BODY));
     expect(res.status).toBe(200);
-    const body = await res.json();
+    const body = (await res.json()) as any;
     expect(fakeResultCache.store).toHaveBeenCalledTimes(1);
     const [userId, stored] = fakeResultCache.store.mock.calls[0]!;
     expect(userId).toBe("test-user-id");
@@ -772,7 +772,7 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
 
   it("cache hit: the same inputs with reuseRecent return the stored result, with no AI call and no charge", async () => {
     const h = await handler();
-    const first = await (await h.handle(post(BODY))).json();
+    const first = (await (await h.handle(post(BODY))).json()) as any;
     expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
     expect(usageMocks.record).toHaveBeenCalledTimes(1);
     const ceilingChecks = usageMocks.countForUserToday.mock.calls.length;
@@ -780,7 +780,7 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
 
     const res = await h.handle(post({ ...BODY, reuseRecent: true }));
     expect(res.status).toBe(200);
-    const second = await res.json();
+    const second = (await res.json()) as any;
     const { cachedAt, ...rest } = second.data;
     expect(rest).toEqual(first.data);
     expect(typeof cachedAt).toBe("string");
@@ -800,7 +800,9 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
     aiBudget.allowed = false;
     const res = await h.handle(post({ ...BODY, reuseRecent: true }));
     expect(res.status).toBe(200);
-    expect((await res.json()).data.cachedAt).toEqual(expect.any(String));
+    expect(((await res.json()) as any).data.cachedAt).toEqual(
+      expect.any(String),
+    );
   });
 
   it("a hit still needs Premium+ (402 before any read)", async () => {
@@ -872,7 +874,7 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
     const { body } = change();
     const res = await h.handle(post({ ...body, reuseRecent: true }));
     expect(res.status).toBe(200);
-    expect((await res.json()).data).not.toHaveProperty("cachedAt");
+    expect(((await res.json()) as any).data).not.toHaveProperty("cachedAt");
     expect(composeSuggestionsMock).toHaveBeenCalledTimes(2);
     expect(usageMocks.record).toHaveBeenCalledTimes(2);
   });
@@ -889,7 +891,9 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
       ENTRY,
     ]);
     const res = await h.handle(post({ ...BODY, reuseRecent: true }));
-    expect((await res.json()).data.cachedAt).toEqual(expect.any(String));
+    expect(((await res.json()) as any).data.cachedAt).toEqual(
+      expect.any(String),
+    );
     expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
   });
 
@@ -898,7 +902,7 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
     await h.handle(post(BODY));
     fakeResultCache.advance(MEALPRINT_CACHE_TTL_MS + 1000);
     const res = await h.handle(post({ ...BODY, reuseRecent: true }));
-    expect((await res.json()).data).not.toHaveProperty("cachedAt");
+    expect(((await res.json()) as any).data).not.toHaveProperty("cachedAt");
     expect(composeSuggestionsMock).toHaveBeenCalledTimes(2);
     expect(usageMocks.record).toHaveBeenCalledTimes(2);
   });
@@ -908,7 +912,9 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
     await h.handle(post(BODY));
     fakeResultCache.advance(MEALPRINT_CACHE_TTL_MS - 60_000);
     const res = await h.handle(post({ ...BODY, reuseRecent: true }));
-    expect((await res.json()).data.cachedAt).toEqual(expect.any(String));
+    expect(((await res.json()) as any).data.cachedAt).toEqual(
+      expect.any(String),
+    );
     expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
   });
 
@@ -916,7 +922,7 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
     const h = await handler();
     await h.handle(post(BODY));
     const res = await h.handle(post(BODY));
-    expect((await res.json()).data).not.toHaveProperty("cachedAt");
+    expect(((await res.json()) as any).data).not.toHaveProperty("cachedAt");
     expect(composeSuggestionsMock).toHaveBeenCalledTimes(2);
     expect(fakeResultCache.findFresh).not.toHaveBeenCalled();
     // The newer answer replaces the older one for these inputs.
@@ -927,7 +933,7 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
     targetMocks.get.mockResolvedValue(null);
     const h = await handler();
     const res = await h.handle(post({ ...BODY, reuseRecent: true }));
-    expect((await res.json()).data.emptyReason).toBe("no_targets");
+    expect(((await res.json()) as any).data.emptyReason).toBe("no_targets");
     expect(fakeResultCache.store).not.toHaveBeenCalled();
   });
 
@@ -949,7 +955,7 @@ describe("nutritionAiMealSuggestHandler — result cache (PER-157)", () => {
     const h = await handler();
     const res = await h.handle(post({ ...BODY, reuseRecent: true }));
     expect(res.status).toBe(200);
-    expect((await res.json()).data.suggestions).toHaveLength(1);
+    expect(((await res.json()) as any).data.suggestions).toHaveLength(1);
     expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
   });
 

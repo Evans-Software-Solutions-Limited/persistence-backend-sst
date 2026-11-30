@@ -196,13 +196,13 @@ describe("GET /nutrition/ai/mealprint/recent (PER-157)", () => {
   it("nothing stored → data null", async () => {
     const res = await app.handle(get(`kind=meal_suggest&date=${DAY}`));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ data: null });
+    expect((await res.json()) as any).toEqual({ data: null });
   });
 
   it("returns the last One meal result with the options that made it, so reopening shows it", async () => {
     await seedSuggest();
     const res = await app.handle(get(`kind=meal_suggest&date=${DAY}`));
-    const { data } = await res.json();
+    const { data } = (await res.json()) as any;
     expect(data.kind).toBe("meal_suggest");
     expect(data.request).toEqual({
       shape: "meal",
@@ -218,7 +218,7 @@ describe("GET /nutrition/ai/mealprint/recent (PER-157)", () => {
   it("returns the last Whole day", async () => {
     await seedPlan();
     const res = await app.handle(get(`kind=plan_generate&date=${DAY}`));
-    const { data } = await res.json();
+    const { data } = (await res.json()) as any;
     expect(data.kind).toBe("plan_generate");
     expect(data.result.meals).toEqual(PLAN_DATA.meals);
     // A day plan never reads the log.
@@ -230,7 +230,7 @@ describe("GET /nutrition/ai/mealprint/recent (PER-157)", () => {
     await seedPlan(USER_B);
     for (const kind of ["meal_suggest", "plan_generate"]) {
       const res = await app.handle(get(`kind=${kind}&date=${DAY}`, USER_A));
-      expect(await res.json()).toEqual({ data: null });
+      expect((await res.json()) as any).toEqual({ data: null });
     }
     expect(fakeResultCache.findLatest).toHaveBeenCalledWith(
       USER_A,
@@ -243,13 +243,13 @@ describe("GET /nutrition/ai/mealprint/recent (PER-157)", () => {
     await seedSuggest();
     fakeResultCache.advance(MEALPRINT_CACHE_TTL_MS + 1000);
     const res = await app.handle(get(`kind=meal_suggest&date=${DAY}`));
-    expect(await res.json()).toEqual({ data: null });
+    expect((await res.json()) as any).toEqual({ data: null });
   });
 
   it("another day's result isn't shown", async () => {
     await seedSuggest();
     const res = await app.handle(get("kind=meal_suggest&date=2026-12-01"));
-    expect(await res.json()).toEqual({ data: null });
+    expect((await res.json()) as any).toEqual({ data: null });
   });
 
   it.each([
@@ -269,16 +269,16 @@ describe("GET /nutrition/ai/mealprint/recent (PER-157)", () => {
     await seedSuggest();
     change();
     const res = await app.handle(get(`kind=meal_suggest&date=${DAY}`));
-    expect(await res.json()).toEqual({ data: null });
+    expect((await res.json()) as any).toEqual({ data: null });
   });
 
   it("Whole day: not shown once the target changed, but still shown after logging food", async () => {
     await seedPlan();
     entryMocks.listByDate.mockResolvedValue([]);
     let res = await app.handle(get(`kind=plan_generate&date=${DAY}`));
-    expect((await res.json()).data).not.toBeNull();
+    expect(((await res.json()) as any).data).not.toBeNull();
     targetMocks.get.mockResolvedValue({ ...TARGET, dailyKcal: 1800 });
     res = await app.handle(get(`kind=plan_generate&date=${DAY}`));
-    expect(await res.json()).toEqual({ data: null });
+    expect((await res.json()) as any).toEqual({ data: null });
   });
 });
