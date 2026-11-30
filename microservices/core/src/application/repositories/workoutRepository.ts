@@ -1611,7 +1611,9 @@ export class WorkoutRepository {
       targetSets: ex.targetSets ?? null,
       ...resolveWorkoutRepRange(ex),
       targetDurationSeconds: ex.targetDurationSeconds ?? null,
-      restSeconds: ex.restSeconds ?? 90,
+      // Omitted → the 90 s default; an explicit null is kept (a timed
+      // exercise saved with no rest stays that way on edit/Duplicate).
+      restSeconds: ex.restSeconds === undefined ? 90 : ex.restSeconds,
       notes: ex.notes ?? null,
     };
   }

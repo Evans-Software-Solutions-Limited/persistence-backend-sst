@@ -38,6 +38,12 @@ mobile change.
   builder keeps a saved null `targetSets` / `restSeconds` as null on save
   and only applies 3 sets / 90 s when the set editor or rest stepper first
   touches the exercise (collapsed rest shows "—").
+- Inspector Brad round 2 (029163d, 1 low): the server kept rewriting a sent
+  `restSeconds: null` as 90. `WorkoutRepository.toWorkoutExerciseInsert`
+  now defaults only an omitted rest (`=== undefined ? 90`); an explicit null
+  is stored as null. Phones always send a number (`?? 90` in the mobile
+  commands), so nothing changes for them. Loadout variations copy the
+  parent's rest through the same helper, so a null rest now stays null there too.
 - Not verified: any browser run, staging data, the `next` read against a real
   database (unit-tested with stubs only).
 
