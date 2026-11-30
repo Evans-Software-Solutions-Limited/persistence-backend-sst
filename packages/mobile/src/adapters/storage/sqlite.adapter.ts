@@ -42,6 +42,7 @@ import type { MyCoaching } from "@/domain/models/myCoaching";
 import type {
   AthleteFormRequests,
   LocalFormState,
+  AthleteFormHistory,
 } from "@/domain/models/athleteForms";
 import type {
   ChatMessage,
@@ -1105,6 +1106,13 @@ ${indentSyncQueueDdl(8)}
         payload TEXT NOT NULL,
         created_at TEXT NOT NULL,
         PRIMARY KEY (user_id, id)
+      );
+      -- PER-154 the athlete's past forms ("Done and missed"): completed
+      -- responses, missed and paused forms, one JSON row per user.
+      CREATE TABLE IF NOT EXISTS cached_form_history (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
       );
 
       CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue(status, created_at);
@@ -4757,6 +4765,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_chat_threads;
       DELETE FROM cached_chat_messages;
       DELETE FROM chat_outbox;
+      DELETE FROM cached_form_history;
     `);
   }
 
@@ -5050,6 +5059,16 @@ ${indentSyncQueueDdl(12)}
       `DELETE FROM cached_coach_client_photos WHERE user_id = ? AND client_id = ?`,
       [userId, clientId],
     );
+  }
+
+  // -- PER-154: the athlete's past forms --
+
+  getCachedFormHistory(userId: string): AthleteFormHistory | null {
+    return this.readBlob<AthleteFormHistory>("cached_form_history", userId);
+  }
+
+  cacheFormHistory(userId: string, value: AthleteFormHistory): void {
+    this.writeBlob("cached_form_history", userId, value);
   }
 }
 

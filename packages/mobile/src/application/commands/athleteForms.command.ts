@@ -482,9 +482,17 @@ export async function sendFormNowCommand(
       const put = await deps.api.putPresignedUpload(created.value.upload, blob);
       if (!put.ok) return failed("network");
     }
+    // Spread: a progress-photos answer keeps its three poses (PER-154).
+    const prior = values[photo.field];
     values = {
       ...values,
-      [photo.field]: { uri: photo.uri, mediaId: created.value.mediaId },
+      [photo.field]: {
+        ...(typeof prior === "object" && prior !== null && "uri" in prior
+          ? prior
+          : {}),
+        uri: photo.uri,
+        mediaId: created.value.mediaId,
+      },
     };
     saveFormDraftCommand(deps, request, values, keys.step);
   }

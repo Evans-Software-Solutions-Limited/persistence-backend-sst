@@ -2611,3 +2611,302 @@ describe("Inspector Brad #555 sweep 2", () => {
     ).toHaveLength(0);
   });
 });
+
+// ─── PER-154: the athlete's "Done and missed" ────────────────────────────────
+
+describe("athlete form history and paused forms (PER-154)", () => {
+  const history = (athlete: string | null, query = "") =>
+    http("GET", `/users/me/form-history${query}`, athlete);
+
+  // The requests below are back-dated: start every cycle before them, so
+  // the coach can still see (and reply to) them.
+  beforeEach(async () => {
+    await pg.exec(
+      "update pt_client_relationships set activated_at = now() - interval '90 days'",
+    );
+  });
+
+  /** A request of `formId` for athlete C from coach A, sent `daysAgo`. */
+  async function insertRequest(
+    formId: string,
+    opts: {
+      daysAgo: number;
+      dueDaysAgo?: number | null;
+      status?: string;
+      periodKey: string;
+      client?: string;
+    },
+  ) {
+    const client = opts.client ?? ATHLETE_C;
+    const rel = await relationship(COACH_A, client);
+    const [version] = await db
+      .select()
+      .from(schema.coachFormVersions)
+      .where(eq(schema.coachFormVersions.formId, formId));
+    const day = 86_400_000;
+    const [row] = await db
+      .insert(schema.coachFormRequests)
+      .values({
+        trainerId: COACH_A,
+        clientId: client,
+        relationshipId: rel.id,
+        formId,
+        formVersionId: version!.id,
+        trigger: "weekly",
+        periodKey: opts.periodKey,
+        sentAt: new Date(Date.now() - opts.daysAgo * day),
+        dueAt:
+          opts.dueDaysAgo === null || opts.dueDaysAgo === undefined
+            ? null
+            : new Date(Date.now() - opts.dueDaysAgo * day),
+        status: opts.status ?? "pending",
+      })
+      .returning();
+    return row!;
+  }
+
+  it("lists completed responses with the reply and questions, and missed forms past the late window", async () => {
+    const form = await makeForm(COACH_A, "Weekly check-in", ALL_TYPES);
+    // Missed 20 days ago, then replaced by the next week's request.
+    const missed = await insertRequest(form.id, {
+      daysAgo: 21,
+      dueDaysAgo: 20,
+      status: "missed",
+      periodKey: "2026-W44",
+    });
+    // Answered late (inside the 7 days) and replied to.
+    const done = await insertRequest(form.id, {
+      daysAgo: 14,
+      dueDaysAgo: 1,
+      periodKey: "2026-W45",
+    });
+    const ok = await answer(ATHLETE_C, done.id, { mood: 4, wins: "Squat" });
+    expect(ok.status).toBe(201);
+    const review = await http(
+      "POST",
+      `/trainers/me/clients/${ATHLETE_C}/form-responses/${ok.json.data.id}/review`,
+      COACH_A,
+      { replyText: "Great week" },
+    );
+    expect(review.status).toBe(200);
+    // Missed with nothing after it (a different form).
+    const lonely = await makeForm(COACH_A, "Progress review");
+    const alone = await insertRequest(lonely.id, {
+      daysAgo: 30,
+      dueDaysAgo: 29,
+      periodKey: "once",
+    });
+    // Not in history: still answerable, cancelled, open with no due date,
+    // or someone else's.
+    await insertRequest(form.id, {
+      daysAgo: 3,
+      dueDaysAgo: 2,
+      periodKey: "2026-W47",
+    });
+    await insertRequest(form.id, {
+      daysAgo: 7,
+      dueDaysAgo: 40,
+      status: "cancelled",
+      periodKey: "2026-W46",
+    });
+    await insertRequest(lonely.id, {
+      daysAgo: 60,
+      dueDaysAgo: null,
+      status: "missed",
+      periodKey: "old",
+    });
+    await insertRequest(form.id, {
+      daysAgo: 30,
+      dueDaysAgo: 29,
+      client: ATHLETE_E,
+      periodKey: "2026-W43",
+    });
+
+    const res = await history(ATHLETE_C);
+    expect(res.status).toBe(200);
+    const items = res.json.data.items as Json[];
+    expect(items.map((i) => [i.requestId, i.status, i.replaced])).toEqual([
+      [done.id, "completed", false],
+      [missed.id, "missed", true],
+      [alone.id, "missed", false],
+    ]);
+    expect(items[0]).toMatchObject({
+      formId: form.id,
+      title: "Weekly check-in",
+      coach: { id: COACH_A, name: "Ellie" },
+      trigger: "weekly",
+      periodKey: "2026-W45",
+      response: {
+        id: ok.json.data.id,
+        late: true,
+        answers: { mood: 4, wins: "Squat" },
+        replyText: "Great week",
+        reviewedAt: expect.any(String),
+        version: { version: 1 },
+      },
+    });
+    expect(items[0].response.version.questions).toHaveLength(ALL_TYPES.length);
+    expect(items[1].response).toBeNull();
+    expect(res.json.data.nextCursor).toBeNull();
+    expect(res.json.data.paused).toEqual([]);
+    expect(typeof res.json.data.asOf).toBe("string");
+
+    // Athlete E only sees their own.
+    const e = await history(ATHLETE_E);
+    expect(e.json.data.items.map((i: Json) => i.periodKey)).toEqual([
+      "2026-W43",
+    ]);
+  });
+
+  it("pages newest sent first by cursor, and rejects bad paging and no auth", async () => {
+    const form = await makeForm(COACH_A);
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const r = await insertRequest(form.id, {
+        daysAgo: 20 + i,
+        dueDaysAgo: 19 + i,
+        status: "missed",
+        periodKey: `p${i}`,
+      });
+      ids.push(r.id);
+    }
+    const page1 = await history(ATHLETE_C, "?limit=2");
+    expect(page1.json.data.items.map((i: Json) => i.requestId)).toEqual(
+      ids.slice(0, 2),
+    );
+    expect(page1.json.data.nextCursor).toBeTruthy();
+    const page2 = await history(
+      ATHLETE_C,
+      `?limit=2&cursor=${encodeURIComponent(page1.json.data.nextCursor)}`,
+    );
+    expect(page2.json.data.items.map((i: Json) => i.requestId)).toEqual([
+      ids[2],
+    ]);
+    expect(page2.json.data.nextCursor).toBeNull();
+    // A junk cursor reads from the start.
+    for (const junk of ["junk", "_x", "nope_abc", "2026-01-01T00:00:00Z_"]) {
+      const res = await history(
+        ATHLETE_C,
+        `?cursor=${encodeURIComponent(junk)}`,
+      );
+      expect(res.json.data.items).toHaveLength(3);
+    }
+    expect((await history(ATHLETE_C, "?limit=0")).status).toBe(422);
+    expect((await history(ATHLETE_C, "?limit=51")).status).toBe(422);
+    expect((await history(null)).status).toBe(401);
+  });
+
+  it("lists repeating forms paused for everyone or for this athlete only", async () => {
+    const weekly = { trigger: "weekly", weekday: 7, timeLocal: "09:00" };
+    const pause = async (coach: string, id: string) => {
+      const res = await http(
+        "PATCH",
+        `/trainers/me/form-schedules/${id}`,
+        coach,
+        { status: "paused" },
+      );
+      expect(res.status).toBe(200);
+    };
+    // Paused for everyone.
+    const daily = await makeForm(COACH_A, "Daily check-in");
+    const dailyRule = await makeSchedule(COACH_A, {
+      formId: daily.id,
+      trigger: "daily",
+      timeLocal: "08:00",
+      audience: "all_clients",
+    });
+    await pause(COACH_A, dailyRule.id);
+    // Paused for C only.
+    const check = await makeForm(COACH_A, "Weekly check-in");
+    const checkRule = await makeSchedule(COACH_A, {
+      ...weekly,
+      formId: check.id,
+      audience: "all_clients",
+    });
+    const mine = await http(
+      "PUT",
+      `/trainers/me/clients/${ATHLETE_C}/forms/${check.id}/setup`,
+      COACH_A,
+      { status: "paused", scheduleId: checkRule.id },
+    );
+    expect(mine.status).toBe(200);
+    // Not listed: a paused once rule; a paused rule beside an active one;
+    // an excluded client; an archived form; a coach whose coaching ended.
+    const once = await makeForm(COACH_A, "Progress review");
+    const onceRule = await makeSchedule(COACH_A, {
+      formId: once.id,
+      trigger: "once",
+      audience: "selected",
+      clientIds: [ATHLETE_E],
+    });
+    await pause(COACH_A, onceRule.id);
+    const both = await makeForm(COACH_A, "Habits");
+    const bothPaused = await makeSchedule(COACH_A, {
+      ...weekly,
+      formId: both.id,
+      audience: "all_clients",
+    });
+    await makeSchedule(COACH_A, {
+      trigger: "daily",
+      timeLocal: "07:00",
+      formId: both.id,
+      audience: "all_clients",
+    });
+    await pause(COACH_A, bothPaused.id);
+    const gone = await makeForm(COACH_A, "Excluded");
+    const goneRule = await makeSchedule(COACH_A, {
+      ...weekly,
+      formId: gone.id,
+      audience: "selected",
+      clientIds: [ATHLETE_C],
+    });
+    await pause(COACH_A, goneRule.id);
+    const excluded = await http(
+      "PUT",
+      `/trainers/me/clients/${ATHLETE_C}/forms/${gone.id}/setup`,
+      COACH_A,
+      { status: "excluded", scheduleId: goneRule.id },
+    );
+    expect(excluded.status).toBe(200);
+    const archived = await makeForm(COACH_A, "Archived");
+    const archivedRule = await makeSchedule(COACH_A, {
+      ...weekly,
+      formId: archived.id,
+      audience: "all_clients",
+    });
+    await pause(COACH_A, archivedRule.id);
+    await http("DELETE", `/trainers/me/forms/${archived.id}`, COACH_A);
+    const marcus = await makeForm(COACH_B, "Rehab check");
+    const marcusRule = await makeSchedule(COACH_B, {
+      ...weekly,
+      formId: marcus.id,
+      audience: "all_clients",
+    });
+    await pause(COACH_B, marcusRule.id);
+    await end(COACH_B, ATHLETE_C);
+
+    const c = await history(ATHLETE_C);
+    expect(
+      c.json.data.paused.map((p: Json) => [p.title, p.trigger, p.coach.name]),
+    ).toEqual([
+      ["Daily check-in", "daily", "Ellie"],
+      ["Weekly check-in", "weekly", "Ellie"],
+    ]);
+    expect(c.json.data.paused[0]).toMatchObject({
+      formId: daily.id,
+      coach: { id: COACH_A },
+      pausedAt: expect.any(String),
+    });
+    // E: only the daily rule paused for everyone (the once rule isn't
+    // repeating; C's own pause isn't E's).
+    const e = await history(ATHLETE_E);
+    expect(e.json.data.paused.map((p: Json) => p.title)).toEqual([
+      "Daily check-in",
+    ]);
+    // An athlete with no coach.
+    expect((await history(ATHLETE_F)).json.data).toMatchObject({
+      items: [],
+      paused: [],
+    });
+  });
+});

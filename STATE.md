@@ -1,5 +1,45 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-29 — Athlete forms follow-ups: push opens the form, Done and missed, Filled for you ([PER-154](https://linear.app/evans-software-solutions/issue/PER-154); branch `claude/per-154-forms-followups`)
+
+Finishes PER-130 (#571). Backend and mobile; no migration, no native change.
+Backend changes are additive (1.2.0 never calls the new route).
+
+- **Form pushes:** `form_request` and `form_reminder` pushes add
+  `data.deepLink = persistencemobile://forms/<requestId>`
+  (`formDeepLink`, `scheduler/jobs/formRequests.ts`). A custom-scheme link
+  on purpose: the 1.2.0 resolver maps an unknown scheme host to Home, while
+  a bare `/(app)/forms/<id>` would pass through to a route 1.2.0 doesn't
+  have (the PER-96 not-found loop). Mobile `deep-link.ts` maps
+  `forms/<id>` (plain id only) to `/(app)/forms/<id>`.
+- **`GET /users/me/form-history?cursor=&limit=`** (`listAthleteHistory`,
+  `listAthletePausedForms` in `requestsRepository.ts`): the caller's own
+  completed requests (response answers, its version's questions, reply,
+  reviewedAt) and missed ones past the 7-day late window (same rule as
+  `answerable`), newest sent first, keyset `(sent_at, id)`, limit ≤ 50.
+  `replaced` = a later non-cancelled request of the same form on the same
+  relationship. `paused`: weekly/daily forms (effective trigger) from
+  ACTIVE coaches where every reaching rule is paused (whole rule or this
+  client), archived forms left out. Pauses have no end date, so there is
+  no "until".
+- **Mobile:** `cached_form_history` (one JSON row per user, cleared on
+  sign-out), `useAthleteFormHistory`. `coachFormsView` merges this phone's
+  rows with the server's (server wins per request), five newest, then
+  paused. Section is "Done and missed". Past response:
+  `app/(app)/forms/past/[id].tsx` from the cache (offline); photos via
+  `GET /users/me/media/:id` when online (`getMyMediaView`).
+- **Filled for you:** `formPrefill.service.ts`. `sessions_done` = training
+  log over today (daily) or the last 7 days, only when the log reaches back
+  that far; `weight` = latest Body weigh-in within 7 days, kg or lb. Never
+  over a saved draft answer. `progress_photos` photo questions take front /
+  side / back (`useProgressPhotoCapture`); the front is the form answer
+  (backend takes one photo per question) and all three save to Photos
+  through `savePendingProgressPhotosCommand` after the form sends.
+- **Copy:** `HEALTH_SCREENING_COPY` set (Brad, 29 Nov) with
+  `healthScreeningCopy(firstName)`; coach declaration draft markers removed
+  (text and version unchanged).
+- Not verified: device, staging, a real push tap.
+
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 
 Screens for design E on PER-120's backend (#570). Plain `stream-chat@9.55.0`

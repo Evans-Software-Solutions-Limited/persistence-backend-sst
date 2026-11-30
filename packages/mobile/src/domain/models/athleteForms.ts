@@ -1,4 +1,5 @@
 import type { FormTrigger, Question } from "./coachForms";
+import type { PendingProgressPhoto, ProgressPhotoPose } from "./progressPhotos";
 
 /**
  * PER-130 (APP-C2): the athlete's side of coach forms (backend design C, D3
@@ -8,6 +9,7 @@ import type { FormTrigger, Question } from "./coachForms";
  *   POST /users/me/form-requests/:id/response   → 201 response, or
  *        409 `request_closed` / 422 `invalid_answers` / 404
  *   POST /users/me/media/uploads                → FormAnswerUpload (BE-F1)
+ *   GET  /users/me/form-history                 → AthleteFormHistory (PER-154)
  *
  * camelCase on the wire, so the adapter passes payloads straight through.
  */
@@ -69,9 +71,23 @@ export type AnswerValue =
   | null
   | string[]
   | { value: boolean | null; details: string }
-  | { uri: string | null; mediaId: string | null };
+  | PhotoAnswer;
 
-export type PhotoAnswer = { uri: string | null; mediaId: string | null };
+/**
+ * PER-154 (C4f): a `progress_photos` question takes a front, side and back
+ * photo, kept on the phone as progress photos. The front is the answer the
+ * coach sees (`uri` / `mediaId`); all three save to Photos when it sends.
+ */
+export type ProgressPoses = Record<
+  ProgressPhotoPose,
+  PendingProgressPhoto | null
+>;
+
+export type PhotoAnswer = {
+  uri: string | null;
+  mediaId: string | null;
+  poses?: ProgressPoses;
+};
 export type YesNoAnswer = { value: boolean | null; details: string };
 
 /**
@@ -110,7 +126,75 @@ export type LocalFormState = {
 export const NO_LONGER_NEEDED = "This check-in is no longer needed";
 
 /**
- * C10q health-screening line. Brad and the team write it (PER-90, 18 Nov);
- * until then nothing is shown in its place.
+ * C10q health-screening line, approved by Brad on 29 Nov (PER-154).
+ * `{coach}` is the coach's first name, as in "Only Ellie sees your answers."
+ * before it; `healthScreeningCopy` fills it in.
  */
-export const HEALTH_SCREENING_COPY: string | null = null;
+export const HEALTH_SCREENING_COPY =
+  "These questions help {coach} make sure your training is safe for you. Answer honestly, and tell {coach} if anything changes. If you have a medical condition or injury, are pregnant, or have been told to avoid exercise, check with a doctor before you start.";
+
+/** The health-screening line with the coach's first name ("your coach" without one). */
+export function healthScreeningCopy(coachFirstName: string | null): string {
+  const name = coachFirstName?.trim() || "your coach";
+  return HEALTH_SCREENING_COPY.replaceAll("{coach}", name);
+}
+
+// ── PER-154: past responses, missed and paused ("Done and missed") ──────────
+
+/** A past response's answers, with the questions it answered and the reply. */
+export type PastFormResponse = {
+  id: string;
+  submittedAt: string;
+  /** Sent after it was due. */
+  late: boolean;
+  /** `{ [question id]: answer }`, as the API stored it. */
+  answers: Record<string, unknown>;
+  reviewedAt: string | null;
+  /** The coach's reply ("Ellie replied"), or null. */
+  replyText: string | null;
+  version: { id: string; version: number; questions: Question[] };
+};
+
+/**
+ * One past form (`GET /users/me/form-history` → `items[]`): completed, with
+ * its response, or missed (past its due date and the 7-day late window).
+ */
+export type FormHistoryItem = {
+  requestId: string;
+  formId: string;
+  title: string;
+  coach: { id: string; name: string | null };
+  trigger: FormTrigger;
+  periodKey: string;
+  sentAt: string;
+  dueAt: string | null;
+  status: "completed" | "missed";
+  /** Missed, and a later request of the same form came after it. */
+  replaced: boolean;
+  response: PastFormResponse | null;
+};
+
+/** A repeating form a coach has paused for this athlete (C10r). */
+export type PausedForm = {
+  formId: string;
+  title: string;
+  coach: { id: string; name: string | null };
+  trigger: FormTrigger;
+  pausedAt: string;
+};
+
+/** `GET /users/me/media/:mediaId`: a 15-minute view link to the athlete's own photo. */
+export type MediaView = {
+  mediaId: string;
+  contentType: string;
+  url: string;
+  expiresAt: string;
+};
+
+/** `GET /users/me/form-history`, cached in `cached_form_history`. */
+export type AthleteFormHistory = {
+  items: FormHistoryItem[];
+  paused: PausedForm[];
+  nextCursor: string | null;
+  asOf: string;
+};

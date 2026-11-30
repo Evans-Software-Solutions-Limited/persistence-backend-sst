@@ -78,6 +78,8 @@ import type {
   AthleteFormRequests,
   FormAnswerUpload,
   FormResponseSubmit,
+  AthleteFormHistory,
+  MediaView,
 } from "@/domain/models/athleteForms";
 import type {
   ClientProfileDetail,
@@ -2016,6 +2018,17 @@ export interface ApiPort extends ReferralsPort {
    * and frozen; athletes active only.
    */
   getChatChannels(): Promise<Result<ChatChannel[], ApiError>>;
+
+  // -- PER-154: the athlete's past forms ("Done and missed") --
+
+  /**
+   * `GET /users/me/form-history?limit=50`: completed responses (answers,
+   * questions and the coach's reply) and missed forms, newest first, plus
+   * the repeating forms a coach has paused for them.
+   */
+  getMyFormHistory(): Promise<Result<AthleteFormHistory, ApiError>>;
+  /** `GET /users/me/media/:mediaId`: a past response's photo (owner only). */
+  getMyMediaView(mediaId: string): Promise<Result<MediaView, ApiError>>;
 }
 
 /** An invited-client call refused with the server's own `code`. */

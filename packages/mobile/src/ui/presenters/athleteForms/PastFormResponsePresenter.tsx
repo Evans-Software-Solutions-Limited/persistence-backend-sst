@@ -1,0 +1,218 @@
+import { ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text, View } from "@tamagui/core";
+
+import { Btn } from "@/ui/components/foundation/Btn";
+import { IconCamera } from "@/ui/components/icons";
+import { BackLink } from "@/ui/presenters/coachForms/kit";
+import { PhotoImage } from "@/ui/presenters/progressPhotos/PhotoTile";
+import type { PastResponseView } from "@/domain/services/athleteFormHistory.service";
+
+/**
+ * PER-154 — a past response, opened from the Coach tab's "Done and missed"
+ * chevron (C10p). The canvas has no board for this page, so it reuses C4f's
+ * pieces: "‹ Coach", the uppercase eyebrow, the display title, then the
+ * coach's reply card and each question with its answer.
+ */
+
+export type PastPhoto = { uri: string; cacheKey: string };
+
+export type PastFormResponsePresenterProps = {
+  state: "loading" | "ready" | "missing";
+  view: PastResponseView | null;
+  /** View links by media id, once fetched; "failed" when the link wasn't given. */
+  photos: Record<string, PastPhoto | "failed">;
+  online: boolean;
+  onClose(): void;
+};
+
+/** New copy (PER-154). */
+export const PHOTO_NEEDS_CONNECTION = "This photo shows when you’re online.";
+export const RESPONSE_GONE = "This response isn’t on this phone";
+export const PHOTO_FAILED = "This photo couldn’t load.";
+
+function Photo(p: {
+  photo: PastPhoto | "failed" | undefined;
+  online: boolean;
+}) {
+  if (p.photo && p.photo !== "failed") {
+    return (
+      <View
+        width={160}
+        height={213}
+        borderRadius={12}
+        overflow="hidden"
+        backgroundColor="$surface2"
+      >
+        <PhotoImage
+          uri={p.photo.uri}
+          cacheKey={p.photo.cacheKey}
+          testID="past-response-photo"
+        />
+      </View>
+    );
+  }
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={8}
+      testID="past-response-photo-pending"
+    >
+      <IconCamera size={16} color="#8A8A98" />
+      <Text fontFamily="$body" fontSize={13.5} color="$text3">
+        {!p.online
+          ? PHOTO_NEEDS_CONNECTION
+          : p.photo === "failed"
+            ? PHOTO_FAILED
+            : "Loading photo…"}
+      </Text>
+    </View>
+  );
+}
+
+export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
+  const insets = useSafeAreaInsets();
+  const view = p.view;
+  return (
+    <View flex={1} backgroundColor="$bg" paddingTop={insets.top}>
+      <View
+        flexDirection="row"
+        alignItems="center"
+        paddingHorizontal={10}
+        height={52}
+      >
+        <BackLink label="Coach" onPress={p.onClose} testID="past-close" />
+      </View>
+      {p.state === "loading" ? (
+        <View flex={1} testID="past-response-loading" />
+      ) : p.state === "missing" || !view ? (
+        <View
+          flex={1}
+          paddingHorizontal={20}
+          paddingTop={24}
+          gap={18}
+          testID="past-response-missing"
+        >
+          <Text
+            fontFamily="$display"
+            fontWeight="800"
+            fontSize={26}
+            lineHeight={32}
+            letterSpacing={-0.6}
+            color="$text"
+            accessibilityRole="header"
+          >
+            {RESPONSE_GONE}
+          </Text>
+          <Btn
+            variant="filled"
+            tone="trainer"
+            size="lg"
+            full
+            onPress={p.onClose}
+          >
+            Back to Coach
+          </Btn>
+        </View>
+      ) : (
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingBottom: Math.max(insets.bottom, 12) + 24,
+          }}
+          testID="past-response"
+        >
+          <Text
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={11}
+            lineHeight={14}
+            letterSpacing={2.6}
+            textTransform="uppercase"
+            color="$accentTrainer"
+            testID="past-response-sent"
+          >
+            {view.sentLine}
+          </Text>
+          <Text
+            fontFamily="$display"
+            fontWeight="800"
+            fontSize={26}
+            lineHeight={32}
+            letterSpacing={-0.6}
+            color="$text"
+            marginTop={8}
+            accessibilityRole="header"
+          >
+            {view.title}
+          </Text>
+          {view.reply ? (
+            <View
+              marginTop={16}
+              padding={14}
+              borderRadius={14}
+              backgroundColor="rgba(167,139,250,0.08)"
+              borderWidth={1}
+              borderColor="rgba(167,139,250,0.24)"
+              gap={4}
+              testID="past-response-reply"
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={12.5}
+                color="$accentTrainer"
+              >
+                {view.reply.heading}
+              </Text>
+              <Text
+                fontFamily="$body"
+                fontSize={15}
+                lineHeight={21}
+                color="$text"
+              >
+                {view.reply.text}
+              </Text>
+            </View>
+          ) : null}
+          <View marginTop={18}>
+            {view.answers.map((a, i) => (
+              <View
+                key={a.questionId}
+                paddingVertical={14}
+                borderTopWidth={i === 0 ? 1 : 0}
+                borderBottomWidth={1}
+                borderColor="$border"
+                gap={6}
+                testID={`past-answer-${i}`}
+              >
+                <Text
+                  fontFamily="$body"
+                  fontSize={12.5}
+                  lineHeight={17}
+                  color="$text3"
+                >
+                  {a.prompt}
+                </Text>
+                {a.photoMediaId ? (
+                  <Photo photo={p.photos[a.photoMediaId]} online={p.online} />
+                ) : (
+                  <Text
+                    fontFamily="$body"
+                    fontWeight="500"
+                    fontSize={15}
+                    lineHeight={21}
+                    color="$text"
+                  >
+                    {a.text}
+                  </Text>
+                )}
+              </View>
+            ))}
+          </View>
+        </ScrollView>
+      )}
+    </View>
+  );
+}

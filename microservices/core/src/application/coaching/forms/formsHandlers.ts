@@ -24,7 +24,10 @@ import {
 } from "./scheduleRepository";
 import {
   REPLY_MAX,
+  HISTORY_MAX,
   endedCoachView,
+  listAthleteHistory,
+  listAthletePausedForms,
   listAthleteRequests,
   listClientForms,
   listCoachResponses,
@@ -625,6 +628,37 @@ export const athleteFormRequestsHandler = authed()
       query: t.Object({
         status: t.Optional(t.String({ maxLength: 40 })),
         since: t.Optional(t.String({ maxLength: 40 })),
+      }),
+    },
+  )
+  // PER-154 (C10p/C10r "Done and missed"): the athlete's own completed and
+  // missed forms, with each response's answers, questions and the coach's
+  // reply, plus the repeating forms their coaches have paused for them.
+  // A new resource: 1.2.0 phones never call it.
+  .get(
+    "/users/me/form-history",
+    async (ctx) => {
+      const userId = getUser(ctx).sub;
+      const [history, paused] = await Promise.all([
+        listAthleteHistory(userId, {
+          cursor: ctx.query.cursor,
+          limit: ctx.query.limit,
+        }),
+        listAthletePausedForms(userId),
+      ]);
+      return {
+        data: {
+          items: history.items,
+          paused,
+          nextCursor: history.nextCursor,
+          asOf: history.asOf,
+        },
+      };
+    },
+    {
+      query: t.Object({
+        cursor: t.Optional(t.String({ maxLength: 120 })),
+        limit: t.Optional(t.Numeric({ minimum: 1, maximum: HISTORY_MAX })),
       }),
     },
   )

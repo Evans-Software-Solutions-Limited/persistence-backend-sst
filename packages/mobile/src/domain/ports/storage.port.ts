@@ -62,6 +62,7 @@ import type { UserMeal } from "@/domain/models/userMeals";
 import type {
   AthleteFormRequests,
   LocalFormState,
+  AthleteFormHistory,
 } from "@/domain/models/athleteForms";
 import type {
   ChatMessage,
@@ -1498,6 +1499,14 @@ export interface StoragePort {
   ): void;
   /** Drop it when the server refuses access (switch off, coaching ended). */
   clearCachedCoachClientPhotos(userId: string, clientId: string): void;
+
+  // -- PER-154: the athlete's past forms --
+  /**
+   * The last read of `GET /users/me/form-history` (`cached_form_history`),
+   * so "Done and missed" and a past response open offline. Null until read.
+   */
+  getCachedFormHistory(userId: string): AthleteFormHistory | null;
+  cacheFormHistory(userId: string, value: AthleteFormHistory): void;
 }
 
 /**

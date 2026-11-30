@@ -5,9 +5,14 @@ import { schemaResolver, type ServerFieldMap } from "@/shared/form";
 import type {
   AnswerValue,
   PhotoAnswer,
+  ProgressPoses,
   YesNoAnswer,
 } from "@/domain/models/athleteForms";
 import type { Question } from "@/domain/models/coachForms";
+import {
+  PROGRESS_PHOTO_POSES,
+  type PendingProgressPhoto,
+} from "@/domain/models/progressPhotos";
 
 /**
  * PER-130 (C4f): an athlete filling in a coach's form, as a react-hook-form
@@ -32,6 +37,8 @@ export const SCALE_MIN = 1;
 export const SCALE_MAX = 5;
 
 export const REQUIRED_PROBLEM = "This question needs an answer.";
+/** New copy (PER-154): a progress-photos question with only some poses. */
+export const ALL_POSES_PROBLEM = "Add a front, side and back photo.";
 export const SERVER_PROBLEM = "Check this answer.";
 
 export const fieldOf = (index: number) => `q${index}`;
@@ -48,10 +55,26 @@ export function emptyAnswer(q: Question): AnswerValue {
     case "yes_no":
       return { value: null, details: "" };
     case "photo":
-      return { uri: null, mediaId: null };
+      return isProgressPhotos(q)
+        ? { uri: null, mediaId: null, poses: emptyPoses() }
+        : { uri: null, mediaId: null };
     default:
       return null;
   }
+}
+
+/** PER-154: a photo question that takes progress photos (C4f). */
+export function isProgressPhotos(q: Question): boolean {
+  return q.type === "photo" && q.prefill === "progress_photos";
+}
+
+export function emptyPoses(): ProgressPoses {
+  return { front: null, side: null, back: null };
+}
+
+/** How many of the three poses a progress-photos answer has. */
+export function posesTaken(v: PhotoAnswer): number {
+  return PROGRESS_PHOTO_POSES.filter((pose) => v.poses?.[pose]).length;
 }
 
 /** Default values for every question, with any saved draft on top. */
@@ -116,6 +139,12 @@ export function prepareAnswer(
     }
     case "photo":
       if (!isPhoto(raw)) return undefined;
+      // PER-154: all three poses or none; the front is the answer.
+      if (isProgressPhotos(q) && raw.poses) {
+        const taken = posesTaken(raw);
+        if (taken === 0) return undefined;
+        if (taken < PROGRESS_PHOTO_POSES.length) return "partial";
+      }
       if (raw.mediaId) return { mediaId: raw.mediaId };
       return raw.uri ? "local" : undefined;
   }
@@ -171,10 +200,13 @@ function answerSchema(q: Question): TSchema {
         },
       );
     case "photo":
-      return Type.Union([
-        Type.Literal("local"),
-        Type.Object({ mediaId: Type.String({ minLength: 1 }) }),
-      ]);
+      return Type.Union(
+        [
+          Type.Literal("local"),
+          Type.Object({ mediaId: Type.String({ minLength: 1 }) }),
+        ],
+        isProgressPhotos(q) ? { errorMessage: ALL_POSES_PROBLEM } : {},
+      );
   }
 }
 
@@ -234,7 +266,7 @@ export function answerForm(questions: readonly Question[]): AnswerForm {
     const out: Record<string, unknown> = {};
     questions.forEach((q, i) => {
       const v = prepareAnswer(q, values[fieldOf(i)]);
-      if (v === undefined || v === "local") return;
+      if (v === undefined || v === "local" || v === "partial") return;
       // defineProperty: a question id of `__proto__` stays an own key.
       Object.defineProperty(out, q.id, {
         value: v,
@@ -289,4 +321,24 @@ export function firstErrorIndex(
     if (errors[fieldOf(i)]) return i;
   }
   return null;
+}
+
+/**
+ * PER-154: each answered progress-photos question's three photos, front,
+ * side, back, to save to Photos once the form has sent.
+ */
+export function progressPhotoSets(
+  questions: readonly Question[],
+  values: AnswerValues,
+): PendingProgressPhoto[][] {
+  const out: PendingProgressPhoto[][] = [];
+  questions.forEach((q, i) => {
+    const v = values[fieldOf(i)];
+    if (!isProgressPhotos(q) || !isPhoto(v) || !v.poses) return;
+    const photos = PROGRESS_PHOTO_POSES.map((pose) => v.poses![pose]);
+    if (photos.every((p): p is PendingProgressPhoto => p !== null)) {
+      out.push(photos);
+    }
+  });
+  return out;
 }

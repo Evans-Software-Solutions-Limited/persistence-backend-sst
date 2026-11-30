@@ -230,3 +230,25 @@ it.each(["form_request", "form_reminder"])(
     expect(resolveNotificationRoute(null, type, null)).toBe("/(app)/(tabs)");
   },
 );
+
+describe("PER-154: form push deep links", () => {
+  const id = "0b9c6f2e-6d8a-4f1e-9a51-3c2d7e8f9a10";
+
+  it.each([
+    `persistencemobile://forms/${id}`,
+    `persistencemobile-staging://forms/${id}`,
+    `persistencemobile-dev://forms/${id}`,
+  ])("%s opens that form, with no type or entity (a push tap)", (link) => {
+    expect(resolveNotificationRoute(link)).toBe(`/(app)/forms/${id}`);
+  });
+
+  it.each([
+    "persistencemobile://forms/",
+    "persistencemobile://forms",
+    `persistencemobile://forms/${id}/extra`,
+    "persistencemobile://forms/../(tabs)",
+    "persistencemobile://forms/a b",
+  ])("a malformed form link (%s) falls back to Home", (link) => {
+    expect(resolveNotificationRoute(link)).toBe(HOME_ROUTE);
+  });
+});

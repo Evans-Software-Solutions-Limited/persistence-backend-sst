@@ -18,6 +18,9 @@ import {
   type SendNowOutcome,
 } from "@/application/commands/athleteForms.command";
 import { processSyncQueue } from "@/application/commands/sync.command";
+import { savePendingProgressPhotosCommand } from "@/application/commands/progressPhotos.command";
+import type { PendingProgressPhoto } from "@/domain/models/progressPhotos";
+import { localDayISO } from "@/shared/utils";
 import type {
   AnswerValue,
   AthleteFormRequest,
@@ -142,6 +145,11 @@ export type AthleteFormActions = {
       values: Record<string, AnswerValue>,
     ) => Record<string, unknown>,
   ) => Promise<{ outcome: SendNowOutcome; draft: Record<string, AnswerValue> }>;
+  /**
+   * PER-154 (C4f): save a sent form's progress photos (front, side, back) to
+   * Photos, through the progress-photos upload worker (PER-137).
+   */
+  saveProgressPhotos: (sets: readonly PendingProgressPhoto[][]) => void;
 };
 
 export function useAthleteFormActions(): AthleteFormActions {
@@ -205,6 +213,21 @@ export function useAthleteFormActions(): AthleteFormActions {
         );
         notifyFormLocalsChanged();
         return result;
+      },
+      saveProgressPhotos: (sets) => {
+        const uid = userRef.current;
+        if (!uid) return;
+        for (const photos of sets) {
+          try {
+            savePendingProgressPhotosCommand(storage, uid, {
+              takenOn: localDayISO(),
+              photos,
+            });
+          } catch (err) {
+            // The form has sent; a set that can't be kept doesn't undo that.
+            console.warn("[useAthleteFormActions] photos not saved:", err);
+          }
+        }
       },
     }),
     [api, storage, drain],

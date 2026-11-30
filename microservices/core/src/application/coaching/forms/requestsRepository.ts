@@ -7,7 +7,10 @@ import {
   gt,
   gte,
   inArray,
+  isNotNull,
+  isNull,
   lt,
+  max,
   ne,
   or,
   sql,
@@ -406,6 +409,299 @@ export async function submitResponse(
   });
   if (pendingEvent) await deliverCoachEvents([pendingEvent]);
   return result;
+}
+
+// ─── Athlete history (PER-154) ───────────────────────────────────────────────
+
+/**
+ * One past form on the athlete's Coach tab ("Done and missed", C10p/C10r):
+ *  - `completed`: their response, with the coach's reply and the questions
+ *    it answered (its own version), so it opens offline;
+ *  - `missed`: past its due date and the 7-day late window, so it can no
+ *    longer be sent. `replaced` is true when a later request of the same
+ *    form came after it ("Missed. The next one replaced it.").
+ * Cancelled requests are left out: the coach withdrew them.
+ */
+export interface AthleteHistoryItemDTO {
+  requestId: string;
+  formId: string;
+  title: string;
+  coach: { id: string; name: string | null };
+  trigger: string;
+  periodKey: string;
+  sentAt: string;
+  dueAt: string | null;
+  status: "completed" | "missed";
+  replaced: boolean;
+  response: {
+    id: string;
+    submittedAt: string;
+    late: boolean;
+    answers: Record<string, unknown>;
+    reviewedAt: string | null;
+    replyText: string | null;
+    version: { id: string; version: number; questions: Question[] };
+  } | null;
+}
+
+/**
+ * A repeating form the coach has paused for this athlete (C10r "Paused by
+ * Ellie"): every rule of the form that reaches them is paused, for everyone
+ * or for them only. Pauses have no end date, so there is no "until".
+ */
+export interface AthletePausedFormDTO {
+  formId: string;
+  title: string;
+  coach: { id: string; name: string | null };
+  trigger: string;
+  pausedAt: string;
+}
+
+export const HISTORY_PAGE = 30;
+export const HISTORY_MAX = 50;
+
+function parseHistoryCursor(raw: string | undefined) {
+  if (!raw) return null;
+  const at = raw.indexOf("_");
+  if (at <= 0) return null;
+  const date = new Date(raw.slice(0, at));
+  const id = raw.slice(at + 1);
+  return Number.isNaN(date.getTime()) || id === "" ? null : { date, id };
+}
+
+/**
+ * `GET /users/me/form-history`: the athlete's own completed and missed
+ * forms, newest sent first, keyset-paged by `(sent_at, id)`. Only rows with
+ * `client_id = caller`; every coach's forms, so a phone can show any coach.
+ */
+export async function listAthleteHistory(
+  clientId: string,
+  opts: { cursor?: string; limit?: number } = {},
+  now = new Date(),
+): Promise<{
+  items: AthleteHistoryItemDTO[];
+  nextCursor: string | null;
+  asOf: string;
+}> {
+  const asOf = listAsOf(now);
+  const limit = Math.min(Math.max(opts.limit ?? HISTORY_PAGE, 1), HISTORY_MAX);
+  const after = parseHistoryCursor(opts.cursor);
+  const lateCutoff = new Date(now.getTime() - LATE_WINDOW_MS);
+  const rows = await getDb()
+    .select({
+      request: coachFormRequests,
+      title: coachForms.title,
+      coachName: profiles.fullName,
+      version: coachFormVersions,
+      response: coachFormResponses,
+    })
+    .from(coachFormRequests)
+    .innerJoin(coachForms, eq(coachForms.id, coachFormRequests.formId))
+    .innerJoin(
+      coachFormVersions,
+      eq(coachFormVersions.id, coachFormRequests.formVersionId),
+    )
+    .leftJoin(profiles, eq(profiles.id, coachFormRequests.trainerId))
+    .leftJoin(
+      coachFormResponses,
+      eq(coachFormResponses.requestId, coachFormRequests.id),
+    )
+    .where(
+      and(
+        eq(coachFormRequests.clientId, clientId),
+        or(
+          eq(coachFormRequests.status, "completed"),
+          // The same rule as `answerable`: missed (or pending past due)
+          // AND past the late window. No due date never closes.
+          and(
+            inArray(coachFormRequests.status, ["pending", "missed"]),
+            isNotNull(coachFormRequests.dueAt),
+            lt(coachFormRequests.dueAt, lateCutoff),
+          ),
+        ),
+        after
+          ? or(
+              lt(coachFormRequests.sentAt, after.date),
+              and(
+                eq(coachFormRequests.sentAt, after.date),
+                lt(coachFormRequests.id, after.id),
+              ),
+            )
+          : undefined,
+      ),
+    )
+    .orderBy(desc(coachFormRequests.sentAt), desc(coachFormRequests.id))
+    .limit(limit + 1);
+  const page = rows.slice(0, limit);
+  // "The next one replaced it": the latest live send of each missed form,
+  // per relationship, in one query for the page.
+  const missed = page.filter((row) => row.request.status !== "completed");
+  const latest = new Map<string, number>();
+  if (missed.length > 0) {
+    const sends = await getDb()
+      .select({
+        relationshipId: coachFormRequests.relationshipId,
+        formId: coachFormRequests.formId,
+        lastSentAt: max(coachFormRequests.sentAt),
+      })
+      .from(coachFormRequests)
+      .where(
+        and(
+          eq(coachFormRequests.clientId, clientId),
+          inArray(coachFormRequests.relationshipId, [
+            ...new Set(missed.map((row) => row.request.relationshipId)),
+          ]),
+          inArray(coachFormRequests.formId, [
+            ...new Set(missed.map((row) => row.request.formId)),
+          ]),
+          ne(coachFormRequests.status, "cancelled"),
+        ),
+      )
+      .groupBy(coachFormRequests.relationshipId, coachFormRequests.formId);
+    for (const send of sends) {
+      if (send.lastSentAt) {
+        latest.set(
+          `${send.relationshipId}|${send.formId}`,
+          new Date(send.lastSentAt).getTime(),
+        );
+      }
+    }
+  }
+  const items: AthleteHistoryItemDTO[] = page.map((row) => {
+    const r = row.request;
+    const lastSent = latest.get(`${r.relationshipId}|${r.formId}`);
+    const response = row.response;
+    return {
+      requestId: r.id,
+      formId: r.formId,
+      title: row.title,
+      coach: { id: r.trainerId, name: row.coachName ?? null },
+      trigger: r.trigger,
+      periodKey: r.periodKey,
+      sentAt: r.sentAt.toISOString(),
+      dueAt: r.dueAt ? r.dueAt.toISOString() : null,
+      status: r.status === "completed" ? "completed" : "missed",
+      replaced:
+        r.status !== "completed" &&
+        lastSent !== undefined &&
+        lastSent > r.sentAt.getTime(),
+      response: response
+        ? {
+            id: response.id,
+            submittedAt: response.submittedAt.toISOString(),
+            late: r.late,
+            answers: response.answers,
+            reviewedAt: response.reviewedAt
+              ? response.reviewedAt.toISOString()
+              : null,
+            replyText: response.replyText,
+            version: {
+              id: row.version.id,
+              version: row.version.version,
+              questions: row.version.questions as Question[],
+            },
+          }
+        : null,
+    };
+  });
+  const last = rows.length > limit ? rows[limit - 1]!.request : null;
+  return {
+    items,
+    nextCursor: last ? `${last.sentAt.toISOString()}_${last.id}` : null,
+    asOf,
+  };
+}
+
+const RECURRING = new Set(["weekly", "daily"]);
+
+/**
+ * The athlete's repeating forms that every reaching rule has paused, from
+ * their active coaches only, oldest pause first. A rule reaches them the
+ * same way as the coach's Check-ins tab (`listClientForms`): `selected`
+ * needs a target row, `all_clients` anyone not excluded.
+ */
+export async function listAthletePausedForms(
+  clientId: string,
+): Promise<AthletePausedFormDTO[]> {
+  const rows = await getDb()
+    .select({
+      schedule: coachFormSchedules,
+      target: coachFormScheduleClients,
+      title: coachForms.title,
+      coachName: profiles.fullName,
+    })
+    .from(coachFormSchedules)
+    .innerJoin(
+      ptClientRelationships,
+      and(
+        eq(ptClientRelationships.trainerId, coachFormSchedules.trainerId),
+        eq(ptClientRelationships.clientId, clientId),
+        eq(ptClientRelationships.status, "active"),
+      ),
+    )
+    .innerJoin(coachForms, eq(coachForms.id, coachFormSchedules.formId))
+    .leftJoin(
+      coachFormScheduleClients,
+      and(
+        eq(coachFormScheduleClients.scheduleId, coachFormSchedules.id),
+        eq(coachFormScheduleClients.relationshipId, ptClientRelationships.id),
+      ),
+    )
+    .leftJoin(profiles, eq(profiles.id, coachFormSchedules.trainerId))
+    .where(
+      and(
+        ne(coachFormSchedules.status, "stopped"),
+        isNull(coachForms.archivedAt),
+      ),
+    );
+  type Entry = {
+    dto: AthletePausedFormDTO;
+    paused: boolean;
+    recurring: boolean;
+  };
+  const byForm = new Map<string, Entry>();
+  for (const { schedule: s, target, title, coachName } of rows) {
+    const reaches =
+      s.audience === "selected"
+        ? target !== null && target.status !== "excluded"
+        : target === null || target.status !== "excluded";
+    if (!reaches) continue;
+    const trigger = effectiveTrigger(s, target?.override ?? null);
+    const pausedHere = s.status === "paused" || target?.status === "paused";
+    const at =
+      s.status === "paused"
+        ? s.updatedAt
+        : target?.status === "paused"
+          ? target.updatedAt
+          : null;
+    const entry = byForm.get(s.formId);
+    if (!entry) {
+      byForm.set(s.formId, {
+        dto: {
+          formId: s.formId,
+          title,
+          coach: { id: s.trainerId, name: coachName ?? null },
+          trigger,
+          pausedAt: (at ?? s.updatedAt).toISOString(),
+        },
+        paused: pausedHere,
+        recurring: RECURRING.has(trigger),
+      });
+      continue;
+    }
+    entry.paused = entry.paused && pausedHere;
+    if (RECURRING.has(trigger)) {
+      entry.recurring = true;
+      entry.dto.trigger = trigger;
+    }
+    if (at && at.toISOString() > entry.dto.pausedAt) {
+      entry.dto.pausedAt = at.toISOString();
+    }
+  }
+  return [...byForm.values()]
+    .filter((e) => e.paused && e.recurring)
+    .map((e) => e.dto)
+    .sort((a, b) => a.pausedAt.localeCompare(b.pausedAt));
 }
 
 // ─── Coach ───────────────────────────────────────────────────────────────────

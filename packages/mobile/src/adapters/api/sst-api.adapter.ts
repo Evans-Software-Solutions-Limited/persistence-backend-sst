@@ -239,6 +239,8 @@ import type {
   AthleteFormRequests,
   FormAnswerUpload,
   FormResponseSubmit,
+  AthleteFormHistory,
+  MediaView,
 } from "@/domain/models/athleteForms";
 import {
   ok,
@@ -3767,6 +3769,20 @@ export class SSTApiAdapter implements ApiPort {
 
   async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {
     return this.requestEnvelope<ChatChannel[]>("/chat/channels");
+  }
+
+  // -- PER-154: the athlete's past forms --
+
+  async getMyFormHistory(): Promise<Result<AthleteFormHistory, ApiError>> {
+    return this.requestEnvelope<AthleteFormHistory>(
+      "/users/me/form-history?limit=50",
+    );
+  }
+
+  async getMyMediaView(mediaId: string): Promise<Result<MediaView, ApiError>> {
+    return this.requestEnvelope<MediaView>(
+      `/users/me/media/${encodeURIComponent(mediaId)}`,
+    );
   }
 }
 

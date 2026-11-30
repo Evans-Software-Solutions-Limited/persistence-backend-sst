@@ -1,8 +1,10 @@
 import type {
+  AthleteFormHistory,
   AthleteFormRequest,
   LocalFormState,
 } from "@/domain/models/athleteForms";
 import { NO_LONGER_NEEDED } from "@/domain/models/athleteForms";
+import { firstName } from "@/domain/models/myCoaching";
 import type { Question } from "@/domain/models/coachForms";
 import {
   WEEKDAYS_LONG,
@@ -154,12 +156,19 @@ export type FormCard = {
 };
 
 export type DoneRow = {
+  /** The request's id; `paused:<formId>` for a paused form's row. */
   requestId: string;
   title: string;
   subtitle: string;
   /** C10r "Waiting" pill while it hasn't reached the server. */
   waiting: boolean;
   closed: boolean;
+  /** PER-154 C10r: missed, past the late window. */
+  missed: boolean;
+  /** PER-154 C10r: "Paused by Ellie". */
+  paused: boolean;
+  /** PER-154 C10p: a past response the chevron opens. */
+  opens: boolean;
 };
 
 export type CoachFormsView = {
@@ -220,11 +229,52 @@ function sentLabel(iso: string, now: Date): string {
 
 const DONE_LIMIT = 5;
 
-/** The Coach tab's forms for one coach: to fill in (C10p), then done (C10r). */
+/** PER-154: exact copy for a missed form (C10r). */
+export const MISSED_REPLACED = "Missed. The next one replaced it.";
+export const MISSED = "Missed.";
+
+/** "Ellie" from a coach's name; null without one. */
+function coachFirst(name: string | null): string | null {
+  return firstName(name ?? "") || null;
+}
+
+/** C10p "Ellie replied", also without a name. */
+export function repliedLine(coachName: string | null): string {
+  return `${coachFirst(coachName) ?? "Your coach"} replied`;
+}
+
+/** C10r "Paused by Ellie". Pauses have no end date, so no "until". */
+export function pausedLine(coachName: string | null): string {
+  return `Paused by ${coachFirst(coachName) ?? "your coach"}`;
+}
+
+type TimedRow = { row: DoneRow; at: string };
+
+function doneRow(
+  r: Pick<DoneRow, "requestId" | "title" | "subtitle"> & Partial<DoneRow>,
+): DoneRow {
+  return {
+    waiting: false,
+    closed: false,
+    missed: false,
+    paused: false,
+    opens: false,
+    ...r,
+  };
+}
+
+/**
+ * The Coach tab's forms for one coach: to fill in (C10p), then "Done and
+ * missed" (C10r). Done rows merge what this phone sent (waiting, sent, no
+ * longer needed) with the server's history (PER-154: completed with the
+ * coach's reply, missed); the server's word wins for a request both know.
+ * Paused forms come last, after the five newest rows.
+ */
 export function coachFormsView(input: {
   requests: readonly AthleteFormRequest[];
   locals: readonly LocalFormState[];
   coachId: string;
+  history?: AthleteFormHistory | null;
   now?: Date;
 }): CoachFormsView {
   const now = input.now ?? new Date();
@@ -253,38 +303,88 @@ export function coachFormsView(input: {
         a.submittedAt ?? a.updatedAt,
       ),
     );
-  const done: DoneRow[] = sent.slice(0, DONE_LIMIT).map((l) => {
+  const history = (input.history?.items ?? []).filter(
+    (h) => h.coach.id === input.coachId,
+  );
+  const fromServer = new Set(history.map((h) => h.requestId));
+  const rows: TimedRow[] = [];
+  for (const l of sent) {
+    if (fromServer.has(l.requestId)) continue;
     const at = l.submittedAt ?? l.updatedAt;
     const title = `${l.title} · ${pastDay(at, now)}`;
     if (l.closed) {
-      return {
-        requestId: l.requestId,
-        title,
-        subtitle: NO_LONGER_NEEDED,
-        waiting: false,
-        closed: true,
-      };
+      rows.push({
+        row: doneRow({
+          requestId: l.requestId,
+          title,
+          subtitle: NO_LONGER_NEEDED,
+          closed: true,
+        }),
+        at,
+      });
+    } else if (l.sentAt === null) {
+      rows.push({
+        row: doneRow({
+          requestId: l.requestId,
+          title,
+          subtitle: `Waiting to send · saved ${clockTime(at)}`,
+          waiting: true,
+        }),
+        at,
+      });
+    } else {
+      rows.push({
+        row: doneRow({
+          requestId: l.requestId,
+          title,
+          subtitle: `Sent ${sentLabel(l.sentAt, now)}`,
+        }),
+        at,
+      });
     }
-    if (l.sentAt === null) {
-      return {
-        requestId: l.requestId,
-        title,
-        subtitle: `Waiting to send · saved ${clockTime(at)}`,
-        waiting: true,
-        closed: false,
-      };
+  }
+  for (const h of history) {
+    if (h.status === "completed") {
+      const at = h.response?.submittedAt ?? h.sentAt;
+      const sentText = `Sent ${sentLabel(at, now)}`;
+      rows.push({
+        row: doneRow({
+          requestId: h.requestId,
+          title: `${h.title} · ${pastDay(at, now)}`,
+          subtitle: h.response?.replyText
+            ? `${sentText} · ${repliedLine(h.coach.name)}`
+            : sentText,
+          opens: h.response !== null,
+        }),
+        at,
+      });
+    } else {
+      const at = h.dueAt ?? h.sentAt;
+      rows.push({
+        row: doneRow({
+          requestId: h.requestId,
+          title: `${h.title} · ${pastDay(at, now)}`,
+          subtitle: h.replaced ? MISSED_REPLACED : MISSED,
+          missed: true,
+        }),
+        at,
+      });
     }
-    return {
-      requestId: l.requestId,
-      title,
-      subtitle: `Sent ${sentLabel(l.sentAt, now)}`,
-      waiting: false,
-      closed: false,
-    };
-  });
+  }
+  rows.sort((a, b) => b.at.localeCompare(a.at));
+  const paused: DoneRow[] = (input.history?.paused ?? [])
+    .filter((p) => p.coach.id === input.coachId)
+    .map((p) =>
+      doneRow({
+        requestId: `paused:${p.formId}`,
+        title: p.title,
+        subtitle: pausedLine(p.coach.name),
+        paused: true,
+      }),
+    );
   return {
     toFill,
-    done,
+    done: [...rows.slice(0, DONE_LIMIT).map((r) => r.row), ...paused],
     waitingTitles: sent
       .filter((l) => !l.closed && l.sentAt === null)
       .map((l) => l.title),
