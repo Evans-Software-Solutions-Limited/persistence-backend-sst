@@ -107,7 +107,11 @@ and `account_deleted` stays a plain failure.
   counter), a refusal always applies, and a module-level refusal count per
   coach+client drops any success from a read that started before a refusal
   — including the tab's slow 4-minute read landing after compare's refusal,
-  which used to re-cache the photos.
+  which used to re-cache the photos. Round 1 (Inspector Brad on #597): the
+  cache clear and refusal count run right after the read, before the
+  mounted/client check, so a 403 landing after compare closed, the page
+  closed or the client switched still clears and counts; only the state
+  updates sit behind the check.
 - **Tests:** web `photos.test.tsx` and mobile `coachPhotos.test.tsx`, new
   "a refusal sticks (PER-160)" blocks. Fail before the fix: web loaded →
   refused → offline; iPhone older 200 after compare's refusal, and older 200

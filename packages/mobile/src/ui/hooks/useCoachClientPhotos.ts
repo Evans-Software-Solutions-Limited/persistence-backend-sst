@@ -89,8 +89,17 @@ export function useCoachClientPhotos(
     setRefreshing(true);
     const result = await api.getCoachClientProgressPhotos(clientId);
     if (inflight.current === key) inflight.current = null;
+    // A refusal clears the saved photos and counts, whatever is on screen
+    // now: both are keyed by the coach and client this read was for, so a
+    // 403 landing after the screen closed or switched client still applies.
+    const refusal = !result.ok && result.error.denial;
+    if (refusal) {
+      refusals.set(key, refusalsOf(key) + 1);
+      storage.clearCachedCoachClientPhotos(userId, clientId);
+    }
     const now = current.current;
-    // A late answer for another coach or client, or after leaving, is dropped.
+    // A late answer for another coach or client, or after leaving, isn't
+    // shown.
     if (!now.mounted || now.userId !== userId || now.clientId !== clientId) {
       return;
     }
@@ -98,7 +107,6 @@ export function useCoachClientPhotos(
     // answer from a read a newer one replaced is dropped, and so is a success
     // from a read that started before a refusal, so an older 200 can't bring
     // back photos a newer refusal cleared.
-    const refusal = !result.ok && result.error.denial;
     const older = mine !== latest.current;
     const overtaken = result.ok && refusalsOf(key) !== seen;
     if (!refusal && (older || overtaken)) {
@@ -112,8 +120,6 @@ export function useCoachClientPhotos(
       setDenial(null);
       setError(null);
     } else if (result.error.denial) {
-      refusals.set(key, refusalsOf(key) + 1);
-      storage.clearCachedCoachClientPhotos(userId, clientId);
       setData(null);
       setDenial(result.error.denial);
       setError(null);
