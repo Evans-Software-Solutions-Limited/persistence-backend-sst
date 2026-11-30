@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CoachHomeContainer } from "../../../src/ui/containers/CoachHomeContainer";
+import { CoachTodayContainer } from "../../../src/ui/containers/CoachTodayContainer";
 import { HomeContainer } from "../../../src/ui/containers/HomeContainer";
 import { SyncBlockedBannerMount } from "../../../src/ui/containers/SyncBlockedBannerMount";
 import { SyncFailedBannerMount } from "../../../src/ui/containers/SyncFailedBannerMount";
@@ -11,8 +11,8 @@ import { useUserMode } from "../../../src/state/user-mode";
  *
  * Branches on `useUserMode().mode`: athletes get the dashboard
  * (`HomeContainer`, owned by 06-progress-goals); coaches get the
- * coaching dashboard (`CoachHomeContainer`, stub until M8 /
- * 10-trainer-features).
+ * Today (`CoachTodayContainer`, canvas C2b, PER-131) — the queue of what
+ * needs the coach.
  *
  * Spec: specs/14-navigation/design.md § Route migration table (index.tsx)
  *       specs/14-navigation/requirements.md STORY-001 + STORY-002 (AC 2.1)
@@ -40,7 +40,7 @@ export default function Home() {
     <View style={{ flex: 1, paddingTop: insets.top }}>
       <SyncBlockedBannerMount />
       <SyncFailedBannerMount />
-      {mode === "coach" ? <CoachHomeContainer /> : <HomeContainer />}
+      {mode === "coach" ? <CoachTodayContainer /> : <HomeContainer />}
     </View>
   );
 }

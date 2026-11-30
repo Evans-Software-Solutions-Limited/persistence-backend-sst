@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { saveSession } from "../api/coachAuth";
+import CoachApp from "../CoachApp";
 import { NotificationsContainer } from "../notifications/NotificationsContainer";
 import { NotificationSettingsContainer } from "../notifications/NotificationSettingsContainer";
 import { TodayContainer } from "../notifications/TodayContainer";
@@ -1261,5 +1262,74 @@ describe("Inspector Brad #578", () => {
     expect(
       screen.getByRole("button", { name: /^All/ }).getAttribute("aria-pressed"),
     ).toBe("true");
+  });
+});
+
+// ─── Part 2 web tweaks (Brad, 29 Nov) ────────────────────────────────────────
+
+describe("the workspace opens on Today", () => {
+  const signedIn = () =>
+    saveSession({
+      accessToken: "a.eyJleHAiOjk5OTk5OTk5OTl9.s",
+      refreshToken: null,
+      expiresAt: 9_999_999_999,
+      email: "e@x.co",
+    });
+
+  it.each(["/coach", "/coach/somewhere-old"])(
+    "%s lands on Today",
+    async (route) => {
+      signedIn();
+      renderCoach(<CoachApp />, {
+        route,
+        path: "/coach/*",
+        api: fakeApi(),
+        notifications: fakeNotificationsApi({
+          today: vi.fn().mockResolvedValue(todayPayload()),
+        }),
+      });
+      await waitFor(() => expect(currentPath()).toBe("/coach/today"));
+      expect(
+        await screen.findByRole("tab", { name: "Queue", selected: true }),
+      ).toBeTruthy();
+    },
+  );
+
+  it("Clients still opens at its own address", async () => {
+    signedIn();
+    renderCoach(<CoachApp />, {
+      route: "/coach/clients",
+      path: "/coach/*",
+      api: fakeApi(),
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Clients" }),
+    ).toBeTruthy();
+    expect(currentPath()).toBe("/coach/clients");
+  });
+});
+
+describe("Today's Queue | Calendar tabs", () => {
+  it("Queue is selected and Calendar links to the calendar page", async () => {
+    renderCoach(<TodayContainer now={() => NOW} />, {
+      route: "/coach/today",
+      path: "/coach/today",
+      api: fakeApi(),
+      notifications: fakeNotificationsApi({
+        today: vi.fn().mockResolvedValue(todayPayload()),
+      }),
+    });
+    const tabs = await screen.findByRole("tablist", { name: "Today" });
+    expect(
+      within(tabs)
+        .getByRole("tab", { name: "Queue" })
+        .getAttribute("aria-selected"),
+    ).toBe("true");
+    const calendar = within(tabs).getByRole("tab", { name: "Calendar" });
+    expect(calendar.getAttribute("aria-selected")).toBe("false");
+    expect(calendar.getAttribute("href")).toBe("/coach/today/calendar");
+    expect(screen.getByRole("heading", { name: "Today" })).toBeTruthy();
+    fireEvent.click(calendar);
+    await waitFor(() => expect(currentPath()).toBe("/coach/today/calendar"));
   });
 });
