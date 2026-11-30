@@ -1,11 +1,41 @@
+import { useEffect, useRef } from "react";
 import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
+import type { StoragePort } from "@/domain/ports/storage.port";
+import type { ApiError } from "@/shared/errors";
+import { useAdapters } from "./useAdapters";
+import { useAuth } from "./useAuth";
 import {
   useCachedResource,
   type CachedResourceState,
 } from "./useCachedResource";
+
+/** The server refused the read (coaching ended, not this coach's client). */
+export const isRefusal = (e: ApiError | null | undefined): boolean =>
+  e?.status === 403;
+
+/**
+ * A refusal drops the saved copy, so a former client's data never shows
+ * again (offline either), as `useCoachClientPhotos` does for photos. The
+ * state hides it at once: `data` is null while the refusal stands.
+ */
+function useDropOnRefusal<T>(
+  r: CachedResourceState<T>,
+  clear: (s: StoragePort, userId: string) => void,
+): CachedResourceState<T> {
+  const { storage } = useAdapters();
+  const userId = useAuth().session?.userId ?? null;
+  const refused = isRefusal(r.error);
+  // `clear` is rebuilt each render; keep the latest without re-running.
+  const clearRef = useRef(clear);
+  clearRef.current = clear;
+  useEffect(() => {
+    if (refused && userId) clearRef.current(storage, userId);
+  }, [refused, storage, userId]);
+  return refused ? { ...r, data: null } : r;
+}
 
 /**
  * PER-159: a client's last 7 days of training (C3 / C3.1), for their coach.
@@ -14,7 +44,7 @@ import {
 export function useCoachClientTrainingWeek(
   clientId: string,
 ): CachedResourceState<CoachClientTrainingWeek> {
-  return useCachedResource<CoachClientTrainingWeek>({
+  const r = useCachedResource<CoachClientTrainingWeek>({
     read: (s, uid) => ({
       value: s.getCachedCoachClientTrainingWeek(uid, clientId),
       isStale: true,
@@ -23,13 +53,16 @@ export function useCoachClientTrainingWeek(
     write: (s, uid, v) => s.cacheCoachClientTrainingWeek(uid, clientId, v),
     enabled: clientId.length > 0,
   });
+  return useDropOnRefusal(r, (s, uid) =>
+    s.clearCachedCoachClientTrainingWeek(uid, clientId),
+  );
 }
 
 /** PER-159: the changes this coach made to the client's training (C3.1). */
 export function useCoachClientChanges(
   clientId: string,
 ): CachedResourceState<CoachClientChanges> {
-  return useCachedResource<CoachClientChanges>({
+  const r = useCachedResource<CoachClientChanges>({
     read: (s, uid) => ({
       value: s.getCachedCoachClientChanges(uid, clientId),
       isStale: true,
@@ -38,4 +71,7 @@ export function useCoachClientChanges(
     write: (s, uid, v) => s.cacheCoachClientChanges(uid, clientId, v),
     enabled: clientId.length > 0,
   });
+  return useDropOnRefusal(r, (s, uid) =>
+    s.clearCachedCoachClientChanges(uid, clientId),
+  );
 }

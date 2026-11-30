@@ -5184,6 +5184,20 @@ ${indentSyncQueueDdl(12)}
       value,
     );
   }
+
+  clearCachedCoachClientTrainingWeek(userId: string, clientId: string): void {
+    this.getDb().runSync(
+      `DELETE FROM cached_coach_client_training_week WHERE user_id = ? AND client_id = ?`,
+      [userId, clientId],
+    );
+  }
+
+  clearCachedCoachClientChanges(userId: string, clientId: string): void {
+    this.getDb().runSync(
+      `DELETE FROM cached_coach_client_changes WHERE user_id = ? AND client_id = ?`,
+      [userId, clientId],
+    );
+  }
 }
 
 /** Raw `cached_notifications` row as stored (snake_case columns). */

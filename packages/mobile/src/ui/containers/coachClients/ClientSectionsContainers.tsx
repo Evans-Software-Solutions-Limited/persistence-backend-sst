@@ -56,6 +56,8 @@ export function sectionState<T, R = T>(
   } = {},
 ): SectionState<R> {
   if (opts.off) return { kind: "off" };
+  // A refusal wins over anything saved: a former client's data never shows.
+  if (r.error?.status === 403) return { kind: "refused" };
   if (r.data != null)
     return {
       kind: "ready",

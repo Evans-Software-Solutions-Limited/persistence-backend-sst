@@ -530,6 +530,11 @@ describe("GET /trainers/me/clients/:clientId/coach-changes", () => {
         fromName: "Lunges",
       },
     ]);
+    // The read is logged to the coach read-audit, like the other two.
+    const log = await db.select().from(schema.clientDataAccessLog);
+    expect(log.map((l) => [l.dataCategory, l.route])).toEqual([
+      ["coach_changes", "/trainers/me/clients/:clientId/coach-changes"],
+    ]);
   });
 
   it("is empty for a client with no changes, and 403 for another coach's client", async () => {

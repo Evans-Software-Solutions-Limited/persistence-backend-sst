@@ -282,6 +282,69 @@ describe("useOverviewSectionSlots", () => {
   });
 });
 
+describe("a refusal (coaching ended)", () => {
+  const ENDED: ApiError = {
+    ...SERVER,
+    code: "unknown",
+    status: 403,
+    message: "You can only act for your active clients",
+  } as ApiError;
+
+  it("drops the saved week and coach changes and says so", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheCoachClientTrainingWeek(COACH, CLIENT, WEEK);
+    storage.cacheCoachClientChanges(COACH, CLIENT, {
+      changes: [
+        {
+          kind: "workout_added",
+          at: "2026-10-13T09:00:00.000Z",
+          name: "Core finisher",
+          fromName: null,
+        },
+      ],
+      asOf: "x",
+    });
+    api.coachTrainingWeekFailures.push(ENDED);
+    api.coachChangesFailures.push(ENDED);
+    const r = renderIn(
+      adapters,
+      <ClientTrainingContainer
+        clientId={CLIENT}
+        clientName="Sam Patel"
+        activeProgramme={null}
+        prs={[]}
+        prsError={null}
+        onRetryRecords={jest.fn()}
+        weightUnit="kg"
+      />,
+    );
+    expect(
+      await r.findByText("You no longer have access to Sam's training."),
+    ).toBeTruthy();
+    expect(
+      await r.findByText("You no longer have access to Sam's coach changes."),
+    ).toBeTruthy();
+    expect(r.queryByText("Wed 21 · Lower A")).toBeNull();
+    expect(r.queryByText("Core finisher added")).toBeNull();
+    expect(r.queryByTestId("section-training-last-7-days-retry")).toBeNull();
+    await waitFor(() => {
+      expect(
+        storage.getCachedCoachClientTrainingWeek(COACH, CLIENT),
+      ).toBeNull();
+      expect(storage.getCachedCoachClientChanges(COACH, CLIENT)).toBeNull();
+    });
+  });
+
+  it("maps a 403 to refused even with data in hand", () => {
+    expect(sectionState({ data: 1, error: ENDED }, true)).toEqual({
+      kind: "refused",
+    });
+    expect(sectionState({ data: null, error: ENDED }, false)).toEqual({
+      kind: "refused",
+    });
+  });
+});
+
 describe("ClientTrainingContainer", () => {
   it("fills Last 7 days, Records and Coach changes", async () => {
     const { adapters, api } = makeAdapters();

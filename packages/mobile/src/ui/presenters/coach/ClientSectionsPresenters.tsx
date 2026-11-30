@@ -39,6 +39,8 @@ import type { PhotoSetRowView } from "@/ui/presenters/coachPhotos/ClientPhotosTa
 export type SectionState<T> =
   | { kind: "loading" }
   | { kind: "off" }
+  /** The server refused (coaching ended): nothing saved is shown. */
+  | { kind: "refused" }
   | { kind: "error"; offline: boolean }
   | { kind: "ready"; data: T; offline: boolean; asOf: string | null };
 
@@ -133,6 +135,12 @@ function StateLine<T>(p: {
     return <Line testID={`section-${p.id}-loading`}>Loading…</Line>;
   if (s.kind === "off")
     return <Line testID={`section-${p.id}-off`}>{p.off}</Line>;
+  if (s.kind === "refused")
+    return (
+      <Line testID={`section-${p.id}-refused`}>
+        {`You no longer have access to ${p.clientFirst}'s ${p.what}.`}
+      </Line>
+    );
   return (
     <View gap={6}>
       <Line testID={`section-${p.id}-error`}>

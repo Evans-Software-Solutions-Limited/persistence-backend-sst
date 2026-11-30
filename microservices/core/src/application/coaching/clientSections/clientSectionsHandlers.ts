@@ -147,9 +147,16 @@ export const coachChangesHandler = authed().get(
       ctx.set.status = scope.status;
       return scope.body;
     }
+    const { clientId } = scope.scope;
+    await auditClientDataRead({
+      trainerId,
+      clientId,
+      dataCategory: "coach_changes",
+      route: "/trainers/me/clients/:clientId/coach-changes",
+    }).catch(() => {});
     const rows = await new ClientSectionsRepository().coachChanges(
       trainerId,
-      scope.scope.clientId,
+      clientId,
     );
     return {
       data: coachChangesModel({

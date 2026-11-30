@@ -2617,6 +2617,14 @@ export class InMemoryStorageAdapter implements StoragePort {
   ): void {
     this.coachChanges.set(`${userId}|${clientId}`, JSON.stringify(value));
   }
+
+  clearCachedCoachClientTrainingWeek(userId: string, clientId: string): void {
+    this.coachTrainingWeeks.delete(`${userId}|${clientId}`);
+  }
+
+  clearCachedCoachClientChanges(userId: string, clientId: string): void {
+    this.coachChanges.delete(`${userId}|${clientId}`);
+  }
 }
 
 /**

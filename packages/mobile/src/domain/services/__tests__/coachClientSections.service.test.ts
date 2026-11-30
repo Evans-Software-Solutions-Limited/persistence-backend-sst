@@ -28,6 +28,25 @@ describe("coachClientSections.service", () => {
     expect(minutesText(3480)).toBe("58 min");
   });
 
+  it("dates a timestamp by the coach's local day, a plain day as written", () => {
+    // 00:30 BST on 14 Oct is 23:30Z on the 13th.
+    expect(dayMonth("2026-10-13T23:30:00.000Z", "Europe/London")).toBe(
+      "14 Oct",
+    );
+    expect(dayMonth("2026-10-14T10:30:00.000Z", "America/Los_Angeles")).toBe(
+      "14 Oct",
+    );
+    expect(dayMonth("2026-10-14T00:30:00.000Z", "America/Los_Angeles")).toBe(
+      "13 Oct",
+    );
+    // With no zone, the device's local day.
+    const localMidnight = new Date(2026, 9, 14, 0, 30).toISOString();
+    expect(dayMonth(localMidnight)).toBe("14 Oct");
+    // A plain day is shown as written, whatever the zone.
+    expect(dayMonth("2026-10-13")).toBe("13 Oct");
+    expect(dayMonth("2026-10-13", "Pacific/Auckland")).toBe("13 Oct");
+  });
+
   it("words records in the coach's unit", () => {
     expect(recordValue("1rm", 142.5)).toBe("142.5 kg");
     expect(recordValue("max_weight", 100)).toBe("100 kg");

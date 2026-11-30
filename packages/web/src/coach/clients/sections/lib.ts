@@ -44,8 +44,17 @@ export function weekdayLetter(date: string): string {
   return weekday(date).charAt(0);
 }
 
-/** "24 Oct" for a `YYYY-MM-DD` day or an ISO time (its UTC day). */
+/**
+ * "24 Oct". A `YYYY-MM-DD` day is shown as written; an ISO time (a record,
+ * a coach change) is shown on the viewer's local day, so a change made just
+ * after midnight isn't dated the day before.
+ */
 export function dayMonth(dateOrIso: string): string {
+  if (dateOrIso.length > 10) {
+    const t = new Date(dateOrIso);
+    if (!Number.isNaN(t.getTime()))
+      return `${t.getDate()} ${MONTHS[t.getMonth()]}`;
+  }
   const d = utcDay(dateOrIso.slice(0, 10));
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }

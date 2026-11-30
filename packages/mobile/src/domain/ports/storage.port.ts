@@ -1545,6 +1545,9 @@ export interface StoragePort {
     clientId: string,
     value: CoachClientChanges,
   ): void;
+  /** Drop both when the server refuses (coaching ended, not your client). */
+  clearCachedCoachClientTrainingWeek(userId: string, clientId: string): void;
+  clearCachedCoachClientChanges(userId: string, clientId: string): void;
 }
 
 /**

@@ -628,6 +628,18 @@ describe("section wording (lib)", () => {
     expect(signed(0)).toBe("0");
   });
 
+  it("dates a timestamp by the viewer's local day, a plain day as written", () => {
+    const tz = process.env.TZ;
+    process.env.TZ = "Europe/London";
+    try {
+      // 00:30 BST on 14 Oct is 23:30Z on the 13th.
+      expect(dayMonth("2026-10-13T23:30:00.000Z")).toBe("14 Oct");
+      expect(dayMonth("2026-10-13")).toBe("13 Oct");
+    } finally {
+      process.env.TZ = tz;
+    }
+  });
+
   it("words records and coach changes", () => {
     expect(recordValue("1rm", 142.5)).toBe("142.5 kg");
     expect(recordValue("max_weight", 100)).toBe("100 kg");

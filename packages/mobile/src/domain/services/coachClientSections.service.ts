@@ -43,8 +43,27 @@ export function dayLabel(date: string): string {
   return `${weekdayOf(date)} ${utcDay(date).getUTCDate()}`;
 }
 
-/** "24 Oct" for a `YYYY-MM-DD` day or an ISO time (its UTC day). */
-export function dayMonth(dateOrIso: string): string {
+/**
+ * "24 Oct". A `YYYY-MM-DD` day is shown as written; an ISO time (a record,
+ * a coach change) is shown on the coach's local day, so a change made just
+ * after midnight isn't dated the day before.
+ */
+export function dayMonth(dateOrIso: string, timeZone?: string): string {
+  if (dateOrIso.length > 10) {
+    const t = new Date(dateOrIso);
+    if (!Number.isNaN(t.getTime())) {
+      if (!timeZone) return `${t.getDate()} ${MONTHS[t.getMonth()]}`;
+      // A named zone (tests, or a caller that knows the zone): its day.
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        day: "numeric",
+        month: "numeric",
+      }).formatToParts(t);
+      const n = (type: string) =>
+        Number(parts.find((x) => x.type === type)?.value);
+      return `${n("day")} ${MONTHS[n("month") - 1]}`;
+    }
+  }
   const d = utcDay(dateOrIso);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
 }
