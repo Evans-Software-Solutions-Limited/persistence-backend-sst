@@ -600,3 +600,10 @@ export interface WorkoutSummary {
   id: string;
   name: string;
 }
+
+/** PER-155: who currently has one library resource (`GET /trainers/me/resources/shared-with`). */
+export interface ResourceShares {
+  resourceId: string;
+  /** Newest assignment first. */
+  clientIds: string[];
+}

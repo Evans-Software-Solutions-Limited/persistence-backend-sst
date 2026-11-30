@@ -123,6 +123,7 @@ import type {
   AthleteResource,
   ClientResource,
   CoachResource,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
 
@@ -1105,6 +1106,14 @@ ${indentSyncQueueDdl(8)}
         payload TEXT NOT NULL,
         created_at TEXT NOT NULL,
         PRIMARY KEY (user_id, id)
+      );
+      -- PER-155 Library → Resources "Shared with": who has each of the
+      -- coach's resources, one row per coach. New TABLE, so CREATE TABLE
+      -- IF NOT EXISTS covers upgrading installs too.
+      CREATE TABLE IF NOT EXISTS cached_coach_resource_shares (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
       );
 
       CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue(status, created_at);
@@ -4757,6 +4766,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_chat_threads;
       DELETE FROM cached_chat_messages;
       DELETE FROM chat_outbox;
+      DELETE FROM cached_coach_resource_shares;
     `);
   }
 
@@ -5050,6 +5060,19 @@ ${indentSyncQueueDdl(12)}
       `DELETE FROM cached_coach_client_photos WHERE user_id = ? AND client_id = ?`,
       [userId, clientId],
     );
+  }
+
+  // -- PER-155: Library → Resources "Shared with" --
+
+  getCachedCoachResourceShares(userId: string): ResourceShares[] | null {
+    return this.readBlob<ResourceShares[]>(
+      "cached_coach_resource_shares",
+      userId,
+    );
+  }
+
+  cacheCoachResourceShares(userId: string, value: ResourceShares[]): void {
+    this.writeBlob("cached_coach_resource_shares", userId, value);
   }
 }
 

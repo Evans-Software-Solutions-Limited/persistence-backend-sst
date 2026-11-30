@@ -4,6 +4,8 @@ import {
   dayMonth,
   hostOf,
   resourceMeta,
+  sharedWithFull,
+  sharedWithLabel,
   typeLabel,
   type ResourceFilter,
 } from "../lib/resources";
@@ -26,9 +28,10 @@ const FILTERS: { key: ResourceFilter; label: string }[] = [
 ];
 
 /**
- * Library → Resources (C5b): search, All · Files · Links, the list, and the
- * selected resource beside it with Share (bulk, to any clients) and Delete
- * (removes it from every client, Brad 26 Nov).
+ * Library → Resources (C5b): search, All · Files · Links, the list with who
+ * each resource is shared with (PER-155; no open counts, Brad 29 Nov), and
+ * the selected resource beside it with Share (bulk, to any clients) and
+ * Delete (removes it from every client, Brad 26 Nov).
  */
 export interface ResourcesLibraryProps {
   rows: CoachResource[];
@@ -42,6 +45,13 @@ export interface ResourcesLibraryProps {
   notice: string | null;
   error: string | null;
   confirmDelete: boolean;
+  /**
+   * PER-155: the clients who have each resource now, by resource id (absent
+   * = nobody). Null while it loads or when it couldn't load.
+   */
+  shares: Record<string, readonly string[]> | null;
+  /** A client's name from the roster, for the Shared with column. */
+  nameOf: (clientId: string) => string | null;
   onQuery: (q: string) => void;
   onFilter: (f: ResourceFilter) => void;
   onSelect: (id: string) => void;
@@ -118,6 +128,7 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
             <span />
             <span className="eb">Name</span>
             <span className="eb">Type</span>
+            <span className="eb">Shared with</span>
             <span className="eb">Added</span>
           </div>
           {p.rows.length === 0 && (
@@ -138,6 +149,7 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
               <ResourceIcon resource={r} />
               <b>{r.title}</b>
               <span>{resourceMeta(r)}</span>
+              <SharedWithCell ids={idsOf(p, r.id)} nameOf={p.nameOf} />
               <span>{dayMonth(r.createdAt)}</span>
             </button>
           ))}
@@ -163,6 +175,14 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
             <div className="kv">
               <span>Added</span>
               <b className="mono">{dayMonth(p.selected.createdAt)}</b>
+            </div>
+            <div className="kv">
+              <span>Shared with</span>
+              <b>
+                {p.shares === null
+                  ? "—"
+                  : sharedWithFull(idsOf(p, p.selected.id) ?? [], p.nameOf)}
+              </b>
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
               <button
@@ -228,6 +248,33 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
         </Dialog>
       )}
     </>
+  );
+}
+
+/** Null while the shares load; otherwise this resource's client ids. */
+function idsOf(
+  p: Pick<ResourcesLibraryProps, "shares">,
+  resourceId: string,
+): readonly string[] | null {
+  return p.shares === null ? null : (p.shares[resourceId] ?? []);
+}
+
+/** C5b "Shared with" cell: names, then "+N" (PER-155). */
+function SharedWithCell({
+  ids,
+  nameOf,
+}: {
+  ids: readonly string[] | null;
+  nameOf: (clientId: string) => string | null;
+}) {
+  if (ids === null) return <span className="shared-with">—</span>;
+  return (
+    <span
+      className={`shared-with${ids.length === 0 ? " none" : ""}`}
+      title={ids.length > 1 ? sharedWithFull(ids, nameOf) : undefined}
+    >
+      {sharedWithLabel(ids, nameOf)}
+    </span>
   );
 }
 

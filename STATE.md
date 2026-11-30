@@ -1,5 +1,42 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-30 — Coach meal plans read "Assigned"; Library → Resources "Shared with" ([PER-155](https://linear.app/evans-software-solutions/issue/PER-155); branch `claude/per-155-assigned-shared-with`)
+
+Brad's 29 Nov decisions on top of PER-135 (#577) and PER-143 (#580). No
+migration, no native change; backend change is one additive read.
+
+- **Backend:** `GET /trainers/me/resources/shared-with` (trainer role, behind
+  the coach subscription guard like the other `/trainers/me/*` routes) →
+  `{ data: { sharedWith: [{ resourceId, clientIds }], asOf } }`.
+  `listResourceShares` in `coaching/resources/resourceRepository.ts`: the
+  caller's own live assignments of their own live resources, on an ACTIVE
+  relationship whose trainer is the caller, client account not deleted;
+  newest assignment first; resources nobody has are absent. It does not
+  filter on the C3.9 Resources switch (same rows as the C3.7 client tab).
+  Tests in `resources.integration.test.ts` (PER-155 block): order, dedupe,
+  two coaches of one athlete, a forged cross-coach row, removed / archived /
+  inactive / ended / deleted-client cases, 403 athlete, 401 anonymous.
+- **Meal plans (web + iPhone):** a sent plan's status reads `Assigned` (was
+  "Sent N days ago"); the editor line reads "Sam Patel · Assigned · edits
+  reach Sam automatically". `daysAgo` / `sentWords` removed from
+  `web/src/coach/lib/mealPlans.ts` and `mobile/.../coachMealPlans.service.ts`;
+  `assignmentStatus` no longer takes `now`. "In Sam's plans · used N days",
+  "Sam chose Not now" and the "Sent to Sam" send confirmation are unchanged.
+  The client's notification is untouched.
+- **Resources web:** Library → Resources table gains a Shared with column
+  (first names, up to 2, then "+N"; "Not shared"; "—" if the read failed) and
+  a Shared with row in the side panel (full names). Names come from the
+  roster. `coachKeys.resourceShares` is invalidated by Share, Delete and the
+  client tab's add / remove.
+- **Resources iPhone:** each Library → Resources row has a second line
+  "Shared with Sam, Priya +1" / "Not shared yet". New SQLite cache
+  `cached_coach_resource_shares` (wiped with the other caches),
+  `useCoachResourceShares`, `ApiPort.getCoachResourceShares`. Refreshed after
+  Share, Delete and pull to refresh.
+- No "Opens" / "Opened N times" existed in code (they were canvas-only), so
+  nothing to remove there. The C3.7 client tab's Opened / Not opened pill is
+  kept (not named in the decision; flagged to Brad).
+
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 
 Screens for design E on PER-120's backend (#570). Plain `stream-chat@9.55.0`

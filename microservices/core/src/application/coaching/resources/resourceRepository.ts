@@ -900,3 +900,67 @@ export async function markOpened(
     return { assignmentId: row.id, openedAt: now.toISOString() };
   });
 }
+
+// ─── Library → Resources "Shared with" (PER-155) ────────────────────────────
+
+/** One library resource and the clients who have it now (C5b "Shared with"). */
+export interface ResourceSharesDTO {
+  resourceId: string;
+  /** Newest assignment first. */
+  clientIds: string[];
+}
+
+/**
+ * `GET /trainers/me/resources/shared-with` (PER-155): for each of the
+ * caller's live resources, the clients who currently have it. Only this
+ * coach's own live assignments of their own resources, on an ACTIVE
+ * relationship between the caller and that client, whose client account
+ * isn't deleted. Resources nobody has are absent. Read-only and additive;
+ * no open counts (Brad, 29 Nov).
+ */
+export async function listResourceShares(
+  trainerId: string,
+): Promise<ResourceSharesDTO[]> {
+  const rows = await getDb()
+    .select({
+      resourceId: coachResourceAssignments.resourceId,
+      clientId: coachResourceAssignments.clientId,
+    })
+    .from(coachResourceAssignments)
+    .innerJoin(
+      coachResources,
+      eq(coachResources.id, coachResourceAssignments.resourceId),
+    )
+    .innerJoin(
+      ptClientRelationships,
+      eq(ptClientRelationships.id, coachResourceAssignments.relationshipId),
+    )
+    .innerJoin(profiles, eq(profiles.id, coachResourceAssignments.clientId))
+    .where(
+      and(
+        eq(coachResourceAssignments.trainerId, trainerId),
+        eq(coachResources.trainerId, trainerId),
+        isNull(coachResourceAssignments.removedAt),
+        isNull(coachResources.archivedAt),
+        eq(ptClientRelationships.status, "active"),
+        eq(ptClientRelationships.trainerId, trainerId),
+        eq(ptClientRelationships.clientId, coachResourceAssignments.clientId),
+        isNull(profiles.deletedAt),
+      ),
+    )
+    .orderBy(
+      desc(coachResourceAssignments.assignedAt),
+      asc(coachResourceAssignments.id),
+    );
+  const byResource = new Map<string, string[]>();
+  for (const row of rows) {
+    const ids = byResource.get(row.resourceId) ?? [];
+    // One live assignment per relationship, so a client is listed once.
+    if (!ids.includes(row.clientId)) ids.push(row.clientId);
+    byResource.set(row.resourceId, ids);
+  }
+  return [...byResource].map(([resourceId, clientIds]) => ({
+    resourceId,
+    clientIds,
+  }));
+}

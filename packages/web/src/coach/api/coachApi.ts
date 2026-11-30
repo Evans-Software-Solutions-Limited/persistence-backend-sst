@@ -44,6 +44,7 @@ import type {
   ChatChannel,
   ChatToken,
   WorkoutSummary,
+  ResourceShares,
 } from "./types";
 
 /**
@@ -702,6 +703,14 @@ export const coachApi = {
         "/workouts?type=mine&limit=100&ownerLibraryOnly=true",
       )
     ).data,
+
+  /** PER-155: which clients currently have each library resource (C5b). */
+  resourceShares: async () =>
+    (
+      await coachFetch<Data<{ sharedWith: ResourceShares[] }>>(
+        "/trainers/me/resources/shared-with",
+      )
+    ).data.sharedWith,
 };
 
 export type CoachApi = typeof coachApi;

@@ -151,3 +151,7 @@ export const CHAT_MESSAGE_TABLES = [
   "cached_chat_messages",
   "chat_outbox",
 ] as const;
+/** PER-155 Library → Resources "Shared with": who has each resource. */
+export const COACH_RESOURCE_SHARES_TABLES = [
+  "cached_coach_resource_shares",
+] as const;

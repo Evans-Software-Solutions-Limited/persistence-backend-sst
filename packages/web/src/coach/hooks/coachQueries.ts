@@ -49,6 +49,8 @@ export const coachKeys = {
   foodSearch: (query: string) => ["coach", "food-search", query] as const,
   chatChannels: ["coach", "chat-channels"] as const,
   workouts: ["coach", "workouts"] as const,
+  // PER-155: Library → Resources "Shared with".
+  resourceShares: ["coach", "resource-shares"] as const,
 };
 
 /** `navigator.onLine`, kept live by the browser's online/offline events. */

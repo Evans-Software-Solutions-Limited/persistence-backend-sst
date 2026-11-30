@@ -111,6 +111,7 @@ import type {
   AthleteResource,
   ClientResource,
   CoachResource,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
 
@@ -1910,6 +1911,7 @@ export class InMemoryStorageAdapter implements StoragePort {
     this.pendingProgressPhotos.clear();
     this.clearCoachResourcesForTest();
     this.coachClientPhotos.clear();
+    this.coachResourceShares.clear();
     this.nextId = 1;
   }
 
@@ -2516,6 +2518,19 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   clearCachedCoachClientPhotos(userId: string, clientId: string): void {
     this.coachClientPhotos.delete(`${userId}|${clientId}`);
+  }
+
+  // -- PER-155: Library → Resources "Shared with" --
+
+  private coachResourceShares = new Map<string, string>();
+
+  getCachedCoachResourceShares(userId: string): ResourceShares[] | null {
+    const raw = this.coachResourceShares.get(userId);
+    return raw ? (JSON.parse(raw) as ResourceShares[]) : null;
+  }
+
+  cacheCoachResourceShares(userId: string, value: ResourceShares[]): void {
+    this.coachResourceShares.set(userId, JSON.stringify(value));
   }
 }
 

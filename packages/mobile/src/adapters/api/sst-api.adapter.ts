@@ -283,6 +283,7 @@ import type {
   NewResourceInput,
   ResourceMediaUpload,
   ResourceSaveError,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import type {
   ClientProfileDetail,
@@ -3767,6 +3768,15 @@ export class SSTApiAdapter implements ApiPort {
 
   async getChatChannels(): Promise<Result<ChatChannel[], ApiError>> {
     return this.requestEnvelope<ChatChannel[]>("/chat/channels");
+  }
+
+  // -- PER-155: Library → Resources "Shared with" --
+
+  async getCoachResourceShares(): Promise<Result<ResourceShares[], ApiError>> {
+    const result = await this.requestEnvelope<{ sharedWith: ResourceShares[] }>(
+      "/trainers/me/resources/shared-with",
+    );
+    return result.ok ? ok(result.value.sharedWith) : result;
   }
 }
 

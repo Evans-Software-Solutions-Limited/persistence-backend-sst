@@ -203,6 +203,7 @@ import type {
   NewResourceInput,
   ResourceMediaUpload,
   ResourceSaveError,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import type {
   CoachPhotosApiError,
@@ -2016,6 +2017,15 @@ export interface ApiPort extends ReferralsPort {
    * and frozen; athletes active only.
    */
   getChatChannels(): Promise<Result<ChatChannel[], ApiError>>;
+
+  // -- PER-155: Library → Resources "Shared with" --
+
+  /**
+   * `GET /trainers/me/resources/shared-with`: for each of the coach's own
+   * resources, the clients (active relationships only) who have it now.
+   * Resources nobody has are absent.
+   */
+  getCoachResourceShares(): Promise<Result<ResourceShares[], ApiError>>;
 }
 
 /** An invited-client call refused with the server's own `code`. */

@@ -2,7 +2,7 @@ import {
   asNutritionTarget,
   assignmentStatus,
   calorieLine,
-  daysAgo,
+  ASSIGNED,
   firstName,
   kcalText,
   librarySubline,
@@ -12,8 +12,6 @@ import {
   targetSetBy,
 } from "../coachMealPlans.service";
 import { emptyPlanMeal, newDraftPlan } from "../nutritionPlans.service";
-
-const NOW = new Date("2026-11-26T12:00:00").getTime();
 
 describe("coach meal plans copy (PER-135)", () => {
   it("numbers and plan lines", () => {
@@ -32,13 +30,6 @@ describe("coach meal plans copy (PER-135)", () => {
     expect(plannedLine({ ...one, meals: [] })).toBe("0 meals · 0 planned");
   });
 
-  it("days ago", () => {
-    expect(daysAgo("2026-11-26T08:00:00", NOW)).toBe("today");
-    expect(daysAgo("2026-11-25T08:00:00", NOW)).toBe("yesterday");
-    expect(daysAgo("2026-11-23T08:00:00", NOW)).toBe("3 days ago");
-    expect(daysAgo("2026-10-21T08:00:00", NOW)).toBe("21 Oct");
-  });
-
   it("status of each plan with the client", () => {
     const base = {
       status: "added" as const,
@@ -46,30 +37,32 @@ describe("coach meal plans copy (PER-135)", () => {
       sentAt: "2026-11-24T09:00:00",
       usedDays: 9,
     };
-    expect(assignmentStatus(base, "Sam", NOW)).toEqual({
+    expect(assignmentStatus(base, "Sam")).toEqual({
       text: "In Sam’s plans · used 9 days",
       tone: "done",
     });
-    expect(assignmentStatus({ ...base, usedDays: 1 }, "Sam", NOW).text).toBe(
+    expect(assignmentStatus({ ...base, usedDays: 1 }, "Sam").text).toBe(
       "In Sam’s plans · used 1 day",
     );
-    expect(assignmentStatus({ ...base, usedDays: 0 }, "Sam", NOW).text).toBe(
+    expect(assignmentStatus({ ...base, usedDays: 0 }, "Sam").text).toBe(
       "In Sam’s plans",
     );
-    expect(
-      assignmentStatus({ ...base, status: "dismissed" }, "Sam", NOW),
-    ).toEqual({ text: "Sam chose Not now", tone: "paused" });
-    expect(assignmentStatus({ ...base, status: "sent" }, "Sam", NOW)).toEqual({
-      text: "Sent 2 days ago",
+    expect(assignmentStatus({ ...base, status: "dismissed" }, "Sam")).toEqual({
+      text: "Sam chose Not now",
+      tone: "paused",
+    });
+    // PER-155: a plan with the client reads Assigned, however long ago it
+    // was sent; nothing about opening it.
+    expect(assignmentStatus({ ...base, status: "sent" }, "Sam")).toEqual({
+      text: "Assigned",
       tone: "waiting",
     });
-    expect(
-      assignmentStatus(
-        { ...base, status: "sent", sentAt: "2026-10-21T09:00:00" },
-        "Sam",
-        NOW,
-      ).text,
-    ).toBe("Sent 21 Oct");
+    const longAgo = {
+      ...base,
+      status: "sent" as const,
+      sentAt: "2026-10-21T09:00:00",
+    };
+    expect(assignmentStatus(longAgo, "Sam").text).toBe(ASSIGNED);
   });
 
   it("usage, adherence, who set the target, names", () => {

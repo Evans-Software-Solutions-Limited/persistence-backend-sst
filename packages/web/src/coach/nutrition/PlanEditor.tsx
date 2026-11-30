@@ -1,4 +1,5 @@
 import {
+  ASSIGNED,
   kcalText,
   mealTotals,
   portionText,
@@ -18,8 +19,8 @@ export interface PlanEditorProps {
   backLabel: string;
   /** The client whose target the plan is measured against, when opened from one. */
   clientName: string | null;
-  /** "Sent 21 Oct", when the plan is with that client. */
-  sentWords: string | null;
+  /** True when the plan is with that client: the line reads "Assigned". */
+  assigned: boolean;
   values: PlanEditorValues;
   view: PlanVsTarget;
   targetKcal: string | null;
@@ -63,7 +64,11 @@ export function PlanEditor(p: PlanEditorProps) {
           <h1 className="h1">{p.isNew ? "New meal plan" : "Edit meal plan"}</h1>
           {first && (
             <span className="sub">
-              {[p.clientName, p.sentWords, `edits reach ${first} automatically`]
+              {[
+                p.clientName,
+                p.assigned ? ASSIGNED : null,
+                `edits reach ${first} automatically`,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
             </span>

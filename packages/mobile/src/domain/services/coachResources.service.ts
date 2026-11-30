@@ -138,3 +138,29 @@ export function defaultImageTitle(fileName: string | null, now: Date): string {
     RESOURCE_TITLE_MAX,
   );
 }
+
+/** How many names Library → Resources shows before "+N" (PER-155). */
+export const SHARED_WITH_SHOWN = 2;
+
+/**
+ * Library → Resources "Shared with" (PER-155): "Shared with Sam, Lena +3",
+ * or "Not shared yet". `clientIds` come newest first; `nameOf` finds a
+ * client's name in the cached client list. Anyone it doesn't know yet still
+ * counts in the "+N". No open counts (Brad, 29 Nov).
+ */
+export function sharedWithLine(
+  clientIds: readonly string[],
+  nameOf: (clientId: string) => string | null,
+): string {
+  if (clientIds.length === 0) return "Not shared yet";
+  const names = clientIds
+    .map(nameOf)
+    .filter((n): n is string => !!n)
+    .slice(0, SHARED_WITH_SHOWN)
+    .map((n) => n.trim().split(/\s+/)[0] || n);
+  if (names.length === 0) {
+    return `Shared with ${clientIds.length === 1 ? "1 client" : `${clientIds.length} clients`}`;
+  }
+  const more = clientIds.length - names.length;
+  return `Shared with ${names.join(", ")}${more > 0 ? ` +${more}` : ""}`;
+}

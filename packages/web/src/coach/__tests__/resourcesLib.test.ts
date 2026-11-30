@@ -19,6 +19,8 @@ import {
   resourceError,
   resourceMeta,
   sharedLine,
+  sharedWithFull,
+  sharedWithLabel,
   titleFromFileName,
   typeLabel,
   uploadResolver,
@@ -147,5 +149,35 @@ describe("resources lib (PER-143)", () => {
       file: sized("application/pdf", 1000),
     });
     expect(ok.errors).toEqual({});
+  });
+});
+
+describe("PER-155 Shared with", () => {
+  const names: Record<string, string> = {
+    a: "Sam Patel",
+    b: "Priya Shah",
+    c: "Lena",
+  };
+  const nameOf = (id: string) => names[id] ?? null;
+
+  it("names up to two clients by first name, then +N", () => {
+    expect(sharedWithLabel([], nameOf)).toBe("Not shared");
+    expect(sharedWithLabel(["a"], nameOf)).toBe("Sam");
+    expect(sharedWithLabel(["a", "b"], nameOf)).toBe("Sam, Priya");
+    expect(sharedWithLabel(["a", "b", "c"], nameOf)).toBe("Sam, Priya +1");
+    // Someone the roster doesn't know yet still counts.
+    expect(sharedWithLabel(["x", "a"], nameOf)).toBe("Sam +1");
+    expect(sharedWithLabel(["x"], nameOf)).toBe("1 client");
+    expect(sharedWithLabel(["x", "y"], nameOf)).toBe("2 clients");
+  });
+
+  it("the side panel lists every known full name", () => {
+    expect(sharedWithFull([], nameOf)).toBe("Not shared yet");
+    expect(sharedWithFull(["a", "b", "c"], nameOf)).toBe(
+      "Sam Patel, Priya Shah, Lena",
+    );
+    expect(sharedWithFull(["a", "x"], nameOf)).toBe("Sam Patel +1");
+    expect(sharedWithFull(["x"], nameOf)).toBe("1 client");
+    expect(sharedWithFull(["x", "y"], nameOf)).toBe("2 clients");
   });
 });

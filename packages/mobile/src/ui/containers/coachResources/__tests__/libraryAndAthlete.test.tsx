@@ -439,3 +439,107 @@ describe("Athlete resources (Coach tab)", () => {
     expect(h3.storage.getCachedMyResources(COACH)![0]!.openedAt).toBeNull();
   });
 });
+
+describe("Library → Resources: Shared with (PER-155)", () => {
+  it("each row says who has it, and nothing about opens", async () => {
+    const h = setupCoachForms();
+    h.api.coachResources = LIB.map((r) => ({ ...r }));
+    h.api.trainerClients = [
+      client("c-sam", "Sam Patel", "active"),
+      client("c-priya", "Priya Shah", "active"),
+    ];
+    h.api.resourceShares = [
+      { resourceId: "r1", clientIds: ["c-priya", "c-sam", "c-gone"] },
+    ];
+    const view = h.render(<CoachResourcesLibraryContainer />);
+    await waitFor(() =>
+      expect(
+        view.getByTestId("resources-library-row-r1-detail").props.children,
+      ).toBe("Shared with Priya, Sam +1"),
+    );
+    expect(
+      view.getByTestId("resources-library-row-r2-detail").props.children,
+    ).toBe("Not shared yet");
+    expect(
+      view.getByTestId("resources-library-row-r1").props.accessibilityLabel,
+    ).toBe(
+      "Shopping list, PDF · 1 KB · added 20 Oct, Shared with Priya, Sam +1",
+    );
+    expect(view.queryByText(/opens?\b/i)).toBeNull();
+    expect(view.queryByText(/opened/i)).toBeNull();
+    // Cached for offline.
+    expect(h.storage.getCachedCoachResourceShares(COACH)).toEqual(
+      h.api.resourceShares,
+    );
+  });
+
+  it("offline shows the last read; never loaded shows no line", async () => {
+    const h = setupCoachForms();
+    h.api.coachResources = LIB.map((r) => ({ ...r }));
+    h.storage.cacheCoachResources(COACH, LIB);
+    h.storage.cacheCoachResourceShares(COACH, [
+      { resourceId: "r2", clientIds: ["c-x"] },
+    ]);
+    h.api.resourceSharesResults = [
+      { ok: false, error: { kind: "api", code: "network", message: "down" } },
+    ];
+    const view = h.render(<CoachResourcesLibraryContainer />);
+    await waitFor(() => view.getByTestId("resources-library-row-r2"));
+    await waitFor(() => expect(h.api.getCoachResourceSharesCalls).toBe(1));
+    expect(
+      view.getByTestId("resources-library-row-r2-detail").props.children,
+    ).toBe("Shared with 1 client");
+    view.unmount();
+
+    const h2 = setupCoachForms();
+    h2.api.coachResources = LIB.map((r) => ({ ...r }));
+    h2.api.resourceSharesResults = [
+      { ok: false, error: { kind: "api", code: "server", message: "x" } },
+    ];
+    const v2 = h2.render(<CoachResourcesLibraryContainer />);
+    await waitFor(() => v2.getByTestId("resources-library-row-r1"));
+    await waitFor(() =>
+      expect(h2.api.getCoachResourceSharesCalls).toBeGreaterThan(0),
+    );
+    expect(v2.queryByTestId("resources-library-row-r1-detail")).toBeNull();
+  });
+
+  it("sharing, deleting and pull to refresh read it again", async () => {
+    const { view, api } = setupLibrary();
+    await waitFor(() => view.getByTestId("resources-library-row-r2-detail"));
+    await waitFor(() => expect(api.getCoachResourceSharesCalls).toBe(1));
+
+    fireEvent.press(view.getByTestId("resources-library-row-r2"));
+    await pressAlert("Share with clients");
+    fireEvent.press(view.getByTestId("share-resource-client-c-sam"));
+    api.resourceShares = [{ resourceId: "r2", clientIds: ["c-sam"] }];
+    await act(async () => {
+      fireEvent.press(view.getByTestId("share-resource-save"));
+    });
+    await waitFor(() =>
+      expect(
+        view.getByTestId("resources-library-row-r2-detail").props.children,
+      ).toBe("Shared with Sam"),
+    );
+    const afterShare = api.getCoachResourceSharesCalls;
+    expect(afterShare).toBeGreaterThanOrEqual(2);
+
+    fireEvent.press(view.getByTestId("resources-library-row-r1"));
+    await pressAlert("Delete");
+    await pressAlert("Delete");
+    expect(api.resourceCalls).toContain("archive:r1");
+    await waitFor(() =>
+      expect(api.getCoachResourceSharesCalls).toBeGreaterThan(afterShare),
+    );
+    const afterDelete = api.getCoachResourceSharesCalls;
+
+    await act(async () => {
+      view
+        .getByTestId("resources-library")
+        .props.refreshControl.props.onRefresh();
+    });
+    await waitFor(() =>
+      expect(api.getCoachResourceSharesCalls).toBeGreaterThan(afterDelete),
+    );
+  });
+});

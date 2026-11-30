@@ -6,8 +6,8 @@ import { localIdFactory } from "@/application/commands/localId";
 import type { MealSlot } from "@/domain/models/nutrition";
 import type { NutritionPlan } from "@/domain/models/nutritionPlans";
 import {
+  ASSIGNED,
   asNutritionTarget,
-  daysAgo,
   firstName,
   kcalText,
 } from "@/domain/services/coachMealPlans.service";
@@ -240,9 +240,7 @@ export function CoachPlanEditorContainer() {
         first
           ? [
               clientName,
-              assignment
-                ? `Sent ${daysAgo(assignment.sentAt, Date.now())}`
-                : null,
+              assignment ? ASSIGNED : null,
               `edits reach ${first} automatically`,
             ]
               .filter(Boolean)
