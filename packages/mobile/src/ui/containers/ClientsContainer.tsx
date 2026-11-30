@@ -38,6 +38,7 @@ import {
   ClientsListPresenter,
   type ClientSegment,
 } from "@/ui/presenters/coach/ClientsListPresenter";
+import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 
 /**
  * Trainer "Clients" tab container — the client roster (M8 / 10-trainer-features
@@ -329,6 +330,16 @@ export function ClientsContainer() {
       pendingActionIds={pendingActionIds}
       invitedSection={invitedSection}
       onMessageClient={onMessageClient}
+      rowSlots={(clientId) => ({
+        // PER-142: the small Worked map, top muscles, "+N more" and PRs.
+        muscles: (
+          <ClientMusclesContainer
+            clientId={clientId}
+            clientName={clients.find((c) => c.id === clientId)?.name ?? null}
+            place="row"
+          />
+        ),
+      })}
     />
   );
 }
