@@ -116,6 +116,8 @@ export type CachedResourceConfig<T> = {
   enabled?: boolean;
 };
 
+export type RefreshOpts = { silent?: boolean; waitForInFlight?: boolean };
+
 export type CachedResourceState<T> = {
   data: T | null;
   isStale: boolean;
@@ -130,9 +132,11 @@ export type CachedResourceState<T> = {
    * user, or another fetch already in flight. Most callers can ignore that
    * (their refresh is opportunistic), but a caller refreshing to observe a
    * specific server-side change cannot: the in-flight fetch it collided with
-   * was issued before that change, so its result will not contain it.
+   * was issued before that change, so its result will not contain it. Such a
+   * caller passes `{ waitForInFlight: true }`: the call then waits for the
+   * running fetch to settle and performs its own, rather than being dropped.
    */
-  refresh: (opts?: { silent?: boolean }) => Promise<boolean>;
+  refresh: (opts?: RefreshOpts) => Promise<boolean>;
   /**
    * Synchronous cache re-read: re-runs `read` and pushes the result into local
    * state, with NO network call. This is the reactive bridge for optimistic
@@ -195,6 +199,14 @@ export function useCachedResource<T>(
   }, [userId]);
 
   const inFlightRef = useRef(false);
+  // `refresh({ waitForInFlight })` callers parked until the slot frees.
+  const idleWaitersRef = useRef<(() => void)[]>([]);
+  const releaseInFlight = useCallback(() => {
+    inFlightRef.current = false;
+    const waiters = idleWaitersRef.current;
+    idleWaitersRef.current = [];
+    for (const wake of waiters) wake();
+  }, []);
 
   // One fetch pass: drain the sync queue, GET, and write-through on success.
   // Returns the `ApiError` on failure (or null on success / a session flip
@@ -243,8 +255,13 @@ export function useCachedResource<T>(
   }, [api, auth, storage, userId]);
 
   const refresh = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      if (!userId || inFlightRef.current) return false;
+    async (opts?: RefreshOpts) => {
+      if (!userId) return false;
+      // Each wake re-checks: another waiter may have taken the slot first.
+      while (inFlightRef.current) {
+        if (!opts?.waitForInFlight) return false;
+        await new Promise<void>((wake) => idleWaitersRef.current.push(wake));
+      }
       inFlightRef.current = true;
       // `silent` fetches server-truth WITHOUT toggling `isRefreshing`, so a
       // background/focus refresh doesn't flash the RefreshControl spinner (a
@@ -258,11 +275,11 @@ export function useCachedResource<T>(
         if (err && latestUserRef.current === userId) setError(err);
       } finally {
         if (showSpinner) setIsRefreshing(false);
-        inFlightRef.current = false;
+        releaseInFlight();
       }
       return true;
     },
-    [userId, attemptFetch],
+    [userId, attemptFetch, releaseInFlight],
   );
 
   const reload = useCallback(() => {
@@ -481,7 +498,7 @@ export function useCachedResource<T>(
         // against a `enabled` flip, which the cleanup below handles
         // immediately and explicitly instead of waiting for this to settle.
         if (!cancelled) setIsRefreshing(false);
-        inFlightRef.current = false;
+        releaseInFlight();
         // Abandoned (the sheet closed mid-fetch), FAILED, and re-enabled again
         // since — the user reopened before it settled. The arming effect
         // already early-returned on `inFlightRef` above, and on the failure
