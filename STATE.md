@@ -1,5 +1,20 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)
+
+Brad's 29 Nov decisions on PER-138's canvas differences. Web + mobile only;
+no backend, migration or native change.
+
+- **Date pickers from the start:** both compares already render the Earlier
+  and Later pickers on first render with two or more sets (web `<select>`s
+  under the photos; iPhone `15 Sep ▾` / `26 Oct ▾` dropdowns). No behaviour
+  change; new tests on both lock that in with no interaction first. With one
+  set, there is still no picker ("Compare needs two dates").
+- **Copy:** iPhone compare footnote is now "Only {first name} and your other
+  coaches see these. They disappear for you if coaching ends."
+  (`PhotoComparePresenter.tsx`). The web Photos tab never had this line
+  (C3.4a doesn't draw it), so nothing changes there.
+
 ### 2026-11-29 — APP-C3 part 2: iPhone coach Today, Notifications and settings, offline marks; web opens on Today ([PER-131](https://linear.app/evans-software-solutions/issue/PER-131), 2 of 2; branch `claude/per-131-iphone-notifications`)
 
 Brad, 29 Nov: Notifications (and later Calendar, PER-144 part 2) are icons

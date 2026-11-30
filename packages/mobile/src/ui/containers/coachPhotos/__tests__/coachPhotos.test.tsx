@@ -380,11 +380,22 @@ describe("C3.4c photo compare (PER-138)", () => {
     expect(view.getByText("All dates · 6 sets")).toBeTruthy();
     expect(
       view.getByText(
-        "Only you and Sam see these. They disappear for you if coaching ends.",
+        "Only Sam and your other coaches see these. They disappear for you if coaching ends.",
       ),
     ).toBeTruthy();
     fireEvent.press(view.getByTestId("photo-compare-back"));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("shows the Earlier and Later date pickers as soon as it opens (PER-158)", async () => {
+    const { api, render } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(<ClientPhotoCompareContainer />);
+    // No tap first: both pickers are on screen with the first and latest dates.
+    expect(await view.findByLabelText("Earlier date: 15 Sep")).toBeTruthy();
+    expect(view.getByLabelText("Later date: 26 Oct")).toBeTruthy();
+    expect(view.getByTestId("photo-compare-older")).toBeTruthy();
+    expect(view.getByTestId("photo-compare-newer")).toBeTruthy();
   });
 
   it("opens on a set against the latest, on the chosen pose, in the coach's unit", async () => {
