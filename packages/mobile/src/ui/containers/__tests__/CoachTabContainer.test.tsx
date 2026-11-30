@@ -21,7 +21,7 @@ import {
 } from "@/ui/containers/CoachTabContainer";
 import { notifyChatChanged } from "@/application/commands/chat.command";
 
-const mockParams: { coachId?: string; nav?: string } = {};
+const mockParams: { coachId?: string; nav?: string; sessionId?: string } = {};
 const mockFocus: { cb: (() => void | (() => void)) | null } = { cb: null };
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
@@ -626,5 +626,58 @@ describe("Coach tab upcoming sessions (PER-144)", () => {
     const utils = setup({ server: [ELLIE] });
     await act(async () => {});
     expect(utils.queryByTestId("coach-tab-sessions")).toBeNull();
+  });
+
+  describe("opened from a session push (?sessionId=)", () => {
+    afterEach(() => {
+      delete mockParams.sessionId;
+    });
+
+    it("selects that session's coach and picks the session out, even past five", async () => {
+      mockParams.sessionId = "far";
+      const utils = setup({ server: [ELLIE, MARCUS] });
+      utils.api.mySessions = [
+        booking(),
+        ...Array.from({ length: 6 }, (_, i) =>
+          booking({
+            id: `m-${i}`,
+            startsAt: future(11 + i, 7),
+            endsAt: future(11 + i, 8),
+            coach: {
+              id: MARCUS.trainerId,
+              name: "Marcus Lee",
+              avatarUrl: null,
+            },
+          }),
+        ),
+        booking({
+          id: "far",
+          startsAt: future(25, 7),
+          endsAt: future(25, 8),
+          coach: { id: MARCUS.trainerId, name: "Marcus Lee", avatarUrl: null },
+        }),
+      ];
+      await act(async () => {});
+      expect(utils.getByText("Marcus Lee")).toBeTruthy();
+      const row = utils.getByTestId("coach-tab-sessions-row-far");
+      expect(row.props.accessibilityState).toEqual({ selected: true });
+      expect(utils.queryByTestId("coach-tab-sessions-row-m1")).toBeNull();
+      // A chip tap still wins until the next navigation.
+      fireEvent.press(
+        utils.getByTestId(`coach-tab-chip-${ELLIE.relationshipId}`),
+      );
+      expect(utils.getByTestId("coach-tab-sessions-row-m1")).toBeTruthy();
+    });
+
+    it("a session that's gone just opens the Coach tab", async () => {
+      mockParams.sessionId = "gone";
+      const utils = setup({ server: [ELLIE, MARCUS] });
+      utils.api.mySessions = [booking()];
+      await act(async () => {});
+      expect(utils.getByText("Ellie Hart")).toBeTruthy();
+      expect(
+        utils.getByTestId("coach-tab-sessions-row-m1").props.accessibilityState,
+      ).toBeUndefined();
+    });
   });
 });

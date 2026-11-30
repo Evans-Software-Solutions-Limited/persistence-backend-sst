@@ -1,5 +1,8 @@
 import { useCallback, useMemo, type ReactElement } from "react";
-import type { MyCoachSession } from "@/domain/models/coachCalendar";
+import type {
+  MyCoachSession,
+  MyCoachSessions,
+} from "@/domain/models/coachCalendar";
 import {
   KIND_TONE,
   UPCOMING_LIMIT,
@@ -9,10 +12,8 @@ import {
   upcomingSessions,
   whenLabel,
 } from "@/domain/services/coachCalendar.service";
-import {
-  useAnswerCoachSession,
-  useMyCoachSessions,
-} from "@/ui/hooks/useCoachCalendar";
+import { useAnswerCoachSession } from "@/ui/hooks/useCoachCalendar";
+import type { CachedResourceState } from "@/ui/hooks/useCachedResource";
 import {
   CoachSessionsSection,
   type MySessionRowVM,
@@ -44,16 +45,20 @@ export function toMySessionRow(
  * pull-to-refresh and focus.
  */
 export function useMyCoachSessionsSection(opts: {
+  /** The screen's `useMyCoachSessions` (one read per screen). */
+  sessions: CachedResourceState<MyCoachSessions>;
   coachId?: string | null;
   showCoach: boolean;
   enabled?: boolean;
   /** The screen's connection state, for the offline line (Home has none). */
   online?: boolean;
+  /** A session a push opened: picked out, and shown even past the limit. */
+  highlightId?: string | null;
   testID: string;
   now?: () => Date;
 }): { element: ReactElement | null; refresh: () => void } {
   const enabled = opts.enabled ?? true;
-  const sessions = useMyCoachSessions({ enabled });
+  const sessions = opts.sessions;
   const online = opts.online ?? true;
   const answer = useAnswerCoachSession({ onLocalWrite: sessions.reload });
   const at = opts.now?.() ?? new Date();
@@ -77,11 +82,20 @@ export function useMyCoachSessionsSection(opts: {
   }, [enabled, refreshSessions]);
 
   if (!enabled || upcoming.length === 0) return { element: null, refresh };
-  const shown = upcoming.slice(0, UPCOMING_LIMIT);
+  let shown = upcoming.slice(0, UPCOMING_LIMIT);
+  const picked = opts.highlightId
+    ? upcoming.find((s) => s.id === opts.highlightId)
+    : undefined;
+  if (picked && !shown.includes(picked)) {
+    shown = [...shown.slice(0, UPCOMING_LIMIT - 1), picked];
+  }
   const element = (
     <CoachSessionsSection
       title="Upcoming sessions"
-      rows={shown.map((s) => toMySessionRow(s, at, opts.showCoach))}
+      rows={shown.map((s) => ({
+        ...toMySessionRow(s, at, opts.showCoach),
+        highlighted: s.id === picked?.id,
+      }))}
       more={upcoming.length - shown.length}
       note={online ? null : "You're offline. Answers send when you're back."}
       onAnswer={(id, status) => void answer(id, status)}

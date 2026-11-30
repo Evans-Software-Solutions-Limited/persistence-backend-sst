@@ -23,6 +23,7 @@ import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { HomePresenter } from "@/ui/presenters/HomePresenter";
 import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
+import { useMyCoachSessions } from "@/ui/hooks/useCoachCalendar";
 import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSection";
 
 /**
@@ -213,9 +214,12 @@ export function HomeContainer() {
   // PER-144: upcoming sessions with the athlete's coaches (only while
   // coached; the coaches list is read from the cache, never fetched here).
   const myCoaches = useMyCoaches({ enabled: false });
+  const coached = mode === "athlete" && myCoaches.coaches.length > 0;
+  const mySessions = useMyCoachSessions({ enabled: coached });
   const coachSessions = useMyCoachSessionsSection({
+    sessions: mySessions,
     showCoach: true,
-    enabled: mode === "athlete" && myCoaches.coaches.length > 0,
+    enabled: coached,
     testID: "home-coach-sessions",
   });
   const refreshCoachSessions = coachSessions.refresh;

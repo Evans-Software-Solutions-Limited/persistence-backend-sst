@@ -73,6 +73,15 @@ in the coach Today header that opens its own page.
   with Accept / Decline in the Coach tab (selected coach, after the forms)
   and on Home (every coach, "With Ellie"; only while coached, coaches read
   from the cache only).
+- **Session pushes open the session** (Brad: pushes open what they're
+  about): the `coach_session` push already carries `data.sessionId` and
+  `relatedEntityId`, so no backend change. `resolveNotificationRoute`
+  maps `coach_session` → `/(app)/(tabs)/coach?sessionId=…` (no id → the
+  Coach tab); the Expo adapter does the same for warm and cold (killed-app)
+  taps. The Coach tab selects that session's coach and picks the row out
+  (shown even past the first five); a session that's gone just opens the
+  tab. The push has no `deepLink`, so 1.2.0 still lands Home; pinned by
+  `coaching/sessions/__tests__/sessionPushContract.test.ts`.
 - **Shared files:** appended only at list ends (ports, adapters, tables,
   `sync.command.ts` imports / blocks).
 - Not verified: any device or staging run.

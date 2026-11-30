@@ -27,6 +27,8 @@ export type MySessionRowVM = {
   answer: "invited" | "accepted" | "declined";
   cancelled: boolean;
   canAnswer: boolean;
+  /** The session a push opened (PER-144): picked out in violet. */
+  highlighted?: boolean;
 };
 
 export type CoachSessionsSectionProps = {
@@ -80,6 +82,17 @@ export function CoachSessionsSection(p: CoachSessionsSectionProps) {
           borderBottomWidth={1}
           borderBottomColor="$border"
           opacity={row.cancelled ? 0.55 : 1}
+          {...(row.highlighted
+            ? {
+                paddingHorizontal: 10,
+                marginHorizontal: -10,
+                borderRadius: 12,
+                borderWidth: 1,
+                borderColor: "$accentTrainer",
+                backgroundColor: "$accentTrainerDim",
+              }
+            : {})}
+          accessibilityState={row.highlighted ? { selected: true } : undefined}
           testID={`${p.testID}-row-${row.id}`}
         >
           <View flexDirection="row" gap={12}>
