@@ -1,0 +1,159 @@
+import { useState } from "react";
+import { useNavigate } from "react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { isCoachApiError } from "../api/coachApi";
+import { useOnline } from "../hooks/coachQueries";
+import { clockTime } from "../lib/people";
+import { Toast } from "../ui/parts";
+import { useLibraryApi } from "./api";
+import { AssignProgrammeContainer } from "./AssignProgrammeContainer";
+import { useDuplicateProgramme } from "./useDuplicateProgramme";
+import { filterProgrammes, whoIsOn, type ProgrammeFilter } from "./programmes";
+import { libraryKeys, refreshProgrammes, useProgrammes } from "./queries";
+import { ProgrammesLibrary, type DeleteAsk } from "./ProgrammesLibrary";
+
+/** C12a Library → Programmes (`/coach/library/programmes`). */
+export function ProgrammesLibraryContainer() {
+  const api = useLibraryApi();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const online = useOnline();
+  const list = useProgrammes();
+  const [filter, setFilter] = useState<ProgrammeFilter>("active");
+  const [query, setQuery] = useState("");
+  const [assignId, setAssignId] = useState<string | null>(null);
+  const [deleteAsk, setDeleteAsk] = useState<DeleteAsk | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const duplicate = useDuplicateProgramme();
+
+  const all = list.data ?? null;
+  const counts = {
+    active: (all ?? []).filter((p) => p.activeClientCount > 0).length,
+    drafts: (all ?? []).filter((p) => p.activeClientCount === 0).length,
+  };
+
+  function show(message: string) {
+    setToast(message);
+    window.setTimeout(() => setToast(null), 2500);
+  }
+
+  async function askDelete(id: string) {
+    const programme = all?.find((p) => p.id === id);
+    if (!programme) return;
+    setError(null);
+    if (programme.activeClientCount === 0) {
+      setDeleteAsk({ programme, blockedBy: null });
+      return;
+    }
+    // S11: name who is on it, from the programme's own read.
+    try {
+      const detail = await queryClient.fetchQuery({
+        queryKey: libraryKeys.programme(id),
+        queryFn: () => api.programme(id),
+      });
+      setDeleteAsk({
+        programme,
+        blockedBy: whoIsOn(detail.assignments) || null,
+      });
+    } catch {
+      setDeleteAsk({
+        programme,
+        blockedBy: "Clients are on this programme.",
+      });
+    }
+  }
+
+  async function confirmDelete() {
+    if (!deleteAsk) return;
+    setDeleting(true);
+    try {
+      await api.deleteProgramme(deleteAsk.programme.id);
+      await refreshProgrammes(queryClient);
+      setDeleteAsk(null);
+      show("Programme deleted");
+    } catch (e) {
+      if (isCoachApiError(e) && e.status === 409) {
+        // Someone was assigned since the list loaded: say who, keep 409.
+        await refreshProgrammes(queryClient);
+        await askDelete(deleteAsk.programme.id);
+        setDeleteAsk((ask) =>
+          ask
+            ? {
+                ...ask,
+                blockedBy: ask.blockedBy ?? "Clients are on this programme.",
+              }
+            : ask,
+        );
+      } else {
+        setDeleteAsk(null);
+        setError(
+          isCoachApiError(e) && e.offline
+            ? "You’re offline. Deleting a programme needs a connection."
+            : "We couldn’t delete that programme. Try again.",
+        );
+      }
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  return (
+    <>
+      <ProgrammesLibrary
+        all={all}
+        shown={all ? filterProgrammes(all, filter, query) : []}
+        filter={filter}
+        query={query}
+        counts={counts}
+        offlineAsOf={
+          online || !all
+            ? null
+            : list.dataUpdatedAt
+              ? clockTime(list.dataUpdatedAt)
+              : null
+        }
+        loadError={
+          list.isError && !all
+            ? "Couldn’t load your programmes. Check your connection and try again."
+            : null
+        }
+        error={error ?? duplicate.error}
+        deleteAsk={deleteAsk}
+        deleting={deleting}
+        onFilter={setFilter}
+        onQuery={setQuery}
+        onClear={() => {
+          // S3: clear the search; with no search, it's the filter that's empty.
+          if (query) setQuery("");
+          else setFilter(filter === "active" ? "drafts" : "active");
+        }}
+        onRetry={() => void list.refetch()}
+        onNew={() => void navigate("/coach/library/programmes/new")}
+        onOpen={(id) => void navigate(`/coach/library/programmes/${id}`)}
+        onAssign={setAssignId}
+        duplicating={duplicate.busy}
+        onDuplicate={(id) =>
+          void duplicate.run(id).then((copy) => {
+            if (copy) show(`Created ${copy.name}`);
+          })
+        }
+        onAskDelete={(id) => void askDelete(id)}
+        onCancelDelete={() => setDeleteAsk(null)}
+        onConfirmDelete={() => void confirmDelete()}
+      />
+      {assignId && (
+        <AssignProgrammeContainer
+          programmeId={assignId}
+          onDone={(message) => {
+            setAssignId(null);
+            show(message);
+          }}
+          onClose={() => setAssignId(null)}
+        />
+      )}
+      {toast && <Toast text={toast} />}
+    </>
+  );
+}

@@ -45,6 +45,7 @@ import {
   overviewSummary,
   overviewTitle,
   planMeta,
+  programmeMeta,
   questionTypeLabel,
   readyLines,
   scheduleTitle,
@@ -327,7 +328,9 @@ describe("set-up summaries", () => {
         lib,
       ),
     ).toBe("“Hello”");
-    expect(overviewSummary("programme", [item()], lib)).toBe("1 item");
+    expect(overviewSummary("resource", [item()], lib)).toBe("1 item");
+    // PER-152: programmes are named from the coach's library.
+    expect(overviewSummary("programme", [item()], lib)).toBe("Programme");
     expect(
       overviewTitle("repeating_form", [item({ refId: "s-weekly" })], lib),
     ).toBe("Weekly check-in");
@@ -371,6 +374,35 @@ describe("set-up summaries", () => {
       fatG: 0,
     });
     expect(buildLibrary(undefined, undefined, undefined).forms.size).toBe(0);
+    // PER-152: the Programme section.
+    const withProgrammes = buildLibrary(undefined, undefined, undefined, [
+      {
+        id: "p1",
+        name: "Strength block",
+        durationWeeks: null,
+        daysPerWeek: 3,
+        workoutCount: 1,
+      },
+    ]);
+    const one = [{ refId: "p1", config: {}, sortOrder: 0 }];
+    expect(checklistSummary("programme", one, withProgrammes, "Lena")).toBe(
+      "Strength block",
+    );
+    expect(
+      checklistSummary(
+        "programme",
+        [...one, { refId: "p2", config: {}, sortOrder: 1 }],
+        withProgrammes,
+        "Lena",
+      ),
+    ).toBe("2 programmes");
+    expect(
+      readyLines(detail({ setup: { programme: one } }), withProgrammes),
+    ).toEqual(["Strength block"]);
+    expect(programmeMeta(withProgrammes.programmes!.get("p1"))).toBe(
+      "Ongoing · 3 a week · 1 workout",
+    );
+    expect(programmeMeta(undefined)).toBe("");
   });
 
   it("works out the invite's state, expiry included", () => {

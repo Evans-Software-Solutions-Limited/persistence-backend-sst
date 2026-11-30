@@ -114,6 +114,11 @@ import type {
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
 import type {
+  CoachFeedPage,
+  CoachNotificationSettings,
+  CoachTodayPayload,
+} from "@/domain/models/coachNotifications";
+import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
@@ -1914,6 +1919,9 @@ export class InMemoryStorageAdapter implements StoragePort {
     this.pendingProgressPhotos.clear();
     this.clearCoachResourcesForTest();
     this.coachClientPhotos.clear();
+    this.coachNotifications.clear();
+    this.coachToday.clear();
+    this.coachNotificationSettings.clear();
     this.nextId = 1;
   }
 
@@ -2520,6 +2528,58 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   clearCachedCoachClientPhotos(userId: string, clientId: string): void {
     this.coachClientPhotos.delete(`${userId}|${clientId}`);
+  }
+
+  // -- PER-131 (APP-C3 part 2): coach Notifications, Today and settings --
+
+  private coachNotifications = new Map<string, CoachFeedPage>();
+  private coachToday = new Map<string, CoachTodayPayload>();
+  private coachNotificationSettings = new Map<
+    string,
+    CoachNotificationSettings
+  >();
+
+  getCachedCoachNotifications(userId: string): CoachFeedPage | null {
+    const hit = this.coachNotifications.get(userId);
+    return hit ? (JSON.parse(JSON.stringify(hit)) as CoachFeedPage) : null;
+  }
+
+  cacheCoachNotifications(userId: string, value: CoachFeedPage): void {
+    this.coachNotifications.set(
+      userId,
+      JSON.parse(JSON.stringify(value)) as CoachFeedPage,
+    );
+  }
+
+  getCachedCoachToday(userId: string): CoachTodayPayload | null {
+    const hit = this.coachToday.get(userId);
+    return hit ? (JSON.parse(JSON.stringify(hit)) as CoachTodayPayload) : null;
+  }
+
+  cacheCoachToday(userId: string, value: CoachTodayPayload): void {
+    this.coachToday.set(
+      userId,
+      JSON.parse(JSON.stringify(value)) as CoachTodayPayload,
+    );
+  }
+
+  getCachedCoachNotificationSettings(
+    userId: string,
+  ): CoachNotificationSettings | null {
+    const hit = this.coachNotificationSettings.get(userId);
+    return hit
+      ? (JSON.parse(JSON.stringify(hit)) as CoachNotificationSettings)
+      : null;
+  }
+
+  cacheCoachNotificationSettings(
+    userId: string,
+    value: CoachNotificationSettings,
+  ): void {
+    this.coachNotificationSettings.set(
+      userId,
+      JSON.parse(JSON.stringify(value)) as CoachNotificationSettings,
+    );
   }
 
   // -- PER-159: coach client Overview / Training sections --

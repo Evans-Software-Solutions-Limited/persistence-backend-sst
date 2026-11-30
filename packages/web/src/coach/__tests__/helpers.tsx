@@ -41,6 +41,8 @@ import {
   fakeNotificationsApi,
   type FakeNotificationsApi,
 } from "./notificationsFixtures";
+import { LibraryApiContext, type LibraryApi } from "../library/api";
+import { fakeLibraryApi, type FakeLibraryApi } from "./libraryFixtures";
 
 /** Shared fixtures and a fake API for the coach container tests. */
 
@@ -502,6 +504,7 @@ export function renderCoach(
     path,
     api,
     notifications = fakeNotificationsApi(),
+    library = fakeLibraryApi(),
     sections = fakeSectionsApi(),
     photos = fakePhotosApi(),
     queryClient = new QueryClient({
@@ -513,6 +516,8 @@ export function renderCoach(
     api: FakeApi;
     /** PER-131: the notifications routes (a quiet fake by default). */
     notifications?: FakeNotificationsApi;
+    /** PER-152: programmes and workouts (none by default). */
+    library?: FakeLibraryApi;
     /** PER-159: the Overview / Training section reads (empty by default). */
     sections?: FakeSectionsApi;
     /** PER-159: the photo route the Overview reads (no sets by default). */
@@ -527,21 +532,23 @@ export function renderCoach(
         <NotificationsApiContext.Provider
           value={notifications as unknown as NotificationsApi}
         >
-          <SectionsApiContext.Provider
-            value={sections as unknown as SectionsApi}
-          >
-            <PhotosApiContext.Provider value={photos as unknown as PhotosApi}>
-              <MemoryRouter initialEntries={[route]}>
-                <div className="persistence-coach">
-                  <Routes>
-                    <Route path={path} element={ui} />
-                    <Route path="*" element={<p>elsewhere</p>} />
-                  </Routes>
-                </div>
-                <LocationSpy />
-              </MemoryRouter>
-            </PhotosApiContext.Provider>
-          </SectionsApiContext.Provider>
+          <LibraryApiContext.Provider value={library as unknown as LibraryApi}>
+            <SectionsApiContext.Provider
+              value={sections as unknown as SectionsApi}
+            >
+              <PhotosApiContext.Provider value={photos as unknown as PhotosApi}>
+                <MemoryRouter initialEntries={[route]}>
+                  <div className="persistence-coach">
+                    <Routes>
+                      <Route path={path} element={ui} />
+                      <Route path="*" element={<p>elsewhere</p>} />
+                    </Routes>
+                  </div>
+                  <LocationSpy />
+                </MemoryRouter>
+              </PhotosApiContext.Provider>
+            </SectionsApiContext.Provider>
+          </LibraryApiContext.Provider>
         </NotificationsApiContext.Provider>
       </CoachApiContext.Provider>
     </QueryClientProvider>,

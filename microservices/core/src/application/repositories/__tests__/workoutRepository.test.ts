@@ -1239,6 +1239,57 @@ describe("WorkoutRepository", () => {
     );
   });
 
+  describe("rest seconds on save", () => {
+    // Omitted rest gets the 90 s default; an explicit null is kept, so a
+    // saved timed exercise with no rest isn't rewritten as 90 s on edit
+    // or Duplicate (PER-152).
+    it.each([
+      [undefined, 90],
+      [null, null],
+      [45, 45],
+    ])("update stores rest %s as %s", async (rest, expected) => {
+      const insertSpy = vi.fn().mockReturnValue({
+        values: vi.fn().mockResolvedValue(undefined),
+      });
+      const tx = {
+        update: vi.fn().mockReturnValue({
+          set: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              returning: vi.fn().mockResolvedValue([baseWorkout]),
+            }),
+          }),
+        }),
+        delete: vi.fn().mockReturnValue({
+          where: vi.fn().mockResolvedValue(undefined),
+        }),
+        insert: insertSpy,
+        select: vi
+          .fn()
+          .mockReturnValueOnce(makeProvenanceCaptureChain())
+          .mockReturnValue(makeExercisesByWorkoutChain([])),
+      };
+      (getDb as any).mockReturnValue({
+        transaction: vi.fn().mockImplementation(async (fn: any) => fn(tx)),
+      });
+
+      await new WorkoutRepository().update("wo-1", "user-1", {
+        exercises: [
+          {
+            exerciseId: "ex-1",
+            sortOrder: 0,
+            targetSets: null,
+            targetDurationSeconds: 60,
+            ...(rest === undefined ? {} : { restSeconds: rest }),
+          },
+        ],
+      });
+
+      const valuesArg = insertSpy.mock.results[0].value.values.mock.calls[0][0];
+      expect(valuesArg[0].restSeconds).toBe(expected);
+      expect(valuesArg[0].targetSets).toBeNull();
+    });
+  });
+
   describe("delete", () => {
     // Same TOCTOU-free pattern as update: ownership in the DELETE WHERE,
     // returning() length = match count.
