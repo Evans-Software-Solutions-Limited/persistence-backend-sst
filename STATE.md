@@ -35,6 +35,17 @@ Backend changes are additive (1.2.0 never calls the new route).
   side / back (`useProgressPhotoCapture`); the front is the form answer
   (backend takes one photo per question) and all three save to Photos
   through `savePendingProgressPhotosCommand` after the form sends.
+- **Weight synced to Body (orchestrator call, 30 Nov; C4d "Synced to
+  Body"):** server-side, in `submitResponse`'s transaction
+  (`formBodySync.ts`, `MeasurementRepository.create`). The first answered
+  `prefill: "weight"` number question (kg/no unit or lb; other units
+  skipped) becomes one `body_measurements` row at submit time, then
+  `safeEvaluateStreaks(measurement_logged)`. A replay returns before the
+  insert and a resubmit is 409, so the offline queue can't duplicate it.
+  An answer equal to the latest weigh-in of the last 7 days (to 0.1 in the
+  question's unit, i.e. an unchanged "Filled for you") isn't saved again.
+  No mobile change: Body refetches `/body-trend` when shown.
+- **Pause has no "until":** kept as "Paused by Ellie" (orchestrator call).
 - **Copy:** `HEALTH_SCREENING_COPY` set (Brad, 29 Nov) with
   `healthScreeningCopy(firstName)`; coach declaration draft markers removed
   (text and version unchanged).

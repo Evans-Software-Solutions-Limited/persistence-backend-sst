@@ -34,6 +34,8 @@ import { listAsOf } from "./formRepository";
 import { LATE_WINDOW_MS, effectiveTrigger, generateOnce } from "./generators";
 import { deliverCoachEvents, recordCoachEvent } from "../events/coachEvents";
 import { validateAnswers, type FieldError, type Question } from "./questions";
+import { syncFormWeightToBody } from "./formBodySync";
+import { safeEvaluateStreaks } from "../../streaks/evaluate";
 import {
   attachPhotoAnswers,
   finalisePhotoAnswers,
@@ -278,6 +280,7 @@ export async function submitResponse(
   now = new Date(),
 ): Promise<SubmitResult> {
   let pendingEvent: string | null = null;
+  let weighedIn = false;
   // PER-121: HeadObject pending photo answers before the request row is
   // locked; the transaction below then only reads their state.
   await finalisePhotoAnswers(clientId, answers);
@@ -370,6 +373,15 @@ export async function submitResponse(
       })
       .returning({ id: coachFormResponses.id });
     await attachPhotoAnswers(tx, clientId, photoIds, inserted[0]!.id);
+    // PER-154 (C4d "Synced to Body"): the weight answer is also a Body
+    // weigh-in, in this transaction so a replay or resubmit can't add another.
+    weighedIn = await syncFormWeightToBody(
+      tx,
+      clientId,
+      version[0]!.questions as Question[],
+      checked.value,
+      now,
+    );
     await tx
       .update(coachFormRequests)
       .set({ status: "completed", completedAt: now, late, updatedAt: now })
@@ -408,6 +420,8 @@ export async function submitResponse(
     return { ok: true as const, replay: false, response: response! };
   });
   if (pendingEvent) await deliverCoachEvents([pendingEvent]);
+  // As POST /measurements does: advance the measurement streak, error-tolerant.
+  if (weighedIn) await safeEvaluateStreaks(clientId, "measurement_logged", now);
   return result;
 }
 

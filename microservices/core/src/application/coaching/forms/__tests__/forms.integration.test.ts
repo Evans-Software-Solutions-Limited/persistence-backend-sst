@@ -50,6 +50,12 @@ vi.mock("../../../trainers/seats/trainerSeats", async (original) => ({
   notifyTrainerClientLimitReached: vi.fn(async () => {}),
 }));
 
+// PER-154: a form's weight answer advances the measurement streak.
+const streaks = vi.hoisted(() => ({ evaluate: vi.fn(async () => ({})) }));
+vi.mock("../../../streaks/evaluate", () => ({
+  safeEvaluateStreaks: streaks.evaluate,
+}));
+
 vi.mock("../../../entitlement/assertEntitlement", async (original) => ({
   ...(await original<object>()),
   evaluateTrainerClientsActiveSeat: async () => ({ allowed: true }),
@@ -97,6 +103,8 @@ const BASE_TABLES = [
   // PER-122: offboarding also removes this coach's resource assignments.
   schema.coachResources,
   schema.coachResourceAssignments,
+  // PER-154: a form's weight answer is saved to Body.
+  schema.bodyMeasurements,
 ];
 
 function ddl(table: PgTable): string {
@@ -2908,5 +2916,158 @@ describe("athlete form history and paused forms (PER-154)", () => {
       items: [],
       paused: [],
     });
+  });
+});
+
+describe("weight answers are saved to Body (PER-154, C4d)", () => {
+  const WEIGHT_FORM = [
+    { id: "mood", type: "scale", prompt: "How was your week?" },
+    {
+      id: "weight",
+      type: "number",
+      prompt: "Morning weight",
+      unit: "kg",
+      prefill: "weight",
+    },
+  ];
+
+  async function sendForm(questions: unknown[] = WEIGHT_FORM) {
+    const form = await makeForm(COACH_A, "Weekly", questions);
+    await makeSchedule(COACH_A, {
+      formId: form.id,
+      trigger: "once",
+      audience: "selected",
+      clientIds: [ATHLETE_C],
+    });
+    const list = (await pending(ATHLETE_C)).json.data.requests as Json[];
+    return list.find((r) => r.formId === form.id);
+  }
+
+  const weighIns = (userId = ATHLETE_C) =>
+    db
+      .select()
+      .from(schema.bodyMeasurements)
+      .where(eq(schema.bodyMeasurements.userId, userId));
+
+  beforeEach(() => streaks.evaluate.mockClear());
+
+  it("saves the answer once: offline replays and a resubmit add nothing", async () => {
+    const req = await sendForm();
+    const first = await answer(
+      ATHLETE_C,
+      req.id,
+      { mood: 4, weight: 82.4 },
+      "w-1",
+    );
+    expect(first.status).toBe(201);
+    const rows = await weighIns();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      weightKg: "82.40",
+      loggedByUserId: null,
+      bodyFatPercentage: null,
+    });
+    expect(rows[0]!.measuredAt).toBeInstanceOf(Date);
+    expect(streaks.evaluate).toHaveBeenCalledTimes(1);
+    expect(streaks.evaluate).toHaveBeenCalledWith(
+      ATHLETE_C,
+      "measurement_logged",
+      expect.any(Date),
+    );
+
+    // The phone's offline queue replays the same Idempotency-Key, twice.
+    for (let i = 0; i < 2; i++) {
+      const replay = await answer(
+        ATHLETE_C,
+        req.id,
+        { mood: 4, weight: 82.4 },
+        "w-1",
+      );
+      expect(replay.status).toBe(201);
+      expect(replay.json.data).toEqual(first.json.data);
+    }
+    // A resubmit with a new key is refused.
+    const again = await answer(ATHLETE_C, req.id, { weight: 90 }, "w-2");
+    expect(again.status).toBe(409);
+    expect(await weighIns()).toHaveLength(1);
+    expect(streaks.evaluate).toHaveBeenCalledTimes(1);
+    // Nobody else's Body is touched.
+    expect(await weighIns(ATHLETE_E)).toEqual([]);
+  });
+
+  it("saves nothing for a number question that isn't a weight question, a blank answer or another unit", async () => {
+    // ALL_TYPES has a "weight" number question with no weight prefill.
+    const plain = await sendForm(ALL_TYPES);
+    expect(
+      (await answer(ATHLETE_C, plain.id, { mood: 3, weight: 82.5 })).status,
+    ).toBe(201);
+    // A weight question left blank.
+    const blank = await sendForm();
+    expect((await answer(ATHLETE_C, blank.id, { mood: 3 })).status).toBe(201);
+    // A weight question in a unit that isn't kg or lb.
+    const stone = await sendForm([
+      {
+        id: "weight",
+        type: "number",
+        prompt: "Weight",
+        unit: "st",
+        prefill: "weight",
+      },
+    ]);
+    expect((await answer(ATHLETE_C, stone.id, { weight: 13 })).status).toBe(
+      201,
+    );
+    expect(await weighIns()).toEqual([]);
+    expect(streaks.evaluate).not.toHaveBeenCalled();
+  });
+
+  it("converts lb to kg", async () => {
+    const req = await sendForm([
+      {
+        id: "weight",
+        type: "number",
+        prompt: "Weight",
+        unit: "lb",
+        prefill: "weight",
+      },
+    ]);
+    expect((await answer(ATHLETE_C, req.id, { weight: 180 })).status).toBe(201);
+    expect((await weighIns()).map((r) => r.weightKg)).toEqual(["81.65"]);
+  });
+
+  it("an unchanged Filled for you weight is the last weigh-in coming back, so it isn't saved again", async () => {
+    await db.insert(schema.bodyMeasurements).values({
+      userId: ATHLETE_C,
+      weightKg: "82.37",
+      measuredAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    });
+    // The phone filled 82.4 (to 0.1 kg) and the athlete kept it.
+    const kept = await sendForm();
+    expect((await answer(ATHLETE_C, kept.id, { weight: 82.4 })).status).toBe(
+      201,
+    );
+    expect(await weighIns()).toHaveLength(1);
+    // A changed weight is a new weigh-in.
+    const changed = await sendForm();
+    expect((await answer(ATHLETE_C, changed.id, { weight: 81.9 })).status).toBe(
+      201,
+    );
+    expect((await weighIns()).map((r) => r.weightKg).sort()).toEqual([
+      "81.90",
+      "82.37",
+    ]);
+  });
+
+  it("a weigh-in older than 7 days isn't what the phone filled, so the same weight is saved", async () => {
+    await db.insert(schema.bodyMeasurements).values({
+      userId: ATHLETE_C,
+      weightKg: "82.40",
+      measuredAt: new Date(Date.now() - 8 * 24 * 60 * 60 * 1000),
+    });
+    const req = await sendForm();
+    expect((await answer(ATHLETE_C, req.id, { weight: 82.4 })).status).toBe(
+      201,
+    );
+    expect(await weighIns()).toHaveLength(2);
   });
 });
