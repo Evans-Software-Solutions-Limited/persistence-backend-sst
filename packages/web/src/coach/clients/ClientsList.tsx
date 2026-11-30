@@ -2,7 +2,7 @@ import { Fragment, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import type { InviteState } from "../lib/setup";
 import { firstName } from "../lib/people";
-import { IconChevronDown, IconClock, IconPlus } from "../ui/icons";
+import { IconChat, IconChevronDown, IconClock, IconPlus } from "../ui/icons";
 import { Avatar, Notice, OfflineBanner } from "../ui/parts";
 import { Slot } from "./frame";
 
@@ -280,7 +280,7 @@ export function ClientsListView({
   );
 }
 
-/** C8a expanded row: AI summary and muscles side by side, then Open. */
+/** C8a expanded row: AI summary and muscles side by side, then Open and Message. */
 function ExpandedRow({
   clientId,
   name,
@@ -311,6 +311,14 @@ function ExpandedRow({
       <div className="footer-bar" style={{ marginTop: 12 }}>
         <Link className="btn v sm" to={`/coach/clients/${clientId}`}>
           Open {firstName(name)}
+        </Link>
+        {/* PER-136: the same Messages tab link the client header uses. */}
+        <Link
+          className="btn ghost sm"
+          to={`/coach/clients/${clientId}/messages`}
+        >
+          <IconChat size={16} />
+          Message
         </Link>
       </div>
     </div>

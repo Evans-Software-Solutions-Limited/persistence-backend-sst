@@ -101,6 +101,8 @@ export type ClientsListPresenterProps = {
    * active row gets an expand control; one row is open at a time.
    */
   rowSlots?: (clientId: string) => ClientRowSlots;
+  /** PER-151: the expanded row's Message button opens the client's thread. */
+  onMessageClient?: (clientId: string) => void;
 };
 
 /** Filter the roster by segment status then case-insensitive name match. */
@@ -478,6 +480,7 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
                         name={client.name}
                         slots={props.rowSlots?.(client.id)}
                         onOpen={onOpenClient}
+                        onMessage={props.onMessageClient}
                       />
                     ) : null
                   }

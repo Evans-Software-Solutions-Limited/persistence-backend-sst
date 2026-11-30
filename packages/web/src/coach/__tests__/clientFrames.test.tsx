@@ -250,6 +250,19 @@ describe("Clients list expandable rows (C8a)", () => {
     expect(currentPath()).toBe(`/coach/clients/${CLIENT_ID}`);
   });
 
+  it("Message opens the client's Messages tab, as the client header does", async () => {
+    open();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Show more for Sam Patel" }),
+    );
+    const message = screen.getByRole("link", { name: "Message" });
+    expect(message.getAttribute("href")).toBe(
+      `/coach/clients/${CLIENT_ID}/messages`,
+    );
+    fireEvent.click(message);
+    expect(currentPath()).toBe(`/coach/clients/${CLIENT_ID}/messages`);
+  });
+
   it("clicking the row (not its controls) opens the client", async () => {
     open();
     const cell = await screen.findByText("Lean bulk · Wk 6 / 12");

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation/Btn";
+import { IconMessage, iconDefaults } from "@/ui/components/icons";
 import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
 
 /**
@@ -15,17 +16,20 @@ export type ClientRowSlots = {
   muscles?: ReactNode;
 };
 
-/** C8c expanded row: AI summary, then muscles, then Open. */
+/** C8c expanded row: AI summary, then muscles, then Open and Message. */
 export function ClientRowArea({
   clientId,
   name,
   slots = {},
   onOpen,
+  onMessage,
 }: {
   clientId: string;
   name: string;
   slots?: ClientRowSlots;
   onOpen: (id: string) => void;
+  /** Opens the client's thread (PER-136), like the client page header. */
+  onMessage?: (id: string) => void;
 }) {
   const first = name.trim().split(/\s+/)[0] || "client";
   return (
@@ -42,16 +46,35 @@ export function ClientRowArea({
         ticket="PER-142"
         content={slots.muscles}
       />
-      <Btn
-        variant="filled"
-        tone="trainer"
-        size="sm"
-        full
-        onPress={() => onOpen(clientId)}
-        testID={`client-row-open-${clientId}`}
-      >
-        {`Open ${first}`}
-      </Btn>
+      <View flexDirection="row" gap={8}>
+        <View flex={1}>
+          <Btn
+            variant="filled"
+            tone="trainer"
+            size="sm"
+            full
+            onPress={() => onOpen(clientId)}
+            testID={`client-row-open-${clientId}`}
+          >
+            {`Open ${first}`}
+          </Btn>
+        </View>
+        {onMessage ? (
+          <View flex={1}>
+            <Btn
+              variant="soft"
+              tone="trainer"
+              size="sm"
+              full
+              icon={<IconMessage {...iconDefaults({ size: 16 })} />}
+              onPress={() => onMessage(clientId)}
+              testID={`client-row-message-${clientId}`}
+            >
+              Message
+            </Btn>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }

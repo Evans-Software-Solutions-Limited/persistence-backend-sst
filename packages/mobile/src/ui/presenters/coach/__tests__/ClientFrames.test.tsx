@@ -138,6 +138,25 @@ describe("ClientRowArea (C8c)", () => {
     expect(getByText("Open Sam")).toBeTruthy();
   });
 
+  it("Message opens the client's thread; without a handler there's no button", () => {
+    const onMessage = jest.fn();
+    const { getByTestId, getByText, rerender, queryByTestId } = renderWithTheme(
+      <ClientRowArea
+        clientId="c-1"
+        name="Sam Patel"
+        onOpen={jest.fn()}
+        onMessage={onMessage}
+      />,
+    );
+    expect(getByText("Message")).toBeTruthy();
+    fireEvent.press(getByTestId("client-row-message-c-1"));
+    expect(onMessage).toHaveBeenCalledWith("c-1");
+    rerender(
+      <ClientRowArea clientId="c-1" name="Sam Patel" onOpen={jest.fn()} />,
+    );
+    expect(queryByTestId("client-row-message-c-1")).toBeNull();
+  });
+
   it("filled slots, and a client with no name yet", () => {
     const { getByText, queryByTestId } = renderWithTheme(
       <ClientRowArea
@@ -231,6 +250,7 @@ describe("ClientsListPresenter expandable rows (C8c)", () => {
       onInvite: jest.fn(),
       onOpenClient: jest.fn(),
       onSwitchToAthlete: jest.fn(),
+      onMessageClient: jest.fn(),
       now: FIXED_NOW,
       ...over,
     };
@@ -248,6 +268,8 @@ describe("ClientsListPresenter expandable rows (C8c)", () => {
     expect(getByTestId("client-row-area-c-tom")).toBeTruthy();
     fireEvent.press(getByTestId("client-row-open-c-tom"));
     expect(p.onOpenClient).toHaveBeenCalledWith("c-tom");
+    fireEvent.press(getByTestId("client-row-message-c-tom"));
+    expect(p.onMessageClient).toHaveBeenCalledWith("c-tom");
     fireEvent.press(getByTestId("client-row-c-tom-expand"));
     expect(queryByTestId("client-row-area-c-tom")).toBeNull();
   });
