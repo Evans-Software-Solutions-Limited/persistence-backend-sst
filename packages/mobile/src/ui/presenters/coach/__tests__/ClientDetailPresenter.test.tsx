@@ -1,4 +1,5 @@
 import { fireEvent } from "@testing-library/react-native";
+import { ScrollView, Text } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
   ClientDetailPresenter,
@@ -633,5 +634,132 @@ describe("ClientDetailPresenter — helper edge cases", () => {
     expect(queryByTestId("client-detail-week-pill")).toBeNull();
     // LiveSessionCTA falls back to "Week N" without the total.
     expect(getByText("Week 2")).toBeTruthy();
+  });
+});
+
+/** testIDs in render order (depth-first over the rendered tree). */
+function testIdsInOrder(node: unknown, out: string[] = []): string[] {
+  if (Array.isArray(node)) {
+    node.forEach((n) => testIdsInOrder(n, out));
+  } else if (node && typeof node === "object") {
+    const n = node as { props?: { testID?: string }; children?: unknown };
+    if (n.props?.testID) out.push(n.props.testID);
+    testIdsInOrder(n.children, out);
+  }
+  return out;
+}
+
+describe("ClientDetailPresenter — C3 Overview frame (PER-151)", () => {
+  const SECTIONS = [
+    "client-detail-live-session",
+    "client-detail-quick-actions",
+    "slot-this-week",
+    "client-detail-ai-summary",
+    "slot-last-7-days",
+    "slot-muscles",
+    "client-detail-programme",
+    "client-detail-goal",
+    "client-detail-body",
+    "client-detail-targets",
+    "client-detail-adherence",
+    "slot-check-in",
+    "slot-photos",
+    "client-detail-notes",
+  ];
+
+  it("lays the Overview out in the canvas order, with today's data in place", () => {
+    const { toJSON, getByText } = render();
+    const ids = testIdsInOrder(toJSON()).filter((id) => SECTIONS.includes(id));
+    expect(ids).toEqual(SECTIONS);
+    expect(
+      getByText("In development (PER-127). Not in this build yet."),
+    ).toBeTruthy();
+    expect(
+      getByText("In development (PER-142). Not in this build yet."),
+    ).toBeTruthy();
+    // Existing data still shows (goal, notes).
+    expect(getByText("Add 4 kg lean mass")).toBeTruthy();
+    expect(
+      getByText("Knee felt off Tuesday — swap heavy squat for leg press."),
+    ).toBeTruthy();
+  });
+
+  it("filled slots replace their placeholders, the AI summary card included", () => {
+    const { getByText, queryByTestId } = render({
+      overviewSlots: {
+        thisWeek: <Text>band from PER-127</Text>,
+        aiSummary: <Text>grid from PER-128</Text>,
+        lastSevenDays: <Text>week strip</Text>,
+        muscles: <Text>map from PER-142</Text>,
+        checkIn: <Text>latest check-in</Text>,
+        photos: <Text>latest photos</Text>,
+      },
+    });
+    for (const t of [
+      "band from PER-127",
+      "grid from PER-128",
+      "week strip",
+      "map from PER-142",
+      "latest check-in",
+      "latest photos",
+    ]) {
+      expect(getByText(t)).toBeTruthy();
+    }
+    for (const id of [
+      "slot-this-week",
+      "client-detail-ai-summary",
+      "slot-last-7-days",
+      "slot-muscles",
+      "slot-check-in",
+      "slot-photos",
+    ]) {
+      expect(queryByTestId(id)).toBeNull();
+    }
+  });
+
+  it("the check-in and photos sections link to their tabs", () => {
+    const onOpenTab = jest.fn();
+    const { getByTestId } = render({ onOpenTab });
+    fireEvent.press(getByTestId("slot-check-in-link"));
+    expect(onOpenTab).toHaveBeenLastCalledWith("check-ins");
+    fireEvent.press(getByTestId("slot-photos-link"));
+    expect(onOpenTab).toHaveBeenLastCalledWith("photos");
+  });
+
+  it("a section link scrolls the page back to the top", () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    try {
+      const { getByTestId } = render({ onOpenTab: jest.fn() });
+      // Other scrollers on the page settle on mount; only the press counts.
+      scrollTo.mockClear();
+      fireEvent.press(getByTestId("slot-check-in-link"));
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+      scrollTo.mockClear();
+      fireEvent.press(getByTestId("slot-photos-link"));
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+    } finally {
+      scrollTo.mockRestore();
+    }
+  });
+
+  it("without a tab handler the sections have no link", () => {
+    const { queryByTestId } = render();
+    expect(queryByTestId("slot-check-in-link")).toBeNull();
+    expect(queryByTestId("slot-photos-link")).toBeNull();
+  });
+
+  it("offline, the frame still renders from the cached detail", () => {
+    const { getByTestId } = render({ online: false });
+    expect(getByTestId("client-overview")).toBeTruthy();
+    expect(getByTestId("slot-muscles")).toBeTruthy();
+    expect(getByTestId("client-detail-ai-summary")).toBeTruthy();
+  });
+
+  it("another tab's body replaces the Overview frame", () => {
+    const { queryByTestId, getByText } = render({
+      tabBody: <Text>training tab</Text>,
+    });
+    expect(getByText("training tab")).toBeTruthy();
+    expect(queryByTestId("client-overview")).toBeNull();
   });
 });
