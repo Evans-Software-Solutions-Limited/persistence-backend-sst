@@ -29,6 +29,16 @@ connected) kept its Stream push device under the old athlete.
   retries a pending release when online/foreground, signed in or not. A
   successful registration of the same token clears the record.
 - Not verified: real Stream device API responses, any device run, staging.
+- **Inspector Brad round 1 (#587):** (1) a successful registration also stores
+  `{userId, token}` in AsyncStorage `persistence.chatPushRegistered`; sign-out
+  writes the release record from it (this launch or an earlier one) with no
+  permission check or native call, and only falls back to the native token
+  under a 2 s deadline (`NATIVE_TOKEN_LOOKUP_MS`), so a hanging APNs/FCM call
+  can't stall the serial queue. (2) `registerChatDevice` upserts the
+  `chat_push_devices` row before Stream `addDevice`. (3) `chat_push_devices.user_id`
+  now `REFERENCES profiles(id) ON DELETE CASCADE` (migration edited in place,
+  still not run): the purge hard-deletes the profile as its final step, so an
+  erased account's rows and raw tokens go with it.
 
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 

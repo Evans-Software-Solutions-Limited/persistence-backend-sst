@@ -47,6 +47,10 @@ import { CHAT_DEVICE_RELEASE_LIMIT_PER_IP, chatRoutes } from "../chatHandlers";
 import { channelIdFor, setStreamClientForTests } from "../chatChannels";
 import { parseDeviceInput, parseToken, safeErrorSummary } from "../chatDevices";
 import { StreamApiError, StreamChatClient } from "../streamClient";
+import {
+  ACCOUNT_DELETION_STEPS,
+  buildStatement,
+} from "../../account/accountDeletionPlan";
 import { FakeStream, TEST_STREAM_KEY, TEST_STREAM_SECRET } from "./fakeStream";
 
 const MIGRATIONS = "../../../../../../supabase/migrations/";
@@ -241,6 +245,29 @@ describe("POST /chat/devices: register through the server", () => {
     expect(streamHolders()).toEqual([ATHLETE_B]);
   });
 
+  it("the holder row is written before Stream: a failed write adds no Stream device", async () => {
+    vi.spyOn(db, "insert").mockImplementationOnce(() => {
+      throw new Error("pool exhausted");
+    });
+    const res = await register(ATHLETE_A);
+    expect(res.status).toBeGreaterThanOrEqual(500);
+    expect(streamHolders()).toEqual([]);
+    expect(await rows()).toEqual([]);
+  });
+
+  it("a failed Stream add still leaves a row release can act on", async () => {
+    // Stream applied the add but the answer was lost (a timeout): the phone
+    // gets an error, yet Stream pushes this token to A.
+    stream.devices.set(ATHLETE_A, new Map([[PHONE, "apn"]]));
+    stream.failOn(/^POST \/devices$/, 1);
+    expect((await register(ATHLETE_A)).status).toBe(502);
+    expect(await rows()).toMatchObject([{ token: PHONE, userId: ATHLETE_A }]);
+    // A signs out: release finds the holder and takes it off them.
+    expect((await release()).status).toBe(200);
+    expect(streamHolders()).toEqual([]);
+    expect(await rows()).toEqual([]);
+  });
+
   it("a coach never registers a device", async () => {
     const res = await register(COACH_C);
     expect(res.status).toBe(403);
@@ -406,6 +433,20 @@ describe("POST /chat/devices/release: offline sign-out, back online", () => {
   });
 });
 
+describe("account purge", () => {
+  it("an erased account's rows (and raw tokens) go with its profile", async () => {
+    await register(ATHLETE_A);
+    await register(ATHLETE_B, OTHER_PHONE);
+    // The purge's final step hard-deletes the profile row.
+    const last = ACCOUNT_DELETION_STEPS.at(-1)!;
+    expect(last).toEqual({ kind: "delete", table: "profiles", column: "id" });
+    await db.execute(buildStatement(last, ATHLETE_A));
+    expect(await rows()).toMatchObject([
+      { token: OTHER_PHONE, userId: ATHLETE_B },
+    ]);
+  });
+});
+
 describe("chatDevices helpers", () => {
   it("parses tokens and device bodies strictly", () => {
     expect(parseToken("  abc ")).toBe("abc");
@@ -484,6 +525,16 @@ describe(`migration ${MIGRATION}`, () => {
       );
       expect(policies.rows[0]!.n).toBe(0);
       const user = randomUUID();
+      const other = randomUUID();
+      await fresh.exec(
+        `insert into profiles (id, full_name, role) values ('${user}', 'A', 'user'), ('${other}', 'B', 'user')`,
+      );
+      // Only a real profile can hold a device.
+      await expect(
+        fresh.exec(
+          `insert into chat_push_devices (token, provider, user_id) values ('t', 'apn', '${randomUUID()}')`,
+        ),
+      ).rejects.toThrow();
       await expect(
         fresh.exec(
           `insert into chat_push_devices (token, provider, user_id) values ('t', 'expo', '${user}')`,
@@ -499,9 +550,15 @@ describe(`migration ${MIGRATION}`, () => {
       );
       await expect(
         fresh.exec(
-          `insert into chat_push_devices (token, provider, user_id) values ('t', 'firebase', '${randomUUID()}')`,
+          `insert into chat_push_devices (token, provider, user_id) values ('t', 'firebase', '${other}')`,
         ),
       ).rejects.toThrow(); // one holder per token
+      // Deleting the profile (the account purge) deletes its rows.
+      await fresh.exec(`delete from profiles where id = '${user}'`);
+      const left = await fresh.query<{ n: number }>(
+        "select count(*)::int as n from chat_push_devices",
+      );
+      expect(left.rows[0]!.n).toBe(0);
     } finally {
       await fresh.close();
     }

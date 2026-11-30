@@ -15,13 +15,17 @@
 -- One row per token: a phone's token belongs to at most one user. The raw
 -- token is kept because Stream needs it to remove the device; it is never
 -- logged. Coaches never register (they get message pushes from coach events).
+-- `user_id` cascades with the profile, like the other per-user tables: the
+-- account purge hard-deletes the profile row (its final step), so an erased
+-- account's rows, raw tokens included, go with it. Stream itself is cleared
+-- by `eraseChatUser` (the Stream user is hard-deleted with its devices).
 -- Service-role only (RLS on, no policies): read and written through the core
 -- API, which authorizes explicitly.
 
 CREATE TABLE IF NOT EXISTS chat_push_devices (
   token       text PRIMARY KEY CHECK (char_length(token) BETWEEN 1 AND 512),
   provider    text NOT NULL CHECK (provider IN ('apn', 'firebase')),
-  user_id     uuid NOT NULL,
+  user_id     uuid NOT NULL REFERENCES profiles(id) ON DELETE CASCADE,
   created_at  timestamptz NOT NULL DEFAULT now(),
   updated_at  timestamptz NOT NULL DEFAULT now()
 );

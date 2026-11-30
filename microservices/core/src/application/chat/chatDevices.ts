@@ -84,8 +84,10 @@ export async function isChatCoach(userId: string): Promise<boolean> {
 
 /**
  * Give this phone's token to `userId`. Any other holder loses it first, in
- * Stream and here; a Stream failure throws before the token is added, so the
- * phone retries on its next connect.
+ * Stream and here; a Stream failure there throws before the token is added,
+ * so the phone retries on its next connect. Then the holder row is written,
+ * and only then is the device added in Stream, so Stream never pushes a
+ * token to someone this table doesn't name (Inspector Brad, #587).
  */
 export async function registerChatDevice(
   client: StreamChatClient,
@@ -114,7 +116,9 @@ export async function registerChatDevice(
         ),
       );
   }
-  await client.addDevice(input.token, input.provider, userId);
+  // The holder row first, Stream second: if the add fails (or its answer is
+  // lost), a release still finds the row; a stray row only makes that
+  // release a harmless no-op in Stream.
   await db
     .insert(chatPushDevices)
     .values({
@@ -128,6 +132,7 @@ export async function registerChatDevice(
       target: chatPushDevices.token,
       set: { provider: input.provider, userId, updatedAt: now },
     });
+  await client.addDevice(input.token, input.provider, userId);
 }
 
 /**

@@ -6,5 +6,6 @@
 -- The devices stay registered in Stream; a phone that signs out afterwards
 -- can no longer release its token through the server (the app still removes
 -- it from Stream itself when connected), until the migration is re-applied
--- and the phone registers again.
+-- and the phone registers again. Dropping the table also drops its
+-- `user_id` foreign key to profiles; nothing else references this table.
 DROP TABLE IF EXISTS chat_push_devices;

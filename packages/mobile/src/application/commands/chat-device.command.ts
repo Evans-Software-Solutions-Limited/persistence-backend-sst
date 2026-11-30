@@ -42,8 +42,17 @@ export type PhoneDevice = { token: string; provider: "apn" | "firebase" };
 
 let store: ChatReleaseStore = asyncStorageChatReleaseStore;
 let chain: Promise<unknown> = Promise.resolve();
-/** The device this phone registered on this launch, and for whom. */
+/**
+ * The device this phone registered on this launch, and for whom. The store
+ * keeps it too ("registered"), so a sign-out on a later launch knows it.
+ */
 let registered: { userId: string; token: string } | null = null;
+
+/**
+ * How long a sign-out waits for the native token when no registered device
+ * is stored. APNs/FCM may not answer while offline; sign-out must not wait.
+ */
+export const NATIVE_TOKEN_LOOKUP_MS = 2000;
 
 /** Test-only: swap the release record's store and forget all state. */
 export function resetChatDevicesForTests(
@@ -79,6 +88,22 @@ export async function phonePushDevice(
   return native.ok ? native.value : null;
 }
 
+/** `lookup`, or null if it hasn't answered within `ms`. Never throws. */
+async function withDeadline<T>(
+  lookup: Promise<T | null>,
+  ms: number,
+): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    return await Promise.race([lookup.catch(() => null), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Register this phone for Stream pushes to `userId`, unless they're no longer
  * wanted by the time it's this call's turn (signed out meanwhile). A pending
@@ -95,6 +120,7 @@ export function registerChatDeviceCommand(
     const result = await api.registerChatDevice(device);
     if (!result.ok) return false;
     registered = { userId, token: device.token };
+    await store.setRegistered(registered);
     await store.clear(device.token);
     return true;
   });
@@ -108,8 +134,9 @@ export function removeChatDeviceCommand(
 ): Promise<boolean> {
   return serial(async () => {
     const result = await api.removeChatDevice(token);
-    if (result.ok && registeredChatDeviceToken(userId) === token) {
-      registered = null;
+    if (result.ok) {
+      if (registeredChatDeviceToken(userId) === token) registered = null;
+      await store.clearRegistered(token);
     }
     return result.ok;
   });
@@ -120,6 +147,10 @@ export function removeChatDeviceCommand(
  * token as "release pending", then ask the server to release it. Call it
  * synchronously from the sign-out, so it's queued before any next sign-in's
  * registration. Offline, the record stays for `releasePendingChatDeviceCommand`.
+ *
+ * The token comes from the stored registration (this launch or an earlier
+ * one), so no permission check or native call stands between sign-out and
+ * the record. Only when none is stored is the phone asked, briefly.
  */
 export function releaseChatDeviceOnSignOutCommand(
   api: ChatDeviceApi,
@@ -127,13 +158,21 @@ export function releaseChatDeviceOnSignOutCommand(
   notifications: PushTokenSource,
 ): Promise<void> {
   return serial(async () => {
+    const known = registered ?? (await store.getRegistered());
     // Another account registered this phone since: it's theirs now.
-    if (registered && registered.userId !== userId) return;
-    const token =
-      registered?.token ?? (await phonePushDevice(notifications))?.token;
+    if (known && known.userId !== userId) return;
     registered = null;
+    const token =
+      known?.token ??
+      (
+        await withDeadline(
+          phonePushDevice(notifications),
+          NATIVE_TOKEN_LOOKUP_MS,
+        )
+      )?.token;
     if (!token) return;
     await store.set(token);
+    await store.clearRegistered(token);
     await releaseNow(api);
   });
 }

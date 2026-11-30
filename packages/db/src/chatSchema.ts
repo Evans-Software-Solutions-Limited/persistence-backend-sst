@@ -6,7 +6,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { ptClientRelationships } from "./schema";
+import { profiles, ptClientRelationships } from "./schema";
 
 // ─── Coach–client chat (PER-120, design E, migration 7) ──────────────────────
 // Migration: 20261125162525_chat_channels.sql. One Stream channel per
@@ -67,7 +67,11 @@ export const chatPushDevices = pgTable(
   {
     token: text("token").primaryKey(),
     provider: text("provider").$type<ChatPushDeviceProvider>().notNull(),
-    userId: uuid("user_id").notNull(),
+    // Cascades with the profile: the account purge deletes an erased
+    // account's rows, raw tokens included (Inspector Brad, #587).
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => profiles.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
