@@ -40,6 +40,39 @@ connected) kept its Stream push device under the old athlete.
   still not run): the purge hard-deletes the profile as its final step, so an
   erased account's rows and raw tokens go with it.
 
+### 2026-11-29 — C3 Overview / C3.1 Training frames and C8 expandable client rows, web + iPhone ([PER-151](https://linear.app/evans-software-solutions/issue/PER-151); branch `claude/per-151-coach-client-frames`)
+
+Frames only, with typed slots that PER-127 / PER-128 / PER-142 / PER-140
+fill. No backend, endpoint, migration or native change. A filled slot replaces
+its whole placeholder section, heading included; an empty slot shows the
+section title plus a neutral line (web "Not on the web yet.", iPhone dashed
+"In development (PER-x). Not in this build yet.").
+
+- **Web:** `coach/clients/frame.tsx` (`FrameSection`, `Slot`, `NOT_YET`).
+  `ClientOverview.tsx` (`ClientOverviewSlots`: thisWeek PER-127, aiSummary
+  PER-128, lastSevenDays, muscles PER-142, body, nutrition, checkIn, photos,
+  habits, notes) as K2a/C3a: band then `grid-3`. `ClientTraining.tsx`
+  (`ClientTrainingSlots`: programmes PER-140, lastSevenDays, coachChanges,
+  muscles PER-142, records) in `grid-2`. `ClientPage` opens the Overview and
+  Training tabs; the bare client URL and unknown tabs now go to Overview
+  (was Settings). Programmes shows the roster `programLabel` meanwhile.
+  `ClientsList`: row click opens the client, a chevron button
+  (`aria-expanded`) opens the row's area below (one at a time, state in the
+  container): `ClientRowSlots` (aiSummary PER-128, muscles PER-142) + "Open
+  {first}". CSS appended at the end of `coach.css`.
+- **iPhone:** `presenters/coach/FrameSlot.tsx`. `ClientDetailPresenter`
+  Overview reordered to the C3 order with `overviewSlots`
+  (`ClientOverviewSlots`: thisWeek, aiSummary — today's `AISummaryCard`
+  until PER-128 passes the grid — lastSevenDays, muscles, checkIn, photos)
+  and `onOpenTab` (check-in / photos links). Existing cards unchanged. The
+  Training tab renders `ClientTrainingPresenter` (`ClientTrainingSlots`;
+  programmes shows the live programme meanwhile). `ClientRow` takes
+  `onToggleExpand` / `expanded` / `expandedArea`; `ClientsListPresenter`
+  keeps one expanded id and renders `ClientRowArea` (`ClientRowSlots`) for
+  active rows via `rowSlots`.
+- **Checks:** prettier, web typecheck/lint/build/test:unit, mobile
+  typecheck/lint/test:unit (see the PR).
+
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 
 Screens for design E on PER-120's backend (#570). Plain `stream-chat@9.55.0`
