@@ -150,6 +150,7 @@ import type {
 } from "@/domain/ports/api.port";
 import type {
   AssignProgramInput,
+  AssignProgramToMeInput,
   AssignWorkoutInput,
   AthleteProgramDetail,
   CreateProgramInput,
@@ -2785,6 +2786,15 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<ProgramAssignmentRow, ProgramApiError>> {
     return this.requestProgramWrite<ProgramAssignmentRow>(
       `/trainers/me/programs/${programId}/assign`,
+      { method: "POST", body: input },
+    );
+  }
+
+  async assignProgramToMe(
+    input: AssignProgramToMeInput,
+  ): Promise<Result<ProgramAssignmentRow, ProgramApiError>> {
+    return this.requestProgramWrite<ProgramAssignmentRow>(
+      "/users/me/program-assignments",
       { method: "POST", body: input },
     );
   }

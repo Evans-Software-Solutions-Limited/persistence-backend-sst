@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import { coachFetch } from "../api/coachApi";
 import type {
   AssignProgrammeInput,
+  CoachClientAssignment,
   CoachWorkout,
   LibraryExercise,
   ProgramDetail,
@@ -126,6 +127,17 @@ export const libraryApi = {
 
   equipment: async () =>
     (await coachFetch<Data<ReferenceItem[]>>("/exercises/equipment")).data,
+
+  /**
+   * PER-140: the client's open workouts from this coach (C3.1 single
+   * workouts). The route wraps the list as `{ data: { assignments } }`.
+   */
+  clientAssignments: async (clientId: string) =>
+    (
+      await coachFetch<Data<{ assignments: CoachClientAssignment[] }>>(
+        `/trainers/me/clients/${q(clientId)}/workout-assignments`,
+      )
+    ).data.assignments,
 };
 
 export type LibraryApi = typeof libraryApi;

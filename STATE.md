@@ -1,5 +1,44 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-30 — APP-G2: programmes in order with Next on athlete Train and coach C3.1, Assign with no start date ([PER-140](https://linear.app/evans-software-solutions/issue/PER-140); branch `claude/per-140-programmes-next`)
+
+Design G part 2 on the app (uses BE-G1b #564, PER-151 #586 slots, PER-152
+#591 Assign dialog and `next` read). Web + mobile only: no backend,
+endpoint, migration or native change, so 1.2.0 phones are unaffected.
+
+- **iPhone coach Assign programme sheet (C2d):** no start date (Brad, 29 Nov
+  on PER-152). The client call sends no `startDate` (sequence mode); "Me" is
+  listed first (cyan) in the programme-anchored sheet and uses
+  `POST /users/me/program-assignments` (`api.assignProgramToMe`). Now
+  react-hook-form + TypeBox (`ui/forms/assignProgramForms.ts`); refusals map
+  to copy (`planning_not_available`, `coach_subscription_required` added).
+  Still one pick at a time on iPhone (web does several).
+- **Athlete Train · Training (C2f):** models read `scheduleMode`,
+  `nextAssignmentId`, `weekOfProgramme`, `sequenceIndex`. A sequence
+  programme shows `ProgrammeInOrderPresenter` ("From Ellie · Lean bulk ·
+  week 6 of 12", Next + Start, then the next three in order); its workouts
+  leave Today's training, which keeps dated (older) and single workouts as
+  before. `domain/services/programmeOrder.service.ts`: Next = lowest open
+  `sequenceIndex` after taking off workouts this phone finished since the
+  read (training log; `local-…` ids always count, synced ones only when
+  finished after the read), mirroring the server's `linkCompletedSession`
+  order. Read time: first sighting of the relationships array, else
+  `getHomeAge`. Start goes straight to the session behind the free-tier
+  lock. Train shows the Training segment also when the cached Home payload
+  has a live programme ("Me" lands in the coach's own Train).
+- **Coach C3.1 Programmes slot (web + iPhone):** every programme from this
+  coach with the client live on it, from the programme list + each live
+  programme's detail (`next` from PER-152), "Week 6 of 12 · 4 a week ·
+  workout 23 of 48", workouts in cycle order marked Done (before Next in
+  the round) / Next; dated assignments keep their calendar week, no Next.
+  Single workouts from the open workout assignments ("Any time", older ones
+  keep their due date). iPhone: dropdown per programme, Start session on
+  each workout (existing on-behalf session), "+ Assign" → Assign programme /
+  workout sheets. Web: open blocks, "+ Assign" → programme picker (RHF) →
+  PER-152's `AssignProgrammeContainer` with `initialClientIds`; no Start
+  session (the web has no session runner). `libraryApi.clientAssignments`
+  added (existing GET route).
+- Not verified: any device or browser run, staging data.
 ### 2026-11-30 — APP-H2 coach muscle map: Worked, Strength · 4 weeks, PRs hit, web + iPhone ([PER-142](https://linear.app/evans-software-solutions/issue/PER-142); branch `claude/per-142-coach-muscle-map`)
 
 Fills PER-151's muscle slots from `GET /trainers/me/clients/:clientId/

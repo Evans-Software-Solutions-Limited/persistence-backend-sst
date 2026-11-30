@@ -112,6 +112,13 @@ describe("assignErrorCopy", () => {
     expect(assignErrorCopy("not_your_client")).toMatch(/active clients/i);
     expect(assignErrorCopy("not_found")).toMatch(/no longer exists/i);
     expect(assignErrorCopy(undefined)).toMatch(/couldn't assign/i);
+    expect(assignErrorCopy("already_assigned", true)).toBe(
+      "You already have this programme live.",
+    );
+    expect(assignErrorCopy("planning_not_available")).toMatch(/coach account/);
+    expect(assignErrorCopy("coach_subscription_required")).toMatch(
+      /active coach plan/,
+    );
   });
 });
 
@@ -144,7 +151,7 @@ describe("AssignProgramSheet", () => {
     expect(screen.queryByTestId("assign-client-c-noah")).toBeNull();
   });
 
-  it("defaults the start date to today in YYYY-MM-DD format", async () => {
+  it("has no start date (PER-140): it says the programme runs in order with Next", async () => {
     const { adapters, api } = makeAdapters();
     api.trainerClients = makeTrainerClients();
     render(
@@ -156,10 +163,86 @@ describe("AssignProgramSheet", () => {
       useAssignProgramSheet.getState().openSheet("program-1");
     });
     await waitFor(() =>
-      expect(screen.getByTestId("assign-start-date")).toBeTruthy(),
+      expect(screen.getByTestId("assign-in-order")).toBeTruthy(),
     );
-    const today = new Date().toISOString().slice(0, 10);
-    expect(screen.getByTestId("assign-start-date").props.value).toBe(today);
+    expect(screen.queryByTestId("assign-start-date")).toBeNull();
+    expect(screen.queryByText(/^start date$/i)).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByTestId("assign-client-c-priya")).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByTestId("assign-client-c-priya"));
+    await waitFor(() =>
+      expect(screen.getByTestId("assign-in-order").props.children).toMatch(
+        /^Priya starts at workout 1 and does them in order\. .*No start date\.$/,
+      ),
+    );
+  });
+
+  it("lists Me first and assigns to Me through the owner route", async () => {
+    const { adapters, api } = makeAdapters();
+    api.trainerClients = makeTrainerClients();
+    const onAssigned = jest.fn();
+    render(
+      <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+        <AssignProgramSheet />
+      </Wrapper>,
+    );
+    act(() => {
+      useAssignProgramSheet.getState().openSheet("program-1", onAssigned);
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("assign-client-c-priya")).toBeTruthy(),
+    );
+    const rows = screen
+      .getAllByRole("button")
+      .map((b) => b.props.testID as string | undefined)
+      .filter((id) => id?.startsWith("assign-client-"));
+    expect(rows[0]).toBe("assign-client-me");
+
+    fireEvent.press(screen.getByTestId("assign-client-me"));
+    await waitFor(() =>
+      expect(screen.getByTestId("assign-in-order").props.children).toMatch(
+        /^You start at workout 1/,
+      ),
+    );
+    fireEvent(screen.getByTestId("assign-toggle-plan"), "valueChange", false);
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("assign-submit"));
+    });
+    await waitFor(() => expect(onAssigned).toHaveBeenCalledTimes(1));
+    expect(api.assignProgramToMeCalls).toEqual([
+      { programId: "program-1", showInPlan: false, showInLibrary: true },
+    ]);
+    expect(api.assignProgramCalls).toHaveLength(0);
+    expect(useAssignProgramSheet.getState().open).toBe(false);
+  });
+
+  it("shows the Me refusal copy when the coach plan has lapsed", async () => {
+    const { adapters, api } = makeAdapters();
+    api.trainerClients = makeTrainerClients();
+    api.nextProgramError = {
+      code: "coach_subscription_required",
+      message: "boom",
+    };
+    render(
+      <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+        <AssignProgramSheet />
+      </Wrapper>,
+    );
+    act(() => {
+      useAssignProgramSheet.getState().openSheet("program-1");
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("assign-client-me")).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByTestId("assign-client-me"));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("assign-submit"));
+    });
+    await waitFor(() =>
+      expect(screen.getByText(/active coach plan/i)).toBeTruthy(),
+    );
+    expect(useAssignProgramSheet.getState().open).toBe(true);
   });
 
   it("submits assignProgram with the selected client + toggles, then closes and calls onAssigned", async () => {
@@ -198,6 +281,8 @@ describe("AssignProgramSheet", () => {
         showInLibrary: false,
       },
     });
+    // Sequence mode: no start date is ever sent (PER-140).
+    expect(api.assignProgramCalls[0]!.input).not.toHaveProperty("startDate");
     expect(useAssignProgramSheet.getState().open).toBe(false);
   });
 

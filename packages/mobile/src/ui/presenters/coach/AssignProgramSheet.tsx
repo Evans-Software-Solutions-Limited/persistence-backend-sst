@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Pressable, Switch, TextInput } from "react-native";
+import { Pressable, Switch } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { useForm } from "react-hook-form";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { Avatar } from "@/ui/components/foundation/Avatar";
@@ -13,46 +14,61 @@ import { useGetPrograms } from "@/ui/hooks/useGetPrograms";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import type { ProgramSummary } from "@/domain/models/program";
+import { firstName } from "@/domain/services/coachClientProfiles.service";
+import {
+  ME,
+  assignProgramAccepts,
+  assignProgramResolver,
+  startsInOrderLine,
+  type AssignProgramValues,
+} from "@/ui/forms/assignProgramForms";
 
 /** Concrete track colour for the visibility Switches (RN consumer, not Tamagui). */
 const SWITCH_ON = toneHex("trainer").base;
 
 /**
  * <AssignProgramSheet> — root-mounted coach assign flow (specs/19-programs
- * STORY-003 + T-19.3.5). Driven by `useAssignProgramSheet`, which opens it in
- * one of two modes:
+ * STORY-003 + T-19.3.5, canvas C2d). Driven by `useAssignProgramSheet`,
+ * which opens it in one of two modes:
  *  - **program-anchored** (`openSheet(programId)`, Programs editor): programme
- *    fixed → pick an active CLIENT.
+ *    fixed → pick **Me** (listed first, PER-140) or an active CLIENT.
  *  - **client-anchored** (`openForClient(clientId)`, Client Detail): client
  *    fixed → pick a PROGRAMME.
  *
- * Shared fields: start date (default today) + the two visibility toggles.
- * Assign is a DIRECT online call (`api.assignProgram`) — coach writes aren't
- * queued (the server materialises occurrences in one tx). Domain failures map
- * from `ProgramApiError.programCode` to friendly copy. Mounted at root
+ * PER-140 (Brad, 29 Nov): there's no start date. Every assignment runs in
+ * programme order with Next (`sequence` mode, PER-112): the client call sends
+ * no `startDate`, and "Me" uses `POST /users/me/program-assignments`. The two
+ * visibility toggles stay. The form is react-hook-form + TypeBox.
+ *
+ * Assign is a DIRECT online call — coach writes aren't queued (the server
+ * creates the workouts in one tx). Domain failures map from
+ * `ProgramApiError.programCode` to friendly copy. Mounted at root
  * (feedback_sheets_mount_at_root) so it overlays the tab bar.
  */
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 /** Map an assign failure code to friendly copy. Exported for unit testing. */
-export function assignErrorCopy(programCode: string | undefined): string {
+export function assignErrorCopy(
+  programCode: string | undefined,
+  forMe = false,
+): string {
   switch (programCode) {
     case "already_assigned":
-      return "This client already has this programme active.";
+      return forMe
+        ? "You already have this programme live."
+        : "This client already has this programme active.";
     case "PROGRAM_EMPTY":
       return "Add workouts to this programme before assigning it.";
     case "not_your_client":
       return "You can only assign programmes to your active clients.";
     case "not_found":
       return "This programme no longer exists.";
+    case "planning_not_available":
+      return "Planning your own training needs a coach account.";
+    case "coach_subscription_required":
+      return "Planning your own training needs an active coach plan.";
     default:
       return "Couldn't assign the programme. Please try again.";
   }
-}
-
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 function SectionLabel({ children }: { children: string }) {
@@ -70,13 +86,14 @@ function SectionLabel({ children }: { children: string }) {
   );
 }
 
-/** A selectable row (client or programme) in the picker. */
+/** A selectable row (Me, client or programme) in the picker. */
 function PickerRow({
   title,
   subtitle,
   selected,
   onPress,
   avatarInitials,
+  tone = "trainer",
   testID,
 }: {
   title: string;
@@ -84,8 +101,11 @@ function PickerRow({
   selected: boolean;
   onPress: () => void;
   avatarInitials?: string;
+  /** C2d: "Me" is cyan (primary); clients are violet (trainer). */
+  tone?: "trainer" | "primary";
   testID?: string;
 }) {
+  const accent = tone === "primary" ? "$primary" : "$accentTrainer";
   return (
     <Pressable
       onPress={onPress}
@@ -101,11 +121,17 @@ function PickerRow({
         padding={12}
         borderRadius={12}
         borderWidth={1}
-        borderColor={selected ? "$accentTrainer" : "$border"}
-        backgroundColor={selected ? "$accentTrainerDim" : "$surface2"}
+        borderColor={selected ? accent : "$border"}
+        backgroundColor={
+          selected
+            ? tone === "primary"
+              ? "$primaryDim"
+              : "$accentTrainerDim"
+            : "$surface2"
+        }
       >
         {avatarInitials ? (
-          <Avatar initials={avatarInitials} size={36} tone="trainer" />
+          <Avatar initials={avatarInitials} size={36} tone={tone} />
         ) : null}
         <View flex={1} minWidth={0}>
           <Text
@@ -123,10 +149,23 @@ function PickerRow({
             </Text>
           ) : null}
         </View>
-        {selected ? <IconCheck size={16} color="#A78BFA" /> : null}
+        {selected ? <IconCheck size={16} color={toneHex(tone).base} /> : null}
       </View>
     </Pressable>
   );
+}
+
+/** The form's starting values for an anchor (or the closed sheet). */
+function defaults(
+  programId: string | null,
+  clientId: string | null,
+): AssignProgramValues {
+  return {
+    target: clientId ?? "",
+    programId: programId ?? "",
+    showInPlan: true,
+    showInLibrary: true,
+  };
 }
 
 export function AssignProgramSheet() {
@@ -148,7 +187,7 @@ export function AssignProgramSheet() {
   const clientsState = useGetTrainerClients(fetchEnabled);
   const programsState = useGetPrograms(fetchEnabled);
 
-  // client-anchored ⇒ pick a programme; otherwise ⇒ pick a client.
+  // client-anchored ⇒ pick a programme; otherwise ⇒ pick Me or a client.
   const clientAnchored = anchoredClientId !== null;
 
   const activeClients = useMemo(
@@ -160,69 +199,55 @@ export function AssignProgramSheet() {
     [programsState.data],
   );
 
-  const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
-  const [selectedProgramId, setSelectedProgramId] = useState<string | null>(
-    null,
-  );
-  const [startDate, setStartDate] = useState(todayISO());
-  const [showInPlan, setShowInPlan] = useState(true);
-  const [showInLibrary, setShowInLibrary] = useState(true);
+  const form = useForm<AssignProgramValues>({
+    resolver: assignProgramResolver,
+    defaultValues: defaults(anchoredProgramId, anchoredClientId),
+  });
+  const values = form.watch();
+  const { reset, setValue } = form;
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
 
-  // Reset the form each time the sheet closes.
+  // Start each open from its anchor; clear everything on close.
   useEffect(() => {
-    if (!open) {
-      setSelectedClientId(null);
-      setSelectedProgramId(null);
-      setStartDate(todayISO());
-      setShowInPlan(true);
-      setShowInLibrary(true);
-      setError(null);
-      setSubmitting(false);
-    }
-  }, [open]);
-
-  const effectiveProgramId = anchoredProgramId ?? selectedProgramId;
-  const effectiveClientId = anchoredClientId ?? selectedClientId;
-
-  const canAssign =
-    effectiveProgramId !== null &&
-    effectiveClientId !== null &&
-    ISO_DATE.test(startDate) &&
-    !submitting;
-
-  const handleAssign = useCallback(async () => {
-    if (effectiveProgramId === null || effectiveClientId === null) return;
-    if (!ISO_DATE.test(startDate)) {
-      setError("Enter a start date as YYYY-MM-DD.");
-      return;
-    }
+    reset(defaults(anchoredProgramId, anchoredClientId));
     setError(null);
-    setSubmitting(true);
-    const result = await api.assignProgram(effectiveProgramId, {
-      clientId: effectiveClientId,
-      startDate,
-      showInPlan,
-      showInLibrary,
-    });
-    setSubmitting(false);
-    if (result.ok) {
-      onAssigned?.();
-      closeSheet();
-      return;
-    }
-    setError(assignErrorCopy(result.error.programCode));
-  }, [
-    api,
-    effectiveProgramId,
-    effectiveClientId,
-    startDate,
-    showInPlan,
-    showInLibrary,
-    onAssigned,
-    closeSheet,
-  ]);
+  }, [open, anchoredProgramId, anchoredClientId, reset]);
+
+  const submitting = form.formState.isSubmitting;
+  const canAssign = assignProgramAccepts(values) && !submitting;
+
+  const targetClient = activeClients.find((c) => c.id === values.target);
+  const who =
+    values.target === ME
+      ? ME
+      : targetClient
+        ? firstName(targetClient.name)
+        : null;
+
+  const submit = useCallback(
+    async (v: AssignProgramValues) => {
+      setError(null);
+      const forMe = v.target === ME;
+      const result = forMe
+        ? await api.assignProgramToMe({
+            programId: v.programId,
+            showInPlan: v.showInPlan,
+            showInLibrary: v.showInLibrary,
+          })
+        : await api.assignProgram(v.programId, {
+            clientId: v.target,
+            showInPlan: v.showInPlan,
+            showInLibrary: v.showInLibrary,
+          });
+      if (result.ok) {
+        onAssigned?.();
+        closeSheet();
+        return;
+      }
+      setError(assignErrorCopy(result.error.programCode, forMe));
+    },
+    [api, onAssigned, closeSheet],
+  );
 
   return (
     <BottomSheet
@@ -233,7 +258,7 @@ export function AssignProgramSheet() {
       height="default"
     >
       <View gap={16} testID="assign-program-sheet">
-        {/* Picker — programme (client-anchored) or client (program-anchored). */}
+        {/* Picker — programme (client-anchored) or Me / client (program-anchored). */}
         {clientAnchored ? (
           <View gap={8}>
             <SectionLabel>Programme</SectionLabel>
@@ -251,8 +276,10 @@ export function AssignProgramSheet() {
                       ? `${p.durationWeeks} wks · ${p.daysPerWeek} days/wk`
                       : `Ongoing · ${p.daysPerWeek} days/wk`
                   }
-                  selected={p.id === selectedProgramId}
-                  onPress={() => setSelectedProgramId(p.id)}
+                  selected={p.id === values.programId}
+                  onPress={() =>
+                    setValue("programId", p.id, { shouldValidate: true })
+                  }
                   testID={`assign-program-${p.id}`}
                 />
               ))
@@ -260,7 +287,17 @@ export function AssignProgramSheet() {
           </View>
         ) : (
           <View gap={8}>
-            <SectionLabel>Client</SectionLabel>
+            <SectionLabel>Assign to</SectionLabel>
+            {/* C2d: "Me" always first, in cyan; clients follow in violet. */}
+            <PickerRow
+              title="Me"
+              subtitle="Your own training · in athlete mode"
+              avatarInitials="ME"
+              tone="primary"
+              selected={values.target === ME}
+              onPress={() => setValue("target", ME, { shouldValidate: true })}
+              testID="assign-client-me"
+            />
             {activeClients.length === 0 ? (
               <Text fontFamily="$body" fontSize={13} color="$text3">
                 No active clients yet — invite one from the Clients tab.
@@ -271,8 +308,10 @@ export function AssignProgramSheet() {
                   key={c.id}
                   title={c.name}
                   avatarInitials={c.initials}
-                  selected={c.id === selectedClientId}
-                  onPress={() => setSelectedClientId(c.id)}
+                  selected={c.id === values.target}
+                  onPress={() =>
+                    setValue("target", c.id, { shouldValidate: true })
+                  }
                   testID={`assign-client-${c.id}`}
                 />
               ))
@@ -280,43 +319,29 @@ export function AssignProgramSheet() {
           </View>
         )}
 
-        {/* Start date. */}
-        <View gap={8}>
-          <SectionLabel>Start date</SectionLabel>
-          <TextInput
-            value={startDate}
-            onChangeText={setStartDate}
-            placeholder="YYYY-MM-DD"
-            placeholderTextColor="#8A8A98"
-            autoCapitalize="none"
-            autoCorrect={false}
-            testID="assign-start-date"
-            style={{
-              height: 44,
-              borderRadius: 12,
-              borderWidth: 1,
-              borderColor: "#232735",
-              backgroundColor: "#1A1D29",
-              paddingHorizontal: 14,
-              color: "#F4F4F8",
-              fontSize: 14,
-            }}
-          />
-        </View>
-
         {/* Visibility toggles. */}
         <ToggleRow
           label="Show in training plan"
-          value={showInPlan}
-          onValueChange={setShowInPlan}
+          value={values.showInPlan}
+          onValueChange={(v) => setValue("showInPlan", v)}
           testID="assign-toggle-plan"
         />
         <ToggleRow
           label="Show in workouts library"
-          value={showInLibrary}
-          onValueChange={setShowInLibrary}
+          value={values.showInLibrary}
+          onValueChange={(v) => setValue("showInLibrary", v)}
           testID="assign-toggle-library"
         />
+
+        {/* No start date: it runs in programme order with Next. */}
+        <Text
+          fontFamily="$body"
+          fontSize={12}
+          color="$text3"
+          testID="assign-in-order"
+        >
+          {startsInOrderLine(who)}
+        </Text>
 
         {error ? (
           <Text
@@ -333,7 +358,7 @@ export function AssignProgramSheet() {
           variant="filled"
           tone="trainer"
           disabled={!canAssign}
-          onPress={handleAssign}
+          onPress={() => void form.handleSubmit(submit)()}
           testID="assign-submit"
         >
           {submitting ? "Assigning…" : "Assign programme"}

@@ -6,6 +6,27 @@ import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
 import { TrainOverviewPresenter } from "@/ui/presenters/TrainOverviewPresenter";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useAuth } from "@/ui/hooks/useAuth";
+import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
+import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
+import { programmeOrder } from "@/domain/services/programmeOrder.service";
+
+/** How far back the training log is read for workouts done offline. */
+const RECENT_DAYS = 14;
+
+/**
+ * When a relationships read was first seen. The hook keeps one array per
+ * fetch, so the first sighting is when it arrived (PER-140: workouts this
+ * phone finished after it still count towards Next).
+ */
+const firstSeen = new WeakMap<object, string>();
+function seenAt(read: object): string {
+  const at = firstSeen.get(read);
+  if (at) return at;
+  const now = new Date().toISOString();
+  firstSeen.set(read, now);
+  return now;
+}
 
 /**
  * <TrainOverviewContainer> — the Train hub's "Training" segment (M16). Wires the
@@ -18,10 +39,19 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
  * Also surfaces the athlete's habit configs via `useGetHabitConfig` so the
  * Training tab acts as an informative "what should I aim for" sheet — showing
  * the targets/habits the coach has set alongside the training programme.
+ *
+ * PER-140: a programme with no dates shows in programme order with Next.
+ * Next moves on immediately offline: the order comes from the read rows
+ * (the relationship's workouts, else the cached Home payload) minus the
+ * workouts this phone finished since that read (the training log). The
+ * server wins on refresh.
  */
 export function TrainOverviewContainer() {
   const router = useRouter();
-  const { api } = useAdapters();
+  const { api, storage } = useAdapters();
+  const { session } = useAuth();
+  const userId = session?.userId ?? null;
+  const capGate = useWorkoutTotalCapGate();
 
   const home = useGetHome();
   const refreshHome = home.refresh;
@@ -58,6 +88,50 @@ export function TrainOverviewContainer() {
     void api.trackAnalyticsEvent({ name: "coaching_overview_opened" });
   }, [api]);
 
+  // Workouts this phone finished lately (offline ones included).
+  const recent = useMemo(() => {
+    const from = new Date();
+    from.setDate(from.getDate() - RECENT_DAYS);
+    const to = new Date();
+    to.setDate(to.getDate() + 1);
+    return { from, to };
+  }, []);
+  const log = useTrainingLog(userId, recent);
+  const rows = useMemo(
+    () => assignment?.upcomingWorkouts ?? home.data?.todaysTraining ?? [],
+    [assignment?.upcomingWorkouts, home.data?.todaysTraining],
+  );
+  const order = useMemo(() => {
+    const readAt = assignment
+      ? seenAt(assignment.upcomingWorkouts)
+      : userId
+        ? storage.getHomeAge(userId)
+        : null;
+    return programmeOrder(
+      rows,
+      log.sessions.map((s) => ({
+        id: s.id,
+        workoutId: s.workoutId,
+        completedAt: s.completedAt,
+      })),
+      readAt,
+      new Date().toISOString().slice(0, 10),
+    );
+  }, [assignment, rows, log.sessions, storage, userId]);
+
+  // Start Next straight into the session, behind the same free-tier lock as
+  // the workout screen's Start.
+  const onStartWorkout = useCallback(
+    (workoutId: string) => {
+      if (capGate.isOverLimit) {
+        capGate.onLocked();
+        return;
+      }
+      router.push(`/(app)/session?workoutId=${workoutId}` as never);
+    },
+    [capGate, router],
+  );
+
   const onOpenWorkout = useCallback(
     (workoutId: string) => {
       router.push(`/(app)/workouts/${workoutId}` as never);
@@ -77,9 +151,9 @@ export function TrainOverviewContainer() {
   return (
     <TrainOverviewPresenter
       activeProgramme={resolvedActiveProgramme}
-      todaysTraining={
-        assignment?.upcomingWorkouts ?? home.data?.todaysTraining ?? []
-      }
+      todaysTraining={order.others}
+      inOrder={order.inOrder}
+      onStartWorkout={onStartWorkout}
       habits={enabledHabits}
       coaching={
         activeRelationship

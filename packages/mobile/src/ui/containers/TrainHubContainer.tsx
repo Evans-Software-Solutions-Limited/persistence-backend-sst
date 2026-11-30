@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
+import { useGetHome } from "@/ui/hooks/useGetHome";
 import { Btn, ScreenGlow, Segmented } from "@/ui/components/foundation";
 import { IconPlus } from "@/ui/components/icons";
 import { ExerciseListContainer } from "@/ui/containers/ExerciseListContainer";
@@ -58,7 +59,12 @@ export function TrainHubContainer() {
   const { data: activeCoaches, isLoading: coachLoading } =
     useClientRelationships("active");
   const hasCoach = activeCoaches.length > 0;
-  const showTraining = hasCoach || (coachLoading && segment === "Training");
+  // PER-140: a programme a coach assigned to themselves ("Me", C2d) lands in
+  // their own Train, so a live programme on the cached Home payload also
+  // shows the segment (offline too).
+  const hasOwnProgramme = useGetHome().data?.activeProgramme != null;
+  const showTraining =
+    hasCoach || hasOwnProgramme || (coachLoading && segment === "Training");
 
   // Coerce a persisted/default "Training" to Workouts for a no-coach athlete.
   // Done in-render (not just via the effect below) so the switcher, title, and

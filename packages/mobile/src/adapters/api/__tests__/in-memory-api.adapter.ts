@@ -150,6 +150,7 @@ import type {
 } from "@/domain/models/progress";
 import type {
   AssignProgramInput,
+  AssignProgramToMeInput,
   AssignWorkoutInput,
   AthleteProgramDetail,
   CreateProgramInput,
@@ -2882,6 +2883,7 @@ export class InMemoryApiAdapter implements ApiPort {
     programId: string;
     input: AssignProgramInput;
   }[] = [];
+  public assignProgramToMeCalls: AssignProgramToMeInput[] = [];
   public unassignProgramCalls: {
     programId: string;
     assignmentId: string;
@@ -2909,7 +2911,9 @@ export class InMemoryApiAdapter implements ApiPort {
       | "invalid_workout"
       | "not_deletable"
       | "not_swappable"
-      | "same_workout";
+      | "same_workout"
+      | "planning_not_available"
+      | "coach_subscription_required";
     message: string;
   } | null = null;
 
@@ -2925,6 +2929,8 @@ export class InMemoryApiAdapter implements ApiPort {
       case "not_found":
         return 404;
       case "not_your_client":
+      case "planning_not_available":
+      case "coach_subscription_required":
         return 403;
       case "already_assigned":
       case "PROGRAM_HAS_LIVE_ASSIGNMENTS":
@@ -3092,7 +3098,29 @@ export class InMemoryApiAdapter implements ApiPort {
       programId,
       clientId: input.clientId,
       assignedBy: "trainer-test",
-      startDate: input.startDate,
+      startDate: input.startDate ?? now.slice(0, 10),
+      endDate: null,
+      status: "assigned",
+      showInPlan: input.showInPlan ?? true,
+      showInLibrary: input.showInLibrary ?? true,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  async assignProgramToMe(
+    input: AssignProgramToMeInput,
+  ): Promise<Result<ProgramAssignmentRow, ProgramApiError>> {
+    this.assignProgramToMeCalls.push(input);
+    const failure = this.failProgram<ProgramAssignmentRow>();
+    if (failure) return failure;
+    const now = new Date().toISOString();
+    return ok<ProgramAssignmentRow>({
+      id: `me-assignment-${this.assignProgramToMeCalls.length}`,
+      programId: input.programId,
+      clientId: "me",
+      assignedBy: "me",
+      startDate: now.slice(0, 10),
       endDate: null,
       status: "assigned",
       showInPlan: input.showInPlan ?? true,

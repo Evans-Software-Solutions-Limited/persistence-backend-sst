@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useGetPrograms } from "@/ui/hooks/useGetPrograms";
+import type { ProgramDetail } from "@/domain/models/program";
+import type { ActiveProgramme } from "@/domain/models/progress";
+import type { CoachClientAssignment } from "@/domain/ports/api.port";
+import {
+  clientProgrammes,
+  singleWorkouts,
+} from "@/domain/services/coachClientProgrammes.service";
+import { ClientProgrammesPresenter } from "@/ui/presenters/coach/ClientProgrammesPresenter";
+import { programmeLine } from "@/ui/presenters/coach/ClientTrainingPresenter";
+
+/**
+ * PER-140: fills the C3.1 Training tab's `programmes` slot (PER-151) on
+ * iPhone. Reads the coach's programme list (cached), then the detail of each
+ * programme with clients on it — the detail lists its workouts and each
+ * client's Next (PER-152's `next`). The client's open assignments come from
+ * Client Detail (it already reads them), for the single workouts.
+ * Online reads, refreshed with the screen (`refreshKey`).
+ */
+export function ClientProgrammesContainer({
+  clientId,
+  activeProgramme,
+  assignments,
+  refreshKey,
+  onAssignProgramme,
+  onAssignWorkout,
+  onStartSession,
+}: {
+  clientId: string;
+  activeProgramme: ActiveProgramme | null;
+  assignments: CoachClientAssignment[];
+  refreshKey: number;
+  onAssignProgramme: () => void;
+  onAssignWorkout: () => void;
+  onStartSession: (workoutId: string) => void;
+}) {
+  const { api } = useAdapters();
+  const programs = useGetPrograms(true);
+  const refreshPrograms = programs.refresh;
+  const [details, setDetails] = useState<ProgramDetail[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const request = useRef(0);
+
+  // Programmes with clients on them; the detail says which client.
+  const liveIds = useMemo(
+    () =>
+      (programs.data ?? [])
+        .filter((p) => p.activeClientCount > 0)
+        .map((p) => p.id),
+    [programs.data],
+  );
+  const idsKey = liveIds.join(",");
+
+  useEffect(() => {
+    if (refreshKey > 0) void refreshPrograms();
+  }, [refreshKey, refreshPrograms]);
+
+  useEffect(() => {
+    if (programs.data === null) return;
+    const mine = ++request.current;
+    const ids = idsKey ? idsKey.split(",") : [];
+    void Promise.all(ids.map((id) => api.getProgram(id))).then((results) => {
+      if (mine !== request.current) return;
+      const ok = results.flatMap((r) => (r.ok ? [r.value] : []));
+      // A programme deleted meanwhile reads as not found; skip it. Anything
+      // else (offline, server) means the order can't be trusted.
+      const broken = results.some(
+        (r) => !r.ok && r.error.status !== 404 && r.error.code !== "not_found",
+      );
+      setFailed(broken);
+      setDetails(broken ? null : ok);
+    });
+  }, [api, idsKey, programs.data, refreshKey, retry]);
+
+  const onRetry = useCallback(() => {
+    setFailed(false);
+    setRetry((n) => n + 1);
+    void refreshPrograms();
+  }, [refreshPrograms]);
+
+  const status =
+    failed || (programs.data === null && programs.error)
+      ? "error"
+      : details === null
+        ? "loading"
+        : "ready";
+
+  return (
+    <ClientProgrammesPresenter
+      status={status}
+      programmes={details ? clientProgrammes(details, clientId) : []}
+      singles={singleWorkouts(assignments)}
+      fallbackLine={programmeLine(activeProgramme)}
+      onAssignProgramme={onAssignProgramme}
+      onAssignWorkout={onAssignWorkout}
+      onStartSession={onStartSession}
+      onRetry={onRetry}
+    />
+  );
+}
