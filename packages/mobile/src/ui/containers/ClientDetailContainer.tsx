@@ -45,6 +45,7 @@ import { firstName } from "@/domain/services/coachClientProfiles.service";
 import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientNutritionContainer";
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
+import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -475,6 +476,7 @@ export function ClientDetailContainer() {
       onRegenerateSummary={onRegenerateSummary}
       onRemoveClient={onRemoveClient}
       onMessage={onMessage}
+      onOpenTab={setTab}
       tabStrip={
         <ClientTabStrip
           active={tab}
@@ -519,6 +521,9 @@ export function ClientDetailContainer() {
             clientName={detail.data?.client.name ?? name ?? null}
             refreshKey={tabRefreshKey}
           />
+        ) : tab === "training" ? (
+          // PER-151: the C3.1 frame; PER-140 / PER-142 fill its slots.
+          <ClientTrainingPresenter activeProgramme={activeProgramme} />
         ) : (
           <View paddingHorizontal={20}>
             <InDevelopment

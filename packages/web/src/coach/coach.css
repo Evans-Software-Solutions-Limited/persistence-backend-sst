@@ -1426,3 +1426,20 @@ input.pick {
   text-align: center;
   font-size: 13px;
 }
+
+/* PER-151: C8a expandable client rows. */
+.persistence-coach .roster-row {
+  cursor: pointer;
+}
+.persistence-coach .roster-row:hover td {
+  background: rgba(255, 255, 255, 0.02);
+}
+.persistence-coach .roster-x svg {
+  transition: transform 0.15s ease;
+}
+.persistence-coach .roster-x.on svg {
+  transform: rotate(180deg);
+}
+.persistence-coach .roster-area td {
+  padding: 4px 0 18px;
+}

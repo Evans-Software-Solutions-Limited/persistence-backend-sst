@@ -477,6 +477,25 @@ describe("ClientsContainer", () => {
     expect(mockPush).toHaveBeenCalledWith("/(app)/clients/c-priya");
   });
 
+  it("PER-151: the expanded row's Message opens the client's thread", async () => {
+    const { adapters, api } = makeAdapters(makeTrainerSub());
+    api.trainerClients = makeTrainerClients();
+    render(
+      <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+        <ClientsContainer />
+      </Wrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("client-row-c-priya-expand")).toBeTruthy(),
+    );
+    fireEvent.press(screen.getByTestId("client-row-c-priya-expand"));
+    fireEvent.press(screen.getByTestId("client-row-message-c-priya"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(app)/chat/[channelId]",
+      params: { channelId: "client-c-priya", back: "Clients" },
+    });
+  });
+
   it("upgrade CTA from the gate routes into the Selection screen with the next-tier query params", async () => {
     // Regression cover: the deny branch must surface the upgrade
     // affordance via `useFeatureGate`'s pre-wired `onUpgrade`. We don't
