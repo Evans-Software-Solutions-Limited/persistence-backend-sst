@@ -22,7 +22,9 @@ additive, no native change. Migration `20261130101500_mealprint_result_cache.sql
   result before replying (so a cancelled call that finished is kept) and
   never answer from the store. The write is bounded by
   `KEEP_RESULT_TIMEOUT_MS` (1 s, Inspector Brad #593) so it can't push a
-  charged answer past the gateway timeout; failures are logged only.
+  charged answer past the gateway timeout; failures are logged only. A write
+  slower than 1 s is usually lost (Lambda freezes after the reply) and is
+  logged as `[mealprint-cache] event=write_abandoned` for a metric filter.
 - **Route** `GET /nutrition/ai/mealprint/recent?kind=&date=` (end of
   `nutritionRoutes`): newest fresh row for the day while its state hash still
   matches; `meal_ai`-gated; no AI call; `{ data: null }` otherwise.

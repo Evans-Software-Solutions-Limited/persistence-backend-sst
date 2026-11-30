@@ -231,16 +231,26 @@ export type MealprintResultCacheStore = {
  * (Inspector Brad, #593). The model call already has the route budget minus
  * `POST_MODEL_RESERVE_MS`; an unbounded write after it could push a charged
  * answer past the gateway timeout. A second is plenty for one upsert and one
- * prune on the pooler; a slower write carries on without holding the reply.
+ * prune on the pooler.
+ *
+ * ⚠ A write slower than this is **usually lost**. Core is an async Lambda:
+ * the runtime freezes the instance as soon as the handler's promise resolves,
+ * so the unfinished upsert stops mid-flight. It resumes only if the same
+ * instance serves another request before it's recycled, and by then the
+ * pooler may have closed the socket. So reopening Mealprint then shows
+ * nothing for that call. This is the accepted trade-off (a charged answer
+ * that arrives beats a 504); each case is logged as
+ * `event=write_abandoned` so a CloudWatch metric filter can count it.
  */
 export const KEEP_RESULT_TIMEOUT_MS = 1_000;
 
 /**
  * Keep a finished result so reopening Mealprint can show it. Best effort:
  * the person already has their answer, so a failed write is logged and never
- * fails the response, and a slow one stops being waited for after
- * {@link KEEP_RESULT_TIMEOUT_MS}. This runs before the response is sent, so
- * a call the person cancelled is still kept.
+ * fails the response. This runs before the response is sent, so a call the
+ * person cancelled is still kept, provided the write finishes within
+ * {@link KEEP_RESULT_TIMEOUT_MS}; a slower write is stopped waiting for,
+ * logged as `event=write_abandoned`, and usually lost (see that constant).
  */
 export async function keepResult(
   cache: MealprintResultCacheStore,
@@ -277,8 +287,10 @@ export async function keepResult(
   ]);
   clearTimeout(timer);
   if (outcome === "slow") {
+    // Fixed event name + key=value fields: one CloudWatch metric filter
+    // counts how often a kept result is probably lost.
     console.warn(
-      `[mealprint-cache] write still running after ${KEEP_RESULT_TIMEOUT_MS}ms kind=${key.kind}; replying without waiting`,
+      `[mealprint-cache] event=write_abandoned kind=${key.kind} waited_ms=${KEEP_RESULT_TIMEOUT_MS} likely_lost=true`,
     );
   }
 }

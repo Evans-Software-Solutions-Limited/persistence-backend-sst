@@ -154,6 +154,31 @@ describe("keepResult (Inspector Brad #593: bounded so the reply isn't held up)",
     expect(store.store).toHaveBeenCalledTimes(1);
   });
 
+  it("logs an abandoned write as a countable event, since Lambda freezes it after the reply (Inspector Brad #593)", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const store = { store: vi.fn(() => new Promise<void>(() => undefined)) };
+    const kept = keepResult(store, "u", key, { meals: [] });
+    await vi.advanceTimersByTimeAsync(1_000);
+    await kept;
+    // One fixed, greppable event name with its fields, so a CloudWatch
+    // metric filter can count how often a kept result is probably lost.
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]![0]).toBe(
+      "[mealprint-cache] event=write_abandoned kind=meal_suggest waited_ms=1000 likely_lost=true",
+    );
+    warn.mockRestore();
+  });
+
+  it("logs nothing when the write finishes in time", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    await keepResult({ store: vi.fn(async () => undefined) }, "u", key, {
+      meals: [],
+    });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it("a write that finishes in time is simply awaited", async () => {
     const store = { store: vi.fn(async () => undefined) };
     await keepResult(store, "u", key, { meals: [] });
