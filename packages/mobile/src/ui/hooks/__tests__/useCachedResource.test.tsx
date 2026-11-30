@@ -243,6 +243,88 @@ describe("useCachedResource — reload() reactive bridge (regression)", () => {
     expect(result.current.isRefreshing).toBe(false);
   });
 
+  it("waitForInFlight: waits for the running fetch, then fetches again", async () => {
+    // A caller refreshing to see a server-side change (a done mark that also
+    // reads the event) can't use the fetch it collided with: that GET went out
+    // before the change. It waits for the slot and issues its own instead.
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    writeCache(storage, 1);
+    const gates: (() => void)[] = [];
+    let served = 0;
+    const fetcher = jest.fn(async () => {
+      await new Promise<void>((r) => gates.push(r));
+      served += 1;
+      return ok(served === 1 ? 10 : 20);
+    });
+
+    const { result } = renderHook(
+      () => useCachedResource(scalarConfig(fetcher)),
+      { wrapper: wrap(makeAdapters(api, storage)) },
+    );
+
+    let first: Promise<boolean>;
+    let second: Promise<boolean>;
+    let third: Promise<boolean>;
+    act(() => {
+      first = result.current.refresh({ silent: true });
+      second = result.current.refresh({ silent: true, waitForInFlight: true });
+      third = result.current.refresh({ silent: true, waitForInFlight: true });
+    });
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      gates.shift()?.();
+      await expect(first!).resolves.toBe(true);
+    });
+    // The waiters run one at a time, each after the slot frees.
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      gates.shift()?.();
+      await expect(second!).resolves.toBe(true);
+    });
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(3));
+    await act(async () => {
+      gates.shift()?.();
+      await expect(third!).resolves.toBe(true);
+    });
+    expect(result.current.data).toBe(20);
+  });
+
+  it("waitForInFlight also waits out the mount auto-refresh", async () => {
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    let release: (() => void) | null = null;
+    const fetcher = jest.fn(
+      () =>
+        new Promise<Result<number, ApiError>>((r) => {
+          release = () => r(ok(fetcher.mock.calls.length));
+        }),
+    );
+    const { result } = renderHook(
+      () =>
+        useCachedResource({
+          ...scalarConfig(fetcher),
+          read: () => ({ value: null, isStale: true }),
+        }),
+      { wrapper: wrap(makeAdapters(api, storage)) },
+    );
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+
+    let waited: Promise<boolean>;
+    act(() => {
+      waited = result.current.refresh({ silent: true, waitForInFlight: true });
+    });
+    await act(async () => {
+      release?.();
+    });
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      release?.();
+      await expect(waited!).resolves.toBe(true);
+    });
+  });
+
   it("reports a refresh DROPPED because one was already in flight", async () => {
     // A caller refreshing to observe a specific server-side change has to know
     // this happened: the fetch it collided with was issued BEFORE the change,

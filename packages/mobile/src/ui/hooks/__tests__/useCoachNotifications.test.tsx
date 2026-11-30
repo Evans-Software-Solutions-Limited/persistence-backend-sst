@@ -10,6 +10,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import {
   useCoachNotificationMarks,
   useSaveCoachNotificationSettings,
+  whenDoneMarkSettled,
 } from "../useCoachNotifications";
 
 const mockSync = jest.fn();
@@ -101,5 +102,68 @@ describe("useCoachNotifications hooks", () => {
     });
     expect(mockSync).toHaveBeenCalledTimes(1);
     spy.mockRestore();
+  });
+
+  it("markDone waits while another drain is still sending its mark", async () => {
+    const { Wrapper, storage } = wrapper(SESSION);
+    // Another drain (a focus refresh, say) claims the mark before ours runs,
+    // so ours skips it and returns before the POST lands.
+    mockSync.mockImplementationOnce(async () => {
+      const entry = storage.getUncompletedMutations()[0];
+      storage.markMutationInFlight(entry.id);
+      return {};
+    });
+    const marks = renderHook(() => useCoachNotificationMarks(), {
+      wrapper: Wrapper,
+    });
+    let settled = false;
+    let done: Promise<void>;
+    act(() => {
+      done = marks.result.current.markDone("t1").then(() => {
+        settled = true;
+      });
+    });
+    await act(async () => {});
+    expect(settled).toBe(false);
+    // Unrelated queue writes don't release it while the mark is still out.
+    await act(async () => {
+      storage.emitChange("sync_queue");
+    });
+    expect(settled).toBe(false);
+
+    await act(async () => {
+      storage.markMutationCompleted(storage.getUncompletedMutations()[0].id);
+      storage.emitChange("sync_queue");
+      await done!;
+    });
+    expect(settled).toBe(true);
+    expect(storage.changeSubscriberCount()).toBe(0);
+  });
+
+  it("whenDoneMarkSettled: resolves at once when nothing is sending, and gives up after the timeout", async () => {
+    const storage = new InMemoryStorageAdapter();
+    await expect(
+      whenDoneMarkSettled(storage, "coach-1", "t1"),
+    ).resolves.toBeUndefined();
+
+    storage.enqueueMutation({
+      entityType: "coach_today_actioned",
+      entityId: "coach-1:t1",
+      operation: "update",
+      payload: {},
+      endpoint: "/trainers/me/today/t1/actioned",
+      method: "POST",
+    });
+    storage.markMutationInFlight(storage.getUncompletedMutations()[0].id);
+    jest.useFakeTimers();
+    try {
+      const waiting = whenDoneMarkSettled(storage, "coach-1", "t1", 1000);
+      expect(storage.changeSubscriberCount()).toBe(1);
+      jest.advanceTimersByTime(1000);
+      await expect(waiting).resolves.toBeUndefined();
+      expect(storage.changeSubscriberCount()).toBe(0);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

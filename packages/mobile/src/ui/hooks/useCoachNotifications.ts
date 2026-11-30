@@ -4,6 +4,7 @@ import {
   COACH_NOTIFICATION_SETTINGS_TABLES,
   COACH_NOTIFICATIONS_TABLES,
   COACH_TODAY_TABLES,
+  SYNC_QUEUE_TABLES,
 } from "@/adapters/storage/tables";
 import {
   COACH_EVENT_READ_ENTITY,
@@ -22,6 +23,7 @@ import type {
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
 import type { CoachSettingsSaveError } from "@/domain/ports/api.port";
+import type { StoragePort } from "@/domain/ports/storage.port";
 import type { Result } from "@/shared/errors";
 import { fail } from "@/shared/errors/result";
 import { useAdapters } from "./useAdapters";
@@ -91,9 +93,49 @@ export function useCoachNotificationSettings(
   });
 }
 
+/** Give up waiting on another drain's send after this long. */
+export const MARK_SETTLE_TIMEOUT_MS = 30_000;
+
+/**
+ * Resolves once this event's done mark is no longer being sent by some other
+ * drain (one that claimed it before ours ran, so ours skipped it). Waiting
+ * means a feed read issued afterwards sees the server's readAt.
+ */
+export function whenDoneMarkSettled(
+  storage: StoragePort,
+  userId: string,
+  eventId: string,
+  timeoutMs = MARK_SETTLE_TIMEOUT_MS,
+): Promise<void> {
+  const entityId = `${userId}:${eventId}`;
+  const sending = () =>
+    storage
+      .getUncompletedMutations()
+      .some(
+        (e) =>
+          e.entityType === COACH_TODAY_ACTIONED_ENTITY &&
+          e.entityId === entityId &&
+          e.status === "in_flight",
+      );
+  if (!sending()) return Promise.resolve();
+  return new Promise((resolve) => {
+    const finish = () => {
+      unsubscribe();
+      clearTimeout(timer);
+      resolve();
+    };
+    const unsubscribe = storage.subscribe(SYNC_QUEUE_TABLES, () => {
+      if (!sending()) finish();
+    });
+    const timer = setTimeout(finish, timeoutMs);
+  });
+}
+
 /**
  * Read and done marks: shown at once, queued, then sent. The sync drain
  * runs in the background; offline, the marks wait for the next drain.
+ * `markDone` resolves once its mark has been sent (by this drain or one
+ * already sending it) or left queued, so a read after it sees the change.
  */
 export function useCoachNotificationMarks(
   opts: { onLocalWrite?: () => void } = {},
@@ -130,6 +172,7 @@ export function useCoachNotificationMarks(
       markTodayActionedCommand({ storage, userId }, eventId);
       onLocalWrite.current?.();
       await drain();
+      await whenDoneMarkSettled(storage, userId, eventId);
     },
     [storage, userId, drain],
   );

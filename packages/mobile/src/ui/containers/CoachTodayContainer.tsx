@@ -124,9 +124,11 @@ export function CoachTodayContainer({
       router.push(routeForTarget(action.target, "Today") as never);
     }
     // The done mark also sets readAt server-side: reload the feed once it
-    // has drained so the bell's unread count follows (as the web does).
+    // has been sent so the bell's unread count follows (as the web does).
+    // A feed fetch already running was issued before the mark landed, so
+    // wait for it and fetch again rather than being dropped.
     void markDone(eventId)
-      .then(() => refreshFeed({ silent: true }))
+      .then(() => refreshFeed({ silent: true, waitForInFlight: true }))
       .catch(() => {});
   };
 

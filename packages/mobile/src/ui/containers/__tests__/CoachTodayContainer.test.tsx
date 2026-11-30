@@ -209,6 +209,46 @@ describe("CoachTodayContainer (C2b)", () => {
     expect(v.getByLabelText("Notifications, 3 unread")).toBeTruthy();
   });
 
+  it("two quick Done taps: the second reload waits for the first, not dropped", async () => {
+    const h = setUp();
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+    expect(v.getByLabelText("Notifications, 4 unread")).toBeTruthy();
+
+    // A's feed GET is still out (sent before B's mark landed) when B's
+    // drain finishes and B asks for its own reload.
+    const real = h.api.getCoachNotifications.bind(h.api);
+    let releaseA: (() => void) | null = null;
+    let calls = 0;
+    h.api.getCoachNotifications = async () => {
+      calls += 1;
+      if (calls === 1) {
+        await new Promise<void>((r) => {
+          releaseA = r;
+        });
+        return real();
+      }
+      return real();
+    };
+    h.api.coachFeedResults = [
+      { ok: true, value: { ...h.api.coachFeed!, unreadCount: 3 } },
+    ];
+    h.api.coachFeed = { ...h.api.coachFeed!, unreadCount: 2 };
+
+    fireEvent.press(v.getByTestId("coach-today-action-t5"));
+    await settle();
+    fireEvent.press(v.getByTestId("coach-today-action-t6"));
+    await settle();
+    expect(calls).toBe(1);
+
+    await act(async () => {
+      releaseA?.();
+    });
+    await settle();
+    expect(calls).toBe(2);
+    expect(v.getByLabelText("Notifications, 2 unread")).toBeTruthy();
+  });
+
   it("tapping a person opens them; the practice row has no person to open", async () => {
     const h = setUp();
     const v = h.render(<CoachTodayContainer now={() => NOW} />);
