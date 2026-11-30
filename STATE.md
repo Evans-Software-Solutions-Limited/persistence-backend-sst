@@ -1,5 +1,62 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-29 — Chat push devices through the server; release after offline sign-out ([PER-153](https://linear.app/evans-software-solutions/issue/PER-153); branch `claude/per-153-chat-device-release`)
+
+Fixes the #584 gap: a phone that signed out offline (or before chat
+connected) kept its Stream push device under the old athlete.
+
+- **Migration** `20261129224153_chat_push_devices.sql` (+ rollback): one row
+  per push token → holder `user_id`, provider `apn|firebase`, RLS on, no
+  policies. Additive, idempotent. **Not run anywhere.**
+- **Backend** (`chat/chatDevices.ts`, routes in `chatHandlers.ts`):
+  `POST /chat/devices {token, provider}` (JWT; coaches = trainer side of any
+  `chat_channels` row → 403 `chat_push_coach`; no chat → 403; takes the token
+  off any other holder in Stream + our table, then Stream `addDevice` with the
+  secret), `POST /chat/devices/remove {token}` (JWT; own device only, another
+  user's → 404), `POST /chat/devices/release {token}` (no auth; in-memory
+  60/hour per trusted source IP; removes from whoever holds it; unknown
+  token → same 200). Tokens only in bodies; handlers parse bodies themselves
+  (no `t.Object`, whose 422 echoes values) and log `safeErrorSummary` only.
+  `StreamChatClient.addDevice/removeDevice` (REST `/devices`; query string
+  kept out of error messages).
+- **Mobile:** `application/commands/chat-device.command.ts` runs every device
+  call in one serial queue. The phone no longer calls Stream `addDevice` (port
+  method removed). `useChatSession` registers through the server; on sign-out
+  / account switch it queues `releaseChatDeviceOnSignOutCommand` (writes the
+  token to AsyncStorage `persistence.chatPushRelease`, which survives
+  `storage.clearAll()`, then calls release); the client `removeDevice` stays
+  as a fallback. Root `ChatDeviceReleaseBootstrap` (`useChatDeviceRelease`)
+  retries a pending release when online/foreground, signed in or not. A
+  successful registration of the same token clears the record.
+- Not verified: real Stream device API responses, any device run, staging.
+- **Inspector Brad round 1 (#587):** (1) a successful registration also stores
+  `{userId, token}` in AsyncStorage `persistence.chatPushRegistered`; sign-out
+  writes the release record from it (this launch or an earlier one) with no
+  permission check or native call, and only falls back to the native token
+  under a 2 s deadline (`NATIVE_TOKEN_LOOKUP_MS`), so a hanging APNs/FCM call
+  can't stall the serial queue. (2) `registerChatDevice` upserts the
+  `chat_push_devices` row before Stream `addDevice`. (3) `chat_push_devices.user_id`
+  now `REFERENCES profiles(id) ON DELETE CASCADE` (migration edited in place,
+  still not run): the purge hard-deletes the profile as its final step, so an
+  erased account's rows and raw tokens go with it.
+- **Inspector Brad round 2 (#587):** the "theirs now" skip in
+  `releaseChatDeviceOnSignOutCommand` applies only to this launch's in-memory
+  registration. A stored registration naming another account is stale (that
+  session ended with the app closed) and is now released on sign-out, so a
+  coach or an unregistered athlete signing out no longer leaves the earlier
+  athlete holding the phone. Merged main (#586) first; STATE.md conflict only.
+- **Inspector Brad round 3 (#587):** a stale stored registration is no longer
+  released only at the next sign-out. `releaseStaleChatDeviceCommand` (serial
+  queue) releases it when this launch registered nothing and the stored record
+  names someone other than the signed-in user, or anyone when nobody is signed
+  in. `useChatDeviceRelease` calls it once auth has settled (never while a
+  session is still restoring), online or not; offline it leaves the release
+  record for the reconnect retry. CI's one failure (`ClientsContainer` PER-77
+  Retry test) was a 1 s `waitFor` timing out on a loaded runner; it passes
+  locally 3/3 and now waits up to 5 s. Merged main (#588): mobile `api.port.ts`,
+  `sst-api.adapter.ts` and the in-memory API adapter resolved by hand, both
+  sides kept. Migration timestamp unchanged (`20261129224153`).
+
 ### 2026-11-30 — APP-H2 coach muscle map: Worked, Strength · 4 weeks, PRs hit, web + iPhone ([PER-142](https://linear.app/evans-software-solutions/issue/PER-142); branch `claude/per-142-coach-muscle-map`)
 
 Fills PER-151's muscle slots from `GET /trainers/me/clients/:clientId/
