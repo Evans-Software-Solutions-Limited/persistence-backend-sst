@@ -82,16 +82,18 @@ describe("ClientRow with per-area adherence", () => {
     expect(queryByText("100% · Stellar")).toBeNull();
   });
 
-  it("a pending client (null) shows no figures", () => {
-    const { queryByTestId } = renderWithTheme(
+  it("a pending client (null) shows no figures and keeps its flag pills", () => {
+    const { queryByTestId, getByText } = renderWithTheme(
       <ClientRow
-        client={{ ...priya, adherenceByArea: null }}
+        client={{ ...priya, status: "pending", adherenceByArea: null }}
         onPress={jest.fn()}
         now={FIXED_NOW}
         testID="row"
       />,
     );
     expect(queryByTestId("row-adherence")).toBeNull();
+    // #595 review: the server still sends flags for a pending client.
+    expect(getByText("NEW PR")).toBeTruthy();
   });
 });
 

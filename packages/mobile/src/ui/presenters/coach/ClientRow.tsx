@@ -96,8 +96,9 @@ function ClientRowBase({
 }: ClientRowProps) {
   // PER-127 (C8c): with the server's per-area adherence, the row shows one
   // figure per tracked area in place of the flags and the blended % bar. A
-  // payload without it (an older server or cache) keeps the old look.
-  const perArea = client.adherenceByArea !== undefined;
+  // payload without it (an older server or cache), or a pending client (the
+  // server sends null and still sends flags), keeps the old look.
+  const perArea = client.adherenceByArea != null;
   const display = !perArea && client.band ? BAND_DISPLAY[client.band] : null;
   const subtitle = buildClientSubtitle(client, now);
   // QA-15 (device-QA batch, BRIEF-7): onboarding may not have set a name yet —
