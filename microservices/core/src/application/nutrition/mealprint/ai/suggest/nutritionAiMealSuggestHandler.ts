@@ -16,6 +16,7 @@ import { NutritionEntryService } from "../../../../repositories/nutritionEntrySe
 import { NutritionTargetService } from "../../../../repositories/nutritionTargetService";
 import { NutritionPreferenceService } from "../../../../repositories/nutritionPreferenceService";
 import { MealprintCandidateService } from "../../../../repositories/mealprintCandidateService";
+import { MealprintResultCacheService } from "../../../../repositories/mealprintResultCacheService";
 import {
   AiUnavailableError,
   AiUnreadableError,
@@ -49,6 +50,7 @@ import {
   verifySuggestions,
 } from "../verifyComposition";
 import { maxCheatMealKcal, maxMealKcal } from "../portionPolicy";
+import { keepResult, mealSuggestCacheKey } from "../resultCache";
 
 const ENDPOINT = "/nutrition/ai/meal-suggest";
 
@@ -149,6 +151,7 @@ export const nutritionAiMealSuggestHandler = new Elysia()
   .use(NutritionTargetService)
   .use(NutritionPreferenceService)
   .use(MealprintCandidateService)
+  .use(MealprintResultCacheService)
   .post(
     "/nutrition/ai/meal-suggest",
     async (ctx) => {
@@ -455,6 +458,17 @@ export const nutritionAiMealSuggestHandler = new Elysia()
             labelCheckRequired: true,
           },
         };
+        // PER-157: kept before replying (bounded, see KEEP_RESULT_TIMEOUT_MS),
+        // so reopening Mealprint can show it, including a call the person
+        // cancelled (the phone stopped waiting; the AI call still finished).
+        // Never read back here: an explicit Generate is always a fresh call
+        // (Brad, 30 Nov).
+        await keepResult(
+          ctx.MealprintResultCacheRepository,
+          userId,
+          mealSuggestCacheKey({ body: ctx.body, target, preferences, entries }),
+          body.data,
+        );
         responseSizeBytes = Buffer.byteLength(JSON.stringify(body));
         return body;
       } catch (error) {

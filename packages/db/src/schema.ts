@@ -4251,3 +4251,5 @@ export * from "./coachResourcesSchema";
 export * from "./chatSchema";
 // PER-156: AI weekly summary generation leases.
 export * from "./aiSummaryCacheSchema";
+// PER-157: Mealprint result cache (reuse a recent result when nothing changed).
+export * from "./mealprintCacheSchema";
