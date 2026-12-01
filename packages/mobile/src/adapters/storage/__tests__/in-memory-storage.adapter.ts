@@ -129,6 +129,7 @@ import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
+import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 
 /**
  * In-memory storage adapter for testing.
@@ -2722,6 +2723,32 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   clearCachedCoachClientChanges(userId: string, clientId: string): void {
     this.coachChanges.delete(`${userId}|${clientId}`);
+  }
+
+  // -- PER-128: the coach's AI weekly summary --
+  private coachWeeklySummaries = new Map<string, string>();
+
+  getCachedCoachClientWeeklySummary(
+    userId: string,
+    clientId: string,
+  ): CoachWeeklySummary | null {
+    const hit = this.coachWeeklySummaries.get(`${userId}|${clientId}`);
+    return hit ? (JSON.parse(hit) as CoachWeeklySummary) : null;
+  }
+
+  cacheCoachClientWeeklySummary(
+    userId: string,
+    clientId: string,
+    value: CoachWeeklySummary,
+  ): void {
+    this.coachWeeklySummaries.set(
+      `${userId}|${clientId}`,
+      JSON.stringify(value),
+    );
+  }
+
+  clearCachedCoachClientWeeklySummary(userId: string, clientId: string): void {
+    this.coachWeeklySummaries.delete(`${userId}|${clientId}`);
   }
 }
 

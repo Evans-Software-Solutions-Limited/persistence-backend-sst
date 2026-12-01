@@ -43,6 +43,7 @@ import {
   ClientOverviewContainer,
   ClientTrainingContainer,
 } from "./sections/ClientSectionsContainers";
+import { AiSummaryContainer } from "./aiSummary/AiSummaryContainer";
 
 /** Tabs built on the web so far, by URL segment. */
 const WEB_TABS: Record<string, ClientTab> = {
@@ -116,6 +117,14 @@ export function ClientPage() {
             ),
             // PER-127: the This week band (C10f).
             thisWeek: <ThisWeekBandContainer client={client} />,
+            // PER-128: the AI weekly summary, made and cached on read.
+            aiSummary: (
+              <AiSummaryContainer
+                clientId={client.id}
+                clientName={client.name}
+                place="overview"
+              />
+            ),
           }}
         />
       ) : selected === "Training" ? (

@@ -1,0 +1,274 @@
+import { useId } from "react";
+import { IconChat, IconClock } from "../../ui/icons";
+import {
+  STATUS_WORDS,
+  firstSummaryDay,
+  summaryAge,
+  summaryLines,
+  summaryRange,
+  summaryWeek,
+} from "./lib";
+import type { WeeklySummary } from "./types";
+
+/**
+ * PER-128: the coach's AI weekly summary on the web. Pure.
+ *
+ * - `overview` (C3 Overview slot): the C10f section header, "AI weekly
+ *   summary · 21–27 Oct" with "Week 6 of 12 · updated 3h ago", then the C3a
+ *   grid: the headline, one line per area with its dot, "Worth a check-in:".
+ * - `row` (C8a expanded client row): the same grid under the violet
+ *   eyebrow with "Updated 3h ago".
+ *
+ * No Generate or Regenerate button: the server makes the summary when the
+ * client is read (Brad, 29 Nov).
+ */
+
+export type AiSummaryPlace = "overview" | "row";
+
+export type AiSummaryState =
+  | { kind: "loading" }
+  | { kind: "generating" }
+  | { kind: "firstWeek"; firstSummaryOn: string | null }
+  /** A summary was due but there was nothing to make it from. */
+  | { kind: "empty" }
+  /** No AI access, the daily limit, or the AI failed, with nothing to show. */
+  | { kind: "unavailable" }
+  /** The server refused (403 / 404): nothing is shown, kept or not. */
+  | { kind: "denied" }
+  | { kind: "error"; offline: boolean }
+  | { kind: "ready"; summary: WeeklySummary; offlineAsOf: string | null };
+
+const TITLE = "AI weekly summary";
+
+export function AiSummaryView({
+  place,
+  state,
+  clientFirst,
+  now,
+  onRetry,
+}: {
+  place: AiSummaryPlace;
+  state: AiSummaryState;
+  clientFirst: string;
+  /** Epoch ms for "updated 3h ago". */
+  now: number;
+  onRetry: () => void;
+}) {
+  const headingId = useId();
+  const s = state.kind === "ready" ? state.summary : null;
+  const headline = s ? (s.headline ?? s.summary) : null;
+  const range = headline && s ? summaryRange(s.coversDate) : null;
+  const title = range ? `${TITLE} · ${range}` : TITLE;
+  const age = headline && s ? summaryAge(s.generatedAt, now) : null;
+  const week = headline && s ? summaryWeek(s.weekOfProgramme) : null;
+
+  const header =
+    place === "row" ? (
+      <div className="ai-sum-head">
+        <Sparkle />
+        <h2 id={headingId} className="eb ai-sum-eb">
+          {title}
+        </h2>
+        {age && <span className="ai-sum-meta">Updated {age}</span>}
+      </div>
+    ) : (
+      <div className="ai-sum-head">
+        <h2 id={headingId} className="st" style={{ margin: 0 }}>
+          {title}
+        </h2>
+        {(week || age) && (
+          <span className="ai-sum-meta">
+            {[week, age && (week ? `updated ${age}` : `Updated ${age}`)]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        )}
+      </div>
+    );
+
+  return (
+    <section
+      className={place === "row" ? "ai-sum ai-sum-row" : "sec-block ai-sum"}
+      aria-labelledby={headingId}
+      data-slot={place === "row" ? "row-ai-summary" : "ai-summary"}
+    >
+      {header}
+      <Body
+        state={state}
+        headline={headline}
+        clientFirst={clientFirst}
+        onRetry={onRetry}
+      />
+    </section>
+  );
+}
+
+function Body({
+  state,
+  headline,
+  clientFirst,
+  onRetry,
+}: {
+  state: AiSummaryState;
+  headline: string | null;
+  clientFirst: string;
+  onRetry: () => void;
+}) {
+  const retry = (
+    <button type="button" className="lk" onClick={onRetry}>
+      Try again
+    </button>
+  );
+  switch (state.kind) {
+    case "loading":
+      return (
+        <div className="ai-sum-skel" aria-busy="true">
+          <span className="sr-only">Loading…</span>
+          <Bars />
+        </div>
+      );
+    case "generating":
+      return (
+        <div className="ai-sum-skel" aria-busy="true">
+          <span className="ai-sum-gen">Generating today&apos;s summary…</span>
+          <Bars />
+        </div>
+      );
+    case "firstWeek": {
+      const day = firstSummaryDay(state.firstSummaryOn ?? undefined);
+      return (
+        <p className="ai-sum-first" data-state="first-week">
+          <span className="violet" aria-hidden="true">
+            <IconClock size={16} />
+          </span>
+          <span>
+            First week, too early to say.
+            {day && (
+              <>
+                {" "}
+                The first one comes on <b>{day}</b>.
+              </>
+            )}
+          </span>
+        </p>
+      );
+    }
+    case "empty":
+      return (
+        <p className="hint ai-sum-line">
+          No summary yet — one will be generated from this client’s recent
+          training and nutrition.
+        </p>
+      );
+    case "unavailable":
+      return (
+        <p className="hint ai-sum-line" role="status">
+          The AI summary isn&apos;t available right now. {retry}
+        </p>
+      );
+    case "denied":
+      return (
+        <p className="hint ai-sum-line" role="status">
+          You no longer have access to {clientFirst}&apos;s AI summary.
+        </p>
+      );
+    case "error":
+      return (
+        <p className="hint ai-sum-line" role="status">
+          {state.offline
+            ? `You're offline. ${clientFirst}'s AI summary will show when you're back online.`
+            : `We couldn't load ${clientFirst}'s AI summary.`}{" "}
+          {retry}
+        </p>
+      );
+    case "ready": {
+      const s = state.summary;
+      if (!headline) {
+        return (
+          <p className="hint ai-sum-line">
+            No summary yet — one will be generated from this client’s recent
+            training and nutrition.
+          </p>
+        );
+      }
+      const lines = s.headline ? summaryLines(s.areas) : [];
+      const ask = s.headline ? s.ask : null;
+      return (
+        <>
+          {state.offlineAsOf && (
+            <p className="hint ai-sum-line" role="status">
+              Offline · showing {clientFirst}&apos;s summary as of{" "}
+              {state.offlineAsOf}
+            </p>
+          )}
+          <p className="ai-sum-headline">{headline}</p>
+          {lines.length > 0 && (
+            <div
+              className="ai-sum-areas"
+              role="list"
+              aria-label={`How ${clientFirst} did, by area`}
+            >
+              {lines.map((line) => (
+                <div
+                  key={line.area}
+                  role="listitem"
+                  className="ai-sum-area"
+                  data-area={line.area}
+                >
+                  <span
+                    className="ai-sum-dot"
+                    data-status={line.status}
+                    aria-hidden="true"
+                  />
+                  <span className="ai-sum-label">{line.label}</span>
+                  <span className="ai-sum-text">
+                    <span className="sr-only">
+                      {STATUS_WORDS[line.status]}:{" "}
+                    </span>
+                    {line.text}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+          {ask && (
+            <p className="ai-sum-ask">
+              <span className="violet" aria-hidden="true">
+                <IconChat size={14} />
+              </span>
+              <span>
+                <span className="violet">Worth a check-in:</span> {ask}
+              </span>
+            </p>
+          )}
+        </>
+      );
+    }
+  }
+}
+
+/** The C1 skeleton: three bars at 92%, 80% and 66%. */
+function Bars() {
+  return (
+    <>
+      <span className="ai-sum-bar" style={{ width: "92%" }} />
+      <span className="ai-sum-bar" style={{ width: "80%" }} />
+      <span className="ai-sum-bar" style={{ width: "66%" }} />
+    </>
+  );
+}
+
+/** The canvas sparkle beside the C8a eyebrow. */
+function Sparkle() {
+  return (
+    <svg
+      className="ic s16 violet"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      data-icon="sparkle"
+    >
+      <path d="M9.94 14.06 4 20" />
+      <path d="m12 3 1.9 5.8L19.7 10.7l-5.8 1.9L12 18.4l-1.9-5.8L4.3 10.7l5.8-1.9Z" />
+    </svg>
+  );
+}

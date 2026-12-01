@@ -8,6 +8,7 @@ import { LoadError, Loading } from "../ui/parts";
 import { RowFactsContainer, RowThisWeek } from "./Adherence";
 import { ClientsListView } from "./ClientsList";
 import { MusclesContainer } from "../training/MusclesContainer";
+import { AiSummaryContainer } from "./aiSummary/AiSummaryContainer";
 
 export function ClientsListContainer() {
   const roster = useRoster();
@@ -65,6 +66,14 @@ export function ClientsListContainer() {
         }
         onOpen={(id) => void navigate(`/coach/clients/${id}`)}
         rowSlots={(id) => ({
+          // PER-128: the AI weekly summary, made and cached on read.
+          aiSummary: (
+            <AiSummaryContainer
+              clientId={id}
+              clientName={roster.data.data.find((c) => c.id === id)?.name ?? ""}
+              place="row"
+            />
+          ),
           // PER-142: the small Worked map, top muscles and "+N more".
           muscles: (
             <MusclesContainer

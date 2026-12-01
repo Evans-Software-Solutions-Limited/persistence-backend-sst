@@ -141,6 +141,7 @@ import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
+import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 
 const DB_NAME = "persistence.db";
 
@@ -1189,6 +1190,16 @@ ${indentSyncQueueDdl(8)}
         PRIMARY KEY (user_id, client_id)
       );
       CREATE TABLE IF NOT EXISTS cached_coach_client_changes (
+        user_id TEXT NOT NULL,
+        client_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, client_id)
+      );
+      -- PER-128 the coach's AI weekly summary for a client, per coach and
+      -- client, so it shows offline. New TABLE, so CREATE TABLE IF NOT
+      -- EXISTS covers upgrading installs too.
+      CREATE TABLE IF NOT EXISTS cached_coach_client_weekly_summary (
         user_id TEXT NOT NULL,
         client_id TEXT NOT NULL,
         payload TEXT NOT NULL,
@@ -4856,6 +4867,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_form_history;
       DELETE FROM cached_coach_client_training_week;
       DELETE FROM cached_coach_client_changes;
+      DELETE FROM cached_coach_client_weekly_summary;
     `);
   }
 
@@ -5319,6 +5331,39 @@ ${indentSyncQueueDdl(12)}
   clearCachedCoachClientChanges(userId: string, clientId: string): void {
     this.getDb().runSync(
       `DELETE FROM cached_coach_client_changes WHERE user_id = ? AND client_id = ?`,
+      [userId, clientId],
+    );
+  }
+
+  // -- PER-128: the coach's AI weekly summary --
+
+  getCachedCoachClientWeeklySummary(
+    userId: string,
+    clientId: string,
+  ): CoachWeeklySummary | null {
+    return this.readClientBlob<CoachWeeklySummary>(
+      "cached_coach_client_weekly_summary",
+      userId,
+      clientId,
+    );
+  }
+
+  cacheCoachClientWeeklySummary(
+    userId: string,
+    clientId: string,
+    value: CoachWeeklySummary,
+  ): void {
+    this.writeClientBlob(
+      "cached_coach_client_weekly_summary",
+      userId,
+      clientId,
+      value,
+    );
+  }
+
+  clearCachedCoachClientWeeklySummary(userId: string, clientId: string): void {
+    this.getDb().runSync(
+      `DELETE FROM cached_coach_client_weekly_summary WHERE user_id = ? AND client_id = ?`,
       [userId, clientId],
     );
   }

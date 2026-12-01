@@ -87,10 +87,12 @@ describe("Client Overview (C3)", () => {
       "Coach notes",
     ]);
     expect(within(frame).getByText("Lean bulk · Wk 6 / 12")).toBeTruthy();
-    // Slots other tickets fill say so (AI summary, nutrition); PER-142
-    // fills Muscles, PER-127 This week, PER-159 the rest, and Programmes
-    // has data.
-    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(2);
+    // Only Nutrition still says so: PER-128 fills the AI summary, PER-142
+    // Muscles, PER-127 This week, PER-159 the rest, and Programmes has data.
+    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(1);
+    expect(
+      await within(frame).findByText(/First week, too early to say\./),
+    ).toBeTruthy();
   });
 
   it("section links go to the client's tabs", async () => {
@@ -236,8 +238,12 @@ describe("Clients list expandable rows (C8a)", () => {
         .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
     ).toEqual(["AI weekly summary", "This week"]);
-    // PER-142 fills the muscles slot (no training this week here).
-    expect(within(area).getAllByText(NOT_YET)).toHaveLength(1);
+    // PER-128 fills the AI summary (a first week here) and PER-142 the
+    // muscles slot (no training this week here): nothing waits.
+    expect(within(area).queryAllByText(NOT_YET)).toHaveLength(0);
+    expect(
+      await within(area).findByText(/First week, too early to say\./),
+    ).toBeTruthy();
     expect(
       await within(area).findByText("No training logged in the last 7 days."),
     ).toBeTruthy();

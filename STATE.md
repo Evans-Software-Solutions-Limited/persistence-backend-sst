@@ -1,5 +1,56 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-01 — APP-B2: AI weekly summary on client detail and the C8 row, web + iPhone ([PER-128](https://linear.app/evans-software-solutions/issue/PER-128); branch `claude/per-128-ai-summary-grid`)
+
+App only, on PER-156's read as merged (#585). No backend, endpoint,
+migration or native change.
+
+- **Read:** `GET /trainers/me/clients/:clientId/ai-summary`. Reading is what
+  makes it (Brad, 29 Nov): no Generate or Regenerate button anywhere. iPhone
+  drops the 1.2.0 lazy `POST …/ai-summary` and its Regenerate path
+  (`ClientDetailContainer`), and the old `AISummaryCard`; the Overview slot is
+  a normal `FrameSlot` until filled. `generateClientAiSummary` stays on the
+  port for 1.2.0 parity, unused.
+- **Renders:** the C3a/C3b grid (headline, one line per area with its dot,
+  "Worth a check-in:"), areas in canvas order Training · Nutrition
+  (`calories`) · Meal plan · Check-in; dots good green / check amber / info
+  violet, status spoken for screen readers. A pre-PER-115 cached row (no
+  headline) shows its paragraph alone.
+  - Web Overview: C10f header "AI weekly summary · 21–27 Oct" + "Week 6 of
+    12 · updated 3h ago". Web C8a row: violet eyebrow + sparkle + "Updated".
+  - iPhone Overview: C10m/C10n section (title, "Updated", "21–27 Oct · week
+    6 of 12"). iPhone C8c row: tinted box, headline and compact lines, no ask
+    (the canvas row has none).
+- **States:** loading (C1 skeleton), generating ("Generating today's
+  summary…", re-read after 5 s), first week ("First week, too early to say.
+  The first one comes on Mon 9 Nov."), no evidence (C1 "No summary yet — …"),
+  unavailable (402 / 429 / 503: "The AI summary isn't available right now."
+  + Try again), refused (403: "You no longer have access to Sam's AI
+  summary."), error / offline-empty with Try again, offline with the saved
+  copy and its "as of" time.
+- **iPhone cache:** new table `cached_coach_client_weekly_summary` (per coach
+  + client, cleared on sign-out), `useCoachClientWeeklySummary`
+  (`useCachedResource` + `useDropOnRefusal`, as PER-159). The adapter stamps
+  `readAt` for "as of" and maps 503 to `code: "unknown"` so cold-start retries
+  don't call the AI again. Re-reads on the sections refresh key (pull,
+  re-focus, sheet saves).
+- **Web:** one query per client (`["coach","ai-summary",id]`) shared by the
+  row and Overview; a 403/404 becomes the query's data (sticks, like
+  PER-142/160); no retry on 402/429/503/offline.
+- C3.9 switches and AI gating are the server's (switched-off areas are never
+  sent; 402 shows unavailable).
+- **Fix round (#604 Inspector leads on c6d2a7a):** web stops the 5 s
+  "generating" poll once a read fails (`query.state.status === "error"`),
+  so a failing re-read can't keep calling the AI, and shows unavailable /
+  error with Try again instead of "Generating…". iPhone never saves a
+  "generating" answer (nor shows one saved by an older build), and
+  `weeklySummaryView` turns generating + an error into unavailable / error
+  (offline line when offline). Tests failed first on c6d2a7a.
+- Tests: web `aiSummary.test.tsx`, `aiSummaryApi.test.ts`, `clientFrames`
+  NOT_YET counts (Overview 2 → 1, row 1 → 0); iPhone presenter, container
+  (loading, offline cache, refusal, 503, refresh key, generating re-read,
+  row), service, sst adapter, ClientsContainer row, ClientDetail slot wiring.
+
 ### 2026-12-01 — Coach website sign in: password, forgot password, branded magic-link email ([PER-162](https://linear.app/evans-software-solutions/issue/PER-162); branch `claude/per-162-coach-sign-in`)
 
 Web only (`packages/web/src/coach`), plus a template test and docs. No

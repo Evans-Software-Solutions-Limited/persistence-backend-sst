@@ -3,6 +3,7 @@ import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
+import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { StoragePort } from "@/domain/ports/storage.port";
 import type { ApiError } from "@/shared/errors";
 import { useAdapters } from "./useAdapters";
@@ -80,5 +81,37 @@ export function useCoachClientChanges(
   });
   return useDropOnRefusal(r, (s, uid) =>
     s.clearCachedCoachClientChanges(uid, clientId),
+  );
+}
+
+/**
+ * PER-128: the coach's AI weekly summary for a client (C3 Overview, C8 row).
+ * The server makes it on read and caches it for every device; the phone
+ * keeps its last read so the summary shows offline with its "as of" time.
+ * Reads again on open; a refusal drops the saved copy.
+ */
+export function useCoachClientWeeklySummary(
+  clientId: string,
+): CachedResourceState<CoachWeeklySummary> {
+  const r = useCachedResource<CoachWeeklySummary>({
+    read: (s, uid) => {
+      const saved = s.getCachedCoachClientWeeklySummary(uid, clientId);
+      // "Generating" is a moment, not a summary: never shown from the cache.
+      return {
+        value: saved?.state === "generating" ? null : saved,
+        isStale: true,
+      };
+    },
+    fetcher: (api) => api.getCoachClientWeeklySummary(clientId),
+    // Only answers worth showing offline are saved, so a "generating" reply
+    // never replaces the last summary.
+    write: (s, uid, v) => {
+      if (v.state !== "generating")
+        s.cacheCoachClientWeeklySummary(uid, clientId, v);
+    },
+    enabled: clientId.length > 0,
+  });
+  return useDropOnRefusal(r, (s, uid) =>
+    s.clearCachedCoachClientWeeklySummary(uid, clientId),
   );
 }

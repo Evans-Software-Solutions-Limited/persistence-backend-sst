@@ -3142,3 +3142,53 @@ describe("SSTApiAdapter getClientSingleWorkouts (PER-140)", () => {
     expect(result.ok).toBe(false);
   });
 });
+
+describe("SSTApiAdapter.getCoachClientWeeklySummary (PER-128)", () => {
+  const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  it("GETs the summary and stamps when it was read", async () => {
+    const data = {
+      state: "ready",
+      summary: "s",
+      coversDate: "2026-10-27",
+      generatedAt: "2026-10-28T06:00:00.000Z",
+      canManualRefresh: false,
+      headline: "h",
+      areas: [],
+      ask: null,
+      weekOfProgramme: null,
+      refreshing: false,
+    };
+    const fetchMock = installFetchMock(async () => json({ data }));
+    const result = await new SSTApiAdapter().getCoachClientWeeklySummary("c 1");
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      "http://test.local/trainers/me/clients/c%201/ai-summary",
+    );
+    expect(fetchMock.mock.calls[0][1]?.method ?? "GET").toBe("GET");
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toMatchObject(data);
+    expect(typeof result.value.readAt).toBe("string");
+  });
+
+  it("a 503 keeps its status but isn't a retryable server error", async () => {
+    installFetchMock(async () => json({ error: "ai_unavailable" }, 503));
+    const result = await new SSTApiAdapter().getCoachClientWeeklySummary("c-1");
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.status).toBe(503);
+    expect(result.error.code).toBe("unknown");
+  });
+
+  it("passes a refusal through", async () => {
+    installFetchMock(async () => json({ error: "forbidden" }, 403));
+    const result = await new SSTApiAdapter().getCoachClientWeeklySummary("c-1");
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.status).toBe(403);
+  });
+});

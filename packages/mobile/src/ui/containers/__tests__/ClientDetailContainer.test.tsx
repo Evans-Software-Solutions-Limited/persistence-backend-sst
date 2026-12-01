@@ -1,6 +1,7 @@
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
+import { ClientWeeklySummaryContainer } from "@/ui/containers/coachClients/ClientWeeklySummaryContainer";
 import { ClientTrainingContainer } from "@/ui/containers/coachClients/ClientSectionsContainers";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
@@ -586,87 +587,51 @@ describe("ClientDetailContainer — populated", () => {
   });
 });
 
-describe("ClientDetailContainer — AI summary (Phase 6)", () => {
+describe("ClientDetailContainer — AI summary (PER-128)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockParams.id = "client-1";
     mockParams.name = "Jordan";
   });
 
-  it("lazy-fires generate (manual:false) ONCE on open when the concluded day has no cached summary + online", async () => {
+  const slot = () =>
+    props().overviewSlots?.aiSummary as ReactElement<{
+      clientId: string;
+      clientName: string | null;
+      place: string;
+      refreshKey: number;
+    }>;
+
+  it("fills the Overview's AI summary slot, read on the server's terms", async () => {
     const { adapters, api } = makeAdapters(true);
+    // No summary in the aggregate: the old lazy POST would have fired here.
     api.clientDetails["client-1"] = fullDetail({ aiSummary: NULL_SUMMARY });
     renderWith(adapters);
-
-    await waitFor(() =>
-      expect(api.generateClientAiSummaryCalls.length).toBe(1),
-    );
-    expect(api.generateClientAiSummaryCalls[0]).toEqual({
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    expect(slot().type).toBe(ClientWeeklySummaryContainer);
+    expect(slot().props).toMatchObject({
       clientId: "client-1",
-      manual: false,
+      clientName: "Jordan Blake",
+      place: "overview",
     });
-    // It refreshes the aggregate afterwards so the card can fill from cache.
-    await waitFor(() =>
-      expect(api.getClientDetailCalls.length).toBeGreaterThan(1),
-    );
-  });
-
-  it("does NOT lazy-fire when a summary is already cached for the day", async () => {
-    const { adapters, api } = makeAdapters(true);
-    api.clientDetails["client-1"] = fullDetail({
-      aiSummary: {
-        summary: "Already generated.",
-        coversDate: "2026-07-07",
-        generatedAt: "2026-07-08T06:00:00.000Z",
-        canManualRefresh: true,
-      },
-    });
-    renderWith(adapters);
-    await waitFor(() => expect(props().detail).not.toBeNull());
-    // Give any stray effect a tick.
     await act(async () => {
       await Promise.resolve();
     });
+    // The summary is generated on read (GET); nothing posts any more.
     expect(api.generateClientAiSummaryCalls).toHaveLength(0);
   });
 
-  it("does NOT lazy-fire when offline (generation is online-only)", async () => {
-    const { adapters, api } = makeAdapters(false);
-    api.clientDetails["client-1"] = fullDetail({ aiSummary: NULL_SUMMARY });
-    renderWith(adapters);
-    await waitFor(() => expect(props().detail).not.toBeNull());
-    await act(async () => {
-      await Promise.resolve();
-    });
-    expect(api.generateClientAiSummaryCalls).toHaveLength(0);
-    expect(props().online).toBe(false);
-  });
-
-  it("onRegenerateSummary posts manual:true then refreshes the aggregate", async () => {
+  it("pull-to-refresh bumps the summary's refresh key", async () => {
     const { adapters, api } = makeAdapters(true);
-    api.clientDetails["client-1"] = fullDetail({
-      aiSummary: {
-        summary: "Existing summary.",
-        coversDate: "2026-07-07",
-        generatedAt: "2026-07-08T06:00:00.000Z",
-        canManualRefresh: true,
-      },
-    });
+    api.clientDetails["client-1"] = fullDetail();
     renderWith(adapters);
     await waitFor(() => expect(props().detail).not.toBeNull());
-    const before = api.getClientDetailCalls.length;
-
+    const before = slot().props.refreshKey;
     await act(async () => {
-      props().onRegenerateSummary();
+      props().onRefresh();
     });
-
     await waitFor(() =>
-      expect(
-        api.generateClientAiSummaryCalls.some((c) => c.manual === true),
-      ).toBe(true),
-    );
-    await waitFor(() =>
-      expect(api.getClientDetailCalls.length).toBeGreaterThan(before),
+      expect(slot().props.refreshKey).toBeGreaterThan(before),
     );
   });
 });

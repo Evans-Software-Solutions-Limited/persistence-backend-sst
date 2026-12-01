@@ -21,7 +21,6 @@ import {
   IconMore_v,
   IconNote,
   IconPlus,
-  IconSparkles,
   IconTarget,
 } from "@/ui/components/icons";
 import {
@@ -29,12 +28,10 @@ import {
   type TrendData,
 } from "@/ui/presenters/BodyTrendPresenter";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import type { ApiError } from "@/shared/errors";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
 import type {
   AdherenceModule,
-  AiSummaryModule,
   CalorieHitModule,
   ClientDetail,
   GoalModule,
@@ -42,7 +39,6 @@ import type {
 } from "@/domain/models/clientDetail";
 import type { ActiveProgramme } from "@/domain/models/progress";
 import type { CoachClientAssignment } from "@/domain/ports/api.port";
-import { relativeTime } from "@/ui/presenters/coach/RecentActivityFeedPresenter";
 import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
 
 /**
@@ -50,7 +46,7 @@ import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
  * PER-151: Overview follows the C3 canvas order (K2b, C3b–c, C10f band):
  *
  *   ClientHeader → tab strip → LiveSessionCTA → QuickActionsRow →
- *   [This week · PER-127] → AI summary [PER-128; today's card meanwhile] →
+ *   [This week · PER-127] → [AI summary · PER-128] →
  *   [Last 7 days] → [Muscles · PER-142] → ProgrammeCard → Upcoming →
  *   GoalCard → Body trend → TargetsCard → AdherenceBreakdown →
  *   [Latest check-in] → [Progress photos] → CoachNotesCard.
@@ -123,12 +119,6 @@ export type ClientDetailProps = {
   onAddNote: () => void;
   /** Tap a note → open the note composer (edit/delete). */
   onEditNote: (note: ClientDetail["notes"][number]) => void;
-  /** True while an AI-summary generate/refresh is in flight (Phase 6). */
-  isGeneratingSummary: boolean;
-  /** Whether the device is online — AI generation is online-only. */
-  online: boolean;
-  /** Regenerate tap → POST ai-summary { manual: true }, then refresh. */
-  onRegenerateSummary: () => void;
   /**
    * The header "More" kebab → the destructive Remove-client confirm (spec 25
    * coach↔client offboarding AC-4.1). The container owns the confirm dialog
@@ -159,9 +149,7 @@ export type OverviewLinkTab = "check-ins" | "photos";
 /**
  * PER-151: what other tickets put on the client's Overview (C3, K2b, C3b–c).
  * Every slot is optional. An empty slot shows a dashed placeholder naming
- * its ticket, except the AI summary, which shows the existing summary card
- * until PER-128 replaces it. A filled slot replaces the placeholder,
- * heading included.
+ * its ticket. A filled slot replaces the placeholder, heading included.
  */
 export type ClientOverviewSlots = {
   /** PER-127: the "This week" band that leads the page (C10f), per area. */
@@ -204,9 +192,6 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
     onAssignProgramme,
     onAddNote,
     onEditNote,
-    isGeneratingSummary,
-    online,
-    onRegenerateSummary,
     onRemoveClient,
   } = props;
 
@@ -295,14 +280,12 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
               content={slots.thisWeek}
             />
 
-            {slots.aiSummary ?? (
-              <AISummaryCard
-                aiSummary={detail?.aiSummary ?? null}
-                isGenerating={isGeneratingSummary}
-                online={online}
-                onRegenerate={onRegenerateSummary}
-              />
-            )}
+            <FrameSlot
+              id="ai-summary"
+              title="AI weekly summary"
+              ticket="PER-128"
+              content={slots.aiSummary}
+            />
 
             <FrameSlot
               id="last-7-days"
@@ -824,124 +807,6 @@ function QuickActionsRow({
         </Pressable>
       ))}
     </View>
-  );
-}
-
-// ── AISummaryCard (STORY-014, Phase 6) ───────────────────────────────────────
-function AISummaryCard({
-  aiSummary,
-  isGenerating,
-  online,
-  onRegenerate,
-}: {
-  aiSummary: AiSummaryModule | null;
-  isGenerating: boolean;
-  online: boolean;
-  onRegenerate: () => void;
-}) {
-  const summary = aiSummary?.summary ?? null;
-  const generatedAt = aiSummary?.generatedAt ?? null;
-  // The Regenerate affordance: only when the server says the one manual refresh
-  // is still available (row exists, unused, ai_access, under ceiling) AND we're
-  // online AND nothing is already in flight.
-  const canRegenerate =
-    (aiSummary?.canManualRefresh ?? false) && online && !isGenerating;
-
-  return (
-    <Card
-      pad={16}
-      radius={18}
-      accent="trainer"
-      testID="client-detail-ai-summary"
-    >
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        marginBottom={12}
-      >
-        <View flexDirection="row" alignItems="center" gap={8}>
-          <IconSparkles size={16} color={toneHex("trainer").base} />
-          <Text
-            fontFamily="$display"
-            fontSize={10.5}
-            fontWeight="600"
-            letterSpacing={1.7}
-            textTransform="uppercase"
-            color="$accentTrainer"
-          >
-            AI weekly summary
-          </Text>
-        </View>
-        {summary != null && generatedAt != null ? (
-          <Text
-            fontFamily="$body"
-            fontSize={11}
-            color="$text3"
-            testID="client-detail-ai-summary-updated"
-          >
-            Updated {relativeTime(generatedAt, Date.now())} ago
-          </Text>
-        ) : null}
-      </View>
-
-      {isGenerating ? (
-        <View
-          flexDirection="row"
-          alignItems="center"
-          gap={8}
-          testID="client-detail-ai-summary-generating"
-        >
-          <LoadingSpinner
-            size="sm"
-            color={toneHex("trainer").base}
-            accessibilityLabel="Generating today's summary"
-          />
-          <Text fontFamily="$body" fontSize={14} lineHeight={20} color="$text3">
-            Generating today’s summary…
-          </Text>
-        </View>
-      ) : summary != null ? (
-        <Text
-          fontFamily="$body"
-          fontSize={14}
-          lineHeight={20}
-          color="$text"
-          testID="client-detail-ai-summary-text"
-        >
-          {summary}
-        </Text>
-      ) : (
-        <Text
-          fontFamily="$body"
-          fontSize={14}
-          lineHeight={20}
-          color="$text3"
-          testID="client-detail-ai-summary-empty"
-        >
-          {online
-            ? "No summary yet — one will be generated from this client’s recent training and nutrition."
-            : "Connect to the internet to generate this client’s AI summary."}
-        </Text>
-      )}
-
-      {summary != null ? (
-        <View marginTop={12} alignSelf="flex-start">
-          <Btn
-            variant="soft"
-            tone="trainer"
-            size="sm"
-            disabled={!canRegenerate}
-            onPress={onRegenerate}
-            testID="client-detail-ai-regenerate"
-          >
-            {aiSummary?.canManualRefresh
-              ? "Regenerate"
-              : "Next update tomorrow"}
-          </Btn>
-        </View>
-      ) : null}
-    </Card>
   );
 }
 
