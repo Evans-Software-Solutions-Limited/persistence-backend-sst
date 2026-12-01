@@ -6,6 +6,7 @@ import type { MyCoach } from "@/domain/models/myCoaching";
 import { ok } from "@/shared/errors";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
 import type {
+  AthleteFormHistory,
   AthleteFormRequest,
   LocalFormState,
 } from "@/domain/models/athleteForms";
@@ -66,11 +67,18 @@ function setup(opts: {
   requests?: AthleteFormRequest[];
   locals?: LocalFormState[];
   online?: boolean;
+  /** PER-154: the server's form history, and a cached copy. */
+  history?: AthleteFormHistory;
+  cachedHistory?: AthleteFormHistory;
 }) {
   const api = new InMemoryApiAdapter();
   api.myCoaching = { coaches: opts.server, asOf: "2026-11-23T09:00:00Z" };
   api.formRequests = { requests: opts.requests ?? [], asOf: "a" };
+  if (opts.history) api.formHistory = opts.history;
   const storage = new InMemoryStorageAdapter();
+  if (opts.cachedHistory) {
+    storage.cacheFormHistory("athlete-1", opts.cachedHistory);
+  }
   for (const l of opts.locals ?? []) {
     storage.saveLocalFormState("athlete-1", l);
     // A form waiting to send has a live queue row (its response).
@@ -679,5 +687,104 @@ describe("Coach tab upcoming sessions (PER-144)", () => {
         utils.getByTestId("coach-tab-sessions-row-m1").props.accessibilityState,
       ).toBeUndefined();
     });
+  });
+});
+
+describe("CoachTabContainer — done and missed (PER-154, C10p/C10r)", () => {
+  beforeEach(() => {
+    delete mockParams.coachId;
+    delete mockParams.nav;
+    mockPush.mockClear();
+  });
+
+  const day = (n: number) =>
+    new Date(Date.now() - n * 86_400_000).toISOString();
+  const HISTORY: AthleteFormHistory = {
+    items: [
+      {
+        requestId: "done-1",
+        formId: "f1",
+        title: "Weekly check-in",
+        coach: { id: "t-rel-ellie", name: "Ellie Hart" },
+        trigger: "weekly",
+        periodKey: "2026-W47",
+        sentAt: day(3),
+        dueAt: day(2),
+        status: "completed",
+        replaced: false,
+        response: {
+          id: "resp-1",
+          submittedAt: day(3),
+          late: false,
+          answers: {},
+          reviewedAt: day(2),
+          replyText: "Great week.",
+          version: { id: "v", version: 1, questions: [] },
+        },
+      },
+      {
+        requestId: "missed-1",
+        formId: "f1",
+        title: "Weekly check-in",
+        coach: { id: "t-rel-ellie", name: "Ellie Hart" },
+        trigger: "weekly",
+        periodKey: "2026-W45",
+        sentAt: day(20),
+        dueAt: day(19),
+        status: "missed",
+        replaced: true,
+        response: null,
+      },
+    ],
+    paused: [
+      {
+        formId: "daily",
+        title: "Daily check-in",
+        coach: { id: "t-rel-ellie", name: "Ellie Hart" },
+        trigger: "daily",
+        pausedAt: day(5),
+      },
+    ],
+    nextCursor: null,
+    asOf: day(0),
+  };
+
+  it("shows the reply, missed and paused rows; the chevron opens the past response", async () => {
+    const utils = setup({ server: [ELLIE], history: HISTORY });
+    await act(async () => {});
+    expect(utils.getByText("Done and missed")).toBeTruthy();
+    expect(utils.getByText(/· Ellie replied$/)).toBeTruthy();
+    expect(utils.getByText("Missed. The next one replaced it.")).toBeTruthy();
+    expect(utils.getByText("Paused by Ellie")).toBeTruthy();
+    fireEvent.press(utils.getByTestId("coach-form-open-done-1"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(app)/forms/past/[id]",
+      params: { id: "done-1" },
+    });
+    expect(utils.storage.getCachedFormHistory("athlete-1")).toEqual(HISTORY);
+  });
+
+  it("offline: shows the cached history", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      cached: [ELLIE],
+      online: false,
+      cachedHistory: HISTORY,
+      // The server has nothing now: only the cache can show these rows.
+      history: { ...HISTORY, items: [], paused: [] },
+    });
+    utils.api.shouldFail = true;
+    await act(async () => {});
+    expect(utils.getByText("Missed. The next one replaced it.")).toBeTruthy();
+  });
+
+  it("pull to refresh re-reads the history", async () => {
+    const utils = setup({ server: [ELLIE] });
+    await act(async () => {});
+    const before = utils.api.getMyFormHistoryCalls;
+    await act(async () => {
+      utils.getByTestId("coach-tab").props.refreshControl.props.onRefresh();
+    });
+    expect(utils.api.getMyFormHistoryCalls).toBe(before + 1);
   });
 });

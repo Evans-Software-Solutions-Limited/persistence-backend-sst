@@ -222,6 +222,8 @@ import type {
   AthleteFormRequests,
   FormAnswerUpload,
   FormResponseSubmit,
+  AthleteFormHistory,
+  MediaView,
 } from "@/domain/models/athleteForms";
 import type { UserMeal, UserMealsResponse } from "@/domain/models/userMeals";
 import type {
@@ -2792,14 +2794,21 @@ export class InMemoryApiAdapter implements ApiPort {
     requestId: string;
     answers: Record<string, unknown>;
     idempotencyKey: string;
+    prefilled?: string[];
   }[] = [];
 
   async submitFormResponse(
     requestId: string,
     answers: Record<string, unknown>,
     idempotencyKey: string,
+    prefilled: readonly string[] = [],
   ): Promise<Result<FormResponseSubmit, ApiError>> {
-    this.submitFormResponseCalls.push({ requestId, answers, idempotencyKey });
+    this.submitFormResponseCalls.push({
+      requestId,
+      answers,
+      idempotencyKey,
+      ...(prefilled.length > 0 ? { prefilled: [...prefilled] } : {}),
+    });
     return (
       this.submitFormResponseResults.shift() ??
       ok({ status: 201, json: { data: { id: `resp-${requestId}` } } })
@@ -5190,5 +5199,35 @@ export class InMemoryApiAdapter implements ApiPort {
         JSON.parse(JSON.stringify(this.resourceShares)) as ResourceShares[],
       )
     );
+  }
+
+  // -- PER-154 --
+
+  /** Fixture for `getMyFormHistory`. */
+  public formHistory: AthleteFormHistory = {
+    items: [],
+    paused: [],
+    nextCursor: null,
+    asOf: "2026-11-29T09:00:00Z",
+  };
+  public getMyFormHistoryCalls = 0;
+
+  async getMyFormHistory(): Promise<Result<AthleteFormHistory, ApiError>> {
+    this.getMyFormHistoryCalls += 1;
+    return this.mayFail<AthleteFormHistory>(
+      JSON.parse(JSON.stringify(this.formHistory)) as AthleteFormHistory,
+    );
+  }
+
+  public getMyMediaViewCalls: string[] = [];
+
+  async getMyMediaView(mediaId: string): Promise<Result<MediaView, ApiError>> {
+    this.getMyMediaViewCalls.push(mediaId);
+    return this.mayFail<MediaView>({
+      mediaId,
+      contentType: "image/jpeg",
+      url: `https://media.test/${mediaId}`,
+      expiresAt: "2026-11-29T09:15:00Z",
+    });
   }
 }

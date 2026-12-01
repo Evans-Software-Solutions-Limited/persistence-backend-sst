@@ -50,6 +50,12 @@ vi.mock("../../../trainers/seats/trainerSeats", async (original) => ({
   notifyTrainerClientLimitReached: vi.fn(async () => {}),
 }));
 
+// PER-154: a form's weight answer advances the measurement streak.
+const streaks = vi.hoisted(() => ({ evaluate: vi.fn(async () => ({})) }));
+vi.mock("../../../streaks/evaluate", () => ({
+  safeEvaluateStreaks: streaks.evaluate,
+}));
+
 vi.mock("../../../entitlement/assertEntitlement", async (original) => ({
   ...(await original<object>()),
   evaluateTrainerClientsActiveSeat: async () => ({ allowed: true }),
@@ -97,6 +103,8 @@ const BASE_TABLES = [
   // PER-122: offboarding also removes this coach's resource assignments.
   schema.coachResources,
   schema.coachResourceAssignments,
+  // PER-154: a form's weight answer is saved to Body.
+  schema.bodyMeasurements,
 ];
 
 function ddl(table: PgTable): string {
@@ -282,12 +290,13 @@ const answer = (
   requestId: string,
   answers: unknown,
   key?: string,
+  prefilled?: unknown,
 ) =>
   http(
     "POST",
     `/users/me/form-requests/${requestId}/response`,
     athlete,
-    { answers },
+    prefilled === undefined ? { answers } : { answers, prefilled },
     key,
   );
 
@@ -2609,5 +2618,571 @@ describe("Inspector Brad #555 sweep 2", () => {
     expect(
       (await requestsFor(ATHLETE_C)).filter((r) => r.status === "pending"),
     ).toHaveLength(0);
+  });
+});
+
+// ─── PER-154: the athlete's "Done and missed" ────────────────────────────────
+
+describe("athlete form history and paused forms (PER-154)", () => {
+  const history = (athlete: string | null, query = "") =>
+    http("GET", `/users/me/form-history${query}`, athlete);
+
+  // The requests below are back-dated: start every cycle before them, so
+  // the coach can still see (and reply to) them.
+  beforeEach(async () => {
+    await pg.exec(
+      "update pt_client_relationships set activated_at = now() - interval '90 days'",
+    );
+  });
+
+  /** A request of `formId` for athlete C from coach A, sent `daysAgo`. */
+  async function insertRequest(
+    formId: string,
+    opts: {
+      daysAgo: number;
+      dueDaysAgo?: number | null;
+      status?: string;
+      periodKey: string;
+      client?: string;
+    },
+  ) {
+    const client = opts.client ?? ATHLETE_C;
+    const rel = await relationship(COACH_A, client);
+    const [version] = await db
+      .select()
+      .from(schema.coachFormVersions)
+      .where(eq(schema.coachFormVersions.formId, formId));
+    const day = 86_400_000;
+    const [row] = await db
+      .insert(schema.coachFormRequests)
+      .values({
+        trainerId: COACH_A,
+        clientId: client,
+        relationshipId: rel.id,
+        formId,
+        formVersionId: version!.id,
+        trigger: "weekly",
+        periodKey: opts.periodKey,
+        sentAt: new Date(Date.now() - opts.daysAgo * day),
+        dueAt:
+          opts.dueDaysAgo === null || opts.dueDaysAgo === undefined
+            ? null
+            : new Date(Date.now() - opts.dueDaysAgo * day),
+        status: opts.status ?? "pending",
+      })
+      .returning();
+    return row!;
+  }
+
+  it("lists completed responses with the reply and questions, and missed forms past the late window", async () => {
+    const form = await makeForm(COACH_A, "Weekly check-in", ALL_TYPES);
+    // Missed 20 days ago, then replaced by the next week's request.
+    const missed = await insertRequest(form.id, {
+      daysAgo: 21,
+      dueDaysAgo: 20,
+      status: "missed",
+      periodKey: "2026-W44",
+    });
+    // Answered late (inside the 7 days) and replied to.
+    const done = await insertRequest(form.id, {
+      daysAgo: 14,
+      dueDaysAgo: 1,
+      periodKey: "2026-W45",
+    });
+    const ok = await answer(ATHLETE_C, done.id, { mood: 4, wins: "Squat" });
+    expect(ok.status).toBe(201);
+    const review = await http(
+      "POST",
+      `/trainers/me/clients/${ATHLETE_C}/form-responses/${ok.json.data.id}/review`,
+      COACH_A,
+      { replyText: "Great week" },
+    );
+    expect(review.status).toBe(200);
+    // Missed with nothing after it (a different form).
+    const lonely = await makeForm(COACH_A, "Progress review");
+    const alone = await insertRequest(lonely.id, {
+      daysAgo: 30,
+      dueDaysAgo: 29,
+      periodKey: "once",
+    });
+    // Not in history: still answerable, cancelled, open with no due date,
+    // or someone else's.
+    await insertRequest(form.id, {
+      daysAgo: 3,
+      dueDaysAgo: 2,
+      periodKey: "2026-W47",
+    });
+    await insertRequest(form.id, {
+      daysAgo: 7,
+      dueDaysAgo: 40,
+      status: "cancelled",
+      periodKey: "2026-W46",
+    });
+    await insertRequest(lonely.id, {
+      daysAgo: 60,
+      dueDaysAgo: null,
+      status: "missed",
+      periodKey: "old",
+    });
+    await insertRequest(form.id, {
+      daysAgo: 30,
+      dueDaysAgo: 29,
+      client: ATHLETE_E,
+      periodKey: "2026-W43",
+    });
+
+    const res = await history(ATHLETE_C);
+    expect(res.status).toBe(200);
+    const items = res.json.data.items as Json[];
+    expect(items.map((i) => [i.requestId, i.status, i.replaced])).toEqual([
+      [done.id, "completed", false],
+      [missed.id, "missed", true],
+      [alone.id, "missed", false],
+    ]);
+    expect(items[0]).toMatchObject({
+      formId: form.id,
+      title: "Weekly check-in",
+      coach: { id: COACH_A, name: "Ellie" },
+      trigger: "weekly",
+      periodKey: "2026-W45",
+      response: {
+        id: ok.json.data.id,
+        late: true,
+        answers: { mood: 4, wins: "Squat" },
+        replyText: "Great week",
+        reviewedAt: expect.any(String),
+        version: { version: 1 },
+      },
+    });
+    expect(items[0].response.version.questions).toHaveLength(ALL_TYPES.length);
+    expect(items[1].response).toBeNull();
+    expect(res.json.data.nextCursor).toBeNull();
+    expect(res.json.data.paused).toEqual([]);
+    expect(typeof res.json.data.asOf).toBe("string");
+
+    // Athlete E only sees their own.
+    const e = await history(ATHLETE_E);
+    expect(e.json.data.items.map((i: Json) => i.periodKey)).toEqual([
+      "2026-W43",
+    ]);
+  });
+
+  it("pages newest sent first by cursor, and rejects bad paging and no auth", async () => {
+    const form = await makeForm(COACH_A);
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const r = await insertRequest(form.id, {
+        daysAgo: 20 + i,
+        dueDaysAgo: 19 + i,
+        status: "missed",
+        periodKey: `p${i}`,
+      });
+      ids.push(r.id);
+    }
+    const page1 = await history(ATHLETE_C, "?limit=2");
+    expect(page1.json.data.items.map((i: Json) => i.requestId)).toEqual(
+      ids.slice(0, 2),
+    );
+    expect(page1.json.data.nextCursor).toBeTruthy();
+    const page2 = await history(
+      ATHLETE_C,
+      `?limit=2&cursor=${encodeURIComponent(page1.json.data.nextCursor)}`,
+    );
+    expect(page2.json.data.items.map((i: Json) => i.requestId)).toEqual([
+      ids[2],
+    ]);
+    expect(page2.json.data.nextCursor).toBeNull();
+    // A junk cursor reads from the start.
+    // So does an id that isn't a UUID or a date Postgres can't hold
+    // (Inspector Brad, #590), instead of a 500.
+    for (const junk of [
+      "junk",
+      "_x",
+      "nope_abc",
+      "2026-01-01T00:00:00Z_",
+      "2026-11-01T00:00:00.000Z_x",
+      `-010000-01-01T00:00:00.000Z_${ids[0]}`,
+      `+010000-01-01T00:00:00.000Z_${ids[0]}`,
+    ]) {
+      const res = await history(
+        ATHLETE_C,
+        `?cursor=${encodeURIComponent(junk)}`,
+      );
+      expect(res.json.data.items).toHaveLength(3);
+    }
+    expect((await history(ATHLETE_C, "?limit=0")).status).toBe(422);
+    expect((await history(ATHLETE_C, "?limit=51")).status).toBe(422);
+    expect((await history(null)).status).toBe(401);
+  });
+
+  it("lists repeating forms paused for everyone or for this athlete only", async () => {
+    const weekly = { trigger: "weekly", weekday: 7, timeLocal: "09:00" };
+    const pause = async (coach: string, id: string) => {
+      const res = await http(
+        "PATCH",
+        `/trainers/me/form-schedules/${id}`,
+        coach,
+        { status: "paused" },
+      );
+      expect(res.status).toBe(200);
+    };
+    // Paused for everyone.
+    const daily = await makeForm(COACH_A, "Daily check-in");
+    const dailyRule = await makeSchedule(COACH_A, {
+      formId: daily.id,
+      trigger: "daily",
+      timeLocal: "08:00",
+      audience: "all_clients",
+    });
+    await pause(COACH_A, dailyRule.id);
+    // Paused for C only.
+    const check = await makeForm(COACH_A, "Weekly check-in");
+    const checkRule = await makeSchedule(COACH_A, {
+      ...weekly,
+      formId: check.id,
+      audience: "all_clients",
+    });
+    const mine = await http(
+      "PUT",
+      `/trainers/me/clients/${ATHLETE_C}/forms/${check.id}/setup`,
+      COACH_A,
+      { status: "paused", scheduleId: checkRule.id },
+    );
+    expect(mine.status).toBe(200);
+    // Not listed: a paused once rule; a paused rule beside an active one;
+    // an excluded client; an archived form; a coach whose coaching ended.
+    const once = await makeForm(COACH_A, "Progress review");
+    const onceRule = await makeSchedule(COACH_A, {
+      formId: once.id,
+      trigger: "once",
+      audience: "selected",
+      clientIds: [ATHLETE_E],
+    });
+    await pause(COACH_A, onceRule.id);
+    const both = await makeForm(COACH_A, "Habits");
+    const bothPaused = await makeSchedule(COACH_A, {
+      ...weekly,
+      formId: both.id,
+      audience: "all_clients",
+    });
+    await makeSchedule(COACH_A, {
+      trigger: "daily",
+      timeLocal: "07:00",
+      formId: both.id,
+      audience: "all_clients",
+    });
+    await pause(COACH_A, bothPaused.id);
+    const gone = await makeForm(COACH_A, "Excluded");
+    const goneRule = await makeSchedule(COACH_A, {
+      ...weekly,
+      formId: gone.id,
+      audience: "selected",
+      clientIds: [ATHLETE_C],
+    });
+    await pause(COACH_A, goneRule.id);
+    const excluded = await http(
+      "PUT",
+      `/trainers/me/clients/${ATHLETE_C}/forms/${gone.id}/setup`,
+      COACH_A,
+      { status: "excluded", scheduleId: goneRule.id },
+    );
+    expect(excluded.status).toBe(200);
+    const archived = await makeForm(COACH_A, "Archived");
+    const archivedRule = await makeSchedule(COACH_A, {
+      ...weekly,
+      formId: archived.id,
+      audience: "all_clients",
+    });
+    await pause(COACH_A, archivedRule.id);
+    await http("DELETE", `/trainers/me/forms/${archived.id}`, COACH_A);
+    const marcus = await makeForm(COACH_B, "Rehab check");
+    const marcusRule = await makeSchedule(COACH_B, {
+      ...weekly,
+      formId: marcus.id,
+      audience: "all_clients",
+    });
+    await pause(COACH_B, marcusRule.id);
+    await end(COACH_B, ATHLETE_C);
+
+    const c = await history(ATHLETE_C);
+    expect(
+      c.json.data.paused.map((p: Json) => [p.title, p.trigger, p.coach.name]),
+    ).toEqual([
+      ["Daily check-in", "daily", "Ellie"],
+      ["Weekly check-in", "weekly", "Ellie"],
+    ]);
+    expect(c.json.data.paused[0]).toMatchObject({
+      formId: daily.id,
+      coach: { id: COACH_A },
+      pausedAt: expect.any(String),
+    });
+    // E: only the daily rule paused for everyone (the once rule isn't
+    // repeating; C's own pause isn't E's).
+    const e = await history(ATHLETE_E);
+    expect(e.json.data.paused.map((p: Json) => p.title)).toEqual([
+      "Daily check-in",
+    ]);
+    // An athlete with no coach.
+    expect((await history(ATHLETE_F)).json.data).toMatchObject({
+      items: [],
+      paused: [],
+    });
+  });
+});
+
+describe("weight answers are saved to Body (PER-154, C4d)", () => {
+  const WEIGHT_FORM = [
+    { id: "mood", type: "scale", prompt: "How was your week?" },
+    {
+      id: "weight",
+      type: "number",
+      prompt: "Morning weight",
+      unit: "kg",
+      prefill: "weight",
+    },
+  ];
+
+  async function sendForm(questions: unknown[] = WEIGHT_FORM) {
+    const form = await makeForm(COACH_A, "Weekly", questions);
+    await makeSchedule(COACH_A, {
+      formId: form.id,
+      trigger: "once",
+      audience: "selected",
+      clientIds: [ATHLETE_C],
+    });
+    const list = (await pending(ATHLETE_C)).json.data.requests as Json[];
+    return list.find((r) => r.formId === form.id);
+  }
+
+  const weighIns = (userId = ATHLETE_C) =>
+    db
+      .select()
+      .from(schema.bodyMeasurements)
+      .where(eq(schema.bodyMeasurements.userId, userId));
+
+  beforeEach(() => streaks.evaluate.mockClear());
+
+  it("saves the answer once: offline replays and a resubmit add nothing", async () => {
+    const req = await sendForm();
+    const first = await answer(
+      ATHLETE_C,
+      req.id,
+      { mood: 4, weight: 82.4 },
+      "w-1",
+    );
+    expect(first.status).toBe(201);
+    const rows = await weighIns();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      weightKg: "82.40",
+      loggedByUserId: null,
+      bodyFatPercentage: null,
+    });
+    expect(rows[0]!.measuredAt).toBeInstanceOf(Date);
+    expect(streaks.evaluate).toHaveBeenCalledTimes(1);
+    expect(streaks.evaluate).toHaveBeenCalledWith(
+      ATHLETE_C,
+      "measurement_logged",
+      expect.any(Date),
+    );
+
+    // The phone's offline queue replays the same Idempotency-Key, twice.
+    for (let i = 0; i < 2; i++) {
+      const replay = await answer(
+        ATHLETE_C,
+        req.id,
+        { mood: 4, weight: 82.4 },
+        "w-1",
+      );
+      expect(replay.status).toBe(201);
+      expect(replay.json.data).toEqual(first.json.data);
+    }
+    // A resubmit with a new key is refused.
+    const again = await answer(ATHLETE_C, req.id, { weight: 90 }, "w-2");
+    expect(again.status).toBe(409);
+    expect(await weighIns()).toHaveLength(1);
+    expect(streaks.evaluate).toHaveBeenCalledTimes(1);
+    // Nobody else's Body is touched.
+    expect(await weighIns(ATHLETE_E)).toEqual([]);
+  });
+
+  it("saves nothing for a number question that isn't a weight question, a blank answer or another unit", async () => {
+    // ALL_TYPES has a "weight" number question with no weight prefill.
+    const plain = await sendForm(ALL_TYPES);
+    expect(
+      (await answer(ATHLETE_C, plain.id, { mood: 3, weight: 82.5 })).status,
+    ).toBe(201);
+    // A weight question left blank.
+    const blank = await sendForm();
+    expect((await answer(ATHLETE_C, blank.id, { mood: 3 })).status).toBe(201);
+    // A weight question in a unit that isn't kg or lb.
+    const stone = await sendForm([
+      {
+        id: "weight",
+        type: "number",
+        prompt: "Weight",
+        unit: "st",
+        prefill: "weight",
+      },
+    ]);
+    expect((await answer(ATHLETE_C, stone.id, { weight: 13 })).status).toBe(
+      201,
+    );
+    expect(await weighIns()).toEqual([]);
+    expect(streaks.evaluate).not.toHaveBeenCalled();
+  });
+
+  it("converts lb to kg", async () => {
+    const req = await sendForm([
+      {
+        id: "weight",
+        type: "number",
+        prompt: "Weight",
+        unit: "lb",
+        prefill: "weight",
+      },
+    ]);
+    expect((await answer(ATHLETE_C, req.id, { weight: 180 })).status).toBe(201);
+    expect((await weighIns()).map((r) => r.weightKg)).toEqual(["81.65"]);
+  });
+
+  it("an unchanged Filled for you weight is the last weigh-in coming back, so it isn't saved again", async () => {
+    await db.insert(schema.bodyMeasurements).values({
+      userId: ATHLETE_C,
+      weightKg: "82.37",
+      measuredAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    });
+    // The phone filled 82.4 (to 0.1 kg) and the athlete kept it, so it
+    // lists the question in `prefilled`.
+    const kept = await sendForm();
+    expect(
+      (
+        await answer(ATHLETE_C, kept.id, { weight: 82.4 }, undefined, [
+          "weight",
+        ])
+      ).status,
+    ).toBe(201);
+    expect(await weighIns()).toHaveLength(1);
+    expect(streaks.evaluate).not.toHaveBeenCalled();
+    // A changed weight is a new weigh-in.
+    const changed = await sendForm();
+    expect((await answer(ATHLETE_C, changed.id, { weight: 81.9 })).status).toBe(
+      201,
+    );
+    expect((await weighIns()).map((r) => r.weightKg).sort()).toEqual([
+      "81.90",
+      "82.37",
+    ]);
+  });
+
+  it("a kept first weight question doesn't hide a changed second one", async () => {
+    const twoWeights = [
+      {
+        id: "am",
+        type: "number",
+        prompt: "Morning weight",
+        unit: "kg",
+        prefill: "weight",
+      },
+      {
+        id: "pm",
+        type: "number",
+        prompt: "Evening weight",
+        unit: "kg",
+        prefill: "weight",
+      },
+    ];
+    // Both filled with 82.4; the morning one kept, the evening one changed
+    // to 83 (Inspector Brad, #590).
+    const req = await sendForm(twoWeights);
+    expect(
+      (await answer(ATHLETE_C, req.id, { am: 82.4, pm: 83 }, undefined, ["am"]))
+        .status,
+    ).toBe(201);
+    expect((await weighIns()).map((r) => r.weightKg)).toEqual(["83.00"]);
+    // Both kept: nothing new.
+    const kept = await sendForm(twoWeights);
+    expect(
+      (
+        await answer(ATHLETE_C, kept.id, { am: 82.4, pm: 82.4 }, undefined, [
+          "am",
+          "pm",
+        ])
+      ).status,
+    ).toBe(201);
+    expect(await weighIns()).toHaveLength(1);
+  });
+
+  it("a typed weight equal to a recent weigh-in is still saved: only the phone's prefilled list skips it", async () => {
+    await db.insert(schema.bodyMeasurements).values({
+      userId: ATHLETE_C,
+      weightKg: "82.40",
+      measuredAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000),
+    });
+    // A phone without "Filled for you" (1.2.0) never sends `prefilled`.
+    const req = await sendForm();
+    expect((await answer(ATHLETE_C, req.id, { weight: 82.4 })).status).toBe(
+      201,
+    );
+    // A prefilled id that isn't the weight question doesn't skip it.
+    const other = await sendForm();
+    expect(
+      (await answer(ATHLETE_C, other.id, { weight: 82.4 }, undefined, ["mood"]))
+        .status,
+    ).toBe(201);
+    expect(await weighIns()).toHaveLength(3);
+    // `prefilled` must be a list of ids.
+    const bad = await sendForm();
+    for (const prefilled of ["weight", [1], Array(101).fill("x")]) {
+      expect(
+        (await answer(ATHLETE_C, bad.id, { weight: 80 }, undefined, prefilled))
+          .status,
+      ).toBe(422);
+    }
+    expect(await weighIns()).toHaveLength(3);
+  });
+
+  it("a late offline submit still matches the weigh-in the phone filled when the form opened", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    // Weighed in 8 days ago. The form was sent 3 days ago and opened then
+    // (offline), so the phone filled 82.4 from that weigh-in. The queue only
+    // sends it now, when the weigh-in is more than 7 days old.
+    await db.insert(schema.bodyMeasurements).values({
+      userId: ATHLETE_C,
+      weightKg: "82.40",
+      measuredAt: new Date(Date.now() - 8 * day),
+    });
+    const req = await sendForm();
+    await db
+      .update(schema.coachFormRequests)
+      .set({ sentAt: new Date(Date.now() - 3 * day) })
+      .where(eq(schema.coachFormRequests.id, req.id));
+    expect(
+      (await answer(ATHLETE_C, req.id, { weight: 82.4 }, "late-1", ["weight"]))
+        .status,
+    ).toBe(201);
+    expect(await weighIns()).toHaveLength(1);
+    expect(streaks.evaluate).not.toHaveBeenCalled();
+  });
+  it("a typed weight equal to an old weigh-in on a long-open form is a new weigh-in", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    // A one-off form with no due date, sent 30 days ago. The last weigh-in
+    // was 25 days ago, so the phone filled nothing; the athlete steps on
+    // the scale today and types the same 82.4 (Inspector Brad, #590).
+    await db.insert(schema.bodyMeasurements).values({
+      userId: ATHLETE_C,
+      weightKg: "82.40",
+      measuredAt: new Date(Date.now() - 25 * day),
+    });
+    const req = await sendForm();
+    await db
+      .update(schema.coachFormRequests)
+      .set({ sentAt: new Date(Date.now() - 30 * day), dueAt: null })
+      .where(eq(schema.coachFormRequests.id, req.id));
+    expect((await answer(ATHLETE_C, req.id, { weight: 82.4 })).status).toBe(
+      201,
+    );
+    expect(await weighIns()).toHaveLength(2);
+    expect(streaks.evaluate).toHaveBeenCalledTimes(1);
   });
 });

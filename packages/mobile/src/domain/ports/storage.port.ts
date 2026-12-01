@@ -62,6 +62,7 @@ import type { UserMeal } from "@/domain/models/userMeals";
 import type {
   AthleteFormRequests,
   LocalFormState,
+  AthleteFormHistory,
 } from "@/domain/models/athleteForms";
 import type {
   ChatMessage,
@@ -1554,6 +1555,14 @@ export interface StoragePort {
   /** The coach's last read of who has each resource, or null. */
   getCachedCoachResourceShares(userId: string): ResourceShares[] | null;
   cacheCoachResourceShares(userId: string, value: ResourceShares[]): void;
+
+  // -- PER-154: the athlete's past forms --
+  /**
+   * The last read of `GET /users/me/form-history` (`cached_form_history`),
+   * so "Done and missed" and a past response open offline. Null until read.
+   */
+  getCachedFormHistory(userId: string): AthleteFormHistory | null;
+  cacheFormHistory(userId: string, value: AthleteFormHistory): void;
 }
 
 /**

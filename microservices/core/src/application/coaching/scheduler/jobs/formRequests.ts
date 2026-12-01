@@ -31,9 +31,19 @@ import type { SchedulerJob } from "../coachScheduler";
  *    request is pending, the rule is active and the client isn't paused.
  *
  * Pushes go to the athlete's inbox as ordinary notifications. 1.2.0 phones
- * show the unknown types with the generic row (D5, checked); they carry no
- * deep link, so a tap on 1.2.0 opens Home rather than an unknown route.
+ * show the unknown types with the generic row (D5, checked).
+ *
+ * PER-154: both pushes carry `deepLink` = `persistencemobile://forms/<id>`,
+ * so tapping one opens that form. It's a custom-scheme link on purpose: the
+ * 1.2.0 resolver sends an unknown scheme host to Home, whereas a bare
+ * `/(app)/forms/<id>` path would pass through to a route 1.2.0 doesn't have
+ * (the PER-96 not-found loop). The payload is otherwise unchanged.
  */
+
+/** PER-154: the deep link a form push opens (C10o → C4f). */
+export function formDeepLink(requestId: string): string {
+  return `persistencemobile://forms/${encodeURIComponent(requestId)}`;
+}
 
 const HOUR_MS = 60 * 60 * 1000;
 export const MAX_ROWS = 500;
@@ -166,6 +176,7 @@ async function announceNew(
         requestId: r.id,
         formId: r.formId,
         dueAt: r.dueAt ? r.dueAt.toISOString() : null,
+        deepLink: formDeepLink(r.id),
       },
       relatedEntityType: "coach_form_request",
       relatedEntityId: r.id,
@@ -295,6 +306,7 @@ async function sendReminders(
         formId: r.formId,
         reminder: due,
         dueAt: r.dueAt ? r.dueAt.toISOString() : null,
+        deepLink: formDeepLink(r.id),
       },
       relatedEntityType: "coach_form_request",
       relatedEntityId: r.id,

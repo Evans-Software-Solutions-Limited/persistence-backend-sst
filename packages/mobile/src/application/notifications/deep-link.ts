@@ -102,8 +102,18 @@ function splitHostAndQuery(rest: string): { host: string; query: string } {
     : { host: rest.slice(0, qIndex), query: rest.slice(qIndex) };
 }
 
+/**
+ * PER-154: a form push's `persistencemobile://forms/<requestId>` opens that
+ * form (C10o → C4f). A custom-scheme link rather than a bare path, so 1.2.0
+ * (whose table has no `forms` host) falls back to Home instead of an
+ * unknown route. Only a plain id is accepted.
+ */
+const FORM_LINK_RE = /^forms\/([A-Za-z0-9-]{1,64})$/;
+
 function resolveSchemeLink(rest: string): string {
   const { host, query } = splitHostAndQuery(rest);
+  const form = host.match(FORM_LINK_RE);
+  if (form) return `/(app)/forms/${form[1]}`;
   const base = SCHEME_HOSTS[host];
   if (!base) return HOME_ROUTE;
   return query ? `${base}${query}` : base;

@@ -163,6 +163,14 @@ describe("drafts", () => {
     });
   });
 
+  it("keeps what Filled for you put in, until a save says otherwise", () => {
+    const r = request("req-1");
+    saveFormDraftCommand(deps(), r, { q0: "82.4" }, 0, { q0: "82.4" });
+    // A save that doesn't pass it (older callers) leaves it as it was.
+    saveFormDraftCommand(deps(), r, { q0: "82.4", q1: 3 }, 1);
+    expect(local("req-1")?.prefilled).toEqual({ q0: "82.4" });
+  });
+
   it("a fresh state for a request it hasn't seen", () => {
     expect(localStateFor(storage, USER, request("new"), "t")).toMatchObject({
       requestId: "new",
@@ -235,6 +243,35 @@ describe("offline send → replay (Idempotency-Key)", () => {
     server.offline = false;
     await drain();
     expect(server.responses.get("req-1")?.answers).toEqual({ energy: 3 });
+  });
+
+  it("kept Filled for you answers go with the queued send, and with a re-send", () => {
+    server.offline = true;
+    queueFormResponseCommand(
+      deps(),
+      request("req-1"),
+      { q0: "4" },
+      { energy: 4 },
+      { q0: "4" },
+    );
+    expect(JSON.parse(queued()[0]!.payload)).toEqual({
+      answers: { energy: 4 },
+      prefilled: ["energy"],
+    });
+    // The record goes with the send, not only with a draft save.
+    expect(local("req-1")?.prefilled).toEqual({ q0: "4" });
+    // Sent again with the answer changed: no longer filled in.
+    queueFormResponseCommand(
+      deps(),
+      request("req-1"),
+      { q0: "5" },
+      { energy: 5 },
+      { q0: "4" },
+    );
+    expect(queued()).toHaveLength(1);
+    expect(JSON.parse(queued()[0]!.payload)).toEqual({
+      answers: { energy: 5 },
+    });
   });
 
   it("a replay after a lost reply is the stored response, not a second one", async () => {
@@ -754,6 +791,16 @@ describe("sendFormNowCommand (photos need a connection)", () => {
     ]);
     expect(after.q0).toEqual({ uri: "file://front.jpg", mediaId: "media-1" });
     expect(local("req-p")?.sentAt).toBe(NOW.toISOString());
+  });
+
+  it("sends the kept Filled for you ids with the response", async () => {
+    api.submitFormResponseResults.push(ok({ status: 500, json: null }));
+    await sendFormNowCommand(sendDeps(), photoRequest, draft, photos, toApi, {
+      q1: "",
+    });
+    expect(api.submitFormResponseCalls[0]!.prefilled).toEqual(["note"]);
+    // A failed send still keeps the record for the retry.
+    expect(local("req-p")?.prefilled).toEqual({ q1: "" });
   });
 
   it("a ready upload (replay) isn't put again", async () => {

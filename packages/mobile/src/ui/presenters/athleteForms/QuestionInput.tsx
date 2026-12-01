@@ -9,6 +9,10 @@ import type {
   YesNoAnswer,
 } from "@/domain/models/athleteForms";
 import type { Question } from "@/domain/models/coachForms";
+import {
+  PROGRESS_PHOTO_POSES,
+  type ProgressPhotoPose,
+} from "@/domain/models/progressPhotos";
 
 /**
  * PER-130 (C4f): one question's answer control. Pure: the value comes in,
@@ -21,7 +25,8 @@ export type QuestionInputProps = {
   question: Question;
   value: AnswerValue;
   onChange(value: AnswerValue): void;
-  onAddPhoto(): void;
+  /** A pose for a progress-photos question (PER-154); none otherwise. */
+  onAddPhoto(pose?: ProgressPhotoPose): void;
   testID?: string;
 };
 
@@ -186,6 +191,78 @@ function PhotoSlot(p: { value: PhotoAnswer; onAdd(): void; testID?: string }) {
   );
 }
 
+const POSE_LABEL: Record<ProgressPhotoPose, string> = {
+  front: "Front",
+  side: "Side",
+  back: "Back",
+};
+
+/**
+ * PER-154 — C4f "Progress photos": front, side and back slots, each "Front ✓"
+ * once taken. Tapping one takes (or retakes) that pose.
+ */
+function ProgressSlots(p: {
+  value: PhotoAnswer;
+  onAdd(pose: ProgressPhotoPose): void;
+  testID?: string;
+}) {
+  return (
+    <View flexDirection="row" gap={10} testID={p.testID}>
+      {PROGRESS_PHOTO_POSES.map((pose) => {
+        const photo = p.value.poses?.[pose] ?? null;
+        const label = photo ? `${POSE_LABEL[pose]} ✓` : POSE_LABEL[pose];
+        return (
+          <Pressable
+            key={pose}
+            onPress={() => p.onAdd(pose)}
+            accessibilityRole="button"
+            accessibilityLabel={
+              photo
+                ? `Retake ${POSE_LABEL[pose].toLowerCase()} photo`
+                : `Add ${POSE_LABEL[pose].toLowerCase()} photo`
+            }
+            style={{ flex: 1 }}
+            testID={p.testID ? `${p.testID}-${pose}` : undefined}
+          >
+            <View gap={6}>
+              {photo ? (
+                <Image
+                  source={{ uri: photo.uri }}
+                  style={{ width: "100%", aspectRatio: 0.72, borderRadius: 12 }}
+                  contentFit="cover"
+                  accessibilityLabel={`Your ${POSE_LABEL[pose].toLowerCase()} photo`}
+                />
+              ) : (
+                <View
+                  width="100%"
+                  aspectRatio={0.72}
+                  borderRadius={12}
+                  borderWidth={1.5}
+                  borderStyle="dashed"
+                  borderColor="rgba(167,139,250,0.6)"
+                  alignItems="center"
+                  justifyContent="center"
+                >
+                  <IconCamera size={20} color="#C4B5FD" />
+                </View>
+              )}
+              <Text
+                textAlign="center"
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={12}
+                color={photo ? "$text" : "$accentTrainerBright"}
+              >
+                {label}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export function QuestionInput(p: QuestionInputProps) {
   const q = p.question;
   const id = p.testID ?? "question";
@@ -325,8 +402,21 @@ export function QuestionInput(p: QuestionInputProps) {
         typeof p.value === "object" && p.value !== null && "uri" in p.value
           ? p.value
           : { uri: null, mediaId: null };
+      if (q.prefill === "progress_photos") {
+        return (
+          <ProgressSlots
+            value={v}
+            onAdd={(pose) => p.onAddPhoto(pose)}
+            testID={`${id}-poses`}
+          />
+        );
+      }
       return (
-        <PhotoSlot value={v} onAdd={p.onAddPhoto} testID={`${id}-photo`} />
+        <PhotoSlot
+          value={v}
+          onAdd={() => p.onAddPhoto()}
+          testID={`${id}-photo`}
+        />
       );
     }
   }

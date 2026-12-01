@@ -169,3 +169,5 @@ export const MY_COACH_SESSIONS_TABLES = ["cached_my_coach_sessions"] as const;
 export const COACH_RESOURCE_SHARES_TABLES = [
   "cached_coach_resource_shares",
 ] as const;
+/** PER-154 the athlete's past forms: done, missed and paused. */
+export const FORM_HISTORY_TABLES = ["cached_form_history"] as const;

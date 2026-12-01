@@ -128,9 +128,38 @@ describe("useAthleteForms", () => {
       () => ({}),
     );
     expect(sent.outcome).toEqual({ kind: "failed", reason: "network" });
+    actions.result.current.saveProgressPhotos([[]]);
+    expect(storage.getPendingProgressPhotoSets(USER)).toEqual([]);
     expect(storage.getLocalFormStates(USER)).toEqual([]);
     expect(api.submitFormResponseCalls).toEqual([]);
     expect(forms.result.current.locals).toEqual([]);
+  });
+
+  it("PER-154: saves a sent form's progress photos to Photos; a set that can't be kept is logged", async () => {
+    const { storage, wrapper } = setup();
+    const actions = renderHook(() => useAthleteFormActions(), { wrapper });
+    await act(async () => {});
+    const photo = (pose: "front" | "side" | "back") => ({
+      pose,
+      uri: `file://${pose}.jpg`,
+      bytes: 10,
+      width: null,
+      height: null,
+    });
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    actions.result.current.saveProgressPhotos([
+      [photo("front"), photo("side"), photo("back")],
+      [photo("front")],
+    ]);
+    const sets = storage.getPendingProgressPhotoSets(USER);
+    expect(sets).toHaveLength(1);
+    expect(sets[0]!.photos.map((p) => p.pose)).toEqual([
+      "front",
+      "side",
+      "back",
+    ]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it("readFormPhoto: a JPEG blob, and an empty file is an error", async () => {

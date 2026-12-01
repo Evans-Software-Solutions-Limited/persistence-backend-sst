@@ -8,6 +8,7 @@ import {
   shouldShowJoinIntro,
 } from "@/domain/services/athleteForms.service";
 import { useAthleteForms } from "@/ui/hooks/useAthleteForms";
+import { useAthleteFormHistory } from "@/ui/hooks/useAthleteFormHistory";
 import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import {
@@ -104,7 +105,9 @@ export function toCoachTabCoach(c: MyCoach, now: Date): CoachTabCoach {
  * next coach; with none left the tab layout hides the tab.
  *
  * PER-130: the selected coach's due forms lead the tab (C10p/r), from
- * `cached_form_requests` so they show offline. While that coach's joining
+ * `cached_form_requests` so they show offline. PER-154: "Done and missed"
+ * adds the server's history (`cached_form_history`): the coach's reply,
+ * missed and paused forms, and a chevron to a past response. While that coach's joining
  * forms are untouched, C10q opens by itself once, when the tab is in view.
  */
 export function CoachTabContainer() {
@@ -123,6 +126,8 @@ export function CoachTabContainer() {
       : `${params.coachId ?? ""}|${params.nav ?? ""}|${params.sessionId ?? ""}`;
   const my = useMyCoaches();
   const forms = useAthleteForms();
+  // PER-154: completed (with the coach's reply), missed and paused forms.
+  const history = useAthleteFormHistory();
   const chat = useChatThreads();
   const online = useOnlineStatus();
   // A chip tap wins until the next You → Coaching navigation.
@@ -169,6 +174,7 @@ export function CoachTabContainer() {
     testID: "coach-tab-sessions",
   });
   const refreshSessions = sessions.refresh;
+  const refreshHistory = history.refresh;
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -176,8 +182,15 @@ export function CoachTabContainer() {
       void refreshForms({ silent: true });
       void refreshResources({ silent: true });
       refreshSessions();
+      void refreshHistory({ silent: true });
       return () => setFocused(false);
-    }, [refresh, refreshForms, refreshResources, refreshSessions]),
+    }, [
+      refresh,
+      refreshForms,
+      refreshResources,
+      refreshSessions,
+      refreshHistory,
+    ]),
   );
   const coachResources = useMemo(
     () =>
@@ -194,9 +207,10 @@ export function CoachTabContainer() {
             requests: forms.requests,
             locals: forms.locals,
             coachId: selected.trainerId,
+            history: history.data,
           })
         : null,
-    [selected, forms.requests, forms.locals],
+    [selected, forms.requests, forms.locals, history.data],
   );
 
   // C10q: open the joining forms page once per coach, while none of them
@@ -254,6 +268,7 @@ export function CoachTabContainer() {
         void refreshForms({ silent: true });
         void refreshResources();
         refreshSessions();
+        void refreshHistory({ silent: true });
       }}
       sessions={sessions.element}
       onMessage={showMessages && thread ? openThread : null}
@@ -282,6 +297,12 @@ export function CoachTabContainer() {
             onOpen={(requestId) =>
               router.push({
                 pathname: "/(app)/forms/[id]",
+                params: { id: requestId },
+              } as never)
+            }
+            onOpenPast={(requestId) =>
+              router.push({
+                pathname: "/(app)/forms/past/[id]",
                 params: { id: requestId },
               } as never)
             }

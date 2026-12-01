@@ -14,6 +14,8 @@ import {
   type AnswerValue,
 } from "@/domain/models/athleteForms";
 import type { Question } from "@/domain/models/coachForms";
+import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
+import type { FilledRow } from "@/domain/services/formPrefill.service";
 import { QuestionInput } from "./QuestionInput";
 
 /**
@@ -37,8 +39,14 @@ export type FormFillPresenterProps = {
   nextDisabled: boolean;
   busy: boolean;
   banner: string | null;
+  /** PER-154 C4f "Filled for you": filled-in answers on other screens. */
+  filled: readonly FilledRow[];
+  /** "Filled for you · from Train" on a filled-in question's own screen. */
+  prefillNote: string | null;
+  onOpenFilled(index: number): void;
   onChange(value: AnswerValue): void;
-  onAddPhoto(): void;
+  /** A pose for a progress-photos question; none for a plain photo. */
+  onAddPhoto(pose?: ProgressPhotoPose): void;
   onBack(): void;
   onNext(): void;
   onClose(): void;
@@ -66,6 +74,65 @@ function TopBar(p: { saved: boolean; onClose(): void }) {
           Saved
         </Text>
       ) : null}
+    </View>
+  );
+}
+
+/** C4f: the "Filled for you" card, one row per answer, from Train or Body. */
+function FilledForYou(p: {
+  rows: readonly FilledRow[];
+  onOpen(index: number): void;
+}) {
+  return (
+    <View
+      marginTop={18}
+      padding={14}
+      borderRadius={14}
+      backgroundColor="rgba(255,255,255,0.04)"
+      gap={10}
+      testID="form-fill-filled"
+    >
+      <Text
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={11}
+        lineHeight={14}
+        letterSpacing={2.6}
+        textTransform="uppercase"
+        color="$text3"
+      >
+        Filled for you
+      </Text>
+      {p.rows.map((r) => (
+        <Pressable
+          key={r.index}
+          onPress={() => p.onOpen(r.index)}
+          accessibilityRole="button"
+          accessibilityLabel={`${r.prompt}, ${r.detail}. Change it`}
+          testID={`form-fill-filled-${r.index}`}
+        >
+          <View flexDirection="row" alignItems="baseline" gap={12}>
+            <Text
+              flex={1}
+              fontFamily="$body"
+              fontWeight="500"
+              fontSize={14}
+              lineHeight={19}
+              color="$text"
+            >
+              {r.prompt}
+            </Text>
+            <Text
+              fontFamily="$body"
+              fontSize={12.5}
+              lineHeight={17}
+              color="$text2"
+            >
+              {r.detail}
+            </Text>
+          </View>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -194,6 +261,18 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
                 testID="form-fill-answer"
               />
             </View>
+            {p.prefillNote ? (
+              <Text
+                fontFamily="$body"
+                fontSize={12.5}
+                lineHeight={17}
+                color="$text3"
+                marginTop={8}
+                testID="form-fill-prefill-note"
+              >
+                {p.prefillNote}
+              </Text>
+            ) : null}
             {p.error ? (
               <Text
                 fontFamily="$body"
@@ -209,6 +288,9 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
             ) : null}
             {p.banner ? (
               <Note testID="form-fill-banner">{p.banner}</Note>
+            ) : null}
+            {p.filled.length > 0 ? (
+              <FilledForYou rows={p.filled} onOpen={p.onOpenFilled} />
             ) : null}
           </ScrollView>
           <View

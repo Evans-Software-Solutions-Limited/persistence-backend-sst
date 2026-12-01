@@ -69,6 +69,7 @@ import type { MyCoaching } from "@/domain/models/myCoaching";
 import type {
   AthleteFormRequests,
   LocalFormState,
+  AthleteFormHistory,
 } from "@/domain/models/athleteForms";
 import type {
   ChatMessage,
@@ -1928,6 +1929,7 @@ export class InMemoryStorageAdapter implements StoragePort {
     this.coachCalendar.clear();
     this.myCoachSessions.clear();
     this.coachResourceShares.clear();
+    this.formHistory.clear();
     this.nextId = 1;
   }
 
@@ -2656,6 +2658,22 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   cacheCoachResourceShares(userId: string, value: ResourceShares[]): void {
     this.coachResourceShares.set(userId, JSON.stringify(value));
+  }
+
+  // -- PER-154 --
+
+  private formHistory = new Map<string, AthleteFormHistory>();
+
+  getCachedFormHistory(userId: string): AthleteFormHistory | null {
+    const hit = this.formHistory.get(userId);
+    return hit ? (JSON.parse(JSON.stringify(hit)) as AthleteFormHistory) : null;
+  }
+
+  cacheFormHistory(userId: string, value: AthleteFormHistory): void {
+    this.formHistory.set(
+      userId,
+      JSON.parse(JSON.stringify(value)) as AthleteFormHistory,
+    );
   }
 }
 

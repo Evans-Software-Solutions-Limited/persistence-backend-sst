@@ -38,6 +38,17 @@ const mockPick = jest.fn<Promise<string | null>, []>();
 jest.mock("@/ui/hooks/formPhotoPicker", () => ({
   pickFormPhoto: () => mockPick(),
 }));
+// PER-154: a progress-photos pose, as `useProgressPhotoCapture` returns it.
+const mockCapture = jest.fn(async (pose: string) => ({
+  pose,
+  uri: `file://${pose}.jpg`,
+  bytes: 1000,
+  width: 1500,
+  height: 2000,
+}));
+jest.mock("@/ui/hooks/useProgressPhotoCapture", () => ({
+  useProgressPhotoCapture: () => ({ capture: mockCapture }),
+}));
 
 const mockParams: { id: string; then?: string } = { id: "req-1" };
 const mockRouter = {
@@ -495,3 +506,345 @@ function localState(extra: Partial<LocalFormState> = {}): LocalFormState {
     ...extra,
   };
 }
+
+// ─── PER-154: "Filled for you" and progress photos (C4f) ─────────────────────
+
+describe("FormFillContainer: Filled for you and progress photos (PER-154)", () => {
+  const DAY = 86_400_000;
+  const ago = (days: number) => new Date(Date.now() - days * DAY).toISOString();
+
+  const PREFILL_REQUEST = request("req-1", {
+    version: {
+      id: "v",
+      version: 1,
+      questions: [
+        {
+          id: "win",
+          type: "short_text",
+          prompt: "Biggest win",
+          required: false,
+        },
+        {
+          id: "sessions",
+          type: "number",
+          prompt: "Sessions done",
+          required: true,
+          prefill: "sessions_done",
+        },
+        {
+          id: "weight",
+          type: "number",
+          prompt: "Weight",
+          required: false,
+          unit: "kg",
+          prefill: "weight",
+        },
+      ],
+    },
+  });
+
+  /** Three finished workouts this week, an older one, and a weigh-in. */
+  function withTrainAndBody(): InMemoryStorageAdapter {
+    const storage = new InMemoryStorageAdapter();
+    storage.markTrainingLogSince(USER, ago(60));
+    for (const [i, days] of [1, 3, 5, 12].entries()) {
+      storage.saveTrainingLogEntry(USER, {
+        id: `s${i}`,
+        userId: USER,
+        workoutId: null,
+        name: "Upper A",
+        status: "completed",
+        startedAt: ago(days),
+        completedAt: ago(days),
+        exercises: [],
+        notes: null,
+      });
+    }
+    storage.cacheBodyTrend(USER, [
+      {
+        date: ago(2).slice(0, 10),
+        measuredAt: ago(2),
+        weightKg: 82.4,
+        bodyFat: null,
+      },
+    ]);
+    return storage;
+  }
+
+  it("fills sessions from Train and weight from Body, lists them, and sends them", async () => {
+    const utils = setup({
+      requests: [PREFILL_REQUEST],
+      storage: withTrainAndBody(),
+      online: false,
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("form-fill-filled")).toBeTruthy();
+    expect(utils.getByText("3 sessions · from Train")).toBeTruthy();
+    expect(utils.getByText("82.4 kg · from Body")).toBeTruthy();
+
+    // Tapping a row opens that question, already answered.
+    fireEvent.press(utils.getByTestId("form-fill-filled-1"));
+    await act(async () => {});
+    expect(utils.getByText("Weekly check-in · 2 of 3")).toBeTruthy();
+    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe("3");
+    expect(utils.getByTestId("form-fill-prefill-note").props.children).toBe(
+      "Filled for you · from Train",
+    );
+    // Only the other filled answer is in the card here.
+    expect(utils.queryByTestId("form-fill-filled-1")).toBeNull();
+    expect(utils.getByTestId("form-fill-filled-2")).toBeTruthy();
+
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    // Changing it: no longer "filled for you".
+    fireEvent.changeText(utils.getByTestId("form-fill-answer-number"), "83");
+    await act(async () => {});
+    expect(utils.queryByTestId("form-fill-prefill-note")).toBeNull();
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    expect(mockRouter.back).toHaveBeenCalled();
+    await waitFor(() => expect(utils.local()?.sentAt).not.toBeNull());
+    const call = fetchMock.mock.calls.find((c) =>
+      String(c[0]).includes("/users/me/form-requests/req-1/response"),
+    );
+    // The kept sessions answer is listed as filled in; the changed weight
+    // isn't, so the server saves it to Body (Inspector Brad, #590).
+    expect(JSON.parse(call![1].body)).toEqual({
+      answers: { sessions: 3, weight: 83 },
+      prefilled: ["sessions"],
+    });
+  });
+
+  it("a kept Filled for you weight is sent as filled in, so Body doesn't save it again", async () => {
+    const utils = setup({
+      requests: [PREFILL_REQUEST],
+      storage: withTrainAndBody(),
+      online: false,
+      locals: [localState({ answers: { q0: "PR" }, step: 2 })],
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe(
+      "82.4",
+    );
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    await waitFor(() => expect(utils.local()?.sentAt).not.toBeNull());
+    const call = fetchMock.mock.calls.find((c) =>
+      String(c[0]).includes("/users/me/form-requests/req-1/response"),
+    );
+    expect(JSON.parse(call![1].body)).toEqual({
+      answers: { win: "PR", sessions: 3, weight: 82.4 },
+      prefilled: ["sessions", "weight"],
+    });
+  });
+
+  it("the draft remembers which answers were filled in, and with what", async () => {
+    const utils = setup({
+      requests: [PREFILL_REQUEST],
+      storage: withTrainAndBody(),
+    });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    await waitFor(() => expect(utils.local()?.step).toBe(1));
+    expect(utils.local()?.prefilled).toEqual({ q1: "3", q2: "82.4" });
+  });
+
+  it("a resumed draft's kept filled answers are still sent as filled in, even once this open can't fill them", async () => {
+    // Filled in on an earlier open. Since then the training log is gone
+    // and a newer weigh-in (83.0) was logged, so this open fills nothing
+    // over the draft; the kept 82.4 must still not become a new weigh-in
+    // (Inspector Brad, #590).
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheBodyTrend(USER, [
+      {
+        date: ago(1).slice(0, 10),
+        measuredAt: ago(1),
+        weightKg: 83,
+        bodyFat: null,
+      },
+    ]);
+    const utils = setup({
+      requests: [PREFILL_REQUEST],
+      storage,
+      online: false,
+      locals: [
+        localState({
+          answers: { q0: "PR", q1: "3", q2: "82.4" },
+          step: 2,
+          prefilled: { q1: "3", q2: "82.4" },
+        }),
+      ],
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe(
+      "82.4",
+    );
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    await waitFor(() => expect(utils.local()?.sentAt).not.toBeNull());
+    const call = fetchMock.mock.calls.find((c) =>
+      String(c[0]).includes("/users/me/form-requests/req-1/response"),
+    );
+    expect(JSON.parse(call![1].body)).toEqual({
+      answers: { win: "PR", sessions: 3, weight: 82.4 },
+      prefilled: ["sessions", "weight"],
+    });
+  });
+
+  it("sent untouched, before any draft save, it still records what was filled in", async () => {
+    // A one-question weight check-in, sent as filled. If its queue row
+    // later dies and it's sent again, the record keeps the weight listed
+    // as filled in (Inspector Brad, #590).
+    const weightOnly = request("req-1", {
+      version: {
+        id: "v",
+        version: 1,
+        questions: [PREFILL_REQUEST.version.questions[2]!],
+      },
+    });
+    const utils = setup({
+      requests: [weightOnly],
+      storage: withTrainAndBody(),
+      online: false,
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe(
+      "82.4",
+    );
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    await waitFor(() => expect(utils.local()?.submittedAt).not.toBeNull());
+    expect(utils.local()?.prefilled).toEqual({ q0: "82.4" });
+  });
+
+  it("an answer saved on the phone wins over a filled one", async () => {
+    const utils = setup({
+      requests: [PREFILL_REQUEST],
+      storage: withTrainAndBody(),
+      locals: [localState({ answers: { q1: "2" }, step: 1 })],
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe("2");
+    expect(utils.queryByTestId("form-fill-prefill-note")).toBeNull();
+    expect(utils.getByText("82.4 kg · from Body")).toBeTruthy();
+  });
+
+  it("nothing on the phone to fill from: no card", async () => {
+    const utils = setup({ requests: [PREFILL_REQUEST] });
+    await act(async () => {});
+    expect(utils.queryByTestId("form-fill-filled")).toBeNull();
+  });
+
+  const PROGRESS_REQUEST = request("req-1", {
+    version: {
+      id: "v",
+      version: 1,
+      questions: [
+        {
+          id: "progress",
+          type: "photo",
+          prompt: "Progress photos",
+          required: true,
+          prefill: "progress_photos",
+        },
+      ],
+    },
+  });
+
+  it("progress photos: front, side and back; the front is sent and all three go to Photos", async () => {
+    mockCapture.mockClear();
+    const utils = setup({ requests: [PROGRESS_REQUEST] });
+    await act(async () => {});
+    const next = () =>
+      utils.getByTestId("form-fill-next").props.accessibilityState;
+    fireEvent.press(utils.getByTestId("form-fill-answer-poses-front"));
+    await act(async () => {});
+    expect(utils.getByText("Front ✓")).toBeTruthy();
+    expect(next()).toMatchObject({ disabled: true });
+    fireEvent.press(utils.getByTestId("form-fill-answer-poses-side"));
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("form-fill-answer-poses-back"));
+    await act(async () => {});
+    expect(utils.getByText("Back ✓")).toBeTruthy();
+    expect(next()).toMatchObject({ disabled: false });
+    expect(mockCapture.mock.calls.map((c) => c[0])).toEqual([
+      "front",
+      "side",
+      "back",
+    ]);
+
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    expect(utils.api.createFormAnswerUploadCalls).toHaveLength(1);
+    expect(utils.api.submitFormResponseCalls[0]!.answers).toEqual({
+      progress: { mediaId: "media-1" },
+    });
+    expect(mockRouter.back).toHaveBeenCalled();
+    const sets = utils.storage.getPendingProgressPhotoSets(USER);
+    expect(sets).toHaveLength(1);
+    expect(sets[0]!.photos.map((p) => [p.pose, p.uri])).toEqual([
+      ["front", "file://front.jpg"],
+      ["side", "file://side.jpg"],
+      ["back", "file://back.jpg"],
+    ]);
+    expect(sets[0]!.takenOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it("progress photos: a cancelled pose changes nothing, a failed send saves nothing to Photos, and retaking the front uploads it again", async () => {
+    const utils = setup({ requests: [PROGRESS_REQUEST] });
+    utils.api.submitFormResponseResults.push(
+      fail({ kind: "api", code: "network", message: "x" }),
+    );
+    await act(async () => {});
+    mockCapture.mockResolvedValueOnce(null as never);
+    fireEvent.press(utils.getByTestId("form-fill-answer-poses-front"));
+    await act(async () => {});
+    expect(utils.queryByText("Front ✓")).toBeNull();
+    for (const pose of ["front", "side", "back"]) {
+      fireEvent.press(utils.getByTestId(`form-fill-answer-poses-${pose}`));
+      await act(async () => {});
+    }
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    expect(utils.getByText(SEND_FAILED)).toBeTruthy();
+    expect(utils.storage.getPendingProgressPhotoSets(USER)).toEqual([]);
+
+    // Retaking the side keeps the front's upload; retaking the front drops it.
+    fireEvent.press(utils.getByTestId("form-fill-answer-poses-side"));
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    expect(utils.api.createFormAnswerUploadCalls).toHaveLength(1);
+    expect(utils.storage.getPendingProgressPhotoSets(USER)).toHaveLength(1);
+  });
+
+  it("progress photos: retaking the front after an upload uploads the new one", async () => {
+    const utils = setup({ requests: [PROGRESS_REQUEST] });
+    utils.api.submitFormResponseResults.push(
+      fail({ kind: "api", code: "network", message: "x" }),
+    );
+    await act(async () => {});
+    for (const pose of ["front", "side", "back"]) {
+      fireEvent.press(utils.getByTestId(`form-fill-answer-poses-${pose}`));
+      await act(async () => {});
+    }
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    mockCapture.mockResolvedValueOnce({
+      pose: "front",
+      uri: "file://front-2.jpg",
+      bytes: 1000,
+      width: 1500,
+      height: 2000,
+    });
+    fireEvent.press(utils.getByTestId("form-fill-answer-poses-front"));
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("form-fill-next"));
+    await act(async () => {});
+    expect(utils.api.createFormAnswerUploadCalls).toHaveLength(2);
+    expect(
+      utils.storage.getPendingProgressPhotoSets(USER)[0]!.photos[0]!.uri,
+    ).toBe("file://front-2.jpg");
+  });
+});

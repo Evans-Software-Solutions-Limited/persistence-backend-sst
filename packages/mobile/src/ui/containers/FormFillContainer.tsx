@@ -6,7 +6,15 @@ import type {
   AnswerValue,
   AthleteFormRequest,
   LocalFormState,
+  PhotoAnswer,
 } from "@/domain/models/athleteForms";
+import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
+import {
+  applyPrefill,
+  filledRows,
+  filledInValues,
+  prefillNote,
+} from "@/domain/services/formPrefill.service";
 import {
   isWaiting,
   nextJoiningForm,
@@ -15,17 +23,22 @@ import { applyServerErrors, messageAt } from "@/shared/form";
 import {
   answerDefaults,
   answerForm,
+  emptyPoses,
   fieldOf,
   firstErrorIndex,
   hasPhotoAnswer,
   photosToUpload,
+  progressPhotoSets,
   type AnswerValues,
 } from "@/ui/forms/formAnswerForms";
 import { pickFormPhoto } from "@/ui/hooks/formPhotoPicker";
+import { useFormPrefill } from "@/ui/hooks/useFormPrefill";
+import { useProgressPhotoCapture } from "@/ui/hooks/useProgressPhotoCapture";
 import {
   useAthleteFormActions,
   useAthleteForms,
 } from "@/ui/hooks/useAthleteForms";
+import { useAuth } from "@/ui/hooks/useAuth";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { FormFillPresenter } from "@/ui/presenters/athleteForms/FormFillPresenter";
 
@@ -50,6 +63,9 @@ export function FormFillContainer() {
   const router = useRouter();
   const { id, then } = useLocalSearchParams<{ id: string; then?: string }>();
   const forms = useAthleteForms();
+  // PER-154: the prefill read needs the user before the form mounts.
+  const { session } = useAuth();
+  const userId = session?.userId ?? null;
   const live = forms.requests.find((r) => r.id === id) ?? null;
   // Keep the request once seen: sending drops it from the cached list
   // before this screen has gone.
@@ -68,7 +84,7 @@ export function FormFillContainer() {
   // sent a second time (Inspector Brad, #571). Once its queue row dies the
   // hook shows it as a draft again and it's fillable.
   const waiting = isWaiting(local);
-  if (!request || local?.closed || waiting) {
+  if (!request || !userId || local?.closed || waiting) {
     return (
       <FormFillPresenter
         state={
@@ -76,7 +92,7 @@ export function FormFillContainer() {
             ? "closed"
             : waiting
               ? "waiting"
-              : forms.data === null && forms.error === null
+              : request || (forms.data === null && forms.error === null)
                 ? "loading"
                 : "missing"
         }
@@ -91,6 +107,9 @@ export function FormFillContainer() {
         nextDisabled
         busy={false}
         banner={null}
+        filled={[]}
+        prefillNote={null}
+        onOpenFilled={() => {}}
         onChange={() => {}}
         onAddPhoto={() => {}}
         onBack={close}
@@ -103,6 +122,7 @@ export function FormFillContainer() {
     <FormFill
       key={request.id}
       request={request}
+      userId={userId}
       local={local}
       joining={then === "joining"}
       onClose={close}
@@ -121,6 +141,7 @@ export function FormFillContainer() {
 
 function FormFill(p: {
   request: AthleteFormRequest;
+  userId: string;
   local: LocalFormState | undefined;
   joining: boolean;
   onClose(): void;
@@ -132,9 +153,22 @@ function FormFill(p: {
   const actions = useAthleteFormActions();
   const online = useOnlineStatus();
   const form = useMemo(() => answerForm(questions), [questions]);
+  // PER-154 (C4f "Filled for you"): Train and Body answers, under any
+  // answer the athlete already saved.
+  const prefill = useFormPrefill(request, p.userId);
+  // Every answer filled in for this form, this open or an earlier one: kept
+  // with the draft, so a kept weight is still sent as filled in.
+  const [filled] = useState(() =>
+    filledInValues(p.local?.answers, p.local?.prefilled, prefill),
+  );
+  const capture = useProgressPhotoCapture();
   const rhf = useForm<AnswerValues>({
     resolver: form.resolver,
-    defaultValues: answerDefaults(questions, p.local?.answers),
+    defaultValues: applyPrefill(
+      answerDefaults(questions, p.local?.answers),
+      p.local?.answers,
+      prefill,
+    ),
     mode: "onChange",
   });
   const total = questions.length;
@@ -202,13 +236,13 @@ function FormFill(p: {
     const timer = setTimeout(
       () => {
         savedOnce.current = true;
-        saveDraft(request, rhf.getValues(), step);
+        saveDraft(request, rhf.getValues(), step, filled);
         setSaved(true);
       },
       savedOnce.current ? SAVE_DELAY_MS : 0,
     );
     return () => clearTimeout(timer);
-  }, [snapshot, step, request, rhf, saveDraft]);
+  }, [snapshot, step, request, rhf, saveDraft, filled]);
 
   const done = () => {
     if (p.joining) {
@@ -223,7 +257,7 @@ function FormFill(p: {
     setBanner(null);
     if (!hasPhotoAnswer(questions, answers)) {
       sendingRef.current = true;
-      actions.queueSend(request, answers, form.toApiAnswers(answers));
+      actions.queueSend(request, answers, form.toApiAnswers(answers), filled);
       done();
       return;
     }
@@ -242,13 +276,18 @@ function FormFill(p: {
       answers,
       photos,
       form.toApiAnswers,
+      filled,
     );
     setBusy(false);
     // Uploaded photos keep their media ids, so a retry doesn't redo them.
     for (const [key, value] of Object.entries(draft)) {
       if (value !== answers[key]) rhf.setValue(key, value);
     }
-    if (outcome.kind === "sent") return done();
+    if (outcome.kind === "sent") {
+      // PER-154 (C4f): progress photos answered here also go to Photos.
+      actions.saveProgressPhotos(progressPhotoSets(questions, draft));
+      return done();
+    }
     sendingRef.current = false;
     if (outcome.kind === "closed") return setClosed(true);
     if (outcome.kind === "invalid") return showErrors(outcome.error);
@@ -279,7 +318,22 @@ function FormFill(p: {
     rhf.setValue(field, value, { shouldDirty: true, shouldValidate: true });
   };
 
-  const onAddPhoto = async () => {
+  const onAddPhoto = async (pose?: ProgressPhotoPose) => {
+    if (pose) {
+      // PER-154: one pose of a progress-photos answer, as a progress photo
+      // (JPEG, long edge ≤ 2048 px). The front is the photo the coach sees,
+      // so retaking it drops its upload.
+      const photo = await capture.capture(pose);
+      if (!photo) return;
+      const current = rhf.getValues(field) as PhotoAnswer | undefined;
+      const poses = { ...(current?.poses ?? emptyPoses()), [pose]: photo };
+      onChange({
+        uri: poses.front?.uri ?? null,
+        mediaId: pose === "front" ? null : (current?.mediaId ?? null),
+        poses,
+      });
+      return;
+    }
     const uri = await pickFormPhoto();
     if (uri) onChange({ uri, mediaId: null });
   };
@@ -301,8 +355,11 @@ function FormFill(p: {
       }
       busy={busy}
       banner={banner}
+      filled={filledRows(questions, prefill, values, step)}
+      prefillNote={prefillNote(prefill, values, step)}
+      onOpenFilled={(index) => setStep(index)}
       onChange={onChange}
-      onAddPhoto={() => void onAddPhoto()}
+      onAddPhoto={(pose) => void onAddPhoto(pose)}
       onBack={onBack}
       onNext={() => void onNext()}
       onClose={p.onClose}
