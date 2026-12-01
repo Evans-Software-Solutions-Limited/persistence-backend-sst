@@ -1,4 +1,4 @@
-import { type RefObject } from "react";
+import { type ReactNode, type RefObject } from "react";
 import { RefreshControl, ScrollView } from "react-native";
 import Animated from "react-native-reanimated";
 import { Text, View } from "@tamagui/core";
@@ -104,6 +104,8 @@ export type HomePresenterProps = {
   scrollRef?: RefObject<ScrollView | null>;
   /** Injected today (YYYY-MM-DD) for deterministic due-label tests. */
   todayISO?: string;
+  /** PER-144: upcoming sessions with the athlete's coaches; null hides it. */
+  coachSessions?: ReactNode;
 };
 
 export function HomePresenter(props: HomePresenterProps) {
@@ -229,6 +231,10 @@ export function HomePresenter(props: HomePresenterProps) {
             />
           </View>
         ) : null}
+
+        {/* PER-144: booked sessions with a coach, with accept and decline.
+            Hidden when there are none (or no coach). */}
+        {props.coachSessions ?? null}
 
         {/* "Today's training" — schedule-aware assigned occurrences, due-order
             (specs/19-programs STORY-005 AC 5.2). Hidden when empty. Shared with

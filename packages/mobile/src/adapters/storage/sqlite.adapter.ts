@@ -132,6 +132,10 @@ import type {
 } from "@/domain/models/coachNotifications";
 import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 import type {
+  CoachCalendarCache,
+  MyCoachSessions,
+} from "@/domain/models/coachCalendar";
+import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
@@ -1143,6 +1147,19 @@ ${indentSyncQueueDdl(8)}
         payload TEXT NOT NULL,
         synced_at TEXT NOT NULL,
         PRIMARY KEY (user_id, client_id)
+      );
+      -- PER-144 the coach's calendar (visible week ± 2 weeks) and the
+      -- athlete's upcoming coach sessions, one payload per user. New
+      -- TABLEs, so CREATE TABLE IF NOT EXISTS covers upgrading installs.
+      CREATE TABLE IF NOT EXISTS cached_coach_calendar (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS cached_my_coach_sessions (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
       );
       -- PER-159 a client's last 7 days of training and this coach's changes
       -- to it (C3 / C3.1), per coach and client. New TABLEs, so CREATE
@@ -4816,6 +4833,8 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_coach_today;
       DELETE FROM cached_coach_notification_settings;
       DELETE FROM cached_coach_client_training;
+      DELETE FROM cached_coach_calendar;
+      DELETE FROM cached_my_coach_sessions;
       DELETE FROM cached_coach_client_training_week;
       DELETE FROM cached_coach_client_changes;
     `);
@@ -5178,6 +5197,24 @@ ${indentSyncQueueDdl(12)}
       `DELETE FROM cached_coach_client_training WHERE user_id = ? AND client_id = ?`,
       [userId, clientId],
     );
+  }
+
+  // -- PER-144 part 2 (APP-I2 on iPhone): calendar and bookings --
+
+  getCachedCoachCalendar(userId: string): CoachCalendarCache | null {
+    return this.readBlob<CoachCalendarCache>("cached_coach_calendar", userId);
+  }
+
+  cacheCoachCalendar(userId: string, value: CoachCalendarCache): void {
+    this.writeBlob("cached_coach_calendar", userId, value);
+  }
+
+  getCachedMyCoachSessions(userId: string): MyCoachSessions | null {
+    return this.readBlob<MyCoachSessions>("cached_my_coach_sessions", userId);
+  }
+
+  cacheMyCoachSessions(userId: string, value: MyCoachSessions): void {
+    this.writeBlob("cached_my_coach_sessions", userId, value);
   }
 
   // -- PER-159: coach client Overview / Training sections --

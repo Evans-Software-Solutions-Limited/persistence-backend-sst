@@ -12,6 +12,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useHomeSheets } from "@/state/home-sheets";
 import { HomeContainer } from "../HomeContainer";
+import { renderWithTheme } from "../../../../__tests__/test-utils";
 
 // jest hoists jest.mock factories above imports — captured refs must be
 // `mock*`-prefixed to satisfy the hoist guard.
@@ -639,5 +640,73 @@ describe("HomeContainer (V2)", () => {
       mockProbe.last?.onSignOut();
     });
     expect(adapters.auth.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("PER-144: shows upcoming coach sessions only while coached", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    const view = render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.home).not.toBeNull());
+    expect(mockProbe.last?.coachSessions).toBeNull();
+    view.unmount();
+
+    storage.cacheMyCoaches(USER, {
+      coaches: [
+        {
+          relationshipId: "rel-1",
+          trainerId: "t1",
+          name: "Ellie Hart",
+          avatarUrl: null,
+          since: null,
+          features: {
+            nutrition: true,
+            checkIns: true,
+            photos: true,
+            habits: true,
+            messages: true,
+            resources: true,
+          },
+          due: { forms: 0 },
+          newPlans: 0,
+          resources: 0,
+        },
+      ],
+      asOf: "2026-11-30T09:00:00Z",
+    });
+    api.mySessions = [
+      {
+        id: "m1",
+        kind: "video",
+        startsAt: new Date(2030, 0, 10, 7).toISOString(),
+        endsAt: new Date(2030, 0, 10, 8).toISOString(),
+        durationMin: 60,
+        location: null,
+        videoUrl: "https://meet",
+        workout: null,
+        seriesId: null,
+        reminderMinutes: null,
+        cancelledAt: null,
+        revision: 1,
+        updatedAt: "2026-11-30T09:00:00Z",
+        status: "invited",
+        coach: { id: "t1", name: "Ellie Hart", avatarUrl: null },
+      },
+    ];
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.coachSessions).toBeTruthy());
+    const section = renderWithTheme(
+      <Wrapper adapters={adapters}>{mockProbe.last?.coachSessions}</Wrapper>,
+    );
+    expect(section.getByText("With Ellie · Video call · 1 h")).toBeTruthy();
+    await act(async () => {
+      mockProbe.last?.onRefresh();
+    });
   });
 });

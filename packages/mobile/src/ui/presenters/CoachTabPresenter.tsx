@@ -19,7 +19,8 @@ import { CoachTabResources } from "./coachResources/CoachTabResources";
  *
  * Due forms lead the tab (C10p, PER-130), passed in as `forms`. Messages
  * (PER-136): the Message button beside the coach's name and the latest
- * message, passed in as `messages`. Resources (PER-143) closes it, as on
+ * message, passed in as `messages`. Upcoming sessions (PER-144) follow the
+ * forms, passed in as `sessions`. Resources (PER-143) closes it, as on
  * C2e. The plan section belongs to other tickets. Until it lands it shows
  * as a marked placeholder (Brad, 23 Nov: "make it clear not there until in
  * development"); the release ships only once the platform is complete.
@@ -55,6 +56,8 @@ export type CoachTabPresenterProps = {
   onMessage?: (() => void) | null;
   /** C2e: the latest message from the coach (PER-136). */
   messages?: ReactNode;
+  /** PER-144: upcoming sessions with this coach, with accept and decline. */
+  sessions?: ReactNode;
 };
 
 /** Placeholders for C2e sections still being built, in canvas order. */
@@ -169,6 +172,8 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
         </View>
 
         {p.forms}
+
+        {p.sessions}
 
         {p.messages}
 

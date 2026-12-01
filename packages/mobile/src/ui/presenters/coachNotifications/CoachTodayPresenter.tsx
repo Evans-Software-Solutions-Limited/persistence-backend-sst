@@ -18,7 +18,7 @@ import { Chip, Eyebrow, Initials, NoteLine } from "./kit";
  * action per row. Five rows show; the rest fold into "+N more".
  *
  * Header icons (Brad, 29 Nov): Notifications opens its own page and shows
- * the unread count. PER-144 part 2 adds Calendar beside it.
+ * the unread count; Calendar (PER-144 part 2) sits beside it.
  *
  * Pure. Top safe-area inset is owned by the tab route.
  */
@@ -57,6 +57,8 @@ export type CoachTodayPresenterProps = {
   onFilter(id: TodayFilterId): void;
   onShowMore(): void;
   onOpenNotifications(): void;
+  /** PER-144 part 2: the Calendar icon opens the C4b calendar page. */
+  onOpenCalendar?: () => void;
   onInviteClient(): void;
   onOpenPerson(eventId: string): void;
   onAction(eventId: string): void;
@@ -278,8 +280,16 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
           Today
         </Text>
       </View>
-      {/* PER-144 part 2 adds the Calendar icon here, before Notifications
-          (Brad, 29 Nov). The row already spaces its icons with `gap`. */}
+      {/* PER-144 part 2: Calendar, before Notifications (Brad, 29 Nov). */}
+      {p.onOpenCalendar ? (
+        <HeaderIcon
+          label="Calendar"
+          onPress={p.onOpenCalendar}
+          testID="coach-today-calendar"
+        >
+          <IconCalendar size={18} color="#C2C2CE" />
+        </HeaderIcon>
+      ) : null}
       <HeaderIcon
         label={
           p.unreadCount > 0

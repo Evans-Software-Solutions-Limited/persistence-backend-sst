@@ -47,6 +47,7 @@ import { ThisWeekBandPresenter } from "@/ui/presenters/coach/AdherencePresenters
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
+import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
 import {
   ClientTrainingContainer,
   useOverviewSectionSlots,
@@ -124,6 +125,8 @@ export function ClientDetailContainer() {
     isClientTab(tabParam) && tabParam !== "messages" ? tabParam : "overview",
   );
   const [tabRefreshKey, setTabRefreshKey] = useState(0);
+  // PER-144 part 2: the C4c schedule sheet, from the header button.
+  const [scheduling, setScheduling] = useState(false);
   // PER-159: bumped by every refresh path (pull, re-focus, a sheet's save)
   // so the Overview / Training sections read again.
   const [sectionsRefreshKey, setSectionsRefreshKey] = useState(0);
@@ -474,7 +477,7 @@ export function ClientDetailContainer() {
     ? `Offline · as of ${clockOf(syncedAt)}`
     : null;
 
-  return (
+  const page = (
     <ClientDetailPresenter
       detail={detail.data}
       clientName={name ?? null}
@@ -613,6 +616,25 @@ export function ClientDetailContainer() {
           </View>
         )
       }
+      onSchedule={id ? () => setScheduling(true) : undefined}
     />
+  );
+  if (!scheduling || !id) return page;
+  // PER-144 part 2 (C4c): book a session with this client only.
+  return (
+    <>
+      {page}
+      <ScheduleSheetContainer
+        target={{
+          mode: "create",
+          client: { id, name: detail.data?.client.name ?? name ?? "Client" },
+        }}
+        onClose={() => setScheduling(false)}
+        onSaved={(message) => {
+          setScheduling(false);
+          Alert.alert(message);
+        }}
+      />
+    </>
   );
 }
