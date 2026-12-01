@@ -245,6 +245,22 @@ describe("useNotificationDeepLink", () => {
     );
   });
 
+  it("PER-144: a session push that launched the app opens the Coach tab on it", async () => {
+    const notifications = new StubNotifications();
+    notifications.coldStart = {
+      id: "session-1",
+      deepLink: "/(app)/(tabs)/coach?sessionId=s-1",
+    };
+    renderHook(() => useNotificationDeepLink(true), {
+      wrapper: wrapperFor(notifications),
+    });
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith(
+        "/(app)/(tabs)/coach?sessionId=s-1",
+      ),
+    );
+  });
+
   it("is a no-op when disabled", async () => {
     const notifications = new StubNotifications();
     notifications.coldStart = { id: "cold-1", deepLink: "/progress" };

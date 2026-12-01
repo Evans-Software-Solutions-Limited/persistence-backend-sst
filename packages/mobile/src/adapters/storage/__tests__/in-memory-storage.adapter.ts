@@ -119,6 +119,10 @@ import type {
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
 import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
+import type {
+  CoachCalendarCache,
+  MyCoachSessions,
+} from "@/domain/models/coachCalendar";
 
 /**
  * In-memory storage adapter for testing.
@@ -1920,6 +1924,8 @@ export class InMemoryStorageAdapter implements StoragePort {
     this.coachToday.clear();
     this.coachNotificationSettings.clear();
     this.coachClientTraining.clear();
+    this.coachCalendar.clear();
+    this.myCoachSessions.clear();
     this.nextId = 1;
   }
 
@@ -2607,6 +2613,34 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   clearCachedCoachClientTraining(userId: string, clientId: string): void {
     this.coachClientTraining.delete(`${userId}|${clientId}`);
+  }
+
+  // -- PER-144 part 2 (APP-I2 on iPhone): calendar and bookings --
+  private coachCalendar = new Map<string, CoachCalendarCache>();
+  private myCoachSessions = new Map<string, MyCoachSessions>();
+
+  getCachedCoachCalendar(userId: string): CoachCalendarCache | null {
+    const hit = this.coachCalendar.get(userId);
+    return hit ? (JSON.parse(JSON.stringify(hit)) as CoachCalendarCache) : null;
+  }
+
+  cacheCoachCalendar(userId: string, value: CoachCalendarCache): void {
+    this.coachCalendar.set(
+      userId,
+      JSON.parse(JSON.stringify(value)) as CoachCalendarCache,
+    );
+  }
+
+  getCachedMyCoachSessions(userId: string): MyCoachSessions | null {
+    const hit = this.myCoachSessions.get(userId);
+    return hit ? (JSON.parse(JSON.stringify(hit)) as MyCoachSessions) : null;
+  }
+
+  cacheMyCoachSessions(userId: string, value: MyCoachSessions): void {
+    this.myCoachSessions.set(
+      userId,
+      JSON.parse(JSON.stringify(value)) as MyCoachSessions,
+    );
   }
 }
 

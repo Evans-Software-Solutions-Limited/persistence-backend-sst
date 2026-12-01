@@ -61,6 +61,15 @@ jest.mock("@/ui/presenters/coach/ClientDetailPresenter", () => ({
   initialsOf: (name: string) => name.slice(0, 2).toUpperCase(),
 }));
 
+// PER-144: the C4c sheet has its own suite (CoachCalendarContainer).
+const mockSchedule: { props: Record<string, unknown> | null } = { props: null };
+jest.mock("@/ui/containers/coachCalendar/ScheduleSheetContainer", () => ({
+  ScheduleSheetContainer: (p: Record<string, unknown>) => {
+    mockSchedule.props = p;
+    return null;
+  },
+}));
+
 // These imports resolve the mocked modules above, so they must follow the
 // jest.mock calls.
 /* eslint-disable import/first */
@@ -1047,6 +1056,29 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     const { adapters } = makeAdapters();
     renderWith(adapters);
     await waitFor(() => expect(props().tabBody).not.toBeNull());
+  });
+
+  it("PER-144: the header calendar button opens the C4c sheet for this client", async () => {
+    delete mockParams.tab;
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    mockSchedule.props = null;
+    act(() => props().onSchedule!());
+    expect(mockSchedule.props).toMatchObject({
+      target: {
+        mode: "create",
+        client: { id: "client-1", name: "Jordan Blake" },
+      },
+    });
+    act(() => (mockSchedule.props!.onSaved as (m: string) => void)("Done"));
+    expect(alert).toHaveBeenCalledWith("Done");
+    mockSchedule.props = null;
+    act(() => props().onSchedule!());
+    act(() => (mockSchedule.props!.onClose as () => void)());
+    alert.mockRestore();
   });
 });
 
