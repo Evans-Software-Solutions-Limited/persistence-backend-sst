@@ -14,6 +14,7 @@ import { AiUsageLogService } from "../../../../repositories/aiUsageLogService";
 import { NutritionTargetService } from "../../../../repositories/nutritionTargetService";
 import { NutritionPreferenceService } from "../../../../repositories/nutritionPreferenceService";
 import { MealprintCandidateService } from "../../../../repositories/mealprintCandidateService";
+import { MealprintResultCacheService } from "../../../../repositories/mealprintResultCacheService";
 import {
   AiUnavailableError,
   AiUnreadableError,
@@ -42,6 +43,7 @@ import {
   type NamedPlanMeal,
 } from "../planModel";
 import { assessCompositionPortion, maxMealKcal } from "../portionPolicy";
+import { keepResult, planGenerateCacheKey } from "../resultCache";
 
 const ENDPOINT = "/nutrition/ai/plan-generate";
 
@@ -137,6 +139,7 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
   .use(NutritionTargetService)
   .use(NutritionPreferenceService)
   .use(MealprintCandidateService)
+  .use(MealprintResultCacheService)
   .post(
     "/nutrition/ai/plan-generate",
     async (ctx) => {
@@ -450,6 +453,17 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
             labelCheckRequired: true,
           },
         };
+        // PER-157: kept before replying (bounded, see KEEP_RESULT_TIMEOUT_MS),
+        // so reopening Mealprint can show it, including a call the person
+        // cancelled (the phone stopped waiting; the AI call still finished).
+        // Never read back here: an explicit Generate is always a fresh call
+        // (Brad, 30 Nov).
+        await keepResult(
+          ctx.MealprintResultCacheRepository,
+          userId,
+          planGenerateCacheKey({ body: ctx.body, target, preferences }),
+          body.data,
+        );
         responseSizeBytes = Buffer.byteLength(JSON.stringify(body));
         return body;
       } catch (error) {
