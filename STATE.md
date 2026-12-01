@@ -1,5 +1,43 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-30 — Mealprint: show the last result on reopen; "Add to shopping list" says it saves a plan ([PER-157](https://linear.app/evans-software-solutions/issue/PER-157); branch `claude/per-157-mealprint-cache`)
+
+Brad's 29 Nov decisions on the PER-134 canvas differences, then his 30 Nov
+ruling: **an explicit Generate always makes a fresh AI call**; the store is
+only for showing a result again when Mealprint is reopened. Backend + mobile,
+additive, no native change. Migration `20261130101500_mealprint_result_cache.sql`
+(not run; rollback in `supabase/rollbacks/`).
+
+- **Table** `mealprint_result_cache`: one row per (user, kind, input hash);
+  kind `meal_suggest` | `plan_generate`; `state_hash`, `local_date`,
+  `request` and `result` (the response `data`). Drizzle in
+  `packages/db/src/mealprintCacheSchema.ts`. Rows past the window are pruned
+  on write (the writer's own rows only).
+- **Hashes** (`nutrition/mealprint/ai/resultCache.ts`): sha256 of canonical
+  JSON. State = target + preferences (+ the day's logged food for One meal;
+  plan-generate never reads the log). Input = state + request options.
+- **Window:** same phone day (`date` / `planDate`; server UTC day when an old
+  phone omits planDate) and under 3 hours (`MEALPRINT_CACHE_TTL_MS`).
+- **Handlers:** meal-suggest and plan-generate keep every successful model
+  result before replying (so a cancelled call that finished is kept) and
+  never answer from the store. The write is bounded by
+  `KEEP_RESULT_TIMEOUT_MS` (1 s, Inspector Brad #593) so it can't push a
+  charged answer past the gateway timeout; failures are logged only. A write
+  slower than 1 s is usually lost (Lambda freezes after the reply) and is
+  logged as `[mealprint-cache] event=write_abandoned` for a metric filter.
+- **Route** `GET /nutrition/ai/mealprint/recent?kind=&date=` (end of
+  `nutritionRoutes`): newest fresh row for the day while its state hash still
+  matches; `meal_ai`-gated; no AI call; `{ data: null }` otherwise.
+- **Mobile:** on open (online) `useRecentMealprint` fetches the last result and
+  `restore`s it into `useMealSuggest` / `usePlanGenerate` with its options (a
+  loader frame while checking). Whole day restores only when the stored day's
+  Your meals equal what Generate would send now (both none, or the same names
+  and slots). Suggest / Generate / Try again send no cache flag. The builder
+  has a line under "Add to shopping list": "Saves this day as a plan, then
+  adds it to your list".
+- Not verified: Lambda finishing after the phone disconnects (expected for
+  API Gateway + Lambda, not tested on staging), any device run, staging.
+
 ### 2026-11-29 — Chat push devices through the server; release after offline sign-out ([PER-153](https://linear.app/evans-software-solutions/issue/PER-153); branch `claude/per-153-chat-device-release`)
 
 Fixes the #584 gap: a phone that signed out offline (or before chat
@@ -135,6 +173,7 @@ mobile change.
   parent's rest through the same helper, so a null rest now stays null there too.
 - Not verified: any browser run, staging data, the `next` read against a real
   database (unit-tested with stubs only).
+
 
 ### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)
 

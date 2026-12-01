@@ -59,6 +59,8 @@ import { mealsDeleteHandler } from "./meals/delete/mealsDeleteHandler";
 // No domain relationship to nutrition — health/day-tracking is simply where
 // there happened to be headroom.
 import { healthRoutes } from "./healthRoutes";
+// PER-157: reopening Mealprint shows the last stored result.
+import { nutritionAiMealprintRecentHandler } from "./nutrition/mealprint/ai/recent/nutritionAiMealprintRecentHandler";
 
 export const nutritionRoutes = new Elysia()
   .use(healthRoutes)
@@ -146,4 +148,8 @@ export const nutritionRoutes = new Elysia()
   .use(mealsCreateHandler)
   .use(mealsGetHandler)
   .use(mealsUpdateHandler)
-  .use(mealsDeleteHandler);
+  .use(mealsDeleteHandler)
+  // PER-157: the stored Mealprint result to show when Mealprint is reopened.
+  // No AI call (it reads results meal-suggest and plan-generate kept), so it
+  // is not a new AI feature for the privacy policy list above.
+  .use(nutritionAiMealprintRecentHandler);

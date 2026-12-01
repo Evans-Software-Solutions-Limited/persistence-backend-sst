@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useForm } from "react-hook-form";
+import { View } from "@tamagui/core";
 import { getApiBaseUrl } from "@/adapters/api";
 import { localIdFactory } from "@/application/commands/localId";
 import { logAllTodayCommand } from "@/application/commands/mealprintDay.command";
@@ -41,6 +42,8 @@ import { useMealprintGate } from "@/ui/hooks/useMealprintGate";
 import { useMealprintPreferences } from "@/ui/hooks/useMealprintPreferences";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
+import { useRecentMealprint } from "@/ui/hooks/useRecentMealprint";
+import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import {
   MealprintHomePresenter,
   type MealprintTab,
@@ -189,6 +192,33 @@ export function MealprintOneMealContainer({
   const onSubmit = useCallback(() => {
     void form.handleSubmit((values) => search([], values.steer.trim()))();
   }, [form, search]);
+
+  // PER-157: reopening Mealprint shows the last ideas for this day (also a
+  // search the person cancelled, which the server finished and kept), with
+  // the options that made them. This is the only place a stored result is
+  // used: Suggest always makes a fresh AI call (Brad, 30 Nov).
+  const recent = useRecentMealprint(
+    "meal_suggest",
+    activeDate,
+    online,
+    ({ request, result }) => {
+      if (suggest.stage !== "idle") return;
+      setOccasion(request.occasion);
+      setShape(request.shape);
+      form.setValue("steer", request.steer ?? "");
+      notWantedRef.current = [...request.notWantedMeals];
+      suggest.restore(
+        {
+          shape: request.shape,
+          date: request.date,
+          ...(request.steer ? { steer: request.steer } : {}),
+          occasion: request.occasion,
+          notWantedMeals: request.notWantedMeals,
+        },
+        result,
+      );
+    },
+  );
 
   const onMore = useCallback(() => {
     const history = addNotWantedMeals(
@@ -442,6 +472,10 @@ export function MealprintOneMealContainer({
     );
   }
 
+  if (recent.checking) {
+    return <MealprintRestoring testID="mealprint-meal-restoring" />;
+  }
+
   return (
     <MealprintHomePresenter
       tab="meal"
@@ -463,5 +497,20 @@ export function MealprintOneMealContainer({
       onSubmit={onSubmit}
       submitDisabled={!online}
     />
+  );
+}
+
+/** The first frame while the last result is fetched (PER-157). */
+function MealprintRestoring({ testID }: { testID: string }) {
+  return (
+    <View
+      flex={1}
+      backgroundColor="$bg"
+      alignItems="center"
+      justifyContent="center"
+      testID={testID}
+    >
+      <PLogoDrawLoader />
+    </View>
   );
 }
