@@ -110,6 +110,17 @@ jest.mock("@/ui/hooks/useClientRelationships", () => ({
   }),
 }));
 
+// PER-140: a live programme on the cached Home payload ("Me") also shows
+// Training. Default: none.
+const homeProgramme: { current: { programId: string } | null } = {
+  current: null,
+};
+jest.mock("@/ui/hooks/useGetHome", () => ({
+  useGetHome: () => ({
+    data: { activeProgramme: homeProgramme.current },
+  }),
+}));
+
 // eslint-disable-next-line import/first
 import AsyncStorage from "@react-native-async-storage/async-storage";
 // eslint-disable-next-line import/first
@@ -127,6 +138,7 @@ beforeEach(() => {
   // is available (the gate tests override this).
   activeCoaches.current = [{ relationshipId: "rel-1" }];
   activeCoaches.loading = false;
+  homeProgramme.current = null;
   // Reset the segment store to its default each test.
   useTrainSegment.setState({
     segment: "Workouts",
@@ -276,6 +288,14 @@ describe("TrainHubContainer", () => {
     expect(getByTestId("train-segment-option-Exercises")).toBeTruthy();
     expect(getByTestId("train-segment-option-Gyms")).toBeTruthy();
     expect(queryByTestId("train-segment-option-Training")).toBeNull();
+  });
+
+  it("PER-140: shows Training with no coach when the athlete has their own programme", () => {
+    activeCoaches.current = [];
+    homeProgramme.current = { programId: "p-me" };
+    const { getByTestId } = renderWithTheme(<TrainHubContainer />);
+    fireEvent.press(getByTestId("train-segment-option-Training"));
+    expect(getByTestId("overview-body")).toBeTruthy();
   });
 
   /**

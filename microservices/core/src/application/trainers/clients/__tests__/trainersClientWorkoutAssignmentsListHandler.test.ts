@@ -96,3 +96,49 @@ describe("trainersClientWorkoutAssignmentsListHandler", () => {
     expect(listOpen).toHaveBeenCalledWith("trainer-id", "client-1");
   });
 });
+
+describe("trainersClientWorkoutAssignmentsListHandler ?scope=single (PER-140)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (assertTrainerCanActForClient as any).mockResolvedValue({ allowed: true });
+    listOpen.mockResolvedValue([]);
+  });
+
+  const handle = async (query: string) => {
+    const { trainersClientWorkoutAssignmentsListHandler } =
+      await import("../trainersClientWorkoutAssignmentsListHandler");
+    return trainersClientWorkoutAssignmentsListHandler.handle(
+      new Request(
+        `http://localhost/trainers/me/clients/client-1/workout-assignments${query}`,
+        { method: "GET", headers: auth },
+      ),
+    );
+  };
+
+  it("asks the repository for single workouts only", async () => {
+    const res = await handle("?scope=single");
+    expect(res.status).toBe(200);
+    expect(listOpen).toHaveBeenCalledWith(
+      "trainer-id",
+      "client-1",
+      undefined,
+      undefined,
+      { singlesOnly: true },
+    );
+  });
+
+  it("keeps the same gate: a denied verdict 403s without reading", async () => {
+    (assertTrainerCanActForClient as any).mockResolvedValue({
+      allowed: false,
+      status: 403,
+      body: { code: "not_your_client", message: "nope" },
+    });
+    expect((await handle("?scope=single")).status).toBe(403);
+    expect(listOpen).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown scope", async () => {
+    expect((await handle("?scope=everything")).status).toBe(422);
+    expect(listOpen).not.toHaveBeenCalled();
+  });
+});

@@ -1,0 +1,332 @@
+import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
+import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
+import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
+import { StubHealthAdapter } from "@/adapters/health";
+import { StubNotificationsAdapter } from "@/adapters/notifications";
+import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
+import type { Adapters } from "@/shared/types";
+import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import type { ProgramDetail, ProgramSummary } from "@/domain/models/program";
+import type { ApiError, Result } from "@/shared/errors";
+import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
+
+jest.mock("@/adapters/api", () => ({
+  ...jest.requireActual("@/adapters/api"),
+  getApiBaseUrl: () => "https://api.test",
+}));
+
+// Client Detail's focus: captured so a test can fire it (first one = mount).
+const mockFocus: { cb: (() => void) | null } = { cb: null };
+jest.mock("expo-router", () => {
+  const React = jest.requireActual("react") as typeof import("react");
+  return {
+    useFocusEffect: (cb: () => void) => {
+      mockFocus.cb = cb;
+      React.useEffect(() => cb(), [cb]);
+    },
+  };
+});
+
+const summary = (id: string, clients: number): ProgramSummary => ({
+  id,
+  name: id,
+  description: null,
+  durationWeeks: 12,
+  daysPerWeek: 4,
+  workoutCount: 2,
+  activeClientCount: clients,
+  createdAt: null,
+  updatedAt: null,
+});
+
+const LEAN: ProgramDetail = {
+  ...summary("p-lean", 2),
+  name: "Lean bulk",
+  workouts: [
+    {
+      id: "pw-1",
+      workoutId: "w-ua",
+      position: 0,
+      name: "Upper A",
+      estimatedDurationMinutes: 50,
+    },
+    {
+      id: "pw-2",
+      workoutId: "w-la",
+      position: 1,
+      name: "Lower A",
+      estimatedDurationMinutes: 60,
+    },
+  ],
+  assignments: [
+    {
+      id: "pa-1",
+      clientId: "c-sam",
+      clientName: "Sam Patel",
+      clientInitials: "SP",
+      avatarUrl: null,
+      startDate: "2026-11-01",
+      endDate: null,
+      status: "started",
+      currentWeek: 4,
+      scheduleMode: "sequence",
+      nextAssignmentId: "wa-3",
+      weekOfProgramme: { week: 2, of: 12 },
+      next: { workoutId: "w-la", workoutName: "Lower A", number: 4, of: 48 },
+    },
+    {
+      id: "pa-9",
+      clientId: "c-tom",
+      clientName: "Tom Reid",
+      clientInitials: "TR",
+      avatarUrl: null,
+      startDate: "2026-11-01",
+      endDate: null,
+      status: "started",
+      currentWeek: 4,
+    },
+  ],
+};
+
+function setup() {
+  const api = new InMemoryApiAdapter();
+  const auth = new InMemoryAuthAdapter();
+  auth.currentSession = {
+    accessToken: "tok",
+    refreshToken: "rtok",
+    userId: "coach-1",
+    email: "c@x.com",
+    expiresAt: Date.now() + 3_600_000,
+  };
+  const adapters: Adapters = {
+    api,
+    auth,
+    storage: new InMemoryStorageAdapter(),
+    health: new StubHealthAdapter(),
+    notifications: new StubNotificationsAdapter(),
+    netInfo: new InMemoryNetInfoAdapter(true),
+  };
+  api.programs = [summary("p-lean", 2), summary("p-draft", 0)];
+  const details: Record<string, Result<ProgramDetail, ApiError>> = {
+    "p-lean": { ok: true, value: LEAN },
+  };
+  const getProgram = jest.spyOn(api, "getProgram").mockImplementation(
+    async (id: string) =>
+      details[id] ?? {
+        ok: false,
+        error: { kind: "api", code: "not_found", message: "x", status: 404 },
+      },
+  );
+  return { api, adapters, details, getProgram };
+}
+
+function renderIt(adapters: Adapters, refreshKey = 0) {
+  const handlers = {
+    onAssignProgramme: jest.fn(),
+    onAssignWorkout: jest.fn(),
+    onStartSession: jest.fn(),
+  };
+  const utils = renderWithTheme(
+    <AdapterProvider adapters={adapters}>
+      <ClientProgrammesContainer
+        clientId="c-sam"
+        activeProgramme={null}
+        refreshKey={refreshKey}
+        {...handlers}
+      />
+    </AdapterProvider>,
+  );
+  return { ...utils, ...handlers };
+}
+
+describe("ClientProgrammesContainer (PER-140)", () => {
+  it("reads only programmes with clients, and shows this client's order", async () => {
+    const { adapters, getProgram } = setup();
+    const { findByText, getByText } = renderIt(adapters);
+    expect(
+      await findByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+    ).toBeTruthy();
+    expect(getProgram.mock.calls.map((c) => c[0])).toEqual(["p-lean"]);
+    expect(getByText("about 50 min · Done")).toBeTruthy();
+    expect(getByText("about 60 min · Next")).toBeTruthy();
+  });
+
+  it("a programme deleted meanwhile is skipped; other failures show the error", async () => {
+    const { adapters, api, details } = setup();
+    api.programs = [summary("p-lean", 2), summary("p-gone", 1)];
+    const first = renderIt(adapters);
+    expect(
+      await first.findByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+    ).toBeTruthy();
+    first.unmount();
+
+    details["p-lean"] = {
+      ok: false,
+      error: { kind: "api", code: "network", message: "offline" },
+    };
+    const second = renderIt(adapters);
+    expect(await second.findByTestId("client-programmes-error")).toBeTruthy();
+    expect(second.getByText("No programme")).toBeTruthy();
+
+    details["p-lean"] = { ok: true, value: LEAN };
+    await act(async () => {
+      fireEvent.press(second.getByTestId("client-programmes-retry"));
+    });
+    await waitFor(() =>
+      expect(
+        second.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+      ).toBeTruthy(),
+    );
+  });
+
+  it("re-reads when the screen refreshes", async () => {
+    const { adapters, getProgram } = setup();
+    const view = renderIt(adapters);
+    await view.findByText("Week 2 of 12 · 4 a week · workout 4 of 48");
+    const before = getProgram.mock.calls.length;
+    view.rerender(
+      <AdapterProvider adapters={adapters}>
+        <ClientProgrammesContainer
+          clientId="c-sam"
+          activeProgramme={null}
+          refreshKey={1}
+          onAssignProgramme={jest.fn()}
+          onAssignWorkout={jest.fn()}
+          onStartSession={jest.fn()}
+        />
+      </AdapterProvider>,
+    );
+    await waitFor(() =>
+      expect(getProgram.mock.calls.length).toBeGreaterThan(before),
+    );
+  });
+
+  it("a long sequence programme doesn't hide single workouts: they're their own read", async () => {
+    const { adapters, api } = setup();
+    // Client Detail's list would stop at these 20 sequence rows; the single
+    // after them must still show.
+    api.clientWorkoutAssignments["c-sam"] = [
+      ...Array.from({ length: 20 }, (_, i) => ({
+        assignmentId: `wa-seq-${i}`,
+        workoutId: i % 2 ? "w-la" : "w-ua",
+        name: i % 2 ? "Lower A" : "Upper A",
+        estimatedDurationMinutes: 50,
+        dueDate: null,
+        status: "assigned" as const,
+        isProgrammeOccurrence: true,
+        occurrenceIndex: i,
+        isSwapped: false,
+        sequenceIndex: i,
+      })),
+      {
+        assignmentId: "wa-core",
+        workoutId: "w-core",
+        name: "Core finisher",
+        estimatedDurationMinutes: 12,
+        dueDate: null,
+        status: "assigned",
+        isProgrammeOccurrence: false,
+        occurrenceIndex: null,
+        isSwapped: false,
+      },
+    ];
+    const { findByText } = renderIt(adapters);
+    expect(await findByText("Core finisher")).toBeTruthy();
+    expect(api.getClientSingleWorkoutsCalls).toEqual(["c-sam"]);
+  });
+
+  it("can't read the single workouts: the error, then Try again", async () => {
+    const { adapters, api } = setup();
+    const singles = jest
+      .spyOn(api, "getClientSingleWorkouts")
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { kind: "api", code: "network", message: "offline" },
+      });
+    const view = renderIt(adapters);
+    expect(await view.findByTestId("client-programmes-error")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByTestId("client-programmes-retry"));
+    });
+    await waitFor(() =>
+      expect(
+        view.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+      ).toBeTruthy(),
+    );
+    expect(singles).toHaveBeenCalledTimes(2);
+  });
+
+  it("re-reads single workouts and Next when Client Detail regains focus (Inspector Brad, #598)", async () => {
+    const { adapters, api, getProgram } = setup();
+    const single = {
+      assignmentId: "wa-core",
+      workoutId: "w-core",
+      name: "Core finisher",
+      estimatedDurationMinutes: 12,
+      dueDate: null,
+      status: "assigned" as const,
+      isProgrammeOccurrence: false,
+      occurrenceIndex: null,
+      isSwapped: false,
+    };
+    api.clientWorkoutAssignments["c-sam"] = [single];
+    const view = renderIt(adapters);
+    expect(await view.findByText("Core finisher")).toBeTruthy();
+    const programReads = getProgram.mock.calls.length;
+
+    // The coach starts Core finisher from here, finishes it, comes back.
+    api.clientWorkoutAssignments["c-sam"] = [];
+    await act(async () => {
+      mockFocus.cb?.();
+    });
+    await waitFor(() => expect(view.queryByText("Core finisher")).toBeNull());
+    expect(getProgram.mock.calls.length).toBeGreaterThan(programReads);
+  });
+
+  it("a failed re-read on focus keeps the loaded programmes and singles (Inspector Brad, #598)", async () => {
+    const { adapters, api, details } = setup();
+    api.clientWorkoutAssignments["c-sam"] = [
+      {
+        assignmentId: "wa-core",
+        workoutId: "w-core",
+        name: "Core finisher",
+        estimatedDurationMinutes: 12,
+        dueDate: null,
+        status: "assigned",
+        isProgrammeOccurrence: false,
+        occurrenceIndex: null,
+        isSwapped: false,
+      },
+    ];
+    const view = renderIt(adapters);
+    expect(await view.findByText("Core finisher")).toBeTruthy();
+    expect(
+      view.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+    ).toBeTruthy();
+
+    // Offline in the gym after a session: every re-read fails.
+    const offline = {
+      kind: "api" as const,
+      code: "network" as const,
+      message: "x",
+    };
+    details["p-lean"] = { ok: false, error: offline };
+    const singles = jest
+      .spyOn(api, "getClientSingleWorkouts")
+      .mockResolvedValue({ ok: false, error: offline });
+    await act(async () => {
+      mockFocus.cb?.();
+    });
+    await waitFor(() => expect(singles).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(view.queryByTestId("client-programmes-error")).toBeNull();
+    expect(view.getByText("Core finisher")).toBeTruthy();
+    expect(
+      view.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+    ).toBeTruthy();
+  });
+});

@@ -38,6 +38,7 @@ import { userSubscriptionQueryKey } from "@/ui/hooks/useMySubscription";
 import { SUBSCRIPTION_TIERS_QUERY_KEY } from "@/ui/hooks/useSubscriptionTiers";
 import type { ApiError, Result } from "@/shared/errors";
 import { fail, ok } from "@/shared/errors";
+import { noteHomeReadSent } from "@/domain/services/programmeOrder.service";
 
 export type BootstrapDeps = {
   api: Pick<ApiPort, "getBootstrap">;
@@ -107,6 +108,8 @@ export function staleBootstrapSections(
 type WriteContext = BootstrapDeps & {
   nowMs: number;
   profileRequestStart: ProfilePageRequestStart | null;
+  /** When the bootstrap request was sent (PER-140, Train's Next). */
+  requestSentMs?: number;
 };
 /** Writes a section; what it returns is stashed in the freshness cache. */
 type Writer<K extends BootstrapSectionKey> = (
@@ -115,7 +118,15 @@ type Writer<K extends BootstrapSectionKey> = (
 ) => unknown;
 
 const writers: { [K in BootstrapSectionKey]: Writer<K> } = {
-  home: (value, { storage, userId }) => storage.cacheHome(userId, value),
+  home: (value, { storage, userId, requestSentMs }) => {
+    storage.cacheHome(userId, value);
+    noteHomeReadSent(
+      userId,
+      requestSentMs === undefined
+        ? null
+        : new Date(requestSentMs).toISOString(),
+    );
+  },
   profile: (value, { storage, userId, profileRequestStart }) =>
     applyProfilePage(
       storage,
@@ -205,6 +216,7 @@ export async function runBootstrap(
   const profileRequestStart = requested.includes("profile")
     ? captureProfilePageRequestStart(storage, userId)
     : null;
+  const requestSentMs = now();
   const result = await api.getBootstrap({
     include: requested,
     ownerLibraryOnly: deps.ownerLibraryOnly,
@@ -215,6 +227,7 @@ export async function runBootstrap(
       ...deps,
       nowMs: now(),
       profileRequestStart,
+      requestSentMs,
     }),
   );
 }

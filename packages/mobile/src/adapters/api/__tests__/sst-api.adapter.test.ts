@@ -3103,3 +3103,42 @@ describe("completed session summary opt-in", () => {
     ).toBe(true);
   });
 });
+
+describe("SSTApiAdapter getClientSingleWorkouts (PER-140)", () => {
+  it("GETs ?scope=single and unwraps { data: { assignments } }", async () => {
+    const row = {
+      assignmentId: "wa-1",
+      workoutId: "w-1",
+      name: "Core",
+      estimatedDurationMinutes: null,
+      dueDate: null,
+      status: "assigned",
+      isProgrammeOccurrence: false,
+      occurrenceIndex: null,
+      isSwapped: false,
+    };
+    const fetchMock = installFetchMock(
+      async () =>
+        new Response(JSON.stringify({ data: { assignments: [row] } }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+    const result = await new SSTApiAdapter().getClientSingleWorkouts("c-1");
+    expect(result).toEqual({ ok: true, value: [row] });
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      "http://test.local/trainers/me/clients/c-1/workout-assignments?scope=single",
+    );
+  });
+
+  it("passes a failure through", async () => {
+    installFetchMock(
+      async () =>
+        new Response(JSON.stringify({ code: "not_your_client" }), {
+          status: 403,
+        }),
+    );
+    const result = await new SSTApiAdapter().getClientSingleWorkouts("c-1");
+    expect(result.ok).toBe(false);
+  });
+});

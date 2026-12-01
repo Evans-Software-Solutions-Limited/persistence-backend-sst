@@ -7,6 +7,7 @@ import type {
 } from "@/domain/models/clientRelationship";
 import type { ApiError, Result } from "@/shared/errors";
 import { useAuth } from "./useAuth";
+import { noteReadSent } from "@/domain/services/programmeOrder.service";
 
 const relationshipCache = new Map<string, ClientTrainerRelationship[]>();
 
@@ -72,7 +73,10 @@ export function useClientRelationships(
       const requestRevision = ++requestRevisionRef.current;
       const showSpinner = mode === "refresh" && !silent;
       if (showSpinner) setIsRefreshing(true);
+      const sentAt = new Date().toISOString();
       const result = await api.getClientRelationships(status);
+      // PER-140: Train's Next needs when this read was requested (#598).
+      if (result.ok) noteReadSent(result.value, sentAt);
       if (result.ok) {
         if (
           activeKeyRef.current !== requestKey ||
