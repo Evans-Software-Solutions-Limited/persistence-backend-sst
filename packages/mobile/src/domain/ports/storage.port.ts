@@ -97,6 +97,10 @@ import type {
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
 import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
+import type {
+  CoachCalendarCache,
+  MyCoachSessions,
+} from "@/domain/models/coachCalendar";
 
 /**
  * One row in the recent-sets cache. Keyed by (userId, exerciseId,
@@ -1537,6 +1541,14 @@ export interface StoragePort {
   ): void;
   /** Drop it when the server refuses access (coaching ended). */
   clearCachedCoachClientTraining(userId: string, clientId: string): void;
+
+  // -- PER-144 part 2 (APP-I2 on iPhone): calendar and bookings --
+  /** The coach's calendar range (`cached_coach_calendar`), or null. */
+  getCachedCoachCalendar(userId: string): CoachCalendarCache | null;
+  cacheCoachCalendar(userId: string, value: CoachCalendarCache): void;
+  /** The athlete's upcoming sessions (`cached_my_coach_sessions`), or null. */
+  getCachedMyCoachSessions(userId: string): MyCoachSessions | null;
+  cacheMyCoachSessions(userId: string, value: MyCoachSessions): void;
 
   // -- PER-155: Library → Resources "Shared with" --
   /** The coach's last read of who has each resource, or null. */

@@ -161,6 +161,10 @@ export const COACH_TODAY_TABLES = ["cached_coach_today"] as const;
 export const COACH_NOTIFICATION_SETTINGS_TABLES = [
   "cached_coach_notification_settings",
 ] as const;
+/** PER-144 the coach's calendar (visible week ± 2 weeks). */
+export const COACH_CALENDAR_TABLES = ["cached_coach_calendar"] as const;
+/** PER-144 the athlete's upcoming coach sessions. */
+export const MY_COACH_SESSIONS_TABLES = ["cached_my_coach_sessions"] as const;
 /** PER-155 Library → Resources "Shared with": who has each resource. */
 export const COACH_RESOURCE_SHARES_TABLES = [
   "cached_coach_resource_shares",

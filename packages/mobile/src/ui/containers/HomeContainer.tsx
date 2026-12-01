@@ -22,6 +22,9 @@ import type { RingDatum } from "@/domain/models/progress";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { HomePresenter } from "@/ui/presenters/HomePresenter";
+import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
+import { useMyCoachSessions } from "@/ui/hooks/useCoachCalendar";
+import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSection";
 
 /**
  * V2 Home container (06-progress-goals, STORY-001/002). Wires the cache-first
@@ -208,9 +211,22 @@ export function HomeContainer() {
   const refreshHabits = habitsState.refresh;
   const reloadHabits = habitsState.reload;
   const refreshWorkouts = workoutsState.refresh;
+  // PER-144: upcoming sessions with the athlete's coaches (only while
+  // coached; the coaches list is read from the cache, never fetched here).
+  const myCoaches = useMyCoaches({ enabled: false });
+  const coached = mode === "athlete" && myCoaches.coaches.length > 0;
+  const mySessions = useMyCoachSessions({ enabled: coached });
+  const coachSessions = useMyCoachSessionsSection({
+    sessions: mySessions,
+    showCoach: true,
+    enabled: coached,
+    testID: "home-coach-sessions",
+  });
+  const refreshCoachSessions = coachSessions.refresh;
   const onRefresh = useCallback(() => {
+    refreshCoachSessions();
     void Promise.all([refreshHome(), refreshHabits(), refreshWorkouts()]);
-  }, [refreshHome, refreshHabits, refreshWorkouts]);
+  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoachSessions]);
 
   // Escape hatch for a stuck Home error state (see HomePresenter's
   // `error && !home` branch): when the initial load fails hard (e.g. a 401
@@ -236,12 +252,13 @@ export function HomeContainer() {
   // SILENT so it refreshes in the background without flashing the pull-to-
   // refresh spinner on every tab return.
   const onFocusRefresh = useCallback(() => {
+    refreshCoachSessions();
     void Promise.all([
       refreshHome({ silent: true }),
       refreshHabits({ silent: true }),
       refreshWorkouts({ silent: true }),
     ]);
-  }, [refreshHome, refreshHabits, refreshWorkouts]);
+  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoachSessions]);
   useRefreshOnFocus(onFocusRefresh);
 
   // Steps has no explicit "log" action — it reflects into the Steps habit
@@ -388,6 +405,7 @@ export function HomeContainer() {
         onManageHabits={onManageHabits}
         onOpenProgramme={onOpenProgramme}
         onOpenCoach={noop}
+        coachSessions={coachSessions.element}
       />
     </>
   );

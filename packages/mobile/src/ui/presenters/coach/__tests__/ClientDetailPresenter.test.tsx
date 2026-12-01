@@ -222,6 +222,15 @@ describe("ClientDetailPresenter — header", () => {
     fireEvent.press(getByTestId("client-detail-more"));
     expect(props.onRemoveClient).toHaveBeenCalledTimes(1);
   });
+
+  // PER-144 part 2: the C4c header calendar button, only when wired.
+  it("shows the Schedule button only when it can open the sheet", () => {
+    const onSchedule = jest.fn();
+    const { getByTestId } = render({ onSchedule });
+    fireEvent.press(getByTestId("client-detail-schedule"));
+    expect(onSchedule).toHaveBeenCalledTimes(1);
+    expect(render().queryByTestId("client-detail-schedule")).toBeNull();
+  });
 });
 
 describe("ClientDetailPresenter — LiveSessionCTA (display-only)", () => {

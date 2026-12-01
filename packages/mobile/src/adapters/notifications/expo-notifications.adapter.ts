@@ -19,7 +19,10 @@
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { AppState } from "react-native";
-import { resolveNotificationRoute } from "@/application/notifications/deep-link";
+import {
+  COACH_SESSION_TYPE,
+  resolveNotificationRoute,
+} from "@/application/notifications/deep-link";
 import { chatRouteFromPush } from "@/application/notifications/chatPushRoute";
 import { runNativePermissionRequest } from "@/lib/nativePermissionQueue";
 import type {
@@ -59,6 +62,15 @@ function extractDeepLink(
   const notificationType = data?.notification_type ?? data?.type;
   if (notificationType === "friend_request")
     return resolveNotificationRoute(null, notificationType);
+  // PER-144: a session push opens that session in the Coach tab.
+  if (notificationType === COACH_SESSION_TYPE) {
+    const sessionId = data?.sessionId;
+    return resolveNotificationRoute(
+      null,
+      notificationType,
+      typeof sessionId === "string" ? sessionId : null,
+    );
+  }
   return typeof deepLink === "string" ? deepLink : null;
 }
 

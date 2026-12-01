@@ -1,0 +1,203 @@
+import type { ReactNode } from "react";
+import { Pressable } from "react-native";
+import { Text, View } from "@tamagui/core";
+
+/**
+ * Small shared pieces for the iPhone calendar (C4b), the schedule sheet
+ * (C4c), the session sheet and the athlete's upcoming sessions (PER-144
+ * part 2). Values follow the canvas C4 boards.
+ */
+
+export type PillKind =
+  | "done"
+  | "next"
+  | "cancelled"
+  | "declined"
+  | "accepted"
+  | "invited"
+  | null;
+
+const PILLS: Record<
+  Exclude<PillKind, null>,
+  { label: string; bg: string; color: string }
+> = {
+  done: { label: "Done", bg: "rgba(52,211,153,0.12)", color: "#34D399" },
+  next: { label: "Next", bg: "rgba(167,139,250,0.14)", color: "#C4B5FD" },
+  cancelled: {
+    label: "Cancelled",
+    bg: "rgba(138,138,152,0.14)",
+    color: "#C2C2CE",
+  },
+  declined: {
+    label: "Declined",
+    bg: "rgba(251,146,60,0.14)",
+    color: "#FB923C",
+  },
+  accepted: { label: "Going", bg: "rgba(52,211,153,0.12)", color: "#34D399" },
+  invited: {
+    label: "Invited",
+    bg: "rgba(167,139,250,0.14)",
+    color: "#C4B5FD",
+  },
+};
+
+/** Canvas `.pl`: a small rounded status label. */
+export function AgendaPillView(p: {
+  kind: Exclude<PillKind, null>;
+  /** Overrides the kind's own word (the coach reads "Accepted"). */
+  label?: string;
+  testID?: string;
+}) {
+  const spec = PILLS[p.kind];
+  return (
+    <View
+      paddingHorizontal={9}
+      height={22}
+      borderRadius={9999}
+      backgroundColor={spec.bg}
+      alignItems="center"
+      justifyContent="center"
+      testID={p.testID}
+    >
+      <Text
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={11.5}
+        color={spec.color}
+      >
+        {p.label ?? spec.label}
+      </Text>
+    </View>
+  );
+}
+
+/** C4c's label · value row ("Workout · Upper B"), pressable to choose. */
+export function ValueRow(p: {
+  label: string;
+  value: string;
+  onPress?: () => void;
+  expanded?: boolean;
+  testID: string;
+}) {
+  const inner = (
+    <View
+      flexDirection="row"
+      justifyContent="space-between"
+      gap={12}
+      paddingVertical={10}
+      borderBottomWidth={1}
+      borderBottomColor="$border"
+    >
+      <Text fontFamily="$body" fontSize={13} color="$text3">
+        {p.label}
+      </Text>
+      <Text
+        flexShrink={1}
+        fontFamily="$mono"
+        fontWeight="600"
+        fontSize={13}
+        color="$text"
+        textAlign="right"
+        numberOfLines={2}
+      >
+        {p.value}
+      </Text>
+    </View>
+  );
+  if (!p.onPress) return <View testID={p.testID}>{inner}</View>;
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityState={
+        p.expanded === undefined ? undefined : { expanded: p.expanded }
+      }
+      accessibilityLabel={`${p.label}: ${p.value}`}
+      testID={p.testID}
+    >
+      {inner}
+    </Pressable>
+  );
+}
+
+/** C4c's underline tabs (In person | Video call | Check-in call). */
+export function KindTabs<T extends string>(p: {
+  options: readonly { value: T; label: string }[];
+  value: T;
+  onChange(value: T): void;
+  testID: string;
+}) {
+  return (
+    <View
+      flexDirection="row"
+      gap={4}
+      borderBottomWidth={1}
+      borderBottomColor="$border"
+      accessibilityRole="tablist"
+      testID={p.testID}
+    >
+      {p.options.map((o) => {
+        const on = o.value === p.value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => p.onChange(o.value)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            testID={`${p.testID}-${o.value}`}
+          >
+            <View
+              height={38}
+              paddingHorizontal={10}
+              justifyContent="center"
+              borderBottomWidth={2}
+              borderBottomColor={on ? "$accentTrainer" : "transparent"}
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={13.5}
+                color={on ? "$text" : "$text3"}
+              >
+                {o.label}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A field's error line. */
+export function FieldError(p: { message?: string; testID: string }) {
+  if (!p.message) return null;
+  return (
+    <Text
+      fontFamily="$body"
+      fontSize={12}
+      color="$error"
+      marginTop={4}
+      accessibilityRole="alert"
+      testID={p.testID}
+    >
+      {p.message}
+    </Text>
+  );
+}
+
+/** Label over a field, as C4c draws Date / Time / Length / Where. */
+export function LabeledField(p: {
+  label: string;
+  flex: number;
+  children: ReactNode;
+}) {
+  return (
+    <View flex={p.flex} gap={6}>
+      <Text fontFamily="$body" fontWeight="600" fontSize={12} color="$text2">
+        {p.label}
+      </Text>
+      {p.children}
+    </View>
+  );
+}
