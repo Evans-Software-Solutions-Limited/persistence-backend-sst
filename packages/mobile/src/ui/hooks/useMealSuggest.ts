@@ -72,6 +72,14 @@ export type UseMealSuggest = {
   readonly retry: () => Promise<void>;
   /** Back to `idle` with no result — used when the sheet reopens. */
   readonly reset: () => void;
+  /**
+   * PER-157: show a stored result again (reopening Mealprint) as if `input`
+   * had just produced it. No call is made. Ignored while a call is out.
+   */
+  readonly restore: (
+    input: MealSuggestInput,
+    result: MealSuggestResult,
+  ) => void;
 };
 
 /**
@@ -199,5 +207,16 @@ export function useMealSuggest(): UseMealSuggest {
     setFailure(null);
   }, []);
 
-  return { stage, result, failure, run, retry, reset };
+  const restore = useCallback(
+    (input: MealSuggestInput, stored: MealSuggestResult) => {
+      if (inFlightRef.current) return;
+      lastInputRef.current = input;
+      setFailure(null);
+      setResult(stored);
+      setStage("ready");
+    },
+    [],
+  );
+
+  return { stage, result, failure, run, retry, reset, restore };
 }

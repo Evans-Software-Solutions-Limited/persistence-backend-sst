@@ -555,6 +555,16 @@ describe("MealprintDayPresenter (N19/N20)", () => {
     expect(p.onShoppingList).toHaveBeenCalled();
   });
 
+  it("says Add to shopping list saves the day as a plan first (PER-157)", () => {
+    const { getByTestId, getByText } = renderWithTheme(
+      <MealprintDayPresenter {...day()} />,
+    );
+    expect(getByTestId("mealprint-day-shopping-note")).toBeTruthy();
+    expect(
+      getByText("Saves this day as a plan, then adds it to your list"),
+    ).toBeTruthy();
+  });
+
   it("blocked: one disabled button saying why", () => {
     const p = day({ blockedLabel: "Swap the flagged meal to continue" });
     const { getByText, queryByTestId } = renderWithTheme(
@@ -562,6 +572,7 @@ describe("MealprintDayPresenter (N19/N20)", () => {
     );
     expect(getByText("Swap the flagged meal to continue")).toBeTruthy();
     expect(queryByTestId("mealprint-day-save")).toBeNull();
+    expect(queryByTestId("mealprint-day-shopping-note")).toBeNull();
   });
 
   it("an error with a way out", () => {

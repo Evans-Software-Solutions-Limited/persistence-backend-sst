@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, type Href } from "expo-router";
 import { useForm } from "react-hook-form";
+import { View } from "@tamagui/core";
 import { getApiBaseUrl } from "@/adapters/api";
 import { localIdFactory } from "@/application/commands/localId";
 import {
@@ -22,6 +23,7 @@ import {
   type MealPlan,
   type NotWantedMeal,
   type PlanSwapMeal,
+  type PlanGenerateMealSlot,
 } from "@/domain/models/mealprint";
 import type { NutritionEntry } from "@/domain/models/nutrition";
 import type { NutritionPlan } from "@/domain/models/nutritionPlans";
@@ -70,6 +72,8 @@ import { usePlanAccept } from "@/ui/hooks/usePlanAccept";
 import { usePlanGenerate } from "@/ui/hooks/usePlanGenerate";
 import { usePlanSwap } from "@/ui/hooks/usePlanSwap";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
+import { useRecentMealprint } from "@/ui/hooks/useRecentMealprint";
+import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { MealprintDayPresenter } from "@/ui/presenters/mealprint/MealprintDayPresenter";
 import {
   MealprintLoggedPresenter,
@@ -294,6 +298,46 @@ export function MealprintDayContainer({
     preferences.data,
     effort,
   ]);
+
+  // PER-157: reopening Mealprint shows the last day made today (also one the
+  // person cancelled, which the server finished and kept), with the options
+  // that made it. This is the only place a stored day is used: Generate
+  // always makes a fresh AI call (Brad, 30 Nov).
+  //
+  // Skipped unless the stored day was made from exactly what Generate would
+  // send now: the same Your meals, or none on both sides. That catches Your
+  // meals set up, changed or cleared since (Inspector Brad, #593); the server
+  // can't, because `meals` is a request option, not part of its state hash.
+  const recent = useRecentMealprint(
+    "plan_generate",
+    today,
+    online,
+    ({ request, result }) => {
+      if (generate.stage !== "idle" || step !== "config") return;
+      if (
+        !sameGenerateMeals(mealsForGenerate(userMeals.meals), request.meals)
+      ) {
+        return;
+      }
+      if (request.effortLevel !== null) setEffortLevel(request.effortLevel);
+      steerForm.setValue("steer", request.steer ?? "");
+      generate.restore(
+        {
+          planDate: request.planDate ?? today,
+          ...(request.meals !== null
+            ? { meals: request.meals }
+            : request.mealsPerDay !== null
+              ? { mealsPerDay: request.mealsPerDay }
+              : {}),
+          ...(request.effortLevel !== null
+            ? { effortLevel: request.effortLevel }
+            : {}),
+          ...(request.steer ? { steer: request.steer } : {}),
+        },
+        result,
+      );
+    },
+  );
 
   useEffect(() => {
     if (generate.stage !== "ready" || generate.result === null) return;
@@ -873,6 +917,10 @@ export function MealprintDayContainer({
     );
   }
 
+  if (recent.checking) {
+    return <MealprintRestoring testID="mealprint-day-restoring" />;
+  }
+
   return (
     <MealprintHomePresenter
       tab="day"
@@ -909,5 +957,39 @@ export function MealprintDayContainer({
       onSubmit={onGenerate}
       submitDisabled={!online}
     />
+  );
+}
+
+/** The first frame while the last day is fetched (PER-157). */
+function MealprintRestoring({ testID }: { testID: string }) {
+  return (
+    <View
+      flex={1}
+      backgroundColor="$bg"
+      alignItems="center"
+      justifyContent="center"
+      testID={testID}
+    >
+      <PLogoDrawLoader />
+    </View>
+  );
+}
+
+/**
+ * Whether Your meals as Generate would send them now match the ones a stored
+ * day was made from: both none, or the same names and slots in the same order
+ * (compared field by field, since the server's JSON may order keys
+ * differently).
+ */
+function sameGenerateMeals(
+  current: readonly PlanGenerateMealSlot[] | null,
+  stored: readonly PlanGenerateMealSlot[] | null,
+): boolean {
+  if (current === null || stored === null) return current === stored;
+  return (
+    current.length === stored.length &&
+    current.every(
+      (m, i) => m.name === stored[i]!.name && m.logSlot === stored[i]!.logSlot,
+    )
   );
 }

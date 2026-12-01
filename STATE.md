@@ -1,5 +1,43 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-30 — Mealprint: show the last result on reopen; "Add to shopping list" says it saves a plan ([PER-157](https://linear.app/evans-software-solutions/issue/PER-157); branch `claude/per-157-mealprint-cache`)
+
+Brad's 29 Nov decisions on the PER-134 canvas differences, then his 30 Nov
+ruling: **an explicit Generate always makes a fresh AI call**; the store is
+only for showing a result again when Mealprint is reopened. Backend + mobile,
+additive, no native change. Migration `20261130101500_mealprint_result_cache.sql`
+(not run; rollback in `supabase/rollbacks/`).
+
+- **Table** `mealprint_result_cache`: one row per (user, kind, input hash);
+  kind `meal_suggest` | `plan_generate`; `state_hash`, `local_date`,
+  `request` and `result` (the response `data`). Drizzle in
+  `packages/db/src/mealprintCacheSchema.ts`. Rows past the window are pruned
+  on write (the writer's own rows only).
+- **Hashes** (`nutrition/mealprint/ai/resultCache.ts`): sha256 of canonical
+  JSON. State = target + preferences (+ the day's logged food for One meal;
+  plan-generate never reads the log). Input = state + request options.
+- **Window:** same phone day (`date` / `planDate`; server UTC day when an old
+  phone omits planDate) and under 3 hours (`MEALPRINT_CACHE_TTL_MS`).
+- **Handlers:** meal-suggest and plan-generate keep every successful model
+  result before replying (so a cancelled call that finished is kept) and
+  never answer from the store. The write is bounded by
+  `KEEP_RESULT_TIMEOUT_MS` (1 s, Inspector Brad #593) so it can't push a
+  charged answer past the gateway timeout; failures are logged only. A write
+  slower than 1 s is usually lost (Lambda freezes after the reply) and is
+  logged as `[mealprint-cache] event=write_abandoned` for a metric filter.
+- **Route** `GET /nutrition/ai/mealprint/recent?kind=&date=` (end of
+  `nutritionRoutes`): newest fresh row for the day while its state hash still
+  matches; `meal_ai`-gated; no AI call; `{ data: null }` otherwise.
+- **Mobile:** on open (online) `useRecentMealprint` fetches the last result and
+  `restore`s it into `useMealSuggest` / `usePlanGenerate` with its options (a
+  loader frame while checking). Whole day restores only when the stored day's
+  Your meals equal what Generate would send now (both none, or the same names
+  and slots). Suggest / Generate / Try again send no cache flag. The builder
+  has a line under "Add to shopping list": "Saves this day as a plan, then
+  adds it to your list".
+- Not verified: Lambda finishing after the phone disconnects (expected for
+  API Gateway + Lambda, not tested on staging), any device run, staging.
+
 ### 2026-11-29 — Chat push devices through the server; release after offline sign-out ([PER-153](https://linear.app/evans-software-solutions/issue/PER-153); branch `claude/per-153-chat-device-release`)
 
 Fixes the #584 gap: a phone that signed out offline (or before chat
@@ -167,6 +205,7 @@ mobile change.
 - Not verified: any browser run, staging data, the `next` read against a real
   database (unit-tested with stubs only).
 
+
 ### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)
 
 Brad's 29 Nov decisions on PER-138's canvas differences. Web + mobile only;
@@ -245,6 +284,87 @@ section title plus a neutral line (web "Not on the web yet.", iPhone dashed
   active rows via `rowSlots`.
 - **Checks:** prettier, web typecheck/lint/build/test:unit, mobile
   typecheck/lint/test:unit (see the PR).
+
+### 2026-11-29 — BE: AI weekly summary as a shared cache, generated on read ([PER-156](https://linear.app/evans-software-solutions/issue/PER-156); branch `claude/per-156-ai-summary-cache`)
+
+Backend only, additive. Builds on PER-115 (#576). Brad's 29 Nov decisions.
+
+- **Read:** new `GET /trainers/me/clients/:clientId/ai-summary`; the 1.2.0
+  `POST` (same path, `{ manual? }`) runs the same `readWeeklySummary`
+  (`trainers/services/weeklySummaryRead.ts`). Gates: `resolveCoachScope`
+  (403) → `ai_access` (402) → first week → read-audit → cache.
+- **First week:** now 7 days after the relationship's `activated_at`
+  (`firstSummaryOn = start + 7`), replacing PER-115's "Monday after the first
+  full week". `state: 'firstWeek'` + `firstSummaryOn`, no reads, no AI.
+- **Cache:** the latest `client_ai_summaries` row in the current coaching
+  cycle (`getLatest` joins the active relationship, `generated_at >=
+  activated_at`). Every device and the client-detail aggregate (module g, now
+  `getLatest`) see it. New column `evidence_key` (`v1:` + sha256 of the
+  key-sorted evidence).
+- **Rule** (`weeklySummaryCache.ts`): (1) a row already generated for today's
+  concluded client-local day → serve (daily cap, UNIQUE(trainer, client,
+  covers_date)); (2) under 24h old → serve without reading evidence
+  (`manual` skips only this); (3) load evidence, same key → serve; different →
+  regenerate. Switched-off areas are never loaded, so they can't trigger one.
+  No evidence → cached row kept, or `summary: null` with no AI call.
+- **One AI call:** lease table `client_ai_summary_claims` (PK trainer+client,
+  `claim_token`, `claimed_until`), claimed by one `INSERT … ON CONFLICT DO
+  UPDATE … WHERE claimed_until < now`. Losers serve the cache with
+  `refreshing: true`, or (no cache) poll for the winner's row up to 15s then
+  `state: 'generating'`. With a cache, the holder waits 8s for the AI, else
+  serves the cache `refreshing: true` (no background work in Lambda; an
+  unfinished lease expires after 60s). AI failure / ceiling / budget → cache
+  if any, else the old 503/429s.
+- **Response additions:** `state` gains `'generating'`; new `refreshing`.
+  `coversDate` is now the cached row's day. `canManualRefresh` = today's
+  generation unspent and under the per-coach ceiling. `updateRefresh`/
+  `getForDay` removed; manual refresh no longer gets a second call per day.
+- **Migration:** `20261129231500_client_ai_summary_cache.sql` (+ rollback).
+  Not run anywhere.
+- Tests: `weeklySummaryCache.integration.test.ts` (PGlite: first week, two
+  devices, concurrent reads = 1 call, regeneration, 24h, daily cap, switch
+  gating, 403/isolation, lease expiry, migration up/down/up), handler unit
+  suite rewritten, `weeklySummaryCache.test.ts`.
+- Not verified: real Bedrock, staging, Lambda behaviour of the timed-out
+  generation.
+- **Fix round (#585 Inspector leads, 30 Nov):**
+  - 1.2.0 contract: the aggregate (module g) shows the cached row only while
+    the read would serve it as it is (generated today, under 24h old, or kept
+    by today's evidence check, `aggregateShowsCached`); otherwise
+    `summary: null`, so the 1.2.0 lazy POST fires and the read decides.
+    New nullable column `client_ai_summaries.confirmed_covers_date` (same
+    migration, not run), set when the read reuses a row because the evidence
+    still matched or there was none, so the aggregate keeps showing it that
+    day instead of re-POSTing on every open. The read's own rule is unchanged
+    (it still checks evidence past 24h, so a switch flip still regenerates).
+  - After winning the lease the read calls `getLatest` again; a row generated
+    today or with the same evidence key is served and the lease released (no
+    second AI call or usage charge).
+  - `canManualRefresh` is false on both reads once today's check has kept the
+    row (`regenerateCouldRun`). Reverted in the second round below.
+- **Fix round 2 (#585 Inspector leads on 78f595c, 30 Nov):**
+  - `keptToday` no longer hides Regenerate: evidence changes during the day (a
+    check-in submitted today is inside the rolling 7 days; late-synced logs).
+    `regenerateCouldRun` is now only "today's generation unspent"; a tap with
+    unchanged evidence keeps the row and spends nothing. `confirmed_covers_date`
+    now only stops the 1.2.0 aggregate hiding the row.
+  - Every read answer that returns the cached row records it as shown today
+    (`confirmShown`): the daily ceiling, the AI budget, a lost lease, the 8s
+    inline-wait timeout and an AI failure, as well as the evidence keep. A
+    1.2.0 card (which ignores the POST response) now shows the cached summary
+    on those fallbacks instead of going blank and re-POSTing on every open.
+    A peer's new row still replaces it (generated today wins). Trade-off: after
+    an AI failure the 1.2.0 phone doesn't auto-retry that day; Regenerate is
+    offered.
+  - Tests: integration cases for a check-in after today's keep (Regenerate
+    offered, regenerates) and for each fallback on 1.2.0 (ceiling, budget,
+    lease, AI failure); all failed on 78f595c.
+- **Fix round 3 (#585 Inspector lead on 049d52d, 30 Nov):** Regenerate is
+  withdrawn when the coach's #525 AI budget is spent: `hasAiBudget` added to
+  the aggregate's `coachCanSpendOnSummary` and to the read's `serve()` (a tap
+  would only hit the budget gate). The cached row is still served. The budget
+  integration case now asserts `canManualRefresh === false` (failed on
+  049d52d).
 
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 
