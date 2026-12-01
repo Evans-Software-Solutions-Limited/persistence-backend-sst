@@ -38,6 +38,11 @@ export interface RosterClient {
   lastSeenAt: string | null;
   relationshipId?: string | null;
   initiatedBy?: "trainer" | "client" | null;
+  /**
+   * PER-114 / PER-127: per tracked area over the last 7 days. `{}` = nothing
+   * tracked; null for a pending client; absent from an older server.
+   */
+  adherenceByArea?: AdherenceByArea | null;
 }
 
 export type InviteStatus = "active" | "used" | "expired";
@@ -564,11 +569,54 @@ export interface CalorieAdherence {
   daysOnTarget: number;
   daysCounted: number;
   daysNotLogged: number;
+  /** PER-127: oldest first, one per day in the window (yesterday back 6). */
+  perDay?: CalorieDay[];
 }
 
 export interface ClientAdherence {
   asOf: string;
   calories?: CalorieAdherence;
+  /** PER-127: present only when the coach tracks training. */
+  training?: TrainingAdherence;
+}
+
+// ─── Per-area adherence (PER-114 computeAdherence, read by PER-127) ─────────
+
+export type TrainingState = "met" | "behind" | "noTarget";
+
+export interface TrainingAdherence {
+  from: string;
+  to: string;
+  /** sessions_per_week; null = no target set. */
+  target: number | null;
+  done: number;
+  /** e.g. "3 of 4 in the last 7 days". */
+  label: string;
+  state: TrainingState;
+}
+
+export type CalorieDayResult =
+  | "on"
+  | "over"
+  | "under"
+  | "notLogged"
+  | "noTarget"
+  | "beforeCoaching";
+
+export interface CalorieDay {
+  date: string;
+  kcal: number | null;
+  targetKcal: number | null;
+  result: CalorieDayResult;
+}
+
+/** Roster `adherenceByArea`: an area key only when that area is tracked. */
+export interface AdherenceByArea {
+  training?: Pick<TrainingAdherence, "done" | "target" | "label" | "state">;
+  calories?: Pick<
+    CalorieAdherence,
+    "daysOnTarget" | "daysCounted" | "daysNotLogged"
+  >;
 }
 
 /** `POST …/recipes/:recipeId/share`. */
@@ -599,6 +647,13 @@ export interface ChatChannel {
 export interface WorkoutSummary {
   id: string;
   name: string;
+}
+
+/** `GET /clients/:clientId/body-trend` point (oldest first). PER-127 C8a. */
+export interface BodyTrendPoint {
+  date: string;
+  weightKg: number | null;
+  bodyFat: number | null;
 }
 
 /** PER-155: who currently has one library resource (`GET /trainers/me/resources/shared-with`). */

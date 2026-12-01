@@ -44,6 +44,7 @@ import type {
   ChatChannel,
   ChatToken,
   WorkoutSummary,
+  BodyTrendPoint,
   ResourceShares,
 } from "./types";
 
@@ -704,6 +705,13 @@ export const coachApi = {
       )
     ).data,
 
+  /** PER-127 (C8a Weight line): a client's weigh-ins over the last 7 days. */
+  clientBodyTrend: async (clientId: string) =>
+    (
+      await coachFetch<Data<BodyTrendPoint[]>>(
+        `/clients/${encodeURIComponent(clientId)}/body-trend?window=7d`,
+      )
+    ).data,
   /** PER-155: which clients currently have each library resource (C5b). */
   resourceShares: async () =>
     (

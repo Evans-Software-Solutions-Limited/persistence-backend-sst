@@ -483,6 +483,8 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
     expect(view.queryByText(/Sent \w+ ago|days ago|Sent today/)).toBeNull();
     expect(view.getByText("Plan meals logged this week: 19")).toBeTruthy();
     expect(view.getByText("5 of 7 days on target · 1 not logged")).toBeTruthy();
+    // PER-127: no days from the server keeps the one-line section.
+    expect(view.queryByTestId("client-nutrition-days")).toBeNull();
     fireEvent.press(view.getByTestId("client-plan-asg-train"));
     expect(view.getByText("Against Sam’s target")).toBeTruthy();
     expect(view.getByText("Meals · 2")).toBeTruthy();
@@ -490,6 +492,29 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
     expect(mockRouter.push).toHaveBeenCalledWith(
       `/(app)/coach-meal-plans/edit?id=${TRAIN.id}&client=c1&clientName=Sam%20Patel`,
     );
+  });
+
+  it("PER-127: the per-day list takes the place of the calories line", async () => {
+    const h = setupCoachForms();
+    seedClient(h);
+    h.api.coachCalorieAdherence.c1 = {
+      daysOnTarget: 1,
+      daysCounted: 2,
+      daysNotLogged: 1,
+      perDay: [
+        { date: "2026-11-23", kcal: 2530, targetKcal: 2500, result: "on" },
+        {
+          date: "2026-11-24",
+          kcal: null,
+          targetKcal: 2500,
+          result: "notLogged",
+        },
+      ],
+    };
+    const view = open(h);
+    expect(await view.findByText("7 days · 1 on target")).toBeTruthy();
+    expect(view.getByText("+30")).toBeTruthy();
+    expect(view.queryByTestId("client-nutrition-calories")).toBeNull();
   });
 
   it("no plans and no target", async () => {

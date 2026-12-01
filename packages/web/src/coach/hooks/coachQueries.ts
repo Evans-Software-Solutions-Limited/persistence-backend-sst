@@ -49,6 +49,10 @@ export const coachKeys = {
   foodSearch: (query: string) => ["coach", "food-search", query] as const,
   chatChannels: ["coach", "chat-channels"] as const,
   workouts: ["coach", "workouts"] as const,
+  // PER-127: the C8a expanded row's Weight and Next session lines.
+  clientBodyTrend: (clientId: string) =>
+    ["coach", "client-body-trend", clientId] as const,
+  nextSessions: ["coach", "next-sessions"] as const,
   // PER-155: Library → Resources "Shared with".
   resourceShares: ["coach", "resource-shares"] as const,
 };

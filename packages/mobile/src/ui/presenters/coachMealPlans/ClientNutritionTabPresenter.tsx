@@ -8,6 +8,8 @@ import {
   StatusPill,
   type PillTone,
 } from "@/ui/presenters/coachForms/kit";
+import type { CoachCalorieAdherence } from "@/domain/models/coachMealPlans";
+import { CalorieDaysPresenter } from "@/ui/presenters/coach/AdherencePresenters";
 
 export type NutritionPlanRow = {
   assignmentId: string;
@@ -37,6 +39,11 @@ export type ClientNutritionTabProps = {
   onMore: (assignmentId: string) => void;
   onShareRecipe: () => void;
   onRetry: () => void;
+  /**
+   * PER-127: the calorie report with its days. When it has days, the
+   * per-day list (C3.2b) takes the place of the one-line calories section.
+   */
+  calorieDays?: CoachCalorieAdherence | null;
 };
 
 /** C3.2b iPhone · Nutrition: the client's target, their plans, adherence. */
@@ -167,7 +174,9 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
         </LinkButton>
       </View>
 
-      {p.calories ? (
+      {p.calorieDays?.perDay?.length ? (
+        <CalorieDaysPresenter calories={p.calorieDays} />
+      ) : p.calories ? (
         <View marginTop={12} testID="client-nutrition-calories">
           <EyebrowHead title="Calories · last 7 days" />
           <Text fontFamily="$body" fontSize={14} color="$text">

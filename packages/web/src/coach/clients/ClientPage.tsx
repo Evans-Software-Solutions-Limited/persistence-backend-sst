@@ -37,6 +37,7 @@ import { IconChat } from "../ui/icons";
 import { ClientTabs, type ClientTab } from "./ClientTabs";
 import { ClientMessagesTab } from "../chat/MessagesPage";
 import { ClientOverviewView } from "./ClientOverview";
+import { ThisWeekBandContainer } from "./Adherence";
 import { ClientTrainingView } from "./ClientTraining";
 import { MusclesContainer } from "../training/MusclesContainer";
 
@@ -110,6 +111,8 @@ export function ClientPage() {
                 place="overview"
               />
             ),
+            // PER-127: the This week band (C10f).
+            thisWeek: <ThisWeekBandContainer client={client} />,
           }}
         />
       ) : selected === "Training" ? (
