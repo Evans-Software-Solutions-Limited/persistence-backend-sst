@@ -88,6 +88,23 @@ export function noteSessionSynced(
   if (!sessionSyncs.has(serverId)) sessionSyncs.set(serverId, { at, sentAt });
 }
 
+/**
+ * When a session's POST FIRST left the phone, kept across replays: an
+ * earlier attempt may have saved it on the server and only lost its
+ * response (#598). A replay with no note from this run (the app restarted)
+ * counts from when the session was queued. Returns the time to use.
+ */
+const sessionDispatches = new Map<string, string>();
+export function noteSessionDispatched(
+  localId: string,
+  at: string,
+  { replay, queuedAt }: { replay: boolean; queuedAt: string },
+): string {
+  const first = sessionDispatches.get(localId) ?? (replay ? queuedAt : at);
+  sessionDispatches.set(localId, first);
+  return first;
+}
+
 /** `sessions` with `syncedAt` filled in from the sync layer's notes. */
 export function withSyncTimes(
   sessions: readonly LocalCompletion[],

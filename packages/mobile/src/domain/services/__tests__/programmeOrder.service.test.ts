@@ -7,6 +7,7 @@ import {
   isNewerThanRead,
   isUnsettledRead,
   noteHomeReadSent,
+  noteSessionDispatched,
   noteReadSent,
   noteSessionSynced,
   readSentAt,
@@ -264,5 +265,28 @@ describe("sync time (Inspector Brad, #598)", () => {
         "2026-11-30T10:30:30.000Z",
       ),
     ).toBe(false);
+  });
+
+  it("noteSessionDispatched keeps the first dispatch; a replay with no note counts from queueing", () => {
+    const queued = "2026-11-30T09:00:00.000Z";
+    expect(
+      noteSessionDispatched("local-d1", "2026-11-30T10:00:00.000Z", {
+        replay: false,
+        queuedAt: queued,
+      }),
+    ).toBe("2026-11-30T10:00:00.000Z");
+    expect(
+      noteSessionDispatched("local-d1", "2026-11-30T10:05:00.000Z", {
+        replay: true,
+        queuedAt: queued,
+      }),
+    ).toBe("2026-11-30T10:00:00.000Z");
+    // First seen as a replay (an attempt in an earlier app run).
+    expect(
+      noteSessionDispatched("local-d2", "2026-11-30T10:05:00.000Z", {
+        replay: true,
+        queuedAt: queued,
+      }),
+    ).toBe(queued);
   });
 });

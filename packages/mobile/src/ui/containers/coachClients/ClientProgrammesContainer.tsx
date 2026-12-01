@@ -48,6 +48,9 @@ export function ClientProgrammesContainer({
   const [retry, setRetry] = useState(0);
   const [focus, setFocus] = useState(0);
   const request = useRef(0);
+  // A failed re-read (focus, refresh) keeps what's on screen: the error
+  // shows only when nothing has loaded yet (#598).
+  const loaded = useRef({ details: false, singles: false });
 
   // Programmes with clients on them; the detail says which client.
   const liveIds = useMemo(
@@ -83,8 +86,10 @@ export function ClientProgrammesContainer({
       const broken = results.some(
         (r) => !r.ok && r.error.status !== 404 && r.error.code !== "not_found",
       );
+      if (broken && loaded.current.details) return;
       setFailed(broken);
       setDetails(broken ? null : ok);
+      if (!broken) loaded.current.details = true;
     });
   }, [api, idsKey, programs.data, refreshKey, retry, focus]);
 
@@ -92,8 +97,13 @@ export function ClientProgrammesContainer({
     const mine = ++singlesRequest.current;
     void api.getClientSingleWorkouts(clientId).then((result) => {
       if (mine !== singlesRequest.current) return;
-      setSinglesFailed(!result.ok);
-      if (result.ok) setSingles(result.value);
+      if (!result.ok) {
+        if (!loaded.current.singles) setSinglesFailed(true);
+        return;
+      }
+      loaded.current.singles = true;
+      setSinglesFailed(false);
+      setSingles(result.value);
     });
   }, [api, clientId, refreshKey, retry, focus]);
 

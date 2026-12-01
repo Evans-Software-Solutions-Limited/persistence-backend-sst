@@ -284,4 +284,49 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     await waitFor(() => expect(view.queryByText("Core finisher")).toBeNull());
     expect(getProgram.mock.calls.length).toBeGreaterThan(programReads);
   });
+
+  it("a failed re-read on focus keeps the loaded programmes and singles (Inspector Brad, #598)", async () => {
+    const { adapters, api, details } = setup();
+    api.clientWorkoutAssignments["c-sam"] = [
+      {
+        assignmentId: "wa-core",
+        workoutId: "w-core",
+        name: "Core finisher",
+        estimatedDurationMinutes: 12,
+        dueDate: null,
+        status: "assigned",
+        isProgrammeOccurrence: false,
+        occurrenceIndex: null,
+        isSwapped: false,
+      },
+    ];
+    const view = renderIt(adapters);
+    expect(await view.findByText("Core finisher")).toBeTruthy();
+    expect(
+      view.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+    ).toBeTruthy();
+
+    // Offline in the gym after a session: every re-read fails.
+    const offline = {
+      kind: "api" as const,
+      code: "network" as const,
+      message: "x",
+    };
+    details["p-lean"] = { ok: false, error: offline };
+    const singles = jest
+      .spyOn(api, "getClientSingleWorkouts")
+      .mockResolvedValue({ ok: false, error: offline });
+    await act(async () => {
+      mockFocus.cb?.();
+    });
+    await waitFor(() => expect(singles).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(view.queryByTestId("client-programmes-error")).toBeNull();
+    expect(view.getByText("Core finisher")).toBeTruthy();
+    expect(
+      view.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+    ).toBeTruthy();
+  });
 });

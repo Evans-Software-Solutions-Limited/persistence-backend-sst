@@ -60,6 +60,11 @@ endpoint, migration or native change, so 1.2.0 phones are unaffected.
   read sent while it was in flight is unsettled (`isUnsettledRead`), so Train
   reads once more instead of guessing. The server's answer to a read sent
   after the sync is the truth.
+- **Fix round 3 (#598):** `syncSentAt` is the session record's FIRST
+  dispatch, kept across replays (`noteSessionDispatched`; a replay with no
+  note from this run counts from `createdAt`). A failed background re-read
+  of the Programmes slot keeps what's loaded; the error shows only when
+  nothing has loaded.
 
 ### 2026-11-30 — Mealprint: show the last result on reopen; "Add to shopping list" says it saves a plan ([PER-157](https://linear.app/evans-software-solutions/issue/PER-157); branch `claude/per-157-mealprint-cache`)
 
