@@ -14,6 +14,7 @@ import { toneHex, type Tone } from "@/ui/components/foundation/tones";
 import { ProgrammeCard, Section } from "@/ui/components/composite";
 import {
   IconBack,
+  IconCalendar,
   IconEdit,
   IconInfo,
   IconMessage,
@@ -148,6 +149,8 @@ export type ClientDetailProps = {
   overviewSlots?: ClientOverviewSlots;
   /** PER-151: a section link opens one of the client's tabs. */
   onOpenTab?: (tab: OverviewLinkTab) => void;
+  /** PER-144: the header calendar button opens the C4c schedule sheet. */
+  onSchedule?: () => void;
 };
 
 /** PER-151: the tabs an Overview section links to. */
@@ -259,6 +262,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
           onBack={onBack}
           onRemoveClient={onRemoveClient}
           onMessage={props.onMessage}
+          onSchedule={props.onSchedule}
         />
         {props.tabStrip}
 
@@ -400,6 +404,7 @@ function ClientHeader({
   onBack,
   onRemoveClient,
   onMessage,
+  onSchedule,
 }: {
   detail: ClientDetail | null;
   fallbackName: string | null;
@@ -407,6 +412,7 @@ function ClientHeader({
   onBack: () => void;
   onRemoveClient: () => void;
   onMessage?: () => void;
+  onSchedule?: () => void;
 }) {
   // QA-15 (device-QA batch, BRIEF-7): a `??` chain doesn't catch an empty
   // string (onboarding may not have set a name yet), so fall back explicitly
@@ -459,6 +465,15 @@ function ClientHeader({
           </View>
         </Pressable>
         <View flexDirection="row" gap={6}>
+          {onSchedule ? (
+            <IconBtn
+              icon={<IconCalendar size={17} />}
+              tone="ghost"
+              accessibilityLabel="Schedule a session"
+              testID="client-detail-schedule"
+              onPress={onSchedule}
+            />
+          ) : null}
           <IconBtn
             icon={<IconMessage size={17} />}
             tone="ghost"

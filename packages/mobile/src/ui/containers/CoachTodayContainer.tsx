@@ -27,6 +27,7 @@ import {
   type TodayRowVM,
 } from "@/ui/presenters/coachNotifications/CoachTodayPresenter";
 import { coachClientRoutes } from "./coachClients/routes";
+import { coachCalendarRoutes } from "./coachCalendar/routes";
 import {
   coachNotificationRoutes,
   routeForTarget,
@@ -180,6 +181,9 @@ export function CoachTodayContainer({
       onShowMore={() => setShowAll(true)}
       onOpenNotifications={() =>
         router.push(coachNotificationRoutes.notifications() as never)
+      }
+      onOpenCalendar={() =>
+        router.push(coachCalendarRoutes.calendar() as never)
       }
       onInviteClient={() => router.push(coachClientRoutes.add() as never)}
       onOpenPerson={onOpenPerson}

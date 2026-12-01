@@ -1,0 +1,454 @@
+import type { ReactNode } from "react";
+import { Pressable, RefreshControl, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text, View } from "@tamagui/core";
+import { ErrorState, PLogoDrawLoader } from "@/ui/components";
+import {
+  IconChevronD,
+  IconChevronL,
+  IconChevronR,
+  IconPlus,
+} from "@/ui/components/icons";
+import {
+  BackButton,
+  Eyebrow,
+  NoteLine,
+  Title,
+} from "@/ui/presenters/coachNotifications/kit";
+import { Note } from "@/ui/presenters/coachForms/kit";
+import { AgendaPillView, type PillKind } from "./calendarKit";
+
+/**
+ * <CoachCalendarPresenter> — the coach's calendar on iPhone: canvas C4b, a
+ * day agenda under a week strip (PER-144 part 2). Brad, 29 Nov: Calendar is
+ * an icon in the coach Today header that opens its own page, so the C4b
+ * Queue | Calendar tabs become this page's back link and title.
+ *
+ * Each row: the time in the kind's colour, a colour bar, who or what, and a
+ * Done / Next / Cancelled / Declined pill. Forms due close the day and open
+ * to show who owes them. The violet + books a session (C4c).
+ *
+ * Pure. The container owns the data, the week and the selected day.
+ */
+
+export type CalendarDayVM = {
+  key: string;
+  /** "Mon". */
+  weekday: string;
+  /** "27". */
+  date: string;
+  selected: boolean;
+  today: boolean;
+  dots: string[];
+  /** "Tuesday 28 October, 2 sessions" for screen readers. */
+  label: string;
+};
+
+export type AgendaRowVM =
+  | {
+      type: "session";
+      key: string;
+      time: string;
+      tone: string;
+      title: string;
+      subtitle: string;
+      pill: PillKind;
+      /** Booked offline and not on the server yet. */
+      waiting: boolean;
+    }
+  | {
+      type: "forms";
+      key: string;
+      title: string;
+      detail: string;
+      late: number;
+      expanded: boolean;
+      clients: { id: string; name: string; late: boolean }[];
+    };
+
+export type CoachCalendarPresenterProps = {
+  /** "Tue 28 Oct" (the selected day). */
+  dayLabel: string;
+  /** "Week 44 · 27 Oct – 2 Nov". */
+  weekLabel: string;
+  days: CalendarDayVM[];
+  rows: AgendaRowVM[];
+  /** Offline line, or null. */
+  notice: string | null;
+  /** A queued edit lost to a change made on another device. */
+  conflict: boolean;
+  /** Saved / scheduled message, or null. */
+  toast: string | null;
+  isLoading: boolean;
+  loadError: string | null;
+  isRefreshing: boolean;
+  onBack(): void;
+  onPrevWeek(): void;
+  onNextWeek(): void;
+  onSelectDay(key: string): void;
+  onOpenSession(id: string): void;
+  onToggleForms(key: string): void;
+  onOpenClient(clientId: string): void;
+  onSchedule(): void;
+  onRefresh(): void;
+  onDismissConflict(): void;
+  onDismissToast(): void;
+};
+
+function WeekStrip(p: { days: CalendarDayVM[]; onSelect(key: string): void }) {
+  return (
+    <View
+      flexDirection="row"
+      paddingVertical={14}
+      accessibilityRole="tablist"
+      testID="calendar-week-strip"
+    >
+      {p.days.map((d) => (
+        <Pressable
+          key={d.key}
+          style={{ flex: 1 }}
+          onPress={() => p.onSelect(d.key)}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: d.selected }}
+          accessibilityLabel={d.label}
+          testID={`calendar-day-${d.key}`}
+        >
+          <View alignItems="center" gap={4}>
+            <Text
+              fontFamily="$body"
+              fontWeight="500"
+              fontSize={11}
+              color="$text3"
+            >
+              {d.weekday}
+            </Text>
+            <View
+              width={34}
+              height={34}
+              borderRadius={9999}
+              alignItems="center"
+              justifyContent="center"
+              backgroundColor={d.selected ? "$accentTrainer" : "$surface"}
+              borderWidth={d.today && !d.selected ? 1 : 0}
+              borderColor="$accentTrainer"
+            >
+              <Text
+                fontFamily="$mono"
+                fontSize={13}
+                color={d.selected ? "$accentTrainerInk" : "$text"}
+              >
+                {d.date}
+              </Text>
+            </View>
+            <View flexDirection="row" gap={2} height={4}>
+              {d.dots.map((tone, i) => (
+                <View
+                  key={`${tone}-${i}`}
+                  width={4}
+                  height={4}
+                  borderRadius={9999}
+                  backgroundColor={tone}
+                />
+              ))}
+            </View>
+          </View>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+function SessionRow(p: {
+  row: Extract<AgendaRowVM, { type: "session" }>;
+  onPress(): void;
+}) {
+  const { row } = p;
+  const faded = row.pill === "cancelled";
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${row.time}, ${row.title}, ${row.subtitle}${
+        row.pill ? `, ${row.pill}` : ""
+      }${row.waiting ? ", waiting to send" : ""}`}
+      testID={`calendar-row-${row.key}`}
+    >
+      <View
+        flexDirection="row"
+        gap={12}
+        paddingVertical={10}
+        borderBottomWidth={1}
+        borderBottomColor="$border"
+        opacity={faded ? 0.5 : 1}
+      >
+        <Text
+          width={46}
+          fontFamily="$mono"
+          fontSize={13}
+          color={row.tone}
+          paddingTop={1}
+        >
+          {row.time}
+        </Text>
+        <View width={3} borderRadius={2} backgroundColor={row.tone} />
+        <View flex={1} minWidth={0}>
+          <Text
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={14.5}
+            color="$text"
+            numberOfLines={1}
+            textDecorationLine={faded ? "line-through" : "none"}
+          >
+            {row.title}
+          </Text>
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            color="$text3"
+            numberOfLines={1}
+          >
+            {row.waiting ? `${row.subtitle} · Waiting to send` : row.subtitle}
+          </Text>
+        </View>
+        {row.pill ? (
+          <View alignSelf="center">
+            <AgendaPillView kind={row.pill} />
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+function FormsRow(p: {
+  row: Extract<AgendaRowVM, { type: "forms" }>;
+  onToggle(): void;
+  onOpenClient(id: string): void;
+}) {
+  const { row } = p;
+  return (
+    <View borderBottomWidth={1} borderBottomColor="$border">
+      <Pressable
+        onPress={p.onToggle}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: row.expanded }}
+        accessibilityLabel={`Due: ${row.title}, ${row.detail}`}
+        testID={`calendar-forms-${row.key}`}
+      >
+        <View flexDirection="row" gap={12} paddingVertical={10}>
+          <Text
+            width={46}
+            fontFamily="$mono"
+            fontSize={13}
+            color="$text3"
+            paddingTop={1}
+          >
+            Due
+          </Text>
+          <View width={3} borderRadius={2} backgroundColor="$text3" />
+          <View flex={1} minWidth={0}>
+            <Text
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={14.5}
+              color="$text"
+              numberOfLines={1}
+            >
+              {row.title}
+            </Text>
+            <Text fontFamily="$body" fontSize={12} color="$text3">
+              {row.late > 0 ? `${row.detail} · ${row.late} late` : row.detail}
+            </Text>
+          </View>
+          <View alignSelf="center">
+            <IconChevronD size={16} color="#8A8A98" />
+          </View>
+        </View>
+      </Pressable>
+      {row.expanded ? (
+        <View paddingLeft={61} paddingBottom={8} gap={2}>
+          {row.clients.map((c) => (
+            <Pressable
+              key={c.id}
+              onPress={() => p.onOpenClient(c.id)}
+              accessibilityRole="link"
+              accessibilityLabel={`${c.name}${c.late ? ", late" : ""}: open check-ins`}
+              testID={`calendar-forms-client-${c.id}`}
+            >
+              <View
+                flexDirection="row"
+                alignItems="center"
+                gap={8}
+                minHeight={36}
+              >
+                <Text flex={1} fontFamily="$body" fontSize={13} color="$text">
+                  {c.name}
+                </Text>
+                {c.late ? (
+                  <Text fontFamily="$body" fontSize={12} color="$ember">
+                    Late
+                  </Text>
+                ) : null}
+                <IconChevronR size={14} color="#8A8A98" />
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
+  const insets = useSafeAreaInsets();
+
+  let body: ReactNode;
+  if (p.isLoading) {
+    body = (
+      <View paddingVertical={60} alignItems="center" testID="calendar-loader">
+        <PLogoDrawLoader />
+      </View>
+    );
+  } else if (p.loadError) {
+    body = (
+      <View paddingTop={24} testID="calendar-error">
+        <ErrorState message={p.loadError} onRetry={p.onRefresh} />
+      </View>
+    );
+  } else if (p.rows.length === 0) {
+    body = (
+      <View
+        marginTop={8}
+        padding={18}
+        borderRadius={14}
+        backgroundColor="$surface"
+        alignItems="center"
+        gap={4}
+        testID="calendar-empty"
+      >
+        <Text fontFamily="$display" fontWeight="700" fontSize={16}>
+          Nothing booked
+        </Text>
+        <Text fontFamily="$body" fontSize={12.5} color="$text3">
+          {`Tap + to schedule a session on ${p.dayLabel}.`}
+        </Text>
+      </View>
+    );
+  } else {
+    body = (
+      <View testID="calendar-agenda">
+        {p.rows.map((r) =>
+          r.type === "session" ? (
+            <SessionRow
+              key={r.key}
+              row={r}
+              onPress={() => p.onOpenSession(r.key)}
+            />
+          ) : (
+            <FormsRow
+              key={r.key}
+              row={r}
+              onToggle={() => p.onToggleForms(r.key)}
+              onOpenClient={p.onOpenClient}
+            />
+          ),
+        )}
+      </View>
+    );
+  }
+
+  return (
+    <View
+      flex={1}
+      backgroundColor="$bg"
+      paddingTop={insets.top}
+      testID="coach-calendar"
+    >
+      <ScrollView
+        testID="calendar-scroll"
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+        refreshControl={
+          <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
+        }
+      >
+        <View marginTop={6}>
+          <BackButton label="Today" onPress={p.onBack} testID="calendar-back" />
+        </View>
+        <View marginTop={6}>
+          <Eyebrow color="$accentTrainer">{p.dayLabel}</Eyebrow>
+          <Title>Calendar</Title>
+        </View>
+        {p.notice ? (
+          <NoteLine text={p.notice} testID="calendar-notice" />
+        ) : null}
+        {p.conflict ? (
+          <Note onDismiss={p.onDismissConflict} testID="calendar-conflict">
+            A session changed on another device. The calendar shows the latest.
+          </Note>
+        ) : null}
+        {p.toast ? (
+          <Note onDismiss={p.onDismissToast} testID="calendar-toast">
+            {p.toast}
+          </Note>
+        ) : null}
+        <View flexDirection="row" alignItems="center" marginTop={14} gap={4}>
+          <Pressable
+            onPress={p.onPrevWeek}
+            accessibilityRole="button"
+            accessibilityLabel="Previous week"
+            hitSlop={8}
+            testID="calendar-prev-week"
+          >
+            <View padding={6}>
+              <IconChevronL size={18} color="#C2C2CE" />
+            </View>
+          </Pressable>
+          <Text
+            flex={1}
+            textAlign="center"
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={13}
+            color="$text2"
+            testID="calendar-week-label"
+          >
+            {p.weekLabel}
+          </Text>
+          <Pressable
+            onPress={p.onNextWeek}
+            accessibilityRole="button"
+            accessibilityLabel="Next week"
+            hitSlop={8}
+            testID="calendar-next-week"
+          >
+            <View padding={6}>
+              <IconChevronR size={18} color="#C2C2CE" />
+            </View>
+          </Pressable>
+        </View>
+        <WeekStrip days={p.days} onSelect={p.onSelectDay} />
+        {body}
+      </ScrollView>
+      <View position="absolute" right={20} bottom={insets.bottom + 28}>
+        <Pressable
+          onPress={p.onSchedule}
+          accessibilityRole="button"
+          accessibilityLabel="Schedule"
+          testID="calendar-schedule"
+        >
+          <View
+            width={56}
+            height={56}
+            borderRadius={9999}
+            backgroundColor="$accentTrainer"
+            alignItems="center"
+            justifyContent="center"
+          >
+            <IconPlus size={22} color="#1E1B4B" />
+          </View>
+        </Pressable>
+      </View>
+    </View>
+  );
+}

@@ -10,6 +10,7 @@ import { captureFatal, initSentry, wrapLambda } from "./shared/sentry";
 import { coreErrorHandler } from "./shared/errorHandler";
 import { coachWorkspaceGuard } from "./application/entitlement/coachSubscriptionGuard";
 import { fatalCorsHeaders } from "./shared/fatalCors";
+import { installCorsPreflight } from "./shared/corsPreflight";
 import { exercisesListHandler } from "./application/exercises/list/exercisesListHandler";
 import { exercisesSearchHandler } from "./application/exercises/search/exercisesSearchHandler";
 import { exercisesGetHandler } from "./application/exercises/get/exercisesGetHandler";
@@ -271,6 +272,12 @@ const app = new Elysia()
   // grouped into ONE sub-app (see ./application/loadoutRoutes for why the root
   // chain can't take six more `.use()` calls).
   .use(loadoutRoutes);
+
+// PER-161: answer every CORS preflight with an empty 204 before routing, so
+// authenticated routes stop answering the browser's OPTIONS with 404. Kept
+// AFTER the chain (so the admin/voucher preflight hooks run first) and BEFORE
+// `honoApp.mount` reads `app.fetch`. See ./shared/corsPreflight.
+installCorsPreflight(app);
 
 export type CoreApi = typeof app;
 

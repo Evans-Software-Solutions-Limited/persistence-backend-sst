@@ -1,0 +1,271 @@
+import { useMemo, useState } from "react";
+import { useForm, type UseFormSetError } from "react-hook-form";
+import type {
+  CoachSession,
+  SessionKind,
+  SessionScope,
+  SessionWorkoutOption,
+} from "@/domain/models/coachCalendar";
+import type { CoachSessionWriteError } from "@/domain/ports/api.port";
+import {
+  ALL_KINDS,
+  CLIENT_KINDS,
+  bookedAttendees,
+  firstNameOf,
+  personName,
+} from "@/domain/services/coachCalendar.service";
+import { applyServerErrors, applyValues, fieldMessages } from "@/shared/form";
+import {
+  SCHEDULE_MESSAGE_FIELDS,
+  SCHEDULE_REFUSALS,
+  SCHEDULE_SERVER_FIELDS,
+  WORKOUT_GONE,
+  blankValues,
+  earliestDay,
+  isEmptyPatch,
+  latestDay,
+  nextHour,
+  scheduleResolver,
+  sessionValues,
+  toNewSession,
+  toPatch,
+  type ScheduleValues,
+} from "@/ui/forms/scheduleSessionForms";
+import { useCoachSessionActions } from "@/ui/hooks/useCoachCalendar";
+import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useWorkouts } from "@/ui/hooks/useWorkouts";
+import {
+  ScheduleSheetPresenter,
+  type ScheduleChooser,
+} from "@/ui/presenters/coachCalendar/ScheduleSheetPresenter";
+
+export type PickableClient = { id: string; name: string };
+
+export type ScheduleTarget =
+  | {
+      mode: "create";
+      /** From Client Detail (C4c): this client only. */
+      client?: PickableClient;
+      /** First suggested start; the next whole hour when absent. */
+      start?: Date;
+    }
+  | { mode: "edit"; session: CoachSession };
+
+const FIELDS = [
+  "kind",
+  "clientIds",
+  "date",
+  "time",
+  "durationMin",
+  "location",
+  "videoUrl",
+  "workoutId",
+  "repeatWeeks",
+  "reminderMinutes",
+  "notes",
+] as const satisfies readonly (keyof ScheduleValues)[];
+
+function newRequestKey(): string {
+  return `ses-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** What the sheet says when a write is refused; null when a field says it. */
+export function writeError(
+  e: CoachSessionWriteError,
+  setError: UseFormSetError<ScheduleValues>,
+): string | null {
+  if (e.serverCode === "workout_not_found") {
+    setError("workoutId", { type: "server", message: WORKOUT_GONE });
+    return null;
+  }
+  const known = e.serverCode ? SCHEDULE_REFUSALS[e.serverCode] : undefined;
+  if (known) return known;
+  if (
+    applyServerErrors(e, setError, SCHEDULE_SERVER_FIELDS, {
+      fieldsInMessage: SCHEDULE_MESSAGE_FIELDS,
+    })
+  ) {
+    return null;
+  }
+  return "We couldn't save this session. Try again.";
+}
+
+/**
+ * Schedule, or edit, a session on iPhone (C4c, PER-144 part 2). Owns the
+ * react-hook-form and the write: online, 422/404 land on fields and a 409
+ * shows the latest copy and says so; offline (or with no answer) the
+ * booking is saved on the phone and queued.
+ */
+export function ScheduleSheetContainer({
+  target,
+  clients = null,
+  onClose,
+  onSaved,
+  onLocalWrite,
+  now = () => new Date(),
+}: {
+  target: ScheduleTarget;
+  /** Active clients for "Who" (from the calendar); null from Client Detail. */
+  clients?: PickableClient[] | null;
+  onClose(): void;
+  onSaved(message: string): void;
+  onLocalWrite?: () => void;
+  now?: () => Date;
+}) {
+  const online = useOnlineStatus();
+  const actions = useCoachSessionActions({ online, onLocalWrite });
+  const workoutsState = useWorkouts();
+  const editing = target.mode === "edit" ? target.session : null;
+  const fixedClient = target.mode === "create" ? (target.client ?? null) : null;
+  const isNew = editing === null;
+  const [idempotencyKey] = useState(newRequestKey);
+  const [scope, setScope] = useState<SessionScope | null>(
+    editing?.seriesId ? "this" : null,
+  );
+  const [chooser, setChooser] = useState<ScheduleChooser | null>(null);
+  const [dateOpen, setDateOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // The sheet mounts once per target, so its starting values are fixed.
+  const [defaults] = useState<ScheduleValues>(() =>
+    editing
+      ? sessionValues(editing)
+      : blankValues({
+          clientIds: fixedClient ? [fixedClient.id] : [],
+          start:
+            (target.mode === "create" ? target.start : undefined) ??
+            nextHour(now()),
+        }),
+  );
+  const [resolver] = useState(() => scheduleResolver(isNew, now));
+  const form = useForm<ScheduleValues>({ resolver, defaultValues: defaults });
+  const values = form.watch();
+  const errors = fieldMessages(form.formState.errors, FIELDS);
+
+  const kinds: SessionKind[] = editing
+    ? editing.kind === "own_training" || editing.attendees.length === 0
+      ? ALL_KINDS
+      : CLIENT_KINDS
+    : fixedClient
+      ? CLIENT_KINDS
+      : ALL_KINDS;
+
+  const workouts = useMemo<SessionWorkoutOption[]>(() => {
+    const mine = workoutsState.mine.workouts.map((w) => ({
+      id: w.id,
+      name: w.name,
+    }));
+    const linked = editing?.workout;
+    return linked && !mine.some((w) => w.id === linked.id)
+      ? [linked, ...mine]
+      : mine;
+  }, [workoutsState.mine.workouts, editing]);
+
+  const names = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const c of clients ?? []) out[c.id] = c.name;
+    if (fixedClient) out[fixedClient.id] = fixedClient.name;
+    return out;
+  }, [clients, fixedClient]);
+
+  const booked = editing ? bookedAttendees(editing) : [];
+  const title = editing
+    ? "Edit session"
+    : fixedClient
+      ? `Schedule with ${firstNameOf(fixedClient.name)}`
+      : "Schedule";
+  const getsLabel = fixedClient
+    ? `${firstNameOf(fixedClient.name)} gets`
+    : booked.length === 1
+      ? `${firstNameOf(booked[0]!.name)} gets`
+      : values.clientIds.length === 1 && names[values.clientIds[0]!]
+        ? `${firstNameOf(names[values.clientIds[0]!])} gets`
+        : "Clients get";
+
+  const submit = form.handleSubmit(async (v) => {
+    setBusy(true);
+    setError(null);
+    const workoutName =
+      workouts.find((w) => w.id === v.workoutId)?.name ?? null;
+    try {
+      if (editing) {
+        const patch = toPatch(editing, v);
+        if (isEmptyPatch(patch)) {
+          onClose();
+          return;
+        }
+        const result = await actions.edit(
+          editing,
+          patch,
+          scope ?? "this",
+          workoutName,
+        );
+        if (!result.ok) {
+          setError(writeError(result.error, form.setError));
+          return;
+        }
+        onSaved(
+          result.queued
+            ? "Saved on this phone. It sends when you're back online."
+            : scope === "series" && result.sessions.length > 1
+              ? `${result.sessions.length} sessions updated`
+              : "Session updated",
+        );
+        return;
+      }
+      const result = await actions.create(toNewSession(v), {
+        idempotencyKey,
+        names,
+        workoutName,
+      });
+      if (!result.ok) {
+        setError(writeError(result.error, form.setError));
+        return;
+      }
+      onSaved(
+        result.queued
+          ? "Scheduled on this phone. It sends when you're back online."
+          : result.sessions.length > 1
+            ? `${result.sessions.length} sessions scheduled`
+            : "Session scheduled",
+      );
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  const at = now();
+  return (
+    <ScheduleSheetPresenter
+      visible
+      title={title}
+      mode={target.mode}
+      values={values}
+      errors={errors}
+      onChange={(next) => applyValues(form, next)}
+      kinds={kinds}
+      clients={isNew && !fixedClient ? (clients ?? []) : null}
+      withNames={
+        editing && booked.length > 0
+          ? booked.map((a) => personName(a.name)).join(", ")
+          : null
+      }
+      getsLabel={getsLabel}
+      workouts={workouts}
+      scope={scope}
+      onScope={setScope}
+      chooser={chooser}
+      onChooser={setChooser}
+      dateOpen={dateOpen}
+      onDateOpen={setDateOpen}
+      minDate={earliestDay(at)}
+      maxDate={latestDay(at)}
+      busy={busy}
+      offline={!online}
+      error={error}
+      onSubmit={() => void submit()}
+      onClose={onClose}
+    />
+  );
+}

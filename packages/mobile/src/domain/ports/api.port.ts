@@ -217,6 +217,15 @@ import type {
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
 import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
+import type {
+  CoachCalendarRange,
+  CoachSession,
+  CoachSessionPatch,
+  CoachSessionWrite,
+  MyCoachSessions,
+  NewCoachSession,
+  SessionScope,
+} from "@/domain/models/coachCalendar";
 
 /**
  * Port for remote SST API operations.
@@ -2087,7 +2096,41 @@ export interface ApiPort extends ReferralsPort {
     kind: RecentMealprintKind,
     date: string,
   ): Promise<Result<RecentMealprint | null, ApiError>>;
+
+  // -- PER-144 part 2 (APP-I2 on iPhone): calendar, sessions, bookings --
+
+  /** `GET /trainers/me/calendar?from=&to=` (at most 62 days). */
+  getCoachCalendar(
+    from: string,
+    to: string,
+  ): Promise<Result<CoachCalendarRange, ApiError>>;
+  /** `POST /trainers/me/sessions`, keyed. Raw, so 422/404 reach the form. */
+  createCoachSession(
+    input: NewCoachSession,
+    idempotencyKey: string,
+  ): Promise<Result<CoachSessionWrite, CoachSessionWriteError>>;
+  /** `PATCH /trainers/me/sessions/:id?scope=`. A 409 carries `current`. */
+  updateCoachSession(
+    id: string,
+    patch: CoachSessionPatch,
+    scope: SessionScope,
+  ): Promise<Result<CoachSessionWrite, CoachSessionWriteError>>;
+  /** `DELETE /trainers/me/sessions/:id?scope=` (idempotent, 204). */
+  cancelCoachSession(
+    id: string,
+    scope: SessionScope,
+  ): Promise<Result<void, ApiError>>;
+  /** `GET /users/me/coach-sessions` (the next 62 days by default). */
+  getMyCoachSessions(): Promise<Result<MyCoachSessions, ApiError>>;
 }
+
+/** A refused session write, with the server's body for the form. */
+export type CoachSessionWriteError = ApiError & {
+  serverCode?: string;
+  body?: unknown;
+  /** 409: the server's copy of the session, when it sent one. */
+  current?: CoachSession | null;
+};
 
 /** A refused settings save, with what the server said. */
 export type CoachSettingsSaveError = ApiError & {
