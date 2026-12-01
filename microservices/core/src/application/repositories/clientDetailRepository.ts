@@ -28,7 +28,12 @@ import {
   AI_COACH_SUMMARY_ENDPOINT,
   ClientAiSummaryRepository,
 } from "./clientAiSummaryRepository";
+import {
+  regenerateCouldRun,
+  aggregateShowsCached,
+} from "../trainers/services/weeklySummaryCache";
 import { assertEntitlement } from "../entitlement/assertEntitlement";
+import { hasAiBudget } from "../ai/aiBudget";
 import {
   addDaysISO,
   localDateISO,
@@ -128,7 +133,7 @@ export class ClientDetailRepository {
       this.getAdherence(trainerId, clientId, windowStart, todayISO),
       this.volume.completedSessionCount(clientId, tz, weekStart, weekEnd),
       this.getWorkoutsPlannedThisWeek(clientId, todayISO, weekStart, weekEnd),
-      this.getAiSummaryModule(trainerId, clientId, coversDate),
+      this.getAiSummaryModule(trainerId, clientId, coversDate, now),
       this.coaching.get(trainerId, clientId),
     ]);
 
@@ -224,26 +229,34 @@ export class ClientDetailRepository {
   }
 
   /**
-   * Module g read — the cached summary row for the concluded day, or a null
-   * shell. NEVER triggers a Bedrock inference (design.md § Module g): the
-   * generation path is the POST endpoint only. `canManualRefresh` mirrors the
-   * design contract — a row exists, its one manual refresh is unused
-   * (refresh_count < 1), the coach still has `ai_access`, AND the coach is under
-   * the per-coach daily ceiling. The entitlement + ceiling reads are cheap and
-   * only run when a refreshable row actually exists (no row / spent row →
-   * short-circuit false, zero extra reads).
+   * Module g read — the shared cached summary for this coach and client
+   * (PER-156: the latest one in the current coaching cycle, the same one every
+   * device and the summary route see), or a null shell. NEVER triggers an
+   * inference: generation happens on the summary route's read.
+   *
+   * The 1.2.0 contract: 1.2.0 phones fire their lazy `POST …/ai-summary` only
+   * when this `summary` is null, then read the aggregate again. So the row is
+   * shown only while the summary read would serve it without checking the
+   * evidence (generated today, under 24h old, or kept by a read today);
+   * otherwise the shell is returned, the POST fires, and the read decides
+   * whether to regenerate the row or keep it. Every answer that keeps it (same
+   * evidence, none, or a refresh that can't run now: ceiling, budget, lease,
+   * timeout, AI failure) records that, so this shows it for the rest of today.
+   *
+   * `canManualRefresh` (the 1.2.0 Regenerate button) is true while today's one
+   * generation is unspent (even after a read kept the row today: evidence can
+   * still arrive today), the coach still has `ai_access`, is under the
+   * per-coach daily ceiling AND has #525 AI budget left. The entitlement,
+   * ceiling and budget reads only run when a refreshable row exists. Public for the PGlite 1.2.0 contract suite.
    */
-  private async getAiSummaryModule(
+  async getAiSummaryModule(
     trainerId: string,
     clientId: string,
     coversDate: string,
+    now: Date,
   ): Promise<AiSummaryModule> {
-    const row = await this.aiSummaries.getForDay(
-      trainerId,
-      clientId,
-      coversDate,
-    );
-    if (!row) {
+    const row = await this.aiSummaries.getLatest(trainerId, clientId);
+    if (!row || !aggregateShowsCached(row, coversDate, now)) {
       return {
         summary: null,
         coversDate,
@@ -252,10 +265,11 @@ export class ClientDetailRepository {
       };
     }
     const canManualRefresh =
-      row.refreshCount < 1 && (await this.coachCanSpendOnSummary(trainerId));
+      regenerateCouldRun(row, coversDate) &&
+      (await this.coachCanSpendOnSummary(trainerId));
     return {
       summary: row.summary,
-      coversDate,
+      coversDate: row.coversDate,
       generatedAt: row.generatedAt,
       canManualRefresh,
     };
@@ -263,7 +277,7 @@ export class ClientDetailRepository {
 
   /**
    * Whether the coach may spend another summary inference right now: has
-   * `ai_access` AND is under the per-coach daily ceiling. Used only to gate the
+   * `ai_access`, is under the per-coach daily ceiling AND has AI budget left. Used only to gate the
    * manual-refresh affordance on a read — a read never spends a token.
    */
   private async coachCanSpendOnSummary(trainerId: string): Promise<boolean> {
@@ -273,7 +287,10 @@ export class ClientDetailRepository {
       trainerId,
       AI_COACH_SUMMARY_ENDPOINT,
     );
-    return usedToday < AI_COACH_SUMMARY_DAILY_LIMIT;
+    if (usedToday >= AI_COACH_SUMMARY_DAILY_LIMIT) return false;
+    // A tap with the #525 budget spent lands on the read's budget gate and
+    // changes nothing, so don't offer the button.
+    return hasAiBudget(trainerId, AI_COACH_SUMMARY_ENDPOINT);
   }
 
   private async getHeader(

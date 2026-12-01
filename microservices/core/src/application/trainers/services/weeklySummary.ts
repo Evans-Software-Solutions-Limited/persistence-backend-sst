@@ -36,20 +36,20 @@ const SCALE_MAX = 5;
 
 // ─── First week ──────────────────────────────────────────────────────────────
 
+/** Days with this coach before the first summary (Brad, 29 Nov, PER-156). */
+export const FIRST_WEEK_DAYS = 7;
+
 /**
- * The first summary is due on the Monday after the client's first complete
- * Monday-to-Sunday week that starts on or after the coaching start date.
- * Activated on a Monday → that week counts, so the first summary is 7 days
- * later. Any other day → the week starts the following Monday.
+ * The first summary is due 7 days after the client started with this coach
+ * (Brad, 29 Nov, PER-156; this replaces PER-115's "Monday after the first
+ * full week"). Started on Wednesday 25th → first summary on Wednesday 2nd.
  * null start (relationships from before `activated_at`) → no first-week wait.
  */
 export function firstSummaryOn(
   coachingStart: LocalDate | null,
 ): LocalDate | null {
   if (coachingStart === null) return null;
-  const dow = new Date(`${coachingStart}T00:00:00.000Z`).getUTCDay(); // 0 = Sun
-  const toMonday = dow === 1 ? 0 : (8 - dow) % 7;
-  return addDays(coachingStart, toMonday + 7);
+  return addDays(coachingStart, FIRST_WEEK_DAYS);
 }
 
 /** True while the client is still before their first summary day. */
