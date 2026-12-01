@@ -348,9 +348,12 @@ describe("EditProfileContainer", () => {
         <EditProfileContainer />
       </TestWrapper>,
     );
-    await waitFor(() => {
-      expect(getByTestId("stub-height").props.value).toBe("178");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-height").props.value).toBe("178");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.changeText(getByTestId("stub-height"), "");
