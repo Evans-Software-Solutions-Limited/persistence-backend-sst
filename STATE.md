@@ -78,6 +78,19 @@ was). This closes what was left.
   (and the ClientRow one on the old `now` default). One existing test
   changed setup only: `clientResources.test.tsx`'s "file gone at Save" step
   now lets the picker's new size read succeed first.
+- **Fix round (#605 Inspector leads on 5a3e68a):** (1) chat photos pass the
+  picker's width/height (`pickFormPhotoAsset`; `pickFormPhoto` wraps it for
+  forms), and the helper's unknown-size path no longer blind-caps the width:
+  it encodes once with no resize, takes the manipulator's reported size, uses
+  that encode when already inside cap + budget, else runs the long-edge steps
+  from the original (form photos, kept as bare URIs in drafts, rely on this).
+  A 750×1334 screenshot is no longer upscaled; a 3024×4032 photo is 1200×1600.
+  Width cap only if the manipulator reports no size either. (2) chat: a photo
+  that fails compression warns + "We couldn't use that photo." alert (was a
+  silent drop). (3) `useResourceImagePicker.pick()` catches compression
+  failures (unreadable file, `UploadImageTooLargeError`) with the same alert
+  and resolves null (was an unhandled rejection via `void startUpload()`).
+  New tests failed on 5a3e68a.
 - **Checks (mobile, local):** prettier, typecheck, lint (0 errors), build,
   test:unit 797/800 suites: only the known local-only
   SubscriptionSelectionContainer and SavedGymsContainer (timeout) fail, plus

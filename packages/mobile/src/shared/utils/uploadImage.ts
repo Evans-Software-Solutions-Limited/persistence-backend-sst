@@ -13,9 +13,15 @@ import { readLocalFile } from "./localFile";
  * ORIGINAL each time (never re-compressing a compressed copy), until it fits.
  *
  * Sizes come from {@link resizeToLongEdge}: the long edge is capped and the
- * photo is never upscaled when its size is known. With no size (some pickers
- * report 0 before decoding) it keeps that helper's documented fallback of
- * capping the width.
+ * photo is never upscaled. Callers pass the picker's width and height when
+ * they have them. When they don't (a form photo kept as a bare URI in a
+ * draft), the first encode is a no-resize one at the path's quality: the
+ * manipulator reports the real size, and if the photo is already inside the
+ * cap and the budget that encode is the upload (no extra work); otherwise the
+ * long-edge steps run from the original with the size now known. Only if the
+ * manipulator can't report a size either does it fall back to capping the
+ * width, as {@link resizeToLongEdge} documents. (A blind width cap upscaled
+ * small screenshots and let portrait photos past the long-edge cap.)
  */
 
 /** The ceiling for any user photo upload: 800 KB (decimal, the stricter). */
@@ -131,24 +137,42 @@ export async function compressImageForUpload(
   const deps: UploadImageDeps = { ...defaultDeps, ...overrides };
   const fit = options.fit ?? "longEdge";
   const maxBytes = options.maxBytes ?? MAX_UPLOAD_BYTES;
-  const known = usable(source.width) && usable(source.height);
+  let quality = options.quality;
+  let width = source.width;
+  let height = source.height;
+  let known = usable(width) && usable(height);
+  // A probe encode whose result can stand as the first attempt.
+  let reuse: Awaited<ReturnType<UploadImageDeps["manipulate"]>> | null = null;
+
+  if (!known && fit === "longEdge") {
+    const probe = await deps.manipulate(source.uri, [], {
+      compress: quality,
+      format: ImageManipulator.SaveFormat.JPEG,
+    });
+    if (usable(probe.width) && usable(probe.height)) {
+      width = probe.width;
+      height = probe.height;
+      known = true;
+      // Inside the cap: exactly what the first long-edge attempt would make.
+      if (Math.max(width, height) <= options.maxEdge) reuse = probe;
+    }
+  }
+
   // Never upscale: a known photo smaller than the cap starts at its own size,
   // so a later edge step genuinely shrinks it.
   let edge = known
-    ? Math.min(
-        options.maxEdge,
-        Math.max(source.width as number, source.height as number),
-      )
+    ? Math.min(options.maxEdge, Math.max(width as number, height as number))
     : options.maxEdge;
-  let quality = options.quality;
   let lastBytes = 0;
 
   for (let attempt = 0; attempt < UPLOAD_MAX_ATTEMPTS; attempt++) {
-    const out = await deps.manipulate(
-      source.uri,
-      actionsFor(fit, source.width, source.height, edge),
-      { compress: quality, format: ImageManipulator.SaveFormat.JPEG },
-    );
+    const out =
+      reuse ??
+      (await deps.manipulate(source.uri, actionsFor(fit, width, height, edge), {
+        compress: quality,
+        format: ImageManipulator.SaveFormat.JPEG,
+      }));
+    reuse = null;
     const blob = await deps.read(out.uri);
     lastBytes = blob.size;
     if (blob.size <= maxBytes) {

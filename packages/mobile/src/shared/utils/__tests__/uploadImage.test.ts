@@ -141,14 +141,73 @@ describe("compressImageForUpload", () => {
     ]);
   });
 
-  it("with no size, keeps the width-cap fallback of resizeToLongEdge", async () => {
+  it("with no size: probes with a no-resize encode, then caps the PORTRAIT long edge", async () => {
+    // A 3024 × 4032 photo. A blind width cap made it 1600 × 2133.
     const { deps, calls } = fakeEncoder(() => 10);
-    await compressImageForUpload(
+    const out = await compressImageForUpload(
       { uri: "file:///x", width: 0, height: null },
       { maxEdge: 1600, quality: 0.8 },
       deps,
     );
-    expect(calls[0]!.actions).toEqual([{ resize: { width: 1600 } }]);
+    expect(calls.map((c) => c.actions)).toEqual([
+      [],
+      [{ resize: { height: 1600 } }],
+    ]);
+    expect(Math.max(out.width, out.height)).toBeLessThanOrEqual(1600);
+    expect(out).toMatchObject({ width: 1200, height: 1600 });
+    // Every encode is from the original.
+    for (const call of (deps.manipulate as jest.Mock).mock.calls) {
+      expect(call[0]).toBe("file:///x");
+    }
+  });
+
+  it("with no size: a small screenshot is NOT upscaled; the probe is the upload", async () => {
+    // A 750 × 1334 screenshot. A blind width cap made it 1600 × 2846.
+    const { deps, calls } = fakeEncoder(() => 200_000, {
+      width: 750,
+      height: 1334,
+    });
+    const out = await compressImageForUpload(
+      { uri: "file:///shot.png" },
+      { maxEdge: 1600, quality: 0.8 },
+      deps,
+    );
+    expect(calls).toEqual([{ actions: [], quality: 0.8 }]);
+    expect(out).toMatchObject({ width: 750, height: 1334, bytes: 200_000 });
+  });
+
+  it("with no size: a small photo over budget steps quality, then its OWN edge", async () => {
+    const { deps, calls } = fakeEncoder(
+      (edge) => ((edge ?? 1334) >= 1334 ? 900_000 : 100_000),
+      { width: 750, height: 1334 },
+    );
+    const out = await compressImageForUpload(
+      { uri: "file:///shot.png" },
+      { maxEdge: 1600, quality: 0.5 },
+      deps,
+    );
+    // Probe (reused as the first attempt), then 0.8 × 1334, never 1600.
+    expect(calls.map((c) => c.actions)).toEqual([
+      [],
+      [{ resize: { height: 1067 } }],
+    ]);
+    expect(out.bytes).toBe(100_000);
+  });
+
+  it("with no size anywhere (manipulator reports none): falls back to the width cap", async () => {
+    const deps: UploadImageDeps = {
+      manipulate: jest.fn(async () => ({ uri: "file:///o.jpg" })),
+      read: jest.fn(async () => ({ size: 10 }) as Blob),
+    };
+    await compressImageForUpload(
+      { uri: "file:///x" },
+      { maxEdge: 1600, quality: 0.8 },
+      deps,
+    );
+    expect((deps.manipulate as jest.Mock).mock.calls.map((c) => c[1])).toEqual([
+      [],
+      [{ resize: { width: 1600 } }],
+    ]);
   });
 
   it("honours a custom byte budget", async () => {

@@ -163,31 +163,67 @@ describe("useAthleteForms", () => {
     warn.mockRestore();
   });
 
-  it("readFormPhoto: re-encodes until the JPEG is at most 800 KB (PER-163)", async () => {
+  it("readFormPhoto: caps a portrait photo's LONG edge and re-encodes to at most 800 KB (PER-163)", async () => {
     const manipulate = ImageManipulator.manipulateAsync as jest.Mock;
     manipulate.mockClear();
+    // The draft keeps only the URI: the probe learns it's 3024 × 4032.
     manipulate
-      .mockResolvedValueOnce({ uri: "file://big.jpg" })
-      .mockResolvedValueOnce({ uri: "file://small.jpg" });
+      .mockResolvedValueOnce({
+        uri: "file://probe.jpg",
+        width: 3024,
+        height: 4032,
+      })
+      .mockResolvedValueOnce({
+        uri: "file://big.jpg",
+        width: 1200,
+        height: 1600,
+      })
+      .mockResolvedValueOnce({
+        uri: "file://small.jpg",
+        width: 1200,
+        height: 1600,
+      });
     (globalThis as Record<string, unknown>).fetch = jest.fn(
       async (uri: string) => ({
-        blob: async () => ({ size: uri === "file://big.jpg" ? 900_000 : 500 }),
+        blob: async () => ({
+          size: uri === "file://small.jpg" ? 500 : 900_000,
+        }),
       }),
     );
     await expect(readFormPhoto("file://a.heic")).resolves.toEqual({
       size: 500,
     });
     expect(manipulate.mock.calls).toEqual([
+      ["file://a.heic", [], { compress: 0.8, format: "jpeg" }],
       [
         "file://a.heic",
-        [{ resize: { width: 1600 } }],
+        [{ resize: { height: 1600 } }],
         { compress: 0.8, format: "jpeg" },
       ],
       [
         "file://a.heic",
-        [{ resize: { width: 1600 } }],
+        [{ resize: { height: 1600 } }],
         { compress: 0.7, format: "jpeg" },
       ],
+    ]);
+  });
+
+  it("readFormPhoto: a small screenshot isn't upscaled (PER-163)", async () => {
+    const manipulate = ImageManipulator.manipulateAsync as jest.Mock;
+    manipulate.mockClear();
+    manipulate.mockResolvedValueOnce({
+      uri: "file://shot.jpg",
+      width: 750,
+      height: 1334,
+    });
+    (globalThis as Record<string, unknown>).fetch = jest.fn(async () => ({
+      blob: async () => ({ size: 120_000 }),
+    }));
+    await expect(readFormPhoto("file://shot.png")).resolves.toEqual({
+      size: 120_000,
+    });
+    expect(manipulate.mock.calls).toEqual([
+      ["file://shot.png", [], { compress: 0.8, format: "jpeg" }],
     ]);
   });
 

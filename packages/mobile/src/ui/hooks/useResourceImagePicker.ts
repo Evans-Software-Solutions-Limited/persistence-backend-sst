@@ -40,11 +40,27 @@ export function useResourceImagePicker(): {
     }
     if (picked.status === "cancelled") return null;
     const { asset } = picked;
-    // At most 800 KB (PER-163): the shared upload compression.
-    const out = await compressImageForUpload(asset, {
-      maxEdge: RESOURCE_IMAGE_MAX_EDGE,
-      quality: RESOURCE_IMAGE_JPEG_QUALITY,
-    });
+    // At most 800 KB (PER-163): the shared upload compression. A photo that
+    // can't be converted, read or brought under the budget is reported here
+    // and resolves null: the caller fires this with `void`, so a throw would
+    // be an unhandled rejection with nothing shown to the coach.
+    let out: Awaited<ReturnType<typeof compressImageForUpload>>;
+    try {
+      out = await compressImageForUpload(asset, {
+        maxEdge: RESOURCE_IMAGE_MAX_EDGE,
+        quality: RESOURCE_IMAGE_JPEG_QUALITY,
+      });
+    } catch (err) {
+      console.warn(
+        "[useResourceImagePicker] photo failed:",
+        err instanceof Error ? err.message : err,
+      );
+      Alert.alert(
+        "Something went wrong",
+        "We couldn't use that photo. Please try again.",
+      );
+      return null;
+    }
     return {
       uri: out.uri,
       contentType: "image/jpeg" as const,

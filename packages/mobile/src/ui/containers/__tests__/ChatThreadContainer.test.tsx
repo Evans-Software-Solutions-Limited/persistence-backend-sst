@@ -17,9 +17,17 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   useLocalSearchParams: () => mockParams,
 }));
-const mockPick = jest.fn<Promise<string | null>, []>();
+const mockPick = jest.fn<
+  Promise<{ uri: string; width?: number; height?: number } | string | null>,
+  []
+>();
+// The chat keeps the picker's size (PER-163); a bare string stands for a
+// photo whose size the picker didn't report.
 jest.mock("@/ui/hooks/formPhotoPicker", () => ({
-  pickFormPhoto: () => mockPick(),
+  pickFormPhotoAsset: async () => {
+    const picked = await mockPick();
+    return typeof picked === "string" ? { uri: picked } : picked;
+  },
 }));
 // PER-163: the picked photo goes through the shared upload compression.
 const mockCompress = jest.fn(
@@ -281,7 +289,27 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     expect(h.chat.uploadCalls[0]!.uri).toBe("file:///p-800kb.jpg");
   });
 
-  it("a photo that can't be compressed isn't attached", async () => {
+  it("passes the picker's size so the photo isn't upscaled or over the long-edge cap", async () => {
+    useUserMode.setState({ mode: "athlete" });
+    const { v } = await open();
+    mockPick.mockResolvedValueOnce({
+      uri: "file:///shot.jpg",
+      width: 750,
+      height: 1334,
+    });
+    await act(async () => {
+      fireEvent.press(v.getByTestId("chat-attach"));
+    });
+    expect(mockCompress).toHaveBeenCalledWith(
+      { uri: "file:///shot.jpg", width: 750, height: 1334 },
+      { maxEdge: 1600, quality: 0.8 },
+    );
+    expect(v.getByTestId("chat-draft-photo")).toBeTruthy();
+  });
+
+  it("a photo that can't be compressed isn't attached, and says so", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
     useUserMode.setState({ mode: "athlete" });
     const { v } = await open();
     mockPick.mockResolvedValueOnce("file:///broken.jpg");
@@ -294,6 +322,27 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
       { maxEdge: 1600, quality: 0.8 },
     );
     expect(v.queryByTestId("chat-draft-photo")).toBeNull();
+    expect(warn).toHaveBeenCalledWith(
+      "[ChatThread] photo failed:",
+      "Photo file is empty",
+    );
+    expect(alert).toHaveBeenCalledWith(
+      "Something went wrong",
+      "We couldn't use that photo. Please try again.",
+    );
+
+    // A non-Error rejection is logged as-is.
+    mockPick.mockResolvedValueOnce("file:///broken.jpg");
+    mockCompress.mockRejectedValueOnce("native");
+    await act(async () => {
+      fireEvent.press(v.getByTestId("chat-attach"));
+    });
+    expect(warn).toHaveBeenLastCalledWith(
+      "[ChatThread] photo failed:",
+      "native",
+    );
+    alert.mockRestore();
+    warn.mockRestore();
   });
 
   it("shows system lines, photos and link cards from Stream", async () => {

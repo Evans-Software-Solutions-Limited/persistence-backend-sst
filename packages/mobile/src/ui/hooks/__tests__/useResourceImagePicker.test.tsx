@@ -117,6 +117,47 @@ describe("useResourceImagePicker (PER-143, PER-163)", () => {
     });
   });
 
+  it("reports a photo it can't convert or shrink, and resolves null (no unhandled rejection)", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const alert = answer("Photo Library");
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file:///in.jpg", width: 4000, height: 3000 }],
+    } as never);
+    const { result } = renderHook(() => useResourceImagePicker());
+
+    // The converted file can't be read.
+    manipulate.mockResolvedValueOnce({ uri: "file:///gone.jpg" });
+    fetchSpy.mockRejectedValueOnce(new Error("Photo file unreadable (404)"));
+    await expect(result.current.pick()).resolves.toBeNull();
+    expect(warn).toHaveBeenLastCalledWith(
+      "[useResourceImagePicker] photo failed:",
+      "Photo file unreadable (404)",
+    );
+    expect(alert).toHaveBeenLastCalledWith(
+      "Something went wrong",
+      "We couldn't use that photo. Please try again.",
+    );
+
+    // Nothing gets under 800 KB (UploadImageTooLargeError).
+    manipulate.mockResolvedValue({ uri: "file:///huge.jpg" });
+    sizes = { "file:///huge.jpg": 5_000_000 };
+    await expect(result.current.pick()).resolves.toBeNull();
+    expect(warn).toHaveBeenLastCalledWith(
+      "[useResourceImagePicker] photo failed:",
+      "Photo is still 5000000 bytes after compression",
+    );
+
+    // A non-Error rejection is logged as-is.
+    manipulate.mockRejectedValueOnce("native");
+    await expect(result.current.pick()).resolves.toBeNull();
+    expect(warn).toHaveBeenLastCalledWith(
+      "[useResourceImagePicker] photo failed:",
+      "native",
+    );
+    expect(alert).toHaveBeenCalledTimes(6); // 3 source sheets + 3 alerts
+  });
+
   it("resolves null on cancel, a cancelled picker, or refused permission", async () => {
     const { result } = renderHook(() => useResourceImagePicker());
 

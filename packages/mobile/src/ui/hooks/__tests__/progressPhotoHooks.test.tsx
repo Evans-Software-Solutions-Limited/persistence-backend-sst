@@ -358,8 +358,11 @@ describe("prepareProgressPhoto / useProgressPhotoCapture", () => {
       { uri: "file:///in" },
       readFile,
     );
-    expect(manipulate.mock.calls[0]?.[1]).toEqual([
-      { resize: { width: 2048 } },
+    // A no-resize probe first (PER-163); the manipulator reports no size
+    // either, so the documented width cap applies.
+    expect(manipulate.mock.calls.map((c) => c[1])).toEqual([
+      [],
+      [{ resize: { width: 2048 } }],
     ]);
     expect(out.width).toBeNull();
     expect(out.height).toBeNull();

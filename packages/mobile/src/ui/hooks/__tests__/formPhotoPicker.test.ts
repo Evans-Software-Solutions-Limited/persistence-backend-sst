@@ -1,6 +1,6 @@
 import { Alert } from "react-native";
 import { chooseImageSource, pickImage } from "../imagePicker";
-import { pickFormPhoto } from "../formPhotoPicker";
+import { pickFormPhoto, pickFormPhotoAsset } from "../formPhotoPicker";
 
 jest.mock("../imagePicker", () => ({
   chooseImageSource: jest.fn(),
@@ -52,5 +52,26 @@ describe("pickFormPhoto (the shared picker, PER-130)", () => {
       "Permission required",
       "We need photo-library access to choose this photo.",
     );
+  });
+});
+
+describe("pickFormPhotoAsset (PER-163)", () => {
+  it("keeps the picker's width and height for the upload compression", async () => {
+    choose.mockResolvedValue("library");
+    pick.mockResolvedValue({
+      status: "picked",
+      asset: { uri: "file://p.jpg", width: 3024, height: 4032, fileName: "x" },
+    });
+    await expect(pickFormPhotoAsset()).resolves.toEqual({
+      uri: "file://p.jpg",
+      width: 3024,
+      height: 4032,
+    });
+  });
+
+  it("nothing when cancelled", async () => {
+    choose.mockResolvedValueOnce("camera");
+    pick.mockResolvedValueOnce({ status: "cancelled" });
+    await expect(pickFormPhotoAsset()).resolves.toBeNull();
   });
 });
