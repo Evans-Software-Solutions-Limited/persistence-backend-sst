@@ -194,9 +194,14 @@ describe("EditProfileContainer", () => {
       </TestWrapper>,
     );
 
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    // The first render reads the cache async; CI under load can take longer
+    // than waitFor's 1 s default (seen on main, 1 Dec).
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
     expect(getByTestId("stub-full-name").props.value).toBe("Brad Simms");
     expect(getByTestId("stub-fitness-level").props.children).toBe(
       "intermediate",
@@ -215,9 +220,12 @@ describe("EditProfileContainer", () => {
       </TestWrapper>,
     );
 
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.changeText(getByTestId("stub-full-name"), "Brad S Edited");
@@ -270,9 +278,12 @@ describe("EditProfileContainer", () => {
         <EditProfileContainer />
       </TestWrapper>,
     );
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.press(getByTestId("stub-set-gender-female"));
@@ -302,9 +313,12 @@ describe("EditProfileContainer", () => {
         <EditProfileContainer />
       </TestWrapper>,
     );
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.changeText(getByTestId("stub-height"), "178");
@@ -361,9 +375,12 @@ describe("EditProfileContainer", () => {
         <EditProfileContainer />
       </TestWrapper>,
     );
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.press(getByTestId("stub-set-weight-unit-lb"));
@@ -391,9 +408,12 @@ describe("EditProfileContainer", () => {
         <EditProfileContainer />
       </TestWrapper>,
     );
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.press(getByTestId("stub-set-height-unit-ftin"));
@@ -423,9 +443,12 @@ describe("EditProfileContainer", () => {
         <EditProfileContainer />
       </TestWrapper>,
     );
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.changeText(getByTestId("stub-height"), "9999");
@@ -457,9 +480,12 @@ describe("EditProfileContainer", () => {
       </TestWrapper>,
     );
 
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.changeText(getByTestId("stub-full-name"), "   ");
@@ -499,9 +525,12 @@ describe("EditProfileContainer", () => {
       </TestWrapper>,
     );
 
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent(getByTestId("stub-public-switch"), "valueChange", true);
@@ -536,9 +565,12 @@ describe("EditProfileContainer", () => {
       </TestWrapper>,
     );
 
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.changeText(getByTestId("stub-dob"), "1990-13-50");
@@ -571,9 +603,12 @@ describe("EditProfileContainer", () => {
       </TestWrapper>,
     );
 
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.changeText(getByTestId("stub-dob"), "");
@@ -604,9 +639,12 @@ describe("EditProfileContainer", () => {
       </TestWrapper>,
     );
 
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.press(getByTestId("stub-save"));
@@ -632,9 +670,12 @@ describe("EditProfileContainer", () => {
       </TestWrapper>,
     );
 
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.changeText(getByTestId("stub-full-name"), "Edited Offline");
@@ -668,9 +709,12 @@ describe("EditProfileContainer", () => {
       </TestWrapper>,
     );
 
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.press(getByTestId("stub-back"));
@@ -692,9 +736,12 @@ describe("EditProfileContainer", () => {
       </TestWrapper>,
     );
 
-    await waitFor(() => {
-      expect(getByTestId("stub-loading").props.children).toBe("false");
-    });
+    await waitFor(
+      () => {
+        expect(getByTestId("stub-loading").props.children).toBe("false");
+      },
+      { timeout: 5000 },
+    );
 
     await act(async () => {
       fireEvent.changeText(getByTestId("stub-full-name"), "Dirty Name");
