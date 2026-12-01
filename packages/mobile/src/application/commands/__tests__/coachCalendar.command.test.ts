@@ -623,7 +623,11 @@ describe("queued writes stay in order with online ones", () => {
   });
 
   it("counts a 409 as this phone's own edit only when the server's copy is it", () => {
-    const own = (payload: Record<string, unknown>, current: CoachSession) => {
+    const own = (
+      payload: Record<string, unknown>,
+      current: CoachSession,
+      sentBefore = true,
+    ) => {
       storage = new InMemoryStorageAdapter();
       storage.cacheCoachCalendar(U, calendar());
       storage.enqueueMutation({
@@ -634,6 +638,8 @@ describe("queued writes stay in order with online ones", () => {
         endpoint: sessionEndpoint("s1", "this"),
         method: "PATCH",
       });
+      // An earlier send got no answer.
+      if (sentBefore) storage.markMutationDispatched(entries()[0]!.id);
       const [e] = entries();
       applyCoachSessionRefusal(
         storage,
@@ -671,6 +677,8 @@ describe("queued writes stay in order with online ones", () => {
     });
     expect(own(full, theirs)).toBe(true);
     expect(entries()).toHaveLength(0);
+    // Never sent before: the same copy is another device's change.
+    expect(own(full, theirs, false)).toBe(false);
     // Someone else changed it too, or changed it differently.
     expect(own(full, { ...theirs, revision: 3 })).toBe(false);
     expect(own({ notes: "mine" }, theirs)).toBe(false);
@@ -1064,5 +1072,44 @@ describe("queued writes stay in order with online ones", () => {
     expect(
       reconcileCoachCalendar(storage, U, calendar([a, f])).seriesBases,
     ).toEqual({});
+  });
+
+  it("a 409 on a row's first send is a real conflict, even when the server's copy matches", async () => {
+    await storage.initialize();
+    const a = session({
+      id: "a",
+      seriesId: "S",
+      startsAt: at(21, 7),
+      revision: 3,
+    });
+    const b = session({
+      id: "b",
+      seriesId: "S",
+      startsAt: at(28, 7),
+      revision: 2,
+    });
+    storage.cacheCoachCalendar(U, calendar([a, b]));
+    queueEditSessionCommand(deps(), a, { notes: "n" }, "series", null);
+    // Another device made the same change first: this phone never sent it.
+    (globalThis as Record<string, unknown>).fetch = jest.fn(async () =>
+      reply(409, {
+        code: "revision_conflict",
+        current: { ...a, notes: "n", revision: 4 },
+      }),
+    );
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    expect(storage.getUncompletedMutations()).toHaveLength(0);
+    const cache = storage.getCachedCoachCalendar(U)!;
+    expect(cache.conflict).toBe(true);
+    // b wasn't moved on by a guess.
+    expect(cache.sessions.map((s) => `${s.id}:r${s.revision}`)).toEqual([
+      "a:r4",
+      "b:r2",
+    ]);
+    expect(cache.seriesBases).toEqual({});
   });
 });

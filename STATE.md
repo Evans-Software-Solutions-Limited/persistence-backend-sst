@@ -209,6 +209,10 @@ in the coach Today header that opens its own page.
   the row is first sent notes the occurrences it brings in. Series
   cancels need no note (DELETE replays are idempotent and cancelled
   sessions can't be edited).
+- **Inspector Brad on cbda8aa, fixed:** a 409 counts as this phone's own
+  edit only when an earlier send got no answer (`dispatchCount > 0` on
+  the drain's pre-send copy: maybe-sent or sent before). A first send's
+  409 is a real conflict, even when the server's copy matches.
 - Not verified: any device or staging run.
 
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)

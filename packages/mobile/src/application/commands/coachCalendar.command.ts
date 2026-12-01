@@ -646,11 +646,18 @@ export function applyCoachSessionRefusal(
 }
 
 /**
- * A PATCH whose 409 copy is exactly one revision on from the one it sent
- * and already holds every field it sent: the server took this edit before.
+ * A PATCH that may already have reached the server (an earlier send got no
+ * answer: queued "maybe sent", or dispatched before this send) whose 409
+ * copy is exactly one revision on from the one it sent and already holds
+ * every field it sent: the server took this edit before. On a first send
+ * the same copy is another device's change, a real conflict.
+ *
+ * `entry` is the drain's copy read just before this send, so its
+ * `dispatchCount` counts only the earlier sends.
  */
 function alreadyApplied(entry: SyncQueueEntry, current: CoachSession): boolean {
   if (entry.method !== "PATCH" || current.cancelledAt) return false;
+  if (entry.dispatchCount === 0) return false;
   const body = parseObject(entry.payload);
   const sent = sentRevision(entry);
   if (!body || sent === null || current.revision !== sent + 1) return false;
