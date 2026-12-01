@@ -84,6 +84,13 @@ export type CoachCalendarRange = {
  */
 export type CoachCalendarCache = CoachCalendarRange & {
   conflict?: boolean;
+  /**
+   * Per queued "this and later" edit that may already be on the server
+   * (queue row id): the later occurrences the phone held when it was sent,
+   * id → revision. Only these, still at these revisions, move on if the
+   * replay turns out to be ours.
+   */
+  seriesBases?: Record<string, Record<string, number>>;
 };
 
 /** `POST /trainers/me/sessions` body. */

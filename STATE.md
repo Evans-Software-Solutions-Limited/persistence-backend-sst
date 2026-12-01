@@ -157,6 +157,13 @@ in the coach Today header that opens its own page.
   counted as synced now also moves the later, uncancelled occurrences one
   revision on (cache and their queued edits), since the 409 carries only
   the named session.
+- **Inspector Brad on ae317ad, fixed:** no more guessing which
+  occurrences moved. A maybe-sent series row notes, in the calendar cache
+  (`seriesBases`, keyed by queue row id, carried through reads, dropped
+  when the row settles), the later occurrences the phone held and their
+  revisions. If the replay is ours, only those still at the noted
+  revision move on by one; anything a read brought in since is already
+  the server's copy.
 - Not verified: any device or staging run.
 
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)

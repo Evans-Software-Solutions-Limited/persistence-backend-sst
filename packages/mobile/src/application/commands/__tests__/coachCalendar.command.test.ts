@@ -823,4 +823,85 @@ describe("queued writes stay in order with online ones", () => {
       "d:r8:Studio A",
     ]);
   });
+
+  it("moves only the occurrences it held before the timed-out series edit, from those revisions", async () => {
+    await storage.initialize();
+    const a = session({
+      id: "a",
+      seriesId: "S",
+      startsAt: at(21, 7),
+      revision: 3,
+    });
+    const b = session({
+      id: "b",
+      seriesId: "S",
+      startsAt: at(28, 7),
+      revision: 2,
+    });
+    storage.cacheCoachCalendar(U, calendar([a, b]));
+    queueEditSessionCommand(
+      deps(),
+      a,
+      { notes: "a", expectedRevision: 3 },
+      "series",
+      null,
+      { maybeSent: true },
+    );
+    // The replay fails into backoff; meanwhile the coach moves on a week and
+    // a read brings in f, already edited on the server (5 → 6).
+    const f = session({
+      id: "f",
+      seriesId: "S",
+      startsAt: at(30, 7),
+      notes: "a",
+      revision: 6,
+    });
+    storage.cacheCoachCalendar(
+      U,
+      reconcileCoachCalendar(
+        storage,
+        U,
+        calendar([{ ...a, notes: "a", revision: 4 }, b, f]),
+      ),
+    );
+    queueEditSessionCommand(deps(), f, { location: "Studio F" }, "this", null);
+    const sent: string[] = [];
+    (globalThis as Record<string, unknown>).fetch = jest.fn(
+      async (url: string, init: { body: string }) => {
+        const rev = (JSON.parse(init.body) as { expectedRevision: number })
+          .expectedRevision;
+        sent.push(`${url.split("/").at(-1)} r${rev}`);
+        if (url.includes("/a?")) {
+          return reply(409, {
+            code: "revision_conflict",
+            current: { ...a, notes: "a", revision: 4 },
+          });
+        }
+        if (rev !== 6) {
+          return reply(409, {
+            code: "revision_conflict",
+            current: { ...f, revision: 6 },
+          });
+        }
+        const data = { ...f, location: "Studio F", revision: 7 };
+        return reply(200, { data, series: [data] });
+      },
+    );
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    expect(sent).toEqual(["a?scope=series r3", "f?scope=this r6"]);
+    expect(storage.getUncompletedMutations()).toHaveLength(0);
+    const cache = storage.getCachedCoachCalendar(U)!;
+    expect(cache.conflict).toBeUndefined();
+    expect(cache.sessions.map((s) => `${s.id}:r${s.revision}`)).toEqual([
+      "a:r4",
+      "b:r3",
+      "f:r7",
+    ]);
+    // The note of what it held goes once the row is settled.
+    expect(cache.seriesBases).toEqual({});
+  });
 });
