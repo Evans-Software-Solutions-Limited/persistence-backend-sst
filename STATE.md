@@ -1,5 +1,48 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-01 — Push from scratch: Stream push configs per build, Android FCM config (branch `feat/stream-push-providers`)
+
+Push (Stream chat + Expo) set up from scratch on iOS and Android. Core +
+mobile; no migration. **Needs new native builds on both platforms; OTA
+won't carry it.**
+
+- **Dashboards (done, by hand):** Firebase project `persistence-94007` with
+  Android apps for `com.bradleyevans96.persistence`, `.staging` and `.dev`.
+  APNs key `6GZ6G3UV3W` in Stream. Six named Stream push configs, all with
+  `message.new` push on: Prod app `ios-production`, `android-production`;
+  Dev app `ios-staging`, `android-staging`, `ios-development`,
+  `android-development`. EAS FCM V1 key on `com.bradleyevans96.persistence`;
+  iOS push key `G465KW83FM` already on prod and staging.
+- **Push provider name, through the server:** PER-153 (#587) moved Stream
+  `addDevice` to the server, so the name travels there. `POST /chat/devices`
+  takes an optional `pushProviderName`; core accepts only the provider's own
+  three names (`CHAT_PUSH_PROVIDER_NAMES`, else 422) and sends it to Stream as
+  `push_provider_name`. Omitted (phones built before this) → no name, Stream's
+  default config. The phone's `SSTApiAdapter.registerChatDevice` sends
+  `pushProviderName(provider, extra.appVariant)` (`domain/models/chat.ts`:
+  `ios|android` + `-production|-staging|-development`). Stream only pushes to
+  a device through the config it registered under.
+- Inspector Brad round 1 (7243569, 1 high): a build whose `appVariant`
+  defaulted to production (local `expo start`, a laptop-published OTA) talks
+  to staging, whose Dev Stream app has no `*-production` configs, so Stream
+  would have refused every registration. Core now passes the name only when
+  its own Stream app has it (`pushProviderNameForStage`: `SST_STAGE ===
+  "production"` ↔ `*-production`); otherwise it registers with no name, as
+  before.
+- **Firebase file at PER-149's paths:** the single download (all three
+  packages) is committed as `packages/mobile/firebase/google-services.{production,staging,development}.json`.
+  `app.config.ts` now maps the development variant too, so `.dev` Android
+  builds get push. (The original brief used `packages/mobile/google-services.json`
+  via `app.json`; `app.config.ts` overrides that and Android EAS builds would
+  still have failed. Brad chose the PER-149 paths, and chose sending the name
+  through the server after the PER-153 conflict.)
+- **Open:** first Android staging/dev build creates `.staging`/`.dev` in EAS
+  credentials, and the saved FCM V1 key needs assigning there. iOS
+  `play-testing` builds get `appVariant: "staging"` and so register as
+  `ios-staging`, but carry the prod bundle ID, which no config covers.
+- Not verified: any device push (needs the new builds); the full mobile jest
+  run hangs locally (0% CPU, no output), so only related suites were run.
+
 ### 2026-11-30 — APP-G2: programmes in order with Next on athlete Train and coach C3.1, Assign with no start date ([PER-140](https://linear.app/evans-software-solutions/issue/PER-140); branch `claude/per-140-programmes-next`)
 
 Design G part 2 on the app (uses BE-G1b #564, PER-151 #586 slots, PER-152

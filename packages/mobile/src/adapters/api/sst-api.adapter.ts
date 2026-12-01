@@ -239,7 +239,11 @@ import type {
   WaterToday,
 } from "@/domain/models/nutrition";
 import type { InvitePreview, MyCoaching } from "@/domain/models/myCoaching";
-import type { ChatChannel, ChatToken } from "@/domain/models/chat";
+import {
+  pushProviderName,
+  type ChatChannel,
+  type ChatToken,
+} from "@/domain/models/chat";
 import type {
   AthleteFormRequests,
   FormAnswerUpload,
@@ -3887,7 +3891,15 @@ export class SSTApiAdapter implements ApiPort {
   }): Promise<Result<void, ApiError>> {
     const result = await this.requestEnvelope<unknown>("/chat/devices", {
       method: "POST",
-      body: { token: input.token, provider: input.provider },
+      body: {
+        token: input.token,
+        provider: input.provider,
+        // The Stream push configuration for this build (`extra.appVariant`).
+        pushProviderName: pushProviderName(
+          input.provider,
+          Constants.expoConfig?.extra?.appVariant,
+        ),
+      },
       timeoutMs: CHAT_DEVICE_TIMEOUT_MS,
     });
     return result.ok ? ok(undefined) : result;
