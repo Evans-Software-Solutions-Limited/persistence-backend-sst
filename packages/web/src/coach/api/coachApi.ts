@@ -45,6 +45,7 @@ import type {
   ChatToken,
   WorkoutSummary,
   BodyTrendPoint,
+  ResourceShares,
 } from "./types";
 
 /**
@@ -711,6 +712,13 @@ export const coachApi = {
         `/clients/${encodeURIComponent(clientId)}/body-trend?window=7d`,
       )
     ).data,
+  /** PER-155: which clients currently have each library resource (C5b). */
+  resourceShares: async () =>
+    (
+      await coachFetch<Data<{ sharedWith: ResourceShares[] }>>(
+        "/trainers/me/resources/shared-with",
+      )
+    ).data.sharedWith,
 };
 
 export type CoachApi = typeof coachApi;

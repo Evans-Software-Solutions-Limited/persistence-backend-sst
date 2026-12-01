@@ -253,6 +253,7 @@ import type {
   NewResourceInput,
   ResourceMediaUpload,
   ResourceSaveError,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import type { CoachClientApiError } from "@/domain/ports/api.port";
 import type {
@@ -5169,5 +5170,25 @@ export class InMemoryApiAdapter implements ApiPort {
       to: "2027-01-31T00:00:00.000Z",
       asOf: "2026-11-30T12:00:00.000Z",
     });
+  }
+
+  // -- PER-155: Library → Resources "Shared with" --
+
+  public resourceShares: ResourceShares[] = [];
+  /** Answers for `getCoachResourceShares`, in order; then `resourceShares`. */
+  public resourceSharesResults: (
+    | Result<ResourceShares[], ApiError>
+    | Promise<Result<ResourceShares[], ApiError>>
+  )[] = [];
+  public getCoachResourceSharesCalls = 0;
+
+  async getCoachResourceShares(): Promise<Result<ResourceShares[], ApiError>> {
+    this.getCoachResourceSharesCalls += 1;
+    return (
+      this.resourceSharesResults.shift() ??
+      this.mayFail(
+        JSON.parse(JSON.stringify(this.resourceShares)) as ResourceShares[],
+      )
+    );
   }
 }

@@ -26,7 +26,6 @@ import {
   recipePortion,
   samePlan,
   savedMealItem,
-  sentWords,
   stepPortion,
   toPlanInput,
   type EditorItem,
@@ -343,7 +342,7 @@ export function PlanEditorContainer() {
         backTo={backTo}
         backLabel={backLabel}
         clientName={client?.name ?? null}
-        sentWords={assignment ? sentWords(assignment.sentAt) : null}
+        assigned={!!assignment}
         values={values}
         view={view}
         targetKcal={target ? kcalText(target.dailyKcal) : null}

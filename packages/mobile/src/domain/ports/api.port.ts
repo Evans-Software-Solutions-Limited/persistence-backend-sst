@@ -206,6 +206,7 @@ import type {
   NewResourceInput,
   ResourceMediaUpload,
   ResourceSaveError,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import type {
   CoachPhotosApiError,
@@ -2143,6 +2144,15 @@ export interface ApiPort extends ReferralsPort {
   ): Promise<Result<void, ApiError>>;
   /** `GET /users/me/coach-sessions` (the next 62 days by default). */
   getMyCoachSessions(): Promise<Result<MyCoachSessions, ApiError>>;
+
+  // -- PER-155: Library → Resources "Shared with" --
+
+  /**
+   * `GET /trainers/me/resources/shared-with`: for each of the coach's own
+   * resources, the clients (active relationships only) who have it now.
+   * Resources nobody has are absent.
+   */
+  getCoachResourceShares(): Promise<Result<ResourceShares[], ApiError>>;
 }
 
 /** A refused session write, with the server's body for the form. */

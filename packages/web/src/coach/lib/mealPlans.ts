@@ -57,32 +57,19 @@ export function planDetailLine(plan: Pick<LibraryPlan, "meals" | "totals">) {
   return `${plural(plan.meals.length, "meal", "meals")} · ${kcalText(plan.totals.kcal)} kcal · ${macroLine(plan.totals)}`;
 }
 
-/** "today", "yesterday", "3 days ago", or "21 Oct" after two weeks. */
-export function daysAgo(iso: string, now: number = Date.now()): string {
-  const then = new Date(iso);
-  const start = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const days = Math.round((start(new Date(now)) - start(then)) / 86_400_000);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 14) return `${days} days ago`;
-  return then.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-}
-
-/** "Sent 21 Oct" or "Sent 2 days ago" (the editor's subtitle and the send line). */
-export function sentWords(iso: string, now: number = Date.now()): string {
-  const ago = daysAgo(iso, now);
-  return `Sent ${ago}`;
-}
+/**
+ * PER-155 (Brad, 29 Nov): a plan with the client reads "Assigned", never
+ * when it was sent or whether it was opened.
+ */
+export const ASSIGNED = "Assigned";
 
 /**
  * C3.2 / C1b status pill: what the client has done with the plan.
  * `tone` picks the pill colour (ok = green, warn = amber, idle = grey).
  */
 export function assignmentStatus(
-  a: Pick<ClientPlanAssignment, "status" | "sentAt" | "usedDays">,
+  a: Pick<ClientPlanAssignment, "status" | "usedDays">,
   clientFirst: string,
-  now: number = Date.now(),
 ): { text: string; tone: "ok" | "warn" | "idle" } {
   if (a.status === "added") {
     return {
@@ -96,9 +83,8 @@ export function assignmentStatus(
   if (a.status === "dismissed") {
     return { text: `${clientFirst} chose Not now`, tone: "idle" };
   }
-  // The API has no "opened" signal: the server sets seenRevision to the
-  // plan's revision when it's sent, so only the send time is shown.
-  return { text: sentWords(a.sentAt, now), tone: "warn" };
+  // Sent, not yet added or dismissed: no sent time, no opened wording.
+  return { text: ASSIGNED, tone: "warn" };
 }
 
 /** "Plan meals logged this week: 19" across the client's plans. */
