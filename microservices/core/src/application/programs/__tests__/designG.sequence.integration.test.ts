@@ -1134,3 +1134,75 @@ describe("migration 20261125101831_programme_sequence_mode", () => {
     await m.close();
   });
 });
+
+describe("GET …/workout-assignments?scope=single (PER-140)", () => {
+  it("a long sequence programme fills the 20 rows; the single workout still comes back", async () => {
+    // 4 weeks × 7 a week = 28 undated sequence rows, more than the 20 limit.
+    const program = await makeProgram(COACH_A, {
+      durationWeeks: 4,
+      daysPerWeek: 7,
+    });
+    await assignNoDate(program);
+    const single = randomUUID();
+    await db.insert(schema.workoutAssignments).values({
+      id: single,
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      workoutId: W_C,
+      assignedDate: today(),
+      dueDate: null,
+      status: "assigned",
+    });
+    // postgres.js returns raw `execute` rows as an array; PGlite wraps them.
+    const execute = db.execute.bind(db);
+    const spy = vi
+      .spyOn(db, "execute")
+      .mockImplementation(
+        (async (query: Parameters<typeof execute>[0]) =>
+          (await execute(query)).rows) as unknown as typeof db.execute,
+      );
+    const { trainersClientWorkoutAssignmentsListHandler: list } =
+      await import("../../trainers/clients/trainersClientWorkoutAssignmentsListHandler");
+    const get = async (actor: string, query = "") => {
+      const res = await list.handle(
+        new Request(
+          `http://localhost/trainers/me/clients/${ATHLETE_C}/workout-assignments${query}`,
+          { headers: { authorization: `Bearer ${actor}` } },
+        ),
+      );
+      return { status: res.status, json: (await res.json()) as Json };
+    };
+
+    // Default response unchanged (1.2.0 phones): 20 sequence rows, no single.
+    const all = await get(COACH_A);
+    expect(all.json.data.assignments).toHaveLength(20);
+    expect(
+      all.json.data.assignments.every(
+        (a: Json) => a.isProgrammeOccurrence === true,
+      ),
+    ).toBe(true);
+
+    const singles = await get(COACH_A, "?scope=single");
+    expect(singles.status).toBe(200);
+    expect(singles.json.data.assignments).toEqual([
+      expect.objectContaining({
+        assignmentId: single,
+        workoutId: W_C,
+        isProgrammeOccurrence: false,
+        dueDate: null,
+      }),
+    ]);
+
+    // Coach B shares the client but never sees coach A's single.
+    expect((await get(COACH_B, "?scope=single")).json.data.assignments).toEqual(
+      [],
+    );
+    // No longer this coach's client: still 403.
+    await db
+      .update(schema.ptClientRelationships)
+      .set({ status: "terminated" })
+      .where(eq(schema.ptClientRelationships.trainerId, COACH_A));
+    expect((await get(COACH_A, "?scope=single")).status).toBe(403);
+    spy.mockRestore();
+  });
+});

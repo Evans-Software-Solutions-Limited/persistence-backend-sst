@@ -12,6 +12,10 @@ import { ProgramAssignmentRepository } from "../../repositories/programAssignmen
  * plan-visible assignments for one client, resolved to concrete workouts
  * (M18). The coach-side "today's session / upcoming" surface that Swap +
  * Start-live act on. Gated read, no audit.
+ *
+ * PER-140: `?scope=single` lists only single workouts (no programme), so a
+ * long sequence programme can't fill the 20 rows and hide them. Without it
+ * the response is unchanged (1.2.0 phones).
  */
 export const trainersClientWorkoutAssignmentsListHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -30,15 +34,22 @@ export const trainersClientWorkoutAssignmentsListHandler = new Elysia()
         return verdict.body;
       }
 
+      const repo = new ProgramAssignmentRepository();
       const assignments =
-        await new ProgramAssignmentRepository().listOpenAssignmentsForClient(
-          trainerId,
-          clientId,
-        );
+        ctx.query.scope === "single"
+          ? await repo.listOpenAssignmentsForClient(
+              trainerId,
+              clientId,
+              undefined,
+              undefined,
+              { singlesOnly: true },
+            )
+          : await repo.listOpenAssignmentsForClient(trainerId, clientId);
 
       return { data: { assignments } };
     },
     {
       params: t.Object({ clientId: t.String({ minLength: 1 }) }),
+      query: t.Object({ scope: t.Optional(t.Literal("single")) }),
     },
   );

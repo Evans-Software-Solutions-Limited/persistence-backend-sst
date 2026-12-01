@@ -26,10 +26,13 @@ import { refreshProgrammes, useProgramme } from "./queries";
  */
 export function AssignProgrammeContainer({
   programmeId,
+  initialClientIds = [],
   onDone,
   onClose,
 }: {
   programmeId: string;
+  /** PER-140: clients picked when it opens (from a client's page). */
+  initialClientIds?: string[];
   onDone: (message: string) => void;
   onClose: () => void;
 }) {
@@ -44,7 +47,11 @@ export function AssignProgrammeContainer({
 
   const form = useForm<AssignProgrammeValues>({
     resolver: assignProgrammeResolver,
-    defaultValues: { clientIds: [], showInPlan: true, showInLibrary: true },
+    defaultValues: {
+      clientIds: initialClientIds,
+      showInPlan: true,
+      showInLibrary: true,
+    },
   });
   const values = form.watch();
 

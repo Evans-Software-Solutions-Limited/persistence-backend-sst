@@ -15,6 +15,10 @@ import { habitConfigFromEntry } from "@/domain/models/habit-config";
 import { normalizePreferences } from "@/domain/models/notification-preferences";
 import type { MealprintPreferences } from "@/domain/models/mealprint";
 import type { Workout } from "@/domain/models/workout";
+import {
+  noteSessionDispatched,
+  noteSessionSynced,
+} from "@/domain/services/programmeOrder.service";
 import { pendingPreferenceOverrides } from "@/application/notifications/queries/preferences.query";
 import { parseEntitlementDeniedResponseText } from "@/shared/errors/parseEntitlement";
 import { resolveExercisePayloadReferences } from "@/application/commands/resolveExerciseReferences";
@@ -1018,6 +1022,15 @@ export async function processSyncQueue(
         body = prepared.body;
       }
 
+      // PER-140: when this session's record FIRST left (kept across replays);
+      // an earlier dispatch may have reached the server (read before marking).
+      const dispatchedAt =
+        entry.entityType === "session" && entry.entityId
+          ? noteSessionDispatched(entry.entityId, new Date().toISOString(), {
+              replay: entry.dispatchCount > 0,
+              queuedAt: entry.createdAt,
+            })
+          : null;
       // Record that this mutation is about to leave the device, BEFORE it does.
       // From here on "the server may already have seen it" is permanently true for
       // this entry, and that fact has to outlive every reset path — see
@@ -1138,6 +1151,9 @@ export async function processSyncQueue(
           }
           // PER-141: the training log moves to the server id, so cached
           // personal records (server session ids) match the workout.
+          // PER-140: note the sync as it happens, for Train's Next (#598).
+          if (body.data?.id)
+            noteSessionSynced(body.data.id, { sentAt: dispatchedAt });
           if (entry.entityId && body.data?.id)
             storage.linkTrainingLogSessionId(entry.entityId, body.data.id);
         } catch (err) {

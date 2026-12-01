@@ -153,6 +153,7 @@ import type {
 } from "@/domain/models/progress";
 import type {
   AssignProgramInput,
+  AssignProgramToMeInput,
   AssignWorkoutInput,
   AthleteProgramDetail,
   CreateProgramInput,
@@ -254,6 +255,7 @@ import type {
   NewResourceInput,
   ResourceMediaUpload,
   ResourceSaveError,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import type { CoachClientApiError } from "@/domain/ports/api.port";
 import type {
@@ -2911,6 +2913,7 @@ export class InMemoryApiAdapter implements ApiPort {
     programId: string;
     input: AssignProgramInput;
   }[] = [];
+  public assignProgramToMeCalls: AssignProgramToMeInput[] = [];
   public unassignProgramCalls: {
     programId: string;
     assignmentId: string;
@@ -2938,7 +2941,9 @@ export class InMemoryApiAdapter implements ApiPort {
       | "invalid_workout"
       | "not_deletable"
       | "not_swappable"
-      | "same_workout";
+      | "same_workout"
+      | "planning_not_available"
+      | "coach_subscription_required";
     message: string;
   } | null = null;
 
@@ -2954,6 +2959,8 @@ export class InMemoryApiAdapter implements ApiPort {
       case "not_found":
         return 404;
       case "not_your_client":
+      case "planning_not_available":
+      case "coach_subscription_required":
         return 403;
       case "already_assigned":
       case "PROGRAM_HAS_LIVE_ASSIGNMENTS":
@@ -3121,7 +3128,29 @@ export class InMemoryApiAdapter implements ApiPort {
       programId,
       clientId: input.clientId,
       assignedBy: "trainer-test",
-      startDate: input.startDate,
+      startDate: input.startDate ?? now.slice(0, 10),
+      endDate: null,
+      status: "assigned",
+      showInPlan: input.showInPlan ?? true,
+      showInLibrary: input.showInLibrary ?? true,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  async assignProgramToMe(
+    input: AssignProgramToMeInput,
+  ): Promise<Result<ProgramAssignmentRow, ProgramApiError>> {
+    this.assignProgramToMeCalls.push(input);
+    const failure = this.failProgram<ProgramAssignmentRow>();
+    if (failure) return failure;
+    const now = new Date().toISOString();
+    return ok<ProgramAssignmentRow>({
+      id: `me-assignment-${this.assignProgramToMeCalls.length}`,
+      programId: input.programId,
+      clientId: "me",
+      assignedBy: "me",
+      startDate: now.slice(0, 10),
       endDate: null,
       status: "assigned",
       showInPlan: input.showInPlan ?? true,
@@ -3213,6 +3242,20 @@ export class InMemoryApiAdapter implements ApiPort {
       createdAt: now,
       updatedAt: now,
     });
+  }
+
+  /** PER-140: mirrors `?scope=single` — the fixture's single workouts only. */
+  public getClientSingleWorkoutsCalls: string[] = [];
+  async getClientSingleWorkouts(
+    clientId: string,
+  ): Promise<Result<CoachClientAssignment[], ApiError>> {
+    this.getClientSingleWorkoutsCalls.push(clientId);
+    if (this.shouldFail) return fail<ApiError>(this.failError);
+    return ok(
+      (this.clientWorkoutAssignments[clientId] ?? []).filter(
+        (a) => !a.isProgrammeOccurrence,
+      ),
+    );
   }
 
   // ─── Loadout (spec-21) ─────────────────────────────────────────────────────
@@ -5136,6 +5179,26 @@ export class InMemoryApiAdapter implements ApiPort {
       to: "2027-01-31T00:00:00.000Z",
       asOf: "2026-11-30T12:00:00.000Z",
     });
+  }
+
+  // -- PER-155: Library → Resources "Shared with" --
+
+  public resourceShares: ResourceShares[] = [];
+  /** Answers for `getCoachResourceShares`, in order; then `resourceShares`. */
+  public resourceSharesResults: (
+    | Result<ResourceShares[], ApiError>
+    | Promise<Result<ResourceShares[], ApiError>>
+  )[] = [];
+  public getCoachResourceSharesCalls = 0;
+
+  async getCoachResourceShares(): Promise<Result<ResourceShares[], ApiError>> {
+    this.getCoachResourceSharesCalls += 1;
+    return (
+      this.resourceSharesResults.shift() ??
+      this.mayFail(
+        JSON.parse(JSON.stringify(this.resourceShares)) as ResourceShares[],
+      )
+    );
   }
 
   // -- PER-154 --

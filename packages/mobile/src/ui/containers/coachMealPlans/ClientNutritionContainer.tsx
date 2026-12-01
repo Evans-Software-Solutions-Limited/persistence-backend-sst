@@ -112,7 +112,6 @@ export function ClientNutritionContainer(p: {
   const menu = find(menuId);
   const noteFor = find(noteId);
   const removeFor = find(removeId);
-  const now = Date.now();
 
   /** The route's Send is finished with: forget it here and in the route. */
   function finishRouteSend() {
@@ -168,7 +167,7 @@ export function ClientNutritionContainer(p: {
         rows={
           assignments
             ? assignments.map((a) => {
-                const st = assignmentStatus(a, first, now);
+                const st = assignmentStatus(a, first);
                 return {
                   assignmentId: a.id,
                   name: a.plan.name,

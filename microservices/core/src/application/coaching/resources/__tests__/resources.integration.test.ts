@@ -1527,3 +1527,128 @@ describe("migration", () => {
     }
   });
 });
+
+// ─── PER-155: Library → Resources "Shared with" ─────────────────────────────
+
+describe("PER-155: GET /trainers/me/resources/shared-with", () => {
+  const sharedWith = (coach: string | null) =>
+    http("GET", "/trainers/me/resources/shared-with", coach);
+
+  it("lists who has each of the coach's resources, newest first; unshared ones are absent", async () => {
+    const guide = await link(COACH_C, "Guide");
+    const plan = await file(COACH_C, "Plan");
+    await link(COACH_C, "Nobody has this");
+    expect((await assign(COACH_C, [guide.id], [ATHLETE_A])).status).toBe(201);
+    expect((await assign(COACH_C, [guide.id], [ATHLETE_B])).status).toBe(201);
+    expect((await assign(COACH_C, [plan.id], [ATHLETE_B])).status).toBe(201);
+    // Assigning again keeps one live assignment, so Chris is listed once.
+    expect((await assign(COACH_C, [guide.id], [ATHLETE_B])).status).toBe(200);
+
+    const res = await sharedWith(COACH_C);
+    expect(res.status).toBe(200);
+    expect(typeof res.json.data.asOf).toBe("string");
+    const byId = new Map(
+      res.json.data.sharedWith.map((s: Json) => [s.resourceId, s.clientIds]),
+    );
+    expect(byId.size).toBe(2);
+    expect(byId.get(guide.id)).toEqual([ATHLETE_B, ATHLETE_A]);
+    expect(byId.get(plan.id)).toEqual([ATHLETE_B]);
+  });
+
+  it("coach isolation: each coach of the same athlete sees only their own resources and assignments", async () => {
+    const fromC = await link(COACH_C, "C's link");
+    const fromE = await link(COACH_E, "E's link");
+    await assign(COACH_C, [fromC.id], [ATHLETE_A, ATHLETE_B]);
+    await assign(COACH_E, [fromE.id], [ATHLETE_A]);
+
+    const forC = (await sharedWith(COACH_C)).json.data.sharedWith;
+    expect(forC.map((s: Json) => s.resourceId)).toEqual([fromC.id]);
+    expect([...forC[0].clientIds].sort()).toEqual(
+      [ATHLETE_A, ATHLETE_B].sort(),
+    );
+    expect((await sharedWith(COACH_E)).json.data.sharedWith).toEqual([
+      { resourceId: fromE.id, clientIds: [ATHLETE_A] },
+    ]);
+    // A coach with no clients sees nothing, even with C's and E's rows there.
+    expect((await sharedWith(COACH_D)).json.data.sharedWith).toEqual([]);
+
+    // A row naming coach C as trainer on coach E's resource (the API never
+    // writes one) isn't shown to C: the resource must be the caller's own.
+    const relCA = await db
+      .select()
+      .from(schema.ptClientRelationships)
+      .where(eq(schema.ptClientRelationships.trainerId, COACH_C));
+    await db.insert(schema.coachResourceAssignments).values({
+      resourceId: fromE.id,
+      trainerId: COACH_C,
+      clientId: ATHLETE_A,
+      relationshipId: relCA.find((r) => r.clientId === ATHLETE_A)!.id,
+    });
+    expect(
+      (await sharedWith(COACH_C)).json.data.sharedWith.map(
+        (s: Json) => s.resourceId,
+      ),
+    ).toEqual([fromC.id]);
+    expect((await sharedWith(COACH_E)).json.data.sharedWith).toEqual([
+      { resourceId: fromE.id, clientIds: [ATHLETE_A] },
+    ]);
+  });
+
+  it("only active relationships, live assignments, live resources and existing client accounts count", async () => {
+    const kept = await link(COACH_C, "Kept");
+    const archived = await link(COACH_C, "Archived");
+    await assign(COACH_C, [kept.id, archived.id], [ATHLETE_A, ATHLETE_B]);
+
+    // Removed from Chris's tab.
+    const chrisRow = (
+      await clientList(COACH_C, ATHLETE_B)
+    ).json.data.resources.find((r: Json) => r.resource.id === kept.id);
+    await http(
+      "DELETE",
+      `/trainers/me/clients/${ATHLETE_B}/resources/${chrisRow.assignmentId}`,
+      COACH_C,
+    );
+    // Deleted from the library.
+    await http("DELETE", `/trainers/me/resources/${archived.id}`, COACH_C);
+    expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([
+      { resourceId: kept.id, clientIds: [ATHLETE_A] },
+    ]);
+
+    // A relationship that's no longer active, even with the row left live.
+    await db
+      .update(schema.ptClientRelationships)
+      .set({ status: "inactive" })
+      .where(eq(schema.ptClientRelationships.clientId, ATHLETE_A));
+    expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([]);
+    await db
+      .update(schema.ptClientRelationships)
+      .set({ status: "active" })
+      .where(eq(schema.ptClientRelationships.clientId, ATHLETE_A));
+    expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([
+      { resourceId: kept.id, clientIds: [ATHLETE_A] },
+    ]);
+
+    // A deleted client account.
+    await db
+      .update(schema.profiles)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.profiles.id, ATHLETE_A));
+    expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([]);
+  });
+
+  it("ending coaching drops that client from every resource", async () => {
+    const res = await link(COACH_C);
+    await assign(COACH_C, [res.id], [ATHLETE_A, ATHLETE_B]);
+    expect((await end(COACH_C, ATHLETE_A)).ok).toBe(true);
+    expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([
+      { resourceId: res.id, clientIds: [ATHLETE_B] },
+    ]);
+  });
+
+  it("athletes get 403 and anonymous callers 401", async () => {
+    const asAthlete = await sharedWith(ATHLETE_A);
+    expect(asAthlete.status).toBe(403);
+    expect(asAthlete.json.code).toBe("not_a_trainer");
+    expect((await sharedWith(null)).status).toBe(401);
+  });
+});

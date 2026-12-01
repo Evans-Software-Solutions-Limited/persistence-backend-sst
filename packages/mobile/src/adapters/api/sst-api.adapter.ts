@@ -153,6 +153,7 @@ import type {
 } from "@/domain/ports/api.port";
 import type {
   AssignProgramInput,
+  AssignProgramToMeInput,
   AssignWorkoutInput,
   AthleteProgramDetail,
   CreateProgramInput,
@@ -238,7 +239,11 @@ import type {
   WaterToday,
 } from "@/domain/models/nutrition";
 import type { InvitePreview, MyCoaching } from "@/domain/models/myCoaching";
-import type { ChatChannel, ChatToken } from "@/domain/models/chat";
+import {
+  pushProviderName,
+  type ChatChannel,
+  type ChatToken,
+} from "@/domain/models/chat";
 import type {
   AthleteFormRequests,
   FormAnswerUpload,
@@ -289,6 +294,7 @@ import type {
   NewResourceInput,
   ResourceMediaUpload,
   ResourceSaveError,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import type {
   ClientProfileDetail,
@@ -2804,6 +2810,15 @@ export class SSTApiAdapter implements ApiPort {
     );
   }
 
+  async assignProgramToMe(
+    input: AssignProgramToMeInput,
+  ): Promise<Result<ProgramAssignmentRow, ProgramApiError>> {
+    return this.requestProgramWrite<ProgramAssignmentRow>(
+      "/users/me/program-assignments",
+      { method: "POST", body: input },
+    );
+  }
+
   async unassignProgram(
     programId: string,
     assignmentId: string,
@@ -2854,6 +2869,16 @@ export class SSTApiAdapter implements ApiPort {
       `/trainers/me/clients/${clientId}/workout-assignments/${assignmentId}`,
       { method: "PATCH", body: input },
     );
+  }
+
+  async getClientSingleWorkouts(
+    clientId: string,
+  ): Promise<Result<CoachClientAssignment[], ApiError>> {
+    const result = await this.requestEnvelope<{
+      assignments: CoachClientAssignment[];
+    }>(`/trainers/me/clients/${clientId}/workout-assignments?scope=single`);
+    if (!result.ok) return result;
+    return ok(result.value.assignments);
   }
 
   // ─── Loadout (spec-21) ───────────────────────────────────────────────────
@@ -3869,7 +3894,15 @@ export class SSTApiAdapter implements ApiPort {
   }): Promise<Result<void, ApiError>> {
     const result = await this.requestEnvelope<unknown>("/chat/devices", {
       method: "POST",
-      body: { token: input.token, provider: input.provider },
+      body: {
+        token: input.token,
+        provider: input.provider,
+        // The Stream push configuration for this build (`extra.appVariant`).
+        pushProviderName: pushProviderName(
+          input.provider,
+          Constants.expoConfig?.extra?.appVariant,
+        ),
+      },
       timeoutMs: CHAT_DEVICE_TIMEOUT_MS,
     });
     return result.ok ? ok(undefined) : result;
@@ -3978,6 +4011,15 @@ export class SSTApiAdapter implements ApiPort {
 
   async getMyCoachSessions(): Promise<Result<MyCoachSessions, ApiError>> {
     return this.requestEnvelope<MyCoachSessions>("/users/me/coach-sessions");
+  }
+
+  // -- PER-155: Library → Resources "Shared with" --
+
+  async getCoachResourceShares(): Promise<Result<ResourceShares[], ApiError>> {
+    const result = await this.requestEnvelope<{ sharedWith: ResourceShares[] }>(
+      "/trainers/me/resources/shared-with",
+    );
+    return result.ok ? ok(result.value.sharedWith) : result;
   }
 
   // -- PER-154: the athlete's past forms --

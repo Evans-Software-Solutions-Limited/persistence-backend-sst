@@ -269,7 +269,7 @@ describe("Edit a plan (C3) and Add to a meal (C4)", () => {
     expect(await screen.findByText("Edit meal plan")).toBeTruthy();
     expect(
       await screen.findByText(
-        "Sam Patel · Sent 21 Oct · edits reach Sam automatically",
+        "Sam Patel · Assigned · edits reach Sam automatically",
       ),
     ).toBeTruthy();
     expect(screen.getByText("Sam’s target")).toBeTruthy();
@@ -632,9 +632,10 @@ describe("Client → Nutrition (C3.2)", () => {
     expect(screen.getByText("2,500 kcal")).toBeTruthy();
     expect(await screen.findByText(/Set by you/)).toBeTruthy();
     expect(screen.getByText("In Sam’s plans · used 9 days")).toBeTruthy();
-    // No opened / not opened: the API has no "opened" signal.
-    expect(screen.getByText("Sent 2 days ago")).toBeTruthy();
-    expect(screen.queryByText(/opened/)).toBeNull();
+    // PER-155: Assigned, with no sent time and no opened / not opened.
+    expect(screen.getByText("Assigned")).toBeTruthy();
+    expect(screen.queryByText(/opened/i)).toBeNull();
+    expect(screen.queryByText(/Sent \w+ ago|days ago|Sent today/)).toBeNull();
     expect(screen.getByText("Plan meals logged this week: 19")).toBeTruthy();
     expect(
       await screen.findByText("5 of 7 days on target · 1 not logged"),

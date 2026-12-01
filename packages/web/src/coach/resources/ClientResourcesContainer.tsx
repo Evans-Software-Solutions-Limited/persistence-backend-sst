@@ -67,6 +67,10 @@ export function ClientResourcesContainer({ client }: { client: RosterClient }) {
     try {
       await api.assignResources(ids, [client.id], newIdempotencyKey());
       await queryClient.invalidateQueries({ queryKey: key });
+      // PER-155: Library → Resources "Shared with" changes too.
+      void queryClient.invalidateQueries({
+        queryKey: coachKeys.resourceShares,
+      });
       return true;
     } catch (e) {
       setError(resourceError(e, clientFirst, "We couldn't share that."));
@@ -114,6 +118,9 @@ export function ClientResourcesContainer({ client }: { client: RosterClient }) {
       queryClient.setQueryData<ClientResource[]>(key, (old) =>
         old?.filter((a) => a.assignmentId !== cr.assignmentId),
       );
+      void queryClient.invalidateQueries({
+        queryKey: coachKeys.resourceShares,
+      });
       setNotice(`Removed ${cr.resource.title} from ${clientFirst}.`);
     } catch (e) {
       setError(resourceError(e, clientFirst, "We couldn't remove that."));

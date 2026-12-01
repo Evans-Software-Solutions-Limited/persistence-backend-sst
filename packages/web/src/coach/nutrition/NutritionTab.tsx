@@ -33,7 +33,6 @@ export interface NutritionTabProps {
   removing: boolean;
   offlineAsOf: string | null;
   error: string | null;
-  now?: number;
   onSelect: (assignmentId: string) => void;
   onAdd: () => void;
   onShareRecipe: () => void;
@@ -132,7 +131,7 @@ export function NutritionTab(p: NutritionTabProps) {
               </p>
             ) : (
               p.assignments.map((a) => {
-                const st = assignmentStatus(a, p.clientFirst, p.now);
+                const st = assignmentStatus(a, p.clientFirst);
                 const on = selected?.id === a.id;
                 return (
                   <div key={a.id} className="row">

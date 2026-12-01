@@ -89,6 +89,7 @@ import type {
   AthleteResource,
   ClientResource,
   CoachResource,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
 import type {
@@ -1549,6 +1550,11 @@ export interface StoragePort {
   /** The athlete's upcoming sessions (`cached_my_coach_sessions`), or null. */
   getCachedMyCoachSessions(userId: string): MyCoachSessions | null;
   cacheMyCoachSessions(userId: string, value: MyCoachSessions): void;
+
+  // -- PER-155: Library → Resources "Shared with" --
+  /** The coach's last read of who has each resource, or null. */
+  getCachedCoachResourceShares(userId: string): ResourceShares[] | null;
+  cacheCoachResourceShares(userId: string, value: ResourceShares[]): void;
 
   // -- PER-154: the athlete's past forms --
   /**

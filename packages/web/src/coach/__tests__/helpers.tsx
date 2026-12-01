@@ -424,6 +424,10 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
     workouts: vi.fn().mockResolvedValue([{ id: "w-upper", name: "Upper B" }]),
     // PER-127: no weigh-ins unless a test adds some.
     clientBodyTrend: vi.fn().mockResolvedValue([]),
+    // PER-155: the first resource is with Sam; the others with nobody.
+    resourceShares: vi
+      .fn()
+      .mockResolvedValue([{ resourceId: "res-1", clientIds: [CLIENT_ID] }]),
     ...over,
   };
   return api;

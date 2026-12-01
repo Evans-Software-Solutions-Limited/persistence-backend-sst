@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  ASSIGNED,
   assignmentStatus,
   calorieLine,
-  daysAgo,
   editorValues,
   emptyPlanValues,
   foodItem,
@@ -21,7 +21,6 @@ import {
   recipeSubline,
   samePlan,
   savedMealItem,
-  sentWords,
   servingText,
   stepPortion,
   targetSetBy,
@@ -44,7 +43,6 @@ import {
   libraryPlan,
 } from "./mealPlanFixtures";
 
-const NOW = new Date("2026-11-26T12:00:00").getTime();
 const TARGET = { dailyKcal: 2500, proteinG: 180, carbsG: 300, fatG: 70 };
 
 describe("meal plan copy", () => {
@@ -60,29 +58,22 @@ describe("meal plan copy", () => {
     );
   });
 
-  it("says how long ago a plan was sent", () => {
-    expect(daysAgo("2026-11-26T08:00:00", NOW)).toBe("today");
-    expect(daysAgo("2026-11-27T08:00:00", NOW)).toBe("today");
-    expect(daysAgo("2026-11-25T23:00:00", NOW)).toBe("yesterday");
-    expect(daysAgo("2026-11-24T08:00:00", NOW)).toBe("2 days ago");
-    expect(daysAgo("2026-10-21T08:00:00", NOW)).toBe("21 Oct");
-    expect(sentWords("2026-11-24T08:00:00", NOW)).toBe("Sent 2 days ago");
-  });
-
   it("shows what the client did with each plan", () => {
-    expect(assignmentStatus(assignment(), "Sam", NOW)).toEqual({
+    expect(assignmentStatus(assignment(), "Sam")).toEqual({
       text: "In Sam’s plans · used 9 days",
       tone: "ok",
     });
-    expect(assignmentStatus(assignment({ usedDays: 1 }), "Sam", NOW).text).toBe(
+    expect(assignmentStatus(assignment({ usedDays: 1 }), "Sam").text).toBe(
       "In Sam’s plans · used 1 day",
     );
-    expect(assignmentStatus(assignment({ usedDays: 0 }), "Sam", NOW).text).toBe(
+    expect(assignmentStatus(assignment({ usedDays: 0 }), "Sam").text).toBe(
       "In Sam’s plans",
     );
     expect(
-      assignmentStatus(assignment({ status: "dismissed" }), "Sam", NOW),
+      assignmentStatus(assignment({ status: "dismissed" }), "Sam"),
     ).toEqual({ text: "Sam chose Not now", tone: "idle" });
+    // PER-155: a plan with the client just reads Assigned, however long
+    // ago it was sent; nothing about opening it.
     expect(
       assignmentStatus(
         assignment({
@@ -91,20 +82,18 @@ describe("meal plan copy", () => {
           sentAt: "2026-11-24T09:00:00",
         }),
         "Sam",
-        NOW,
       ),
-    ).toEqual({ text: "Sent 2 days ago", tone: "warn" });
+    ).toEqual({ text: "Assigned", tone: "warn" });
     expect(
       assignmentStatus(
         assignment({
           status: "sent",
           seenRevision: 2,
-          sentAt: "2026-11-26T09:00:00",
+          sentAt: "2026-10-01T09:00:00",
         }),
         "Sam",
-        NOW,
       ).text,
-    ).toBe("Sent today");
+    ).toBe(ASSIGNED);
   });
 
   it("sums plan meals logged this week and words calorie adherence", () => {

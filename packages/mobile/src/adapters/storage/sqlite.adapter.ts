@@ -124,6 +124,7 @@ import type {
   AthleteResource,
   ClientResource,
   CoachResource,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import type { CoachClientPhotosCache } from "@/domain/models/coachProgressPhotos";
 import type {
@@ -1154,6 +1155,14 @@ ${indentSyncQueueDdl(8)}
         synced_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS cached_my_coach_sessions (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
+      -- PER-155 Library → Resources "Shared with": who has each of the
+      -- coach's resources, one row per coach. New TABLE, so CREATE TABLE
+      -- IF NOT EXISTS covers upgrading installs too.
+      CREATE TABLE IF NOT EXISTS cached_coach_resource_shares (
         user_id TEXT PRIMARY KEY,
         payload TEXT NOT NULL,
         synced_at TEXT NOT NULL
@@ -4822,6 +4831,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_coach_client_training;
       DELETE FROM cached_coach_calendar;
       DELETE FROM cached_my_coach_sessions;
+      DELETE FROM cached_coach_resource_shares;
       DELETE FROM cached_form_history;
     `);
   }
@@ -5201,6 +5211,19 @@ ${indentSyncQueueDdl(12)}
 
   cacheMyCoachSessions(userId: string, value: MyCoachSessions): void {
     this.writeBlob("cached_my_coach_sessions", userId, value);
+  }
+
+  // -- PER-155: Library → Resources "Shared with" --
+
+  getCachedCoachResourceShares(userId: string): ResourceShares[] | null {
+    return this.readBlob<ResourceShares[]>(
+      "cached_coach_resource_shares",
+      userId,
+    );
+  }
+
+  cacheCoachResourceShares(userId: string, value: ResourceShares[]): void {
+    this.writeBlob("cached_coach_resource_shares", userId, value);
   }
 
   // -- PER-154: the athlete's past forms --

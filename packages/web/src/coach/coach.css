@@ -1176,9 +1176,21 @@ input.pick {
 .res-head,
 .res-row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 0.8fr) 80px;
+  grid-template-columns:
+    24px minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 0.8fr)
+    80px;
   gap: 12px;
   align-items: center;
+}
+/* PER-155: C5b "Shared with" column. */
+.res-row .shared-with {
+  color: var(--violet-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.res-row .shared-with.none {
+  color: var(--muted);
 }
 .res-head {
   padding-bottom: 8px;
@@ -1214,7 +1226,7 @@ input.pick {
   }
   .res-head,
   .res-row {
-    grid-template-columns: 24px minmax(0, 1fr) 80px;
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 0.8fr) 64px;
   }
   .res-head > :nth-child(3),
   .res-row > :nth-child(3) {
@@ -1498,4 +1510,40 @@ input.pick {
 .persistence-coach table.ate tr[data-result="beforeCoaching"] td,
 .persistence-coach table.ate tr[data-result="noTarget"] td {
   color: var(--muted);
+}
+
+/* PER-140: C3.1a Programmes in order with Next. */
+.persistence-coach .cp-headrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.persistence-coach .cp-prog {
+  margin-top: 14px;
+}
+.persistence-coach .cp-title {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.persistence-coach .cp-title .n {
+  font: 600 15px/20px var(--font);
+  color: var(--ink);
+}
+.persistence-coach .cp-title .s {
+  font: 400 12px/16px var(--font);
+  color: var(--muted);
+}
+.persistence-coach .cp-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+}
+.persistence-coach .cp-next {
+  color: var(--violet);
+  font-weight: 600;
+}
+.persistence-coach .cp-sub {
+  margin: 18px 0 0;
 }

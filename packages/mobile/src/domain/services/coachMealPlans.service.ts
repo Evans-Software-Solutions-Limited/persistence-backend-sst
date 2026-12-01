@@ -34,23 +34,16 @@ export function plannedLine(plan: NutritionPlan): string {
   return `${plural(plan.meals.length, "meal", "meals")} · ${kcalText(plan.totals.kcal)} planned`;
 }
 
-/** "today", "yesterday", "3 days ago", or "21 Oct" after two weeks. */
-export function daysAgo(iso: string, now: number): string {
-  const start = (d: Date) =>
-    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const then = new Date(iso);
-  const days = Math.round((start(new Date(now)) - start(then)) / 86_400_000);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 14) return `${days} days ago`;
-  return then.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-}
+/**
+ * PER-155 (Brad, 29 Nov): a plan with the client reads "Assigned", never
+ * when it was sent or whether it was opened.
+ */
+export const ASSIGNED = "Assigned";
 
 /** What the client has done with a plan; `tone` picks the pill. */
 export function assignmentStatus(
-  a: Pick<CoachPlanAssignment, "status" | "sentAt" | "usedDays">,
+  a: Pick<CoachPlanAssignment, "status" | "usedDays">,
   clientFirst: string,
-  now: number,
 ): { text: string; tone: "done" | "waiting" | "paused" } {
   if (a.status === "added") {
     return {
@@ -64,9 +57,8 @@ export function assignmentStatus(
   if (a.status === "dismissed") {
     return { text: `${clientFirst} chose Not now`, tone: "paused" };
   }
-  // The API has no "opened" signal: the server sets seenRevision to the
-  // plan's revision when it's sent, so only the send time is shown.
-  return { text: `Sent ${daysAgo(a.sentAt, now)}`, tone: "waiting" };
+  // Sent, not yet added or dismissed: no sent time, no opened wording.
+  return { text: ASSIGNED, tone: "waiting" };
 }
 
 export function loggedThisWeek(list: readonly CoachPlanAssignment[]): number {

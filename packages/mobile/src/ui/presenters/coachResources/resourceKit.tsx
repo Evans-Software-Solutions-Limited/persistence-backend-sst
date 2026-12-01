@@ -37,6 +37,10 @@ export function ResourceRow(p: {
   mime: string | null;
   title: string;
   subtitle: string;
+  /** PER-155: an optional second line (Library's "Shared with"). */
+  detail?: string | null;
+  /** The detail line in the trainer accent (someone has it) or grey. */
+  detailAccent?: boolean;
   right?: ReactNode;
   chevron?: boolean;
   onPress?: () => void;
@@ -76,6 +80,18 @@ export function ResourceRow(p: {
         >
           {p.subtitle}
         </Text>
+        {p.detail ? (
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={16}
+            color={p.detailAccent ? "#C4B5FD" : "$text3"}
+            numberOfLines={1}
+            testID={p.testID ? `${p.testID}-detail` : undefined}
+          >
+            {p.detail}
+          </Text>
+        ) : null}
       </View>
       {p.right}
       {p.chevron ? <IconChevronR size={16} color="#5C5C68" /> : null}

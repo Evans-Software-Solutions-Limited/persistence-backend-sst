@@ -40,6 +40,7 @@ import { ClientOverviewView } from "./ClientOverview";
 import { ThisWeekBandContainer } from "./Adherence";
 import { ClientTrainingView } from "./ClientTraining";
 import { MusclesContainer } from "../training/MusclesContainer";
+import { ClientProgrammesContainer } from "./ClientProgrammesContainer";
 
 /** Tabs built on the web so far, by URL segment. */
 const WEB_TABS: Record<string, ClientTab> = {
@@ -128,6 +129,8 @@ export function ClientPage() {
                 place="training"
               />
             ),
+            // PER-140: programmes in order with Next, single workouts.
+            programmes: <ClientProgrammesContainer client={client} />,
           }}
         />
       ) : selected === "Check-ins" ? (

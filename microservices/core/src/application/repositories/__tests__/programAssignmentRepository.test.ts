@@ -786,6 +786,24 @@ describe("ProgramAssignmentRepository", () => {
       expect(query.sql).toContain("PARTITION BY");
       expect(query.sql).toContain("relationship_rank <=");
     });
+
+    it("singlesOnly filters to rows with no programme (PER-140); the default doesn't", async () => {
+      const db = makeDb({ executeResults: [[], []] });
+      vi.mocked(getDb).mockReturnValue(db);
+      await repo.listOpenAssignmentsForClient(
+        TRAINER,
+        CLIENT,
+        undefined,
+        undefined,
+        { singlesOnly: true },
+      );
+      await repo.listOpenAssignmentsForClient(TRAINER, CLIENT);
+      const [singles, all] = db.execute.mock.calls.map(
+        (c: unknown[]) => new PgDialect().sqlToQuery(c[0] as never).sql,
+      );
+      expect(singles).toContain('"program_assignment_id" IS NULL');
+      expect(all).not.toContain("IS NULL");
+    });
   });
 
   describe("getActiveProgrammesForRelationships", () => {

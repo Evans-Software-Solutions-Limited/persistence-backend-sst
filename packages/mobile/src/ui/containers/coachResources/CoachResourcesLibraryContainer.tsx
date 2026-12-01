@@ -1,13 +1,16 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert } from "react-native";
+import { useFocusEffect } from "expo-router";
 import type { CoachResource } from "@/domain/models/coachResources";
 import {
   matchesQuery,
   resourcesOffMessage,
+  sharedWithLine,
 } from "@/domain/services/coachResources.service";
 import {
   useCoachResourceActions,
   useCoachResourceLibrary,
+  useCoachResourceShares,
 } from "@/ui/hooks/useCoachResources";
 import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
@@ -27,12 +30,30 @@ import { useNewResourceFlow } from "./useNewResourceFlow";
  * Library → Resources on iPhone. Cache-first (works offline); a link made
  * offline waits in the queue. Upload, Share and Delete need a connection
  * (Share falls back to the queue only when the connection drops mid-way).
- * Deleting removes it from every client (Brad, 26 Nov).
+ * Deleting removes it from every client (Brad, 26 Nov). PER-155: each row
+ * says who has it ("Shared with"), cached for offline, names from the
+ * cached client list.
  */
 export function CoachResourcesLibraryContainer() {
   const online = useOnlineStatus();
   const library = useCoachResourceLibrary();
   const clientsQ = useGetTrainerClients();
+  const sharesQ = useCoachResourceShares();
+  const refreshShares = sharesQ.refresh;
+  // The tab stays mounted under Tabs, so sharing or removing from a client's
+  // Resources tab (or ending coaching) would leave "Shared with" stale. Read
+  // it again, silently, each time the coach comes back. The first focus is
+  // skipped: the mount refresh already covers it.
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!focusedOnce.current) {
+        focusedOnce.current = true;
+        return;
+      }
+      void refreshShares({ silent: true });
+    }, [refreshShares]),
+  );
   const reload = library.reload;
   const actions = useCoachResourceActions({ online, onLocalWrite: reload });
   const [filter, setFilter] = useState<ResourceFilter>("all");
@@ -71,6 +92,29 @@ export function CoachResourcesLibraryContainer() {
     [clientsQ.data],
   );
 
+  const shares = useMemo(
+    () =>
+      sharesQ.data === null
+        ? null
+        : new Map(sharesQ.data.map((s) => [s.resourceId, s.clientIds])),
+    [sharesQ.data],
+  );
+  const names = useMemo(
+    () => new Map((clientsQ.data ?? []).map((c) => [c.id, c.name])),
+    [clientsQ.data],
+  );
+  const sharedWith = useCallback(
+    (r: CoachResource) => {
+      if (shares === null) return null;
+      const ids = shares.get(r.id) ?? [];
+      return {
+        text: sharedWithLine(ids, (id) => names.get(id) ?? null),
+        shared: ids.length > 0,
+      };
+    },
+    [shares, names],
+  );
+
   const flow = useNewResourceFlow({
     online,
     actions,
@@ -107,10 +151,11 @@ export function CoachResourcesLibraryContainer() {
         `Shared ${sharing.title} with ${n === 1 ? "1 client" : `${n} clients`}.`,
       );
       setSharing(null);
+      void refreshShares({ silent: true, waitForInFlight: true });
     } finally {
       setBusy(false);
     }
-  }, [actions, sharing, picked, clients]);
+  }, [actions, sharing, picked, clients, refreshShares]);
 
   const onRow = useCallback(
     (resource: CoachResource) => {
@@ -150,6 +195,7 @@ export function CoachResourcesLibraryContainer() {
                       return;
                     }
                     setNotice(`Deleted ${resource.title}.`);
+                    void refreshShares({ silent: true, waitForInFlight: true });
                   },
                 },
               ],
@@ -158,7 +204,7 @@ export function CoachResourcesLibraryContainer() {
         { text: "Cancel", style: "cancel" },
       ]);
     },
-    [actions, online],
+    [actions, online, refreshShares],
   );
 
   return (
@@ -174,10 +220,14 @@ export function CoachResourcesLibraryContainer() {
         notice={notice}
         onDismissNotice={() => setNotice(null)}
         isRefreshing={library.isRefreshing}
-        onRefresh={() => void library.refresh()}
+        onRefresh={() => {
+          void library.refresh();
+          void refreshShares();
+        }}
         onUpload={() => void flow.startUpload()}
         onLink={flow.startLink}
         onRow={onRow}
+        sharedWith={sharedWith}
       />
       <ShareResourceSheetPresenter
         visible={sharing !== null}
