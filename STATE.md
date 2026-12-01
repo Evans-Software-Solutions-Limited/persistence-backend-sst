@@ -67,6 +67,36 @@ endpoint, migration or native change, so 1.2.0 phones are unaffected.
   nothing has loaded. The `createdAt` fallback (SQLite `datetime('now')`,
   zone-less UTC) is normalised to ISO UTC first.
 
+### 2026-12-01 — Core API answers every CORS preflight with 204 ([PER-161](https://linear.app/evans-software-solutions/issue/PER-161); branch `claude/per-161-options-preflight`)
+
+Urgent bug: the coach web on staging showed "You're offline" because every
+authenticated preflight (`OPTIONS /profile`, `/trainers/me/clients`,
+`/health`…) got 404 from Elysia, so browsers never sent the real request. The
+gateway sends `OPTIONS` to the Lambda through `$default` and adds the CORS
+headers itself, but nothing answered the preflight on routes without an
+explicit `.options()`.
+
+- **Fix:** `microservices/core/src/shared/corsPreflight.ts`
+  (`installCorsPreflight(app)`): an app-level `onRequest` hook that answers
+  any `OPTIONS` with an empty 204 before routing and auth. No headers (the
+  gateway owns CORS; gateway config unchanged). Called in `src/api.ts` AFTER
+  the route chain (so `adminCors` / `vouchersHandler` onRequest hooks run
+  first and keep their own answers) and BEFORE `honoApp.mount` reads
+  `app.fetch`. Paths with an explicit `.options()` route (leads, founding,
+  BLC, subscription-tiers, store-click) are read off `app.routes` and skipped,
+  so they keep answering themselves. `CoreApi` type unchanged.
+- **Not covered:** the Hono-forwarded `/together/*`, `/social/*`, `/places/*`
+  and `/app-policy` never reach the Elysia root app; the web does not call
+  them (mobile only, no preflight).
+- **Tests:** `src/shared/__tests__/corsPreflight.test.ts` (real route modules
+  in api.ts order: `OPTIONS /profile` no auth → 204 empty, `GET /profile` no
+  auth → 401, admin/voucher/leads/founding/BLC/tiers preflights unchanged,
+  source-order check in api.ts). Also smoke-tested the real Lambda `handler`
+  with API Gateway v2 events locally.
+- **Checks:** core prettier, typecheck, lint, test:unit (456 files, 6872
+  tests, coverage 97.7/93.48/98.11/98.2). Staging: open the coach web after
+  deploy and confirm it loads.
+
 ### 2026-11-30 — APP-B1 per-area adherence on coach web + iPhone ([PER-127](https://linear.app/evans-software-solutions/issue/PER-127); branch `claude/per-127-per-area-adherence`)
 
 Screens only, reading PER-114's one calculation (`computeAdherence`). No
