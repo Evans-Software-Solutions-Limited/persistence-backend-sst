@@ -5,6 +5,7 @@ import type {
 import {
   homeReadSentAt,
   isNewerThanRead,
+  isUnsettledRead,
   noteHomeReadSent,
   noteReadSent,
   noteSessionSynced,
@@ -219,11 +220,15 @@ describe("sync time (Inspector Brad, #598)", () => {
   });
 
   it("the sync layer's note fills syncedAt, first time only, whether or not a screen saw it", () => {
-    noteSessionSynced("srv-note", "2026-11-30T10:31:00.000Z");
-    noteSessionSynced("srv-note", "2026-11-30T11:00:00.000Z");
+    noteSessionSynced("srv-note", { at: "2026-11-30T10:31:00.000Z" });
+    noteSessionSynced("srv-note", { at: "2026-11-30T11:00:00.000Z" });
     const never = done("srv-other", "A");
     expect(withSyncTimes([done("srv-note", "A"), never])).toEqual([
-      { ...done("srv-note", "A"), syncedAt: "2026-11-30T10:31:00.000Z" },
+      {
+        ...done("srv-note", "A"),
+        syncedAt: "2026-11-30T10:31:00.000Z",
+        syncSentAt: null,
+      },
       never,
     ]);
   });
@@ -239,5 +244,25 @@ describe("sync time (Inspector Brad, #598)", () => {
     expect(homeReadSentAt("u-home")).toBe("2026-11-30T10:30:00.000Z");
     noteHomeReadSent("u-home", null);
     expect(homeReadSentAt("u-home")).toBeNull();
+  });
+
+  it("a read sent while the POST was in flight is unsettled; before or after it isn't", () => {
+    noteSessionSynced("srv-flight", {
+      sentAt: "2026-11-30T10:30:00.000Z",
+      at: "2026-11-30T10:31:00.000Z",
+    });
+    const finished = withSyncTimes([done("srv-flight", "A")]);
+    expect(finished[0]!.syncSentAt).toBe("2026-11-30T10:30:00.000Z");
+    expect(isUnsettledRead(finished, "2026-11-30T10:30:30.000Z")).toBe(true);
+    expect(isUnsettledRead(finished, "2026-11-30T10:29:00.000Z")).toBe(false);
+    expect(isUnsettledRead(finished, "2026-11-30T10:31:00.000Z")).toBe(false);
+    expect(isUnsettledRead(finished, null)).toBe(false);
+    // No send time (synced before this run's notes) can't be unsettled.
+    expect(
+      isUnsettledRead(
+        [{ ...done("srv-x", "A"), syncedAt: "2026-11-30T10:31:00.000Z" }],
+        "2026-11-30T10:30:30.000Z",
+      ),
+    ).toBe(false);
   });
 });

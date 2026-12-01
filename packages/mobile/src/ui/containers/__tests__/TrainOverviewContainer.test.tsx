@@ -471,7 +471,9 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
 
     // The session reaches the server and is renamed before the answer lands.
     act(() => {
-      noteSessionSynced("srv-slow", new Date(Date.now() + 1_000).toISOString());
+      noteSessionSynced("srv-slow", {
+        at: new Date(Date.now() + 1_000).toISOString(),
+      });
       storage.linkTrainingLogSessionId("local-slow", "srv-slow");
       storage.emitChange("training_log");
     });
@@ -496,7 +498,9 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
     // Train never saw it as local.
     const earlier = new Date(Date.now() - 60_000).toISOString();
     act(() => {
-      noteSessionSynced("srv-miss", new Date(Date.now() + 1_000).toISOString());
+      noteSessionSynced("srv-miss", {
+        at: new Date(Date.now() + 1_000).toISOString(),
+      });
       storage.saveTrainingLogEntry(USER, {
         ...finished("srv-miss", "w-miss"),
         startedAt: earlier,
@@ -507,5 +511,47 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
     await waitFor(() =>
       expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]),
     );
+  });
+
+  it("reads again when its read was sent while the session POST was in flight (Inspector Brad, #598)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    const api = adapters.api as InMemoryApiAdapter;
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-fly", "Upper A"),
+      seqRow(1, "w-fly-b", "Lower A"),
+      seqRow(2, "w-fly", "Upper A again"),
+    ]);
+    const earlier = new Date(Date.now() - 60_000).toISOString();
+    storage.saveTrainingLogEntry(USER, {
+      ...finished("local-fly", "w-fly"),
+      startedAt: earlier,
+      completedAt: earlier,
+    });
+    const getRelationships = jest.spyOn(api, "getClientRelationships");
+    renderContainer(adapters);
+    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Lower A"));
+    const reads = getRelationships.mock.calls.length;
+
+    // The shown read went out after the POST left and before it landed: the
+    // server may already have moved Next. The sync is noted around it.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+      noteSessionSynced("srv-fly", {
+        sentAt: new Date(Date.now() - 60_000).toISOString(),
+        at: new Date().toISOString(),
+      });
+      storage.linkTrainingLogSessionId("local-fly", "srv-fly");
+      storage.emitChange("training_log");
+    });
+
+    // One more read, sent after the sync, settles it; and only one.
+    await waitFor(() =>
+      expect(getRelationships.mock.calls.length).toBe(reads + 1),
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(getRelationships.mock.calls.length).toBe(reads + 1);
   });
 });

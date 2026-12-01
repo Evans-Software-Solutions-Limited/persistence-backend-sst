@@ -2571,5 +2571,10 @@ describe("session sync time for Train's Next (PER-140, #598)", () => {
       { id: "srv-next-1", workoutId: "w-1", completedAt: null },
     ]);
     expect(Date.parse(noted!.syncedAt!)).toBeGreaterThanOrEqual(before);
+    // When the POST left the phone, for reads sent while it was in flight.
+    expect(Date.parse(noted!.syncSentAt!)).toBeGreaterThanOrEqual(before);
+    expect(Date.parse(noted!.syncSentAt!)).toBeLessThanOrEqual(
+      Date.parse(noted!.syncedAt!),
+    );
   });
 });

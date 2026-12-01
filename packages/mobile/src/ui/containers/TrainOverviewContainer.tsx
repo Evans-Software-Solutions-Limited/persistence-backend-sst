@@ -11,6 +11,7 @@ import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
 import {
   homeReadSentAt,
+  isUnsettledRead,
   programmeOrder,
   readSentAt,
   withSyncTimes,
@@ -93,15 +94,20 @@ export function TrainOverviewContainer() {
     () => assignment?.upcomingWorkouts ?? home.data?.todaysTraining ?? [],
     [assignment?.upcomingWorkouts, home.data?.todaysTraining],
   );
-  const order = useMemo(() => {
-    // When the shown read was requested, not when it arrived (#598).
-    const readAt = assignment
-      ? readSentAt(relationships.data)
-      : userId
-        ? (homeReadSentAt(userId) ?? storage.getHomeAge(userId))
-        : null;
-    return programmeOrder(
-      rows,
+  // When the shown read was requested, not when it arrived (#598).
+  const readAt = useMemo(
+    () =>
+      assignment
+        ? readSentAt(relationships.data)
+        : userId
+          ? (homeReadSentAt(userId) ?? storage.getHomeAge(userId))
+          : null,
+    // `rows` changes with every new Home read.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [assignment, relationships.data, rows, storage, userId],
+  );
+  const finished = useMemo(
+    () =>
       withSyncTimes(
         log.sessions.map((s) => ({
           id: s.id,
@@ -109,10 +115,28 @@ export function TrainOverviewContainer() {
           completedAt: s.completedAt,
         })),
       ),
-      readAt,
-      new Date().toISOString().slice(0, 10),
-    );
-  }, [assignment, relationships.data, rows, log.sessions, storage, userId]);
+    [log.sessions],
+  );
+  const order = useMemo(
+    () =>
+      programmeOrder(
+        rows,
+        finished,
+        readAt,
+        new Date().toISOString().slice(0, 10),
+      ),
+    [rows, finished, readAt],
+  );
+
+  // A read sent while a finished workout's POST was in flight can't say
+  // whether Next already moved: read again, once per such read (#598).
+  const unsettled = isUnsettledRead(finished, readAt);
+  const hasAssignment = assignment !== null;
+  useEffect(() => {
+    if (!unsettled) return;
+    if (hasAssignment) void refreshRelationships({ silent: true });
+    else void refreshHome({ silent: true });
+  }, [unsettled, readAt, hasAssignment, refreshRelationships, refreshHome]);
 
   // Start Next straight into the session, behind the same free-tier lock as
   // the workout screen's Start.

@@ -17,6 +17,18 @@ jest.mock("@/adapters/api", () => ({
   getApiBaseUrl: () => "https://api.test",
 }));
 
+// Client Detail's focus: captured so a test can fire it (first one = mount).
+const mockFocus: { cb: (() => void) | null } = { cb: null };
+jest.mock("expo-router", () => {
+  const React = jest.requireActual("react") as typeof import("react");
+  return {
+    useFocusEffect: (cb: () => void) => {
+      mockFocus.cb = cb;
+      React.useEffect(() => cb(), [cb]);
+    },
+  };
+});
+
 const summary = (id: string, clients: number): ProgramSummary => ({
   id,
   name: id,
@@ -244,5 +256,32 @@ describe("ClientProgrammesContainer (PER-140)", () => {
       ).toBeTruthy(),
     );
     expect(singles).toHaveBeenCalledTimes(2);
+  });
+
+  it("re-reads single workouts and Next when Client Detail regains focus (Inspector Brad, #598)", async () => {
+    const { adapters, api, getProgram } = setup();
+    const single = {
+      assignmentId: "wa-core",
+      workoutId: "w-core",
+      name: "Core finisher",
+      estimatedDurationMinutes: 12,
+      dueDate: null,
+      status: "assigned" as const,
+      isProgrammeOccurrence: false,
+      occurrenceIndex: null,
+      isSwapped: false,
+    };
+    api.clientWorkoutAssignments["c-sam"] = [single];
+    const view = renderIt(adapters);
+    expect(await view.findByText("Core finisher")).toBeTruthy();
+    const programReads = getProgram.mock.calls.length;
+
+    // The coach starts Core finisher from here, finishes it, comes back.
+    api.clientWorkoutAssignments["c-sam"] = [];
+    await act(async () => {
+      mockFocus.cb?.();
+    });
+    await waitFor(() => expect(view.queryByText("Core finisher")).toBeNull());
+    expect(getProgram.mock.calls.length).toBeGreaterThan(programReads);
   });
 });

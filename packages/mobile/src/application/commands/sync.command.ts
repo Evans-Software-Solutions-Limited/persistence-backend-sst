@@ -1020,6 +1020,7 @@ export async function processSyncQueue(
       // branches above (a deferred entry was never dispatched, so coalescing into
       // it stays safe) and after the claim, which may legitimately lose a race.
       storage.markMutationDispatched(entry.id);
+      const dispatchedAt = new Date().toISOString();
 
       const response = await fetch(`${apiBaseUrl}${entry.endpoint}`, {
         method: entry.method,
@@ -1124,7 +1125,8 @@ export async function processSyncQueue(
           // PER-141: the training log moves to the server id, so cached
           // personal records (server session ids) match the workout.
           // PER-140: note the sync as it happens, for Train's Next (#598).
-          if (body.data?.id) noteSessionSynced(body.data.id);
+          if (body.data?.id)
+            noteSessionSynced(body.data.id, { sentAt: dispatchedAt });
           if (entry.entityId && body.data?.id)
             storage.linkTrainingLogSessionId(entry.entityId, body.data.id);
         } catch (err) {

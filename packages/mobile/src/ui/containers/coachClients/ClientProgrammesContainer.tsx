@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useGetPrograms } from "@/ui/hooks/useGetPrograms";
+import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
 import type { ProgramDetail } from "@/domain/models/program";
 import type { ActiveProgramme } from "@/domain/models/progress";
 import type { CoachClientAssignment } from "@/domain/ports/api.port";
@@ -18,7 +19,8 @@ import { programmeLine } from "@/ui/presenters/coach/ClientTrainingPresenter";
  * client's Next (PER-152's `next`). The single workouts are their own read
  * (`?scope=single`): Client Detail's list stops at 20 rows, which a long
  * sequence programme fills. Online reads, refreshed with the screen
- * (`refreshKey`).
+ * (`refreshKey`) and whenever Client Detail regains focus (back from a
+ * session started here).
  */
 export function ClientProgrammesContainer({
   clientId,
@@ -44,6 +46,7 @@ export function ClientProgrammesContainer({
   const singlesRequest = useRef(0);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [focus, setFocus] = useState(0);
   const request = useRef(0);
 
   // Programmes with clients on them; the detail says which client.
@@ -60,6 +63,14 @@ export function ClientProgrammesContainer({
     if (refreshKey > 0) void refreshPrograms();
   }, [refreshKey, refreshPrograms]);
 
+  // Back on Client Detail (e.g. after a session started here): the singles
+  // and each programme's Next may have moved, so read them again.
+  const onFocus = useCallback(() => {
+    setFocus((n) => n + 1);
+    void refreshPrograms();
+  }, [refreshPrograms]);
+  useRefreshOnFocus(onFocus);
+
   useEffect(() => {
     if (programs.data === null) return;
     const mine = ++request.current;
@@ -75,7 +86,7 @@ export function ClientProgrammesContainer({
       setFailed(broken);
       setDetails(broken ? null : ok);
     });
-  }, [api, idsKey, programs.data, refreshKey, retry]);
+  }, [api, idsKey, programs.data, refreshKey, retry, focus]);
 
   useEffect(() => {
     const mine = ++singlesRequest.current;
@@ -84,7 +95,7 @@ export function ClientProgrammesContainer({
       setSinglesFailed(!result.ok);
       if (result.ok) setSingles(result.value);
     });
-  }, [api, clientId, refreshKey, retry]);
+  }, [api, clientId, refreshKey, retry, focus]);
 
   const onRetry = useCallback(() => {
     setFailed(false);

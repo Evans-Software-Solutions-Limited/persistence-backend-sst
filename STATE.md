@@ -54,6 +54,12 @@ endpoint, migration or native change, so 1.2.0 phones are unaffected.
   sync as it renames it (`noteSessionSynced` in `sync.command.ts`), replacing
   the container's `SyncTracker`/first-sighting times. App-lifetime only: a
   session synced in an earlier run is judged by finish time.
+- **Fix round 2 (#598):** the iPhone Programmes slot re-reads singles and
+  programme details when Client Detail regains focus (`useRefreshOnFocus`).
+  The sync layer also notes when the session POST left (`syncSentAt`); a
+  read sent while it was in flight is unsettled (`isUnsettledRead`), so Train
+  reads once more instead of guessing. The server's answer to a read sent
+  after the sync is the truth.
 ### 2026-11-29 — Chat push devices through the server; release after offline sign-out ([PER-153](https://linear.app/evans-software-solutions/issue/PER-153); branch `claude/per-153-chat-device-release`)
 
 Fixes the #584 gap: a phone that signed out offline (or before chat

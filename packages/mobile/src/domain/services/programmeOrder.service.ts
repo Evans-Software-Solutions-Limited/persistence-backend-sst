@@ -29,6 +29,11 @@ export type LocalCompletion = {
    * finished (Inspector Brad, #598).
    */
   syncedAt?: string | null;
+  /**
+   * When its `POST /sessions/record` left the phone. A read sent between
+   * this and `syncedAt` may or may not include the workout (#598).
+   */
+  syncSentAt?: string | null;
 };
 
 export type ProgrammeOrder = {
@@ -67,14 +72,20 @@ export function isNewerThanRead(
  * has no time and is judged by when it finished: every read since then was
  * requested after it synced.
  */
-const sessionSyncs = new Map<string, string>();
+const sessionSyncs = new Map<string, { at: string; sentAt: string | null }>();
 
-/** The sync layer's note that `serverId` just reached the server. */
+/**
+ * The sync layer's note that `serverId` just reached the server; `sentAt`
+ * is when its POST left the phone.
+ */
 export function noteSessionSynced(
   serverId: string,
-  at: string = new Date().toISOString(),
+  {
+    sentAt = null,
+    at = new Date().toISOString(),
+  }: { sentAt?: string | null; at?: string } = {},
 ): void {
-  if (!sessionSyncs.has(serverId)) sessionSyncs.set(serverId, at);
+  if (!sessionSyncs.has(serverId)) sessionSyncs.set(serverId, { at, sentAt });
 }
 
 /** `sessions` with `syncedAt` filled in from the sync layer's notes. */
@@ -82,9 +93,32 @@ export function withSyncTimes(
   sessions: readonly LocalCompletion[],
 ): LocalCompletion[] {
   return sessions.map((s) => {
-    const at = sessionSyncs.get(s.id);
-    return at ? { ...s, syncedAt: at } : s;
+    const sync = sessionSyncs.get(s.id);
+    return sync ? { ...s, syncedAt: sync.at, syncSentAt: sync.sentAt } : s;
   });
+}
+
+/**
+ * True when the read was sent while a finished workout's POST was in
+ * flight: the server may have handled the read before or after it saved
+ * the workout, so the rows can't say whether Next already moved. Time
+ * can't settle it; a read sent after the sync can, so the caller reads
+ * again (Inspector Brad, #598).
+ */
+export function isUnsettledRead(
+  finished: readonly LocalCompletion[],
+  readAt: string | null,
+): boolean {
+  if (!readAt) return false;
+  const read = Date.parse(readAt);
+  return finished.some(
+    (f) =>
+      !!f.workoutId &&
+      !!f.syncSentAt &&
+      !!f.syncedAt &&
+      Date.parse(f.syncSentAt) <= read &&
+      read < Date.parse(f.syncedAt),
+  );
 }
 
 /** When each read (a response object) was requested. */
