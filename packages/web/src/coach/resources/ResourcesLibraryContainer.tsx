@@ -24,7 +24,8 @@ import { useNewResource } from "./useNewResource";
 /**
  * Library → Resources (C5b) on the web: the coach's files and links, adding
  * new ones, sharing one with several clients at once, and deleting (which
- * removes it from every client). Sharing with a client who has Resources
+ * removes it from every client). PER-155: the Shared with column reads
+ * `GET /trainers/me/resources/shared-with`, names from the roster. Sharing with a client who has Resources
  * switched off answers 403 `resources_off`, and nothing is shared.
  */
 export function ResourcesLibraryContainer() {
@@ -35,6 +36,12 @@ export function ResourcesLibraryContainer() {
   const libraryQ = useQuery({
     queryKey: coachKeys.resources,
     queryFn: () => api.resources(),
+    networkMode: COACH_NETWORK_MODE,
+  });
+  // PER-155: who has each resource now (the Shared with column).
+  const sharesQ = useQuery({
+    queryKey: coachKeys.resourceShares,
+    queryFn: () => api.resourceShares(),
     networkMode: COACH_NETWORK_MODE,
   });
   const { addLink, upload } = useNewResource();
@@ -62,6 +69,19 @@ export function ResourcesLibraryContainer() {
     () => (roster.data?.data ?? []).filter((c) => c.status === "active"),
     [roster.data],
   );
+  const shares = useMemo(
+    () =>
+      sharesQ.data
+        ? Object.fromEntries(
+            sharesQ.data.map((s) => [s.resourceId, s.clientIds] as const),
+          )
+        : null,
+    [sharesQ.data],
+  );
+  const names = useMemo(
+    () => new Map((roster.data?.data ?? []).map((c) => [c.id, c.name])),
+    [roster.data],
+  );
 
   function added(resource: CoachResource) {
     setDialog(null);
@@ -83,6 +103,9 @@ export function ResourcesLibraryContainer() {
           queryKey: coachKeys.clientResources(id),
         });
       }
+      void queryClient.invalidateQueries({
+        queryKey: coachKeys.resourceShares,
+      });
       const n = picked.length;
       setNotice(
         `Shared ${selected.title} with ${n === 1 ? "1 client" : `${n} clients`}.`,
@@ -127,6 +150,9 @@ export function ResourcesLibraryContainer() {
       void queryClient.invalidateQueries({
         queryKey: ["coach", "client-resources"],
       });
+      void queryClient.invalidateQueries({
+        queryKey: coachKeys.resourceShares,
+      });
       setNotice(`Deleted ${selected.title}.`);
       setSelectedId(null);
     } catch (e) {
@@ -165,6 +191,8 @@ export function ResourcesLibraryContainer() {
         notice={notice}
         error={error}
         confirmDelete={confirmDelete}
+        shares={shares}
+        nameOf={(id) => names.get(id) ?? null}
         onQuery={setQuery}
         onFilter={setFilter}
         onSelect={setSelectedId}

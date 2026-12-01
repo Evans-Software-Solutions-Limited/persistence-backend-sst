@@ -384,16 +384,21 @@ export class StreamChatClient {
    * Register a push device for `userId` (PER-153). Server-side only: our
    * server first takes the token off whoever held it (`chatDevices.ts`), and
    * the phone never adds its own devices. The token goes in the body.
+   * `providerName` picks the named push configuration Stream sends through.
    */
   async addDevice(
     token: string,
     provider: ChatPushProvider,
     userId: string,
+    providerName?: string,
   ): Promise<void> {
     await this.request("POST", "/devices", {
       id: token,
       push_provider: provider,
       user_id: userId,
+      ...(providerName === undefined
+        ? {}
+        : { push_provider_name: providerName }),
     });
   }
 

@@ -17,6 +17,7 @@ import {
   resourcesFromCoach,
   resourcesOffMessage,
   sharedLine,
+  sharedWithLine,
   typeLabel,
 } from "../coachResources.service";
 
@@ -155,5 +156,27 @@ describe("coachResources.service (PER-143)", () => {
     expect(defaultImageTitle("IMG_0042.HEIC", now)).toBe("IMG_0042");
     expect(defaultImageTitle(null, now)).toBe("Image 26 Nov");
     expect(defaultImageTitle(`${"a".repeat(200)}.jpg`, now)).toHaveLength(120);
+  });
+});
+
+describe("sharedWithLine (PER-155)", () => {
+  const names: Record<string, string> = {
+    a: "Sam Patel",
+    b: "Priya Shah",
+    c: "Lena",
+  };
+  const nameOf = (id: string) => names[id] ?? null;
+
+  it("names up to two clients by first name, then +N", () => {
+    expect(sharedWithLine([], nameOf)).toBe("Not shared yet");
+    expect(sharedWithLine(["a"], nameOf)).toBe("Shared with Sam");
+    expect(sharedWithLine(["a", "b"], nameOf)).toBe("Shared with Sam, Priya");
+    expect(sharedWithLine(["a", "b", "c"], nameOf)).toBe(
+      "Shared with Sam, Priya +1",
+    );
+    // A client the cached list doesn't know yet still counts.
+    expect(sharedWithLine(["x", "c"], nameOf)).toBe("Shared with Lena +1");
+    expect(sharedWithLine(["x"], nameOf)).toBe("Shared with 1 client");
+    expect(sharedWithLine(["x", "y"], nameOf)).toBe("Shared with 2 clients");
   });
 });

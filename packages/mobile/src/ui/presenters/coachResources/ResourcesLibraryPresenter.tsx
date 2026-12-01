@@ -21,8 +21,9 @@ const FILTERS: { key: ResourceFilter; label: string }[] = [
 
 /**
  * Library → Resources on iPhone (C5c's Resources segment, C5b's content):
- * search, All · Files · Links, the list, Upload and Add link. Tapping a
- * resource offers Share (with several clients) and Delete.
+ * search, All · Files · Links, the list with who has each resource (PER-155,
+ * no open counts), Upload and Add link. Tapping a resource offers Share
+ * (with several clients) and Delete.
  */
 export function ResourcesLibraryPresenter(p: {
   rows: CoachResource[] | null;
@@ -39,6 +40,11 @@ export function ResourcesLibraryPresenter(p: {
   onUpload: () => void;
   onLink: () => void;
   onRow: (r: CoachResource) => void;
+  /**
+   * PER-155: "Shared with Sam, Lena +2" / "Not shared yet" for a resource,
+   * or null while that isn't known (never loaded).
+   */
+  sharedWith: (r: CoachResource) => { text: string; shared: boolean } | null;
 }) {
   return (
     <ScrollView
@@ -151,18 +157,27 @@ export function ResourcesLibraryPresenter(p: {
               : "Nothing matches."}
           </Text>
         ) : (
-          p.rows.map((r) => (
-            <ResourceRow
-              key={r.id}
-              kind={r.kind}
-              mime={r.mime}
-              title={r.title}
-              subtitle={`${resourceMeta(r)} · added ${dayMonth(r.createdAt)}`}
-              chevron
-              onPress={() => p.onRow(r)}
-              testID={`resources-library-row-${r.id}`}
-            />
-          ))
+          p.rows.map((r) => {
+            const shared = p.sharedWith(r);
+            const subtitle = `${resourceMeta(r)} · added ${dayMonth(r.createdAt)}`;
+            return (
+              <ResourceRow
+                key={r.id}
+                kind={r.kind}
+                mime={r.mime}
+                title={r.title}
+                subtitle={subtitle}
+                detail={shared?.text ?? null}
+                detailAccent={shared?.shared ?? false}
+                chevron
+                onPress={() => p.onRow(r)}
+                accessibilityLabel={[r.title, subtitle, shared?.text]
+                  .filter(Boolean)
+                  .join(", ")}
+                testID={`resources-library-row-${r.id}`}
+              />
+            );
+          })
         )}
       </View>
     </ScrollView>

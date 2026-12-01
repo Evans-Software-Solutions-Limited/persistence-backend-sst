@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { QueryClient } from "@tanstack/react-query";
 import {
   cleanup,
   fireEvent,
@@ -10,6 +11,7 @@ import { coachApi } from "../api/coachApi";
 import { saveSession } from "../api/coachAuth";
 import { ClientPage } from "../clients/ClientPage";
 import { FormsLibrary } from "../forms/FormsLibrary";
+import { coachKeys } from "../hooks/coachQueries";
 import { ResourcesLibraryContainer } from "../resources/ResourcesLibraryContainer";
 import {
   CLIENT_ID,
@@ -865,6 +867,7 @@ describe("coachApi resources calls", () => {
       expect(await coachApi.clientResources("c1")).toEqual(["r"]);
       await coachApi.removeClientResource("c1", "a1");
       await coachApi.createResourceUpload("image/png", 10, "k3");
+      await coachApi.resourceShares();
       const seen = calls.map(
         (c) =>
           `${c.init?.method ?? "GET"} ${c.url.replace("https://api.test", "")}`,
@@ -877,6 +880,7 @@ describe("coachApi resources calls", () => {
         "GET /trainers/me/clients/c1/resources",
         "DELETE /trainers/me/clients/c1/resources/a1",
         "POST /trainers/me/media/uploads",
+        "GET /trainers/me/resources/shared-with",
       ]);
       const body = (i: number) =>
         JSON.parse(String(calls[i]!.init.body as string));
@@ -920,5 +924,143 @@ describe("coachApi resources calls", () => {
     await expect(coachApi.putUpload(upload, blob, down)).rejects.toMatchObject({
       offline: true,
     });
+  });
+});
+
+// ─── PER-155: Shared with, no open counts ────────────────────────────────────
+
+const PRIYA = "33333333-3333-4333-8333-333333333333";
+
+describe("Library → Resources: Shared with (PER-155)", () => {
+  const rosterWithPriya = () =>
+    vi.fn().mockResolvedValue({
+      ...ROSTER,
+      data: [
+        ...ROSTER.data,
+        {
+          id: PRIYA,
+          name: "Priya Shah",
+          initials: "PS",
+          avatarUrl: null,
+          status: "active",
+          programLabel: null,
+          lastSeenAt: null,
+        },
+      ],
+    });
+
+  it("shows who has each resource, and nothing about opens", async () => {
+    openLibrary();
+    expect(await screen.findAllByText("Shared with")).toHaveLength(2);
+    const row = screen.getByRole("button", {
+      name: /Shopping list · lean bulk/,
+    });
+    expect(await within(row).findByText("Sam")).toBeTruthy();
+    const link = screen.getByRole("button", { name: /Studio booking page/ });
+    expect(within(link).getByText("Not shared")).toBeTruthy();
+    const detail = screen.getByRole("region", {
+      name: "Shopping list · lean bulk",
+    });
+    expect(within(detail).getByText("Sam Patel")).toBeTruthy();
+    expect(screen.queryByText(/opens?\b/i)).toBeNull();
+    expect(screen.queryByText(/opened/i)).toBeNull();
+    // A resource nobody has says so in the side panel.
+    fireEvent.click(link);
+    expect(
+      within(
+        screen.getByRole("region", { name: "Studio booking page" }),
+      ).getByText("Not shared yet"),
+    ).toBeTruthy();
+  });
+
+  it("several clients read as names then +N, with everyone in the panel", async () => {
+    const api = fakeApi({
+      roster: rosterWithPriya(),
+      resourceShares: vi.fn().mockResolvedValue([
+        { resourceId: "res-1", clientIds: [PRIYA, CLIENT_ID, "gone-1"] },
+        { resourceId: "res-3", clientIds: ["gone-1", "gone-2"] },
+      ]),
+    });
+    openLibrary(api);
+    const row = await screen.findByRole("button", {
+      name: /Shopping list · lean bulk/,
+    });
+    const cell = await within(row).findByText("Priya, Sam +1");
+    expect(cell.getAttribute("title")).toBe("Priya Shah, Sam Patel +1");
+    expect(
+      within(
+        screen.getByRole("region", { name: "Shopping list · lean bulk" }),
+      ).getByText("Priya Shah, Sam Patel +1"),
+    ).toBeTruthy();
+    const hinge = screen.getByRole("button", { name: /Hip hinge drill/ });
+    expect(within(hinge).getByText("2 clients")).toBeTruthy();
+  });
+
+  it("when Shared with can't load, the cells show a dash and the list still works", async () => {
+    const api = fakeApi({
+      resourceShares: vi.fn().mockRejectedValue(apiError(500, {})),
+    });
+    openLibrary(api);
+    const row = await screen.findByRole("button", {
+      name: /Shopping list · lean bulk/,
+    });
+    await waitFor(() => expect(api.resourceShares).toHaveBeenCalled());
+    await waitFor(() => expect(within(row).getByText("—")).toBeTruthy());
+    const detail = screen.getByRole("region", {
+      name: "Shopping list · lean bulk",
+    });
+    expect(within(detail).getByText("—")).toBeTruthy();
+  });
+
+  it("sharing and deleting refresh Shared with", async () => {
+    const api = fakeApi();
+    openLibrary(api);
+    fireEvent.click(await screen.findByRole("button", { name: "Share" }));
+    await waitFor(() => expect(api.resourceShares).toHaveBeenCalledTimes(1));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("checkbox"));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Share with 1 client" }),
+    );
+    await waitFor(() => expect(api.resourceShares).toHaveBeenCalledTimes(2));
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Delete",
+      }),
+    );
+    await waitFor(() => expect(api.resourceShares).toHaveBeenCalledTimes(3));
+  });
+});
+
+describe("Client → Resources refreshes Shared with (PER-155)", () => {
+  it("adding and removing for Sam mark it stale", async () => {
+    const api = fakeApi();
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    queryClient.setQueryData(coachKeys.resourceShares, []);
+    const stale = () =>
+      queryClient.getQueryState(coachKeys.resourceShares)?.isInvalidated;
+    renderCoach(<ClientPage />, { route: ROUTE, path: PATH, api, queryClient });
+    const picker = await screen.findByRole("region", {
+      name: "Add resources for Sam",
+    });
+    expect(stale()).toBe(false);
+    fireEvent.click(await within(picker).findByRole("checkbox"));
+    fireEvent.click(
+      within(picker).getByRole("button", { name: "Add 1 for Sam" }),
+    );
+    await waitFor(() => expect(stale()).toBe(true));
+
+    queryClient.setQueryData(coachKeys.resourceShares, []);
+    expect(stale()).toBe(false);
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove Shopping list · lean bulk from Sam",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => expect(stale()).toBe(true));
   });
 });

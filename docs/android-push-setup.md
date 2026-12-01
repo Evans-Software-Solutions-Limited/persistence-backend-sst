@@ -18,14 +18,18 @@ build.** A 1.2.0 Android phone keeps getting no push until it updates.
 
 ## Where the files go
 
-| EAS profile    | Android package                          | File in the repo                                           |
-| -------------- | ---------------------------------------- | ---------------------------------------------------------- |
-| `staging`      | `com.bradleyevans96.persistence.staging` | `packages/mobile/firebase/google-services.staging.json`    |
-| `play-testing` | `com.bradleyevans96.persistence`         | `packages/mobile/firebase/google-services.production.json` |
-| `production`   | `com.bradleyevans96.persistence`         | `packages/mobile/firebase/google-services.production.json` |
+| EAS profile    | Android package                          | File in the repo                                            |
+| -------------- | ---------------------------------------- | ----------------------------------------------------------- |
+| `staging`      | `com.bradleyevans96.persistence.staging` | `packages/mobile/firebase/google-services.staging.json`     |
+| `play-testing` | `com.bradleyevans96.persistence`         | `packages/mobile/firebase/google-services.production.json`  |
+| `production`   | `com.bradleyevans96.persistence`         | `packages/mobile/firebase/google-services.production.json`  |
+| `development`  | `com.bradleyevans96.persistence.dev`     | `packages/mobile/firebase/google-services.development.json` |
 
 `play-testing` and `production` share a package name, so they share a file.
-The dev variant (`.dev`) has no Firebase app and gets no push.
+
+**Done 1 Dec 2026:** Firebase project `persistence-94007` has an Android app for
+all three packages (store, `.staging`, `.dev`), and its single download is
+committed as all three files.
 
 **Recommended: commit both files.** A `google-services.json` holds client
 identifiers (project number, app id, and an Android API key that ships inside

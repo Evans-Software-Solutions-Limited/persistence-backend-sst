@@ -36,6 +36,49 @@ backend, endpoint, migration, native or Supabase project change.
 - **Checks:** prettier; web typecheck, lint, build, test:unit (125 files,
   2473 tests); scripts typecheck, lint, test:unit.
 
+### 2026-12-01 — Push from scratch: Stream push configs per build, Android FCM config (branch `feat/stream-push-providers`)
+
+Push (Stream chat + Expo) set up from scratch on iOS and Android. Core +
+mobile; no migration. **Needs new native builds on both platforms; OTA
+won't carry it.**
+
+- **Dashboards (done, by hand):** Firebase project `persistence-94007` with
+  Android apps for `com.bradleyevans96.persistence`, `.staging` and `.dev`.
+  APNs key `6GZ6G3UV3W` in Stream. Six named Stream push configs, all with
+  `message.new` push on: Prod app `ios-production`, `android-production`;
+  Dev app `ios-staging`, `android-staging`, `ios-development`,
+  `android-development`. EAS FCM V1 key on `com.bradleyevans96.persistence`;
+  iOS push key `G465KW83FM` already on prod and staging.
+- **Push provider name, through the server:** PER-153 (#587) moved Stream
+  `addDevice` to the server, so the name travels there. `POST /chat/devices`
+  takes an optional `pushProviderName`; core accepts only the provider's own
+  three names (`CHAT_PUSH_PROVIDER_NAMES`, else 422) and sends it to Stream as
+  `push_provider_name`. Omitted (phones built before this) → no name, Stream's
+  default config. The phone's `SSTApiAdapter.registerChatDevice` sends
+  `pushProviderName(provider, extra.appVariant)` (`domain/models/chat.ts`:
+  `ios|android` + `-production|-staging|-development`). Stream only pushes to
+  a device through the config it registered under.
+- Inspector Brad round 1 (7243569, 1 high): a build whose `appVariant`
+  defaulted to production (local `expo start`, a laptop-published OTA) talks
+  to staging, whose Dev Stream app has no `*-production` configs, so Stream
+  would have refused every registration. Core now passes the name only when
+  its own Stream app has it (`pushProviderNameForStage`: `SST_STAGE ===
+  "production"` ↔ `*-production`); otherwise it registers with no name, as
+  before.
+- **Firebase file at PER-149's paths:** the single download (all three
+  packages) is committed as `packages/mobile/firebase/google-services.{production,staging,development}.json`.
+  `app.config.ts` now maps the development variant too, so `.dev` Android
+  builds get push. (The original brief used `packages/mobile/google-services.json`
+  via `app.json`; `app.config.ts` overrides that and Android EAS builds would
+  still have failed. Brad chose the PER-149 paths, and chose sending the name
+  through the server after the PER-153 conflict.)
+- **Open:** first Android staging/dev build creates `.staging`/`.dev` in EAS
+  credentials, and the saved FCM V1 key needs assigning there. iOS
+  `play-testing` builds get `appVariant: "staging"` and so register as
+  `ios-staging`, but carry the prod bundle ID, which no config covers.
+- Not verified: any device push (needs the new builds); the full mobile jest
+  run hangs locally (0% CPU, no output), so only related suites were run.
+
 ### 2026-11-30 — APP-G2: programmes in order with Next on athlete Train and coach C3.1, Assign with no start date ([PER-140](https://linear.app/evans-software-solutions/issue/PER-140); branch `claude/per-140-programmes-next`)
 
 Design G part 2 on the app (uses BE-G1b #564, PER-151 #586 slots, PER-152
@@ -454,6 +497,43 @@ mobile change.
   parent's rest through the same helper, so a null rest now stays null there too.
 - Not verified: any browser run, staging data, the `next` read against a real
   database (unit-tested with stubs only).
+
+### 2026-11-30 — Coach meal plans read "Assigned"; Library → Resources "Shared with" ([PER-155](https://linear.app/evans-software-solutions/issue/PER-155); branch `claude/per-155-assigned-shared-with`)
+
+Brad's 29 Nov decisions on top of PER-135 (#577) and PER-143 (#580). No
+migration, no native change; backend change is one additive read.
+
+- **Backend:** `GET /trainers/me/resources/shared-with` (trainer role, behind
+  the coach subscription guard like the other `/trainers/me/*` routes) →
+  `{ data: { sharedWith: [{ resourceId, clientIds }], asOf } }`.
+  `listResourceShares` in `coaching/resources/resourceRepository.ts`: the
+  caller's own live assignments of their own live resources, on an ACTIVE
+  relationship whose trainer is the caller, client account not deleted;
+  newest assignment first; resources nobody has are absent. It does not
+  filter on the C3.9 Resources switch (same rows as the C3.7 client tab).
+  Tests in `resources.integration.test.ts` (PER-155 block): order, dedupe,
+  two coaches of one athlete, a forged cross-coach row, removed / archived /
+  inactive / ended / deleted-client cases, 403 athlete, 401 anonymous.
+- **Meal plans (web + iPhone):** a sent plan's status reads `Assigned` (was
+  "Sent N days ago"); the editor line reads "Sam Patel · Assigned · edits
+  reach Sam automatically". `daysAgo` / `sentWords` removed from
+  `web/src/coach/lib/mealPlans.ts` and `mobile/.../coachMealPlans.service.ts`;
+  `assignmentStatus` no longer takes `now`. "In Sam's plans · used N days",
+  "Sam chose Not now" and the "Sent to Sam" send confirmation are unchanged.
+  The client's notification is untouched.
+- **Resources web:** Library → Resources table gains a Shared with column
+  (first names, up to 2, then "+N"; "Not shared"; "—" if the read failed) and
+  a Shared with row in the side panel (full names). Names come from the
+  roster. `coachKeys.resourceShares` is invalidated by Share, Delete and the
+  client tab's add / remove.
+- **Resources iPhone:** each Library → Resources row has a second line
+  "Shared with Sam, Priya +1" / "Not shared yet". New SQLite cache
+  `cached_coach_resource_shares` (wiped with the other caches),
+  `useCoachResourceShares`, `ApiPort.getCoachResourceShares`. Refreshed after
+  Share, Delete and pull to refresh.
+- No "Opens" / "Opened N times" existed in code (they were canvas-only), so
+  nothing to remove there. The C3.7 client tab's Opened / Not opened pill is
+  kept (not named in the decision; flagged to Brad).
 
 
 ### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)

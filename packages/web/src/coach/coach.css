@@ -1176,9 +1176,21 @@ input.pick {
 .res-head,
 .res-row {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) minmax(0, 0.8fr) 80px;
+  grid-template-columns:
+    24px minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 0.8fr)
+    80px;
   gap: 12px;
   align-items: center;
+}
+/* PER-155: C5b "Shared with" column. */
+.res-row .shared-with {
+  color: var(--violet-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.res-row .shared-with.none {
+  color: var(--muted);
 }
 .res-head {
   padding-bottom: 8px;
@@ -1214,7 +1226,7 @@ input.pick {
   }
   .res-head,
   .res-row {
-    grid-template-columns: 24px minmax(0, 1fr) 80px;
+    grid-template-columns: 24px minmax(0, 1fr) minmax(0, 0.8fr) 64px;
   }
   .res-head > :nth-child(3),
   .res-row > :nth-child(3) {

@@ -98,3 +98,9 @@ export type AssignRefusal =
   | { kind: "not_found" }
   | { kind: "offline" }
   | { kind: "other"; message: string };
+
+/**
+ * PER-155: who currently has one library resource
+ * (`GET /trainers/me/resources/shared-with`). Newest assignment first.
+ */
+export type ResourceShares = { resourceId: string; clientIds: string[] };

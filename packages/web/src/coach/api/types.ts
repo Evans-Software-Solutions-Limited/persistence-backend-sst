@@ -655,3 +655,10 @@ export interface BodyTrendPoint {
   weightKg: number | null;
   bodyFat: number | null;
 }
+
+/** PER-155: who currently has one library resource (`GET /trainers/me/resources/shared-with`). */
+export interface ResourceShares {
+  resourceId: string;
+  /** Newest assignment first. */
+  clientIds: string[];
+}

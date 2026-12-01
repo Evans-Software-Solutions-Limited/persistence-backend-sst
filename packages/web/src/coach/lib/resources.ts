@@ -76,6 +76,50 @@ export function openedLabel(cr: Pick<ClientResource, "openedAt">): string {
   return cr.openedAt ? "Opened" : "Not opened";
 }
 
+/** How many names the C5b "Shared with" column shows before "+N". */
+export const SHARED_WITH_SHOWN = 2;
+
+/**
+ * C5b "Shared with" (PER-155): "Sam, Lena +3", "Sam", or "Not shared".
+ * `clientIds` come from the API newest first; `nameOf` finds a client's
+ * name in the roster. Anyone the roster doesn't know (yet) still counts in
+ * the "+N", and with no names at all it reads "3 clients".
+ */
+export function sharedWithLabel(
+  clientIds: readonly string[],
+  nameOf: (clientId: string) => string | null,
+): string {
+  if (clientIds.length === 0) return "Not shared";
+  const names = clientIds
+    .map(nameOf)
+    .filter((n): n is string => !!n)
+    .slice(0, SHARED_WITH_SHOWN)
+    .map(firstName);
+  if (names.length === 0) {
+    return clientIds.length === 1 ? "1 client" : `${clientIds.length} clients`;
+  }
+  const more = clientIds.length - names.length;
+  return more > 0 ? `${names.join(", ")} +${more}` : names.join(", ");
+}
+
+/** The side panel's "Shared with": every known full name, then "+N". */
+export function sharedWithFull(
+  clientIds: readonly string[],
+  nameOf: (clientId: string) => string | null,
+): string {
+  if (clientIds.length === 0) return "Not shared yet";
+  const names = clientIds.map(nameOf).filter((n): n is string => !!n);
+  const more = clientIds.length - names.length;
+  if (names.length === 0) {
+    return clientIds.length === 1 ? "1 client" : `${clientIds.length} clients`;
+  }
+  return more > 0 ? `${names.join(", ")} +${more}` : names.join(", ");
+}
+
+function firstName(name: string): string {
+  return name.trim().split(/\s+/)[0] || name;
+}
+
 export function matches(r: CoachResource, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;

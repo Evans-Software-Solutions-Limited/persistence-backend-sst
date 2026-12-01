@@ -41,10 +41,10 @@ const VARIANTS = {
  * Messaging, so a build without this file can never get a push token. The
  * file holds client identifiers (project number, app id, an Android API key
  * that ships inside every APK anyway), not server secrets, so it is
- * committed per variant at the paths below. Staging has its own Firebase
- * Android app; play-testing shares the store app's package, so it shares the
- * store app's file. The development variant (`.dev`) has no Firebase app and
- * so no push.
+ * committed per variant at the paths below. One Firebase project
+ * (`persistence-94007`) holds an Android app for each package (store,
+ * `.staging`, `.dev`), so the three files are the same download; play-testing
+ * shares the store app's package, so it shares the store app's file.
  *
  * `GOOGLE_SERVICES_JSON` (an EAS "file" environment variable, which EAS
  * exposes to the build as a file path) overrides the committed file when
@@ -56,6 +56,7 @@ export const GOOGLE_SERVICES_FILES: Partial<
   production: "./firebase/google-services.production.json",
   "play-testing": "./firebase/google-services.production.json",
   staging: "./firebase/google-services.staging.json",
+  development: "./firebase/google-services.development.json",
 };
 
 export interface GoogleServicesResolution {
