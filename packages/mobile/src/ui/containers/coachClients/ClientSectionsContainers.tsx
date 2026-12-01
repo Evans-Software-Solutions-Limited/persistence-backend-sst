@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import type { PrHighlight } from "@/domain/models/clientDetail";
 import type { ActiveProgramme } from "@/domain/models/progress";
 import {
@@ -70,24 +70,57 @@ export function sectionState<T, R = T>(
   return { kind: "loading" };
 }
 
+/**
+ * Read again in the background whenever the page's refresh key changes
+ * (pull-to-refresh, re-focus, a sheet's save), not on the first render: the
+ * mount read already ran. A failed re-read keeps what's loaded (the cached
+ * resource keeps its data); the error shows only when nothing has loaded.
+ */
+function useRefreshOnKey(
+  refreshKey: number | undefined,
+  refreshers: (() => unknown)[],
+) {
+  const latest = useRef(refreshers);
+  latest.current = refreshers;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    for (const refresh of latest.current) void refresh();
+  }, [refreshKey]);
+}
+
 /** The Overview's Last 7 days, Latest check-in and Photos slots. */
 export function useOverviewSectionSlots(p: {
   clientId: string;
   clientName: string | null;
   weightUnit: WeightUnit;
   onOpenTab: (tab: "training" | "check-ins" | "photos") => void;
+  /** Bumped by the page's refresh paths; each bump reads the sections again. */
+  refreshKey?: number;
 }): Pick<ClientOverviewSlots, "lastSevenDays" | "checkIn" | "photos"> {
   const online = useOnlineStatus();
   const clientFirst = firstNameOf(p.clientName);
-  const features = useClientSettings(p.clientId, {
+  const settings = useClientSettings(p.clientId, {
     enabled: p.clientId.length > 0,
-  }).data?.features;
+  });
+  const features = settings.data?.features;
   const checkInsOff = features?.checkIns === false;
   const week = useCoachClientTrainingWeek(p.clientId);
   const responses = useCoachFormResponses(p.clientId, {
     enabled: !checkInsOff,
   });
-  const photos = useCoachClientPhotos(p.clientId);
+  // Photos re-read on its own `refreshKey` change.
+  const photos = useCoachClientPhotos(p.clientId, {
+    refreshKey: p.refreshKey,
+  });
+  useRefreshOnKey(p.refreshKey, [
+    () => settings.refresh({ silent: true }),
+    () => week.refresh({ silent: true }),
+    () => (checkInsOff ? undefined : responses.refresh({ silent: true })),
+  ]);
 
   const latestCheckIn = useMemo(() => {
     const all = responses.data ?? [];
@@ -168,11 +201,18 @@ export function ClientTrainingContainer(p: {
   weightUnit: WeightUnit;
   /** PER-142's Muscles section, passed through to its slot. */
   muscles?: ReactNode;
+  /** Bumped by the page's refresh paths; each bump reads the sections again. */
+  refreshKey?: number;
 }) {
   const online = useOnlineStatus();
   const clientFirst = firstNameOf(p.clientName);
   const week = useCoachClientTrainingWeek(p.clientId);
   const changes = useCoachClientChanges(p.clientId);
+  // Records come from the page's Client Detail read, which refreshes itself.
+  useRefreshOnKey(p.refreshKey, [
+    () => week.refresh({ silent: true }),
+    () => changes.refresh({ silent: true }),
+  ]);
   return (
     <ClientTrainingPresenter
       activeProgramme={p.activeProgramme}

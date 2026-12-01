@@ -345,6 +345,47 @@ describe("a refusal (coaching ended)", () => {
   });
 });
 
+describe("refreshKey", () => {
+  it("a new key re-reads the week and coach changes; a failed re-read keeps what's shown", async () => {
+    const { adapters, api } = makeAdapters();
+    api.coachTrainingWeeks.set(CLIENT, WEEK);
+    const ui = (refreshKey: number) => (
+      <AdapterProvider adapters={adapters}>
+        <ClientTrainingContainer
+          clientId={CLIENT}
+          clientName="Sam Patel"
+          activeProgramme={null}
+          prs={[]}
+          prsError={null}
+          onRetryRecords={jest.fn()}
+          weightUnit="kg"
+          refreshKey={refreshKey}
+        />
+      </AdapterProvider>
+    );
+    const r = renderWithTheme(ui(0));
+    expect(await r.findByText("Wed 21 · Lower A")).toBeTruthy();
+    await waitFor(() => expect(api.coachChangesCalls).toHaveLength(1));
+    expect(api.coachTrainingWeekCalls).toHaveLength(1);
+
+    // The same key again: no read.
+    r.rerender(ui(0));
+    // A new key: both read again, in the background.
+    r.rerender(ui(1));
+    await waitFor(() => expect(api.coachTrainingWeekCalls).toHaveLength(2));
+    await waitFor(() => expect(api.coachChangesCalls).toHaveLength(2));
+
+    // The next re-read fails: the loaded week stays, with no error line.
+    api.coachTrainingWeekFailures.push(SERVER, SERVER, SERVER, SERVER);
+    r.rerender(ui(2));
+    await waitFor(() =>
+      expect(api.coachTrainingWeekCalls.length).toBeGreaterThan(2),
+    );
+    expect(r.getByText("Wed 21 · Lower A")).toBeTruthy();
+    expect(r.queryByTestId("section-training-last-7-days-error")).toBeNull();
+  });
+});
+
 describe("ClientTrainingContainer", () => {
   it("fills Last 7 days, Records and Coach changes", async () => {
     const { adapters, api } = makeAdapters();

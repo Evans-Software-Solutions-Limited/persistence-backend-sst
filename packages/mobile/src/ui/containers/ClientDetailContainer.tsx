@@ -124,6 +124,9 @@ export function ClientDetailContainer() {
     isClientTab(tabParam) && tabParam !== "messages" ? tabParam : "overview",
   );
   const [tabRefreshKey, setTabRefreshKey] = useState(0);
+  // PER-159: bumped by every refresh path (pull, re-focus, a sheet's save)
+  // so the Overview / Training sections read again.
+  const [sectionsRefreshKey, setSectionsRefreshKey] = useState(0);
   const detail = useGetClientDetail(id);
   const trend = useGetClientBodyTrend(id);
   const { api, netInfo, storage } = useAdapters();
@@ -182,6 +185,7 @@ export function ClientDetailContainer() {
       void refreshTrend();
       void loadProgramme();
       void loadAssignments();
+      setSectionsRefreshKey((k) => k + 1);
     }, [refreshDetail, refreshTrend, loadProgramme, loadAssignments]),
   );
 
@@ -190,6 +194,7 @@ export function ClientDetailContainer() {
     void refreshTrend();
     void loadProgramme();
     void loadAssignments();
+    setSectionsRefreshKey((k) => k + 1);
   }, [refreshDetail, refreshTrend, loadProgramme, loadAssignments]);
 
   // The coach's own weight-display preference (PER-98): the client's weights
@@ -207,6 +212,7 @@ export function ClientDetailContainer() {
     clientName: detail.data?.client.name ?? name ?? null,
     weightUnit,
     onOpenTab: setTab,
+    refreshKey: sectionsRefreshKey,
   });
 
   // AI Client Summary (M8 Coach Phase 6, design.md § Module g). ONLINE-ONLY —
@@ -586,6 +592,7 @@ export function ClientDetailContainer() {
             prsError={detail.error}
             onRetryRecords={() => void refreshDetail()}
             weightUnit={weightUnit}
+            refreshKey={sectionsRefreshKey}
             muscles={
               // PER-142: Worked / Strength · 4 weeks, muscles hit, PRs.
               <ClientMusclesContainer

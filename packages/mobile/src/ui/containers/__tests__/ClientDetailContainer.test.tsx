@@ -1035,6 +1035,52 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     );
   });
 
+  it("PER-159: pull-to-refresh, re-focus and a sheet's refresh re-read the sections", async () => {
+    useEditNutritionTargetsSheet.setState({
+      open: false,
+      clientId: null,
+      initial: null,
+      onSaved: null,
+    });
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    await waitFor(() => expect(api.coachTrainingWeekCalls).toHaveLength(1));
+    const responses = () =>
+      api.coachFormsCalls.filter((c) => c === "responses:client-1").length;
+    await waitFor(() => expect(responses()).toBe(1));
+    await waitFor(() => expect(api.coachClientPhotoCalls).toHaveLength(1));
+
+    // Pull-to-refresh.
+    act(() => props().onRefresh());
+    await waitFor(() => expect(api.coachTrainingWeekCalls).toHaveLength(2));
+    await waitFor(() => expect(responses()).toBe(2));
+    await waitFor(() => expect(api.coachClientPhotoCalls).toHaveLength(2));
+
+    // Re-focus (the first focus is the mount and is skipped).
+    act(() => focusCallbacks[0]?.());
+    act(() => focusCallbacks[0]?.());
+    await waitFor(() => expect(api.coachTrainingWeekCalls).toHaveLength(3));
+
+    // A sheet's save calls refreshAll.
+    act(() => props().onEditTargets());
+    act(() => useEditNutritionTargetsSheet.getState().onSaved?.());
+    await waitFor(() => expect(api.coachTrainingWeekCalls).toHaveLength(4));
+
+    // The Training tab's container gets the same key.
+    fireEvent.press(strip().getByTestId("client-tab-training"));
+    const before = (props().tabBody as ReactElement<{ refreshKey: number }>)
+      .props.refreshKey;
+    act(() => props().onRefresh());
+    await waitFor(() =>
+      expect(
+        (props().tabBody as ReactElement<{ refreshKey: number }>).props
+          .refreshKey,
+      ).toBeGreaterThan(before),
+    );
+  });
+
   it("PER-159: the Overview gets its Last 7 days, check-in and photos slots", async () => {
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail();
