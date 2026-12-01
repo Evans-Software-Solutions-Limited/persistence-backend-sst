@@ -153,6 +153,10 @@ in the coach Today header that opens its own page.
   (or one a "this and later" write reaches) instead of racing it
   (`hasQueuedWrites`). (4) Reads keep the later occurrences a queued
   "this and later" edit or cancel already changed.
+- **Inspector Brad on a8580e8, fixed:** a timed-out "this and later" edit
+  counted as synced now also moves the later, uncancelled occurrences one
+  revision on (cache and their queued edits), since the 409 carries only
+  the named session.
 - Not verified: any device or staging run.
 
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)

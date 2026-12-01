@@ -742,4 +742,85 @@ describe("queued writes stay in order with online ones", () => {
       "b:later",
     ]);
   });
+
+  it("a timed-out 'this and later' edit the server took moves the later occurrences on too", async () => {
+    await storage.initialize();
+    const a = session({
+      id: "a",
+      seriesId: "S",
+      startsAt: at(21, 7),
+      revision: 3,
+    });
+    const b = session({
+      id: "b",
+      seriesId: "S",
+      startsAt: at(28, 7),
+      revision: 2,
+    });
+    const c = session({
+      id: "c",
+      seriesId: "S",
+      startsAt: at(29, 7),
+      revision: 5,
+      cancelledAt: at(20, 1),
+    });
+    const d = session({
+      id: "d",
+      seriesId: "S",
+      startsAt: at(30, 7),
+      revision: 7,
+    });
+    storage.cacheCoachCalendar(U, calendar([a, b, c, d]));
+    // The series PATCH timed out after the server committed it: a 3 → 4,
+    // b 2 → 3, d 7 → 8 (c is cancelled, so the server leaves it).
+    queueEditSessionCommand(
+      deps(),
+      a,
+      { notes: "a", expectedRevision: 3 },
+      "series",
+      null,
+      { maybeSent: true },
+    );
+    // The coach then edits b on its own.
+    queueEditSessionCommand(deps(), b, { location: "Studio B" }, "this", null);
+    const sent: string[] = [];
+    (globalThis as Record<string, unknown>).fetch = jest.fn(
+      async (url: string, init: { body: string }) => {
+        const rev = (JSON.parse(init.body) as { expectedRevision: number })
+          .expectedRevision;
+        sent.push(`${url.split("/").at(-1)} r${rev}`);
+        if (url.includes("/a?")) {
+          return reply(409, {
+            code: "revision_conflict",
+            current: { ...a, notes: "a", revision: 4 },
+          });
+        }
+        if (rev !== 3) {
+          return reply(409, {
+            code: "revision_conflict",
+            current: { ...b, notes: "a", revision: 3 },
+          });
+        }
+        const data = { ...b, notes: "a", location: "Studio B", revision: 4 };
+        return reply(200, { data, series: [data] });
+      },
+    );
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    expect(sent).toEqual(["a?scope=series r3", "b?scope=this r3"]);
+    expect(storage.getUncompletedMutations()).toHaveLength(0);
+    const cache = storage.getCachedCoachCalendar(U)!;
+    expect(cache.conflict).toBeUndefined();
+    expect(
+      cache.sessions.map((s) => `${s.id}:r${s.revision}:${s.location}`),
+    ).toEqual([
+      "a:r4:Studio A",
+      "b:r4:Studio B",
+      "c:r5:Studio A",
+      "d:r8:Studio A",
+    ]);
+  });
 });

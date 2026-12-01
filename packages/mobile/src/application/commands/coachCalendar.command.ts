@@ -560,7 +560,10 @@ export function applyCoachSessionRefusal(
   if (body?.code === "revision_conflict" && alreadyApplied(entry, current)) {
     // Our own edit, already on the server (its first send got no answer):
     // it synced. Later edits move on from the revision it made.
-    applyCoachSessionSyncSuccess(storage, entry, { data: current });
+    applyCoachSessionSyncSuccess(storage, entry, {
+      data: current,
+      series: [current, ...movedWith(storage, userId, entry, current)],
+    });
     storage.markMutationCompleted(entry.id);
     return true;
   }
@@ -620,6 +623,27 @@ function alreadyApplied(entry: SyncQueueEntry, current: CoachSession): boolean {
         return false;
     }
   });
+}
+
+/**
+ * The later occurrences a "this and later" edit also moved on the server.
+ * A 409 carries only the named session, so they're the phone's copies (the
+ * edit is already applied to them) one revision on, as the server's would
+ * be. Cancelled occurrences aren't edited, so they don't move.
+ */
+function movedWith(
+  storage: StoragePort,
+  userId: string,
+  entry: SyncQueueEntry,
+  current: CoachSession,
+): CoachSession[] {
+  if (!entry.endpoint.endsWith("scope=series")) return [];
+  const sessions = storage.getCachedCoachCalendar(userId)?.sessions ?? [];
+  const target = sessions.find((s) => s.id === current.id);
+  if (!target) return [];
+  return seriesFrom(sessions, target)
+    .filter((s) => s.id !== target.id && !s.cancelledAt)
+    .map((s) => ({ ...s, revision: s.revision + 1 }));
 }
 
 // ── Reads keep queued intent ───────────────────────────────────────────────
