@@ -103,10 +103,17 @@ function fireSheetButton(buttonText: string, alertSpy: jest.SpyInstance) {
 
 describe("useAvatarUpload", () => {
   let alertSpy: jest.SpyInstance;
+  let fetchSpy: jest.SpyInstance;
 
   beforeEach(() => {
     jest.clearAllMocks();
     alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    // PER-163: the resized JPEG is read once to check it is at most 800 KB.
+    fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => new Blob(["jpeg"]),
+    } as never);
     // Sensible defaults — overridden per-test.
     mockedManipulator.manipulateAsync.mockResolvedValue({
       uri: "file:///resized.jpg",
@@ -117,6 +124,59 @@ describe("useAvatarUpload", () => {
 
   afterEach(() => {
     alertSpy.mockRestore();
+    fetchSpy.mockRestore();
+  });
+
+  it("re-encodes at a lower quality when the 512px JPEG is over 800 KB", async () => {
+    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+      granted: true,
+    } as Awaited<
+      ReturnType<typeof ImagePicker.requestMediaLibraryPermissionsAsync>
+    >);
+    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file:///crop.jpg", width: 1200, height: 1200 }],
+    } as Awaited<ReturnType<typeof ImagePicker.launchImageLibraryAsync>>);
+    mockedManipulator.manipulateAsync
+      .mockResolvedValueOnce({
+        uri: "file:///big.jpg",
+        width: 512,
+        height: 512,
+      } as Awaited<ReturnType<typeof ImageManipulator.manipulateAsync>>)
+      .mockResolvedValueOnce({
+        uri: "file:///small.jpg",
+        width: 512,
+        height: 512,
+      } as Awaited<ReturnType<typeof ImageManipulator.manipulateAsync>>);
+    fetchSpy.mockImplementation(async (uri: string) => ({
+      ok: true,
+      status: 200,
+      blob: async () => ({
+        size: uri === "file:///big.jpg" ? 900_000 : 90_000,
+      }),
+    }));
+
+    const { result, api } = setupHook({ avatarUrl: null });
+    await act(async () => {
+      result.current.showAvatarSheet();
+      fireSheetButton("Photo Library", alertSpy);
+    });
+    await waitFor(() => {
+      expect(result.current.cacheKey).toBe(1);
+    });
+    expect(mockedManipulator.manipulateAsync.mock.calls).toEqual([
+      [
+        "file:///crop.jpg",
+        [{ resize: { width: 512, height: 512 } }],
+        { compress: 0.8, format: "jpeg" },
+      ],
+      [
+        "file:///crop.jpg",
+        [{ resize: { width: 512, height: 512 } }],
+        { compress: 0.7, format: "jpeg" },
+      ],
+    ]);
+    expect(api.uploadAvatarCalls[0]?.uri).toBe("file:///small.jpg");
   });
 
   it("initialises with cacheKey 0 and isWorking false", () => {
@@ -369,6 +429,117 @@ describe("useAvatarUpload", () => {
       expect(failureCall).toBeTruthy();
     });
     expect(result.current.cacheKey).toBe(0);
+  });
+
+  it("uses the fallback copy when upload or remove fail with no message", async () => {
+    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+      granted: true,
+    } as Awaited<
+      ReturnType<typeof ImagePicker.requestMediaLibraryPermissionsAsync>
+    >);
+    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file:///gallery.jpg" }],
+    } as Awaited<ReturnType<typeof ImagePicker.launchImageLibraryAsync>>);
+    const { result, api } = setupHook({
+      avatarUrl: "https://avatars/u/avatar.jpg",
+    });
+    api.shouldFail = true;
+    api.failError = { kind: "api", code: "server", message: "" };
+
+    await act(async () => {
+      result.current.showAvatarSheet();
+      fireSheetButton("Photo Library", alertSpy);
+    });
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Upload failed",
+        "Couldn't upload your photo. Check your connection and try again.",
+      );
+    });
+    await waitFor(() => expect(result.current.isWorking).toBe(false));
+
+    await act(async () => {
+      result.current.showAvatarSheet();
+      fireSheetButton("Remove Profile Picture", alertSpy);
+    });
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Remove failed",
+        "Couldn't remove your photo. Check your connection and try again.",
+      );
+    });
+  });
+
+  it("alerts and uploads nothing when the resized JPEG can't be read (PER-163)", async () => {
+    const warnSpy = jest.spyOn(console, "warn").mockImplementation(() => {});
+    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+      granted: true,
+    } as Awaited<
+      ReturnType<typeof ImagePicker.requestMediaLibraryPermissionsAsync>
+    >);
+    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file:///gallery.jpg" }],
+    } as Awaited<ReturnType<typeof ImagePicker.launchImageLibraryAsync>>);
+    // A non-Error rejection, as some native bridges throw.
+    fetchSpy.mockRejectedValueOnce("file gone");
+
+    const { result, api } = setupHook({ avatarUrl: null });
+    await act(async () => {
+      result.current.showAvatarSheet();
+      fireSheetButton("Photo Library", alertSpy);
+    });
+    await waitFor(() => {
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Something went wrong",
+        "We couldn't update your profile picture. Please try again.",
+      );
+    });
+    expect(warnSpy).toHaveBeenCalledWith(
+      "[useAvatarUpload] action threw:",
+      "file gone",
+    );
+    expect(api.uploadAvatarCalls).toHaveLength(0);
+    expect(result.current.cacheKey).toBe(0);
+    warnSpy.mockRestore();
+  });
+
+  it("ignores the sheet and a second action while one is in flight", async () => {
+    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+      granted: true,
+    } as Awaited<
+      ReturnType<typeof ImagePicker.requestMediaLibraryPermissionsAsync>
+    >);
+    let release: (v: unknown) => void = () => {};
+    mockedPicker.launchImageLibraryAsync.mockReturnValue(
+      new Promise((r) => {
+        release = r as (v: unknown) => void;
+      }) as ReturnType<typeof ImagePicker.launchImageLibraryAsync>,
+    );
+    const { result } = setupHook({ avatarUrl: null });
+    act(() => {
+      result.current.showAvatarSheet();
+    });
+    const buttons = alertSpy.mock.calls.at(-1)![2] as {
+      text: string;
+      onPress: () => void;
+    }[];
+    const library = buttons.find((b) => b.text === "Photo Library")!;
+    await act(async () => {
+      library.onPress();
+    });
+    const sheetsBefore = alertSpy.mock.calls.length;
+    act(() => {
+      result.current.showAvatarSheet();
+      library.onPress();
+    });
+    expect(alertSpy.mock.calls.length).toBe(sheetsBefore);
+    expect(mockedPicker.launchImageLibraryAsync).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      release({ canceled: true });
+    });
+    await waitFor(() => expect(result.current.isWorking).toBe(false));
   });
 
   it("alerts with a fallback when expo-image-manipulator rejects (native throw)", async () => {

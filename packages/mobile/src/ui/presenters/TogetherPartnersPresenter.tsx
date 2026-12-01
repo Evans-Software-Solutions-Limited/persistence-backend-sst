@@ -1,12 +1,12 @@
 import { Text, View, useTheme } from "@tamagui/core";
 import {
-  Image,
   Pressable,
   ScrollView,
   Switch,
   TextInput,
   RefreshControl,
 } from "react-native";
+import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { QrCode } from "lucide-react-native";
 import { HeaderBar } from "@/ui/components/foundation/HeaderBar";
@@ -113,6 +113,8 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
             <Image
               source={{ uri: person.avatarUrl }}
               style={{ width: 44, height: 44, borderRadius: 22 }}
+              contentFit="cover"
+              cachePolicy="memory-disk"
               accessibilityLabel={name(person)}
             />
           ) : (
@@ -523,6 +525,8 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                   borderRadius: 36,
                   alignSelf: "center",
                 }}
+                contentFit="cover"
+                cachePolicy="memory-disk"
                 accessibilityLabel={name(p.selected)}
               />
             ) : (

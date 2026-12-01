@@ -1,7 +1,6 @@
 import { useCallback } from "react";
 import { Alert } from "react-native";
-import * as ImageManipulator from "expo-image-manipulator";
-import { resizeToLongEdge } from "@/shared/utils/image";
+import { compressImageForUpload } from "@/shared/utils/uploadImage";
 import { chooseImageSource, pickImage } from "./imagePicker";
 
 /** Library images: a JPEG with a long edge of at most 2048 px. */
@@ -41,18 +40,27 @@ export function useResourceImagePicker(): {
     }
     if (picked.status === "cancelled") return null;
     const { asset } = picked;
-    const out = await ImageManipulator.manipulateAsync(
-      asset.uri,
-      resizeToLongEdge(
-        asset.width ?? 0,
-        asset.height ?? 0,
-        RESOURCE_IMAGE_MAX_EDGE,
-      ),
-      {
-        compress: RESOURCE_IMAGE_JPEG_QUALITY,
-        format: ImageManipulator.SaveFormat.JPEG,
-      },
-    );
+    // At most 800 KB (PER-163): the shared upload compression. A photo that
+    // can't be converted, read or brought under the budget is reported here
+    // and resolves null: the caller fires this with `void`, so a throw would
+    // be an unhandled rejection with nothing shown to the coach.
+    let out: Awaited<ReturnType<typeof compressImageForUpload>>;
+    try {
+      out = await compressImageForUpload(asset, {
+        maxEdge: RESOURCE_IMAGE_MAX_EDGE,
+        quality: RESOURCE_IMAGE_JPEG_QUALITY,
+      });
+    } catch (err) {
+      console.warn(
+        "[useResourceImagePicker] photo failed:",
+        err instanceof Error ? err.message : err,
+      );
+      Alert.alert(
+        "Something went wrong",
+        "We couldn't use that photo. Please try again.",
+      );
+      return null;
+    }
     return {
       uri: out.uri,
       contentType: "image/jpeg" as const,

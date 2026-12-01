@@ -1,13 +1,15 @@
 import { Alert } from "react-native";
 import { chooseImageSource, pickImage } from "./imagePicker";
 
+/** A picked photo with the size the picker reported (0/undefined if none). */
+export type PickedPhoto = { uri: string; width?: number; height?: number };
+
 /**
- * PER-130: a photo question's picture, from the phone's own camera (or the
- * photo library), through the app's shared picker (`imagePicker.ts`,
- * PER-137): the Camera / Photo Library / Cancel alert, the permission
- * prompt, then the system camera or picker. Null when nothing was picked.
+ * The shared picker flow, keeping the picker's width and height so the
+ * upload compression can cap the long edge without upscaling (PER-163:
+ * chat photos). Null when nothing was picked.
  */
-export async function pickFormPhoto(): Promise<string | null> {
+export async function pickFormPhotoAsset(): Promise<PickedPhoto | null> {
   const source = await chooseImageSource("Add a photo");
   if (!source) return null;
   const picked = await pickImage(source);
@@ -20,5 +22,18 @@ export async function pickFormPhoto(): Promise<string | null> {
     );
     return null;
   }
-  return picked.status === "picked" ? picked.asset.uri : null;
+  if (picked.status !== "picked") return null;
+  const { uri, width, height } = picked.asset;
+  return { uri, width, height };
+}
+
+/**
+ * PER-130: a photo question's picture, from the phone's own camera (or the
+ * photo library), through the app's shared picker (`imagePicker.ts`,
+ * PER-137): the Camera / Photo Library / Cancel alert, the permission
+ * prompt, then the system camera or picker. Null when nothing was picked.
+ */
+export async function pickFormPhoto(): Promise<string | null> {
+  const photo = await pickFormPhotoAsset();
+  return photo ? photo.uri : null;
 }

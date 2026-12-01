@@ -315,6 +315,38 @@ describe("prepareProgressPhoto / useProgressPhotoCapture", () => {
     });
   });
 
+  it("keeps the file at most 800 KB: re-encodes at a lower quality when over (PER-163)", async () => {
+    manipulate
+      .mockResolvedValueOnce({
+        uri: "file:///big.jpg",
+        width: 1536,
+        height: 2048,
+      })
+      .mockResolvedValueOnce({
+        uri: "file:///small.jpg",
+        width: 1536,
+        height: 2048,
+      });
+    const sized = jest.fn(async (uri: string) =>
+      uri === "file:///big.jpg"
+        ? ({ size: 1_200_000 } as Blob)
+        : ({ size: 700_000 } as Blob),
+    );
+    const out = await prepareProgressPhoto(
+      "back",
+      { uri: "file:///in.jpg", width: 3024, height: 4032 },
+      sized,
+    );
+    expect(manipulate.mock.calls.map((c) => c[2].compress)).toEqual([
+      0.85, 0.75,
+    ]);
+    expect(manipulate.mock.calls.map((c) => c[0])).toEqual([
+      "file:///in.jpg",
+      "file:///in.jpg",
+    ]);
+    expect(out).toMatchObject({ uri: "file:///small.jpg", bytes: 700_000 });
+  });
+
   it("caps a photo with unknown size and keeps null dimensions", async () => {
     manipulate.mockResolvedValue({
       uri: "file:///out.jpg",
@@ -326,8 +358,11 @@ describe("prepareProgressPhoto / useProgressPhotoCapture", () => {
       { uri: "file:///in" },
       readFile,
     );
-    expect(manipulate.mock.calls[0]?.[1]).toEqual([
-      { resize: { width: 2048 } },
+    // A no-resize probe first (PER-163); the manipulator reports no size
+    // either, so the documented width cap applies.
+    expect(manipulate.mock.calls.map((c) => c[1])).toEqual([
+      [],
+      [{ resize: { width: 2048 } }],
     ]);
     expect(out.width).toBeNull();
     expect(out.height).toBeNull();

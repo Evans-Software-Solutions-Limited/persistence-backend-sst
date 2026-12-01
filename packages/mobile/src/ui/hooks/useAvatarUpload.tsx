@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import { Alert } from "react-native";
-import * as ImageManipulator from "expo-image-manipulator";
+import { compressImageForUpload } from "@/shared/utils/uploadImage";
 import { pickImage, type ImageSource } from "./imagePicker";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
@@ -14,7 +14,10 @@ import { useAuth } from "./useAuth";
  *                                 resize to 512×512 JPEG q80 → upload
  *   handleRemoveProfilePicture  → DELETE /profile/avatar
  *
- * Resize is client-side (matches legacy). The backend validates content-type
+ * Resize is client-side (matches legacy), through the shared upload
+ * compression (`compressImageForUpload`, PER-163): the square crop is capped
+ * at 512 px (never upscaled when its size is known) and the JPEG is at most
+ * 800 KB. The backend validates content-type
  * and the 5MB cap but does not re-encode — keeps the Lambda free of sharp /
  * native image libraries.
  *
@@ -59,17 +62,14 @@ export function useAvatarUpload(
   }, [storage, userId]);
 
   const uploadFromUri = useCallback(
-    async (uri: string) => {
+    async (asset: { uri: string; width?: number; height?: number }) => {
       // Resize to a 512px square JPEG. expo-image-manipulator runs on the
-      // native side so we don't pull bytes into JS just to throw them out.
-      const resized = await ImageManipulator.manipulateAsync(
-        uri,
-        [{ resize: { width: TARGET_DIMENSION, height: TARGET_DIMENSION } }],
-        {
-          compress: JPEG_QUALITY,
-          format: ImageManipulator.SaveFormat.JPEG,
-        },
-      );
+      // native side; the helper reads the result once to check its size.
+      const resized = await compressImageForUpload(asset, {
+        maxEdge: TARGET_DIMENSION,
+        quality: JPEG_QUALITY,
+        fit: "square",
+      });
 
       const result = await api.uploadAvatar({
         uri: resized.uri,
@@ -108,7 +108,7 @@ export function useAvatarUpload(
       }
       if (picked.status === "cancelled") return;
 
-      await uploadFromUri(picked.asset.uri);
+      await uploadFromUri(picked.asset);
     },
     [uploadFromUri],
   );
