@@ -64,7 +64,8 @@ endpoint, migration or native change, so 1.2.0 phones are unaffected.
   dispatch, kept across replays (`noteSessionDispatched`; a replay with no
   note from this run counts from `createdAt`). A failed background re-read
   of the Programmes slot keeps what's loaded; the error shows only when
-  nothing has loaded.
+  nothing has loaded. The `createdAt` fallback (SQLite `datetime('now')`,
+  zone-less UTC) is normalised to ISO UTC first.
 
 ### 2026-11-30 — Mealprint: show the last result on reopen; "Add to shopping list" says it saves a plan ([PER-157](https://linear.app/evans-software-solutions/issue/PER-157); branch `claude/per-157-mealprint-cache`)
 

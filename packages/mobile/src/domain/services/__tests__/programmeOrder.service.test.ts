@@ -289,4 +289,14 @@ describe("sync time (Inspector Brad, #598)", () => {
       }),
     ).toBe(queued);
   });
+
+  it("reads the sync queue's zone-less SQLite created_at as UTC", () => {
+    // `datetime('now')` → "YYYY-MM-DD HH:MM:SS", UTC without a zone.
+    const at = noteSessionDispatched("local-d3", "2026-11-30T10:05:00.000Z", {
+      replay: true,
+      queuedAt: "2026-11-30 09:00:00",
+    });
+    expect(at).toBe("2026-11-30T09:00:00Z");
+    expect(Date.parse(at)).toBe(Date.UTC(2026, 10, 30, 9, 0, 0));
+  });
 });

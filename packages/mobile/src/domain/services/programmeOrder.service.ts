@@ -100,9 +100,19 @@ export function noteSessionDispatched(
   at: string,
   { replay, queuedAt }: { replay: boolean; queuedAt: string },
 ): string {
-  const first = sessionDispatches.get(localId) ?? (replay ? queuedAt : at);
+  const first =
+    sessionDispatches.get(localId) ?? (replay ? utcIso(queuedAt) : at);
   sessionDispatches.set(localId, first);
   return first;
+}
+
+/**
+ * The sync queue's `created_at` is SQLite's `datetime('now')`: UTC text
+ * with no zone ("2026-11-30 09:00:00"), which `Date.parse` reads as local
+ * time. Normalise it to ISO UTC; ISO input passes through.
+ */
+function utcIso(ts: string): string {
+  return /[TZ]/.test(ts) ? ts : `${ts.replace(" ", "T")}Z`;
 }
 
 /** `sessions` with `syncedAt` filled in from the sync layer's notes. */
