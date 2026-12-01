@@ -221,6 +221,35 @@ describe("POST /chat/devices: register through the server", () => {
     expect(await rows()).toHaveLength(1);
   });
 
+  it("passes the phone's push configuration name to Stream", async () => {
+    const res = await http("/chat/devices", ATHLETE_A, {
+      token: PHONE,
+      provider: "apn",
+      pushProviderName: "ios-development",
+    });
+    expect(res.status).toBe(200);
+    const add = stream.calls.find(
+      (c) => c.method === "POST" && c.path === "/devices",
+    );
+    expect(add?.body).toMatchObject({ push_provider_name: "ios-development" });
+    // Without a name (older phones), none is sent.
+    await register(ATHLETE_B);
+    const adds = stream.calls.filter(
+      (c) => c.method === "POST" && c.path === "/devices",
+    );
+    expect(adds.at(-1)?.body).not.toHaveProperty("push_provider_name");
+  });
+
+  it("refuses a push configuration name for the other platform (422)", async () => {
+    const res = await http("/chat/devices", ATHLETE_A, {
+      token: PHONE,
+      provider: "apn",
+      pushProviderName: "android-production",
+    });
+    expect(res.status).toBe(422);
+    expect(streamHolders()).toEqual([]);
+  });
+
   it("another user signing in on the same phone takes the token off the first", async () => {
     await register(ATHLETE_A);
     await register(ATHLETE_B);
@@ -457,6 +486,22 @@ describe("chatDevices helpers", () => {
       token: "t",
       provider: "firebase",
     });
+  });
+
+  it("accepts only the provider's own named push configurations", () => {
+    expect(
+      parseDeviceInput({
+        token: "t",
+        provider: "apn",
+        pushProviderName: "ios-staging",
+      }),
+    ).toEqual({ token: "t", provider: "apn", pushProviderName: "ios-staging" });
+    // Wrong platform, unknown name, or not a string: refused.
+    for (const pushProviderName of ["android-staging", "ios-prod", 7, null]) {
+      expect(
+        parseDeviceInput({ token: "t", provider: "apn", pushProviderName }),
+      ).toBeNull();
+    }
   });
 
   it("summarises errors without request data", () => {

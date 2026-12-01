@@ -27,7 +27,23 @@ import { StreamApiError, type StreamChatClient } from "./streamClient";
 
 export const CHAT_PUSH_TOKEN_MAX = 512;
 
-export type DeviceInput = { token: string; provider: ChatPushDeviceProvider };
+/**
+ * The named Stream push configurations a phone may register under (Stream
+ * dashboard → Push Notifications). Stream only pushes to a device through the
+ * configuration it names, so the phone sends its build's name. Prod app:
+ * `*-production`; Dev app: `*-staging`, `*-development`.
+ */
+export const CHAT_PUSH_PROVIDER_NAMES = {
+  apn: ["ios-production", "ios-staging", "ios-development"],
+  firebase: ["android-production", "android-staging", "android-development"],
+} as const satisfies Record<ChatPushDeviceProvider, readonly string[]>;
+
+export type DeviceInput = {
+  token: string;
+  provider: ChatPushDeviceProvider;
+  /** Omitted by phones built before it existed: Stream's default config. */
+  pushProviderName?: string;
+};
 
 /** A push token from an untrusted body: a non-empty string, bounded. */
 export function parseToken(value: unknown): string | null {
@@ -37,10 +53,17 @@ export function parseToken(value: unknown): string | null {
   return token;
 }
 
-/** `{ token, provider }` from an untrusted body, or null. */
+/**
+ * `{ token, provider, pushProviderName? }` from an untrusted body, or null.
+ * A name must be one of the provider's own configurations.
+ */
 export function parseDeviceInput(body: unknown): DeviceInput | null {
   if (typeof body !== "object" || body === null) return null;
-  const { token, provider } = body as { token?: unknown; provider?: unknown };
+  const { token, provider, pushProviderName } = body as {
+    token?: unknown;
+    provider?: unknown;
+    pushProviderName?: unknown;
+  };
   const parsed = parseToken(token);
   if (!parsed) return null;
   if (
@@ -49,7 +72,17 @@ export function parseDeviceInput(body: unknown): DeviceInput | null {
   ) {
     return null;
   }
-  return { token: parsed, provider: provider as ChatPushDeviceProvider };
+  const known = provider as ChatPushDeviceProvider;
+  if (pushProviderName === undefined) return { token: parsed, provider: known };
+  if (
+    typeof pushProviderName !== "string" ||
+    !(CHAT_PUSH_PROVIDER_NAMES[known] as readonly string[]).includes(
+      pushProviderName,
+    )
+  ) {
+    return null;
+  }
+  return { token: parsed, provider: known, pushProviderName };
 }
 
 /**
@@ -132,7 +165,12 @@ export async function registerChatDevice(
       target: chatPushDevices.token,
       set: { provider: input.provider, userId, updatedAt: now },
     });
-  await client.addDevice(input.token, input.provider, userId);
+  await client.addDevice(
+    input.token,
+    input.provider,
+    userId,
+    input.pushProviderName,
+  );
 }
 
 /**

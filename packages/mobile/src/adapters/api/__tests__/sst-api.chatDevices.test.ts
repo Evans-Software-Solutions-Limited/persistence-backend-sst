@@ -41,7 +41,8 @@ describe("SSTApiAdapter — chat push devices", () => {
       (a: SSTApiAdapter) =>
         a.registerChatDevice({ token: TOKEN, provider: "apn" }),
       "/chat/devices",
-      { token: TOKEN, provider: "apn" },
+      // No appVariant in the mocked config: a development build.
+      { token: TOKEN, provider: "apn", pushProviderName: "ios-development" },
     ],
     [
       "removeChatDevice",
