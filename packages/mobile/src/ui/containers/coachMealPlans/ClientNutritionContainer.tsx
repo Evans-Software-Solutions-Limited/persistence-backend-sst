@@ -187,6 +187,7 @@ export function ClientNutritionContainer(p: {
             : null
         }
         calories={calorieLine(state.calories)}
+        calorieDays={state.calories}
         online={online}
         offlineLine={
           !online && state.readAt

@@ -775,6 +775,21 @@ describe("coach API client", () => {
     expect(body(6)).toEqual({ note: null });
   });
 
+  it("PER-127 body trend: the client's last 7 days of weigh-ins", async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        calls.push(url.replace("https://api.test", ""));
+        return res(200, { data: [{ date: "d", weightKg: 82, bodyFat: null }] });
+      }),
+    );
+    expect(await coachApi.clientBodyTrend("c/1")).toEqual([
+      { date: "d", weightKg: 82, bodyFat: null },
+    ]);
+    expect(calls).toEqual(["/clients/c%2F1/body-trend?window=7d"]);
+  });
+
   it("templates: none when the server leaves them out", async () => {
     vi.stubGlobal(
       "fetch",
