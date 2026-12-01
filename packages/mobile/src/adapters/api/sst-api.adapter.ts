@@ -94,6 +94,7 @@ import {
 import type {
   ApiPort,
   CoachClientApiError,
+  CoachSessionWriteError,
   CoachSettingsSaveError,
   InviteApiError,
   LoadoutApiError,
@@ -316,6 +317,15 @@ import {
   type CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
 import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
+import type {
+  CoachCalendarRange,
+  CoachSession,
+  CoachSessionPatch,
+  CoachSessionWrite,
+  MyCoachSessions,
+  NewCoachSession,
+  SessionScope,
+} from "@/domain/models/coachCalendar";
 
 type ApiSuccessResponse<T> = { data: T };
 type ApiErrorResponse = { error: string };
@@ -3893,6 +3903,81 @@ export class SSTApiAdapter implements ApiPort {
       "/nutrition/ai/mealprint/recent",
       { params: { kind, date } },
     );
+  }
+
+  // -- PER-144 part 2 (APP-I2 on iPhone): calendar, sessions, bookings --
+
+  async getCoachCalendar(
+    from: string,
+    to: string,
+  ): Promise<Result<CoachCalendarRange, ApiError>> {
+    return this.requestEnvelope<CoachCalendarRange>("/trainers/me/calendar", {
+      params: { from, to },
+    });
+  }
+
+  /** Raw, so a 422/404/409 body reaches the sheet. */
+  private async writeCoachSession(
+    path: string,
+    options: RequestOptions,
+  ): Promise<Result<CoachSessionWrite, CoachSessionWriteError>> {
+    const result = await this.requestRaw<{
+      data?: CoachSession;
+      series?: CoachSession[];
+      code?: unknown;
+      current?: CoachSession;
+    }>(path, { ...options, timeoutMs: 20_000 });
+    if (!result.ok) return result;
+    const { status, json } = result.value;
+    if (status >= 200 && status < 300 && json?.data) {
+      return ok({ data: json.data, series: json.series ?? [json.data] });
+    }
+    return fail<CoachSessionWriteError>({
+      ...mapHttpErrorToApiError(
+        status,
+        status >= 200 && status < 300 ? "Unexpected response" : "",
+        json,
+      ),
+      body: json,
+      ...(typeof json?.code === "string" ? { serverCode: json.code } : {}),
+      ...(status === 409 ? { current: json?.current ?? null } : {}),
+    });
+  }
+
+  async createCoachSession(
+    input: NewCoachSession,
+    idempotencyKey: string,
+  ): Promise<Result<CoachSessionWrite, CoachSessionWriteError>> {
+    return this.writeCoachSession("/trainers/me/sessions", {
+      method: "POST",
+      body: input,
+      idempotencyKey,
+    });
+  }
+
+  async updateCoachSession(
+    id: string,
+    patch: CoachSessionPatch,
+    scope: SessionScope,
+  ): Promise<Result<CoachSessionWrite, CoachSessionWriteError>> {
+    return this.writeCoachSession(
+      `/trainers/me/sessions/${encodeURIComponent(id)}`,
+      { method: "PATCH", body: patch, params: { scope } },
+    );
+  }
+
+  async cancelCoachSession(
+    id: string,
+    scope: SessionScope,
+  ): Promise<Result<void, ApiError>> {
+    return this.request<void>(
+      `/trainers/me/sessions/${encodeURIComponent(id)}`,
+      { method: "DELETE", params: { scope } },
+    );
+  }
+
+  async getMyCoachSessions(): Promise<Result<MyCoachSessions, ApiError>> {
+    return this.requestEnvelope<MyCoachSessions>("/users/me/coach-sessions");
   }
 
   // -- PER-154: the athlete's past forms --

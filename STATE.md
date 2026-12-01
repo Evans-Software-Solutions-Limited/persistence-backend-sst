@@ -251,6 +251,94 @@ native change; the Records slot on C3.1 is left for PER-159.
   tones gold record / green ≥ +1.5 % / red ≤ −1.5 % / grey otherwise or one
   workout; one PR card per lift (strongest record type); top rows per board
   (web 5/5/4, iPhone 5/4/3).
+### 2026-11-30 — APP-I2 part 2: iPhone calendar (C4b), schedule sheet (C4c), athlete upcoming sessions, offline ([PER-144](https://linear.app/evans-software-solutions/issue/PER-144), 2 of 2; branch `claude/per-144-iphone-calendar`)
+
+Mobile only, on the merged BE-I2 routes (PER-123, #568). No backend,
+migration, native or app-version change. Brad, 29 Nov: Calendar is an icon
+in the coach Today header that opens its own page.
+
+- **Domain:** `domain/models/coachCalendar.ts` (wire shapes 1:1 with #568),
+  `domain/services/coachCalendar.service.ts` (ported from the web's
+  `coach/calendar/lib.ts`: labels, five-colour key, C4b agenda with
+  Done / Next / Declined / Cancelled, forms due per day and form, week-strip
+  dots, the visible week ± 2 weeks window, optimistic create / edit / cancel,
+  athlete upcoming rows).
+- **Offline:** new SQLite tables `cached_coach_calendar` (one range per
+  coach + a `conflict` note) and `cached_my_coach_sessions` (cleared on
+  sign-out). `application/commands/coachCalendar.command.ts`: entity
+  `coach_session` (POST keyed with the online attempt's Idempotency-Key;
+  PATCH `?scope=` + `expectedRevision`, folded into a never-sent edit of the
+  same session and scope; DELETE `?scope=`) and `my_coach_session_answer`
+  (POST respond, newest unsent answer wins). A session booked offline has a
+  `local-…` id (repeats `<id>-2`…); until it syncs it can only be cancelled
+  as a whole (drops the queued create), never edited, so no queued row ever
+  carries a local id in its endpoint. Sync success swaps the create's local
+  sessions for the server series; an edit's success rebases later queued
+  edits (target: from the sent revision; other series members: only when the
+  server moved them by exactly one). `sync.command.ts` gained three blocks:
+  409 / 404 on a session edit or cancel (cache takes `current`, queued edits
+  dropped, calendar says "changed on another device"), the success capture,
+  and a settled answer refusal (409 / 404 → resolved). Reads overlay queued
+  intent (`reconcileCoachCalendar`, `reconcileMySessions`).
+- **Screens:** `/coach-calendar` (`CoachCalendarContainer`, C4b: back to
+  Today, selected day eyebrow, week label with prev / next, week strip with
+  dots, agenda rows, forms due expand to clients → Check-ins tab, violet +
+  FAB). Session sheet (details, answers, Edit, Cancel / this and later).
+  `ScheduleSheetContainer` (C4c, react-hook-form + TypeBox in
+  `ui/forms/scheduleSessionForms.ts`, ported from the web form): from the
+  calendar (Who + Your training) and from Client Detail (new header calendar
+  button, this client only). Online writes go straight to the API so 422 /
+  404 land on fields and 409 shows the latest copy; offline / no answer →
+  queued. Athlete: `useMyCoachSessionsSection` renders "Upcoming sessions"
+  with Accept / Decline in the Coach tab (selected coach, after the forms)
+  and on Home (every coach, "With Ellie"; only while coached, coaches read
+  from the cache only).
+- **Session pushes open the session** (Brad: pushes open what they're
+  about): the `coach_session` push already carries `data.sessionId` and
+  `relatedEntityId`, so no backend change. `resolveNotificationRoute`
+  maps `coach_session` → `/(app)/(tabs)/coach?sessionId=…` (no id → the
+  Coach tab); the Expo adapter does the same for warm and cold (killed-app)
+  taps. The Coach tab selects that session's coach and picks the row out
+  (shown even past the first five); a session that's gone just opens the
+  tab. The push has no `deepLink`, so 1.2.0 still lands Home; pinned by
+  `coaching/sessions/__tests__/sessionPushContract.test.ts`.
+- **Shared files:** appended only at list ends (ports, adapters, tables,
+  `sync.command.ts` imports / blocks).
+- **Inspector Brad on 4cd13e0, fixed:** (1) the #594 hand merge dropped
+  the `);` closing `cached_coach_client_training`, so init failed on every
+  launch; restored, and the new `sqliteInitDdl.test.ts` runs the real
+  `initialize()` + `clearAll()` on Node's `node:sqlite` (expo-sqlite mocked
+  onto it), so a broken init statement now fails CI. (2) An online edit
+  with no answer is queued "maybe sent" (dispatched, never folded into);
+  a replay 409 `revision_conflict` whose `current` is exactly one revision
+  on and holds every sent field counts as synced, and later edits rebase.
+  (3) Online edit / cancel queue behind a queued write of the same session
+  (or one a "this and later" write reaches) instead of racing it
+  (`hasQueuedWrites`). (4) Reads keep the later occurrences a queued
+  "this and later" edit or cancel already changed.
+- **Inspector Brad on a8580e8, fixed:** a timed-out "this and later" edit
+  counted as synced now also moves the later, uncancelled occurrences one
+  revision on (cache and their queued edits), since the 409 carries only
+  the named session.
+- **Inspector Brad on ae317ad, fixed:** no more guessing which
+  occurrences moved. A maybe-sent series row notes, in the calendar cache
+  (`seriesBases`, keyed by queue row id, carried through reads, dropped
+  when the row settles), the later occurrences the phone held and their
+  revisions. If the replay is ours, only those still at the noted
+  revision move on by one; anything a read brought in since is already
+  the server's copy.
+- **Inspector Brad on 141a6bd, fixed:** every new "this and later" PATCH
+  row now gets its note, not only the online-timeout one, so a drain send
+  that commits without an answer is covered too. Notes move on when an
+  earlier edit syncs (same rule as queued revisions), and a read before
+  the row is first sent notes the occurrences it brings in. Series
+  cancels need no note (DELETE replays are idempotent and cancelled
+  sessions can't be edited).
+- **Inspector Brad on cbda8aa, fixed:** a 409 counts as this phone's own
+  edit only when an earlier send got no answer (`dispatchCount > 0` on
+  the drain's pre-send copy: maybe-sent or sent before). A first send's
+  409 is a real conflict, even when the server's copy matches.
+- Not verified: any device or staging run.
 
 ### 2026-11-30 — Coach Photos: a refusal sticks through later failed reads, web + iPhone ([PER-160](https://linear.app/evans-software-solutions/issue/PER-160); branch `claude/per-160-photos-denied`)
 

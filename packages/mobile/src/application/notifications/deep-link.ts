@@ -33,6 +33,10 @@ export const AUTH_CALLBACK_ROUTE = "/auth/callback";
  */
 export const TRAIN_ROUTE = "/(app)/(tabs)/train";
 
+/** PER-144: the athlete's Coach tab, and the push type that opens it. */
+export const COACH_TAB_ROUTE = "/(app)/(tabs)/coach";
+export const COACH_SESSION_TYPE = "coach_session";
+
 /**
  * Legacy → current path remaps. Extend additively as new producers emit
  * deep links. Keys are the raw `data.deepLink` values; values are valid
@@ -133,6 +137,14 @@ export function resolveNotificationRoute(
     relatedEntityId
   ) {
     return `/(app)/forms/${encodeURIComponent(relatedEntityId)}`;
+  }
+  // PER-144: a session booked, moved, cancelled or reminded opens the Coach
+  // tab with that session picked out. No deep link on the push (1.2.0 goes
+  // Home); the session id is the related entity / `data.sessionId`.
+  if (notificationType === COACH_SESSION_TYPE) {
+    return relatedEntityId
+      ? `${COACH_TAB_ROUTE}?sessionId=${encodeURIComponent(relatedEntityId)}`
+      : COACH_TAB_ROUTE;
   }
   if (!deepLink) return HOME_ROUTE;
   const trimmed = deepLink.trim();

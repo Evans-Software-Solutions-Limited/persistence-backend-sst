@@ -278,6 +278,11 @@ describe("CoachTodayContainer (C2b)", () => {
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: "/(app)/coach-clients/add",
     });
+    // PER-144 part 2: Calendar sits beside Notifications.
+    fireEvent.press(v.getByLabelText("Calendar"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/coach-calendar",
+    });
     fireEvent(v.getByTestId("coach-today-scroll"), "refresh");
     await settle();
   });
