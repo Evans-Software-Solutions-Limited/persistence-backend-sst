@@ -170,7 +170,13 @@ async function rebuild(withMigration = true): Promise<void> {
   await pg.exec(
     await read(MIGRATIONS, "20261121000100_nutrition_target_history.sql"),
   );
-  if (withMigration) await pg.exec(await read(MIGRATIONS, MIGRATION));
+  if (withMigration) {
+    await pg.exec(await read(MIGRATIONS, MIGRATION));
+    // PER-156: the evidence key and the generation lease.
+    await pg.exec(
+      await read(MIGRATIONS, "20261129231500_client_ai_summary_cache.sql"),
+    );
+  }
 }
 
 // Thursday 26 Nov 2026, 10:00 GMT. Only `Date` is faked.
@@ -561,7 +567,8 @@ describe("POST /trainers/me/clients/:clientId/ai-summary", () => {
       weekOfProgramme: { week: 3, of: 8 },
       summary:
         "Good week, one session short. 3 of 4 sessions. 4 of 7 days on target. Energy 4/5, squat PR. 2 plan meals on 2 days.",
-      canManualRefresh: true,
+      // PER-156: today's one generation is spent.
+      canManualRefresh: false,
     });
     expect(sdk.create).toHaveBeenCalledTimes(1);
     const params = (sdk.create.mock.calls[0] as Json[])[0];
@@ -625,11 +632,11 @@ describe("POST /trainers/me/clients/:clientId/ai-summary", () => {
     expect(await count("client_data_access_log")).toBe(0);
   });
 
-  describe("first week (design B D6 test 6)", () => {
+  describe("first week: 7 days after starting with this coach (PER-156)", () => {
     it.each([
       ["a Monday", "2026-11-23T10:00:00Z", "2026-11-30"],
-      ["a Wednesday", "2026-11-25T10:00:00Z", "2026-12-07"],
-      ["a Sunday", "2026-11-22T10:00:00Z", "2026-11-30"],
+      ["a Wednesday", "2026-11-25T10:00:00Z", "2026-12-02"],
+      ["a Sunday", "2026-11-22T10:00:00Z", "2026-11-29"],
     ])(
       "activated on %s → firstWeek, firstSummaryOn %s, zero AI calls, no quota, no row",
       async (_day, activatedAt, due) => {
