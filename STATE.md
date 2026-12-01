@@ -1,5 +1,37 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-01 — Push from scratch: Stream push configs per build, Android FCM config (branch `feat/stream-push-providers`)
+
+Push (Stream chat + Expo) set up from scratch on iOS and Android. Mobile only;
+no backend or migration. **Needs new native builds on both platforms; OTA
+won't carry it.**
+
+- **Dashboards (done, by hand):** Firebase project `persistence-94007` with
+  Android apps for `com.bradleyevans96.persistence`, `.staging` and `.dev`.
+  APNs key `6GZ6G3UV3W` in Stream. Six named Stream push configs, all with
+  `message.new` push on: Prod app `ios-production`, `android-production`;
+  Dev app `ios-staging`, `android-staging`, `ios-development`,
+  `android-development`. EAS FCM V1 key on `com.bradleyevans96.persistence`;
+  iOS push key `G465KW83FM` already on prod and staging.
+- **App passes the push provider name:** `StreamChatAdapter.addDevice` now
+  calls `addDevice(token, provider, undefined, pushProviderName(provider, variant))`
+  (`ios|android` + `-production|-staging|-development`, from
+  `extra.appVariant`). Stream only pushes to a device through the config it
+  registered under, so these names must match the dashboard exactly.
+- **Firebase file at PER-149's paths:** the single download (all three
+  packages) is committed as `packages/mobile/firebase/google-services.{production,staging,development}.json`.
+  `app.config.ts` now maps the development variant too, so `.dev` Android
+  builds get push. (The original brief put it at
+  `packages/mobile/google-services.json` via `app.json`; that path is
+  overridden by `app.config.ts` and Android EAS builds would still have failed
+  on the missing per-variant files. Brad chose the PER-149 paths.)
+- **Open:** first Android staging/dev build creates `.staging`/`.dev` in EAS
+  credentials, and the saved FCM V1 key needs assigning there. iOS
+  `play-testing` builds get `appVariant: "staging"` and so register as
+  `ios-staging`, but carry the prod bundle ID, which no config covers.
+  PER-153 (remove Stream device on offline sign-out) is separate.
+- Not verified: any device push (needs the new builds).
+
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)
 
 Web build of Brad's signed-off C12 boards (29 Nov decisions on PER-152),

@@ -225,9 +225,9 @@ describe("app.config.ts: Firebase google-services.json per variant (PER-149)", (
     });
   });
 
-  it("the development variant has no Firebase app and expects no file", () => {
+  it("the development variant uses its own committed file", () => {
     expect(resolveGoogleServicesFile("development", {}, always)).toEqual({
-      file: undefined,
+      file: "./firebase/google-services.development.json",
     });
   });
 
@@ -301,11 +301,13 @@ describe("app.config.ts: Firebase google-services.json per variant (PER-149)", (
     expect(() => invoke()).not.toThrow();
   });
 
-  it("an Android dev-variant EAS build needs no file", () => {
+  it("an Android dev-variant EAS build picks up the committed dev file", () => {
     process.env.APP_VARIANT = "development";
     process.env.EAS_BUILD_PLATFORM = "android";
     const result = invoke();
-    expect(result.android).not.toHaveProperty("googleServicesFile");
+    expect(result.android?.googleServicesFile).toBe(
+      "./firebase/google-services.development.json",
+    );
     expect(warn).not.toHaveBeenCalled();
   });
 });
