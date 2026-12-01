@@ -31,9 +31,16 @@ function useDropOnRefusal<T>(
   // `clear` is rebuilt each render; keep the latest without re-running.
   const clearRef = useRef(clear);
   clearRef.current = clear;
+  const reload = r.reload;
   useEffect(() => {
-    if (refused && userId) clearRef.current(storage, userId);
-  }, [refused, storage, userId]);
+    if (!refused || !userId) return;
+    clearRef.current(storage, userId);
+    // Drop the in-memory copy too: the next `refresh` clears the error
+    // before it fetches, so without this the old data would show again
+    // (and stay, if that read fails offline). From here, only a successful
+    // read puts data back.
+    reload();
+  }, [refused, storage, userId, reload]);
   return refused ? { ...r, data: null } : r;
 }
 

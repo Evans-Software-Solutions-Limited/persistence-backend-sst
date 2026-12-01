@@ -290,6 +290,100 @@ describe("a refusal (coaching ended)", () => {
     message: "You can only act for your active clients",
   } as ApiError;
 
+  it("a re-read after a refusal never brings the old data back, even when it fails offline", async () => {
+    mockOnline.value = true;
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheCoachClientTrainingWeek(COACH, CLIENT, WEEK);
+    storage.cacheCoachClientChanges(COACH, CLIENT, {
+      changes: [
+        {
+          kind: "workout_added",
+          at: "2026-10-13T09:00:00.000Z",
+          name: "Core finisher",
+          fromName: null,
+        },
+      ],
+      asOf: "x",
+    });
+    api.coachTrainingWeekFailures.push(ENDED);
+    api.coachChangesFailures.push(ENDED);
+    const ui = (refreshKey: number) => (
+      <AdapterProvider adapters={adapters}>
+        <ClientTrainingContainer
+          clientId={CLIENT}
+          clientName="Sam Patel"
+          activeProgramme={null}
+          prs={[]}
+          prsError={null}
+          onRetryRecords={jest.fn()}
+          weightUnit="kg"
+          refreshKey={refreshKey}
+        />
+      </AdapterProvider>
+    );
+    // Record every render's text, so a brief flash of old data is caught.
+    const seen: string[] = [];
+    const r = renderWithTheme(ui(0));
+    const snap = () => seen.push(JSON.stringify(r.toJSON()));
+    expect(
+      await r.findByText("You no longer have access to Sam's training."),
+    ).toBeTruthy();
+    snap();
+
+    // The next reads fail offline (every cold-start retry too).
+    mockOnline.value = false;
+    api.coachTrainingWeekFailures.push(NETWORK, NETWORK, NETWORK, NETWORK);
+    api.coachChangesFailures.push(NETWORK, NETWORK, NETWORK, NETWORK);
+    r.rerender(ui(1));
+    snap();
+    await waitFor(() =>
+      expect(api.coachTrainingWeekCalls.length).toBeGreaterThan(1),
+    );
+    await waitFor(() =>
+      expect(api.coachChangesCalls.length).toBeGreaterThan(1),
+    );
+    snap();
+    await waitFor(() =>
+      expect(r.getByTestId("section-training-last-7-days-error")).toBeTruthy(),
+    );
+    snap();
+    for (const s of seen) {
+      expect(s).not.toContain("Lower A");
+      expect(s).not.toContain("Core finisher");
+    }
+    expect(r.queryByText("Wed 21 · Lower A")).toBeNull();
+    expect(r.queryByText("Core finisher added")).toBeNull();
+  });
+
+  it("after a refusal, a successful read shows the week again", async () => {
+    const { adapters, api } = makeAdapters();
+    api.coachTrainingWeeks.set(CLIENT, WEEK);
+    api.coachTrainingWeekFailures.push(ENDED);
+    const ui = (refreshKey: number) => (
+      <AdapterProvider adapters={adapters}>
+        <ClientTrainingContainer
+          clientId={CLIENT}
+          clientName="Sam Patel"
+          activeProgramme={null}
+          prs={[]}
+          prsError={null}
+          onRetryRecords={jest.fn()}
+          weightUnit="kg"
+          refreshKey={refreshKey}
+        />
+      </AdapterProvider>
+    );
+    const r = renderWithTheme(ui(0));
+    expect(
+      await r.findByText("You no longer have access to Sam's training."),
+    ).toBeTruthy();
+    r.rerender(ui(1));
+    expect(await r.findByText("Wed 21 · Lower A")).toBeTruthy();
+    expect(
+      r.queryByText("You no longer have access to Sam's training."),
+    ).toBeNull();
+  });
+
   it("drops the saved week and coach changes and says so", async () => {
     const { adapters, api, storage } = makeAdapters();
     storage.cacheCoachClientTrainingWeek(COACH, CLIENT, WEEK);
