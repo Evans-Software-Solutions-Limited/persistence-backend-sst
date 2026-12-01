@@ -42,6 +42,7 @@ import type { MyCoaching } from "@/domain/models/myCoaching";
 import type {
   AthleteFormRequests,
   LocalFormState,
+  AthleteFormHistory,
 } from "@/domain/models/athleteForms";
 import type {
   ChatMessage,
@@ -1166,6 +1167,13 @@ ${indentSyncQueueDdl(8)}
       -- coach's resources, one row per coach. New TABLE, so CREATE TABLE
       -- IF NOT EXISTS covers upgrading installs too.
       CREATE TABLE IF NOT EXISTS cached_coach_resource_shares (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
+      );
+      -- PER-154 the athlete's past forms ("Done and missed"): completed
+      -- responses, missed and paused forms, one JSON row per user.
+      CREATE TABLE IF NOT EXISTS cached_form_history (
         user_id TEXT PRIMARY KEY,
         payload TEXT NOT NULL,
         synced_at TEXT NOT NULL
@@ -4845,6 +4853,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_coach_calendar;
       DELETE FROM cached_my_coach_sessions;
       DELETE FROM cached_coach_resource_shares;
+      DELETE FROM cached_form_history;
       DELETE FROM cached_coach_client_training_week;
       DELETE FROM cached_coach_client_changes;
     `);
@@ -5238,6 +5247,16 @@ ${indentSyncQueueDdl(12)}
 
   cacheCoachResourceShares(userId: string, value: ResourceShares[]): void {
     this.writeBlob("cached_coach_resource_shares", userId, value);
+  }
+
+  // -- PER-154: the athlete's past forms --
+
+  getCachedFormHistory(userId: string): AthleteFormHistory | null {
+    return this.readBlob<AthleteFormHistory>("cached_form_history", userId);
+  }
+
+  cacheFormHistory(userId: string, value: AthleteFormHistory): void {
+    this.writeBlob("cached_form_history", userId, value);
   }
 
   // -- PER-159: coach client Overview / Training sections --

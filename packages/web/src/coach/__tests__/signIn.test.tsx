@@ -1,23 +1,45 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 
 const sendMagicLink = vi.fn();
+const signInWithPassword = vi.fn();
 vi.mock("../api/coachAuth", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../api/coachAuth")>()),
   sendMagicLink: (...args: unknown[]) => sendMagicLink(...args),
+  signInWithPassword: (...args: unknown[]) => signInWithPassword(...args),
 }));
 
 const { CoachSignIn } = await import("../shell/CoachSignIn");
+const { CoachAuthError, loadSession } = await import("../api/coachAuth");
+
+afterEach(() => {
+  vi.clearAllMocks();
+  localStorage.clear();
+});
 
 function open() {
   render(
-    <MemoryRouter>
-      <CoachSignIn />
+    <MemoryRouter initialEntries={["/coach/login"]}>
+      <Routes>
+        <Route path="/coach/login" element={<CoachSignIn />} />
+        <Route path="/coach/today" element={<h1>Today</h1>} />
+        <Route
+          path="/coach/forgot-password"
+          element={<h1>Forgot password page</h1>}
+        />
+      </Routes>
     </MemoryRouter>,
   );
+  const email = screen.getByLabelText("Email");
+  const password = screen.getByLabelText("Password");
   return {
-    email: screen.getByLabelText("Email"),
+    email,
+    password,
+    type: (field: HTMLElement, value: string) =>
+      fireEvent.change(field, { target: { value } }),
+    signIn: () =>
+      fireEvent.click(screen.getByRole("button", { name: "Sign In" })),
     send: () =>
       fireEvent.click(
         screen.getByRole("button", { name: "Email me a sign-in link" }),
@@ -25,40 +47,141 @@ function open() {
   };
 }
 
-describe("Coach sign in (react-hook-form, PER-147)", () => {
+const session = {
+  accessToken: "at",
+  refreshToken: "rt",
+  expiresAt: 9_999_999_999,
+  email: "ellie@example.com",
+};
+
+describe("Coach sign in with a password (PER-162)", () => {
+  it("signs in, keeps the session and opens Today", async () => {
+    signInWithPassword.mockResolvedValueOnce(session);
+    const f = open();
+    f.type(f.email, " ellie@example.com ");
+    f.type(f.password, " secret1 ");
+    f.signIn();
+    expect(await screen.findByRole("heading", { name: "Today" })).toBeTruthy();
+    // The email is trimmed; the password is sent exactly as typed.
+    expect(signInWithPassword).toHaveBeenCalledWith(
+      "ellie@example.com",
+      " secret1 ",
+    );
+    expect(loadSession()).toEqual(session);
+    expect(sendMagicLink).not.toHaveBeenCalled();
+  });
+
+  it("puts a wrong password on the password field and stays signed out", async () => {
+    signInWithPassword.mockRejectedValueOnce(
+      new CoachAuthError(
+        "Invalid login credentials",
+        "password",
+        "invalid_credentials",
+      ),
+    );
+    const f = open();
+    f.type(f.email, "ellie@example.com");
+    f.type(f.password, "wrong");
+    f.signIn();
+    expect(await screen.findByText("Invalid login credentials")).toBeTruthy();
+    expect(f.password.getAttribute("aria-invalid")).toBe("true");
+    expect(f.email.getAttribute("aria-invalid")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Today" })).toBeNull();
+    expect(loadSession()).toBeNull();
+    // Trying again clears it until the next answer.
+    signInWithPassword.mockResolvedValueOnce(session);
+    f.type(f.password, "right1");
+    f.signIn();
+    expect(await screen.findByRole("heading", { name: "Today" })).toBeTruthy();
+  });
+
+  it("puts an unconfirmed email on the email field", async () => {
+    signInWithPassword.mockRejectedValueOnce(
+      new CoachAuthError("Email not confirmed", "email", "email_not_confirmed"),
+    );
+    const f = open();
+    f.type(f.email, "ellie@example.com");
+    f.type(f.password, "secret1");
+    f.signIn();
+    expect(await screen.findByText("Email not confirmed")).toBeTruthy();
+    expect(f.email.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("shows a refusal that names no field as a banner", async () => {
+    signInWithPassword
+      .mockRejectedValueOnce(new CoachAuthError("Too many requests", null))
+      .mockRejectedValueOnce("offline");
+    const f = open();
+    f.type(f.email, "ellie@example.com");
+    f.type(f.password, "secret1");
+    f.signIn();
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Too many requests",
+    );
+    f.signIn();
+    expect(await screen.findByText("Sign in failed")).toBeTruthy();
+  });
+
+  it("asks for both before signing in, as the app does", async () => {
+    const f = open();
+    f.type(f.email, "ellie@example.com");
+    f.type(f.password, "   ");
+    f.signIn();
+    expect(
+      await screen.findByText("Please enter email and password"),
+    ).toBeTruthy();
+    f.type(f.email, "ellie");
+    f.signIn();
+    expect(
+      await screen.findByText("Enter the email of the account you coach from."),
+    ).toBeTruthy();
+    expect(signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it("links to Forgot password, carrying the typed email", async () => {
+    const f = open();
+    f.type(f.email, "ellie@example.com");
+    fireEvent.click(screen.getByRole("link", { name: "Forgot password?" }));
+    expect(
+      await screen.findByRole("heading", { name: "Forgot password page" }),
+    ).toBeTruthy();
+  });
+});
+
+describe("Coach magic link (react-hook-form, PER-147)", () => {
   it("refuses an address that isn't an email, without sending", async () => {
-    const { email } = open();
-    fireEvent.change(email, { target: { value: "ellie" } });
-    // The browser's own email check stops a click first; submitting the form
-    // directly shows the schema still refuses it.
-    fireEvent.submit(email.closest("form")!);
+    const f = open();
+    f.type(f.email, "ellie");
+    f.send();
     expect(
       await screen.findByText("Enter the email of the account you coach from."),
     ).toBeTruthy();
     expect(sendMagicLink).not.toHaveBeenCalled();
   });
 
-  it("sends the trimmed address, then says to check email", async () => {
+  it("sends the trimmed address without a password, then says to check email", async () => {
     sendMagicLink.mockResolvedValueOnce(undefined);
-    const { email, send } = open();
-    fireEvent.change(email, { target: { value: " ellie@example.com " } });
-    send();
+    const f = open();
+    f.type(f.email, " ellie@example.com ");
+    f.send();
     expect(await screen.findByText(/Check your email/)).toBeTruthy();
+    expect(screen.queryByText("Please enter email and password")).toBeNull();
     expect(sendMagicLink).toHaveBeenCalledWith(
       "ellie@example.com",
       expect.stringMatching(/\/coach\/callback$/),
     );
+    expect(signInWithPassword).not.toHaveBeenCalled();
   });
 
   it("shows a failed send and lets them try again", async () => {
     sendMagicLink
       .mockRejectedValueOnce(new Error("Rate limited"))
       .mockRejectedValueOnce("x");
-    const { email, send } = open();
-    fireEvent.change(email, { target: { value: "ellie@example.com" } });
-    send();
+    const f = open();
+    f.type(f.email, "ellie@example.com");
+    f.send();
     expect(await screen.findByText("Rate limited")).toBeTruthy();
-    send();
+    f.send();
     expect(await screen.findByText("Sign-in failed")).toBeTruthy();
   });
 });

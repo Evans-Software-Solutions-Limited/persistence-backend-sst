@@ -80,6 +80,8 @@ import type {
   AthleteFormRequests,
   FormAnswerUpload,
   FormResponseSubmit,
+  AthleteFormHistory,
+  MediaView,
 } from "@/domain/models/athleteForms";
 import type {
   ClientProfileDetail,
@@ -1563,11 +1565,13 @@ export interface ApiPort extends ReferralsPort {
    * `POST /users/me/form-requests/:id/response` with `Idempotency-Key`. The
    * raw status and body, so the caller can tell 201 from 409
    * `request_closed` and map 422 `invalid_answers` onto the questions.
+   * `prefilled`: ids of kept "Filled for you" answers (PER-154).
    */
   submitFormResponse(
     requestId: string,
     answers: Record<string, unknown>,
     idempotencyKey: string,
+    prefilled?: readonly string[],
   ): Promise<Result<FormResponseSubmit, ApiError>>;
   /** `POST /users/me/media/uploads` (`form_answer`, JPEG) with `Idempotency-Key`. */
   createFormAnswerUpload(
@@ -2157,6 +2161,17 @@ export interface ApiPort extends ReferralsPort {
    * Resources nobody has are absent.
    */
   getCoachResourceShares(): Promise<Result<ResourceShares[], ApiError>>;
+
+  // -- PER-154: the athlete's past forms ("Done and missed") --
+
+  /**
+   * `GET /users/me/form-history?limit=50`: completed responses (answers,
+   * questions and the coach's reply) and missed forms, newest first, plus
+   * the repeating forms a coach has paused for them.
+   */
+  getMyFormHistory(): Promise<Result<AthleteFormHistory, ApiError>>;
+  /** `GET /users/me/media/:mediaId`: a past response's photo (owner only). */
+  getMyMediaView(mediaId: string): Promise<Result<MediaView, ApiError>>;
 
   // -- PER-159: coach client Overview / Training sections --
 

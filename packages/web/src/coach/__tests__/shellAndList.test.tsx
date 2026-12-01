@@ -246,28 +246,45 @@ describe("CoachLayout", () => {
 describe("Coach sign-in", () => {
   it("renders the form, the sent state and errors", () => {
     const onSubmit = vi.fn();
+    const onSendLink = vi.fn();
+    const props = {
+      email: "e@x.co",
+      password: "",
+      onEmail: vi.fn(),
+      onPassword: vi.fn(),
+      onSubmit,
+      onSendLink,
+      emailError: null,
+      passwordError: "Invalid login credentials",
+    };
     const { rerender } = render(
-      <CoachSignInView
-        email="e@x.co"
-        onEmail={vi.fn()}
-        onSubmit={onSubmit}
-        state="idle"
-        error="Nope"
-      />,
+      <MemoryRouter>
+        <CoachSignInView {...props} state="idle" error="Nope" />
+      </MemoryRouter>,
     );
     expect(screen.getByText("Nope")).toBeTruthy();
+    expect(screen.getByText("Invalid login credentials")).toBeTruthy();
+    expect(screen.getByLabelText("Password").getAttribute("aria-invalid")).toBe(
+      "true",
+    );
     fireEvent.click(
       screen.getByRole("button", { name: "Email me a sign-in link" }),
     );
+    expect(onSendLink).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
     expect(onSubmit).toHaveBeenCalled();
     rerender(
-      <CoachSignInView
-        email="e@x.co"
-        onEmail={vi.fn()}
-        onSubmit={onSubmit}
-        state="sent"
-        error={null}
-      />,
+      <MemoryRouter>
+        <CoachSignInView {...props} state="signingIn" error={null} />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole("button", { name: "Signing in..." }),
+    ).toHaveProperty("disabled", true);
+    rerender(
+      <MemoryRouter>
+        <CoachSignInView {...props} state="sent" error={null} />
+      </MemoryRouter>,
     );
     expect(screen.getByText(/Check your email/)).toBeTruthy();
   });

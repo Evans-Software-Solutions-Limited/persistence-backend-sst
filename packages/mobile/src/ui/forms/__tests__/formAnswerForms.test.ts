@@ -1,15 +1,19 @@
 import type { Question } from "@/domain/models/coachForms";
 import { applyServerErrors } from "@/shared/form";
 import {
+  ALL_POSES_PROBLEM,
   REQUIRED_PROBLEM,
   SERVER_PROBLEM,
   answerDefaults,
   answerForm,
   emptyAnswer,
+  emptyPoses,
   firstErrorIndex,
   hasPhotoAnswer,
+  isProgressPhotos,
   photosToUpload,
   prepareAnswer,
+  progressPhotoSets,
   type AnswerValues,
 } from "../formAnswerForms";
 
@@ -238,5 +242,109 @@ describe("photos", () => {
     expect(photosToUpload(Q, uploaded)).toEqual([]);
     expect(hasPhotoAnswer(Q, uploaded)).toBe(true);
     expect(hasPhotoAnswer(Q, answerDefaults(Q))).toBe(false);
+  });
+});
+
+describe("PER-154: progress photos (C4f)", () => {
+  const P: Question[] = [
+    {
+      id: "progress",
+      type: "photo",
+      prompt: "Progress photos",
+      required: true,
+      prefill: "progress_photos",
+    },
+    {
+      id: "optional",
+      type: "photo",
+      prompt: "Optional progress photos",
+      required: false,
+      prefill: "progress_photos",
+    },
+  ];
+  const photo = (pose: "front" | "side" | "back") => ({
+    pose,
+    uri: `file://${pose}.jpg`,
+    bytes: 100,
+    width: 1000,
+    height: 1400,
+  });
+  const all = {
+    front: photo("front"),
+    side: photo("side"),
+    back: photo("back"),
+  };
+
+  it("starts with three empty poses", () => {
+    expect(emptyAnswer(P[0]!)).toEqual({
+      uri: null,
+      mediaId: null,
+      poses: { front: null, side: null, back: null },
+    });
+    expect(isProgressPhotos(P[0]!)).toBe(true);
+    expect(isProgressPhotos(Q[7]!)).toBe(false);
+  });
+
+  it("needs all three poses or none; the front is the answer", async () => {
+    const form = answerForm(P);
+    const partial: AnswerValues = {
+      q0: {
+        uri: "file://front.jpg",
+        mediaId: null,
+        poses: { ...emptyPoses(), front: all.front },
+      },
+      q1: { uri: null, mediaId: null, poses: emptyPoses() },
+    };
+    expect(prepareAnswer(P[0]!, partial.q0)).toBe("partial");
+    expect(prepareAnswer(P[1]!, partial.q1)).toBeUndefined();
+    expect(form.accepts(partial, 0)).toBe(false);
+    expect(form.accepts(partial, 1)).toBe(true);
+    const res = await form.resolver(partial, undefined, {
+      fields: {},
+      shouldUseNativeValidation: false,
+    });
+    expect(
+      (res.errors as Record<string, { message: string }>).q0?.message,
+    ).toBe(ALL_POSES_PROBLEM);
+    expect(form.toApiAnswers(partial)).toEqual({});
+
+    const done: AnswerValues = {
+      ...partial,
+      q0: { uri: "file://front.jpg", mediaId: null, poses: all },
+    };
+    expect(prepareAnswer(P[0]!, done.q0)).toBe("local");
+    expect(form.accepts(done, 0)).toBe(true);
+    expect(photosToUpload(P, done)).toEqual([
+      { index: 0, uri: "file://front.jpg" },
+    ]);
+    const uploaded: AnswerValues = {
+      ...done,
+      q0: { uri: "file://front.jpg", mediaId: "m1", poses: all },
+    };
+    expect(form.toApiAnswers(uploaded)).toEqual({
+      progress: { mediaId: "m1" },
+    });
+  });
+
+  it("lists each complete set, front, side, back, to save to Photos", () => {
+    expect(
+      progressPhotoSets([...P, Q[7]!], {
+        q0: { uri: "file://front.jpg", mediaId: "m1", poses: all },
+        q1: {
+          uri: "file://front.jpg",
+          mediaId: null,
+          poses: { ...emptyPoses(), front: all.front },
+        },
+        q2: { uri: "file://x.jpg", mediaId: "m2" },
+      }),
+    ).toEqual([[all.front, all.side, all.back]]);
+    expect(progressPhotoSets(P, answerDefaults(P))).toEqual([]);
+    // A draft from before PER-154 (no poses) still sends its one photo.
+    expect(prepareAnswer(P[0]!, { uri: "file://old.jpg", mediaId: null })).toBe(
+      "local",
+    );
+    expect(
+      progressPhotoSets(P, { q0: { uri: "file://old.jpg", mediaId: null } }),
+    ).toEqual([]);
   });
 });

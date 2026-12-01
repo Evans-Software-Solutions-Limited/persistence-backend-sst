@@ -105,7 +105,12 @@ describe("JoiningFormsContainer (C10q)", () => {
     expect(utils.getByText("New client: goals and health")).toBeTruthy();
     expect(utils.getByText("14 questions · about 7 min")).toBeTruthy();
     expect(utils.getAllByText("To do")).toHaveLength(2);
-    expect(utils.getByText("Only Ellie sees your answers.")).toBeTruthy();
+    // PER-154: Brad's health-screening wording, with the coach's first name.
+    expect(
+      utils.getByText(
+        "Only Ellie sees your answers. These questions help Ellie make sure your training is safe for you. Answer honestly, and tell Ellie if anything changes. If you have a medical condition or injury, are pregnant, or have been told to avoid exercise, check with a doctor before you start.",
+      ),
+    ).toBeTruthy();
   });
 
   it("Start opens the first one and carries on in order; the page is seen", async () => {

@@ -25,13 +25,19 @@ afterEach(() => {
  * Inspector Brad on #549: the magic-link callback carries the coach's tokens
  * in the URL, so no marketing script or page tracking may run on /coach.
  */
-it.each(["/coach/login", "/coach/callback#error_description=Expired"])(
+it.each([
+  "/coach/login",
+  "/coach/callback#error_description=Expired",
+  // PER-162: the password reset screens are signed-out coach pages too.
+  "/coach/forgot-password",
+  "/coach/reset-password",
+])(
   "does not initialize marketing scripts or page tracking on %s",
   async (route) => {
     window.history.replaceState(null, "", route);
     setConsent({ advertising: true, affiliate: true });
     renderPage(<App />, { route });
-    await screen.findByText(/Sign in|Expired/);
+    await screen.findByText(/^(Sign in|Reset Password|Expired)$/);
     expect(initMetaPixel).not.toHaveBeenCalled();
     expect(trackPageView).not.toHaveBeenCalled();
     expect(initTradedoubler).not.toHaveBeenCalled();

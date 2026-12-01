@@ -2,11 +2,11 @@
  * The coach declaration (design A D6b; Brad, 20 Nov). Confirmed once before a
  * coach's first personal invite, and again whenever the version changes.
  *
- * ⚠ DRAFT WORDING (PER-124). The canvas has no declaration board, so this is
- * a standard statement drafted from common UK practice (CIMSPA-style
- * qualification, professional indemnity + public liability cover, PAR-Q-style
- * screening, scope of practice, data protection). Brad replaces it with the
- * final text. Changing the text means bumping `DECLARATION_VERSION` here AND
+ * Wording approved by Brad as it stands (29 Nov, PER-154). It was drafted
+ * for PER-124 from common UK practice (CIMSPA-style qualification,
+ * professional indemnity + public liability cover, PAR-Q-style screening,
+ * scope of practice, data protection); the canvas has no declaration board.
+ * Changing the text means bumping `DECLARATION_VERSION` here AND
  * `COACH_DECLARATION_VERSION` on the API (default `2026-11-v1` in
  * microservices/core/src/application/coaching/declaration.ts), so every coach
  * is asked again. The platform verifies nothing and never says "verified".

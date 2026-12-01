@@ -896,8 +896,17 @@ describe("D7.3 reminders", () => {
       title: "Ellie sent you Goals",
       relatedEntityId: request.id,
     });
-    // No deep link: a 1.2.0 tap opens Home, never an unknown route.
-    expect(announced[0]!.input.data).not.toHaveProperty("deepLink");
+    // PER-154: a custom-scheme deep link opens the form. The 1.2.0
+    // resolver sends an unknown scheme host to Home, never an unknown route.
+    expect(announced[0]!.input.data).toEqual({
+      requestId: request.id,
+      formId: request.formId,
+      dueAt: request.dueAt!.toISOString(),
+      deepLink: `persistencemobile://forms/${request.id}`,
+    });
+    expect(
+      (announced[0]!.input.data as { deepLink: string }).deepLink,
+    ).not.toMatch(/^\//);
 
     await formPushesJob.run(ctx(hoursAfter(request.sentAt, 1)));
     await formPushesJob.run(ctx(hoursAfter(request.sentAt, 1)));
@@ -906,8 +915,8 @@ describe("D7.3 reminders", () => {
     await formPushesJob.run(ctx(hoursAfter(request.sentAt, 5)));
     expect(reminders()).toHaveLength(2);
     expect(reminders().map((r) => r.input.data)).toMatchObject([
-      { reminder: 1 },
-      { reminder: 2 },
+      { reminder: 1, deepLink: `persistencemobile://forms/${request.id}` },
+      { reminder: 2, deepLink: `persistencemobile://forms/${request.id}` },
     ]);
     const [after] = await requestsFor(ATHLETE_C);
     expect(after!.remindersSent).toBe(2);
@@ -2432,7 +2441,11 @@ describe("D7.9 contract", () => {
         data: expect.any(Object),
         createdAt: expect.any(String),
       });
-      expect(row.data.deepLink).toBeUndefined();
+      // PER-154: a custom-scheme form link. The 1.2.0 resolver maps an
+      // unknown scheme host to Home, so 1.2.0 never routes to /forms.
+      expect(row.data.deepLink).toBe(
+        `persistencemobile://forms/${request!.id}`,
+      );
       expect(row.data.deeplink).toBeUndefined();
     }
     // A coach's row carries the one deep link 1.2.0 routes for coaches.

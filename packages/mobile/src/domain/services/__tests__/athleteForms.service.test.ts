@@ -1,5 +1,7 @@
 import type {
+  AthleteFormHistory,
   AthleteFormRequest,
+  FormHistoryItem,
   LocalFormState,
 } from "@/domain/models/athleteForms";
 import type { Question } from "@/domain/models/coachForms";
@@ -18,6 +20,8 @@ import {
   nextJoiningForm,
   offlineLine,
   pastDay,
+  pausedLine,
+  repliedLine,
   shouldShowJoinIntro,
   sizeLine,
 } from "../athleteForms.service";
@@ -222,6 +226,9 @@ describe("coachFormsView", () => {
       subtitle: "Waiting to send · saved 08:12",
       waiting: true,
       closed: false,
+      missed: false,
+      paused: false,
+      opens: false,
     });
     expect(view.done[1]!.subtitle).toBe("Sent 07:58");
     expect(view.done[2]).toMatchObject({
@@ -233,6 +240,155 @@ describe("coachFormsView", () => {
       closed: true,
     });
     expect(view.waitingTitles).toEqual(["Form w"]);
+  });
+
+  describe("PER-154: done and missed with the server's history", () => {
+    const item = (
+      requestId: string,
+      extra: Partial<FormHistoryItem> = {},
+    ): FormHistoryItem => ({
+      requestId,
+      formId: `f-${requestId}`,
+      title: "Weekly check-in",
+      coach: { id: "ellie", name: "Ellie Hart" },
+      trigger: "weekly",
+      periodKey: "p",
+      sentAt: at(22, 9),
+      dueAt: at(23, 12),
+      status: "completed",
+      replaced: false,
+      response: {
+        id: `r-${requestId}`,
+        submittedAt: at(22, 10, 14),
+        late: false,
+        answers: {},
+        reviewedAt: null,
+        replyText: null,
+        version: { id: "v", version: 1, questions: [] },
+      },
+      ...extra,
+    });
+    const history = (
+      items: FormHistoryItem[],
+      paused: AthleteFormHistory["paused"] = [],
+    ): AthleteFormHistory => ({
+      items,
+      paused,
+      nextCursor: null,
+      asOf: at(26),
+    });
+
+    it("shows the coach's reply, missed forms, then paused forms; the server wins for a shared request", () => {
+      const view = coachFormsView({
+        requests: [],
+        // Sent from this phone and now on the server too.
+        locals: [
+          loc("replied", { submittedAt: at(22, 10), sentAt: at(22, 10, 14) }),
+          loc("w", { submittedAt: at(26, 8, 12) }),
+        ],
+        coachId: "ellie",
+        history: history(
+          [
+            item("replied", {
+              response: {
+                ...item("x").response!,
+                replyText: "Great week. Add 2.5 kg on Lower A.",
+                reviewedAt: at(23),
+              },
+            }),
+            item("plain", {
+              response: { ...item("x").response!, submittedAt: at(25, 7, 58) },
+            }),
+            item("missed", {
+              title: "Weekly check-in",
+              status: "missed",
+              replaced: true,
+              dueAt: at(12, 12),
+              response: null,
+            }),
+            item("gone", {
+              status: "missed",
+              dueAt: at(10, 12),
+              response: null,
+            }),
+            item("marcus", { coach: { id: "marcus", name: "Marcus" } }),
+          ],
+          [
+            {
+              formId: "daily",
+              title: "Daily check-in",
+              coach: { id: "ellie", name: "Ellie Hart" },
+              trigger: "daily",
+              pausedAt: at(20),
+            },
+            {
+              formId: "rehab",
+              title: "Rehab check",
+              coach: { id: "marcus", name: "Marcus" },
+              trigger: "weekly",
+              pausedAt: at(20),
+            },
+          ],
+        ),
+        now: NOW,
+      });
+      expect(view.done.map((d) => [d.requestId, d.title, d.subtitle])).toEqual([
+        ["w", "Form w · today", "Waiting to send · saved 08:12"],
+        ["plain", "Weekly check-in · yesterday", "Sent 07:58"],
+        [
+          "replied",
+          "Weekly check-in · last Sunday",
+          "Sent Sun 10:14 · Ellie replied",
+        ],
+        [
+          "missed",
+          "Weekly check-in · 12 Nov",
+          "Missed. The next one replaced it.",
+        ],
+        ["gone", "Weekly check-in · 10 Nov", "Missed."],
+        ["paused:daily", "Daily check-in", "Paused by Ellie"],
+      ]);
+      expect(view.done[2]).toMatchObject({ opens: true, missed: false });
+      expect(view.done[3]).toMatchObject({ opens: false, missed: true });
+      expect(view.done[5]).toMatchObject({ paused: true, opens: false });
+      expect(view.waitingTitles).toEqual(["Form w"]);
+    });
+
+    it("five rows at most before the paused ones; a completed item without a response doesn't open", () => {
+      const items = Array.from({ length: 7 }, (_, i) =>
+        item(`i${i}`, {
+          response: {
+            ...item("x").response!,
+            submittedAt: at(20 - i, 9),
+          },
+        }),
+      );
+      items.push(item("bare", { response: null, sentAt: at(25, 9) }));
+      const view = coachFormsView({
+        requests: [],
+        locals: [],
+        coachId: "ellie",
+        history: history(items),
+        now: NOW,
+      });
+      expect(view.done.map((d) => d.requestId)).toEqual([
+        "bare",
+        "i0",
+        "i1",
+        "i2",
+        "i3",
+      ]);
+      expect(view.done[0]).toMatchObject({
+        opens: false,
+        subtitle: "Sent 09:00",
+      });
+    });
+
+    it("lines without a coach name", () => {
+      expect(repliedLine(null)).toBe("Your coach replied");
+      expect(pausedLine("")).toBe("Paused by your coach");
+      expect(pausedLine("Ellie Hart")).toBe("Paused by Ellie");
+    });
   });
 
   it("offline line names what waits to send", () => {

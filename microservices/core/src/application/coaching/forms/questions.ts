@@ -40,8 +40,9 @@ export const MAX_DETAILS = 500;
 /**
  * PER-129 (C10b "Filled for them"): what the athlete's app fills in from
  * what they already log. They can still change it before sending. Each
- * source fits one answer type; `weight` and `progress_photos` also save to
- * Body / Photos on the athlete's side (PER-130).
+ * source fits one answer type. A `weight` answer is also saved to Body when
+ * the response is submitted (`formBodySync.ts`, PER-154); `progress_photos`
+ * save to Photos on the athlete's side (PER-130).
  */
 export const PREFILL_SOURCES = {
   sessions_done: "number",

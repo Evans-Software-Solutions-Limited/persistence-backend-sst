@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import {
-  HEALTH_SCREENING_COPY,
+  healthScreeningCopy,
   type AthleteFormRequest,
 } from "@/domain/models/athleteForms";
 import { firstName } from "@/domain/models/myCoaching";
@@ -57,7 +57,7 @@ export function JoiningFormsContainer() {
         title: r.title,
         detail: sizeLine(r.version.questions),
       }))}
-      healthCopy={HEALTH_SCREENING_COPY}
+      healthCopy={healthScreeningCopy(firstName(coachName) || null)}
       onLater={() => {
         actions.markIntroSeen(list);
         close();

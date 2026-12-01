@@ -18,6 +18,9 @@ import {
   type SendNowOutcome,
 } from "@/application/commands/athleteForms.command";
 import { processSyncQueue } from "@/application/commands/sync.command";
+import { savePendingProgressPhotosCommand } from "@/application/commands/progressPhotos.command";
+import type { PendingProgressPhoto } from "@/domain/models/progressPhotos";
+import { localDayISO } from "@/shared/utils";
 import type {
   AnswerValue,
   AthleteFormRequest,
@@ -125,6 +128,7 @@ export type AthleteFormActions = {
     request: AthleteFormRequest,
     answers: Record<string, AnswerValue>,
     step: number,
+    prefilled?: Record<string, string>,
   ) => void;
   markIntroSeen: (requests: readonly AthleteFormRequest[]) => void;
   /** No photos: wait on the phone and send through the queue. */
@@ -132,6 +136,8 @@ export type AthleteFormActions = {
     request: AthleteFormRequest,
     draft: Record<string, AnswerValue>,
     answers: Record<string, unknown>,
+    /** What "Filled for you" put in (PER-154, `filledInValues`). */
+    filled?: Record<string, string>,
   ) => void;
   /** Photos: upload, then send straight away (needs a connection). */
   sendNow: (
@@ -141,7 +147,13 @@ export type AthleteFormActions = {
     toApiAnswers: (
       values: Record<string, AnswerValue>,
     ) => Record<string, unknown>,
+    filled?: Record<string, string>,
   ) => Promise<{ outcome: SendNowOutcome; draft: Record<string, AnswerValue> }>;
+  /**
+   * PER-154 (C4f): save a sent form's progress photos (front, side, back) to
+   * Photos, through the progress-photos upload worker (PER-137).
+   */
+  saveProgressPhotos: (sets: readonly PendingProgressPhoto[][]) => void;
 };
 
 export function useAthleteFormActions(): AthleteFormActions {
@@ -162,10 +174,16 @@ export function useAthleteFormActions(): AthleteFormActions {
 
   return useMemo<AthleteFormActions>(
     () => ({
-      saveDraft: (request, answers, step) => {
+      saveDraft: (request, answers, step, prefilled) => {
         const uid = userRef.current;
         if (!uid) return;
-        saveFormDraftCommand({ storage, userId: uid }, request, answers, step);
+        saveFormDraftCommand(
+          { storage, userId: uid },
+          request,
+          answers,
+          step,
+          prefilled,
+        );
       },
       markIntroSeen: (requests) => {
         const uid = userRef.current;
@@ -173,7 +191,7 @@ export function useAthleteFormActions(): AthleteFormActions {
         markJoinIntroSeenCommand({ storage, userId: uid }, requests);
         notifyFormLocalsChanged();
       },
-      queueSend: (request, draft, answers) => {
+      queueSend: (request, draft, answers, filled) => {
         const uid = userRef.current;
         if (!uid) return;
         queueFormResponseCommand(
@@ -181,11 +199,12 @@ export function useAthleteFormActions(): AthleteFormActions {
           request,
           draft,
           answers,
+          filled,
         );
         notifyFormLocalsChanged();
         void drain();
       },
-      sendNow: async (request, draft, photos, toApiAnswers) => {
+      sendNow: async (request, draft, photos, toApiAnswers, filled) => {
         const uid = userRef.current;
         if (!uid) {
           return { outcome: { kind: "failed", reason: "network" }, draft };
@@ -202,9 +221,25 @@ export function useAthleteFormActions(): AthleteFormActions {
           draft,
           photos,
           toApiAnswers,
+          filled,
         );
         notifyFormLocalsChanged();
         return result;
+      },
+      saveProgressPhotos: (sets) => {
+        const uid = userRef.current;
+        if (!uid) return;
+        for (const photos of sets) {
+          try {
+            savePendingProgressPhotosCommand(storage, uid, {
+              takenOn: localDayISO(),
+              photos,
+            });
+          } catch (err) {
+            // The form has sent; a set that can't be kept doesn't undo that.
+            console.warn("[useAthleteFormActions] photos not saved:", err);
+          }
+        }
       },
     }),
     [api, storage, drain],

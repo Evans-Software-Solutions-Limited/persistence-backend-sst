@@ -1,5 +1,41 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-01 — Coach website sign in: password, forgot password, branded magic-link email ([PER-162](https://linear.app/evans-software-solutions/issue/PER-162); branch `claude/per-162-coach-sign-in`)
+
+Web only (`packages/web/src/coach`), plus a template test and docs. No
+backend, endpoint, migration, native or Supabase project change.
+
+- **Password sign in** on `/coach/login`, alongside the magic link: Email,
+  Password, "Forgot password?", **Sign In**, "or", **Email me a sign-in link**.
+  One react-hook-form; the resolver checks email + password for Sign In and
+  only the email for the magic link (a ref records which button submitted).
+  Calls GoTrue directly like the magic link (`coachAuth.ts`):
+  `signInWithPassword` → `POST /auth/v1/token?grant_type=password`. Refusals
+  are `CoachAuthError { field }`: `invalid_credentials`/`invalid_grant` → the
+  Password field, `email_not_confirmed`/`validation_failed`/`email_address_invalid`
+  → the Email field, anything else → the banner, always with GoTrue's own
+  message (what the app shows). Success saves the session and opens Today;
+  `CoachLayout` still gates role + coach subscription (PER-146).
+- **Forgot password** (`shell/CoachPasswordReset.tsx`), the app's flow and
+  copy: `/coach/forgot-password` → `POST /auth/v1/recover?redirect_to=…/coach/callback`;
+  the callback reads `type=recovery` (`parseCallbackHash().recovery`) and goes
+  to `/coach/reset-password` (new + confirm, min 6, must match) →
+  `PUT /auth/v1/user` → Today. Reset page without a session → forgot password.
+  `weak_password`/`same_password` → the New password field.
+- **Magic-link email:** the branded template already existed in the repo
+  (`supabase/templates/magic_link.html`, generated from `emailShell.ts` by
+  `bun run email:templates`, in sync), but hosted Supabase still sends its
+  default. Paste steps for staging + production (Magic link and Reset
+  password templates) are in `docs/transactional-emails.md` § "Pasting the
+  sign-in emails into Supabase". New `scripts/__tests__/magic-link-template.test.ts`
+  checks the magic-link and recovery header/footer equal a real founding
+  invite email's, plus the brand pieces and `{{ .ConfirmationURL }}`.
+- **Brad, by hand:** paste the two templates per project; confirm hosted
+  email OTP expiry is 1 hour; `/coach/callback` is already allow-listed for
+  the magic link (reset reuses it).
+- **Checks:** prettier; web typecheck, lint, build, test:unit (125 files,
+  2473 tests); scripts typecheck, lint, test:unit.
+
 ### 2026-12-01 — Push from scratch: Stream push configs per build, Android FCM config (branch `feat/stream-push-providers`)
 
 Push (Stream chat + Expo) set up from scratch on iOS and Android. Core +
@@ -109,6 +145,72 @@ endpoint, migration or native change, so 1.2.0 phones are unaffected.
   of the Programmes slot keeps what's loaded; the error shows only when
   nothing has loaded. The `createdAt` fallback (SQLite `datetime('now')`,
   zone-less UTC) is normalised to ISO UTC first.
+
+### 2026-11-29 — Athlete forms follow-ups: push opens the form, Done and missed, Filled for you ([PER-154](https://linear.app/evans-software-solutions/issue/PER-154); branch `claude/per-154-forms-followups`)
+
+Finishes PER-130 (#571). Backend and mobile; no migration, no native change.
+Backend changes are additive (1.2.0 never calls the new route).
+
+- **Form pushes:** `form_request` and `form_reminder` pushes add
+  `data.deepLink = persistencemobile://forms/<requestId>`
+  (`formDeepLink`, `scheduler/jobs/formRequests.ts`). A custom-scheme link
+  on purpose: the 1.2.0 resolver maps an unknown scheme host to Home, while
+  a bare `/(app)/forms/<id>` would pass through to a route 1.2.0 doesn't
+  have (the PER-96 not-found loop). Mobile `deep-link.ts` maps
+  `forms/<id>` (plain id only) to `/(app)/forms/<id>`.
+- **`GET /users/me/form-history?cursor=&limit=`** (`listAthleteHistory`,
+  `listAthletePausedForms` in `requestsRepository.ts`): the caller's own
+  completed requests (response answers, its version's questions, reply,
+  reviewedAt) and missed ones past the 7-day late window (same rule as
+  `answerable`), newest sent first, keyset `(sent_at, id)`, limit ≤ 50.
+  `replaced` = a later non-cancelled request of the same form on the same
+  relationship. `paused`: weekly/daily forms (effective trigger) from
+  ACTIVE coaches where every reaching rule is paused (whole rule or this
+  client), archived forms left out. Pauses have no end date, so there is
+  no "until".
+- **Mobile:** `cached_form_history` (one JSON row per user, cleared on
+  sign-out), `useAthleteFormHistory`. `coachFormsView` merges this phone's
+  rows with the server's (server wins per request), five newest, then
+  paused. Section is "Done and missed". Past response:
+  `app/(app)/forms/past/[id].tsx` from the cache (offline); photos via
+  `GET /users/me/media/:id` when online (`getMyMediaView`).
+- **Filled for you:** `formPrefill.service.ts`. `sessions_done` = training
+  log over today (daily) or the last 7 days, only when the log reaches back
+  that far; `weight` = latest Body weigh-in within 7 days, kg or lb. Never
+  over a saved draft answer. `progress_photos` photo questions take front /
+  side / back (`useProgressPhotoCapture`); the front is the form answer
+  (backend takes one photo per question) and all three save to Photos
+  through `savePendingProgressPhotosCommand` after the form sends.
+- **Weight synced to Body (orchestrator call, 30 Nov; C4d "Synced to
+  Body"):** server-side, in `submitResponse`'s transaction
+  (`formBodySync.ts`, `MeasurementRepository.create`). The first answered
+  `prefill: "weight"` number question (kg/no unit or lb; other units
+  skipped) becomes one `body_measurements` row at submit time, then
+  `safeEvaluateStreaks(measurement_logged)`. A replay returns before the
+  insert and a resubmit is 409, so the offline queue can't duplicate it.
+  A kept "Filled for you" weight isn't saved again: the phone sends the
+  ids of kept filled answers as optional body `prefilled: string[]`
+  (`prefilledIds`, queue payload and direct send), and the server skips the
+  weight question when its id is listed. No server-side guess from recent
+  weigh-ins (06246ba's `sent_at` window could drop a real weigh-in on a
+  long-open form). Phones without prefill (1.2.0) omit it, so every weight
+  they send is saved. The draft (`LocalFormState.prefilled`, field → value)
+  remembers what each open filled in (`filledInValues`), so a draft resumed
+  after the weigh-in aged out, or after a newer one, still sends a kept value
+  as filled in (Inspector Brad, 2af88dd). The record is also written by
+  the send itself (queue and photo send), so a form sent untouched and sent
+  again after a dead row, a 422 or a failed send keeps it (0c3b613). Body refetches `/body-trend` when
+  shown.
+- **Pause has no "until":** kept as "Paused by Ellie" (orchestrator call).
+- **Copy:** `HEALTH_SCREENING_COPY` set (Brad, 29 Nov) with
+  `healthScreeningCopy(firstName)`; coach declaration draft markers removed
+  (text and version unchanged).
+- **Inspector Brad fixes (709e95f, 3 low; 06246ba, 1 low):** the
+  unchanged-weight check is the phone's `prefilled` list (above), so neither
+  a late offline submit nor a long-open form gets it wrong; a history cursor whose id isn't a UUID, or whose year is outside 1–9999,
+  reads from the start instead of a 500; prefill still fills a question the
+  saved draft left blank (`""`/`null`), only a real answer blocks it.
+- Not verified: device, staging, a real push tap.
 
 ### 2026-12-01 — Core API answers every CORS preflight with 204 ([PER-161](https://linear.app/evans-software-solutions/issue/PER-161); branch `claude/per-161-options-preflight`)
 

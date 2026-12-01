@@ -1,6 +1,18 @@
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import type { DoneRow } from "@/domain/services/athleteForms.service";
 import { CoachFormsSection } from "../CoachFormsSection";
+
+const done = (r: Partial<DoneRow> & Pick<DoneRow, "requestId">): DoneRow => ({
+  title: "Weekly check-in · last Sunday",
+  subtitle: "Sent Sun 10:14",
+  waiting: false,
+  closed: false,
+  missed: false,
+  paused: false,
+  opens: false,
+  ...r,
+});
 
 describe("CoachFormsSection (C10p / C10r)", () => {
   it("to fill in: due, none and late cards with Fill in", () => {
@@ -26,6 +38,7 @@ describe("CoachFormsSection (C10p / C10r)", () => {
         done={[]}
         offlineNote={null}
         onOpen={onOpen}
+        onOpenPast={() => {}}
       />,
     );
     expect(utils.getByText("To fill in")).toBeTruthy();
@@ -36,42 +49,79 @@ describe("CoachFormsSection (C10p / C10r)", () => {
     expect(onOpen).toHaveBeenCalledWith("b");
   });
 
-  it("done: waiting, sent and no longer needed; the offline note", () => {
+  it("done and missed: waiting, sent and no longer needed; the offline note", () => {
     const utils = renderWithTheme(
       <CoachFormsSection
         toFill={[]}
         done={[
-          {
+          done({
             requestId: "w",
             title: "Daily check-in · today",
             subtitle: "Waiting to send · saved 08:12",
             waiting: true,
-            closed: false,
-          },
-          {
+          }),
+          done({
             requestId: "s",
             title: "Daily check-in · yesterday",
             subtitle: "Sent 07:58",
-            waiting: false,
-            closed: false,
-          },
-          {
+          }),
+          done({
             requestId: "c",
             title: "Weekly check-in · 12 Oct",
             subtitle: "This check-in is no longer needed",
-            waiting: false,
             closed: true,
-          },
+          }),
         ]}
         offlineNote="You’re offline."
         onOpen={() => {}}
+        onOpenPast={() => {}}
       />,
     );
     expect(utils.queryByTestId("coach-forms-to-fill")).toBeNull();
-    expect(utils.getByText("Done")).toBeTruthy();
+    expect(utils.getByText("Done and missed")).toBeTruthy();
     expect(utils.getAllByText("Waiting")).toHaveLength(1);
     expect(utils.getByText("Sent 07:58")).toBeTruthy();
     expect(utils.getByText("This check-in is no longer needed")).toBeTruthy();
     expect(utils.getByTestId("coach-forms-offline")).toBeTruthy();
+    // Nothing here opens a past response.
+    expect(utils.queryByTestId("coach-form-open-s")).toBeNull();
+  });
+
+  it("PER-154: a replied response opens from its chevron; missed and paused rows don't", () => {
+    const onOpenPast = jest.fn();
+    const utils = renderWithTheme(
+      <CoachFormsSection
+        toFill={[]}
+        done={[
+          done({
+            requestId: "r",
+            subtitle: "Sent Sun 10:14 · Ellie replied",
+            opens: true,
+          }),
+          done({
+            requestId: "m",
+            title: "Weekly check-in · 12 Oct",
+            subtitle: "Missed. The next one replaced it.",
+            missed: true,
+          }),
+          done({
+            requestId: "paused:f1",
+            title: "Daily check-in",
+            subtitle: "Paused by Ellie",
+            paused: true,
+          }),
+        ]}
+        offlineNote={null}
+        onOpen={() => {}}
+        onOpenPast={onOpenPast}
+      />,
+    );
+    expect(utils.getByText("Sent Sun 10:14 · Ellie replied")).toBeTruthy();
+    expect(utils.getByText("Missed. The next one replaced it.")).toBeTruthy();
+    expect(utils.getByText("Paused by Ellie")).toBeTruthy();
+    fireEvent.press(utils.getByTestId("coach-form-open-r"));
+    expect(onOpenPast).toHaveBeenCalledWith("r");
+    expect(utils.queryByTestId("coach-form-open-m")).toBeNull();
+    expect(utils.queryByTestId("coach-form-open-paused:f1")).toBeNull();
   });
 });

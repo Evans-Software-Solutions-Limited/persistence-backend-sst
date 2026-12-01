@@ -22,6 +22,48 @@ The Auth generator composes the same shell at build time, then writes standalone
 
 Auth expiry text is generated from local `otp_expiry` (currently one hour). Before publishing, verify the expiry for **each action** in the target project's actual Auth version/configuration; do not assume the local value matches hosted settings. Regenerate if it differs. Preserve the hosted project's existing Site URL and redirects. Back up the original hosted template bodies/subjects before manual replacement in Auth → Emails. Reverting the config/template changes and restoring that backup rolls back styling.
 
+## Pasting the sign-in emails into Supabase (PER-162)
+
+The coach website's magic link and its password reset are sent by Supabase
+Auth, not by our Resend sender, so they use the hosted project's dashboard
+templates. Until these are pasted, Supabase sends its plain default ("Follow
+this link to login"). The branded HTML is already in the repo and uses the
+shell above (same paper, card, gradient bar, P logo, wordmark, navy button and
+company footer as the founding emails); `scripts/__tests__/magic-link-template.test.ts`
+checks that its header and footer match a real app email exactly. Preview it
+with the `email:preview` commands above (`auth-magic_link`).
+
+Nothing in the repo or CI changes a hosted project. Brad does this by hand,
+once for **staging** and once for **production**:
+
+1. Supabase dashboard → open the project → **Authentication** → **Emails** →
+   **Templates** (older dashboards: **Authentication → Email Templates**).
+2. Before changing anything, copy each template's current subject and body
+   somewhere safe. Restoring them is the rollback.
+3. **Magic link** template:
+   - Subject: `Your Persistence sign-in link`
+   - Body: the whole of [`supabase/templates/magic_link.html`](../supabase/templates/magic_link.html),
+     pasted into the body's source (HTML) box, replacing what is there.
+4. **Reset password** template (the coach website's new "Forgot password?"
+   and the app's both send it):
+   - Subject: `Reset your Persistence password`
+   - Body: the whole of [`supabase/templates/recovery.html`](../supabase/templates/recovery.html).
+5. Save each template, then send yourself one of each from the staging coach
+   sign-in (`/coach/login`: "Email me a sign-in link", and "Forgot password?")
+   and check the link signs in.
+
+Keep `{{ .ConfirmationURL }}` exactly as it is in the HTML: Supabase replaces
+it with the real link, including the `/coach/callback` return address. The
+templates say the link expires in 1 hour (local `otp_expiry = 3600`); check
+the hosted project's email OTP expiry is the same, or regenerate with
+`bun run email:templates` after changing `otp_expiry` in `supabase/config.toml`.
+The `/coach/callback` address must already be in the project's redirect
+allow-list (Authentication → URL Configuration), as it is for the magic link.
+
+The other four templates (`confirmation`, `invite`, `email_change`,
+`reauthentication`) are branded the same way and can be pasted the same way
+with the subjects in `supabase/config.toml`; PER-162 only needs the two above.
+
 ## Celebration asset
 
 `packages/web/public/email/founding-welcome.gif` is deterministic, 160×96, 29,301 bytes, 14 frames and 1.7 seconds. First and last frames are the same resting tick. It contains no repeat extension: in GIF semantics this plays once; `loop=1` would play twice. This intentionally implements the brief's one-playback intent. Regenerate with `python3 scripts/email-celebration.py` using Pillow. The script checks dimensions, size, duration, repeat metadata and identical first/last frames.

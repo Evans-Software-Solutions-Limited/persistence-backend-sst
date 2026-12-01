@@ -1,11 +1,15 @@
 import { Text, View } from "@tamagui/core";
 
 import { Btn } from "@/ui/components/foundation/Btn";
+import { Pressable } from "react-native";
 import {
   IconCheck,
+  IconChevronR,
   IconClipboard,
   IconClock,
+  IconPause,
   IconWifiOff,
+  IconX,
 } from "@/ui/components/icons";
 import type {
   DoneRow,
@@ -16,8 +20,10 @@ import type {
 /**
  * PER-130: the forms part of the athlete's Coach tab. C10p: "To fill in"
  * leads the tab, one card per form with its due line and Fill in; then
- * "Done". C10r: late forms in amber, the offline note, and forms waiting to
- * send. Values from the boards' inline styles, in the app's tokens.
+ * "Done and missed". C10r: late forms in amber, the offline note, forms
+ * waiting to send, missed and paused forms (PER-154). A past response with
+ * a chevron opens it. Values from the boards' inline styles, in the app's
+ * tokens.
  */
 
 export type CoachFormsSectionProps = {
@@ -26,6 +32,8 @@ export type CoachFormsSectionProps = {
   /** C10r offline note, or null when online. */
   offlineNote: string | null;
   onOpen(requestId: string): void;
+  /** PER-154: open a past response (the chevron). */
+  onOpenPast(requestId: string): void;
 };
 
 const DUE_COLOUR: Record<DueTone, string> = {
@@ -120,8 +128,15 @@ function Card(p: { card: FormCard; first: boolean; onOpen(): void }) {
   );
 }
 
-function Done(p: { row: DoneRow }) {
-  return (
+function DoneIcon(p: { row: DoneRow }) {
+  if (p.row.waiting) return <IconClock size={18} color="#8A8A98" />;
+  if (p.row.missed) return <IconX size={18} color="#FBBF24" />;
+  if (p.row.paused) return <IconPause size={18} color="#8A8A98" />;
+  return <IconCheck size={18} color={p.row.closed ? "#8A8A98" : "#34D399"} />;
+}
+
+function Done(p: { row: DoneRow; onOpenPast(requestId: string): void }) {
+  const body = (
     <View
       flexDirection="row"
       alignItems="center"
@@ -131,11 +146,7 @@ function Done(p: { row: DoneRow }) {
       borderBottomColor="$border"
       testID={`coach-form-done-${p.row.requestId}`}
     >
-      {p.row.waiting ? (
-        <IconClock size={18} color="#8A8A98" />
-      ) : (
-        <IconCheck size={18} color={p.row.closed ? "#8A8A98" : "#34D399"} />
-      )}
+      <DoneIcon row={p.row} />
       <View flex={1} minWidth={0} gap={2}>
         <Text
           fontFamily="$body"
@@ -170,7 +181,19 @@ function Done(p: { row: DoneRow }) {
           </Text>
         </View>
       ) : null}
+      {p.row.opens ? <IconChevronR size={16} color="#8A8A98" /> : null}
     </View>
+  );
+  if (!p.row.opens) return body;
+  return (
+    <Pressable
+      onPress={() => p.onOpenPast(p.row.requestId)}
+      accessibilityRole="button"
+      accessibilityLabel={`Open ${p.row.title}`}
+      testID={`coach-form-open-${p.row.requestId}`}
+    >
+      {body}
+    </Pressable>
   );
 }
 
@@ -219,9 +242,9 @@ export function CoachFormsSection(p: CoachFormsSectionProps) {
 
       {p.done.length > 0 ? (
         <View testID="coach-forms-done">
-          <SectionTitle title="Done" rule />
+          <SectionTitle title="Done and missed" rule />
           {p.done.map((row) => (
-            <Done key={row.requestId} row={row} />
+            <Done key={row.requestId} row={row} onOpenPast={p.onOpenPast} />
           ))}
         </View>
       ) : null}

@@ -248,6 +248,8 @@ import type {
   AthleteFormRequests,
   FormAnswerUpload,
   FormResponseSubmit,
+  AthleteFormHistory,
+  MediaView,
 } from "@/domain/models/athleteForms";
 import {
   ok,
@@ -2665,12 +2667,13 @@ export class SSTApiAdapter implements ApiPort {
     requestId: string,
     answers: Record<string, unknown>,
     idempotencyKey: string,
+    prefilled: readonly string[] = [],
   ): Promise<Result<FormResponseSubmit, ApiError>> {
     return this.requestRaw<unknown>(
       `/users/me/form-requests/${encodeURIComponent(requestId)}/response`,
       {
         method: "POST",
-        body: { answers },
+        body: prefilled.length > 0 ? { answers, prefilled } : { answers },
         idempotencyKey,
         timeoutMs: 20_000,
       },
@@ -4021,6 +4024,20 @@ export class SSTApiAdapter implements ApiPort {
       "/trainers/me/resources/shared-with",
     );
     return result.ok ? ok(result.value.sharedWith) : result;
+  }
+
+  // -- PER-154: the athlete's past forms --
+
+  async getMyFormHistory(): Promise<Result<AthleteFormHistory, ApiError>> {
+    return this.requestEnvelope<AthleteFormHistory>(
+      "/users/me/form-history?limit=50",
+    );
+  }
+
+  async getMyMediaView(mediaId: string): Promise<Result<MediaView, ApiError>> {
+    return this.requestEnvelope<MediaView>(
+      `/users/me/media/${encodeURIComponent(mediaId)}`,
+    );
   }
 
   // -- PER-159: coach client Overview / Training sections --
