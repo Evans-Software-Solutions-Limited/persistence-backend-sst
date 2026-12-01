@@ -88,6 +88,19 @@ vi.mock(
     };
   },
 );
+// PER-157: the result cache, as an in-memory store with the same rules.
+vi.mock(
+  "../../../../../repositories/mealprintResultCacheRepository",
+  async () => {
+    const { fakeResultCache } = await import("../../__tests__/fakeResultCache");
+    return {
+      MealprintResultCacheRepository: vi.fn().mockImplementation(function () {
+        return fakeResultCache;
+      }),
+    };
+  },
+);
+import { fakeResultCache } from "../../__tests__/fakeResultCache";
 vi.mock("../../suggestModel", async () => {
   const actual =
     await vi.importActual<typeof import("../../suggestModel")>(
@@ -172,6 +185,7 @@ async function handler() {
 describe("nutritionAiMealSuggestHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    fakeResultCache.reset();
     assertEntitlementMock.mockResolvedValue({ allowed: true });
     usageMocks.countForUserToday.mockResolvedValue(0);
     usageMocks.record.mockResolvedValue(undefined);
@@ -669,5 +683,185 @@ describe("nutritionAiMealSuggestHandler", () => {
     expect(composeSuggestionsMock.mock.calls[0][0].steer).toBe(
       "something sweet",
     );
+  });
+});
+
+// ── PER-157: keep the result for reopening; a tap is always fresh ───────────
+
+describe("nutritionAiMealSuggestHandler — kept for reopening (PER-157)", () => {
+  const BODY = {
+    shape: "meal",
+    date: "2026-08-03",
+    steer: "something warm",
+    occasion: "on_plan",
+  };
+  const ENTRY = {
+    id: "e1",
+    userId: "test-user-id",
+    foodId: "f1",
+    recipeId: null,
+    mealId: null,
+    mealSlot: "breakfast",
+    servings: 1,
+    kcal: 300,
+    proteinG: 20,
+    carbsG: 30,
+    fatG: 10,
+    loggedAt: "2026-08-03T08:00:00.000Z",
+    loggedByUserId: null,
+    aiEstimated: false,
+    aiConfidence: null,
+    customName: null,
+    userMealId: null,
+  };
+
+  /** meal-suggest plus the reopen route, as the phone sees them. */
+  async function app() {
+    const { default: Elysia } = await import("elysia");
+    const { coreErrorHandler } =
+      await import("../../../../../../shared/errorHandler");
+    const suggestMod = await import("../nutritionAiMealSuggestHandler");
+    const recentMod =
+      await import("../../recent/nutritionAiMealprintRecentHandler");
+    return new Elysia()
+      .use(coreErrorHandler)
+      .use(suggestMod.nutritionAiMealSuggestHandler)
+      .use(recentMod.nutritionAiMealprintRecentHandler);
+  }
+  const reopen = (date = BODY.date) =>
+    new Request(
+      `http://localhost/nutrition/ai/mealprint/recent?kind=meal_suggest&date=${date}`,
+      { headers: { authorization: "Bearer token" } },
+    );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    fakeResultCache.reset();
+    assertEntitlementMock.mockResolvedValue({ allowed: true });
+    usageMocks.countForUserToday.mockResolvedValue(0);
+    usageMocks.record.mockResolvedValue(undefined);
+    entryMocks.listByDate.mockResolvedValue([ENTRY]);
+    targetMocks.get.mockResolvedValue(TARGET);
+    prefMocks.get.mockResolvedValue(PREFS);
+    candidateMocks.listCuratedCandidates.mockResolvedValue([CANDIDATE]);
+    candidateMocks.listOwnFoodCandidates.mockResolvedValue([]);
+    candidateMocks.listOwnRecipeCandidates.mockResolvedValue([]);
+    candidateMocks.listOwnMealCandidates.mockResolvedValue([]);
+    composeSuggestionsMock.mockResolvedValue({
+      suggestions: [
+        {
+          name: "Yogurt bowl",
+          reason: "fits your protein",
+          items: [{ candidateId: "yog", servings: 2 }],
+        },
+      ],
+      usage: {
+        modelId: "test-model",
+        latencyMs: 900,
+        inputTokens: 3000,
+        outputTokens: 400,
+      },
+    });
+  });
+
+  it("keeps a finished result with the options that made it, before replying", async () => {
+    const h = await app();
+    const res = await h.handle(post(BODY));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(fakeResultCache.store).toHaveBeenCalledTimes(1);
+    const [userId, stored] = fakeResultCache.store.mock.calls[0]!;
+    expect(userId).toBe("test-user-id");
+    expect(stored).toMatchObject({
+      kind: "meal_suggest",
+      localDate: "2026-08-03",
+      request: {
+        shape: "meal",
+        occasion: "on_plan",
+        date: "2026-08-03",
+        steer: "something warm",
+        notWantedMeals: [],
+      },
+    });
+    expect(stored.result).toEqual(body.data);
+    // The answer reads exactly as before PER-157.
+    expect(body.data).not.toHaveProperty("cachedAt");
+  });
+
+  it("Brad, 30 Nov: a tap within the window with identical inputs makes an AI call and charges usage", async () => {
+    const h = await app();
+    await h.handle(post(BODY));
+    fakeResultCache.advance(60_000);
+    // Even an older build that still sends the retired flag gets a fresh call.
+    for (const body of [BODY, { ...BODY, reuseRecent: true }]) {
+      const res = await h.handle(post(body));
+      expect(res.status).toBe(200);
+      expect(((await res.json()) as any).data).not.toHaveProperty("cachedAt");
+    }
+    expect(composeSuggestionsMock).toHaveBeenCalledTimes(3);
+    expect(usageMocks.record).toHaveBeenCalledTimes(3);
+    expect(usageMocks.countForUserToday).toHaveBeenCalledTimes(3);
+    expect(aiBudget.calls).toHaveLength(3);
+    // The newest answer replaces the older one for these inputs.
+    expect(fakeResultCache.rows).toHaveLength(1);
+  });
+
+  it("the daily ceiling still applies to a repeat tap", async () => {
+    const h = await app();
+    await h.handle(post(BODY));
+    usageMocks.countForUserToday.mockResolvedValue(20);
+    const res = await h.handle(post(BODY));
+    expect(res.status).toBe(429);
+    expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("reopening restores the stored result with no AI call and no charge", async () => {
+    const h = await app();
+    const first = (await (await h.handle(post(BODY))).json()) as any;
+    const res = await h.handle(reopen());
+    expect(res.status).toBe(200);
+    const { data } = (await res.json()) as any;
+    const { cachedAt, ...rest } = data.result;
+    expect(rest).toEqual(first.data);
+    expect(typeof cachedAt).toBe("string");
+    expect(data.request).toMatchObject({ steer: "something warm" });
+    expect(composeSuggestionsMock).toHaveBeenCalledTimes(1);
+    expect(usageMocks.record).toHaveBeenCalledTimes(1);
+  });
+
+  it("reopening shows nothing once the day's logged food changed", async () => {
+    const h = await app();
+    await h.handle(post(BODY));
+    entryMocks.listByDate.mockResolvedValue([ENTRY, { ...ENTRY, id: "e2" }]);
+    const res = await h.handle(reopen());
+    expect(await res.json()).toEqual({ data: null });
+  });
+
+  it("empty answers (no AI call) are not kept", async () => {
+    targetMocks.get.mockResolvedValue(null);
+    const h = await app();
+    const res = await h.handle(post(BODY));
+    expect(((await res.json()) as any).data.emptyReason).toBe("no_targets");
+    expect(fakeResultCache.store).not.toHaveBeenCalled();
+  });
+
+  it("a failed AI call is not kept", async () => {
+    composeSuggestionsMock.mockRejectedValue(
+      new (
+        await import("../../../../services/aiBedrockClient")
+      ).AiUnavailableError("down"),
+    );
+    const h = await app();
+    const res = await h.handle(post(BODY));
+    expect(res.status).toBe(503);
+    expect(fakeResultCache.store).not.toHaveBeenCalled();
+  });
+
+  it("a failed cache write still answers", async () => {
+    fakeResultCache.store.mockRejectedValueOnce(new Error("db down"));
+    const h = await app();
+    const res = await h.handle(post(BODY));
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).data.suggestions).toHaveLength(1);
   });
 });

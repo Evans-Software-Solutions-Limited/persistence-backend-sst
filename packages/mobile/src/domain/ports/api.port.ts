@@ -44,6 +44,8 @@ import type {
   PlanSwapInput,
   PlanSwapResult,
   SetMealprintPreferencesInput,
+  RecentMealprint,
+  RecentMealprintKind,
 } from "@/domain/models/mealprint";
 import type { ProfilePageData } from "@/domain/models/profilePage";
 import type {
@@ -2094,6 +2096,18 @@ export interface ApiPort extends ReferralsPort {
    * from whoever holds it (signed out while offline). Unknown tokens are fine.
    */
   releaseChatDevice(token: string): Promise<Result<void, ApiError>>;
+
+  // -- PER-157: reopening Mealprint shows the last result --
+
+  /**
+   * `GET /nutrition/ai/mealprint/recent?kind=&date=`: the newest stored One
+   * meal or Whole day result for the day, or null when there's none that
+   * still fits. No AI call, no cost. 402 without Premium+.
+   */
+  getRecentMealprint(
+    kind: RecentMealprintKind,
+    date: string,
+  ): Promise<Result<RecentMealprint | null, ApiError>>;
 }
 
 /** A refused settings save, with what the server said. */
