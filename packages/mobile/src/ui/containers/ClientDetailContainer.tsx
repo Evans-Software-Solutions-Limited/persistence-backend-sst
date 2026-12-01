@@ -43,6 +43,7 @@ import { ClientResourcesContainer } from "@/ui/containers/coachResources/ClientR
 import { ClientSettingsContainer } from "@/ui/containers/coachClients/ClientSettingsContainer";
 import { firstName } from "@/domain/services/coachClientProfiles.service";
 import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientNutritionContainer";
+import { ThisWeekBandPresenter } from "@/ui/presenters/coach/AdherencePresenters";
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
@@ -102,6 +103,12 @@ export function buildClientBodyTrend(
  * container fetches it directly, refreshing all three on re-focus + after an
  * assign / weight-log / sheet submit.
  */
+/** "09:14" for an ISO time, on the phone's clock. */
+export function clockOf(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
 export function ClientDetailContainer() {
   const router = useRouter();
   const {
@@ -442,6 +449,15 @@ export function ClientDetailContainer() {
     [id, openNoteEdit, refreshAll],
   );
 
+  // PER-127: offline, the This week band says when its figures were read.
+  const syncedAt =
+    !online && id && session?.userId
+      ? storage.getClientDetailAge(session.userId, id)
+      : null;
+  const thisWeekOffline = syncedAt
+    ? `Offline · as of ${clockOf(syncedAt)}`
+    : null;
+
   return (
     <ClientDetailPresenter
       detail={detail.data}
@@ -492,6 +508,14 @@ export function ClientDetailContainer() {
                   onOpenTraining={() => setTab("training")}
                 />
               ),
+              // PER-127 (C10m): per tracked area, from the cached detail.
+              thisWeek: detail.data ? (
+                <ThisWeekBandPresenter
+                  last7Days={detail.data.last7Days}
+                  offlineLine={thisWeekOffline}
+                  onOpenSettings={() => setTab("settings")}
+                />
+              ) : undefined,
             }
           : undefined
       }

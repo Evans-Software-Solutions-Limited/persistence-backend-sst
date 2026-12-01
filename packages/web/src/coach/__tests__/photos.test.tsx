@@ -375,3 +375,66 @@ describe("Client → Photos (C3.4a)", () => {
     );
   });
 });
+
+describe("a refusal sticks (PER-160)", () => {
+  it("loaded, then refused, then offline: still refused, never the old photos", async () => {
+    let answer: "ok" | "ended" | "offline" = "ok";
+    const { queryClient, photos } = open(async () => {
+      if (answer === "ended") throw apiError(403, { code: "not_your_client" });
+      if (answer === "offline") throw apiError(0, null, true);
+      return CANVAS;
+    });
+    await screen.findByText("6 sets · every 1–2 weeks");
+    answer = "ended";
+    await queryClient.refetchQueries({ queryKey: photosKey(CLIENT_ID) });
+    expect(await screen.findByText("Coaching has ended")).toBeTruthy();
+    // Offline now: the next read fails, but the old photos must not come back.
+    answer = "offline";
+    setOnline(false);
+    const before = photos.clientPhotos.mock.calls.length;
+    await queryClient.refetchQueries({ queryKey: photosKey(CLIENT_ID) });
+    await waitFor(() =>
+      expect(photos.clientPhotos.mock.calls.length).toBeGreaterThan(before),
+    );
+    expect(screen.getByText("Coaching has ended")).toBeTruthy();
+    expect(screen.queryByText("6 sets · every 1–2 weeks")).toBeNull();
+    expect(screen.queryByText(/Offline · showing Sam's photos/)).toBeNull();
+    expect(screen.queryAllByRole("img")).toHaveLength(0);
+    // A server failure doesn't bring them back either.
+    setOnline(true);
+    answer = "ok";
+    photos.clientPhotos.mockImplementation(async () => {
+      throw apiError(500, { message: "boom" });
+    });
+    await queryClient.refetchQueries({ queryKey: photosKey(CLIENT_ID) });
+    expect(screen.getByText("Coaching has ended")).toBeTruthy();
+    expect(screen.queryByText("6 sets · every 1–2 weeks")).toBeNull();
+    // Only a read that succeeds replaces the refusal.
+    photos.clientPhotos.mockImplementation(async () => CANVAS);
+    await queryClient.refetchQueries({ queryKey: photosKey(CLIENT_ID) });
+    expect(await screen.findByText("6 sets · every 1–2 weeks")).toBeTruthy();
+    expect(screen.queryByText("Coaching has ended")).toBeNull();
+  });
+
+  it("an older 200 that lands after a newer refusal doesn't bring photos back", async () => {
+    let late: ((p: ClientPhotos) => void) | null = null;
+    let n = 0;
+    const { queryClient } = open(() => {
+      n += 1;
+      if (n === 1) return Promise.resolve(CANVAS);
+      if (n === 2) return new Promise<ClientPhotos>((res) => (late = res));
+      return Promise.reject(apiError(403, { code: "not_your_client" }));
+    });
+    await screen.findByText("6 sets · every 1–2 weeks");
+    // A slow read starts, then a newer one is refused.
+    void queryClient.refetchQueries({ queryKey: photosKey(CLIENT_ID) });
+    await waitFor(() => expect(late).not.toBeNull());
+    await queryClient.refetchQueries({ queryKey: photosKey(CLIENT_ID) });
+    expect(await screen.findByText("Coaching has ended")).toBeTruthy();
+    // The older read answers 200 last.
+    late!(CANVAS);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.getByText("Coaching has ended")).toBeTruthy();
+    expect(screen.queryByText("6 sets · every 1–2 weeks")).toBeNull();
+  });
+});

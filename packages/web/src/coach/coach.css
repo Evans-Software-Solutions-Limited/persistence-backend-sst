@@ -1444,6 +1444,62 @@ input.pick {
   padding: 4px 0 18px;
 }
 
+/* PER-127: per-area adherence (C8 column, C3 band, C3.2 list). */
+.persistence-coach .adh {
+  display: grid;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.persistence-coach .adh b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.persistence-coach .week-band {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 6px 0 8px;
+}
+.persistence-coach .week-cell {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.persistence-coach .week-cell b {
+  font-size: 20px;
+  color: var(--ink);
+}
+.persistence-coach table.ate {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.persistence-coach table.ate th,
+.persistence-coach table.ate td {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.persistence-coach table.ate th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+.persistence-coach table.ate thead th {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.persistence-coach table.ate tr[data-result="notLogged"] td,
+.persistence-coach table.ate tr[data-result="beforeCoaching"] td,
+.persistence-coach table.ate tr[data-result="noTarget"] td {
+  color: var(--muted);
+}
+
 /* PER-140: C3.1a Programmes in order with Next. */
 .persistence-coach .cp-headrow {
   display: flex;

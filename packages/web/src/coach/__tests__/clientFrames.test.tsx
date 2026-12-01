@@ -87,9 +87,9 @@ describe("Client Overview (C3)", () => {
       "Coach notes",
     ]);
     expect(within(frame).getByText("Lean bulk · Wk 6 / 12")).toBeTruthy();
-    // Every slot not built yet says so; Programmes has data, and PER-142
-    // fills Muscles.
-    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(9);
+    // Every slot not built yet says so; Programmes has data, PER-142 fills
+    // Muscles and PER-127 fills This week.
+    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(8);
   });
 
   it("section links go to the client's tabs", async () => {
@@ -234,7 +234,7 @@ describe("Clients list expandable rows (C8a)", () => {
       within(area)
         .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(["AI weekly summary"]);
+    ).toEqual(["AI weekly summary", "This week"]);
     // PER-142 fills the muscles slot (no training this week here).
     expect(within(area).getAllByText(NOT_YET)).toHaveLength(1);
     expect(
