@@ -94,12 +94,21 @@ export function useCoachClientWeeklySummary(
   clientId: string,
 ): CachedResourceState<CoachWeeklySummary> {
   const r = useCachedResource<CoachWeeklySummary>({
-    read: (s, uid) => ({
-      value: s.getCachedCoachClientWeeklySummary(uid, clientId),
-      isStale: true,
-    }),
+    read: (s, uid) => {
+      const saved = s.getCachedCoachClientWeeklySummary(uid, clientId);
+      // "Generating" is a moment, not a summary: never shown from the cache.
+      return {
+        value: saved?.state === "generating" ? null : saved,
+        isStale: true,
+      };
+    },
     fetcher: (api) => api.getCoachClientWeeklySummary(clientId),
-    write: (s, uid, v) => s.cacheCoachClientWeeklySummary(uid, clientId, v),
+    // Only answers worth showing offline are saved, so a "generating" reply
+    // never replaces the last summary.
+    write: (s, uid, v) => {
+      if (v.state !== "generating")
+        s.cacheCoachClientWeeklySummary(uid, clientId, v);
+    },
     enabled: clientId.length > 0,
   });
   return useDropOnRefusal(r, (s, uid) =>

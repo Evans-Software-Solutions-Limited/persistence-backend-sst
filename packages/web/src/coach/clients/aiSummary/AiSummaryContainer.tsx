@@ -63,26 +63,35 @@ export function AiSummaryContainer({
     retry: (failures, e) =>
       !(unavailable(e) || (isCoachApiError(e) && e.offline)) && failures < 2,
     // Another request is making the first summary: read again shortly.
+    // Not after a failed read: React Query keeps the "generating" data, and
+    // each poll could call the AI again. Try again reads once more.
     refetchInterval: (query) =>
-      query.state.data !== DENIED && query.state.data?.state === "generating"
+      query.state.status !== "error" &&
+      query.state.data !== DENIED &&
+      query.state.data?.state === "generating"
         ? GENERATING_REREAD_MS
         : false,
   });
   const offline = !online || (isCoachApiError(q.error) && q.error.offline);
+  // "Generating" is no answer to show once a later read failed: show why.
+  const data =
+    q.data !== DENIED && q.data?.state === "generating" && q.error
+      ? undefined
+      : q.data;
   const state: AiSummaryState =
-    q.data === DENIED
+    data === DENIED
       ? { kind: "denied" }
-      : q.data
-        ? q.data.state === "firstWeek"
+      : data
+        ? data.state === "firstWeek"
           ? {
               kind: "firstWeek",
-              firstSummaryOn: q.data.firstSummaryOn ?? null,
+              firstSummaryOn: data.firstSummaryOn ?? null,
             }
-          : q.data.state === "generating"
+          : data.state === "generating"
             ? { kind: "generating" }
             : {
                 kind: "ready",
-                summary: q.data,
+                summary: data,
                 offlineAsOf: offline ? clockTime(q.dataUpdatedAt) : null,
               }
         : q.isPending && q.fetchStatus !== "idle"

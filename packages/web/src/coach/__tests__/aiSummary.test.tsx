@@ -432,6 +432,55 @@ describe("AiSummaryContainer", () => {
     expect(summary).toHaveBeenCalledTimes(2);
   });
 
+  it("generating, then a failed re-read (503): polling stops and it's unavailable", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const summary = vi
+      .fn()
+      .mockResolvedValueOnce({ ...READY, state: "generating", headline: null })
+      .mockRejectedValue(new CoachApiError(503, { error: "ai_unavailable" }));
+    openOverview(fakeAiSummaryApi({ summary }));
+    expect(await screen.findByText("Generating today's summary…")).toBeTruthy();
+    await act(async () => {
+      vi.advanceTimersByTime(GENERATING_REREAD_MS + 50);
+    });
+    expect(
+      await screen.findByText(/The AI summary isn't available right now\./),
+    ).toBeTruthy();
+    expect(screen.queryByText("Generating today's summary…")).toBeNull();
+    expect(summary).toHaveBeenCalledTimes(2);
+    // No more polls: each one could call the AI.
+    await act(async () => {
+      vi.advanceTimersByTime(GENERATING_REREAD_MS * 4);
+    });
+    expect(summary).toHaveBeenCalledTimes(2);
+    // Try again reads once more.
+    summary.mockResolvedValueOnce(READY);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText(READY.headline!)).toBeTruthy();
+  });
+
+  it("generating, then an offline re-read: the offline line with Try again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const summary = vi
+      .fn()
+      .mockResolvedValueOnce({ ...READY, state: "generating", headline: null })
+      .mockRejectedValue(new CoachApiError(0, null, true));
+    openOverview(fakeAiSummaryApi({ summary }));
+    await screen.findByText("Generating today's summary…");
+    await act(async () => {
+      vi.advanceTimersByTime(GENERATING_REREAD_MS + 50);
+    });
+    expect(
+      await screen.findByText(
+        /You're offline\. Sam's AI summary will show when you're back online\./,
+      ),
+    ).toBeTruthy();
+    await act(async () => {
+      vi.advanceTimersByTime(GENERATING_REREAD_MS * 4);
+    });
+    expect(summary).toHaveBeenCalledTimes(2);
+  });
+
   it("the C8 row reads the summary when it opens, and Overview reuses it", async () => {
     const summary = vi.fn().mockResolvedValue(READY);
     const qc = client();

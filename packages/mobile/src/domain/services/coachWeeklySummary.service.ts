@@ -163,7 +163,9 @@ export function weeklySummaryView(p: {
   // A refusal wins over anything saved: a former client's summary never shows.
   if (error?.status === 403) return { kind: "refused" };
   const offline = !p.online || isConnection(error);
-  if (data) {
+  // "Generating" is no answer to show once a later read failed: say why,
+  // with Try again (the re-read timer only runs on a fresh answer).
+  if (data && !(data.state === "generating" && error)) {
     if (data.state === "firstWeek")
       return {
         kind: "firstWeek",

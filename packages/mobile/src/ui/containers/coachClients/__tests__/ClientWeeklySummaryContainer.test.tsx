@@ -239,6 +239,64 @@ describe("ClientWeeklySummaryContainer", () => {
     }
   });
 
+  it("a 'generating' answer is never saved for offline", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheCoachClientWeeklySummary(COACH, CLIENT, READY);
+    api.weeklySummaries.set(CLIENT, GENERATING);
+    const r = renderIn(adapters, overview());
+    await r.findByTestId("section-ai-summary-generating");
+    // The earlier saved summary stays; "generating" isn't written over it.
+    expect(
+      storage.getCachedCoachClientWeeklySummary(COACH, CLIENT)?.state,
+    ).toBe("ready");
+    r.unmount();
+    // A generating row saved by an older build isn't shown offline.
+    const second = makeAdapters();
+    mockOnline.value = false;
+    second.storage.cacheCoachClientWeeklySummary(COACH, CLIENT, GENERATING);
+    second.api.weeklySummaryFailures.push(NETWORK, NETWORK, NETWORK);
+    const offline = renderIn(second.adapters, overview());
+    expect(
+      await offline.findByText(
+        "You're offline. Sam's AI summary will show when you're back online.",
+        {},
+        { timeout: 8000 },
+      ),
+    ).toBeTruthy();
+    expect(offline.queryByTestId("section-ai-summary-generating")).toBeNull();
+  }, 15000);
+
+  it("generating, then a failed re-read: unavailable with Try again, no more reads", async () => {
+    jest.useFakeTimers();
+    try {
+      const { adapters, api } = makeAdapters();
+      api.weeklySummaries.set(CLIENT, GENERATING);
+      const r = renderIn(adapters, overview());
+      await waitFor(() =>
+        expect(r.getByTestId("section-ai-summary-generating")).toBeTruthy(),
+      );
+      api.weeklySummaryFailures.push(AI_DOWN);
+      await act(async () => {
+        jest.advanceTimersByTime(GENERATING_REREAD_MS);
+      });
+      await waitFor(() =>
+        expect(r.getByTestId("section-ai-summary-unavailable")).toBeTruthy(),
+      );
+      expect(r.queryByTestId("section-ai-summary-generating")).toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(GENERATING_REREAD_MS * 4);
+      });
+      expect(api.weeklySummaryCalls).toHaveLength(2);
+      api.weeklySummaries.set(CLIENT, READY);
+      fireEvent.press(r.getByTestId("section-ai-summary-retry"));
+      await waitFor(() =>
+        expect(r.getByTestId("section-ai-summary-headline")).toBeTruthy(),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("in a C8 row: the headline and area lines, no ask", async () => {
     const { adapters, api } = makeAdapters();
     api.weeklySummaries.set(CLIENT, READY);

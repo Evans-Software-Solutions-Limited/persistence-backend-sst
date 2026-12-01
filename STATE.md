@@ -39,6 +39,13 @@ migration or native change.
   PER-142/160); no retry on 402/429/503/offline.
 - C3.9 switches and AI gating are the server's (switched-off areas are never
   sent; 402 shows unavailable).
+- **Fix round (#604 Inspector leads on c6d2a7a):** web stops the 5 s
+  "generating" poll once a read fails (`query.state.status === "error"`),
+  so a failing re-read can't keep calling the AI, and shows unavailable /
+  error with Try again instead of "Generating…". iPhone never saves a
+  "generating" answer (nor shows one saved by an older build), and
+  `weeklySummaryView` turns generating + an error into unavailable / error
+  (offline line when offline). Tests failed first on c6d2a7a.
 - Tests: web `aiSummary.test.tsx`, `aiSummaryApi.test.ts`, `clientFrames`
   NOT_YET counts (Overview 2 → 1, row 1 → 0); iPhone presenter, container
   (loading, offline cache, refusal, 503, refresh key, generating re-read,

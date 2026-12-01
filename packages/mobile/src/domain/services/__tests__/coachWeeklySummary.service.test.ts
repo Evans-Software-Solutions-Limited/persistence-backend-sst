@@ -160,6 +160,21 @@ describe("weeklySummaryView", () => {
     });
   });
 
+  it("generating, then a failed read: unavailable or the error line, never generating", () => {
+    const generating = { ...READY, state: "generating" as const };
+    expect(view(generating, err(503))).toEqual({ kind: "unavailable" });
+    expect(view(generating, err(429))).toEqual({ kind: "unavailable" });
+    expect(view(generating, err(500, "server"))).toEqual({
+      kind: "error",
+      offline: false,
+    });
+    expect(view(generating, err(0, "network"))).toEqual({
+      kind: "error",
+      offline: true,
+    });
+    expect(view(generating, null, false)).toEqual({ kind: "generating" });
+  });
+
   it("a refusal wins over the saved copy", () => {
     expect(view(READY, err(403))).toEqual({ kind: "refused" });
     expect(view(null, err(403))).toEqual({ kind: "refused" });
