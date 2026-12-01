@@ -13,6 +13,10 @@ import { PlanEditorContainer } from "./nutrition/PlanEditorContainer";
 import { SetupContainer } from "./setup/SetupContainer";
 import { CoachLayout } from "./shell/CoachLayout";
 import { CoachCallback, CoachSignIn } from "./shell/CoachSignIn";
+import {
+  CoachForgotPassword,
+  CoachSetPassword,
+} from "./shell/CoachPasswordReset";
 import { WhoContainer } from "./who/WhoContainer";
 import { MessagesPage } from "./chat/MessagesPage";
 import { NotificationSettingsContainer } from "./notifications/NotificationSettingsContainer";
@@ -44,6 +48,9 @@ export default function CoachApp() {
     <Routes>
       <Route path="login" element={<CoachSignIn />} />
       <Route path="callback" element={<CoachCallback />} />
+      {/* PER-162: forgot password, as on the app. */}
+      <Route path="forgot-password" element={<CoachForgotPassword />} />
+      <Route path="reset-password" element={<CoachSetPassword />} />
       <Route element={<CoachLayout />}>
         {/* PER-131: the workspace opens on Today (Brad, 29 Nov). */}
         <Route index element={<Navigate to="/coach/today" replace />} />

@@ -2,7 +2,9 @@ import { decodeJwtPayload, supabaseConfig } from "@/admin/adminAuth";
 
 /**
  * Coach sign-in for the web workspace (PER-124). Same GoTrue magic-link flow
- * as the admin panel (`admin/adminAuth.ts`), with two differences:
+ * as the admin panel (`admin/adminAuth.ts`), plus email and password with a
+ * password reset, as on the app (PER-162). Two differences from the admin
+ * panel:
  *
  * - the session lives in `localStorage`, because coaches use the workspace
  *   every day and expect to stay signed in (the admin panel is per tab on
@@ -40,16 +42,21 @@ export function sessionFromTokens(
 export function parseCallbackHash(hash: string): {
   session: CoachSession | null;
   error: string | null;
+  /** True for a password reset link (PER-162): set a new password next. */
+  recovery: boolean;
 } {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
+  const recovery = params.get("type") === "recovery";
   const error = params.get("error_description") ?? params.get("error");
-  if (error) return { session: null, error };
+  if (error) return { session: null, error, recovery };
   const access = params.get("access_token");
-  if (!access) return { session: null, error: "The link is missing its token" };
+  if (!access) {
+    return { session: null, error: "The link is missing its token", recovery };
+  }
   const session = sessionFromTokens(access, params.get("refresh_token"));
   return session
-    ? { session, error: null }
-    : { session: null, error: "The link's token couldn't be read" };
+    ? { session, error: null, recovery }
+    : { session: null, error: "The link's token couldn't be read", recovery };
 }
 
 function storage(): Storage | null {
@@ -110,6 +117,171 @@ export async function sendMagicLink(
       res.status === 422 || res.status === 400
         ? "We couldn't send a link to that address"
         : `Sign-in failed (${res.status})`,
+    );
+  }
+}
+
+// ─── Password sign in and reset (PER-162) ────────────────────────────────────
+//
+// The same GoTrue endpoints the app's supabase-js calls use
+// (`signInWithPassword`, `resetPasswordForEmail`, `updateUser`), sent by hand
+// like the magic link above, so the website needs no Supabase client.
+
+/** Which sign-in field a refusal belongs on. */
+export type CoachAuthField = "email" | "password";
+
+/**
+ * A refusal from GoTrue, with the field it belongs on (null: a banner). The
+ * message is GoTrue's own text, which is what the app shows (supabase-js
+ * `error.message`), e.g. "Invalid login credentials".
+ */
+export class CoachAuthError extends Error {
+  readonly field: CoachAuthField | null;
+  readonly code: string | null;
+  constructor(
+    message: string,
+    field: CoachAuthField | null,
+    code: string | null = null,
+  ) {
+    super(message);
+    this.name = "CoachAuthError";
+    this.field = field;
+    this.code = code;
+  }
+}
+
+const NOT_SET_UP = "Sign-in isn't set up for this site yet";
+
+/** GoTrue's error code and message, from either reply shape it uses. */
+async function goTrueError(
+  res: Response,
+): Promise<{ code: string | null; message: string | null }> {
+  let body: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = await res.json();
+    if (parsed && typeof parsed === "object") {
+      body = parsed as Record<string, unknown>;
+    }
+  } catch {
+    // Not JSON: no code and no message.
+  }
+  const text = (v: unknown) => (typeof v === "string" && v ? v : null);
+  return {
+    // Newer GoTrue: { error_code, msg }; older: { error, error_description }.
+    code: text(body.error_code) ?? text(body.error),
+    message:
+      text(body.msg) ?? text(body.error_description) ?? text(body.message),
+  };
+}
+
+/** GoTrue codes meaning the email and password don't match an account. */
+const BAD_CREDENTIALS = new Set(["invalid_credentials", "invalid_grant"]);
+/** GoTrue codes about a new password itself. */
+const BAD_NEW_PASSWORD = new Set(["weak_password", "same_password"]);
+/** GoTrue codes about the email address itself. */
+const BAD_EMAIL = new Set(["email_address_invalid", "validation_failed"]);
+
+/**
+ * Sign in with email and password (the app's `signInWithPassword`). Returns
+ * the session; a refusal throws `CoachAuthError` naming its field.
+ */
+export async function signInWithPassword(
+  email: string,
+  password: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<CoachSession> {
+  const cfg = supabaseConfig();
+  if (!cfg) throw new CoachAuthError(NOT_SET_UP, null);
+  const res = await fetchImpl(`${cfg.url}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: cfg.anonKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  if (!res.ok) {
+    const { code, message } = await goTrueError(res);
+    if (code && BAD_CREDENTIALS.has(code)) {
+      throw new CoachAuthError(
+        message ?? "Invalid login credentials",
+        "password",
+        code,
+      );
+    }
+    if (code === "email_not_confirmed" || (code && BAD_EMAIL.has(code))) {
+      throw new CoachAuthError(message ?? "Sign in failed", "email", code);
+    }
+    throw new CoachAuthError(
+      message ?? `Sign-in failed (${res.status})`,
+      null,
+      code,
+    );
+  }
+  const body = (await res.json()) as {
+    access_token?: unknown;
+    refresh_token?: unknown;
+  };
+  const session =
+    typeof body.access_token === "string"
+      ? sessionFromTokens(
+          body.access_token,
+          typeof body.refresh_token === "string" ? body.refresh_token : null,
+        )
+      : null;
+  if (!session) throw new CoachAuthError("Sign in failed", null);
+  return session;
+}
+
+/**
+ * Send the password reset email (the app's `resetPasswordForEmail`). Its link
+ * comes back to `redirectTo` with a recovery session in the hash.
+ */
+export async function sendPasswordReset(
+  email: string,
+  redirectTo: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const cfg = supabaseConfig();
+  if (!cfg) throw new CoachAuthError(NOT_SET_UP, null);
+  const res = await fetchImpl(
+    `${cfg.url}/auth/v1/recover?redirect_to=${encodeURIComponent(redirectTo)}`,
+    {
+      method: "POST",
+      headers: { apikey: cfg.anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    },
+  );
+  if (!res.ok) {
+    const { code, message } = await goTrueError(res);
+    throw new CoachAuthError(
+      message ?? "Failed to send reset link",
+      code && BAD_EMAIL.has(code) ? "email" : null,
+      code,
+    );
+  }
+}
+
+/** Set a new password on the signed-in account (the app's `updateUser`). */
+export async function updatePassword(
+  accessToken: string,
+  password: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  const cfg = supabaseConfig();
+  if (!cfg) throw new CoachAuthError(NOT_SET_UP, null);
+  const res = await fetchImpl(`${cfg.url}/auth/v1/user`, {
+    method: "PUT",
+    headers: {
+      apikey: cfg.anonKey,
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) {
+    const { code, message } = await goTrueError(res);
+    throw new CoachAuthError(
+      message ?? "Failed to set new password",
+      code && BAD_NEW_PASSWORD.has(code) ? "password" : null,
+      code,
     );
   }
 }

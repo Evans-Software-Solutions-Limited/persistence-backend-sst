@@ -1,5 +1,41 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-01 — Coach website sign in: password, forgot password, branded magic-link email ([PER-162](https://linear.app/evans-software-solutions/issue/PER-162); branch `claude/per-162-coach-sign-in`)
+
+Web only (`packages/web/src/coach`), plus a template test and docs. No
+backend, endpoint, migration, native or Supabase project change.
+
+- **Password sign in** on `/coach/login`, alongside the magic link: Email,
+  Password, "Forgot password?", **Sign In**, "or", **Email me a sign-in link**.
+  One react-hook-form; the resolver checks email + password for Sign In and
+  only the email for the magic link (a ref records which button submitted).
+  Calls GoTrue directly like the magic link (`coachAuth.ts`):
+  `signInWithPassword` → `POST /auth/v1/token?grant_type=password`. Refusals
+  are `CoachAuthError { field }`: `invalid_credentials`/`invalid_grant` → the
+  Password field, `email_not_confirmed`/`validation_failed`/`email_address_invalid`
+  → the Email field, anything else → the banner, always with GoTrue's own
+  message (what the app shows). Success saves the session and opens Today;
+  `CoachLayout` still gates role + coach subscription (PER-146).
+- **Forgot password** (`shell/CoachPasswordReset.tsx`), the app's flow and
+  copy: `/coach/forgot-password` → `POST /auth/v1/recover?redirect_to=…/coach/callback`;
+  the callback reads `type=recovery` (`parseCallbackHash().recovery`) and goes
+  to `/coach/reset-password` (new + confirm, min 6, must match) →
+  `PUT /auth/v1/user` → Today. Reset page without a session → forgot password.
+  `weak_password`/`same_password` → the New password field.
+- **Magic-link email:** the branded template already existed in the repo
+  (`supabase/templates/magic_link.html`, generated from `emailShell.ts` by
+  `bun run email:templates`, in sync), but hosted Supabase still sends its
+  default. Paste steps for staging + production (Magic link and Reset
+  password templates) are in `docs/transactional-emails.md` § "Pasting the
+  sign-in emails into Supabase". New `scripts/__tests__/magic-link-template.test.ts`
+  checks the magic-link and recovery header/footer equal a real founding
+  invite email's, plus the brand pieces and `{{ .ConfirmationURL }}`.
+- **Brad, by hand:** paste the two templates per project; confirm hosted
+  email OTP expiry is 1 hour; `/coach/callback` is already allow-listed for
+  the magic link (reset reuses it).
+- **Checks:** prettier; web typecheck, lint, build, test:unit (125 files,
+  2473 tests); scripts typecheck, lint, test:unit.
+
 ### 2026-11-30 — APP-B1 per-area adherence on coach web + iPhone ([PER-127](https://linear.app/evans-software-solutions/issue/PER-127); branch `claude/per-127-per-area-adherence`)
 
 Screens only, reading PER-114's one calculation (`computeAdherence`). No
