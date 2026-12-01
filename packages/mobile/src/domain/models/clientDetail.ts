@@ -12,6 +12,8 @@
  * `useGetClientDetail` (cache-first) and `<ClientDetailPresenter>`.
  */
 
+import type { AdherenceByArea, Last7Days } from "./adherence";
+
 /** Module a — one adherence category row (design.md § Module a). */
 export type AdherenceCategory = {
   label: string;
@@ -160,4 +162,8 @@ export type ClientDetail = {
   thisWeek: ClientDetailThisWeek;
   recentSessions: ClientDetailRecentSession[];
   notes: ClientDetailNote[];
+  /** PER-114: per tracked area (absent from older servers and caches). */
+  adherenceByArea?: AdherenceByArea;
+  /** PER-114: the last 7 days by area, for the C3 This week band (PER-127). */
+  last7Days?: Last7Days;
 };

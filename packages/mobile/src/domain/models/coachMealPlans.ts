@@ -1,5 +1,6 @@
 import { MEAL_PLAN_LIMITS } from "@persistence/form-limits";
 import type { NutritionPlan, PlanAssignmentStatus } from "./nutritionPlans";
+import type { CalorieDay } from "./adherence";
 
 /**
  * Coach meal plans on a client (PER-135, canvas C1 / C3.2, Design D).
@@ -49,6 +50,8 @@ export type CoachCalorieAdherence = {
   daysOnTarget: number;
   daysCounted: number;
   daysNotLogged: number;
+  /** PER-127: one row per day for "What Sam ate" (absent from older servers). */
+  perDay?: CalorieDay[];
 };
 
 /** `POST /trainers/me/clients/:clientId/recipes/:recipeId/share`. */

@@ -30,6 +30,15 @@ export type CoachClientPhotosState = {
 const NO_SETS: ProgressPhotoSet[] = [];
 
 /**
+ * PER-160: refusals seen per coach and client, from any screen (the tab and
+ * compare each read). A read that started before a refusal can't apply its
+ * success afterwards, so a stale 200 never brings back photos a refusal
+ * cleared, even one read by another screen.
+ */
+const refusals = new Map<string, number>();
+const refusalsOf = (key: string) => refusals.get(key) ?? 0;
+
+/**
  * PER-138 (APP-F2): a client's progress photos for their coach (C3.4). Shows
  * the last read at once (offline too), then reads again on every open and
  * every 4 minutes, so the 5-minute view links are fresh; images are cached
@@ -58,6 +67,8 @@ export function useCoachClientPhotos(
   const [isRefreshing, setRefreshing] = useState(false);
   const current = useRef({ userId, clientId, mounted: true });
   const inflight = useRef<string | null>(null);
+  /** Each read's number; only the latest read's answer is applied. */
+  const latest = useRef(0);
 
   useEffect(() => {
     current.current = { userId, clientId, mounted: true };
@@ -73,12 +84,33 @@ export function useCoachClientPhotos(
     const key = `${userId}|${clientId}`;
     if (!userId || !clientId || inflight.current === key) return;
     inflight.current = key;
+    const mine = ++latest.current;
+    const seen = refusalsOf(key);
     setRefreshing(true);
     const result = await api.getCoachClientProgressPhotos(clientId);
     if (inflight.current === key) inflight.current = null;
+    // A refusal clears the saved photos and counts, whatever is on screen
+    // now: both are keyed by the coach and client this read was for, so a
+    // 403 landing after the screen closed or switched client still applies.
+    const refusal = !result.ok && result.error.denial;
+    if (refusal) {
+      refusals.set(key, refusalsOf(key) + 1);
+      storage.clearCachedCoachClientPhotos(userId, clientId);
+    }
     const now = current.current;
-    // A late answer for another coach or client, or after leaving, is dropped.
+    // A late answer for another coach or client, or after leaving, isn't
+    // shown.
     if (!now.mounted || now.userId !== userId || now.clientId !== clientId) {
+      return;
+    }
+    // A refusal is always applied: clearing is the safe direction. Any other
+    // answer from a read a newer one replaced is dropped, and so is a success
+    // from a read that started before a refusal, so an older 200 can't bring
+    // back photos a newer refusal cleared.
+    const older = mine !== latest.current;
+    const overtaken = result.ok && refusalsOf(key) !== seen;
+    if (!refusal && (older || overtaken)) {
+      if (!older) setRefreshing(false);
       return;
     }
     setRefreshing(false);
@@ -88,7 +120,6 @@ export function useCoachClientPhotos(
       setDenial(null);
       setError(null);
     } else if (result.error.denial) {
-      storage.clearCachedCoachClientPhotos(userId, clientId);
       setData(null);
       setDenial(result.error.denial);
       setError(null);

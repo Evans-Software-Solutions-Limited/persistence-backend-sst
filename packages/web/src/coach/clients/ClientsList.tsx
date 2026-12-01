@@ -1,15 +1,17 @@
 import { Fragment, type MouseEvent, type ReactNode } from "react";
 import { Link } from "react-router";
+import type { AdherenceByArea } from "../api/types";
 import type { InviteState } from "../lib/setup";
 import { firstName } from "../lib/people";
 import { IconChat, IconChevronDown, IconClock, IconPlus } from "../ui/icons";
 import { Avatar, Notice, OfflineBanner } from "../ui/parts";
+import { AdherenceCell } from "./Adherence";
 import { Slot } from "./frame";
 
 /**
  * Clients (C11e on C8): Invited above Active. Active rows keep the C8 columns
- * the web has data for (client, programme, last active); Check-in and
- * Adherence arrive with PER-129 and PER-127.
+ * the web has data for (client, programme, last active) and, from PER-127,
+ * per-area Adherence (one line per tracked area, never a blended score).
  *
  * PER-151 (C8a): clicking an active row opens the client; its expand control
  * opens the row's area below it, one row at a time.
@@ -25,6 +27,10 @@ export interface ClientRowSlots {
   aiSummary?: ReactNode;
   /** PER-142: the small Worked map, top muscles and "+N more". */
   muscles?: ReactNode;
+  /** PER-127: "This week", each tracked area's line. */
+  thisWeek?: ReactNode;
+  /** PER-127: the "Next session" and "Weight" lines. */
+  facts?: ReactNode;
 }
 
 export interface InvitedRow {
@@ -41,6 +47,8 @@ export interface ActiveRow {
   initials: string;
   programLabel: string | null;
   lastActive: string | null;
+  /** PER-127: the roster's per-area adherence (absent from older servers). */
+  adherenceByArea?: AdherenceByArea | null;
 }
 
 export interface ClientsListViewProps {
@@ -213,6 +221,7 @@ export function ClientsListView({
                 <th scope="col">Client</th>
                 <th scope="col">Programmes</th>
                 <th scope="col">Active</th>
+                <th scope="col">Adherence</th>
                 <th scope="col">
                   <span className="sr-only">More</span>
                 </th>
@@ -245,6 +254,9 @@ export function ClientsListView({
                       </td>
                       <td>{r.programLabel ?? "No programme"}</td>
                       <td className="mono">{r.lastActive ?? "–"}</td>
+                      <td>
+                        <AdherenceCell byArea={r.adherenceByArea} />
+                      </td>
                       <td style={{ width: 44 }}>
                         <button
                           type="button"
@@ -260,7 +272,7 @@ export function ClientsListView({
                     </tr>
                     {open && (
                       <tr className="roster-area">
-                        <td colSpan={4} id={areaId}>
+                        <td colSpan={5} id={areaId}>
                           <ExpandedRow
                             clientId={r.clientId}
                             name={r.name}
@@ -280,7 +292,10 @@ export function ClientsListView({
   );
 }
 
-/** C8a expanded row: AI summary and muscles side by side, then Open and Message. */
+/**
+ * C8a expanded row: AI summary and muscles side by side, then This week and
+ * the Next session / Weight lines (PER-127), then Open and Message.
+ */
 function ExpandedRow({
   clientId,
   name,
@@ -308,6 +323,8 @@ function ExpandedRow({
           />
         </div>
       </div>
+      {slots.thisWeek}
+      {slots.facts}
       <div className="footer-bar" style={{ marginTop: 12 }}>
         <Link className="btn v sm" to={`/coach/clients/${clientId}`}>
           Open {firstName(name)}

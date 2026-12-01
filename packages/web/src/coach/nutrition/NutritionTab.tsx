@@ -1,4 +1,5 @@
 import type {
+  CalorieAdherence,
   ClientPlanAssignment,
   ClientTarget,
   LibraryPlan,
@@ -14,6 +15,7 @@ import {
 import { IconPlus } from "../ui/icons";
 import { Dialog, Notice, OfflineBanner } from "../ui/parts";
 import { PlanWheel } from "./PlanWheel";
+import { WhatTheyAte } from "./WhatTheyAte";
 
 export interface NutritionTabProps {
   clientFirst: string;
@@ -41,6 +43,11 @@ export interface NutritionTabProps {
   onAskRemove: (assignmentId: string) => void;
   onCancelRemove: () => void;
   onConfirmRemove: () => void;
+  /**
+   * PER-127: the full calorie report, for "What Sam ate · 7 days". When it
+   * has days, it takes the place of the one-line `calories` section.
+   */
+  calorieDays?: CalorieAdherence | null;
 }
 
 const TONE: Record<"ok" | "warn" | "idle", string> = {
@@ -168,12 +175,14 @@ export function NutritionTab(p: NutritionTabProps) {
             </button>
           </section>
 
-          {p.calories && (
+          {p.calorieDays?.perDay?.length ? (
+            <WhatTheyAte clientFirst={p.clientFirst} calories={p.calorieDays} />
+          ) : p.calories ? (
             <section aria-label="Adherence" className="sec-block">
               <span className="st">Calories · last 7 days</span>
               <p style={{ margin: "6px 0 0" }}>{p.calories}</p>
             </section>
-          )}
+          ) : null}
         </div>
 
         <aside className="side" aria-label="Meal plan">
