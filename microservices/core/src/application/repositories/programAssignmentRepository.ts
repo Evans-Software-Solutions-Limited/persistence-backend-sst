@@ -839,18 +839,24 @@ export class ProgramAssignmentRepository {
    * `HomeReadRepository.getTodaysTraining`, scoped to `(trainerId, clientId)`
    * so the coach sees exactly the rows they can act on (swap / start-live). The
    * handler gates with `assertTrainerCanActForClient` first.
+   *
+   * PER-140: `singlesOnly` keeps only single workouts
+   * (`program_assignment_id IS NULL`), so a long sequence programme can't
+   * fill the limit and push them off the coach's Programmes tab.
    */
   async listOpenAssignmentsForClient(
     trainerId: string,
     clientId: string,
     limit = 20,
     tx?: DbOrTx,
+    options: { singlesOnly?: boolean } = {},
   ): Promise<CoachClientAssignment[]> {
     const assignments = await this.listOpenAssignmentsForRelationships(
       [trainerId],
       clientId,
       limit,
       tx,
+      options,
     );
     return assignments.get(trainerId) ?? [];
   }
@@ -861,6 +867,7 @@ export class ProgramAssignmentRepository {
     clientId: string,
     limitPerTrainer = 20,
     tx?: DbOrTx,
+    options: { singlesOnly?: boolean } = {},
   ): Promise<Map<string, CoachClientAssignment[]>> {
     const uniqueTrainerIds = [...new Set(trainerIds)];
     if (uniqueTrainerIds.length === 0) return new Map();
@@ -892,6 +899,7 @@ export class ProgramAssignmentRepository {
           AND ${workoutAssignments.clientId} = ${clientId}
           AND ${workoutAssignments.status} = 'assigned'
           AND ${workoutAssignments.showInPlan} = true
+          ${options.singlesOnly ? sql`AND ${workoutAssignments.programAssignmentId} IS NULL` : sql``}
       )
       SELECT
         "trainerId",

@@ -9,7 +9,9 @@ import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNet
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { TrainOverviewPresenterProps } from "@/ui/presenters/TrainOverviewPresenter";
-import type { HomePayload } from "@/domain/models/progress";
+import type { HomePayload, TodaysTrainingItem } from "@/domain/models/progress";
+import type { WorkoutSession } from "@/domain/models/session";
+import { noteSessionSynced } from "@/domain/services/programmeOrder.service";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -38,6 +40,11 @@ jest.mock("@/ui/presenters/TrainOverviewPresenter", () => ({
     captured.props = props;
     return null;
   },
+}));
+
+const mockCapGate = { isOverLimit: false, onLocked: jest.fn() };
+jest.mock("@/ui/hooks/useWorkoutTotalCapGate", () => ({
+  useWorkoutTotalCapGate: () => mockCapGate,
 }));
 
 /* eslint-disable import/first */
@@ -119,6 +126,8 @@ describe("<TrainOverviewContainer>", () => {
   beforeEach(() => {
     captured.props = null;
     mockPush.mockReset();
+    mockCapGate.isOverLimit = false;
+    mockCapGate.onLocked.mockReset();
     jest.restoreAllMocks();
   });
 
@@ -226,5 +235,323 @@ describe("<TrainOverviewContainer>", () => {
     expect((adapters.api as InMemoryApiAdapter).analyticsEvents).toContainEqual(
       { name: "coaching_overview_opened" },
     );
+  });
+});
+
+// ── PER-140: programmes in order with Next ─────────────────────────────────
+
+const seqRow = (
+  i: number,
+  workoutId: string,
+  name: string,
+): TodaysTrainingItem => ({
+  assignmentId: `wa-${i}`,
+  workoutId,
+  name,
+  estimatedDurationMinutes: 50,
+  dueDate: null,
+  assignedByType: "personal_trainer",
+  assignedByName: "Ellie Hart",
+  sequenceIndex: i,
+});
+
+const DATED: TodaysTrainingItem = {
+  assignmentId: "wa-dated",
+  workoutId: "w-old",
+  name: "Old plan day",
+  estimatedDurationMinutes: 40,
+  dueDate: "2026-11-30",
+  assignedByType: "personal_trainer",
+  assignedByName: "Ellie Hart",
+};
+
+function sequenceRelationship(rows: TodaysTrainingItem[]) {
+  return [
+    {
+      relationshipId: "rel-1",
+      trainerId: "coach-a",
+      trainerName: "Ellie Hart",
+      trainerRole: "personal_trainer",
+      trainerAvatarUrl: null,
+      status: "active" as const,
+      relationshipReason: null,
+      since: "2026-06-01T00:00:00.000Z",
+      initiatedBy: "trainer" as const,
+      assignment: {
+        activeProgramme: {
+          assignmentId: "pa-1",
+          programId: "p-1",
+          name: "Lean bulk",
+          week: 1,
+          totalWeeks: 12,
+          endDate: null,
+          startDate: "2026-11-01",
+          assignedByName: "Ellie Hart",
+          scheduleMode: "sequence" as const,
+          nextAssignmentId: "wa-0",
+          weekOfProgramme: { week: 6, of: 12 },
+        },
+        upcomingWorkouts: rows,
+        habits: [],
+        nutritionTarget: null,
+        activeGoal: null,
+        visibleBriefs: [],
+      },
+    },
+  ];
+}
+
+function finished(id: string, workoutId: string): WorkoutSession {
+  const now = new Date().toISOString();
+  return {
+    id,
+    userId: USER,
+    workoutId,
+    name: "Done",
+    status: "completed",
+    startedAt: now,
+    completedAt: now,
+    exercises: [],
+    notes: null,
+  };
+}
+
+describe("<TrainOverviewContainer> PER-140 programme order", () => {
+  beforeEach(() => {
+    captured.props = null;
+    mockPush.mockReset();
+    mockCapGate.isOverLimit = false;
+    mockCapGate.onLocked.mockReset();
+  });
+
+  it("puts the programme's workouts in order with Next first and keeps dated rows as today", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    (adapters.api as InMemoryApiAdapter).clientRelationships =
+      sequenceRelationship([
+        DATED,
+        seqRow(2, "w-c", "Upper B"),
+        seqRow(0, "w-a", "Upper A"),
+        seqRow(1, "w-b", "Lower A"),
+      ]);
+
+    renderContainer(adapters);
+
+    await waitFor(() => expect(props().inOrder).toHaveLength(3));
+    expect(props().inOrder!.map((r) => r.name)).toEqual([
+      "Upper A",
+      "Lower A",
+      "Upper B",
+    ]);
+    expect(props().todaysTraining).toEqual([DATED]);
+  });
+
+  it("moves Next on immediately when this phone finishes it offline", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    (adapters.api as InMemoryApiAdapter).clientRelationships =
+      sequenceRelationship([
+        seqRow(0, "w-a", "Upper A"),
+        seqRow(1, "w-b", "Lower A"),
+        seqRow(2, "w-c", "Upper B"),
+      ]);
+    // Finished on this phone, not yet on the server.
+    storage.saveTrainingLogEntry(USER, finished("local-s1", "w-a"));
+
+    renderContainer(adapters);
+
+    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Lower A"));
+    expect(props().inOrder).toHaveLength(2);
+  });
+
+  it("an out-of-order workout done offline leaves Next where it is", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    (adapters.api as InMemoryApiAdapter).clientRelationships =
+      sequenceRelationship([
+        seqRow(0, "w-a", "Upper A"),
+        seqRow(1, "w-b", "Lower A"),
+        seqRow(2, "w-c", "Upper B"),
+      ]);
+    storage.saveTrainingLogEntry(USER, finished("local-s2", "w-c"));
+
+    renderContainer(adapters);
+
+    await waitFor(() =>
+      expect(props().inOrder?.map((r) => r.name)).toEqual([
+        "Upper A",
+        "Lower A",
+      ]),
+    );
+  });
+
+  it("keeps Next moved on when a refresh lands before the session sync (Inspector Brad, #598)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    const api = adapters.api as InMemoryApiAdapter;
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-race", "Upper A"),
+      seqRow(1, "w-race-b", "Lower A"),
+    ]);
+    // Finished offline a minute ago; not on the server yet.
+    const done = finished("local-race", "w-race");
+    const earlier = new Date(Date.now() - 60_000).toISOString();
+    storage.saveTrainingLogEntry(USER, {
+      ...done,
+      startedAt: earlier,
+      completedAt: earlier,
+    });
+
+    renderContainer(adapters);
+    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Lower A"));
+
+    // Back online: the refresh returns before the queued session lands, so
+    // the server still has Upper A open.
+    await act(async () => {
+      props().onRefresh();
+    });
+    await waitFor(() => expect(props().isRefreshing).toBe(false));
+    expect(props().inOrder?.[0]?.name).toBe("Lower A");
+
+    // Then the session syncs and the log row takes its server id.
+    act(() => {
+      noteSessionSynced("srv-race");
+      storage.linkTrainingLogSessionId("local-race", "srv-race");
+      storage.emitChange("training_log");
+    });
+    await waitFor(() =>
+      expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]),
+    );
+  });
+
+  it("Start opens the session for Next, behind the free-tier lock", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    renderContainer(adapters);
+    await waitFor(() => expect(captured.props).not.toBeNull());
+
+    props().onStartWorkout?.("w-a");
+    expect(mockPush).toHaveBeenCalledWith("/(app)/session?workoutId=w-a");
+
+    mockCapGate.isOverLimit = true;
+    mockPush.mockReset();
+    props().onStartWorkout?.("w-a");
+    expect(mockCapGate.onLocked).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("keeps Next moved on when a refresh sent before the sync is answered after it (Inspector Brad, #598)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    const api = adapters.api as InMemoryApiAdapter;
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-slow", "Upper A"),
+      seqRow(1, "w-slow-b", "Lower A"),
+    ]);
+    const earlier = new Date(Date.now() - 60_000).toISOString();
+    storage.saveTrainingLogEntry(USER, {
+      ...finished("local-slow", "w-slow"),
+      startedAt: earlier,
+      completedAt: earlier,
+    });
+    renderContainer(adapters);
+    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Lower A"));
+
+    // Back online: a refresh is sent while the session is still queued, so
+    // the server's answer still has Upper A open (fresh objects, as JSON).
+    const stale = JSON.parse(JSON.stringify(api.clientRelationships));
+    let answer!: () => void;
+    jest.spyOn(api, "getClientRelationships").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ ok: true, value: stale });
+        }),
+    );
+    act(() => props().onRefresh());
+
+    // The session reaches the server and is renamed before the answer lands.
+    act(() => {
+      noteSessionSynced("srv-slow", {
+        at: new Date(Date.now() + 1_000).toISOString(),
+      });
+      storage.linkTrainingLogSessionId("local-slow", "srv-slow");
+      storage.emitChange("training_log");
+    });
+    await act(async () => answer());
+    await waitFor(() => expect(props().isRefreshing).toBe(false));
+    expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]);
+  });
+
+  it("a session that synced while Train wasn't watching still moves Next (Inspector Brad, #598)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    (adapters.api as InMemoryApiAdapter).clientRelationships =
+      sequenceRelationship([
+        seqRow(0, "w-miss", "Upper A"),
+        seqRow(1, "w-miss-b", "Lower A"),
+      ]);
+    renderContainer(adapters);
+    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Upper A"));
+
+    // Finished before that read was sent, synced after it. The sync layer
+    // notes it; the training log first holds it under its server id, so
+    // Train never saw it as local.
+    const earlier = new Date(Date.now() - 60_000).toISOString();
+    act(() => {
+      noteSessionSynced("srv-miss", {
+        at: new Date(Date.now() + 1_000).toISOString(),
+      });
+      storage.saveTrainingLogEntry(USER, {
+        ...finished("srv-miss", "w-miss"),
+        startedAt: earlier,
+        completedAt: earlier,
+      });
+      storage.emitChange("training_log");
+    });
+    await waitFor(() =>
+      expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]),
+    );
+  });
+
+  it("reads again when its read was sent while the session POST was in flight (Inspector Brad, #598)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    const api = adapters.api as InMemoryApiAdapter;
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-fly", "Upper A"),
+      seqRow(1, "w-fly-b", "Lower A"),
+      seqRow(2, "w-fly", "Upper A again"),
+    ]);
+    const earlier = new Date(Date.now() - 60_000).toISOString();
+    storage.saveTrainingLogEntry(USER, {
+      ...finished("local-fly", "w-fly"),
+      startedAt: earlier,
+      completedAt: earlier,
+    });
+    const getRelationships = jest.spyOn(api, "getClientRelationships");
+    renderContainer(adapters);
+    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Lower A"));
+    const reads = getRelationships.mock.calls.length;
+
+    // The shown read went out after the POST left and before it landed: the
+    // server may already have moved Next. The sync is noted around it.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+      noteSessionSynced("srv-fly", {
+        sentAt: new Date(Date.now() - 60_000).toISOString(),
+        at: new Date().toISOString(),
+      });
+      storage.linkTrainingLogSessionId("local-fly", "srv-fly");
+      storage.emitChange("training_log");
+    });
+
+    // One more read, sent after the sync, settles it; and only one.
+    await waitFor(() =>
+      expect(getRelationships.mock.calls.length).toBe(reads + 1),
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(getRelationships.mock.calls.length).toBe(reads + 1);
   });
 });

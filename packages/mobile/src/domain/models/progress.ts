@@ -89,6 +89,16 @@ export type ActiveProgramme = {
    * Null when the trainer profile has no name; absent on older cached payloads.
    */
   assignedByName?: string | null;
+  /**
+   * PER-140 (design G): `sequence` = no dates, workouts in programme order
+   * with Next; `dated` (or absent, older API / cache) = the 1.2.0 calendar
+   * programme, shown as today.
+   */
+  scheduleMode?: "dated" | "sequence";
+  /** Next's workout_assignments id (sequence only; null when all done). */
+  nextAssignmentId?: string | null;
+  /** "Week 6 of 12"; for sequence it follows Next, not the calendar. */
+  weekOfProgramme?: { week: number; of: number | null };
 };
 
 /**
@@ -111,6 +121,11 @@ export type TodaysTrainingItem = {
    * cached payloads.
    */
   assignedByName?: string | null;
+  /**
+   * PER-140: position in a `sequence` programme's order (Next = the lowest
+   * open one). Absent for dated and single workouts.
+   */
+  sequenceIndex?: number;
 };
 
 /** Aggregate cold-start payload for Home (GET /users/me/home). */

@@ -33,6 +33,25 @@ export type ProgramAssignmentEntry = {
   /** assignment_status: assigned | started | completed | skipped. */
   status: string;
   currentWeek: number;
+  /** PER-112 read fields; absent from an older API. */
+  scheduleMode?: "dated" | "sequence";
+  nextAssignmentId?: string | null;
+  weekOfProgramme?: { week: number; of: number | null };
+  /**
+   * PER-152: the client's Next and "workout N of 48" (sequence only; null
+   * when every workout is done or the programme is dated).
+   */
+  next?: ProgramNextWorkout | null;
+};
+
+/** Where a client is up to in a `sequence` programme (PER-152 read). */
+export type ProgramNextWorkout = {
+  workoutId: string;
+  workoutName: string;
+  /** 1-based position of Next in programme order. */
+  number: number;
+  /** Workouts in all; null for an ongoing programme. */
+  of: number | null;
 };
 
 /**
@@ -126,8 +145,22 @@ export type UpdateProgramInput = {
 /** `POST /trainers/me/programs/:id/assign` body. */
 export type AssignProgramInput = {
   clientId: string;
-  /** YYYY-MM-DD. */
-  startDate: string;
+  /**
+   * YYYY-MM-DD. PER-140: the app never sends one, so the programme runs in
+   * order with Next (`sequence` mode, PER-112). Kept optional for the type
+   * only; the server still accepts it from 1.2.0 phones.
+   */
+  startDate?: string;
+  showInPlan?: boolean;
+  showInLibrary?: boolean;
+};
+
+/**
+ * `POST /users/me/program-assignments` body: "Me" (C2d, PER-112). Always
+ * `sequence` mode; the programme must be the coach's own.
+ */
+export type AssignProgramToMeInput = {
+  programId: string;
   showInPlan?: boolean;
   showInLibrary?: boolean;
 };

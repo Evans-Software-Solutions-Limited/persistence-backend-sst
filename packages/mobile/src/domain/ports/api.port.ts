@@ -138,6 +138,7 @@ import type {
 } from "@/domain/models/trainerInviteCode";
 import type {
   AssignProgramInput,
+  AssignProgramToMeInput,
   AssignWorkoutInput,
   AthleteProgramDetail,
   CreateProgramInput,
@@ -1658,6 +1659,17 @@ export interface ApiPort extends ReferralsPort {
   ): Promise<Result<ProgramAssignmentRow, ProgramApiError>>;
 
   /**
+   * "Me" (C2d, PER-140): assign one of the coach's own programmes to
+   * themselves (`POST /users/me/program-assignments`, PER-112). Always
+   * `sequence` mode. 403 `planning_not_available` (no trainer role) /
+   * `coach_subscription_required`; 404 `not_found`; 409 `already_assigned`
+   * (live from a coach); 422 `PROGRAM_EMPTY`. A re-send returns the row.
+   */
+  assignProgramToMe(
+    input: AssignProgramToMeInput,
+  ): Promise<Result<ProgramAssignmentRow, ProgramApiError>>;
+
+  /**
    * Unassign a client from a programme
    * (`DELETE /trainers/me/programs/:id/assignments/:assignmentId`). 404
    * when not found / not owned.
@@ -1709,6 +1721,15 @@ export interface ApiPort extends ReferralsPort {
     assignmentId: string,
     input: SwapWorkoutInput,
   ): Promise<Result<WorkoutAssignmentRow, ProgramApiError>>;
+
+  /**
+   * PER-140: the coach's OPEN single workouts (no programme) for one client
+   * (`GET …/workout-assignments?scope=single`). A long sequence programme
+   * fills the plain list's 20 rows, so the Programmes tab reads singles here.
+   */
+  getClientSingleWorkouts(
+    clientId: string,
+  ): Promise<Result<CoachClientAssignment[], ApiError>>;
 
   // ─── Loadout (spec-21) ─────────────────────────────────────────────────────
   //
@@ -2287,6 +2308,11 @@ export type CoachClientAssignment = {
   isProgrammeOccurrence: boolean;
   occurrenceIndex: number | null;
   isSwapped: boolean;
+  /**
+   * PER-112: position in a `sequence` programme's order (Next = the lowest
+   * open one). Absent for dated and single workouts.
+   */
+  sequenceIndex?: number;
 };
 
 /**
@@ -2307,7 +2333,10 @@ export type ProgramApiError = ApiError & {
     | "not_deletable"
     // M18 Swap
     | "not_swappable"
-    | "same_workout";
+    | "same_workout"
+    // PER-140 "Me" (POST /users/me/program-assignments)
+    | "planning_not_available"
+    | "coach_subscription_required";
 };
 
 /**

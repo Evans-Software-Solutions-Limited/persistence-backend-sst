@@ -153,6 +153,7 @@ import type {
 } from "@/domain/ports/api.port";
 import type {
   AssignProgramInput,
+  AssignProgramToMeInput,
   AssignWorkoutInput,
   AthleteProgramDetail,
   CreateProgramInput,
@@ -2805,6 +2806,15 @@ export class SSTApiAdapter implements ApiPort {
     );
   }
 
+  async assignProgramToMe(
+    input: AssignProgramToMeInput,
+  ): Promise<Result<ProgramAssignmentRow, ProgramApiError>> {
+    return this.requestProgramWrite<ProgramAssignmentRow>(
+      "/users/me/program-assignments",
+      { method: "POST", body: input },
+    );
+  }
+
   async unassignProgram(
     programId: string,
     assignmentId: string,
@@ -2855,6 +2865,16 @@ export class SSTApiAdapter implements ApiPort {
       `/trainers/me/clients/${clientId}/workout-assignments/${assignmentId}`,
       { method: "PATCH", body: input },
     );
+  }
+
+  async getClientSingleWorkouts(
+    clientId: string,
+  ): Promise<Result<CoachClientAssignment[], ApiError>> {
+    const result = await this.requestEnvelope<{
+      assignments: CoachClientAssignment[];
+    }>(`/trainers/me/clients/${clientId}/workout-assignments?scope=single`);
+    if (!result.ok) return result;
+    return ok(result.value.assignments);
   }
 
   // ─── Loadout (spec-21) ───────────────────────────────────────────────────
