@@ -164,6 +164,13 @@ in the coach Today header that opens its own page.
   revisions. If the replay is ours, only those still at the noted
   revision move on by one; anything a read brought in since is already
   the server's copy.
+- **Inspector Brad on 141a6bd, fixed:** every new "this and later" PATCH
+  row now gets its note, not only the online-timeout one, so a drain send
+  that commits without an answer is covered too. Notes move on when an
+  earlier edit syncs (same rule as queued revisions), and a read before
+  the row is first sent notes the occurrences it brings in. Series
+  cancels need no note (DELETE replays are idempotent and cancelled
+  sessions can't be edited).
 - Not verified: any device or staging run.
 
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)

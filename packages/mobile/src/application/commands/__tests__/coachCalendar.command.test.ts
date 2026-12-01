@@ -904,4 +904,165 @@ describe("queued writes stay in order with online ones", () => {
     // The note of what it held goes once the row is settled.
     expect(cache.seriesBases).toEqual({});
   });
+
+  /** A server for a, b and f: a series PATCH of a may already be in. */
+  function seriesServer(opts: {
+    sent: string[];
+    revs: Record<string, number>;
+    dropFirst?: string;
+  }) {
+    let dropped = false;
+    return jest.fn(async (url: string, init: { body: string }) => {
+      const id = url.split("/").at(-1)!.split("?")[0]!;
+      const b = JSON.parse(init.body) as Record<string, unknown>;
+      opts.sent.push(`${id} r${String(b.expectedRevision)}`);
+      const committed = opts.revs[id]! + 1;
+      const copy = session({ id, seriesId: "S", revision: committed });
+      if (b.expectedRevision === opts.revs[id]) {
+        opts.revs[id] = committed;
+        if (id === "a") opts.revs.b! += 1;
+        if (opts.dropFirst === id && !dropped) {
+          dropped = true;
+          throw new TypeError("Network request failed");
+        }
+        const data = { ...copy, ...b };
+        return reply(200, { data, series: [data] });
+      }
+      return reply(409, {
+        code: "revision_conflict",
+        current: { ...copy, ...b, revision: opts.revs[id] },
+      });
+    });
+  }
+
+  it("a series edit the drain sent with no answer moves the later occurrences on when it replays", async () => {
+    await storage.initialize();
+    const a = session({
+      id: "a",
+      seriesId: "S",
+      startsAt: at(21, 7),
+      revision: 3,
+    });
+    const b = session({
+      id: "b",
+      seriesId: "S",
+      startsAt: at(28, 7),
+      revision: 2,
+    });
+    storage.cacheCoachCalendar(U, calendar([a, b]));
+    // Offline: a "this and later" edit of a, queued the ordinary way.
+    queueEditSessionCommand(deps(), a, { notes: "n" }, "series", null);
+    const sent: string[] = [];
+    const revs = { a: 3, b: 2 };
+    (globalThis as Record<string, unknown>).fetch = seriesServer({
+      sent,
+      revs,
+      dropFirst: "a",
+    });
+    // The drain sends it, the server commits, the answer is lost.
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    expect(revs).toEqual({ a: 4, b: 3 });
+    // Still offline, the coach edits b on its own.
+    queueEditSessionCommand(deps(), b, { location: "Studio B" }, "this", null);
+    const later = Date.now() + 60 * 60 * 1000;
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+      {
+        now: () => later,
+      },
+    );
+    expect(sent).toEqual(["a r3", "a r3", "b r3"]);
+    expect(storage.getUncompletedMutations()).toHaveLength(0);
+    const cache = storage.getCachedCoachCalendar(U)!;
+    expect(cache.conflict).toBeUndefined();
+    expect(cache.sessions.map((s) => `${s.id}:r${s.revision}`)).toEqual([
+      "a:r4",
+      "b:r4",
+    ]);
+  });
+
+  it("an earlier edit that syncs moves the noted revisions of a later series edit on", async () => {
+    await storage.initialize();
+    const a = session({
+      id: "a",
+      seriesId: "S",
+      startsAt: at(21, 7),
+      revision: 3,
+    });
+    const b = session({
+      id: "b",
+      seriesId: "S",
+      startsAt: at(28, 7),
+      revision: 2,
+    });
+    storage.cacheCoachCalendar(U, calendar([a, b]));
+    queueEditSessionCommand(deps(), b, { location: "Studio B" }, "this", null);
+    queueEditSessionCommand(deps(), a, { notes: "n" }, "series", null);
+    const sent: string[] = [];
+    const revs = { a: 3, b: 2 };
+    (globalThis as Record<string, unknown>).fetch = seriesServer({
+      sent,
+      revs,
+      dropFirst: "a",
+    });
+    // b's edit syncs (2 → 3); a's series edit commits (b 3 → 4) unanswered.
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    expect(revs).toEqual({ a: 4, b: 4 });
+    queueEditSessionCommand(
+      deps(),
+      { ...b, revision: 3 },
+      { videoUrl: "https://v" },
+      "this",
+      null,
+    );
+    const later = Date.now() + 60 * 60 * 1000;
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+      {
+        now: () => later,
+      },
+    );
+    expect(sent).toEqual(["b r2", "a r3", "a r3", "b r4"]);
+    expect(storage.getUncompletedMutations()).toHaveLength(0);
+    expect(storage.getCachedCoachCalendar(U)!.conflict).toBeUndefined();
+  });
+
+  it("a read before a series edit is sent notes the occurrences it brings in", () => {
+    const a = session({
+      id: "a",
+      seriesId: "S",
+      startsAt: at(21, 7),
+      revision: 3,
+    });
+    storage.cacheCoachCalendar(U, calendar([a]));
+    queueEditSessionCommand(deps(), a, { notes: "n" }, "series", null);
+    const f = session({
+      id: "f",
+      seriesId: "S",
+      startsAt: at(30, 7),
+      revision: 5,
+    });
+    const g = session({ id: "g", seriesId: "T", startsAt: at(30, 9) });
+    const out = reconcileCoachCalendar(storage, U, calendar([a, f, g]));
+    const [row] = entries();
+    expect(out.seriesBases).toEqual({ [String(row!.id)]: { f: 5 } });
+    // Once sent, a read can't tell whether the server already has it.
+    storage.markMutationDispatched(row!.id);
+    storage.cacheCoachCalendar(U, { ...out, seriesBases: {} });
+    expect(
+      reconcileCoachCalendar(storage, U, calendar([a, f])).seriesBases,
+    ).toEqual({});
+  });
 });

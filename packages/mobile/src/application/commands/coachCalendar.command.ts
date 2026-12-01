@@ -288,8 +288,11 @@ export function queueCreateSessionCommand(
  * `maybeSent`: an online attempt got no answer, so the server may already
  * hold this edit. The row is queued as sent: later edits don't fold into
  * it (its replay may 409 against itself, see `applyCoachSessionRefusal`)
- * and queue behind it instead. For "this and later", the later occurrences
- * the phone holds and their revisions are noted with it (`seriesBases`).
+ * and queue behind it instead.
+ *
+ * Every new "this and later" row notes the later occurrences the phone
+ * holds and their revisions (`seriesBases`): any send of it, online or by
+ * the drain, can commit without an answer, and its replay then needs them.
  */
 export function queueEditSessionCommand(
   deps: CoachCalendarDeps,
@@ -301,14 +304,7 @@ export function queueEditSessionCommand(
 ): void {
   const { storage, userId } = deps;
   const before = storage.getCachedCoachCalendar(userId)?.sessions ?? [];
-  const bases =
-    opts.maybeSent && scope === "series"
-      ? Object.fromEntries(
-          seriesFrom(before, session)
-            .filter((s) => s.id !== session.id && !s.cancelledAt)
-            .map((s) => [s.id, s.revision]),
-        )
-      : {};
+  const bases = scope === "series" ? laterRevisions(before, session) : null;
   writeSessions(deps, (sessions) =>
     applyPatch(sessions, session.id, patch, scope, {
       workoutName,
@@ -339,19 +335,33 @@ export function queueEditSessionCommand(
     endpoint,
     method: "PATCH",
   });
-  if (opts.maybeSent) {
-    const row = storage
-      .getQueuedEntriesForEntity(COACH_SESSION_ENTITY, entityId)
-      .at(-1);
-    if (row) storage.markMutationDispatched(row.id);
-    const cached = storage.getCachedCoachCalendar(userId);
-    if (row && cached && Object.keys(bases).length > 0) {
-      storage.cacheCoachCalendar(userId, {
-        ...cached,
-        seriesBases: { ...cached.seriesBases, [String(row.id)]: bases },
-      });
-    }
+  const row = storage
+    .getQueuedEntriesForEntity(COACH_SESSION_ENTITY, entityId)
+    .at(-1);
+  if (!row) return;
+  if (opts.maybeSent) storage.markMutationDispatched(row.id);
+  const cached = storage.getCachedCoachCalendar(userId);
+  if (bases && cached) {
+    storage.cacheCoachCalendar(userId, {
+      ...cached,
+      seriesBases: { ...cached.seriesBases, [String(row.id)]: bases },
+    });
   }
+}
+
+/**
+ * The uncancelled later occurrences of `target`'s series in `sessions`, by
+ * id → revision.
+ */
+function laterRevisions(
+  sessions: readonly CoachSession[],
+  target: CoachSession,
+): Record<string, number> {
+  return Object.fromEntries(
+    seriesFrom(sessions, target)
+      .filter((s) => s.id !== target.id && !s.cancelledAt)
+      .map((s) => [s.id, s.revision]),
+  );
 }
 
 /** A queued row settled: its note of what the phone held goes. */
@@ -558,6 +568,22 @@ export function applyCoachSessionSyncSuccess(
       series.filter((s) => !busy.has(s.id)),
     );
   });
+  // Later series edits' notes move on by the same rule as their revisions.
+  const cached = storage.getCachedCoachCalendar(userId);
+  if (!cached?.seriesBases) return;
+  const seriesBases = Object.fromEntries(
+    Object.entries(cached.seriesBases).map(([row, bases]) => {
+      const moved = { ...bases };
+      for (const server of series) {
+        const was = bases[server.id];
+        const ours =
+          server.id === id ? was === from : was === server.revision - 1;
+        if (was !== undefined && ours) moved[server.id] = server.revision;
+      }
+      return [row, moved];
+    }),
+  );
+  storage.cacheCoachCalendar(userId, { ...cached, seriesBases });
 }
 
 /**
@@ -709,11 +735,23 @@ export function reconcileCoachCalendar(
     (s) => s.startsAt >= server.from && s.startsAt < server.to,
   );
   // A queued session the phone doesn't hold keeps the server's copy.
-  const sessions = mergeSessions(
-    server.sessions.filter((s) => !mineIds.has(s.id)),
-    inRange,
-  );
-  return { ...server, sessions, ...conflict };
+  const fresh = server.sessions.filter((s) => !mineIds.has(s.id));
+  const sessions = mergeSessions(fresh, inRange);
+  // A series edit not sent yet can't be on the server, so the occurrences
+  // this read brings in are noted at the revisions it read.
+  const seriesBases = { ...cached.seriesBases };
+  for (const e of live) {
+    if (e.method !== "PATCH" || e.dispatchCount > 0) continue;
+    if (!e.endpoint.endsWith("scope=series")) continue;
+    const target = cached.sessions.find((s) => s.id === sessionOf(e));
+    if (!target) continue;
+    const key = String(e.id);
+    seriesBases[key] = {
+      ...seriesBases[key],
+      ...laterRevisions(fresh, target),
+    };
+  }
+  return { ...server, sessions, ...conflict, seriesBases };
 }
 
 /** The athlete's read keeps answers still waiting to be sent. */
