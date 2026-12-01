@@ -21,15 +21,15 @@ const q = (over: Partial<Question> & Pick<Question, "type">): Question => ({
   ...over,
 });
 
-describe("firstSummaryOn — the first-week rule (design B D4)", () => {
+describe("firstSummaryOn — 7 days after starting with this coach (PER-156)", () => {
   it.each([
     ["Monday", "2026-11-23", "2026-11-30"],
-    ["Tuesday", "2026-11-24", "2026-12-07"],
-    ["Wednesday", "2026-11-25", "2026-12-07"],
-    ["Saturday", "2026-11-28", "2026-12-07"],
-    ["Sunday", "2026-11-29", "2026-12-07"],
+    ["Tuesday", "2026-11-24", "2026-12-01"],
+    ["Wednesday", "2026-11-25", "2026-12-02"],
+    ["Saturday", "2026-11-28", "2026-12-05"],
+    ["Sunday", "2026-11-29", "2026-12-06"],
     // Across a month and year end.
-    ["Thursday 31 Dec", "2026-12-31", "2027-01-11"],
+    ["Thursday 31 Dec", "2026-12-31", "2027-01-07"],
   ])("coaching starts on a %s (%s) → first summary %s", (_d, start, due) => {
     expect(firstSummaryOn(start)).toBe(due);
   });

@@ -84,6 +84,18 @@ vi.mock(
     };
   },
 );
+// PER-157: the result cache, as an in-memory store with the same rules.
+vi.mock(
+  "../../../../../repositories/mealprintResultCacheRepository",
+  async () => {
+    const { fakeResultCache } = await import("../../__tests__/fakeResultCache");
+    return {
+      MealprintResultCacheRepository: vi.fn().mockImplementation(function () {
+        return fakeResultCache;
+      }),
+    };
+  },
+);
 vi.mock("../../planModel", async () => {
   const actual =
     await vi.importActual<typeof import("../../planModel")>("../../planModel");
@@ -106,6 +118,7 @@ vi.mock("../../../candidates/assembleCandidates", async () => {
 });
 
 import { nutritionAiPlanGenerateHandler } from "../nutritionAiPlanGenerateHandler";
+import { fakeResultCache } from "../../__tests__/fakeResultCache";
 import { coreErrorHandler } from "../../../../../../shared/errorHandler";
 import Elysia from "elysia";
 
@@ -176,6 +189,7 @@ async function body(res: Response): Promise<any> {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  fakeResultCache.reset();
   assertEntitlementMock.mockResolvedValue({ allowed: true });
   usageMocks.countForUserToday.mockResolvedValue(0);
   usageMocks.record.mockResolvedValue(undefined);
@@ -749,5 +763,113 @@ describe("POST /nutrition/ai/plan-generate with Your meals", () => {
   ])("rejects an invalid meals list before inference", async (meals) => {
     expect((await app.handle(post({ meals }))).status).toBe(422);
     expect(composeDayPlanMock).not.toHaveBeenCalled();
+  });
+});
+
+// ── PER-157: keep the day for reopening; a tap is always fresh ──────────────
+
+describe("POST /nutrition/ai/plan-generate — kept for reopening (PER-157)", () => {
+  const BODY = {
+    planDate: "2026-11-30",
+    effortLevel: "quick",
+    steer: "high protein",
+    meals: [
+      { name: "Breakfast", logSlot: "breakfast" },
+      { name: "Lunch", logSlot: "lunch" },
+      { name: "Dinner", logSlot: "dinner" },
+    ],
+  };
+
+  beforeEach(() => {
+    composeDayPlanMock.mockResolvedValue({
+      meals: [
+        {
+          name: "Oats",
+          reason: "protein",
+          logSlot: "breakfast",
+          position: 0,
+          items: [{ candidateId: "c1", servings: 1 }],
+        },
+        {
+          name: "Wrap",
+          reason: "carbs",
+          logSlot: "lunch",
+          position: 1,
+          items: [{ candidateId: "c2", servings: 1 }],
+        },
+        {
+          name: "Stew",
+          reason: "fat",
+          logSlot: "dinner",
+          position: 2,
+          items: [{ candidateId: "c3", servings: 1 }],
+        },
+      ],
+      outputCount: 3,
+      usage: { modelId: "m", latencyMs: 10, inputTokens: 1, outputTokens: 1 },
+    });
+  });
+
+  it("keeps a finished day with the options that made it", async () => {
+    const res = await app.handle(post(BODY));
+    expect(res.status).toBe(200);
+    const data = (await body(res)).data;
+    expect(data).not.toHaveProperty("cachedAt");
+    expect(fakeResultCache.store).toHaveBeenCalledTimes(1);
+    const [userId, stored] = fakeResultCache.store.mock.calls[0]!;
+    expect(userId).toBe("test-user-id");
+    expect(stored).toMatchObject({
+      kind: "plan_generate",
+      localDate: "2026-11-30",
+      request: {
+        planDate: "2026-11-30",
+        effortLevel: "quick",
+        steer: "high protein",
+        meals: BODY.meals,
+        mealsPerDay: null,
+        notWantedMeals: [],
+      },
+    });
+    expect(stored.result).toEqual(data);
+  });
+
+  it("Brad, 30 Nov: Generate again within the window with identical inputs makes an AI call and charges usage", async () => {
+    await app.handle(post(BODY));
+    fakeResultCache.advance(60_000);
+    for (const next of [BODY, { ...BODY, reuseRecent: true }]) {
+      const res = await app.handle(post(next));
+      expect(res.status).toBe(200);
+      expect((await body(res)).data).not.toHaveProperty("cachedAt");
+    }
+    expect(composeDayPlanMock).toHaveBeenCalledTimes(3);
+    expect(usageMocks.record).toHaveBeenCalledTimes(3);
+    expect(aiBudget.calls).toHaveLength(3);
+    expect(fakeResultCache.rows).toHaveLength(1);
+  });
+
+  it("without planDate (older phones), the day is the server's UTC day", async () => {
+    const noDate = {
+      effortLevel: BODY.effortLevel,
+      steer: BODY.steer,
+      meals: BODY.meals,
+    };
+    await app.handle(post(noDate));
+    expect(fakeResultCache.store.mock.calls[0]![1].localDate).toBe(
+      new Date().toISOString().slice(0, 10),
+    );
+  });
+
+  it("empty answers are not kept", async () => {
+    targetMocks.get.mockResolvedValue(null);
+    const res = await app.handle(post(BODY));
+    expect((await body(res)).data.emptyReason).toBe("no_targets");
+    expect(fakeResultCache.store).not.toHaveBeenCalled();
+  });
+
+  it("a failed cache write never fails the request", async () => {
+    fakeResultCache.store.mockRejectedValueOnce(new Error("db down"));
+    const res = await app.handle(post(BODY));
+    expect(res.status).toBe(200);
+    expect((await body(res)).data.meals).toHaveLength(3);
   });
 });

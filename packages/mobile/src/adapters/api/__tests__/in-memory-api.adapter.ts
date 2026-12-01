@@ -129,6 +129,8 @@ import type {
   PlanSwapInput,
   PlanSwapResult,
   SetMealprintPreferencesInput,
+  RecentMealprint,
+  RecentMealprintKind,
 } from "@/domain/models/mealprint";
 import type {
   AiSummaryModule,
@@ -4953,6 +4955,27 @@ export class InMemoryApiAdapter implements ApiPort {
     if (queued) return queued;
     this.chatDeviceHolders.delete(token);
     return ok(undefined);
+  }
+
+  // -- PER-157: reopening Mealprint shows the last result --
+
+  /** What `getRecentMealprint` answers, per kind. Null by default. */
+  public recentMealprint: Partial<
+    Record<RecentMealprintKind, RecentMealprint>
+  > = {};
+  public getRecentMealprintCalls: {
+    kind: RecentMealprintKind;
+    date: string;
+  }[] = [];
+
+  async getRecentMealprint(
+    kind: RecentMealprintKind,
+    date: string,
+  ): Promise<Result<RecentMealprint | null, ApiError>> {
+    this.getRecentMealprintCalls.push({ kind, date });
+    return this.mayFail<RecentMealprint | null>(
+      this.recentMealprint[kind] ?? null,
+    );
   }
 
   // -- PER-155: Library → Resources "Shared with" --

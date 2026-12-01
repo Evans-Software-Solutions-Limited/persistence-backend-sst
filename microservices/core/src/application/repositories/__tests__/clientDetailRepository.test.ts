@@ -74,6 +74,8 @@ const assertEntitlementMock = vi.hoisted(() =>
 vi.mock("../../entitlement/assertEntitlement", () => ({
   assertEntitlement: assertEntitlementMock,
 }));
+const hasAiBudgetMock = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("../../ai/aiBudget", () => ({ hasAiBudget: hasAiBudgetMock }));
 const countSummaryTodayMock = vi.hoisted(() => vi.fn(async () => 0));
 vi.mock("../aiUsageLogRepository", () => ({
   AiUsageLogRepository: vi.fn(function () {
@@ -896,15 +898,18 @@ describe("ClientDetailRepository.getClientDetail", () => {
 
   // ── Module g (AI summary) read — the aggregate NEVER infers ─────────────────
 
+  // PER-156: the shared cache — the latest row in the cycle, here from the
+  // day before the concluded day, so today's generation is still unspent.
   const CACHED_ROW = {
     id: "sum-1",
+    coversDate: "2026-07-06",
     summary: "Solid week — hit calories 4/6 logged days. Focus: protein.",
     model: "eu.anthropic.claude-haiku-4-5-20251001-v1:0",
     refreshCount: 0,
     generatedAt: new Date("2026-07-08T06:00:00.000Z"),
   };
 
-  it("aiSummary — cached row for the concluded day, refresh unused + coach can spend ⇒ canManualRefresh true", async () => {
+  it("aiSummary — the latest cached row, today's generation unspent + coach can spend ⇒ canManualRefresh true", async () => {
     countSummaryTodayMock.mockResolvedValue(3); // under the 40 default
     (getDb as any).mockReturnValue(
       makeDb({
@@ -921,7 +926,8 @@ describe("ClientDetailRepository.getClientDetail", () => {
     );
     expect(out.aiSummary).toEqual({
       summary: CACHED_ROW.summary,
-      coversDate: COVERS_DATE,
+      // The day the cached summary covers, not the concluded day.
+      coversDate: "2026-07-06",
       generatedAt: "2026-07-08T06:00:00.000Z",
       canManualRefresh: true,
     });
@@ -931,12 +937,12 @@ describe("ClientDetailRepository.getClientDetail", () => {
     );
   });
 
-  it("aiSummary — the one manual refresh already spent (refresh_count ≥ 1) ⇒ canManualRefresh false, no entitlement/ceiling read", async () => {
+  it("aiSummary — already generated today (covers the concluded day) ⇒ canManualRefresh false, no entitlement/ceiling read", async () => {
     (getDb as any).mockReturnValue(
       makeDb({
         byTable: {
           profiles: [{ tz: "Europe/London" }],
-          client_ai_summaries: [{ ...CACHED_ROW, refreshCount: 1 }],
+          client_ai_summaries: [{ ...CACHED_ROW, coversDate: COVERS_DATE }],
         },
       }),
     );
@@ -947,9 +953,32 @@ describe("ClientDetailRepository.getClientDetail", () => {
     );
     expect(out.aiSummary.summary).toBe(CACHED_ROW.summary);
     expect(out.aiSummary.canManualRefresh).toBe(false);
-    // Short-circuits on the spent refresh — never spends a read on entitlement.
+    // Short-circuits on the daily cap — never spends a read on entitlement.
     expect(assertEntitlementMock).not.toHaveBeenCalled();
     expect(countSummaryTodayMock).not.toHaveBeenCalled();
+  });
+
+  it("aiSummary — coach's AI budget spent ⇒ canManualRefresh false (a tap would hit the budget gate)", async () => {
+    hasAiBudgetMock.mockResolvedValueOnce(false);
+    (getDb as any).mockReturnValue(
+      makeDb({
+        byTable: {
+          profiles: [{ tz: "Europe/London" }],
+          client_ai_summaries: [CACHED_ROW],
+        },
+      }),
+    );
+    const out = await new ClientDetailRepository().getClientDetail(
+      "trainer-1",
+      "client-1",
+      NOW,
+    );
+    expect(out.aiSummary.summary).toBe(CACHED_ROW.summary);
+    expect(out.aiSummary.canManualRefresh).toBe(false);
+    expect(hasAiBudgetMock).toHaveBeenCalledWith(
+      "trainer-1",
+      "/trainers/me/clients/:clientId/ai-summary",
+    );
   });
 
   it("aiSummary — coach over the daily ceiling ⇒ canManualRefresh false", async () => {
@@ -987,5 +1016,55 @@ describe("ClientDetailRepository.getClientDetail", () => {
     );
     expect(out.aiSummary.canManualRefresh).toBe(false);
     expect(countSummaryTodayMock).not.toHaveBeenCalled();
+  });
+
+  // PER-156 1.2.0 contract: 1.2.0 phones POST only when `summary` is null.
+  const STALE_ROW = {
+    ...CACHED_ROW,
+    generatedAt: new Date("2026-07-07T06:00:00.000Z"), // 30h before NOW
+  };
+
+  it("aiSummary — over 24h old and not kept today ⇒ the null shell, so a 1.2.0 phone POSTs and the read decides", async () => {
+    (getDb as any).mockReturnValue(
+      makeDb({
+        byTable: {
+          profiles: [{ tz: "Europe/London" }],
+          client_ai_summaries: [STALE_ROW],
+        },
+      }),
+    );
+    const out = await new ClientDetailRepository().getClientDetail(
+      "trainer-1",
+      "client-1",
+      NOW,
+    );
+    expect(out.aiSummary).toEqual({
+      summary: null,
+      coversDate: COVERS_DATE,
+      generatedAt: null,
+      canManualRefresh: false,
+    });
+    expect(assertEntitlementMock).not.toHaveBeenCalled();
+  });
+
+  it("aiSummary — over 24h old but kept by a read today ⇒ shown, Regenerate still offered", async () => {
+    (getDb as any).mockReturnValue(
+      makeDb({
+        byTable: {
+          profiles: [{ tz: "Europe/London" }],
+          client_ai_summaries: [
+            { ...STALE_ROW, confirmedCoversDate: COVERS_DATE },
+          ],
+        },
+      }),
+    );
+    const out = await new ClientDetailRepository().getClientDetail(
+      "trainer-1",
+      "client-1",
+      NOW,
+    );
+    expect(out.aiSummary.summary).toBe(CACHED_ROW.summary);
+    expect(out.aiSummary.canManualRefresh).toBe(true);
+    expect(assertEntitlementMock).toHaveBeenCalled();
   });
 });

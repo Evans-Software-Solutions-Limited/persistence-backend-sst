@@ -1129,3 +1129,45 @@ export function draftFromSuggestion(
     slot,
   };
 }
+
+// ─── PER-157: the last Mealprint result, shown again on reopen ───────────────
+
+/** The options a stored One meal result was made with (server-normalised). */
+export type RecentMealSuggestRequest = {
+  readonly shape: SuggestShape;
+  readonly occasion: SuggestOccasion;
+  readonly date: string;
+  readonly steer: string | null;
+  readonly notWantedMeals: readonly NotWantedMeal[];
+};
+
+/** The options a stored Whole day was made with (server-normalised). */
+export type RecentPlanGenerateRequest = {
+  readonly planDate: string | null;
+  readonly mealsPerDay: number | null;
+  readonly effortLevel: EffortLevel | null;
+  readonly steer: string | null;
+  readonly notWantedMeals: readonly NotWantedMeal[];
+  readonly meals: readonly PlanGenerateMealSlot[] | null;
+};
+
+/**
+ * `GET /nutrition/ai/mealprint/recent`: the newest stored result of a kind for
+ * the day, while it still fits (same target, preferences and, for One meal,
+ * logged food) and is under 3 hours old. Includes a call the person cancelled.
+ */
+export type RecentMealprint =
+  | {
+      readonly kind: "meal_suggest";
+      readonly request: RecentMealSuggestRequest;
+      readonly result: MealSuggestResult;
+      readonly cachedAt: string;
+    }
+  | {
+      readonly kind: "plan_generate";
+      readonly request: RecentPlanGenerateRequest;
+      readonly result: PlanGenerateResult;
+      readonly cachedAt: string;
+    };
+
+export type RecentMealprintKind = RecentMealprint["kind"];

@@ -530,7 +530,9 @@ describe("HistoryContainer", () => {
 
   it("fills a month from BE-H1 once the seam returns data", async () => {
     const { adapters } = makeAdapters();
-    const key = dayKey(new Date(Date.now() - 86_400_000));
+    // Today, not yesterday: the grid shows this month, and on the 1st
+    // yesterday belongs to last month's grid.
+    const key = dayKey(new Date());
     const remote: YouRemoteSource = {
       historyMonth: jest.fn(async () => ({
         status: "ok" as const,
