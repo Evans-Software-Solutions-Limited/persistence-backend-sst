@@ -70,6 +70,12 @@ import {
   COACH_RESOURCE_ENTITY,
 } from "./coachResources.command";
 import { isGoneTodayActioned } from "./coachNotifications.command";
+import {
+  applyCoachSessionRefusal,
+  applyCoachSessionSyncSuccess,
+  COACH_SESSION_ENTITY,
+  isSettledAnswerRefusal,
+} from "./coachCalendar.command";
 
 /** A non-OK HTTP response from a sync POST/PUT/DELETE, carrying the status so
  * the drain can classify permanent vs transient failures. */
@@ -1092,6 +1098,16 @@ export async function processSyncQueue(
           failed++;
           continue;
         }
+        // PER-144: a queued session edit or cancel lost to a change made
+        // elsewhere (409, the cache takes the server's copy) or aimed at a
+        // session that's gone (404). Dropped, never retried.
+        if (
+          (response.status === 409 || response.status === 404) &&
+          applyCoachSessionRefusal(storage, entry, response.status, body)
+        ) {
+          failed++;
+          continue;
+        }
         throw new SyncHttpError(
           response.status,
           `HTTP ${response.status}: ${body}`,
@@ -1521,6 +1537,23 @@ export async function processSyncQueue(
         }
       }
 
+      // PER-144: a queued session create or edit synced. Its server copies
+      // replace the phone's and later queued edits move to the new
+      // revision. Non-fatal: the request already succeeded.
+      if (
+        entry.entityType === COACH_SESSION_ENTITY &&
+        entry.method !== "DELETE"
+      ) {
+        try {
+          applyCoachSessionSyncSuccess(storage, entry, await response.json());
+        } catch (err) {
+          console.warn(
+            "[sync] coach session write succeeded but response capture failed; the next read reconciles:",
+            err,
+          );
+        }
+      }
+
       storage.markMutationCompleted(entry.id);
       succeeded++;
     } catch (err) {
@@ -1565,6 +1598,17 @@ export async function processSyncQueue(
       if (
         err instanceof SyncHttpError &&
         isGoneTodayActioned(entry, err.status)
+      ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
+      // PER-144: an athlete's queued answer the server won't take any more
+      // (the session was cancelled or has started, or they aren't booked).
+      if (
+        err instanceof SyncHttpError &&
+        isSettledAnswerRefusal(entry, err.status)
       ) {
         storage.markMutationCompleted(entry.id);
         succeeded++;

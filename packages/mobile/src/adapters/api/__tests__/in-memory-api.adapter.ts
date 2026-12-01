@@ -112,6 +112,7 @@ import type {
   MealprintApiError,
   MealPlanApiError,
   CoachSettingsSaveError,
+  CoachSessionWriteError,
 } from "@/domain/ports/api.port";
 import { DEFAULT_MEALPRINT_PREFERENCES } from "@/domain/models/mealprint";
 import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
@@ -279,6 +280,23 @@ import type {
   CoachNotificationSettingsInput,
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
+import type {
+  CalendarFormDue,
+  CoachCalendarRange,
+  CoachSession,
+  CoachSessionPatch,
+  CoachSessionWrite,
+  MyCoachSession,
+  MyCoachSessions,
+  NewCoachSession,
+  SessionScope,
+} from "@/domain/models/coachCalendar";
+import {
+  applyCancel,
+  applyPatch,
+  localSessions,
+  scopeIds,
+} from "@/domain/services/coachCalendar.service";
 
 /**
  * In-memory API adapter for testing.
@@ -5017,5 +5035,139 @@ export class InMemoryApiAdapter implements ApiPort {
     return this.mayFail<RecentMealprint | null>(
       this.recentMealprint[kind] ?? null,
     );
+  }
+
+  // -- PER-144 part 2 (APP-I2 on iPhone): calendar, sessions, bookings --
+
+  public calendarSessions: CoachSession[] = [];
+  public calendarFormsDue: CalendarFormDue[] = [];
+  public getCoachCalendarCalls: { from: string; to: string }[] = [];
+  /** Answers for `getCoachCalendar`, in order. */
+  public getCoachCalendarResults: (
+    | Result<CoachCalendarRange, ApiError>
+    | Promise<Result<CoachCalendarRange, ApiError>>
+  )[] = [];
+
+  async getCoachCalendar(
+    from: string,
+    to: string,
+  ): Promise<Result<CoachCalendarRange, ApiError>> {
+    this.getCoachCalendarCalls.push({ from, to });
+    const queued = this.getCoachCalendarResults.shift();
+    if (queued) return queued;
+    const inRange = (iso: string) => iso >= from && iso < to;
+    return this.mayFail({
+      from,
+      to,
+      sessions: JSON.parse(
+        JSON.stringify(
+          this.calendarSessions.filter((s) => inRange(s.startsAt)),
+        ),
+      ) as CoachSession[],
+      formsDue: this.calendarFormsDue.filter((f) => inRange(f.dueAt)),
+      asOf: "2026-11-30T12:00:00.000Z",
+    });
+  }
+
+  public createCoachSessionCalls: { input: NewCoachSession; key: string }[] =
+    [];
+  public createCoachSessionResults: (
+    | Result<CoachSessionWrite, CoachSessionWriteError>
+    | Promise<Result<CoachSessionWrite, CoachSessionWriteError>>
+  )[] = [];
+  private nextSessionId = 1;
+
+  async createCoachSession(
+    input: NewCoachSession,
+    idempotencyKey: string,
+  ): Promise<Result<CoachSessionWrite, CoachSessionWriteError>> {
+    this.createCoachSessionCalls.push({ input, key: idempotencyKey });
+    const queued = this.createCoachSessionResults.shift();
+    if (queued) return queued;
+    if (this.shouldFail) return fail(this.failError);
+    const id = `s-${this.nextSessionId++}`;
+    const series = localSessions(input, id, {
+      names: {},
+      workoutName: input.workoutId ? "Workout" : null,
+      nowIso: "2026-11-30T12:00:00.000Z",
+    }).map((s, i) => ({ ...s, id: i === 0 ? id : `${id}-${i + 1}` }));
+    this.calendarSessions.push(...series);
+    return ok({ data: series[0]!, series });
+  }
+
+  public updateCoachSessionCalls: {
+    id: string;
+    patch: CoachSessionPatch;
+    scope: SessionScope;
+  }[] = [];
+  public updateCoachSessionResults: (
+    | Result<CoachSessionWrite, CoachSessionWriteError>
+    | Promise<Result<CoachSessionWrite, CoachSessionWriteError>>
+  )[] = [];
+
+  async updateCoachSession(
+    id: string,
+    patch: CoachSessionPatch,
+    scope: SessionScope,
+  ): Promise<Result<CoachSessionWrite, CoachSessionWriteError>> {
+    this.updateCoachSessionCalls.push({ id, patch, scope });
+    const queued = this.updateCoachSessionResults.shift();
+    if (queued) return queued;
+    if (this.shouldFail) return fail(this.failError);
+    const target = this.calendarSessions.find((s) => s.id === id);
+    if (!target) {
+      return fail<CoachSessionWriteError>({
+        kind: "api",
+        code: "not_found",
+        message: "Session not found",
+        status: 404,
+        serverCode: "session_not_found",
+      });
+    }
+    const touched = scopeIds(this.calendarSessions, target, scope);
+    this.calendarSessions = applyPatch(
+      this.calendarSessions,
+      id,
+      patch,
+      scope,
+      {
+        nowIso: "2026-11-30T12:00:00.000Z",
+      },
+    ).map((s) => (touched.has(s.id) ? { ...s, revision: s.revision + 1 } : s));
+    const series = this.calendarSessions.filter((s) => touched.has(s.id));
+    return ok({ data: series.find((s) => s.id === id)!, series });
+  }
+
+  public cancelCoachSessionCalls: { id: string; scope: SessionScope }[] = [];
+  public cancelCoachSessionResults: Result<void, ApiError>[] = [];
+
+  async cancelCoachSession(
+    id: string,
+    scope: SessionScope,
+  ): Promise<Result<void, ApiError>> {
+    this.cancelCoachSessionCalls.push({ id, scope });
+    const queued = this.cancelCoachSessionResults.shift();
+    if (queued) return queued;
+    this.calendarSessions = applyCancel(
+      this.calendarSessions,
+      id,
+      scope,
+      "2026-11-30T12:00:00.000Z",
+    );
+    return this.mayFail(undefined);
+  }
+
+  public mySessions: MyCoachSession[] = [];
+  public getMyCoachSessionsResults: Result<MyCoachSessions, ApiError>[] = [];
+
+  async getMyCoachSessions(): Promise<Result<MyCoachSessions, ApiError>> {
+    const queued = this.getMyCoachSessionsResults.shift();
+    if (queued) return queued;
+    return this.mayFail({
+      sessions: JSON.parse(JSON.stringify(this.mySessions)) as MyCoachSession[],
+      from: "2026-11-30T00:00:00.000Z",
+      to: "2027-01-31T00:00:00.000Z",
+      asOf: "2026-11-30T12:00:00.000Z",
+    });
   }
 }
