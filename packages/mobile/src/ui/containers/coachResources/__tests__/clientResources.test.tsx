@@ -574,7 +574,11 @@ describe("Client → Resources on iPhone (C3.7b/c)", () => {
       status: "picked",
       asset: { uri: "file:///b.jpg" },
     });
-    mockRead.mockRejectedValueOnce(new Error("gone"));
+    // PER-163: the picker reads the converted JPEG once to check it is at
+    // most 800 KB; the file then goes before Save reads it to upload.
+    mockRead
+      .mockResolvedValueOnce({ size: 10 } as Blob)
+      .mockRejectedValueOnce(new Error("gone"));
     await open();
     expect(view.getByTestId("name-resource-title").props.value).toMatch(
       /^Image /,

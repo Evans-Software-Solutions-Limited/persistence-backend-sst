@@ -1,12 +1,11 @@
 import { useCallback } from "react";
 import { Alert } from "react-native";
-import * as ImageManipulator from "expo-image-manipulator";
 import type {
   PendingProgressPhoto,
   ProgressPhotoPose,
 } from "@/domain/models/progressPhotos";
-import { resizeToLongEdge } from "@/shared/utils/image";
 import { readLocalFile } from "@/shared/utils/localFile";
+import { compressImageForUpload } from "@/shared/utils/uploadImage";
 import { chooseImageSource, pickImage } from "./imagePicker";
 
 /** Design F: every photo is a JPEG with a long edge of at most 2048 px. */
@@ -22,30 +21,23 @@ const POSE_NAME: Record<ProgressPhotoPose, string> = {
 /**
  * Convert a picked photo to a JPEG (long edge ≤ 2048 px, never upscaled) so
  * HEIC never reaches the server, and measure its size: the upload link pins
- * the exact byte count.
+ * the exact byte count. Goes through the shared upload compression
+ * (`compressImageForUpload`, PER-163), so the file is at most 800 KB.
  */
 export async function prepareProgressPhoto(
   pose: ProgressPhotoPose,
   asset: { uri: string; width?: number; height?: number },
   readFile: (uri: string) => Promise<Blob> = readLocalFile,
 ): Promise<PendingProgressPhoto> {
-  const out = await ImageManipulator.manipulateAsync(
-    asset.uri,
-    resizeToLongEdge(
-      asset.width ?? 0,
-      asset.height ?? 0,
-      PROGRESS_PHOTO_MAX_EDGE,
-    ),
-    {
-      compress: PROGRESS_PHOTO_JPEG_QUALITY,
-      format: ImageManipulator.SaveFormat.JPEG,
-    },
+  const out = await compressImageForUpload(
+    asset,
+    { maxEdge: PROGRESS_PHOTO_MAX_EDGE, quality: PROGRESS_PHOTO_JPEG_QUALITY },
+    { read: readFile },
   );
-  const file = await readFile(out.uri);
   return {
     pose,
     uri: out.uri,
-    bytes: file.size,
+    bytes: out.bytes,
     width: out.width || null,
     height: out.height || null,
   };

@@ -1,6 +1,6 @@
 import { View, Text as TamaguiText, styled } from "@tamagui/core";
-import { FlatList } from "react-native";
-import { useMemo } from "react";
+import { FlashList } from "@shopify/flash-list";
+import { memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { Column, Input, Text } from "@/ui/components";
 
 /**
@@ -17,6 +17,14 @@ import { Column, Input, Text } from "@/ui/components";
  *
  * Selection model: callers decide multi-vs-single select. Presenter is
  * display-only — it just highlights selected items and invokes onToggle.
+ *
+ * FlashList (spec-12.5, PER-163): the muscles and equipment axes are long
+ * catalogue lists, so the checklist virtualises like the exercise library.
+ * Rows are a memoised `FilterAxisRow` given a stable toggle (it passes its
+ * own key back and always calls the latest `onToggle`, which the filter
+ * screens create inline), so toggling one row or typing in the search
+ * re-renders only the rows whose `selected` changed. The "No matches" state is unchanged
+ * (rendered outside the list, as before).
  */
 
 export type FilterAxisItem = {
@@ -87,6 +95,49 @@ const CheckMark = styled(TamaguiText, {
   lineHeight: 14,
 });
 
+type FilterAxisRowProps = {
+  item: FilterAxisItem;
+  selected: boolean;
+  onToggle: (key: string) => void;
+  testIDPrefix: string;
+};
+
+function FilterAxisRowBase({
+  item,
+  selected,
+  onToggle,
+  testIDPrefix,
+}: FilterAxisRowProps) {
+  return (
+    <Row
+      onPress={() => onToggle(item.key)}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={item.label}
+      testID={`${testIDPrefix}-row-${item.key}`}
+    >
+      <View flex={1}>
+        <Text variant="body">{item.label}</Text>
+        {item.sublabel ? (
+          <Text variant="bodySmall" color="$colorSecondary">
+            {item.sublabel}
+          </Text>
+        ) : null}
+      </View>
+      <CheckBadge selected={selected}>
+        {selected ? <CheckMark>✓</CheckMark> : null}
+      </CheckBadge>
+    </Row>
+  );
+}
+
+/** spec-12.5 (T-12.5.2): memoised checklist row. */
+export const FilterAxisRow = memo(FilterAxisRowBase);
+
+function keyExtractor(item: FilterAxisItem): string {
+  return item.key;
+}
+
 export function FilterAxisDetailPresenter({
   items,
   selectedKeys,
@@ -111,6 +162,27 @@ export function FilterAxisDetailPresenter({
   }, [items, searchable, searchValue]);
 
   const selectedSet = useMemo(() => new Set(selectedKeys), [selectedKeys]);
+  const testIDPrefix = testID ?? "filter-axis";
+
+  // A stable identity for the memoised rows that still calls the newest
+  // `onToggle` (the axis screens pass a fresh arrow each render).
+  const onToggleRef = useRef(onToggle);
+  useEffect(() => {
+    onToggleRef.current = onToggle;
+  }, [onToggle]);
+  const toggle = useCallback((key: string) => onToggleRef.current(key), []);
+
+  const renderItem = useCallback(
+    ({ item }: { item: FilterAxisItem }) => (
+      <FilterAxisRow
+        item={item}
+        selected={selectedSet.has(item.key)}
+        onToggle={toggle}
+        testIDPrefix={testIDPrefix}
+      />
+    ),
+    [selectedSet, toggle, testIDPrefix],
+  );
 
   return (
     <View flex={1} backgroundColor="$background" testID={testID}>
@@ -133,33 +205,11 @@ export function FilterAxisDetailPresenter({
           </Text>
         </Column>
       ) : (
-        <FlatList
+        <FlashList
           data={visibleItems}
-          keyExtractor={(item) => item.key}
-          renderItem={({ item }) => {
-            const selected = selectedSet.has(item.key);
-            return (
-              <Row
-                onPress={() => onToggle(item.key)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: selected }}
-                accessibilityLabel={item.label}
-                testID={`${testID ?? "filter-axis"}-row-${item.key}`}
-              >
-                <View flex={1}>
-                  <Text variant="body">{item.label}</Text>
-                  {item.sublabel ? (
-                    <Text variant="bodySmall" color="$colorSecondary">
-                      {item.sublabel}
-                    </Text>
-                  ) : null}
-                </View>
-                <CheckBadge selected={selected}>
-                  {selected ? <CheckMark>✓</CheckMark> : null}
-                </CheckBadge>
-              </Row>
-            );
-          }}
+          keyExtractor={keyExtractor}
+          renderItem={renderItem}
+          extraData={selectedSet}
         />
       )}
     </View>

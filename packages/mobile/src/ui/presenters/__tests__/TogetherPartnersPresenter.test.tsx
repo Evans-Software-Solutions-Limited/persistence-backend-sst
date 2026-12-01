@@ -238,3 +238,27 @@ it("keeps an accepted outgoing partner labelled as a partner and omits the embed
     r.UNSAFE_getByType(ScrollView).props.refreshControl.props.refreshing,
   ).toBe(true);
 });
+
+it("renders partner photos with expo-image at the same size and shape (PER-163)", () => {
+  const withPhoto = { ...person, avatarUrl: "https://cdn.example/mia.jpg" };
+  const p = { ...props(), friends: [withPhoto], selected: withPhoto };
+  const r = renderWithTheme(<TogetherPartnersPresenter {...p} />);
+  // The expo-image mock forwards its props onto a View (testID "image").
+  const photos = r.getAllByTestId("image");
+  const row = photos.find((i) => i.props.style?.width === 44);
+  expect(row?.props).toMatchObject({
+    source: { uri: "https://cdn.example/mia.jpg" },
+    style: { width: 44, height: 44, borderRadius: 22 },
+    contentFit: "cover",
+    cachePolicy: "memory-disk",
+    accessibilityLabel: "Mia",
+  });
+  const sheet = photos.find((i) => i.props.style?.width === 72);
+  expect(sheet?.props).toMatchObject({
+    source: { uri: "https://cdn.example/mia.jpg" },
+    style: { width: 72, height: 72, borderRadius: 36, alignSelf: "center" },
+    contentFit: "cover",
+    cachePolicy: "memory-disk",
+    accessibilityLabel: "Mia",
+  });
+});

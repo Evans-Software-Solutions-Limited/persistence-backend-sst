@@ -335,19 +335,15 @@ function AddExerciseToSupersetPopoverPresenter({
           </View>
         </View>
 
-        <ScrollView
-          style={styles.modalScroll}
-          showsVerticalScrollIndicator={false}
-        >
-          <AddExerciseList
-            exercises={exercises}
-            selectedExerciseIds={selectedExerciseIds}
-            onToggleExercise={onToggleExercise}
-            onExerciseInfo={onExerciseInfo}
-            isLoading={isLoading}
-            existingExerciseIds={existingExerciseIds}
-          />
-        </ScrollView>
+        {/* The list owns its scroll (FlashList, spec-12.5). */}
+        <AddExerciseList
+          exercises={exercises}
+          selectedExerciseIds={selectedExerciseIds}
+          onToggleExercise={onToggleExercise}
+          onExerciseInfo={onExerciseInfo}
+          isLoading={isLoading}
+          existingExerciseIds={existingExerciseIds}
+        />
 
         {/* Single Add button — disabled until exactly one row is
             selected. Legacy AddExerciseToSupersetView line 132-138. */}

@@ -21,6 +21,16 @@ const mockPick = jest.fn<Promise<string | null>, []>();
 jest.mock("@/ui/hooks/formPhotoPicker", () => ({
   pickFormPhoto: () => mockPick(),
 }));
+// PER-163: the picked photo goes through the shared upload compression.
+const mockCompress = jest.fn(
+  async (source: { uri: string }, _options: unknown) => ({
+    uri: source.uri.replace(".jpg", "-800kb.jpg"),
+  }),
+);
+jest.mock("@/shared/utils/uploadImage", () => ({
+  compressImageForUpload: (source: { uri: string }, options: unknown) =>
+    mockCompress(source, options),
+}));
 jest.mock("@/ui/hooks/useWorkouts", () => ({
   useWorkouts: () => ({ mine: { workouts: [{ id: "w1", name: "Upper B" }] } }),
 }));
@@ -49,6 +59,7 @@ beforeEach(() => {
   mockPush.mockReset();
   mockBack.mockReset();
   mockPick.mockReset();
+  mockCompress.mockClear();
   for (const k of Object.keys(mockParams))
     delete mockParams[k as keyof typeof mockParams];
   mockParams.channelId = "coach-rel-1";
@@ -262,6 +273,27 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
       fireEvent.press(v.getByTestId("chat-send"));
     });
     expect(h.chat.uploadCalls).toHaveLength(1);
+    // The compressed JPEG is uploaded, not the camera original.
+    expect(mockCompress).toHaveBeenCalledWith(
+      { uri: "file:///p.jpg" },
+      { maxEdge: 1600, quality: 0.8 },
+    );
+    expect(h.chat.uploadCalls[0]!.uri).toBe("file:///p-800kb.jpg");
+  });
+
+  it("a photo that can't be compressed isn't attached", async () => {
+    useUserMode.setState({ mode: "athlete" });
+    const { v } = await open();
+    mockPick.mockResolvedValueOnce("file:///broken.jpg");
+    mockCompress.mockRejectedValueOnce(new Error("Photo file is empty"));
+    await act(async () => {
+      fireEvent.press(v.getByTestId("chat-attach"));
+    });
+    expect(mockCompress).toHaveBeenCalledWith(
+      { uri: "file:///broken.jpg" },
+      { maxEdge: 1600, quality: 0.8 },
+    );
+    expect(v.queryByTestId("chat-draft-photo")).toBeNull();
   });
 
   it("shows system lines, photos and link cards from Stream", async () => {

@@ -1,5 +1,91 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-01 — Mobile performance: FlashList sweep, row memo, expo-image, ≤ 800 KB uploads, spec 12.5 + 12.6 ([PER-163](https://linear.app/evans-software-solutions/issue/PER-163); branch `claude/per-163-mobile-performance`)
+
+Mobile only (`packages/mobile`). No backend, endpoint, migration, native,
+new-package or app.json change. No UI change: same layouts, copy, testIDs
+and labels; only list/image components and upload plumbing moved.
+
+Most of 12.5/12.6 shipped in July (#237 expo-image, #238 FlashList sweep +
+`React.memo` on ClientRow / PRCard / NotificationRow; ExerciseCard already
+was). This closes what was left.
+
+- **FlashList (12.5):**
+  - `FilterAxisDetailPresenter` (exercise filter axes: muscles, equipment,
+    difficulty, created-by): FlatList → FlashList v2 with `extraData`. Rows
+    are a new memoised `FilterAxisRow`; a ref-backed stable toggle means the
+    axis screens' inline `onToggle` arrows don't defeat the memo.
+  - `AddExerciseList` (Add Exercises + Add to Superset popovers): was the
+    whole exercise library (2,000+ rows with thumbnails) mapped inside a
+    `ScrollView`. Now a FlashList that owns its scroll; the popovers drop
+    their ScrollView wrapper. Loading / "No exercises found" still render in
+    the same ScrollView (FlashList v2 ignores `flexGrow`), with each
+    popover's old content style passed through (`contentContainerStyle`).
+    Rows are a memoised `AddExerciseRow` (stable ref-backed callbacks,
+    Set lookups instead of `includes`). The thumbnail gets
+    `recyclingKey={exercise.id}` so a recycled cell never flashes the
+    previous row's photo.
+- **Memo actually working (12.5):** `ClientsListPresenter` defaulted
+  `now = Date.now()` on every render (the container passes none), handing
+  each memoised ClientRow a new `now` and re-rendering the whole roster on
+  every keystroke / refresh. Now one clock per roster read
+  (`useMemo(() => Date.now(), [clients])`); "seen Nd ago" re-stamps when the
+  roster is re-read. Test fails on the old code.
+- **Left as ScrollView + .map, on purpose:** ClientsList (Brad-approved July
+  exemption: bounded by client slots, rows inside one Card, SearchBar in the
+  scroll), ProgramsList (1–20, SearchBar + Card in the scroll), PRHistory /
+  MealsTab / MealLog (nested in the You / Fuel ScrollView), WorkoutsList
+  (two sections + scrollRef), History and BodyHistory (nested under charts
+  and a calendar in one scroll), ChatThread (scroll-to-end + keyboard
+  composer), ChatInbox and PlanAddFood (TextInput inside the scroll),
+  EquipmentAwareSwapSheet (gorhom BottomSheet, documented in-file),
+  ResourcesLibrary / FormsLibrary / CoachMealPlansLibrary /
+  CoachWorkoutLibrary / CoachNotifications (light text rows under header
+  controls, authored-volume bounded), ProgressPhotosGallery (sectioned photo
+  grid; images already expo-image + cached).
+- **expo-image (12.6):** `TogetherPartnersPresenter`'s two partner avatars
+  (44 px row, 72 px sheet) were the last RN `<Image>` user photos. Same
+  style/size/radius/label, `contentFit="cover"` (RN's default),
+  `cachePolicy="memory-disk"`, no transition (RN Image had none on iOS).
+  `git grep "<Image"` now only finds expo-image imports.
+- **≤ 800 KB uploads (12.6):** new `src/shared/utils/uploadImage.ts`
+  `compressImageForUpload(source, { maxEdge, quality, fit? })`: first encode
+  is exactly the path's old size/quality (via `resizeToLongEdge`, never
+  upscaling when size is known); if the file is over 800,000 bytes it steps
+  quality −0.1 to a 0.5 floor, then the long edge ×0.8, always re-encoding
+  from the original, max 12 encodes, then throws
+  `UploadImageTooLargeError`. Wired into: avatar (`useAvatarUpload`, square
+  512, q0.8), progress photos (`prepareProgressPhoto`, 2048, q0.85; bytes
+  from the helper's read), resource images (`useResourceImagePicker`, 2048,
+  q0.85), form photos (`readFormPhoto`, 1600, q0.8), **chat photos**
+  (`ChatThreadContainer.addPhoto`: previously uploaded the camera original
+  to Stream, uncompressed and possibly HEIC labelled JPEG; now 1600, q0.8;
+  a photo that can't be converted isn't attached). AI photo calls (Snap AI,
+  Recipe Snap, Equipment scan: 1080 px q0.7 base64, well under 800 KB) are
+  unchanged as briefed. No exercise / recipe / meal photo upload path
+  exists in the app.
+- **Not measured:** 60fps (T-12.5.3) needs a device / simulator; it is a
+  device check on the staging checklist ("PER-163 Mobile performance"),
+  not claimed here.
+- **Tests:** `uploadImage.test.ts` (reaches ≤ 800 KB, never upscales,
+  square fit, fallback, budget, bounded throw, defaults), path tests for
+  avatar / progress / resource (new `useResourceImagePicker.test.tsx`) /
+  form / chat, `FilterAxisDetailPresenter.memo.test.tsx`,
+  `AddExerciseList.test.tsx`, `rowMemo.test.tsx` (ClientRow via the roster,
+  PRCard, NotificationRow skip re-render on unrelated parent updates),
+  TogetherPartners photo props, `AddExerciseListItem.test.tsx`, extra
+  avatar fallback / re-entrancy tests. Memo tests fail with `memo` removed
+  (and the ClientRow one on the old `now` default). One existing test
+  changed setup only: `clientResources.test.tsx`'s "file gone at Save" step
+  now lets the picker's new size read succeed first.
+- **Checks (mobile, local):** prettier, typecheck, lint (0 errors), build,
+  test:unit 797/800 suites: only the known local-only
+  SubscriptionSelectionContainer and SavedGymsContainer (timeout) fail, plus
+  clientResources, fixed and re-run green. Coverage all files 96.7 / 92.3 /
+  96.7 / 97.9. Changed files ≥ 90 % except ChatThreadContainer branches
+  (86.8 %: the uncovered branches are untouched defensive submit-refusal
+  paths; the new photo lines are covered).
+
 ### 2026-12-01 — APP-B2: AI weekly summary on client detail and the C8 row, web + iPhone ([PER-128](https://linear.app/evans-software-solutions/issue/PER-128); branch `claude/per-128-ai-summary-grid`)
 
 App only, on PER-156's read as merged (#585). No backend, endpoint,

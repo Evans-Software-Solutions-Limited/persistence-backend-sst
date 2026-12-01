@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { randomUUID } from "expo-crypto";
-import * as ImageManipulator from "expo-image-manipulator";
+import { compressImageForUpload } from "@/shared/utils/uploadImage";
 import { getApiBaseUrl } from "@/adapters/api";
 import {
   FORM_LOCAL_TABLES,
@@ -110,17 +110,27 @@ export function useAthleteForms(opts?: {
   };
 }
 
-/** The photo as a JPEG for upload: the API takes JPEG only, up to 10 MB. */
-export async function readFormPhoto(uri: string): Promise<Blob> {
-  const jpeg = await ImageManipulator.manipulateAsync(
-    uri,
-    [{ resize: { width: 1600 } }],
-    { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG },
-  );
-  const response = await fetch(jpeg.uri);
+const FORM_PHOTO_MAX_EDGE = 1600;
+const FORM_PHOTO_JPEG_QUALITY = 0.8;
+
+async function readFormPhotoFile(uri: string): Promise<Blob> {
+  const response = await fetch(uri);
   const blob = await response.blob();
   if (blob.size === 0) throw new Error("Photo file is empty");
   return blob;
+}
+
+/**
+ * The photo as a JPEG for upload: the API takes JPEG only, up to 10 MB; the
+ * shared upload compression (PER-163) keeps it at most 800 KB.
+ */
+export async function readFormPhoto(uri: string): Promise<Blob> {
+  const jpeg = await compressImageForUpload(
+    { uri },
+    { maxEdge: FORM_PHOTO_MAX_EDGE, quality: FORM_PHOTO_JPEG_QUALITY },
+    { read: readFormPhotoFile },
+  );
+  return jpeg.blob;
 }
 
 export type AthleteFormActions = {

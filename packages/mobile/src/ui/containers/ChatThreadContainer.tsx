@@ -19,6 +19,7 @@ import { useChatThread } from "@/ui/hooks/useChat";
 import type { ChatStatus } from "@/ui/hooks/useChatSession";
 import { useCoachFormsLibrary } from "@/ui/hooks/useCoachForms";
 import { pickFormPhoto } from "@/ui/hooks/formPhotoPicker";
+import { compressImageForUpload } from "@/shared/utils/uploadImage";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
 import { useWorkouts } from "@/ui/hooks/useWorkouts";
 import {
@@ -26,6 +27,10 @@ import {
   type LinkPickerSection,
 } from "@/ui/presenters/chat/ChatLinkPickerPresenter";
 import { ChatThreadPresenter } from "@/ui/presenters/chat/ChatThreadPresenter";
+
+/** Chat photos: the same size and quality as form photos (`readFormPhoto`). */
+const CHAT_PHOTO_MAX_EDGE = 1600;
+const CHAT_PHOTO_JPEG_QUALITY = 0.8;
 
 /** The line above a thread for a connection state (null when fine). */
 export function threadNotice(status: ChatStatus): string | null {
@@ -144,7 +149,15 @@ export function ChatThreadContainer() {
 
   const addPhoto = async () => {
     const uri = await pickFormPhoto();
-    if (uri) form.setValue("imageUri", uri, { shouldValidate: false });
+    if (!uri) return;
+    // PER-163: attach the compressed JPEG (≤ 800 KB), not the camera original,
+    // so the queued upload to Stream is small. A photo that can't be read or
+    // converted isn't attached.
+    const jpeg = await compressImageForUpload(
+      { uri },
+      { maxEdge: CHAT_PHOTO_MAX_EDGE, quality: CHAT_PHOTO_JPEG_QUALITY },
+    ).catch(() => null);
+    if (jpeg) form.setValue("imageUri", jpeg.uri, { shouldValidate: false });
   };
 
   const onAttach = () => {

@@ -1,3 +1,4 @@
+import * as ImageManipulator from "expo-image-manipulator";
 import { act, renderHook } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -160,6 +161,34 @@ describe("useAthleteForms", () => {
     ]);
     expect(warn).toHaveBeenCalledTimes(1);
     warn.mockRestore();
+  });
+
+  it("readFormPhoto: re-encodes until the JPEG is at most 800 KB (PER-163)", async () => {
+    const manipulate = ImageManipulator.manipulateAsync as jest.Mock;
+    manipulate.mockClear();
+    manipulate
+      .mockResolvedValueOnce({ uri: "file://big.jpg" })
+      .mockResolvedValueOnce({ uri: "file://small.jpg" });
+    (globalThis as Record<string, unknown>).fetch = jest.fn(
+      async (uri: string) => ({
+        blob: async () => ({ size: uri === "file://big.jpg" ? 900_000 : 500 }),
+      }),
+    );
+    await expect(readFormPhoto("file://a.heic")).resolves.toEqual({
+      size: 500,
+    });
+    expect(manipulate.mock.calls).toEqual([
+      [
+        "file://a.heic",
+        [{ resize: { width: 1600 } }],
+        { compress: 0.8, format: "jpeg" },
+      ],
+      [
+        "file://a.heic",
+        [{ resize: { width: 1600 } }],
+        { compress: 0.7, format: "jpeg" },
+      ],
+    ]);
   });
 
   it("readFormPhoto: a JPEG blob, and an empty file is an error", async () => {

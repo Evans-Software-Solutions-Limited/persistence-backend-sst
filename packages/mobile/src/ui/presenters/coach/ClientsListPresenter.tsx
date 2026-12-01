@@ -205,9 +205,18 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
     onAcceptClient,
     onDeclineClient,
     pendingActionIds,
-    now = Date.now(),
+    now: nowProp,
     testID,
   } = props;
+
+  // spec-12.5 (T-12.5.2, PER-163): one clock per roster read, not per render.
+  // A fresh `Date.now()` on every render (typing in search, opening the
+  // legend, a refresh spinner) handed every memoised ClientRow a new `now`
+  // and re-rendered the whole roster. "Seen 5m ago" still moves on whenever
+  // the roster is re-read (pull to refresh, focus, sync).
+  // oxlint-disable-next-line react/exhaustive-deps -- re-stamp per roster read
+  const rosterNow = useMemo(() => Date.now(), [clients]);
+  const now = nowProp ?? rosterNow;
 
   // "N of M slots used" only renders for a finite cap (a numeric limit).
   const showSlots =

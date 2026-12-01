@@ -46,6 +46,8 @@ export function AddExerciseListItem({
             contentFit="cover"
             transition={200}
             cachePolicy="memory-disk"
+            // Recycled FlashList cell: drop the previous row's photo at once.
+            recyclingKey={exercise.id}
           />
         ) : (
           <View style={styles.exerciseImagePlaceholder}>

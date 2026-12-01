@@ -360,26 +360,22 @@ function AddExercisePopoverPresenter({
         </View>
 
         {/* Scrollable list — fills the remaining vertical space
-            between the sticky search bar and the sticky footer. */}
-        <ScrollView
-          style={styles.modalScroll}
+            between the sticky search bar and the sticky footer. The list
+            owns its scroll (FlashList, spec-12.5). */}
+        <AddExerciseList
+          exercises={exercises}
+          selectedExerciseIds={selectedExerciseIds}
+          onToggleExercise={onToggleExercise}
+          onExerciseInfo={onExerciseInfo}
+          isLoading={isLoading}
+          existingExerciseIds={existingExerciseIds}
           // `flexGrow: 1` on the content container lets the loading-state
           // View (which uses `flexGrow: 1` itself) consume the full
           // visible area of the scroll region — without this, the loader
           // sits flush to the top of the scroll viewport rather than
           // centred mid-screen.
           contentContainerStyle={styles.modalScrollContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <AddExerciseList
-            exercises={exercises}
-            selectedExerciseIds={selectedExerciseIds}
-            onToggleExercise={onToggleExercise}
-            onExerciseInfo={onExerciseInfo}
-            isLoading={isLoading}
-            existingExerciseIds={existingExerciseIds}
-          />
-        </ScrollView>
+        />
 
         {/* Sticky footer — Add + Superset CTAs */}
         <View style={styles.modalFooter}>
