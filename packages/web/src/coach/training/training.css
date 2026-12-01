@@ -1,0 +1,173 @@
+/* PER-142: the client's muscle map (canvas C3a, C3.1a, C8a). Values from the boards. */
+.tr-muscles {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 6px;
+}
+.tr-tabs {
+  border-bottom: 0;
+}
+.tr-tabs [role="tab"] {
+  height: 34px;
+  padding: 0 10px;
+  font: 600 13px/1 var(--font);
+}
+.tr-body {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 4px 0;
+}
+.tr-body.tr-place-row {
+  gap: 14px;
+}
+.tr-map {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+.tr-list {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tr-head {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+.tr-eb {
+  flex: 1;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+}
+.tr-col {
+  font-size: 9.5px;
+  letter-spacing: 1.4px;
+}
+.tr-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line-3);
+}
+.tr-sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+.tr-name {
+  flex: 1;
+  min-width: 0;
+  font: 500 13px var(--font);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+}
+.tr-sets {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.tr-lifted {
+  width: 70px;
+  text-align: right;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tr-strength .tr-lifted {
+  font-weight: 600;
+}
+.tr-lift {
+  font: 400 11.5px/15px var(--font);
+  color: var(--muted);
+}
+.tr-record,
+.tr-gold {
+  color: #f5c518;
+}
+.tr-more {
+  position: relative;
+  display: inline-block;
+  align-self: flex-start;
+}
+.tr-more-btn {
+  padding: 6px 0 0;
+  border: 0;
+  background: none;
+  color: var(--violet);
+  font: 600 12.5px var(--font);
+  cursor: pointer;
+  min-height: 32px;
+}
+.tr-pop {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  width: 240px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--raised);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.tr-pop .tr-row:last-child {
+  border-bottom: 0;
+}
+.tr-prs {
+  margin-top: 4px;
+}
+.tr-prs-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tr-swipe {
+  font: 500 11px var(--font);
+  color: var(--muted);
+}
+.tr-cards {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.tr-cards::-webkit-scrollbar {
+  display: none;
+}
+.tr-card {
+  flex: none;
+  width: 130px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(245, 197, 24, 0.08);
+  border: 1px solid rgba(245, 197, 24, 0.3);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  scroll-snap-align: start;
+}
+.tr-card-name {
+  font: 600 13px/17px var(--font);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tr-card-value {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fcd34d;
+}
+.tr-card-meta {
+  font: 400 11px var(--font);
+  color: var(--muted);
+}

@@ -2,8 +2,8 @@
 
 ### 2026-12-01 — Push from scratch: Stream push configs per build, Android FCM config (branch `feat/stream-push-providers`)
 
-Push (Stream chat + Expo) set up from scratch on iOS and Android. Mobile only;
-no backend or migration. **Needs new native builds on both platforms; OTA
+Push (Stream chat + Expo) set up from scratch on iOS and Android. Core +
+mobile; no migration. **Needs new native builds on both platforms; OTA
 won't carry it.**
 
 - **Dashboards (done, by hand):** Firebase project `persistence-94007` with
@@ -13,24 +13,186 @@ won't carry it.**
   Dev app `ios-staging`, `android-staging`, `ios-development`,
   `android-development`. EAS FCM V1 key on `com.bradleyevans96.persistence`;
   iOS push key `G465KW83FM` already on prod and staging.
-- **App passes the push provider name:** `StreamChatAdapter.addDevice` now
-  calls `addDevice(token, provider, undefined, pushProviderName(provider, variant))`
-  (`ios|android` + `-production|-staging|-development`, from
-  `extra.appVariant`). Stream only pushes to a device through the config it
-  registered under, so these names must match the dashboard exactly.
+- **Push provider name, through the server:** PER-153 (#587) moved Stream
+  `addDevice` to the server, so the name travels there. `POST /chat/devices`
+  takes an optional `pushProviderName`; core accepts only the provider's own
+  three names (`CHAT_PUSH_PROVIDER_NAMES`, else 422) and sends it to Stream as
+  `push_provider_name`. Omitted (phones built before this) → no name, Stream's
+  default config. The phone's `SSTApiAdapter.registerChatDevice` sends
+  `pushProviderName(provider, extra.appVariant)` (`domain/models/chat.ts`:
+  `ios|android` + `-production|-staging|-development`). Stream only pushes to
+  a device through the config it registered under.
 - **Firebase file at PER-149's paths:** the single download (all three
   packages) is committed as `packages/mobile/firebase/google-services.{production,staging,development}.json`.
   `app.config.ts` now maps the development variant too, so `.dev` Android
-  builds get push. (The original brief put it at
-  `packages/mobile/google-services.json` via `app.json`; that path is
-  overridden by `app.config.ts` and Android EAS builds would still have failed
-  on the missing per-variant files. Brad chose the PER-149 paths.)
+  builds get push. (The original brief used `packages/mobile/google-services.json`
+  via `app.json`; `app.config.ts` overrides that and Android EAS builds would
+  still have failed. Brad chose the PER-149 paths, and chose sending the name
+  through the server after the PER-153 conflict.)
 - **Open:** first Android staging/dev build creates `.staging`/`.dev` in EAS
   credentials, and the saved FCM V1 key needs assigning there. iOS
   `play-testing` builds get `appVariant: "staging"` and so register as
   `ios-staging`, but carry the prod bundle ID, which no config covers.
-  PER-153 (remove Stream device on offline sign-out) is separate.
-- Not verified: any device push (needs the new builds).
+- Not verified: any device push (needs the new builds); the full mobile jest
+  run hangs locally (0% CPU, no output), so only related suites were run.
+
+### 2026-11-30 — Mealprint: show the last result on reopen; "Add to shopping list" says it saves a plan ([PER-157](https://linear.app/evans-software-solutions/issue/PER-157); branch `claude/per-157-mealprint-cache`)
+
+Brad's 29 Nov decisions on the PER-134 canvas differences, then his 30 Nov
+ruling: **an explicit Generate always makes a fresh AI call**; the store is
+only for showing a result again when Mealprint is reopened. Backend + mobile,
+additive, no native change. Migration `20261130101500_mealprint_result_cache.sql`
+(not run; rollback in `supabase/rollbacks/`).
+
+- **Table** `mealprint_result_cache`: one row per (user, kind, input hash);
+  kind `meal_suggest` | `plan_generate`; `state_hash`, `local_date`,
+  `request` and `result` (the response `data`). Drizzle in
+  `packages/db/src/mealprintCacheSchema.ts`. Rows past the window are pruned
+  on write (the writer's own rows only).
+- **Hashes** (`nutrition/mealprint/ai/resultCache.ts`): sha256 of canonical
+  JSON. State = target + preferences (+ the day's logged food for One meal;
+  plan-generate never reads the log). Input = state + request options.
+- **Window:** same phone day (`date` / `planDate`; server UTC day when an old
+  phone omits planDate) and under 3 hours (`MEALPRINT_CACHE_TTL_MS`).
+- **Handlers:** meal-suggest and plan-generate keep every successful model
+  result before replying (so a cancelled call that finished is kept) and
+  never answer from the store. The write is bounded by
+  `KEEP_RESULT_TIMEOUT_MS` (1 s, Inspector Brad #593) so it can't push a
+  charged answer past the gateway timeout; failures are logged only. A write
+  slower than 1 s is usually lost (Lambda freezes after the reply) and is
+  logged as `[mealprint-cache] event=write_abandoned` for a metric filter.
+- **Route** `GET /nutrition/ai/mealprint/recent?kind=&date=` (end of
+  `nutritionRoutes`): newest fresh row for the day while its state hash still
+  matches; `meal_ai`-gated; no AI call; `{ data: null }` otherwise.
+- **Mobile:** on open (online) `useRecentMealprint` fetches the last result and
+  `restore`s it into `useMealSuggest` / `usePlanGenerate` with its options (a
+  loader frame while checking). Whole day restores only when the stored day's
+  Your meals equal what Generate would send now (both none, or the same names
+  and slots). Suggest / Generate / Try again send no cache flag. The builder
+  has a line under "Add to shopping list": "Saves this day as a plan, then
+  adds it to your list".
+- Not verified: Lambda finishing after the phone disconnects (expected for
+  API Gateway + Lambda, not tested on staging), any device run, staging.
+
+### 2026-11-29 — Chat push devices through the server; release after offline sign-out ([PER-153](https://linear.app/evans-software-solutions/issue/PER-153); branch `claude/per-153-chat-device-release`)
+
+Fixes the #584 gap: a phone that signed out offline (or before chat
+connected) kept its Stream push device under the old athlete.
+
+- **Migration** `20261129224153_chat_push_devices.sql` (+ rollback): one row
+  per push token → holder `user_id`, provider `apn|firebase`, RLS on, no
+  policies. Additive, idempotent. **Not run anywhere.**
+- **Backend** (`chat/chatDevices.ts`, routes in `chatHandlers.ts`):
+  `POST /chat/devices {token, provider}` (JWT; coaches = trainer side of any
+  `chat_channels` row → 403 `chat_push_coach`; no chat → 403; takes the token
+  off any other holder in Stream + our table, then Stream `addDevice` with the
+  secret), `POST /chat/devices/remove {token}` (JWT; own device only, another
+  user's → 404), `POST /chat/devices/release {token}` (no auth; in-memory
+  60/hour per trusted source IP; removes from whoever holds it; unknown
+  token → same 200). Tokens only in bodies; handlers parse bodies themselves
+  (no `t.Object`, whose 422 echoes values) and log `safeErrorSummary` only.
+  `StreamChatClient.addDevice/removeDevice` (REST `/devices`; query string
+  kept out of error messages).
+- **Mobile:** `application/commands/chat-device.command.ts` runs every device
+  call in one serial queue. The phone no longer calls Stream `addDevice` (port
+  method removed). `useChatSession` registers through the server; on sign-out
+  / account switch it queues `releaseChatDeviceOnSignOutCommand` (writes the
+  token to AsyncStorage `persistence.chatPushRelease`, which survives
+  `storage.clearAll()`, then calls release); the client `removeDevice` stays
+  as a fallback. Root `ChatDeviceReleaseBootstrap` (`useChatDeviceRelease`)
+  retries a pending release when online/foreground, signed in or not. A
+  successful registration of the same token clears the record.
+- Not verified: real Stream device API responses, any device run, staging.
+- **Inspector Brad round 1 (#587):** (1) a successful registration also stores
+  `{userId, token}` in AsyncStorage `persistence.chatPushRegistered`; sign-out
+  writes the release record from it (this launch or an earlier one) with no
+  permission check or native call, and only falls back to the native token
+  under a 2 s deadline (`NATIVE_TOKEN_LOOKUP_MS`), so a hanging APNs/FCM call
+  can't stall the serial queue. (2) `registerChatDevice` upserts the
+  `chat_push_devices` row before Stream `addDevice`. (3) `chat_push_devices.user_id`
+  now `REFERENCES profiles(id) ON DELETE CASCADE` (migration edited in place,
+  still not run): the purge hard-deletes the profile as its final step, so an
+  erased account's rows and raw tokens go with it.
+- **Inspector Brad round 2 (#587):** the "theirs now" skip in
+  `releaseChatDeviceOnSignOutCommand` applies only to this launch's in-memory
+  registration. A stored registration naming another account is stale (that
+  session ended with the app closed) and is now released on sign-out, so a
+  coach or an unregistered athlete signing out no longer leaves the earlier
+  athlete holding the phone. Merged main (#586) first; STATE.md conflict only.
+- **Inspector Brad round 3 (#587):** a stale stored registration is no longer
+  released only at the next sign-out. `releaseStaleChatDeviceCommand` (serial
+  queue) releases it when this launch registered nothing and the stored record
+  names someone other than the signed-in user, or anyone when nobody is signed
+  in. `useChatDeviceRelease` calls it once auth has settled (never while a
+  session is still restoring), online or not; offline it leaves the release
+  record for the reconnect retry. CI's one failure (`ClientsContainer` PER-77
+  Retry test) was a 1 s `waitFor` timing out on a loaded runner; it passes
+  locally 3/3 and now waits up to 5 s. Merged main (#588): mobile `api.port.ts`,
+  `sst-api.adapter.ts` and the in-memory API adapter resolved by hand, both
+  sides kept. Migration timestamp unchanged (`20261129224153`).
+
+### 2026-11-30 — APP-H2 coach muscle map: Worked, Strength · 4 weeks, PRs hit, web + iPhone ([PER-142](https://linear.app/evans-software-solutions/issue/PER-142); branch `claude/per-142-coach-muscle-map`)
+
+Fills PER-151's muscle slots from `GET /trainers/me/clients/:clientId/
+training-review?window=7d` (PER-113). No backend, endpoint, migration or
+native change; the Records slot on C3.1 is left for PER-159.
+
+- **Web:** new `coach/training/` module (own `TrainingApiContext`, like
+  photos): `MusclesContainer` (one React Query key per client, shared by
+  Overview, Training and the C8 row; offline keeps the last answer with "as
+  of") → `MusclesView` (Worked | Strength tabs, map, "Muscles hit" rows,
+  "+N more" hover list, PRs carousel; the row variant is map + top 4 only).
+  Body art: `bodyPaths.ts` is react-native-body-highlighter 3.2.0's MIT path
+  data (male/female, front/back, hair dropped), generated from its
+  `dist/assets` and loaded with a dynamic import (own 88 KB chunk), so no
+  new dependency. Rules in `review.ts`. Wired in `ClientPage` (overview +
+  training slots) and `ClientsListContainer` (`rowSlots`). Test helper
+  `renderCoach` takes `training` (empty week by default).
+- **iPhone:** `ApiPort.getCoachClientTrainingReview`, cache
+  `cached_coach_client_training` (new table, `StoragePort` get/cache/clear,
+  wiped on sign-out), `useCoachTrainingReview` (cache-first, refresh on
+  open / pull-to-refresh, 403/404 drops the cache), `ClientMusclesContainer`
+  → `ClientMusclesPresenter` (tabs, map, rows, "+N more" drawer C3.1e, PRs
+  carousel; row variant has map, top 3 and PRs). `MuscleMap` gained optional
+  `colors` and per-region `fill` (defaults unchanged for the You page).
+  Rules in `domain/services/coachTrainingReview.service.ts`. Wired in
+  `ClientDetailContainer` (overview + training slots) and `ClientsContainer`
+  (`rowSlots`).
+- **Rules:** gold = a PR this week on a lift training the muscle; Strength
+  tones gold record / green ≥ +1.5 % / red ≤ −1.5 % / grey otherwise or one
+  workout; one PR card per lift (strongest record type); top rows per board
+  (web 5/5/4, iPhone 5/4/3).
+
+### 2026-11-30 — Coach Photos: a refusal sticks through later failed reads, web + iPhone ([PER-160](https://linear.app/evans-software-solutions/issue/PER-160); branch `claude/per-160-photos-denied`)
+
+Mirrors #594's muscle-map fixes (PER-142) for the PER-138 Photos tab. Web +
+mobile only; no backend, migration or native change. Refusal = the coded
+403s `denialOf` / `denialFromResponse` already map (`photos_off`,
+`photo_sharing_not_granted`, `not_your_client`); this route sends no 404,
+and `account_deleted` stays a plain failure.
+
+- **Web (`PhotosContainer.tsx`):** the query function turns a refusal into
+  data (`{ denied }`), so it shows at once (not retried), replaces loaded
+  photos, and React Query keeps it through later offline/server failures
+  until a read succeeds. Other failures still retry 3 times. Before, the
+  denial lived in `q.error`, so an offline refetch replaced it and the old
+  `q.data` photos came back.
+- **iPhone (`useCoachClientPhotos.ts`):** latest read wins (per-hook read
+  counter), a refusal always applies, and a module-level refusal count per
+  coach+client drops any success from a read that started before a refusal
+  — including the tab's slow 4-minute read landing after compare's refusal,
+  which used to re-cache the photos. Round 1 (Inspector Brad on #597): the
+  cache clear and refusal count run right after the read, before the
+  mounted/client check, so a 403 landing after compare closed, the page
+  closed or the client switched still clears and counts; only the state
+  updates sit behind the check.
+- **Tests:** web `photos.test.tsx` and mobile `coachPhotos.test.tsx`, new
+  "a refusal sticks (PER-160)" blocks. Fail before the fix: web loaded →
+  refused → offline; iPhone older 200 after compare's refusal, and older 200
+  after a same-screen refusal (client switch overlap). The web older-200 and
+  iPhone loaded → refused → offline cases already held (React Query cancels
+  the older read; the hook already kept the denial) and are now locked in.
+
 
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)
 
@@ -78,6 +240,7 @@ mobile change.
   parent's rest through the same helper, so a null rest now stays null there too.
 - Not verified: any browser run, staging data, the `next` read against a real
   database (unit-tested with stubs only).
+
 
 ### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)
 
@@ -157,6 +320,87 @@ section title plus a neutral line (web "Not on the web yet.", iPhone dashed
   active rows via `rowSlots`.
 - **Checks:** prettier, web typecheck/lint/build/test:unit, mobile
   typecheck/lint/test:unit (see the PR).
+
+### 2026-11-29 — BE: AI weekly summary as a shared cache, generated on read ([PER-156](https://linear.app/evans-software-solutions/issue/PER-156); branch `claude/per-156-ai-summary-cache`)
+
+Backend only, additive. Builds on PER-115 (#576). Brad's 29 Nov decisions.
+
+- **Read:** new `GET /trainers/me/clients/:clientId/ai-summary`; the 1.2.0
+  `POST` (same path, `{ manual? }`) runs the same `readWeeklySummary`
+  (`trainers/services/weeklySummaryRead.ts`). Gates: `resolveCoachScope`
+  (403) → `ai_access` (402) → first week → read-audit → cache.
+- **First week:** now 7 days after the relationship's `activated_at`
+  (`firstSummaryOn = start + 7`), replacing PER-115's "Monday after the first
+  full week". `state: 'firstWeek'` + `firstSummaryOn`, no reads, no AI.
+- **Cache:** the latest `client_ai_summaries` row in the current coaching
+  cycle (`getLatest` joins the active relationship, `generated_at >=
+  activated_at`). Every device and the client-detail aggregate (module g, now
+  `getLatest`) see it. New column `evidence_key` (`v1:` + sha256 of the
+  key-sorted evidence).
+- **Rule** (`weeklySummaryCache.ts`): (1) a row already generated for today's
+  concluded client-local day → serve (daily cap, UNIQUE(trainer, client,
+  covers_date)); (2) under 24h old → serve without reading evidence
+  (`manual` skips only this); (3) load evidence, same key → serve; different →
+  regenerate. Switched-off areas are never loaded, so they can't trigger one.
+  No evidence → cached row kept, or `summary: null` with no AI call.
+- **One AI call:** lease table `client_ai_summary_claims` (PK trainer+client,
+  `claim_token`, `claimed_until`), claimed by one `INSERT … ON CONFLICT DO
+  UPDATE … WHERE claimed_until < now`. Losers serve the cache with
+  `refreshing: true`, or (no cache) poll for the winner's row up to 15s then
+  `state: 'generating'`. With a cache, the holder waits 8s for the AI, else
+  serves the cache `refreshing: true` (no background work in Lambda; an
+  unfinished lease expires after 60s). AI failure / ceiling / budget → cache
+  if any, else the old 503/429s.
+- **Response additions:** `state` gains `'generating'`; new `refreshing`.
+  `coversDate` is now the cached row's day. `canManualRefresh` = today's
+  generation unspent and under the per-coach ceiling. `updateRefresh`/
+  `getForDay` removed; manual refresh no longer gets a second call per day.
+- **Migration:** `20261129231500_client_ai_summary_cache.sql` (+ rollback).
+  Not run anywhere.
+- Tests: `weeklySummaryCache.integration.test.ts` (PGlite: first week, two
+  devices, concurrent reads = 1 call, regeneration, 24h, daily cap, switch
+  gating, 403/isolation, lease expiry, migration up/down/up), handler unit
+  suite rewritten, `weeklySummaryCache.test.ts`.
+- Not verified: real Bedrock, staging, Lambda behaviour of the timed-out
+  generation.
+- **Fix round (#585 Inspector leads, 30 Nov):**
+  - 1.2.0 contract: the aggregate (module g) shows the cached row only while
+    the read would serve it as it is (generated today, under 24h old, or kept
+    by today's evidence check, `aggregateShowsCached`); otherwise
+    `summary: null`, so the 1.2.0 lazy POST fires and the read decides.
+    New nullable column `client_ai_summaries.confirmed_covers_date` (same
+    migration, not run), set when the read reuses a row because the evidence
+    still matched or there was none, so the aggregate keeps showing it that
+    day instead of re-POSTing on every open. The read's own rule is unchanged
+    (it still checks evidence past 24h, so a switch flip still regenerates).
+  - After winning the lease the read calls `getLatest` again; a row generated
+    today or with the same evidence key is served and the lease released (no
+    second AI call or usage charge).
+  - `canManualRefresh` is false on both reads once today's check has kept the
+    row (`regenerateCouldRun`). Reverted in the second round below.
+- **Fix round 2 (#585 Inspector leads on 78f595c, 30 Nov):**
+  - `keptToday` no longer hides Regenerate: evidence changes during the day (a
+    check-in submitted today is inside the rolling 7 days; late-synced logs).
+    `regenerateCouldRun` is now only "today's generation unspent"; a tap with
+    unchanged evidence keeps the row and spends nothing. `confirmed_covers_date`
+    now only stops the 1.2.0 aggregate hiding the row.
+  - Every read answer that returns the cached row records it as shown today
+    (`confirmShown`): the daily ceiling, the AI budget, a lost lease, the 8s
+    inline-wait timeout and an AI failure, as well as the evidence keep. A
+    1.2.0 card (which ignores the POST response) now shows the cached summary
+    on those fallbacks instead of going blank and re-POSTing on every open.
+    A peer's new row still replaces it (generated today wins). Trade-off: after
+    an AI failure the 1.2.0 phone doesn't auto-retry that day; Regenerate is
+    offered.
+  - Tests: integration cases for a check-in after today's keep (Regenerate
+    offered, regenerates) and for each fallback on 1.2.0 (ceiling, budget,
+    lease, AI failure); all failed on 78f595c.
+- **Fix round 3 (#585 Inspector lead on 049d52d, 30 Nov):** Regenerate is
+  withdrawn when the coach's #525 AI budget is spent: `hasAiBudget` added to
+  the aggregate's `coachCanSpendOnSummary` and to the read's `serve()` (a tap
+  would only hit the budget gate). The cached row is still served. The budget
+  integration case now asserts `canManualRefresh === false` (failed on
+  049d52d).
 
 ### 2026-11-29 — APP-E1 coach–client messages: web + iPhone + athlete, offline outbox ([PER-136](https://linear.app/evans-software-solutions/issue/PER-136); branch `claude/per-136-coach-messages`)
 

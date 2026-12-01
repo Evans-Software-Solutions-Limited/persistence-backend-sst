@@ -1,14 +1,9 @@
 jest.mock("stream-chat", () => ({ StreamChat: jest.fn() }));
-jest.mock("expo-constants", () => ({
-  __esModule: true,
-  default: { expoConfig: { extra: { appVariant: "staging" } } },
-}));
 
 import type { Channel, Event, StreamChat } from "stream-chat";
 import { StreamChat as MockStreamChat } from "stream-chat";
 import {
   mapEvent,
-  pushProviderName,
   StreamChatAdapter,
   summaryOf,
   toChatError,
@@ -83,7 +78,6 @@ function fakeClient(channel = fakeChannel()) {
     disconnectUser: jest.fn(async () => undefined),
     channel: jest.fn(() => channel),
     queryChannels: jest.fn(async () => [channel]),
-    addDevice: jest.fn(async () => ({})),
     removeDevice: jest.fn(async () => ({})),
   };
   return {
@@ -356,16 +350,8 @@ describe("StreamChatAdapter", () => {
       ok: true,
       value: undefined,
     });
-    expect(await adapter.addDevice("tok", "apn")).toEqual({
-      ok: true,
-      value: undefined,
-    });
-    expect(f.raw.addDevice).toHaveBeenCalledWith(
-      "tok",
-      "apn",
-      undefined,
-      "ios-staging",
-    );
+    // PER-153: the phone never adds its own Stream device.
+    expect("addDevice" in adapter).toBe(false);
     expect(await adapter.removeDevice("tok")).toEqual({
       ok: true,
       value: undefined,
@@ -411,8 +397,6 @@ describe("StreamChatAdapter", () => {
     );
     f.channel.markRead.mockRejectedValueOnce(new Error("no"));
     expect((await adapter.markRead("coach-1")).ok).toBe(false);
-    f.raw.addDevice.mockRejectedValueOnce(new Error("no"));
-    expect((await adapter.addDevice("t", "firebase")).ok).toBe(false);
   });
 
   it("forwards mapped events to subscribers until they unsubscribe", async () => {
@@ -523,35 +507,5 @@ describe("toChatError", () => {
       message: "Chat request failed",
     });
     expect(toChatError(null).message).toBe("Chat request failed");
-  });
-});
-
-describe("pushProviderName", () => {
-  it("names the Stream config for each platform and build", () => {
-    expect(pushProviderName("apn", "production")).toBe("ios-production");
-    expect(pushProviderName("firebase", "production")).toBe(
-      "android-production",
-    );
-    expect(pushProviderName("apn", "staging")).toBe("ios-staging");
-    expect(pushProviderName("firebase", "staging")).toBe("android-staging");
-    expect(pushProviderName("apn", "development")).toBe("ios-development");
-  });
-
-  it("treats an unknown or missing variant as a development build", () => {
-    expect(pushProviderName("firebase", undefined)).toBe("android-development");
-    expect(pushProviderName("apn", "play-testing")).toBe("ios-development");
-  });
-
-  it("registers under the variant the adapter was built with", async () => {
-    const f = fakeClient();
-    const adapter = new StreamChatAdapter(() => f.client, "production");
-    await adapter.connect({ apiKey: "k", userId: "u", token: async () => "t" });
-    await adapter.addDevice("fcm", "firebase");
-    expect(f.raw.addDevice).toHaveBeenCalledWith(
-      "fcm",
-      "firebase",
-      undefined,
-      "android-production",
-    );
   });
 });

@@ -33,6 +33,7 @@ import {
 import { usePasswordRecovery } from "../src/state/password-recovery";
 import { useNotificationPermissions } from "../src/ui/hooks/useNotificationPermissions";
 import { useReferenceListBootstrap } from "@/ui/hooks/useReferenceListBootstrap";
+import { useChatDeviceRelease } from "@/ui/hooks/useChatDeviceRelease";
 import { initAuthCallbackCapture } from "@/ui/hooks/useAuthCallbackUrl";
 import { usePurchasesIdentity } from "../src/ui/hooks/usePurchasesIdentity";
 import { usePushNotifications } from "../src/ui/hooks/usePushNotifications";
@@ -183,6 +184,16 @@ function PurchasesIdentityBootstrap() {
  */
 function ReferenceListBootstrap() {
   useReferenceListBootstrap();
+  return null;
+}
+
+/**
+ * PER-153: releases this phone's Stream push device after an athlete signed
+ * out offline, as soon as it's online again, signed in or not. Outside
+ * AuthGate on purpose: the signed-in tabs are gone by then.
+ */
+function ChatDeviceReleaseBootstrap() {
+  useChatDeviceRelease();
   return null;
 }
 
@@ -534,6 +545,7 @@ function RootLayout() {
             <ActiveWorkoutBootstrap />
             <PurchasesIdentityBootstrap />
             <ReferenceListBootstrap />
+            <ChatDeviceReleaseBootstrap />
             <AuthGate />
           </AppProviders>
         </AppUpdateGate>

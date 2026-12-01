@@ -484,6 +484,18 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                   </Text>
                 </View>
               </Pressable>
+              {/* PER-157 (Brad, 29 Nov): the builder saves the day as a plan
+                  before adding it to the list, so the screen says so. */}
+              <Text
+                fontFamily="$body"
+                fontSize={12}
+                lineHeight={16}
+                color="$text3"
+                textAlign="center"
+                testID={`${testID}-shopping-note`}
+              >
+                Saves this day as a plan, then adds it to your list
+              </Text>
             </>
           )}
         </>

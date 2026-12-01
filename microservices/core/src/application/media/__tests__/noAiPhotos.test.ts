@@ -88,7 +88,8 @@ describe("design F test 6: photos never reach AI", () => {
     expect(names).toEqual(
       expect.arrayContaining([
         "application/trainers/services/clientSummaryAi.ts",
-        "application/trainers/clients/trainersMeGenerateClientAiSummaryHandler.ts",
+        // PER-156: the summary read shared by the GET and POST routes.
+        "application/trainers/services/weeklySummaryRead.ts",
         "application/nutrition/services/aiBedrockClient.ts",
       ]),
     );

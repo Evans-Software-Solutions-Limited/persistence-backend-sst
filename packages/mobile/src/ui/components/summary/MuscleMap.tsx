@@ -40,15 +40,23 @@ const ALL_PARTS = [
 /**
  * Front and back side by side (canvas row 3c, phone 7), shaded per
  * `muscleShare`. One accessibility label covers both figures.
+ *
+ * PER-142: the coach's map passes its own `colors` (violet steps) and gives
+ * some regions a `fill` of their own (gold for a PR, the Strength tones).
  */
 export function MuscleMap(p: {
-  muscles: Pick<MuscleShare, "regions" | "accessibilityLabel">;
+  muscles: {
+    regions: readonly (MuscleShare["regions"][number] & { fill?: string })[];
+    accessibilityLabel: MuscleShare["accessibilityLabel"];
+  };
   /** Figure height; the width is half of it. */
   height?: number;
   /** Space between the front and back figures (summary 22, You page 2). */
   gap?: number;
   /** The figure follows profile sex; male by default (product rule). */
   gender?: "male" | "female";
+  /** Shade palette, index = intensity − 1 (cyan steps by default). */
+  colors?: readonly string[];
   testID?: string;
 }) {
   const scale = (p.height ?? 280) / 400;
@@ -56,7 +64,9 @@ export function MuscleMap(p: {
   // the canvas idle fill, the head a step lighter.
   const worked = new Set<string>(p.muscles.regions.map((r) => r.slug));
   const data = [
-    ...p.muscles.regions,
+    ...p.muscles.regions.map(({ fill, ...r }) =>
+      fill ? { ...r, styles: { fill } } : r,
+    ),
     ...ALL_PARTS.filter((slug) => !worked.has(slug)).map((slug) => ({
       slug,
       styles: {
@@ -70,7 +80,7 @@ export function MuscleMap(p: {
       side={side}
       gender={p.gender ?? "male"}
       scale={scale}
-      colors={MUSCLE_SHADES}
+      colors={p.colors ?? MUSCLE_SHADES}
       border="none"
       hiddenParts={["hair"]}
       defaultFill={color.$bodyMapIdle}

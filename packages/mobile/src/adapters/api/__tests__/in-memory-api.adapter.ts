@@ -114,6 +114,7 @@ import type {
   CoachSettingsSaveError,
 } from "@/domain/ports/api.port";
 import { DEFAULT_MEALPRINT_PREFERENCES } from "@/domain/models/mealprint";
+import type { CoachTrainingReview } from "@/domain/models/coachTrainingReview";
 import type {
   MealPlan,
   MealprintPreferences,
@@ -128,6 +129,8 @@ import type {
   PlanSwapInput,
   PlanSwapResult,
   SetMealprintPreferencesInput,
+  RecentMealprint,
+  RecentMealprintKind,
 } from "@/domain/models/mealprint";
 import type {
   AiSummaryModule,
@@ -4861,6 +4864,116 @@ export class InMemoryApiAdapter implements ApiPort {
       JSON.parse(
         JSON.stringify(this.coachNotificationSettings),
       ) as CoachNotificationSettings,
+    );
+  }
+
+  // -- PER-142 (APP-H2): a client's training review, coach side --
+
+  /** The review per client; a client with none answers 404. */
+  public coachTrainingReviews = new Map<string, CoachTrainingReview>();
+  /** Answers for the next reads, in order, before the map is used. */
+  public coachTrainingResults: Result<CoachTrainingReview, ApiError>[] = [];
+  public coachTrainingCalls: string[] = [];
+
+  async getCoachClientTrainingReview(
+    clientId: string,
+  ): Promise<Result<CoachTrainingReview, ApiError>> {
+    this.coachTrainingCalls.push(clientId);
+    const next = this.coachTrainingResults.shift();
+    if (next) return next;
+    const review = this.coachTrainingReviews.get(clientId);
+    if (!review) {
+      return fail({
+        kind: "api",
+        code: "not_found",
+        message: "Not your client",
+        status: 404,
+      });
+    }
+    return this.mayFail(
+      JSON.parse(JSON.stringify(review)) as CoachTrainingReview,
+    );
+  }
+
+  // -- PER-153: Stream push devices through the server --
+
+  /** The server's record: which user holds each push token. */
+  public chatDeviceHolders = new Map<string, string>();
+  /** Every device call, in order. */
+  public chatDeviceCalls: {
+    op: "register" | "remove" | "release";
+    token: string;
+    userId?: string;
+  }[] = [];
+  /** Answers per call, in order; then the modelled server answers. */
+  public chatDeviceResults: {
+    register: Result<void, ApiError>[];
+    remove: Result<void, ApiError>[];
+    release: Result<void, ApiError>[];
+  } = { register: [], remove: [], release: [] };
+
+  /** The signed-in user the authenticated device routes act for. */
+  private get chatDeviceUser(): string {
+    return this.chatToken.userId;
+  }
+
+  async registerChatDevice(input: {
+    token: string;
+    provider: "apn" | "firebase";
+  }): Promise<Result<void, ApiError>> {
+    const userId = this.chatDeviceUser;
+    this.chatDeviceCalls.push({ op: "register", token: input.token, userId });
+    const queued = this.chatDeviceResults.register.shift();
+    if (queued) return queued;
+    // The server moves the token: any other holder loses it.
+    this.chatDeviceHolders.set(input.token, userId);
+    return ok(undefined);
+  }
+
+  async removeChatDevice(token: string): Promise<Result<void, ApiError>> {
+    const userId = this.chatDeviceUser;
+    this.chatDeviceCalls.push({ op: "remove", token, userId });
+    const queued = this.chatDeviceResults.remove.shift();
+    if (queued) return queued;
+    const holder = this.chatDeviceHolders.get(token);
+    if (holder && holder !== userId) {
+      return fail({
+        kind: "api",
+        code: "not_found",
+        status: 404,
+        message: "That device isn't registered to you.",
+      });
+    }
+    this.chatDeviceHolders.delete(token);
+    return ok(undefined);
+  }
+
+  async releaseChatDevice(token: string): Promise<Result<void, ApiError>> {
+    this.chatDeviceCalls.push({ op: "release", token });
+    const queued = this.chatDeviceResults.release.shift();
+    if (queued) return queued;
+    this.chatDeviceHolders.delete(token);
+    return ok(undefined);
+  }
+
+  // -- PER-157: reopening Mealprint shows the last result --
+
+  /** What `getRecentMealprint` answers, per kind. Null by default. */
+  public recentMealprint: Partial<
+    Record<RecentMealprintKind, RecentMealprint>
+  > = {};
+  public getRecentMealprintCalls: {
+    kind: RecentMealprintKind;
+    date: string;
+  }[] = [];
+
+  async getRecentMealprint(
+    kind: RecentMealprintKind,
+    date: string,
+  ): Promise<Result<RecentMealprint | null, ApiError>> {
+    this.getRecentMealprintCalls.push({ kind, date });
+    return this.mayFail<RecentMealprint | null>(
+      this.recentMealprint[kind] ?? null,
     );
   }
 }

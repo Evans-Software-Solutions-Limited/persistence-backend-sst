@@ -1,4 +1,3 @@
-import Constants from "expo-constants";
 import { StreamChat, type Channel, type Event } from "stream-chat";
 
 import { CHAT_CHANNEL_TYPE, type ChatMessage } from "@/domain/models/chat";
@@ -96,23 +95,6 @@ const CHAT_CANCELLED: ChatError = {
   message: "Chat was disconnected",
 };
 
-/**
- * The Stream push configuration this build's phones register under, such as
- * `ios-staging` or `android-production`. Stream only pushes to a device
- * through the configuration it names, so these must match the APN and
- * Firebase configurations in each Stream app's Push Notifications settings
- * (Prod: `*-production`; Dev: `*-staging` and `*-development`). Anything
- * other than production or staging is a development build.
- */
-export function pushProviderName(
-  provider: "apn" | "firebase",
-  variant: unknown,
-): string {
-  const environment =
-    variant === "production" || variant === "staging" ? variant : "development";
-  return `${provider === "apn" ? "ios" : "android"}-${environment}`;
-}
-
 export class StreamChatAdapter implements ChatTransportPort {
   private client: StreamChat | null = null;
   private userId: string | null = null;
@@ -126,8 +108,6 @@ export class StreamChatAdapter implements ChatTransportPort {
   constructor(
     private readonly create: (apiKey: string) => StreamChat = (apiKey) =>
       new StreamChat(apiKey, { timeout: 15_000 }),
-    /** The build variant, injected into `extra.appVariant` by app.config.ts. */
-    private readonly variant: unknown = Constants.expoConfig?.extra?.appVariant,
   ) {}
 
   async connect(input: {
@@ -298,21 +278,6 @@ export class StreamChatAdapter implements ChatTransportPort {
     return () => {
       this.listeners.delete(listener);
     };
-  }
-
-  async addDevice(
-    token: string,
-    provider: "apn" | "firebase",
-  ): Promise<Result<void, ChatError>> {
-    const result = await attempt(() =>
-      this.requireClient().addDevice(
-        token,
-        provider,
-        undefined,
-        pushProviderName(provider, this.variant),
-      ),
-    );
-    return result.ok ? ok(undefined) : result;
   }
 
   async removeDevice(token: string): Promise<Result<void, ChatError>> {

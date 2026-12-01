@@ -35,6 +35,14 @@ export type UsePlanGenerate = {
   readonly run: (input: PlanGenerateInput) => Promise<void>;
   readonly retry: () => Promise<void>;
   readonly reset: () => void;
+  /**
+   * PER-157: show a stored day again (reopening Mealprint) as if `input` had
+   * just produced it. No call is made. Ignored while a call is out.
+   */
+  readonly restore: (
+    input: PlanGenerateInput,
+    result: PlanGenerateResult,
+  ) => void;
 };
 
 function classify(status: number | undefined): PlanGenerateFailure {
@@ -127,5 +135,16 @@ export function usePlanGenerate(): UsePlanGenerate {
     setFailure(null);
   }, []);
 
-  return { stage, result, failure, run, retry, reset };
+  const restore = useCallback(
+    (input: PlanGenerateInput, stored: PlanGenerateResult) => {
+      if (inFlightRef.current) return;
+      lastInputRef.current = input;
+      setFailure(null);
+      setResult(stored);
+      setStage("ready");
+    },
+    [],
+  );
+
+  return { stage, result, failure, run, retry, reset, restore };
 }
