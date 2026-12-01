@@ -1,5 +1,34 @@
 # Project memory · persistence-backend-sst
 
+### 2026-11-30 — APP-B1 per-area adherence on coach web + iPhone ([PER-127](https://linear.app/evans-software-solutions/issue/PER-127); branch `claude/per-127-per-area-adherence`)
+
+Screens only, reading PER-114's one calculation (`computeAdherence`). No
+backend, endpoint, migration or native change; every new wire field is
+optional, so older servers, older caches and 1.2.0 phones are unaffected.
+Nothing is recalculated on the device; areas are never blended; only tracked
+areas show (the server leaves the others out, `{}` = "Not tracked").
+
+- **Web:** `coach/lib/adherence.ts` (pure display helpers),
+  `clients/Adherence.tsx` (`AdherenceCell`, `ThisWeekBand(Container)`,
+  `RowThisWeek`, `RowFacts(Container)`), `nutrition/WhatTheyAte.tsx`.
+  C8 table gains an Adherence column from roster `adherenceByArea`. C3
+  Overview `thisWeek` slot = band from `GET …/adherence?window=7d` (same
+  query key as the Nutrition tab), offline "as of". `ClientRowSlots` gains
+  `thisWeek` + `facts` (appended): This week lines from the roster; Next
+  session from the PER-123 calendar (next 28 days, not cancelled/declined);
+  Weight from `GET /clients/:id/body-trend?window=7d` (latest, change over
+  the 7 days). Nutrition tab: "What {first} ate · 7 days" from
+  `calories.perDay` replaces the one-line calories section when days exist.
+- **iPhone:** `domain/models/adherence.ts`, `domain/services/adherence.service.ts`,
+  `presenters/coach/AdherencePresenters.tsx`. `ClientRow` shows per-area
+  figures in place of the flag pills and the blended % bar when the payload
+  has `adherenceByArea` (old cached payloads keep the old look). Overview
+  `thisWeek` slot from the cached detail's `last7Days` (offline "as of" from
+  `getClientDetailAge`). C3.2b per-day list from `perDay` (adapter passes it
+  through). The C8c expanded row has no PER-127 lines on the canvas.
+- **Checks:** prettier, web typecheck/lint/build/test:unit, mobile
+  typecheck/lint/test:unit (see the PR).
+
 ### 2026-11-30 — Mealprint: show the last result on reopen; "Add to shopping list" says it saves a plan ([PER-157](https://linear.app/evans-software-solutions/issue/PER-157); branch `claude/per-157-mealprint-cache`)
 
 Brad's 29 Nov decisions on the PER-134 canvas differences, then his 30 Nov
@@ -214,6 +243,37 @@ in the coach Today header that opens its own page.
   the drain's pre-send copy: maybe-sent or sent before). A first send's
   409 is a real conflict, even when the server's copy matches.
 - Not verified: any device or staging run.
+
+### 2026-11-30 — Coach Photos: a refusal sticks through later failed reads, web + iPhone ([PER-160](https://linear.app/evans-software-solutions/issue/PER-160); branch `claude/per-160-photos-denied`)
+
+Mirrors #594's muscle-map fixes (PER-142) for the PER-138 Photos tab. Web +
+mobile only; no backend, migration or native change. Refusal = the coded
+403s `denialOf` / `denialFromResponse` already map (`photos_off`,
+`photo_sharing_not_granted`, `not_your_client`); this route sends no 404,
+and `account_deleted` stays a plain failure.
+
+- **Web (`PhotosContainer.tsx`):** the query function turns a refusal into
+  data (`{ denied }`), so it shows at once (not retried), replaces loaded
+  photos, and React Query keeps it through later offline/server failures
+  until a read succeeds. Other failures still retry 3 times. Before, the
+  denial lived in `q.error`, so an offline refetch replaced it and the old
+  `q.data` photos came back.
+- **iPhone (`useCoachClientPhotos.ts`):** latest read wins (per-hook read
+  counter), a refusal always applies, and a module-level refusal count per
+  coach+client drops any success from a read that started before a refusal
+  — including the tab's slow 4-minute read landing after compare's refusal,
+  which used to re-cache the photos. Round 1 (Inspector Brad on #597): the
+  cache clear and refusal count run right after the read, before the
+  mounted/client check, so a 403 landing after compare closed, the page
+  closed or the client switched still clears and counts; only the state
+  updates sit behind the check.
+- **Tests:** web `photos.test.tsx` and mobile `coachPhotos.test.tsx`, new
+  "a refusal sticks (PER-160)" blocks. Fail before the fix: web loaded →
+  refused → offline; iPhone older 200 after compare's refusal, and older 200
+  after a same-screen refusal (client switch overlap). The web older-200 and
+  iPhone loaded → refused → offline cases already held (React Query cancels
+  the older read; the hook already kept the denial) and are now locked in.
+
 
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)
 

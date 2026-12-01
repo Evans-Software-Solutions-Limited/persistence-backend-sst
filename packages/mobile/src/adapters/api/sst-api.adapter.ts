@@ -3747,6 +3747,8 @@ export class SSTApiAdapter implements ApiPort {
             daysOnTarget: c.daysOnTarget,
             daysCounted: c.daysCounted,
             daysNotLogged: c.daysNotLogged,
+            // PER-127: the per-day list ("What Sam ate"), when sent.
+            ...(Array.isArray(c.perDay) ? { perDay: c.perDay } : {}),
           }
         : null,
     );

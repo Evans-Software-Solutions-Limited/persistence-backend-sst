@@ -6,7 +6,7 @@ import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-s
 import type { CoachPhotosApiError } from "@/domain/models/coachProgressPhotos";
 import type { AuthSession } from "@/domain/ports/auth.port";
 import type { ProgressPhotoSet } from "@/domain/models/progressPhotos";
-import { ok } from "@/shared/errors";
+import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { COACH_PHOTOS_REFRESH_MS } from "@/ui/hooks/useCoachClientPhotos";
@@ -543,5 +543,168 @@ describe("coach photo views", () => {
     expect(showingOffline({ hasData: true, error: null }, false)).toBe(true);
     expect(showingOffline({ hasData: true, error: null }, true)).toBe(false);
     expect(showingOffline({ hasData: false, error: null }, false)).toBe(false);
+  });
+});
+
+describe("a refusal sticks (PER-160)", () => {
+  const OFFLINE: CoachPhotosApiError = {
+    kind: "api",
+    code: "network",
+    message: "offline",
+  };
+  const tab = (refreshKey: number, clientId = CLIENT) => (
+    <ClientPhotosContainer
+      clientId={clientId}
+      clientName="Sam Patel"
+      refreshKey={refreshKey}
+    />
+  );
+  /** Holds every read open until the test answers it. */
+  function heldReads(api: InMemoryApiAdapter) {
+    const answers: ((r: unknown) => void)[] = [];
+    jest
+      .spyOn(api, "getCoachClientProgressPhotos")
+      .mockImplementation(
+        () => new Promise((res) => answers.push(res as never)),
+      );
+    return answers;
+  }
+
+  it("loaded, then refused, then offline: still refused, nothing kept", async () => {
+    const { api, storage, render, wrap } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(tab(0));
+    expect(await view.findByText("Latest · 26 Oct")).toBeTruthy();
+    api.coachClientPhotoFailures.push(denied("ended"));
+    view.rerender(wrap(tab(1)));
+    expect(await view.findByTestId("client-photos-ended")).toBeTruthy();
+    expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
+    // Offline now: the next read fails, but the old photos don't come back.
+    api.coachClientPhotoFailures.push(OFFLINE);
+    view.rerender(wrap(tab(2)));
+    await waitFor(() => expect(api.coachClientPhotoCalls).toHaveLength(3));
+    expect(view.getByTestId("client-photos-ended")).toBeTruthy();
+    expect(view.queryByText("Latest · 26 Oct")).toBeNull();
+    expect(view.queryByTestId("client-photos-offline")).toBeNull();
+    expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
+  });
+
+  it("an older 200 on the tab, after compare's newer refusal, doesn't bring photos back", async () => {
+    const { api, storage, render, wrap } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(tab(0));
+    expect(await view.findByText("Latest · 26 Oct")).toBeTruthy();
+    const answers = heldReads(api);
+    // The tab starts a slow read…
+    view.rerender(wrap(tab(1)));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    // …then compare opens and its newer read is refused.
+    mockParams.id = CLIENT;
+    mockParams.name = "Sam Patel";
+    const compare = render(<ClientPhotoCompareContainer />);
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () => answers[1]!(fail(denied("ended"))));
+    expect(compare.getByText("Coaching has ended")).toBeTruthy();
+    expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
+    // The tab's older read answers 200 last: it isn't saved.
+    await act(async () =>
+      answers[0]!(ok({ sets: CANVAS, asOf: "2026-11-27T10:00:00.000Z" })),
+    );
+    expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
+    compare.unmount();
+    // Back on the page, offline: nothing to show, not the old photos.
+    jest
+      .spyOn(api, "getCoachClientProgressPhotos")
+      .mockImplementation(async () => fail(OFFLINE));
+    refocus();
+    expect(await view.findByTestId("client-photos-offline_empty")).toBeTruthy();
+    expect(view.queryByText("Latest · 26 Oct")).toBeNull();
+  });
+
+  it("an older 200 after a newer refusal on the same screen is dropped", async () => {
+    const { api, storage, render, wrap } = setup();
+    const answers = heldReads(api);
+    const view = render(tab(0));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    // Another client, then back: a second read for Sam overlaps the first.
+    view.rerender(wrap(tab(0, "client-2")));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    view.rerender(wrap(tab(0)));
+    await waitFor(() => expect(answers).toHaveLength(3));
+    await act(async () => answers[1]!(ok({ sets: [], asOf: "x" })));
+    await act(async () => answers[2]!(fail(denied("not_shared"))));
+    expect(view.getByTestId("client-photos-not_shared")).toBeTruthy();
+    // The first (older) read answers 200 last.
+    await act(async () =>
+      answers[0]!(ok({ sets: CANVAS, asOf: "2026-11-27T10:00:00.000Z" })),
+    );
+    expect(view.getByTestId("client-photos-not_shared")).toBeTruthy();
+    expect(view.queryByText("Latest · 26 Oct")).toBeNull();
+    expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
+  });
+
+  it("compare's refusal landing after it closed still clears, so the tab's older 200 isn't saved (#597)", async () => {
+    const { api, storage, render, wrap } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(tab(0));
+    expect(await view.findByText("Latest · 26 Oct")).toBeTruthy();
+    const answers = heldReads(api);
+    view.rerender(wrap(tab(1)));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    mockParams.id = CLIENT;
+    mockParams.name = "Sam Patel";
+    const compare = render(<ClientPhotoCompareContainer />);
+    await waitFor(() => expect(answers).toHaveLength(2));
+    // The coach taps Back before compare's refusal arrives.
+    compare.unmount();
+    await act(async () => answers[1]!(fail(denied("ended"))));
+    expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
+    await act(async () =>
+      answers[0]!(ok({ sets: CANVAS, asOf: "2026-11-27T10:00:00.000Z" })),
+    );
+    expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
+    jest
+      .spyOn(api, "getCoachClientProgressPhotos")
+      .mockImplementation(async () => fail(OFFLINE));
+    refocus();
+    expect(await view.findByTestId("client-photos-offline_empty")).toBeTruthy();
+    expect(view.queryByText("Latest · 26 Oct")).toBeNull();
+  });
+
+  it("a refusal landing after the page closed still clears the saved photos (#597)", async () => {
+    const { api, storage, render, wrap } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(tab(0));
+    expect(await view.findByText("Latest · 26 Oct")).toBeTruthy();
+    const answers = heldReads(api);
+    view.rerender(wrap(tab(1)));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    // The coach leaves the page; the read is refused afterwards.
+    view.unmount();
+    await act(async () => answers[0]!(fail(denied("ended"))));
+    expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
+    // Opening Sam later, offline: nothing saved to show.
+    jest
+      .spyOn(api, "getCoachClientProgressPhotos")
+      .mockImplementation(async () => fail(OFFLINE));
+    const again = render(tab(0));
+    expect(
+      await again.findByTestId("client-photos-offline_empty"),
+    ).toBeTruthy();
+    expect(again.queryByText("Latest · 26 Oct")).toBeNull();
+  });
+
+  it("a refusal landing after switching client still clears that client's photos (#597)", async () => {
+    const { api, storage, render, wrap } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(tab(0));
+    expect(await view.findByText("Latest · 26 Oct")).toBeTruthy();
+    const answers = heldReads(api);
+    view.rerender(wrap(tab(1)));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    view.rerender(wrap(tab(1, "client-2")));
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () => answers[0]!(fail(denied("ended"))));
+    expect(storage.getCachedCoachClientPhotos(COACH, CLIENT)).toBeNull();
   });
 });
