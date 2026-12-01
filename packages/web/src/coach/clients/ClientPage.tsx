@@ -38,6 +38,7 @@ import { ClientTabs, type ClientTab } from "./ClientTabs";
 import { ClientMessagesTab } from "../chat/MessagesPage";
 import { ThisWeekBandContainer } from "./Adherence";
 import { MusclesContainer } from "../training/MusclesContainer";
+import { ClientProgrammesContainer } from "./ClientProgrammesContainer";
 import {
   ClientOverviewContainer,
   ClientTrainingContainer,
@@ -130,6 +131,8 @@ export function ClientPage() {
                 place="training"
               />
             ),
+            // PER-140: programmes in order with Next, single workouts.
+            programmes: <ClientProgrammesContainer client={client} />,
           }}
         />
       ) : selected === "Check-ins" ? (

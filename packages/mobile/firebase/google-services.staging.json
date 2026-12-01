@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "530839606005",
+    "project_id": "persistence-94007",
+    "storage_bucket": "persistence-94007.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:530839606005:android:a70dad3d043ad143b7abbc",
+        "android_client_info": {
+          "package_name": "com.bradleyevans96.persistence"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQcvnl0m7eYZUF21yPjjXV2_gIsNWNjpY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:530839606005:android:f829772c55a08b4fb7abbc",
+        "android_client_info": {
+          "package_name": "com.bradleyevans96.persistence.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQcvnl0m7eYZUF21yPjjXV2_gIsNWNjpY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:530839606005:android:874720744b562ad4b7abbc",
+        "android_client_info": {
+          "package_name": "com.bradleyevans96.persistence.staging"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBQcvnl0m7eYZUF21yPjjXV2_gIsNWNjpY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

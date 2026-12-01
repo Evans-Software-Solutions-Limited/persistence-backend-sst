@@ -161,3 +161,22 @@ export interface AssignProgrammeInput {
   showInPlan: boolean;
   showInLibrary: boolean;
 }
+
+/**
+ * GET /trainers/me/clients/:clientId/workout-assignments
+ * (`CoachClientAssignment`, programAssignmentRepository.ts): one OPEN
+ * workout for the client. PER-140 reads it for the single workouts.
+ */
+export interface CoachClientAssignment {
+  assignmentId: string;
+  workoutId: string;
+  name: string | null;
+  estimatedDurationMinutes: number | null;
+  dueDate: string | null;
+  status: "assigned" | "started" | "completed" | "skipped";
+  isProgrammeOccurrence: boolean;
+  occurrenceIndex: number | null;
+  isSwapped: boolean;
+  /** PER-112: position in a sequence programme; absent otherwise. */
+  sequenceIndex?: number;
+}

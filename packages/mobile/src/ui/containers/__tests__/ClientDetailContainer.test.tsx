@@ -1,5 +1,6 @@
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
+import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
 import { ClientTrainingContainer } from "@/ui/containers/coachClients/ClientSectionsContainers";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
@@ -1008,6 +1009,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     fireEvent.press(strip().getByTestId("client-tab-training"));
     const body = props().tabBody as ReactElement<{
       activeProgramme: unknown;
+      slots: { programmes: ReactElement };
     }>;
     // PER-159: the container fills Last 7 days, Records and Coach changes.
     expect(body.type).toBe(ClientTrainingContainer);
@@ -1101,6 +1103,64 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     expect(slots.photos).toBeTruthy();
     await waitFor(() =>
       expect(api.coachTrainingWeekCalls).toContain("client-1"),
+    );
+  });
+
+  it("PER-140: Training's Programmes slot assigns and starts sessions for this client", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    fireEvent.press(strip().getByTestId("client-tab-training"));
+    const slot = (
+      props().tabBody as ReactElement<{
+        programmes: ReactElement<{
+          clientId: string;
+          onAssignProgramme: () => void;
+          onStartSession: (workoutId: string) => void;
+        }>;
+      }>
+    ).props.programmes;
+    expect(slot.type).toBe(ClientProgrammesContainer);
+    expect(slot.props.clientId).toBe("client-1");
+
+    act(() => slot.props.onAssignProgramme());
+    expect(useAssignProgramSheet.getState().clientId).toBe("client-1");
+    act(() => useAssignProgramSheet.getState().onAssigned?.());
+
+    // Assigning a single workout here re-reads the slot (its own singles read).
+    const before = (
+      props().tabBody as ReactElement<{
+        programmes: ReactElement<{ refreshKey: number }>;
+      }>
+    ).props.programmes.props.refreshKey;
+    act(() =>
+      (
+        props().tabBody as ReactElement<{
+          programmes: ReactElement<{ onAssignWorkout: () => void }>;
+        }>
+      ).props.programmes.props.onAssignWorkout(),
+    );
+    expect(useAssignWorkoutSheet.getState().clientId).toBe("client-1");
+    act(() => useAssignWorkoutSheet.getState().onAssigned?.());
+    expect(
+      (
+        props().tabBody as ReactElement<{
+          programmes: ReactElement<{ refreshKey: number }>;
+        }>
+      ).props.programmes.props.refreshKey,
+    ).toBe(before + 1);
+
+    mockPush.mockClear();
+    act(() => slot.props.onStartSession("w-next"));
+    expect(mockPush).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pathname: "/(app)/session",
+        params: expect.objectContaining({
+          workoutId: "w-next",
+          clientId: "client-1",
+        }),
+      }),
     );
   });
 

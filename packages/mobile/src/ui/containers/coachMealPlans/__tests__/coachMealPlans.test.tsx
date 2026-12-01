@@ -323,7 +323,7 @@ describe("Edit a plan (C3, iPhone)", () => {
     expect(view.getByText("Edit meal plan")).toBeTruthy();
     expect(
       await view.findByText(
-        /Sam Patel · Sent .* · edits reach Sam automatically/,
+        "Sam Patel · Assigned · edits reach Sam automatically",
       ),
     ).toBeTruthy();
     const save = view.getByTestId("coach-plan-save");
@@ -477,9 +477,10 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
     expect(
       view.getByText("Set by you · plans are measured against it"),
     ).toBeTruthy();
-    // No opened / not opened: the API has no "opened" signal.
-    expect(view.getByText("Sent 2 days ago")).toBeTruthy();
-    expect(view.queryByText(/opened/)).toBeNull();
+    // PER-155: Assigned, with no sent time and no opened / not opened.
+    expect(view.getByText("Assigned")).toBeTruthy();
+    expect(view.queryByText(/opened/i)).toBeNull();
+    expect(view.queryByText(/Sent \w+ ago|days ago|Sent today/)).toBeNull();
     expect(view.getByText("Plan meals logged this week: 19")).toBeTruthy();
     expect(view.getByText("5 of 7 days on target · 1 not logged")).toBeTruthy();
     // PER-127: no days from the server keeps the one-line section.

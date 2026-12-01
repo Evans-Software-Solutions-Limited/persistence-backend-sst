@@ -118,3 +118,21 @@ export type ChatDraft = {
   link: ChatLink | null;
   imageUri: string | null;
 };
+
+/**
+ * The Stream push configuration this build's phones register under, such as
+ * `ios-staging` or `android-production`. Stream only pushes to a device
+ * through the configuration it names, so these must match the APN and
+ * Firebase configurations in each Stream app's Push Notifications settings
+ * (Prod: `*-production`; Dev: `*-staging` and `*-development`). The server
+ * accepts only these names. Anything other than production or staging is a
+ * development build.
+ */
+export function pushProviderName(
+  provider: "apn" | "firebase",
+  variant: unknown,
+): string {
+  const environment =
+    variant === "production" || variant === "staging" ? variant : "development";
+  return `${provider === "apn" ? "ios" : "android"}-${environment}`;
+}

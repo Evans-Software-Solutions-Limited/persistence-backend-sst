@@ -39,7 +39,7 @@ export type EditorMealView = {
 export type CoachPlanEditorProps = {
   isNew: boolean;
   backLabel: string;
-  /** "Sam Patel · Sent 21 Oct · edits reach Sam automatically". */
+  /** "Sam Patel · Assigned · edits reach Sam automatically". */
   clientLine: string | null;
   name: string;
   nameError: string | null;

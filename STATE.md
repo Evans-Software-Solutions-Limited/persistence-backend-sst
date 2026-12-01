@@ -1,5 +1,115 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-01 — Push from scratch: Stream push configs per build, Android FCM config (branch `feat/stream-push-providers`)
+
+Push (Stream chat + Expo) set up from scratch on iOS and Android. Core +
+mobile; no migration. **Needs new native builds on both platforms; OTA
+won't carry it.**
+
+- **Dashboards (done, by hand):** Firebase project `persistence-94007` with
+  Android apps for `com.bradleyevans96.persistence`, `.staging` and `.dev`.
+  APNs key `6GZ6G3UV3W` in Stream. Six named Stream push configs, all with
+  `message.new` push on: Prod app `ios-production`, `android-production`;
+  Dev app `ios-staging`, `android-staging`, `ios-development`,
+  `android-development`. EAS FCM V1 key on `com.bradleyevans96.persistence`;
+  iOS push key `G465KW83FM` already on prod and staging.
+- **Push provider name, through the server:** PER-153 (#587) moved Stream
+  `addDevice` to the server, so the name travels there. `POST /chat/devices`
+  takes an optional `pushProviderName`; core accepts only the provider's own
+  three names (`CHAT_PUSH_PROVIDER_NAMES`, else 422) and sends it to Stream as
+  `push_provider_name`. Omitted (phones built before this) → no name, Stream's
+  default config. The phone's `SSTApiAdapter.registerChatDevice` sends
+  `pushProviderName(provider, extra.appVariant)` (`domain/models/chat.ts`:
+  `ios|android` + `-production|-staging|-development`). Stream only pushes to
+  a device through the config it registered under.
+- Inspector Brad round 1 (7243569, 1 high): a build whose `appVariant`
+  defaulted to production (local `expo start`, a laptop-published OTA) talks
+  to staging, whose Dev Stream app has no `*-production` configs, so Stream
+  would have refused every registration. Core now passes the name only when
+  its own Stream app has it (`pushProviderNameForStage`: `SST_STAGE ===
+  "production"` ↔ `*-production`); otherwise it registers with no name, as
+  before.
+- **Firebase file at PER-149's paths:** the single download (all three
+  packages) is committed as `packages/mobile/firebase/google-services.{production,staging,development}.json`.
+  `app.config.ts` now maps the development variant too, so `.dev` Android
+  builds get push. (The original brief used `packages/mobile/google-services.json`
+  via `app.json`; `app.config.ts` overrides that and Android EAS builds would
+  still have failed. Brad chose the PER-149 paths, and chose sending the name
+  through the server after the PER-153 conflict.)
+- **Open:** first Android staging/dev build creates `.staging`/`.dev` in EAS
+  credentials, and the saved FCM V1 key needs assigning there. iOS
+  `play-testing` builds get `appVariant: "staging"` and so register as
+  `ios-staging`, but carry the prod bundle ID, which no config covers.
+- Not verified: any device push (needs the new builds); the full mobile jest
+  run hangs locally (0% CPU, no output), so only related suites were run.
+
+### 2026-11-30 — APP-G2: programmes in order with Next on athlete Train and coach C3.1, Assign with no start date ([PER-140](https://linear.app/evans-software-solutions/issue/PER-140); branch `claude/per-140-programmes-next`)
+
+Design G part 2 on the app (uses BE-G1b #564, PER-151 #586 slots, PER-152
+#591 Assign dialog and `next` read). Web + mobile only: no backend,
+endpoint, migration or native change, so 1.2.0 phones are unaffected.
+
+- **iPhone coach Assign programme sheet (C2d):** no start date (Brad, 29 Nov
+  on PER-152). The client call sends no `startDate` (sequence mode); "Me" is
+  listed first (cyan) in the programme-anchored sheet and uses
+  `POST /users/me/program-assignments` (`api.assignProgramToMe`). Now
+  react-hook-form + TypeBox (`ui/forms/assignProgramForms.ts`); refusals map
+  to copy (`planning_not_available`, `coach_subscription_required` added).
+  Still one pick at a time on iPhone (web does several).
+- **Athlete Train · Training (C2f):** models read `scheduleMode`,
+  `nextAssignmentId`, `weekOfProgramme`, `sequenceIndex`. A sequence
+  programme shows `ProgrammeInOrderPresenter` ("From Ellie · Lean bulk ·
+  week 6 of 12", Next + Start, then the next three in order); its workouts
+  leave Today's training, which keeps dated (older) and single workouts as
+  before. `domain/services/programmeOrder.service.ts`: Next = lowest open
+  `sequenceIndex` after taking off workouts this phone finished since the
+  read (training log; `local-…` ids always count, synced ones only when
+  finished after the read), mirroring the server's `linkCompletedSession`
+  order. Read time: first sighting of the relationships array, else
+  `getHomeAge`. Start goes straight to the session behind the free-tier
+  lock. Train shows the Training segment also when the cached Home payload
+  has a live programme ("Me" lands in the coach's own Train).
+- **Coach C3.1 Programmes slot (web + iPhone):** every programme from this
+  coach with the client live on it, from the programme list + each live
+  programme's detail (`next` from PER-152), "Week 6 of 12 · 4 a week ·
+  workout 23 of 48", workouts in cycle order marked Done (before Next in
+  the round) / Next; dated assignments keep their calendar week, no Next.
+  Single workouts from the open workout assignments ("Any time", older ones
+  keep their due date). iPhone: dropdown per programme, Start session on
+  each workout (existing on-behalf session), "+ Assign" → Assign programme /
+  workout sheets. Web: open blocks, "+ Assign" → programme picker (RHF) →
+  PER-152's `AssignProgrammeContainer` with `initialClientIds`; no Start
+  session (the web has no session runner). `libraryApi.clientAssignments`
+  added (existing GET route).
+- Not verified: any device or browser run, staging data.
+- **Fix round 1 Dec (#598, Inspector Brad):** one additive backend change
+  (Brad approved 1 Dec on PER-140): `GET /trainers/me/clients/:id/workout-assignments?scope=single`
+  lists only single workouts (`program_assignment_id IS NULL`,
+  `listOpenAssignmentsForClient(..., { singlesOnly })`), same coach gate;
+  no param = unchanged response for 1.2.0 phones. Web
+  (`libraryApi.clientSingleWorkouts`, replaces `clientAssignments`) and
+  iPhone (`api.getClientSingleWorkouts`; the Programmes slot reads its own
+  singles, Assign workout there bumps `refreshKey`) use it, so a 20+ row
+  sequence programme can't hide singles (PGlite test: 28 sequence rows +
+  1 single). Train's Next: read time is now when the read was SENT
+  (`noteReadSent` in `useClientRelationships`, `useGetHome`, bootstrap's
+  Home writer → `noteHomeReadSent`), and the sync layer notes each session's
+  sync as it renames it (`noteSessionSynced` in `sync.command.ts`), replacing
+  the container's `SyncTracker`/first-sighting times. App-lifetime only: a
+  session synced in an earlier run is judged by finish time.
+- **Fix round 2 (#598):** the iPhone Programmes slot re-reads singles and
+  programme details when Client Detail regains focus (`useRefreshOnFocus`).
+  The sync layer also notes when the session POST left (`syncSentAt`); a
+  read sent while it was in flight is unsettled (`isUnsettledRead`), so Train
+  reads once more instead of guessing. The server's answer to a read sent
+  after the sync is the truth.
+- **Fix round 3 (#598):** `syncSentAt` is the session record's FIRST
+  dispatch, kept across replays (`noteSessionDispatched`; a replay with no
+  note from this run counts from `createdAt`). A failed background re-read
+  of the Programmes slot keeps what's loaded; the error shows only when
+  nothing has loaded. The `createdAt` fallback (SQLite `datetime('now')`,
+  zone-less UTC) is normalised to ISO UTC first.
+
 ### 2026-12-01 — Core API answers every CORS preflight with 204 ([PER-161](https://linear.app/evans-software-solutions/issue/PER-161); branch `claude/per-161-options-preflight`)
 
 Urgent bug: the coach web on staging showed "You're offline" because every
@@ -351,6 +461,43 @@ mobile change.
   parent's rest through the same helper, so a null rest now stays null there too.
 - Not verified: any browser run, staging data, the `next` read against a real
   database (unit-tested with stubs only).
+
+### 2026-11-30 — Coach meal plans read "Assigned"; Library → Resources "Shared with" ([PER-155](https://linear.app/evans-software-solutions/issue/PER-155); branch `claude/per-155-assigned-shared-with`)
+
+Brad's 29 Nov decisions on top of PER-135 (#577) and PER-143 (#580). No
+migration, no native change; backend change is one additive read.
+
+- **Backend:** `GET /trainers/me/resources/shared-with` (trainer role, behind
+  the coach subscription guard like the other `/trainers/me/*` routes) →
+  `{ data: { sharedWith: [{ resourceId, clientIds }], asOf } }`.
+  `listResourceShares` in `coaching/resources/resourceRepository.ts`: the
+  caller's own live assignments of their own live resources, on an ACTIVE
+  relationship whose trainer is the caller, client account not deleted;
+  newest assignment first; resources nobody has are absent. It does not
+  filter on the C3.9 Resources switch (same rows as the C3.7 client tab).
+  Tests in `resources.integration.test.ts` (PER-155 block): order, dedupe,
+  two coaches of one athlete, a forged cross-coach row, removed / archived /
+  inactive / ended / deleted-client cases, 403 athlete, 401 anonymous.
+- **Meal plans (web + iPhone):** a sent plan's status reads `Assigned` (was
+  "Sent N days ago"); the editor line reads "Sam Patel · Assigned · edits
+  reach Sam automatically". `daysAgo` / `sentWords` removed from
+  `web/src/coach/lib/mealPlans.ts` and `mobile/.../coachMealPlans.service.ts`;
+  `assignmentStatus` no longer takes `now`. "In Sam's plans · used N days",
+  "Sam chose Not now" and the "Sent to Sam" send confirmation are unchanged.
+  The client's notification is untouched.
+- **Resources web:** Library → Resources table gains a Shared with column
+  (first names, up to 2, then "+N"; "Not shared"; "—" if the read failed) and
+  a Shared with row in the side panel (full names). Names come from the
+  roster. `coachKeys.resourceShares` is invalidated by Share, Delete and the
+  client tab's add / remove.
+- **Resources iPhone:** each Library → Resources row has a second line
+  "Shared with Sam, Priya +1" / "Not shared yet". New SQLite cache
+  `cached_coach_resource_shares` (wiped with the other caches),
+  `useCoachResourceShares`, `ApiPort.getCoachResourceShares`. Refreshed after
+  Share, Delete and pull to refresh.
+- No "Opens" / "Opened N times" existed in code (they were canvas-only), so
+  nothing to remove there. The C3.7 client tab's Opened / Not opened pill is
+  kept (not named in the decision; flagged to Brad).
 
 ### 2026-11-30 — C3 Overview / C3.1 Training sections filled, web + iPhone ([PER-159](https://linear.app/evans-software-solutions/issue/PER-159); branch `claude/per-159-overview-training-sections`)
 

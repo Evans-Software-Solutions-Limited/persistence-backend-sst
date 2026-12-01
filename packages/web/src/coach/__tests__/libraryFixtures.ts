@@ -248,6 +248,7 @@ export function fakeLibraryApi(
       { id: "e-db", name: "Dumbbell" },
       { id: "e-bar", name: "Barbell" },
     ]),
+    clientSingleWorkouts: vi.fn().mockResolvedValue([]),
     ...over,
   };
 }

@@ -15,11 +15,18 @@ import {
   formatTarget,
   type HabitConfig,
 } from "@/domain/models/habit-config";
+import { isSequenceProgramme } from "@/domain/services/programmeOrder.service";
+import { ProgrammeInOrderPresenter } from "@/ui/presenters/ProgrammeInOrderPresenter";
 
 /**
  * <TrainOverviewPresenter> — the Train tab's "Training" overview segment (M16).
  * Leads the Train hub with the athlete's coach-assigned plan: active programme →
  * today's training schedule → your daily/weekly targets.
+ *
+ * PER-140: a programme with no dates (`sequence`) shows in programme order
+ * with Next (<ProgrammeInOrderPresenter>, C2f) instead of the dated card, and
+ * its workouts leave "Today's training", which keeps dated (older) and
+ * single workouts exactly as before.
  *
  * Pure presentational; the container wires the cache-first Home payload + habit
  * configs.
@@ -27,7 +34,15 @@ import {
 
 export type TrainOverviewPresenterProps = {
   activeProgramme?: ActiveProgramme | null;
+  /** Dated and single workouts ("Today's training"). */
   todaysTraining: TodaysTrainingItem[];
+  /**
+   * PER-140: the programme's open workouts in programme order, Next first
+   * (already net of workouts this phone finished offline).
+   */
+  inOrder?: TodaysTrainingItem[];
+  /** Start Next (PER-140). Falls back to opening the workout. */
+  onStartWorkout?: (workoutId: string) => void;
   /** Enabled habits the athlete should aim for — informative targets display. */
   habits?: HabitConfig[];
   isRefreshing: boolean;
@@ -49,6 +64,8 @@ export type TrainOverviewPresenterProps = {
 export function TrainOverviewPresenter({
   activeProgramme = null,
   todaysTraining,
+  inOrder = [],
+  onStartWorkout,
   habits = [],
   isRefreshing,
   onRefresh,
@@ -57,6 +74,8 @@ export function TrainOverviewPresenter({
   todayISO,
   coaching = null,
 }: TrainOverviewPresenterProps) {
+  const sequence = isSequenceProgramme(activeProgramme);
+  const showOrder = sequence || inOrder.length > 0;
   return (
     <ScrollView
       testID="train-overview-scroll"
@@ -84,8 +103,22 @@ export function TrainOverviewPresenter({
             </Text>
           </Card>
         ) : null}
-        {/* Active programme — hidden when the athlete has no live plan. */}
-        {activeProgramme ? (
+        {/* PER-140: a programme with no dates, in order with Next (C2f). */}
+        {showOrder ? (
+          <ProgrammeInOrderPresenter
+            programme={sequence ? activeProgramme : null}
+            // "From Ellie" only while a coach coaches you: a programme you
+            // set yourself ("Me", C2d) reads without it.
+            coachName={coaching?.coachName ?? null}
+            inOrder={inOrder}
+            onStart={onStartWorkout ?? onOpenWorkout}
+            onOpenWorkout={onOpenWorkout}
+            onOpenProgramme={sequence ? onOpenProgramme : undefined}
+          />
+        ) : null}
+
+        {/* Active (dated) programme — hidden when the athlete has no live plan. */}
+        {activeProgramme && !sequence ? (
           <View testID="train-active-programme">
             <ProgrammeCard
               programName={activeProgramme.name}
@@ -107,7 +140,7 @@ export function TrainOverviewPresenter({
           testID="train-todays-training"
         />
 
-        {coaching && todaysTraining.length === 0 ? (
+        {coaching && todaysTraining.length === 0 && !showOrder ? (
           <CoachingEmpty
             title="No upcoming workouts"
             body="Your coach hasn't scheduled another workout yet."

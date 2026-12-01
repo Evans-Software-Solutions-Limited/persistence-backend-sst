@@ -201,6 +201,8 @@ export function ClientTrainingContainer(p: {
   weightUnit: WeightUnit;
   /** PER-142's Muscles section, passed through to its slot. */
   muscles?: ReactNode;
+  /** PER-140's Programmes section, passed through to its slot. */
+  programmes?: ReactNode;
   /** Bumped by the page's refresh paths; each bump reads the sections again. */
   refreshKey?: number;
 }) {
@@ -218,6 +220,7 @@ export function ClientTrainingContainer(p: {
       activeProgramme={p.activeProgramme}
       slots={{
         muscles: p.muscles,
+        programmes: p.programmes,
         lastSevenDays: (
           <TrainingWeekSection
             state={sectionState(week, online, { asOf: (w) => w.asOf })}

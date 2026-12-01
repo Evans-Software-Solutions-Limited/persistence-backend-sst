@@ -24,6 +24,7 @@ import {
   listAthleteResources,
   listClientResources,
   listLibrary,
+  listResourceShares,
   markOpened,
   ownLiveResources,
   patchResource,
@@ -366,7 +367,18 @@ export const coachResourcesHandler = trainerOnly()
       return new Response(null, { status: 204 });
     },
     { params: t.Object({ clientId: uuid, assignmentId: uuid }) },
-  );
+  )
+  // PER-155: Library → Resources "Shared with". An additive read, so 1.2.0
+  // phones are unaffected.
+  .get("/trainers/me/resources/shared-with", async (ctx) => {
+    const asOf = listAsOf();
+    return {
+      data: {
+        sharedWith: await listResourceShares(getUser(ctx).sub),
+        asOf,
+      },
+    };
+  });
 
 // ─── Athlete: resources in the Coach tab ────────────────────────────────────
 

@@ -2,6 +2,7 @@ import { useCallback, useRef } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
 import {
   COACH_CLIENT_RESOURCES_TABLES,
+  COACH_RESOURCE_SHARES_TABLES,
   COACH_RESOURCES_TABLES,
   MY_RESOURCES_TABLES,
 } from "@/adapters/storage/tables";
@@ -30,6 +31,7 @@ import type {
   ClientResource,
   CoachResource,
   ResourceSaveError,
+  ResourceShares,
 } from "@/domain/models/coachResources";
 import { isLocalResourceId } from "@/domain/services/coachResources.service";
 import type { ApiError } from "@/shared/errors";
@@ -401,4 +403,24 @@ export function useMarkResourceOpened() {
     },
     [auth, storage, userId],
   );
+}
+
+/**
+ * PER-155: Library → Resources "Shared with" — who has each of the coach's
+ * resources now. Cache-first like the library, so it shows offline from the
+ * last read.
+ */
+export function useCoachResourceShares(
+  opts: Opts = {},
+): CachedResourceState<ResourceShares[]> {
+  return useCachedResource<ResourceShares[]>({
+    read: (s, uid) => ({
+      value: s.getCachedCoachResourceShares(uid),
+      isStale: true,
+    }),
+    fetcher: (api) => api.getCoachResourceShares(),
+    write: (s, uid, v) => s.cacheCoachResourceShares(uid, v),
+    tables: COACH_RESOURCE_SHARES_TABLES,
+    enabled: opts.enabled,
+  });
 }

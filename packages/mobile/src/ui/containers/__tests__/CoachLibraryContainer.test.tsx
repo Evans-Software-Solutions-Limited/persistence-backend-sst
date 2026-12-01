@@ -13,6 +13,10 @@ const mockParams: { segment?: string } = {};
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }),
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: (cb: () => void) => {
+    const React = jest.requireActual("react") as typeof import("react");
+    React.useEffect(() => cb(), [cb]);
+  },
 }));
 // The programmes hub has its own suite; here it only has to be what
 // Library → Programmes renders.

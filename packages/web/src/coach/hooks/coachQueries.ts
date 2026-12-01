@@ -53,6 +53,8 @@ export const coachKeys = {
   clientBodyTrend: (clientId: string) =>
     ["coach", "client-body-trend", clientId] as const,
   nextSessions: ["coach", "next-sessions"] as const,
+  // PER-155: Library → Resources "Shared with".
+  resourceShares: ["coach", "resource-shares"] as const,
 };
 
 /** `navigator.onLine`, kept live by the browser's online/offline events. */

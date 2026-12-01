@@ -1,0 +1,148 @@
+import { fireEvent } from "@testing-library/react-native";
+import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { ClientProgrammesPresenter } from "@/ui/presenters/coach/ClientProgrammesPresenter";
+import type { ClientProgramme } from "@/domain/services/coachClientProgrammes.service";
+import type { CoachClientAssignment } from "@/domain/ports/api.port";
+
+const LEAN: ClientProgramme = {
+  programmeId: "p-lean",
+  assignmentId: "pa-1",
+  name: "Lean bulk",
+  line: "Week 6 of 12 · 4 a week · workout 23 of 48",
+  sequence: true,
+  nextWorkoutId: "w-ub",
+  workouts: [
+    {
+      key: "pw-1",
+      workoutId: "w-ua",
+      name: "Upper A",
+      estimatedDurationMinutes: 50,
+      state: "done",
+    },
+    {
+      key: "pw-3",
+      workoutId: "w-ub",
+      name: "Upper B",
+      estimatedDurationMinutes: 55,
+      state: "next",
+    },
+    {
+      key: "pw-4",
+      workoutId: "w-lb",
+      name: "Lower B",
+      estimatedDurationMinutes: null,
+      state: "later",
+    },
+  ],
+};
+
+const MOBILITY: ClientProgramme = {
+  ...LEAN,
+  programmeId: "p-mob",
+  assignmentId: "pa-2",
+  name: "Mobility",
+  line: "Week 2 of 4 · 7 a week · workout 9 of 28",
+  workouts: [
+    {
+      key: "pw-9",
+      workoutId: "w-hips",
+      name: "Hips and ankles",
+      estimatedDurationMinutes: 10,
+      state: "next",
+    },
+  ],
+};
+
+const CORE: CoachClientAssignment = {
+  assignmentId: "wa-core",
+  workoutId: "w-core",
+  name: "Core finisher",
+  estimatedDurationMinutes: 12,
+  dueDate: null,
+  status: "assigned",
+  isProgrammeOccurrence: false,
+  occurrenceIndex: null,
+  isSwapped: false,
+};
+
+function renderIt(
+  over: Partial<Parameters<typeof ClientProgrammesPresenter>[0]> = {},
+) {
+  const handlers = {
+    onAssignProgramme: jest.fn(),
+    onAssignWorkout: jest.fn(),
+    onStartSession: jest.fn(),
+    onRetry: jest.fn(),
+  };
+  const utils = renderWithTheme(
+    <ClientProgrammesPresenter
+      status="ready"
+      programmes={[LEAN, MOBILITY]}
+      singles={[CORE]}
+      fallbackLine="Lean bulk · week 6 of 12"
+      {...handlers}
+      {...over}
+    />,
+  );
+  return { ...utils, ...handlers };
+}
+
+describe("ClientProgrammesPresenter (C3.1b)", () => {
+  it("opens the first programme with its workouts in order and Next", () => {
+    const { getByTestId, getByText, queryByTestId } = renderIt();
+    expect(getByTestId("client-programmes-count").props.children).toBe(
+      "Assigned · 2 programmes, 1 workout",
+    );
+    expect(
+      getByText("Week 6 of 12 · 4 a week · workout 23 of 48"),
+    ).toBeTruthy();
+    expect(getByTestId("client-programme-workout-pw-1")).toBeTruthy();
+    expect(getByText("about 50 min · Done")).toBeTruthy();
+    expect(getByText("about 55 min · Next")).toBeTruthy();
+    // The second programme starts closed.
+    expect(queryByTestId("client-programme-workout-pw-9")).toBeNull();
+    fireEvent.press(getByTestId("client-programme-pa-2-toggle"));
+    expect(getByTestId("client-programme-workout-pw-9")).toBeTruthy();
+    fireEvent.press(getByTestId("client-programme-pa-1-toggle"));
+    expect(queryByTestId("client-programme-workout-pw-1")).toBeNull();
+  });
+
+  it("Start session on a programme workout and on a single workout", () => {
+    const { getByTestId, onStartSession, getByText } = renderIt();
+    fireEvent.press(getByTestId("client-programme-workout-pw-3-start"));
+    expect(onStartSession).toHaveBeenLastCalledWith("w-ub");
+    expect(getByText("Single workout · Any time")).toBeTruthy();
+    fireEvent.press(getByTestId("client-single-wa-core-start"));
+    expect(onStartSession).toHaveBeenLastCalledWith("w-core");
+  });
+
+  it("+ Assign opens the programme and the workout sheets", () => {
+    const { getByTestId, onAssignProgramme, onAssignWorkout } = renderIt();
+    fireEvent.press(getByTestId("client-programmes-assign"));
+    expect(onAssignProgramme).toHaveBeenCalled();
+    fireEvent.press(getByTestId("client-single-workouts-assign"));
+    expect(onAssignWorkout).toHaveBeenCalled();
+  });
+
+  it("empty, loading and error states", () => {
+    const empty = renderIt({ programmes: [], singles: [] });
+    expect(empty.getByTestId("client-programmes-empty")).toBeTruthy();
+    expect(empty.getByText("No single workouts.")).toBeTruthy();
+    empty.unmount();
+
+    const loading = renderIt({ status: "loading" });
+    expect(loading.getByText("Loading programmes…")).toBeTruthy();
+    expect(loading.queryByTestId("client-programmes-count")).toBeNull();
+    loading.unmount();
+
+    const error = renderIt({ status: "error" });
+    expect(error.getByText("Lean bulk · week 6 of 12")).toBeTruthy();
+    fireEvent.press(error.getByTestId("client-programmes-retry"));
+    expect(error.onRetry).toHaveBeenCalled();
+  });
+
+  it("a nameless single workout reads Workout", () => {
+    const { getByText } = renderIt({ singles: [{ ...CORE, name: null }] });
+    expect(getByText("Workout")).toBeTruthy();
+  });
+});

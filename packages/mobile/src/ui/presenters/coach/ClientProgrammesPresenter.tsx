@@ -1,0 +1,301 @@
+import { useState } from "react";
+import { Pressable } from "react-native";
+import { Text, View } from "@tamagui/core";
+import { Btn, Pill } from "@/ui/components/foundation";
+import { IconChevronR } from "@/ui/components/icons";
+import type { CoachClientAssignment } from "@/domain/ports/api.port";
+import {
+  assignedLine,
+  singleWorkoutMeta,
+  workoutMeta,
+  type ClientProgramme,
+} from "@/domain/services/coachClientProgrammes.service";
+
+/**
+ * C3.1b Programmes on iPhone (PER-140), filling PER-151's `programmes` slot:
+ * every programme from this coach as a dropdown listing its workouts in
+ * programme order with Next (no weekdays or start dates), then the single
+ * workouts. Every workout has "Start session" (the coach runs it and logs
+ * the client's sets, C3.1d). "+ Assign" opens the Assign programme sheet
+ * (no start date) or the Assign workout sheet with the client picked.
+ */
+
+export type ClientProgrammesPresenterProps = {
+  status: "loading" | "error" | "ready";
+  programmes: ClientProgramme[];
+  singles: CoachClientAssignment[];
+  /** The live programme's line while the order can't be read. */
+  fallbackLine: string;
+  onAssignProgramme: () => void;
+  onAssignWorkout: () => void;
+  onStartSession: (workoutId: string) => void;
+  onRetry: () => void;
+};
+
+function SectionHead({
+  title,
+  onAssign,
+  assignLabel,
+  testID,
+}: {
+  title: string;
+  onAssign: () => void;
+  assignLabel: string;
+  testID: string;
+}) {
+  return (
+    <View flexDirection="row" alignItems="center" gap={8}>
+      <Text
+        flex={1}
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={15}
+        color="$text"
+        accessibilityRole="header"
+      >
+        {title}
+      </Text>
+      <Pressable
+        onPress={onAssign}
+        accessibilityRole="button"
+        accessibilityLabel={assignLabel}
+        hitSlop={12}
+        testID={testID}
+      >
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={13}
+          color="$accentTrainer"
+        >
+          + Assign
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function WorkoutRow({
+  name,
+  meta,
+  next,
+  onStart,
+  testID,
+}: {
+  name: string;
+  meta: string;
+  next: boolean;
+  onStart: () => void;
+  testID: string;
+}) {
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={10}
+      paddingVertical={10}
+      borderTopWidth={1}
+      borderColor="$border"
+      testID={testID}
+    >
+      <View flex={1} minWidth={0}>
+        <View flexDirection="row" alignItems="center" gap={6}>
+          <Text
+            fontFamily="$display"
+            fontWeight="600"
+            fontSize={14}
+            color="$text"
+            numberOfLines={1}
+          >
+            {name}
+          </Text>
+          {next ? (
+            <Pill tone="trainer" size="xs">
+              Next
+            </Pill>
+          ) : null}
+        </View>
+        {meta ? (
+          <Text fontFamily="$body" fontSize={11.5} color="$text3">
+            {meta}
+          </Text>
+        ) : null}
+      </View>
+      <Btn
+        variant="soft"
+        tone="trainer"
+        size="sm"
+        onPress={onStart}
+        testID={`${testID}-start`}
+      >
+        Start session
+      </Btn>
+    </View>
+  );
+}
+
+function ProgrammeBlock({
+  programme,
+  initiallyOpen,
+  onStartSession,
+}: {
+  programme: ClientProgramme;
+  initiallyOpen: boolean;
+  onStartSession: (workoutId: string) => void;
+}) {
+  const [open, setOpen] = useState(initiallyOpen);
+  return (
+    <View testID={`client-programme-${programme.assignmentId}`}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${programme.name}, ${programme.line}`}
+        testID={`client-programme-${programme.assignmentId}-toggle`}
+      >
+        <View
+          flexDirection="row"
+          alignItems="center"
+          gap={10}
+          paddingVertical={10}
+        >
+          <View flex={1} minWidth={0}>
+            <Text
+              fontFamily="$display"
+              fontWeight="700"
+              fontSize={15}
+              color="$text"
+              numberOfLines={1}
+            >
+              {programme.name}
+            </Text>
+            <Text fontFamily="$body" fontSize={12} color="$text3">
+              {programme.line}
+            </Text>
+          </View>
+          <View style={{ transform: [{ rotate: open ? "90deg" : "0deg" }] }}>
+            <IconChevronR size={14} color="#8A8A98" />
+          </View>
+        </View>
+      </Pressable>
+      {open
+        ? programme.workouts.map((w) => (
+            <WorkoutRow
+              key={w.key}
+              name={w.name}
+              meta={workoutMeta(w)}
+              next={w.state === "next"}
+              onStart={() => onStartSession(w.workoutId)}
+              testID={`client-programme-workout-${w.key}`}
+            />
+          ))
+        : null}
+    </View>
+  );
+}
+
+export function ClientProgrammesPresenter({
+  status,
+  programmes,
+  singles,
+  fallbackLine,
+  onAssignProgramme,
+  onAssignWorkout,
+  onStartSession,
+  onRetry,
+}: ClientProgrammesPresenterProps) {
+  return (
+    <View gap={16} testID="client-programmes">
+      <View gap={4}>
+        <SectionHead
+          title="Programmes"
+          onAssign={onAssignProgramme}
+          assignLabel="Assign a programme"
+          testID="client-programmes-assign"
+        />
+        {status === "ready" ? (
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            color="$text3"
+            testID="client-programmes-count"
+          >
+            {assignedLine(programmes.length, singles.length)}
+          </Text>
+        ) : null}
+        {status === "loading" ? (
+          <Text fontFamily="$body" fontSize={13} color="$text3">
+            Loading programmes…
+          </Text>
+        ) : status === "error" ? (
+          <View gap={4} testID="client-programmes-error">
+            <Text fontFamily="$body" fontSize={13} color="$text2">
+              {fallbackLine}
+            </Text>
+            <Text fontFamily="$body" fontSize={12} color="$text3">
+              {"Couldn't load the programme order."}
+            </Text>
+            <Pressable
+              onPress={onRetry}
+              accessibilityRole="button"
+              hitSlop={12}
+              testID="client-programmes-retry"
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={13}
+                color="$accentTrainer"
+              >
+                Try again
+              </Text>
+            </Pressable>
+          </View>
+        ) : programmes.length === 0 ? (
+          <Text
+            fontFamily="$body"
+            fontSize={13}
+            color="$text2"
+            testID="client-programmes-empty"
+          >
+            No programme yet.
+          </Text>
+        ) : (
+          programmes.map((p, i) => (
+            <ProgrammeBlock
+              key={p.assignmentId}
+              programme={p}
+              initiallyOpen={i === 0}
+              onStartSession={onStartSession}
+            />
+          ))
+        )}
+      </View>
+
+      <View gap={4} testID="client-single-workouts">
+        <SectionHead
+          title="Single workouts"
+          onAssign={onAssignWorkout}
+          assignLabel="Assign a single workout"
+          testID="client-single-workouts-assign"
+        />
+        {singles.length === 0 ? (
+          <Text fontFamily="$body" fontSize={13} color="$text3">
+            No single workouts.
+          </Text>
+        ) : (
+          singles.map((a) => (
+            <WorkoutRow
+              key={a.assignmentId}
+              name={a.name ?? "Workout"}
+              meta={singleWorkoutMeta(a)}
+              next={false}
+              onStart={() => onStartSession(a.workoutId)}
+              testID={`client-single-${a.assignmentId}`}
+            />
+          ))
+        )}
+      </View>
+    </View>
+  );
+}
