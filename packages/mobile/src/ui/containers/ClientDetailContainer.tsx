@@ -49,6 +49,7 @@ import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute"
 import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
+import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -407,7 +408,7 @@ export function ClientDetailContainer() {
   // carried as route params → ActiveSessionContainer promotes it onto the
   // useActiveWorkout pointer on start (banner + on-behalf record routing).
   const onStartSession = useCallback(
-    (assignment: CoachClientAssignment) => {
+    (assignment: Pick<CoachClientAssignment, "workoutId">) => {
       if (!id) return;
       const clientInitials =
         detail.data?.client.initials ?? (name ? initialsOf(name) : "?");
@@ -577,6 +578,27 @@ export function ClientDetailContainer() {
                   clientName={detail.data?.client.name ?? name ?? null}
                   place="training"
                   refreshKey={tabRefreshKey}
+                />
+              ),
+              // PER-140: programmes in order with Next, single workouts.
+              programmes: (
+                <ClientProgrammesContainer
+                  clientId={id}
+                  activeProgramme={activeProgramme}
+                  refreshKey={tabRefreshKey}
+                  onAssignProgramme={() =>
+                    openAssignProgram(id, () => {
+                      refreshAll();
+                      setTabRefreshKey((k) => k + 1);
+                    })
+                  }
+                  onAssignWorkout={() =>
+                    openAssignWorkout(id, () => {
+                      refreshAll();
+                      setTabRefreshKey((k) => k + 1);
+                    })
+                  }
+                  onStartSession={(workoutId) => onStartSession({ workoutId })}
                 />
               ),
             }}

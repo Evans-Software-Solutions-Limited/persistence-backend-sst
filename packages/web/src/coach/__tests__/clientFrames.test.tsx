@@ -175,7 +175,8 @@ describe("Client Training (C3.1)", () => {
       "Muscles",
       "Records",
     ]);
-    expect(within(frame).getByText("Lean bulk · Wk 6 / 12")).toBeTruthy();
+    // PER-140 fills Programmes (no programmes in the default fake).
+    expect(await within(frame).findByText("No programme yet.")).toBeTruthy();
     // PER-142 fills Muscles.
     expect(within(frame).getAllByText(NOT_YET)).toHaveLength(3);
   });

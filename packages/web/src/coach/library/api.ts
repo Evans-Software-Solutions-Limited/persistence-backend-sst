@@ -2,6 +2,7 @@ import { createContext, useContext } from "react";
 import { coachFetch } from "../api/coachApi";
 import type {
   AssignProgrammeInput,
+  CoachClientAssignment,
   CoachWorkout,
   LibraryExercise,
   ProgramDetail,
@@ -126,6 +127,19 @@ export const libraryApi = {
 
   equipment: async () =>
     (await coachFetch<Data<ReferenceItem[]>>("/exercises/equipment")).data,
+
+  /**
+   * PER-140: the client's open single workouts from this coach (C3.1).
+   * `?scope=single` lists only workouts with no programme, so a long sequence
+   * programme can't fill the route's 20 rows and hide them. The route wraps
+   * the list as `{ data: { assignments } }`.
+   */
+  clientSingleWorkouts: async (clientId: string) =>
+    (
+      await coachFetch<Data<{ assignments: CoachClientAssignment[] }>>(
+        `/trainers/me/clients/${q(clientId)}/workout-assignments?scope=single`,
+      )
+    ).data.assignments,
 };
 
 export type LibraryApi = typeof libraryApi;

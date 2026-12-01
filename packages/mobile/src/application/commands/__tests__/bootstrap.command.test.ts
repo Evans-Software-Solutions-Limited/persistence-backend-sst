@@ -9,6 +9,7 @@ import { BOOTSTRAP_SECTION_KEYS } from "@/domain/models/bootstrap";
 import { fail } from "@/shared/errors";
 import { makeNotification } from "@/application/notifications/__tests__/notification.fixture";
 import { runBootstrap, staleBootstrapSections } from "../bootstrap.command";
+import { homeReadSentAt } from "@/domain/services/programmeOrder.service";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -256,5 +257,28 @@ describe("runBootstrap", () => {
       fail({ kind: "api", code: "server", message: "503", status: 503 }),
     );
     expect(BOOTSTRAP_SECTION_KEYS).toContain("home");
+  });
+});
+
+describe("Home read time for Train's Next (PER-140, #598)", () => {
+  it("notes when the bootstrap request was sent, not when it was written", async () => {
+    const { api, storage, auth, queryClient } = setup();
+    let clock = NOW;
+    const getBootstrap = api.getBootstrap.bind(api);
+    jest.spyOn(api, "getBootstrap").mockImplementation(async (input) => {
+      clock = NOW + 30_000; // the answer arrives 30s later
+      return getBootstrap(input);
+    });
+    await runBootstrap({
+      api,
+      storage,
+      auth,
+      userId: USER,
+      ownerLibraryOnly: false,
+      queryClient,
+      include: ["home"],
+      now: () => clock,
+    });
+    expect(homeReadSentAt(USER)).toBe(new Date(NOW).toISOString());
   });
 });

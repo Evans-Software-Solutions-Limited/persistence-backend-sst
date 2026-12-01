@@ -36,6 +36,73 @@ backend, endpoint, migration, native or Supabase project change.
 - **Checks:** prettier; web typecheck, lint, build, test:unit (125 files,
   2473 tests); scripts typecheck, lint, test:unit.
 
+### 2026-11-30 — APP-G2: programmes in order with Next on athlete Train and coach C3.1, Assign with no start date ([PER-140](https://linear.app/evans-software-solutions/issue/PER-140); branch `claude/per-140-programmes-next`)
+
+Design G part 2 on the app (uses BE-G1b #564, PER-151 #586 slots, PER-152
+#591 Assign dialog and `next` read). Web + mobile only: no backend,
+endpoint, migration or native change, so 1.2.0 phones are unaffected.
+
+- **iPhone coach Assign programme sheet (C2d):** no start date (Brad, 29 Nov
+  on PER-152). The client call sends no `startDate` (sequence mode); "Me" is
+  listed first (cyan) in the programme-anchored sheet and uses
+  `POST /users/me/program-assignments` (`api.assignProgramToMe`). Now
+  react-hook-form + TypeBox (`ui/forms/assignProgramForms.ts`); refusals map
+  to copy (`planning_not_available`, `coach_subscription_required` added).
+  Still one pick at a time on iPhone (web does several).
+- **Athlete Train · Training (C2f):** models read `scheduleMode`,
+  `nextAssignmentId`, `weekOfProgramme`, `sequenceIndex`. A sequence
+  programme shows `ProgrammeInOrderPresenter` ("From Ellie · Lean bulk ·
+  week 6 of 12", Next + Start, then the next three in order); its workouts
+  leave Today's training, which keeps dated (older) and single workouts as
+  before. `domain/services/programmeOrder.service.ts`: Next = lowest open
+  `sequenceIndex` after taking off workouts this phone finished since the
+  read (training log; `local-…` ids always count, synced ones only when
+  finished after the read), mirroring the server's `linkCompletedSession`
+  order. Read time: first sighting of the relationships array, else
+  `getHomeAge`. Start goes straight to the session behind the free-tier
+  lock. Train shows the Training segment also when the cached Home payload
+  has a live programme ("Me" lands in the coach's own Train).
+- **Coach C3.1 Programmes slot (web + iPhone):** every programme from this
+  coach with the client live on it, from the programme list + each live
+  programme's detail (`next` from PER-152), "Week 6 of 12 · 4 a week ·
+  workout 23 of 48", workouts in cycle order marked Done (before Next in
+  the round) / Next; dated assignments keep their calendar week, no Next.
+  Single workouts from the open workout assignments ("Any time", older ones
+  keep their due date). iPhone: dropdown per programme, Start session on
+  each workout (existing on-behalf session), "+ Assign" → Assign programme /
+  workout sheets. Web: open blocks, "+ Assign" → programme picker (RHF) →
+  PER-152's `AssignProgrammeContainer` with `initialClientIds`; no Start
+  session (the web has no session runner). `libraryApi.clientAssignments`
+  added (existing GET route).
+- Not verified: any device or browser run, staging data.
+- **Fix round 1 Dec (#598, Inspector Brad):** one additive backend change
+  (Brad approved 1 Dec on PER-140): `GET /trainers/me/clients/:id/workout-assignments?scope=single`
+  lists only single workouts (`program_assignment_id IS NULL`,
+  `listOpenAssignmentsForClient(..., { singlesOnly })`), same coach gate;
+  no param = unchanged response for 1.2.0 phones. Web
+  (`libraryApi.clientSingleWorkouts`, replaces `clientAssignments`) and
+  iPhone (`api.getClientSingleWorkouts`; the Programmes slot reads its own
+  singles, Assign workout there bumps `refreshKey`) use it, so a 20+ row
+  sequence programme can't hide singles (PGlite test: 28 sequence rows +
+  1 single). Train's Next: read time is now when the read was SENT
+  (`noteReadSent` in `useClientRelationships`, `useGetHome`, bootstrap's
+  Home writer → `noteHomeReadSent`), and the sync layer notes each session's
+  sync as it renames it (`noteSessionSynced` in `sync.command.ts`), replacing
+  the container's `SyncTracker`/first-sighting times. App-lifetime only: a
+  session synced in an earlier run is judged by finish time.
+- **Fix round 2 (#598):** the iPhone Programmes slot re-reads singles and
+  programme details when Client Detail regains focus (`useRefreshOnFocus`).
+  The sync layer also notes when the session POST left (`syncSentAt`); a
+  read sent while it was in flight is unsettled (`isUnsettledRead`), so Train
+  reads once more instead of guessing. The server's answer to a read sent
+  after the sync is the truth.
+- **Fix round 3 (#598):** `syncSentAt` is the session record's FIRST
+  dispatch, kept across replays (`noteSessionDispatched`; a replay with no
+  note from this run counts from `createdAt`). A failed background re-read
+  of the Programmes slot keeps what's loaded; the error shows only when
+  nothing has loaded. The `createdAt` fallback (SQLite `datetime('now')`,
+  zone-less UTC) is normalised to ISO UTC first.
+
 ### 2026-12-01 — Core API answers every CORS preflight with 204 ([PER-161](https://linear.app/evans-software-solutions/issue/PER-161); branch `claude/per-161-options-preflight`)
 
 Urgent bug: the coach web on staging showed "You're offline" because every
