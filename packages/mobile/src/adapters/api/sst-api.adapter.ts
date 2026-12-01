@@ -336,6 +336,7 @@ import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
+import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 
 type ApiSuccessResponse<T> = { data: T };
 type ApiErrorResponse = { error: string };
@@ -4056,6 +4057,25 @@ export class SSTApiAdapter implements ApiPort {
     return this.requestEnvelope<CoachClientChanges>(
       `/trainers/me/clients/${encodeURIComponent(clientId)}/coach-changes`,
     );
+  }
+
+  // -- PER-128: the coach's AI weekly summary --
+
+  async getCoachClientWeeklySummary(
+    clientId: string,
+  ): Promise<Result<CoachWeeklySummary, ApiError>> {
+    const result = await this.requestEnvelope<CoachWeeklySummary>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/ai-summary`,
+    );
+    if (!result.ok) {
+      // A 503 is the AI failing, the server's answer: keep it out of the
+      // cold-start retries, which would only call the AI again.
+      return result.error.status === 503
+        ? fail({ ...result.error, code: "unknown" })
+        : result;
+    }
+    // Stamp the read so an offline copy can say "as of".
+    return ok({ ...result.value, readAt: new Date().toISOString() });
   }
 }
 

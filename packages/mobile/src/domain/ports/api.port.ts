@@ -234,6 +234,7 @@ import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
+import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 
 /**
  * Port for remote SST API operations.
@@ -2183,6 +2184,17 @@ export interface ApiPort extends ReferralsPort {
   getCoachClientChanges(
     clientId: string,
   ): Promise<Result<CoachClientChanges, ApiError>>;
+
+  // -- PER-128: the coach's AI weekly summary --
+
+  /**
+   * `GET /trainers/me/clients/:clientId/ai-summary` (PER-156): the shared
+   * cached summary, generated on read when one is due. 403 not your client,
+   * 402 no AI access, 429 / 503 only when nothing is cached.
+   */
+  getCoachClientWeeklySummary(
+    clientId: string,
+  ): Promise<Result<CoachWeeklySummary, ApiError>>;
 }
 
 /** A refused session write, with the server's body for the form. */

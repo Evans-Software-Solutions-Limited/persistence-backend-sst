@@ -1591,3 +1591,117 @@ input.pick {
   font: 600 11px/14px var(--font);
   overflow-wrap: anywhere;
 }
+
+/* PER-128: the AI weekly summary (C1 / C3a grid, C8a row, C10f header, C10n). */
+.persistence-coach .ai-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.persistence-coach .ai-sum-row {
+  padding: 12px 0 6px;
+}
+.persistence-coach .ai-sum .violet {
+  color: var(--violet);
+}
+.persistence-coach .ai-sum-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.persistence-coach .ai-sum-head > h2 {
+  flex: 1;
+  min-width: 0;
+}
+.persistence-coach .ai-sum-eb {
+  color: var(--violet);
+}
+.persistence-coach .ai-sum-meta {
+  font: 400 12px var(--font);
+  color: var(--muted);
+}
+.persistence-coach .ai-sum-row .ai-sum-meta {
+  font-size: 11px;
+}
+.persistence-coach .ai-sum-headline {
+  margin: 0;
+  font: 600 19px/25px var(--font);
+  letter-spacing: -0.2px;
+  color: var(--ink);
+}
+.persistence-coach .ai-sum-area {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-3);
+}
+.persistence-coach .ai-sum-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  margin-top: 5px;
+  flex: none;
+  background: var(--violet);
+}
+.persistence-coach .ai-sum-dot[data-status="good"] {
+  background: var(--green);
+}
+.persistence-coach .ai-sum-dot[data-status="check"] {
+  background: #fbbf24;
+}
+.persistence-coach .ai-sum-label {
+  width: 92px;
+  flex: none;
+  font: 600 10px/16px var(--font);
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.persistence-coach .ai-sum-text {
+  flex: 1;
+  min-width: 0;
+  font: 400 13.5px/18px var(--font);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.persistence-coach .ai-sum-ask {
+  margin: 0;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font: 500 13px/18px var(--font);
+  color: var(--ink);
+}
+.persistence-coach .ai-sum-ask > .violet {
+  margin-top: 2px;
+  display: inline-flex;
+}
+.persistence-coach .ai-sum-first {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  font: 400 13.5px/19px var(--font);
+  color: var(--ink-2);
+}
+.persistence-coach .ai-sum-first b {
+  color: var(--ink);
+}
+.persistence-coach .ai-sum-line {
+  margin: 0;
+}
+.persistence-coach .ai-sum-skel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.persistence-coach .ai-sum-gen {
+  font: 500 15px/22px var(--font);
+  color: var(--ink-2);
+}
+.persistence-coach .ai-sum-bar {
+  display: block;
+  height: 14px;
+  border-radius: 6px;
+  background: var(--field);
+}

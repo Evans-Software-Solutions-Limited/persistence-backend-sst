@@ -1,0 +1,417 @@
+import type { ReactNode } from "react";
+import { Pressable } from "react-native";
+import { Text, View } from "@tamagui/core";
+import { IconClock, IconMessage, iconDefaults } from "@/ui/components/icons";
+import {
+  STATUS_WORDS,
+  type SummaryLineView,
+  type WeeklySummaryView,
+} from "@/domain/services/coachWeeklySummary.service";
+import type { WeeklySummaryStatus } from "@/domain/models/coachWeeklySummary";
+import { SectionShell } from "@/ui/presenters/coach/ClientSectionsPresenters";
+
+/**
+ * PER-128: the coach's AI weekly summary on iPhone. Pure.
+ *
+ * - `overview` (C3 Overview slot): the C10m / C10n section, "AI weekly
+ *   summary" with "Updated 3h ago", then "21–27 Oct · week 6 of 12", the
+ *   headline, one line per area with its dot (C3b grid) and "Worth a
+ *   check-in:".
+ * - `row` (C8c expanded client row): the violet-tinted box with the headline
+ *   and the compact area lines.
+ *
+ * No Generate or Regenerate button: the server makes the summary when the
+ * client is read (Brad, 29 Nov).
+ */
+
+export type WeeklySummaryPlace = "overview" | "row";
+
+const DOT: Record<WeeklySummaryStatus, string> = {
+  good: "$success",
+  check: "$warning",
+  info: "$accentTrainer",
+};
+
+export function ClientWeeklySummaryPresenter(p: {
+  place: WeeklySummaryPlace;
+  view: WeeklySummaryView;
+  clientFirst: string;
+  onRetry: () => void;
+}) {
+  const id = p.place === "row" ? "row-ai-summary" : "ai-summary";
+  const body = <Body {...p} id={id} />;
+  if (p.place === "row") {
+    return (
+      <View
+        backgroundColor="rgba(167,139,250,0.06)"
+        borderRadius={14}
+        paddingTop={10}
+        paddingHorizontal={12}
+        paddingBottom={12}
+        gap={6}
+        accessibilityLabel="AI weekly summary"
+        testID={`section-${id}`}
+      >
+        {body}
+      </View>
+    );
+  }
+  const v = p.view;
+  return (
+    <SectionShell
+      id={id}
+      title="AI weekly summary"
+      badge={
+        v.kind === "ready" && v.updated ? (
+          <Text
+            fontFamily="$body"
+            fontSize={11}
+            color="$text3"
+            testID={`section-${id}-updated`}
+          >
+            {v.updated}
+          </Text>
+        ) : undefined
+      }
+    >
+      {body}
+    </SectionShell>
+  );
+}
+
+function Line(p: { children: ReactNode; testID: string }) {
+  return (
+    <Text
+      fontFamily="$body"
+      fontSize={13}
+      lineHeight={18}
+      color="$text3"
+      testID={p.testID}
+    >
+      {p.children}
+    </Text>
+  );
+}
+
+function Body(p: {
+  id: string;
+  place: WeeklySummaryPlace;
+  view: WeeklySummaryView;
+  clientFirst: string;
+  onRetry: () => void;
+}) {
+  const v = p.view;
+  const t = (s: string) => `section-${p.id}-${s}`;
+  switch (v.kind) {
+    case "loading":
+      return (
+        <View
+          gap={8}
+          accessibilityState={{ busy: true }}
+          accessibilityLabel="Loading the AI weekly summary"
+          testID={t("loading")}
+        >
+          <Bars />
+        </View>
+      );
+    case "generating":
+      return (
+        <View
+          gap={8}
+          accessibilityState={{ busy: true }}
+          testID={t("generating")}
+        >
+          <Text
+            fontFamily="$body"
+            fontWeight="500"
+            fontSize={p.place === "row" ? 13 : 15}
+            lineHeight={p.place === "row" ? 18 : 22}
+            color="$text2"
+          >
+            {"Generating today's summary…"}
+          </Text>
+          <Bars />
+        </View>
+      );
+    case "firstWeek":
+      return (
+        <View flexDirection="row" gap={10} testID={t("first-week")}>
+          <IconClock {...iconDefaults({ size: 18 })} color="#A78BFA" />
+          <Text
+            flex={1}
+            fontFamily="$body"
+            fontSize={13.5}
+            lineHeight={19}
+            color="$text2"
+          >
+            {"First week, too early to say."}
+            {v.firstOn ? (
+              <>
+                {" The first one comes on "}
+                <Text fontWeight="600" color="$text">
+                  {v.firstOn}
+                </Text>
+                {"."}
+              </>
+            ) : null}
+          </Text>
+        </View>
+      );
+    case "empty":
+      return (
+        <Line testID={t("empty")}>
+          No summary yet — one will be generated from this client’s recent
+          training and nutrition.
+        </Line>
+      );
+    case "unavailable":
+      return (
+        <View gap={6}>
+          <Line testID={t("unavailable")}>
+            {"The AI summary isn't available right now."}
+          </Line>
+          <Retry onPress={p.onRetry} testID={t("retry")} />
+        </View>
+      );
+    case "refused":
+      return (
+        <Line testID={t("refused")}>
+          {`You no longer have access to ${p.clientFirst}'s AI summary.`}
+        </Line>
+      );
+    case "error":
+      return (
+        <View gap={6}>
+          <Line testID={t("error")}>
+            {v.offline
+              ? `You're offline. ${p.clientFirst}'s AI summary will show when you're back online.`
+              : `We couldn't load ${p.clientFirst}'s AI summary.`}
+          </Line>
+          <Retry onPress={p.onRetry} testID={t("retry")} />
+        </View>
+      );
+    case "ready":
+      return p.place === "row" ? (
+        <RowSummary view={v} clientFirst={p.clientFirst} id={p.id} />
+      ) : (
+        <OverviewSummary view={v} clientFirst={p.clientFirst} id={p.id} />
+      );
+  }
+}
+
+type Ready = Extract<WeeklySummaryView, { kind: "ready" }>;
+
+function OfflineLine(p: { at: string | null; id: string }) {
+  if (!p.at) return null;
+  return (
+    <Line testID={`section-${p.id}-offline`}>{`Offline · as of ${p.at}`}</Line>
+  );
+}
+
+/** C3b / C10m: meta line, headline, the area grid and "Worth a check-in". */
+function OverviewSummary(p: { view: Ready; clientFirst: string; id: string }) {
+  const v = p.view;
+  const meta = [v.range, v.week].filter(Boolean).join(" · ");
+  return (
+    <View gap={10} testID={`section-${p.id}-ready`}>
+      {meta ? (
+        <Text
+          fontFamily="$body"
+          fontSize={12}
+          color="$text3"
+          marginTop={-6}
+          testID={`section-${p.id}-meta`}
+        >
+          {meta}
+        </Text>
+      ) : null}
+      <OfflineLine at={v.offlineAsOf} id={p.id} />
+      <Text
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={17}
+        lineHeight={25}
+        letterSpacing={-0.2}
+        color="$text"
+        testID={`section-${p.id}-headline`}
+      >
+        {v.headline}
+      </Text>
+      {v.lines.length > 0 ? (
+        <View
+          accessibilityRole="list"
+          accessibilityLabel={`How ${p.clientFirst} did, by area`}
+        >
+          {v.lines.map((line) => (
+            <AreaRow key={line.area} line={line} id={p.id} />
+          ))}
+        </View>
+      ) : null}
+      {v.ask ? (
+        <View
+          flexDirection="row"
+          gap={8}
+          alignItems="flex-start"
+          testID={`section-${p.id}-ask`}
+        >
+          <View marginTop={2}>
+            <IconMessage {...iconDefaults({ size: 14 })} color="#A78BFA" />
+          </View>
+          <Text
+            flex={1}
+            fontFamily="$body"
+            fontWeight="500"
+            fontSize={13}
+            lineHeight={18}
+            color="$text"
+          >
+            <Text color="$accentTrainer">Worth a check-in:</Text> {v.ask}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function AreaRow(p: { line: SummaryLineView; id: string }) {
+  const { line } = p;
+  return (
+    <View
+      flexDirection="row"
+      gap={10}
+      alignItems="flex-start"
+      paddingVertical={7}
+      borderBottomWidth={1}
+      borderBottomColor="$border"
+      accessibilityLabel={`${line.label}, ${STATUS_WORDS[line.status]}: ${line.text}`}
+      testID={`section-${p.id}-area-${line.area}`}
+    >
+      <View
+        width={8}
+        height={8}
+        borderRadius={9999}
+        marginTop={5}
+        backgroundColor={DOT[line.status]}
+        testID={`section-${p.id}-dot-${line.area}-${line.status}`}
+      />
+      <Text
+        width={74}
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={10}
+        lineHeight={16}
+        letterSpacing={1.4}
+        textTransform="uppercase"
+        color="$text3"
+      >
+        {line.label}
+      </Text>
+      <Text
+        flex={1}
+        fontFamily="$body"
+        fontSize={13}
+        lineHeight={18}
+        color="$text2"
+      >
+        {line.text}
+      </Text>
+    </View>
+  );
+}
+
+/** C8c: the headline and the compact area lines in the tinted box. */
+function RowSummary(p: { view: Ready; clientFirst: string; id: string }) {
+  const v = p.view;
+  return (
+    <View testID={`section-${p.id}-ready`}>
+      <OfflineLine at={v.offlineAsOf} id={p.id} />
+      <Text
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={14.5}
+        lineHeight={20}
+        color="$text"
+        marginBottom={6}
+        testID={`section-${p.id}-headline`}
+      >
+        {v.headline}
+      </Text>
+      {v.lines.map((line) => (
+        <View
+          key={line.area}
+          flexDirection="row"
+          gap={8}
+          paddingVertical={4}
+          accessibilityLabel={`${line.label}, ${STATUS_WORDS[line.status]}: ${line.text}`}
+          testID={`section-${p.id}-area-${line.area}`}
+        >
+          <View
+            width={7}
+            height={7}
+            borderRadius={9999}
+            marginTop={4}
+            backgroundColor={DOT[line.status]}
+            testID={`section-${p.id}-dot-${line.area}-${line.status}`}
+          />
+          <Text
+            width={64}
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={12}
+            lineHeight={16}
+            color="$text3"
+          >
+            {line.label}
+          </Text>
+          <Text
+            flex={1}
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={16}
+            color="$text2"
+          >
+            {line.text}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** The C1 skeleton: three bars at 92%, 80% and 66%. */
+function Bars() {
+  return (
+    <>
+      {["92%", "80%", "66%"].map((w) => (
+        <View
+          key={w}
+          height={14}
+          width={w}
+          borderRadius={6}
+          backgroundColor="$surface2"
+        />
+      ))}
+    </>
+  );
+}
+
+function Retry(p: { onPress: () => void; testID: string }) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      hitSlop={10}
+      style={{ alignSelf: "flex-start" }}
+      testID={p.testID}
+    >
+      <Text
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={13}
+        color="$accentTrainer"
+      >
+        Try again
+      </Text>
+    </Pressable>
+  );
+}

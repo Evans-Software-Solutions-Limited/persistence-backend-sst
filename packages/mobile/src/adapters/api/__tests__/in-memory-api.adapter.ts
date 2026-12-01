@@ -304,6 +304,7 @@ import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
+import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 
 /**
  * In-memory API adapter for testing.
@@ -5281,5 +5282,34 @@ export class InMemoryApiAdapter implements ApiPort {
       asOf: "2026-11-27T10:00:00.000Z",
     };
     return ok(JSON.parse(JSON.stringify(changes)) as CoachClientChanges);
+  }
+
+  // -- PER-128: the coach's AI weekly summary --
+
+  /** Per client; a client with none answers its first week. */
+  public weeklySummaries = new Map<string, CoachWeeklySummary>();
+  public weeklySummaryCalls: string[] = [];
+  public weeklySummaryFailures: ApiError[] = [];
+
+  async getCoachClientWeeklySummary(
+    clientId: string,
+  ): Promise<Result<CoachWeeklySummary, ApiError>> {
+    this.weeklySummaryCalls.push(clientId);
+    const failure = this.weeklySummaryFailures.shift();
+    if (failure) return fail(failure);
+    const summary: CoachWeeklySummary = this.weeklySummaries.get(clientId) ?? {
+      state: "firstWeek",
+      firstSummaryOn: "2026-12-04",
+      summary: null,
+      coversDate: "2026-11-30",
+      generatedAt: null,
+      canManualRefresh: false,
+      headline: null,
+      areas: [],
+      ask: null,
+      weekOfProgramme: null,
+      refreshing: false,
+    };
+    return ok(JSON.parse(JSON.stringify(summary)) as CoachWeeklySummary);
   }
 }

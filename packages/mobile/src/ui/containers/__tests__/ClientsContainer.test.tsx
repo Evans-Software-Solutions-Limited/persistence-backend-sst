@@ -500,6 +500,36 @@ describe("ClientsContainer", () => {
     });
   });
 
+  it("PER-128: the expanded row reads and shows the client's AI summary", async () => {
+    const { adapters, api } = makeAdapters(makeTrainerSub());
+    api.trainerClients = makeTrainerClients();
+    api.weeklySummaries.set("c-priya", {
+      state: "ready",
+      summary: null,
+      coversDate: "2026-10-27",
+      generatedAt: "2026-10-28T06:00:00.000Z",
+      canManualRefresh: false,
+      headline: "A steady week for Priya.",
+      areas: [{ area: "training", status: "good", text: "3 of 3 sessions" }],
+      ask: "Ask about sleep.",
+      weekOfProgramme: null,
+      refreshing: false,
+    });
+    render(
+      <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+        <ClientsContainer />
+      </Wrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("client-row-c-priya-expand")).toBeTruthy(),
+    );
+    expect(api.weeklySummaryCalls).toHaveLength(0);
+    fireEvent.press(screen.getByTestId("client-row-c-priya-expand"));
+    expect(await screen.findByText("A steady week for Priya.")).toBeTruthy();
+    expect(screen.getByText("3 of 3 sessions")).toBeTruthy();
+    expect(api.weeklySummaryCalls).toEqual(["c-priya"]);
+  });
+
   it("upgrade CTA from the gate routes into the Selection screen with the next-tier query params", async () => {
     // Regression cover: the deny branch must surface the upgrade
     // affordance via `useFeatureGate`'s pre-wired `onUpgrade`. We don't

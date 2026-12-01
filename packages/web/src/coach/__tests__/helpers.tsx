@@ -45,6 +45,10 @@ import { LibraryApiContext, type LibraryApi } from "../library/api";
 import { fakeLibraryApi, type FakeLibraryApi } from "./libraryFixtures";
 import { TrainingApiContext, type TrainingApi } from "../training/api";
 import { fakeTrainingApi } from "./trainingFixtures";
+import {
+  AiSummaryApiContext,
+  type AiSummaryApi,
+} from "../clients/aiSummary/api";
 
 /** Shared fixtures and a fake API for the coach container tests. */
 
@@ -519,6 +523,7 @@ export function renderCoach(
       defaultOptions: { queries: { retry: false } },
     }),
     training = fakeTrainingApi(),
+    aiSummary = fakeAiSummaryApi(),
   }: {
     route: string;
     path: string;
@@ -534,6 +539,8 @@ export function renderCoach(
     queryClient?: QueryClient;
     /** PER-142: the training-review read (an empty week by default). */
     training?: TrainingApi;
+    /** PER-128: the AI weekly summary read (a first week by default). */
+    aiSummary?: FakeAiSummaryApi;
   },
 ) {
   lastPath = route;
@@ -551,15 +558,19 @@ export function renderCoach(
                 <PhotosApiContext.Provider
                   value={photos as unknown as PhotosApi}
                 >
-                  <MemoryRouter initialEntries={[route]}>
-                    <div className="persistence-coach">
-                      <Routes>
-                        <Route path={path} element={ui} />
-                        <Route path="*" element={<p>elsewhere</p>} />
-                      </Routes>
-                    </div>
-                    <LocationSpy />
-                  </MemoryRouter>
+                  <AiSummaryApiContext.Provider
+                    value={aiSummary as unknown as AiSummaryApi}
+                  >
+                    <MemoryRouter initialEntries={[route]}>
+                      <div className="persistence-coach">
+                        <Routes>
+                          <Route path={path} element={ui} />
+                          <Route path="*" element={<p>elsewhere</p>} />
+                        </Routes>
+                      </div>
+                      <LocationSpy />
+                    </MemoryRouter>
+                  </AiSummaryApiContext.Provider>
                 </PhotosApiContext.Provider>
               </SectionsApiContext.Provider>
             </TrainingApiContext.Provider>
@@ -628,6 +639,34 @@ export function fakePhotosApi(
     clientPhotos: vi
       .fn()
       .mockResolvedValue({ sets: [], asOf: "2026-10-28T12:00:00.000Z" }),
+    ...over,
+  };
+}
+
+// ─── PER-128: the AI weekly summary read ────────────────────────────────────
+
+export type FakeAiSummaryApi = {
+  [K in keyof AiSummaryApi]: ReturnType<typeof vi.fn>;
+};
+
+/** By default every client is in their first week. */
+export function fakeAiSummaryApi(
+  over: Partial<FakeAiSummaryApi> = {},
+): FakeAiSummaryApi {
+  return {
+    summary: vi.fn().mockResolvedValue({
+      state: "firstWeek",
+      firstSummaryOn: "2026-11-09",
+      summary: null,
+      coversDate: "2026-10-28",
+      generatedAt: null,
+      canManualRefresh: false,
+      headline: null,
+      areas: [],
+      ask: null,
+      weekOfProgramme: null,
+      refreshing: false,
+    }),
     ...over,
   };
 }

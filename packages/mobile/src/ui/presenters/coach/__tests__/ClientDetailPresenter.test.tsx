@@ -147,9 +147,6 @@ function render(over: Partial<ClientDetailProps> = {}) {
     onAssignProgramme: jest.fn(),
     onAddNote: jest.fn(),
     onEditNote: jest.fn(),
-    isGeneratingSummary: false,
-    online: true,
-    onRegenerateSummary: jest.fn(),
     onRemoveClient: jest.fn(),
     ...over,
   };
@@ -297,73 +294,6 @@ describe("ClientDetailPresenter — UpcomingSessionsCard (M18)", () => {
     const { getByTestId, props } = render({ assignments: ASSIGNMENTS });
     fireEvent.press(getByTestId("upcoming-start-wa-1"));
     expect(props.onStartSession).toHaveBeenCalledWith(ASSIGNMENTS[0]);
-  });
-});
-
-describe("ClientDetailPresenter — AISummaryCard", () => {
-  const withSummary = (over: Partial<ClientDetail["aiSummary"]> = {}) =>
-    fullDetail({
-      aiSummary: {
-        summary: "Solid week — hit calories 5/7 days. Focus: sleep.",
-        coversDate: "2026-07-07",
-        generatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-        canManualRefresh: true,
-        ...over,
-      },
-    });
-
-  it("empty state (no cached summary, online) — no Regenerate button yet", () => {
-    const { getByTestId, queryByTestId } = render();
-    expect(getByTestId("client-detail-ai-summary-empty")).toBeTruthy();
-    // Nothing to regenerate until a summary exists.
-    expect(queryByTestId("client-detail-ai-regenerate")).toBeNull();
-  });
-
-  it("offline empty state prompts to connect", () => {
-    const { getByTestId } = render({ online: false });
-    expect(
-      getByTestId("client-detail-ai-summary-empty").props.children,
-    ).toContain("Connect to the internet");
-  });
-
-  it("generating state shows the spinner copy", () => {
-    const { getByTestId, queryByTestId } = render({
-      isGeneratingSummary: true,
-    });
-    expect(getByTestId("client-detail-ai-summary-generating")).toBeTruthy();
-    expect(queryByTestId("client-detail-ai-summary-empty")).toBeNull();
-  });
-
-  it("loaded state renders the summary text + 'Updated …' + an enabled Regenerate", () => {
-    const { getByTestId, props } = render({ detail: withSummary() });
-    expect(
-      getByTestId("client-detail-ai-summary-text").props.children,
-    ).toContain("Solid week");
-    expect(getByTestId("client-detail-ai-summary-updated")).toBeTruthy();
-    const btn = getByTestId("client-detail-ai-regenerate");
-    expect(btn.props.accessibilityState).toMatchObject({ disabled: false });
-    fireEvent.press(btn);
-    expect(props.onRegenerateSummary).toHaveBeenCalledTimes(1);
-  });
-
-  it("loaded + refresh spent → Regenerate disabled, reads 'Next update tomorrow'", () => {
-    const { getByTestId, getByText } = render({
-      detail: withSummary({ canManualRefresh: false }),
-    });
-    expect(
-      getByTestId("client-detail-ai-regenerate").props.accessibilityState,
-    ).toMatchObject({ disabled: true });
-    expect(getByText("Next update tomorrow")).toBeTruthy();
-  });
-
-  it("loaded but offline → Regenerate disabled even if the server would allow it", () => {
-    const { getByTestId } = render({
-      detail: withSummary({ canManualRefresh: true }),
-      online: false,
-    });
-    expect(
-      getByTestId("client-detail-ai-regenerate").props.accessibilityState,
-    ).toMatchObject({ disabled: true });
   });
 });
 
@@ -663,7 +593,7 @@ describe("ClientDetailPresenter — C3 Overview frame (PER-151)", () => {
     "client-detail-live-session",
     "client-detail-quick-actions",
     "slot-this-week",
-    "client-detail-ai-summary",
+    "slot-ai-summary",
     "slot-last-7-days",
     "slot-muscles",
     "client-detail-programme",
@@ -684,6 +614,9 @@ describe("ClientDetailPresenter — C3 Overview frame (PER-151)", () => {
       getByText("In development (PER-127). Not in this build yet."),
     ).toBeTruthy();
     expect(
+      getByText("In development (PER-128). Not in this build yet."),
+    ).toBeTruthy();
+    expect(
       getByText("In development (PER-142). Not in this build yet."),
     ).toBeTruthy();
     // Existing data still shows (goal, notes).
@@ -693,7 +626,7 @@ describe("ClientDetailPresenter — C3 Overview frame (PER-151)", () => {
     ).toBeTruthy();
   });
 
-  it("filled slots replace their placeholders, the AI summary card included", () => {
+  it("filled slots replace their placeholders, the AI summary included", () => {
     const { getByText, queryByTestId } = render({
       overviewSlots: {
         thisWeek: <Text>band from PER-127</Text>,
@@ -716,7 +649,7 @@ describe("ClientDetailPresenter — C3 Overview frame (PER-151)", () => {
     }
     for (const id of [
       "slot-this-week",
-      "client-detail-ai-summary",
+      "slot-ai-summary",
       "slot-last-7-days",
       "slot-muscles",
       "slot-check-in",
@@ -757,11 +690,11 @@ describe("ClientDetailPresenter — C3 Overview frame (PER-151)", () => {
     expect(queryByTestId("slot-photos-link")).toBeNull();
   });
 
-  it("offline, the frame still renders from the cached detail", () => {
-    const { getByTestId } = render({ online: false });
+  it("with no slots filled, the frame shows each placeholder", () => {
+    const { getByTestId } = render();
     expect(getByTestId("client-overview")).toBeTruthy();
     expect(getByTestId("slot-muscles")).toBeTruthy();
-    expect(getByTestId("client-detail-ai-summary")).toBeTruthy();
+    expect(getByTestId("slot-ai-summary")).toBeTruthy();
   });
 
   it("another tab's body replaces the Overview frame", () => {

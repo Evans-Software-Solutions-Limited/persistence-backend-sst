@@ -106,6 +106,7 @@ import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
+import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 
 /**
  * One row in the recent-sets cache. Keyed by (userId, exerciseId,
@@ -1592,6 +1593,20 @@ export interface StoragePort {
   /** Drop both when the server refuses (coaching ended, not your client). */
   clearCachedCoachClientTrainingWeek(userId: string, clientId: string): void;
   clearCachedCoachClientChanges(userId: string, clientId: string): void;
+
+  // -- PER-128: the coach's AI weekly summary --
+  /** The last read (`cached_coach_client_weekly_summary`), for offline. */
+  getCachedCoachClientWeeklySummary(
+    userId: string,
+    clientId: string,
+  ): CoachWeeklySummary | null;
+  cacheCoachClientWeeklySummary(
+    userId: string,
+    clientId: string,
+    value: CoachWeeklySummary,
+  ): void;
+  /** Dropped when the server refuses (coaching ended, not your client). */
+  clearCachedCoachClientWeeklySummary(userId: string, clientId: string): void;
 }
 
 /**

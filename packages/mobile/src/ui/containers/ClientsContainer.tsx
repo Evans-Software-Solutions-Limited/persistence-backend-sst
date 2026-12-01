@@ -39,6 +39,7 @@ import {
   type ClientSegment,
 } from "@/ui/presenters/coach/ClientsListPresenter";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
+import { ClientWeeklySummaryContainer } from "@/ui/containers/coachClients/ClientWeeklySummaryContainer";
 
 /**
  * Trainer "Clients" tab container — the client roster (M8 / 10-trainer-features
@@ -331,6 +332,14 @@ export function ClientsContainer() {
       invitedSection={invitedSection}
       onMessageClient={onMessageClient}
       rowSlots={(clientId) => ({
+        // PER-128: the headline and area lines, made and cached on read.
+        aiSummary: (
+          <ClientWeeklySummaryContainer
+            clientId={clientId}
+            clientName={clients.find((c) => c.id === clientId)?.name ?? null}
+            place="row"
+          />
+        ),
         // PER-142: the small Worked map, top muscles, "+N more" and PRs.
         muscles: (
           <ClientMusclesContainer
