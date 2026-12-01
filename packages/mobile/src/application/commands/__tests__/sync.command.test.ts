@@ -10,6 +10,7 @@ import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.ad
 import type { Exercise } from "@/domain/models/exercise";
 import type { MealprintPreferences } from "@/domain/models/mealprint";
 import { captureSyncFailure } from "@/lib/sentry";
+import { withSyncTimes } from "@/domain/services/programmeOrder.service";
 
 jest.mock("@/lib/sentry", () => ({ captureSyncFailure: jest.fn() }));
 
@@ -2541,5 +2542,34 @@ describe("unrecordable empty session records (PER-83)", () => {
     expect(error).toHaveBeenCalled();
     spy.mockRestore();
     error.mockRestore();
+  });
+});
+
+describe("session sync time for Train's Next (PER-140, #598)", () => {
+  it("notes when /sessions/record lands, as the session takes its server id", async () => {
+    const storage = new InMemoryStorageAdapter();
+    void storage.initialize();
+    const auth = new InMemoryAuthAdapter();
+    mockFetch.mockReset();
+    storage.enqueueMutation({
+      entityType: "session",
+      entityId: "local-next-1",
+      operation: "create",
+      payload: { clientSessionId: "local-next-1", workoutId: "w-1" },
+      endpoint: "/sessions/record",
+      method: "POST",
+    });
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ data: { id: "srv-next-1", personalRecords: [] } }),
+    });
+    const before = Date.now();
+
+    await processSyncQueue(storage, auth, "https://api.test");
+
+    const [noted] = withSyncTimes([
+      { id: "srv-next-1", workoutId: "w-1", completedAt: null },
+    ]);
+    expect(Date.parse(noted!.syncedAt!)).toBeGreaterThanOrEqual(before);
   });
 });

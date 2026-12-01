@@ -39,6 +39,21 @@ endpoint, migration or native change, so 1.2.0 phones are unaffected.
   session (the web has no session runner). `libraryApi.clientAssignments`
   added (existing GET route).
 - Not verified: any device or browser run, staging data.
+- **Fix round 1 Dec (#598, Inspector Brad):** one additive backend change
+  (Brad approved 1 Dec on PER-140): `GET /trainers/me/clients/:id/workout-assignments?scope=single`
+  lists only single workouts (`program_assignment_id IS NULL`,
+  `listOpenAssignmentsForClient(..., { singlesOnly })`), same coach gate;
+  no param = unchanged response for 1.2.0 phones. Web
+  (`libraryApi.clientSingleWorkouts`, replaces `clientAssignments`) and
+  iPhone (`api.getClientSingleWorkouts`; the Programmes slot reads its own
+  singles, Assign workout there bumps `refreshKey`) use it, so a 20+ row
+  sequence programme can't hide singles (PGlite test: 28 sequence rows +
+  1 single). Train's Next: read time is now when the read was SENT
+  (`noteReadSent` in `useClientRelationships`, `useGetHome`, bootstrap's
+  Home writer → `noteHomeReadSent`), and the sync layer notes each session's
+  sync as it renames it (`noteSessionSynced` in `sync.command.ts`), replacing
+  the container's `SyncTracker`/first-sighting times. App-lifetime only: a
+  session synced in an earlier run is judged by finish time.
 ### 2026-11-29 — Chat push devices through the server; release after offline sign-out ([PER-153](https://linear.app/evans-software-solutions/issue/PER-153); branch `claude/per-153-chat-device-release`)
 
 Fixes the #584 gap: a phone that signed out offline (or before chat

@@ -15,14 +15,14 @@ import { programmeLine } from "@/ui/presenters/coach/ClientTrainingPresenter";
  * PER-140: fills the C3.1 Training tab's `programmes` slot (PER-151) on
  * iPhone. Reads the coach's programme list (cached), then the detail of each
  * programme with clients on it — the detail lists its workouts and each
- * client's Next (PER-152's `next`). The client's open assignments come from
- * Client Detail (it already reads them), for the single workouts.
- * Online reads, refreshed with the screen (`refreshKey`).
+ * client's Next (PER-152's `next`). The single workouts are their own read
+ * (`?scope=single`): Client Detail's list stops at 20 rows, which a long
+ * sequence programme fills. Online reads, refreshed with the screen
+ * (`refreshKey`).
  */
 export function ClientProgrammesContainer({
   clientId,
   activeProgramme,
-  assignments,
   refreshKey,
   onAssignProgramme,
   onAssignWorkout,
@@ -30,7 +30,6 @@ export function ClientProgrammesContainer({
 }: {
   clientId: string;
   activeProgramme: ActiveProgramme | null;
-  assignments: CoachClientAssignment[];
   refreshKey: number;
   onAssignProgramme: () => void;
   onAssignWorkout: () => void;
@@ -40,6 +39,9 @@ export function ClientProgrammesContainer({
   const programs = useGetPrograms(true);
   const refreshPrograms = programs.refresh;
   const [details, setDetails] = useState<ProgramDetail[] | null>(null);
+  const [singles, setSingles] = useState<CoachClientAssignment[] | null>(null);
+  const [singlesFailed, setSinglesFailed] = useState(false);
+  const singlesRequest = useRef(0);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   const request = useRef(0);
@@ -75,16 +77,26 @@ export function ClientProgrammesContainer({
     });
   }, [api, idsKey, programs.data, refreshKey, retry]);
 
+  useEffect(() => {
+    const mine = ++singlesRequest.current;
+    void api.getClientSingleWorkouts(clientId).then((result) => {
+      if (mine !== singlesRequest.current) return;
+      setSinglesFailed(!result.ok);
+      if (result.ok) setSingles(result.value);
+    });
+  }, [api, clientId, refreshKey, retry]);
+
   const onRetry = useCallback(() => {
     setFailed(false);
+    setSinglesFailed(false);
     setRetry((n) => n + 1);
     void refreshPrograms();
   }, [refreshPrograms]);
 
   const status =
-    failed || (programs.data === null && programs.error)
+    failed || singlesFailed || (programs.data === null && programs.error)
       ? "error"
-      : details === null
+      : details === null || singles === null
         ? "loading"
         : "ready";
 
@@ -92,7 +104,7 @@ export function ClientProgrammesContainer({
     <ClientProgrammesPresenter
       status={status}
       programmes={details ? clientProgrammes(details, clientId) : []}
-      singles={singleWorkouts(assignments)}
+      singles={singleWorkouts(singles ?? [])}
       fallbackLine={programmeLine(activeProgramme)}
       onAssignProgramme={onAssignProgramme}
       onAssignWorkout={onAssignWorkout}

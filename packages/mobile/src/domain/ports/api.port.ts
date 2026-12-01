@@ -1711,6 +1711,15 @@ export interface ApiPort extends ReferralsPort {
     input: SwapWorkoutInput,
   ): Promise<Result<WorkoutAssignmentRow, ProgramApiError>>;
 
+  /**
+   * PER-140: the coach's OPEN single workouts (no programme) for one client
+   * (`GET …/workout-assignments?scope=single`). A long sequence programme
+   * fills the plain list's 20 rows, so the Programmes tab reads singles here.
+   */
+  getClientSingleWorkouts(
+    clientId: string,
+  ): Promise<Result<CoachClientAssignment[], ApiError>>;
+
   // ─── Loadout (spec-21) ─────────────────────────────────────────────────────
   //
   // All ONLINE-DIRECT — never routed through the sync queue. Two reasons, and

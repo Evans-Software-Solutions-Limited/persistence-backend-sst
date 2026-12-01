@@ -129,13 +129,15 @@ export const libraryApi = {
     (await coachFetch<Data<ReferenceItem[]>>("/exercises/equipment")).data,
 
   /**
-   * PER-140: the client's open workouts from this coach (C3.1 single
-   * workouts). The route wraps the list as `{ data: { assignments } }`.
+   * PER-140: the client's open single workouts from this coach (C3.1).
+   * `?scope=single` lists only workouts with no programme, so a long sequence
+   * programme can't fill the route's 20 rows and hide them. The route wraps
+   * the list as `{ data: { assignments } }`.
    */
-  clientAssignments: async (clientId: string) =>
+  clientSingleWorkouts: async (clientId: string) =>
     (
       await coachFetch<Data<{ assignments: CoachClientAssignment[] }>>(
-        `/trainers/me/clients/${q(clientId)}/workout-assignments`,
+        `/trainers/me/clients/${q(clientId)}/workout-assignments?scope=single`,
       )
     ).data.assignments,
 };

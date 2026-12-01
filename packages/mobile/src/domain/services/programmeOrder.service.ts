@@ -9,8 +9,9 @@ import type {
  * the lowest one not yet done. Doing them out of order is fine.
  *
  * Next moves on immediately offline: it's worked out from the cached rows
- * plus the workouts this phone finished since those rows were read. The
- * server wins on refresh (a refreshed read is newer than those workouts).
+ * plus the workouts this phone finished since those rows were requested.
+ * The server wins on refresh (a refreshed read is newer than those
+ * workouts).
  * Dated (older, 1.2.0) assignments and single workouts are left as they
  * are, and still show as today.
  */
@@ -22,10 +23,10 @@ export type LocalCompletion = {
   workoutId: string | null;
   completedAt: string | null;
   /**
-   * When this phone saw the session reach the server (its `local-…` id
-   * turned into a server id), if it saw that happen. A read that returned
-   * before then can't include it, however early the workout finished
-   * (Inspector Brad, #598).
+   * When the sync layer renamed the session from `local-…` to its server
+   * id (`noteSessionSynced`), if it did so in this app run. A read
+   * requested before then can't include it, however early the workout
+   * finished (Inspector Brad, #598).
    */
   syncedAt?: string | null;
 };
@@ -42,8 +43,10 @@ const isSequence = (i: TodaysTrainingItem) =>
 
 /**
  * True when a finished workout isn't in the server read yet: it hasn't
- * reached the server at all, it reached the server after the read, or it
- * was finished after the read.
+ * reached the server at all, it reached the server after the read was
+ * requested, or it was finished after the read was requested. `readAt` is
+ * when the read was SENT: a read sent before the sync can't include the
+ * workout, however late its answer arrives.
  */
 export function isNewerThanRead(
   done: LocalCompletion,
@@ -58,36 +61,59 @@ export function isNewerThanRead(
 }
 
 /**
- * Notes when sessions reach the server. A finished session keeps its
- * workout and finish time when the training log renames it from `local-…`
- * to its server id, so a server-id session matching one seen earlier as
- * local synced at the moment it's first seen with its new id. Sessions
- * never seen as local here (synced earlier, or backfilled) get no time and
- * are judged by when they finished.
+ * When sessions reached the server, recorded by the sync layer at the
+ * moment it renames a `local-…` session to its server id, whether or not
+ * any screen is showing (app lifetime). A session synced in an earlier run
+ * has no time and is judged by when it finished: every read since then was
+ * requested after it synced.
  */
-export class SyncTracker {
-  private readonly localKeys = new Set<string>();
-  private readonly synced = new Map<string, string>();
+const sessionSyncs = new Map<string, string>();
 
-  /** `sessions` with `syncedAt` filled in where this phone saw the sync. */
-  observe(
-    sessions: readonly LocalCompletion[],
-    now: string,
-  ): LocalCompletion[] {
-    return sessions.map((s) => {
-      const key = `${s.workoutId ?? ""}|${s.completedAt ?? ""}`;
-      if (s.id.startsWith("local-")) {
-        this.localKeys.add(key);
-        return s;
-      }
-      let at = this.synced.get(s.id);
-      if (!at && this.localKeys.has(key)) {
-        at = now;
-        this.synced.set(s.id, at);
-      }
-      return at ? { ...s, syncedAt: at } : s;
-    });
-  }
+/** The sync layer's note that `serverId` just reached the server. */
+export function noteSessionSynced(
+  serverId: string,
+  at: string = new Date().toISOString(),
+): void {
+  if (!sessionSyncs.has(serverId)) sessionSyncs.set(serverId, at);
+}
+
+/** `sessions` with `syncedAt` filled in from the sync layer's notes. */
+export function withSyncTimes(
+  sessions: readonly LocalCompletion[],
+): LocalCompletion[] {
+  return sessions.map((s) => {
+    const at = sessionSyncs.get(s.id);
+    return at ? { ...s, syncedAt: at } : s;
+  });
+}
+
+/** When each read (a response object) was requested. */
+const readsSent = new WeakMap<object, string>();
+
+/** Record that `read` came from a request sent at `at`. */
+export function noteReadSent(read: object, at: string): void {
+  readsSent.set(read, at);
+}
+
+/** When `read` was requested, if its fetch noted it. */
+export function readSentAt(read: object): string | null {
+  return readsSent.get(read) ?? null;
+}
+
+/**
+ * When the cached Home payload's request was sent, per user. Set by each
+ * writer of the cache as it writes, so it always matches the cached copy.
+ */
+const homeReadsSent = new Map<string, string>();
+
+/** `null` when the write's request time isn't known: the cache age stands. */
+export function noteHomeReadSent(userId: string, at: string | null): void {
+  if (at) homeReadsSent.set(userId, at);
+  else homeReadsSent.delete(userId);
+}
+
+export function homeReadSentAt(userId: string): string | null {
+  return homeReadsSent.get(userId) ?? null;
 }
 
 /**

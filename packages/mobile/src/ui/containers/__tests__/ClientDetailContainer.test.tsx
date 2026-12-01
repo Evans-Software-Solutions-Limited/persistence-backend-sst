@@ -1059,6 +1059,29 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     expect(useAssignProgramSheet.getState().clientId).toBe("client-1");
     act(() => useAssignProgramSheet.getState().onAssigned?.());
 
+    // Assigning a single workout here re-reads the slot (its own singles read).
+    const before = (
+      props().tabBody as ReactElement<{
+        slots: { programmes: ReactElement<{ refreshKey: number }> };
+      }>
+    ).props.slots.programmes.props.refreshKey;
+    act(() =>
+      (
+        props().tabBody as ReactElement<{
+          slots: { programmes: ReactElement<{ onAssignWorkout: () => void }> };
+        }>
+      ).props.slots.programmes.props.onAssignWorkout(),
+    );
+    expect(useAssignWorkoutSheet.getState().clientId).toBe("client-1");
+    act(() => useAssignWorkoutSheet.getState().onAssigned?.());
+    expect(
+      (
+        props().tabBody as ReactElement<{
+          slots: { programmes: ReactElement<{ refreshKey: number }> };
+        }>
+      ).props.slots.programmes.props.refreshKey,
+    ).toBe(before + 1);
+
     mockPush.mockClear();
     act(() => slot.props.onStartSession("w-next"));
     expect(mockPush).toHaveBeenCalledWith(

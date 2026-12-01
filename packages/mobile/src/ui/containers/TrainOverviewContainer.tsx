@@ -10,29 +10,14 @@ import { useAuth } from "@/ui/hooks/useAuth";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
 import {
-  SyncTracker,
+  homeReadSentAt,
   programmeOrder,
+  readSentAt,
+  withSyncTimes,
 } from "@/domain/services/programmeOrder.service";
 
 /** How far back the training log is read for workouts done offline. */
 const RECENT_DAYS = 14;
-
-/**
- * When a relationships read was first seen. The hook keeps one array per
- * fetch, so the first sighting is when it arrived (PER-140: workouts this
- * phone finished after it still count towards Next).
- */
-const firstSeen = new WeakMap<object, string>();
-
-/** When this phone saw finished sessions reach the server (app lifetime). */
-const syncs = new SyncTracker();
-function seenAt(read: object): string {
-  const at = firstSeen.get(read);
-  if (at) return at;
-  const now = new Date().toISOString();
-  firstSeen.set(read, now);
-  return now;
-}
 
 /**
  * <TrainOverviewContainer> — the Train hub's "Training" segment (M16). Wires the
@@ -49,8 +34,9 @@ function seenAt(read: object): string {
  * PER-140: a programme with no dates shows in programme order with Next.
  * Next moves on immediately offline: the order comes from the read rows
  * (the relationship's workouts, else the cached Home payload) minus the
- * workouts this phone finished since that read (the training log). The
- * server wins on refresh.
+ * workouts this phone finished since that read was requested (the training
+ * log; the sync layer notes when each reached the server). The server wins
+ * on refresh.
  */
 export function TrainOverviewContainer() {
   const router = useRouter();
@@ -108,25 +94,25 @@ export function TrainOverviewContainer() {
     [assignment?.upcomingWorkouts, home.data?.todaysTraining],
   );
   const order = useMemo(() => {
+    // When the shown read was requested, not when it arrived (#598).
     const readAt = assignment
-      ? seenAt(assignment.upcomingWorkouts)
+      ? readSentAt(relationships.data)
       : userId
-        ? storage.getHomeAge(userId)
+        ? (homeReadSentAt(userId) ?? storage.getHomeAge(userId))
         : null;
     return programmeOrder(
       rows,
-      syncs.observe(
+      withSyncTimes(
         log.sessions.map((s) => ({
           id: s.id,
           workoutId: s.workoutId,
           completedAt: s.completedAt,
         })),
-        new Date().toISOString(),
       ),
       readAt,
       new Date().toISOString().slice(0, 10),
     );
-  }, [assignment, rows, log.sessions, storage, userId]);
+  }, [assignment, relationships.data, rows, log.sessions, storage, userId]);
 
   // Start Next straight into the session, behind the same free-tier lock as
   // the workout screen's Start.

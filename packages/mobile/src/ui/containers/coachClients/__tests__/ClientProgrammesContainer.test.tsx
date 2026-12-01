@@ -121,7 +121,6 @@ function renderIt(adapters: Adapters, refreshKey = 0) {
       <ClientProgrammesContainer
         clientId="c-sam"
         activeProgramme={null}
-        assignments={[]}
         refreshKey={refreshKey}
         {...handlers}
       />
@@ -180,7 +179,6 @@ describe("ClientProgrammesContainer (PER-140)", () => {
         <ClientProgrammesContainer
           clientId="c-sam"
           activeProgramme={null}
-          assignments={[]}
           refreshKey={1}
           onAssignProgramme={jest.fn()}
           onAssignWorkout={jest.fn()}
@@ -191,5 +189,60 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     await waitFor(() =>
       expect(getProgram.mock.calls.length).toBeGreaterThan(before),
     );
+  });
+
+  it("a long sequence programme doesn't hide single workouts: they're their own read", async () => {
+    const { adapters, api } = setup();
+    // Client Detail's list would stop at these 20 sequence rows; the single
+    // after them must still show.
+    api.clientWorkoutAssignments["c-sam"] = [
+      ...Array.from({ length: 20 }, (_, i) => ({
+        assignmentId: `wa-seq-${i}`,
+        workoutId: i % 2 ? "w-la" : "w-ua",
+        name: i % 2 ? "Lower A" : "Upper A",
+        estimatedDurationMinutes: 50,
+        dueDate: null,
+        status: "assigned" as const,
+        isProgrammeOccurrence: true,
+        occurrenceIndex: i,
+        isSwapped: false,
+        sequenceIndex: i,
+      })),
+      {
+        assignmentId: "wa-core",
+        workoutId: "w-core",
+        name: "Core finisher",
+        estimatedDurationMinutes: 12,
+        dueDate: null,
+        status: "assigned",
+        isProgrammeOccurrence: false,
+        occurrenceIndex: null,
+        isSwapped: false,
+      },
+    ];
+    const { findByText } = renderIt(adapters);
+    expect(await findByText("Core finisher")).toBeTruthy();
+    expect(api.getClientSingleWorkoutsCalls).toEqual(["c-sam"]);
+  });
+
+  it("can't read the single workouts: the error, then Try again", async () => {
+    const { adapters, api } = setup();
+    const singles = jest
+      .spyOn(api, "getClientSingleWorkouts")
+      .mockResolvedValueOnce({
+        ok: false,
+        error: { kind: "api", code: "network", message: "offline" },
+      });
+    const view = renderIt(adapters);
+    expect(await view.findByTestId("client-programmes-error")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(view.getByTestId("client-programmes-retry"));
+    });
+    await waitFor(() =>
+      expect(
+        view.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+      ).toBeTruthy(),
+    );
+    expect(singles).toHaveBeenCalledTimes(2);
   });
 });

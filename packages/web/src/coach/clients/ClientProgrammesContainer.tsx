@@ -28,9 +28,9 @@ const pickResolver = schemaResolver<PickValues>(
   }),
 );
 
-/** The client's open workouts, under the coach key (dropped on sign-out). */
+/** The client's open single workouts, under the coach key (dropped on sign-out). */
 const assignmentsKey = (clientId: string) =>
-  ["coach", "client-assignments", clientId] as const;
+  ["coach", "client-single-workouts", clientId] as const;
 
 /** A programme deleted meanwhile reads as not found: skip it, quietly. */
 const isGone = (e: unknown) => isCoachApiError(e) && e.status === 404;
@@ -39,7 +39,7 @@ const isGone = (e: unknown) => isCoachApiError(e) && e.status === 404;
  * PER-140: fills the C3.1 Training tab's Programmes slot on the web. Reads
  * the programme list, then the detail of each programme with clients on it
  * (shared with the Library through the same query keys), and the client's
- * open workouts. "+ Assign" picks a programme and opens PER-152's Assign
+ * open single workouts (`?scope=single`). "+ Assign" picks a programme and opens PER-152's Assign
  * dialog with this client already picked: no start date, sequence mode.
  */
 export function ClientProgrammesContainer({
@@ -61,7 +61,7 @@ export function ClientProgrammesContainer({
   });
   const open = useQuery({
     queryKey: assignmentsKey(client.id),
-    queryFn: () => api.clientAssignments(client.id),
+    queryFn: () => api.clientSingleWorkouts(client.id),
     networkMode: COACH_NETWORK_MODE,
   });
 

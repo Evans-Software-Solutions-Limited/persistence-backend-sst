@@ -82,14 +82,7 @@ describe("C3.1a Programmes (PER-140)", () => {
           summary(),
           summary({ id: "prog-draft", activeClientCount: 0 }),
         ]),
-      clientAssignments: vi.fn().mockResolvedValue([
-        open(),
-        open({
-          assignmentId: "wa-22",
-          isProgrammeOccurrence: true,
-          sequenceIndex: 21,
-        }),
-      ]),
+      clientSingleWorkouts: vi.fn().mockResolvedValue([open()]),
     });
     openTraining(library);
 
@@ -112,7 +105,7 @@ describe("C3.1a Programmes (PER-140)", () => {
     // Only programmes with clients are read.
     expect(library.programme).toHaveBeenCalledTimes(1);
     expect(library.programme).toHaveBeenCalledWith("prog-lean");
-    expect(library.clientAssignments).toHaveBeenCalledWith(CLIENT_ID);
+    expect(library.clientSingleWorkouts).toHaveBeenCalledWith(CLIENT_ID);
     // No weekdays or start dates anywhere in the section.
     const section = block.closest("section")!;
     expect(section.textContent).not.toMatch(
@@ -203,6 +196,27 @@ describe("C3.1a Programmes (PER-140)", () => {
     openTraining(library);
     expect(await screen.findByText("No programme yet.")).toBeTruthy();
   });
+
+  it("a 48-workout sequence programme doesn't hide the single workouts", async () => {
+    // The full list would be 20 sequence rows; singles come from their own
+    // read, so a long programme can't push them out.
+    const library = fakeLibraryApi({
+      programmes: vi.fn().mockResolvedValue([summary()]),
+      clientSingleWorkouts: vi
+        .fn()
+        .mockResolvedValue([
+          open(),
+          open({ assignmentId: "wa-mob", name: "Mobility" }),
+        ]),
+    });
+    openTraining(library);
+    expect(
+      await screen.findByText("Assigned · 1 programme, 2 workouts"),
+    ).toBeTruthy();
+    expect(screen.getByText("Core finisher")).toBeTruthy();
+    expect(screen.getByText("Mobility")).toBeTruthy();
+    expect(library.clientSingleWorkouts).toHaveBeenCalledWith(CLIENT_ID);
+  });
 });
 
 describe("programmes.ts (PER-140)", () => {
@@ -279,20 +293,20 @@ describe("programmes.ts (PER-140)", () => {
   });
 });
 
-describe("libraryApi.clientAssignments (PER-140)", () => {
-  it("reads the client's open workouts from the existing route", async () => {
+describe("libraryApi.clientSingleWorkouts (PER-140)", () => {
+  it("reads only the client's single workouts from the existing route", async () => {
     vi.stubEnv("VITE_CORE_API_URL", "https://api.test/");
     const rows = [open()];
     const fetchMock = vi.fn(
       async () => new Response(JSON.stringify({ data: { assignments: rows } })),
     );
     vi.stubGlobal("fetch", fetchMock);
-    await expect(libraryApi.clientAssignments("c 1")).resolves.toEqual(rows);
+    await expect(libraryApi.clientSingleWorkouts("c 1")).resolves.toEqual(rows);
     const [url, init] = (
       fetchMock.mock.calls as unknown as [string, RequestInit][]
     )[0]!;
     expect(url).toBe(
-      "https://api.test/trainers/me/clients/c%201/workout-assignments",
+      "https://api.test/trainers/me/clients/c%201/workout-assignments?scope=single",
     );
     expect(init?.method ?? "GET").toBe("GET");
     vi.unstubAllGlobals();

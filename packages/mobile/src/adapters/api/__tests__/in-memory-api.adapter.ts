@@ -3214,6 +3214,20 @@ export class InMemoryApiAdapter implements ApiPort {
     });
   }
 
+  /** PER-140: mirrors `?scope=single` — the fixture's single workouts only. */
+  public getClientSingleWorkoutsCalls: string[] = [];
+  async getClientSingleWorkouts(
+    clientId: string,
+  ): Promise<Result<CoachClientAssignment[], ApiError>> {
+    this.getClientSingleWorkoutsCalls.push(clientId);
+    if (this.shouldFail) return fail<ApiError>(this.failError);
+    return ok(
+      (this.clientWorkoutAssignments[clientId] ?? []).filter(
+        (a) => !a.isProgrammeOccurrence,
+      ),
+    );
+  }
+
   // ─── Loadout (spec-21) ─────────────────────────────────────────────────────
   //
   // Real in-memory behaviour rather than fixed stubs, because the two rules the

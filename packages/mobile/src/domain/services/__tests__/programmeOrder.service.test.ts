@@ -3,8 +3,13 @@ import type {
   TodaysTrainingItem,
 } from "@/domain/models/progress";
 import {
-  SyncTracker,
+  homeReadSentAt,
   isNewerThanRead,
+  noteHomeReadSent,
+  noteReadSent,
+  noteSessionSynced,
+  readSentAt,
+  withSyncTimes,
   isSequenceProgramme,
   minutesLabel,
   programmeOrder,
@@ -202,28 +207,37 @@ describe("sync time (Inspector Brad, #598)", () => {
     expect(isNewerThanRead(synced, "2026-11-30T10:35:00.000Z")).toBe(false);
   });
 
-  it("SyncTracker stamps a server id that was local before, once", () => {
-    const t = new SyncTracker();
-    const local = done("local-1", "A", "2026-11-30T10:00:00.000Z");
-    expect(t.observe([local], "2026-11-30T10:05:00.000Z")).toEqual([local]);
-    const renamed = { ...local, id: "srv-1" };
-    expect(t.observe([renamed], "2026-11-30T10:31:00.000Z")[0]).toEqual({
-      ...renamed,
+  it("a read sent before the sync but answered after it doesn't include the workout", () => {
+    // Finished 10:00 offline. Refresh sent 10:30; the session reached the
+    // server and was renamed 10:31; the refresh's answer arrived 10:32.
+    const synced = {
+      ...done("srv-2", "A", "2026-11-30T10:00:00.000Z"),
       syncedAt: "2026-11-30T10:31:00.000Z",
-    });
-    // Later reads keep the first time it was seen synced.
-    expect(t.observe([renamed], "2026-11-30T11:00:00.000Z")[0]!.syncedAt).toBe(
-      "2026-11-30T10:31:00.000Z",
-    );
+    };
+    // Judged by when the read was SENT (10:30), it still counts.
+    expect(isNewerThanRead(synced, "2026-11-30T10:30:00.000Z")).toBe(true);
   });
 
-  it("SyncTracker leaves sessions it never saw as local alone", () => {
-    const t = new SyncTracker();
-    const backfilled = done("srv-9", "A", "2026-11-01T10:00:00.000Z");
-    expect(t.observe([backfilled], "2026-11-30T10:31:00.000Z")).toEqual([
-      backfilled,
+  it("the sync layer's note fills syncedAt, first time only, whether or not a screen saw it", () => {
+    noteSessionSynced("srv-note", "2026-11-30T10:31:00.000Z");
+    noteSessionSynced("srv-note", "2026-11-30T11:00:00.000Z");
+    const never = done("srv-other", "A");
+    expect(withSyncTimes([done("srv-note", "A"), never])).toEqual([
+      { ...done("srv-note", "A"), syncedAt: "2026-11-30T10:31:00.000Z" },
+      never,
     ]);
-    const blank = { id: "srv-8", workoutId: null, completedAt: null };
-    expect(t.observe([blank], "2026-11-30T10:31:00.000Z")).toEqual([blank]);
+  });
+
+  it("remembers when each read was requested", () => {
+    const read: unknown[] = [];
+    expect(readSentAt(read)).toBeNull();
+    noteReadSent(read, "2026-11-30T10:30:00.000Z");
+    expect(readSentAt(read)).toBe("2026-11-30T10:30:00.000Z");
+
+    expect(homeReadSentAt("u-home")).toBeNull();
+    noteHomeReadSent("u-home", "2026-11-30T10:30:00.000Z");
+    expect(homeReadSentAt("u-home")).toBe("2026-11-30T10:30:00.000Z");
+    noteHomeReadSent("u-home", null);
+    expect(homeReadSentAt("u-home")).toBeNull();
   });
 });

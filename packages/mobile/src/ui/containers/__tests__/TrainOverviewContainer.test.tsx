@@ -11,6 +11,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { TrainOverviewPresenterProps } from "@/ui/presenters/TrainOverviewPresenter";
 import type { HomePayload, TodaysTrainingItem } from "@/domain/models/progress";
 import type { WorkoutSession } from "@/domain/models/session";
+import { noteSessionSynced } from "@/domain/services/programmeOrder.service";
 
 jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
@@ -414,6 +415,7 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
 
     // Then the session syncs and the log row takes its server id.
     act(() => {
+      noteSessionSynced("srv-race");
       storage.linkTrainingLogSessionId("local-race", "srv-race");
       storage.emitChange("training_log");
     });
@@ -436,5 +438,74 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
     props().onStartWorkout?.("w-a");
     expect(mockCapGate.onLocked).toHaveBeenCalledTimes(1);
     expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it("keeps Next moved on when a refresh sent before the sync is answered after it (Inspector Brad, #598)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    const api = adapters.api as InMemoryApiAdapter;
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-slow", "Upper A"),
+      seqRow(1, "w-slow-b", "Lower A"),
+    ]);
+    const earlier = new Date(Date.now() - 60_000).toISOString();
+    storage.saveTrainingLogEntry(USER, {
+      ...finished("local-slow", "w-slow"),
+      startedAt: earlier,
+      completedAt: earlier,
+    });
+    renderContainer(adapters);
+    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Lower A"));
+
+    // Back online: a refresh is sent while the session is still queued, so
+    // the server's answer still has Upper A open (fresh objects, as JSON).
+    const stale = JSON.parse(JSON.stringify(api.clientRelationships));
+    let answer!: () => void;
+    jest.spyOn(api, "getClientRelationships").mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          answer = () => resolve({ ok: true, value: stale });
+        }),
+    );
+    act(() => props().onRefresh());
+
+    // The session reaches the server and is renamed before the answer lands.
+    act(() => {
+      noteSessionSynced("srv-slow", new Date(Date.now() + 1_000).toISOString());
+      storage.linkTrainingLogSessionId("local-slow", "srv-slow");
+      storage.emitChange("training_log");
+    });
+    await act(async () => answer());
+    await waitFor(() => expect(props().isRefreshing).toBe(false));
+    expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]);
+  });
+
+  it("a session that synced while Train wasn't watching still moves Next (Inspector Brad, #598)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    (adapters.api as InMemoryApiAdapter).clientRelationships =
+      sequenceRelationship([
+        seqRow(0, "w-miss", "Upper A"),
+        seqRow(1, "w-miss-b", "Lower A"),
+      ]);
+    renderContainer(adapters);
+    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Upper A"));
+
+    // Finished before that read was sent, synced after it. The sync layer
+    // notes it; the training log first holds it under its server id, so
+    // Train never saw it as local.
+    const earlier = new Date(Date.now() - 60_000).toISOString();
+    act(() => {
+      noteSessionSynced("srv-miss", new Date(Date.now() + 1_000).toISOString());
+      storage.saveTrainingLogEntry(USER, {
+        ...finished("srv-miss", "w-miss"),
+        startedAt: earlier,
+        completedAt: earlier,
+      });
+      storage.emitChange("training_log");
+    });
+    await waitFor(() =>
+      expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]),
+    );
   });
 });

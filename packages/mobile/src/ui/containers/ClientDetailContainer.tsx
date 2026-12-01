@@ -558,7 +558,6 @@ export function ClientDetailContainer() {
                 <ClientProgrammesContainer
                   clientId={id}
                   activeProgramme={activeProgramme}
-                  assignments={assignments}
                   refreshKey={tabRefreshKey}
                   onAssignProgramme={() =>
                     openAssignProgram(id, () => {
@@ -566,7 +565,12 @@ export function ClientDetailContainer() {
                       setTabRefreshKey((k) => k + 1);
                     })
                   }
-                  onAssignWorkout={onAssignWorkout}
+                  onAssignWorkout={() =>
+                    openAssignWorkout(id, () => {
+                      refreshAll();
+                      setTabRefreshKey((k) => k + 1);
+                    })
+                  }
                   onStartSession={(workoutId) => onStartSession({ workoutId })}
                 />
               ),

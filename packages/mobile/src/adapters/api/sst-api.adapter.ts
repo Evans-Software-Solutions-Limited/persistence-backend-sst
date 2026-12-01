@@ -2851,6 +2851,16 @@ export class SSTApiAdapter implements ApiPort {
     );
   }
 
+  async getClientSingleWorkouts(
+    clientId: string,
+  ): Promise<Result<CoachClientAssignment[], ApiError>> {
+    const result = await this.requestEnvelope<{
+      assignments: CoachClientAssignment[];
+    }>(`/trainers/me/clients/${clientId}/workout-assignments?scope=single`);
+    if (!result.ok) return result;
+    return ok(result.value.assignments);
+  }
+
   // ─── Loadout (spec-21) ───────────────────────────────────────────────────
   //
   // Single `{ data }` envelopes, camelCase on the wire == the domain shape, so
