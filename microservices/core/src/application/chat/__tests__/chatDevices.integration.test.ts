@@ -45,7 +45,12 @@ import { coreErrorHandler } from "../../../shared/errorHandler";
 import { resetRateLimits } from "../../leads/rateLimit";
 import { CHAT_DEVICE_RELEASE_LIMIT_PER_IP, chatRoutes } from "../chatHandlers";
 import { channelIdFor, setStreamClientForTests } from "../chatChannels";
-import { parseDeviceInput, parseToken, safeErrorSummary } from "../chatDevices";
+import {
+  parseDeviceInput,
+  parseToken,
+  pushProviderNameForStage,
+  safeErrorSummary,
+} from "../chatDevices";
 import { StreamApiError, StreamChatClient } from "../streamClient";
 import {
   ACCOUNT_DELETION_STEPS,
@@ -238,6 +243,21 @@ describe("POST /chat/devices: register through the server", () => {
       (c) => c.method === "POST" && c.path === "/devices",
     );
     expect(adds.at(-1)?.body).not.toHaveProperty("push_provider_name");
+  });
+
+  it("registers without a name when this stage's Stream app lacks that config", async () => {
+    // A build that defaulted to production, talking to a non-production stage.
+    const res = await http("/chat/devices", ATHLETE_A, {
+      token: PHONE,
+      provider: "apn",
+      pushProviderName: "ios-production",
+    });
+    expect(res.status).toBe(200);
+    expect(streamHolders()).toEqual([ATHLETE_A]);
+    const add = stream.calls.find(
+      (c) => c.method === "POST" && c.path === "/devices",
+    );
+    expect(add?.body).not.toHaveProperty("push_provider_name");
   });
 
   it("refuses a push configuration name for the other platform (422)", async () => {
@@ -486,6 +506,25 @@ describe("chatDevices helpers", () => {
       token: "t",
       provider: "firebase",
     });
+  });
+
+  it("keeps only names this stage's Stream app has", () => {
+    expect(pushProviderNameForStage("ios-production", "production")).toBe(
+      "ios-production",
+    );
+    expect(pushProviderNameForStage("ios-staging", "production")).toBe(
+      undefined,
+    );
+    expect(pushProviderNameForStage("android-staging", "staging")).toBe(
+      "android-staging",
+    );
+    expect(pushProviderNameForStage("ios-development", undefined)).toBe(
+      "ios-development",
+    );
+    expect(pushProviderNameForStage("ios-production", "staging")).toBe(
+      undefined,
+    );
+    expect(pushProviderNameForStage(undefined, "production")).toBe(undefined);
   });
 
   it("accepts only the provider's own named push configurations", () => {

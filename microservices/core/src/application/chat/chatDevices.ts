@@ -38,6 +38,24 @@ export const CHAT_PUSH_PROVIDER_NAMES = {
   firebase: ["android-production", "android-staging", "android-development"],
 } as const satisfies Record<ChatPushDeviceProvider, readonly string[]>;
 
+/**
+ * The phone's name if this stage's Stream app has that configuration, else
+ * undefined (Stream's default config, as before names existed). Production
+ * uses the Prod Stream app (`*-production`); every other stage uses the Dev
+ * app (`*-staging`, `*-development`). A phone whose build defaults to
+ * production but talks to staging (local `expo start`, a laptop-published
+ * OTA) must still register, not fail on a name Stream doesn't have
+ * (Inspector Brad, #600).
+ */
+export function pushProviderNameForStage(
+  name: string | undefined,
+  stage: string | undefined = process.env.SST_STAGE,
+): string | undefined {
+  if (name === undefined) return undefined;
+  const isProdApp = stage === "production";
+  return name.endsWith("-production") === isProdApp ? name : undefined;
+}
+
 export type DeviceInput = {
   token: string;
   provider: ChatPushDeviceProvider;
@@ -169,7 +187,7 @@ export async function registerChatDevice(
     input.token,
     input.provider,
     userId,
-    input.pushProviderName,
+    pushProviderNameForStage(input.pushProviderName),
   );
 }
 

@@ -22,6 +22,13 @@ won't carry it.**
   `pushProviderName(provider, extra.appVariant)` (`domain/models/chat.ts`:
   `ios|android` + `-production|-staging|-development`). Stream only pushes to
   a device through the config it registered under.
+- Inspector Brad round 1 (7243569, 1 high): a build whose `appVariant`
+  defaulted to production (local `expo start`, a laptop-published OTA) talks
+  to staging, whose Dev Stream app has no `*-production` configs, so Stream
+  would have refused every registration. Core now passes the name only when
+  its own Stream app has it (`pushProviderNameForStage`: `SST_STAGE ===
+  "production"` ↔ `*-production`); otherwise it registers with no name, as
+  before.
 - **Firebase file at PER-149's paths:** the single download (all three
   packages) is committed as `packages/mobile/firebase/google-services.{production,staging,development}.json`.
   `app.config.ts` now maps the development variant too, so `.dev` Android
