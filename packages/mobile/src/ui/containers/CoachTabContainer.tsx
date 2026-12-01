@@ -32,6 +32,8 @@ import {
 } from "@/domain/services/chat.service";
 import { useChatThreads } from "@/ui/hooks/useChat";
 import { CoachMessageCard } from "@/ui/presenters/chat/CoachMessageCard";
+import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSection";
+import { useMyCoachSessions } from "@/ui/hooks/useCoachCalendar";
 
 /** The newest message in a thread, counting this phone's unsent ones. */
 export function latestFromCoach(
@@ -107,13 +109,18 @@ export function toCoachTabCoach(c: MyCoach, now: Date): CoachTabCoach {
  */
 export function CoachTabContainer() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ coachId?: string; nav?: string }>();
+  const params = useLocalSearchParams<{
+    coachId?: string;
+    nav?: string;
+    sessionId?: string;
+  }>();
   // Each You → Coaching tap carries its own `nav` key, so tapping the same
   // coach again still wins over an earlier chip choice (Inspector Brad, #547).
+  // PER-144: a session push (`?sessionId=`) is a navigation of its own too.
   const navKey =
-    params.coachId === undefined
+    params.coachId === undefined && params.sessionId === undefined
       ? undefined
-      : `${params.coachId}|${params.nav ?? ""}`;
+      : `${params.coachId ?? ""}|${params.nav ?? ""}|${params.sessionId ?? ""}`;
   const my = useMyCoaches();
   const forms = useAthleteForms();
   const chat = useChatThreads();
@@ -130,8 +137,20 @@ export function CoachTabContainer() {
     return my.coaches.map((c) => toCoachTabCoach(c, now));
   }, [my.coaches]);
 
+  // PER-144: a session push opens the coach it's with, the session picked
+  // out. A session that's gone (or not loaded) leaves the tab as it is.
+  const mySessions = useMyCoachSessions();
+  const pushed = params.sessionId
+    ? (mySessions.data?.sessions.find((s) => s.id === params.sessionId) ?? null)
+    : null;
+  const pushedCoach = pushed
+    ? (coaches.find((c) => c.trainerId === pushed.coach.id) ?? null)
+    : null;
+
   const wanted =
-    picked && picked.param === navKey ? picked.id : (params.coachId ?? null);
+    picked && picked.param === navKey
+      ? picked.id
+      : (pushedCoach?.id ?? params.coachId ?? null);
   const selected = coaches.find((c) => c.id === wanted) ?? coaches[0] ?? null;
 
   const refresh = my.refresh;
@@ -140,14 +159,25 @@ export function CoachTabContainer() {
   const resources = useMyResources();
   const openResource = useOpenResource(resources);
   const refreshResources = resources.refresh;
+  // PER-144: upcoming sessions with the selected coach, cache-first.
+  const sessions = useMyCoachSessionsSection({
+    sessions: mySessions,
+    coachId: selected?.trainerId ?? null,
+    showCoach: false,
+    online,
+    highlightId: pushed?.id ?? null,
+    testID: "coach-tab-sessions",
+  });
+  const refreshSessions = sessions.refresh;
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
       void refresh({ silent: true });
       void refreshForms({ silent: true });
       void refreshResources({ silent: true });
+      refreshSessions();
       return () => setFocused(false);
-    }, [refresh, refreshForms, refreshResources]),
+    }, [refresh, refreshForms, refreshResources, refreshSessions]),
   );
   const coachResources = useMemo(
     () =>
@@ -223,7 +253,9 @@ export function CoachTabContainer() {
         void refresh();
         void refreshForms({ silent: true });
         void refreshResources();
+        refreshSessions();
       }}
+      sessions={sessions.element}
       onMessage={showMessages && thread ? openThread : null}
       messages={
         showMessages && selected ? (
