@@ -36,11 +36,13 @@ import { Avatar, BackLink, LoadError, Loading } from "../ui/parts";
 import { IconChat } from "../ui/icons";
 import { ClientTabs, type ClientTab } from "./ClientTabs";
 import { ClientMessagesTab } from "../chat/MessagesPage";
-import { ClientOverviewView } from "./ClientOverview";
 import { ThisWeekBandContainer } from "./Adherence";
-import { ClientTrainingView } from "./ClientTraining";
 import { MusclesContainer } from "../training/MusclesContainer";
 import { ClientProgrammesContainer } from "./ClientProgrammesContainer";
+import {
+  ClientOverviewContainer,
+  ClientTrainingContainer,
+} from "./sections/ClientSectionsContainers";
 
 /** Tabs built on the web so far, by URL segment. */
 const WEB_TABS: Record<string, ClientTab> = {
@@ -100,7 +102,7 @@ export function ClientPage() {
         hrefFor={(t) => `/coach/clients/${client.id}/${segmentOf(t)}`}
       />
       {selected === "Overview" ? (
-        <ClientOverviewView
+        <ClientOverviewContainer
           key={client.id}
           client={client}
           slots={{
@@ -117,7 +119,7 @@ export function ClientPage() {
           }}
         />
       ) : selected === "Training" ? (
-        <ClientTrainingView
+        <ClientTrainingContainer
           key={client.id}
           client={client}
           slots={{

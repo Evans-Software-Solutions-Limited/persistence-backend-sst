@@ -1,0 +1,554 @@
+import { randomUUID } from "node:crypto";
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import { is, SQL } from "drizzle-orm";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import * as schema from "@persistence/db/schema";
+
+/**
+ * PER-159 — the coach client Overview / Training section reads through the
+ * real HTTP handlers on PGlite: shapes, the Habits switch, and two-user and
+ * two-coach isolation. Only the JWT is stubbed (bearer token = user id).
+ */
+
+const holder = vi.hoisted(() => ({ db: null as unknown }));
+vi.mock("@persistence/db/client", () => ({
+  getDb: () => holder.db,
+  createDb: () => holder.db,
+}));
+vi.mock("@persistence/db", async (original) => ({
+  ...(await original<object>()),
+  getDb: () => holder.db,
+}));
+vi.mock("@persistence/api-utils/auth/supabaseAuth", async (original) => ({
+  ...(await original<object>()),
+  getAuthUser: async (header?: string) =>
+    header?.startsWith("Bearer ") ? { sub: header.slice(7) } : null,
+}));
+
+import Elysia from "elysia";
+import { coreErrorHandler } from "../../../../shared/errorHandler";
+import { clientSectionsRoutes } from "../clientSectionsHandlers";
+
+const TABLES = [
+  schema.profiles,
+  schema.ptClientRelationships,
+  schema.coachClientSettings,
+  schema.clientDataAccessLog,
+  schema.muscleGroups,
+  schema.exercises,
+  schema.workoutSessions,
+  schema.sessionExercises,
+  schema.exerciseSets,
+  schema.personalRecords,
+  schema.goalTypes,
+  schema.userGoals,
+  schema.habitConfigs,
+  schema.habitCompletions,
+  schema.workoutPrograms,
+  schema.programAssignments,
+  schema.workouts,
+  schema.trainerActionsAudit,
+];
+
+const dialect = new PgDialect();
+
+/** A table from the Drizzle mirror: columns, defaults, PKs, no FKs. */
+function ddl(table: PgTable): string {
+  const cfg = getTableConfig(table);
+  const columns = cfg.columns.map((c) => {
+    let type = c.getSQLType();
+    if (c.enumValues?.length) type = "text";
+    let def = "";
+    if (c.default !== undefined) {
+      def =
+        " default " +
+        (is(c.default, SQL)
+          ? dialect.sqlToQuery(c.default).sql
+          : typeof c.default === "string"
+            ? `'${c.default.replaceAll("'", "''")}'`
+            : Array.isArray(c.default) && type.endsWith("[]")
+              ? "'{}'"
+              : typeof c.default === "object"
+                ? `'${JSON.stringify(c.default)}'`
+                : String(c.default as number | boolean | bigint));
+    }
+    return `"${c.name}" ${type}${c.notNull ? " not null" : ""}${c.primary ? " primary key" : ""}${def}`;
+  });
+  for (const pk of cfg.primaryKeys)
+    columns.push(
+      `primary key (${pk.columns.map((c) => `"${c.name}"`).join(",")})`,
+    );
+  return `create table "${cfg.name}" (${columns.join(",")});`;
+}
+
+let pg: PGlite;
+let db: ReturnType<typeof drizzle<typeof schema>>;
+
+const app = new Elysia().use(coreErrorHandler).use(clientSectionsRoutes);
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Json = any;
+
+async function get(
+  path: string,
+  actor: string | null,
+): Promise<{ status: number; json: Json }> {
+  const res = await app.handle(
+    new Request(`http://localhost${path}`, {
+      headers: actor ? { authorization: `Bearer ${actor}` } : {},
+    }),
+  );
+  const text = await res.text();
+  return { status: res.status, json: text ? JSON.parse(text) : null };
+}
+
+const NOW = "2026-11-22T12:00:00Z";
+const ATHLETE_A = randomUUID();
+const ATHLETE_B = randomUUID();
+const COACH_A = randomUUID();
+const COACH_B = randomUUID();
+const PLAIN_USER = randomUUID();
+const SQUAT = randomUUID();
+
+const path = (clientId: string, section: string) =>
+  `/trainers/me/clients/${clientId}/${section}`;
+
+async function relate(
+  trainerId: string,
+  clientId: string,
+  status = "active",
+): Promise<string> {
+  const id = randomUUID();
+  await db.insert(schema.ptClientRelationships).values({
+    id,
+    trainerId,
+    clientId,
+    status,
+    activatedAt: new Date("2026-10-01T00:00:00Z"),
+  } as typeof schema.ptClientRelationships.$inferInsert);
+  return id;
+}
+
+async function settings(
+  relationshipId: string,
+  trainerId: string,
+  clientId: string,
+  values: { sessionsPerWeek?: number; features?: Record<string, boolean> },
+) {
+  await db.insert(schema.coachClientSettings).values({
+    relationshipId,
+    trainerId,
+    clientId,
+    sessionsPerWeek: values.sessionsPerWeek ?? null,
+    features: values.features ?? {},
+  });
+}
+
+/** One completed workout for `userId` with a single squat set. */
+async function workout(
+  userId: string,
+  name: string,
+  startedAt: string,
+  weightKg: number,
+  reps: number,
+): Promise<{ sessionId: string; setId: string }> {
+  const sessionId = randomUUID();
+  const seId = randomUUID();
+  const setId = randomUUID();
+  await db.insert(schema.workoutSessions).values({
+    id: sessionId,
+    userId,
+    name,
+    status: "completed",
+    startedAt: new Date(startedAt),
+    completedAt: new Date(Date.parse(startedAt) + 3_000_000),
+    totalDurationSeconds: 3000,
+  });
+  await db.insert(schema.sessionExercises).values({
+    id: seId,
+    sessionId,
+    exerciseId: SQUAT,
+    sortOrder: 0,
+    isSubstituted: false,
+  });
+  await db.insert(schema.exerciseSets).values({
+    id: setId,
+    sessionExerciseId: seId,
+    setNumber: 1,
+    reps,
+    weightKg: String(weightKg),
+    isCompleted: true,
+  });
+  return { sessionId, setId };
+}
+
+async function habit(
+  userId: string,
+  category: string,
+  label: string,
+  target: string,
+  doneOn: string[],
+) {
+  const typeId = randomUUID();
+  const goalId = randomUUID();
+  await db.insert(schema.goalTypes).values({ id: typeId, name: label });
+  await db.insert(schema.userGoals).values({
+    id: goalId,
+    userId,
+    goalTypeId: typeId,
+    isActive: true,
+  });
+  await db.insert(schema.habitConfigs).values({
+    userId,
+    goalId,
+    category,
+    targetValue: target,
+    unit: category,
+    period: "daily",
+    completionRule: "value_gte",
+    effectiveFrom: "2026-11-01",
+  } as typeof schema.habitConfigs.$inferInsert);
+  for (const day of doneOn)
+    await db.insert(schema.habitCompletions).values({
+      userId,
+      goalId,
+      completedAt: new Date(`${day}T20:00:00Z`),
+      localCompletedDate: day,
+    } as typeof schema.habitCompletions.$inferInsert);
+}
+
+beforeAll(async () => {
+  pg = await PGlite.create();
+  for (const table of TABLES) await pg.exec(ddl(table));
+  db = drizzle(pg, { schema });
+  holder.db = db;
+});
+
+afterAll(async () => {
+  await pg.close();
+});
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(NOW));
+  await db.insert(schema.profiles).values([
+    { id: ATHLETE_A, fullName: "Sam Patel", timezone: "Europe/London" },
+    { id: ATHLETE_B, fullName: "Lena Okafor", timezone: "Europe/London" },
+    { id: COACH_A, fullName: "Ellie", role: "personal_trainer" },
+    { id: COACH_B, fullName: "Marcus", role: "personal_trainer" },
+    { id: PLAIN_USER, fullName: "Not a coach", role: "user" },
+  ]);
+  await db.insert(schema.exercises).values({ id: SQUAT, name: "Squat" });
+});
+
+afterEach(async () => {
+  vi.useRealTimers();
+  for (const table of TABLES)
+    await pg.exec(`truncate "${getTableConfig(table).name}"`);
+});
+
+describe("GET /trainers/me/clients/:clientId/training-week", () => {
+  it("returns the client's last 7 days with records and this coach's target", async () => {
+    const rel = await relate(COACH_A, ATHLETE_A);
+    await settings(rel, COACH_A, ATHLETE_A, { sessionsPerWeek: 4 });
+    const lower = await workout(
+      ATHLETE_A,
+      "Lower A",
+      "2026-11-17T07:00:00Z",
+      142.5,
+      3,
+    );
+    await workout(ATHLETE_A, "Upper A", "2026-11-20T07:00:00Z", 60, 10);
+    // Outside the window: 8 days ago.
+    await workout(ATHLETE_A, "Old", "2026-11-14T07:00:00Z", 50, 5);
+    await workout(ATHLETE_B, "B only", "2026-11-18T07:00:00Z", 200, 5);
+    await db.insert(schema.personalRecords).values({
+      userId: ATHLETE_A,
+      exerciseId: SQUAT,
+      recordType: "3rm",
+      value: "142.5",
+      achievedAt: new Date("2026-11-17T07:40:00Z"),
+      setId: lower.setId,
+    });
+
+    const res = await get(path(ATHLETE_A, "training-week"), COACH_A);
+    expect(res.status).toBe(200);
+    const d = res.json.data;
+    expect(d).toMatchObject({
+      from: "2026-11-16",
+      to: "2026-11-22",
+      timezone: "Europe/London",
+      sessionsTarget: 4,
+      prs: 1,
+    });
+    expect(d.totals).toEqual({
+      workouts: 2,
+      durationSeconds: 6000,
+      volumeKg: 1027.5,
+      sets: 2,
+    });
+    expect(d.sessions.map((s: Json) => [s.name, s.record])).toEqual([
+      ["Upper A", false],
+      ["Lower A", true],
+    ]);
+    expect(d.days[1]).toMatchObject({
+      date: "2026-11-17",
+      sessions: [{ name: "Lower A" }],
+      record: { exerciseName: "Squat", value: 142.5, recordType: "3rm" },
+    });
+    // The read is logged to the coach read-audit.
+    const log = await db.select().from(schema.clientDataAccessLog);
+    expect(log.map((l) => l.dataCategory)).toEqual(["training_week"]);
+  });
+
+  it("has no target when the coach set none", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    const res = await get(path(ATHLETE_A, "training-week"), COACH_A);
+    expect(res.status).toBe(200);
+    expect(res.json.data.sessionsTarget).toBeNull();
+    expect(res.json.data.sessions).toEqual([]);
+  });
+
+  it("two coaches: each reads only their own client, and gets 403 for the other's", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    await relate(COACH_B, ATHLETE_B);
+    await workout(ATHLETE_B, "B only", "2026-11-18T07:00:00Z", 200, 5);
+    const own = await get(path(ATHLETE_B, "training-week"), COACH_B);
+    expect(own.json.data.totals.workouts).toBe(1);
+    for (const [coach, client] of [
+      [COACH_A, ATHLETE_B],
+      [COACH_B, ATHLETE_A],
+    ] as const) {
+      const res = await get(path(client, "training-week"), coach);
+      expect(res.status).toBe(403);
+      expect(res.json.code).toBe("not_your_client");
+      expect(res.json.data).toBeUndefined();
+    }
+  });
+
+  it("refuses an ended relationship, a non-coach, no token and a bad id", async () => {
+    await relate(COACH_A, ATHLETE_A, "ended");
+    expect((await get(path(ATHLETE_A, "training-week"), COACH_A)).status).toBe(
+      403,
+    );
+    const plain = await get(path(ATHLETE_A, "training-week"), PLAIN_USER);
+    expect(plain.status).toBe(403);
+    expect(plain.json.code).toBe("not_a_trainer");
+    expect((await get(path(ATHLETE_A, "training-week"), null)).status).toBe(
+      401,
+    );
+    expect((await get(path("nope", "training-week"), COACH_A)).status).toBe(
+      422,
+    );
+  });
+});
+
+describe("GET /trainers/me/clients/:clientId/habits-week", () => {
+  it("returns each habit's days done in the last 7, without calories", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    await habit(ATHLETE_A, "steps", "Steps", "8000", [
+      "2026-11-16",
+      "2026-11-18",
+      "2026-11-22",
+      "2026-11-10",
+    ]);
+    await habit(ATHLETE_A, "calories", "Calories", "2500", ["2026-11-18"]);
+    await habit(ATHLETE_B, "water", "Water", "3", ["2026-11-18"]);
+
+    const res = await get(path(ATHLETE_A, "habits-week"), COACH_A);
+    expect(res.status).toBe(200);
+    expect(res.json.data.habits).toEqual([
+      {
+        goalId: expect.any(String),
+        category: "steps",
+        label: "Steps",
+        targetValue: 8000,
+        unit: "steps",
+        daysDone: 3,
+        days: [true, false, true, false, false, false, true],
+      },
+    ]);
+  });
+
+  it("is 403 habits_off when this coach switched Habits off", async () => {
+    const rel = await relate(COACH_A, ATHLETE_A);
+    await settings(rel, COACH_A, ATHLETE_A, { features: { habits: false } });
+    await habit(ATHLETE_A, "steps", "Steps", "8000", ["2026-11-18"]);
+    const res = await get(path(ATHLETE_A, "habits-week"), COACH_A);
+    expect(res.status).toBe(403);
+    expect(res.json.code).toBe("habits_off");
+    expect(res.json.data).toBeUndefined();
+
+    // Another coach of the same athlete keeps their own switch.
+    await relate(COACH_B, ATHLETE_A);
+    const other = await get(path(ATHLETE_A, "habits-week"), COACH_B);
+    expect(other.status).toBe(200);
+    expect(other.json.data.habits).toHaveLength(1);
+  });
+
+  it("refuses another coach's client", async () => {
+    await relate(COACH_B, ATHLETE_B);
+    await habit(ATHLETE_B, "water", "Water", "3", ["2026-11-18"]);
+    const res = await get(path(ATHLETE_B, "habits-week"), COACH_A);
+    expect(res.status).toBe(403);
+    expect(res.json.data).toBeUndefined();
+  });
+});
+
+describe("GET /trainers/me/clients/:clientId/coach-changes", () => {
+  async function seedChanges() {
+    const programmeId = randomUUID();
+    const lunges = randomUUID();
+    const splitSquats = randomUUID();
+    const core = randomUUID();
+    await db.insert(schema.workoutPrograms).values({
+      id: programmeId,
+      name: "Mobility",
+      createdBy: COACH_A,
+    });
+    await db.insert(schema.workouts).values([
+      { id: lunges, name: "Lunges" },
+      { id: splitSquats, name: "Split squats" },
+      { id: core, name: "Core finisher" },
+    ]);
+    await db.insert(schema.programAssignments).values({
+      programId: programmeId,
+      clientId: ATHLETE_A,
+      assignedBy: COACH_A,
+      startDate: "2026-11-20",
+      createdAt: new Date("2026-11-20T09:00:00Z"),
+    });
+    // Coach B's programme for the same athlete is not coach A's change.
+    await db.insert(schema.programAssignments).values({
+      programId: programmeId,
+      clientId: ATHLETE_A,
+      assignedBy: COACH_B,
+      startDate: "2026-11-21",
+      createdAt: new Date("2026-11-21T09:00:00Z"),
+    });
+    const audit = (
+      trainerId: string,
+      clientId: string,
+      actionType: string,
+      payload: Record<string, unknown>,
+      at: string,
+    ) =>
+      db.insert(schema.trainerActionsAudit).values({
+        trainerId,
+        clientId,
+        actionType,
+        targetTable: "workout_assignments",
+        targetRowId: randomUUID(),
+        payload,
+        createdAt: new Date(at),
+      } as typeof schema.trainerActionsAudit.$inferInsert);
+    await audit(
+      COACH_A,
+      ATHLETE_A,
+      "workout_swapped",
+      { fromWorkoutId: lunges, toWorkoutId: splitSquats },
+      "2026-11-12T09:00:00Z",
+    );
+    await audit(
+      COACH_A,
+      ATHLETE_A,
+      "workout_assigned",
+      { workoutId: core },
+      "2026-11-14T09:00:00Z",
+    );
+    await audit(
+      COACH_A,
+      ATHLETE_A,
+      "workout_unassigned",
+      { workoutId: randomUUID() },
+      "2026-11-15T09:00:00Z",
+    );
+    // Not a training change, another coach's, and another client's.
+    await audit(
+      COACH_A,
+      ATHLETE_A,
+      "client_note_added",
+      {},
+      "2026-11-16T09:00:00Z",
+    );
+    await audit(
+      COACH_B,
+      ATHLETE_A,
+      "workout_assigned",
+      { workoutId: core },
+      "2026-11-17T09:00:00Z",
+    );
+    await audit(
+      COACH_A,
+      ATHLETE_B,
+      "workout_assigned",
+      { workoutId: core },
+      "2026-11-18T09:00:00Z",
+    );
+  }
+
+  it("lists only this coach's training changes to this client, newest first", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    await relate(COACH_A, ATHLETE_B);
+    await seedChanges();
+    const res = await get(path(ATHLETE_A, "coach-changes"), COACH_A);
+    expect(res.status).toBe(200);
+    expect(res.json.data.changes).toEqual([
+      {
+        kind: "programme_added",
+        at: "2026-11-20T09:00:00.000Z",
+        name: "Mobility",
+        fromName: null,
+      },
+      {
+        kind: "workout_removed",
+        at: "2026-11-15T09:00:00.000Z",
+        name: null,
+        fromName: null,
+      },
+      {
+        kind: "workout_added",
+        at: "2026-11-14T09:00:00.000Z",
+        name: "Core finisher",
+        fromName: null,
+      },
+      {
+        kind: "workout_swapped",
+        at: "2026-11-12T09:00:00.000Z",
+        name: "Split squats",
+        fromName: "Lunges",
+      },
+    ]);
+    // The read is logged to the coach read-audit, like the other two.
+    const log = await db.select().from(schema.clientDataAccessLog);
+    expect(log.map((l) => [l.dataCategory, l.route])).toEqual([
+      ["coach_changes", "/trainers/me/clients/:clientId/coach-changes"],
+    ]);
+  });
+
+  it("is empty for a client with no changes, and 403 for another coach's client", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    const empty = await get(path(ATHLETE_A, "coach-changes"), COACH_A);
+    expect(empty.json.data.changes).toEqual([]);
+
+    await relate(COACH_B, ATHLETE_B);
+    await seedChanges();
+    const res = await get(path(ATHLETE_B, "coach-changes"), COACH_B);
+    expect(res.status).toBe(200);
+    expect(res.json.data.changes).toEqual([]);
+    const denied = await get(path(ATHLETE_B, "coach-changes"), COACH_A);
+    expect(denied.status).toBe(403);
+    expect(denied.json.data).toBeUndefined();
+  });
+});

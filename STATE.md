@@ -601,6 +601,40 @@ migration, no native change; backend change is one additive read.
   nothing to remove there. The C3.7 client tab's Opened / Not opened pill is
   kept (not named in the decision; flagged to Brad).
 
+### 2026-11-30 — C3 Overview / C3.1 Training sections filled, web + iPhone ([PER-159](https://linear.app/evans-software-solutions/issue/PER-159); branch `claude/per-159-overview-training-sections`)
+
+Fills PER-151's slots that no other ticket owns. PER-142 (muscles, PRs
+carousel), PER-127 (This week, adherence), PER-128 (AI summary) and PER-140
+(programmes) slots untouched. No migration, no native change; 1.2.0 phones
+unaffected (new paths only).
+
+- **Backend (additive):** `coaching/clientSections/` mounted at the end of
+  `coachingRoutes`. `GET /trainers/me/clients/:clientId/training-week` (last
+  7 local days: day strip with first record, sessions newest first with
+  length/volume/sets/record, totals, prs, this coach's `sessionsPerWeek`),
+  `…/habits-week` (non-calorie habits, days done of 7; 403 `habits_off` on
+  the coach's C3.9 switch), `…/coach-changes` (this coach's programme
+  assignments + audited workout assigned/swapped/removed, newest first,
+  max 20). All `resolveCoachScope` first; reads audited as `training_week` /
+  `habits`. PGlite tests cover two-coach and two-client isolation, ended
+  relationship, non-coach, the habits switch per coach.
+- **Web:** `coach/clients/sections/` (`SectionsApiContext`, containers,
+  presenters). Overview: Training · last 7 days, Body (aggregate goal +
+  `/clients/:id/body-trend?window=30d`), Habits · 7 days, Coach notes
+  (aggregate, latest 2), Latest check-in (`form-responses`, `compareRows`),
+  Progress photos (photos query + `PhotoTile`). Training: Last 7 days,
+  Records (aggregate `prs`), Coach changes. Switches: settings query
+  (`checkIns`/`habits`/`photos`) plus server refusals. `renderCoach` takes
+  `sections` / `photos` fakes (quiet defaults).
+- **iPhone:** `useCoachClientTrainingWeek` / `useCoachClientChanges`
+  (`useCachedResource`, new tables `cached_coach_client_training_week`,
+  `cached_coach_client_changes`, appended), `ClientSectionsPresenters`,
+  `containers/coachClients/ClientSectionsContainers` (`useOverviewSectionSlots`
+  → lastSevenDays / checkIn / photos; `ClientTrainingContainer` → Last 7 days,
+  Records from the aggregate, Coach changes). Offline shows the saved copy
+  with "Offline · as of HH:MM". iPhone Body / Habits / Coach notes stay the
+  existing cards (no slot on the iPhone frame).
+
 
 ### 2026-11-30 — Coach Photos follow-up: date pickers from the start, "other coaches" copy ([PER-158](https://linear.app/evans-software-solutions/issue/PER-158); branch `claude/per-158-photos-compare-pickers`)
 

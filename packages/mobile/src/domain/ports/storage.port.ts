@@ -102,6 +102,10 @@ import type {
   CoachCalendarCache,
   MyCoachSessions,
 } from "@/domain/models/coachCalendar";
+import type {
+  CoachClientChanges,
+  CoachClientTrainingWeek,
+} from "@/domain/models/coachClientSections";
 
 /**
  * One row in the recent-sets cache. Keyed by (userId, exerciseId,
@@ -1563,6 +1567,31 @@ export interface StoragePort {
    */
   getCachedFormHistory(userId: string): AthleteFormHistory | null;
   cacheFormHistory(userId: string, value: AthleteFormHistory): void;
+
+  // -- PER-159: coach client Overview / Training sections --
+  /** The last read of a client's 7 days (`cached_coach_client_training_week`). */
+  getCachedCoachClientTrainingWeek(
+    userId: string,
+    clientId: string,
+  ): CoachClientTrainingWeek | null;
+  cacheCoachClientTrainingWeek(
+    userId: string,
+    clientId: string,
+    value: CoachClientTrainingWeek,
+  ): void;
+  /** The last read of this coach's changes (`cached_coach_client_changes`). */
+  getCachedCoachClientChanges(
+    userId: string,
+    clientId: string,
+  ): CoachClientChanges | null;
+  cacheCoachClientChanges(
+    userId: string,
+    clientId: string,
+    value: CoachClientChanges,
+  ): void;
+  /** Drop both when the server refuses (coaching ended, not your client). */
+  clearCachedCoachClientTrainingWeek(userId: string, clientId: string): void;
+  clearCachedCoachClientChanges(userId: string, clientId: string): void;
 }
 
 /**

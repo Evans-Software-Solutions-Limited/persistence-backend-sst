@@ -1,0 +1,160 @@
+import type {
+  CoachClientChanges,
+  CoachClientTrainingWeek,
+} from "@/domain/models/coachClientSections";
+import type { PrHighlight } from "@/domain/models/clientDetail";
+import { kgToLb, type WeightUnit } from "@/shared/utils/units";
+
+/**
+ * PER-159: how the coach's client Overview (C3b–c) and Training tab
+ * (C3.1c) sections word their numbers: "18.6 t", "4:05", "58 min",
+ * "Fri 24", "Squat 142.5", "Hip thrust 160 kg × 8". Pure.
+ */
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** A `YYYY-MM-DD` day as a UTC date, so no time zone shifts it. */
+function utcDay(date: string): Date {
+  const [y, m, d] = date.slice(0, 10).split("-").map(Number);
+  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1));
+}
+
+/** "Mon" for a `YYYY-MM-DD` day. */
+export function weekdayOf(date: string): string {
+  return WEEKDAYS[utcDay(date).getUTCDay()]!;
+}
+
+/** "Fri 24" for a `YYYY-MM-DD` day. */
+export function dayLabel(date: string): string {
+  return `${weekdayOf(date)} ${utcDay(date).getUTCDate()}`;
+}
+
+/**
+ * "24 Oct". A `YYYY-MM-DD` day is shown as written; an ISO time (a record,
+ * a coach change) is shown on the coach's local day, so a change made just
+ * after midnight isn't dated the day before.
+ */
+export function dayMonth(dateOrIso: string, timeZone?: string): string {
+  if (dateOrIso.length > 10) {
+    const t = new Date(dateOrIso);
+    if (!Number.isNaN(t.getTime())) {
+      if (!timeZone) return `${t.getDate()} ${MONTHS[t.getMonth()]}`;
+      // A named zone (tests, or a caller that knows the zone): its day.
+      const parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        day: "numeric",
+        month: "numeric",
+      }).formatToParts(t);
+      const n = (type: string) =>
+        Number(parts.find((x) => x.type === type)?.value);
+      return `${n("day")} ${MONTHS[n("month") - 1]}`;
+    }
+  }
+  const d = utcDay(dateOrIso);
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
+/** Volume: "18.6 t" from 1 t up, "850 kg" below. */
+export function volumeText(kg: number): string {
+  if (kg >= 1000) return `${(kg / 1000).toFixed(1)} t`;
+  return `${Math.round(kg).toLocaleString("en-GB")} kg`;
+}
+
+/** Total time: "4:05" (the canvas' Time strip). */
+export function hoursText(seconds: number): string {
+  const minutes = Math.round(seconds / 60);
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+/** One workout's length: "58 min". */
+export function minutesText(seconds: number): string {
+  return `${Math.round(seconds / 60)} min`;
+}
+
+/** Up to one decimal, no trailing ".0". */
+function num(n: number): string {
+  return (Math.round(n * 10) / 10).toLocaleString("en-GB", {
+    maximumFractionDigits: 1,
+  });
+}
+
+/** A stored-kg weight in the coach's unit, as a number string. */
+function inUnit(kg: number, unit: WeightUnit): string {
+  return num(unit === "lb" ? kgToLb(kg) : kg);
+}
+
+const REPS: Record<string, number> = { "3rm": 3, "5rm": 5, "10rm": 10 };
+
+/** A record's result: "142.5 kg", "160 kg × 8", "4,200 kg volume". */
+export function recordValue(
+  type: string,
+  valueKg: number,
+  unit: WeightUnit = "kg",
+): string {
+  const v = `${inUnit(valueKg, unit)} ${unit}`;
+  if (type === "max_volume") return `${v} volume`;
+  const reps = REPS[type];
+  return reps ? `${v} × ${reps}` : v;
+}
+
+/** The week strip's record: "Squat 142.5". */
+export function stripRecord(
+  r: { exerciseName: string; value: number },
+  unit: WeightUnit = "kg",
+): string {
+  return `${r.exerciseName} ${inUnit(r.value, unit)}`;
+}
+
+/** A coach change as one line: "Lunges → Split squats". */
+export function changeText(c: CoachClientChanges["changes"][number]): string {
+  const name = c.name ?? "A workout";
+  switch (c.kind) {
+    case "programme_added":
+      return `${c.name ?? "A"} programme added`;
+    case "workout_added":
+      return `${name} added`;
+    case "workout_removed":
+      return `${name} removed`;
+    case "workout_swapped":
+      return `${c.fromName ?? "A workout"} → ${c.name ?? "another workout"}`;
+  }
+}
+
+/** The stat strip's Sessions cell: "4" over this coach's target "/4". */
+export function sessionsCell(week: CoachClientTrainingWeek): {
+  value: string;
+  of: string | null;
+} {
+  return {
+    value: String(week.totals.workouts),
+    of: week.sessionsTarget != null ? String(week.sessionsTarget) : null,
+  };
+}
+
+/** Records for the Training tab, newest first (undated last). */
+export function recordsNewestFirst(prs: readonly PrHighlight[]): PrHighlight[] {
+  return [...prs].sort((a, b) =>
+    (b.achievedAt ?? "").localeCompare(a.achievedAt ?? ""),
+  );
+}
+
+/** "10:24" for the offline "as of" line. */
+export function clockTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}

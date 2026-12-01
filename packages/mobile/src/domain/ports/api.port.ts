@@ -230,6 +230,10 @@ import type {
   NewCoachSession,
   SessionScope,
 } from "@/domain/models/coachCalendar";
+import type {
+  CoachClientChanges,
+  CoachClientTrainingWeek,
+} from "@/domain/models/coachClientSections";
 
 /**
  * Port for remote SST API operations.
@@ -2168,6 +2172,17 @@ export interface ApiPort extends ReferralsPort {
   getMyFormHistory(): Promise<Result<AthleteFormHistory, ApiError>>;
   /** `GET /users/me/media/:mediaId`: a past response's photo (owner only). */
   getMyMediaView(mediaId: string): Promise<Result<MediaView, ApiError>>;
+
+  // -- PER-159: coach client Overview / Training sections --
+
+  /** `GET /trainers/me/clients/:clientId/training-week`: last 7 days. */
+  getCoachClientTrainingWeek(
+    clientId: string,
+  ): Promise<Result<CoachClientTrainingWeek, ApiError>>;
+  /** `GET /trainers/me/clients/:clientId/coach-changes`: this coach's. */
+  getCoachClientChanges(
+    clientId: string,
+  ): Promise<Result<CoachClientChanges, ApiError>>;
 }
 
 /** A refused session write, with the server's body for the form. */

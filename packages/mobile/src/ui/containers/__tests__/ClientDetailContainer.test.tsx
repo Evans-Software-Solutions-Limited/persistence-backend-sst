@@ -1,7 +1,7 @@
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
-import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
+import { ClientTrainingContainer } from "@/ui/containers/coachClients/ClientSectionsContainers";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -1011,20 +1011,21 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
       activeProgramme: unknown;
       slots: { programmes: ReactElement };
     }>;
-    expect(body.type).toBe(ClientTrainingPresenter);
+    // PER-159: the container fills Last 7 days, Records and Coach changes.
+    expect(body.type).toBe(ClientTrainingContainer);
+    const tab = renderWithTheme(
+      <AdapterProvider adapters={adapters}>{props().tabBody}</AdapterProvider>,
+    );
+    expect(tab.getByTestId("client-training")).toBeTruthy();
     expect(
-      renderWithTheme(
-        <AdapterProvider adapters={adapters}>
-          {props().tabBody}
-        </AdapterProvider>,
-      ).getByTestId("client-training"),
+      await tab.findByTestId("section-training-last-7-days-empty"),
     ).toBeTruthy();
     // PER-142 fills the Muscles slot.
-    const slots = (
-      body.props as { slots?: { muscles?: ReactElement<{ place: string }> } }
-    ).slots;
-    expect(slots?.muscles?.type).toBe(ClientMusclesContainer);
-    expect(slots?.muscles?.props.place).toBe("training");
+    const muscles = (
+      body.props as { muscles?: ReactElement<{ place: string }> }
+    ).muscles;
+    expect(muscles?.type).toBe(ClientMusclesContainer);
+    expect(muscles?.props.place).toBe("training");
   });
 
   it("PER-142: the Overview's Muscles slot, whose Training link opens the tab", async () => {
@@ -1039,8 +1040,69 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     expect(muscles.type).toBe(ClientMusclesContainer);
     expect(muscles.props.place).toBe("overview");
     act(() => muscles.props.onOpenTraining());
+    // The Training tab is PER-159's container around the C3.1 frame.
     expect((props().tabBody as ReactElement).type).toBe(
-      ClientTrainingPresenter,
+      ClientTrainingContainer,
+    );
+  });
+
+  it("PER-159: pull-to-refresh, re-focus and a sheet's refresh re-read the sections", async () => {
+    useEditNutritionTargetsSheet.setState({
+      open: false,
+      clientId: null,
+      initial: null,
+      onSaved: null,
+    });
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    await waitFor(() => expect(api.coachTrainingWeekCalls).toHaveLength(1));
+    const responses = () =>
+      api.coachFormsCalls.filter((c) => c === "responses:client-1").length;
+    await waitFor(() => expect(responses()).toBe(1));
+    await waitFor(() => expect(api.coachClientPhotoCalls).toHaveLength(1));
+
+    // Pull-to-refresh.
+    act(() => props().onRefresh());
+    await waitFor(() => expect(api.coachTrainingWeekCalls).toHaveLength(2));
+    await waitFor(() => expect(responses()).toBe(2));
+    await waitFor(() => expect(api.coachClientPhotoCalls).toHaveLength(2));
+
+    // Re-focus (the first focus is the mount and is skipped).
+    act(() => focusCallbacks[0]?.());
+    act(() => focusCallbacks[0]?.());
+    await waitFor(() => expect(api.coachTrainingWeekCalls).toHaveLength(3));
+
+    // A sheet's save calls refreshAll.
+    act(() => props().onEditTargets());
+    act(() => useEditNutritionTargetsSheet.getState().onSaved?.());
+    await waitFor(() => expect(api.coachTrainingWeekCalls).toHaveLength(4));
+
+    // The Training tab's container gets the same key.
+    fireEvent.press(strip().getByTestId("client-tab-training"));
+    const before = (props().tabBody as ReactElement<{ refreshKey: number }>)
+      .props.refreshKey;
+    act(() => props().onRefresh());
+    await waitFor(() =>
+      expect(
+        (props().tabBody as ReactElement<{ refreshKey: number }>).props
+          .refreshKey,
+      ).toBeGreaterThan(before),
+    );
+  });
+
+  it("PER-159: the Overview gets its Last 7 days, check-in and photos slots", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    const slots = props().overviewSlots!;
+    expect(slots.lastSevenDays).toBeTruthy();
+    expect(slots.checkIn).toBeTruthy();
+    expect(slots.photos).toBeTruthy();
+    await waitFor(() =>
+      expect(api.coachTrainingWeekCalls).toContain("client-1"),
     );
   });
 
@@ -1052,15 +1114,13 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     fireEvent.press(strip().getByTestId("client-tab-training"));
     const slot = (
       props().tabBody as ReactElement<{
-        slots: {
-          programmes: ReactElement<{
-            clientId: string;
-            onAssignProgramme: () => void;
-            onStartSession: (workoutId: string) => void;
-          }>;
-        };
+        programmes: ReactElement<{
+          clientId: string;
+          onAssignProgramme: () => void;
+          onStartSession: (workoutId: string) => void;
+        }>;
       }>
-    ).props.slots.programmes;
+    ).props.programmes;
     expect(slot.type).toBe(ClientProgrammesContainer);
     expect(slot.props.clientId).toBe("client-1");
 
@@ -1071,24 +1131,24 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     // Assigning a single workout here re-reads the slot (its own singles read).
     const before = (
       props().tabBody as ReactElement<{
-        slots: { programmes: ReactElement<{ refreshKey: number }> };
+        programmes: ReactElement<{ refreshKey: number }>;
       }>
-    ).props.slots.programmes.props.refreshKey;
+    ).props.programmes.props.refreshKey;
     act(() =>
       (
         props().tabBody as ReactElement<{
-          slots: { programmes: ReactElement<{ onAssignWorkout: () => void }> };
+          programmes: ReactElement<{ onAssignWorkout: () => void }>;
         }>
-      ).props.slots.programmes.props.onAssignWorkout(),
+      ).props.programmes.props.onAssignWorkout(),
     );
     expect(useAssignWorkoutSheet.getState().clientId).toBe("client-1");
     act(() => useAssignWorkoutSheet.getState().onAssigned?.());
     expect(
       (
         props().tabBody as ReactElement<{
-          slots: { programmes: ReactElement<{ refreshKey: number }> };
+          programmes: ReactElement<{ refreshKey: number }>;
         }>
-      ).props.slots.programmes.props.refreshKey,
+      ).props.programmes.props.refreshKey,
     ).toBe(before + 1);
 
     mockPush.mockClear();

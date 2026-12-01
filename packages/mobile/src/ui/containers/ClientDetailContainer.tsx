@@ -46,10 +46,13 @@ import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientN
 import { ThisWeekBandPresenter } from "@/ui/presenters/coach/AdherencePresenters";
 import { ClientPhotosContainer } from "@/ui/containers/coachPhotos/ClientPhotosContainer";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
-import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import { ScheduleSheetContainer } from "@/ui/containers/coachCalendar/ScheduleSheetContainer";
 import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
+import {
+  ClientTrainingContainer,
+  useOverviewSectionSlots,
+} from "@/ui/containers/coachClients/ClientSectionsContainers";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -125,6 +128,9 @@ export function ClientDetailContainer() {
   const [tabRefreshKey, setTabRefreshKey] = useState(0);
   // PER-144 part 2: the C4c schedule sheet, from the header button.
   const [scheduling, setScheduling] = useState(false);
+  // PER-159: bumped by every refresh path (pull, re-focus, a sheet's save)
+  // so the Overview / Training sections read again.
+  const [sectionsRefreshKey, setSectionsRefreshKey] = useState(0);
   const detail = useGetClientDetail(id);
   const trend = useGetClientBodyTrend(id);
   const { api, netInfo, storage } = useAdapters();
@@ -183,6 +189,7 @@ export function ClientDetailContainer() {
       void refreshTrend();
       void loadProgramme();
       void loadAssignments();
+      setSectionsRefreshKey((k) => k + 1);
     }, [refreshDetail, refreshTrend, loadProgramme, loadAssignments]),
   );
 
@@ -191,6 +198,7 @@ export function ClientDetailContainer() {
     void refreshTrend();
     void loadProgramme();
     void loadAssignments();
+    setSectionsRefreshKey((k) => k + 1);
   }, [refreshDetail, refreshTrend, loadProgramme, loadAssignments]);
 
   // The coach's own weight-display preference (PER-98): the client's weights
@@ -201,6 +209,15 @@ export function ClientDetailContainer() {
     () => buildClientBodyTrend(trend.data ?? [], weightUnit),
     [trend.data, weightUnit],
   );
+
+  // PER-159: Last 7 days, Latest check-in and Photos on the Overview.
+  const overviewSlots = useOverviewSectionSlots({
+    clientId: id ?? "",
+    clientName: detail.data?.client.name ?? name ?? null,
+    weightUnit,
+    onOpenTab: setTab,
+    refreshKey: sectionsRefreshKey,
+  });
 
   // AI Client Summary (M8 Coach Phase 6, design.md § Module g). ONLINE-ONLY —
   // a direct adapter call, never the sync queue (mirrors Snap AI). The server
@@ -498,8 +515,8 @@ export function ClientDetailContainer() {
       onRemoveClient={onRemoveClient}
       onMessage={onMessage}
       onOpenTab={setTab}
-      overviewSlots={
-        id
+      overviewSlots={{
+        ...(id
           ? {
               // PER-142: Worked map, muscles hit, "+N more", PRs carousel.
               muscles: (
@@ -520,8 +537,10 @@ export function ClientDetailContainer() {
                 />
               ) : undefined,
             }
-          : undefined
-      }
+          : {}),
+        // PER-159: Last 7 days, Latest check-in and Photos.
+        ...overviewSlots,
+      }}
       tabStrip={
         <ClientTabStrip
           active={tab}
@@ -567,41 +586,47 @@ export function ClientDetailContainer() {
             refreshKey={tabRefreshKey}
           />
         ) : tab === "training" ? (
-          // PER-151: the C3.1 frame; PER-140 / PER-142 fill its slots.
-          <ClientTrainingPresenter
+          // PER-151: the C3.1 frame; PER-159 fills Last 7 days, Records and
+          // Coach changes; PER-142 fills muscles; PER-140 programmes.
+          <ClientTrainingContainer
+            clientId={id}
+            clientName={detail.data?.client.name ?? name ?? null}
             activeProgramme={activeProgramme}
-            slots={{
+            prs={detail.data?.prs ?? null}
+            prsError={detail.error}
+            onRetryRecords={() => void refreshDetail()}
+            weightUnit={weightUnit}
+            refreshKey={sectionsRefreshKey}
+            muscles={
               // PER-142: Worked / Strength · 4 weeks, muscles hit, PRs.
-              muscles: (
-                <ClientMusclesContainer
-                  clientId={id}
-                  clientName={detail.data?.client.name ?? name ?? null}
-                  place="training"
-                  refreshKey={tabRefreshKey}
-                />
-              ),
+              <ClientMusclesContainer
+                clientId={id}
+                clientName={detail.data?.client.name ?? name ?? null}
+                place="training"
+                refreshKey={tabRefreshKey}
+              />
+            }
+            programmes={
               // PER-140: programmes in order with Next, single workouts.
-              programmes: (
-                <ClientProgrammesContainer
-                  clientId={id}
-                  activeProgramme={activeProgramme}
-                  refreshKey={tabRefreshKey}
-                  onAssignProgramme={() =>
-                    openAssignProgram(id, () => {
-                      refreshAll();
-                      setTabRefreshKey((k) => k + 1);
-                    })
-                  }
-                  onAssignWorkout={() =>
-                    openAssignWorkout(id, () => {
-                      refreshAll();
-                      setTabRefreshKey((k) => k + 1);
-                    })
-                  }
-                  onStartSession={(workoutId) => onStartSession({ workoutId })}
-                />
-              ),
-            }}
+              <ClientProgrammesContainer
+                clientId={id}
+                activeProgramme={activeProgramme}
+                refreshKey={tabRefreshKey}
+                onAssignProgramme={() =>
+                  openAssignProgram(id, () => {
+                    refreshAll();
+                    setTabRefreshKey((k) => k + 1);
+                  })
+                }
+                onAssignWorkout={() =>
+                  openAssignWorkout(id, () => {
+                    refreshAll();
+                    setTabRefreshKey((k) => k + 1);
+                  })
+                }
+                onStartSession={(workoutId) => onStartSession({ workoutId })}
+              />
+            }
           />
         ) : (
           <View paddingHorizontal={20}>

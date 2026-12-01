@@ -1,0 +1,295 @@
+import { describe, expect, it } from "vitest";
+import type { TrainingSession } from "@persistence/training-metrics";
+import {
+  coachChangesModel,
+  habitsWeekModel,
+  lastSevenDays,
+  trainingWeekModel,
+  windowDays,
+} from "../clientSectionsModels";
+import type { WindowRecord } from "../../../training/trainingReadRepository";
+
+const TZ = "Europe/London";
+const WINDOW = { from: "2026-11-16", to: "2026-11-22" };
+
+function session(
+  id: string,
+  name: string,
+  startedAt: string,
+  sets: { reps: number | null; weightKg: number | null; done?: boolean }[],
+  durationSeconds: number | null = 3000,
+): TrainingSession {
+  return {
+    id,
+    name,
+    startedAt,
+    completedAt: null,
+    durationSeconds,
+    exercises: [
+      {
+        exerciseId: "ex-1",
+        name: "Squat",
+        isSubstituted: false,
+        primary: ["quadriceps"],
+        secondary: [],
+        sets: sets.map((s, i) => ({
+          id: `${id}-${i}`,
+          isCompleted: s.done ?? true,
+          reps: s.reps,
+          weightKg: s.weightKg,
+        })),
+      },
+    ],
+  };
+}
+
+function rec(
+  achievedAt: string,
+  sessionId: string | null,
+  exerciseName = "Squat",
+): WindowRecord {
+  return {
+    exerciseId: "ex-1",
+    exerciseName,
+    recordType: "3rm",
+    value: 142.5,
+    achievedAt,
+    sessionId,
+    setId: null,
+  };
+}
+
+describe("lastSevenDays / windowDays", () => {
+  it("covers today and the six days before, in the client's time zone", () => {
+    // 23:30 UTC on the 21st is already the 22nd in Auckland.
+    const now = new Date("2026-11-21T23:30:00Z");
+    expect(lastSevenDays(now, TZ)).toEqual({
+      from: "2026-11-15",
+      to: "2026-11-21",
+    });
+    expect(lastSevenDays(now, "Pacific/Auckland")).toEqual({
+      from: "2026-11-16",
+      to: "2026-11-22",
+    });
+    expect(windowDays(WINDOW)).toEqual([
+      "2026-11-16",
+      "2026-11-17",
+      "2026-11-18",
+      "2026-11-19",
+      "2026-11-20",
+      "2026-11-21",
+      "2026-11-22",
+    ]);
+  });
+});
+
+describe("trainingWeekModel", () => {
+  const lowerA = session("s-lower", "Lower A", "2026-11-17T07:00:00Z", [
+    { reps: 3, weightKg: 142.5 },
+    { reps: 5, weightKg: 100 },
+    { reps: 5, weightKg: 100, done: false },
+  ]);
+  const upperA = session("s-upper", "Upper A", "2026-11-16T07:00:00Z", [
+    { reps: 10, weightKg: null },
+  ]);
+  const before = session("s-old", "Old", "2026-11-10T07:00:00Z", [
+    { reps: 1, weightKg: 1 },
+  ]);
+
+  it("builds the week strip, the sessions newest first and the totals", () => {
+    const m = trainingWeekModel({
+      window: WINDOW,
+      timezone: TZ,
+      sessions: [before, upperA, lowerA],
+      records: [
+        rec("2026-11-17T07:40:00Z", "s-lower", "Squat"),
+        rec("2026-11-17T07:20:00Z", "s-lower", "Deadlift"),
+        rec("2026-11-02T07:20:00Z", null, "Old record"),
+      ],
+      sessionsTarget: 4,
+      asOf: "2026-11-22T12:00:00.000Z",
+    });
+    expect(m.days).toHaveLength(7);
+    expect(m.days[0]).toEqual({
+      date: "2026-11-16",
+      sessions: [{ id: "s-upper", name: "Upper A" }],
+      record: null,
+    });
+    // The day's earliest record leads the strip.
+    expect(m.days[1]).toEqual({
+      date: "2026-11-17",
+      sessions: [{ id: "s-lower", name: "Lower A" }],
+      record: { exerciseName: "Deadlift", recordType: "3rm", value: 142.5 },
+    });
+    expect(m.days[2]!.sessions).toEqual([]);
+    expect(m.sessions.map((s) => s.id)).toEqual(["s-lower", "s-upper"]);
+    expect(m.sessions[0]).toMatchObject({
+      name: "Lower A",
+      date: "2026-11-17",
+      durationSeconds: 3000,
+      volumeKg: 927.5,
+      sets: 2,
+      record: true,
+    });
+    expect(m.sessions[1]).toMatchObject({ record: false, volumeKg: 0 });
+    expect(m.totals).toEqual({
+      workouts: 2,
+      durationSeconds: 6000,
+      volumeKg: 927.5,
+      sets: 3,
+    });
+    expect(m.prs).toBe(2);
+    expect(m).toMatchObject({
+      from: "2026-11-16",
+      to: "2026-11-22",
+      timezone: TZ,
+      sessionsTarget: 4,
+      asOf: "2026-11-22T12:00:00.000Z",
+    });
+  });
+
+  it("answers an empty week with zeros and no target", () => {
+    const m = trainingWeekModel({
+      window: WINDOW,
+      timezone: TZ,
+      sessions: [],
+      records: [],
+      sessionsTarget: null,
+      asOf: "x",
+    });
+    expect(m.days.every((d) => d.sessions.length === 0 && !d.record)).toBe(
+      true,
+    );
+    expect(m.sessions).toEqual([]);
+    expect(m.totals).toEqual({
+      workouts: 0,
+      durationSeconds: 0,
+      volumeKg: 0,
+      sets: 0,
+    });
+    expect(m.prs).toBe(0);
+    expect(m.sessionsTarget).toBeNull();
+  });
+});
+
+describe("habitsWeekModel", () => {
+  it("counts the days each habit was done and leaves calories out", () => {
+    const m = habitsWeekModel({
+      window: WINDOW,
+      configs: [
+        {
+          goalId: "g-steps",
+          category: "steps",
+          label: "Steps",
+          targetValue: "8000",
+          unit: "steps",
+        },
+        {
+          goalId: "g-cal",
+          category: "calories",
+          label: "Calories",
+          targetValue: "2500",
+          unit: "kcal",
+        },
+        {
+          goalId: "g-x",
+          category: null,
+          label: "  ",
+          targetValue: null,
+          unit: null,
+        },
+        {
+          goalId: "g-bad",
+          category: "water",
+          label: "Water",
+          targetValue: "lots",
+          unit: "l",
+        },
+      ],
+      completions: [
+        { goalId: "g-steps", day: "2026-11-16" },
+        { goalId: "g-steps", day: "2026-11-16" },
+        { goalId: "g-steps", day: new Date("2026-11-18T00:00:00Z") },
+        { goalId: "g-steps", day: "2026-11-01" },
+        { goalId: "g-cal", day: "2026-11-17" },
+      ],
+      asOf: "now",
+    });
+    expect(m.habits.map((h) => h.goalId)).toEqual(["g-steps", "g-x", "g-bad"]);
+    expect(m.habits[0]).toEqual({
+      goalId: "g-steps",
+      category: "steps",
+      label: "Steps",
+      targetValue: 8000,
+      unit: "steps",
+      daysDone: 2,
+      days: [true, false, true, false, false, false, false],
+    });
+    expect(m.habits[1]).toMatchObject({
+      category: "",
+      label: "Habit",
+      targetValue: null,
+      unit: "",
+      daysDone: 0,
+    });
+    expect(m.habits[2]!.targetValue).toBeNull();
+    expect(m).toMatchObject({ from: WINDOW.from, to: WINDOW.to, asOf: "now" });
+  });
+});
+
+describe("coachChangesModel", () => {
+  it("lists changes newest first, capped, with a swap's old workout", () => {
+    const m = coachChangesModel({
+      rows: [
+        {
+          kind: "programme_added",
+          at: new Date("2026-11-10T10:00:00Z"),
+          name: "Mobility",
+        },
+        {
+          kind: "workout_swapped",
+          at: "2026-11-12T10:00:00Z",
+          name: "Split squats",
+          fromName: "Lunges",
+        },
+        {
+          kind: "workout_added",
+          at: "2026-11-11T10:00:00Z",
+          name: null,
+          fromName: "ignored",
+        },
+        { kind: "workout_swapped", at: "2026-11-01T10:00:00Z", name: "A" },
+        { kind: "workout_removed", at: "2026-10-01T10:00:00Z", name: "Old" },
+      ],
+      limit: 4,
+      asOf: "now",
+    });
+    expect(m.changes).toEqual([
+      {
+        kind: "workout_swapped",
+        at: "2026-11-12T10:00:00.000Z",
+        name: "Split squats",
+        fromName: "Lunges",
+      },
+      {
+        kind: "workout_added",
+        at: "2026-11-11T10:00:00.000Z",
+        name: null,
+        fromName: null,
+      },
+      {
+        kind: "programme_added",
+        at: "2026-11-10T10:00:00.000Z",
+        name: "Mobility",
+        fromName: null,
+      },
+      {
+        kind: "workout_swapped",
+        at: "2026-11-01T10:00:00.000Z",
+        name: "A",
+        fromName: null,
+      },
+    ]);
+    expect(m.asOf).toBe("now");
+  });
+});

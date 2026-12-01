@@ -137,6 +137,10 @@ import type {
   CoachCalendarCache,
   MyCoachSessions,
 } from "@/domain/models/coachCalendar";
+import type {
+  CoachClientChanges,
+  CoachClientTrainingWeek,
+} from "@/domain/models/coachClientSections";
 
 const DB_NAME = "persistence.db";
 
@@ -1173,6 +1177,23 @@ ${indentSyncQueueDdl(8)}
         user_id TEXT PRIMARY KEY,
         payload TEXT NOT NULL,
         synced_at TEXT NOT NULL
+      );
+      -- PER-159 a client's last 7 days of training and this coach's changes
+      -- to it (C3 / C3.1), per coach and client. New TABLEs, so CREATE
+      -- TABLE IF NOT EXISTS covers upgrading installs too.
+      CREATE TABLE IF NOT EXISTS cached_coach_client_training_week (
+        user_id TEXT NOT NULL,
+        client_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, client_id)
+      );
+      CREATE TABLE IF NOT EXISTS cached_coach_client_changes (
+        user_id TEXT NOT NULL,
+        client_id TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, client_id)
       );
 
       CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue(status, created_at);
@@ -4833,6 +4854,8 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_my_coach_sessions;
       DELETE FROM cached_coach_resource_shares;
       DELETE FROM cached_form_history;
+      DELETE FROM cached_coach_client_training_week;
+      DELETE FROM cached_coach_client_changes;
     `);
   }
 
@@ -5234,6 +5257,70 @@ ${indentSyncQueueDdl(12)}
 
   cacheFormHistory(userId: string, value: AthleteFormHistory): void {
     this.writeBlob("cached_form_history", userId, value);
+  }
+
+  // -- PER-159: coach client Overview / Training sections --
+
+  getCachedCoachClientTrainingWeek(
+    userId: string,
+    clientId: string,
+  ): CoachClientTrainingWeek | null {
+    return this.readClientBlob<CoachClientTrainingWeek>(
+      "cached_coach_client_training_week",
+      userId,
+      clientId,
+    );
+  }
+
+  cacheCoachClientTrainingWeek(
+    userId: string,
+    clientId: string,
+    value: CoachClientTrainingWeek,
+  ): void {
+    this.writeClientBlob(
+      "cached_coach_client_training_week",
+      userId,
+      clientId,
+      value,
+    );
+  }
+
+  getCachedCoachClientChanges(
+    userId: string,
+    clientId: string,
+  ): CoachClientChanges | null {
+    return this.readClientBlob<CoachClientChanges>(
+      "cached_coach_client_changes",
+      userId,
+      clientId,
+    );
+  }
+
+  cacheCoachClientChanges(
+    userId: string,
+    clientId: string,
+    value: CoachClientChanges,
+  ): void {
+    this.writeClientBlob(
+      "cached_coach_client_changes",
+      userId,
+      clientId,
+      value,
+    );
+  }
+
+  clearCachedCoachClientTrainingWeek(userId: string, clientId: string): void {
+    this.getDb().runSync(
+      `DELETE FROM cached_coach_client_training_week WHERE user_id = ? AND client_id = ?`,
+      [userId, clientId],
+    );
+  }
+
+  clearCachedCoachClientChanges(userId: string, clientId: string): void {
+    this.getDb().runSync(
+      `DELETE FROM cached_coach_client_changes WHERE user_id = ? AND client_id = ?`,
+      [userId, clientId],
+    );
   }
 }
 

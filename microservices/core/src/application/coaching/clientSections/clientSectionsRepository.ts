@@ -1,0 +1,176 @@
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import {
+  goalTypes,
+  habitCompletions,
+  habitConfigs,
+  programAssignments,
+  trainerActionsAudit,
+  userGoals,
+  workoutPrograms,
+  workouts,
+} from "@persistence/db";
+import { getDb } from "@persistence/db/client";
+import type {
+  CoachChangeRow,
+  HabitCompletionRow,
+  HabitConfigRow,
+} from "./clientSectionsModels";
+
+/**
+ * PER-159: the reads behind the coach's client Overview and Training
+ * sections that no endpoint served yet. Every method takes the client's id
+ * (which the handler's coach-scope check allowed) and filters every query by
+ * it; coach-owned rows also filter by the caller's `trainerId`, so one coach
+ * never sees another coach's changes.
+ */
+
+/** Training changes read from the coach's audit trail. */
+const AUDITED_CHANGES = [
+  "workout_assigned",
+  "workout_swapped",
+  "workout_unassigned",
+] as const;
+
+/** At most this many audit rows and programme rows are read per request. */
+export const COACH_CHANGES_READ_CAP = 50;
+
+const workoutIdOf = (payload: Record<string, unknown>, key: string) => {
+  const v = payload[key];
+  return typeof v === "string" && v.length > 0 ? v : null;
+};
+
+export class ClientSectionsRepository {
+  /** The client's active habit configs, with the habit's name. */
+  async habitConfigs(clientId: string): Promise<HabitConfigRow[]> {
+    return getDb()
+      .select({
+        goalId: habitConfigs.goalId,
+        category: habitConfigs.category,
+        label: goalTypes.name,
+        targetValue: habitConfigs.targetValue,
+        unit: habitConfigs.unit,
+      })
+      .from(habitConfigs)
+      .innerJoin(userGoals, eq(habitConfigs.goalId, userGoals.id))
+      .innerJoin(goalTypes, eq(userGoals.goalTypeId, goalTypes.id))
+      .where(
+        and(eq(habitConfigs.userId, clientId), eq(userGoals.isActive, true)),
+      )
+      .orderBy(asc(habitConfigs.createdAt));
+  }
+
+  /** The client's habit completions on local days in [from, to]. */
+  async habitCompletions(
+    clientId: string,
+    from: string,
+    to: string,
+  ): Promise<HabitCompletionRow[]> {
+    const rows = await getDb()
+      .select({
+        goalId: habitCompletions.goalId,
+        day: habitCompletions.localCompletedDate,
+      })
+      .from(habitCompletions)
+      .where(
+        and(
+          eq(habitCompletions.userId, clientId),
+          sql`${habitCompletions.localCompletedDate} BETWEEN ${from}::date AND ${to}::date`,
+        ),
+      );
+    return rows.map((r) => ({ goalId: r.goalId, day: r.day as string | Date }));
+  }
+
+  /**
+   * The changes this coach made to the client's training: programmes they
+   * assigned, and single workouts they added, swapped or removed (the
+   * coach's audit trail). Names come from the programmes and workouts; a
+   * deleted one leaves the name null.
+   */
+  async coachChanges(
+    trainerId: string,
+    clientId: string,
+  ): Promise<CoachChangeRow[]> {
+    const db = getDb();
+    const [programmes, audits] = await Promise.all([
+      db
+        .select({
+          at: programAssignments.createdAt,
+          name: workoutPrograms.name,
+        })
+        .from(programAssignments)
+        .leftJoin(
+          workoutPrograms,
+          eq(programAssignments.programId, workoutPrograms.id),
+        )
+        .where(
+          and(
+            eq(programAssignments.clientId, clientId),
+            eq(programAssignments.assignedBy, trainerId),
+          ),
+        )
+        .orderBy(desc(programAssignments.createdAt))
+        .limit(COACH_CHANGES_READ_CAP),
+      db
+        .select({
+          actionType: trainerActionsAudit.actionType,
+          payload: trainerActionsAudit.payload,
+          at: trainerActionsAudit.createdAt,
+        })
+        .from(trainerActionsAudit)
+        .where(
+          and(
+            eq(trainerActionsAudit.trainerId, trainerId),
+            eq(trainerActionsAudit.clientId, clientId),
+            inArray(trainerActionsAudit.actionType, [...AUDITED_CHANGES]),
+          ),
+        )
+        .orderBy(desc(trainerActionsAudit.createdAt))
+        .limit(COACH_CHANGES_READ_CAP),
+    ]);
+
+    const ids = new Set<string>();
+    for (const a of audits)
+      for (const key of ["workoutId", "fromWorkoutId", "toWorkoutId"]) {
+        const id = workoutIdOf(a.payload, key);
+        if (id) ids.add(id);
+      }
+    const names = new Map<string, string>();
+    if (ids.size > 0) {
+      const rows = await db
+        .select({ id: workouts.id, name: workouts.name })
+        .from(workouts)
+        .where(inArray(workouts.id, [...ids]));
+      for (const r of rows) names.set(r.id, r.name);
+    }
+    const nameOf = (payload: Record<string, unknown>, key: string) => {
+      const id = workoutIdOf(payload, key);
+      return id ? (names.get(id) ?? null) : null;
+    };
+
+    const rows: CoachChangeRow[] = programmes.flatMap((p) =>
+      p.at
+        ? [{ kind: "programme_added" as const, at: p.at, name: p.name }]
+        : [],
+    );
+    for (const a of audits) {
+      if (a.actionType === "workout_swapped") {
+        rows.push({
+          kind: "workout_swapped",
+          at: a.at,
+          name: nameOf(a.payload, "toWorkoutId"),
+          fromName: nameOf(a.payload, "fromWorkoutId"),
+        });
+      } else {
+        rows.push({
+          kind:
+            a.actionType === "workout_assigned"
+              ? "workout_added"
+              : "workout_removed",
+          at: a.at,
+          name: nameOf(a.payload, "workoutId"),
+        });
+      }
+    }
+    return rows;
+  }
+}
