@@ -8,7 +8,21 @@ import { LoadError, Loading } from "../ui/parts";
 import { PHOTOS_REFRESH_MS, photosKey, usePhotosApi } from "./api";
 import { denialOf, newestFirst, orderedPair } from "./lib";
 import { PhotosState, PhotosTab } from "./PhotosTab";
-import type { CompareMode, PhotoPose } from "./types";
+import type {
+  ClientPhotos,
+  CompareMode,
+  PhotoPose,
+  PhotosDenial,
+} from "./types";
+
+/** What the query keeps when the server refuses: why it refused. */
+type PhotosAnswer = ClientPhotos | { denied: PhotosDenial };
+
+const deniedIn = (a: PhotosAnswer | undefined): PhotosDenial | null =>
+  a && "denied" in a ? a.denied : null;
+
+const photosIn = (a: PhotosAnswer | undefined): ClientPhotos | undefined =>
+  a && !("denied" in a) ? a : undefined;
 
 /**
  * Client → Photos (C3.4a, PER-138). Reads the coach gallery; every open and
@@ -22,21 +36,31 @@ export function PhotosContainer({ client }: { client: RosterClient }) {
   const clientFirst = firstName(client.name);
   const q = useQuery({
     queryKey: photosKey(client.id),
-    queryFn: () => api.clientPhotos(client.id),
+    // PER-160: a refusal is the server's answer, so it becomes the query's
+    // data: it shows at once (no retries), replaces photos loaded before, and
+    // survives later failures that aren't refusals (React Query keeps `data`
+    // when a refetch fails). Only a later success replaces it.
+    queryFn: (): Promise<PhotosAnswer> =>
+      api.clientPhotos(client.id).catch((e: unknown) => {
+        const denied = denialOf(e);
+        if (denied) return { denied };
+        throw e;
+      }),
     networkMode: COACH_NETWORK_MODE,
     staleTime: 0,
     refetchOnMount: "always",
     refetchInterval: PHOTOS_REFRESH_MS,
-    // A refusal is the server's answer: show it at once, never retry it.
-    retry: (failures, e) => denialOf(e) === null && failures < 3,
+    // Other failures are retried 3 times before showing.
+    retry: 3,
   });
   const [pose, setPose] = useState<PhotoPose>("front");
   const [mode, setMode] = useState<CompareMode>("side");
   const [wipe, setWipe] = useState(50);
   const [picked, setPicked] = useState<[string, string] | null>(null);
 
-  const sets = useMemo(() => newestFirst(q.data?.sets ?? []), [q.data]);
-  const denial = denialOf(q.error);
+  const denial = deniedIn(q.data);
+  const photos = photosIn(q.data);
+  const sets = useMemo(() => newestFirst(photos?.sets ?? []), [photos]);
   const settingsHref = `/coach/clients/${client.id}/settings`;
 
   if (denial) {
@@ -49,7 +73,7 @@ export function PhotosContainer({ client }: { client: RosterClient }) {
     );
   }
   if (q.isPending) return <Loading />;
-  if (!q.data) {
+  if (!photos) {
     const offline = !online || (isCoachApiError(q.error) && q.error.offline);
     return (
       <LoadError

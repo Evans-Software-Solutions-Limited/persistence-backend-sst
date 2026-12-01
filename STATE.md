@@ -127,6 +127,37 @@ native change; the Records slot on C3.1 is left for PER-159.
   workout; one PR card per lift (strongest record type); top rows per board
   (web 5/5/4, iPhone 5/4/3).
 
+### 2026-11-30 — Coach Photos: a refusal sticks through later failed reads, web + iPhone ([PER-160](https://linear.app/evans-software-solutions/issue/PER-160); branch `claude/per-160-photos-denied`)
+
+Mirrors #594's muscle-map fixes (PER-142) for the PER-138 Photos tab. Web +
+mobile only; no backend, migration or native change. Refusal = the coded
+403s `denialOf` / `denialFromResponse` already map (`photos_off`,
+`photo_sharing_not_granted`, `not_your_client`); this route sends no 404,
+and `account_deleted` stays a plain failure.
+
+- **Web (`PhotosContainer.tsx`):** the query function turns a refusal into
+  data (`{ denied }`), so it shows at once (not retried), replaces loaded
+  photos, and React Query keeps it through later offline/server failures
+  until a read succeeds. Other failures still retry 3 times. Before, the
+  denial lived in `q.error`, so an offline refetch replaced it and the old
+  `q.data` photos came back.
+- **iPhone (`useCoachClientPhotos.ts`):** latest read wins (per-hook read
+  counter), a refusal always applies, and a module-level refusal count per
+  coach+client drops any success from a read that started before a refusal
+  — including the tab's slow 4-minute read landing after compare's refusal,
+  which used to re-cache the photos. Round 1 (Inspector Brad on #597): the
+  cache clear and refusal count run right after the read, before the
+  mounted/client check, so a 403 landing after compare closed, the page
+  closed or the client switched still clears and counts; only the state
+  updates sit behind the check.
+- **Tests:** web `photos.test.tsx` and mobile `coachPhotos.test.tsx`, new
+  "a refusal sticks (PER-160)" blocks. Fail before the fix: web loaded →
+  refused → offline; iPhone older 200 after compare's refusal, and older 200
+  after a same-screen refusal (client switch overlap). The web older-200 and
+  iPhone loaded → refused → offline cases already held (React Query cancels
+  the older read; the hook already kept the denial) and are now locked in.
+
+
 ### 2026-11-30 — Web coach Library: Programmes and Workouts, C12a–h and S1–S16 ([PER-152](https://linear.app/evans-software-solutions/issue/PER-152); branch `claude/per-152-web-coach-library`)
 
 Web build of Brad's signed-off C12 boards (29 Nov decisions on PER-152),
