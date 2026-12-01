@@ -10,6 +10,8 @@
  *   (TrainerClient / ClientStatus / ClientBand / ClientFlag).
  */
 
+import type { AdherenceByArea } from "./adherence";
+
 /** pt_client_relationships.status — only active | pending reach the roster. */
 export type ClientStatus = "active" | "pending";
 
@@ -77,6 +79,13 @@ export type TrainerClient = {
    * `undefined`/`null` never render the affordance (defensive default).
    */
   initiatedBy?: "trainer" | "client" | null;
+  /**
+   * PER-114 / PER-127: per tracked area over the last 7 days. `{}` = nothing
+   * tracked; null for a pending client; absent on older servers and on
+   * cached payloads written before PER-114 (then the row keeps its old
+   * look).
+   */
+  adherenceByArea?: AdherenceByArea | null;
 };
 
 /**

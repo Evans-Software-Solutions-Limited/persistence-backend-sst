@@ -422,6 +422,8 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
     }),
     chatChannels: vi.fn().mockResolvedValue([]),
     workouts: vi.fn().mockResolvedValue([{ id: "w-upper", name: "Upper B" }]),
+    // PER-127: no weigh-ins unless a test adds some.
+    clientBodyTrend: vi.fn().mockResolvedValue([]),
     ...over,
   };
   return api;
