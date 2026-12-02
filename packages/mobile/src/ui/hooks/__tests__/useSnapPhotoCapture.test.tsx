@@ -218,6 +218,16 @@ describe("captureSnapPhoto — permission, camera or library, downscale", () => 
     );
   });
 
+  it("a downscale that throws (HEIC, unreadable, out of memory) is photoUnreadable, not a rejection", async () => {
+    manipulate.mockRejectedValue(new Error("unsupported image"));
+    await expect(captureSnapPhoto("camera")).resolves.toEqual({
+      status: "photoUnreadable",
+    });
+    await expect(captureSnapPhoto("library")).resolves.toEqual({
+      status: "photoUnreadable",
+    });
+  });
+
   it("no base64 from the downscale is cancelled", async () => {
     manipulate.mockResolvedValue({ uri: "file://small.jpg" });
     await expect(captureSnapPhoto("camera")).resolves.toEqual({
@@ -236,6 +246,9 @@ describe("snapStartFrom", () => {
     });
     expect(snapStartFrom({ status: "cameraUnavailable" })).toEqual({
       kind: "cameraUnavailable",
+    });
+    expect(snapStartFrom({ status: "photoUnreadable" })).toEqual({
+      kind: "photoUnreadable",
     });
     expect(snapStartFrom({ status: "cancelled" })).toBeNull();
   });
@@ -300,6 +313,37 @@ describe("useSnapPhotoCapture().start — one tap to the camera or library", () 
     expect(useFuelSheets.getState().snapStart).toEqual({
       kind: "cameraDenied",
     });
+  });
+
+  it("an unreadable photo opens the sheet at an error instead of rejecting start()", async () => {
+    manipulate.mockRejectedValue(new Error("unsupported image"));
+    answerSheet(1);
+    await expect(
+      (async () => {
+        await start();
+      })(),
+    ).resolves.toBeUndefined();
+    expect(useFuelSheets.getState().sheet).toBe("snap");
+    expect(useFuelSheets.getState().snapStart).toEqual({
+      kind: "photoUnreadable",
+    });
+  });
+
+  it("capture() returns what a sheet or screen starts with, or null on cancel", async () => {
+    const { result } = renderHook(() => useSnapPhotoCapture());
+    answerSheet(0);
+    let got: unknown;
+    await act(async () => {
+      got = await result.current.capture();
+    });
+    expect(got).toEqual(PHOTO);
+    answerSheet(2);
+    await act(async () => {
+      got = await result.current.capture();
+    });
+    expect(got).toBeNull();
+    // capture() never opens the fuel sheet itself.
+    expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
   it("a double tap shows one choice, and a later tap shows it again", async () => {

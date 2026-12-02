@@ -553,6 +553,142 @@ describe("SnapAISheetContainer", () => {
     expect(useFuelSheets.getState().sheet).toBe("quickAdd");
   });
 
+  describe("late estimates (Inspector Brad, #608)", () => {
+    /** Each estimate call waits until the test resolves it. */
+    function deferEstimates(api: InMemoryApiAdapter) {
+      const pending: (() => Promise<void>)[] = [];
+      const real = api.estimateFromPhoto.bind(api);
+      jest.spyOn(api, "estimateFromPhoto").mockImplementation(
+        (input) =>
+          new Promise((resolve) => {
+            pending.push(() => real(input).then(resolve));
+          }),
+      );
+      return pending;
+    }
+    const PHOTO_B: SnapStart = {
+      kind: "photo",
+      photo: { base64: "PHOTO_B", mediaType: "image/jpeg" },
+    };
+
+    it("photo A's estimate arriving after a reopen with photo B is dropped", async () => {
+      const { api } = mount();
+      const pending = deferEstimates(api);
+      act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+      expect(mockProbe.last?.stage).toBe("recognizing");
+      act(() => useFuelSheets.getState().close());
+      act(() => useFuelSheets.getState().openSnap(PHOTO_B));
+      expect(pending).toHaveLength(2);
+
+      // A answers late, with a different food.
+      api.aiEstimate = {
+        ...api.aiEstimate,
+        foods: [{ ...api.aiEstimate.foods[0]!, name: "Photo A food" }],
+      };
+      await act(async () => {
+        await pending[0]!();
+      });
+      expect(mockProbe.last?.stage).toBe("recognizing");
+      expect(mockProbe.last?.items).toEqual([]);
+
+      api.aiEstimate = {
+        ...api.aiEstimate,
+        foods: [{ ...api.aiEstimate.foods[0]!, name: "Photo B food" }],
+      };
+      await act(async () => {
+        await pending[1]!();
+      });
+      expect(mockProbe.last?.stage).toBe("confirm");
+      expect(mockProbe.last?.items.map((i) => i.name)).toEqual([
+        "Photo B food",
+      ]);
+    });
+
+    it("a late estimate never overrides a reopen at the denied stage", async () => {
+      const { api } = mount();
+      const pending = deferEstimates(api);
+      act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+      act(() => useFuelSheets.getState().close());
+      act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+      await act(async () => {
+        await pending[0]!();
+      });
+      expect(mockProbe.last?.stage).toBe("permission");
+      expect(mockProbe.last?.items).toEqual([]);
+    });
+
+    it("a late failure never overrides a reopen at the camera error", async () => {
+      const { api } = mount();
+      const pending = deferEstimates(api);
+      act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+      act(() => useFuelSheets.getState().close());
+      act(() =>
+        useFuelSheets.getState().openSnap({ kind: "cameraUnavailable" }),
+      );
+      api.nextAiEstimateError = { status: 429, message: "ai_daily_limit" };
+      await act(async () => {
+        await pending[0]!();
+      });
+      expect(mockProbe.last?.errorMessage).toBe(
+        "Couldn't open the camera — try the photo library.",
+      );
+    });
+
+    it("a newer estimate call supersedes an earlier one in the same open", async () => {
+      const { api } = mount();
+      const pending = deferEstimates(api);
+      act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+      // Choose another photo while the first is still recognising.
+      manipulate.mockResolvedValue({ uri: "file://m2.jpg", base64: "NEW" });
+      answerSheet(1);
+      await act(async () => {
+        mockProbe.last!.onChooseAnother();
+      });
+      expect(pending).toHaveLength(2);
+      api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
+      await act(async () => {
+        await pending[0]!();
+      });
+      expect(mockProbe.last?.stage).toBe("recognizing");
+      api.nextAiEstimateError = null;
+      await act(async () => {
+        await pending[1]!();
+      });
+      expect(mockProbe.last?.stage).toBe("confirm");
+    });
+  });
+
+  describe("unreadable photos (Inspector Brad, #608)", () => {
+    it("opens at the error with the unreadable copy; Retry offers the choice again", async () => {
+      const { api } = mount();
+      act(() => useFuelSheets.getState().openSnap({ kind: "photoUnreadable" }));
+      expect(mockProbe.last?.stage).toBe("error");
+      expect(mockProbe.last?.errorMessage).toBe(
+        "Couldn't read this photo — try another one.",
+      );
+      const sheet = answerSheet(1);
+      await act(async () => {
+        mockProbe.last!.onRetry();
+      });
+      expect(sheet).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+      expect(api.estimateFromPhotoCalls).toHaveLength(1);
+    });
+
+    it("a downscale that throws inside the sheet shows the error, not an unhandled rejection", async () => {
+      mount();
+      act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+      manipulate.mockRejectedValue(new Error("out of memory"));
+      await act(async () => {
+        mockProbe.last!.onPickFromLibrary();
+      });
+      expect(mockProbe.last?.stage).toBe("error");
+      expect(mockProbe.last?.errorMessage).toBe(
+        "Couldn't read this photo — try another one.",
+      );
+    });
+  });
+
   it("an open with no start shows the denied stage rather than an empty sheet", () => {
     mount();
     act(() => useFuelSheets.setState({ sheet: "snap", snapStart: null }));

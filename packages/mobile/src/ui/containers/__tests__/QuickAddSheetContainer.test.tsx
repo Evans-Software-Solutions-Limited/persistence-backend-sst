@@ -755,6 +755,34 @@ describe("QuickAddSheetContainer", () => {
     expect(useFuelSheets.getState().sheet).toBe("snap");
   });
 
+  it("onSnap (PER-165): an unreadable photo opens the Snap sheet at an error, never nothing", async () => {
+    const { adapters } = makeAdapters();
+    mockAiGate.allowed = true;
+    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file://heic.heic", width: 100, height: 100 }],
+    } as never);
+    (
+      jest.requireMock("expo-image-manipulator") as {
+        manipulateAsync: jest.Mock;
+      }
+    ).manipulateAsync.mockRejectedValueOnce(new Error("unsupported"));
+    answerSnapChoice(1);
+    render(
+      <Wrapper adapters={adapters}>
+        <QuickAddSheetContainer />
+      </Wrapper>,
+    );
+    act(() => useFuelSheets.getState().openQuickAdd("lunch"));
+    await act(async () => {
+      mockProbe.last!.onSnap();
+    });
+    expect(useFuelSheets.getState().sheet).toBe("snap");
+    expect(useFuelSheets.getState().snapStart).toEqual({
+      kind: "photoUnreadable",
+    });
+  });
+
   it("onSnap (PER-165): cancelling the choice or the camera leaves nothing open", async () => {
     const { adapters } = makeAdapters();
     mockAiGate.allowed = true;

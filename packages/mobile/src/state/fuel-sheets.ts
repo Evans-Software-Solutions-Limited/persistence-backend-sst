@@ -40,14 +40,16 @@ export type SnapPhoto = { base64: string; mediaType: "image/jpeg" };
 /**
  * PER-165: how the Snap sheet opens. The camera or library runs BEFORE the
  * sheet (one tap from the camera button), so the sheet opens with a photo to
- * analyse, or with the outcome that stopped the camera: camera access refused
- * (the existing denied stage) or a camera that couldn't open (the error
- * stage).
+ * analyse, or with the outcome that stopped it: camera access refused (the
+ * existing denied stage), a camera that couldn't open, or a photo that
+ * couldn't be read for the downscale (both the error stage). Recipe Snap uses
+ * the same shape (`add-recipe-menu.ts` › `snapStart`).
  */
 export type SnapStart =
   | { kind: "photo"; photo: SnapPhoto }
   | { kind: "cameraDenied" }
-  | { kind: "cameraUnavailable" };
+  | { kind: "cameraUnavailable" }
+  | { kind: "photoUnreadable" };
 
 export interface FuelSheetsState {
   sheet: FuelSheet;

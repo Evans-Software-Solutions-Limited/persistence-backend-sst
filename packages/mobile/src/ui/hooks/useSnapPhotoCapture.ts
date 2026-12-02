@@ -18,9 +18,10 @@ import { pickImage, type ImageSource } from "./imagePicker";
  * refused or couldn't open), so cancelling at any step leaves nothing open.
  *
  * Shared by every entry point that opens the `"snap"` fuel sheet
- * (`useMealQuickActions` for Fuel and Add to a meal, and Quick-add) and by the
- * sheet itself ("Choose another photo", the denied stage's buttons). Callers
- * keep their own offline and AI-gate checks before calling `start`.
+ * (`useMealQuickActions` for Fuel and Add to a meal, and Quick-add), by the
+ * sheet itself ("Choose another photo", the denied stage's buttons), and by
+ * Recipe Snap (the Add-recipe menu's `capture()`, then the recipe-snap
+ * screen). Callers keep their own offline and AI-gate checks first.
  */
 
 /** Long-edge cap + JPEG quality for the downscale before the AI call —
@@ -30,6 +31,12 @@ import { pickImage, type ImageSource } from "./imagePicker";
 export const SNAP_MAX_DIMENSION = 1080;
 export const SNAP_JPEG_QUALITY = 0.7;
 
+/** Error copy shared by the Snap sheet and the Recipe Snap screen. */
+export const SNAP_CAMERA_UNAVAILABLE =
+  "Couldn't open the camera — try the photo library.";
+export const SNAP_PHOTO_UNREADABLE =
+  "Couldn't read this photo — try another one.";
+
 export const SNAP_TAKE_PHOTO = "Take photo";
 export const SNAP_CHOOSE_LIBRARY = "Choose from photo library";
 
@@ -37,7 +44,8 @@ export type SnapCaptureResult =
   | { status: "photo"; photo: SnapPhoto }
   | { status: "cancelled" }
   | { status: "cameraDenied" }
-  | { status: "cameraUnavailable" };
+  | { status: "cameraUnavailable" }
+  | { status: "photoUnreadable" };
 
 /**
  * The native choice. iOS: an action sheet. Android has no action sheet in
@@ -76,7 +84,9 @@ export function chooseSnapSource(): Promise<ImageSource | null> {
  * Ask for permission, open the phone's camera or photo library, then
  * downscale and compress the photo for `estimateFromPhoto`. A refused photo
  * library permission stays silent, as before; a refused camera permission
- * returns `cameraDenied` so the sheet can show its denied stage.
+ * returns `cameraDenied` so the sheet can show its denied stage. A downscale
+ * that throws (HEIC or an unreadable file, out of memory) is
+ * `photoUnreadable`, never a rejection: callers fire this with `void`.
  */
 export async function captureSnapPhoto(
   source: ImageSource,
@@ -100,15 +110,20 @@ export async function captureSnapPhoto(
   }
   if (picked.status === "cancelled") return { status: "cancelled" };
   const { asset } = picked;
-  const manipulated = await ImageManipulator.manipulateAsync(
-    asset.uri,
-    resizeToLongEdge(asset.width, asset.height, SNAP_MAX_DIMENSION),
-    {
-      compress: SNAP_JPEG_QUALITY,
-      format: ImageManipulator.SaveFormat.JPEG,
-      base64: true,
-    },
-  );
+  let manipulated: ImageManipulator.ImageResult;
+  try {
+    manipulated = await ImageManipulator.manipulateAsync(
+      asset.uri,
+      resizeToLongEdge(asset.width, asset.height, SNAP_MAX_DIMENSION),
+      {
+        compress: SNAP_JPEG_QUALITY,
+        format: ImageManipulator.SaveFormat.JPEG,
+        base64: true,
+      },
+    );
+  } catch {
+    return { status: "photoUnreadable" };
+  }
   if (!manipulated.base64) return { status: "cancelled" };
   return {
     status: "photo",
@@ -132,6 +147,8 @@ export function snapStartFrom(result: SnapCaptureResult): SnapStart | null {
       return { kind: "cameraDenied" };
     case "cameraUnavailable":
       return { kind: "cameraUnavailable" };
+    case "photoUnreadable":
+      return { kind: "photoUnreadable" };
     default:
       return null;
   }
@@ -140,24 +157,31 @@ export function snapStartFrom(result: SnapCaptureResult): SnapStart | null {
 export function useSnapPhotoCapture(): {
   /** Choice → camera/library → open the Snap sheet. Gate-check first. */
   start: (slot: MealSlot, userMealId?: string | null) => Promise<void>;
+  /** Choice → camera/library → what a sheet or screen opens with, or null
+   * (cancelled, or a choice already up). Gate-check first. */
+  capture: () => Promise<SnapStart | null>;
 } {
   const openSnap = useFuelSheets((s) => s.openSnap);
   // One choice at a time: a double tap must not stack two action sheets.
   const busyRef = useRef(false);
 
+  const capture = useCallback(async () => {
+    if (busyRef.current) return null;
+    busyRef.current = true;
+    try {
+      return snapStartFrom(await chooseAndCaptureSnapPhoto());
+    } finally {
+      busyRef.current = false;
+    }
+  }, []);
+
   const start = useCallback(
     async (slot: MealSlot, userMealId?: string | null) => {
-      if (busyRef.current) return;
-      busyRef.current = true;
-      try {
-        const snapStart = snapStartFrom(await chooseAndCaptureSnapPhoto());
-        if (snapStart) openSnap(snapStart, slot, userMealId);
-      } finally {
-        busyRef.current = false;
-      }
+      const snapStart = await capture();
+      if (snapStart) openSnap(snapStart, slot, userMealId);
     },
-    [openSnap],
+    [capture, openSnap],
   );
 
-  return { start };
+  return { start, capture };
 }

@@ -34,8 +34,24 @@ by Brad (staging feedback, 2 Dec).
   `SnapAISheetContainer.test.tsx`; updated presenter, fuel-sheets, Quick-add
   and fuelLogContainers suites. 100% statements/branches/functions/lines on
   the hook, Snap container and presenter.
-- **Unverified:** on device (needs a build or OTA). `RecipeSnap` (recipe from
-  a photo) keeps its own capture screen; out of scope.
+- **Recipe Snap (Brad: "yes change Recipe Snap the same way"):** the
+  Add-recipe menu's "Snap a recipe photo" runs the same choice via
+  `useSnapPhotoCapture().capture()` (online + AI gate first, unchanged), hands
+  the outcome to the screen through `useAddRecipeMenu().snapStart`, and pushes
+  `fuel/recipe-snap` only when there is something to show. The screen's
+  capture stage (inline `CameraView`, shutter, library button, hint) is gone:
+  a photo goes straight to "Reading recipe…" → the create form; camera refused
+  → the existing denied stage; Retry re-sends the photo. `expo-camera` is no
+  longer used by Recipe Snap. Its downscale is now the shared long-edge cap
+  (was width-only 1080, which upscaled small images and over-sized portraits).
+- **Inspector Brad leads on #608:** (1) every open, close and estimate call
+  bumps a request id in `SnapAISheetContainer`, and a stale response is dropped
+  (no more photo A's food on photo B's confirm); Recipe Snap does the same and
+  also drops on unmount, so a late extraction can't seed or navigate. (2) A
+  throw from `manipulateAsync` is caught as `photoUnreadable` ("Couldn't read
+  this photo — try another one.") and opens the sheet or screen at the error
+  stage instead of an unhandled rejection.
+- **Unverified:** on device (needs a build or OTA).
 
 ### 2026-12-02 — Staging launch crash: Metro loads TypeBox's CJS build (branch `claude/fix-staging-launch-crash`)
 

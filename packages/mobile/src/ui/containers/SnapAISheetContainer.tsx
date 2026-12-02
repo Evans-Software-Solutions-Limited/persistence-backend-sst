@@ -9,6 +9,8 @@ import {
 import {
   captureSnapPhoto,
   chooseAndCaptureSnapPhoto,
+  SNAP_CAMERA_UNAVAILABLE,
+  SNAP_PHOTO_UNREADABLE,
   type SnapCaptureResult,
 } from "@/ui/hooks/useSnapPhotoCapture";
 import type { MealSlot } from "@/domain/models/nutrition";
@@ -27,8 +29,12 @@ import {
  * point's one tap (`useSnapPhotoCapture`: choice, permission, phone camera or
  * library, downscale ≤1080px long edge, JPEG 0.7). The sheet opens with the
  * outcome in `snapStart`: a photo goes straight to analysing; a refused camera
- * shows the denied stage; a camera that couldn't open shows the error stage.
- * There is no capture stage any more.
+ * shows the denied stage; a camera that couldn't open, or a photo that couldn't
+ * be read, shows the error stage. There is no capture stage any more.
+ *
+ * Every open, close and estimate call bumps a request id; a response whose id
+ * is no longer current is dropped, so a late estimate for an earlier photo can
+ * never fill the confirm list for a later one (Inspector Brad, #608).
  *
  * Online-only: the AI call never enters the sync queue. The callers
  * (useMealQuickActions / QuickAddSheetContainer) gate the camera on online +
@@ -40,7 +46,6 @@ import {
  *             specs/13-nutrition-tracking/tasks.md T-13.11.1, T-13.11.2
  */
 
-const CAMERA_UNAVAILABLE = "Couldn't open the camera — try the photo library.";
 /** Same copy the presenter's offline state shows. */
 const OFFLINE = "Snap needs a connection — try Quick Add instead.";
 
@@ -70,11 +75,14 @@ export function SnapAISheetContainer() {
   const lastPhotoRef = useRef<SnapPhoto | null>(null);
   // One in-sheet choice at a time.
   const capturingRef = useRef(false);
+  // The current open / estimate call; older responses are dropped.
+  const requestIdRef = useRef(0);
 
   const { setItems } = draft;
 
   const runEstimate = useCallback(
     async (photo: SnapPhoto, mealType: MealSlot) => {
+      const requestId = ++requestIdRef.current;
       lastPhotoRef.current = photo;
       setStage("recognizing");
       const result = await api.estimateFromPhoto({
@@ -82,6 +90,8 @@ export function SnapAISheetContainer() {
         mediaType: photo.mediaType,
         mealType,
       });
+      // Closed, reopened, or superseded while this call was in flight.
+      if (requestId !== requestIdRef.current) return;
       if (!result.ok) {
         // 402 entitlement_denied shouldn't normally arrive here (the caller
         // gates the camera on aiGate.allowed), but handle it defensively with
@@ -104,6 +114,8 @@ export function SnapAISheetContainer() {
   );
 
   useEffect(() => {
+    // Any open or close makes in-flight estimates stale.
+    requestIdRef.current += 1;
     if (!visible) return;
     setItems([]);
     setSlot(slotFromStore);
@@ -112,7 +124,10 @@ export function SnapAISheetContainer() {
     if (snapStart?.kind === "photo") {
       void runEstimate(snapStart.photo, slotFromStore);
     } else if (snapStart?.kind === "cameraUnavailable") {
-      setErrorMessage(CAMERA_UNAVAILABLE);
+      setErrorMessage(SNAP_CAMERA_UNAVAILABLE);
+      setStage("error");
+    } else if (snapStart?.kind === "photoUnreadable") {
+      setErrorMessage(SNAP_PHOTO_UNREADABLE);
       setStage("error");
     } else {
       // Camera access refused (a null start is never opened by the app).
@@ -125,14 +140,22 @@ export function SnapAISheetContainer() {
     (result: SnapCaptureResult) => {
       if (result.status === "photo") {
         void runEstimate(result.photo, slot);
-      } else if (result.status === "cameraDenied") {
-        lastPhotoRef.current = null;
-        setStage("permission");
-      } else if (result.status === "cameraUnavailable") {
-        lastPhotoRef.current = null;
-        setErrorMessage(CAMERA_UNAVAILABLE);
-        setStage("error");
+        return;
       }
+      if (result.status === "cancelled") return;
+      // Any other outcome replaces what the sheet shows: drop pending calls.
+      requestIdRef.current += 1;
+      lastPhotoRef.current = null;
+      if (result.status === "cameraDenied") {
+        setStage("permission");
+        return;
+      }
+      setErrorMessage(
+        result.status === "cameraUnavailable"
+          ? SNAP_CAMERA_UNAVAILABLE
+          : SNAP_PHOTO_UNREADABLE,
+      );
+      setStage("error");
     },
     [runEstimate, slot],
   );
@@ -154,6 +177,7 @@ export function SnapAISheetContainer() {
   const onChooseAnother = useCallback(async () => {
     if (!online) {
       // AI calls are online-only: don't open the camera or library.
+      requestIdRef.current += 1;
       setErrorMessage(OFFLINE);
       setStage("error");
       return;

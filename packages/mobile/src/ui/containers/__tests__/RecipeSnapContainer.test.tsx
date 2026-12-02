@@ -1,6 +1,6 @@
 import { act, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { useCameraPermissions } from "expo-camera";
+import { ActionSheetIOS } from "react-native";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -8,6 +8,8 @@ import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-s
 import type { AuthSession } from "@/domain/ports/auth.port";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
+import { useAddRecipeMenu } from "@/state/add-recipe-menu";
+import type { SnapStart } from "@/state/fuel-sheets";
 import { useRecipeDraft } from "@/state/recipe-draft";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { RecipeSnapPresenterProps } from "@/ui/presenters/RecipeSnapPresenter";
@@ -16,69 +18,29 @@ import { RecipeSnapContainer } from "../RecipeSnapContainer";
 const mockProbe: { last: RecipeSnapPresenterProps | null } = { last: null };
 
 jest.mock("@/ui/presenters/RecipeSnapPresenter", () => {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factories are hoisted above ES imports; require() is the only option here.
-  const { CameraView } = require("expo-camera");
   function MockRecipeSnapPresenter(props: RecipeSnapPresenterProps) {
     mockProbe.last = props;
-    // Mirrors the real presenter: the camera only mounts in the capture
-    // stage AND once permission is granted — lets a test exercise the
-    // container's `!cameraRef.current` defensive branch by denying
-    // permission (see "does nothing on shutter press without permission").
-    return props.stage === "capture" && props.hasPermission ? (
-      <CameraView ref={props.cameraRef} />
-    ) : null;
+    return null;
   }
   return { RecipeSnapPresenter: MockRecipeSnapPresenter };
 });
 
-jest.mock("expo-camera", () => {
-  /* eslint-disable @typescript-eslint/no-require-imports -- jest.mock factories are hoisted above ES imports; require() is the only option here. */
-  const React = require("react");
-  const { View } = require("react-native");
-  /* eslint-enable @typescript-eslint/no-require-imports */
-  const takePictureAsync = jest.fn(async () => ({
-    uri: "file://captured.jpg",
-  }));
-  const CameraView = React.forwardRef(function MockCameraView(
-    props: Record<string, unknown>,
-    ref: React.Ref<unknown>,
-  ) {
-    React.useImperativeHandle(ref, () => ({ takePictureAsync }));
-    return React.createElement(View, {
-      testID: (props.testID as string) ?? "camera-view",
-    });
-  });
-  return {
-    __esModule: true,
-    CameraView,
-    __takePictureAsync: takePictureAsync,
-    useCameraPermissions: jest.fn(() => [
-      { granted: true, canAskAgain: true, status: "granted" },
-      jest.fn(async () => ({ granted: true, status: "granted" })),
-    ]),
-  };
-});
-
 jest.mock("expo-image-picker", () => ({
+  requestCameraPermissionsAsync: jest.fn(),
   requestMediaLibraryPermissionsAsync: jest.fn(),
+  launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
 }));
-
 jest.mock("expo-image-manipulator", () => ({
   manipulateAsync: jest.fn(),
   SaveFormat: { JPEG: "jpeg" },
 }));
+jest.mock("@/lib/nativePermissionQueue", () => ({
+  runNativePermissionRequest: (fn: () => Promise<unknown>) => fn(),
+}));
 
-const mockedPicker = ImagePicker as jest.Mocked<typeof ImagePicker>;
-const mockedManipulator = ImageManipulator as jest.Mocked<
-  typeof ImageManipulator
->;
-const mockedUseCameraPermissions = useCameraPermissions as jest.Mock;
-
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { __takePictureAsync: mockTakePicture } = require("expo-camera") as {
-  __takePictureAsync: jest.Mock;
-};
+const picker = ImagePicker as jest.Mocked<typeof ImagePicker>;
+const manipulate = ImageManipulator.manipulateAsync as jest.Mock;
 
 const mockRouterBack = jest.fn();
 const mockRouterReplace = jest.fn();
@@ -108,6 +70,11 @@ jest.mock("@/ui/hooks/useNutritionAiGate", () => ({
   headers: { get: () => null },
   json: async () => ({ data: {} }),
 }));
+
+const PHOTO_START: SnapStart = {
+  kind: "photo",
+  photo: { base64: "BASE64DATA", mediaType: "image/jpeg" },
+};
 
 function makeAdapters(online = true): {
   adapters: Adapters;
@@ -159,77 +126,88 @@ function Wrapper({
   return <AdapterProvider adapters={adapters}>{children}</AdapterProvider>;
 }
 
-describe("RecipeSnapContainer", () => {
+/** Mount the screen as the Add-recipe menu leaves it: with `start` set. */
+function mount(
+  start: SnapStart | null,
+  online = true,
+  prepare: (api: InMemoryApiAdapter) => void = () => {},
+) {
+  act(() => useAddRecipeMenu.getState().setSnapStart(start));
+  const made = makeAdapters(online);
+  prepare(made.api);
+  const view = render(
+    <Wrapper adapters={made.adapters}>
+      <RecipeSnapContainer />
+    </Wrapper>,
+  );
+  return { ...made, view };
+}
+
+/** Answer the iOS action sheet with this button index. */
+function answerSheet(index: number) {
+  return jest
+    .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+    .mockImplementation((_options, callback) => callback(index));
+}
+
+/** Each extraction waits until the test resolves it. */
+function deferExtracts(api: InMemoryApiAdapter) {
+  const pending: (() => Promise<void>)[] = [];
+  const real = api.extractRecipeFromPhoto.bind(api);
+  jest.spyOn(api, "extractRecipeFromPhoto").mockImplementation(
+    (input) =>
+      new Promise((resolve) => {
+        pending.push(() => real(input).then(resolve));
+      }),
+  );
+  return pending;
+}
+
+describe("RecipeSnapContainer (PER-165: no capture screen)", () => {
   beforeEach(() => {
     mockProbe.last = null;
     jest.clearAllMocks();
+    jest.restoreAllMocks();
     mockAiGate.allowed = true;
-    mockTakePicture.mockResolvedValue({ uri: "file://captured.jpg" });
-    mockedManipulator.manipulateAsync.mockResolvedValue({
-      uri: "file://manipulated.jpg",
-      width: 1080,
-      height: 1440,
-      base64: "BASE64DATA",
+    picker.requestCameraPermissionsAsync.mockResolvedValue({
+      granted: true,
     } as never);
+    picker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+      granted: true,
+    } as never);
+    picker.launchCameraAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file://cam.jpg", width: 3024, height: 4032 }],
+    } as never);
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file://lib.jpg", width: 3024, height: 4032 }],
+    } as never);
+    manipulate.mockResolvedValue({ uri: "file://s.jpg", base64: "NEWPHOTO" });
     useRecipeDraft.getState().clear();
   });
 
-  it("starts in the capture stage", () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    expect(mockProbe.last?.stage).toBe("capture");
-    expect(mockProbe.last?.offline).toBe(false);
-  });
-
-  it("marks offline when the device has no connection", () => {
-    const { adapters } = makeAdapters(false);
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    expect(mockProbe.last?.offline).toBe(true);
-  });
-
-  it("shutter press captures, downscales, and calls extractRecipeFromPhoto, then seeds the draft + navigates", async () => {
-    const { adapters, api } = makeAdapters();
-    api.extractedRecipe = {
-      title: "Shakshuka",
-      servings: 4,
-      timeMinutes: 30,
-      ingredients: [{ name: "Eggs", quantity: 4, unit: null }],
-      steps: ["Cook it"],
-      confidence: 0.9,
-      notes: null,
-    };
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-
-    await act(async () => {
-      mockProbe.last!.onShutterPress();
+  it("a photo goes straight to extracting, then seeds the draft and opens the create form", async () => {
+    const { api } = mount(PHOTO_START, true, (a) => {
+      a.extractedRecipe = {
+        title: "Shakshuka",
+        servings: 4,
+        timeMinutes: 30,
+        ingredients: [{ name: "Eggs", quantity: 4, unit: null }],
+        steps: ["Cook it"],
+        confidence: 0.9,
+        notes: null,
+      };
     });
-
-    expect(mockTakePicture).toHaveBeenCalled();
-    expect(mockedManipulator.manipulateAsync).toHaveBeenCalledWith(
-      "file://captured.jpg",
-      [{ resize: { width: 1080 } }],
-      expect.objectContaining({ compress: 0.7, base64: true }),
-    );
-    expect(api.extractRecipeFromPhotoCalls).toEqual([
-      { imageBase64: "BASE64DATA", mediaType: "image/jpeg" },
-    ]);
+    expect(mockProbe.last?.stage).toBe("extracting");
     await waitFor(() =>
       expect(mockRouterReplace).toHaveBeenCalledWith(
         "/(app)/fuel/recipe-create",
       ),
     );
+    expect(api.extractRecipeFromPhotoCalls).toEqual([
+      { imageBase64: "BASE64DATA", mediaType: "image/jpeg" },
+    ]);
     expect(useRecipeDraft.getState().seed).toEqual({
       title: "Shakshuka",
       servings: 4,
@@ -237,327 +215,304 @@ describe("RecipeSnapContainer", () => {
       ingredients: [{ name: "Eggs", quantity: 4, unit: null }],
       source: "snap",
     });
+    // The hand-over is used once: a later visit never reuses the photo.
+    expect(useAddRecipeMenu.getState().snapStart).toBeNull();
   });
 
-  it("does nothing on shutter press when the camera hasn't mounted (no permission yet)", async () => {
-    mockedUseCameraPermissions.mockReturnValueOnce([
-      { granted: false, canAskAgain: true, status: "denied" },
-      jest.fn(),
-    ]);
-    const { adapters, api } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    expect(mockProbe.last?.hasPermission).toBe(false);
-    await act(async () => {
-      mockProbe.last!.onShutterPress();
+  it("a recipe with no steps seeds null instructions", async () => {
+    mount(PHOTO_START, true, (a) => {
+      a.extractedRecipe = { ...a.extractedRecipe, steps: [] };
     });
-    expect(mockTakePicture).not.toHaveBeenCalled();
-    expect(api.extractRecipeFromPhotoCalls).toHaveLength(0);
-  });
-
-  it("hasPermission is false while the permission probe hasn't resolved yet", () => {
-    mockedUseCameraPermissions.mockReturnValueOnce([null, jest.fn()]);
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    expect(mockProbe.last?.hasPermission).toBe(false);
-  });
-
-  it("onShutterPress does nothing when takePictureAsync returns no uri", async () => {
-    mockTakePicture.mockResolvedValueOnce({ uri: undefined } as never);
-    const { adapters, api } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    await act(async () => {
-      mockProbe.last!.onShutterPress();
-    });
-    expect(mockedManipulator.manipulateAsync).not.toHaveBeenCalled();
-    expect(api.extractRecipeFromPhotoCalls).toHaveLength(0);
-  });
-
-  it("onShutterPress does nothing when the downscale yields no base64", async () => {
-    mockedManipulator.manipulateAsync.mockResolvedValueOnce({
-      uri: "file://manipulated.jpg",
-      width: 1080,
-      height: 1440,
-      base64: undefined,
-    } as never);
-    const { adapters, api } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    await act(async () => {
-      mockProbe.last!.onShutterPress();
-    });
-    expect(api.extractRecipeFromPhotoCalls).toHaveLength(0);
+    await waitFor(() => expect(mockRouterReplace).toHaveBeenCalled());
+    expect(useRecipeDraft.getState().seed?.instructions).toBeNull();
   });
 
   it("shows the unreadable message on 422", async () => {
-    const { adapters, api } = makeAdapters();
-    api.nextRecipeAiError = { status: 422, message: "ai_unreadable" };
+    act(() => useAddRecipeMenu.getState().setSnapStart(PHOTO_START));
+    const made = makeAdapters();
+    made.api.nextRecipeAiError = { status: 422, message: "ai_unreadable" };
     render(
-      <Wrapper adapters={adapters}>
+      <Wrapper adapters={made.adapters}>
         <RecipeSnapContainer />
       </Wrapper>,
     );
-    await act(async () => {
-      mockProbe.last!.onShutterPress();
-    });
     await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
     expect(mockProbe.last?.errorMessage).toMatch(/Couldn't read a recipe/);
   });
 
-  it("shows the daily-limit message on 429", async () => {
-    const { adapters, api } = makeAdapters();
-    api.nextRecipeAiError = { status: 429, message: "ai_daily_limit" };
+  it("shows the daily-limit message on 429, and the generic copy otherwise", async () => {
+    act(() => useAddRecipeMenu.getState().setSnapStart(PHOTO_START));
+    const made = makeAdapters();
+    made.api.nextRecipeAiError = { status: 429, message: "ai_daily_limit" };
     render(
-      <Wrapper adapters={adapters}>
+      <Wrapper adapters={made.adapters}>
         <RecipeSnapContainer />
       </Wrapper>,
     );
-    await act(async () => {
-      mockProbe.last!.onShutterPress();
-    });
     await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
     expect(mockProbe.last?.errorMessage).toMatch(/Daily AI limit/);
-  });
 
-  it("does not fire the AI call when the gate denies (defensive re-guard)", async () => {
-    mockAiGate.allowed = false;
-    const { adapters, api } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    await act(async () => {
-      mockProbe.last!.onShutterPress();
-    });
-    expect(api.extractRecipeFromPhotoCalls).toHaveLength(0);
-    expect(mockProbe.last?.stage).toBe("capture");
-  });
-
-  it("does not fire the AI call when offline (defensive re-guard)", async () => {
-    const { adapters, api } = makeAdapters(false);
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    await act(async () => {
-      mockProbe.last!.onShutterPress();
-    });
-    expect(api.extractRecipeFromPhotoCalls).toHaveLength(0);
-  });
-
-  it("onRetry re-sends the last photo", async () => {
-    const { adapters, api } = makeAdapters();
-    api.nextRecipeAiError = { status: 503, message: "ai_unavailable" };
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    await act(async () => {
-      mockProbe.last!.onShutterPress();
-    });
-    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
-
-    api.nextRecipeAiError = null;
-    api.extractedRecipe = {
-      title: "Retry recipe",
-      servings: null,
-      timeMinutes: null,
-      ingredients: [],
-      steps: [],
-      confidence: 0.5,
-      notes: null,
-    };
+    made.api.nextRecipeAiError = { status: 503, message: "ai_unavailable" };
     await act(async () => {
       mockProbe.last!.onRetry();
     });
-    await waitFor(() =>
-      expect(mockRouterReplace).toHaveBeenCalledWith(
-        "/(app)/fuel/recipe-create",
-      ),
+    expect(mockProbe.last?.errorMessage).toBe(
+      "Couldn't read this photo — try again.",
     );
-    expect(api.extractRecipeFromPhotoCalls).toHaveLength(2);
   });
 
-  it("onRetry with no prior capture falls back to the capture stage (no AI call)", () => {
-    const { adapters, api } = makeAdapters();
+  it("Retry re-sends the same photo without the camera or library", async () => {
+    act(() => useAddRecipeMenu.getState().setSnapStart(PHOTO_START));
+    const made = makeAdapters();
+    made.api.nextRecipeAiError = { status: 422, message: "ai_unreadable" };
     render(
-      <Wrapper adapters={adapters}>
+      <Wrapper adapters={made.adapters}>
         <RecipeSnapContainer />
       </Wrapper>,
     );
-    act(() => mockProbe.last!.onRetry());
-    expect(mockProbe.last?.stage).toBe("capture");
-    expect(api.extractRecipeFromPhotoCalls).toHaveLength(0);
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    made.api.nextRecipeAiError = null;
+    const sheet = jest.spyOn(ActionSheetIOS, "showActionSheetWithOptions");
+    await act(async () => {
+      mockProbe.last!.onRetry();
+    });
+    await waitFor(() => expect(mockRouterReplace).toHaveBeenCalled());
+    expect(made.api.extractRecipeFromPhotoCalls).toHaveLength(2);
+    expect(made.api.extractRecipeFromPhotoCalls[1]?.imageBase64).toBe(
+      "BASE64DATA",
+    );
+    expect(sheet).not.toHaveBeenCalled();
+    expect(picker.launchCameraAsync).not.toHaveBeenCalled();
+    expect(picker.launchImageLibraryAsync).not.toHaveBeenCalled();
   });
 
-  it("onRequestPermission does not throw", async () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
+  it("a refused camera opens at the denied stage", () => {
+    mount({ kind: "cameraDenied" });
+    expect(mockProbe.last?.stage).toBe("permission");
+  });
+
+  it("denied stage: Enable camera asks again and opens the camera once allowed", async () => {
+    const { api } = mount({ kind: "cameraDenied" });
     await act(async () => {
       mockProbe.last!.onRequestPermission();
     });
-    expect(mockProbe.last).not.toBeNull();
+    expect(picker.requestCameraPermissionsAsync).toHaveBeenCalled();
+    expect(picker.launchCameraAsync).toHaveBeenCalled();
+    // Same downscale as the Snap sheet: long edge 1080, JPEG 0.7.
+    expect(manipulate).toHaveBeenCalledWith(
+      "file://cam.jpg",
+      [{ resize: { height: 1080 } }],
+      expect.objectContaining({ compress: 0.7, base64: true }),
+    );
+    await waitFor(() => expect(mockRouterReplace).toHaveBeenCalled());
+    expect(api.extractRecipeFromPhotoCalls[0]?.imageBase64).toBe("NEWPHOTO");
   });
 
-  it("onChooseAnother resets to the capture stage", async () => {
-    const { adapters, api } = makeAdapters();
-    api.nextRecipeAiError = { status: 422, message: "ai_unreadable" };
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    await act(async () => {
-      mockProbe.last!.onShutterPress();
-    });
-    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
-    act(() => mockProbe.last!.onChooseAnother());
-    expect(mockProbe.last?.stage).toBe("capture");
-  });
-
-  it("onPickFromLibrary captures from the library when picker succeeds", async () => {
-    const { adapters, api } = makeAdapters();
-    api.extractedRecipe = {
-      title: "Library recipe",
-      servings: 2,
-      timeMinutes: null,
-      ingredients: [],
-      steps: [],
-      confidence: 0.8,
-      notes: null,
-    };
-    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: true,
-    } as never);
-    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
-      canceled: false,
-      assets: [{ uri: "file://library.jpg" }],
-    } as never);
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
-    await act(async () => {
-      mockProbe.last!.onPickFromLibrary();
-    });
-    await waitFor(() =>
-      expect(api.extractRecipeFromPhotoCalls).toHaveLength(1),
-    );
-  });
-
-  it("onPickFromLibrary does nothing when library permission is denied", async () => {
-    const { adapters, api } = makeAdapters();
-    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+  it("denied stage: refused again stays on the denied stage", async () => {
+    picker.requestCameraPermissionsAsync.mockResolvedValue({
       granted: false,
     } as never);
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
+    const { api } = mount({ kind: "cameraDenied" });
     await act(async () => {
-      mockProbe.last!.onPickFromLibrary();
+      mockProbe.last!.onRequestPermission();
     });
+    expect(mockProbe.last?.stage).toBe("permission");
     expect(api.extractRecipeFromPhotoCalls).toHaveLength(0);
-    expect(mockedPicker.launchImageLibraryAsync).not.toHaveBeenCalled();
   });
 
-  it("onPickFromLibrary does nothing when the picker is cancelled", async () => {
-    const { adapters, api } = makeAdapters();
-    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: true,
-    } as never);
-    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
+  it("denied stage: Choose from library instead picks and extracts; a cancel stays put", async () => {
+    picker.launchImageLibraryAsync.mockResolvedValueOnce({
       canceled: true,
     } as never);
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
+    const { api } = mount({ kind: "cameraDenied" });
     await act(async () => {
       mockProbe.last!.onPickFromLibrary();
     });
-    expect(api.extractRecipeFromPhotoCalls).toHaveLength(0);
+    expect(mockProbe.last?.stage).toBe("permission");
+    await act(async () => {
+      mockProbe.last!.onPickFromLibrary();
+    });
+    await waitFor(() => expect(mockRouterReplace).toHaveBeenCalled());
+    expect(api.extractRecipeFromPhotoCalls).toHaveLength(1);
   });
 
-  it("onPickFromLibrary does nothing when the picked asset has no uri", async () => {
-    const { adapters, api } = makeAdapters();
-    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: true,
-    } as never);
-    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
-      canceled: false,
-      assets: [{ uri: undefined }],
-    } as never);
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
+  it("in-screen capture re-checks the AI gate and the connection (defensive re-guard)", async () => {
+    mockAiGate.allowed = false;
+    mount({ kind: "cameraDenied" });
     await act(async () => {
+      mockProbe.last!.onRequestPermission();
       mockProbe.last!.onPickFromLibrary();
     });
-    expect(mockedManipulator.manipulateAsync).not.toHaveBeenCalled();
-    expect(api.extractRecipeFromPhotoCalls).toHaveLength(0);
+    expect(picker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
+    expect(picker.launchImageLibraryAsync).not.toHaveBeenCalled();
   });
 
-  it("onPickFromLibrary does nothing when the downscale yields no base64", async () => {
-    const { adapters, api } = makeAdapters();
-    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: true,
-    } as never);
-    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
-      canceled: false,
-      assets: [{ uri: "file://library.jpg" }],
-    } as never);
-    mockedManipulator.manipulateAsync.mockResolvedValueOnce({
-      uri: "file://manipulated.jpg",
-      width: 1080,
-      height: 1440,
-      base64: undefined,
-    } as never);
+  it("passes the live offline flag (the denied stage shows the offline copy)", () => {
+    mount({ kind: "cameraDenied" }, false);
+    expect(mockProbe.last?.offline).toBe(true);
+  });
+
+  it("a camera that couldn't open shows the error; Retry offers the choice", async () => {
+    const { api } = mount({ kind: "cameraUnavailable" });
+    expect(mockProbe.last?.stage).toBe("error");
+    expect(mockProbe.last?.errorMessage).toBe(
+      "Couldn't open the camera — try the photo library.",
+    );
+    const sheet = answerSheet(1);
+    await act(async () => {
+      mockProbe.last!.onRetry();
+    });
+    expect(sheet).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockRouterReplace).toHaveBeenCalled());
+    expect(api.extractRecipeFromPhotoCalls).toHaveLength(1);
+  });
+
+  it("an unreadable photo opens at the error with the unreadable copy", () => {
+    mount({ kind: "photoUnreadable" });
+    expect(mockProbe.last?.stage).toBe("error");
+    expect(mockProbe.last?.errorMessage).toBe(
+      "Couldn't read this photo — try another one.",
+    );
+  });
+
+  it("Choose another photo: the choice over the screen; cancel stays on the error", async () => {
+    act(() => useAddRecipeMenu.getState().setSnapStart(PHOTO_START));
+    const made = makeAdapters();
+    made.api.nextRecipeAiError = { status: 422, message: "ai_unreadable" };
     render(
-      <Wrapper adapters={adapters}>
+      <Wrapper adapters={made.adapters}>
         <RecipeSnapContainer />
       </Wrapper>,
     );
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    answerSheet(2);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+    });
+    expect(mockProbe.last?.stage).toBe("error");
+    expect(picker.launchCameraAsync).not.toHaveBeenCalled();
+
+    made.api.nextRecipeAiError = null;
+    answerSheet(0);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+    });
+    await waitFor(() => expect(mockRouterReplace).toHaveBeenCalled());
+    expect(made.api.extractRecipeFromPhotoCalls[1]?.imageBase64).toBe(
+      "NEWPHOTO",
+    );
+  });
+
+  it("Choose another photo: a refused camera shows the denied stage; a broken one the camera error", async () => {
+    mount({ kind: "photoUnreadable" });
+    picker.requestCameraPermissionsAsync.mockResolvedValueOnce({
+      granted: false,
+    } as never);
+    answerSheet(0);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+    });
+    expect(mockProbe.last?.stage).toBe("permission");
+    picker.launchCameraAsync.mockRejectedValueOnce(new Error("no camera"));
+    await act(async () => {
+      mockProbe.last!.onRequestPermission();
+    });
+    expect(mockProbe.last?.errorMessage).toBe(
+      "Couldn't open the camera — try the photo library.",
+    );
+  });
+
+  it("a downscale that throws in the screen shows the unreadable error, not a rejection", async () => {
+    mount({ kind: "cameraDenied" });
+    manipulate.mockRejectedValue(new Error("out of memory"));
     await act(async () => {
       mockProbe.last!.onPickFromLibrary();
     });
-    expect(api.extractRecipeFromPhotoCalls).toHaveLength(0);
+    expect(mockProbe.last?.stage).toBe("error");
+    expect(mockProbe.last?.errorMessage).toBe(
+      "Couldn't read this photo — try another one.",
+    );
+  });
+
+  it("Choose another photo offline: no choice, camera or library — the offline copy", async () => {
+    mount({ kind: "photoUnreadable" }, false);
+    const sheet = jest.spyOn(ActionSheetIOS, "showActionSheetWithOptions");
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+    });
+    expect(sheet).not.toHaveBeenCalled();
+    expect(picker.launchCameraAsync).not.toHaveBeenCalled();
+    expect(mockProbe.last?.stage).toBe("error");
+    expect(mockProbe.last?.errorMessage).toBe(
+      "Snap needs a connection — try again once you’re back online, or enter the recipe manually.",
+    );
+  });
+
+  it("a second in-screen tap while capturing is ignored", async () => {
+    mount({ kind: "cameraDenied" });
+    act(() => {
+      mockProbe.last!.onPickFromLibrary();
+    });
+    await act(async () => {
+      mockProbe.last!.onPickFromLibrary();
+    });
+    expect(picker.launchImageLibraryAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it("opened with nothing to show (no hand-over), it goes back", () => {
+    mount(null);
+    expect(mockRouterBack).toHaveBeenCalledTimes(1);
   });
 
   it("Back routes back", () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <RecipeSnapContainer />
-      </Wrapper>,
-    );
+    mount({ kind: "cameraDenied" });
     act(() => mockProbe.last!.onBack());
     expect(mockRouterBack).toHaveBeenCalledTimes(1);
+  });
+
+  describe("late extractions (Inspector Brad, #608)", () => {
+    it("an extraction finishing after leaving the screen neither seeds nor navigates", async () => {
+      act(() => useAddRecipeMenu.getState().setSnapStart(PHOTO_START));
+      const made = makeAdapters();
+      const pending = deferExtracts(made.api);
+      const view = render(
+        <Wrapper adapters={made.adapters}>
+          <RecipeSnapContainer />
+        </Wrapper>,
+      );
+      expect(pending).toHaveLength(1);
+      view.unmount();
+      await act(async () => {
+        await pending[0]!();
+      });
+      expect(mockRouterReplace).not.toHaveBeenCalled();
+      expect(useRecipeDraft.getState().seed).toBeNull();
+    });
+
+    it("a newer photo supersedes an earlier extraction still in flight", async () => {
+      act(() => useAddRecipeMenu.getState().setSnapStart(PHOTO_START));
+      const made = makeAdapters();
+      const pending = deferExtracts(made.api);
+      render(
+        <Wrapper adapters={made.adapters}>
+          <RecipeSnapContainer />
+        </Wrapper>,
+      );
+      answerSheet(1);
+      await act(async () => {
+        mockProbe.last!.onChooseAnother();
+      });
+      expect(pending).toHaveLength(2);
+      made.api.nextRecipeAiError = { status: 422, message: "ai_unreadable" };
+      await act(async () => {
+        await pending[0]!();
+      });
+      expect(mockProbe.last?.stage).toBe("extracting");
+      made.api.nextRecipeAiError = null;
+      await act(async () => {
+        await pending[1]!();
+      });
+      expect(mockRouterReplace).toHaveBeenCalledTimes(1);
+    });
   });
 });
