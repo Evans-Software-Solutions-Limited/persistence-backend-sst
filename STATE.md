@@ -1,5 +1,50 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-02 — Staging launch crash: Metro loads TypeBox's CJS build (branch `claude/fix-staging-launch-crash`)
+
+Mobile config only (`packages/mobile/metro.config.js` plus a test). No native,
+package, version, app.json, backend or migration change. No EAS build or OTA
+was run.
+
+- **Crash:** iOS staging builds 33 and 34, plus builds 29 and 32 once they
+  downloaded staging OTA `389de9f1-…`, abort about 250 ms after launch. The
+  .ips shows expo-updates `ErrorRecovery.crash()` re-raising a fatal JS error.
+  Sentry PERSISTENCE-MOBILE-E has it: `TypeError: Cannot read property
+  'defineProperty' of undefined`, thrown at module init from
+  `assignProgramForms.ts` → `@sinclair/typebox` → `build/esm/type/object/object.mjs`.
+- **Cause:** with package exports, Metro resolves an ESM `import` through the
+  `import` condition, which for TypeBox is `build/esm`. `object.mjs` declares
+  `export var Object = _Object`. After Babel's ESM-to-CJS transform, the
+  module's first line, `Object.defineProperty(exports, "__esModule", …)`,
+  reads the hoisted local `var Object`, which is still undefined. Jest uses
+  the `require` condition (`build/cjs`), so CI never saw it. The bug arrived
+  with PER-147 (#566, react-hook-form + TypeBox) and is not in production
+  build 55.
+- **Fix:** a `resolver.resolveRequest` rule resolves every
+  `@sinclair/typebox[/…]` specifier with `isESMImport: false`, so Metro takes
+  the `require` (CJS) export. The bundle now holds a single copy of TypeBox;
+  `@hookform/resolvers/typebox` already reached the CJS build.
+- **Evidence:** release export (`expo export --platform ios --no-bytecode`) at
+  333028e, evaluated in Node:
+  - Before the fix, requiring `assignProgramForms` threw the Sentry TypeError,
+    and 15 of the 16 bundle modules that import TypeBox threw.
+  - After the fix, `assignProgramForms` builds `assignProgramSchema`, and all
+    16 TypeBox-importing modules evaluate.
+  - The `var Object = _Object` ESM module is gone from the bundle.
+- **Test:** `__tests__/metro.typebox.test.ts` collects every TypeBox
+  specifier used by `src/`, `app/` and `@hookform/resolvers/typebox`. It
+  asserts each one is re-resolved as a `require` and that its `require` export
+  is a `build/cjs` file, and that other modules pass through untouched. Without
+  the rule, the 4 re-resolve cases and the pass-through case fail.
+- **Still open:**
+  - Every build shares runtime `1.2.0` (`runtimeVersion: appVersion`), and the
+    native screen-orientation module shipped without a version bump. Any 1.2.0
+    staging OTA reaches all of these binaries.
+  - Phones that downloaded OTA `389de9f1` keep launching it, because it is
+    newer than their embedded bundle, until a fixed OTA or build replaces it
+    or the app is deleted.
+  - A device build is needed to confirm launch.
+
 ### 2026-12-01 — Mobile performance: FlashList sweep, row memo, expo-image, ≤ 800 KB uploads, spec 12.5 + 12.6 ([PER-163](https://linear.app/evans-software-solutions/issue/PER-163); branch `claude/per-163-mobile-performance`)
 
 Mobile only (`packages/mobile`). No backend, endpoint, migration, native,
