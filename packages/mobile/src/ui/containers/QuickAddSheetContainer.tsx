@@ -9,6 +9,7 @@ import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
 import { useLogEntry } from "@/ui/hooks/useLogEntry";
 import { useNutritionAiGate } from "@/ui/hooks/useNutritionAiGate";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useSnapPhotoCapture } from "@/ui/hooks/useSnapPhotoCapture";
 import {
   useAiDraftItems,
   draftItemsFromEstimate,
@@ -39,8 +40,9 @@ import {
  * <QuickAddSheetContainer> — the per-meal Quick-add menu (fuel-sheets.jsx
  * QuickAddSheet). Surfaces "same as yesterday" (re-logs yesterday's entries for
  * the slot), saved meals (one-tap log), and the new-food action tiles. The
- * Search tile opens a functional food-search stage. Snap hands off to the
- * root-mounted Snap sheet (gate-checked here); "Or describe it…" is the
+ * Search tile opens a functional food-search stage. Snap (gate-checked here)
+ * closes this sheet and runs the one-tap camera/library choice, then the
+ * root-mounted Snap sheet opens with the photo (PER-165); "Or describe it…" is the
  * M9.5 STORY-012 free-text AI flow, sharing the same `useAiDraftItems`
  * confirm logic and <AiDraftConfirmPresenter> UI as the Snap sheet. Scan
  * hands off to the barcode sheet.
@@ -63,7 +65,7 @@ export function QuickAddSheetContainer() {
   const activeDate = useFuelSheets((s) => s.date);
   const close = useFuelSheets((s) => s.close);
   const openScan = useFuelSheets((s) => s.openScan);
-  const openSnap = useFuelSheets((s) => s.openSnap);
+  const { start: startSnap } = useSnapPhotoCapture();
   const notifyMutated = useFuelSheets((s) => s.notifyMutated);
   const visible = sheet === "quickAdd";
 
@@ -315,9 +317,14 @@ export function QuickAddSheetContainer() {
       onSnap={() => {
         if (!online) return;
         if (aiGate.allowed) {
-          // Handoff to the Snap sheet, mirroring the Scan handoff above — no
-          // explicit close() here either.
-          openSnap(slot);
+          // PER-165: one tap → Take photo / Choose from photo library. This
+          // sheet closes first, so cancelling the choice, camera or library
+          // leaves nothing open; the Snap sheet opens once there is a photo.
+          // `close()` clears the store's meal, so carry it over explicitly
+          // (the handoff keeps the meal, Inspector Brad #550).
+          const userMealId = useFuelSheets.getState().userMealId;
+          close();
+          void startSnap(slot, userMealId);
           return;
         }
         aiGate.gateProps.onUpgrade();

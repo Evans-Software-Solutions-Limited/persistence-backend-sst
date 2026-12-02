@@ -1,5 +1,4 @@
 import { useEffect } from "react";
-import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import Animated, {
   useAnimatedStyle,
@@ -9,7 +8,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
-import { IconCamera, IconClipboard, IconSparkles } from "@/ui/components/icons";
+import { IconSparkles } from "@/ui/components/icons";
 import type { MealSlot } from "@/domain/models/nutrition";
 import {
   AiDraftConfirmPresenter,
@@ -18,10 +17,13 @@ import {
 
 /**
  * <SnapAISheetPresenter> — M9.5 Tier B AI photo recognition sheet
- * (fuel-sheets.jsx SnapSheet). State machine: capture → recognizing →
- * confirm → added, plus an `error` state for 422/503 failures. Pure: all
- * state/handlers are props; the container owns the camera, downscale/
- * compress, the AI call, and the per-item log commands. The confirm/added
+ * (fuel-sheets.jsx SnapSheet). State machine: recognizing → confirm →
+ * added, plus an `error` state for 422/503 failures and a `permission` state
+ * when camera access was refused. PER-165 (Brad, 2 Dec): the capture stage
+ * (camera frame, shutter, library button, framing hint) is gone — the camera
+ * or library opens from the entry point's one tap, before this sheet. Pure:
+ * all state/handlers are props; the container owns the AI call and the
+ * per-item log commands. The confirm/added
  * stages delegate to the shared <AiDraftConfirmPresenter> — the same UI the
  * Quick-add free-text ("Or describe it…") flow uses.
  *
@@ -31,7 +33,7 @@ import {
  */
 
 export type SnapStage =
-  | "capture"
+  | "permission"
   | "recognizing"
   | "confirm"
   | "added"
@@ -44,12 +46,12 @@ export type SnapAISheetProps = {
   visible: boolean;
   onClose: () => void;
   stage: SnapStage;
-  /** True when the device is offline — disables the capture affordances. */
+  /** True when the device is offline — the permission stage shows the
+   * offline copy instead of its camera buttons. */
   offline: boolean;
-  hasPermission: boolean;
+  /** Permission stage: ask for camera access again, then open the camera. */
   onRequestPermission: () => void;
-  /** Opens the phone's own camera (PER-132); the container owns it. */
-  onShutterPress: () => void;
+  /** Permission stage: open the photo library instead. */
   onPickFromLibrary: () => void;
   /** Draft items for the confirm/added stages. */
   items: readonly SnapDraftItem[];
@@ -121,19 +123,13 @@ function RecognizingOverlay() {
   );
 }
 
-function CaptureStage({
+function PermissionStage({
   offline,
-  hasPermission,
   onRequestPermission,
-  onShutterPress,
   onPickFromLibrary,
 }: Pick<
   SnapAISheetProps,
-  | "offline"
-  | "hasPermission"
-  | "onRequestPermission"
-  | "onShutterPress"
-  | "onPickFromLibrary"
+  "offline" | "onRequestPermission" | "onPickFromLibrary"
 >) {
   if (offline) {
     return (
@@ -145,103 +141,31 @@ function CaptureStage({
     );
   }
 
-  if (!hasPermission) {
-    return (
-      <View gap={16} testID="snap-permission">
-        <Text fontFamily="$body" fontSize={14} color="$text2">
-          Persistence needs camera access to snap a photo of your meal.
-        </Text>
-        <Btn
-          variant="filled"
-          tone="gold"
-          size="lg"
-          full
-          onPress={onRequestPermission}
-          testID="snap-grant"
-        >
-          Enable camera
-        </Btn>
-        <Btn
-          variant="outline"
-          tone="gold"
-          size="md"
-          full
-          onPress={onPickFromLibrary}
-          testID="snap-pick-library-no-permission"
-        >
-          Choose from library instead
-        </Btn>
-      </View>
-    );
-  }
-
   return (
-    <View gap={14}>
-      <View
-        borderRadius={16}
-        overflow="hidden"
-        backgroundColor="$bg"
-        borderColor="$border2"
-        borderWidth={1}
-        testID="snap-camera-wrap"
-        style={{ aspectRatio: 4 / 3, position: "relative" }}
+    <View gap={16} testID="snap-permission">
+      <Text fontFamily="$body" fontSize={14} color="$text2">
+        Persistence needs camera access to snap a photo of your meal.
+      </Text>
+      <Btn
+        variant="filled"
+        tone="gold"
+        size="lg"
+        full
+        onPress={onRequestPermission}
+        testID="snap-grant"
       >
-        <View
-          flex={1}
-          alignItems="center"
-          justifyContent="center"
-          testID="snap-camera"
-        >
-          <IconCamera size={40} color={toneHex("gold").base} />
-        </View>
-        <View
-          position="absolute"
-          bottom={16}
-          left={0}
-          right={0}
-          alignItems="center"
-        >
-          <Pressable
-            testID="snap-shutter"
-            accessibilityRole="button"
-            accessibilityLabel="Take photo"
-            onPress={onShutterPress}
-            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          >
-            <View
-              width={64}
-              height={64}
-              borderRadius={32}
-              backgroundColor="$gold"
-              alignItems="center"
-              justifyContent="center"
-              borderWidth={3}
-              borderColor="rgba(255,255,255,0.4)"
-            >
-              <IconCamera size={26} color={toneHex("gold").ink} />
-            </View>
-          </Pressable>
-        </View>
-      </View>
+        Enable camera
+      </Btn>
       <Btn
         variant="outline"
         tone="gold"
         size="md"
         full
-        icon={<IconClipboard size={16} />}
         onPress={onPickFromLibrary}
-        testID="snap-pick-library"
+        testID="snap-pick-library-no-permission"
       >
-        Choose from photo library
+        Choose from library instead
       </Btn>
-      <Text
-        fontFamily="$body"
-        fontSize={12.5}
-        color="$text3"
-        testID="snap-hint"
-      >
-        Frame your plate. AI works best with good lighting.
-      </Text>
     </View>
   );
 }
@@ -252,9 +176,7 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
     onClose,
     stage,
     offline,
-    hasPermission,
     onRequestPermission,
-    onShutterPress,
     onPickFromLibrary,
     items,
     onToggleItem,
@@ -280,12 +202,10 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
       height={86}
       testID={testID}
     >
-      {stage === "capture" ? (
-        <CaptureStage
+      {stage === "permission" ? (
+        <PermissionStage
           offline={offline}
-          hasPermission={hasPermission}
           onRequestPermission={onRequestPermission}
-          onShutterPress={onShutterPress}
           onPickFromLibrary={onPickFromLibrary}
         />
       ) : stage === "recognizing" ? (

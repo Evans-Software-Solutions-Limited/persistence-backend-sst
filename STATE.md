@@ -1,5 +1,42 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-02 — Snap AI: one tap from the camera button to Take photo / Choose from library ([PER-165](https://linear.app/evans-software-solutions/issue/PER-165); branch `claude/per-165-snap-one-tap`)
+
+Mobile only (`packages/mobile`). No backend, endpoint, migration, native,
+new-package or app.json change. Deliberate UI change from legacy, approved
+by Brad (staging feedback, 2 Dec).
+
+- **New flow:** tapping Snap shows the native choice straight away
+  (iOS `ActionSheetIOS`; Android an `Alert` with the same three buttons, the
+  app's existing pattern in `imagePicker.ts`): Take photo / Choose from photo
+  library / Cancel. The camera or library opens, the photo is downscaled
+  (`resizeToLongEdge` 1080, JPEG 0.7), and only then does the Snap sheet open,
+  straight at analysing → confirm. Cancel at the choice, camera or picker
+  opens nothing.
+- **Shared hook:** `ui/hooks/useSnapPhotoCapture.ts` (choice, permission via
+  `pickImage` + the native permission queue, camera/library, downscale) feeds
+  `openSnap(start, slot, userMealId)`. `fuel-sheets.ts` gains `snapStart`
+  (`photo` / `cameraDenied` / `cameraUnavailable`), cleared on close.
+- **Entry points:** `useMealQuickActions.onSnap` (Fuel quick actions and Add to
+  a meal) and `QuickAddSheetContainer.onSnap`. Quick-add now closes itself
+  before the choice (so Cancel leaves nothing open) and carries its meal over
+  explicitly. Offline and AI-gate checks are unchanged and run before the
+  choice: offline does nothing (button already shows "Snap needs a
+  connection"), a gate refusal calls `gateProps.onUpgrade()`.
+- **Sheet:** the capture stage (camera frame, shutter, library button,
+  "Frame your plate…" hint) is removed. A refused camera opens the existing
+  denied stage (copy unchanged; Enable camera re-asks then opens the camera;
+  Choose from library instead). A camera that can't open shows the existing
+  error copy. Retry re-sends `lastPhotoRef`; "Choose another photo" re-runs
+  the choice over the sheet (offline: the existing offline copy, no camera).
+  `expo-camera`'s `useCameraPermissions` is no longer used by Snap.
+- **Tests:** new `useSnapPhotoCapture.test.tsx`; rewritten
+  `SnapAISheetContainer.test.tsx`; updated presenter, fuel-sheets, Quick-add
+  and fuelLogContainers suites. 100% statements/branches/functions/lines on
+  the hook, Snap container and presenter.
+- **Unverified:** on device (needs a build or OTA). `RecipeSnap` (recipe from
+  a photo) keeps its own capture screen; out of scope.
+
 ### 2026-12-02 — Staging launch crash: Metro loads TypeBox's CJS build (branch `claude/fix-staging-launch-crash`)
 
 Mobile config only (`packages/mobile/metro.config.js` plus a test). No native,

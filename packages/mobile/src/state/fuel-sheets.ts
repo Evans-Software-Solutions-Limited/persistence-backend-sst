@@ -34,6 +34,21 @@ export type FuelSheet =
   | "mealOptions"
   | null;
 
+/** A downscaled Snap photo, ready for `estimateFromPhoto`. */
+export type SnapPhoto = { base64: string; mediaType: "image/jpeg" };
+
+/**
+ * PER-165: how the Snap sheet opens. The camera or library runs BEFORE the
+ * sheet (one tap from the camera button), so the sheet opens with a photo to
+ * analyse, or with the outcome that stopped the camera: camera access refused
+ * (the existing denied stage) or a camera that couldn't open (the error
+ * stage).
+ */
+export type SnapStart =
+  | { kind: "photo"; photo: SnapPhoto }
+  | { kind: "cameraDenied" }
+  | { kind: "cameraUnavailable" };
+
 export interface FuelSheetsState {
   sheet: FuelSheet;
   /** The meal slot a Scan / Quick-add / Snap flow logs into. */
@@ -57,10 +72,16 @@ export interface FuelSheetsState {
   rev: number;
   openScan: (slot?: MealSlot, userMealId?: string | null) => void;
   openQuickAdd: (slot?: MealSlot, userMealId?: string | null) => void;
-  /** M9.5 Tier B — open the AI Snap sheet (photo or, via its free-text CTA
-   * handoff, the "Or describe it…" flow). Gate-checked by the caller before
-   * calling this (aiGate.allowed) — the store itself doesn't re-check. */
-  openSnap: (slot?: MealSlot, userMealId?: string | null) => void;
+  /** M9.5 Tier B — open the AI Snap sheet with what the camera or library
+   * produced (PER-165, `useSnapPhotoCapture`). Gate-checked by the caller
+   * before the camera opens (aiGate.allowed) — the store doesn't re-check. */
+  openSnap: (
+    start: SnapStart,
+    slot?: MealSlot,
+    userMealId?: string | null,
+  ) => void;
+  /** What the open Snap sheet starts with. Cleared on close. */
+  snapStart: SnapStart | null;
   /** PER-132: N2e Quick log, the empty name/calories/macros form. */
   openQuickLog: (slot?: MealSlot, userMealId?: string | null) => void;
   /** PER-132: N1b Your meals. */
@@ -112,9 +133,11 @@ export const useFuelSheets = create<FuelSheetsState>((set) => ({
       slot,
       userMealId: keptMeal(s, slot, userMealId),
     })),
-  openSnap: (slot = "breakfast", userMealId) =>
+  snapStart: null,
+  openSnap: (start, slot = "breakfast", userMealId) =>
     set((s) => ({
       sheet: "snap",
+      snapStart: start,
       slot,
       userMealId: keptMeal(s, slot, userMealId),
     })),
@@ -129,6 +152,6 @@ export const useFuelSheets = create<FuelSheetsState>((set) => ({
   openMealOptions: (mealKey) =>
     set({ sheet: "mealOptions", optionsMealKey: mealKey }),
   setDate: (date) => set({ date }),
-  close: () => set({ sheet: null, userMealId: null }),
+  close: () => set({ sheet: null, userMealId: null, snapStart: null }),
   notifyMutated: () => set((s) => ({ rev: s.rev + 1 })),
 }));
