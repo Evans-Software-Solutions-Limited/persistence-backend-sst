@@ -119,6 +119,15 @@ beforeEach(() => {
   mockOnline.value = true;
 });
 
+/**
+ * First-load waits: RTL's own 1s `asyncUtilTimeout` (not jest's testTimeout)
+ * governs `findBy*`, and on a busy two-core CI runner the cache read plus the
+ * server read can miss it. It failed exactly that way on CI. Widened per call,
+ * not globally (see AppleSignInButton.test.tsx); the poll still exits as soon
+ * as the element appears.
+ */
+const LOAD = { timeout: 5000 };
+
 describe("ClientWeeklySummaryContainer", () => {
   it("shows loading, then the summary read from the server, and saves it", async () => {
     const { adapters, api, storage } = makeAdapters();
@@ -128,6 +137,8 @@ describe("ClientWeeklySummaryContainer", () => {
     expect(
       await r.findByText(
         "Great training week and steady weight gain, but evening meals slipped twice.",
+        {},
+        LOAD,
       ),
     ).toBeTruthy();
     expect(r.getByText("21–27 Oct · week 6 of 12")).toBeTruthy();
@@ -140,7 +151,9 @@ describe("ClientWeeklySummaryContainer", () => {
   it("the first week shows its date", async () => {
     const { adapters } = makeAdapters();
     const r = renderIn(adapters, overview());
-    expect(await r.findByTestId("section-ai-summary-first-week")).toBeTruthy();
+    expect(
+      await r.findByTestId("section-ai-summary-first-week", {}, LOAD),
+    ).toBeTruthy();
     expect(r.getByText("Fri 4 Dec")).toBeTruthy();
   });
 
@@ -150,7 +163,9 @@ describe("ClientWeeklySummaryContainer", () => {
     storage.cacheCoachClientWeeklySummary(COACH, CLIENT, READY);
     api.weeklySummaryFailures.push(NETWORK);
     const r = renderIn(adapters, overview());
-    expect(await r.findByTestId("section-ai-summary-headline")).toBeTruthy();
+    expect(
+      await r.findByTestId("section-ai-summary-headline", {}, LOAD),
+    ).toBeTruthy();
     expect(r.getByText("Offline · as of 09:14")).toBeTruthy();
   });
 
@@ -170,7 +185,9 @@ describe("ClientWeeklySummaryContainer", () => {
     mockOnline.value = true;
     api.weeklySummaries.set(CLIENT, READY);
     fireEvent.press(r.getByTestId("section-ai-summary-retry"));
-    expect(await r.findByTestId("section-ai-summary-headline")).toBeTruthy();
+    expect(
+      await r.findByTestId("section-ai-summary-headline", {}, LOAD),
+    ).toBeTruthy();
   }, 15000);
 
   it("a refusal drops the saved summary and never shows it again", async () => {
@@ -179,13 +196,19 @@ describe("ClientWeeklySummaryContainer", () => {
     api.weeklySummaryFailures.push(REFUSED);
     const r = renderIn(adapters, overview());
     expect(
-      await r.findByText("You no longer have access to Sam's AI summary."),
+      await r.findByText(
+        "You no longer have access to Sam's AI summary.",
+        {},
+        LOAD,
+      ),
     ).toBeTruthy();
     expect(r.queryByTestId("section-ai-summary-headline")).toBeNull();
-    await waitFor(() =>
-      expect(
-        storage.getCachedCoachClientWeeklySummary(COACH, CLIENT),
-      ).toBeNull(),
+    await waitFor(
+      () =>
+        expect(
+          storage.getCachedCoachClientWeeklySummary(COACH, CLIENT),
+        ).toBeNull(),
+      LOAD,
     );
   });
 
@@ -194,7 +217,7 @@ describe("ClientWeeklySummaryContainer", () => {
     api.weeklySummaryFailures.push(AI_DOWN);
     const r = renderIn(adapters, overview());
     expect(
-      await r.findByText("The AI summary isn't available right now."),
+      await r.findByText("The AI summary isn't available right now.", {}, LOAD),
     ).toBeTruthy();
     expect(api.weeklySummaryCalls).toHaveLength(1);
   });
@@ -203,7 +226,7 @@ describe("ClientWeeklySummaryContainer", () => {
     const { adapters, api } = makeAdapters();
     api.weeklySummaries.set(CLIENT, READY);
     const r = renderIn(adapters, overview(0));
-    await r.findByTestId("section-ai-summary-headline");
+    await r.findByTestId("section-ai-summary-headline", {}, LOAD);
     expect(api.weeklySummaryCalls).toHaveLength(1);
     api.weeklySummaries.set(CLIENT, {
       ...READY,
@@ -212,7 +235,7 @@ describe("ClientWeeklySummaryContainer", () => {
     r.rerender(
       <AdapterProvider adapters={adapters}>{overview(1)}</AdapterProvider>,
     );
-    expect(await r.findByText("A newer summary.")).toBeTruthy();
+    expect(await r.findByText("A newer summary.", {}, LOAD)).toBeTruthy();
     expect(api.weeklySummaryCalls).toHaveLength(2);
   });
 
@@ -244,7 +267,7 @@ describe("ClientWeeklySummaryContainer", () => {
     storage.cacheCoachClientWeeklySummary(COACH, CLIENT, READY);
     api.weeklySummaries.set(CLIENT, GENERATING);
     const r = renderIn(adapters, overview());
-    await r.findByTestId("section-ai-summary-generating");
+    await r.findByTestId("section-ai-summary-generating", {}, LOAD);
     // The earlier saved summary stays; "generating" isn't written over it.
     expect(
       storage.getCachedCoachClientWeeklySummary(COACH, CLIENT)?.state,
@@ -309,7 +332,7 @@ describe("ClientWeeklySummaryContainer", () => {
       />,
     );
     expect(
-      await r.findByTestId("section-row-ai-summary-headline"),
+      await r.findByTestId("section-row-ai-summary-headline", {}, LOAD),
     ).toBeTruthy();
     expect(r.getByTestId("section-row-ai-summary-area-training")).toBeTruthy();
     expect(r.queryByText("Worth a check-in:")).toBeNull();
