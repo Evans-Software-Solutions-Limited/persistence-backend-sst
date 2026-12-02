@@ -9,6 +9,8 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import type { ReactNode } from "react";
+import { ActionSheetIOS } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
@@ -17,7 +19,7 @@ import type { UserMeal } from "@/domain/models/userMeals";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { addDaysISO, localDayISO } from "@/shared/utils";
-import { useFuelSheets } from "@/state/fuel-sheets";
+import { useFuelSheets, type SnapStart } from "@/state/fuel-sheets";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useMealQuickActions } from "@/ui/hooks/useMealQuickActions";
 import { useLogEntry } from "@/ui/hooks/useLogEntry";
@@ -75,6 +77,30 @@ jest.mock("@/adapters/api", () => ({
   ...jest.requireActual("@/adapters/api"),
   getApiBaseUrl: () => "https://api.test",
 }));
+// PER-165: Snap runs the one-tap choice → camera/library before its sheet.
+jest.mock("expo-image-picker", () => ({
+  requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  requestMediaLibraryPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  launchCameraAsync: jest.fn(async () => ({
+    canceled: false,
+    assets: [{ uri: "file://cam.jpg", width: 100, height: 100 }],
+  })),
+  launchImageLibraryAsync: jest.fn(),
+}));
+jest.mock("expo-image-manipulator", () => ({
+  manipulateAsync: jest.fn(async () => ({
+    uri: "file://s.jpg",
+    base64: "B64",
+  })),
+  SaveFormat: { JPEG: "jpeg" },
+}));
+jest.mock("@/lib/nativePermissionQueue", () => ({
+  runNativePermissionRequest: (fn: () => Promise<unknown>) => fn(),
+}));
+const PHOTO_START: SnapStart = {
+  kind: "photo",
+  photo: { base64: "B64", mediaType: "image/jpeg" },
+};
 const mockAiGate = { allowed: true, gateProps: { onUpgrade: jest.fn() } };
 jest.mock("@/ui/hooks/useNutritionAiGate", () => ({
   useNutritionAiGate: () => mockAiGate,
@@ -277,11 +303,51 @@ describe("useMealQuickActions — the five quick buttons for one meal", () => {
       "snack",
       "um-pre",
     ]);
-    expect(opened(result.current.onSnap)).toEqual(["snap", "snack", "um-pre"]);
+  });
+
+  it("Snap (PER-165): one tap → Take photo → camera → the Snap sheet aimed at the meal", async () => {
+    const choice = jest
+      .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+      .mockImplementation((_o, cb) => cb(0));
+    const { Wrapper } = setup();
+    const { result } = renderHook(() => useMealQuickActions(meal), {
+      wrapper: Wrapper,
+    });
+    await act(async () => {
+      result.current.onSnap();
+    });
+    expect(choice).toHaveBeenCalledTimes(1);
+    expect(ImagePicker.launchCameraAsync).toHaveBeenCalled();
+    const s = useFuelSheets.getState();
+    expect([s.sheet, s.slot, s.userMealId]).toEqual([
+      "snap",
+      "snack",
+      "um-pre",
+    ]);
+    expect(s.snapStart).toEqual(PHOTO_START);
+    choice.mockRestore();
+  });
+
+  it("Snap (PER-165): Cancel at the choice opens nothing", async () => {
+    const choice = jest
+      .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+      .mockImplementation((_o, cb) => cb(2));
+    const { Wrapper } = setup();
+    const { result } = renderHook(() => useMealQuickActions(meal), {
+      wrapper: Wrapper,
+    });
+    (ImagePicker.launchCameraAsync as jest.Mock).mockClear();
+    await act(async () => {
+      result.current.onSnap();
+    });
+    expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled();
+    expect(useFuelSheets.getState().sheet).toBeNull();
+    choice.mockRestore();
   });
 
   it("Snap upsells without AI and does nothing offline; placeholders send no meal id", () => {
     mockAiGate.allowed = false;
+    const choice = jest.spyOn(ActionSheetIOS, "showActionSheetWithOptions");
     const { Wrapper } = setup();
     const { result } = renderHook(
       () => useMealQuickActions({ id: "slot:lunch", logSlot: "lunch" }),
@@ -292,6 +358,8 @@ describe("useMealQuickActions — the five quick buttons for one meal", () => {
     act(() => result.current.onScan());
     expect(useFuelSheets.getState().userMealId).toBeNull();
     mockOnline = false;
+    // Offline wins even when the AI gate allows.
+    mockAiGate.allowed = true;
     const offline = renderHook(() => useMealQuickActions(null), {
       wrapper: Wrapper,
     });
@@ -299,6 +367,9 @@ describe("useMealQuickActions — the five quick buttons for one meal", () => {
     act(() => offline.result.current.onSnap());
     expect(useFuelSheets.getState().sheet).toBeNull();
     expect(offline.result.current.snapOffline).toBe(true);
+    // Neither the gate refusal nor offline shows the choice or a camera.
+    expect(choice).not.toHaveBeenCalled();
+    choice.mockRestore();
   });
 });
 
@@ -308,7 +379,7 @@ describe("useFuelSheets meal target", () => {
     act(() => st().openQuickAdd("snack", "um-pre"));
     act(() => st().openScan("snack"));
     expect(st().userMealId).toBe("um-pre");
-    act(() => st().openSnap("snack"));
+    act(() => st().openSnap(PHOTO_START, "snack"));
     expect(st().userMealId).toBe("um-pre");
     act(() => st().openQuickLog("snack"));
     expect(st().userMealId).toBe("um-pre");

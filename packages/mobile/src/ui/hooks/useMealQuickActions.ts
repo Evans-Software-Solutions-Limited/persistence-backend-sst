@@ -8,6 +8,7 @@ import { useMealprintGate } from "./useMealprintGate";
 import { useMealprintPreferences } from "./useMealprintPreferences";
 import { useNutritionAiGate } from "./useNutritionAiGate";
 import { useOnlineStatus } from "./useOnlineStatus";
+import { useSnapPhotoCapture } from "./useSnapPhotoCapture";
 
 export type MealQuickActions = {
   aiLocked: boolean;
@@ -38,7 +39,7 @@ export function useMealQuickActions(
   const preferences = useMealprintPreferences();
   const online = useOnlineStatus();
   const openScan = useFuelSheets((s) => s.openScan);
-  const openSnap = useFuelSheets((s) => s.openSnap);
+  const { start: startSnap } = useSnapPhotoCapture();
   const openQuickAdd = useFuelSheets((s) => s.openQuickAdd);
   const openQuickLog = useFuelSheets((s) => s.openQuickLog);
 
@@ -48,9 +49,11 @@ export function useMealQuickActions(
   const onSnap = useCallback(() => {
     // AI calls are online-only and never queue.
     if (!online) return;
-    if (aiGate.allowed) openSnap(slot, userMealId);
+    // PER-165: one tap → Take photo / Choose from photo library; the sheet
+    // opens once there is a photo.
+    if (aiGate.allowed) void startSnap(slot, userMealId);
     else aiGate.gateProps.onUpgrade();
-  }, [online, aiGate, openSnap, slot, userMealId]);
+  }, [online, aiGate, startSnap, slot, userMealId]);
 
   const needsSetup =
     preferences.data === null || preferences.data.isDefault === true;

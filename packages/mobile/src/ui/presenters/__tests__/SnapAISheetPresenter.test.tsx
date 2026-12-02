@@ -25,11 +25,9 @@ function render(over: Partial<SnapAISheetProps> = {}) {
   const props: SnapAISheetProps = {
     visible: true,
     onClose: jest.fn(),
-    stage: "capture",
+    stage: "permission",
     offline: false,
-    hasPermission: true,
     onRequestPermission: jest.fn(),
-    onShutterPress: jest.fn(),
     onPickFromLibrary: jest.fn(),
     items: [item()],
     onToggleItem: jest.fn(),
@@ -46,38 +44,42 @@ function render(over: Partial<SnapAISheetProps> = {}) {
   return { ...renderWithTheme(<SnapAISheetPresenter {...props} />), props };
 }
 
-describe("SnapAISheetPresenter — capture stage", () => {
-  it("shows the offline notice and hides the camera when offline", () => {
+describe("SnapAISheetPresenter — permission stage (camera refused)", () => {
+  it("shows the offline notice instead of the camera buttons when offline", () => {
     const { getByTestId, queryByTestId } = render({ offline: true });
     expect(getByTestId("snap-offline")).toBeTruthy();
-    expect(queryByTestId("snap-camera")).toBeNull();
+    expect(queryByTestId("snap-permission")).toBeNull();
+    expect(queryByTestId("snap-grant")).toBeNull();
   });
 
-  it("prompts for permission when not granted", () => {
-    const { getByTestId, props } = render({ hasPermission: false });
+  it("prompts for camera access", () => {
+    const { getByTestId, props } = render();
     expect(getByTestId("snap-permission")).toBeTruthy();
     fireEvent.press(getByTestId("snap-grant"));
     expect(props.onRequestPermission).toHaveBeenCalled();
   });
 
-  it("offers a library pick even without camera permission", () => {
-    const { getByTestId, props } = render({ hasPermission: false });
+  it("offers a library pick without camera access", () => {
+    const { getByTestId, props } = render();
     fireEvent.press(getByTestId("snap-pick-library-no-permission"));
     expect(props.onPickFromLibrary).toHaveBeenCalled();
   });
+});
 
-  it("renders the camera + shutter when permitted and online", () => {
-    const { getByTestId, props } = render();
-    expect(getByTestId("snap-camera")).toBeTruthy();
-    fireEvent.press(getByTestId("snap-shutter"));
-    expect(props.onShutterPress).toHaveBeenCalled();
-  });
-
-  it("offers a library pick from the capture stage", () => {
-    const { getByTestId, props } = render();
-    fireEvent.press(getByTestId("snap-pick-library"));
-    expect(props.onPickFromLibrary).toHaveBeenCalled();
-  });
+describe("SnapAISheetPresenter — no capture stage (PER-165)", () => {
+  it.each(["permission", "recognizing", "confirm", "error"] as const)(
+    "never renders the camera frame, shutter, library button or hint (%s)",
+    (stage) => {
+      const { queryByTestId, queryByText } = render({ stage });
+      expect(queryByTestId("snap-camera")).toBeNull();
+      expect(queryByTestId("snap-shutter")).toBeNull();
+      expect(queryByTestId("snap-pick-library")).toBeNull();
+      expect(queryByTestId("snap-hint")).toBeNull();
+      expect(
+        queryByText("Frame your plate. AI works best with good lighting."),
+      ).toBeNull();
+    },
+  );
 });
 
 describe("SnapAISheetPresenter — recognizing stage", () => {

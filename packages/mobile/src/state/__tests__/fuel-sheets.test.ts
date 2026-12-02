@@ -1,6 +1,11 @@
 import { act } from "@testing-library/react-native";
-import { useFuelSheets } from "@/state/fuel-sheets";
+import { useFuelSheets, type SnapStart } from "@/state/fuel-sheets";
 import { localDayISO } from "@/shared/utils";
+
+const PHOTO_START: SnapStart = {
+  kind: "photo",
+  photo: { base64: "B64", mediaType: "image/jpeg" },
+};
 
 function reset() {
   act(() =>
@@ -34,16 +39,23 @@ describe("useFuelSheets", () => {
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
-  it("opens the snap sheet with a slot", () => {
-    act(() => useFuelSheets.getState().openSnap("dinner"));
+  it("opens the snap sheet with a slot and what it starts with (PER-165)", () => {
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START, "dinner"));
     expect(useFuelSheets.getState().sheet).toBe("snap");
     expect(useFuelSheets.getState().slot).toBe("dinner");
+    expect(useFuelSheets.getState().snapStart).toEqual(PHOTO_START);
   });
 
   it("opens the snap sheet, defaulting the slot to breakfast", () => {
-    act(() => useFuelSheets.getState().openSnap());
+    act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
     expect(useFuelSheets.getState().sheet).toBe("snap");
     expect(useFuelSheets.getState().slot).toBe("breakfast");
+  });
+
+  it("close drops the snap photo so a later open never reuses it", () => {
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    act(() => useFuelSheets.getState().close());
+    expect(useFuelSheets.getState().snapStart).toBeNull();
   });
 
   it("a quickAdd→snap handoff does not clobber the store (guard convention)", () => {
@@ -53,7 +65,7 @@ describe("useFuelSheets", () => {
     // and no-op, matching the ScanBarcodeSheetContainer/QuickAddSheetContainer
     // convention documented at the top of this file.
     act(() => useFuelSheets.getState().openQuickAdd("lunch"));
-    act(() => useFuelSheets.getState().openSnap());
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
     expect(useFuelSheets.getState().sheet).toBe("snap");
     expect(useFuelSheets.getState().slot).toBe("breakfast");
   });

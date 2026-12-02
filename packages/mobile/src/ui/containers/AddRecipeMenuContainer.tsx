@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useAddRecipeMenu } from "@/state/add-recipe-menu";
 import { useNutritionAiGate } from "@/ui/hooks/useNutritionAiGate";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useSnapPhotoCapture } from "@/ui/hooks/useSnapPhotoCapture";
 import { AddRecipeMenuPresenter } from "@/ui/presenters/AddRecipeMenuPresenter";
 
 /**
@@ -47,14 +48,25 @@ export function AddRecipeMenuContainer() {
 
   const { allowed, gateProps } = aiGate;
   const onUpgrade = gateProps.onUpgrade;
+  const setSnapStart = useAddRecipeMenu((s) => s.setSnapStart);
+  const { capture } = useSnapPhotoCapture();
   const onSnapRecipe = useCallback(() => {
     closeMenu();
+    // AI calls are online-only (the row is also disabled offline).
+    if (!online) return;
     if (!allowed) {
       onUpgrade();
       return;
     }
-    router.push("/(app)/fuel/recipe-snap" as never);
-  }, [closeMenu, allowed, onUpgrade]);
+    // PER-165: one tap → Take photo / Choose from photo library. The screen
+    // opens only once there is something to show; Cancel opens nothing.
+    void (async () => {
+      const start = await capture();
+      if (!start) return;
+      setSnapStart(start);
+      router.push("/(app)/fuel/recipe-snap" as never);
+    })();
+  }, [closeMenu, online, allowed, onUpgrade, capture, setSnapStart]);
 
   return (
     <AddRecipeMenuPresenter

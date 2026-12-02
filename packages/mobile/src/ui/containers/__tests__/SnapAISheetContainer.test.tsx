@@ -1,6 +1,11 @@
-import { act, render, waitFor } from "@testing-library/react-native";
+import {
+  act,
+  render,
+  renderHook,
+  waitFor,
+} from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { useCameraPermissions } from "expo-camera";
+import { ActionSheetIOS } from "react-native";
 import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -9,8 +14,9 @@ import type { AuthSession } from "@/domain/ports/auth.port";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { localDayISO } from "@/shared/utils";
-import { useFuelSheets } from "@/state/fuel-sheets";
+import { useFuelSheets, type SnapStart } from "@/state/fuel-sheets";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { useSnapPhotoCapture } from "@/ui/hooks/useSnapPhotoCapture";
 import type { SnapAISheetProps } from "@/ui/presenters/SnapAISheetPresenter";
 import { SnapAISheetContainer } from "../SnapAISheetContainer";
 
@@ -28,40 +34,29 @@ jest.mock("@/ui/presenters/SnapAISheetPresenter", () => {
   return { SnapAISheetPresenter: MockSnapAISheetPresenter };
 });
 
-jest.mock("expo-camera", () => ({
-  __esModule: true,
-  useCameraPermissions: jest.fn(() => [
-    { granted: true, canAskAgain: true, status: "granted" },
-    jest.fn(async () => ({ granted: true, status: "granted" })),
-  ]),
-}));
-
 jest.mock("expo-image-picker", () => ({
-  // PER-132: the shutter opens the phone's own camera.
-  launchCameraAsync: jest.fn(),
+  requestCameraPermissionsAsync: jest.fn(),
   requestMediaLibraryPermissionsAsync: jest.fn(),
+  launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
 }));
-
 jest.mock("expo-image-manipulator", () => ({
   manipulateAsync: jest.fn(),
   SaveFormat: { JPEG: "jpeg" },
 }));
+jest.mock("@/lib/nativePermissionQueue", () => ({
+  runNativePermissionRequest: (fn: () => Promise<unknown>) => fn(),
+}));
 
-const mockedPicker = ImagePicker as jest.Mocked<typeof ImagePicker>;
-const mockedManipulator = ImageManipulator as jest.Mocked<
-  typeof ImageManipulator
->;
+const picker = ImagePicker as jest.Mocked<typeof ImagePicker>;
+const manipulate = ImageManipulator.manipulateAsync as jest.Mock;
 
-const mockTakePicture = ImagePicker.launchCameraAsync as jest.Mock;
-const capturedPhoto = (uri = "file://captured.jpg") => ({
-  canceled: false,
-  assets: [{ uri, width: 4032, height: 3024 }],
-});
+const PHOTO = { base64: "BASE64DATA", mediaType: "image/jpeg" } as const;
+const PHOTO_START: SnapStart = { kind: "photo", photo: PHOTO };
 
 const USER = "user-1";
 
-function makeAdapters() {
+function makeAdapters(online = true) {
   const api = new InMemoryApiAdapter();
   const storage = new InMemoryStorageAdapter();
   const session: AuthSession = {
@@ -89,8 +84,11 @@ function makeAdapters() {
       health: {} as Adapters["health"],
       notifications: {} as Adapters["notifications"],
       netInfo: {
-        isConnected: async () => true,
-        subscribe: () => () => {},
+        isConnected: async () => online,
+        subscribe: (cb: (c: boolean) => void) => {
+          cb(online);
+          return () => {};
+        },
       } as unknown as Adapters["netInfo"],
     } as Adapters,
   };
@@ -106,6 +104,23 @@ function Wrapper({
   return <AdapterProvider adapters={adapters}>{children}</AdapterProvider>;
 }
 
+function mount(online = true) {
+  const made = makeAdapters(online);
+  render(
+    <Wrapper adapters={made.adapters}>
+      <SnapAISheetContainer />
+    </Wrapper>,
+  );
+  return made;
+}
+
+/** Answer the iOS action sheet with this button index. */
+function answerSheet(index: number) {
+  return jest
+    .spyOn(ActionSheetIOS, "showActionSheetWithOptions")
+    .mockImplementation((_options, callback) => callback(index));
+}
+
 (globalThis as Record<string, unknown>).fetch = jest.fn(async () => ({
   ok: true,
   status: 200,
@@ -117,84 +132,87 @@ describe("SnapAISheetContainer", () => {
   beforeEach(() => {
     mockProbe.last = null;
     jest.clearAllMocks();
-    mockTakePicture.mockResolvedValue(capturedPhoto());
-    mockedManipulator.manipulateAsync.mockResolvedValue({
+    jest.restoreAllMocks();
+    picker.requestCameraPermissionsAsync.mockResolvedValue({
+      granted: true,
+    } as never);
+    picker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+      granted: true,
+    } as never);
+    picker.launchCameraAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file://captured.jpg", width: 4032, height: 3024 }],
+    } as never);
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file://library.jpg", width: 4032, height: 3024 }],
+    } as never);
+    manipulate.mockResolvedValue({
       uri: "file://manipulated.jpg",
       width: 1080,
       height: 810,
       base64: "BASE64DATA",
-    } as never);
+    });
     act(() =>
       useFuelSheets.setState({
         sheet: null,
         slot: "breakfast",
         date: localDayISO(),
         rev: 0,
+        userMealId: null,
+        snapStart: null,
       }),
     );
   });
 
   it("is hidden until opened via the store", () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
+    mount();
     expect(mockProbe.last?.visible).toBe(false);
-    act(() => useFuelSheets.getState().openSnap("lunch"));
-    expect(mockProbe.last?.visible).toBe(true);
-    expect(mockProbe.last?.stage).toBe("capture");
   });
 
-  it("marks the capture affordance offline when the device is offline", () => {
-    const { adapters } = makeAdapters();
-    (adapters as { netInfo: unknown }).netInfo = {
-      isConnected: async () => false,
-      subscribe: (cb: (c: boolean) => void) => {
-        cb(false);
-        return () => {};
-      },
-    };
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
+  it("one tap end to end: Take photo → camera → analysing → confirm, with the slot", async () => {
+    const { adapters, api } = mount();
+    let finish!: () => void;
+    const real = api.estimateFromPhoto.bind(api);
+    jest.spyOn(api, "estimateFromPhoto").mockImplementation(
+      (input) =>
+        new Promise((resolve) => {
+          finish = () => void real(input).then(resolve);
+        }),
     );
-    act(() => useFuelSheets.getState().openSnap());
-    expect(mockProbe.last?.offline).toBe(true);
-  });
-
-  it("shutter press captures, downscales, and calls estimateFromPhoto", async () => {
-    const { adapters, api } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap("lunch"));
+    answerSheet(0);
+    const { result } = renderHook(() => useSnapPhotoCapture(), {
+      wrapper: ({ children }) => (
+        <Wrapper adapters={adapters}>{children}</Wrapper>
+      ),
+    });
+    expect(mockProbe.last?.visible).toBe(false);
 
     await act(async () => {
-      await mockProbe.last!.onShutterPress();
+      await result.current.start("lunch");
     });
 
-    expect(mockTakePicture).toHaveBeenCalled();
-    expect(mockedManipulator.manipulateAsync).toHaveBeenCalledWith(
+    expect(picker.launchCameraAsync).toHaveBeenCalled();
+    expect(manipulate).toHaveBeenCalledWith(
       "file://captured.jpg",
       [{ resize: { width: 1080 } }],
       expect.objectContaining({ compress: 0.7, base64: true }),
     );
-    expect(api.estimateFromPhotoCalls).toHaveLength(1);
-    expect(api.estimateFromPhotoCalls[0]).toEqual({
-      imageBase64: "BASE64DATA",
-      mediaType: "image/jpeg",
-      mealType: "lunch",
+    expect(mockProbe.last?.visible).toBe(true);
+    expect(mockProbe.last?.stage).toBe("recognizing");
+    expect(mockProbe.last?.slot).toBe("lunch");
+
+    await act(async () => {
+      finish();
     });
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+    expect(api.estimateFromPhotoCalls).toEqual([
+      { imageBase64: "BASE64DATA", mediaType: "image/jpeg", mealType: "lunch" },
+    ]);
   });
 
   it("low-confidence items default-unticked after a successful estimate", async () => {
-    const { adapters, api } = makeAdapters();
+    const { api } = mount();
     api.aiEstimate = {
       foods: [
         {
@@ -223,236 +241,251 @@ describe("SnapAISheetContainer", () => {
       overallConfidence: 0.78,
       notes: null,
     };
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
     expect(mockProbe.last?.items[0]?.on).toBe(true);
     expect(mockProbe.last?.items[1]?.on).toBe(false);
   });
 
-  it("goes to the error stage on an estimate failure, with retry re-sending the same photo", async () => {
-    const { adapters, api } = makeAdapters();
+  it("a failed estimate offers Retry, which re-sends the same photo without the camera", async () => {
+    const { api } = mount();
     api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START, "dinner"));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
-    expect(mockProbe.last?.errorMessage).toBeTruthy();
+    expect(mockProbe.last?.errorMessage).toBe(
+      "Couldn't read this photo — try Quick Add instead.",
+    );
 
-    // Retry re-sends the same photo without recapturing.
     api.nextAiEstimateError = null;
+    const sheet = jest.spyOn(ActionSheetIOS, "showActionSheetWithOptions");
     await act(async () => {
       mockProbe.last!.onRetry();
     });
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
-    expect(mockTakePicture).toHaveBeenCalledTimes(1); // not recaptured
     expect(api.estimateFromPhotoCalls).toHaveLength(2);
+    expect(api.estimateFromPhotoCalls[1]).toEqual(
+      api.estimateFromPhotoCalls[0],
+    );
+    expect(api.estimateFromPhotoCalls[1]?.imageBase64).toBe("BASE64DATA");
+    expect(sheet).not.toHaveBeenCalled();
+    expect(picker.launchCameraAsync).not.toHaveBeenCalled();
+    expect(picker.launchImageLibraryAsync).not.toHaveBeenCalled();
+  });
+
+  it("retry sends the meal slot picked after the failure", async () => {
+    const { api } = mount();
+    api.nextAiEstimateError = { status: 503, message: "ai_unavailable" };
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START, "breakfast"));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    act(() => mockProbe.last!.onSlotChange("snack"));
+    api.nextAiEstimateError = null;
+    await act(async () => {
+      mockProbe.last!.onRetry();
+    });
+    expect(api.estimateFromPhotoCalls[1]?.mealType).toBe("snack");
   });
 
   it("shows the daily-limit copy on a 429 (not the generic unreadable copy)", async () => {
-    const { adapters, api } = makeAdapters();
+    const { api } = mount();
     api.nextAiEstimateError = { status: 429, message: "ai_daily_limit" };
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
     expect(mockProbe.last?.errorMessage).toContain("Daily AI limit reached");
   });
 
-  it("choose-another returns to capture and clears the retained photo", async () => {
-    const { adapters, api } = makeAdapters();
-    api.nextAiEstimateError = { status: 503, message: "ai_unavailable" };
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
-    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
-
-    act(() => mockProbe.last!.onChooseAnother());
-    expect(mockProbe.last?.stage).toBe("capture");
+  it("a refused camera opens at the denied stage (no capture stage)", () => {
+    mount();
+    act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+    expect(mockProbe.last?.visible).toBe(true);
+    expect(mockProbe.last?.stage).toBe("permission");
   });
 
-  it("picks from the library, downscales, and estimates", async () => {
-    const { adapters, api } = makeAdapters();
-    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: true,
-    } as never);
-    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
-      canceled: false,
-      assets: [{ uri: "file://library.jpg" } as never],
-    } as never);
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
+  it("denied stage: Enable camera asks again and opens the camera once allowed", async () => {
+    const { api } = mount();
+    act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
     await act(async () => {
-      await mockProbe.last!.onPickFromLibrary();
+      mockProbe.last!.onRequestPermission();
     });
-    expect(mockedManipulator.manipulateAsync).toHaveBeenCalledWith(
-      "file://library.jpg",
-      [{ resize: { width: 1080 } }],
-      expect.objectContaining({ compress: 0.7 }),
-    );
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+    expect(picker.requestCameraPermissionsAsync).toHaveBeenCalled();
+    expect(picker.launchCameraAsync).toHaveBeenCalled();
     expect(api.estimateFromPhotoCalls).toHaveLength(1);
+  });
+
+  it("denied stage: refused again stays on the denied stage", async () => {
+    picker.requestCameraPermissionsAsync.mockResolvedValue({
+      granted: false,
+    } as never);
+    const { api } = mount();
+    act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+    await act(async () => {
+      mockProbe.last!.onRequestPermission();
+    });
+    expect(mockProbe.last?.stage).toBe("permission");
+    expect(picker.launchCameraAsync).not.toHaveBeenCalled();
+    expect(api.estimateFromPhotoCalls).toHaveLength(0);
+  });
+
+  it("denied stage: Choose from library instead picks and analyses", async () => {
+    const { api } = mount();
+    act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+    await act(async () => {
+      mockProbe.last!.onPickFromLibrary();
+    });
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+    expect(picker.launchImageLibraryAsync).toHaveBeenCalled();
+    expect(api.estimateFromPhotoCalls).toHaveLength(1);
+  });
+
+  it("denied stage: a cancelled library pick stays put", async () => {
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: true,
+    } as never);
+    const { api } = mount();
+    act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+    await act(async () => {
+      mockProbe.last!.onPickFromLibrary();
+    });
+    expect(mockProbe.last?.stage).toBe("permission");
+    expect(api.estimateFromPhotoCalls).toHaveLength(0);
+  });
+
+  it("passes the live offline flag (the denied stage shows the offline copy)", () => {
+    mount(false);
+    act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+    expect(mockProbe.last?.offline).toBe(true);
+  });
+
+  it("a camera that couldn't open shows the error; Retry re-offers the choice", async () => {
+    const { api } = mount();
+    act(() => useFuelSheets.getState().openSnap({ kind: "cameraUnavailable" }));
+    expect(mockProbe.last?.stage).toBe("error");
+    expect(mockProbe.last?.errorMessage).toBe(
+      "Couldn't open the camera — try the photo library.",
+    );
+    const sheet = answerSheet(1);
+    await act(async () => {
+      mockProbe.last!.onRetry();
+    });
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+    expect(sheet).toHaveBeenCalledTimes(1);
+    expect(picker.launchImageLibraryAsync).toHaveBeenCalled();
+    expect(api.estimateFromPhotoCalls).toHaveLength(1);
+  });
+
+  it("Choose another photo: the same choice over the sheet; the new photo is analysed", async () => {
+    const { api } = mount();
+    api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    api.nextAiEstimateError = null;
+    manipulate.mockResolvedValue({ uri: "file://m2.jpg", base64: "NEWPHOTO" });
+    answerSheet(0);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+    });
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+    expect(api.estimateFromPhotoCalls[1]?.imageBase64).toBe("NEWPHOTO");
+  });
+
+  it("Choose another photo: cancelling the choice or the camera stays on the error", async () => {
+    const { api } = mount();
+    api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    answerSheet(2);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+    });
+    expect(picker.launchCameraAsync).not.toHaveBeenCalled();
+    picker.launchCameraAsync.mockResolvedValue({ canceled: true } as never);
+    answerSheet(0);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+    });
+    expect(mockProbe.last?.stage).toBe("error");
+    expect(useFuelSheets.getState().sheet).toBe("snap");
+    expect(api.estimateFromPhotoCalls).toHaveLength(1);
+  });
+
+  it("Choose another photo: a refused camera shows the denied stage", async () => {
+    const { api } = mount();
+    api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    picker.requestCameraPermissionsAsync.mockResolvedValue({
+      granted: false,
+    } as never);
+    answerSheet(0);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+    });
+    expect(mockProbe.last?.stage).toBe("permission");
+  });
+
+  it("Choose another photo: a camera that can't open shows the camera error", async () => {
+    const { api } = mount();
+    api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    picker.launchCameraAsync.mockRejectedValue(new Error("no camera"));
+    answerSheet(0);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+    });
+    expect(mockProbe.last?.errorMessage).toBe(
+      "Couldn't open the camera — try the photo library.",
+    );
+  });
+
+  it("Choose another photo offline: no choice, camera or library — the offline copy", async () => {
+    const { api } = mount(false);
+    api.nextAiEstimateError = { status: 503, message: "ai_unavailable" };
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    const sheet = jest.spyOn(ActionSheetIOS, "showActionSheetWithOptions");
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+    });
+    expect(sheet).not.toHaveBeenCalled();
+    expect(picker.launchCameraAsync).not.toHaveBeenCalled();
+    expect(picker.launchImageLibraryAsync).not.toHaveBeenCalled();
+    expect(mockProbe.last?.stage).toBe("error");
+    expect(mockProbe.last?.errorMessage).toBe(
+      "Snap needs a connection — try Quick Add instead.",
+    );
+  });
+
+  it("a second in-sheet tap while the choice is up is ignored", async () => {
+    mount();
+    act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+    act(() => {
+      mockProbe.last!.onPickFromLibrary();
+    });
+    await act(async () => {
+      mockProbe.last!.onRequestPermission();
+    });
+    expect(picker.requestCameraPermissionsAsync).not.toHaveBeenCalled();
+    expect(picker.launchImageLibraryAsync).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
   });
 
-  it("does nothing when the library permission is denied", async () => {
-    const { adapters, api } = makeAdapters();
-    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: false,
-    } as never);
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onPickFromLibrary();
-    });
-    expect(api.estimateFromPhotoCalls).toHaveLength(0);
-    expect(mockProbe.last?.stage).toBe("capture");
-  });
-
-  it("does nothing when the library pick is cancelled", async () => {
-    const { adapters, api } = makeAdapters();
-    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: true,
-    } as never);
-    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
-      canceled: true,
-    } as never);
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onPickFromLibrary();
-    });
-    expect(api.estimateFromPhotoCalls).toHaveLength(0);
-  });
-
-  it("does nothing when the library pick result has no asset uri", async () => {
-    const { adapters, api } = makeAdapters();
-    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: true,
-    } as never);
-    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
-      canceled: false,
-      assets: [],
-    } as never);
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onPickFromLibrary();
-    });
-    expect(api.estimateFromPhotoCalls).toHaveLength(0);
-  });
-
-  it("does nothing when the library manipulate step returns no base64", async () => {
-    const { adapters, api } = makeAdapters();
-    mockedPicker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
-      granted: true,
-    } as never);
-    mockedPicker.launchImageLibraryAsync.mockResolvedValue({
-      canceled: false,
-      assets: [{ uri: "file://library.jpg" } as never],
-    } as never);
-    mockedManipulator.manipulateAsync.mockResolvedValueOnce({
-      uri: "file://manipulated.jpg",
-      width: 1080,
-      height: 810,
-    } as never);
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onPickFromLibrary();
-    });
-    expect(api.estimateFromPhotoCalls).toHaveLength(0);
-  });
-
-  it("does nothing when the shutter capture returns no photo", async () => {
-    const { adapters, api } = makeAdapters();
-    mockTakePicture.mockResolvedValueOnce({ canceled: false, assets: [{}] }); // no uri
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
-    expect(api.estimateFromPhotoCalls).toHaveLength(0);
-  });
-
-  it("does nothing when the shutter manipulate step returns no base64", async () => {
-    const { adapters, api } = makeAdapters();
-    mockedManipulator.manipulateAsync.mockResolvedValueOnce({
-      uri: "file://manipulated.jpg",
-      width: 1080,
-      height: 810,
-    } as never);
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
-    expect(api.estimateFromPhotoCalls).toHaveLength(0);
+  it("each open starts fresh: a new photo replaces the last session's state", async () => {
+    const { api } = mount();
+    api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    act(() => useFuelSheets.getState().close());
+    api.nextAiEstimateError = null;
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START, "lunch"));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+    expect(mockProbe.last?.errorMessage).toBeNull();
+    expect(mockProbe.last?.slot).toBe("lunch");
   });
 
   it("toggling and editing grams recompute the confirm total", async () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
+    mount();
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
     const initialKcal = mockProbe.last!.totalKcal;
     expect(initialKcal).toBeGreaterThan(0);
@@ -472,19 +505,11 @@ describe("SnapAISheetContainer", () => {
   });
 
   it("confirm logs kept items, notifies mutation, and auto-closes after the added affirmation", async () => {
-    jest.useFakeTimers();
-    const { adapters, storage } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap("dinner"));
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
+    const { storage } = mount();
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START, "dinner"));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
 
+    jest.useFakeTimers();
     await act(async () => {
       await mockProbe.last!.onConfirm();
     });
@@ -497,148 +522,176 @@ describe("SnapAISheetContainer", () => {
 
     act(() => jest.advanceTimersByTime(900));
     expect(useFuelSheets.getState().sheet).toBeNull();
+    expect(useFuelSheets.getState().snapStart).toBeNull();
     jest.useRealTimers();
   });
 
   it("confirm with nothing kept does not close the sheet", async () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
+    mount();
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
     act(() => mockProbe.last!.onToggleItem(0)); // untick the only item
     await act(async () => {
       await mockProbe.last!.onConfirm();
     });
-    expect(mockProbe.last?.stage).toBe("confirm"); // unchanged, still open
+    expect(mockProbe.last?.stage).toBe("confirm");
     expect(useFuelSheets.getState().sheet).toBe("snap");
   });
 
-  it("changing the meal slot in confirm updates the estimate mealType on retry", async () => {
-    const { adapters, api } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap("breakfast"));
-    act(() => mockProbe.last!.onSlotChange("snack"));
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
-    expect(api.estimateFromPhotoCalls[0]?.mealType).toBe("snack");
-  });
-
-  it("does nothing when the person cancels the phone's camera", async () => {
-    const { adapters, api } = makeAdapters();
-    mockTakePicture.mockResolvedValueOnce({ canceled: true, assets: null });
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
-    expect(mockTakePicture).toHaveBeenCalledWith({
-      mediaTypes: ["images"],
-      quality: 1,
-    });
-    expect(api.estimateFromPhotoCalls).toHaveLength(0);
-    expect(mockProbe.last!.stage).toBe("capture");
-  });
-
-  it("shows an error when the phone's camera can't open", async () => {
-    const { adapters, api } = makeAdapters();
-    mockTakePicture.mockRejectedValueOnce(new Error("no camera"));
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    await act(async () => {
-      await mockProbe.last!.onShutterPress();
-    });
-    expect(api.estimateFromPhotoCalls).toHaveLength(0);
-    expect(mockProbe.last!.stage).toBe("error");
-    expect(mockProbe.last!.errorMessage).toMatch(/camera/);
-  });
-
-  it("a genuine dismiss clears the store; a handoff does not", () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
+  it("a genuine dismiss clears the store", async () => {
+    mount();
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
     act(() => mockProbe.last!.onClose());
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
   it("onClose is a no-op while already hidden (handoff guard)", () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    // Never opened — visible is false. A stray onClose (e.g. from another
-    // sheet's handoff animation settling) must not touch the shared store.
+    mount();
+    act(() => useFuelSheets.getState().openQuickAdd("lunch"));
     act(() => mockProbe.last!.onClose());
-    expect(useFuelSheets.getState().sheet).toBeNull();
+    expect(useFuelSheets.getState().sheet).toBe("quickAdd");
   });
 
-  it("retry with no retained photo falls back to the capture stage", async () => {
-    const { adapters, api } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    // No shutter/pick has run yet, so lastPhotoRef is null.
-    act(() => mockProbe.last!.onRetry());
-    expect(mockProbe.last?.stage).toBe("capture");
-    expect(api.estimateFromPhotoCalls).toHaveLength(0);
+  describe("late estimates (Inspector Brad, #608)", () => {
+    /** Each estimate call waits until the test resolves it. */
+    function deferEstimates(api: InMemoryApiAdapter) {
+      const pending: (() => Promise<void>)[] = [];
+      const real = api.estimateFromPhoto.bind(api);
+      jest.spyOn(api, "estimateFromPhoto").mockImplementation(
+        (input) =>
+          new Promise((resolve) => {
+            pending.push(() => real(input).then(resolve));
+          }),
+      );
+      return pending;
+    }
+    const PHOTO_B: SnapStart = {
+      kind: "photo",
+      photo: { base64: "PHOTO_B", mediaType: "image/jpeg" },
+    };
+
+    it("photo A's estimate arriving after a reopen with photo B is dropped", async () => {
+      const { api } = mount();
+      const pending = deferEstimates(api);
+      act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+      expect(mockProbe.last?.stage).toBe("recognizing");
+      act(() => useFuelSheets.getState().close());
+      act(() => useFuelSheets.getState().openSnap(PHOTO_B));
+      expect(pending).toHaveLength(2);
+
+      // A answers late, with a different food.
+      api.aiEstimate = {
+        ...api.aiEstimate,
+        foods: [{ ...api.aiEstimate.foods[0]!, name: "Photo A food" }],
+      };
+      await act(async () => {
+        await pending[0]!();
+      });
+      expect(mockProbe.last?.stage).toBe("recognizing");
+      expect(mockProbe.last?.items).toEqual([]);
+
+      api.aiEstimate = {
+        ...api.aiEstimate,
+        foods: [{ ...api.aiEstimate.foods[0]!, name: "Photo B food" }],
+      };
+      await act(async () => {
+        await pending[1]!();
+      });
+      expect(mockProbe.last?.stage).toBe("confirm");
+      expect(mockProbe.last?.items.map((i) => i.name)).toEqual([
+        "Photo B food",
+      ]);
+    });
+
+    it("a late estimate never overrides a reopen at the denied stage", async () => {
+      const { api } = mount();
+      const pending = deferEstimates(api);
+      act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+      act(() => useFuelSheets.getState().close());
+      act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+      await act(async () => {
+        await pending[0]!();
+      });
+      expect(mockProbe.last?.stage).toBe("permission");
+      expect(mockProbe.last?.items).toEqual([]);
+    });
+
+    it("a late failure never overrides a reopen at the camera error", async () => {
+      const { api } = mount();
+      const pending = deferEstimates(api);
+      act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+      act(() => useFuelSheets.getState().close());
+      act(() =>
+        useFuelSheets.getState().openSnap({ kind: "cameraUnavailable" }),
+      );
+      api.nextAiEstimateError = { status: 429, message: "ai_daily_limit" };
+      await act(async () => {
+        await pending[0]!();
+      });
+      expect(mockProbe.last?.errorMessage).toBe(
+        "Couldn't open the camera — try the photo library.",
+      );
+    });
+
+    it("a newer estimate call supersedes an earlier one in the same open", async () => {
+      const { api } = mount();
+      const pending = deferEstimates(api);
+      act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+      // Choose another photo while the first is still recognising.
+      manipulate.mockResolvedValue({ uri: "file://m2.jpg", base64: "NEW" });
+      answerSheet(1);
+      await act(async () => {
+        mockProbe.last!.onChooseAnother();
+      });
+      expect(pending).toHaveLength(2);
+      api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
+      await act(async () => {
+        await pending[0]!();
+      });
+      expect(mockProbe.last?.stage).toBe("recognizing");
+      api.nextAiEstimateError = null;
+      await act(async () => {
+        await pending[1]!();
+      });
+      expect(mockProbe.last?.stage).toBe("confirm");
+    });
   });
 
-  it("falls back to hasPermission=false when the permission hook returns null", () => {
-    const mockedUseCameraPermissions = useCameraPermissions as jest.Mock;
-    mockedUseCameraPermissions.mockReturnValue([null, jest.fn()]);
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    expect(mockProbe.last?.hasPermission).toBe(false);
-    mockedUseCameraPermissions.mockReturnValue([
-      { granted: true, canAskAgain: true, status: "granted" },
-      jest.fn(async () => ({ granted: true, status: "granted" })),
-    ]);
+  describe("unreadable photos (Inspector Brad, #608)", () => {
+    it("opens at the error with the unreadable copy; Retry offers the choice again", async () => {
+      const { api } = mount();
+      act(() => useFuelSheets.getState().openSnap({ kind: "photoUnreadable" }));
+      expect(mockProbe.last?.stage).toBe("error");
+      expect(mockProbe.last?.errorMessage).toBe(
+        "Couldn't read this photo — try another one.",
+      );
+      const sheet = answerSheet(1);
+      await act(async () => {
+        mockProbe.last!.onRetry();
+      });
+      expect(sheet).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+      expect(api.estimateFromPhotoCalls).toHaveLength(1);
+    });
+
+    it("a downscale that throws inside the sheet shows the error, not an unhandled rejection", async () => {
+      mount();
+      act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+      manipulate.mockRejectedValue(new Error("out of memory"));
+      await act(async () => {
+        mockProbe.last!.onPickFromLibrary();
+      });
+      expect(mockProbe.last?.stage).toBe("error");
+      expect(mockProbe.last?.errorMessage).toBe(
+        "Couldn't read this photo — try another one.",
+      );
+    });
   });
 
-  it("wires onRequestPermission to the camera permission request", () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <SnapAISheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openSnap());
-    // The global expo-camera mock's requestPermission resolves a granted
-    // permission — just verify the presenter's callback doesn't throw and is
-    // wired (the permission-granted default is asserted elsewhere).
-    expect(() => mockProbe.last!.onRequestPermission()).not.toThrow();
+  it("an open with no start shows the denied stage rather than an empty sheet", () => {
+    mount();
+    act(() => useFuelSheets.setState({ sheet: "snap", snapStart: null }));
+    expect(mockProbe.last?.stage).toBe("permission");
   });
 });
