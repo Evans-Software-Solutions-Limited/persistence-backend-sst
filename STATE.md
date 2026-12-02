@@ -50,7 +50,8 @@ by Brad (staging feedback, 2 Dec).
   also drops on unmount, so a late extraction can't seed or navigate. (2) A
   throw from `manipulateAsync` is caught as `photoUnreadable` ("Couldn't read
   this photo — try another one.") and opens the sheet or screen at the error
-  stage instead of an unhandled rejection.
+  stage instead of an unhandled rejection. (3) Quick-add → Snap carries the
+  meal over only while the slot is unchanged, matching `keptMeal` for Scan.
 - **Unverified:** on device (needs a build or OTA).
 
 ### 2026-12-02 — Staging launch crash: Metro loads TypeBox's CJS build (branch `claude/fix-staging-launch-crash`)

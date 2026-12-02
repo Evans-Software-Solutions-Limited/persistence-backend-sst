@@ -733,6 +733,36 @@ describe("QuickAddSheetContainer", () => {
     expect(mockAiGate.onUpgrade).not.toHaveBeenCalled();
   });
 
+  it("onSnap (PER-165): after switching the slot, the meal is dropped, as for Scan (Inspector Brad, #608)", async () => {
+    const { adapters } = makeAdapters();
+    mockAiGate.allowed = true;
+    mockedPicker.launchCameraAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file://cam.jpg", width: 100, height: 100 }],
+    } as never);
+    answerSnapChoice(0);
+    render(
+      <Wrapper adapters={adapters}>
+        <QuickAddSheetContainer />
+      </Wrapper>,
+    );
+    act(() => useFuelSheets.getState().openQuickAdd("lunch", "um-lunch"));
+    act(() => mockProbe.last!.onSlotChange("dinner"));
+    await act(async () => {
+      mockProbe.last!.onSnap();
+    });
+    const s = useFuelSheets.getState();
+    expect(s.sheet).toBe("snap");
+    expect(s.slot).toBe("dinner");
+    expect(s.userMealId).toBeNull();
+
+    // Scan behaves the same way.
+    act(() => useFuelSheets.getState().openQuickAdd("lunch", "um-lunch"));
+    act(() => mockProbe.last!.onSlotChange("dinner"));
+    act(() => mockProbe.last!.onScan());
+    expect(useFuelSheets.getState().userMealId).toBeNull();
+  });
+
   it("onSnap (PER-165): Choose from photo library opens the picker", async () => {
     const { adapters } = makeAdapters();
     mockAiGate.allowed = true;

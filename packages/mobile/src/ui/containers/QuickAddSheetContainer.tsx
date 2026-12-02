@@ -320,11 +320,13 @@ export function QuickAddSheetContainer() {
           // PER-165: one tap → Take photo / Choose from photo library. This
           // sheet closes first, so cancelling the choice, camera or library
           // leaves nothing open; the Snap sheet opens once there is a photo.
-          // `close()` clears the store's meal, so carry it over explicitly
-          // (the handoff keeps the meal, Inspector Brad #550).
-          const userMealId = useFuelSheets.getState().userMealId;
+          // `close()` clears the store's meal, so carry it over explicitly —
+          // but only while the slot is unchanged, exactly as `keptMeal` does
+          // for the Scan handoff (Inspector Brad #550, #608): logging Dinner
+          // must never attach to Lunch's meal.
+          const { slot: storeSlot, userMealId } = useFuelSheets.getState();
           close();
-          void startSnap(slot, userMealId);
+          void startSnap(slot, storeSlot === slot ? userMealId : null);
           return;
         }
         aiGate.gateProps.onUpgrade();
