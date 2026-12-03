@@ -1,5 +1,49 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-03 — Athlete Coach tab "Your plan from <coach>" and no blended adherence on coach iPhone Overview ([PER-170](https://linear.app/evans-software-solutions/issue/PER-170), [PER-171](https://linear.app/evans-software-solutions/issue/PER-171); branch `claude/per-170-171-coach-tab-overview`)
+
+Mobile only (`packages/mobile`). No backend, endpoint, migration, native,
+package or app.json change. Canvas is the source of truth (Brad, 2 Dec).
+
+- **PER-170 (C2e / C11k):** the dashed "Programme and meal plans — In
+  development" placeholder is gone (`inDevelopmentSections` /
+  `InDevelopmentRow` removed). New `domain/services/coachTabPlan.service.ts`
+  (row text, plan pick, view state) and `ui/containers/coachTab/useCoachTabPlan.ts`.
+  Programme row: name · "Week 6 of 12 · Next: Upper B" (no weekday, per the
+  "no dates on assigned work" rule; "All done" when nothing is left; a dated
+  programme shows its week only) → Train on the Training segment
+  (`useTrainSegment` pending + set). Data: that coach's relationship
+  `assignment` (`useClientRelationships("active")`), Next worked out with
+  PER-140's `programmeOrder` (read rows minus workouts finished on this phone
+  since the read was sent). Offline after a restart the relationship read is
+  absent, so the cached Home payload stands in only when its programme's
+  `assignedByName` is this coach. Meal-plan row: the coach's newest added
+  plan, else newest waiting one (never dismissed/removed/archived), "2,500
+  kcal · 180 g protein" → Fuel → Plan on that plan (`usePlanSheets.select` +
+  `showFuelSection("plan")`; a waiting plan's C6 sheet opens there). Empty
+  rows are left out (as C11k); with both read and empty: "No programme or
+  meal plan from Ellie yet."; offline and unread: "Your programme / meal plan
+  shows here when you're back online." Refreshes on focus and pull.
+- **PER-171:** the blended "Adherence 86% Strong" card (`AdherenceBreakdown`,
+  `BAND_TONE`/`BAND_LABEL`) is removed from `ClientDetailPresenter`; the
+  per-area This week band (PER-127) carries adherence. No other blended
+  figure renders on the iPhone client detail. `ClientDetail.adherence` stays
+  in the payload model (unused on screen).
+- **Not changed (flag):** the canvas programme title "Lean bulk · Upper /
+  Lower" has no separate split field in the app's data; the row shows the
+  programme name as named by the coach. Train shows only the first coach's
+  programme (`relationships.data[0]`, PER-140), so with two coaches the
+  second's row still opens Train on the first's. The Clients roster
+  (`ClientRow`) keeps its blended-bar fallback for payloads without
+  `adherenceByArea` (older server/cache only, PER-127).
+- **Tests:** container (rows, Next moving offline, both navigations, plan
+  pick per coach, C11k, empty, all done, offline unread, offline cached,
+  other coach's cached programme ignored, refresh), presenter, service, and
+  ClientDetailPresenter no-blended tests (fail on main). Changed files ≥ 90%
+  lines and branches; `CoachTabPresenter` functions 86% (the pre-existing
+  `onOpenResource ?? (() => {})` fallback).
+- **Unverified:** on device (needs a build or OTA). Harness render only.
+
 ### 2026-12-02 — Snap AI: one tap from the camera button to Take photo / Choose from library ([PER-165](https://linear.app/evans-software-solutions/issue/PER-165); branch `claude/per-165-snap-one-tap`)
 
 Mobile only (`packages/mobile`). No backend, endpoint, migration, native,

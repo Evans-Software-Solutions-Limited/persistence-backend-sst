@@ -21,6 +21,19 @@ import {
   latestFromCoach,
 } from "@/ui/containers/CoachTabContainer";
 import { notifyChatChanged } from "@/application/commands/chat.command";
+import type { ClientTrainerRelationship } from "@/domain/models/clientRelationship";
+import {
+  emptyPlansCache,
+  type PlanFromCoach,
+} from "@/domain/models/nutritionPlans";
+import type {
+  ActiveProgramme,
+  HomePayload,
+  TodaysTrainingItem,
+} from "@/domain/models/progress";
+import type { WorkoutSession } from "@/domain/models/session";
+import { usePlanSheets } from "@/state/plan-sheets";
+import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 
 const mockParams: { coachId?: string; nav?: string; sessionId?: string } = {};
 const mockFocus: { cb: (() => void | (() => void)) | null } = { cb: null };
@@ -70,12 +83,41 @@ function setup(opts: {
   /** PER-154: the server's form history, and a cached copy. */
   history?: AthleteFormHistory;
   cachedHistory?: AthleteFormHistory;
+  /** PER-170: the athlete's relationships (programme per coach). */
+  relationships?: ClientTrainerRelationship[];
+  /** PER-170: the server's meal plans, and a cached copy. */
+  plans?: PlanFromCoach[];
+  cachedPlans?: PlanFromCoach[];
+  /** PER-170: the cached Home payload (the offline programme fallback). */
+  cachedHome?: HomePayload;
+  /** PER-170: workouts finished on this phone (the training log). */
+  log?: WorkoutSession[];
+  /** Every API call fails, from the first render. */
+  failApi?: boolean;
 }) {
   const api = new InMemoryApiAdapter();
   api.myCoaching = { coaches: opts.server, asOf: "2026-11-23T09:00:00Z" };
   api.formRequests = { requests: opts.requests ?? [], asOf: "a" };
   if (opts.history) api.formHistory = opts.history;
+  api.clientRelationships = opts.relationships ?? [];
+  api.nutritionPlans = {
+    ...api.nutritionPlans,
+    fromCoaches: opts.plans ?? [],
+  };
+  if (opts.failApi) {
+    api.shouldFail = true;
+    api.failError = { kind: "api", code: "network", message: "offline" };
+  }
   const storage = new InMemoryStorageAdapter();
+  if (opts.cachedPlans) {
+    storage.cacheNutritionPlans("athlete-1", {
+      ...emptyPlansCache(),
+      fromCoaches: opts.cachedPlans,
+      asOf: "2026-11-22T09:00:00Z",
+    });
+  }
+  if (opts.cachedHome) storage.cacheHome("athlete-1", opts.cachedHome);
+  for (const s of opts.log ?? []) storage.saveTrainingLogEntry("athlete-1", s);
   if (opts.cachedHistory) {
     storage.cacheFormHistory("athlete-1", opts.cachedHistory);
   }
@@ -269,19 +311,14 @@ describe("CoachTabContainer", () => {
     expect(utils.getByTestId("coach-tab-chip-rel-marcus")).toBeTruthy();
   });
 
-  it("marks every not-yet-built C2e section as in development", async () => {
+  it("no C2e section is a placeholder any more (PER-170)", async () => {
     const utils = setup({ server: [ELLIE] });
     await act(async () => {});
-    for (const key of ["plan"]) {
-      expect(utils.getByTestId(`coach-tab-dev-${key}`)).toBeTruthy();
-    }
+    expect(utils.queryByText(/In development/)).toBeNull();
+    expect(utils.queryByText(/Not in this build yet/)).toBeNull();
+    expect(utils.queryByTestId("coach-tab-dev-plan")).toBeNull();
     expect(utils.getByText("Your plan from Ellie")).toBeTruthy();
-    expect(utils.getAllByText(/In development/).length).toBe(1);
-    // PER-136: messages are built, so they're no longer a placeholder.
-    expect(utils.queryByTestId("coach-tab-dev-messages")).toBeNull();
-    expect(utils.queryByTestId("coach-tab-dev-forms")).toBeNull();
     // PER-143: Resources is live.
-    expect(utils.queryByTestId("coach-tab-dev-resources")).toBeNull();
     expect(utils.getByTestId("coach-tab-resources")).toBeTruthy();
   });
 
@@ -786,5 +823,373 @@ describe("CoachTabContainer — done and missed (PER-154, C10p/C10r)", () => {
       utils.getByTestId("coach-tab").props.refreshControl.props.onRefresh();
     });
     expect(utils.api.getMyFormHistoryCalls).toBe(before + 1);
+  });
+});
+
+// -- PER-170: "Your plan from <coach>" (C2e / C11k) ---------------------------
+
+const LEAN_BULK: ActiveProgramme = {
+  assignmentId: "pa-1",
+  programId: "p-1",
+  name: "Lean bulk · Upper / Lower",
+  week: 1,
+  totalWeeks: 12,
+  endDate: null,
+  startDate: "2026-11-01",
+  assignedByName: "Ellie Hart",
+  scheduleMode: "sequence",
+  nextAssignmentId: "wa-0",
+  weekOfProgramme: { week: 6, of: 12 },
+};
+
+function seq(i: number, workoutId: string, name: string): TodaysTrainingItem {
+  return {
+    assignmentId: `wa-${i}`,
+    workoutId,
+    name,
+    estimatedDurationMinutes: 55,
+    dueDate: null,
+    assignedByType: "personal_trainer",
+    assignedByName: "Ellie Hart",
+    sequenceIndex: i,
+  };
+}
+
+const ROWS = [
+  seq(0, "w-ub", "Upper B"),
+  seq(1, "w-lb", "Lower B"),
+  seq(2, "w-ua", "Upper A"),
+];
+
+function relationship(
+  c: MyCoach,
+  programme: ActiveProgramme | null,
+  rows: TodaysTrainingItem[] = ROWS,
+): ClientTrainerRelationship {
+  return {
+    relationshipId: c.relationshipId,
+    trainerId: c.trainerId,
+    trainerName: c.name,
+    trainerRole: "personal_trainer",
+    trainerAvatarUrl: null,
+    status: "active",
+    relationshipReason: null,
+    since: c.since,
+    initiatedBy: "trainer",
+    assignment: {
+      activeProgramme: programme,
+      upcomingWorkouts: programme ? rows : [],
+      habits: [],
+      nutritionTarget: null,
+      activeGoal: null,
+      visibleBriefs: [],
+    },
+  };
+}
+
+function coachPlan(
+  id: string,
+  c: MyCoach,
+  over: Partial<PlanFromCoach> & { name?: string; kcal?: number } = {},
+): PlanFromCoach {
+  const { name = "Training day meals", kcal = 2500, ...rest } = over;
+  return {
+    plan: {
+      id,
+      ownerId: c.trainerId,
+      name,
+      notes: null,
+      source: "coach",
+      sourcePlanId: null,
+      revision: 1,
+      archivedAt: null,
+      createdAt: "2026-11-01T09:00:00Z",
+      updatedAt: "2026-11-01T09:00:00Z",
+      totals: { kcal, proteinG: 180.4, carbsG: 280, fatG: 70 },
+      meals: [],
+    },
+    coach: { id: c.trainerId, name: c.name, avatarUrl: null },
+    assignmentId: `as-${id}`,
+    note: null,
+    status: "added",
+    sentAt: "2026-11-01T09:00:00Z",
+    addedAt: "2026-11-02T09:00:00Z",
+    updatedSinceSeen: false,
+    ...rest,
+  };
+}
+
+function homeWith(programme: ActiveProgramme | null): HomePayload {
+  return {
+    rings: {
+      move: { current: 0, target: 100, pct: 0, unit: "" },
+      train: { current: 0, target: 100, pct: 0, unit: "" },
+      fuel: "gated",
+      todayPct: 0,
+    },
+    micro: { streak: 0, water: null, strain: null, sleep: null },
+    weeklyVolume: {
+      days: [],
+      totalKg: 0,
+      deltaPct: null,
+      workouts: { completed: 0, target: 0 },
+    },
+    recentPRs: [],
+    habits: [],
+    todayWorkout: [],
+    activeProgramme: programme,
+    todaysTraining: programme ? ROWS : [],
+  } as HomePayload;
+}
+
+function finishedHere(id: string, workoutId: string): WorkoutSession {
+  const now = new Date().toISOString();
+  return {
+    id,
+    userId: "athlete-1",
+    workoutId,
+    name: "Done",
+    status: "completed",
+    startedAt: now,
+    completedAt: now,
+    exercises: [],
+    notes: null,
+  } as WorkoutSession;
+}
+
+/** Assigned work never names a day (Brad's "no dates" rule). */
+const DAY_WORDS =
+  /\b(today|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)\b/i;
+
+/**
+ * The relationship read is network-only with an app-lifetime cache (per
+ * user), so an offline test first leaves that cache empty, as on a cold
+ * start with no read yet.
+ */
+async function withNoRelationshipRead() {
+  const prime = setup({ server: [ELLIE], relationships: [] });
+  await act(async () => {});
+  prime.unmount();
+}
+
+describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
+  beforeEach(() => {
+    delete mockParams.coachId;
+    delete mockParams.nav;
+    mockPush.mockReset();
+    usePlanSheets.setState({ selectedPlanId: null, fuelSection: null });
+  });
+
+  it("shows the programme and meal-plan rows, with Next and no day", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      relationships: [relationship(ELLIE, LEAN_BULK)],
+      plans: [coachPlan("plan-1", ELLIE)],
+    });
+    await act(async () => {});
+    expect(utils.getByText("Your plan from Ellie")).toBeTruthy();
+    const programme = utils.getByTestId("coach-tab-plan-programme");
+    expect(utils.getByText("Lean bulk · Upper / Lower")).toBeTruthy();
+    expect(utils.getByText("Week 6 of 12 · Next: Upper B")).toBeTruthy();
+    expect(programme.props.accessibilityLabel).toBe(
+      "Lean bulk · Upper / Lower, Week 6 of 12 · Next: Upper B. Open in Train",
+    );
+    expect(utils.getByText("Training day meals")).toBeTruthy();
+    expect(utils.getByText("2,500 kcal · 180 g protein")).toBeTruthy();
+    expect(utils.getByText("Train")).toBeTruthy();
+    expect(utils.getByText("Fuel")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-plan-note")).toBeNull();
+    expect(programme.props.accessibilityLabel).not.toMatch(DAY_WORDS);
+  });
+
+  it("Next moves on at once for a workout finished on this phone", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      relationships: [relationship(ELLIE, LEAN_BULK)],
+      log: [finishedHere("local-s1", "w-ub")],
+    });
+    await act(async () => {});
+    expect(utils.getByText("Week 6 of 12 · Next: Lower B")).toBeTruthy();
+  });
+
+  it("the programme row opens Train on Training", async () => {
+    useTrainSegment.getState().setSegment("Workouts");
+    const utils = setup({
+      server: [ELLIE],
+      relationships: [relationship(ELLIE, LEAN_BULK)],
+    });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-plan-programme"));
+    expect(mockPush).toHaveBeenCalledWith("/(app)/(tabs)/train");
+    expect(useTrainSegment.getState().segment).toBe("Training");
+    expect(useTrainSegment.getState().pendingSegment).toBe("Training");
+  });
+
+  it("the meal-plan row opens Fuel's Plan on that plan", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      plans: [coachPlan("plan-1", ELLIE)],
+    });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-plan-mealPlan"));
+    expect(mockPush).toHaveBeenCalledWith("/(app)/(tabs)/fuel");
+    expect(usePlanSheets.getState().selectedPlanId).toBe("plan-1");
+    expect(usePlanSheets.getState().fuelSection).toBe("plan");
+  });
+
+  it("shows the selected coach's own plan: added before waiting, never dismissed", async () => {
+    const utils = setup({
+      server: [ELLIE, MARCUS],
+      relationships: [
+        relationship(ELLIE, LEAN_BULK),
+        relationship(MARCUS, null),
+      ],
+      plans: [
+        coachPlan("e-dismissed", ELLIE, {
+          name: "Old plan",
+          status: "dismissed",
+          sentAt: "2026-11-20T09:00:00Z",
+        }),
+        coachPlan("e-sent", ELLIE, {
+          name: "Rest day meals",
+          status: "sent",
+          addedAt: null,
+          sentAt: "2026-11-10T09:00:00Z",
+        }),
+        coachPlan("e-added", ELLIE),
+        coachPlan("m-sent", MARCUS, {
+          name: "Cut meals",
+          kcal: 1800,
+          status: "sent",
+          addedAt: null,
+        }),
+      ],
+    });
+    await act(async () => {});
+    expect(utils.getByText("Training day meals")).toBeTruthy();
+    expect(utils.queryByText("Old plan")).toBeNull();
+    expect(utils.queryByText("Rest day meals")).toBeNull();
+
+    // Marcus: no programme, and his waiting plan (it opens C6 in Fuel).
+    fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
+    expect(utils.getByText("Your plan from Marcus")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
+    expect(utils.getByText("Cut meals")).toBeTruthy();
+    expect(utils.getByText("1,800 kcal · 180 g protein")).toBeTruthy();
+    fireEvent.press(utils.getByTestId("coach-tab-plan-mealPlan"));
+    expect(usePlanSheets.getState().selectedPlanId).toBe("m-sent");
+  });
+
+  it("C11k: a programme and no meal plan shows just the programme row", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      relationships: [relationship(ELLIE, LEAN_BULK)],
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("coach-tab-plan-programme")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-plan-mealPlan")).toBeNull();
+    expect(utils.queryByTestId("coach-tab-plan-note")).toBeNull();
+  });
+
+  it("nothing assigned yet: one quiet line", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      relationships: [relationship(ELLIE, null)],
+    });
+    await act(async () => {});
+    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
+    expect(utils.queryByTestId("coach-tab-plan-mealPlan")).toBeNull();
+    expect(utils.getByTestId("coach-tab-plan-note").props.children).toBe(
+      "No programme or meal plan from Ellie yet.",
+    );
+  });
+
+  it("every workout done: says so instead of Next", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      relationships: [
+        relationship(ELLIE, { ...LEAN_BULK, nextAssignmentId: null }, []),
+      ],
+    });
+    await act(async () => {});
+    expect(utils.getByText("Week 6 of 12 · All done")).toBeTruthy();
+  });
+
+  it("offline with nothing read yet: says the plan shows once back online", async () => {
+    await withNoRelationshipRead();
+    const utils = setup({
+      server: [],
+      cached: [ELLIE],
+      online: false,
+      failApi: true,
+    });
+    await act(async () => {});
+    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
+    expect(utils.queryByTestId("coach-tab-plan-mealPlan")).toBeNull();
+    expect(utils.getByTestId("coach-tab-plan-note").props.children).toBe(
+      "Your programme and meal plan show here when you're back online.",
+    );
+  });
+
+  it("offline: the cached meal plan and this coach's cached programme still show", async () => {
+    await withNoRelationshipRead();
+    const utils = setup({
+      server: [],
+      cached: [ELLIE],
+      online: false,
+      failApi: true,
+      cachedPlans: [coachPlan("plan-1", ELLIE)],
+      cachedHome: homeWith(LEAN_BULK),
+    });
+    await act(async () => {});
+    expect(utils.getByText("Week 6 of 12 · Next: Upper B")).toBeTruthy();
+    expect(utils.getByText("Training day meals")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-plan-note")).toBeNull();
+  });
+
+  it("offline: another coach's cached programme isn't shown as this one's", async () => {
+    await withNoRelationshipRead();
+    const utils = setup({
+      server: [],
+      cached: [ELLIE],
+      online: false,
+      failApi: true,
+      cachedPlans: [coachPlan("plan-1", ELLIE)],
+      cachedHome: homeWith({ ...LEAN_BULK, assignedByName: "Marcus Lee" }),
+    });
+    await act(async () => {});
+    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
+    expect(utils.getByText("Training day meals")).toBeTruthy();
+    expect(utils.getByTestId("coach-tab-plan-note").props.children).toBe(
+      "Your programme shows here when you're back online.",
+    );
+  });
+
+  it("focus and pull to refresh re-read the programme and the plans", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      relationships: [relationship(ELLIE, null)],
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("coach-tab-plan-note")).toBeTruthy();
+
+    // Ellie assigns a programme and a plan; the next focus shows them.
+    utils.api.clientRelationships = [relationship(ELLIE, LEAN_BULK)];
+    utils.api.nutritionPlans = {
+      ...utils.api.nutritionPlans,
+      fromCoaches: [coachPlan("plan-1", ELLIE)],
+    };
+    await act(async () => {
+      mockFocus.cb?.();
+    });
+    await act(async () => {});
+    expect(utils.getByText("Lean bulk · Upper / Lower")).toBeTruthy();
+    expect(utils.getByText("Training day meals")).toBeTruthy();
+
+    const calls = utils.api.nutritionPlansCalls.length;
+    await act(async () => {
+      utils.getByTestId("coach-tab").props.refreshControl.props.onRefresh();
+    });
+    expect(utils.api.nutritionPlansCalls.length).toBe(calls + 1);
   });
 });

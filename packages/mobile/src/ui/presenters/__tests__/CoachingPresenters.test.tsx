@@ -130,4 +130,78 @@ describe("CoachTabPresenter", () => {
     expect(idle.getByTestId("coach-tab-loading")).toBeTruthy();
     expect(idle.queryByLabelText("Loading your coach")).toBeNull();
   });
+
+  const ELLIE = {
+    id: "rel-ellie",
+    trainerId: "t-ellie",
+    name: "Ellie Hart",
+    firstName: "Ellie",
+    initials: "EH",
+    subtitle: "Coaching you since August",
+  };
+
+  it("PER-170: C2e plan rows, each opening its own place", () => {
+    const onOpenProgramme = jest.fn();
+    const onOpenMealPlan = jest.fn();
+    const { getByText, getByTestId, queryByTestId } = renderWithTheme(
+      <CoachTabPresenter
+        {...base}
+        coaches={[ELLIE]}
+        selected={ELLIE}
+        isLoading={false}
+        plan={{
+          programme: {
+            title: "Lean bulk · Upper / Lower",
+            meta: "Week 6 of 12 · Next: Upper B",
+          },
+          mealPlan: {
+            title: "Training day meals",
+            meta: "2,500 kcal · 180 g protein",
+          },
+          note: null,
+        }}
+        onOpenProgramme={onOpenProgramme}
+        onOpenMealPlan={onOpenMealPlan}
+      />,
+    );
+    expect(getByText("Your plan from Ellie")).toBeTruthy();
+    expect(getByText("Week 6 of 12 · Next: Upper B")).toBeTruthy();
+    expect(getByText("2,500 kcal · 180 g protein")).toBeTruthy();
+    expect(queryByTestId("coach-tab-plan-note")).toBeNull();
+    fireEvent.press(getByTestId("coach-tab-plan-programme"));
+    expect(onOpenProgramme).toHaveBeenCalledTimes(1);
+    expect(onOpenMealPlan).not.toHaveBeenCalled();
+    fireEvent.press(getByTestId("coach-tab-plan-mealPlan"));
+    expect(onOpenMealPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it("PER-170: just the note when no row shows; no plan hides the section", () => {
+    const withNote = renderWithTheme(
+      <CoachTabPresenter
+        {...base}
+        coaches={[ELLIE]}
+        selected={ELLIE}
+        isLoading={false}
+        plan={{
+          programme: null,
+          mealPlan: null,
+          note: "No programme or meal plan from Ellie yet.",
+        }}
+      />,
+    );
+    expect(
+      withNote.getByText("No programme or meal plan from Ellie yet."),
+    ).toBeTruthy();
+    expect(withNote.queryByTestId("coach-tab-plan-programme")).toBeNull();
+    const none = renderWithTheme(
+      <CoachTabPresenter
+        {...base}
+        coaches={[ELLIE]}
+        selected={ELLIE}
+        isLoading={false}
+      />,
+    );
+    expect(none.queryByTestId("coach-tab-plan")).toBeNull();
+    expect(none.queryByText(/In development/)).toBeNull();
+  });
 });

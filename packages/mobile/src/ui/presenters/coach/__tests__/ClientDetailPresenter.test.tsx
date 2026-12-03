@@ -3,6 +3,7 @@ import { ScrollView, Text } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
   ClientDetailPresenter,
+  initialsOf,
   type ClientDetailProps,
 } from "../ClientDetailPresenter";
 import type { ClientDetail } from "@/domain/models/clientDetail";
@@ -418,25 +419,53 @@ describe("ClientDetailPresenter — TargetsCard", () => {
   });
 });
 
-describe("ClientDetailPresenter — AdherenceBreakdown", () => {
-  it("renders overall + band + lit/available categories", () => {
-    const { getByTestId } = render();
-    expect(getByTestId("client-detail-adherence-overall")).toBeTruthy();
-    expect(
-      getByTestId("client-detail-adherence-cat-workouts-completed"),
-    ).toBeTruthy();
-    expect(
-      getByTestId("client-detail-adherence-cat-calorie-target"),
-    ).toBeTruthy();
+describe("ClientDetailPresenter — no blended adherence (PER-171)", () => {
+  /** Every rendered string, so a stray blended figure can't hide anywhere. */
+  function allText(node: unknown, out: string[] = []): string[] {
+    if (typeof node === "string") out.push(node);
+    else if (Array.isArray(node)) node.forEach((n) => allText(n, out));
+    else if (node && typeof node === "object") {
+      allText((node as { children?: unknown }).children, out);
+    }
+    return out;
+  }
+
+  it("the payload's blended score (64% At risk) shows nowhere on Overview", () => {
+    // fullDetail() carries adherence.overall 64 / band atRisk and the old
+    // per-category rows: none of it may reach the screen.
+    const { toJSON, queryByTestId, queryByText } = render();
+    expect(queryByTestId("client-detail-adherence")).toBeNull();
+    expect(queryByTestId("client-detail-adherence-overall")).toBeNull();
+    expect(queryByText("Adherence")).toBeNull();
+    expect(queryByText("At risk")).toBeNull();
+    expect(queryByText("Workouts completed")).toBeNull();
+    const text = allText(toJSON()).join(" ");
+    expect(text).not.toMatch(/64\s*%/);
+    expect(text).not.toMatch(/76\s*%/);
   });
 
-  it("shows the 'Not enough data yet' empty state for a brand-new client", () => {
-    const { getByTestId } = render({
-      detail: fullDetail({
-        adherence: { overall: null, band: null, categories: [] },
-      }),
-    });
-    expect(getByTestId("client-detail-adherence-empty")).toBeTruthy();
+  it("whatever the band, no blended card or label renders", () => {
+    for (const band of [
+      "stellar",
+      "strong",
+      "wobbling",
+      "atRisk",
+      "crisis",
+    ] as const) {
+      const { toJSON, queryByText, unmount } = render({
+        detail: fullDetail({
+          adherence: { overall: 86, band, categories: [] },
+        }),
+      });
+      expect(queryByText(/^(Stellar|Strong|Wobbling|Crisis)$/)).toBeNull();
+      expect(allText(toJSON()).join(" ")).not.toMatch(/86\s*%/);
+      unmount();
+    }
+  });
+
+  it("the This week band slot (PER-127) is where adherence lives", () => {
+    const { getByTestId } = render();
+    expect(getByTestId("slot-this-week")).toBeTruthy();
   });
 });
 
@@ -565,6 +594,45 @@ describe("ClientDetailPresenter — helper edge cases", () => {
     expect(queryByTestId("client-detail-goal-bar")).toBeNull();
   });
 
+  it("a goal in a non-kg unit shows its numbers as they are", () => {
+    const detail = fullDetail({
+      goal: {
+        id: "g-3",
+        title: "Waist",
+        unit: "cm",
+        targetDate: null,
+        assignedByCoach: false,
+        weight: { startKg: 90, nowKg: 86, targetKg: 80 },
+        pct: 0.4,
+      },
+    });
+    const { getByText } = render({ detail });
+    expect(getByText("86 cm")).toBeTruthy();
+    expect(getByText("80 cm")).toBeTruthy();
+  });
+
+  it("a blank stored name falls back to the roster name, then 'New client'", () => {
+    const blank = fullDetail();
+    blank.client = { ...blank.client, name: "", initials: "" };
+    const named = render({ detail: blank, clientName: "Sam Patel" });
+    expect(named.getByTestId("client-detail-name").props.children).toBe(
+      "Sam Patel",
+    );
+    expect(named.getByText("SP")).toBeTruthy();
+    named.unmount();
+    const nameless = render({ detail: blank, clientName: "" });
+    expect(nameless.getByTestId("client-detail-name").props.children).toBe(
+      "New client",
+    );
+    expect(nameless.getByText("?")).toBeTruthy();
+  });
+
+  it("initialsOf: two names, one name, none", () => {
+    expect(initialsOf("Marcus Reid")).toBe("MR");
+    expect(initialsOf("Cher")).toBe("CH");
+    expect(initialsOf("   ")).toBe("?");
+  });
+
   it("hides the header week pill + shows 'Week 2' in the CTA when totalWeeks is null", () => {
     const { queryByTestId, getByText } = render({
       activeProgramme: { ...PROGRAMME, totalWeeks: null },
@@ -600,7 +668,6 @@ describe("ClientDetailPresenter — C3 Overview frame (PER-151)", () => {
     "client-detail-goal",
     "client-detail-body",
     "client-detail-targets",
-    "client-detail-adherence",
     "slot-check-in",
     "slot-photos",
     "client-detail-notes",

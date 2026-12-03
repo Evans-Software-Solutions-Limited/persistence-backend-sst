@@ -3,10 +3,19 @@ import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import { IconMessage } from "@/ui/components/icons";
+import {
+  IconApple,
+  IconChevronR,
+  IconDumbbell,
+  IconMessage,
+} from "@/ui/components/icons";
 import { CoachAvatar, Eyebrow } from "./coaching/coachingKit";
 import type { AthleteResource } from "@/domain/models/coachResources";
 import { CoachTabResources } from "./coachResources/CoachTabResources";
+import type {
+  CoachPlanRow,
+  CoachTabPlanVM,
+} from "@/domain/services/coachTabPlan.service";
 
 /**
  * <CoachTabPresenter> — the athlete's Coach tab (PER-126): canvas C2e, and
@@ -20,10 +29,9 @@ import { CoachTabResources } from "./coachResources/CoachTabResources";
  * Due forms lead the tab (C10p, PER-130), passed in as `forms`. Messages
  * (PER-136): the Message button beside the coach's name and the latest
  * message, passed in as `messages`. Upcoming sessions (PER-144) follow the
- * forms, passed in as `sessions`. Resources (PER-143) closes it, as on
- * C2e. The plan section belongs to other tickets. Until it lands it shows
- * as a marked placeholder (Brad, 23 Nov: "make it clear not there until in
- * development"); the release ships only once the platform is complete.
+ * forms, passed in as `sessions`. "Your plan from <coach>" (PER-170) comes
+ * next: the programme row (PER-140) opens Train, the meal-plan row (PER-133)
+ * opens Fuel's plan. Resources (PER-143) closes it, as on C2e.
  */
 
 export type CoachTabCoach = {
@@ -58,19 +66,11 @@ export type CoachTabPresenterProps = {
   messages?: ReactNode;
   /** PER-144: upcoming sessions with this coach, with accept and decline. */
   sessions?: ReactNode;
+  /** PER-170: "Your plan from <coach>"; absent hides the section. */
+  plan?: CoachTabPlanVM | null;
+  onOpenProgramme?(): void;
+  onOpenMealPlan?(): void;
 };
-
-/** Placeholders for C2e sections still being built, in canvas order. */
-export function inDevelopmentSections(firstName: string) {
-  return [
-    {
-      key: "plan",
-      eyebrow: `Your plan from ${firstName}`,
-      title: "Programme and meal plans",
-      ticket: "PER-140, PER-133",
-    },
-  ] as const;
-}
 
 export function CoachTabPresenter(p: CoachTabPresenterProps) {
   const insets = useSafeAreaInsets();
@@ -177,22 +177,14 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
 
         {p.messages}
 
-        <View marginTop={18}>
-          {inDevelopmentSections(coach.firstName).map((s) => (
-            <View key={s.key}>
-              {s.eyebrow !== null && (
-                <View marginTop={22} marginBottom={6}>
-                  <Eyebrow>{s.eyebrow}</Eyebrow>
-                </View>
-              )}
-              <InDevelopmentRow
-                title={s.title}
-                ticket={s.ticket}
-                testID={`coach-tab-dev-${s.key}`}
-              />
-            </View>
-          ))}
-        </View>
+        {p.plan ? (
+          <CoachTabPlanSection
+            firstName={coach.firstName}
+            plan={p.plan}
+            onOpenProgramme={p.onOpenProgramme}
+            onOpenMealPlan={p.onOpenMealPlan}
+          />
+        ) : null}
 
         {p.resources !== undefined && (
           <CoachTabResources
@@ -265,30 +257,105 @@ function CoachChip(p: {
   );
 }
 
-/** A dashed row marking a section that isn't built yet. */
-function InDevelopmentRow(p: {
-  title: string;
-  ticket: string;
-  testID: string;
+/**
+ * C2e / C11k "Your plan from Ellie": the programme row (violet glyph, name,
+ * "Week 6 of 12 · Next: Upper B", "Train ›") and the meal-plan row
+ * ("Training day meals", "2,500 kcal · 180 g protein", "Fuel ›"). A row
+ * that isn't there is left out, as C11k leaves out the meal plan.
+ */
+function CoachTabPlanSection(p: {
+  firstName: string;
+  plan: CoachTabPlanVM;
+  onOpenProgramme?(): void;
+  onOpenMealPlan?(): void;
 }) {
   return (
-    <View
-      paddingVertical={12}
-      paddingHorizontal={14}
-      marginTop={8}
-      borderRadius={12}
-      borderWidth={1}
-      borderStyle="dashed"
-      borderColor="$border3"
-      gap={2}
-      testID={p.testID}
-    >
-      <Text fontFamily="$body" fontWeight="600" fontSize={14} color="$text2">
-        {p.title}
-      </Text>
-      <Text fontFamily="$body" fontSize={12} color="$text3">
-        {`In development (${p.ticket}). Not in this build yet.`}
-      </Text>
+    <View marginTop={22} testID="coach-tab-plan">
+      <View marginBottom={6}>
+        <Eyebrow>{`Your plan from ${p.firstName}`}</Eyebrow>
+      </View>
+      {p.plan.programme ? (
+        <PlanRow
+          row={p.plan.programme}
+          kind="programme"
+          onPress={p.onOpenProgramme}
+        />
+      ) : null}
+      {p.plan.mealPlan ? (
+        <PlanRow
+          row={p.plan.mealPlan}
+          kind="mealPlan"
+          onPress={p.onOpenMealPlan}
+        />
+      ) : null}
+      {p.plan.note ? (
+        <Text
+          fontFamily="$body"
+          fontSize={13}
+          color="$text3"
+          paddingVertical={12}
+          testID="coach-tab-plan-note"
+        >
+          {p.plan.note}
+        </Text>
+      ) : null}
     </View>
+  );
+}
+
+/** Canvas `.row` with a violet glyph and a grey destination ("Train ›"). */
+function PlanRow(p: {
+  row: CoachPlanRow;
+  kind: "programme" | "mealPlan";
+  onPress?(): void;
+}) {
+  const where = p.kind === "programme" ? "Train" : "Fuel";
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${p.row.title}, ${p.row.meta}. Open in ${where}`}
+      testID={`coach-tab-plan-${p.kind}`}
+    >
+      <View
+        flexDirection="row"
+        alignItems="center"
+        gap={12}
+        paddingVertical={14}
+        borderBottomWidth={1}
+        borderBottomColor="$border"
+      >
+        {p.kind === "programme" ? (
+          <IconDumbbell size={20} color="#A78BFA" />
+        ) : (
+          <IconApple size={20} color="#A78BFA" />
+        )}
+        <View flex={1} minWidth={0} gap={2}>
+          <Text
+            fontFamily="$body"
+            fontWeight="500"
+            fontSize={15}
+            lineHeight={20}
+            color="$text"
+            numberOfLines={1}
+          >
+            {p.row.title}
+          </Text>
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={16}
+            color="$text3"
+            numberOfLines={1}
+          >
+            {p.row.meta}
+          </Text>
+        </View>
+        <Text fontFamily="$body" fontSize={13} color="$text3">
+          {where}
+        </Text>
+        <IconChevronR size={16} color="#5C5C68" />
+      </View>
+    </Pressable>
   );
 }
