@@ -114,7 +114,7 @@ function Body(p: WorkoutsLibraryProps) {
         <div className="lib-empty">
           <h2 className="h2">Nothing here</h2>
           <span className="sub">No workouts match that search.</span>
-          <button type="button" className="btn sm" onClick={p.onClear}>
+          <button type="button" className="btn ghost sm" onClick={p.onClear}>
             Clear search
           </button>
         </div>
@@ -211,7 +211,7 @@ function Preview(p: WorkoutsLibraryProps & { workout: CoachWorkout }) {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button
           type="button"
-          className="btn sm"
+          className="btn ghost sm"
           onClick={() => p.onDuplicate(w.id)}
           disabled={offline || p.busy}
         >
@@ -220,7 +220,7 @@ function Preview(p: WorkoutsLibraryProps & { workout: CoachWorkout }) {
         </button>
         <button
           type="button"
-          className="btn sm"
+          className="btn ghost sm"
           onClick={() => p.onEdit(w.id)}
           disabled={offline}
         >

@@ -148,7 +148,7 @@ function Body(p: ProgrammesLibraryProps) {
         <div className="lib-empty">
           <h2 className="h2">Nothing here</h2>
           <span className="sub">No programmes match those filters.</span>
-          <button type="button" className="btn sm" onClick={p.onClear}>
+          <button type="button" className="btn ghost sm" onClick={p.onClear}>
             Clear search
           </button>
         </div>
@@ -280,7 +280,7 @@ function DeleteDialog(p: ProgrammesLibraryProps & { ask: DeleteAsk }) {
         <div className="footer-bar">
           <button
             type="button"
-            className="btn sm"
+            className="btn ghost sm"
             onClick={() => p.onOpen(prog.id)}
           >
             Open programme
