@@ -180,7 +180,7 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
           <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
             <button
               type="button"
-              className="btn sm"
+              className="btn ghost sm"
               onClick={p.onUpload}
               disabled={p.busy}
             >
@@ -189,7 +189,7 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
             </button>
             <button
               type="button"
-              className="btn sm"
+              className="btn ghost sm"
               onClick={p.onLink}
               disabled={p.busy}
             >
@@ -243,7 +243,7 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
             </button>
             <button
               type="button"
-              className="btn sm"
+              className="btn dang sm"
               disabled={p.busy}
               onClick={p.onConfirmRemove}
             >
