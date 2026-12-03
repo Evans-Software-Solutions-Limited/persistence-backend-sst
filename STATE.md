@@ -1,5 +1,43 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-03 — Staging demo data for app review: `seed:demo` (branch `claude/staging-demo-seed`)
+
+Seed package and the Seed Database workflow only. No migration, schema,
+endpoint or app change. **Not yet run on staging** (dispatch is Brad's call).
+
+- **Script:** `bun run seed:demo --stage staging --email <account>` and
+  `--stage staging --reset` (`packages/seed/src/demo/`: `builder.ts` plain
+  rows, `runner.ts` reads/writes, `guard.ts`, `args.ts`, `cli.ts`). Looks the
+  owner up by email at run time and fails clearly if absent, deleted or a demo
+  user. Needs the exercise catalogue seeded first.
+- **Production guard:** refuses without an explicit `--stage staging`, and any
+  `DATABASE_URL` containing `opcvjypsoivaxerahbal` (any case, percent-encoded).
+  The workflow's first step refuses `demo`/`demo-reset` for any environment
+  but `staging` before checkout; the demo steps are also gated on `staging`.
+- **Identity:** every demo row id is `dec0de00-xxxx-0xxx-8xxx-…` (sha256 of a
+  stable key, version nibble 0, which `gen_random_uuid()`/`randomUUID()` never
+  produce). Re-run purges demo-marked rows and re-inserts the same ids in one
+  transaction (dates roll forward); inserts are `ON CONFLICT DO NOTHING`, so a
+  demo row never overwrites a real one. Demo users are `auth.users` + profiles
+  with `demo+<name>@persistence.test`, no password.
+- **Owner as coach:** grants a demo-marked `coach_pro` (else best trainer
+  tier) subscription and trainer role, recording the previous role,
+  subscription pointer and usage counters in its metadata; reset restores
+  them. A real coach subscription is kept; a real non-coach one stops the seed.
+- **Owner safety:** the owner trains on exercises they hold no real PR for
+  (so the PR trigger never touches their records); their own targets, habit
+  goals and streaks are detected and left alone.
+- **Not seeded:** Stream chat (nothing written to Stream or `chat_channels`);
+  progress-photo image objects (rows use placeholder S3 keys, thumbnails will
+  not load); file resources (links only); the owner's coach declaration.
+- **Tests:** guard + args, builder (states, determinism, unique keys, demo
+  parents only, no future rows), and a PGlite integration suite over every
+  real migration (seed twice → no duplicates, owner data unchanged, reset →
+  zero demo rows and role/subscription restored, refusal paths). 56 tests;
+  98.8% statements / 91.0% branches / 98.7% functions / 99.5% lines.
+- **Caveat:** reset (and a re-seed) also removes rows anyone created *about*
+  demo users or demo rows during review (e.g. a note on a demo client).
+
 ### 2026-12-02 — Snap AI: one tap from the camera button to Take photo / Choose from library ([PER-165](https://linear.app/evans-software-solutions/issue/PER-165); branch `claude/per-165-snap-one-tap`)
 
 Mobile only (`packages/mobile`). No backend, endpoint, migration, native,

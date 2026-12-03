@@ -57,3 +57,101 @@ to products with complete macros and deduped by barcode. Committed gzipped at
 `bun run refresh:foods` (`src/refreshOffDump.sh`) downloads the current OFF parquet
 (~7.6 GB; needs `duckdb` + ~10 GB free disk), re-filters, and rewrites
 `data/off-uk.jsonl.gz`. Commit the updated file, then `bun run seed:foods`.
+
+## Staging demo data (`seed:demo`) — STAGING ONLY
+
+Loads a realistic coaching world around ONE existing staging account, so every
+athlete and coach screen has something to show. Source: `src/demo/`
+(`builder.ts` builds plain rows, `runner.ts` writes them, `cli.ts` is the
+entry). Run it from the **Seed Database** workflow, never by hand against a
+shared database:
+
+| Dataset      | What it does                                                                |
+| ------------ | --------------------------------------------------------------------------- |
+| `demo`       | `bun run seed:demo --stage staging --email <account>` on the session pooler |
+| `demo-reset` | `bun run seed:demo --stage staging --reset` — removes every demo row        |
+
+**Production is refused three times:** the workflow refuses any environment
+but `staging` before reading a secret; the script refuses without an explicit
+`--stage staging`; and it refuses any `DATABASE_URL` containing the production
+project ref (`opcvjypsoivaxerahbal`), in any case or percent-encoded. It
+connects with exactly the URL it checked, never an SST-linked resource.
+
+Needs the exercise catalogue (`seed:exercises`) first. The account must
+already exist (sign up in the staging app); the script fails clearly if not.
+
+### Idempotent and reversible
+
+- Every demo row has a deterministic id with a marker no real row can carry
+  (`dec0de00-xxxx-0xxx-8xxx-…`: version nibble 0, which `gen_random_uuid()`
+  and the apps never produce). Re-running deletes the previous demo rows and
+  writes them again with the same ids, in one transaction, so dates roll
+  forward and nothing duplicates.
+- Inserts are `ON CONFLICT DO NOTHING`: a demo row never overwrites a real
+  one. The owner's own targets, habits, streaks and water days are detected
+  and left alone, and the owner trains on exercises they hold no real record
+  for, so the database's PR trigger never raises one of their records.
+- `--reset` restores the owner's role, subscription pointer and legacy usage
+  counters from what the seed recorded, then deletes every demo-marked row,
+  the rows the database's triggers wrote about them, and the demo users.
+  Nothing else is touched.
+- Demo users are real `auth.users` rows (profiles require one) with fake
+  emails `demo+<name>@persistence.test`, no password (nobody can sign in as
+  them) and GoTrue's token columns set to `''`.
+- Tested on PGlite against **every real migration** (triggers included):
+  `src/demo/__tests__/demo.integration.test.ts`.
+
+### What it seeds, screen by screen
+
+**The owner as an athlete** (coached by demo coach Alex Rivera):
+
+- Train / History / Recap / muscle map / Strength / PRs: 8 weeks of sessions
+  (3 own-training weeks, then 5 weeks of the coach's 4-day upper/lower block),
+  25 sessions, ~370 sets with progressive loads, records (max weight, estimated 1RM,
+  max volume).
+- Programme with **Next**: "Strength & Size — Block 2", sequence mode, the
+  done workouts linked to sessions, the next one open.
+- Fuel: 14 days of meals (custom foods, a recipe "Chicken burrito bowl", a
+  saved meal "Usual breakfast" built from a second recipe, a custom "Your
+  meals" slot "Pre-workout"), targets set by the coach, water.
+- Weight and measurements (weekly, tape every fortnight); habits (water,
+  steps, sleep) with 3 weeks of completions; workout and habit streaks.
+- Coach: starter form done; weekly check-ins done (one reviewed with a reply),
+  missed, done, and this week's due; 3 shared resources (one opened); two
+  upcoming sessions (in person accepted, video invited); a meal plan added and
+  on the shopping list; notifications for the form, the plan and the booking.
+
+**The owner as a coach** (coach role + a `coach_pro` subscription on staging,
+recorded so reset can undo it; an existing real coach subscription is kept; a
+real non-coach subscription is never replaced — the script stops instead):
+
+| Client       | State              | Highlights                                                                    |
+| ------------ | ------------------ | ----------------------------------------------------------------------------- |
+| Sam Carter   | on track           | 3/wk, calories on target, programme ends in 5 days, cached AI summary, photos |
+| Priya Shah   | behind on training | 1 of 4 sessions last week, missed check-in, `training_behind` event           |
+| Marcus Bell  | over calories      | ~30% over target this week, meal plan sent                                    |
+| Ellie Morgan | check-in to review | yesterday's check-in unreviewed, check-in photos                              |
+| Tom Reid     | first week         | joined 3 days ago (AI-summary first-week state), starter form done            |
+| Jordan Lee   | just invited       | invited profile, live invite code, set-up items                               |
+
+Each accepted client has training history, a dated programme, 14 days of food
+(Tom: 3), weight, starter and weekly check-in responses, notes and settings.
+Plus: calendar sessions this week and next (incl. a weekly series and own
+training), a meal-plan library (3 plans), a resources library (4 links),
+forms (weekly check-in, starter) with schedules, and Today/Notifications
+events (client accepted, check-in to review, form missed, training behind,
+programme ending, workouts finished, a record).
+
+### What it can't seed
+
+- **Messages / chat:** threads live in Stream; nothing is written to Stream
+  or to `chat_channels`. Opening a chat with a demo client is a live Stream
+  call.
+- **Progress photo images:** the photo set and photo rows are seeded with
+  placeholder keys (`progress/<user>/<set>/<pose>.jpg`), but no S3 object is
+  uploaded, so thumbnails don't load.
+- **File resources:** only link resources (files need S3 objects).
+- The coach declaration is not signed on the owner's behalf (inviting a NEW
+  client asks for it, as in the real flow).
+- Push: seeded notifications fire the database's push trigger like any
+  insert, so a configured staging push setup may deliver the owner's three.
