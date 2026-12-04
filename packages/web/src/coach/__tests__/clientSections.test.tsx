@@ -723,6 +723,13 @@ describe("section wording (lib)", () => {
       targetKg: null,
       targetDate: null,
     });
+    // PER-203: a weekly weigh-in counts (a week to the day before).
+    expect(
+      bodyView(null, [
+        { date: "2026-10-13", weightKg: 82, bodyFat: null },
+        { date: "2026-10-20", weightKg: 82.4, bodyFat: null },
+      ]).weekChangeKg,
+    ).toBe(0.4);
     // Only readings within 7 days of the latest count for the change.
     expect(
       bodyView(null, [

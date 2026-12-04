@@ -150,7 +150,10 @@ export function bodyView(
   trend: readonly BodyTrendPoint[],
 ): {
   weightKg: number | null;
-  /** Change over the latest weigh-in's 7 days; null with one reading. */
+  /**
+   * Change since a week before the latest weigh-in (PER-203: a weekly
+   * weigh-in counts, as K2a's "+0.4" does); null with one reading.
+   */
   weekChangeKg: number | null;
   bodyFat: number | null;
   targetKg: number | null;
@@ -162,7 +165,7 @@ export function bodyView(
   const last = weights[weights.length - 1];
   let weekChangeKg: number | null = null;
   if (last) {
-    const from = utcDay(last.date).getTime() - 6 * 86_400_000;
+    const from = utcDay(last.date).getTime() - 7 * 86_400_000;
     const inWeek = weights.filter((p) => utcDay(p.date).getTime() >= from);
     if (inWeek.length > 1)
       weekChangeKg =
