@@ -1,13 +1,18 @@
 import type { FuelToday, NutritionEntry } from "@/domain/models/nutrition";
 import type { UserMeal } from "@/domain/models/userMeals";
 import {
+  FIRST_DAY_NOTE,
   activeUserMeals,
   addUserMeal,
   cleanUserMealName,
+  copyYesterdayLabel,
   defaultUserMealIdForSlot,
   earlierDayGroups,
+  entryPortionLabel,
   findUserMeal,
   groupEntriesByUserMeal,
+  hasLoggedHistory,
+  mealIdsWithEntries,
   isLocalUserMealId,
   isSyntheticUserMealId,
   logTargetForUserMeal,
@@ -444,5 +449,139 @@ describe("quick log draft (N2e)", () => {
     expect(off.mismatch).toBe(true);
     expect(quickLogDraft(v("4,5", "1,5")).kcal).toBe(4.5);
     expect(quickLogDraft(v("100", "-3")).proteinG).toBe(0);
+  });
+});
+
+describe("Log rows and empty meals (PER-172, N1 / N5)", () => {
+  const day = (entries: NutritionEntry[]): FuelToday => ({
+    date: "2026-11-22",
+    targets: null,
+    consumed: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, waterCups: 0 },
+    remainingKcal: 0,
+    entriesBySlot: {
+      breakfast: entries.filter((e) => e.mealSlot === "breakfast"),
+      lunch: entries.filter((e) => e.mealSlot === "lunch"),
+      snack: entries.filter((e) => e.mealSlot === "snack"),
+      dinner: entries.filter((e) => e.mealSlot === "dinner"),
+    },
+  });
+
+  it("states a food's real amount from its cached serving", () => {
+    const per100g = { servingSize: 100, servingUnit: "g" };
+    expect(
+      entryPortionLabel(
+        entry("a", "lunch", { foodId: "f", servings: 0.36 }),
+        per100g,
+      ),
+    ).toBe("36 g");
+    expect(
+      entryPortionLabel(entry("a", "lunch", { foodId: "f", servings: 2.5 }), {
+        servingSize: 100,
+        servingUnit: "ml",
+      }),
+    ).toBe("250 ml");
+    // Count units are pluralised: "2 eggs", "1 bar", "1.5 slices".
+    const egg = { servingSize: 1, servingUnit: "egg" };
+    expect(
+      entryPortionLabel(entry("a", "lunch", { foodId: "f", servings: 2 }), egg),
+    ).toBe("2 eggs");
+    expect(
+      entryPortionLabel(entry("a", "lunch", { foodId: "f", servings: 1 }), {
+        servingSize: 1,
+        servingUnit: "bar",
+      }),
+    ).toBe("1 bar");
+    expect(
+      entryPortionLabel(entry("a", "lunch", { foodId: "f", servings: 0.75 }), {
+        servingSize: 2,
+        servingUnit: "slice",
+      }),
+    ).toBe("1.5 slices");
+    expect(
+      entryPortionLabel(entry("a", "lunch", { foodId: "f", servings: 2 }), {
+        servingSize: 1,
+        servingUnit: "squares",
+      }),
+    ).toBe("2 squares");
+  });
+
+  it("falls back to servings for a food the device hasn't cached, or one without a usable serving", () => {
+    expect(
+      entryPortionLabel(
+        entry("a", "lunch", { foodId: "f", servings: 1 }),
+        null,
+      ),
+    ).toBe("1 serving");
+    expect(
+      entryPortionLabel(
+        entry("a", "lunch", { foodId: "f", servings: 1.333 }),
+        undefined,
+      ),
+    ).toBe("1.33 servings");
+    expect(
+      entryPortionLabel(entry("a", "lunch", { foodId: "f", servings: 2 }), {
+        servingSize: 0,
+        servingUnit: "g",
+      }),
+    ).toBe("2 servings");
+    expect(
+      entryPortionLabel(entry("a", "lunch", { foodId: "f", servings: 2 }), {
+        servingSize: 100,
+        servingUnit: "  ",
+      }),
+    ).toBe("2 servings");
+  });
+
+  it("names the source for recipes, saved meals and one-off entries", () => {
+    expect(
+      entryPortionLabel(entry("a", "lunch", { recipeId: "r" }), null),
+    ).toBe("Recipe · 1 portion");
+    expect(
+      entryPortionLabel(
+        entry("a", "lunch", { recipeId: "r", servings: 2 }),
+        null,
+      ),
+    ).toBe("Recipe · 2 portions");
+    expect(entryPortionLabel(entry("a", "lunch", { mealId: "m" }), null)).toBe(
+      "Saved meal",
+    );
+    expect(
+      entryPortionLabel(
+        entry("a", "lunch", { mealId: "m", servings: 2 }),
+        null,
+      ),
+    ).toBe("Saved meal · 2 portions");
+    expect(
+      entryPortionLabel(entry("a", "lunch", { aiEstimated: true }), null),
+    ).toBe("AI estimate");
+    expect(entryPortionLabel(entry("a", "lunch"), null)).toBe("Quick log");
+  });
+
+  it("labels the Copy chip after the meal", () => {
+    expect(copyYesterdayLabel("Pre-workout")).toBe(
+      "Copy yesterday's pre-workout",
+    );
+    expect(copyYesterdayLabel("Lunch")).toBe("Copy yesterday's lunch");
+  });
+
+  it("finds the meals that held food on a cached day", () => {
+    expect(mealIdsWithEntries(null, MEALS).size).toBe(0);
+    const ids = mealIdsWithEntries(
+      day([entry("a", "snack", { userMealId: "pre" }), entry("b", "lunch")]),
+      MEALS,
+    );
+    expect([...ids].sort()).toEqual(["l", "pre"]);
+  });
+
+  it("knows whether any earlier day has food logged", () => {
+    expect(hasLoggedHistory([])).toBe(false);
+    expect(hasLoggedHistory([null, day([])])).toBe(false);
+    expect(hasLoggedHistory([null, day([entry("a", "dinner")])])).toBe(true);
+  });
+
+  it("carries the canvas first-day copy", () => {
+    expect(FIRST_DAY_NOTE).toBe(
+      "Scan, snap or search to log your first food. Tomorrow you can copy from today.",
+    );
   });
 });

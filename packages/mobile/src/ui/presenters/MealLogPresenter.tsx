@@ -467,7 +467,11 @@ export function MealLogPresenter({
                 <Chip
                   label={m.copyLabel}
                   icon={
-                    <Copy size={14} strokeWidth={1.75} color={NEUTRAL_HEX.text2} />
+                    <Copy
+                      size={14}
+                      strokeWidth={1.75}
+                      color={NEUTRAL_HEX.text2}
+                    />
                   }
                   onPress={() => onCopyYesterday(m.key)}
                   testID={`fuel-meal-copy-${m.key}`}
@@ -494,7 +498,11 @@ export function MealLogPresenter({
           <Chip
             label="Add or edit meals"
             icon={
-              <IconPlus size={14} strokeWidth={1.75} color={NEUTRAL_HEX.text2} />
+              <IconPlus
+                size={14}
+                strokeWidth={1.75}
+                color={NEUTRAL_HEX.text2}
+              />
             }
             onPress={onEditMeals}
             height={40}

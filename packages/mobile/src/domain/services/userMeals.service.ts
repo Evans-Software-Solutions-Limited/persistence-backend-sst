@@ -574,9 +574,7 @@ export function mealIdsWithEntries(
 }
 
 /** True when any of these cached days has something logged. */
-export function hasLoggedHistory(
-  days: readonly (FuelToday | null)[],
-): boolean {
+export function hasLoggedHistory(days: readonly (FuelToday | null)[]): boolean {
   return days.some(
     (d) =>
       d !== null && Object.values(d.entriesBySlot).some((l) => l.length > 0),
