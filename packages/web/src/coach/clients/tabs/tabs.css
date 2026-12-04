@@ -67,6 +67,7 @@
   letter-spacing: 1.6px;
   text-transform: uppercase;
   color: var(--muted);
+  white-space: nowrap;
 }
 
 /* Body (C3.5a) */
