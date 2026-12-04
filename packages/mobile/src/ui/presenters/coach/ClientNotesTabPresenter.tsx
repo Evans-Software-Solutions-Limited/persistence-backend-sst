@@ -1,0 +1,340 @@
+import { Pressable, ScrollView } from "react-native";
+import { Text, View } from "@tamagui/core";
+import type {
+  CoachNoteEntry,
+  CoachNoteKind,
+} from "@/domain/models/coachClientNotes";
+import { dayMonth } from "@/domain/services/coachClientSections.service";
+import {
+  NOTE_FILTERS,
+  NOTE_PILL,
+  type NoteFilter,
+} from "@/domain/services/coachClientNotes.service";
+import { IconPlus } from "@/ui/components/icons";
+import { color } from "@/ui/theme/tokens";
+
+/**
+ * PER-213: the coach's iPhone client Notes tab (C3.8b). All / Private /
+ * Briefs chips with their counts, then one timeline: each entry's pill
+ * (Private, Brief sent, Session), its day and its text. "Add note" and
+ * "Send brief" sit at the bottom of the screen (`ClientNotesActions`).
+ * A private note opens the note sheet to edit or delete. Pure.
+ */
+
+const PILL_STYLE: Record<CoachNoteKind, { bg: string; fg: string }> = {
+  private: { bg: color.$surface2, fg: color.$text2 },
+  brief: { bg: "rgba(167,139,250,0.14)", fg: color.$accentTrainerBright },
+  session: { bg: "rgba(96,165,250,0.12)", fg: "#93C5FD" },
+};
+
+export type ClientNotesTabProps = {
+  clientFirst: string;
+  /** Null while the first read is loading. */
+  entries: CoachNoteEntry[] | null;
+  counts: Record<NoteFilter, number>;
+  filter: NoteFilter;
+  onFilter: (f: NoteFilter) => void;
+  /**
+   * Shown above the list when only part of the timeline could be read
+   * (offline, or a server without the timeline): private notes only.
+   */
+  partial: { onRetry: () => void } | null;
+  /** The read failed with nothing to show. */
+  error: { onRetry: () => void } | null;
+  /** The server refused the read (coaching ended). */
+  refused: boolean;
+  onEditPrivate: (entry: CoachNoteEntry) => void;
+};
+
+function Muted(p: { children: string; testID: string }) {
+  return (
+    <Text
+      fontFamily="$body"
+      fontSize={13}
+      lineHeight={18}
+      color="$text3"
+      paddingVertical={12}
+      testID={p.testID}
+    >
+      {p.children}
+    </Text>
+  );
+}
+
+function RetryLine(p: { text: string; onRetry: () => void; testID: string }) {
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={8}
+      paddingVertical={10}
+      testID={p.testID}
+    >
+      <Text
+        flex={1}
+        fontFamily="$body"
+        fontSize={12.5}
+        lineHeight={17}
+        color="$text3"
+      >
+        {p.text}
+      </Text>
+      <Pressable
+        onPress={p.onRetry}
+        accessibilityRole="button"
+        hitSlop={12}
+        testID={`${p.testID}-retry`}
+      >
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={12.5}
+          color="$accentTrainer"
+        >
+          Retry
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Canvas `.chip` / `.chip.on`, with the mono count. */
+function Chips(p: {
+  counts: Record<NoteFilter, number>;
+  filter: NoteFilter;
+  onFilter: (f: NoteFilter) => void;
+}) {
+  return (
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={{ gap: 8 }}
+      accessibilityRole="tablist"
+      testID="notes-chips"
+    >
+      {NOTE_FILTERS.map((f) => {
+        const on = f.key === p.filter;
+        return (
+          <Pressable
+            key={f.key}
+            onPress={() => p.onFilter(f.key)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={`${f.label}, ${p.counts[f.key]}`}
+            testID={`notes-chip-${f.key}`}
+          >
+            <View
+              height={34}
+              paddingHorizontal={13}
+              borderRadius={9999}
+              borderWidth={1}
+              borderColor={on ? "rgba(167,139,250,0.5)" : "$border2"}
+              backgroundColor={on ? "rgba(167,139,250,0.14)" : "$surface"}
+              flexDirection="row"
+              alignItems="center"
+              gap={6}
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={13}
+                color={on ? "$text" : "$text2"}
+              >
+                {f.label}
+              </Text>
+              <Text
+                fontFamily="$mono"
+                fontWeight="600"
+                fontSize={12}
+                color={on ? "$accentTrainerBright" : "$text3"}
+                testID={`notes-chip-${f.key}-count`}
+              >
+                {String(p.counts[f.key])}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+function Entry(p: {
+  entry: CoachNoteEntry;
+  onEditPrivate: (entry: CoachNoteEntry) => void;
+}) {
+  const e = p.entry;
+  const pill = PILL_STYLE[e.kind];
+  const day = dayMonth(e.at);
+  const body = (
+    <View
+      paddingVertical={12}
+      borderBottomWidth={1}
+      borderBottomColor="rgba(255,255,255,0.06)"
+      gap={4}
+    >
+      <View flexDirection="row" alignItems="center" gap={8}>
+        <View
+          height={22}
+          paddingHorizontal={8}
+          borderRadius={9999}
+          backgroundColor={pill.bg}
+          justifyContent="center"
+          testID={`notes-entry-${e.id}-pill-${e.kind}`}
+        >
+          <Text
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={11}
+            color={pill.fg}
+          >
+            {NOTE_PILL[e.kind]}
+          </Text>
+        </View>
+        <Text fontFamily="$mono" fontSize={11} color="$text3">
+          {day}
+        </Text>
+      </View>
+      <Text fontFamily="$body" fontSize={13.5} lineHeight={19} color="$text2">
+        {e.text}
+      </Text>
+    </View>
+  );
+  if (e.kind !== "private")
+    return (
+      <View
+        accessible
+        accessibilityLabel={`${NOTE_PILL[e.kind]}, ${day}. ${e.text}`}
+        testID={`notes-entry-${e.id}`}
+      >
+        {body}
+      </View>
+    );
+  return (
+    <Pressable
+      onPress={() => p.onEditPrivate(e)}
+      accessibilityRole="button"
+      accessibilityLabel={`Private note, ${day}. ${e.text}`}
+      accessibilityHint="Edit or delete this note"
+      testID={`notes-entry-${e.id}`}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+const EMPTY: Record<NoteFilter, string> = {
+  all: "No notes yet. Private notes are only for you; a brief goes to",
+  private: "No private notes yet. Only you can see them.",
+  brief: "No briefs sent yet.",
+};
+
+export function ClientNotesTabPresenter(p: ClientNotesTabProps) {
+  if (p.refused) {
+    return (
+      <View paddingHorizontal={20} testID="client-notes-tab">
+        <Muted testID="notes-refused">
+          {`You can't see notes for ${p.clientFirst}. Only their current coaches can.`}
+        </Muted>
+      </View>
+    );
+  }
+  const shown = p.entries;
+  return (
+    <View paddingHorizontal={20} paddingTop={8} testID="client-notes-tab">
+      <Chips counts={p.counts} filter={p.filter} onFilter={p.onFilter} />
+      {p.partial ? (
+        <RetryLine
+          text="Showing private notes only. Briefs and session notes couldn't be loaded."
+          onRetry={p.partial.onRetry}
+          testID="notes-partial"
+        />
+      ) : null}
+      {shown === null ? (
+        p.error ? (
+          <RetryLine
+            text="Couldn't load notes."
+            onRetry={p.error.onRetry}
+            testID="notes-error"
+          />
+        ) : (
+          <Muted testID="notes-loading">Loading…</Muted>
+        )
+      ) : shown.length === 0 ? (
+        <Muted testID={`notes-empty-${p.filter}`}>
+          {p.filter === "all"
+            ? `${EMPTY.all} ${p.clientFirst}.`
+            : EMPTY[p.filter]}
+        </Muted>
+      ) : (
+        shown.map((e) => (
+          <Entry
+            key={`${e.kind}-${e.id}`}
+            entry={e}
+            onEditPrivate={p.onEditPrivate}
+          />
+        ))
+      )}
+    </View>
+  );
+}
+
+/**
+ * C3.8b: "+ Add note" (outlined) and "Send brief" (violet), side by side
+ * at the bottom of the screen.
+ */
+export function ClientNotesActions(p: {
+  onAddNote: () => void;
+  onSendBrief: () => void;
+}) {
+  return (
+    <View flexDirection="row" gap={8} testID="notes-actions">
+      <Pressable
+        onPress={p.onAddNote}
+        accessibilityRole="button"
+        testID="notes-add"
+        style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}
+      >
+        <View
+          height={48}
+          borderRadius={14}
+          borderWidth={1}
+          borderColor="rgba(255,255,255,0.16)"
+          backgroundColor="$bg"
+          flexDirection="row"
+          alignItems="center"
+          justifyContent="center"
+          gap={8}
+        >
+          <IconPlus size={16} color={color.$text} />
+          <Text fontFamily="$body" fontWeight="600" fontSize={14} color="$text">
+            Add note
+          </Text>
+        </View>
+      </Pressable>
+      <Pressable
+        onPress={p.onSendBrief}
+        accessibilityRole="button"
+        testID="notes-send-brief"
+        style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}
+      >
+        <View
+          height={48}
+          borderRadius={14}
+          backgroundColor="$accentTrainer"
+          alignItems="center"
+          justifyContent="center"
+        >
+          <Text
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={14}
+            color="$accentTrainerInk"
+          >
+            Send brief
+          </Text>
+        </View>
+      </Pressable>
+    </View>
+  );
+}

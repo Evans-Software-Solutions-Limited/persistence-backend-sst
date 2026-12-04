@@ -235,6 +235,7 @@ import type {
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
+import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes";
 
 /**
  * Port for remote SST API operations.
@@ -2203,6 +2204,26 @@ export interface ApiPort extends ReferralsPort {
    * or recipe so the meal page can list every ingredient. 404 → not found.
    */
   getMeal(id: string): Promise<Result<Meal, ApiError>>;
+
+  // -- PER-213: coach iPhone client Body and Notes tabs --
+
+  /**
+   * `GET /trainers/me/clients/:clientId/measurements`: the client's body
+   * measurements, newest first (the Body tab's table). Gated by an active
+   * relationship (403 `not_your_client`); the read is audited.
+   */
+  getClientMeasurements(
+    clientId: string,
+    params?: PaginationParams,
+  ): Promise<Result<ApiMeasurement[], ApiError>>;
+  /**
+   * `GET /trainers/me/clients/:clientId/notes-timeline` (PER-218): this
+   * coach's private notes, sent briefs and past session notes for the
+   * client, newest first. 403 not your client; 404 on a server without it.
+   */
+  getCoachClientNotesTimeline(
+    clientId: string,
+  ): Promise<Result<CoachClientNotesTimeline, ApiError>>;
 }
 
 /** A refused session write, with the server's body for the form. */

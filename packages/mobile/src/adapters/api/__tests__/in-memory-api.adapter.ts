@@ -305,6 +305,7 @@ import type {
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
+import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes";
 
 /**
  * In-memory API adapter for testing.
@@ -5325,5 +5326,42 @@ export class InMemoryApiAdapter implements ApiPort {
         status: 404,
       });
     return this.mayFail<Meal>(meal);
+  }
+
+  // -- PER-213: coach iPhone client Body and Notes tabs --
+
+  /** Fixture for `getClientMeasurements`, keyed by clientId (newest first). */
+  public clientMeasurements = new Map<string, ApiMeasurement[]>();
+  public clientMeasurementsCalls: {
+    clientId: string;
+    params?: PaginationParams;
+  }[] = [];
+  public clientMeasurementsFailures: ApiError[] = [];
+  async getClientMeasurements(clientId: string, params?: PaginationParams) {
+    this.clientMeasurementsCalls.push({ clientId, params });
+    const failure = this.clientMeasurementsFailures.shift();
+    if (failure) return fail(failure);
+    return ok(
+      JSON.parse(
+        JSON.stringify(this.clientMeasurements.get(clientId) ?? []),
+      ) as ApiMeasurement[],
+    );
+  }
+
+  /** Fixture for `getCoachClientNotesTimeline`, keyed by clientId. */
+  public notesTimelines = new Map<string, CoachClientNotesTimeline>();
+  public notesTimelineCalls: string[] = [];
+  public notesTimelineFailures: ApiError[] = [];
+  async getCoachClientNotesTimeline(clientId: string) {
+    this.notesTimelineCalls.push(clientId);
+    const failure = this.notesTimelineFailures.shift();
+    if (failure) return fail(failure);
+    const timeline = this.notesTimelines.get(clientId) ?? {
+      entries: [],
+      asOf: "2026-12-04T10:00:00.000Z",
+    };
+    return ok(
+      JSON.parse(JSON.stringify(timeline)) as CoachClientNotesTimeline,
+    );
   }
 }

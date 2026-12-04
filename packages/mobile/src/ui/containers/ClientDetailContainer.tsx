@@ -56,6 +56,12 @@ import {
   ClientTrainingContainer,
   useOverviewSectionSlots,
 } from "@/ui/containers/coachClients/ClientSectionsContainers";
+import {
+  ClientBodyContainer,
+  ClientNotesContainer,
+} from "@/ui/containers/coachClients/ClientBodyNotesContainers";
+import { ClientNotesActions } from "@/ui/presenters/coach/ClientNotesTabPresenter";
+import type { CoachNoteEntry } from "@/domain/models/coachClientNotes";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -323,6 +329,20 @@ export function ClientDetailContainer() {
     openSendBrief(id, name);
   }, [id, openSendBrief, name]);
 
+  // PER-213 (C3.8b): the Notes tab. A private note opens the note sheet;
+  // "Send brief" reads the timeline again once the brief is sent.
+  const onEditPrivateNote = useCallback(
+    (entry: CoachNoteEntry) => {
+      if (!id) return;
+      openNoteEdit(id, { noteId: entry.id, content: entry.text }, refreshAll);
+    },
+    [id, openNoteEdit, refreshAll],
+  );
+  const onNotesSendBrief = useCallback(() => {
+    if (!id) return;
+    openSendBrief(id, name, refreshAll);
+  }, [id, openSendBrief, name, refreshAll]);
+
   // M18 Start-live: open the athlete active-session UI on the COACH's device in
   // withClient mode, seeded from the assignment's workout. The client ref is
   // carried as route params → ActiveSessionContainer promotes it onto the
@@ -472,6 +492,28 @@ export function ClientDetailContainer() {
             clientId={id}
             clientName={clientName}
           />
+        ) : tab === "body" ? (
+          // PER-213 (C3.5b): hero weight, line, measurements, Log weight.
+          <ClientBodyContainer
+            clientId={id}
+            clientFirst={firstNameOf(clientName)}
+            weightUnit={weightUnit}
+            goal={{
+              targetKg: goalTargetKg,
+              targetDate: detail.data?.goal?.targetDate ?? null,
+            }}
+            refreshKey={sectionsRefreshKey + tabRefreshKey}
+            onLogWeight={onLogWeight}
+          />
+        ) : tab === "notes" ? (
+          // PER-213 (C3.8b): the notes timeline with its chips.
+          <ClientNotesContainer
+            clientId={id}
+            clientFirst={firstNameOf(clientName)}
+            privateNotes={detail.data?.notes ?? null}
+            refreshKey={sectionsRefreshKey + tabRefreshKey}
+            onEditPrivate={onEditPrivateNote}
+          />
         ) : tab === "photos" ? (
           <ClientPhotosContainer
             clientId={id}
@@ -539,6 +581,14 @@ export function ClientDetailContainer() {
         )
       }
       onSchedule={id ? () => setScheduling(true) : undefined}
+      tabFooter={
+        tab === "notes" && id ? (
+          <ClientNotesActions
+            onAddNote={onAddNote}
+            onSendBrief={onNotesSendBrief}
+          />
+        ) : undefined
+      }
     />
   );
   if (!scheduling || !id) return page;
