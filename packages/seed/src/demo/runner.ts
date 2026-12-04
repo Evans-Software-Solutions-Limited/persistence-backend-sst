@@ -9,12 +9,15 @@
  *  3. Upsert the demo users (auth.users → profiles).
  *  4. Delete every previous demo row (demo-marked id, see ids.ts), so dates
  *     roll forward and nothing duplicates. Users and subscriptions are kept.
- *  5. Give the owner a coach-tier subscription if they have no live one.
+ *  5. Give the owner a coach-tier subscription unless they have one the
+ *     slot check honours (decided, with every refusal, before step 3). The
+ *     owner's legacy usage counters are put back afterwards.
  *  6. Insert the plan with ON CONFLICT DO NOTHING: a demo row never
  *     overwrites a real one. A row whose demo parent was skipped is dropped.
  *
  * Reset (`--reset`), in ONE transaction: restore the owner's role and
- * subscription pointer, delete every demo-marked row, any row that still
+ * subscription pointer (and the limits their real subscription gives, keeping
+ * their real usage), delete every demo-marked row, any row that still
  * references a demo user through a non-cascading foreign key, then the demo
  * users themselves. The owner's own rows are never touched.
  */
@@ -87,7 +90,10 @@ export class DemoSeedError extends Error {
   }
 }
 
+/** user_subscriptions_active_unique's predicate (it ignores expiry). */
 const LIVE_STATUSES = ["active", "pending", "trialing", "past_due"];
+/** What check_trainer_slots accepts as a coach subscription (if unexpired). */
+const HONOURED_STATUSES = ["active", "trialing", "past_due"];
 /** Coach-audience plans, roomiest first (packages/subscription-catalog). */
 export const PREFERRED_COACH_TIERS = [
   "coach_pro",
@@ -413,26 +419,96 @@ function liveFilter(): SQL {
   )!;
 }
 
+/** What the seed will do about the owner's subscription, decided up front. */
+type SubscriptionDecision =
+  | { action: "existing_coach_subscription"; tierName: string }
+  | { action: "grant"; tierName: string };
+
+/** Active, non-AI client relationships the plan gives the owner as coach. */
+export function demoOwnerActiveClients(plan: DemoPlan): number {
+  return plan.steps
+    .filter((s) => s.name === "pt_client_relationships")
+    .flatMap((s) => s.rows)
+    .filter(
+      (r) =>
+        r.trainerId === plan.ownerId &&
+        r.status === "active" &&
+        r.isAiTrainer !== true,
+    ).length;
+}
+
+function describeSubscription(s: {
+  tierName: string;
+  paymentStatus: string | null;
+  expiresAt: Date | null;
+  expired: boolean;
+}): string {
+  const expiry = s.expiresAt
+    ? ` ${s.expired ? "that expired" : "running until"} ${s.expiresAt.toISOString()}`
+    : "";
+  return `a ${s.tierName} subscription with payment_status '${s.paymentStatus}'${expiry}`;
+}
+
 /**
- * Coach mode needs a live trainer-tier subscription (and the database's slot
- * check needs it before any active client can be inserted). Keep a real one if
- * the owner has it; refuse to replace a real non-coach one; otherwise grant a
- * demo-marked one, recording the role it replaces so reset can restore it.
+ * The database's slot check (check_trainer_slots) must accept every active
+ * client the demo gives the owner, on top of their real ones. Refuse up front
+ * rather than fail half way through on the slot trigger.
  */
-async function ensureOwnerSubscription(
+async function assertClientHeadroom(
   db: DemoDb,
   owner: Owner,
   tierName: string,
-  tables: Set<string>,
-): Promise<OwnerSubscriptionOutcome> {
-  const live = await db
+  limit: number | null,
+  demoClients: number,
+): Promise<void> {
+  const real = await db
+    .select({ id: ptClientRelationships.id })
+    .from(ptClientRelationships)
+    .where(
+      and(
+        eq(ptClientRelationships.trainerId, owner.id),
+        eq(ptClientRelationships.status, "active"),
+        or(
+          isNull(ptClientRelationships.isAiTrainer),
+          eq(ptClientRelationships.isAiTrainer, false),
+        ),
+        not(isDemo(ptClientRelationships.id)),
+      ),
+    );
+  const needed = real.length + demoClients;
+  if (limit === null || needed > limit) {
+    throw new DemoSeedError(
+      `The ${tierName} plan allows ${limit ?? 0} active clients; ${owner.email} has ${real.length} real active clients and the demo adds ${demoClients}, so ${needed} slots are needed. On staging, end or pause enough of the account's real client relationships, or move it to a trainer tier with at least ${needed} client slots (subscription_tiers.trainer_client_limit), then run again.`,
+    );
+  }
+}
+
+/**
+ * Coach mode needs a trainer-tier subscription that check_trainer_slots
+ * honours (active/trialing/past_due, unexpired, the profile's pointer) with
+ * room for the demo clients. Keep such a real one; otherwise the seed grants a
+ * demo-marked one, which needs no real row in the live unique index
+ * (user_subscriptions_active_unique ignores expiry). Read-only: runs before
+ * anything is written, and refuses anything else with what to change.
+ */
+async function decideOwnerSubscription(
+  db: DemoDb,
+  owner: Owner,
+  grantTier: string,
+  demoClients: number,
+): Promise<SubscriptionDecision> {
+  const subs = await db
     .select({
       id: userSubscriptions.id,
       tierName: userSubscriptions.tierName,
+      paymentStatus: userSubscriptions.paymentStatus,
+      expiresAt: userSubscriptions.expiresAt,
+      expired: sql<boolean>`(${userSubscriptions.expiresAt} is not null and ${userSubscriptions.expiresAt} <= now())`,
       isTrainerTier: subscriptionTiers.isTrainerTier,
+      limit: subscriptionTiers.trainerClientLimit,
     })
     .from(userSubscriptions)
-    .innerJoin(
+    .leftJoin(
       subscriptionTiers,
       eq(subscriptionTiers.tierName, userSubscriptions.tierName),
     )
@@ -440,19 +516,78 @@ async function ensureOwnerSubscription(
       and(
         eq(userSubscriptions.userId, owner.id),
         ne(userSubscriptions.id, OWNER_SUBSCRIPTION_ID),
-        liveFilter(),
       ),
     )
     .orderBy(desc(userSubscriptions.createdAt));
-  const coach = live.find((s) => s.isTrainerTier === true);
-  if (coach)
+
+  const coach = subs.find(
+    (s) =>
+      s.isTrainerTier === true &&
+      HONOURED_STATUSES.includes(s.paymentStatus ?? "") &&
+      !s.expired,
+  );
+  if (coach) {
+    if (owner.subscriptionId !== coach.id) {
+      throw new DemoSeedError(
+        `${owner.email} has an active ${coach.tierName} subscription, but their profile's subscription_id doesn't point at it, so the database's slot check won't accept clients. Set profiles.subscription_id to ${coach.id} on staging, then run again.`,
+      );
+    }
+    await assertClientHeadroom(
+      db,
+      owner,
+      coach.tierName,
+      coach.limit,
+      demoClients,
+    );
     return { action: "existing_coach_subscription", tierName: coach.tierName };
-  if (live[0]) {
+  }
+
+  // Any of these blocks the demo grant in user_subscriptions_active_unique,
+  // whatever its expiry.
+  const blocking = subs.find((s) =>
+    LIVE_STATUSES.includes(s.paymentStatus ?? ""),
+  );
+  if (blocking) {
+    const coachHint =
+      blocking.isTrainerTier === true && !blocking.expired
+        ? " (or, to coach on it, make it 'active')"
+        : "";
     throw new DemoSeedError(
-      `${owner.email} has a live ${live[0].tierName} subscription on this database, which isn't a coach tier. The demo seed won't replace a real subscription: cancel or expire it on staging, then run again.`,
+      `${owner.email} has ${describeSubscription(blocking)} on this database, which the demo seed can't use as a coach subscription, and the database allows only one active/pending/trialing/past_due subscription per account. The demo seed won't replace a real subscription: set its payment_status to 'expired' on staging${coachHint}, then run again.`,
+    );
+  }
+  const stillRunning = subs.find(
+    (s) => s.paymentStatus === "cancelled" && s.expiresAt && !s.expired,
+  );
+  if (stillRunning) {
+    throw new DemoSeedError(
+      `${owner.email} has ${describeSubscription(stillRunning)} on this database, which the database's slot check doesn't honour. The demo seed won't replace a real subscription: move its expires_at into the past on staging, then run again.`,
     );
   }
 
+  const tier = await db
+    .select({ limit: subscriptionTiers.trainerClientLimit })
+    .from(subscriptionTiers)
+    .where(eq(subscriptionTiers.tierName, grantTier));
+  await assertClientHeadroom(
+    db,
+    owner,
+    grantTier,
+    tier[0]?.limit ?? null,
+    demoClients,
+  );
+  return { action: "grant", tierName: grantTier };
+}
+
+/**
+ * Grants the owner a demo-marked coach subscription (decided above), recording
+ * the role and pointer it replaces so reset can restore them.
+ */
+async function grantOwnerSubscription(
+  db: DemoDb,
+  owner: Owner,
+  tierName: string,
+): Promise<OwnerSubscriptionOutcome> {
   const ours = await db
     .select({ metadata: userSubscriptions.metadata })
     .from(userSubscriptions)
@@ -463,19 +598,6 @@ async function ensureOwnerSubscription(
     demo_seed: true,
     previous_role: owner.role ?? "user",
     previous_subscription_id: owner.subscriptionId,
-    previous_limits: !tables.has("subscription_limits")
-      ? null
-      : (
-          await db
-            .select({
-              limitType: subscriptionLimits.limitType,
-              currentCount: subscriptionLimits.currentCount,
-              limitValue: subscriptionLimits.limitValue,
-              resetDate: subscriptionLimits.resetDate,
-            })
-            .from(subscriptionLimits)
-            .where(eq(subscriptionLimits.userId, owner.id))
-        ).map((l) => ({ ...l, resetDate: l.resetDate?.toISOString() ?? null })),
   };
   await db
     .insert(userSubscriptions)
@@ -512,6 +634,56 @@ async function ensureOwnerSubscription(
     })
     .where(eq(profiles.id, owner.id));
   return { action: ours[0] ? "kept" : "granted", tierName };
+}
+
+// ─── Legacy usage counters ───────────────────────────────────────────────────
+
+/** The owner's real usage (count + period) per legacy limit type. */
+type Usage = {
+  limitType: string;
+  currentCount: number | null;
+  resetDate: Date | null;
+}[];
+
+async function readUsage(
+  db: DemoDb,
+  userId: string,
+  tables: Set<string>,
+): Promise<Usage> {
+  if (!tables.has("subscription_limits")) return [];
+  return db
+    .select({
+      limitType: subscriptionLimits.limitType,
+      currentCount: subscriptionLimits.currentCount,
+      resetDate: subscriptionLimits.resetDate,
+    })
+    .from(subscriptionLimits)
+    .where(eq(subscriptionLimits.userId, userId));
+}
+
+/**
+ * Puts usage back on the rows that still exist. The tier fields
+ * (limit_value, which rows exist) stay whatever the subscription trigger set
+ * for the owner's real subscription; only the demo's own effect on usage is
+ * undone (the workouts trigger counts demo workouts, the grant re-dates the
+ * AI period).
+ */
+async function writeUsage(
+  db: DemoDb,
+  userId: string,
+  usage: Usage,
+): Promise<void> {
+  for (const u of usage) {
+    await db
+      .update(subscriptionLimits)
+      .set({ currentCount: u.currentCount, resetDate: u.resetDate })
+      .where(
+        and(
+          eq(subscriptionLimits.userId, userId),
+          eq(subscriptionLimits.limitType, u.limitType),
+        ),
+      );
+  }
 }
 
 /** Deletes demo rows of every plan table, children first. */
@@ -629,15 +801,23 @@ export async function seedDemo(
     await assertDemoBelongsTo(tx, owner);
     const ctx = await resolveContext(tx, owner, now);
     const plan = buildDemoPlan(ctx);
-    await upsertUsers(tx, plan.users, tables.authUsers);
-    await purgeDemoRows(tx, tables.public, new Set(["user_subscriptions"]));
-    const subscription = await ensureOwnerSubscription(
+    // Every subscription refusal happens here, before anything is written.
+    const decision = await decideOwnerSubscription(
       tx,
       owner,
       ctx.coachTier,
-      tables.public,
+      demoOwnerActiveClients(plan),
     );
+    await upsertUsers(tx, plan.users, tables.authUsers);
+    await purgeDemoRows(tx, tables.public, new Set(["user_subscriptions"]));
+    // Real usage, before the grant's trigger and the demo workouts move it.
+    const usage = await readUsage(tx, owner.id, tables.public);
+    const subscription: OwnerSubscriptionOutcome =
+      decision.action === "grant"
+        ? await grantOwnerSubscription(tx, owner, decision.tierName)
+        : decision;
     const steps = await insertPlan(tx, plan, tables.public);
+    await writeUsage(tx, owner.id, usage);
     return {
       ownerId: owner.id,
       users: plan.users.length,
@@ -665,6 +845,8 @@ async function restoreOwner(
   const row = ours[0];
   if (!row) return null;
   const meta = row.metadata ?? {};
+  // Real usage now (the seed never moved it); the limits are recomputed below.
+  const usage = await readUsage(db, row.userId, tables);
   await db
     .update(profiles)
     .set({ subscriptionId: null })
@@ -688,6 +870,8 @@ async function restoreOwner(
   } catch {
     // Not present on this database.
   }
+  // That recompute keeps the tier fields only: usage stays the owner's own.
+  await writeUsage(db, row.userId, usage);
   const stillLive = await db
     .select({ id: userSubscriptions.id })
     .from(userSubscriptions)
@@ -723,33 +907,6 @@ async function restoreOwner(
       subscriptionId: subExists ? previousSub : null,
     })
     .where(eq(profiles.id, row.userId));
-  // The legacy usage counters the subscription trigger (and the demo
-  // workouts) moved: back to exactly what they were.
-  if (
-    Array.isArray(meta.previous_limits) &&
-    tables.has("subscription_limits")
-  ) {
-    await db
-      .delete(subscriptionLimits)
-      .where(eq(subscriptionLimits.userId, row.userId));
-    const limits = meta.previous_limits as {
-      limitType: string;
-      currentCount: number | null;
-      limitValue: number | null;
-      resetDate: string | null;
-    }[];
-    if (limits.length > 0) {
-      await db.insert(subscriptionLimits).values(
-        limits.map((l) => ({
-          userId: row.userId,
-          limitType: l.limitType,
-          currentCount: l.currentCount,
-          limitValue: l.limitValue,
-          resetDate: l.resetDate ? new Date(l.resetDate) : null,
-        })),
-      );
-    }
-  }
   return row.userId;
 }
 

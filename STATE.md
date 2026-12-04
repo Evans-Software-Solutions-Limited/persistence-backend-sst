@@ -21,9 +21,23 @@ endpoint or app change. **Not yet run on staging** (dispatch is Brad's call).
   demo row never overwrites a real one. Demo users are `auth.users` + profiles
   with `demo+<name>@persistence.test`, no password.
 - **Owner as coach:** grants a demo-marked `coach_pro` (else best trainer
-  tier) subscription and trainer role, recording the previous role,
-  subscription pointer and usage counters in its metadata; reset restores
-  them. A real coach subscription is kept; a real non-coach one stops the seed.
+  tier) subscription and trainer role, recording the previous role and
+  subscription pointer in its metadata; reset restores them. A real coach
+  subscription is kept only if `check_trainer_slots` would honour it; anything
+  else that conflicts stops the seed (see Inspector fixes below).
+- **Inspector Brad fixes (4 Dec):** every subscription refusal now runs
+  before the first write (`decideOwnerSubscription`). (1) A real coach
+  subscription is used only when `payment_status` is active/trialing/past_due,
+  unexpired, the profile's `subscription_id` points at it, and real active
+  clients + demo active clients fit `trainer_client_limit`; a pending,
+  cancelled-but-running or full one gets a `DemoSeedError` saying what to
+  change. (2) Before granting, any real row matching
+  `user_subscriptions_active_unique` (active/pending/trialing/past_due, any
+  expiry) is refused with a `DemoSeedError` (no demotion). (3) No more
+  `previous_limits` snapshot: the seed reads the owner's `current_count` /
+  `reset_date` after the purge and writes them back after the inserts (demo
+  workouts never count); reset lets `update_subscription_limits` recompute the
+  tier fields from the real subscription and keeps the live usage.
 - **Owner safety:** the owner trains on exercises they hold no real PR for
   (so the PR trigger never touches their records); their own targets, habit
   goals and streaks are detected and left alone.
@@ -33,8 +47,8 @@ endpoint or app change. **Not yet run on staging** (dispatch is Brad's call).
 - **Tests:** guard + args, builder (states, determinism, unique keys, demo
   parents only, no future rows), and a PGlite integration suite over every
   real migration (seed twice → no duplicates, owner data unchanged, reset →
-  zero demo rows and role/subscription restored, refusal paths). 56 tests;
-  98.8% statements / 91.0% branches / 98.7% functions / 99.5% lines.
+  zero demo rows and role/subscription restored, refusal paths). 65 tests;
+  98.8% statements / 91.3% branches / 98.7% functions / 99.5% lines.
 - **Caveat:** reset (and a re-seed) also removes rows anyone created *about*
   demo users or demo rows during review (e.g. a note on a demo client).
 

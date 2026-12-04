@@ -306,13 +306,10 @@ describe("staging demo seed on the real schema", () => {
       action: "existing_coach_subscription",
       tierName: "individual_trainer",
     });
+    // The demo workouts don't count as the owner's usage.
+    expect(await ownRows()).toEqual(before);
     await resetDemo(db);
-    // Its legacy usage counter moves with the owner's demo workouts; nothing
-    // in V2 reads it, and there is no grant to restore it from.
-    expect({ ...(await ownRows()), limits: null }).toEqual({
-      ...before,
-      limits: null,
-    });
+    expect(await ownRows()).toEqual(before);
     expect(await demoLeftovers()).toEqual([]);
   });
 
@@ -359,6 +356,162 @@ describe("staging demo seed on the real schema", () => {
       seedDemo(db, { email: OWNER_EMAIL, now: NOW }),
     ).rejects.toThrow(/won't replace a real subscription/);
     expect(await tableCounts()).toEqual(counts);
+  });
+
+  // A tier whose slot count the tests set.
+  const studioTier = (limit: number) =>
+    pg.query(
+      `insert into subscription_tiers (tier_name, display_name, price_monthly, is_trainer_tier, trainer_client_limit, is_active)
+       values ('studio_test', 'Studio', 99, true, $1, true)
+       on conflict (tier_name) do update set trainer_client_limit = $1`,
+      [limit],
+    );
+
+  it.each([
+    ["pending", null],
+    ["cancelled", "now() + interval '10 days'"],
+  ])(
+    "refuses a %s coach subscription the slot check won't honour, writing nothing",
+    async (status, expires) => {
+      await pg.query(
+        `insert into user_subscriptions (user_id, tier_name, payment_status, expires_at) values ($1, 'individual_trainer', $2, ${expires ?? "null"})`,
+        [OWNER, status],
+      );
+      const counts = await tableCounts();
+      const run = seedDemo(db, { email: OWNER_EMAIL, now: NOW });
+      await expect(run).rejects.toThrow(DemoSeedError);
+      await expect(run).rejects.toThrow(
+        new RegExp(
+          `individual_trainer subscription with payment_status '${status}'`,
+        ),
+      );
+      expect(await tableCounts()).toEqual(counts);
+    },
+  );
+
+  it("refuses a coach subscription the profile doesn't point at", async () => {
+    await pg.query(
+      "insert into user_subscriptions (user_id, tier_name, payment_status) values ($1, 'individual_trainer', 'active')",
+      [OWNER],
+    );
+    await pg.query("update profiles set subscription_id = null where id = $1", [
+      OWNER,
+    ]);
+    await expect(
+      seedDemo(db, { email: OWNER_EMAIL, now: NOW }),
+    ).rejects.toThrow(/subscription_id doesn't point at it/);
+  });
+
+  it("refuses a coach subscription without room for the demo clients", async () => {
+    await studioTier(1);
+    await pg.query(
+      "insert into user_subscriptions (user_id, tier_name, payment_status) values ($1, 'studio_test', 'active')",
+      [OWNER],
+    );
+    const counts = await tableCounts();
+    const run = seedDemo(db, { email: OWNER_EMAIL, now: NOW });
+    await expect(run).rejects.toThrow(DemoSeedError);
+    await expect(run).rejects.toThrow(
+      /studio_test plan allows 1 active clients; .* has 0 real active clients/,
+    );
+    expect(await tableCounts()).toEqual(counts);
+  });
+
+  it("counts the owner's real active clients against the slots", async () => {
+    await studioTier(50);
+    await pg.query(
+      "insert into user_subscriptions (user_id, tier_name, payment_status) values ($1, 'studio_test', 'active')",
+      [OWNER],
+    );
+    await seedDemo(db, { email: OWNER_EMAIL, now: NOW });
+    const demoClients = await count(
+      "select 1 from pt_client_relationships where trainer_id = $1 and status = 'active'",
+      [OWNER],
+    );
+    expect(demoClients).toBeGreaterThan(0);
+    await resetDemo(db);
+
+    // Exactly enough for the demo alone; one real client tips it over.
+    await studioTier(demoClients);
+    await signUp(OTHER, "other@example.com", "Other Person");
+    await pg.query(
+      "insert into pt_client_relationships (trainer_id, client_id, status) values ($1, $2, 'active')",
+      [OWNER, OTHER],
+    );
+    await expect(
+      seedDemo(db, { email: OWNER_EMAIL, now: NOW }),
+    ).rejects.toThrow(
+      new RegExp(`has 1 real active clients and the demo adds ${demoClients}`),
+    );
+    await studioTier(demoClients + 1);
+    const ok = await seedDemo(db, { email: OWNER_EMAIL, now: NOW });
+    expect(ok.subscription.action).toBe("existing_coach_subscription");
+  });
+
+  it.each([
+    ["premium", "active"],
+    ["premium", "past_due"],
+    ["individual_trainer", "trialing"],
+  ])(
+    "refuses a lapsed %s %s row the live unique index still counts, writing nothing",
+    async (tier, status) => {
+      await pg.query(
+        "insert into user_subscriptions (user_id, tier_name, payment_status, expires_at) values ($1, $2, $3, now() - interval '5 days')",
+        [OWNER, tier, status],
+      );
+      const counts = await tableCounts();
+      const run = seedDemo(db, { email: OWNER_EMAIL, now: NOW });
+      await expect(run).rejects.toThrow(DemoSeedError);
+      await expect(run).rejects.toThrow(
+        new RegExp(
+          `${tier} subscription with payment_status '${status}' that expired .* set its payment_status to 'expired'`,
+        ),
+      );
+      expect(await tableCounts()).toEqual(counts);
+    },
+  );
+
+  it("reset keeps the owner's real usage and restores only the limits", async () => {
+    const before = await ownRows();
+    await seedDemo(db, { email: OWNER_EMAIL, now: NOW });
+    // The demo workouts never count as the owner's usage.
+    expect(
+      await rows(
+        "select current_count, reset_date from subscription_limits where user_id = $1 and limit_type = 'workouts'",
+        [OWNER],
+      ),
+    ).toEqual(
+      (before.limits as { limit_type: string }[])
+        .filter((l) => l.limit_type === "workouts")
+        .map(({ current_count, reset_date }: Record<string, unknown>) => ({
+          current_count,
+          reset_date,
+        })),
+    );
+    // Real use during the demo: the owner builds a workout.
+    await pg.query(
+      "insert into workouts (name, created_by) values ('Mine', $1)",
+      [OWNER],
+    );
+    const used = (await rows(
+      "select current_count from subscription_limits where user_id = $1 and limit_type = 'workouts'",
+      [OWNER],
+    )) as { current_count: number }[];
+    await resetDemo(db);
+    // Free-tier limit back, the real workout still counted.
+    expect(
+      await rows(
+        "select limit_type, current_count, limit_value from subscription_limits where user_id = $1 order by 1",
+        [OWNER],
+      ),
+    ).toEqual([
+      {
+        limit_type: "workouts",
+        current_count: used[0]!.current_count,
+        limit_value: 3,
+      },
+    ]);
+    expect(used[0]!.current_count).toBe(3);
   });
 
   it("fails clearly when the owner doesn't exist", async () => {
