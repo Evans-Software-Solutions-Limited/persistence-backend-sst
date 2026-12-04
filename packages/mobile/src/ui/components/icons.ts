@@ -161,6 +161,13 @@ export { IconFlame as IconFire };
 // glyph). IconMoon is exported directly above; IconSteps aliases Footprints.
 export { IconFootprints as IconSteps };
 
+// PER-186 (canvas C2b): the coach Today queue badge for answers to review,
+// and the Next line's video call.
+export {
+  ClipboardCheck as IconClipboardCheck,
+  Video as IconVideo,
+} from "lucide-react-native";
+
 // ────────────────────────────────────────────────────────────
 // Defaults (STORY-008 AC 8.4 + 8.5)
 // ────────────────────────────────────────────────────────────

@@ -2,10 +2,23 @@ import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { IconBell, IconCalendar, IconPlus } from "@/ui/components/icons";
+import {
+  IconBell,
+  IconCalendar,
+  IconChevronR,
+  IconClipboardCheck,
+  IconDumbbell,
+  IconLayers,
+  IconMessage,
+  IconPlus,
+  IconSearch,
+  IconUser,
+  IconVideo,
+} from "@/ui/components/icons";
 import type {
   NextSession,
   StripCell,
+  TodayBadge,
   TodayFilterId,
   TodayTone,
 } from "@/domain/services/coachNotifications.service";
@@ -17,8 +30,15 @@ import { Chip, Eyebrow, Initials, NoteLine } from "./kit";
  * next booking, filter chips, and one queue of what needs the coach with one
  * action per row. Five rows show; the rest fold into "+N more".
  *
- * Header icons (Brad, 29 Nov): Notifications opens its own page and shows
- * the unread count; Calendar (PER-144 part 2) sits beside it.
+ * PER-186 (canvas C2b): 44px round header buttons, Search first; a
+ * hairline strip with uppercase eyebrows and mono numbers; queue rows with an
+ * uppercase eyebrow and a type badge on the avatar; a Next row with a
+ * chevron. Adherence stays per area (Training x/y, Calories x/y) in the
+ * strip's styling, never one blended cell (Brad, 3 Dec).
+ *
+ * Header icons: the bell stays (C10k: "Bell on Today") with its unread
+ * count; Calendar (PER-144 part 2) stays until Today has the C4b Queue |
+ * Calendar tabs (PER-195).
  *
  * Pure. Top safe-area inset is owned by the tab route.
  */
@@ -29,6 +49,8 @@ export type TodayRowVM = {
   initials: string;
   label: string;
   tone: TodayTone;
+  /** The small type badge on the avatar (C2b), or none. */
+  badge: TodayBadge | null;
   facts: string;
   time: string;
   unread: boolean;
@@ -57,6 +79,10 @@ export type CoachTodayPresenterProps = {
   onFilter(id: TodayFilterId): void;
   onShowMore(): void;
   onOpenNotifications(): void;
+  /** PER-186: Search (C2b) opens the client list and its search. */
+  onOpenSearch?: () => void;
+  /** PER-186: the Next row opens today's schedule. */
+  onOpenNext?: () => void;
   /** PER-144 part 2: the Calendar icon opens the C4b calendar page. */
   onOpenCalendar?: () => void;
   onInviteClient(): void;
@@ -82,12 +108,14 @@ function HeaderIcon(p: {
       testID={p.testID}
     >
       <View
-        width={40}
-        height={40}
-        borderRadius={12}
+        width={44}
+        height={44}
+        borderRadius={9999}
         borderWidth={1}
-        borderColor={trainer ? "$accentTrainer" : "$border2"}
-        backgroundColor={trainer ? "$accentTrainerDim" : "$surface"}
+        borderColor={trainer ? "rgba(167,139,250,0.4)" : "$border"}
+        backgroundColor={
+          trainer ? "rgba(167,139,250,0.14)" : "rgba(255,255,255,0.06)"
+        }
         alignItems="center"
         justifyContent="center"
       >
@@ -95,8 +123,8 @@ function HeaderIcon(p: {
         {p.badge && p.badge > 0 ? (
           <View
             position="absolute"
-            top={-5}
-            right={-5}
+            top={-3}
+            right={-3}
             minWidth={18}
             height={18}
             paddingHorizontal={5}
@@ -121,44 +149,65 @@ function HeaderIcon(p: {
   );
 }
 
+/**
+ * C2b strip: no card, a hairline above and below, a hairline between cells,
+ * mono numbers over uppercase eyebrows.
+ */
 function Strip(p: { cells: StripCell[] }) {
   return (
     <View
       flexDirection="row"
       marginTop={16}
-      borderRadius={14}
-      borderWidth={1}
-      borderColor="$border"
-      backgroundColor="$surface"
+      paddingVertical={12}
+      borderTopWidth={1}
+      borderBottomWidth={1}
+      borderColor="$border2"
       testID="coach-today-strip"
     >
       {p.cells.map((c, i) => (
         <View
           key={c.key}
           flex={1}
-          paddingVertical={12}
-          paddingHorizontal={12}
+          minWidth={0}
+          gap={3}
+          paddingLeft={i === 0 ? 0 : 14}
           borderLeftWidth={i === 0 ? 0 : 1}
-          borderColor="$border"
+          borderLeftColor="rgba(255,255,255,0.08)"
           accessible
           accessibilityLabel={`${c.value}${c.of ?? ""} ${c.label}`}
           testID={`coach-today-cell-${c.key}`}
         >
           <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={22}
+            fontFamily="$mono"
+            fontWeight="700"
+            fontSize={20}
+            lineHeight={24}
             letterSpacing={-0.5}
             color="$text"
+            numberOfLines={1}
           >
             {c.value}
             {c.of ? (
-              <Text fontSize={13} fontWeight="600" color="$text3">
+              <Text
+                fontFamily="$mono"
+                fontWeight="500"
+                fontSize={12}
+                color="$text3"
+              >
                 {c.of}
               </Text>
             ) : null}
           </Text>
-          <Text fontFamily="$body" fontSize={11.5} color="$text3">
+          <Text
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={10}
+            lineHeight={12}
+            letterSpacing={1.6}
+            textTransform="uppercase"
+            color="$text3"
+            numberOfLines={1}
+          >
             {c.label}
           </Text>
         </View>
@@ -167,18 +216,66 @@ function Strip(p: { cells: StripCell[] }) {
   );
 }
 
+const BADGE_ICON: Record<TodayBadge, typeof IconClipboardCheck> = {
+  answers: IconClipboardCheck,
+  missed: IconCalendar,
+  training: IconDumbbell,
+  programme: IconLayers,
+  client: IconUser,
+  message: IconMessage,
+};
+
+/** The canvas tag colours: blue for a message, ember for a flag, else violet. */
+function badgeColor(badge: TodayBadge, tone: TodayTone): string {
+  if (badge === "message") return "#60A5FA";
+  return tone === "ember" ? "#FB923C" : "#A78BFA";
+}
+
+/** C2b avatar with its type badge at the bottom right. */
+function Avatar(p: { row: TodayRowVM }) {
+  const { row } = p;
+  const Icon = row.badge ? BADGE_ICON[row.badge] : null;
+  return (
+    <View width={40} height={40}>
+      <Initials initials={row.initials} />
+      {Icon && row.badge ? (
+        <View
+          position="absolute"
+          right={-3}
+          bottom={-3}
+          width={20}
+          height={20}
+          borderRadius={9999}
+          borderWidth={2}
+          borderColor="$bg"
+          backgroundColor="$surface"
+          alignItems="center"
+          justifyContent="center"
+          testID={`coach-today-badge-${row.eventId}`}
+        >
+          <Icon size={11} color={badgeColor(row.badge, row.tone)} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function Row(p: { row: TodayRowVM; onOpenPerson(): void; onAction(): void }) {
   const { row } = p;
   const person = (
     <View flexDirection="row" alignItems="center" gap={12} flex={1}>
-      <Initials initials={row.initials} />
-      <View flex={1} minWidth={0}>
+      <Avatar row={row} />
+      <View flex={1} minWidth={0} gap={2}>
         <Text
           fontFamily="$body"
           fontWeight="600"
-          fontSize={12}
-          color={row.tone === "ember" ? "$ember" : "$accentTrainerBright"}
+          fontSize={10}
+          lineHeight={12}
+          letterSpacing={1.4}
+          textTransform="uppercase"
+          color={row.tone === "ember" ? "$ember" : "$accentTrainer"}
           numberOfLines={1}
+          testID={`coach-today-label-${row.eventId}`}
         >
           {row.label}
         </Text>
@@ -198,7 +295,7 @@ function Row(p: { row: TodayRowVM; onOpenPerson(): void; onAction(): void }) {
             fontSize={12.5}
             lineHeight={17}
             color="$text3"
-            numberOfLines={2}
+            numberOfLines={1}
           >
             {row.facts}
           </Text>
@@ -210,7 +307,7 @@ function Row(p: { row: TodayRowVM; onOpenPerson(): void; onAction(): void }) {
     <View
       flexDirection="row"
       alignItems="center"
-      gap={10}
+      gap={12}
       paddingVertical={11}
       borderBottomWidth={1}
       borderBottomColor="$border"
@@ -240,11 +337,11 @@ function Row(p: { row: TodayRowVM; onOpenPerson(): void; onAction(): void }) {
         testID={`coach-today-action-${row.eventId}`}
       >
         <View
-          height={34}
-          paddingHorizontal={12}
-          borderRadius={10}
+          height={36}
+          paddingHorizontal={14}
+          borderRadius={9999}
           borderWidth={1}
-          borderColor="$accentTrainer"
+          borderColor="rgba(167,139,250,0.45)"
           backgroundColor="$accentTrainerDim"
           justifyContent="center"
         >
@@ -259,6 +356,52 @@ function Row(p: { row: TodayRowVM; onOpenPerson(): void; onAction(): void }) {
         </View>
       </Pressable>
     </View>
+  );
+}
+
+/** C2b "Next 12:30 · Priya Shah · Video call ›": a hairline row. */
+function NextRow(p: { next: NextSession; onPress?: () => void }) {
+  const { next } = p;
+  const content = (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={10}
+      paddingVertical={12}
+      borderBottomWidth={1}
+      borderBottomColor="rgba(255,255,255,0.08)"
+    >
+      {next.video ? (
+        <IconVideo size={16} color="#A78BFA" />
+      ) : (
+        <IconCalendar size={16} color="#A78BFA" />
+      )}
+      <Text
+        flex={1}
+        fontFamily="$body"
+        fontWeight="500"
+        fontSize={13.5}
+        lineHeight={18}
+        color="$text"
+        numberOfLines={1}
+      >
+        <Text color="$text3">Next </Text>
+        <Text fontFamily="$mono">{next.time}</Text>
+        {` · ${next.title} · ${next.kind}`}
+      </Text>
+      {p.onPress ? <IconChevronR size={16} color="#5C5C68" /> : null}
+    </View>
+  );
+  if (!p.onPress) return <View testID="coach-today-next">{content}</View>;
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Next ${next.time}, ${next.title}, ${next.kind}`}
+      testID="coach-today-next"
+    >
+      {content}
+    </Pressable>
   );
 }
 
@@ -280,6 +423,15 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
           Today
         </Text>
       </View>
+      {p.onOpenSearch ? (
+        <HeaderIcon
+          label="Search clients"
+          onPress={p.onOpenSearch}
+          testID="coach-today-search"
+        >
+          <IconSearch size={18} color="#F4F4F8" />
+        </HeaderIcon>
+      ) : null}
       {/* PER-144 part 2: Calendar, before Notifications (Brad, 29 Nov). */}
       {p.onOpenCalendar ? (
         <HeaderIcon
@@ -287,7 +439,7 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
           onPress={p.onOpenCalendar}
           testID="coach-today-calendar"
         >
-          <IconCalendar size={18} color="#C2C2CE" />
+          <IconCalendar size={18} color="#F4F4F8" />
         </HeaderIcon>
       ) : null}
       <HeaderIcon
@@ -300,7 +452,7 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
         badge={p.unreadCount}
         testID="coach-today-notifications"
       >
-        <IconBell size={18} color="#C2C2CE" />
+        <IconBell size={18} color="#F4F4F8" />
       </HeaderIcon>
       <HeaderIcon
         label="Invite client"
@@ -335,24 +487,7 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
       <>
         <Strip cells={p.cells} />
         {p.next ? (
-          <View
-            flexDirection="row"
-            alignItems="center"
-            gap={8}
-            marginTop={12}
-            paddingVertical={12}
-            paddingHorizontal={14}
-            borderRadius={12}
-            backgroundColor="$surface"
-            testID="coach-today-next"
-          >
-            <IconCalendar size={16} color="#A78BFA" />
-            <Text flex={1} fontFamily="$body" fontSize={13.5} color="$text">
-              <Text color="$text3">Next </Text>
-              <Text fontFamily="$mono">{p.next.time}</Text>
-              {` · ${p.next.title} · ${p.next.kind}`}
-            </Text>
-          </View>
+          <NextRow next={p.next} onPress={p.onOpenNext} />
         ) : null}
         <ScrollView
           horizontal
@@ -410,9 +545,10 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
               fontFamily="$body"
               fontWeight="600"
               fontSize={13}
-              color="$accentTrainerBright"
-              paddingVertical={14}
-              textAlign="center"
+              lineHeight={18}
+              color="$accentTrainer"
+              paddingTop={12}
+              paddingBottom={14}
             >
               {p.moreLabel}
             </Text>
