@@ -160,12 +160,7 @@ export function TogetherRecoveryContainer() {
     }
   };
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      paddingBottom={insets.bottom}
-    >
+    <View flex={1} paddingTop={insets.top} paddingBottom={insets.bottom}>
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         <TogetherRecoveryPresenter
           weightUnit={weightUnit}

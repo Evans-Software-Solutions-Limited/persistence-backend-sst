@@ -29,7 +29,6 @@ import {
   activityDistanceFromMeters,
   activityDistanceUnit,
 } from "@/shared/utils/activityUnits";
-import { ScreenGlow } from "@/ui/components/foundation/ScreenGlow";
 import { IconMedal, IconShareUp, IconX } from "@/ui/components/icons";
 import { PLogoMark } from "@/ui/components/brand/PLogoMark";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
@@ -168,13 +167,7 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
   );
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="session-summary-screen"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="session-summary-screen">
       <View
         flexDirection="row"
         justifyContent="space-between"

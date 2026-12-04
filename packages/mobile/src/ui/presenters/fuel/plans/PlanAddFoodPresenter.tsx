@@ -145,12 +145,7 @@ export function PlanAddFoodPresenter({
 }: PlanAddFoodProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID={testID}
-    >
+    <View flex={1} paddingTop={insets.top} testID={testID}>
       <View
         height={52}
         paddingHorizontal={16}

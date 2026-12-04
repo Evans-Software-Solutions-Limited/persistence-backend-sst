@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Polyline } from "react-native-svg";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { ScreenGlow } from "@/ui/components/foundation/ScreenGlow";
 import {
   IconBolt,
   IconCalendar,
@@ -173,13 +172,7 @@ export function YouPresenter(p: YouPresenterProps) {
   const earned = p.badges.filter((b) => b.earned).length;
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="you-screen"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="you-screen">
       <TopBar
         left={
           <IconButton

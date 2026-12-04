@@ -5,7 +5,6 @@ import Carousel, {
 } from "react-native-reanimated-carousel";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { ScreenGlow } from "@/ui/components/foundation/ScreenGlow";
 import { IconShareUp, IconX } from "@/ui/components/icons";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading, RecapPeriod } from "@/domain/services/youPage";
@@ -90,13 +89,7 @@ export function RecapPresenter(p: RecapPresenterProps) {
   };
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="recap-screen"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="recap-screen">
       <View
         flexDirection="row"
         alignItems="center"

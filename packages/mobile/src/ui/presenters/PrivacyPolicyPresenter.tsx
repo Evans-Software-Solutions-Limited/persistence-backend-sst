@@ -573,7 +573,6 @@ export function PrivacyPolicyPresenter({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: color.$bg,
   },
   content: {
     flex: 1,

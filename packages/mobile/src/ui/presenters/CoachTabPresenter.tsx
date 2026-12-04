@@ -79,7 +79,6 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
     return (
       <View
         flex={1}
-        backgroundColor="$bg"
         alignItems="center"
         justifyContent="center"
         testID="coach-tab-loading"
@@ -93,7 +92,7 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
 
   const coach = p.selected;
   return (
-    <View flex={1} backgroundColor="$bg" paddingTop={insets.top}>
+    <View flex={1} paddingTop={insets.top}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 20,

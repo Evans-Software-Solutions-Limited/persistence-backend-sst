@@ -49,12 +49,7 @@ export function MealprintPage({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID={testID}
-    >
+    <View flex={1} paddingTop={insets.top} testID={testID}>
       <PlanTopBar left={left} eyebrow={eyebrow} right={right} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}

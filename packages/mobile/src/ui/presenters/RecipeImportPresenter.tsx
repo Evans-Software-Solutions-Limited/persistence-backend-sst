@@ -67,11 +67,7 @@ export function RecipeImportPresenter({
   testID = "recipe-import-screen",
 }: RecipeImportPresenterProps) {
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: color.$bg }}
-      edges={["top", "bottom"]}
-      testID={testID}
-    >
+    <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]} testID={testID}>
       <HeaderBar
         eyebrow="FROM URL"
         title="Import recipe"

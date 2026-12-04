@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card, ScreenGlow } from "@/ui/components/foundation";
+import { Card } from "@/ui/components/foundation";
 import { TogetherBtn } from "./TogetherBtn";
 import { IconCheck, iconDefaults } from "@/ui/components/icons";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
@@ -56,13 +56,7 @@ export function TogetherJoiningPresenter(p: {
     </View>
   );
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="together-joining"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="together-joining">
       <View
         flex={1}
         alignItems="center"

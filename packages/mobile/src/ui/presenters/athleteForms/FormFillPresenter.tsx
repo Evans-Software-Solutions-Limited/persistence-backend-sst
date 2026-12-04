@@ -169,7 +169,7 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
   const progress = p.total > 0 ? (p.step + 1) / p.total : 0;
 
   return (
-    <View flex={1} backgroundColor="$bg" paddingTop={insets.top}>
+    <View flex={1} paddingTop={insets.top}>
       <TopBar saved={p.state === "form" && p.saved} onClose={p.onClose} />
       {p.state === "loading" ? (
         <View flex={1} testID="form-fill-loading" />

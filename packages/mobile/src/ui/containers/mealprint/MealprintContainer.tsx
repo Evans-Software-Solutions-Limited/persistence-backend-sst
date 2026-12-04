@@ -63,7 +63,6 @@ export function MealprintContainer() {
     return (
       <View
         flex={1}
-        backgroundColor="$bg"
         alignItems="center"
         justifyContent="center"
         testID="mealprint-loading"

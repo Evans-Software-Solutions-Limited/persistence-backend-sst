@@ -76,12 +76,7 @@ export function PlanSavedPresenter({
 }: PlanSavedProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID={testID}
-    >
+    <View flex={1} paddingTop={insets.top} testID={testID}>
       <PlanTopBar
         left={null}
         eyebrow="New plan"

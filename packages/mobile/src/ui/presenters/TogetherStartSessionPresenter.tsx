@@ -1,7 +1,6 @@
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ScreenGlow } from "@/ui/components/foundation";
 import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherAudienceOptions } from "./TogetherAudienceOptions";
@@ -30,13 +29,7 @@ export function TogetherStartSessionPresenter(p: {
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="together-start-session"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="together-start-session">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{

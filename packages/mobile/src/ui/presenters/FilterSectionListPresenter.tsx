@@ -48,7 +48,7 @@ export function FilterSectionListPresenter({
   rows,
 }: FilterSectionListPresenterProps) {
   return (
-    <View flex={1} backgroundColor="$background" testID="filter-section-list">
+    <View flex={1} testID="filter-section-list">
       {rows.map((row) => (
         <Row
           key={row.key}

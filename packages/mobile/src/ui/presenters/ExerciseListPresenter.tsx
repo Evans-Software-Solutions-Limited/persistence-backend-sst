@@ -159,7 +159,7 @@ export function ExerciseListPresenter({
   ]);
 
   return (
-    <View flex={1} backgroundColor="$bg" testID="exercise-list-screen">
+    <View flex={1} testID="exercise-list-screen">
       <View paddingHorizontal={16} paddingBottom={12}>
         <SearchBar
           testID="exercise-search"
