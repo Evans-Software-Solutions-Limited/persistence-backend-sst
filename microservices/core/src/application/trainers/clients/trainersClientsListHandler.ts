@@ -3,6 +3,7 @@ import { TrainerService } from "../../repositories/trainerService";
 import { ClientProfileRepository } from "../../coaching/clientProfileRepository";
 import { rosterAdherenceByArea } from "../../adherence/coachAdherence";
 import { rosterCheckIns } from "../../coaching/forms/rosterCheckIns";
+import { rosterDelivery, rosterProgrammes } from "./rosterExtras";
 import {
   getAuthUser,
   requireAuth,
@@ -30,6 +31,12 @@ import {
  * `{ state, at }`, from this coach's forms on the current relationship.
  * `null` for a pending client or when there is nothing to show. Additive:
  * older bundles ignore it.
+ *
+ * PER-202 / PER-226 (C8a, coach web): each item also gains `programmes` —
+ * every live programme this coach assigned (`[]` for a pending client) — and
+ * `delivery` ("in_person" | "online", null for a pending client), and the
+ * response gains a sibling `seatLimit` (the coach's plan's client cap, null
+ * when unknown) for the "14 OF 20 SEATS" eyebrow. All additive.
  */
 export const trainersClientsListHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -47,26 +54,33 @@ export const trainersClientsListHandler = new Elysia()
 
     const roster = await ctx.TrainerRepository.getClients(userId);
     const active = roster.filter((c) => c.status === "active");
-    const [byArea, checkIns] = await Promise.all([
-      rosterAdherenceByArea(
-        userId,
-        active.map((c) => c.id),
-      ),
-      rosterCheckIns(
-        userId,
-        active.map((c) => ({
-          clientId: c.id,
-          relationshipId: c.relationshipId,
-        })),
-      ),
-    ]);
+    const current = active.map((c) => ({
+      clientId: c.id,
+      relationshipId: c.relationshipId,
+    }));
+    const [byArea, checkIns, programmes, delivery, seatLimit] =
+      await Promise.all([
+        rosterAdherenceByArea(
+          userId,
+          active.map((c) => c.id),
+        ),
+        rosterCheckIns(userId, current),
+        rosterProgrammes(
+          userId,
+          active.map((c) => c.id),
+        ),
+        rosterDelivery(userId, current),
+        ctx.TrainerRepository.getTrainerClientLimit(userId),
+      ]);
     const data = roster.map((c) => ({
       ...c,
       adherenceByArea: byArea.get(c.id) ?? null,
       checkIn: checkIns.get(c.id) ?? null,
+      programmes: programmes.get(c.id) ?? [],
+      delivery: delivery.get(c.id) ?? null,
     }));
     const invited = await new ClientProfileRepository().invitedSummaries(
       userId,
     );
-    return { data, invited };
+    return { data, invited, seatLimit };
   });
