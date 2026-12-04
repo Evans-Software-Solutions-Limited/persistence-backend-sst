@@ -249,6 +249,32 @@ describe("sendEmail", () => {
     expect(JSON.parse(init.body as string)).not.toHaveProperty("signal");
   });
 
+  it("sends an idempotency key as the Idempotency-Key header (PER-201)", async () => {
+    const fetchMock = vi.fn(
+      () => new Response(JSON.stringify({ id: "e1" }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await sendEmail({
+      to: "a@b.com",
+      subject: "s",
+      text: "t",
+      idempotencyKey: "coach-event/abc",
+    });
+    await sendEmail({ to: "a@b.com", subject: "s", text: "t" });
+
+    const headers = (i: number) =>
+      (fetchMock.mock.calls[i] as unknown as [string, RequestInit])[1]
+        .headers as Record<string, string>;
+    expect(headers(0)["Idempotency-Key"]).toBe("coach-event/abc");
+    expect(headers(1)).not.toHaveProperty("Idempotency-Key");
+    const body = JSON.parse(
+      (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]
+        .body as string,
+    );
+    expect(body).not.toHaveProperty("idempotencyKey");
+  });
+
   it("throws on a non-2xx response", async () => {
     vi.stubGlobal(
       "fetch",

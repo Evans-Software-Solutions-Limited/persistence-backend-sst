@@ -112,8 +112,10 @@ import {
 } from "../writers";
 import {
   EMAIL_MAX_ATTEMPTS,
+  EMAIL_SEND_GAP_MS,
   coachEmail,
   deliverCoachEmails,
+  resetEmailPacing,
   pendingEmailIds,
   publicPayload,
 } from "../coachEmail";
@@ -3519,5 +3521,79 @@ describe("PER-201: email delivery inside the scheduler run", () => {
       emailPending: true,
       emailAttempts: 1,
     });
+  });
+});
+
+// ─── Inspector Brad #622 round 4: idempotency key, a gap across calls ───────
+
+describe("PER-201: retries never double-send, and sends stay spaced", () => {
+  beforeEach(async () => {
+    emails.list = [];
+    resetEmailPacing();
+    process.env.RESEND_API_KEY = "re_test";
+    await db
+      .update(schema.profiles)
+      .set({ email: "ellie@example.com" })
+      .where(eq(schema.profiles.id, COACH_A));
+    await http("PUT", "/trainers/me/notification-settings", COACH_A, {
+      channels: { form_completed: "email" },
+    });
+  });
+  afterEach(() => {
+    delete process.env.RESEND_API_KEY;
+    resetEmailPacing();
+  });
+
+  async function flagged(n: number, tag: string): Promise<string[]> {
+    const rel = await relationshipId(COACH_A, ATHLETE_C);
+    const ids: string[] = [];
+    for (let i = 0; i < n; i++) {
+      ids.push(
+        (await recordCoachEvent(realDb(), {
+          trainerId: COACH_A,
+          clientId: ATHLETE_C,
+          relationshipId: rel,
+          kind: "form_completed",
+          dedupeKey: `per201:r4:${tag}:${i}`,
+        }))!,
+      );
+    }
+    return ids;
+  }
+
+  it("each coach email carries a stable idempotency key across retries", async () => {
+    const [id] = await flagged(1, "key");
+    const keys: (string | undefined)[] = [];
+    let calls = 0;
+    const mailer = vi.fn(async (input: { idempotencyKey?: string }) => {
+      keys.push(input.idempotencyKey);
+      calls += 1;
+      if (calls === 1) throw new Error("Resend send-email failed: 503 Busy");
+    });
+    const opts = { sleep: async () => {} };
+    expect(await deliverCoachEmails([id!], mailer, opts)).toBe(0);
+    expect(await deliverCoachEmails([id!], mailer, opts)).toBe(1);
+    expect(keys).toEqual([`coach-event/${id}`, `coach-event/${id}`]);
+  });
+
+  it("two calls back to back are still spaced by the gap", async () => {
+    const [a, b] = await flagged(2, "gap");
+    let clock = 10_000;
+    const waits: number[] = [];
+    const sleep = vi.fn(async (ms: number) => {
+      waits.push(ms);
+      clock += ms;
+    });
+    const sentAt: number[] = [];
+    const mailer = vi.fn(async () => {
+      sentAt.push(clock);
+    });
+    const opts = { sleep, now: () => clock };
+    await deliverCoachEmails([a!], mailer, opts);
+    clock += 100; // the next call starts 100 ms later
+    await deliverCoachEmails([b!], mailer, opts);
+    expect(sentAt).toHaveLength(2);
+    expect(sentAt[1]! - sentAt[0]!).toBeGreaterThanOrEqual(EMAIL_SEND_GAP_MS);
+    expect(waits).toEqual([EMAIL_SEND_GAP_MS - 100]);
   });
 });

@@ -111,6 +111,14 @@ export const EMAIL_SEND_GAP_MS = 550;
 /** Sends tried per event before it is given up (a bad address, an outage). */
 export const EMAIL_MAX_ATTEMPTS = 3;
 
+/** When this process last started a send (the gap spans calls). */
+let lastSendAt: number | null = null;
+
+/** Forget the last send's time (tests). */
+export function resetEmailPacing(): void {
+  lastSendAt = null;
+}
+
 export interface EmailDeliveryOptions {
   chunkSize?: number;
   /**
@@ -190,7 +198,6 @@ export async function deliverCoachEmails(
   const outOfTime = () =>
     options.deadline !== undefined && now() >= options.deadline;
   let sent = 0;
-  let first = true;
   try {
     for (let at = 0; at < eventIds.length; at += chunkSize) {
       if (outOfTime()) break;
@@ -219,15 +226,24 @@ export async function deliverCoachEmails(
           await putBack(claimed.slice(i).map((r) => r.id));
           return sent;
         }
-        if (!first) await sleep(EMAIL_SEND_GAP_MS);
-        first = false;
+        // The gap is kept across calls in this process, not per call
+        // (Inspector Brad #622): back-to-back deliveries stay under the limit.
+        if (lastSendAt !== null) {
+          const wait = lastSendAt + EMAIL_SEND_GAP_MS - now();
+          if (wait > 0) await sleep(wait);
+        }
+        lastSendAt = now();
         const name = (e.clientId && names.get(e.clientId)) || "Your client";
         try {
           // A stalled call is cut off and takes the "no answer" retry path.
+          // The key is stable per event, so a retry after a timeout or a 5xx
+          // that Resend had in fact accepted is not sent twice (24h keys,
+          // the same as the sweep window).
           await mailer({
             to: address,
             ...coachEmail(e.kind, name, publicPayload(e.payload)),
             signal: AbortSignal.timeout(sendTimeoutMs),
+            idempotencyKey: `coach-event/${e.id}`,
           });
           sent += 1;
         } catch (err) {

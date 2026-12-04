@@ -117,6 +117,11 @@ export interface SendEmailInput {
   replyTo?: string;
   /** Cuts the request off (coach emails: a 10 s limit per send, PER-201). */
   signal?: AbortSignal;
+  /**
+   * Sent as `Idempotency-Key`: Resend sends one email per key for 24 hours,
+   * so a retry after a timeout or a 5xx never sends it twice (PER-201).
+   */
+  idempotencyKey?: string;
 }
 
 /**
@@ -136,6 +141,9 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
     headers: {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
+      ...(input.idempotencyKey
+        ? { "Idempotency-Key": input.idempotencyKey }
+        : {}),
     },
     body: JSON.stringify({
       from: RESEND_FROM,
