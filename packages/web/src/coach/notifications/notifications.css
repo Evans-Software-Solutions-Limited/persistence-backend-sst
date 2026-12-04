@@ -93,12 +93,18 @@
 .persistence-coach .nt-pill {
   flex: none;
 }
-.persistence-coach .nt-act {
+.persistence-coach a.nt-act {
   height: 34px;
   text-decoration: none;
+  color: var(--violet-soft);
 }
 .persistence-coach .nt-mark {
   margin-left: 12px;
+}
+/* C10e: "Open client" is the violet link ("Mark read" stays grey). The
+   shell's `a { color: inherit }` would otherwise turn it white. */
+.persistence-coach .nt-ghead a.lk {
+  color: var(--violet);
 }
 .persistence-coach .nt-erow.unread .nt-etitle {
   font-weight: 600;
