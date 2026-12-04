@@ -33,6 +33,13 @@ new-package or app.json change. Canvas is the source of truth (Brad, 2 Dec).
   and gold/primary pills are gone. Recipe eyebrow "Recipe · N servings ·
   source", "kcal per serving". No per-screen glow, no opaque root
   (`expectOneVisibleGlow` tests).
+- **List vs detail cache (Inspector lead):** `cacheMeals` (the `GET /meals`
+  list, items omitted) now keeps a meal's cached items via
+  `keepCachedMealItems` (merge on write, in both the SQLite and in-memory
+  adapters), so a later list refresh or an offline read never drops the
+  ingredients; a payload with items, or a detail `cacheMeal`, still replaces
+  them. Chosen over a separate items table: one choke point covers every list
+  writer (`useGetMeals`, `useOfflineDataBootstrap`) with no new table/DDL.
 - **Not touched:** `MealLogPresenter`, `FuelContainer` (PER-172).
 
 ### 2026-12-04 — One shared screen background with the canvas glow ([PER-167](https://linear.app/evans-software-solutions/issue/PER-167); branch `claude/per-167-shared-screen-glow`)

@@ -191,3 +191,22 @@ export function toMealItemRecipe(r: Recipe): MealItemRecipe {
     totalFatG: r.totalFatG,
   };
 }
+
+/**
+ * PER-177: `GET /meals` (the list) omits items, so a list write must not wipe
+ * the item detail `GET /meals/:id` cached. A meal whose list payload has no
+ * items keeps the cached copy's items (and their food / recipe); every other
+ * field comes from the list. A payload that carries items wins, and a detail
+ * write (`cacheMeal`) still replaces items outright.
+ */
+export function keepCachedMealItems(
+  incoming: readonly Meal[],
+  cached: readonly Meal[],
+): Meal[] {
+  const cachedById = new Map(cached.map((m) => [m.id, m]));
+  return incoming.map((m) => {
+    if (m.items.length > 0) return m;
+    const prev = cachedById.get(m.id);
+    return prev && prev.items.length > 0 ? { ...m, items: prev.items } : m;
+  });
+}
