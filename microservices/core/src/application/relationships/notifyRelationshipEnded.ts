@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { profiles } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
+import { coachPushWanted } from "../coaching/events/coachEvents";
 
 export interface NotifyRelationshipEndedArgs {
   /** Who RECEIVES the notification (the counterparty of the actor). */
@@ -35,6 +36,15 @@ export async function notifyRelationshipEnded({
   initiatedBy,
   relationshipId,
 }: NotifyRelationshipEndedArgs): Promise<void> {
+  // PER-201 (Inspector Brad #622): a client leaving is the coach's "Client
+  // joined or left" event, so the coach's channel decides this push. The
+  // event itself is in the feed and sends the email.
+  if (
+    initiatedBy === "client" &&
+    !(await coachPushWanted(recipientId, "client_left"))
+  ) {
+    return;
+  }
   try {
     const rows = await getDb()
       .select({ fullName: profiles.fullName })

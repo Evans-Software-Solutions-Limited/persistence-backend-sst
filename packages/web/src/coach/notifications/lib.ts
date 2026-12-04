@@ -393,7 +393,11 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
       const streak = num(p.streak);
       return {
         title: `${str(p.habitName) ?? "Habit"} streak broken`,
-        detail: join(when, streak !== null && `was ${streak} days`),
+        // The habit streak counts weeks (Inspector Brad #622).
+        detail: join(
+          when,
+          streak !== null && `was ${streak} week${streak === 1 ? "" : "s"}`,
+        ),
         tone: "outstanding",
         icon: "habit",
         pill: "Outstanding",

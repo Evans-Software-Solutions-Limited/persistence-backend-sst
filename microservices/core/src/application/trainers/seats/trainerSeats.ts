@@ -11,6 +11,7 @@ import {
 } from "../../entitlement/assertEntitlement";
 import { NotificationDispatcher } from "../../notifications/push/notificationDispatcher";
 import { safeRecordSeatLimitReached } from "../../coaching/events/writers";
+import { coachPushWanted } from "../../coaching/events/coachEvents";
 
 /**
  * Trainer client-slot seat accounting + gates (revenue-leak fix).
@@ -165,18 +166,22 @@ export async function notifyTrainerClientLimitReached(
   verdict: Extract<EntitlementVerdict, { allowed: false }> | null,
 ): Promise<void> {
   try {
-    await new NotificationDispatcher().createAndDispatch(trainerId, {
-      type: "trainer_client_limit_reached",
-      title: "A client couldn't join",
-      message:
-        "Someone tried to join your client list, but your plan is full. Upgrade to add more clients.",
-      data: {
-        deepLink: "persistencemobile://clients",
-        // Upgrade pointer for the mobile row's CTA (null when already on the
-        // top trainer tier or on a reverted sub).
-        upgrade_to: verdict?.upgradeTo ?? null,
-      },
-    });
+    // PER-201 (Inspector Brad #622): the coach's "Seat limit reached"
+    // channel decides this push; the event below sends any email.
+    if (await coachPushWanted(trainerId, "seat_limit_reached")) {
+      await new NotificationDispatcher().createAndDispatch(trainerId, {
+        type: "trainer_client_limit_reached",
+        title: "A client couldn't join",
+        message:
+          "Someone tried to join your client list, but your plan is full. Upgrade to add more clients.",
+        data: {
+          deepLink: "persistencemobile://clients",
+          // Upgrade pointer for the mobile row's CTA (null when already on the
+          // top trainer tier or on a reverted sub).
+          upgrade_to: verdict?.upgradeTo ?? null,
+        },
+      });
+    }
   } catch (err) {
     console.error(
       "[trainer-seats] failed to emit client-limit-reached notification",

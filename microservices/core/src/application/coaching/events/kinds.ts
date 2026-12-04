@@ -174,7 +174,9 @@ export function pushText(
       const streak = typeof payload.streak === "number" ? payload.streak : null;
       return {
         title: `${name}'s habit streak ended`,
-        body: streak ? `It had run for ${streak}.` : "",
+        body: streak
+          ? `It had run for ${streak} week${streak === 1 ? "" : "s"}.`
+          : "",
       };
     }
     case "seat_limit_reached":

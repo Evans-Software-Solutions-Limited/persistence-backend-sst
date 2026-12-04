@@ -97,6 +97,7 @@ import { NOTIFICATION_TYPES } from "../../../repositories/notificationRepository
 import { NotificationDispatcher } from "../../../notifications/push/notificationDispatcher";
 import type { DbOrTx } from "../../../repositories/personalRecordsRepository";
 import {
+  coachPushWanted,
   deliverCoachEvents,
   initialPushState,
   recordCoachEvent,
@@ -109,7 +110,12 @@ import {
   safeRecordSeatLimitReached,
   safeRecordWorkoutCompleted,
 } from "../writers";
-import { coachEmail, deliverCoachEmails, publicPayload } from "../coachEmail";
+import {
+  coachEmail,
+  deliverCoachEmails,
+  pendingEmailIds,
+  publicPayload,
+} from "../coachEmail";
 import { decodeCursor } from "../feedRepository";
 import { pushText } from "../kinds";
 import {
@@ -2876,6 +2882,38 @@ describe("PER-201 coach emails and the C6b events", () => {
     ]);
   });
 
+  it("the sweep reads only coaches who chose email, through their recent rows (Inspector Brad #622)", async () => {
+    const now = new Date("2026-11-24T12:00:00Z");
+    const fiveAgo = new Date(now.getTime() - 5 * 60_000);
+    // A flagged event for a coach whose settings have no email channel (it
+    // was turned off since) is not swept.
+    await db.insert(schema.coachEvents).values({
+      trainerId: COACH_B,
+      clientId: ATHLETE_C,
+      kind: "form_completed",
+      payload: { emailPending: true },
+      dedupeKey: "per201:no-email-coach",
+      createdAt: fiveAgo,
+      updatedAt: fiveAgo,
+      occurredAt: fiveAgo,
+    });
+    expect(await pendingEmailIds(now, 100)).toEqual([]);
+    // A coach who chose email: swept.
+    await choose({ form_completed: "email" });
+    const id = await recordCoachEvent(
+      realDb(),
+      {
+        trainerId: COACH_A,
+        clientId: ATHLETE_C,
+        relationshipId: await relationshipId(COACH_A, ATHLETE_C),
+        kind: "form_completed",
+        dedupeKey: "per201:email-coach",
+      },
+      fiveAgo,
+    );
+    expect(await pendingEmailIds(now, 100)).toEqual([id]);
+  });
+
   it("emails need a key and an address; a failed send is logged, not retried", async () => {
     await choose({ form_completed: "email" });
     const rel = await relationshipId(COACH_A, ATHLETE_C);
@@ -3031,7 +3069,7 @@ describe("PER-201 coach emails and the C6b events", () => {
     );
     expect(pushText("habit_streak_broken", "Sam", { streak: 9 })).toEqual({
       title: "Sam's habit streak ended",
-      body: "It had run for 9.",
+      body: "It had run for 9 weeks.",
     });
     expect(pushText("habit_streak_broken", "Sam", {}).body).toBe("");
     expect(publicPayload({ a: 1 })).toEqual({ a: 1 });
@@ -3039,5 +3077,128 @@ describe("PER-201 coach emails and the C6b events", () => {
       "Upgrade to add more clients.",
     );
     expect(coachEmail("client_left", "Sam", {}).text).not.toContain("\n\n\n");
+  });
+});
+
+// ─── Inspector Brad #622 lead 1: the existing pushes follow the channel ─────
+
+describe("PER-201: client left and seat limit pushes follow the coach's channel", () => {
+  const COACH_EMAIL = "ellie@example.com";
+
+  beforeEach(async () => {
+    emails.list = [];
+    process.env.RESEND_API_KEY = "re_test";
+    await db
+      .update(schema.profiles)
+      .set({ email: COACH_EMAIL })
+      .where(eq(schema.profiles.id, COACH_A));
+  });
+  afterEach(() => {
+    delete process.env.RESEND_API_KEY;
+  });
+
+  const choose = (channels: Record<string, string>) =>
+    http("PUT", "/trainers/me/notification-settings", COACH_A, { channels });
+
+  /** The leave path as the handler runs it: teardown, then the coach push. */
+  async function clientLeaves() {
+    const { endCoachClientRelationship } =
+      await import("../../../relationships/endCoachClientRelationship");
+    const { notifyRelationshipEnded } =
+      await import("../../../relationships/notifyRelationshipEnded");
+    const res = await endCoachClientRelationship({
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      initiatedBy: "client",
+    });
+    if (!res.ok) throw new Error("not ended");
+    await notifyRelationshipEnded({
+      recipientId: COACH_A,
+      otherPartyId: ATHLETE_C,
+      initiatedBy: "client",
+      relationshipId: res.relationshipId,
+    });
+  }
+
+  /** The reject path as the handlers run it: the real seat notifier. */
+  async function seatLimitHit() {
+    const real = await vi.importActual<
+      typeof import("../../../trainers/seats/trainerSeats")
+    >("../../../trainers/seats/trainerSeats");
+    await real.notifyTrainerClientLimitReached(COACH_A, null);
+  }
+
+  const leftPushes = () =>
+    pushesTo(COACH_A).filter(
+      (p) => p.input.type === "coaching_relationship_ended",
+    );
+  const seatPushes = () =>
+    pushesTo(COACH_A).filter(
+      (p) => p.input.type === "trainer_client_limit_reached",
+    );
+
+  it("client left, Off: no push, no email", async () => {
+    await choose({ client_accepted: "off", client_left: "off" });
+    await clientLeaves();
+    expect(leftPushes()).toHaveLength(0);
+    expect(emails.list).toHaveLength(0);
+  });
+
+  it("client left, Email: no push, one email", async () => {
+    await choose({ client_accepted: "email", client_left: "email" });
+    await clientLeaves();
+    expect(leftPushes()).toHaveLength(0);
+    expect(emails.list.map((e) => e.subject)).toEqual([
+      "Chris left your coaching",
+    ]);
+  });
+
+  it("client left, Notification: one push, no email", async () => {
+    await choose({ client_accepted: "push", client_left: "push" });
+    await clientLeaves();
+    expect(leftPushes()).toHaveLength(1);
+    expect(emails.list).toHaveLength(0);
+  });
+
+  it("a coach removing a client still notifies the client", async () => {
+    await choose({ client_left: "off" });
+    const { notifyRelationshipEnded } =
+      await import("../../../relationships/notifyRelationshipEnded");
+    await notifyRelationshipEnded({
+      recipientId: ATHLETE_C,
+      otherPartyId: COACH_A,
+      initiatedBy: "trainer",
+      relationshipId: await relationshipId(COACH_A, ATHLETE_C),
+    });
+    expect(pushesTo(ATHLETE_C)).toHaveLength(1);
+  });
+
+  it("seat limit, Off: no push, no email", async () => {
+    await choose({ seat_limit_reached: "off" });
+    await seatLimitHit();
+    expect(seatPushes()).toHaveLength(0);
+    expect(emails.list).toHaveLength(0);
+  });
+
+  it("seat limit, Email: no push, one email", async () => {
+    await choose({ seat_limit_reached: "email" });
+    await seatLimitHit();
+    expect(seatPushes()).toHaveLength(0);
+    expect(emails.list.map((e) => e.subject)).toEqual([
+      "Your client list is full",
+    ]);
+  });
+
+  it("seat limit, Notification (the default): one push, no email", async () => {
+    await seatLimitHit();
+    expect(seatPushes()).toHaveLength(1);
+    expect(emails.list).toHaveLength(0);
+  });
+
+  it("an unreadable setting keeps the push (fails open, as before)", async () => {
+    const real = holder.db;
+    holder.db = null;
+    expect(await coachPushWanted(COACH_A, "seat_limit_reached")).toBe(true);
+    holder.db = real;
   });
 });

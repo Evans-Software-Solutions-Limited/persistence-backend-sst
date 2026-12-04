@@ -1,5 +1,9 @@
 import { and, asc, gt, inArray, isNull, lt, sql } from "drizzle-orm";
-import { coachEvents, profiles } from "@persistence/db";
+import {
+  coachEvents,
+  coachNotificationSettings,
+  profiles,
+} from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { getEnvOrDefault } from "@persistence/api-utils/env";
 import {
@@ -141,22 +145,42 @@ export async function deliverCoachEmails(
 /**
  * Events still waiting for their email, written before `before` but within
  * the sweep window, oldest first (the scheduler sweep).
+ *
+ * Bounded without a new index (Inspector Brad #622): only an explicit email
+ * choice flags an event (no default emails), so the sweep first reads the
+ * coaches whose settings include email (one row per coach), then only their
+ * rows changed inside the window. `coach_events_trainer_updated_idx`
+ * (trainer_id, updated_at) serves that: a row created in the window has
+ * `updated_at >= created_at`. A coach who has since turned email off isn't
+ * swept. Follow-up for Brad: a partial index on `(created_at) WHERE payload ?
+ * 'emailPending'` would let the sweep skip the settings read.
  */
 export async function pendingEmailIds(
   before: Date,
   limit: number,
 ): Promise<string[]> {
-  const rows = await getDb()
+  const db = getDb();
+  const since = new Date(before.getTime() - EMAIL_SWEEP_WINDOW_MS);
+  const coaches = await db
+    .select({ id: coachNotificationSettings.trainerId })
+    .from(coachNotificationSettings)
+    .where(
+      sql`exists (select 1 from jsonb_each_text(${coachNotificationSettings.channels}) as c(kind, channel) where c.channel in ('email', 'both'))`,
+    );
+  if (coaches.length === 0) return [];
+  const rows = await db
     .select({ id: coachEvents.id })
     .from(coachEvents)
     .where(
       and(
+        inArray(
+          coachEvents.trainerId,
+          coaches.map((c) => c.id),
+        ),
+        gt(coachEvents.updatedAt, since),
         EMAIL_IS_PENDING,
         lt(coachEvents.createdAt, before),
-        gt(
-          coachEvents.createdAt,
-          new Date(before.getTime() - EMAIL_SWEEP_WINDOW_MS),
-        ),
+        gt(coachEvents.createdAt, since),
       ),
     )
     .orderBy(asc(coachEvents.createdAt))

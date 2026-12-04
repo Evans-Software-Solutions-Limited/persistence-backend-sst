@@ -308,10 +308,14 @@ describe("describeEvent", () => {
       d("habit_streak_broken", { habitName: "Steps", streak: 12 }),
     ).toMatchObject({
       title: "Steps streak broken",
-      detail: "Today 12:00 · was 12 days",
+      detail: "Today 12:00 · was 12 weeks",
       icon: "habit",
     });
     expect(d("habit_streak_broken").title).toBe("Habit streak broken");
+    // The habit streak is weekly (Inspector Brad #622).
+    expect(d("habit_streak_broken", { streak: 1 }).detail).toBe(
+      "Today 12:00 · was 1 week",
+    );
     expect(d("seat_limit_reached", { used: 20, limit: 20 })).toMatchObject({
       title: "Seat limit reached",
       detail: "Today 12:00 · 20 of 20 seats used",

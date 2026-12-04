@@ -124,6 +124,26 @@ export function initialPushState(
 }
 
 /**
+ * Whether a path that pushes the coach its own way may push for `kind`
+ * (Inspector Brad #622): the coach's channel includes push. The leave and
+ * seat-limit paths keep their own notification types (the mobile inbox
+ * renders them, the seat one with its upgrade pointer) and ask this first.
+ * An unreadable setting keeps the push, as before this setting existed.
+ */
+export async function coachPushWanted(
+  trainerId: string,
+  kind: CoachEventKind,
+): Promise<boolean> {
+  try {
+    const channel = channelFor(await loadCoachPrefs(getDb(), trainerId), kind);
+    return channel === "push" || channel === "both";
+  } catch (err) {
+    console.warn(`[coach-events] channel check failed for ${trainerId}:`, err);
+    return true;
+  }
+}
+
+/**
  * Whether a new event is emailed (PER-201): the coach's channel for the kind
  * includes email and the client isn't muted. Quiet hours don't hold emails.
  */
