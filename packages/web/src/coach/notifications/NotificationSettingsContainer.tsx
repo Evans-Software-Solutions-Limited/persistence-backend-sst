@@ -41,12 +41,15 @@ const QUIET_FIELDS: (keyof NotificationSettingsValues)[] = [
   "quietUntil",
 ];
 
-/** What one queued save changes: one channel, or the quiet-hours block. */
-type SaveJob = { kind: "channel"; key: string } | { kind: "quiet" };
+/**
+ * What one queued save changes: one row's channels (a row can cover more
+ * than one kind, PER-201), or the quiet-hours block.
+ */
+type SaveJob = { kind: "channel"; keys: string[] } | { kind: "quiet" };
 
-/** The fields a job saves, as one key (one channel, or quiet hours). */
+/** The fields a job saves, as one key (one row's channels, or quiet hours). */
 const fieldsOf = (job: SaveJob) =>
-  job.kind === "channel" ? `channel:${job.key}` : "quiet";
+  job.kind === "channel" ? `channel:${job.keys.join(",")}` : "quiet";
 
 /**
  * Container for C6b (PER-131): `GET/PUT /trainers/me/notification-settings`.
@@ -147,7 +150,11 @@ export function NotificationSettingsContainer() {
   function bodyFor(job: SaveJob): NotificationSettingsInput {
     const want = wanted();
     return job.kind === "channel"
-      ? { channels: { [job.key]: want.channels[job.key]! } }
+      ? {
+          channels: Object.fromEntries(
+            job.keys.map((k) => [k, want.channels[k]!]),
+          ),
+        }
       : quietInput(want);
   }
 
@@ -213,7 +220,7 @@ export function NotificationSettingsContainer() {
       } else if (job.kind === "channel") {
         want.channels = {
           ...want.channels,
-          [job.key]: server.channels[job.key]!,
+          ...Object.fromEntries(job.keys.map((k) => [k, server.channels[k]!])),
         };
       } else {
         want.quietEnabled = server.quietEnabled;
@@ -234,15 +241,16 @@ export function NotificationSettingsContainer() {
   }
 
   /** A channel change: checks only the channels, so a bad time never blocks it. */
-  async function changeChannel(kind: string, channel: Channel) {
+  async function changeChannel(kinds: string[], channel: Channel) {
     hold();
-    const channels = { ...form.getValues("channels"), [kind]: channel };
+    const chosen = Object.fromEntries(kinds.map((k) => [k, channel]));
+    const channels = { ...form.getValues("channels"), ...chosen };
     applyValues(form, { ...form.getValues(), channels });
     form.clearErrors("channels");
     if (!(await form.trigger("channels"))) return release();
     const want = wanted();
-    want.channels = { ...want.channels, [kind]: channel };
-    await enqueue({ kind: "channel", key: kind });
+    want.channels = { ...want.channels, ...chosen };
+    await enqueue({ kind: "channel", keys: kinds });
   }
 
   /** A quiet-hours change: checks the quiet fields, then saves them. */
@@ -281,12 +289,19 @@ export function NotificationSettingsContainer() {
   // Before the form has taken the loaded values, show them as loaded.
   const values = { ...settingsToValues(s), ...form.watch() };
   const channels = values.channels;
+  // Only kinds this server knows: a row for a kind it would refuse is left
+  // out rather than offered.
+  const rows = SETTINGS_ROWS.map((r) => ({
+    ...r,
+    kinds: r.kinds.filter((k) => k in s.defaults),
+  })).filter((r) => r.kinds.length > 0);
   return (
     <NotificationSettingsView
-      rows={SETTINGS_ROWS.map((r) => {
-        const value: Channel = channels[r.kind] ?? s.defaults[r.kind];
+      rows={rows.map((r) => {
+        const kind = r.kinds[0]!;
+        const value: Channel = channels[kind] ?? s.defaults[kind]!;
         return {
-          kind: r.kind,
+          kind,
           label: r.label,
           value,
           options: channelOptions(s.emailAvailable, value).map((c) => ({
@@ -304,7 +319,12 @@ export function NotificationSettingsContainer() {
       offlineAsOf={online ? null : clock(new Date(q.dataUpdatedAt))}
       notice={notice}
       error={error}
-      onChannel={(kind, channel) => void changeChannel(kind, channel)}
+      onChannel={(kind, channel) =>
+        void changeChannel(
+          rows.find((r) => r.kinds[0] === kind)?.kinds ?? [kind],
+          channel,
+        )
+      }
       onQuietEnabled={(on) => {
         const v = form.getValues();
         void changeQuiet(

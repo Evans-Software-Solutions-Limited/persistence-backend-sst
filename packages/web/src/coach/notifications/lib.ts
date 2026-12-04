@@ -173,10 +173,26 @@ export function whoHref(who: Who): string | null {
 
 export type FeedTone = "done" | "outstanding" | "trained" | "record" | "info";
 
+/**
+ * The row's type icon (C10e): a clipboard for check-ins and forms, a dumbbell
+ * for training, a person-plus for a new client and their joining forms.
+ */
+export type FeedIcon =
+  | "checkin"
+  | "workout"
+  | "client"
+  | "photo"
+  | "meal"
+  | "habit"
+  | "seat"
+  | "message"
+  | "session";
+
 export interface EventView {
   title: string;
   detail: string;
   tone: FeedTone;
+  icon: FeedIcon;
   /** Pill text on the right ("Done", "Outstanding"…), if any. */
   pill: string | null;
   action: { label: string; href: string } | null;
@@ -208,7 +224,15 @@ export function sessionKindLabel(kind: string): string {
   return SESSION_KIND[kind] ?? "Session";
 }
 
-/** What one feed event says, and where its action goes. */
+/** A form's icon: joining forms are about a new client (C10e person-plus). */
+const formIcon = (p: Record<string, unknown>): FeedIcon =>
+  p.trigger === "on_join" ? "client" : "checkin";
+
+/**
+ * What one feed event says, and where its action goes. A row shows its
+ * action while there is one to take, else its status pill (C10e: "Review"
+ * on a new check-in, "Done" on one already reviewed).
+ */
 export function describeEvent(e: CoachEvent, now: Date): EventView {
   const p = e.payload;
   const when = dayTime(e.occurredAt, now);
@@ -222,19 +246,22 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
         title: `${str(p.formTitle) ?? "A form"} done`,
         detail: join(when, p.late === true && "answered late"),
         tone: "done",
+        icon: formIcon(p),
         pill: "Done",
-        action: who.clientId
-          ? {
-              label: e.kind === "check_in_completed" ? "Review" : "Read",
-              href: checkinsHref(who.clientId),
-            }
-          : null,
+        action:
+          who.clientId && !e.actionedAt
+            ? {
+                label: e.kind === "check_in_completed" ? "Review" : "Read",
+                href: checkinsHref(who.clientId),
+              }
+            : null,
       };
     case "form_missed":
       return {
         title: `${str(p.formTitle) ?? "A form"} not done`,
         detail: when,
         tone: "outstanding",
+        icon: formIcon(p),
         pill: "Outstanding",
         action: null,
       };
@@ -252,6 +279,7 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
           note && `“${note}”`,
         ),
         tone: "trained",
+        icon: "workout",
         pill: "Trained",
         action: null,
       };
@@ -262,6 +290,7 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
         title: r.count === 1 ? "New record" : `${r.count} new records`,
         detail: join(when, r.names || null),
         tone: "record",
+        icon: "workout",
         pill: "Record",
         action: null,
       };
@@ -271,7 +300,17 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
         title: "Accepted your invite",
         detail: when,
         tone: "info",
+        icon: "client",
         pill: "Joined",
+        action: null,
+      };
+    case "client_left":
+      return {
+        title: "Left your coaching",
+        detail: when,
+        tone: "info",
+        icon: "client",
+        pill: "Left",
         action: null,
       };
     case "invite_expired":
@@ -279,6 +318,7 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
         title: "Invite code expired",
         detail: join(when, "you can resend it"),
         tone: "outstanding",
+        icon: "client",
         pill: "Expired",
         action: who.profileId
           ? { label: "Resend", href: invitedHref(who.profileId) }
@@ -295,6 +335,7 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
           left !== null && `${left} workout${left === 1 ? "" : "s"} left`,
         ),
         tone: "info",
+        icon: "workout",
         pill: null,
         action: null,
       };
@@ -302,8 +343,15 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
     case "training_behind": {
       const done = num(p.done);
       const target = num(p.target);
+      const missed =
+        done !== null && target !== null && target > done
+          ? target - done
+          : null;
       return {
-        title: "Behind on training",
+        title:
+          missed !== null
+            ? `Missed ${missed} session${missed === 1 ? "" : "s"}`
+            : "Missed sessions",
         detail: join(
           when,
           str(p.label) ??
@@ -312,7 +360,58 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
               : null),
         ),
         tone: "outstanding",
-        pill: "Behind",
+        icon: "workout",
+        pill: "Outstanding",
+        action: null,
+      };
+    }
+    case "progress_photos_added": {
+      const n = num(p.photoCount);
+      return {
+        title: "Progress photos added",
+        detail: join(when, n !== null && `${n} photo${n === 1 ? "" : "s"}`),
+        tone: "info",
+        icon: "photo",
+        pill: null,
+        action: who.clientId
+          ? { label: "View", href: `${clientHref(who.clientId)}/photos` }
+          : null,
+      };
+    }
+    case "meal_plan_not_opened": {
+      const days = num(p.days) ?? 3;
+      return {
+        title: `${str(p.planName) ?? "Meal plan"} not opened for ${days} days`,
+        detail: when,
+        tone: "outstanding",
+        icon: "meal",
+        pill: "Outstanding",
+        action: null,
+      };
+    }
+    case "habit_streak_broken": {
+      const streak = num(p.streak);
+      return {
+        title: `${str(p.habitName) ?? "Habit"} streak broken`,
+        detail: join(when, streak !== null && `was ${streak} days`),
+        tone: "outstanding",
+        icon: "habit",
+        pill: "Outstanding",
+        action: null,
+      };
+    }
+    case "seat_limit_reached": {
+      const used = num(p.used);
+      const limit = num(p.limit);
+      return {
+        title: "Seat limit reached",
+        detail: join(
+          when,
+          used !== null && limit !== null && `${used} of ${limit} seats used`,
+        ),
+        tone: "outstanding",
+        icon: "seat",
+        pill: null,
         action: null,
       };
     }
@@ -329,6 +428,7 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
         title: `${sessionKindLabel(str(p.sessionKind) ?? "")} ${verb}`,
         detail: join(when, starts && `for ${dayTime(starts, now)}`),
         tone: "info",
+        icon: "session",
         pill: null,
         action: null,
       };
@@ -338,6 +438,7 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
         title: "New message",
         detail: when,
         tone: "info",
+        icon: "message",
         pill: null,
         action: null,
       };
@@ -346,32 +447,44 @@ export function describeEvent(e: CoachEvent, now: Date): EventView {
         title: "A new update",
         detail: when,
         tone: "info",
+        icon: "checkin",
         pill: null,
         action: null,
       };
   }
 }
 
-/** The C10e/C10l type filters. Kinds outside them show under All only. */
+/**
+ * The C10e type filters: All, Check-ins, Forms, Workouts. A missed check-in
+ * counts as a check-in and a missed form as a form, so what's outstanding
+ * sits beside what's done. Kinds outside them show under All only.
+ */
 export const FEED_TYPES = [
-  { id: "check-ins", label: "Check-ins", kinds: ["check_in_completed"] },
-  { id: "forms", label: "Forms", kinds: ["form_completed"] },
-  {
-    id: "workouts",
-    label: "Workouts",
-    kinds: ["workout_completed", "record_hit"],
-  },
-  {
-    id: "missed",
-    label: "Missed and outstanding",
-    kinds: ["form_missed", "training_behind"],
-  },
+  { id: "check-ins", label: "Check-ins" },
+  { id: "forms", label: "Forms" },
+  { id: "workouts", label: "Workouts" },
 ] as const;
 export type FeedTypeId = "all" | (typeof FEED_TYPES)[number]["id"];
 
-export function kindsFor(type: FeedTypeId): readonly string[] | null {
-  if (type === "all") return null;
-  return FEED_TYPES.find((t) => t.id === type)?.kinds ?? null;
+const isCheckIn = (p: Record<string, unknown>) =>
+  p.trigger === "weekly" || p.trigger === "daily";
+
+/** Which type filter an event belongs to, if any. */
+export function feedTypeOf(e: CoachEvent): FeedTypeId | null {
+  switch (e.kind) {
+    case "check_in_completed":
+      return "check-ins";
+    case "form_completed":
+      return "forms";
+    case "form_missed":
+      return isCheckIn(e.payload) ? "check-ins" : "forms";
+    case "workout_completed":
+    case "record_hit":
+    case "training_behind":
+      return "workouts";
+    default:
+      return null;
+  }
 }
 
 export interface FeedFilter {
@@ -381,10 +494,9 @@ export interface FeedFilter {
 }
 
 export function filterFeed(events: CoachEvent[], f: FeedFilter): CoachEvent[] {
-  const kinds = kindsFor(f.type);
   return events.filter(
     (e) =>
-      (!kinds || kinds.includes(e.kind)) &&
+      (f.type === "all" || feedTypeOf(e) === f.type) &&
       (!f.who || whoOf(e.client, e.payload).key === f.who),
   );
 }
@@ -396,9 +508,8 @@ export function unreadByType(events: CoachEvent[]): Record<FeedTypeId, number> {
   for (const e of events) {
     if (e.readAt) continue;
     out.all += 1;
-    for (const t of FEED_TYPES) {
-      if ((t.kinds as readonly string[]).includes(e.kind)) out[t.id] += 1;
-    }
+    const type = feedTypeOf(e);
+    if (type) out[type] += 1;
   }
   return out;
 }
@@ -700,22 +811,27 @@ export function scheduleRows(
 // ─── Settings (C6b) ──────────────────────────────────────────────────────────
 
 /**
- * One row per event the server knows. The canvas lists a few events that have
- * no event yet (photos, meal plan not opened, habit streak, seat limit); they
- * are left out. A booking never pushes the coach (they made it), so it has no
- * row either.
+ * The C6b rows, in the canvas's order, one choice per row. A row can cover
+ * more than one server kind ("Client joined or left"); a change saves the
+ * same channel for each, and the row shows its first kind's channel.
+ * "Check-in overdue" is any missed check-in or form; "Workout missed" is the
+ * daily behind-on-training check. A booking never pushes the coach (they
+ * made it), so it has no row; nor do invite expiry and programme ending,
+ * which the canvas leaves out (they keep their defaults).
  */
-export const SETTINGS_ROWS: { kind: string; label: string }[] = [
-  { kind: "check_in_completed", label: "Check-in submitted" },
-  { kind: "form_missed", label: "Check-in or form overdue" },
-  { kind: "workout_completed", label: "Workout completed" },
-  { kind: "training_behind", label: "Behind on training" },
-  { kind: "record_hit", label: "New record" },
-  { kind: "message_received", label: "Message" },
-  { kind: "form_completed", label: "Form completed" },
-  { kind: "client_accepted", label: "Client joined" },
-  { kind: "invite_expired", label: "Invite code expired" },
-  { kind: "programme_ending", label: "Programme ending" },
+export const SETTINGS_ROWS: { kinds: string[]; label: string }[] = [
+  { kinds: ["check_in_completed"], label: "Check-in submitted" },
+  { kinds: ["form_missed"], label: "Check-in overdue" },
+  { kinds: ["workout_completed"], label: "Workout completed" },
+  { kinds: ["training_behind"], label: "Workout missed" },
+  { kinds: ["record_hit"], label: "New record" },
+  { kinds: ["progress_photos_added"], label: "Progress photos added" },
+  { kinds: ["message_received"], label: "Message" },
+  { kinds: ["form_completed"], label: "Form completed" },
+  { kinds: ["meal_plan_not_opened"], label: "Meal plan not opened for 3 days" },
+  { kinds: ["habit_streak_broken"], label: "Habit streak broken" },
+  { kinds: ["client_accepted", "client_left"], label: "Client joined or left" },
+  { kinds: ["seat_limit_reached"], label: "Seat limit reached" },
 ];
 
 export const CHANNEL_LABELS: Record<Channel, string> = {
@@ -726,9 +842,11 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
 };
 
 /**
- * The dropdown's choices. Email stays hidden while the server says
- * `emailAvailable: false` (Brad, 20 Nov); a channel already stored is kept
- * in the list so the dropdown never misreports it.
+ * The dropdown's choices: the canvas's four. The server says
+ * `emailAvailable: true` once coach emails can go out (PER-201); on a stage
+ * with no email provider set up, Email stays hidden so a choice never
+ * silently does nothing. A channel already stored is kept in the list so the
+ * dropdown never misreports it.
  */
 export function channelOptions(
   emailAvailable: boolean,

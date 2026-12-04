@@ -1,13 +1,17 @@
 import { Link } from "react-router";
 import { BackLink, Notice, OfflineBanner, Toggle } from "../ui/parts";
+import { Dropdown } from "./Dropdown";
 import type { Channel } from "./types";
 
 /**
  * C6b · Notification settings (web): one dropdown per client event, quiet
  * hours, and a pointer to per-client mute in each client's Settings tab.
+ * The canvas puts this page under You ("You · settings"); until the web You
+ * place is built (PER-217) it is still reached from Notifications.
  */
 
 export interface ChannelRow {
+  /** The row's key: its first server kind. */
   kind: string;
   label: string;
   value: Channel;
@@ -55,14 +59,14 @@ function TimeField({
   onBlur: () => void;
 }) {
   return (
-    <div>
-      <label className="fl" htmlFor={id}>
+    <div className="nt-tfield">
+      <label className="nt-tlabel" htmlFor={id}>
         {label}
       </label>
       <input
         id={id}
         type="time"
-        className="fld nt-time-input mono"
+        className="fld nt-time-input"
         value={value}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
@@ -85,11 +89,14 @@ export function NotificationSettingsView(p: NotificationSettingsViewProps) {
   // Not disabled while a save runs: saves queue in order (Inspector Brad, #578).
   const off = offline;
   return (
-    <>
+    <div className="nt-setpage">
       <BackLink to="/coach/notifications" label="Notifications" />
-      <header>
+      <header className="nt-sethead">
+        <p className="eb">You · settings</p>
         <h1 className="h1">Notifications</h1>
-        <span className="sub">Choose how each client event reaches you.</span>
+        <span className="nt-setsub">
+          Choose how each client event reaches you.
+        </span>
       </header>
       {offline && (
         <OfflineBanner subject="your settings" asOf={p.offlineAsOf} />
@@ -98,42 +105,36 @@ export function NotificationSettingsView(p: NotificationSettingsViewProps) {
       {p.error && <Notice tone="error">{p.error}</Notice>}
 
       <div className="nt-settings">
-        <section aria-labelledby="events-h">
-          <h2 id="events-h" className="eb" style={{ marginBottom: 8 }}>
-            Client events
-          </h2>
+        <section aria-label="Client events" className="nt-events">
           {p.rows.map((r) => (
             <div className="nt-setrow" key={r.kind}>
-              <label htmlFor={`ch-${r.kind}`} className="nt-setlabel">
+              <span id={`ch-${r.kind}-label`} className="nt-setlabel">
                 {r.label}
-              </label>
-              <select
+              </span>
+              <Dropdown
                 id={`ch-${r.kind}`}
-                className="fld nt-select"
+                labelledBy={`ch-${r.kind}-label`}
+                className="nt-dd-channel"
                 value={r.value}
+                muted={r.value === "off"}
+                options={r.options}
                 disabled={off}
-                onChange={(e) => p.onChannel(r.kind, e.target.value as Channel)}
-              >
-                {r.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => p.onChannel(r.kind, v)}
+              />
             </div>
           ))}
         </section>
 
-        <div>
+        <div className="nt-setside">
           <section aria-labelledby="quiet-h">
-            <h2 id="quiet-h" className="eb" style={{ marginBottom: 8 }}>
+            <h2 id="quiet-h" className="eb nt-sideh">
               Quiet hours
             </h2>
-            <p className="sub" style={{ margin: "0 0 8px" }}>
+            <p className="nt-sidep">
               Notifications wait until quiet hours end.
               {p.emailAvailable ? " Emails still arrive." : ""}
             </p>
-            <div className="nt-setrow">
+            <div className="nt-quietrow">
               <span className="nt-setlabel" id="quiet-use">
                 Use quiet hours
               </span>
@@ -171,19 +172,20 @@ export function NotificationSettingsView(p: NotificationSettingsViewProps) {
             <span className="hint">In your time zone ({p.timeZone}).</span>
           </section>
 
-          <section aria-labelledby="per-client-h" className="divider">
-            <h2 id="per-client-h" className="eb" style={{ marginBottom: 8 }}>
+          <section aria-labelledby="per-client-h" className="nt-perclient">
+            <h2 id="per-client-h" className="eb nt-sideh">
               Per client
             </h2>
-            <p className="sub" style={{ margin: 0 }}>
-              Mute a client, or get everything for one, from their Settings tab.{" "}
-              <Link to="/coach/clients" className="lk">
-                Clients
+            <p className="nt-sidep">
+              Mute a client, or get everything for one, from their{" "}
+              <Link to="/coach/clients" className="nt-inline">
+                Settings tab
               </Link>
+              .
             </p>
           </section>
         </div>
       </div>
-    </>
+    </div>
   );
 }
