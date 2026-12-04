@@ -103,14 +103,19 @@ const isGone = (e: unknown) => isCoachApiError(e) && e.status === 404;
 /**
  * Every programme this coach has the client on, from the same reads (and
  * query keys) as the Training tab's Programmes and the Library.
+ * `fetch: false` only reads what another part of the page fetches (PER-204:
+ * Coach changes beside the Programmes slot), so the reads aren't doubled.
  */
-export function useClientProgrammes(clientId: string): {
+export function useClientProgrammes(
+  clientId: string,
+  { fetch = true }: { fetch?: boolean } = {},
+): {
   status: "loading" | "error" | "ready";
   programmes: ClientProgramme[];
   retry: () => void;
 } {
   const api = useLibraryApi();
-  const list = useProgrammes();
+  const list = useProgrammes(fetch);
   const liveIds = (list.data ?? [])
     .filter((p) => p.activeClientCount > 0)
     .map((p) => p.id);
@@ -119,6 +124,7 @@ export function useClientProgrammes(clientId: string): {
       queryKey: libraryKeys.programme(id),
       queryFn: () => api.programme(id),
       networkMode: COACH_NETWORK_MODE,
+      enabled: fetch,
     })),
   });
   const failed =

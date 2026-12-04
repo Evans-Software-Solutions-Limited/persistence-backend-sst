@@ -38,6 +38,8 @@ export interface ClientProgramme {
   sequence: boolean;
   /** PER-203: the client's week in it; `of` is null with no set length. */
   week: { week: number; of: number | null };
+  /** PER-204: the assignment's start day (`YYYY-MM-DD`), for "Wk N". */
+  startDate: string;
   workouts: ClientProgrammeWorkout[];
 }
 
@@ -117,6 +119,7 @@ export function clientProgrammes(
       line: programmeLine(d, a),
       sequence: a.scheduleMode === "sequence",
       week: a.weekOfProgramme ?? { week: a.currentWeek, of: d.durationWeeks },
+      startDate: a.startDate,
       workouts: ordered.map((w, i) => ({
         key: w.id,
         workoutId: w.workoutId,
@@ -154,11 +157,6 @@ export function singleWorkoutMeta(a: CoachClientAssignment): string {
   return `Single workout · due ${label}`;
 }
 
-/** "Assigned · 2 programmes, 1 workout" (C3.1a). */
-export function assignedLine(programmes: number, workouts: number): string {
-  return `Assigned · ${plural(programmes, "programme", "programmes")}, ${plural(workouts, "workout", "workouts")}`;
-}
-
 /**
  * PER-203: the Overview card's line (K2a), "Week 6 of 12 · next Upper B".
  * No weekday or time: programme work has no dates (product rule), so Next
@@ -178,4 +176,43 @@ export function overviewProgrammeLine(p: ClientProgramme): string {
 export function programmeProgress(p: ClientProgramme): number | null {
   if (p.week.of === null || p.week.of <= 0) return null;
   return Math.min(1, Math.max(0, p.week.week / p.week.of));
+}
+
+/**
+ * PER-204: a closed programme block's line (K3a), "Week 2 of 4 · 3 workouts
+ * · next: Thoracic". The canvas adds "tomorrow"; programme work has no dates
+ * (product rule), so Next names the workout only.
+ */
+export function collapsedProgrammeLine(p: ClientProgramme): string {
+  const parts = [
+    p.week.of === null
+      ? `Week ${p.week.week}`
+      : `Week ${p.week.week} of ${p.week.of}`,
+    plural(p.workouts.length, "workout", "workouts"),
+  ];
+  if (p.sequence) {
+    const next = p.workouts.find((w) => w.state === "next");
+    parts.push(next ? `next: ${next.name}` : "all workouts done");
+  }
+  return parts.join(" · ");
+}
+
+/**
+ * PER-204: a workout row's line in a programme block (K3a), "6 exercises ·
+ * Next". The canvas's weekday and time ("Done Mon", "Next · Thu 07:00") are
+ * left out: programme work has no dates. Until the exercise count is read,
+ * the workout's length stands in ("about 60 min").
+ */
+export function programmeWorkoutLine(
+  exerciseCount: number | null,
+  minutes: number | null,
+  state: ProgrammeWorkoutState | null,
+): string {
+  const parts: string[] = [];
+  if (exerciseCount !== null)
+    parts.push(plural(exerciseCount, "exercise", "exercises"));
+  else if (minutes) parts.push(minutesLine(minutes));
+  if (state === "next") parts.push("Next");
+  else if (state === "done") parts.push("Done");
+  return parts.join(" · ");
 }

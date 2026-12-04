@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { ClientPage } from "../clients/ClientPage";
+import { LastSevenDaysSection } from "../clients/sections/TrainingSections";
+import { assignment, detail, fakeLibraryApi, summary } from "./libraryFixtures";
 import type { ClientPhotos } from "../photos/types";
 import type {
   ClientDetailSlice,
@@ -19,7 +28,7 @@ import {
   monthOf,
   recordValue,
   signed,
-  stripRecord,
+  changeWhen,
   volume,
   weekdayLetter,
 } from "../clients/sections/lib";
@@ -590,14 +599,30 @@ describe("Training sections (C3.1)", () => {
     );
     const week = await waitFor(() => {
       const s = section(container, "last-7-days");
-      expect(within(s).getByText("Wed 21 · Lower A")).toBeTruthy();
+      expect(within(s).getByText("Wed 21")).toBeTruthy();
       return s;
     });
-    expect(within(week).getByText("61 min · 5.3 t · 23 sets")).toBeTruthy();
-    expect(within(week).getByText("54 min · 3.8 t · 1 set")).toBeTruthy();
-    expect(within(week).getByText("Record")).toBeTruthy();
-    expect(within(week).getByText("Done")).toBeTruthy();
-    expect(within(week).getByText("1:55 h")).toBeTruthy();
+    // K3a: headline numbers, then the M–S circles, then plain rows.
+    expect(within(week).getByLabelText("2 of 4 sessions")).toBeTruthy();
+    expect(within(week).getByLabelText("9.1 tonnes lifted")).toBeTruthy();
+    expect(within(week).getByLabelText("1:55 hours")).toBeTruthy();
+    const days = within(week).getByRole("list", { name: "Last 7 days" });
+    expect(
+      within(days)
+        .getAllByRole("listitem")
+        .map((d) => d.getAttribute("data-state")),
+    ).toEqual(["trained", "record", "rest", "rest", "rest", "rest", "rest"]);
+    const rows = within(
+      within(week).getByRole("list", { name: "Workouts" }),
+    ).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual([
+      "Wed 21Lower A61 min · 5.3 tPR",
+      "Tue 20Upper A54 min · 3.8 t",
+    ]);
+    // No boxed tiles or "Record"/"Done" pills any more.
+    expect(within(week).queryByText("Record")).toBeNull();
+    expect(within(week).queryByText("Done")).toBeNull();
+    expect(within(week).queryByText("Rest")).toBeNull();
 
     const records = await waitFor(() => {
       const s = section(container, "records");
@@ -607,13 +632,154 @@ describe("Training sections (C3.1)", () => {
     expect(within(records).getByText("160 kg × 10")).toBeTruthy();
     expect(within(records).getByText("21 Oct")).toBeTruthy();
 
+    // No programme on the roster: each change keeps its day.
     const changes = await waitFor(() => {
       const s = section(container, "coach-changes");
-      expect(within(s).getByText("Mobility programme added")).toBeTruthy();
+      expect(
+        within(s).getByText("27 Oct · Mobility programme added"),
+      ).toBeTruthy();
       return s;
     });
-    expect(within(changes).getByText("Lunges → Split squats")).toBeTruthy();
-    expect(within(changes).getByText("13 Oct")).toBeTruthy();
+    expect(
+      within(changes).getByText("13 Oct · Lunges → Split squats"),
+    ).toBeTruthy();
+    // Two changes: no "All".
+    expect(within(changes).queryByRole("button", { name: "All" })).toBeNull();
+  });
+
+  it("Last 7 days with no weekly target and under a tonne", () => {
+    render(
+      <LastSevenDaysSection
+        clientFirst="Sam"
+        state={{
+          kind: "ready",
+          data: {
+            ...WEEK,
+            sessionsTarget: null,
+            totals: { ...WEEK.totals, volumeKg: 850 },
+          },
+        }}
+      />,
+    );
+    expect(screen.getByLabelText("2 sessions")).toBeTruthy();
+    expect(screen.getByLabelText("850 kg lifted")).toBeTruthy();
+  });
+
+  const DAY = 24 * 60 * 60 * 1000;
+  const ago = (days: number) => new Date(Date.now() - days * DAY);
+  /** A library whose one programme started 20 local days ago. */
+  const startedLibrary = (scheduleMode: "dated" | "sequence") => {
+    const s = ago(20);
+    const start = `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
+    return fakeLibraryApi({
+      programmes: vi.fn().mockResolvedValue([summary()]),
+      programme: vi.fn().mockResolvedValue(
+        detail({
+          assignments: [assignment({ startDate: start, scheduleMode })],
+        }),
+      ),
+    });
+  };
+
+  it("a sequence programme: coach changes keep their day, matching the block's progress week", async () => {
+    const at = ago(1).toISOString();
+    const { container } = renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/training`,
+      path: PATH,
+      api: fakeApi(),
+      library: startedLibrary("sequence"),
+      sections: fakeSectionsApi({
+        coachChanges: vi.fn().mockResolvedValue({
+          changes: [
+            { kind: "workout_added", at, name: "Core", fromName: null },
+          ],
+          asOf: "x",
+        }),
+      }),
+    });
+    // The block is loaded (its progress week shows), and the change reads
+    // its day, not a calendar week.
+    expect(
+      await within(container).findByText(
+        "Week 6 of 12 · 4 a week · workout 22 of 48",
+      ),
+    ).toBeTruthy();
+    const changes = section(container, "coach-changes");
+    expect(
+      await within(changes).findByText(`${dayMonth(at)} · Core added`),
+    ).toBeTruthy();
+    expect(changes.textContent).not.toMatch(/Wk \d/);
+  });
+
+  it("coach changes read 'Wk N · …' for a dated programme, three at a time with All (K3a)", async () => {
+    const library = startedLibrary("dated");
+    const many: CoachChanges = {
+      changes: [
+        {
+          kind: "programme_added",
+          at: ago(1).toISOString(),
+          name: "Mobility",
+          fromName: null,
+        },
+        {
+          kind: "workout_added",
+          at: ago(8).toISOString(),
+          name: "Core",
+          fromName: null,
+        },
+        {
+          kind: "workout_swapped",
+          at: ago(15).toISOString(),
+          name: "Split squats",
+          fromName: "Lunges",
+        },
+        {
+          kind: "workout_removed",
+          at: ago(22).toISOString(),
+          name: "Dips",
+          fromName: null,
+        },
+      ],
+      asOf: "x",
+    };
+    const { container } = renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/training`,
+      path: PATH,
+      api: fakeApi(),
+      library,
+      sections: fakeSectionsApi({
+        coachChanges: vi.fn().mockResolvedValue(many),
+      }),
+    });
+    const changes = await waitFor(() => {
+      const s = section(container, "coach-changes");
+      expect(
+        within(s).getByText("Wk 3 · Mobility programme added"),
+      ).toBeTruthy();
+      return s;
+    });
+    const lines = () =>
+      within(changes)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent);
+    expect(lines()).toEqual([
+      "Wk 3 · Mobility programme added",
+      "Wk 2 · Core added",
+      "Wk 1 · Lunges → Split squats",
+    ]);
+    const all = within(changes).getByRole("button", { name: "All" });
+    expect(all.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(all);
+    expect(lines()).toHaveLength(4);
+    // Before the programme started: the change keeps its day.
+    expect(lines()[3]).toBe(
+      `${dayMonth(ago(22).toISOString())} · Dips removed`,
+    );
+    // The programme detail is read once (the Programmes slot fetches; Coach
+    // changes only reads the cache).
+    expect(library.programme).toHaveBeenCalledTimes(1);
+    fireEvent.click(within(changes).getByRole("button", { name: "Fewer" }));
+    expect(lines()).toHaveLength(3);
   });
 
   it("empty states", async () => {
@@ -681,9 +847,6 @@ describe("section wording (lib)", () => {
     expect(recordValue("max_weight", 100)).toBe("100 kg");
     expect(recordValue("5rm", 120)).toBe("120 kg × 5");
     expect(recordValue("max_volume", 4200)).toBe("4,200 kg volume");
-    expect(stripRecord({ exerciseName: "Hip thrust", value: 160 })).toBe(
-      "Hip thrust 160",
-    );
     const at = "2026-10-01T00:00:00.000Z";
     expect(
       changeText({ kind: "programme_added", at, name: null, fromName: null }),
@@ -697,6 +860,88 @@ describe("section wording (lib)", () => {
     expect(
       changeText({ kind: "workout_swapped", at, name: null, fromName: null }),
     ).toBe("A workout → another workout");
+  });
+
+  /** Dated (calendar) programmes starting on these days. */
+  const dated = (...starts: string[]) =>
+    starts.map((startDate) => ({ startDate, sequence: false }));
+
+  it("dates a coach change by the week of the programme live then, from its start (PER-204)", () => {
+    const nov = (d: number, h = 9) => new Date(2026, 10, d, h).toISOString();
+    // Started Sat 7 Nov; a change on Fri 27 Nov is day 20: week 3, whatever
+    // today is (on 28 Nov the programme is in week 4).
+    expect(changeWhen(nov(27), dated("2026-11-07"))).toBe("Wk 3");
+    // Week boundaries: days 0–6 are week 1, day 7 starts week 2.
+    expect(changeWhen(nov(7, 0), dated("2026-11-07"))).toBe("Wk 1");
+    expect(changeWhen(nov(13, 23), dated("2026-11-07"))).toBe("Wk 1");
+    expect(changeWhen(nov(14), dated("2026-11-07"))).toBe("Wk 2");
+    // Before the start, with no programme, or unreadable: the day.
+    expect(changeWhen(nov(6), dated("2026-11-07"))).toBe("6 Nov");
+    expect(changeWhen(nov(6), [])).toBe("6 Nov");
+    expect(changeWhen("soon", dated("2026-11-07"))).toBe(dayMonth("soon"));
+    expect(changeWhen(nov(27), dated("not a day"))).toBe("27 Nov");
+    // A plain day is read as written.
+    expect(changeWhen("2026-11-27", dated("2026-11-07"))).toBe("Wk 3");
+    // Past the programme's length: not capped (a 4-week programme, day 50).
+    expect(changeWhen("2026-12-27", dated("2026-11-07"))).toBe("Wk 8");
+  });
+
+  it("two overlapping programmes: the earliest live one keeps the count (K3a 'Wk 6 · Mobility programme added')", () => {
+    // Lean bulk started Tue 15 Sep; Mobility was added (and started) in
+    // Lean bulk's week 6, on Tue 20 Oct. Order of the starts doesn't matter.
+    const starts = dated("2026-10-20", "2026-09-15");
+    const added = new Date(2026, 9, 20, 9).toISOString();
+    expect(changeWhen(added, starts)).toBe("Wk 6");
+    expect(
+      changeText({
+        kind: "programme_added",
+        at: added,
+        name: "Mobility",
+        fromName: null,
+      }),
+    ).toBe("Mobility programme added");
+    // Later changes keep counting from Lean bulk, not from Mobility.
+    expect(changeWhen(new Date(2026, 9, 27, 9).toISOString(), starts)).toBe(
+      "Wk 7",
+    );
+    expect(changeWhen("2026-11-27", starts)).toBe("Wk 11");
+    // Before Lean bulk started: the day.
+    expect(changeWhen("2026-09-10", starts)).toBe("10 Sep");
+  });
+
+  it("a sequence programme keeps the change's day, so it can't disagree with the block's progress week", () => {
+    // In order with Next, the block's "Week 6 of 12" follows progress; a
+    // past change's progress week isn't known, so no calendar "Wk N".
+    const seq = [{ startDate: "2026-11-07", sequence: true }];
+    expect(changeWhen("2026-11-27", seq)).toBe("27 Nov");
+    expect(changeWhen("2026-11-06", seq)).toBe("6 Nov");
+    // Mixed: the earliest live programme decides.
+    const seqFirst = [
+      { startDate: "2026-09-15", sequence: true },
+      { startDate: "2026-10-20", sequence: false },
+    ];
+    expect(changeWhen("2026-10-27", seqFirst)).toBe("27 Oct");
+    const datedFirst = [
+      { startDate: "2026-09-15", sequence: false },
+      { startDate: "2026-10-20", sequence: true },
+    ];
+    expect(changeWhen("2026-10-27", datedFirst)).toBe("Wk 7");
+  });
+
+  it("a sequence and a dated programme starting the same day: the day, in either list order", () => {
+    const tie = [
+      { startDate: "2026-09-15", sequence: false },
+      { startDate: "2026-09-15", sequence: true },
+    ];
+    expect(changeWhen("2026-10-27", tie)).toBe("27 Oct");
+    expect(changeWhen("2026-10-27", [...tie].reverse())).toBe("27 Oct");
+    // Two dated programmes on the same day still read "Wk N".
+    expect(
+      changeWhen("2026-10-27", [
+        { startDate: "2026-09-15", sequence: false },
+        { startDate: "2026-09-15", sequence: false },
+      ]),
+    ).toBe("Wk 7");
   });
 
   it("words habit targets", () => {

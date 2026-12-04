@@ -274,6 +274,10 @@ export function ClientTrainingContainer({
     networkMode: COACH_NETWORK_MODE,
     retry: sectionRetry,
   });
+  // PER-204: coach changes read "Wk N · …" for a dated programme and the
+  // day for a sequence one (see changeWhen). The Programmes slot fetches;
+  // this only reads the same cached queries.
+  const programmes = useClientProgrammes(client.id, { fetch: false });
   return (
     <ClientTrainingView
       client={client}
@@ -295,6 +299,7 @@ export function ClientTrainingContainer({
           <CoachChangesSection
             state={stateOf(changes, online)}
             clientFirst={clientFirst}
+            programmes={programmes.programmes}
           />
         ),
       }}

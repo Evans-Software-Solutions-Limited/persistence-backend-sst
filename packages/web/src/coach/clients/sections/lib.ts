@@ -97,14 +97,6 @@ export function recordValue(type: string, value: number): string {
   return reps ? `${num(value)} kg × ${reps}` : `${num(value)} kg`;
 }
 
-/** The week strip's record: "Squat 142.5". */
-export function stripRecord(r: {
-  exerciseName: string;
-  value: number;
-}): string {
-  return `${r.exerciseName} ${num(r.value)}`;
-}
-
 /** "4 / 4" against this coach's target, else the count alone. */
 export function sessionsLine(week: TrainingWeek): {
   value: string;
@@ -129,6 +121,76 @@ export function changeText(c: CoachChanges["changes"][number]): string {
     case "workout_swapped":
       return `${c.fromName ?? "A workout"} → ${c.name ?? "another workout"}`;
   }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The viewer's local calendar day as a whole-day count, for day maths. */
+function localDayNumber(t: Date): number {
+  return Math.round(
+    Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / DAY_MS,
+  );
+}
+
+/** A `YYYY-MM-DD` day as a whole-day count; null when unreadable. */
+function plainDayNumber(date: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+  if (!m) return null;
+  return Math.round(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!) / DAY_MS);
+}
+
+/** A change's day: a plain day as written, a timestamp on the local day. */
+function changeDayNumber(at: string): number | null {
+  if (at.length <= 10) return plainDayNumber(at);
+  const t = new Date(at);
+  return Number.isNaN(t.getTime()) ? null : localDayNumber(t);
+}
+
+/** A live programme as {@link changeWhen} needs it. */
+export interface ChangeProgramme {
+  /** The assignment's start day, `YYYY-MM-DD`. */
+  startDate: string;
+  /** In order with Next: its week follows progress, not the calendar. */
+  sequence: boolean;
+}
+
+/**
+ * PER-204: when a coach change happened, as the canvas words it (K3a):
+ * "Wk 3", the week of the programme that was live then.
+ *
+ * A change event doesn't say which programme it belongs to, so the count
+ * runs from the earliest programme live at the change: a programme added
+ * alongside doesn't reset it (K3a: "Wk 6 · Mobility programme added" in
+ * week 6 of Lean bulk).
+ *
+ * - A dated (calendar) programme: floor((change day − start day) / 7) + 1,
+ *   not capped at its length.
+ * - A sequence programme (in order with Next): its week follows the
+ *   client's progress (the block's "Week 6 of 12"), and the web has no
+ *   record of what that week was on a past day. Counting calendar weeks
+ *   from its legacy start date would disagree with the block, so the
+ *   change keeps its day, "13 Oct".
+ *
+ * Before any start, or with no programme, it keeps its day too.
+ */
+export function changeWhen(
+  at: string,
+  programmes: readonly ChangeProgramme[],
+): string {
+  const day = changeDayNumber(at);
+  if (day === null) return dayMonth(at);
+  let live: { start: number; sequence: boolean } | null = null;
+  for (const p of programmes) {
+    const n = plainDayNumber(p.startDate);
+    if (n === null || n > day) continue;
+    if (live === null || n < live.start)
+      live = { start: n, sequence: p.sequence };
+    // Same start: a sequence one wins whatever the list order, so the label
+    // shows the day and can't disagree with the block's progress week.
+    else if (n === live.start && p.sequence) live.sequence = true;
+  }
+  if (live === null || live.sequence) return dayMonth(at);
+  return `Wk ${Math.floor((day - live.start) / 7) + 1}`;
 }
 
 const UNIT: Record<string, string> = {

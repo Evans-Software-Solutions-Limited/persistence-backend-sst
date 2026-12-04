@@ -117,7 +117,7 @@ function TrainingWeekBody({
 }
 
 /** "82.4 kg", "4 /4 sessions": the K2a 30px figure with its small unit. */
-function BigFigure({
+export function BigFigure({
   value,
   unit,
   label,
@@ -137,7 +137,7 @@ function BigFigure({
 }
 
 /** The seven days as circles: violet trained, gold a record, grey rest. */
-function DayDots({ week }: { week: TrainingWeek }) {
+export function DayDots({ week }: { week: TrainingWeek }) {
   return (
     <ol className="ov-days" aria-label="Last 7 days">
       {week.days.map((d) => {

@@ -1,19 +1,22 @@
-import { useId } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { CoachClientAssignment, ProgramSummary } from "../library/types";
+import { IconChevronDown } from "../ui/icons";
 import { Dialog, Notice } from "../ui/parts";
 import {
-  assignedLine,
-  minutesLine,
+  collapsedProgrammeLine,
+  programmeWorkoutLine,
   singleWorkoutMeta,
   type ClientProgramme,
 } from "./programmes";
 
 /**
  * C3.1a Programmes on the web (PER-140), filling PER-151's `programmes`
- * slot: every programme from this coach as an open block listing its
- * workouts in programme order with Next (no weekdays or start dates), then
- * the single workouts. "+ Assign" picks a programme, then opens PER-152's
- * Assign dialog with this client picked.
+ * slot. PER-204 (K3a): each programme is its own collapsible block, the
+ * first open, listing its workouts in programme order with "6 exercises ·
+ * Done" or "· Next" (no weekdays, times or end dates) and a PR pill on a
+ * workout that set a record in the last 7 days. Single workouts follow when
+ * there are any. Assign lives in the client header (PER-203); the empty
+ * state links to it. PER-220 owns Start session.
  */
 export interface ClientProgrammesViewProps {
   status: "loading" | "error" | "ready";
@@ -21,38 +24,107 @@ export interface ClientProgrammesViewProps {
   singles: CoachClientAssignment[];
   /** The roster's programme line while the order can't be read. */
   fallbackLine: string;
+  /** Each workout's exercise count, by workout id, once the Library is read. */
+  exerciseCounts?: ReadonlyMap<string, number>;
+  /** Workout names with a record in the last 7 days (the PR pill). */
+  prWorkouts?: ReadonlySet<string>;
   onAssign: () => void;
   onRetry: () => void;
 }
 
-function stateLabel(state: ClientProgramme["workouts"][number]["state"]) {
-  if (state === "next") return <strong className="cp-next">Next</strong>;
-  if (state === "done") return "Done";
-  return null;
-}
-
-export function ClientProgrammesView(p: ClientProgrammesViewProps) {
+/** "Programmes" as a plain section: loading, failed or none yet. */
+function ProgrammesSection({ children }: { children: ReactNode }) {
   const headingId = useId();
   return (
+    <section className="sec-block" aria-labelledby={headingId}>
+      <h2 id={headingId} className="st" style={{ margin: 0 }}>
+        Programmes
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+function ProgrammeBlock({
+  prog,
+  initiallyOpen,
+  exerciseCounts,
+  prWorkouts,
+}: {
+  prog: ClientProgramme;
+  initiallyOpen: boolean;
+  exerciseCounts: ReadonlyMap<string, number>;
+  prWorkouts: ReadonlySet<string>;
+}) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const listId = useId();
+  return (
     <section
-      className="sec-block"
-      aria-labelledby={headingId}
-      data-slot="programmes"
+      className="sec-block cp-block"
+      aria-label={prog.name}
+      data-open={open}
     >
-      <div className="cp-headrow">
-        <h2 id={headingId} className="st" style={{ margin: 0 }}>
-          Programmes
-        </h2>
-        <button type="button" className="lk" onClick={p.onAssign}>
-          + Assign
+      <h2 className="cp-h">
+        <button
+          type="button"
+          className="cp-toggle"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <span className="cp-title">
+            <span className="n">{prog.name}</span>
+            <span className="s">
+              {open ? prog.line : collapsedProgrammeLine(prog)}
+            </span>
+          </span>
+          <IconChevronDown size={16} />
         </button>
+      </h2>
+      <ol className="cp-list" id={listId} hidden={!open}>
+        {prog.workouts.map((w) => {
+          const line = programmeWorkoutLine(
+            exerciseCounts.get(w.workoutId) ?? null,
+            w.estimatedDurationMinutes,
+            w.state,
+          );
+          return (
+            <li key={w.key} className="cp-row">
+              <span className="n">
+                {w.name}
+                {prWorkouts.has(w.name) && <span className="pl gold">PR</span>}
+              </span>
+              {line && (
+                <span className="s" data-next={w.state === "next" || undefined}>
+                  {line}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+const NO_COUNTS: ReadonlyMap<string, number> = new Map();
+const NO_PRS: ReadonlySet<string> = new Set();
+
+export function ClientProgrammesView(p: ClientProgrammesViewProps) {
+  if (p.status === "loading")
+    return (
+      <div data-slot="programmes">
+        <ProgrammesSection>
+          <p className="sub" role="status" style={{ margin: "4px 0 8px" }}>
+            Loading programmes…
+          </p>
+        </ProgrammesSection>
       </div>
-      {p.status === "loading" ? (
-        <p className="sub" role="status" style={{ margin: "4px 0 8px" }}>
-          Loading programmes…
-        </p>
-      ) : p.status === "error" ? (
-        <>
+    );
+  if (p.status === "error")
+    return (
+      <div data-slot="programmes">
+        <ProgrammesSection>
           <p className="sub" style={{ margin: "4px 0 4px" }}>
             {p.fallbackLine}
           </p>
@@ -64,67 +136,50 @@ export function ClientProgrammesView(p: ClientProgrammesViewProps) {
               Try again
             </button>
           </Notice>
-        </>
-      ) : (
-        <>
-          <span className="hint">
-            {assignedLine(p.programmes.length, p.singles.length)}
-          </span>
-          {p.programmes.length === 0 && (
-            <p className="sub" style={{ margin: "8px 0" }}>
-              No programme yet.
-            </p>
-          )}
-          {p.programmes.map((prog) => (
-            <div
-              key={prog.assignmentId}
-              className="cp-prog"
-              aria-label={prog.name}
-              role="group"
-            >
-              <div className="cp-title">
-                <span className="n">{prog.name}</span>
-                <span className="s">{prog.line}</span>
-              </div>
-              <ol className="cp-list">
-                {prog.workouts.map((w) => {
-                  const state = stateLabel(w.state);
-                  const minutes = minutesLine(w.estimatedDurationMinutes);
-                  return (
-                    <li key={w.key} className="row">
-                      <span className="tx">
-                        <span className="n">{w.name}</span>
-                        {(minutes || state) && (
-                          <span className="s">
-                            {minutes}
-                            {minutes && state ? " · " : ""}
-                            {state}
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          ))}
-          <h3 className="st cp-sub">Single workouts</h3>
-          {p.singles.length === 0 ? (
-            <p className="hint">No single workouts.</p>
-          ) : (
-            <ul className="cp-list">
-              {p.singles.map((a) => (
-                <li key={a.assignmentId} className="row">
-                  <span className="tx">
-                    <span className="n">{a.name ?? "Workout"}</span>
-                    <span className="s">{singleWorkoutMeta(a)}</span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
+        </ProgrammesSection>
+      </div>
+    );
+  return (
+    <div data-slot="programmes" className="cp-col">
+      {p.programmes.length === 0 && (
+        <ProgrammesSection>
+          <p className="sub" style={{ margin: "4px 0 0" }}>
+            No programme yet.
+          </p>
+          <button type="button" className="lk" onClick={p.onAssign}>
+            Assign a programme
+          </button>
+        </ProgrammesSection>
       )}
+      {p.programmes.map((prog, i) => (
+        <ProgrammeBlock
+          key={prog.assignmentId}
+          prog={prog}
+          initiallyOpen={i === 0}
+          exerciseCounts={p.exerciseCounts ?? NO_COUNTS}
+          prWorkouts={p.prWorkouts ?? NO_PRS}
+        />
+      ))}
+      {p.singles.length > 0 && <SingleWorkouts singles={p.singles} />}
+    </div>
+  );
+}
+
+function SingleWorkouts({ singles }: { singles: CoachClientAssignment[] }) {
+  const headingId = useId();
+  return (
+    <section className="sec-block" aria-labelledby={headingId}>
+      <h2 id={headingId} className="st" style={{ margin: 0 }}>
+        Single workouts
+      </h2>
+      <ul className="cp-list">
+        {singles.map((a) => (
+          <li key={a.assignmentId} className="cp-row">
+            <span className="n">{a.name ?? "Workout"}</span>
+            <span className="s">{singleWorkoutMeta(a)}</span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -183,7 +238,8 @@ export function PickProgrammeDialog({
                     checked={selected === prog.id}
                     onChange={() => onPick(prog.id)}
                   />
-                  <span className="tx" style={{ flex: 1 }}>
+                  {/* PER-204: name over its length, not run together. */}
+                  <span className="tx cp-pick-tx">
                     <span className="n">{prog.name}</span>
                     <span className="s">
                       {prog.durationWeeks === null
