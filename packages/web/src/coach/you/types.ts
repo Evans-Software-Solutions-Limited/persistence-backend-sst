@@ -45,6 +45,8 @@ export interface OwnProgramme {
   name: string;
   weekOfProgramme: { week: number; of: number | null };
   assignedByName: string | null;
+  /** The assigner's user id: "set by you" is decided by this, not the name. */
+  assignedById: string | null;
 }
 
 /** The parts of `GET /users/me/recap?period=week` the page shows. */

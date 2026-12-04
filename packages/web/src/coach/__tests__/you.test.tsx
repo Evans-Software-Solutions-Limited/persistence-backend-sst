@@ -85,6 +85,8 @@ const PROGRAMME: OwnProgramme = {
   name: "Strength block",
   weekOfProgramme: { week: 3, of: 8 },
   assignedByName: "Ellie Hart",
+  // fakeApi()'s coach profile id.
+  assignedById: "coach-1",
 };
 
 const WEEK: WeekRecap = {
@@ -284,18 +286,29 @@ describe("You · lib", () => {
 });
 
 describe("You · programme and setup lines", () => {
-  it("names the coach's own programme by week, set by you", () => {
-    expect(programmeLine(PROGRAMME, "Ellie Hart")).toEqual({
+  it("names the coach's own programme by week, set by you (by id)", () => {
+    expect(programmeLine(PROGRAMME, "coach-1")).toEqual({
       text: "Strength block · week 3 of 8",
       setBy: "you",
     });
+    // The assigner's stored name doesn't matter: a renamed coach is still you.
+    expect(
+      programmeLine({ ...PROGRAMME, assignedByName: "Old Name" }, "coach-1")
+        .setBy,
+    ).toBe("you");
   });
 
   it("names another assigner, and leaves it off with no name", () => {
-    expect(programmeLine(PROGRAMME, "Sam Coach").setBy).toBe("Ellie Hart");
+    const other = { ...PROGRAMME, assignedById: "coach-2" };
+    expect(programmeLine(other, "coach-1").setBy).toBe("Ellie Hart");
+    // Same name, different coach: not "you".
+    expect(programmeLine(PROGRAMME, "coach-9").setBy).toBe("Ellie Hart");
     expect(programmeLine(PROGRAMME, null).setBy).toBe("Ellie Hart");
     expect(
-      programmeLine({ ...PROGRAMME, assignedByName: "  " }, "Ellie Hart"),
+      programmeLine(
+        { ...PROGRAMME, assignedById: null, assignedByName: "  " },
+        "coach-1",
+      ),
     ).toEqual({ text: "Strength block · week 3 of 8", setBy: null });
   });
 
@@ -303,7 +316,7 @@ describe("You · programme and setup lines", () => {
     expect(
       programmeLine(
         { ...PROGRAMME, weekOfProgramme: { week: 12, of: null } },
-        "Ellie Hart",
+        "coach-1",
       ).text,
     ).toBe("Strength block · week 12");
   });
@@ -546,6 +559,22 @@ describe("Edit profile", () => {
     // The practice summary (name, setup checklist) is read again.
     await waitFor(() => expect(you.practice).toHaveBeenCalledTimes(2));
     expect(currentPath()).toBe("/coach/you");
+  });
+
+  it("after a rename the programme line still says set by you", async () => {
+    // The cached Home read still carries the old assigner name.
+    const { dialog, input } = await openEdit();
+    expect(await screen.findByText("set by you")).toBeTruthy();
+    fireEvent.change(input, { target: { value: "Ellie Hart-Jones" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByRole("heading", {
+        name: "Ellie Hart-Jones",
+        level: 1,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("set by you")).toBeTruthy();
+    expect(screen.queryByText(/set by Ellie/)).toBeNull();
   });
 
   it("needs a name, and doesn't send without one", async () => {

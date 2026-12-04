@@ -264,21 +264,21 @@ export function subscriptionLine(p: PracticeSummary | undefined): string {
 
 /**
  * The coach's own programme line (C9a "Strength block · week 3 of 8 · set by
- * you"): week progress, never dates. `setBy` is "you" when the programme's
- * assigner has the coach's own name (the Home read carries the name, not the
- * id), the assigner's name otherwise, and null when there's no name.
+ * you"): week progress, never dates. `setBy` is "you" when the coach assigned
+ * it (by id, so a rename can't change it), the assigner's name otherwise, and
+ * null when there's no assigner to name.
  */
 export function programmeLine(
   p: OwnProgramme,
-  coachName: string | null,
+  coachId: string | null,
 ): { text: string; setBy: string | null } {
   const { week, of } = p.weekOfProgramme;
   const weeks = of === null ? `week ${week}` : `week ${week} of ${of}`;
   const text = `${p.name} · ${weeks}`;
-  const by = p.assignedByName?.trim() || null;
-  if (!by) return { text, setBy: null };
-  const mine = coachName !== null && by === coachName.trim();
-  return { text, setBy: mine ? "you" : by };
+  if (coachId !== null && p.assignedById === coachId) {
+    return { text, setBy: "you" };
+  }
+  return { text, setBy: p.assignedByName?.trim() || null };
 }
 
 /** "Done · 6 of 6", or "4 of 6 done" while steps remain. */

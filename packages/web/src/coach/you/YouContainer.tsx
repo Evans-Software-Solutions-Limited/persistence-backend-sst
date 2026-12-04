@@ -80,7 +80,10 @@ export function YouContainer() {
             : null
         }
         programme={
-          programme.data ? programmeLine(programme.data, ownName) : null
+          // Waits for the profile: "set by you" compares the coach's id.
+          programme.data && !profile.isPending
+            ? programmeLine(programme.data, profile.data?.id ?? null)
+            : null
         }
         week={week.data ? weekCells(week.data) : null}
         notificationsLine={notificationsLine(settings.data)}

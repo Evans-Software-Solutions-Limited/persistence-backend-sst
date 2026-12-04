@@ -103,6 +103,13 @@ export interface ActiveProgrammeSummary extends ProgrammeOrderFields {
    * cross-cuts § 1.5). Null when the trainer profile has no name.
    */
   assignedByName: string | null;
+  /**
+   * The assigning trainer's user id (`program_assignments.assigned_by`),
+   * null once their account is purged. Lets a reader tell "set by you" (a
+   * coach's own programme, PER-217) by id rather than by a name that can
+   * change.
+   */
+  assignedById: string | null;
 }
 
 /**
@@ -487,6 +494,7 @@ export class ProgramAssignmentRepository {
         startDate: programAssignments.startDate,
         endDate: programAssignments.endDate,
         assignedByName: profiles.fullName,
+        assignedById: programAssignments.assignedBy,
       })
       .from(programAssignments)
       .innerJoin(
@@ -520,6 +528,7 @@ export class ProgramAssignmentRepository {
       endDate: row.endDate,
       startDate: row.startDate,
       assignedByName: row.assignedByName ?? null,
+      assignedById: row.assignedById ?? null,
       ...order.get(row.assignmentId)!,
     };
   }
@@ -600,6 +609,7 @@ export class ProgramAssignmentRepository {
         endDate: row.endDate,
         startDate: row.startDate,
         assignedByName: row.assignedByName ?? null,
+        assignedById: row.assignedBy,
         ...order.get(row.assignmentId)!,
       });
     }
