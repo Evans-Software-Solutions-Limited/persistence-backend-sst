@@ -3,7 +3,12 @@ import { useQuery } from "@tanstack/react-query";
 import { coachFetch } from "../api/coachApi";
 import { COACH_NETWORK_MODE } from "../hooks/coachQueries";
 import type { CoachProfile } from "../api/types";
-import type { OwnProgramme, PracticeSummary, WeekRecap } from "./types";
+import type {
+  OwnProgramme,
+  PracticeSummary,
+  SubscriptionManagement,
+  WeekRecap,
+} from "./types";
 
 /**
  * The You place's reads (PER-217): the coach's practice numbers, and their
@@ -23,6 +28,13 @@ export const youApi = {
         "/users/me/home",
       )
     ).data.activeProgramme,
+  /** Manage subscription: the coach's own RevenueCat management link. */
+  management: async (): Promise<SubscriptionManagement | null> =>
+    (
+      await coachFetch<{ data: SubscriptionManagement | null }>(
+        "/subscriptions/me/management",
+      )
+    ).data,
   /**
    * Edit profile: the same `PATCH /profile` the app's Edit Profile screen
    * uses. The server edits only the signed-in user's own row.
@@ -49,6 +61,7 @@ export const youKeys = {
   practice: ["coach", "you", "practice"] as const,
   week: ["coach", "you", "week"] as const,
   programme: ["coach", "you", "programme"] as const,
+  management: ["coach", "you", "management"] as const,
 };
 
 /** The practice summary, shared by the You page and its setup checklist. */

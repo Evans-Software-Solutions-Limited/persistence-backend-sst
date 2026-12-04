@@ -281,6 +281,25 @@ export function programmeLine(
   return { text, setBy: p.assignedByName?.trim() || null };
 }
 
+/** "Managed in the App Store": who bills the plan, from RevenueCat's store. */
+export function storeLabel(store: string | null): string {
+  switch (store) {
+    case "app_store":
+    case "mac_app_store":
+      return "Managed in the App Store";
+    case "play_store":
+      return "Managed in Google Play";
+    case "amazon":
+      return "Managed in the Amazon Appstore";
+    case "stripe":
+      return "Managed by Stripe";
+    case "rc_billing":
+      return "Managed on the web";
+    default:
+      return "Managed online";
+  }
+}
+
 /** "Done · 6 of 6", or "4 of 6 done" while steps remain. */
 export function setupLine(p: PracticeSummary | undefined): string {
   if (!p) return "Get your practice ready";

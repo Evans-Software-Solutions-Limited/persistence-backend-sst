@@ -16,6 +16,7 @@ import {
   practiceCells,
   programmeLine,
   setupLine,
+  storeLabel,
   subscriptionLine,
   weekCells,
 } from "./lib";
@@ -45,6 +46,14 @@ export function YouContainer() {
     queryFn: () => api.programme(),
     networkMode: COACH_NETWORK_MODE,
     staleTime: 5 * 60_000,
+  });
+  // Never fatal: no link (or a failed read) keeps the plans link.
+  const management = useQuery({
+    queryKey: youKeys.management,
+    queryFn: () => api.management(),
+    networkMode: COACH_NETWORK_MODE,
+    staleTime: 5 * 60_000,
+    retry: false,
   });
   const today = useToday();
   const settings = useNotificationSettings();
@@ -90,6 +99,14 @@ export function YouContainer() {
         subscriptionLine={subscriptionLine(p)}
         setupLine={setupLine(p)}
         plansHref={COACH_PLANS_PATH}
+        manage={
+          management.data
+            ? {
+                href: management.data.managementUrl,
+                label: storeLabel(management.data.store),
+              }
+            : null
+        }
         appHint={appHint}
         onAppOnly={() => setAppHint(true)}
         onEditProfile={() => setParams({ edit: "profile" })}

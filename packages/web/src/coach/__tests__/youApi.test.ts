@@ -30,6 +30,12 @@ describe("youApi", () => {
     expect(coachFetch).toHaveBeenLastCalledWith("/users/me/home");
   });
 
+  it("reads the coach's own subscription management link", async () => {
+    coachFetch.mockResolvedValueOnce({ data: null as never });
+    expect(await youApi.management()).toBeNull();
+    expect(coachFetch).toHaveBeenLastCalledWith("/subscriptions/me/management");
+  });
+
   it("edits the profile with PATCH /profile, the app's endpoint", async () => {
     coachFetch.mockResolvedValueOnce({
       data: { id: "coach-1", fullName: "Ellie" } as never,
@@ -48,5 +54,6 @@ describe("youApi", () => {
     expect(youKeys.practice[0]).toBe("coach");
     expect(youKeys.week[0]).toBe("coach");
     expect(youKeys.programme[0]).toBe("coach");
+    expect(youKeys.management[0]).toBe("coach");
   });
 });

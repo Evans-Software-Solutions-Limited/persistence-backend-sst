@@ -49,6 +49,16 @@ export interface OwnProgramme {
   assignedById: string | null;
 }
 
+/**
+ * `GET /subscriptions/me/management`: where the coach manages their plan
+ * (RevenueCat's `management_url`) and which store bills it. Null when there's
+ * no active subscription with a link.
+ */
+export interface SubscriptionManagement {
+  managementUrl: string;
+  store: string | null;
+}
+
 /** The parts of `GET /users/me/recap?period=week` the page shows. */
 export interface WeekRecap {
   totals: {

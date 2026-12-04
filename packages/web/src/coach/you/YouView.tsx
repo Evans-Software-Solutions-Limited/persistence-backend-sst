@@ -7,6 +7,7 @@ import {
   IconCard,
   IconChevronRow,
   IconDumbbell,
+  IconExternal,
   IconFlag,
   IconLogOut,
   IconPlay,
@@ -45,6 +46,11 @@ export interface YouViewProps {
   setupLine: string;
   /** COACH_PLANS_PATH: the coach plans page. */
   plansHref: string;
+  /**
+   * RevenueCat's management page for the coach's plan, opened in a new tab,
+   * and who bills it ("Managed in the App Store"). Null keeps the plans link.
+   */
+  manage: { href: string; label: string } | null;
   appHint: boolean;
   onAppOnly: () => void;
   onEditProfile: () => void;
@@ -244,12 +250,37 @@ export function YouView(p: YouViewProps) {
               sub="QR and links"
               to="/coach/clients/new"
             />
-            <SettingRow
-              icon={<IconCard />}
-              title="Subscription"
-              sub={p.subscriptionLine}
-              to={p.plansHref}
-            />
+            {p.manage ? (
+              <li>
+                <a
+                  href={p.manage.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="yo-row"
+                >
+                  <span className="yo-row-ic">
+                    <IconCard />
+                  </span>
+                  <span className="yo-row-tx">
+                    <span className="yo-row-n">Subscription</span>
+                    <span className="yo-row-s">{p.subscriptionLine}</span>
+                    <span className="yo-row-s">{p.manage.label}</span>
+                  </span>
+                  <span className="yo-manage">
+                    Manage subscription
+                    <IconExternal />
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </span>
+                </a>
+              </li>
+            ) : (
+              <SettingRow
+                icon={<IconCard />}
+                title="Subscription"
+                sub={p.subscriptionLine}
+                to={p.plansHref}
+              />
+            )}
             <SettingRow
               icon={<IconFlag />}
               title="Setup checklist"

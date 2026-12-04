@@ -22,6 +22,7 @@ import {
   recordsLine,
   replyLine,
   setupLine,
+  storeLabel,
   subscriptionLine,
   weekCells,
 } from "../you/lib";
@@ -321,6 +322,17 @@ describe("You · programme and setup lines", () => {
     ).toBe("Strength block · week 12");
   });
 
+  it("names who manages the plan from RevenueCat's store", () => {
+    expect(storeLabel("app_store")).toBe("Managed in the App Store");
+    expect(storeLabel("mac_app_store")).toBe("Managed in the App Store");
+    expect(storeLabel("play_store")).toBe("Managed in Google Play");
+    expect(storeLabel("amazon")).toBe("Managed in the Amazon Appstore");
+    expect(storeLabel("stripe")).toBe("Managed by Stripe");
+    expect(storeLabel("rc_billing")).toBe("Managed on the web");
+    expect(storeLabel("promotional")).toBe("Managed online");
+    expect(storeLabel(null)).toBe("Managed online");
+  });
+
   it("says done when every step is, and counts otherwise", () => {
     expect(setupLine(practice())).toBe("Done · 6 of 6");
     expect(setupLine(practice({ setup: setup(["plan", "programme"]) }))).toBe(
@@ -337,6 +349,7 @@ function fakeYou(over: Partial<Record<keyof YouApi, unknown>> = {}) {
     practice: vi.fn().mockResolvedValue(practice()),
     week: vi.fn().mockResolvedValue(WEEK),
     programme: vi.fn().mockResolvedValue(PROGRAMME),
+    management: vi.fn().mockResolvedValue(null),
     updateProfile: vi.fn(async (input: { fullName: string }) => ({
       id: "coach-1",
       fullName: input.fullName,
@@ -507,6 +520,45 @@ describe("YouContainer", () => {
     });
     expect(await screen.findByText("60 min · Gym")).toBeTruthy();
     expect(screen.queryByText(/set by/)).toBeNull();
+  });
+
+  it("with a RevenueCat link, Subscription opens it in a new tab", async () => {
+    renderYou({
+      you: fakeYou({
+        management: vi.fn().mockResolvedValue({
+          managementUrl: "https://apps.apple.com/account/subscriptions",
+          store: "app_store",
+        }),
+      }),
+    });
+    const row = await screen.findByRole("link", {
+      name: /Manage subscription/,
+    });
+    expect(row.getAttribute("href")).toBe(
+      "https://apps.apple.com/account/subscriptions",
+    );
+    expect(row.getAttribute("target")).toBe("_blank");
+    expect(row.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(row.textContent).toContain("Subscription");
+    expect(row.textContent).toContain("Managed in the App Store");
+    await waitFor(() =>
+      expect(row.textContent).toContain("Coach Pro · 14 of 20 clients"),
+    );
+    expect(
+      screen
+        .queryAllByRole("link")
+        .some((l) => l.getAttribute("href") === "/pricing?for=coaches"),
+    ).toBe(false);
+  });
+
+  it("with no link, or a failed read, Subscription keeps the plans link", async () => {
+    renderYou({
+      you: fakeYou({ management: vi.fn().mockRejectedValue(new Error("x")) }),
+    });
+    const sub = await screen.findByRole("link", { name: /Subscription/ });
+    await waitFor(() => expect(sub.textContent).toContain("Coach Pro"));
+    expect(sub.getAttribute("href")).toBe("/pricing?for=coaches");
+    expect(screen.queryByText(/Manage subscription/)).toBeNull();
   });
 
   it("links the setup checklist with its count, and no Branding row", async () => {
