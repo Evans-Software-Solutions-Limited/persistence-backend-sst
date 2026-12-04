@@ -87,8 +87,14 @@ export function SessionSummaryContainer() {
     // PER-141: keep the finished workout in the phone's training log (You
     // page, History, Recap). Every finish — solo or Together — lands here;
     // the storage call ignores unfinished and on-behalf sessions.
+    // The effort travels with it, so History's Y2b shows the chip (PER-183).
     if (latest && latest.userId === userId)
-      storage.saveTrainingLogEntry(userId, latest);
+      storage.saveTrainingLogEntry(
+        userId,
+        rating != null ? { ...latest, rating } : latest,
+      );
+    // Captured once per user: the rating param is fixed for this screen.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, storage]);
 
   // Subscribe to the cached server response. Polled because the sync

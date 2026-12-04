@@ -1,78 +1,43 @@
 # Project memory · persistence-backend-sst
 
-### 2026-12-04 — PR #610 Inspector Brad follow-ups (PER-170)
+### 2026-12-04 — Athlete You, History and Recap match Y1/Y2/Y4 ([PER-183](https://linear.app/evans-software-solutions/issue/PER-183); branch `claude/per-183-you-history-recap`)
 
-Mobile only. Merged origin/main (#609; only STATE.md conflicted, both
-entries kept).
+Mobile only (`packages/mobile`). No backend, endpoint, SQL migration, native
+or new-package change. Canvas is the source of truth (Brad, 2 Dec); no
+per-screen glow and no opaque `$bg` root.
 
-- **All done offline:** `programmeRow(…, { fullOrder })`. On the
-  relationship path (every open workout), an empty `inOrder` is "All done"
-  even when the read still names a Next finished offline. The Home-cache
-  path (Next only) leaves it off.
-- **Failed read:** `Known` "unknown" carries `failed` (online and the
-  relationship read or plans read errored). The section shows "Couldn't
-  load your programme / meal plan. Pull to try again." instead of an empty
-  heading (PER-159's "couldn't load" line in the section, not a hidden
-  section). The plans' cold-start retries (~5.5 s) run before theirs shows.
-  Offline keeps the back-online line.
-- **Capped read (Inspector Brad, medium):** the relationship read is cut
-  at 20 open workouts per coach, dated first
-  (`listOpenAssignmentsForRelationships`). `fullOrder` is now
-  `upcomingWorkouts.length < RELATIONSHIP_UPCOMING_WORKOUTS_CAP` (new
-  constant in `domain/models/clientRelationship.ts`, mirroring the server's
-  `limitPerTrainer = 20`; the server exports none). Tests: 20 dated rows,
-  and 15 dated + 5 sequence all finished offline, are not "All done"; 19
-  rows still are.
-- **Unsettled read:** `useCoachTabPlan` re-reads relationships once when
-  `isUnsettledRead(finished, readAt)` (as Train, #598).
-- **Checks:** focused jest (CoachTabContainer, coachTabPlan.service,
-  CoachingPresenters: 62 pass; the 3 new container tests and 2 service tests
-  failed before the fix), mobile typecheck, oxlint (0 errors), prettier.
-  Coverage: service 97/98/92/97, hook 99/96/100/100.
+- **You (Y1):** coaches, then "Have a coach's code?" only. The "Request
+  sent to X — awaiting acceptance" and "N pending requests · Review" rows
+  are gone, with their props (`pendingRequestCount`,
+  `myPendingCoachRequests`, `onOpenRequests`) and the container's
+  computation. Incoming requests are still reached from their notification
+  (`persistencemobile://requests` → `/(app)/requests`); a request the
+  athlete sent no longer shows anywhere on the phone.
+- **Top lifts (Y1c):** no empty state. With no lifts in the last 7 days the
+  whole section (heading and list) is hidden.
+- **History (Y2):** the selected day is the canvas ring: a 2pt cyan ring on a
+  44pt circle, its opening painted `$bg` so the 36pt day has a 2pt gap
+  (canvas `box-shadow: 0 0 0 2px #0a0b12, 0 0 0 4px #22d3ee`). The coverage
+  line ("This phone keeps your history from …") is gone.
+- **Recap (Y4):** the coverage line ("From …, when this phone started
+  keeping your history.") is gone.
+- **Effort chip (Y2b):** `WorkoutSession.rating?` (1-10). The summary
+  screen saves the rating screen's effort with the finished workout's
+  training-log entry (`training_log.payload` is JSON, so no SQL migration).
+  `HistoryWorkoutContainer` passes it (`effortOf`, whole 1-10 only) to the
+  carousel and Workout details, which already draw "Effort 8/10 · Hard".
+  The server already stores it (`difficulty_ranking`, from the bulk record)
+  but `GET /users/me/history?date=` doesn't return it, so a workout read
+  from the server, or logged before this change, shows no chip.
+- **Tests:** presenter tests for no request rows, no lifts → no section, the
+  ring's style, no coverage lines; container tests for the rating kept in
+  the log and passed to both Y2b views, `effortOf`. Coverage on changed
+  files ≥ 92% branches, 100% lines (SessionSummaryContainer 98.9% lines).
+- **Checks:** jest on the eight affected files only (`--maxWorkers=2`),
+  mobile typecheck, oxlint on changed files (0), prettier on changed files.
+  Full suite not run (memory).
+- **Unverified:** device check. Screens rendered with the web harness.
 
-### 2026-12-03 — Athlete Coach tab "Your plan from <coach>" and no blended adherence on coach iPhone Overview ([PER-170](https://linear.app/evans-software-solutions/issue/PER-170), [PER-171](https://linear.app/evans-software-solutions/issue/PER-171); branch `claude/per-170-171-coach-tab-overview`)
-
-Mobile only (`packages/mobile`). No backend, endpoint, migration, native,
-package or app.json change. Canvas is the source of truth (Brad, 2 Dec).
-
-- **PER-170 (C2e / C11k):** the dashed "Programme and meal plans — In
-  development" placeholder is gone (`inDevelopmentSections` /
-  `InDevelopmentRow` removed). New `domain/services/coachTabPlan.service.ts`
-  (row text, plan pick, view state) and `ui/containers/coachTab/useCoachTabPlan.ts`.
-  Programme row: name · "Week 6 of 12 · Next: Upper B" (no weekday, per the
-  "no dates on assigned work" rule; "All done" when nothing is left; a dated
-  programme shows its week only) → Train on the Training segment
-  (`useTrainSegment` pending + set). Data: that coach's relationship
-  `assignment` (`useClientRelationships("active")`), Next worked out with
-  PER-140's `programmeOrder` (read rows minus workouts finished on this phone
-  since the read was sent). Offline after a restart the relationship read is
-  absent, so the cached Home payload stands in only when its programme's
-  `assignedByName` is this coach. Meal-plan row: the coach's newest added
-  plan, else newest waiting one (never dismissed/removed/archived), "2,500
-  kcal · 180 g protein" → Fuel → Plan on that plan (`usePlanSheets.select` +
-  `showFuelSection("plan")`; a waiting plan's C6 sheet opens there). Empty
-  rows are left out (as C11k); with both read and empty: "No programme or
-  meal plan from Ellie yet."; offline and unread: "Your programme / meal plan
-  shows here when you're back online." Refreshes on focus and pull.
-- **PER-171:** the blended "Adherence 86% Strong" card (`AdherenceBreakdown`,
-  `BAND_TONE`/`BAND_LABEL`) is removed from `ClientDetailPresenter`; the
-  per-area This week band (PER-127) carries adherence. No other blended
-  figure renders on the iPhone client detail. `ClientDetail.adherence` stays
-  in the payload model (unused on screen).
-- **Not changed (flag):** the canvas programme title "Lean bulk · Upper /
-  Lower" has no separate split field in the app's data; the row shows the
-  programme name as named by the coach. Train shows only the first coach's
-  programme (`relationships.data[0]`, PER-140), so with two coaches the
-  second's row still opens Train on the first's. The Clients roster
-  (`ClientRow`) keeps its blended-bar fallback for payloads without
-  `adherenceByArea` (older server/cache only, PER-127).
-- **Tests:** container (rows, Next moving offline, both navigations, plan
-  pick per coach, C11k, empty, all done, offline unread, offline cached,
-  other coach's cached programme ignored, refresh), presenter, service, and
-  ClientDetailPresenter no-blended tests (fail on main). Changed files ≥ 90%
-  lines and branches; `CoachTabPresenter` functions 86% (the pre-existing
-  `onOpenResource ?? (() => {})` fallback).
-- **Unverified:** on device (needs a build or OTA). Harness render only.
 ### 2026-12-04 — Coach iPhone Today matches C2b ([PER-186](https://linear.app/evans-software-solutions/issue/PER-186); branch `claude/per-186-coach-today-c2b`)
 
 Mobile only (`packages/mobile`). No backend, endpoint, migration, native or
