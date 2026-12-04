@@ -204,6 +204,50 @@ describe("HabitsTabView", () => {
     expect(screen.queryByRole("button", { name: "+ Add habit" })).toBeNull();
   });
 
+  it("Add habit survives a refetch taking away the picked habit", async () => {
+    const view = (list: HabitsMonth["habits"]) => (
+      <MemoryRouter>
+        <HabitsTabView
+          clientFirst="Sam"
+          state={{
+            kind: "ready",
+            data: { from: "a", to: "b", habits: list, asOf: "x" },
+          }}
+          settingsHref="/s"
+          adding
+          onAdd={vi.fn()}
+          onCancelAdd={vi.fn()}
+          onSaveHabit={vi.fn()}
+        />
+      </MemoryRouter>
+    );
+    const { rerender } = render(view(HABITS));
+    const select = screen.getByLabelText("Habit") as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: "water" } });
+    expect(screen.getByLabelText("Target (L a day)")).toBeTruthy();
+
+    // Water was just set elsewhere: the form moves to the first habit left.
+    const water = { ...HABITS[0]!, goalId: "w", category: "water" };
+    rerender(view([...HABITS, water]));
+    await waitFor(() =>
+      expect((screen.getByLabelText("Habit") as HTMLSelectElement).value).toBe(
+        "steps",
+      ),
+    );
+    expect(
+      (screen.getByLabelText("Target (steps a day)") as HTMLInputElement).value,
+    ).toBe("8000");
+
+    // Every habit set: the form goes, nothing breaks.
+    const all = ["steps", "water", "sleep", "gym"].map((category) => ({
+      ...HABITS[0]!,
+      goalId: category,
+      category,
+    }));
+    rerender(view(all));
+    expect(screen.queryByRole("form", { name: "Add habit" })).toBeNull();
+  });
+
   it("Add habit words offline and any other failure", async () => {
     const onSaveHabit = vi
       .fn()

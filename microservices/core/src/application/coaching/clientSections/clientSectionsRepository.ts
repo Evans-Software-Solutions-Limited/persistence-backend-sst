@@ -13,6 +13,7 @@ import {
   workouts,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { BOOKED_STATUSES } from "../sessions/sessionRepository";
 import type {
   BriefRow,
   CoachChangeRow,
@@ -237,7 +238,8 @@ export class ClientSectionsRepository {
 
   /**
    * PER-218 (C3.8): this coach's sessions with the client that have started
-   * by `now`, aren't cancelled and carry notes, newest first.
+   * by `now`, aren't cancelled, still have the client booked (invited or
+   * accepted) and carry notes, newest first.
    */
   async sessionNotes(
     trainerId: string,
@@ -262,6 +264,9 @@ export class ClientSectionsRepository {
         and(
           eq(coachSessions.trainerId, trainerId),
           eq(coachSessionAttendees.clientId, clientId),
+          // Same rule as the calendar: a removed (cancelled) or declined
+          // attendee is no longer booked, so that session's notes stay out.
+          inArray(coachSessionAttendees.status, BOOKED_STATUSES),
           isNull(coachSessions.cancelledAt),
           lte(coachSessions.startsAt, now),
           sql`coalesce(btrim(${coachSessions.notes}), '') <> ''`,

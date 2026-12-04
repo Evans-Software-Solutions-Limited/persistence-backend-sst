@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { applyServerErrors } from "@/lib/form";
 import { isCoachApiError } from "../../api/coachApi";
@@ -64,7 +64,7 @@ export function HabitsTabView({
             </button>
           )}
         </div>
-        {adding && state.kind === "ready" && (
+        {adding && state.kind === "ready" && choices.length > 0 && (
           <AddHabitForm
             choices={choices}
             onCancel={onCancelAdd}
@@ -167,6 +167,7 @@ function AddHabitForm({
   onSave: (values: HabitFormValues) => Promise<void>;
 }) {
   const [error, setError] = useState<string | null>(null);
+  // The view renders this form only while there is a habit left to add.
   const first = choices[0]!;
   const form = useForm<HabitFormValues>({
     resolver: habitResolver,
@@ -174,8 +175,16 @@ function AddHabitForm({
   });
   const { errors, isSubmitting } = form.formState;
   const category = useWatch({ control: form.control, name: "category" });
-  // The select offers only `choices`, so the picked one is always there.
-  const choice = choices.find((c) => c.category === category)!;
+  // A background refetch can take the picked habit off the list (it was
+  // just set elsewhere). Fall back to the first one left, and move the
+  // selection there.
+  const picked = choices.find((c) => c.category === category);
+  const choice = picked ?? first;
+  useEffect(() => {
+    if (picked) return;
+    form.setValue("category", first.category);
+    form.setValue("target", String(first.default));
+  }, [picked, first, form]);
 
   const submit = form.handleSubmit(async (values) => {
     setError(null);

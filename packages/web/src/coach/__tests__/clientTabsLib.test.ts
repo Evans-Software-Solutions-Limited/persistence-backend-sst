@@ -160,6 +160,52 @@ describe("Habits sums", () => {
     });
   });
 
+  it("habitStats scores a weekly habit (Gym) against its weekly target, as weekMet does", () => {
+    const T = true;
+    const F = false;
+    const steps = habit({ days: Array<boolean>(14).fill(true) });
+    // 3× a week: 3 sessions last week, 4 this week (counts 3 of 3). Rest
+    // days don't break the streak because each week was met.
+    const gym = habit({
+      category: "gym",
+      label: "Gym",
+      targetValue: 3,
+      unit: "x",
+      period: "weekly",
+      days: [T, F, T, F, T, F, F, T, T, F, T, F, T, F],
+    });
+    expect(habitStats([steps, gym])).toEqual({
+      thisWeek: { done: 10, of: 10 },
+      avgPct: 100,
+      bestStreak: 14,
+    });
+
+    // This week short of the target: 2 of 3, and the streak stops at the
+    // end of the last met week.
+    const short = {
+      ...gym,
+      days: [T, F, T, F, T, F, F, T, F, F, T, F, F, F],
+    };
+    expect(habitStats([steps, short])).toEqual({
+      thisWeek: { done: 9, of: 10 },
+      avgPct: 95,
+      bestStreak: 7,
+    });
+
+    // No target reads as once a week; a part week at the start is its own
+    // block (10 days: 3, then 7).
+    const once = habit({
+      period: "weekly",
+      targetValue: null,
+      days: [F, F, F, F, F, F, F, F, F, T],
+    });
+    expect(habitStats([once])).toEqual({
+      thisWeek: { done: 1, of: 1 },
+      avgPct: 50,
+      bestStreak: 7,
+    });
+  });
+
   it("habitPlan words a daily, weekly or untargeted habit", () => {
     expect(habitPlan(habit({}))).toBe("8,000 a day");
     expect(

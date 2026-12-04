@@ -658,6 +658,7 @@ describe("GET /trainers/me/clients/:clientId/notes-timeline (PER-218)", () => {
       location?: string | null;
       workoutName?: string;
       cancelled?: boolean;
+      status?: "invited" | "accepted" | "declined" | "cancelled";
     } = {},
   ) {
     const id = randomUUID();
@@ -685,7 +686,7 @@ describe("GET /trainers/me/clients/:clientId/notes-timeline (PER-218)", () => {
       sessionId: id,
       clientId,
       relationshipId,
-      status: "accepted",
+      status: over.status ?? "accepted",
     });
   }
 
@@ -752,6 +753,34 @@ describe("GET /trainers/me/clients/:clientId/notes-timeline (PER-218)", () => {
     ]);
     const log = await db.select().from(schema.clientDataAccessLog);
     expect(log.map((l) => l.dataCategory)).toEqual(["notes_timeline"]);
+  });
+
+  it("lists sessions the client is booked on (invited or accepted), not ones they declined or were removed from", async () => {
+    const rel = await relate(COACH_A, ATHLETE_A);
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-21T07:00:00Z", {
+      notes: "accepted",
+      status: "accepted",
+    });
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-20T07:00:00Z", {
+      notes: "invited",
+      status: "invited",
+    });
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-19T07:00:00Z", {
+      notes: "declined",
+      status: "declined",
+    });
+    // Removed from a group session: the attendee row is cancelled.
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-18T07:00:00Z", {
+      notes: "removed",
+      status: "cancelled",
+    });
+
+    const res = await get(path(ATHLETE_A, "notes-timeline"), COACH_A);
+    expect(res.status).toBe(200);
+    expect(res.json.data.entries.map((e: Json) => e.text)).toEqual([
+      "accepted",
+      "invited",
+    ]);
   });
 
   it("two coaches of the same athlete never see each other's notes, briefs or sessions", async () => {

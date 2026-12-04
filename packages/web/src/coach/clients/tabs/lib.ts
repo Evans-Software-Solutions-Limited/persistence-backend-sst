@@ -183,11 +183,40 @@ export function chartGeometry(
 type Habit = HabitsMonth["habits"][number];
 
 /**
- * The C3.5c side figures over every habit:
- * - **thisWeek**: days done in the last 7 of `habits × 7` ("21/28 Done").
- * - **avgPct**: days done over the 4 weeks of `habits × 28` ("75 % 4-wk avg").
- * - **bestStreak**: the longest run of days in the 4 weeks on which every
- *   habit was done ("12 d Best streak").
+ * A weekly habit's (Gym) target per week, as the server's `weekMet` reads
+ * it: met when the week's sessions reach `ceil(targetValue)`. At least 1.
+ */
+function weeklyNeed(h: Habit): number {
+  return Math.max(1, Math.ceil(h.targetValue ?? 1));
+}
+
+/**
+ * Splits `length` days into 7-day blocks counted back from the latest day,
+ * so the last block is "this week" (the same 7 days as the This week
+ * figure). Returns each block's [start, end) indexes, oldest first.
+ */
+function weekBlocks(length: number): [number, number][] {
+  const blocks: [number, number][] = [];
+  for (let end = length; end > 0; end -= 7) {
+    blocks.unshift([Math.max(0, end - 7), end]);
+  }
+  return blocks;
+}
+
+function doneIn(days: readonly boolean[], from: number, to: number): number {
+  return days.slice(from, to).filter(Boolean).length;
+}
+
+/**
+ * The C3.5c side figures over every habit. A daily habit scores one point
+ * per day done. A weekly habit (Gym) scores against its weekly target, the
+ * server's `weekMet` rule: 4 sessions on a "3x a week" plan count 3 of 3,
+ * and a rest day doesn't count against it.
+ * - **thisWeek**: points in the last 7 days, out of 7 per daily habit plus
+ *   each weekly habit's target ("16/21 Done").
+ * - **avgPct**: the same over the whole window ("74 % 4-wk avg").
+ * - **bestStreak**: the longest run of days on which every daily habit was
+ *   done and every weekly habit's week was met ("12 d Best streak").
  */
 export function habitStats(habits: readonly Habit[]): {
   thisWeek: { done: number; of: number };
@@ -197,23 +226,48 @@ export function habitStats(habits: readonly Habit[]): {
   if (habits.length === 0)
     return { thisWeek: { done: 0, of: 0 }, avgPct: 0, bestStreak: 0 };
   const length = Math.max(...habits.map((h) => h.days.length));
+  const blocks = weekBlocks(length);
+  const [weekFrom, weekTo] = blocks[blocks.length - 1] ?? [0, 0];
   let weekDone = 0;
+  let weekOf = 0;
   let allDone = 0;
+  let allOf = 0;
+  // Per weekly habit: whether each block's week was met.
+  const met = new Map<Habit, boolean[]>();
   for (const h of habits) {
-    weekDone += h.days.slice(-7).filter(Boolean).length;
-    allDone += h.days.filter(Boolean).length;
+    if (h.period === "weekly") {
+      const need = weeklyNeed(h);
+      const perBlock = blocks.map(([a, b]) => doneIn(h.days, a, b));
+      met.set(
+        h,
+        perBlock.map((n) => n >= need),
+      );
+      weekDone += Math.min(need, perBlock[perBlock.length - 1] ?? 0);
+      weekOf += need;
+      allDone += perBlock.reduce((sum, n) => sum + Math.min(need, n), 0);
+      allOf += need * blocks.length;
+    } else {
+      weekDone += doneIn(h.days, weekFrom, weekTo);
+      weekOf += weekTo - weekFrom;
+      allDone += doneIn(h.days, 0, length);
+      allOf += length;
+    }
   }
+  const blockOf = (i: number) => blocks.findIndex(([a, b]) => i >= a && i < b);
   let best = 0;
   let run = 0;
   for (let i = 0; i < length; i++) {
-    if (habits.every((h) => h.days[i] === true)) {
+    const ok = habits.every((h) =>
+      h.period === "weekly" ? met.get(h)![blockOf(i)] : h.days[i] === true,
+    );
+    if (ok) {
       run += 1;
       best = Math.max(best, run);
     } else run = 0;
   }
   return {
-    thisWeek: { done: weekDone, of: habits.length * Math.min(7, length) },
-    avgPct: length ? Math.round((allDone / (habits.length * length)) * 100) : 0,
+    thisWeek: { done: weekDone, of: weekOf },
+    avgPct: allOf ? Math.round((allDone / allOf) * 100) : 0,
     bestStreak: best,
   };
 }
