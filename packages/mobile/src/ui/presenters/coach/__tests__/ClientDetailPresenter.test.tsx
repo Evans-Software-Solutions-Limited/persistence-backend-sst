@@ -560,6 +560,74 @@ describe("ClientDetailPresenter — Weight row (C3c, PER-190)", () => {
   });
 });
 
+describe("ClientDetailPresenter — actions that keep a way in (PER-190)", () => {
+  const NOTE = {
+    id: "n-1",
+    noteType: "general",
+    title: "Knee",
+    content: "Left knee sore on deep squats.",
+    createdAt: "2026-07-01T09:00:00Z",
+  };
+
+  it("the Weight row's Log logs a weigh-in", () => {
+    const onLogWeight = jest.fn();
+    const { getByTestId } = render({ onLogWeight });
+    const log = getByTestId("section-weight-log");
+    expect(log.props.accessibilityLabel).toBe("Log a weigh-in for Marcus");
+    fireEvent.press(log);
+    expect(onLogWeight).toHaveBeenCalledTimes(1);
+  });
+
+  it("no Log without the action", () => {
+    expect(render().queryByTestId("section-weight-log")).toBeNull();
+  });
+
+  it("the Notes row comes last: Add, and the latest note opens to edit", () => {
+    const onAddNote = jest.fn();
+    const onEditNote = jest.fn();
+    const { getByTestId, toJSON } = render({
+      detail: fullDetail({ notes: [NOTE, { ...NOTE, id: "n-0" }] }),
+      onAddNote,
+      onEditNote,
+    });
+    const ids = testIdsInOrder(toJSON()).filter((id) =>
+      ["slot-photos", "section-notes"].includes(id),
+    );
+    expect(ids).toEqual(["slot-photos", "section-notes"]);
+    expect(getByTestId("section-notes-title").props.children).toBe("Notes · 2");
+    expect(getByTestId("section-notes-more").props.children).toBe(
+      "1 older note",
+    );
+    fireEvent.press(getByTestId("section-notes-link"));
+    expect(onAddNote).toHaveBeenCalledTimes(1);
+    fireEvent.press(getByTestId("section-notes-n-1"));
+    expect(onEditNote).toHaveBeenCalledWith(NOTE);
+  });
+
+  it("the Notes row stays in the client's first week", () => {
+    const { getByTestId } = render({
+      detail: fullDetail({ notes: [] }),
+      firstWeek: true,
+      onAddNote: jest.fn(),
+      onEditNote: jest.fn(),
+    });
+    expect(getByTestId("section-notes-empty").props.children).toBe(
+      "No notes yet. Only you can see them.",
+    );
+    expect(getByTestId("section-notes-title").props.children).toBe("Notes");
+  });
+
+  it("no detail yet: the Notes row is empty", () => {
+    const { getByTestId } = render({
+      detail: null,
+      clientName: "Marcus Reid",
+      onAddNote: jest.fn(),
+      onEditNote: jest.fn(),
+    });
+    expect(getByTestId("section-notes-empty")).toBeTruthy();
+  });
+});
+
 describe("ClientDetailPresenter — links scroll to the top", () => {
   it("a row link scrolls the page back to the top", () => {
     const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");

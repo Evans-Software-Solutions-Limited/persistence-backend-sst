@@ -25,6 +25,7 @@ import {
   type WeightView,
 } from "@/domain/services/coachClientOverview.service";
 import type { CalorieAdherence } from "@/domain/models/adherence";
+import type { ClientDetailNote } from "@/domain/models/clientDetail";
 import { ListRow } from "@/ui/presenters/coachForms/kit";
 import { color } from "@/ui/theme/tokens";
 
@@ -396,6 +397,8 @@ export function WeightRow(p: {
   view: WeightView;
   clientFirst: string;
   onOpenBody: () => void;
+  /** Log a weigh-in on the client's behalf (the Log weight screen). */
+  onLog?: () => void;
 }) {
   const s = p.view.spark;
   return (
@@ -403,6 +406,26 @@ export function WeightRow(p: {
       id="weight"
       title={p.view.heading}
       link={{ label: "Body", onPress: p.onOpenBody }}
+      badge={
+        p.onLog ? (
+          <Pressable
+            onPress={p.onLog}
+            accessibilityRole="button"
+            accessibilityLabel={`Log a weigh-in for ${p.clientFirst}`}
+            hitSlop={12}
+            testID="section-weight-log"
+          >
+            <Text
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={12.5}
+              color="$accentTrainer"
+            >
+              Log
+            </Text>
+          </Pressable>
+        ) : undefined
+      }
     >
       {s ? (
         <View
@@ -523,5 +546,66 @@ export function SoFarSection(p: {
         ))
       )}
     </View>
+  );
+}
+
+/**
+ * The coach's private notes on the client: the latest note (tap to edit)
+ * and "Add". Notes keep a way in on the Overview until the C3.8 Notes tab.
+ */
+export function NotesRow(p: {
+  notes: readonly ClientDetailNote[];
+  onAdd: () => void;
+  onEdit: (note: ClientDetailNote) => void;
+}) {
+  const [latest] = p.notes;
+  const more = p.notes.length - 1;
+  return (
+    <OverviewRow
+      id="notes"
+      title={p.notes.length ? `Notes · ${p.notes.length}` : "Notes"}
+      link={{ label: "Add", onPress: p.onAdd }}
+    >
+      {latest ? (
+        <View gap={6}>
+          <Pressable
+            onPress={() => p.onEdit(latest)}
+            accessibilityRole="button"
+            accessibilityLabel={`Edit note${latest.title ? `, ${latest.title}` : ""}`}
+            testID={`section-notes-${latest.id}`}
+          >
+            {latest.title ? (
+              <Text
+                fontFamily="$display"
+                fontWeight="600"
+                fontSize={14}
+                color="$text"
+                numberOfLines={1}
+              >
+                {latest.title}
+              </Text>
+            ) : null}
+            <Text
+              fontFamily="$body"
+              fontSize={13}
+              lineHeight={18}
+              color="$text2"
+              numberOfLines={2}
+            >
+              {latest.content}
+            </Text>
+          </Pressable>
+          {more > 0 ? (
+            <Muted testID="section-notes-more">
+              {`${more} older ${more === 1 ? "note" : "notes"}`}
+            </Muted>
+          ) : null}
+        </View>
+      ) : (
+        <Muted testID="section-notes-empty">
+          No notes yet. Only you can see them.
+        </Muted>
+      )}
+    </OverviewRow>
   );
 }

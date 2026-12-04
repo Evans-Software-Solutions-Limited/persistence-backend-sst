@@ -3,6 +3,9 @@ import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusc
 import { ClientProgrammesContainer } from "@/ui/containers/coachClients/ClientProgrammesContainer";
 import { ClientWeeklySummaryPresenter } from "@/ui/presenters/coach/ClientWeeklySummaryPresenter";
 import { ClientTrainingContainer } from "@/ui/containers/coachClients/ClientSectionsContainers";
+import { ClientResourcesContainer } from "@/ui/containers/coachResources/ClientResourcesContainer";
+import { ClientSettingsContainer } from "@/ui/containers/coachClients/ClientSettingsContainer";
+import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientNutritionContainer";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -81,6 +84,8 @@ import { useAssignWorkoutSheet } from "@/state/assign-workout-sheet";
 import { useAssignGoalSheet } from "@/state/assign-goal-sheet";
 import { useEditNutritionTargetsSheet } from "@/state/edit-nutrition-targets-sheet";
 import { useSendBriefSheet } from "@/state/send-brief-sheet";
+import { useCoachNoteSheet } from "@/state/coach-note-sheet";
+import { useSwapWorkoutSheet } from "@/state/swap-workout-sheet";
 /* eslint-enable import/first */
 
 function props(): ClientDetailProps {
@@ -281,7 +286,7 @@ describe("ClientDetailContainer — populated", () => {
     expect(useEditNutritionTargetsSheet.getState().volumeUnit).toBe("cups");
   });
 
-  it("onAssignGoal opens the goal sheet in create mode", async () => {
+  it("PER-190: Goals opens the client's goal to edit", async () => {
     useAssignGoalSheet.setState({
       open: false,
       clientId: null,
@@ -290,6 +295,34 @@ describe("ClientDetailContainer — populated", () => {
     });
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    props().onAssignGoal();
+    const s = useAssignGoalSheet.getState();
+    expect(s.open).toBe(true);
+    expect(s.clientId).toBe("client-1");
+    expect(s.editGoal).toEqual({
+      goalId: "g-1",
+      title: "Squat 1.5x BW",
+      targetDate: "2026-09-01",
+    });
+    // Saving re-reads the page.
+    const before = api.getClientDetailCalls.length;
+    act(() => s.onSaved?.());
+    await waitFor(() =>
+      expect(api.getClientDetailCalls.length).toBeGreaterThan(before),
+    );
+  });
+
+  it("onAssignGoal opens the goal sheet in create mode when the client has no goal", async () => {
+    useAssignGoalSheet.setState({
+      open: false,
+      clientId: null,
+      editGoal: null,
+      onSaved: null,
+    });
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail({ goal: null });
     renderWith(adapters);
     await waitFor(() => expect(props().detail).not.toBeNull());
     props().onAssignGoal();
@@ -539,8 +572,22 @@ describe("ClientDetailContainer — degraded", () => {
     p.onAssignGoal();
     p.onSendBrief();
     p.onMessage?.();
+    p.onLogWeight?.();
+    p.onAddNote?.();
+    p.onEditNote?.({
+      id: "n-1",
+      noteType: "general",
+      title: "",
+      content: "x",
+      createdAt: "2026-10-01T00:00:00Z",
+    });
+    p.onRemoveClient();
     expect(mockPush).not.toHaveBeenCalled();
     expect(useAssignGoalSheet.getState().open).toBe(false);
+    expect(useCoachNoteSheet.getState().open).toBe(false);
+    // No client: no schedule button, no tab body.
+    expect(p.onSchedule).toBeUndefined();
+    expect(p.tabBody).toBeNull();
   });
 
   it("still passes a degraded (null-goal) aggregate through", async () => {
@@ -1077,5 +1124,324 @@ describe("ClientDetailContainer — This week band (PER-127)", () => {
     renderWith(adapters);
     await waitFor(() => expect(props().detail).not.toBeNull());
     expect(band().offlineLine).toMatch(/^Offline · as of \d\d:\d\d$/);
+  });
+});
+
+describe("ClientDetailContainer — actions that keep a way in (PER-190)", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCaptured.props = null;
+    mockParams.id = "client-1";
+    mockParams.name = "Jordan";
+    delete mockParams.tab;
+    useCoachNoteSheet.setState({
+      open: false,
+      clientId: null,
+      editNote: null,
+      onSaved: null,
+    });
+    useSwapWorkoutSheet.setState({
+      open: false,
+      clientId: null,
+      assignmentId: null,
+      currentName: null,
+      onSwapped: null,
+    });
+  });
+
+  const NOTE = {
+    id: "n-1",
+    noteType: "general",
+    title: "Knee",
+    content: "Left knee sore on deep squats.",
+    createdAt: "2026-10-01T09:00:00Z",
+  };
+
+  it("the Weight row's Log opens Log weight for this client", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    act(() => props().onLogWeight!());
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(app)/clients/[id]/log-weight",
+      params: { id: "client-1", name: "Jordan" },
+    });
+  });
+
+  it("without a route name, Log weight and Habits carry the id only", async () => {
+    delete mockParams.name;
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    act(() => props().onLogWeight!());
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/clients/[id]/log-weight",
+      params: { id: "client-1" },
+    });
+    fireEvent.press(
+      renderWithTheme(<>{props().tabStrip}</>).getByTestId("client-tab-habits"),
+    );
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/clients/[id]/habits",
+      params: { id: "client-1" },
+    });
+  });
+
+  it("the Notes row adds a note and edits one, and a save re-reads the page", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail({ notes: [NOTE] });
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+
+    act(() => props().onAddNote!());
+    let s = useCoachNoteSheet.getState();
+    expect(s.open).toBe(true);
+    expect(s.clientId).toBe("client-1");
+    expect(s.editNote).toBeNull();
+
+    act(() => props().onEditNote!(NOTE));
+    s = useCoachNoteSheet.getState();
+    expect(s.editNote).toEqual({
+      noteId: "n-1",
+      content: "Left knee sore on deep squats.",
+    });
+
+    const before = api.getClientDetailCalls.length;
+    act(() => s.onSaved?.());
+    await waitFor(() =>
+      expect(api.getClientDetailCalls.length).toBeGreaterThan(before),
+    );
+  });
+
+  it("Swap on a Training single workout opens the swap sheet; a swap re-reads the tab", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    fireEvent.press(
+      renderWithTheme(<>{props().tabStrip}</>).getByTestId(
+        "client-tab-training",
+      ),
+    );
+    type Slot = ReactElement<{
+      refreshKey: number;
+      onSwap: (a: { assignmentId: string; name: string | null }) => void;
+    }>;
+    const slot = () =>
+      (props().tabBody as ReactElement<{ programmes: Slot }>).props.programmes;
+    const before = slot().props.refreshKey;
+    act(() => slot().props.onSwap({ assignmentId: "as-9", name: "Upper A" }));
+    const s = useSwapWorkoutSheet.getState();
+    expect(s).toMatchObject({
+      open: true,
+      clientId: "client-1",
+      assignmentId: "as-9",
+      currentName: "Upper A",
+    });
+    act(() => s.onSwapped?.());
+    expect(slot().props.refreshKey).toBe(before + 1);
+  });
+});
+
+describe("ClientDetailContainer — tabs and fallbacks (PER-190)", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCaptured.props = null;
+    mockParams.id = "client-1";
+    mockParams.name = "Jordan";
+    delete mockParams.tab;
+  });
+
+  const strip = () => renderWithTheme(<>{props().tabStrip}</>);
+  type Body = ReactElement<Record<string, unknown>>;
+  const body = () => props().tabBody as Body;
+
+  it("Resources, Settings and Nutrition render for this client", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+
+    fireEvent.press(strip().getByTestId("client-tab-resources"));
+    expect(body().type).toBe(ClientResourcesContainer);
+    expect(body().props).toMatchObject({
+      clientId: "client-1",
+      clientName: "Jordan Blake",
+      refreshKey: 0,
+    });
+
+    fireEvent.press(strip().getByTestId("client-tab-settings"));
+    expect(body().type).toBe(ClientSettingsContainer);
+    expect(body().props).toMatchObject({
+      clientId: "client-1",
+      clientFirst: "Jordan",
+      ending: false,
+    });
+    // End coaching is the header's Remove client.
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    act(() => (body().props.onEndCoaching as () => void)());
+    expect(alert.mock.calls[0]?.[0]).toBe("Remove Jordan Blake?");
+    alert.mockRestore();
+
+    fireEvent.press(strip().getByTestId("client-tab-nutrition"));
+    expect(body().type).toBe(ClientNutritionContainer);
+    expect(body().key).toBe("client-1-0");
+    // Pull-to-refresh remounts it with fresh reads.
+    act(() => props().onRefresh());
+    expect(body().key).toBe("client-1-1");
+
+    // Body isn't built on iPhone yet: In development.
+    fireEvent.press(strip().getByTestId("client-tab-body"));
+    expect(
+      renderWithTheme(<>{props().tabBody}</>).getByTestId(
+        "client-tab-placeholder-body",
+      ),
+    ).toBeTruthy();
+
+    // Back to Overview: the single scroll again.
+    fireEvent.press(strip().getByTestId("client-tab-overview"));
+    expect(props().tabBody).toBeNull();
+  });
+
+  it("before the aggregate lands, the route's name stands in", async () => {
+    mockParams.tab = "settings";
+    const { adapters } = makeAdapters();
+    // No aggregate: the in-memory adapter fails, so detail stays null.
+    renderWith(adapters);
+    await waitFor(() => expect(props().error).not.toBeNull());
+    expect(props().detail).toBeNull();
+    expect(body().props.clientFirst).toBe("Jordan");
+    expect(props().clientName).toBe("Jordan");
+
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    act(() => props().onRemoveClient());
+    expect(alert.mock.calls[0]?.[0]).toBe("Remove Jordan?");
+    alert.mockRestore();
+
+    act(() => props().onMessage!());
+    expect(mockPush).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({ back: "Jordan" }),
+      }),
+    );
+
+    // Start session takes the initials from the route's name.
+    fireEvent.press(strip().getByTestId("client-tab-training"));
+    const programmes = (
+      body() as ReactElement<{
+        programmes: ReactElement<{ onStartSession: (id: string) => void }>;
+      }>
+    ).props.programmes;
+    act(() => programmes.props.onStartSession("w-1"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/session",
+      params: {
+        workoutId: "w-1",
+        clientId: "client-1",
+        clientName: "Jordan",
+        clientInitials: "JO",
+      },
+    });
+  });
+
+  it("with no name at all, the copy says 'this client' and 'Client'", async () => {
+    delete mockParams.name;
+    mockParams.tab = "settings";
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { adapters } = makeAdapters();
+    renderWith(adapters);
+    await waitFor(() => expect(props().error).not.toBeNull());
+    expect(props().clientName).toBeNull();
+    expect(body().props.clientFirst).toBe("your client");
+
+    act(() => props().onRemoveClient());
+    expect(alert.mock.calls[0]?.[0]).toBe("Remove this client?");
+
+    act(() => props().onMessage!());
+    expect(mockPush).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({ back: "Client" }),
+      }),
+    );
+
+    mockSchedule.props = null;
+    act(() => props().onSchedule!());
+    expect(mockSchedule.props).toMatchObject({
+      target: { client: { id: "client-1", name: "Client" } },
+    });
+
+    // Start session: no name, no initials.
+    fireEvent.press(strip().getByTestId("client-tab-training"));
+    const programmes = (
+      body() as ReactElement<{
+        programmes: ReactElement<{ onStartSession: (id: string) => void }>;
+      }>
+    ).props.programmes;
+    act(() => programmes.props.onStartSession("w-1"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/session",
+      params: {
+        workoutId: "w-1",
+        clientId: "client-1",
+        clientName: "",
+        clientInitials: "?",
+      },
+    });
+    alert.mockRestore();
+  });
+
+  it("Start session takes the aggregate's initials once it lands", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    fireEvent.press(strip().getByTestId("client-tab-training"));
+    const programmes = (
+      body() as ReactElement<{
+        programmes: ReactElement<{ onStartSession: (id: string) => void }>;
+      }>
+    ).props.programmes;
+    act(() => programmes.props.onStartSession("w-1"));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        params: expect.objectContaining({ clientInitials: "JB" }),
+      }),
+    );
+  });
+
+  it("no programme: Assign plan opens the sheet, and an assign reads the programme again", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    expect(props().activeProgramme).toBeNull();
+    expect(props().planLine).toEqual({
+      name: null,
+      sub: "No programme yet",
+      count: 0,
+    });
+    act(() => props().onAssignProgramme());
+    expect(useAssignProgramSheet.getState().clientId).toBe("client-1");
+    // The coach assigns one: the plan line follows.
+    api.clientActiveProgrammes["client-1"] = ACTIVE;
+    act(() => useAssignProgramSheet.getState().onAssigned?.());
+    await waitFor(() =>
+      expect(props().planLine.name).toBe("Strength Foundations"),
+    );
+  });
+
+  it("a failed programme read keeps the plan line as it was", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    api.clientActiveProgrammes["client-1"] = ACTIVE;
+    renderWith(adapters);
+    await waitFor(() => expect(props().activeProgramme).not.toBeNull());
+    api.shouldFail = true;
+    act(() => props().onRefresh());
+    await waitFor(() => expect(props().isRefreshing).toBe(false));
+    expect(props().activeProgramme?.programId).toBe("p1");
+    api.shouldFail = false;
   });
 });

@@ -10,6 +10,10 @@ import { useAssignProgramSheet } from "@/state/assign-program-sheet";
 import { useAssignWorkoutSheet } from "@/state/assign-workout-sheet";
 import { useAssignGoalSheet } from "@/state/assign-goal-sheet";
 import { useSendBriefSheet } from "@/state/send-brief-sheet";
+import { useCoachNoteSheet } from "@/state/coach-note-sheet";
+import { useSwapWorkoutSheet } from "@/state/swap-workout-sheet";
+import type { ClientDetail } from "@/domain/models/clientDetail";
+import type { CoachClientAssignment } from "@/domain/ports/api.port";
 import {
   initialFromCalorieHit,
   useEditNutritionTargetsSheet,
@@ -89,6 +93,8 @@ export function ClientDetailContainer() {
   // so the Overview / Training sections read again.
   const [sectionsRefreshKey, setSectionsRefreshKey] = useState(0);
   const detail = useGetClientDetail(id);
+  // The aggregate's name, else the route's, before the aggregate lands.
+  const clientName = detail.data?.client.name ?? name ?? null;
   const trend = useGetClientBodyTrend(id);
   const { api, storage } = useAdapters();
   const { session } = useAuth();
@@ -96,6 +102,10 @@ export function ClientDetailContainer() {
   const openAssignProgram = useAssignProgramSheet((s) => s.openForClient);
   const openAssignWorkout = useAssignWorkoutSheet((s) => s.openSheet);
   const openAssignGoalCreate = useAssignGoalSheet((s) => s.openForCreate);
+  const openAssignGoalEdit = useAssignGoalSheet((s) => s.openForEdit);
+  const openNoteCreate = useCoachNoteSheet((s) => s.openForCreate);
+  const openNoteEdit = useCoachNoteSheet((s) => s.openForEdit);
+  const openSwap = useSwapWorkoutSheet((s) => s.openSheet);
   const openEditTargets = useEditNutritionTargetsSheet((s) => s.openSheet);
   const openSendBrief = useSendBriefSheet((s) => s.openSheet);
 
@@ -162,7 +172,7 @@ export function ClientDetailContainer() {
   // PER-159: Last 7 days, Latest check-in and Photos on the Overview.
   const overviewSlots = useOverviewSectionSlots({
     clientId: id ?? "",
-    clientName: detail.data?.client.name ?? name ?? null,
+    clientName,
     weightUnit,
     onOpenTab: setTab,
     refreshKey: sectionsRefreshKey,
@@ -182,7 +192,7 @@ export function ClientDetailContainer() {
   const isRemovingClientRef = useRef(false);
   const onRemoveClient = useCallback(() => {
     if (!id || isRemovingClientRef.current) return;
-    const clientLabel = detail.data?.client.name ?? name ?? "this client";
+    const clientLabel = clientName ?? "this client";
     isRemovingClientRef.current = true;
     Alert.alert(
       `Remove ${clientLabel}?`,
@@ -231,7 +241,7 @@ export function ClientDetailContainer() {
         },
       },
     );
-  }, [id, api, storage, session, detail.data, name, onBack]);
+  }, [id, api, storage, session, clientName, onBack]);
 
   const onManageHabits = useCallback(() => {
     if (!id) return;
@@ -271,10 +281,40 @@ export function ClientDetailContainer() {
     );
   }, [id, openEditTargets, detail.data, refreshAll, weightUnit]);
 
+  // PER-190: Goals opens the client's goal to edit; with none, a new one.
   const onAssignGoal = useCallback(() => {
     if (!id) return;
-    openAssignGoalCreate(id, refreshAll);
-  }, [id, openAssignGoalCreate, refreshAll]);
+    const goal = detail.data?.goal;
+    if (goal) {
+      openAssignGoalEdit(
+        id,
+        { goalId: goal.id, title: goal.title, targetDate: goal.targetDate },
+        refreshAll,
+      );
+    } else openAssignGoalCreate(id, refreshAll);
+  }, [id, detail.data, openAssignGoalEdit, openAssignGoalCreate, refreshAll]);
+
+  // PER-190: the Weight row's "Log" opens Log weight for the client.
+  const onLogWeight = useCallback(() => {
+    if (!id) return;
+    router.push({
+      pathname: "/(app)/clients/[id]/log-weight",
+      params: { id, ...(name ? { name } : {}) },
+    } as never);
+  }, [router, id, name]);
+
+  // PER-190: the Notes row (until the C3.8 Notes tab).
+  const onAddNote = useCallback(() => {
+    if (!id) return;
+    openNoteCreate(id, refreshAll);
+  }, [id, openNoteCreate, refreshAll]);
+  const onEditNote = useCallback(
+    (note: ClientDetail["notes"][number]) => {
+      if (!id) return;
+      openNoteEdit(id, { noteId: note.id, content: note.content }, refreshAll);
+    },
+    [id, openNoteEdit, refreshAll],
+  );
 
   const onSendBrief = useCallback(() => {
     if (!id) return;
@@ -311,11 +351,11 @@ export function ClientDetailContainer() {
       pathname: "/(app)/chat/[channelId]",
       params: {
         channelId: `${CLIENT_THREAD_PREFIX}${id}`,
-        back: detail.data?.client.name ?? name ?? "Client",
+        back: clientName ?? "Client",
         from: "client",
       },
     } as never);
-  }, [id, name, detail.data, router]);
+  }, [id, clientName, router]);
 
   // PER-127: offline, the This week band says when its figures were read.
   const syncedAt =
@@ -347,6 +387,9 @@ export function ClientDetailContainer() {
       onAssignWorkout={onAssignWorkout}
       onEditTargets={onEditTargets}
       onAssignGoal={onAssignGoal}
+      onLogWeight={onLogWeight}
+      onAddNote={onAddNote}
+      onEditNote={onEditNote}
       onSendBrief={onSendBrief}
       onAssignProgramme={onAssignProgramme}
       onRemoveClient={onRemoveClient}
@@ -359,7 +402,7 @@ export function ClientDetailContainer() {
               muscles: (
                 <ClientMusclesContainer
                   clientId={id}
-                  clientName={detail.data?.client.name ?? name ?? null}
+                  clientName={clientName}
                   place="overview"
                   refreshKey={tabRefreshKey}
                   onOpenTraining={() => setTab("training")}
@@ -371,9 +414,7 @@ export function ClientDetailContainer() {
                 <ClientWeeklySummaryPresenter
                   place="overview"
                   view={summary.view}
-                  clientFirst={firstNameOf(
-                    detail.data?.client.name ?? name ?? null,
-                  )}
+                  clientFirst={firstNameOf(clientName)}
                   onRetry={summary.retry}
                   onAsk={onMessage}
                 />
@@ -406,19 +447,19 @@ export function ClientDetailContainer() {
         tab === "overview" || !id ? null : tab === "check-ins" ? (
           <ClientCheckInsContainer
             clientId={id}
-            clientName={detail.data?.client.name ?? name ?? null}
+            clientName={clientName}
             refreshKey={tabRefreshKey}
           />
         ) : tab === "resources" ? (
           <ClientResourcesContainer
             clientId={id}
-            clientName={detail.data?.client.name ?? name ?? null}
+            clientName={clientName}
             refreshKey={tabRefreshKey}
           />
         ) : tab === "settings" ? (
           <ClientSettingsContainer
             clientId={id}
-            clientFirst={firstName(detail.data?.client.name ?? name ?? "")}
+            clientFirst={firstName(clientName ?? "")}
             refreshKey={tabRefreshKey}
             ending={false}
             onEndCoaching={onRemoveClient}
@@ -427,12 +468,12 @@ export function ClientDetailContainer() {
           <ClientNutritionContainer
             key={`${id}-${tabRefreshKey}`}
             clientId={id}
-            clientName={detail.data?.client.name ?? name ?? null}
+            clientName={clientName}
           />
         ) : tab === "photos" ? (
           <ClientPhotosContainer
             clientId={id}
-            clientName={detail.data?.client.name ?? name ?? null}
+            clientName={clientName}
             refreshKey={tabRefreshKey}
           />
         ) : tab === "training" ? (
@@ -440,7 +481,7 @@ export function ClientDetailContainer() {
           // Coach changes; PER-142 fills muscles; PER-140 programmes.
           <ClientTrainingContainer
             clientId={id}
-            clientName={detail.data?.client.name ?? name ?? null}
+            clientName={clientName}
             activeProgramme={activeProgramme}
             prs={detail.data?.prs ?? null}
             prsError={detail.error}
@@ -451,7 +492,7 @@ export function ClientDetailContainer() {
               // PER-142: Worked / Strength · 4 weeks, muscles hit, PRs.
               <ClientMusclesContainer
                 clientId={id}
-                clientName={detail.data?.client.name ?? name ?? null}
+                clientName={clientName}
                 place="training"
                 refreshKey={tabRefreshKey}
               />
@@ -475,6 +516,13 @@ export function ClientDetailContainer() {
                   })
                 }
                 onStartSession={(workoutId) => onStartSession({ workoutId })}
+                // PER-190: Swap on a single workout (the swap sheet).
+                onSwap={(a: CoachClientAssignment) =>
+                  openSwap(id, a.assignmentId, a.name, () => {
+                    refreshAll();
+                    setTabRefreshKey((k) => k + 1);
+                  })
+                }
               />
             }
           />
@@ -499,7 +547,7 @@ export function ClientDetailContainer() {
       <ScheduleSheetContainer
         target={{
           mode: "create",
-          client: { id, name: detail.data?.client.name ?? name ?? "Client" },
+          client: { id, name: clientName ?? "Client" },
         }}
         onClose={() => setScheduling(false)}
         onSaved={(message) => {

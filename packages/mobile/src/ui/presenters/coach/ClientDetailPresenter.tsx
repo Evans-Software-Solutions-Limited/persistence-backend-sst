@@ -19,6 +19,7 @@ import type {
 } from "@/domain/services/coachClientOverview.service";
 import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
 import {
+  NotesRow,
   NutritionRow,
   PlanLine,
   QuickActionsRow,
@@ -41,7 +42,9 @@ import {
  * Bracketed sections are `overviewSlots` (dashed placeholders until filled).
  * The older cards that aren't on the canvas are gone: the glowing Current
  * programme card, the Programme / Training plan section, Upcoming sessions,
- * Primary goal, the Body trend charts with Log weight, Targets and Notes.
+ * Primary goal, the Body trend charts, Targets and the Notes card. Their
+ * actions keep a way in: Weight "Log", the Notes row, Goals (edit) and Swap
+ * on Training's single workouts.
  *
  * Adherence is shown per area, never as one blended score (PER-171). Pure
  * presentational; cache-first (blocking loader/error only when there's
@@ -71,8 +74,14 @@ export type ClientDetailProps = {
   onAssignWorkout: () => void;
   /** QuickActionsRow — Macros → EditNutritionTargetsSheet. */
   onEditTargets: () => void;
-  /** QuickActionsRow — Goals → AssignGoalSheet (create). */
+  /** QuickActionsRow — Goals → AssignGoalSheet (edit the goal, or create). */
   onAssignGoal: () => void;
+  /** Weight row "Log" → Log weight on the client's behalf. */
+  onLogWeight?: () => void;
+  /** Notes row "Add" → the coach-note sheet (create). */
+  onAddNote?: () => void;
+  /** Notes row, the latest note → the coach-note sheet (edit/delete). */
+  onEditNote?: (note: ClientDetail["notes"][number]) => void;
   /** QuickActionsRow — Brief → SendBriefSheet (M17 Send brief). */
   onSendBrief: () => void;
   /** Plan line with no programme → the assign-programme sheet. */
@@ -263,6 +272,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
                     view={props.weight}
                     clientFirst={clientFirst}
                     onOpenBody={() => openTab("body")}
+                    onLog={props.onLogWeight}
                   />
 
                   <FrameSlot
@@ -278,6 +288,14 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
                   />
                 </>
               )}
+
+              {props.onAddNote && props.onEditNote ? (
+                <NotesRow
+                  notes={detail?.notes ?? []}
+                  onAdd={props.onAddNote}
+                  onEdit={props.onEditNote}
+                />
+              ) : null}
             </View>
           </View>
         )}

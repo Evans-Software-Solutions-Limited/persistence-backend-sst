@@ -2,6 +2,7 @@ import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
   ActPill,
+  NotesRow,
   NutritionRow,
   SoFarSection,
 } from "../ClientOverviewRowsPresenter";
@@ -85,5 +86,49 @@ describe("SoFarSection", () => {
     fireEvent.press(r.getByTestId("so-far-workout-s1"));
     expect(props.onOpenForm).toHaveBeenCalledTimes(1);
     expect(props.onOpenWorkout).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("NotesRow", () => {
+  const note = (id: string, title = "") => ({
+    id,
+    noteType: "general",
+    title,
+    content: `Note ${id}`,
+    createdAt: "2026-10-01T09:00:00Z",
+  });
+
+  it("an untitled latest note shows its text and speaks 'Edit note'", () => {
+    const onEdit = jest.fn();
+    const r = renderWithTheme(
+      <NotesRow
+        notes={[note("a"), note("b"), note("c")]}
+        onAdd={jest.fn()}
+        onEdit={onEdit}
+      />,
+    );
+    const row = r.getByTestId("section-notes-a");
+    expect(row.props.accessibilityLabel).toBe("Edit note");
+    expect(r.getByText("Note a")).toBeTruthy();
+    expect(r.getByTestId("section-notes-more").props.children).toBe(
+      "2 older notes",
+    );
+    fireEvent.press(row);
+    expect(onEdit).toHaveBeenCalledWith(note("a"));
+  });
+
+  it("a titled note names itself", () => {
+    const r = renderWithTheme(
+      <NotesRow
+        notes={[note("a", "Knee")]}
+        onAdd={jest.fn()}
+        onEdit={jest.fn()}
+      />,
+    );
+    expect(r.getByTestId("section-notes-a").props.accessibilityLabel).toBe(
+      "Edit note, Knee",
+    );
+    expect(r.getByText("Knee")).toBeTruthy();
+    expect(r.queryByTestId("section-notes-more")).toBeNull();
   });
 });
