@@ -26,6 +26,7 @@ import {
 } from "@/domain/services/coachClientOverview.service";
 import type { CalorieAdherence } from "@/domain/models/adherence";
 import { ListRow } from "@/ui/presenters/coachForms/kit";
+import { color } from "@/ui/theme/tokens";
 
 /**
  * PER-190: the coach's iPhone client Overview pieces the canvas draws
@@ -33,10 +34,11 @@ import { ListRow } from "@/ui/presenters/coachForms/kit";
  * (Nutrition, Weight) and the first week's "So far". Pure.
  */
 
-const VIOLET = "#A78BFA";
-const CYAN = "#22D3EE";
-const AMBER = "#FBBF24";
-const MUTED = "#8A8A98";
+// SVG and icon props need concrete colours: the theme's own values.
+const VIOLET = color.$accentTrainer;
+const CYAN = color.$primary;
+const AMBER = color.$warning;
+const MUTED = color.$text3;
 
 /** The canvas `.act` pill: violet hairline, violet tint. */
 export function ActPill(p: {
@@ -174,7 +176,7 @@ export function QuickActionsRow(p: {
     {
       key: "macros",
       label: "Macros",
-      icon: <IconApple size={16} color="#F5C518" />,
+      icon: <IconApple size={16} color={color.$gold} />,
       onPress: p.onEditTargets,
     },
     {
@@ -186,7 +188,7 @@ export function QuickActionsRow(p: {
     {
       key: "brief",
       label: "Brief",
-      icon: <IconMessage size={16} color="#FB923C" />,
+      icon: <IconMessage size={16} color={color.$ember} />,
       onPress: p.onSendBrief,
     },
   ];
@@ -430,7 +432,7 @@ export function WeightRow(p: {
                   y={Math.max(s.targetY - 4, 8)}
                   textAnchor="end"
                   fontSize={9.5}
-                  fill="#C4B5FD"
+                  fill={color.$accentTrainerBright}
                 >
                   {s.targetLabel}
                 </SvgText>

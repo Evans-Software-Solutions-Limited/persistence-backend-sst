@@ -1,0 +1,89 @@
+import { fireEvent } from "@testing-library/react-native";
+import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import {
+  ActPill,
+  NutritionRow,
+  SoFarSection,
+} from "../ClientOverviewRowsPresenter";
+
+/** PER-190: the C3b/C3c/C10n Overview pieces, beyond the page's own suite. */
+
+describe("ActPill", () => {
+  it("speaks its label by default", () => {
+    const onPress = jest.fn();
+    const r = renderWithTheme(
+      <ActPill label="2 plans" onPress={onPress} testID="pill" />,
+    );
+    const pill = r.getByTestId("pill");
+    expect(pill.props.accessibilityLabel).toBe("2 plans");
+    fireEvent.press(pill);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("NutritionRow", () => {
+  it("a day with no target draws no tick; an on-target 0 kcal day no bar", () => {
+    const r = renderWithTheme(
+      <NutritionRow
+        calories={{
+          daysOnTarget: 1,
+          daysCounted: 2,
+          perDay: [
+            {
+              date: "2026-10-20",
+              kcal: 2000,
+              targetKcal: null,
+              result: "noTarget",
+            },
+            { date: "2026-10-21", kcal: 0, targetKcal: 0, result: "on" },
+          ],
+        }}
+        clientFirst="Sam"
+        onOpenNutrition={jest.fn()}
+      />,
+    );
+    expect(r.queryByTestId("nutrition-bar-2026-10-20-none")).toBeNull();
+    expect(r.queryByTestId("nutrition-bar-2026-10-21-on")).toBeNull();
+    expect(r.getByTestId("section-nutrition-chart")).toBeTruthy();
+  });
+});
+
+describe("SoFarSection", () => {
+  it("loading, empty and rows", () => {
+    const props = {
+      clientFirst: "Lena",
+      onOpenForm: jest.fn(),
+      onOpenWorkout: jest.fn(),
+    };
+    const r = renderWithTheme(<SoFarSection {...props} items={null} />);
+    expect(r.getByTestId("section-so-far-loading")).toBeTruthy();
+    r.rerender(<SoFarSection {...props} items={[]} />);
+    expect(r.getByText("Nothing from Lena yet.")).toBeTruthy();
+    r.rerender(
+      <SoFarSection
+        {...props}
+        items={[
+          {
+            key: "form-r1",
+            kind: "form",
+            title: "New client: goals and health",
+            sub: "Done Tue",
+            at: "2026-10-28T08:00:00Z",
+          },
+          {
+            key: "workout-s1",
+            kind: "workout",
+            title: "Full body A",
+            sub: "Tue · 48 min",
+            at: "2026-10-28T18:00:00Z",
+          },
+        ]}
+      />,
+    );
+    expect(r.getByText("So far")).toBeTruthy();
+    fireEvent.press(r.getByTestId("so-far-form-r1"));
+    fireEvent.press(r.getByTestId("so-far-workout-s1"));
+    expect(props.onOpenForm).toHaveBeenCalledTimes(1);
+    expect(props.onOpenWorkout).toHaveBeenCalledTimes(1);
+  });
+});
