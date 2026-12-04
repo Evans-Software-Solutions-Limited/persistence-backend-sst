@@ -2195,6 +2195,14 @@ export interface ApiPort extends ReferralsPort {
   getCoachClientWeeklySummary(
     clientId: string,
   ): Promise<Result<CoachWeeklySummary, ApiError>>;
+
+  // -- PER-177: meal detail --
+
+  /**
+   * `GET /meals/:id`: one saved meal with its items, each carrying its food
+   * or recipe so the meal page can list every ingredient. 404 → not found.
+   */
+  getMeal(id: string): Promise<Result<Meal, ApiError>>;
 }
 
 /** A refused session write, with the server's body for the form. */
