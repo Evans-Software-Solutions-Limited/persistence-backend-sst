@@ -305,17 +305,21 @@ describe("Coach sign-in", () => {
 });
 
 describe("Clients list (C11e)", () => {
-  it("puts Invited above Active, with the counts", async () => {
+  it("the table, then Invited, under the seats eyebrow (C8a)", async () => {
     renderCoach(<ClientsListContainer />, {
       route: "/coach/clients",
       path: "/coach/clients",
       api: fakeApi(),
     });
-    expect(await screen.findByText("1 active · 1 invited")).toBeTruthy();
+    // An older server sends no seat cap: the eyebrow counts active clients.
+    expect(await screen.findByText("1 active")).toBeTruthy();
     const headings = screen
       .getAllByRole("heading", { level: 2 })
       .map((h) => h.textContent);
-    expect(headings).toEqual(["Invited", "Active"]);
+    expect(headings).toEqual(["Invited"]);
+    expect(
+      screen.getByRole("link", { name: "Add a client" }).getAttribute("href"),
+    ).toBe("/coach/clients/new");
     expect(
       screen.getByRole("link", { name: /Lena Ortiz/ }).getAttribute("href"),
     ).toBe(`/coach/clients/invited/${PROFILE_ID}`);
@@ -458,7 +462,7 @@ describe("Clients list (C11e)", () => {
       path: "/coach/clients",
       api,
     });
-    await screen.findByText("1 active · 1 invited");
+    await screen.findByText("1 active");
     setOnline(false);
     expect(
       await screen.findByText(/Offline · showing your clients as of \d\d:\d\d/),

@@ -1,7 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const mocks = { isTrainer: vi.fn(), getClients: vi.fn() };
+const mocks = {
+  isTrainer: vi.fn(),
+  getClients: vi.fn(),
+  getTrainerClientLimit: vi.fn(),
+};
 
 vi.mock("@persistence/api-utils/auth/supabaseAuth", () => ({
   getAuthUser: vi.fn(async (authHeader: string | undefined) => {
@@ -84,10 +88,41 @@ vi.mock("../../../coaching/forms/rosterCheckIns", () => ({
   ) => rosterCheckIns(trainerId, clients),
 }));
 
+// PER-202 / PER-226: programme lines and in person / online come from
+// rosterExtras (covered by its own PGlite suite); pinned here to prove they
+// are merged by client id for active clients only.
+const rosterProgrammes = vi.fn(
+  async (_trainerId: string, _clientIds: string[]) =>
+    new Map([
+      [
+        "c1",
+        [
+          { name: "Lean bulk", week: 6, weeks: 12, endDate: "2027-01-10" },
+          { name: "Mobility", week: 2, weeks: 4, endDate: null },
+        ],
+      ],
+    ]),
+);
+const rosterDelivery = vi.fn(
+  async (
+    _trainerId: string,
+    _clients: { clientId: string; relationshipId: string }[],
+  ) => new Map([["c1", "in_person"]]),
+);
+vi.mock("../rosterExtras", () => ({
+  rosterProgrammes: (trainerId: string, clientIds: string[]) =>
+    rosterProgrammes(trainerId, clientIds),
+  rosterDelivery: (
+    trainerId: string,
+    clients: { clientId: string; relationshipId: string }[],
+  ) => rosterDelivery(trainerId, clients),
+}));
+
 describe("trainersClientsListHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.isTrainer.mockResolvedValue(true);
+    mocks.getTrainerClientLimit.mockResolvedValue(20);
     mocks.getClients.mockResolvedValue([
       {
         id: "c1",
@@ -163,6 +198,11 @@ describe("trainersClientsListHandler", () => {
         },
       },
       checkIn: { state: "toReview", at: "2026-11-29T09:00:00.000Z" },
+      programmes: [
+        { name: "Lean bulk", week: 6, weeks: 12, endDate: "2027-01-10" },
+        { name: "Mobility", week: 2, weeks: 4, endDate: null },
+      ],
+      delivery: "in_person",
     });
     expect(body.data[1].adherenceByArea).toBeNull();
     // PER-188: check-ins are asked for active clients on their current
@@ -177,5 +217,29 @@ describe("trainersClientsListHandler", () => {
       { profileId: "p1", displayName: "Lena", inviteStatus: "active" },
     ]);
     expect(invitedSummaries).toHaveBeenCalledWith("trainer-id");
+    // PER-202 / PER-226: a pending client has no programme lines or delivery;
+    // both reads are scoped to the caller and their active clients; the seat
+    // cap is the caller's own.
+    expect(body.data[1].programmes).toEqual([]);
+    expect(body.data[1].delivery).toBeNull();
+    expect(rosterProgrammes).toHaveBeenCalledWith("trainer-id", ["c1"]);
+    expect(rosterDelivery).toHaveBeenCalledWith("trainer-id", [
+      { clientId: "c1", relationshipId: "r1" },
+    ]);
+    expect(mocks.getTrainerClientLimit).toHaveBeenCalledWith("trainer-id");
+    expect(body.seatLimit).toBe(20);
+  });
+
+  it("sends a null seat cap when the plan's limit is unknown", async () => {
+    mocks.getTrainerClientLimit.mockResolvedValue(null);
+    const { trainersClientsListHandler } =
+      await import("../trainersClientsListHandler");
+    const res = await trainersClientsListHandler.handle(
+      new Request("http://localhost/trainers/me/clients", {
+        headers: { authorization: "Bearer token" },
+      }),
+    );
+    const body = (await res.json()) as any;
+    expect(body.seatLimit).toBeNull();
   });
 });
