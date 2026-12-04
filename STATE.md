@@ -1,5 +1,40 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-04 — Meal and recipe detail match N13 ([PER-177](https://linear.app/evans-software-solutions/issue/PER-177); branch `claude/per-177-meal-recipe-detail`)
+
+Mobile (`packages/mobile`) plus one backend read. No migration, native,
+new-package or app.json change. Canvas is the source of truth (Brad, 2 Dec).
+
+- **Backend:** `GET /meals/:id` now calls `MealRepository.getDetail`, which is
+  `getById` plus each item's `food` (full `FoodDTO`, same scope as
+  `FoodRepository.getByIds`: shareable rows or the caller's own) and
+  `recipe` (name, servings, whole-recipe totals; the caller's own only).
+  `getById` itself is unchanged for the entry resolvers. `GET /meals` still
+  omits items. Why: the list omits items and the app's food cache only holds
+  foods searched on this device, so a synced meal had no data for the
+  ingredient list.
+- **Mobile data:** `ApiPort.getMeal(id)` (SST + in-memory adapters, appended
+  at the end). `useGetMeal(id)` reads the meal from the saved-meals cache,
+  fetches `GET /meals/:id`, writes it back with `cacheMeal` and its foods with
+  `cacheFoods`. `MealItem` gains optional `food` / `recipe`.
+  `MealDetailContainer` no longer uses `useGetMeals`; a 404 shows "not found".
+- **Rows:** `domain/services/mealIngredients.ts`: `mealIngredientRows`
+  (food × servings, recipe per-serving × servings, same maths as
+  `materialiseMealTotals`), `recipeIngredientRows` (cached food ×
+  `servingScaleFactor`, as the server's recipe totals), `formatAmount`
+  ("36 g", "2 eggs", "1 serving").
+- **UI:** shared `presenters/fuel/FoodDetailParts.tsx`: 300px hero (photo via
+  expo-image, else lucide `Utensils` on the canvas gradient with a fade),
+  eyebrow + 34px title, 48px mono kcal, Carbs / Fat / Protein strip in
+  `MACRO_HEX` (protein green, carbs cyan, fat ember) with kcal-share %,
+  ingredient rows, `PinnedActionBar` (absolute bottom, fade) reusing
+  `MealDetailActionsPresenter`; floating 44px back button. Meal and Recipe
+  presenters compose these; the "Meal"/"Recipe" header bars, emoji heroes
+  and gold/primary pills are gone. Recipe eyebrow "Recipe · N servings ·
+  source", "kcal per serving". No per-screen glow, no opaque root
+  (`expectOneVisibleGlow` tests).
+- **Not touched:** `MealLogPresenter`, `FuelContainer` (PER-172).
+
 ### 2026-12-04 — One shared screen background with the canvas glow ([PER-167](https://linear.app/evans-software-solutions/issue/PER-167); branch `claude/per-167-shared-screen-glow`)
 
 Mobile only (`packages/mobile`). No backend, migration, native, new-package or
