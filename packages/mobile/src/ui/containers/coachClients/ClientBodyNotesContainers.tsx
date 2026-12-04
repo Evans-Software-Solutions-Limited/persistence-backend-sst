@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ClientDetailNote } from "@/domain/models/clientDetail";
 import type { CoachNoteEntry } from "@/domain/models/coachClientNotes";
 import {
@@ -84,10 +84,17 @@ export function ClientNotesContainer(p: {
   privateNotes: readonly ClientDetailNote[] | null;
   refreshKey: number;
   onEditPrivate: (entry: CoachNoteEntry) => void;
+  /** Told whether the server refused the read (403), so the screen can
+   * hide the pinned Add note and Send brief, as Body hides Log weight. */
+  onRefusedChange?: (refused: boolean) => void;
 }) {
   const timeline = useCoachClientNotesTimeline(p.clientId, p.refreshKey);
   const [filter, setFilter] = useState<NoteFilter>("all");
   const refused = refusedBy(timeline.error);
+  const { onRefusedChange } = p;
+  useEffect(() => {
+    onRefusedChange?.(refused);
+  }, [onRefusedChange, refused]);
   const fallback =
     timeline.data === null && timeline.error && !refused && p.privateNotes
       ? privateNotesTimeline(p.privateNotes)

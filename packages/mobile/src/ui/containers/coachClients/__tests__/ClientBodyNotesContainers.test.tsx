@@ -222,6 +222,7 @@ describe("ClientNotesContainer (C3.8b)", () => {
       refreshKey?: number;
       privateNotes?: ClientDetailNote[] | null;
       onEditPrivate?: jest.Mock;
+      onRefusedChange?: jest.Mock;
     } = {},
   ) {
     return (
@@ -231,6 +232,7 @@ describe("ClientNotesContainer (C3.8b)", () => {
         privateNotes={p.privateNotes === undefined ? [NOTE] : p.privateNotes}
         refreshKey={p.refreshKey ?? 0}
         onEditPrivate={p.onEditPrivate ?? jest.fn()}
+        onRefusedChange={p.onRefusedChange}
       />
     );
   }
@@ -301,8 +303,15 @@ describe("ClientNotesContainer (C3.8b)", () => {
   it("a failure before the aggregate lands is an error with Retry", async () => {
     const { adapters, api } = makeAdapters();
     api.notesTimelineFailures.push(NETWORK);
-    const r = renderIn(adapters, notesUi({ privateNotes: null }));
+    const onRefusedChange = jest.fn();
+    const r = renderIn(
+      adapters,
+      notesUi({ privateNotes: null, onRefusedChange }),
+    );
     await waitFor(() => expect(r.getByTestId("notes-error")).toBeTruthy());
+    // Not a refusal: the pinned Add note and Send brief stay.
+    expect(onRefusedChange).not.toHaveBeenCalledWith(true);
+    expect(onRefusedChange).toHaveBeenLastCalledWith(false);
     await act(async () => {
       fireEvent.press(r.getByTestId("notes-error-retry"));
     });
@@ -312,8 +321,11 @@ describe("ClientNotesContainer (C3.8b)", () => {
   it("a refusal shows no notes, not even the cached private ones", async () => {
     const { adapters, api } = makeAdapters();
     api.notesTimelineFailures.push(REFUSED);
-    const r = renderIn(adapters, notesUi());
+    const onRefusedChange = jest.fn();
+    const r = renderIn(adapters, notesUi({ onRefusedChange }));
     await waitFor(() => expect(r.getByTestId("notes-refused")).toBeTruthy());
     expect(r.queryByTestId("notes-entry-n-9")).toBeNull();
+    // The screen is told, so it hides Add note and Send brief.
+    expect(onRefusedChange).toHaveBeenLastCalledWith(true);
   });
 });

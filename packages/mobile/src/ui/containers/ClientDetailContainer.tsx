@@ -93,6 +93,8 @@ export function ClientDetailContainer() {
     isClientTab(tabParam) && tabParam !== "messages" ? tabParam : "overview",
   );
   const [tabRefreshKey, setTabRefreshKey] = useState(0);
+  // PER-213: a refused notes read (coaching ended) hides the pinned buttons.
+  const [notesRefused, setNotesRefused] = useState(false);
   // PER-144 part 2: the C4c schedule sheet, from the header button.
   const [scheduling, setScheduling] = useState(false);
   // PER-159: bumped by every refresh path (pull, re-focus, a sheet's save)
@@ -513,6 +515,7 @@ export function ClientDetailContainer() {
             privateNotes={detail.data?.notes ?? null}
             refreshKey={sectionsRefreshKey + tabRefreshKey}
             onEditPrivate={onEditPrivateNote}
+            onRefusedChange={setNotesRefused}
           />
         ) : tab === "photos" ? (
           <ClientPhotosContainer
@@ -582,7 +585,7 @@ export function ClientDetailContainer() {
       }
       onSchedule={id ? () => setScheduling(true) : undefined}
       tabFooter={
-        tab === "notes" && id ? (
+        tab === "notes" && id && !notesRefused ? (
           <ClientNotesActions
             onAddNote={onAddNote}
             onSendBrief={onNotesSendBrief}

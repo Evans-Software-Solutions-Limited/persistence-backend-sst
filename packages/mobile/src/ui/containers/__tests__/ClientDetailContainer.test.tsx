@@ -1396,6 +1396,21 @@ describe("ClientDetailContainer — Body and Notes tabs (PER-213)", () => {
     act(() => brief.onSent?.());
     expect(body().props.refreshKey).toBe(2);
   });
+
+  it("a refused notes read (coaching ended) hides Add note and Send brief", async () => {
+    mockParams.tab = "notes";
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    expect((props().tabFooter as ReactElement).type).toBe(ClientNotesActions);
+    const report = body().props.onRefusedChange as (r: boolean) => void;
+    act(() => report(true));
+    expect(props().tabFooter).toBeUndefined();
+    // Any other failure keeps them (its Retry is on the tab).
+    act(() => report(false));
+    expect((props().tabFooter as ReactElement).type).toBe(ClientNotesActions);
+  });
 });
 
 describe("ClientDetailContainer — tabs and fallbacks (PER-190)", () => {
