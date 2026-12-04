@@ -124,9 +124,16 @@ export const habitsWeekHandler = authed().get(
     // PER-218: the Habits tab (C3.5c) reads the last 4 weeks.
     const window = lastDays(now, timezone, ctx.query.days === "28" ? 28 : 7);
     const repo = new ClientSectionsRepository();
-    const [configs, completions] = await Promise.all([
+    // Gym habits are scored from completed sessions. Read a day either side
+    // of the window in UTC; the model keeps the client's local days in it.
+    const since = new Date(`${window.from}T00:00:00.000Z`);
+    since.setUTCDate(since.getUTCDate() - 1);
+    const until = new Date(`${window.to}T00:00:00.000Z`);
+    until.setUTCDate(until.getUTCDate() + 2);
+    const [configs, completions, gymSessions] = await Promise.all([
       repo.habitConfigs(clientId),
       repo.habitCompletions(clientId, window.from, window.to),
+      repo.completedSessionTimes(clientId, since, until),
     ]);
     return {
       data: habitsWeekModel({
@@ -135,6 +142,8 @@ export const habitsWeekHandler = authed().get(
         completions,
         asOf: now.toISOString(),
         trainerId,
+        gymSessions,
+        timeZone: timezone,
       }),
     };
   },

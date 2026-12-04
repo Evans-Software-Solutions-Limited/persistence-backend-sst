@@ -309,6 +309,41 @@ describe("PER-218 additions", () => {
     expect(windowDays(lastDays(now, TZ, 28))).toHaveLength(28);
   });
 
+  it("habitsWeekModel scores a count (Gym) habit from completed sessions, not completions", () => {
+    const m = habitsWeekModel({
+      window: WINDOW,
+      configs: [
+        {
+          goalId: "gym",
+          category: "gym",
+          label: "Gym",
+          targetValue: 3,
+          unit: "x",
+          period: "weekly",
+          completionRule: "count",
+        },
+      ],
+      // A stray completion row on a Gym goal is not what counts.
+      completions: [{ goalId: "gym", day: "2026-11-16" }],
+      gymSessions: [
+        new Date("2026-11-17T09:00:00Z"),
+        new Date("2026-11-22T23:30:00Z"),
+        new Date("2026-11-23T00:30:00Z"), // after the window (UTC)
+      ],
+      asOf: "now",
+    });
+    expect(m.habits[0]!.days).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(m.habits[0]!.daysDone).toBe(2);
+  });
+
   it("habitsWeekModel says which habits the calling coach set, and a weekly period", () => {
     const m = habitsWeekModel({
       window: WINDOW,

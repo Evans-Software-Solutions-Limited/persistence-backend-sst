@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
-import { is, SQL } from "drizzle-orm";
+import { eq, is, SQL } from "drizzle-orm";
 import {
   afterAll,
   afterEach,
@@ -423,6 +423,95 @@ describe("GET /trainers/me/clients/:clientId/habits-week", () => {
     // Only 7 or 28.
     const bad = await get(`${path(ATHLETE_A, "habits-week")}?days=90`, COACH_A);
     expect(bad.status).toBe(422);
+  });
+
+  it("PER-218: a Gym habit's days come from the client's completed workouts, in their time zone", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    // New York is UTC-5 in November: today there is 22 Nov.
+    await db
+      .update(schema.profiles)
+      .set({ timezone: "America/New_York" })
+      .where(eq(schema.profiles.id, ATHLETE_A));
+    try {
+      const typeId = randomUUID();
+      const goalId = randomUUID();
+      await db.insert(schema.goalTypes).values({ id: typeId, name: "Gym" });
+      await db.insert(schema.userGoals).values({
+        id: goalId,
+        userId: ATHLETE_A,
+        goalTypeId: typeId,
+        isActive: true,
+        assignedByUserId: COACH_A,
+      });
+      await db.insert(schema.habitConfigs).values({
+        userId: ATHLETE_A,
+        goalId,
+        category: "gym",
+        targetValue: "3",
+        unit: "sessions",
+        period: "weekly",
+        completionRule: "count",
+        effectiveFrom: "2026-10-01",
+      } as typeof schema.habitConfigs.$inferInsert);
+      const session = async (
+        userId: string,
+        completedAt: string,
+        status = "completed",
+      ) =>
+        db.insert(schema.workoutSessions).values({
+          id: randomUUID(),
+          userId,
+          name: "Session",
+          status,
+          startedAt: new Date(Date.parse(completedAt) - 3_000_000),
+          completedAt: status === "completed" ? new Date(completedAt) : null,
+          totalDurationSeconds: 3000,
+        } as typeof schema.workoutSessions.$inferInsert);
+      await session(ATHLETE_A, "2026-11-22T03:00:00Z"); // 21 Nov, 22:00 local
+      await session(ATHLETE_A, "2026-11-20T15:00:00Z");
+      await session(ATHLETE_A, "2026-11-18T15:00:00Z");
+      await session(ATHLETE_A, "2026-11-18T18:00:00Z"); // same day, once
+      await session(ATHLETE_A, "2026-10-26T15:00:00Z"); // first day
+      // Left out: 25 Oct local (before the 28 days), a session still in
+      // progress, and another athlete's workout.
+      await session(ATHLETE_A, "2026-10-26T03:00:00Z");
+      await session(ATHLETE_A, "2026-11-19T15:00:00Z", "in_progress");
+      await session(ATHLETE_B, "2026-11-19T15:00:00Z");
+
+      const res = await get(
+        `${path(ATHLETE_A, "habits-week")}?days=28`,
+        COACH_A,
+      );
+      expect(res.status).toBe(200);
+      const [gym] = res.json.data.habits;
+      expect(gym).toMatchObject({
+        category: "gym",
+        period: "weekly",
+        targetValue: 3,
+        setByYou: true,
+        daysDone: 4,
+      });
+      expect(
+        gym.days.flatMap((done: boolean, i: number) => (done ? [i] : [])),
+      ).toEqual([0, 23, 25, 26]);
+
+      // The 7-day read (16–22 Nov): 18, 20 and 21 Nov.
+      const week = await get(path(ATHLETE_A, "habits-week"), COACH_A);
+      expect(week.json.data.habits[0].days).toEqual([
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        false,
+      ]);
+    } finally {
+      await db
+        .update(schema.profiles)
+        .set({ timezone: "Europe/London" })
+        .where(eq(schema.profiles.id, ATHLETE_A));
+    }
   });
 
   it("PER-218: ?days=28 is still 403 habits_off with the switch off, and for another coach's client", async () => {

@@ -1,4 +1,16 @@
-import { and, asc, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  sql,
+} from "drizzle-orm";
 import {
   coachSessionAttendees,
   coachSessions,
@@ -11,6 +23,7 @@ import {
   userGoals,
   workoutPrograms,
   workouts,
+  workoutSessions,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { BOOKED_STATUSES } from "../sessions/sessionRepository";
@@ -58,6 +71,7 @@ export class ClientSectionsRepository {
         unit: habitConfigs.unit,
         period: habitConfigs.period,
         assignedByUserId: userGoals.assignedByUserId,
+        completionRule: habitConfigs.completionRule,
       })
       .from(habitConfigs)
       .innerJoin(userGoals, eq(habitConfigs.goalId, userGoals.id))
@@ -87,6 +101,31 @@ export class ClientSectionsRepository {
         ),
       );
     return rows.map((r) => ({ goalId: r.goalId, day: r.day as string | Date }));
+  }
+
+  /**
+   * PER-218: when the client completed workout sessions in [since, until),
+   * for Gym (`count`) habits. Same rows as the habit streak and the coach's
+   * habits-on-track: the client's own sessions with status `completed`.
+   */
+  async completedSessionTimes(
+    clientId: string,
+    since: Date,
+    until: Date,
+  ): Promise<Date[]> {
+    const rows = await getDb()
+      .select({ completedAt: workoutSessions.completedAt })
+      .from(workoutSessions)
+      .where(
+        and(
+          eq(workoutSessions.userId, clientId),
+          eq(workoutSessions.status, "completed"),
+          gte(workoutSessions.completedAt, since),
+          lt(workoutSessions.completedAt, until),
+        ),
+      );
+    // The range filter already drops sessions with no completedAt.
+    return rows.map((r) => r.completedAt as Date);
   }
 
   /**
@@ -202,15 +241,16 @@ export class ClientSectionsRepository {
         and(
           eq(trainerClientNotes.trainerId, trainerId),
           eq(trainerClientNotes.clientId, clientId),
+          isNotNull(trainerClientNotes.createdAt),
         ),
       )
       .orderBy(desc(trainerClientNotes.createdAt))
       .limit(NOTES_TIMELINE_READ_CAP);
-    return rows.flatMap((r) =>
-      r.createdAt
-        ? [{ id: r.id, content: r.content, createdAt: r.createdAt }]
-        : [],
-    );
+    return rows.map((r) => ({
+      id: r.id,
+      content: r.content,
+      createdAt: r.createdAt as Date,
+    }));
   }
 
   /**

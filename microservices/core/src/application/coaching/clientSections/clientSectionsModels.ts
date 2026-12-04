@@ -126,6 +126,11 @@ export type HabitConfigRow = {
   period?: string | null;
   /** PER-218: the coach who set the habit; null when the client did. */
   assignedByUserId?: string | null;
+  /**
+   * The server's completion rule. `count` (Gym) habits never write
+   * habit_completions: they are scored from completed workout sessions.
+   */
+  completionRule?: string | null;
 };
 
 export type HabitCompletionRow = {
@@ -144,6 +149,10 @@ const isoDay = (v: string | Date): string =>
  * completion — the same "done that day" rule History uses. Habits keep the
  * order they were read in. `setByYou` is true when the calling coach set
  * the habit (C3.5c "Set by you").
+ *
+ * A `count` habit (Gym) is done on a day the client completed a workout
+ * session, read in the client's time zone: the same source the habit
+ * streak's `weekMet` and the coach's habits-on-track use for Gym.
  */
 export function habitsWeekModel(p: {
   window: LocalWindow;
@@ -152,8 +161,17 @@ export function habitsWeekModel(p: {
   asOf: string;
   /** The calling coach, for `setByYou`. */
   trainerId?: string;
+  /** When the client completed workout sessions (for `count` habits). */
+  gymSessions?: readonly Date[];
+  /** The client's time zone, to read `gymSessions` as local days. */
+  timeZone?: string;
 }) {
   const daysList = windowDays(p.window);
+  const gymDays = new Set<string>();
+  for (const at of p.gymSessions ?? []) {
+    const day = localDateISO(at, p.timeZone ?? "UTC");
+    if (day >= p.window.from && day <= p.window.to) gymDays.add(day);
+  }
   const doneBy = new Map<string, Set<string>>();
   for (const c of p.completions) {
     const day = isoDay(c.day);
@@ -165,7 +183,10 @@ export function habitsWeekModel(p: {
   const habits = p.configs
     .filter((c) => c.category !== "calories")
     .map((c) => {
-      const done = doneBy.get(c.goalId) ?? new Set<string>();
+      const done =
+        c.completionRule === "count"
+          ? gymDays
+          : (doneBy.get(c.goalId) ?? new Set<string>());
       const target = c.targetValue == null ? null : Number(c.targetValue);
       return {
         goalId: c.goalId,
