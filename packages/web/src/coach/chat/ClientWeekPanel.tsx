@@ -31,7 +31,7 @@ export function ClientWeekPanel({
       <p className="eb">{title}</p>
       {rows.map((r) => (
         <div key={r.key} className="kv">
-          <span>{r.label}</span>
+          <span title={r.label}>{r.label}</span>
           <b className="mono" data-tone={r.tone ?? undefined}>
             {r.value}
           </b>

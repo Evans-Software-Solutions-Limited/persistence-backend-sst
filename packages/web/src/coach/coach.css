@@ -2182,7 +2182,7 @@ input.pick {
 }
 .persistence-coach .chat-week .kv b {
   flex: none;
-  max-width: 62%;
+  max-width: 74%;
   overflow-wrap: anywhere;
 }
 .persistence-coach .chat-week .kv b[data-tone="warn"] {
