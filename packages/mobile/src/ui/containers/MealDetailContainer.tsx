@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { router } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
-import { useGetMeal } from "@/ui/hooks/useGetMeal";
+import { isLocalMealId, useGetMeal } from "@/ui/hooks/useGetMeal";
 import {
   mealIngredientRows,
   toMealItemRecipe,
@@ -33,14 +33,22 @@ export function MealDetailContainer({ id }: { id: string }) {
   const mealQuery = useGetMeal(id);
   const [sheet, setSheet] = useState<"log" | "plan" | null>(null);
 
-  const meal = mealQuery.data;
-  const found = meal !== null;
-  // A 404 means the meal is gone: show "not found", not the error state.
+  // A 404 means the meal is gone (deleted on another device, or no longer
+  // served): show "not found", not the error state or a stale cached copy
+  // with a live "Log meal", and drop it from the cache below.
   const notFound = mealQuery.error?.status === 404;
+  const meal = notFound ? null : mealQuery.data;
+  const found = meal !== null;
+  const cachedButGone = notFound && mealQuery.data !== null;
+  useEffect(() => {
+    if (cachedButGone && userId) storage.removeCachedMeal(userId, id);
+  }, [cachedButGone, userId, storage, id]);
   // Gate the loader on `isLoading && !found` (presenter): a warm-cache hit
-  // shows the meal at once; only a cold cache waits for the fetch.
+  // shows the meal at once; only a cold cache waits for the fetch. A local
+  // (unsynced) meal is never fetched, so it never waits.
   const isLoading =
     !notFound &&
+    !isLocalMealId(id) &&
     (mealQuery.isRefreshing || (mealQuery.isStale && mealQuery.error === null));
   const error = notFound ? null : mealQuery.error;
 

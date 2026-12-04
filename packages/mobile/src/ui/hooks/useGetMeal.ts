@@ -15,6 +15,10 @@ import {
  * fetched meal is written back with `cacheMeal`, and its foods into the food
  * cache, so the ingredients stay visible offline.
  */
+export function isLocalMealId(id: string): boolean {
+  return id.startsWith("local-");
+}
+
 export function useGetMeal(id: string): CachedResourceState<Meal | null> {
   return useCachedResource<Meal | null>({
     read: (storage, userId) => ({
@@ -31,5 +35,8 @@ export function useGetMeal(id: string): CachedResourceState<Meal | null> {
       storage.cacheFoods(foods);
     },
     tables: MEAL_TABLES,
+    // A meal saved offline has a `local-…` id until its POST syncs; the
+    // server has no such meal, so serve the cached copy without a fetch.
+    enabled: !isLocalMealId(id),
   });
 }

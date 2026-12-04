@@ -408,6 +408,64 @@ describe("MealDetailContainer", () => {
     expect(mockProbe.last?.ingredients.map((i) => i.name)).toEqual(["Oats"]);
   });
 
+  it("a cached meal that 404s (deleted elsewhere) shows not found and is dropped from the cache", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheMeal(USER, buildMeal());
+    jest.spyOn(api, "getMeal").mockResolvedValue(
+      fail({
+        kind: "api",
+        code: "not_found",
+        message: "meal_not_found",
+        status: 404,
+      }),
+    );
+    render(
+      <Wrapper adapters={adapters}>
+        <MealDetailContainer id="m1" />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.found).toBe(false));
+    expect(mockProbe.last?.isLoading).toBe(false);
+    expect(mockProbe.last?.error).toBeNull();
+    // No stale copy with a live "Log meal".
+    expect(mockSheets.log?.visible).toBe(false);
+    act(() => mockProbe.last!.onLog());
+    expect(mockSheets.log?.visible).toBe(false);
+    await waitFor(() => expect(storage.getCachedMeals(USER)).toEqual([]));
+  });
+
+  it("a meal saved offline (local- id) is shown from the cache without a fetch", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheMeal(USER, buildMeal({ id: "local-abc" }));
+    const getMeal = jest.spyOn(api, "getMeal");
+    render(
+      <Wrapper adapters={adapters}>
+        <MealDetailContainer id="local-abc" />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.found).toBe(true));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(getMeal).not.toHaveBeenCalled();
+    expect(mockProbe.last?.isLoading).toBe(false);
+    expect(mockProbe.last?.name).toBe("Standard breakfast");
+  });
+
+  it("an unknown local- id shows not found rather than loading forever", async () => {
+    const { adapters, api } = makeAdapters();
+    const getMeal = jest.spyOn(api, "getMeal");
+    render(
+      <Wrapper adapters={adapters}>
+        <MealDetailContainer id="local-gone" />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last).not.toBeNull());
+    expect(mockProbe.last?.isLoading).toBe(false);
+    expect(mockProbe.last?.found).toBe(false);
+    expect(getMeal).not.toHaveBeenCalled();
+  });
+
   it("a re-fetched detail whose items changed on the server updates the list", async () => {
     const { adapters, api, storage } = makeAdapters();
     const item = {
