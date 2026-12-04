@@ -49,11 +49,6 @@ export type HistoryPresenterProps = {
   cells: readonly CalendarCell[];
   selectedKey: string;
   canGoNext: boolean;
-  /**
-   * Set when the month starts before this phone's training log and BE-H1
-   * (PER-113) can't fill it yet: the month may be missing workouts.
-   */
-  coverageNote: string | null;
   day: HistoryDayView;
   onBack(): void;
   onPrevMonth(): void;
@@ -149,18 +144,6 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
             />
           ))}
         </View>
-        {!!p.coverageNote && (
-          <Text
-            fontFamily="$body"
-            fontSize={12}
-            lineHeight={17}
-            color="$text3"
-            marginTop={6}
-            testID="history-coverage"
-          >
-            {p.coverageNote}
-          </Text>
-        )}
 
         <View
           borderTopWidth={1}
@@ -334,14 +317,19 @@ function DayCell(p: {
       accessibilityLabel={`${c.day} ${p.monthTitle.split(" ")[0]}, ${c.logged ? "logged" : "nothing logged"}`}
       testID={`history-cell-${c.key}`}
     >
+      {/* Canvas Y2 selected day: `box-shadow: 0 0 0 2px #0a0b12, 0 0 0
+          4px #22d3ee` on the 36pt day: a 2pt cyan ring (40–44pt) with a
+          2pt background gap around the day (PER-183). */}
       <View
         width={44}
         height={44}
         borderRadius={999}
         borderWidth={2}
         borderColor={p.selected ? "$primary" : "transparent"}
+        backgroundColor={p.selected ? "$bg" : "transparent"}
         alignItems="center"
         justifyContent="center"
+        testID={p.selected ? "history-selected-ring" : undefined}
       >
         <View
           width={36}

@@ -1,59 +1,42 @@
 # Project memory · persistence-backend-sst
 
-### 2026-12-04 — Fuel Log: flat meal sections, roomier rows with the real portion, Copy chip, first-day note ([PER-172](https://linear.app/evans-software-solutions/issue/PER-172); branch `claude/per-172-fuel-log-rows`)
+### 2026-12-04 — Athlete You, History and Recap match Y1/Y2/Y4 ([PER-183](https://linear.app/evans-software-solutions/issue/PER-183); branch `claude/per-183-you-history-recap`)
 
-Mobile only (`packages/mobile`). No backend, endpoint, migration, native or
-new-package change. Canvas N1/N5 is the source of truth (Brad, 2 Dec); it
-overrules the 18 Nov "keep the shipped row style" decision (PER-66).
+Mobile only (`packages/mobile`). No backend, endpoint, SQL migration, native
+or new-package change. Canvas is the source of truth (Brad, 2 Dec); no
+per-screen glow and no opaque `$bg` root.
 
-- **Sections (`MealLogPresenter`):** no `Card` per meal any more; a flat list
-  on the shared screen background (PER-167). Header: name 17px bold, kcal mono
-  13px `$text2`, 32px square + and ⋯ buttons (`$surface2`, 10px corners,
-  6px hit slop), 18px above each header. Rows: name 15px/500, portion 12px
-  `$text3`, kcal mono 14px/600 as a bare number ("230"), 10px vertical
-  padding, no side padding, hairline below. The per-row P/C/F line and
-  "Nothing logged yet" are gone. `MealRowVM` lost `proteinG/carbsG/fatG`.
-- **Real portion:** `entryPortionLabel` (userMeals.service) derives it from
-  data the entry already has: food → servings × the cached food's
-  `servingSize servingUnit` ("36 g", "2 eggs"; measure units unpluralised);
-  recipe → "Recipe · N portion(s)"; saved meal → "Saved meal"
-  (· N portions when ≠ 1); one-off → "AI estimate" / "Quick log". A food the
-  device hasn't cached falls back to "N servings". No entry-model change.
-- **Copy chip:** on today only, an empty meal that had food yesterday (cached
-  day) shows "Copy yesterday's <meal>" → Add to a meal on Recent (same route
-  as ⋯ → Copy from earlier days). **First-day note (N5):** today empty, no
-  active plan, and none of the 7 cached earlier days has food → the canvas
-  note under the first meal. Both re-read the cache on `sheetRev`.
-- **Quick log** icon is the plus (was the pencil). **Water tracker** removed
-  from the Log (not on the canvas); water stays reachable from Home's water
-  sheet. `FuelPresenter` lost `waterCups/waterGoal/volumeUnit/onSetWater`;
-  `FuelContainer` no longer calls `useSetWater`/`useDashboard`.
-- **Not done — needs Brad:** the header's canvas buttons ("This week's
-  nutrition" bar chart + calendar "Targets"). There is no weekly nutrition
-  screen or canvas frame to open, and swapping would drop the only way to
-  reach earlier weeks (the calendar picker). Header unchanged.
-- **Planned (ghost) rows** keep their look apart from losing the card side
-  padding; retiring them is PER-178. Tapping a row (food view) is PER-173.
-- **Tests:** MealLogPresenter (rewritten, 100%), FuelPresenter, FuelContainer
-  (portion, chip today-only, first-day note, re-read on sheetRev, no water),
-  userMeals.service (portion/chip/history helpers). 117 tests in the 5 suites
-  run; coverage on changed files ≥ 90% (branches: container 90.9,
-  presenter 92, quick actions 93.3 with AddToMeal, meal log 100).
-- **Checks:** jest on the 5 changed/affected suites, oxlint 0 errors, prettier
-  on changed files. Mobile typecheck has only the local env errors
-  (`stream-chat`, `expo-screen-orientation` not installed in this
-  checkout's node_modules); none in changed files.
-- **Visual:** web harness before/after + canvas frames in the audit scratchpad
-  (`audit/fixes/PER-172/`). Unverified on device/staging.
-- **Inspector Brad follow-up (#614):** logged rows are opaque (`$bg`) so the
-  red swipe Delete panel no longer shows through mid-swipe. Portion amounts:
-  g/mg/ml whole numbers, kg/l/oz/lb keep up to 2 decimals ("0.33 l", not
-  "0 l"), and plurals follow the shown, rounded amount ("1 egg").
-- **CI flake (not caused by this change):** `TrainOverviewContainer` › "keeps
-  Next moved on when a refresh lands before the session sync" failed once on
-  CI (its final `waitFor` hit RTL's 1s limit with Upper A still listed);
-  passed 3/3 locally before and after. The #598 race tests' waits now use a
-  per-call `{ timeout: 5000 }` (`SETTLE`), as in #603/#607.
+- **You (Y1):** coaches, then "Have a coach's code?" only. The "Request
+  sent to X — awaiting acceptance" and "N pending requests · Review" rows
+  are gone, with their props (`pendingRequestCount`,
+  `myPendingCoachRequests`, `onOpenRequests`) and the container's
+  computation. Incoming requests are still reached from their notification
+  (`persistencemobile://requests` → `/(app)/requests`); a request the
+  athlete sent no longer shows anywhere on the phone.
+- **Top lifts (Y1c):** no empty state. With no lifts in the last 7 days the
+  whole section (heading and list) is hidden.
+- **History (Y2):** the selected day is the canvas ring: a 2pt cyan ring on a
+  44pt circle, its opening painted `$bg` so the 36pt day has a 2pt gap
+  (canvas `box-shadow: 0 0 0 2px #0a0b12, 0 0 0 4px #22d3ee`). The coverage
+  line ("This phone keeps your history from …") is gone.
+- **Recap (Y4):** the coverage line ("From …, when this phone started
+  keeping your history.") is gone.
+- **Effort chip (Y2b):** `WorkoutSession.rating?` (1-10). The summary
+  screen saves the rating screen's effort with the finished workout's
+  training-log entry (`training_log.payload` is JSON, so no SQL migration).
+  `HistoryWorkoutContainer` passes it (`effortOf`, whole 1-10 only) to the
+  carousel and Workout details, which already draw "Effort 8/10 · Hard".
+  The server already stores it (`difficulty_ranking`, from the bulk record)
+  but `GET /users/me/history?date=` doesn't return it, so a workout read
+  from the server, or logged before this change, shows no chip.
+- **Tests:** presenter tests for no request rows, no lifts → no section, the
+  ring's style, no coverage lines; container tests for the rating kept in
+  the log and passed to both Y2b views, `effortOf`. Coverage on changed
+  files ≥ 92% branches, 100% lines (SessionSummaryContainer 98.9% lines).
+- **Checks:** jest on the eight affected files only (`--maxWorkers=2`),
+  mobile typecheck, oxlint on changed files (0), prettier on changed files.
+  Full suite not run (memory).
+- **Unverified:** device check. Screens rendered with the web harness.
 
 ### 2026-12-04 — Coach iPhone Today matches C2b ([PER-186](https://linear.app/evans-software-solutions/issue/PER-186); branch `claude/per-186-coach-today-c2b`)
 
