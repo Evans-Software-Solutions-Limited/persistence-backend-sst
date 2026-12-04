@@ -11,6 +11,14 @@ name: Seed Database
 # (or `bun run refresh:foods` locally) first. Run/refresh the dump BEFORE seeding
 # foods on a fresh project, else serving_quantity lands NULL (mobile Serving tab
 # then falls back to servingSize=100g).
+#
+# DEMO DATA (`demo` / `demo-reset`): loads, or removes, a fake coaching world
+# around ONE real account (the `email` input) for app review — see
+# packages/seed/README.md. STAGING ONLY, enforced three times: the first step
+# refuses any other environment before a secret is read, the demo steps only
+# run for `staging`, and the script itself refuses without `--stage staging`
+# or when DATABASE_URL names the production project. Needs the exercise
+# catalogue (`exercises`) seeded first.
 
 on:
   workflow_dispatch:
@@ -30,8 +38,15 @@ on:
           - workouts
           - foods
           - both
+          - demo
+          - demo-reset
         default: exercises
         required: true
+      email:
+        description: "demo only: the existing staging account to build the demo around"
+        type: string
+        required: false
+        default: ""
 
 # Never let two seed runs hit the same DB concurrently.
 concurrency:
@@ -47,6 +62,19 @@ jobs:
     runs-on: ubuntu-latest
     environment: ${{ github.event.inputs.environment }}
     steps:
+      # Demo data is fake people and a coach subscription: never production.
+      # Runs before checkout, so no secret is read on the way to refusing.
+      - name: Refuse demo data outside staging
+        if: ${{ github.event.inputs.dataset == 'demo' || github.event.inputs.dataset == 'demo-reset' }}
+        env:
+          TARGET: ${{ github.event.inputs.environment }}
+        run: |
+          if [ "$TARGET" != "staging" ]; then
+            echo "::error::The demo dataset only ever runs against staging (got '$TARGET'). Refusing."
+            exit 1
+          fi
+          echo "Demo dataset target: staging."
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -99,3 +127,29 @@ jobs:
           # SESSION pooler (5432) for the bulk seed — see the exercises step.
           export DATABASE_URL="$(printf '%s' "$DATABASE_URL" | sed 's|:6543/|:5432/|')"
           bun run seed:foods
+
+      - name: Seed demo data around one account (staging only)
+        # Needs the exercise catalogue (dataset=exercises) on the database.
+        if: ${{ github.event.inputs.dataset == 'demo' && github.event.inputs.environment == 'staging' }}
+        working-directory: packages/seed
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OWNER_EMAIL: ${{ github.event.inputs.email }}
+        run: |
+          if [ -z "$OWNER_EMAIL" ]; then
+            echo "::error::Set the email input to the staging account to seed around."
+            exit 1
+          fi
+          # SESSION pooler (5432) for the bulk seed — see the exercises step.
+          export DATABASE_URL="$(printf '%s' "$DATABASE_URL" | sed 's|:6543/|:5432/|')"
+          bun run seed:demo --stage staging --email "$OWNER_EMAIL"
+
+      - name: Remove demo data (staging only)
+        if: ${{ github.event.inputs.dataset == 'demo-reset' && github.event.inputs.environment == 'staging' }}
+        working-directory: packages/seed
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          # SESSION pooler (5432) — see the exercises step.
+          export DATABASE_URL="$(printf '%s' "$DATABASE_URL" | sed 's|:6543/|:5432/|')"
+          bun run seed:demo --stage staging --reset

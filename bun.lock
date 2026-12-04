@@ -213,8 +213,11 @@
         "drizzle-orm": "^0.44.2",
       },
       "devDependencies": {
+        "@electric-sql/pglite": "0.5.4",
         "@types/node": "^22",
+        "@vitest/coverage-v8": "5.1.1",
         "typescript": "^7.0.2",
+        "vitest": "5.1.1",
       },
     },
     "packages/subscription-catalog": {

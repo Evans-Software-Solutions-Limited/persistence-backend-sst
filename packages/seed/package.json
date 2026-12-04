@@ -10,14 +10,19 @@
     "seed:exercises": "bun run src/seedExercises.ts",
     "seed:workouts": "bun run src/seedWorkouts.ts",
     "seed:foods": "bash src/seedFoods.sh",
-    "refresh:foods": "bash src/refreshOffDump.sh"
+    "refresh:foods": "bash src/refreshOffDump.sh",
+    "seed:demo": "bun run src/demo/cli.ts",
+    "test:unit": "vitest run --coverage"
   },
   "dependencies": {
     "@persistence/db": "workspace:*",
     "drizzle-orm": "^0.44.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.5.4",
     "@types/node": "^22",
-    "typescript": "^7.0.2"
+    "@vitest/coverage-v8": "5.1.1",
+    "typescript": "^7.0.2",
+    "vitest": "5.1.1"
   }
 }
