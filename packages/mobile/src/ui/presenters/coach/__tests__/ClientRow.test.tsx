@@ -58,6 +58,41 @@ describe("ClientRow check-in line (PER-188, C8c)", () => {
     },
   );
 
+  it("renders every part without a testID (lines, areas, expand, accept)", () => {
+    const { getByText, getByLabelText } = renderWithTheme(
+      <>
+        <ClientRow
+          client={{
+            ...withCheckIn({
+              state: "toReview",
+              at: "2026-06-22T08:00:00.000Z",
+            }),
+            adherenceByArea: {},
+          }}
+          onPress={jest.fn()}
+          onToggleExpand={jest.fn()}
+          expanded
+          expandedArea={null}
+          now={FIXED_NOW}
+        />
+        <ClientRow
+          client={{
+            ...byId("c-noah"),
+            relationshipId: "rel-noah",
+            initiatedBy: "client",
+          }}
+          onPress={jest.fn()}
+          onAccept={jest.fn()}
+          onDecline={jest.fn()}
+        />
+      </>,
+    );
+    expect(getByText("Today · to review")).toBeTruthy();
+    expect(getByText("Lean bulk · Wk 6 / 12")).toBeTruthy();
+    expect(getByLabelText("Hide more for Priya Shah")).toBeTruthy();
+    expect(getByText("Accept")).toBeTruthy();
+  });
+
   it("shows no line when the server sends none (or an older cache)", () => {
     const { queryByTestId } = renderWithTheme(
       <ClientRow

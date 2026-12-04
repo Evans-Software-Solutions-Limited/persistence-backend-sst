@@ -773,5 +773,32 @@ describe("ClientsContainer", () => {
       );
       alertSpy.mockRestore();
     });
+
+    it("any other accept failure shows a generic error", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const { adapters, api } = makeAdapters(makeTrainerSub());
+      api.trainerClients = rosterWithPendingCoachRequest();
+      api.nextRespondToClientError = {
+        kind: "api",
+        code: "server",
+        message: "",
+      };
+      render(
+        <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+          <ClientsContainer />
+        </Wrapper>,
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId("client-row-c-noah-accept")).toBeTruthy(),
+      );
+      await act(async () => {
+        fireEvent.press(screen.getByTestId("client-row-c-noah-accept"));
+      });
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Error",
+        "Failed to update the request. Please try again.",
+      );
+      alertSpy.mockRestore();
+    });
   });
 });
