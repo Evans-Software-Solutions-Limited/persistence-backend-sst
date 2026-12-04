@@ -15,6 +15,14 @@ entries kept).
   heading (PER-159's "couldn't load" line in the section, not a hidden
   section). The plans' cold-start retries (~5.5 s) run before theirs shows.
   Offline keeps the back-online line.
+- **Capped read (Inspector Brad, medium):** the relationship read is cut
+  at 20 open workouts per coach, dated first
+  (`listOpenAssignmentsForRelationships`). `fullOrder` is now
+  `upcomingWorkouts.length < RELATIONSHIP_UPCOMING_WORKOUTS_CAP` (new
+  constant in `domain/models/clientRelationship.ts`, mirroring the server's
+  `limitPerTrainer = 20`; the server exports none). Tests: 20 dated rows,
+  and 15 dated + 5 sequence all finished offline, are not "All done"; 19
+  rows still are.
 - **Unsettled read:** `useCoachTabPlan` re-reads relationships once when
   `isUnsettledRead(finished, readAt)` (as Train, #598).
 - **Checks:** focused jest (CoachTabContainer, coachTabPlan.service,

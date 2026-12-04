@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { useRouter } from "expo-router";
 import { HOME_TABLES } from "@/adapters/storage";
+import { RELATIONSHIP_UPCOMING_WORKOUTS_CAP } from "@/domain/models/clientRelationship";
 import type {
   ActiveProgramme,
   TodaysTrainingItem,
@@ -91,7 +92,10 @@ export function useCoachTabPlan(input: {
     programme: ActiveProgramme;
     rows: TodaysTrainingItem[];
     readAt: string | null;
-    /** The relationship read's rows are every open workout; Home's only Next. */
+    /**
+     * The rows are every open workout (an uncut relationship read); a cut
+     * list or Home's (Next only) can't prove all done.
+     */
     fullOrder: boolean;
   }> => {
     void homeRevision;
@@ -106,7 +110,9 @@ export function useCoachTabPlan(input: {
               programme: a.activeProgramme,
               rows: a.upcomingWorkouts,
               readAt: readSentAt(relationships.data),
-              fullOrder: true,
+              // Under the server's cap the rows are every open workout.
+              fullOrder:
+                a.upcomingWorkouts.length < RELATIONSHIP_UPCOMING_WORKOUTS_CAP,
             }
           : null,
       };

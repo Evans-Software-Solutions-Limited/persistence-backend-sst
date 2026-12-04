@@ -40,9 +40,10 @@ export type CoachTabPlanVM = {
  * keeps its calendar week and names no Next.
  *
  * `fullOrder` is true when `inOrder` came from every open workout (the
- * coach's relationship read): an empty list then means all done, even when
- * the read still names a Next that this phone has since finished offline.
- * The cached Home payload carries only Next, so it leaves this off.
+ * coach's relationship read, under the server's per-coach cap): an empty
+ * list then means all done, even when the read still names a Next that this
+ * phone has since finished offline. A cut-off read, or the cached Home
+ * payload (Next only), leaves this off.
  */
 export function programmeRow(
   programme: ActiveProgramme,

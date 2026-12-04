@@ -1136,6 +1136,57 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     expect(utils.getByText("Week 6 of 12 · All done")).toBeTruthy();
   });
 
+  describe("the relationship read is cut off at the server's cap (20 per coach, dated first)", () => {
+    const dated = (n: number): TodaysTrainingItem[] =>
+      Array.from({ length: n }, (_, i) => ({
+        ...seq(i, `w-d${i}`, `Dated ${i}`),
+        assignmentId: `wd-${i}`,
+        dueDate: "2026-12-10",
+        sequenceIndex: undefined,
+      }));
+    const sequence = (n: number): TodaysTrainingItem[] =>
+      Array.from({ length: n }, (_, i) => seq(i, `w-s${i}`, `Seq ${i}`));
+
+    it("20 open dated rows and no sequence rows: not all done", async () => {
+      const utils = setup({
+        server: [ELLIE],
+        relationships: [relationship(ELLIE, LEAN_BULK, dated(20))],
+      });
+      await act(async () => {});
+      expect(utils.getByText("Week 6 of 12")).toBeTruthy();
+      expect(utils.queryByText(/All done/)).toBeNull();
+    });
+
+    it("15 dated plus 5 sequence rows, all 5 finished offline: not all done", async () => {
+      const utils = setup({
+        server: [ELLIE],
+        relationships: [
+          relationship(ELLIE, LEAN_BULK, [...dated(15), ...sequence(5)]),
+        ],
+        log: sequence(5).map((r, i) =>
+          finishedHere(`local-s${i}`, r.workoutId),
+        ),
+      });
+      await act(async () => {});
+      expect(utils.getByText("Week 6 of 12")).toBeTruthy();
+      expect(utils.queryByText(/All done/)).toBeNull();
+    });
+
+    it("under the cap, every sequence row finished offline is still all done", async () => {
+      const utils = setup({
+        server: [ELLIE],
+        relationships: [
+          relationship(ELLIE, LEAN_BULK, [...dated(14), ...sequence(5)]),
+        ],
+        log: sequence(5).map((r, i) =>
+          finishedHere(`local-s${i}`, r.workoutId),
+        ),
+      });
+      await act(async () => {});
+      expect(utils.getByText("Week 6 of 12 · All done")).toBeTruthy();
+    });
+  });
+
   it("online and the reads fail: says it couldn't load, not an empty heading", async () => {
     await withNoRelationshipRead();
     const utils = setup({
