@@ -404,3 +404,40 @@
     width: 100%;
   }
 }
+
+/* K1a This week (PER-223): under Schedule today in the right column. Each
+   row is a muted label and a mono figure; clients on track are green. */
+.persistence-coach .nt-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.persistence-coach .nt-week {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.persistence-coach .nt-wrow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  font: 400 13px/18px var(--font);
+}
+.persistence-coach .nt-wrow dt {
+  color: var(--muted);
+  min-width: 0;
+}
+.persistence-coach .nt-wrow dd {
+  margin: 0;
+  flex: none;
+  color: var(--ink);
+}
+.persistence-coach .nt-wrow dd.ok {
+  color: var(--green);
+}
+.persistence-coach .nt-wrow dd.idle {
+  color: var(--muted);
+}

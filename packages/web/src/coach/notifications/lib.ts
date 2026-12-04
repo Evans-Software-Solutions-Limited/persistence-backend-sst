@@ -5,6 +5,7 @@ import type {
   EventClient,
   PracticeAdherence,
   ScheduleSession,
+  ThisWeek,
   TodayItem,
   TodayPayload,
 } from "./types";
@@ -860,4 +861,73 @@ export function channelOptions(
     ? ["push", "email", "both", "off"]
     : ["push", "off"];
   return base.includes(current) ? base : [...base, current];
+}
+
+// ─── K1a This week (PER-223) ────────────────────────────────────────────────
+
+export interface WeekRow {
+  key: string;
+  label: string;
+  value: string;
+  /** "ok" draws the value green, as the canvas does for clients on track. */
+  tone: "ok" | "idle" | null;
+}
+
+/** The on-track areas in panel order, with their row names. */
+const ON_TRACK_AREAS = [
+  ["training", "Training"],
+  ["calories", "Calories"],
+  ["gym", "Gym habit"],
+  ["steps", "Steps habit"],
+  ["water", "Water habit"],
+  ["sleep", "Sleep habit"],
+] as const;
+
+/**
+ * The This week panel under Schedule (canvas K1a). "Clients on track" is one
+ * row per area the coach set a target for, never one blended number (product
+ * rule, 3 Dec); with none it says "Not tracked".
+ */
+export function weekRows(week: ThisWeek): WeekRow[] {
+  const rows: WeekRow[] = [
+    {
+      key: "checkIns",
+      label: "Check-ins reviewed",
+      value: `${week.checkIns.reviewed} of ${week.checkIns.total}`,
+      tone: null,
+    },
+    {
+      key: "sessions",
+      label: "Sessions clients logged",
+      value: String(week.sessionsLogged),
+      tone: null,
+    },
+  ];
+  let anyArea = false;
+  for (const [key, area] of ON_TRACK_AREAS) {
+    const figure = week.onTrack[key];
+    if (!figure) continue;
+    anyArea = true;
+    rows.push({
+      key: `onTrack-${key}`,
+      label: `Clients on track · ${area}`,
+      value: `${figure.onTrack} of ${figure.clients}`,
+      tone: "ok",
+    });
+  }
+  if (!anyArea) {
+    rows.push({
+      key: "onTrack",
+      label: "Clients on track",
+      value: "Not tracked",
+      tone: "idle",
+    });
+  }
+  rows.push({
+    key: "programmes",
+    label: "Programmes ending",
+    value: String(week.programmesEnding),
+    tone: null,
+  });
+  return rows;
 }

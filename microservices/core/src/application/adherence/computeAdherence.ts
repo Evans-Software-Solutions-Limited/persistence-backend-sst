@@ -337,3 +337,45 @@ export function practiceAdherence(
   }
   return out;
 }
+
+/**
+ * PER-223 (K1a "Clients on track"), the Training row: how many clients met
+ * the sessions-per-week target their coach set (state "met", the same "On
+ * track" the client pill shows) over the last 7 days.
+ *
+ * Only clients the coach tracks training for AND set a target for count. A
+ * client with no target is left out of both numbers, and so is a client who
+ * joined partway through the 7 days (as the training-behind alert does): the
+ * target is for a whole week. Calories and habits come from the coach's own
+ * habit setup (`habitsOnTrack.ts`), never from an invented threshold.
+ *
+ * undefined when no client counts.
+ */
+export interface AreaOnTrack {
+  onTrack: number;
+  clients: number;
+}
+
+/**
+ * True when training was counted over the whole window, i.e. the client was
+ * coached for all of it (the training-behind alert's rule in
+ * `coachChecks.ts`).
+ */
+function wholeWindow(r: AdherenceReport): boolean {
+  const t = r.training!;
+  return t.from === addDays(t.to, -(r.windowDays - 1));
+}
+
+export function trainingOnTrack(
+  reports: AdherenceReport[],
+): AreaOnTrack | undefined {
+  let out: AreaOnTrack | undefined;
+  for (const r of reports) {
+    if (r.training && r.training.target !== null && wholeWindow(r)) {
+      out ??= { onTrack: 0, clients: 0 };
+      out.clients += 1;
+      if (r.training.state === "met") out.onTrack += 1;
+    }
+  }
+  return out;
+}
