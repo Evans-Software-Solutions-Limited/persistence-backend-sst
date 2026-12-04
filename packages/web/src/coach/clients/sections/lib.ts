@@ -150,10 +150,12 @@ function changeDayNumber(at: string): number | null {
  * PER-204: when a coach change happened, as the canvas words it (K3a):
  * "Wk 3", the week of the programme that was live then, counted from its
  * start: floor((change day − start day) / 7) + 1. Not capped at the
- * programme's length. `programmeStarts` are the client's programme start
- * days (`YYYY-MM-DD`); the live one is the latest start on or before the
- * change. Before any start (or with no programme) it keeps its day,
- * "13 Oct".
+ * programme's length. `programmeStarts` are the start days (`YYYY-MM-DD`)
+ * of the client's live programmes. A change event doesn't say which
+ * programme it belongs to, so the count runs from the earliest programme
+ * live at the change: a programme added alongside it doesn't reset the
+ * count (K3a: "Wk 6 · Mobility programme added" in week 6 of Lean bulk).
+ * Before any start (or with no programme) it keeps its day, "13 Oct".
  */
 export function changeWhen(
   at: string,
@@ -164,7 +166,7 @@ export function changeWhen(
   let start: number | null = null;
   for (const s of programmeStarts) {
     const n = plainDayNumber(s);
-    if (n !== null && n <= day && (start === null || n > start)) start = n;
+    if (n !== null && n <= day && (start === null || n < start)) start = n;
   }
   if (start === null) return dayMonth(at);
   return `Wk ${Math.floor((day - start) / 7) + 1}`;

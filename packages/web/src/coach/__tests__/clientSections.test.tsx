@@ -846,10 +846,29 @@ describe("section wording (lib)", () => {
     expect(changeWhen("2026-11-27", ["2026-11-07"])).toBe("Wk 3");
     // Past the programme's length: not capped (a 4-week programme, day 50).
     expect(changeWhen("2026-12-27", ["2026-11-07"])).toBe("Wk 8");
-    // Two programmes: the latest start on or before the change is live.
-    const starts = ["2026-09-01", "2026-11-07"];
-    expect(changeWhen(nov(27), starts)).toBe("Wk 3");
-    expect(changeWhen("2026-10-13", starts)).toBe("Wk 7");
+  });
+
+  it("two overlapping programmes: the earliest live one keeps the count (K3a 'Wk 6 · Mobility programme added')", () => {
+    // Lean bulk started Tue 15 Sep; Mobility was added (and started) in
+    // Lean bulk's week 6, on Tue 20 Oct. Order of the starts doesn't matter.
+    const starts = ["2026-10-20", "2026-09-15"];
+    const added = new Date(2026, 9, 20, 9).toISOString();
+    expect(changeWhen(added, starts)).toBe("Wk 6");
+    expect(
+      changeText({
+        kind: "programme_added",
+        at: added,
+        name: "Mobility",
+        fromName: null,
+      }),
+    ).toBe("Mobility programme added");
+    // Later changes keep counting from Lean bulk, not from Mobility.
+    expect(changeWhen(new Date(2026, 9, 27, 9).toISOString(), starts)).toBe(
+      "Wk 7",
+    );
+    expect(changeWhen("2026-11-27", starts)).toBe("Wk 11");
+    // Before Lean bulk started: the day.
+    expect(changeWhen("2026-09-10", starts)).toBe("10 Sep");
   });
 
   it("words habit targets", () => {
