@@ -1,4 +1,4 @@
-import { and, asc, gt, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
   coachEvents,
   coachNotificationSettings,
@@ -33,6 +33,8 @@ import { pushText } from "./kinds";
  */
 
 export const EMAIL_PENDING = "emailPending";
+/** Failed sends so far (Inspector Brad #622: retries are capped). */
+export const EMAIL_ATTEMPTS = "emailAttempts";
 
 /** The sweep's window: older pending emails are left unsent. */
 export const EMAIL_SWEEP_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -102,43 +104,144 @@ async function addressesOf(ids: string[]): Promise<Map<string, string>> {
   );
 }
 
+/** Rows claimed per UPDATE: a failure can only strand this many. */
+export const EMAIL_CHUNK = 10;
+/** Gap between sends: Resend's default limit is 2 requests a second. */
+export const EMAIL_SEND_GAP_MS = 550;
+/** Sends tried per event before it is given up (a bad address, an outage). */
+export const EMAIL_MAX_ATTEMPTS = 3;
+
+export interface EmailDeliveryOptions {
+  chunkSize?: number;
+  /**
+   * Epoch ms after which nothing new is claimed or sent. The caller leaves
+   * room before its own timeout for one last send and its write.
+   */
+  deadline?: number;
+  now?: () => number;
+  sleep?: (ms: number) => Promise<void>;
+}
+
+/** The HTTP status in `sendEmail`'s error ("Resend send-email failed: 429 …"). */
+function statusOf(err: unknown): number | null {
+  const m = /failed: (\d{3})/.exec(err instanceof Error ? err.message : "");
+  return m ? Number(m[1]) : null;
+}
+
+/** Worth another try: rate limited, a server error, or no answer at all. */
+function retryable(status: number | null): boolean {
+  return status === null || status === 429 || status >= 500;
+}
+
+/** Put events back for the next run, optionally recording an attempt. */
+async function putBack(ids: string[], attempts?: number): Promise<void> {
+  if (ids.length === 0) return;
+  const patch = JSON.stringify({
+    [EMAIL_PENDING]: true,
+    ...(attempts === undefined ? {} : { [EMAIL_ATTEMPTS]: attempts }),
+  });
+  await getDb()
+    .update(coachEvents)
+    .set({ payload: sql`${coachEvents.payload} || ${patch}::jsonb` })
+    .where(inArray(coachEvents.id, ids));
+}
+
+/** Record a final failed attempt (the event stays unflagged). */
+async function giveUp(id: string, attempts: number): Promise<void> {
+  const patch = JSON.stringify({ [EMAIL_ATTEMPTS]: attempts });
+  await getDb()
+    .update(coachEvents)
+    .set({ payload: sql`${coachEvents.payload} || ${patch}::jsonb` })
+    .where(eq(coachEvents.id, id));
+}
+
 /**
- * Email the events in `eventIds` that still have `emailPending`. Each is
- * claimed first, so it is emailed once; a failed send is logged and not
- * retried (best-effort, like pushes). Never throws. Returns emails sent.
+ * Email the events in `eventIds` that still have `emailPending` (Inspector
+ * Brad #622). They are claimed `EMAIL_CHUNK` at a time, so a crash or a
+ * timeout can only strand one chunk, and sent one by one with a pause
+ * between sends. A send refused with 429 or 5xx (or no answer) is put back
+ * pending with `emailAttempts` counted, up to `EMAIL_MAX_ATTEMPTS`; a 429
+ * also puts back the rest of its chunk and stops the run. Past the deadline
+ * nothing new is claimed or sent: the rest is left for the next sweep. A
+ * sent email is never put back. Never throws. Returns emails sent.
  */
 export async function deliverCoachEmails(
   eventIds: string[],
   mailer: Mailer = sendEmail,
+  options: EmailDeliveryOptions = {},
 ): Promise<number> {
   if (eventIds.length === 0 || !emailAvailable()) return 0;
+  const chunkSize = options.chunkSize ?? EMAIL_CHUNK;
+  const now = options.now ?? Date.now;
+  const sleep =
+    options.sleep ??
+    ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const outOfTime = () =>
+    options.deadline !== undefined && now() >= options.deadline;
+  let sent = 0;
+  let first = true;
   try {
-    const claimed = await getDb()
-      .update(coachEvents)
-      .set({ payload: sql`${coachEvents.payload} - 'emailPending'` })
-      .where(and(inArray(coachEvents.id, eventIds), EMAIL_IS_PENDING))
-      .returning();
-    if (claimed.length === 0) return 0;
-    const names = await namesOf([
-      ...new Set(claimed.flatMap((e) => (e.clientId ? [e.clientId] : []))),
-    ]);
-    const to = await addressesOf([...new Set(claimed.map((e) => e.trainerId))]);
-    let sent = 0;
-    for (const e of claimed) {
-      const address = to.get(e.trainerId);
-      if (!address) continue;
-      const name = (e.clientId && names.get(e.clientId)) || "Your client";
-      try {
-        await mailer({ to: address, ...coachEmail(e.kind, name, e.payload) });
-        sent += 1;
-      } catch (err) {
-        console.warn(`[coach-events] email failed for ${e.id}:`, err);
+    for (let at = 0; at < eventIds.length; at += chunkSize) {
+      if (outOfTime()) break;
+      const claimed = await getDb()
+        .update(coachEvents)
+        .set({ payload: sql`${coachEvents.payload} - 'emailPending'` })
+        .where(
+          and(
+            inArray(coachEvents.id, eventIds.slice(at, at + chunkSize)),
+            EMAIL_IS_PENDING,
+          ),
+        )
+        .returning();
+      if (claimed.length === 0) continue;
+      const names = await namesOf([
+        ...new Set(claimed.flatMap((e) => (e.clientId ? [e.clientId] : []))),
+      ]);
+      const to = await addressesOf([
+        ...new Set(claimed.map((e) => e.trainerId)),
+      ]);
+      for (let i = 0; i < claimed.length; i++) {
+        const e = claimed[i]!;
+        const address = to.get(e.trainerId);
+        if (!address) continue;
+        if (outOfTime()) {
+          await putBack(claimed.slice(i).map((r) => r.id));
+          return sent;
+        }
+        if (!first) await sleep(EMAIL_SEND_GAP_MS);
+        first = false;
+        const name = (e.clientId && names.get(e.clientId)) || "Your client";
+        try {
+          await mailer({
+            to: address,
+            ...coachEmail(e.kind, name, publicPayload(e.payload)),
+          });
+          sent += 1;
+        } catch (err) {
+          const status = statusOf(err);
+          const prior = Number(e.payload[EMAIL_ATTEMPTS] ?? 0) || 0;
+          const attempts = prior + 1;
+          console.warn(
+            `[coach-events] email failed for ${e.id} (attempt ${attempts}):`,
+            err,
+          );
+          if (retryable(status) && attempts < EMAIL_MAX_ATTEMPTS) {
+            await putBack([e.id], attempts);
+          } else {
+            await giveUp(e.id, attempts);
+          }
+          if (status === 429) {
+            // Rate limited: leave the rest for the next sweep.
+            await putBack(claimed.slice(i + 1).map((r) => r.id));
+            return sent;
+          }
+        }
       }
     }
     return sent;
   } catch (err) {
     console.warn("[coach-events] email delivery failed:", err);
-    return 0;
+    return sent;
   }
 }
 
@@ -188,11 +291,17 @@ export async function pendingEmailIds(
   return rows.map((r) => r.id);
 }
 
-/** Strip the delivery flag before an event's payload leaves the server. */
+/** Strip the delivery fields before an event's payload leaves the server. */
 export function publicPayload(
   payload: Record<string, unknown>,
 ): Record<string, unknown> {
-  if (!(EMAIL_PENDING in payload)) return payload;
-  const { [EMAIL_PENDING]: _flag, ...rest } = payload;
+  if (!(EMAIL_PENDING in payload) && !(EMAIL_ATTEMPTS in payload)) {
+    return payload;
+  }
+  const {
+    [EMAIL_PENDING]: _flag,
+    [EMAIL_ATTEMPTS]: _attempts,
+    ...rest
+  } = payload;
   return rest;
 }

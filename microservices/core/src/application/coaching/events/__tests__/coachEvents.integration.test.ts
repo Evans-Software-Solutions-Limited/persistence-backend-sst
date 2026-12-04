@@ -111,6 +111,7 @@ import {
   safeRecordWorkoutCompleted,
 } from "../writers";
 import {
+  EMAIL_MAX_ATTEMPTS,
   coachEmail,
   deliverCoachEmails,
   pendingEmailIds,
@@ -2914,7 +2915,7 @@ describe("PER-201 coach emails and the C6b events", () => {
     expect(await pendingEmailIds(now, 100)).toEqual([id]);
   });
 
-  it("emails need a key and an address; a failed send is logged, not retried", async () => {
+  it("emails need a key and an address; a refused send (422) is logged, not retried", async () => {
     await choose({ form_completed: "email" });
     const rel = await relationshipId(COACH_A, ATHLETE_C);
     const id = await recordCoachEvent(realDb(), {
@@ -2928,7 +2929,7 @@ describe("PER-201 coach emails and the C6b events", () => {
     expect(await deliverCoachEmails([id!])).toBe(0);
     process.env.RESEND_API_KEY = "re_test";
     const failing = vi.fn(async () => {
-      throw new Error("resend down");
+      throw new Error("Resend send-email failed: 422 Unprocessable");
     });
     expect(await deliverCoachEmails([id!], failing)).toBe(0);
     expect(failing).toHaveBeenCalledTimes(1);
@@ -3200,5 +3201,159 @@ describe("PER-201: client left and seat limit pushes follow the coach's channel"
     holder.db = null;
     expect(await coachPushWanted(COACH_A, "seat_limit_reached")).toBe(true);
     holder.db = real;
+  });
+});
+
+// ─── Inspector Brad #622 lead 4: chunked, throttled, retried email delivery ──
+
+describe("PER-201: coach email delivery survives rate limits and timeouts", () => {
+  beforeEach(async () => {
+    emails.list = [];
+    process.env.RESEND_API_KEY = "re_test";
+    await db
+      .update(schema.profiles)
+      .set({ email: "ellie@example.com" })
+      .where(eq(schema.profiles.id, COACH_A));
+    await http("PUT", "/trainers/me/notification-settings", COACH_A, {
+      channels: { form_completed: "email" },
+    });
+  });
+  afterEach(() => {
+    delete process.env.RESEND_API_KEY;
+  });
+
+  /** `n` events flagged for email, oldest first. */
+  async function flagged(n: number): Promise<string[]> {
+    const rel = await relationshipId(COACH_A, ATHLETE_C);
+    const ids: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const id = await recordCoachEvent(realDb(), {
+        trainerId: COACH_A,
+        clientId: ATHLETE_C,
+        relationshipId: rel,
+        kind: "form_completed",
+        payload: { formTitle: `Form ${i}` },
+        dedupeKey: `per201:batch:${i}`,
+      });
+      ids.push(id!);
+    }
+    return ids;
+  }
+
+  const payloadOf = async (id: string) =>
+    (
+      await db
+        .select({ payload: schema.coachEvents.payload })
+        .from(schema.coachEvents)
+        .where(eq(schema.coachEvents.id, id))
+    )[0]!.payload;
+
+  const noWait = { sleep: async () => {} };
+  const resendError = (status: number) =>
+    new Error(`Resend send-email failed: ${status} Too Many Requests`);
+
+  it("a 429 midway puts the failed and unsent rows back as pending", async () => {
+    const ids = await flagged(4);
+    let calls = 0;
+    const mailer = vi.fn(async () => {
+      calls += 1;
+      if (calls === 2) throw resendError(429);
+    });
+    expect(await deliverCoachEmails(ids, mailer, noWait)).toBe(1);
+    // Stopped at the 429: nothing more was tried.
+    expect(mailer).toHaveBeenCalledTimes(2);
+    expect(await payloadOf(ids[0]!)).not.toHaveProperty("emailPending");
+    expect(await payloadOf(ids[1]!)).toMatchObject({
+      emailPending: true,
+      emailAttempts: 1,
+    });
+    for (const id of ids.slice(2)) {
+      const p = await payloadOf(id);
+      expect(p).toMatchObject({ emailPending: true });
+      expect(p).not.toHaveProperty("emailAttempts");
+    }
+    // The next run sends the rest, and never the first one again.
+    const ok = vi.fn(async () => {});
+    expect(await deliverCoachEmails(ids, ok, noWait)).toBe(3);
+    expect(ok).toHaveBeenCalledTimes(3);
+  });
+
+  it("a timeout budget leaves the rest unclaimed for the next run", async () => {
+    const ids = await flagged(5);
+    let clock = 0;
+    const mailer = vi.fn(async () => {
+      clock += 1_000;
+    });
+    // Each send takes 1s; the budget ends at 2s; chunks of 2.
+    const sent = await deliverCoachEmails(ids, mailer, {
+      ...noWait,
+      chunkSize: 2,
+      now: () => clock,
+      deadline: 2_000,
+    });
+    expect(sent).toBe(2);
+    expect(mailer).toHaveBeenCalledTimes(2);
+    for (const id of ids.slice(2)) {
+      expect(await payloadOf(id)).toMatchObject({ emailPending: true });
+    }
+  });
+
+  it("time running out mid-chunk puts the unsent rows of that chunk back", async () => {
+    const ids = await flagged(3);
+    let clock = 0;
+    const mailer = vi.fn(async () => {
+      clock += 1_000;
+    });
+    const sent = await deliverCoachEmails(ids, mailer, {
+      ...noWait,
+      chunkSize: 10,
+      now: () => clock,
+      deadline: 1_000,
+    });
+    expect(sent).toBe(1);
+    for (const id of ids.slice(1)) {
+      const p = await payloadOf(id);
+      expect(p).toMatchObject({ emailPending: true });
+      expect(p).not.toHaveProperty("emailAttempts");
+    }
+  });
+
+  it("successful sends are never re-sent, across chunks and runs", async () => {
+    const ids = await flagged(5);
+    const mailer = vi.fn(async () => {});
+    const sleep = vi.fn(async () => {});
+    expect(await deliverCoachEmails(ids, mailer, { chunkSize: 2, sleep })).toBe(
+      5,
+    );
+    expect(await deliverCoachEmails(ids, mailer, { chunkSize: 2, sleep })).toBe(
+      0,
+    );
+    expect(mailer).toHaveBeenCalledTimes(5);
+    // Throttled: a pause between sends.
+    expect(sleep).toHaveBeenCalled();
+  });
+
+  it("the attempt cap stops the retries; a refused address is not retried", async () => {
+    const [id] = await flagged(1);
+    const failing = vi.fn(async () => {
+      throw resendError(500);
+    });
+    for (let i = 0; i < EMAIL_MAX_ATTEMPTS + 2; i++) {
+      await deliverCoachEmails([id!], failing, noWait);
+    }
+    expect(failing).toHaveBeenCalledTimes(EMAIL_MAX_ATTEMPTS);
+    const p = await payloadOf(id!);
+    expect(p).not.toHaveProperty("emailPending");
+    expect(p).toMatchObject({ emailAttempts: EMAIL_MAX_ATTEMPTS });
+    // The feed never shows the delivery fields.
+    expect(publicPayload(p)).toEqual({ formTitle: "Form 0" });
+
+    const [bad] = await flagged(2).then((ids) => ids.slice(1));
+    const refused = vi.fn(async () => {
+      throw resendError(422);
+    });
+    await deliverCoachEmails([bad!], refused, noWait);
+    await deliverCoachEmails([bad!], refused, noWait);
+    expect(refused).toHaveBeenCalledTimes(1);
   });
 });

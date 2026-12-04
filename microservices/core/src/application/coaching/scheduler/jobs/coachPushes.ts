@@ -29,6 +29,8 @@ import { PAGE_SIZES } from "./pageSizes";
 
 export const MAX_EVENTS = 1000;
 const PENDING_GRACE_MS = 60_000;
+/** The email sweep's share of the tick (about 100 throttled sends). */
+export const EMAIL_SWEEP_BUDGET_MS = 60_000;
 
 export const coachPushesJob: SchedulerJob = {
   name: "coach_pushes",
@@ -75,13 +77,17 @@ export const coachPushesJob: SchedulerJob = {
       dispatcher,
     );
     // PER-201: emails a writer never delivered (or written where no email
-    // could go out). Quiet hours don't hold emails.
+    // could go out). Quiet hours don't hold emails. Throttled sends get a
+    // fixed slice of this 300s tick (Inspector Brad #622); what doesn't fit
+    // stays pending for the next one.
     const emailed = emailAvailable()
       ? await deliverCoachEmails(
           await pendingEmailIds(
             new Date(now.getTime() - PENDING_GRACE_MS),
             MAX_EVENTS,
           ),
+          undefined,
+          { deadline: Date.now() + EMAIL_SWEEP_BUDGET_MS },
         )
       : 0;
 
