@@ -7,6 +7,7 @@ import {
   CoachNotificationsContainer,
   FILTER_PEOPLE_SHOWN,
 } from "@/ui/containers/CoachNotificationsContainer";
+import { CoachNotificationsPresenter } from "@/ui/presenters/coachNotifications/CoachNotificationsPresenter";
 import {
   ME,
   NOW,
@@ -270,6 +271,29 @@ describe("CoachNotificationsContainer (C10k)", () => {
     fireEvent.press(v.getByTestId("coach-filter-person-client:c-sam"));
     expect(box("person-client:c-sam").backgroundColor).toBe("#A78BFA");
     expect(box("all-clients").backgroundColor).not.toBe("#A78BFA");
+  });
+
+  it("a stale group, event or empty mark-all does nothing", async () => {
+    const h = setUp(0);
+    h.api.coachFeed = {
+      data: events().map((e) => ({ ...e, readAt: at(23, 8) })),
+      nextCursor: null,
+      unreadCount: 0,
+    };
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    const props = v.UNSAFE_getByType(CoachNotificationsPresenter).props;
+    // The practice group can't be opened; a gone client or event is ignored.
+    props.onOpenGroup("practice");
+    props.onOpenGroup("client:gone");
+    props.onAction("gone");
+    // A finished workout has no action.
+    props.onAction("s2");
+    // Nothing unread: mark all sends nothing.
+    props.onMarkAll();
+    await settle();
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(reads(h)).toEqual([]);
   });
 
   it("lists five clients in the filter, then +N more", async () => {

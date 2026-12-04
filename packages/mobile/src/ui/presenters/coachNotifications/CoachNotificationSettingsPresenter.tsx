@@ -319,7 +319,12 @@ export function CoachNotificationSettingsPresenter(
                         paddingLeft={12}
                         opacity={p.disabled ? 0.5 : 1}
                       >
-                        <Text flex={1} fontFamily="$body" fontSize={14}>
+                        <Text
+                          flex={1}
+                          fontFamily="$body"
+                          fontSize={14}
+                          color="$text"
+                        >
                           {o.label}
                         </Text>
                         {o.value === r.value ? (
