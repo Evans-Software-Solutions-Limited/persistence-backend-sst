@@ -78,6 +78,7 @@ beforeEach(() => {
     open: false,
     clientId: null,
     clientName: null,
+    onSent: null,
   });
 });
 
@@ -119,6 +120,70 @@ describe("SendBriefSheet", () => {
       clientId: "client-9",
       input: { message: "New block starts Monday — check your Training page" }, // trimmed
     });
+  });
+
+  it("PER-213: calls the opener's onSent after a sent brief, not after a failure", async () => {
+    const { adapters, api } = makeAdapters();
+    const onSent = jest.fn();
+    render(
+      <Wrapper adapters={adapters}>
+        <SendBriefSheet />
+      </Wrapper>,
+    );
+    act(() => {
+      useSendBriefSheet.getState().openSheet("client-9", "Marcus", onSent);
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("send-brief-message")).toBeTruthy(),
+    );
+    api.shouldFail = true;
+    api.failError = { kind: "api", code: "server", message: "boom" };
+    fireEvent.changeText(screen.getByTestId("send-brief-message"), "brief");
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("send-brief-submit"));
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("send-brief-error")).toBeTruthy(),
+    );
+    expect(onSent).not.toHaveBeenCalled();
+
+    api.shouldFail = false;
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("send-brief-submit"));
+    });
+    await waitFor(() => expect(onSent).toHaveBeenCalledTimes(1));
+    // Closing clears it, so the next opener's sheet doesn't call it.
+    expect(useSendBriefSheet.getState().onSent).toBeNull();
+  });
+
+  it("says Sending… while the brief is on its way", async () => {
+    const { adapters, api } = makeAdapters();
+    let release: () => void = () => {};
+    const real = api.sendClientBrief.bind(api);
+    api.sendClientBrief = (clientId, input) =>
+      new Promise((resolve) => {
+        release = () => void real(clientId, input).then(resolve);
+      });
+    render(
+      <Wrapper adapters={adapters}>
+        <SendBriefSheet />
+      </Wrapper>,
+    );
+    act(() => {
+      useSendBriefSheet.getState().openSheet("client-9");
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("send-brief-message")).toBeTruthy(),
+    );
+    fireEvent.changeText(screen.getByTestId("send-brief-message"), "brief");
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("send-brief-submit"));
+    });
+    expect(screen.getByText("Sending…")).toBeTruthy();
+    await act(async () => {
+      release();
+    });
+    await waitFor(() => expect(useSendBriefSheet.getState().open).toBe(false));
   });
 
   it("disables send until the message is non-empty (whitespace stays disabled)", async () => {

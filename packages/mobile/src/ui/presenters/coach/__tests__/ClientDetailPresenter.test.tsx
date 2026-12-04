@@ -448,6 +448,23 @@ describe("ClientDetailPresenter — C3b/C3c Overview order (PER-190)", () => {
     });
     expect(getByText("training tab")).toBeTruthy();
     expect(queryByTestId("client-overview")).toBeNull();
+    expect(queryByTestId("client-detail-tab-footer")).toBeNull();
+  });
+
+  it("PER-213: a tab's footer is pinned under the scroll, with room left", () => {
+    const { getByTestId, getByText, UNSAFE_getByType } = render({
+      tabBody: <Text>notes tab</Text>,
+      tabFooter: <Text>notes actions</Text>,
+    });
+    expect(getByText("notes actions")).toBeTruthy();
+    const footer = StyleSheet.flatten(
+      getByTestId("client-detail-tab-footer").props.style,
+    );
+    expect(footer).toMatchObject({ position: "absolute", left: 20, right: 20 });
+    const scroll = UNSAFE_getByType(ScrollView);
+    expect(
+      StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom,
+    ).toBe(172);
   });
 });
 

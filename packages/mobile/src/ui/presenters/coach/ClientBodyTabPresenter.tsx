@@ -344,7 +344,6 @@ export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
           onPress={p.onLogWeight}
           accessibilityRole="button"
           testID="body-log-weight"
-          style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
           <View
             height={44}

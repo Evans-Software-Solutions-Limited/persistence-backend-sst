@@ -6,6 +6,11 @@ import { ClientTrainingContainer } from "@/ui/containers/coachClients/ClientSect
 import { ClientResourcesContainer } from "@/ui/containers/coachResources/ClientResourcesContainer";
 import { ClientSettingsContainer } from "@/ui/containers/coachClients/ClientSettingsContainer";
 import { ClientNutritionContainer } from "@/ui/containers/coachMealPlans/ClientNutritionContainer";
+import {
+  ClientBodyContainer,
+  ClientNotesContainer,
+} from "@/ui/containers/coachClients/ClientBodyNotesContainers";
+import { ClientNotesActions } from "@/ui/presenters/coach/ClientNotesTabPresenter";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -803,7 +808,7 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     }
   });
 
-  it("Check-ins renders the C3.3b tab for this client; others are In development", async () => {
+  it("Check-ins renders the C3.3b tab for this client", async () => {
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail();
     renderWith(adapters);
@@ -824,13 +829,20 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
       (props().tabBody as ReactElement<{ refreshKey: number }>).props
         .refreshKey,
     ).toBe(1);
+  });
 
-    fireEvent.press(strip().getByTestId("client-tab-notes"));
+  it("a Habits deep link (its own screen) shows the In development block", async () => {
+    mockParams.tab = "habits";
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
     expect(
       renderWithTheme(<>{props().tabBody}</>).getByTestId(
-        "client-tab-placeholder-notes",
+        "client-tab-placeholder-habits",
       ),
     ).toBeTruthy();
+    expect(props().tabFooter).toBeUndefined();
   });
 
   it("Photos renders the C3.4b tab for this client (PER-138)", async () => {
@@ -1266,6 +1278,126 @@ describe("ClientDetailContainer — actions that keep a way in (PER-190)", () =>
   });
 });
 
+describe("ClientDetailContainer — Body and Notes tabs (PER-213)", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCaptured.props = null;
+    mockParams.id = "client-1";
+    mockParams.name = "Jordan";
+    delete mockParams.tab;
+  });
+
+  const strip = () => renderWithTheme(<>{props().tabStrip}</>);
+  type Body = ReactElement<Record<string, unknown>>;
+  const body = () => props().tabBody as Body;
+
+  it("Body gets the client, the coach's unit, the goal and Log weight", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    fireEvent.press(strip().getByTestId("client-tab-body"));
+    expect(body().type).toBe(ClientBodyContainer);
+    expect(body().props).toMatchObject({
+      clientId: "client-1",
+      clientFirst: "Jordan",
+      weightUnit: "kg",
+      goal: {
+        targetKg: fullDetail().goal!.weight.targetKg,
+        targetDate: "2026-09-01",
+      },
+      refreshKey: 0,
+    });
+    expect(props().tabFooter).toBeUndefined();
+
+    // "Log weight for Jordan" opens the existing Log weight screen.
+    act(() => (body().props.onLogWeight as () => void)());
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/clients/[id]/log-weight",
+      params: { id: "client-1", name: "Jordan" },
+    });
+
+    // Pull to refresh and returning to the screen read the tab again.
+    act(() => props().onRefresh());
+    expect(body().props.refreshKey).toBe(2);
+    act(() => focusCallbacks[0]?.());
+    act(() => focusCallbacks[0]?.());
+    expect(body().props.refreshKey).toBe(3);
+  });
+
+  it("Body is reachable in the client's first week (no Weight row there)", async () => {
+    mockParams.tab = "body";
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail({ goal: null });
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    expect(body().type).toBe(ClientBodyContainer);
+    expect(body().props.goal).toEqual({ targetKg: null, targetDate: null });
+    expect(typeof body().props.onLogWeight).toBe("function");
+  });
+
+  it("Notes gets the private notes, and pins Add note and Send brief", async () => {
+    const { adapters, api } = makeAdapters();
+    const note = {
+      id: "n-1",
+      noteType: "general",
+      title: "",
+      content: "Left knee sore.",
+      createdAt: "2026-10-14T09:00:00.000Z",
+    };
+    api.clientDetails["client-1"] = fullDetail({ notes: [note] });
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    fireEvent.press(strip().getByTestId("client-tab-notes"));
+    expect(body().type).toBe(ClientNotesContainer);
+    expect(body().props).toMatchObject({
+      clientId: "client-1",
+      clientFirst: "Jordan",
+      privateNotes: [note],
+      refreshKey: 0,
+    });
+
+    // A private entry opens the note sheet to edit; a save reads again.
+    act(() =>
+      (body().props.onEditPrivate as (e: unknown) => void)({
+        id: "n-1",
+        kind: "private",
+        at: note.createdAt,
+        text: "Left knee sore.",
+      }),
+    );
+    const sheet = useCoachNoteSheet.getState();
+    expect(sheet.editNote).toEqual({
+      noteId: "n-1",
+      content: "Left knee sore.",
+    });
+    act(() => sheet.onSaved?.());
+    expect(body().props.refreshKey).toBe(1);
+
+    const footer = props().tabFooter as ReactElement<{
+      onAddNote: () => void;
+      onSendBrief: () => void;
+    }>;
+    expect(footer.type).toBe(ClientNotesActions);
+    act(() => footer.props.onAddNote());
+    expect(useCoachNoteSheet.getState()).toMatchObject({
+      open: true,
+      clientId: "client-1",
+      editNote: null,
+    });
+    act(() => footer.props.onSendBrief());
+    const brief = useSendBriefSheet.getState();
+    expect(brief).toMatchObject({
+      open: true,
+      clientId: "client-1",
+      clientName: "Jordan",
+    });
+    // A sent brief reads the timeline again.
+    act(() => brief.onSent?.());
+    expect(body().props.refreshKey).toBe(2);
+  });
+});
+
 describe("ClientDetailContainer — tabs and fallbacks (PER-190)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -1313,13 +1445,9 @@ describe("ClientDetailContainer — tabs and fallbacks (PER-190)", () => {
     act(() => props().onRefresh());
     expect(body().key).toBe("client-1-1");
 
-    // Body isn't built on iPhone yet: In development.
+    // PER-213: Body is the C3.5b tab.
     fireEvent.press(strip().getByTestId("client-tab-body"));
-    expect(
-      renderWithTheme(<>{props().tabBody}</>).getByTestId(
-        "client-tab-placeholder-body",
-      ),
-    ).toBeTruthy();
+    expect(body().type).toBe(ClientBodyContainer);
 
     // Back to Overview: the single scroll again.
     fireEvent.press(strip().getByTestId("client-tab-overview"));

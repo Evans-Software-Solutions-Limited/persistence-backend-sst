@@ -293,7 +293,7 @@ export function ClientNotesActions(p: {
         onPress={p.onAddNote}
         accessibilityRole="button"
         testID="notes-add"
-        style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}
+        style={{ flex: 1 }}
       >
         <View
           height={48}
@@ -316,7 +316,7 @@ export function ClientNotesActions(p: {
         onPress={p.onSendBrief}
         accessibilityRole="button"
         testID="notes-send-brief"
-        style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}
+        style={{ flex: 1 }}
       >
         <View
           height={48}

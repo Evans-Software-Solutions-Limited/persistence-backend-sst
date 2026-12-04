@@ -87,7 +87,7 @@ export const BODY_TREND_DAYS = 90;
  */
 export function useCoachClientBodyTrend(
   clientId: string,
-  refreshKey = 0,
+  refreshKey: number,
 ): ClientReadState<BodyTrendPoint[]> {
   return useClientRead(clientId, refreshKey, (api, id) =>
     api.getClientBodyTrend(id, `${BODY_TREND_DAYS}d`),
@@ -100,7 +100,7 @@ export function useCoachClientBodyTrend(
  */
 export function useCoachClientNotesTimeline(
   clientId: string,
-  refreshKey = 0,
+  refreshKey: number,
 ): ClientReadState<CoachClientNotesTimeline> {
   return useClientRead(clientId, refreshKey, (api, id) =>
     api.getCoachClientNotesTimeline(id),

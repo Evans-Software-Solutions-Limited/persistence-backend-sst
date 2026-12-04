@@ -5360,8 +5360,6 @@ export class InMemoryApiAdapter implements ApiPort {
       entries: [],
       asOf: "2026-12-04T10:00:00.000Z",
     };
-    return ok(
-      JSON.parse(JSON.stringify(timeline)) as CoachClientNotesTimeline,
-    );
+    return ok(JSON.parse(JSON.stringify(timeline)) as CoachClientNotesTimeline);
   }
 }
