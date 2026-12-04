@@ -14,7 +14,7 @@ app.json change. Canvas is the source of truth (Brad, 2 Dec).
   success follow the mode (a signed-in coach reaches them from the drawer
   and the upgrade gates, so they glow violet). `useAuth.signOut()` already
   resets the mode to athlete.
-  once. The root layout wraps `AuthGate` in one more `<ScreenBackground>` for
+  The root layout wraps `AuthGate` in one more `<ScreenBackground>` for
   root-level screens (bootstrap loader, auth callback, not found).
 - **Tone:** follows `useUserMode` — athlete cyan (`$primary` at 9%), coach
   violet (`$accentTrainer` #A78BFA at 11%). `ScreenGlow` takes `tone`;
