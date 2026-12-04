@@ -25,10 +25,10 @@ const assignmentsKey = (clientId: string) =>
  */
 export function ClientProgrammesContainer({
   client,
-  onAssign = () => {},
+  onAssign,
 }: {
   client: RosterClient;
-  onAssign?: () => void;
+  onAssign: () => void;
 }) {
   const api = useLibraryApi();
   const sectionsApi = useSectionsApi();
@@ -64,7 +64,9 @@ export function ClientProgrammesContainer({
       }
       prWorkouts={
         new Set(
-          (week.data?.sessions ?? []).filter((s) => s.record).map((s) => s.name),
+          (week.data?.sessions ?? [])
+            .filter((s) => s.record)
+            .map((s) => s.name),
         )
       }
       onAssign={onAssign}

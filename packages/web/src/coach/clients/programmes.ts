@@ -154,7 +154,6 @@ export function singleWorkoutMeta(a: CoachClientAssignment): string {
   return `Single workout · due ${label}`;
 }
 
-
 /**
  * PER-203: the Overview card's line (K2a), "Week 6 of 12 · next Upper B".
  * No weekday or time: programme work has no dates (product rule), so Next

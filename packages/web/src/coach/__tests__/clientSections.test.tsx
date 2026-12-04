@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { ClientPage } from "../clients/ClientPage";
+import { LastSevenDaysSection } from "../clients/sections/TrainingSections";
 import type { ClientPhotos } from "../photos/types";
 import type {
   ClientDetailSlice,
@@ -19,12 +27,13 @@ import {
   monthOf,
   recordValue,
   signed,
-  stripRecord,
+  changeWhen,
   volume,
   weekdayLetter,
 } from "../clients/sections/lib";
 import {
   CLIENT_ID,
+  ROSTER,
   apiError,
   fakeApi,
   fakePhotosApi,
@@ -590,14 +599,30 @@ describe("Training sections (C3.1)", () => {
     );
     const week = await waitFor(() => {
       const s = section(container, "last-7-days");
-      expect(within(s).getByText("Wed 21 · Lower A")).toBeTruthy();
+      expect(within(s).getByText("Wed 21")).toBeTruthy();
       return s;
     });
-    expect(within(week).getByText("61 min · 5.3 t · 23 sets")).toBeTruthy();
-    expect(within(week).getByText("54 min · 3.8 t · 1 set")).toBeTruthy();
-    expect(within(week).getByText("Record")).toBeTruthy();
-    expect(within(week).getByText("Done")).toBeTruthy();
-    expect(within(week).getByText("1:55 h")).toBeTruthy();
+    // K3a: headline numbers, then the M–S circles, then plain rows.
+    expect(within(week).getByLabelText("2 of 4 sessions")).toBeTruthy();
+    expect(within(week).getByLabelText("9.1 tonnes lifted")).toBeTruthy();
+    expect(within(week).getByLabelText("1:55 hours")).toBeTruthy();
+    const days = within(week).getByRole("list", { name: "Last 7 days" });
+    expect(
+      within(days)
+        .getAllByRole("listitem")
+        .map((d) => d.getAttribute("data-state")),
+    ).toEqual(["trained", "record", "rest", "rest", "rest", "rest", "rest"]);
+    const rows = within(
+      within(week).getByRole("list", { name: "Workouts" }),
+    ).getAllByRole("listitem");
+    expect(rows.map((r) => r.textContent)).toEqual([
+      "Wed 21Lower A61 min · 5.3 tPR",
+      "Tue 20Upper A54 min · 3.8 t",
+    ]);
+    // No boxed tiles or "Record"/"Done" pills any more.
+    expect(within(week).queryByText("Record")).toBeNull();
+    expect(within(week).queryByText("Done")).toBeNull();
+    expect(within(week).queryByText("Rest")).toBeNull();
 
     const records = await waitFor(() => {
       const s = section(container, "records");
@@ -607,13 +632,103 @@ describe("Training sections (C3.1)", () => {
     expect(within(records).getByText("160 kg × 10")).toBeTruthy();
     expect(within(records).getByText("21 Oct")).toBeTruthy();
 
+    // No programme on the roster: each change keeps its day.
     const changes = await waitFor(() => {
       const s = section(container, "coach-changes");
-      expect(within(s).getByText("Mobility programme added")).toBeTruthy();
+      expect(
+        within(s).getByText("27 Oct · Mobility programme added"),
+      ).toBeTruthy();
       return s;
     });
-    expect(within(changes).getByText("Lunges → Split squats")).toBeTruthy();
-    expect(within(changes).getByText("13 Oct")).toBeTruthy();
+    expect(
+      within(changes).getByText("13 Oct · Lunges → Split squats"),
+    ).toBeTruthy();
+    // Two changes: no "All".
+    expect(within(changes).queryByRole("button", { name: "All" })).toBeNull();
+  });
+
+  it("Last 7 days with no weekly target and under a tonne", () => {
+    render(
+      <LastSevenDaysSection
+        clientFirst="Sam"
+        state={{
+          kind: "ready",
+          data: {
+            ...WEEK,
+            sessionsTarget: null,
+            totals: { ...WEEK.totals, volumeKg: 850 },
+          },
+        }}
+      />,
+    );
+    expect(screen.getByLabelText("2 sessions")).toBeTruthy();
+    expect(screen.getByLabelText("850 kg lifted")).toBeTruthy();
+  });
+
+  it("coach changes read 'Wk N · …', three at a time with All (K3a)", async () => {
+    const ago = (days: number) =>
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
+    const api = fakeApi({
+      roster: vi.fn().mockResolvedValue({
+        ...ROSTER,
+        data: ROSTER.data.map((c) => ({
+          ...c,
+          programmes: [
+            { name: "Lean bulk", week: 6, weeks: 12, endDate: null },
+          ],
+        })),
+      }),
+    });
+    const many: CoachChanges = {
+      changes: [
+        {
+          kind: "programme_added",
+          at: ago(1),
+          name: "Mobility",
+          fromName: null,
+        },
+        { kind: "workout_added", at: ago(8), name: "Core", fromName: null },
+        {
+          kind: "workout_swapped",
+          at: ago(15),
+          name: "Split squats",
+          fromName: "Lunges",
+        },
+        { kind: "workout_removed", at: ago(22), name: "Dips", fromName: null },
+      ],
+      asOf: "x",
+    };
+    const { container } = renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/training`,
+      path: PATH,
+      api,
+      sections: fakeSectionsApi({
+        coachChanges: vi.fn().mockResolvedValue(many),
+      }),
+    });
+    const changes = await waitFor(() => {
+      const s = section(container, "coach-changes");
+      expect(
+        within(s).getByText("Wk 6 · Mobility programme added"),
+      ).toBeTruthy();
+      return s;
+    });
+    const lines = () =>
+      within(changes)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent);
+    expect(lines()).toEqual([
+      "Wk 6 · Mobility programme added",
+      "Wk 5 · Core added",
+      "Wk 4 · Lunges → Split squats",
+    ]);
+    const all = within(changes).getByRole("button", { name: "All" });
+    expect(all.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(all);
+    expect(lines()).toHaveLength(4);
+    expect(lines()[3]).toBe("Wk 3 · Dips removed");
+    fireEvent.click(within(changes).getByRole("button", { name: "Fewer" }));
+    expect(lines()).toHaveLength(3);
   });
 
   it("empty states", async () => {
@@ -681,9 +796,6 @@ describe("section wording (lib)", () => {
     expect(recordValue("max_weight", 100)).toBe("100 kg");
     expect(recordValue("5rm", 120)).toBe("120 kg × 5");
     expect(recordValue("max_volume", 4200)).toBe("4,200 kg volume");
-    expect(stripRecord({ exerciseName: "Hip thrust", value: 160 })).toBe(
-      "Hip thrust 160",
-    );
     const at = "2026-10-01T00:00:00.000Z";
     expect(
       changeText({ kind: "programme_added", at, name: null, fromName: null }),
@@ -697,6 +809,24 @@ describe("section wording (lib)", () => {
     expect(
       changeText({ kind: "workout_swapped", at, name: null, fromName: null }),
     ).toBe("A workout → another workout");
+  });
+
+  it("dates a coach change by programme week, K3a's 'Wk 6' (PER-204)", () => {
+    const today = new Date(2026, 9, 28, 12); // Wed 28 Oct, local
+    const local = (d: number, h = 9) => new Date(2026, 9, d, h).toISOString();
+    // This week (0–6 days back) is the programme week now.
+    expect(changeWhen(local(28), 6, today)).toBe("Wk 6");
+    expect(changeWhen(local(22), 6, today)).toBe("Wk 6");
+    // 7–13 days back is the week before, and so on.
+    expect(changeWhen(local(21), 6, today)).toBe("Wk 5");
+    expect(changeWhen(local(13), 6, today)).toBe("Wk 4");
+    // Before the programme, with no programme, or unreadable: the day.
+    expect(changeWhen(local(13), 2, today)).toBe("13 Oct");
+    expect(changeWhen(local(13), null, today)).toBe("13 Oct");
+    expect(changeWhen("2026-10-13", 6, today)).toBe("Wk 4");
+    expect(changeWhen("soon", 6, today)).toBe(dayMonth("soon"));
+    // A change stamped later than today counts as this week.
+    expect(changeWhen(local(30), 6, today)).toBe("Wk 6");
   });
 
   it("words habit targets", () => {

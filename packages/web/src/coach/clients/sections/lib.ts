@@ -141,7 +141,7 @@ function localDayNumber(t: Date): number {
 export function changeWhen(
   at: string,
   programmeWeek: number | null,
-  today: Date,
+  today: Date = new Date(),
 ): string {
   const t = new Date(at);
   if (programmeWeek === null || Number.isNaN(t.getTime())) return dayMonth(at);

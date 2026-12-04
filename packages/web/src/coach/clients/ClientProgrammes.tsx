@@ -92,15 +92,10 @@ function ProgrammeBlock({
             <li key={w.key} className="cp-row">
               <span className="n">
                 {w.name}
-                {prWorkouts.has(w.name) && (
-                  <span className="pl gold">PR</span>
-                )}
+                {prWorkouts.has(w.name) && <span className="pl gold">PR</span>}
               </span>
               {line && (
-                <span
-                  className="s"
-                  data-next={w.state === "next" || undefined}
-                >
+                <span className="s" data-next={w.state === "next" || undefined}>
                   {line}
                 </span>
               )}

@@ -137,7 +137,7 @@ export function CoachChangesSection({
   state,
   clientFirst,
   programmeWeek = null,
-  today = new Date(),
+  today,
 }: Common & {
   state: SectionState<CoachChanges>;
   programmeWeek?: number | null;

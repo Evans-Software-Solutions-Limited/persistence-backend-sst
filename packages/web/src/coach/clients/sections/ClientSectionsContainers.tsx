@@ -274,9 +274,9 @@ export function ClientTrainingContainer({
     networkMode: COACH_NETWORK_MODE,
     retry: sectionRetry,
   });
-  // PER-204: coach changes read "Wk 6 · …" from the client's (first)
-  // programme week; the same reads and keys as the Programmes slot.
-  const programmes = useClientProgrammes(client.id);
+  // PER-204: coach changes read "Wk 6 · …" from the roster's programme
+  // week (the header's "week 6 of 12"); no extra read.
+  const programmeWeek = client.programmes?.[0]?.week ?? null;
   return (
     <ClientTrainingView
       client={client}
@@ -298,7 +298,7 @@ export function ClientTrainingContainer({
           <CoachChangesSection
             state={stateOf(changes, online)}
             clientFirst={clientFirst}
-            programmeWeek={programmes.programmes[0]?.week.week ?? null}
+            programmeWeek={programmeWeek}
           />
         ),
       }}
