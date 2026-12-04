@@ -68,12 +68,12 @@ export function isWholeUnit(unit: string): boolean {
 
 /**
  * A portion as the chip holds it: whole g/ml, else up to 2 decimals. A
- * positive g/ml amount under 0.5 keeps 2 decimals (never less than 0.01)
+ * positive g/ml amount under 1 keeps 2 decimals (never less than 0.01)
  * rather than rounding to 0.
  */
 export function roundPortion(value: number, unit: string): number {
   const v = Math.max(0, value);
-  if (isWholeUnit(unit) && Math.round(v) > 0) return Math.round(v);
+  if (isWholeUnit(unit) && v >= 1) return Math.round(v);
   if (v > 0) return Math.max(0.01, +v.toFixed(2));
   return 0;
 }

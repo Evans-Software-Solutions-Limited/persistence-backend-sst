@@ -415,6 +415,24 @@ describe("useAiDraftItems", () => {
     expect(logged?.kcal).toBe(40);
   });
 
+  it("0.6 ml typed stores and logs 0.6 ml, not 1 (lead 6)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFoods([OIL]);
+    const { result } = renderHook(() => useAiDraftItems(), {
+      wrapper: wrapper(adapters),
+    });
+    act(() => result.current.addFood(OIL));
+    act(() => result.current.onEditGrams(0, 0.6));
+    expect(result.current.items[0]?.estimatedGrams).toBe(0.6);
+    expect(result.current.items[0]?.quantity).toBeCloseTo(0.006, 10);
+    await act(async () => {
+      await result.current.confirm("snack");
+    });
+    const logged = storage.getCachedFuelToday(USER, localDayISO())
+      ?.entriesBySlot.snack?.[0];
+    expect(logged?.servings).toBeCloseTo(0.006, 10);
+  });
+
   it("a typed fraction of a gram is kept whole, as the chip shows it", () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {

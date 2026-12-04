@@ -62,6 +62,10 @@ describe("formatPortion", () => {
     expect(formatPortion(2, "slice")).toBe("2");
     expect(formatPortion(0.2, "ml")).toBe("0.2");
     expect(formatPortion(0, "g")).toBe("0");
+    // Under 1 keeps decimals; from 1 up, whole (lead 6).
+    expect(formatPortion(0.6, "ml")).toBe("0.6");
+    expect(formatPortion(1.4, "g")).toBe("1");
+    expect(formatPortion(1.5, "g")).toBe("2");
   });
 });
 
