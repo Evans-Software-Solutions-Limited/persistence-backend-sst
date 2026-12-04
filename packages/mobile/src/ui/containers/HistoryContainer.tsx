@@ -36,7 +36,6 @@ import {
 } from "@/ui/presenters/HistoryPresenter";
 import {
   clockTime,
-  dayMonth,
   minutesText,
   volumeShort,
 } from "@/ui/presenters/you/youFormat";
@@ -437,11 +436,6 @@ export function HistoryContainer({
       cells={cells}
       selectedKey={selected}
       canGoNext={!isCurrentMonth}
-      coverageNote={
-        partial && remoteForMonth == null && log.since
-          ? `This phone keeps your history from ${dayMonth(log.since)}.`
-          : null
-      }
       day={day}
       onBack={() => router.back()}
       onPrevMonth={() => shift(-1)}

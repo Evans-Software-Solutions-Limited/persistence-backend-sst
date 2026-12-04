@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { muscleCredit } from "@persistence/training-metrics";
 import { bodyMapShading } from "@/domain/services/youPage";
@@ -12,7 +12,6 @@ const handlers = () => ({
   onRefresh: jest.fn(),
   onOpenDrawer: jest.fn(),
   onOpenSettings: jest.fn(),
-  onOpenRequests: jest.fn(),
   onOpenAcceptInvite: jest.fn(),
   onOpenBadges: jest.fn(),
   onOpenWeight: jest.fn(),
@@ -43,8 +42,6 @@ function trainedProps(): YouPresenterProps {
       },
       { id: "r2", initials: "ML", name: "Marcus Lee", subtitle: "Trainer" },
     ],
-    pendingRequestCount: 0,
-    myPendingCoachRequests: [],
     gallery: null,
     badges: [
       { label: "1w", earned: true, icon: "flame" },
@@ -199,21 +196,19 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     expect(p.onOpenRecap).toHaveBeenCalled();
   });
 
-  it("keeps coach requests reachable under the coaches list", () => {
-    const p = {
-      ...trainedProps(),
-      pendingRequestCount: 2,
-      myPendingCoachRequests: [{ relationshipId: "x", trainerName: "Sam" }],
-    };
-    const s = render(p);
-    expect(s.getByText("2 pending requests")).toBeTruthy();
-    expect(
-      s.getByText("Request sent to Sam — awaiting acceptance"),
-    ).toBeTruthy();
-    fireEvent.press(s.getByTestId("you-trainer-review"));
-    expect(p.onOpenRequests).toHaveBeenCalled();
-    s.rerender(<YouPresenter {...p} pendingRequestCount={1} />);
-    expect(s.getByText("1 pending request")).toBeTruthy();
+  it("PER-183 Y1: coaches, then the code row, with no request rows", () => {
+    const s = render(trainedProps());
+    const coaches = s.getByTestId("you-coaches");
+    expect(within(coaches).getByTestId("you-accept-invite-entry")).toBeTruthy();
+    expect(within(coaches).queryByText(/pending request/)).toBeNull();
+    expect(within(coaches).queryByText(/awaiting acceptance/)).toBeNull();
+    expect(s.queryByTestId("you-trainer-review")).toBeNull();
+  });
+
+  it("PER-183 Y1c: top lifts list the lifts under the heading", () => {
+    const s = render(trainedProps());
+    expect(s.getByText("Top lifts · last 7 days")).toBeTruthy();
+    expect(s.getByTestId("you-top-lifts")).toBeTruthy();
   });
 
   it("PER-137: an empty gallery shows grey blocks and an add button", () => {
@@ -283,7 +278,10 @@ describe("YouPresenter — new user", () => {
     expect(
       s.queryByTestId("you-sparkline", { includeHiddenElements: true }),
     ).toBeNull();
-    expect(s.getByTestId("you-top-lifts-empty")).toBeTruthy();
+    // The canvas draws no empty state: no lifts, no section (PER-183).
+    expect(s.queryByText("Top lifts · last 7 days")).toBeNull();
+    expect(s.queryByTestId("you-top-lifts")).toBeNull();
+    expect(s.queryByText(/No lifts/)).toBeNull();
     // Coach rows without a destination aren't buttons.
   });
 
