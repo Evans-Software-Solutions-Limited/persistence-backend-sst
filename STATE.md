@@ -1,5 +1,51 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-04 — Fuel Log: flat meal sections, roomier rows with the real portion, Copy chip, first-day note ([PER-172](https://linear.app/evans-software-solutions/issue/PER-172); branch `claude/per-172-fuel-log-rows`)
+
+Mobile only (`packages/mobile`). No backend, endpoint, migration, native or
+new-package change. Canvas N1/N5 is the source of truth (Brad, 2 Dec); it
+overrules the 18 Nov "keep the shipped row style" decision (PER-66).
+
+- **Sections (`MealLogPresenter`):** no `Card` per meal any more; a flat list
+  on the shared screen background (PER-167). Header: name 17px bold, kcal mono
+  13px `$text2`, 32px square + and ⋯ buttons (`$surface2`, 10px corners,
+  6px hit slop), 18px above each header. Rows: name 15px/500, portion 12px
+  `$text3`, kcal mono 14px/600 as a bare number ("230"), 10px vertical
+  padding, no side padding, hairline below. The per-row P/C/F line and
+  "Nothing logged yet" are gone. `MealRowVM` lost `proteinG/carbsG/fatG`.
+- **Real portion:** `entryPortionLabel` (userMeals.service) derives it from
+  data the entry already has: food → servings × the cached food's
+  `servingSize servingUnit` ("36 g", "2 eggs"; measure units unpluralised);
+  recipe → "Recipe · N portion(s)"; saved meal → "Saved meal"
+  (· N portions when ≠ 1); one-off → "AI estimate" / "Quick log". A food the
+  device hasn't cached falls back to "N servings". No entry-model change.
+- **Copy chip:** on today only, an empty meal that had food yesterday (cached
+  day) shows "Copy yesterday's <meal>" → Add to a meal on Recent (same route
+  as ⋯ → Copy from earlier days). **First-day note (N5):** today empty, no
+  active plan, and none of the 7 cached earlier days has food → the canvas
+  note under the first meal. Both re-read the cache on `sheetRev`.
+- **Quick log** icon is the plus (was the pencil). **Water tracker** removed
+  from the Log (not on the canvas); water stays reachable from Home's water
+  sheet. `FuelPresenter` lost `waterCups/waterGoal/volumeUnit/onSetWater`;
+  `FuelContainer` no longer calls `useSetWater`/`useDashboard`.
+- **Not done — needs Brad:** the header's canvas buttons ("This week's
+  nutrition" bar chart + calendar "Targets"). There is no weekly nutrition
+  screen or canvas frame to open, and swapping would drop the only way to
+  reach earlier weeks (the calendar picker). Header unchanged.
+- **Planned (ghost) rows** keep their look apart from losing the card side
+  padding; retiring them is PER-178. Tapping a row (food view) is PER-173.
+- **Tests:** MealLogPresenter (rewritten, 100%), FuelPresenter, FuelContainer
+  (portion, chip today-only, first-day note, re-read on sheetRev, no water),
+  userMeals.service (portion/chip/history helpers). 117 tests in the 5 suites
+  run; coverage on changed files ≥ 90% (branches: container 90.9,
+  presenter 92, quick actions 93.3 with AddToMeal, meal log 100).
+- **Checks:** jest on the 5 changed/affected suites, oxlint 0 errors, prettier
+  on changed files. Mobile typecheck has only the local env errors
+  (`stream-chat`, `expo-screen-orientation` not installed in this
+  checkout's node_modules); none in changed files.
+- **Visual:** web harness before/after + canvas frames in the audit scratchpad
+  (`audit/fixes/PER-172/`). Unverified on device/staging.
+
 ### 2026-12-04 — One shared screen background with the canvas glow ([PER-167](https://linear.app/evans-software-solutions/issue/PER-167); branch `claude/per-167-shared-screen-glow`)
 
 Mobile only (`packages/mobile`). No backend, migration, native, new-package or
