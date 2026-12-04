@@ -1,54 +1,43 @@
 # Project memory · persistence-backend-sst
 
-### 2026-12-04 — Coach web: client header and Overview match K2a ([PER-203](https://linear.app/evans-software-solutions/issue/PER-203); branch `claude/per-203-client-header-overview`)
+### 2026-12-04 — Athlete You, History and Recap match Y1/Y2/Y4 ([PER-183](https://linear.app/evans-software-solutions/issue/PER-183); branch `claude/per-183-you-history-recap`)
 
-Web (`packages/web/src/coach`) plus one additive backend field. No
-migration, no new endpoint, no mobile change. Canvas is the source of truth
-(Brad, 2 Dec); Brad's 3 Dec rules kept (per-area adherence, no programme
-dates, no Regenerate).
+Mobile only (`packages/mobile`). No backend, endpoint, SQL migration, native
+or new-package change. Canvas is the source of truth (Brad, 2 Dec); no
+per-screen glow and no opaque `$bg` root.
 
-- **Backend:** `GET /trainers/me/clients/:clientId` → `data.client.clientSince`
-  (the relationship's `activated_at`, ISO, scoped to this coach). Additive
-  on `ClientDetailHeader`; mobile ignores it.
-- **Header (all tabs):** "Age 27 · 181 cm · Lean bulk week 6 of 12 · client
-  since Aug · active 2h ago" (`clients/header.ts`; age/height/since from the
-  shared Client Detail query key). Message · Schedule · **Assign**
-  (`AssignFromClient.tsx` → pick a programme → PER-152 Assign dialog with
-  the client picked, same as the Training tab's "+ Assign"). Check-ins tab
-  shows the unreviewed count ("Check-ins 1", `aria-label` "Check-ins, 1 new").
-- **This week band:** hairline stat strip, not tiles (CSS only). Still one
-  cell per tracked area; extra cells stay with PER-222.
-- **AI summary (Overview place only):** violet title, "Updated 3h ago",
-  sentence-case labels, "Ask Sam" → the client's Messages tab. No
-  Regenerate. C8a row unchanged.
-- **Programmes card:** "Programmes · N" + Assign, bold names, "Week 6 of 12 ·
-  next Upper B" (no weekday/time: rule 2), progress bar on the first.
-  `useClientProgrammes` reuses the Library query keys (same reads as the
-  Training tab; `ClientProgrammesContainer` left untouched).
-- **Training · last 7 days:** "2/4 sessions · 9.1 t", M–S circles (violet
-  trained, gold record), then PER-142's map in a new compact `overview`
-  place (top 3, no tabs/carousel, gold "3 PRs · …" line). The separate
-  Muscles section is gone from Overview; `MusclesView` drops
-  `trainingHref`. The map hides only when the week is known to be empty.
-- **Body:** "+0.4 · on pace" / "behind pace" pill (`paceOf`: this week's
-  change carried to the goal's target date reaches the target, or within
-  0.5 kg), cyan weight sparkline with dashed target, body fat, target.
-  `bodyView`'s week change now looks back 7 full days so a weekly weigh-in
-  counts.
-- **Links:** violet 12.5px on every card (`.persistence-coach a` was
-  overriding `.lk`; scoped fix under `[data-frame="client-overview"]`).
-  Body / Habits / Notes link only when the tab is in `WEB_TABS` (PER-218
-  adds them; they then appear without more work).
-- **Colours:** habit counts green ≥6/7, amber ≤3/7; a check-in answer that
-  dropped since last time is amber.
-- **Photos:** tiles `min(82px, (100% − 16px) / 3)` × 108, radius 12 — no
-  overflow.
-- **Left alone:** Nutrition · last 7 days (PER-219), Expected this week
-  (PER-221), band extra cells (PER-222), Body/Habits/Notes tabs (PER-218),
-  other tabs.
-- **Tests:** new `clientOverviewK2a.test.tsx`; updated clientFrames,
-  clientSections, training, aiSummary, checkins, clientProgrammes, edges;
-  core `clientDetailRepository.test.ts`.
+- **You (Y1):** coaches, then "Have a coach's code?" only. The "Request
+  sent to X — awaiting acceptance" and "N pending requests · Review" rows
+  are gone, with their props (`pendingRequestCount`,
+  `myPendingCoachRequests`, `onOpenRequests`) and the container's
+  computation. Incoming requests are still reached from their notification
+  (`persistencemobile://requests` → `/(app)/requests`); a request the
+  athlete sent no longer shows anywhere on the phone.
+- **Top lifts (Y1c):** no empty state. With no lifts in the last 7 days the
+  whole section (heading and list) is hidden.
+- **History (Y2):** the selected day is the canvas ring: a 2pt cyan ring on a
+  44pt circle, its opening painted `$bg` so the 36pt day has a 2pt gap
+  (canvas `box-shadow: 0 0 0 2px #0a0b12, 0 0 0 4px #22d3ee`). The coverage
+  line ("This phone keeps your history from …") is gone.
+- **Recap (Y4):** the coverage line ("From …, when this phone started
+  keeping your history.") is gone.
+- **Effort chip (Y2b):** `WorkoutSession.rating?` (1-10). The summary
+  screen saves the rating screen's effort with the finished workout's
+  training-log entry (`training_log.payload` is JSON, so no SQL migration).
+  `HistoryWorkoutContainer` passes it (`effortOf`, whole 1-10 only) to the
+  carousel and Workout details, which already draw "Effort 8/10 · Hard".
+  The server already stores it (`difficulty_ranking`, from the bulk record)
+  but `GET /users/me/history?date=` doesn't return it, so a workout read
+  from the server, or logged before this change, shows no chip.
+- **Tests:** presenter tests for no request rows, no lifts → no section, the
+  ring's style, no coverage lines; container tests for the rating kept in
+  the log and passed to both Y2b views, `effortOf`. Coverage on changed
+  files ≥ 92% branches, 100% lines (SessionSummaryContainer 98.9% lines).
+- **Checks:** jest on the eight affected files only (`--maxWorkers=2`),
+  mobile typecheck, oxlint on changed files (0), prettier on changed files.
+  Full suite not run (memory).
+- **Unverified:** device check. Screens rendered with the web harness.
+
 ### 2026-12-04 — Coach iPhone Today matches C2b ([PER-186](https://linear.app/evans-software-solutions/issue/PER-186); branch `claude/per-186-coach-today-c2b`)
 
 Mobile only (`packages/mobile`). No backend, endpoint, migration, native or

@@ -67,6 +67,13 @@ export type WorkoutSession = {
    * (coach) user.
    */
   withClient?: SessionClientRef | null;
+  /**
+   * The 1-10 effort from the rating screen. Kept only on the phone's
+   * training log entry (the JSON payload, no column) so History's Y2b
+   * totals page can show "Effort 8/10 · Hard" (PER-183). The server gets
+   * it as `difficultyRanking` in the bulk record.
+   */
+  rating?: number | null;
 };
 
 export type SessionExercise = {

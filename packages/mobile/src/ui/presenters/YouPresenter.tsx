@@ -51,7 +51,8 @@ import {
  * Seams owned by other tickets:
  * - `coaches` — APP-A3 (PER-126): several coaches from the cached
  *   `GET /users/me/coaching`; a row opens that coach in the Coach tab.
- *   Coach requests stay under the list (Brad, 23 Nov).
+ *   The canvas draws the coaches, then "Have a coach's code?"; coach
+ *   requests are reviewed from their notification (PER-183).
  * - `gallery` — APP-F1 (PER-137): the latest set's three photos ("Gallery ·
  *   25 Oct", See all → Y3; a tile → Y3c). With no photos yet: "Gallery",
  *   three empty grey blocks and "Add today's photos". Null hides it.
@@ -62,11 +63,6 @@ export type YouCoach = {
   initials: string;
   name: string;
   subtitle: string;
-};
-
-export type YouPendingCoachRequest = {
-  relationshipId: string;
-  trainerName: string;
 };
 
 export type YouBadge = {
@@ -109,9 +105,6 @@ export type YouSteps = {
 export type YouPresenterProps = {
   initials: string;
   coaches: readonly YouCoach[];
-  /** Coach requests the athlete can review (kept until APP-A3 re-homes them). */
-  pendingRequestCount: number;
-  myPendingCoachRequests: readonly YouPendingCoachRequest[];
   gallery: YouGallery | null;
   badges: readonly YouBadge[];
   muscles: YouMuscles;
@@ -130,7 +123,6 @@ export type YouPresenterProps = {
   onOpenDrawer(): void;
   onOpenSettings(): void;
   onOpenCoach?: (id: string) => void;
-  onOpenRequests(): void;
   onOpenAcceptInvite(): void;
   onOpenBadges(): void;
   onOpenWeight(): void;
@@ -275,24 +267,17 @@ export function YouPresenter(p: YouPresenterProps) {
           />
         </View>
 
-        <SectionHead title="Top lifts · last 7 days" />
-        <View marginTop={4} testID="you-top-lifts">
-          {p.topLifts.length ? (
-            p.topLifts.map((l) => (
-              <LiftRow key={l.key} lift={l} testID={`you-lift-${l.rank}`} />
-            ))
-          ) : (
-            <Text
-              fontFamily="$body"
-              fontSize={13}
-              color="$text3"
-              paddingVertical={10}
-              testID="you-top-lifts-empty"
-            >
-              No lifts in the last 7 days.
-            </Text>
-          )}
-        </View>
+        {/* The canvas draws no empty state: no lifts, no section (PER-183). */}
+        {p.topLifts.length > 0 && (
+          <>
+            <SectionHead title="Top lifts · last 7 days" />
+            <View marginTop={4} testID="you-top-lifts">
+              {p.topLifts.map((l) => (
+                <LiftRow key={l.key} lift={l} testID={`you-lift-${l.rank}`} />
+              ))}
+            </View>
+          </>
+        )}
 
         <Pressable
           onPress={p.onOpenRecap}
@@ -368,31 +353,6 @@ function Coaching(p: YouPresenterProps) {
             testID={`you-coach-${c.id}`}
           />
         ))}
-        {p.myPendingCoachRequests.map((r) => (
-          <NavRow
-            key={r.relationshipId}
-            title={`Request sent to ${r.trainerName} — awaiting acceptance`}
-            testID={`you-pending-coach-request-${r.relationshipId}`}
-          />
-        ))}
-        {p.pendingRequestCount > 0 && (
-          <NavRow
-            title={
-              p.pendingRequestCount === 1
-                ? "1 pending request"
-                : `${p.pendingRequestCount} pending requests`
-            }
-            subtitle="A coach wants to connect with you."
-            trailing={
-              <Chip
-                label="Review"
-                onPress={p.onOpenRequests}
-                testID="you-trainer-review"
-              />
-            }
-            testID="you-trainer-pending"
-          />
-        )}
         <NavRow
           title="Have a coach's code?"
           subtitle="Enter it or scan their QR"

@@ -204,6 +204,24 @@ describe("SessionSummaryContainer", () => {
     expect(storage.getTrainingLogEntry("user-1", "local-1")?.name).toBe(
       "Push Day",
     );
+    // No rating handed over: none is kept.
+    expect(storage.getTrainingLogEntry("user-1", "local-1")).not.toHaveProperty(
+      "rating",
+    );
+  });
+
+  it("keeps the effort with the logged workout for History's Y2b (PER-183)", async () => {
+    mockUseLocalSearchParams.mockReturnValue({ rating: "8" });
+    const storage = new InMemoryStorageAdapter();
+    seedActive(storage);
+    const live = storage.getLatestSession("user-1")!;
+    storage.cacheActiveSession("user-1", {
+      ...live,
+      status: "completed",
+      completedAt: "2026-05-05T11:00:00.000Z",
+    });
+    await renderSummary(storage);
+    expect(storage.getTrainingLogEntry("user-1", "local-1")?.rating).toBe(8);
   });
 
   it("never logs a workout that isn't finished", async () => {
