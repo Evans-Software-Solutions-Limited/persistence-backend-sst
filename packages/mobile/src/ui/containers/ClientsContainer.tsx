@@ -34,10 +34,8 @@ import { inviteLine } from "@/ui/containers/coachClients/InvitedClientContainer"
 import { coachClientRoutes } from "@/ui/containers/coachClients/routes";
 import { CLIENT_THREAD_PREFIX } from "@/application/notifications/chatPushRoute";
 import { color } from "@/ui/theme/tokens";
-import {
-  ClientsListPresenter,
-  type ClientSegment,
-} from "@/ui/presenters/coach/ClientsListPresenter";
+import { ClientsListPresenter } from "@/ui/presenters/coach/ClientsListPresenter";
+import type { ClientFilter } from "@/domain/services/clientRoster.service";
 import { ClientMusclesContainer } from "@/ui/containers/coachTraining/ClientMusclesContainer";
 import { ClientWeeklySummaryContainer } from "@/ui/containers/coachClients/ClientWeeklySummaryContainer";
 
@@ -53,7 +51,7 @@ import { ClientWeeklySummaryContainer } from "@/ui/containers/coachClients/Clien
  *    with the athlete escape, never the paywall (PER-77).
  *  - `useFeatureGate('trainer_clients')` denies → paywall card.
  *  - Allowed → the live roster: cache-first `useGetTrainerClients()` wired into
- *    <ClientsListPresenter> with local search + segmented-filter state.
+ *    <ClientsListPresenter> with local search + filter-pill state.
  *
  * The header `+` opens Add client (PER-125, canvas C11f: Who · Set up ·
  * Invite); invited clients show in their own section above the roster and
@@ -62,9 +60,10 @@ import { ClientWeeklySummaryContainer } from "@/ui/containers/coachClients/Clien
  *
  * Coach Mode Phase 8 (invite/QR): a `clientId` search param (from the
  * redeem-notification deep link `persistencemobile://clients?clientId=…`)
- * defaults the segment to "All" so the just-joined (client-initiated
- * pending) client is visible rather than hidden by the default "Active"
- * filter — no scroll-to, just don't hide it. Accept/decline for those rows
+ * resets the filter to "All" so the just-joined (client-initiated pending)
+ * client is visible rather than hidden by another pill — no scroll-to, just
+ * don't hide it. PER-188 (C8c): the filter pills replace the old Active /
+ * All / Archive control; "All" (the default) shows pending clients too. Accept/decline for those rows
  * is wired to `useRespondToClientRequest`; a successful accept/decline
  * refreshes the roster (mirrors `onInvite`'s refresh-on-success pattern). A
  * 402 at coach-accept (client-seat cap) reuses the SAME no-seats alert copy
@@ -85,9 +84,7 @@ export function ClientsContainer() {
 
   const { clientId } = useLocalSearchParams<{ clientId?: string }>();
   const [searchQuery, setSearchQuery] = useState("");
-  const [segment, setSegment] = useState<ClientSegment>(
-    clientId ? "All" : "Active",
-  );
+  const [filter, setFilter] = useState<ClientFilter>("all");
   const [pendingActionIds, setPendingActionIds] = useState<Set<string>>(
     new Set(),
   );
@@ -95,11 +92,11 @@ export function ClientsContainer() {
   const refreshRoster = roster.refresh;
 
   // A deep-linked clientId (from the redeem-notification tap) must surface the
-  // just-joined PENDING client — which only shows under the "All" segment. The
-  // useState initializer above only fires on first mount; the Clients tab stays
-  // mounted, so a tap while already on it updates `clientId` reactively but not
-  // the segment. Sync it here so the affordance appears on the common
-  // already-mounted path too (Phase 8 — Inspector Brad).
+  // just-joined PENDING client — which only shows under the "All" pill. The
+  // Clients tab stays mounted, so a tap while already on it (with another pill
+  // selected) updates `clientId` reactively but not the filter. Reset it here
+  // so the affordance appears on the already-mounted path too (Phase 8 —
+  // Inspector Brad).
   //
   // Also refresh the roster here (QA-14b): a client who joined by code
   // arrives at this deep link via a push notification while the Clients tab
@@ -109,7 +106,7 @@ export function ClientsContainer() {
   // tapped through to see.
   useEffect(() => {
     if (!clientId) return;
-    setSegment("All");
+    setFilter("all");
     void refreshRoster();
   }, [clientId, refreshRoster]);
 
@@ -120,7 +117,7 @@ export function ClientsContainer() {
   );
 
   // Client-slot cap (mirrors the backend trainer_clients gate). Drives the
-  // "N of M slots used" line, the disabled invite, and the no-seats warning.
+  // "N OF M SEATS" eyebrow, the disabled invite, and the no-seats warning.
   const subscription = subQuery.data ?? null;
   const seat = useMemo(
     () => computeClientSeatVerdict(subscription, activeCount),
@@ -310,8 +307,8 @@ export function ClientsContainer() {
       activeCount={activeCount}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
-      segment={segment}
-      onSegmentChange={setSegment}
+      filter={filter}
+      onFilterChange={setFilter}
       isLoading={
         (roster.isRefreshing || (roster.isStale && roster.error === null)) &&
         roster.data === null
@@ -323,7 +320,6 @@ export function ClientsContainer() {
       onOpenClient={onOpenClient}
       onSwitchToAthlete={onSwitchToAthlete}
       clientLimit={seat.limit}
-      slotsUsed={seat.used}
       atCap={seat.atCap}
       onUpgrade={onUpgrade}
       onAcceptClient={onAcceptClient}
