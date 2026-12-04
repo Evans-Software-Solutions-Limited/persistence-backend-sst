@@ -344,7 +344,7 @@ export type AiFoodItem = {
   proteinG: number;
   carbsG: number;
   fatG: number;
-  /** 0..1 — confidence < 0.7 renders default-unticked in the draft card. */
+  /** 0..1 — the draft row reads "Likely" at 0.7 or more, else "Check this". */
   confidence: number;
 };
 

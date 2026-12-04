@@ -1,10 +1,19 @@
 import { useCallback, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";
-import { rescaleAiFoodItem, sumKeptAiItemsKcal } from "@/domain/services";
+import {
+  foodOwnServing,
+  isPer100Unit,
+  rescaleAiFoodItem,
+  scaleFoodMacros,
+  sumKeptAiItemsKcal,
+} from "@/domain/services";
 import { loggedAtNoonUtc } from "@/shared/utils";
 import { useFuelSheets } from "@/state/fuel-sheets";
-import type { AiEstimate, MealSlot } from "@/domain/models/nutrition";
-import type { AiDraftItem } from "@/ui/presenters/AiDraftConfirmPresenter";
+import type { AiEstimate, Food, MealSlot } from "@/domain/models/nutrition";
+import {
+  roundPortion,
+  type AiDraftItem,
+} from "@/ui/presenters/AiDraftConfirmPresenter";
 import { useLogEntry } from "./useLogEntry";
 
 /**
@@ -22,25 +31,124 @@ import { useLogEntry } from "./useLogEntry";
  * Each entry is flagged `aiEstimated: true` with the item's own
  * `aiConfidence`, so AI-estimated rows stay distinguishable from manual ones.
  *
+ * PER-175 (canvas N2b): every food the AI found starts in the draft, "check
+ * this" ones too (the button reads "Log 3 · 498 kcal"). There is no checkbox:
+ * a portion typed down to 0 drops the food from the log. "Add missing" appends
+ * a food picked from search (`addFood`); it logs as that food (`foodId`), not
+ * as an AI estimate.
+ *
  * Implements: specs/13-nutrition-tracking/design.md § Revised 2026-07-03
  *             › Mobile flow (SnapAISheet)
  */
 
-const CONFIDENCE_AUTO_TICK_THRESHOLD = 0.7;
-
 export function draftItemsFromEstimate(estimate: AiEstimate): AiDraftItem[] {
-  return estimate.foods.map((f) => ({
-    ...f,
-    on: f.confidence >= CONFIDENCE_AUTO_TICK_THRESHOLD,
-  }));
+  return estimate.foods.map((f) => {
+    if (f.estimatedGrams > 0) return { ...f, on: true };
+    // No gram estimate (a drink, say): portion it by the AI's own count and
+    // unit, or, with no count either, keep the AI's kcal as given.
+    if (f.quantity > 0) return { ...f, on: true, byQuantity: true };
+    return { ...f, on: true, fixedKcal: true };
+  });
+}
+
+/** A typed portion as the chip shows it (see `roundPortion`). */
+const portionAsShown = roundPortion;
+
+/** An item's kcal and macros times `ratio`, rounded. */
+function scaledMacros(item: AiDraftItem, ratio: number) {
+  return {
+    kcal: Math.round(item.kcal * ratio),
+    proteinG: Math.round(item.proteinG * ratio),
+    carbsG: Math.round(item.carbsG * ratio),
+    fatG: Math.round(item.fatG * ratio),
+  };
+}
+
+/**
+ * The draft row after a portion is typed, always from the ORIGINAL item
+ * (`basis`) so edits never drift and 0 is recoverable. The portion is kept
+ * as the chip shows it, so what is logged matches what is on screen.
+ */
+export function withPortion(basis: AiDraftItem, typed: number): AiDraftItem {
+  if (basis.foodId && basis.foodBasis) {
+    const amount = portionAsShown(typed, basis.portionUnit ?? "g");
+    // The servings the log stores, from the food's own size: unrounded, so
+    // 1.25 of a 2-half bagel logs 0.625 servings, not 0.63.
+    const quantity = amount / basis.foodBasis.size;
+    return {
+      ...basis,
+      // As the server derives them: the food's macros times the servings.
+      ...scaledMacros({ ...basis, ...basis.foodBasis }, quantity),
+      estimatedGrams: amount,
+      quantity,
+      on: amount > 0,
+    };
+  }
+  if (basis.byQuantity) {
+    const amount = portionAsShown(typed, basis.unit);
+    return {
+      ...basis,
+      ...scaledMacros(basis, amount / basis.quantity),
+      quantity: amount,
+      on: amount > 0,
+    };
+  }
+  const grams = portionAsShown(typed, "g");
+  if (basis.fixedKcal) {
+    // No basis to scale from: the AI's kcal stands, and the row says so.
+    return { ...basis, estimatedGrams: grams, on: grams > 0 };
+  }
+  return { ...basis, ...rescaleAiFoodItem(basis, grams), on: grams > 0 };
+}
+
+/**
+ * A food picked through "Add missing", as a draft row at the food's own
+ * serving (PER-100: the serving the search row showed). The portion is in the
+ * food's own unit ("g", "ml", or e.g. "slice"), and `quantity` is the number of
+ * the food's macro bases that portion holds — the `servings` the log stores.
+ * The serving is rounded as the chip shows it (whole g/ml, else 2 decimals)
+ * and `quantity` follows it, so the logged servings match the screen.
+ */
+export function draftItemFromFood(food: Food): AiDraftItem {
+  const hasSize = food.servingSize > 0;
+  const size = hasSize ? food.servingSize : 100;
+  const multiplier = foodOwnServing(food).multiplier;
+  const massOrVolume = isPer100Unit(food.servingUnit);
+  const unit = massOrVolume
+    ? food.servingUnit.trim().toLowerCase()
+    : hasSize
+      ? food.servingUnit.trim()
+      : "g";
+  const amount = portionAsShown(size * multiplier, unit);
+  const quantity = amount / size;
+  return {
+    name: food.name,
+    quantity,
+    unit,
+    estimatedGrams: amount,
+    ...scaleFoodMacros(food, quantity),
+    confidence: 1,
+    on: true,
+    foodId: food.id,
+    portionUnit: unit,
+    foodBasis: {
+      size,
+      kcal: food.kcal,
+      proteinG: food.proteinG,
+      carbsG: food.carbsG,
+      fatG: food.fatG,
+    },
+  };
 }
 
 export type UseAiDraftItems = {
   items: AiDraftItem[];
   setItems: (items: AiDraftItem[]) => void;
   totalKcal: number;
-  onToggleItem: (index: number) => void;
+  /** Type a portion; 0 drops the item from the log. */
   onEditGrams: (index: number, grams: number) => void;
+  /** "Add missing": append a food picked from search. */
+  addFood: (food: Food) => void;
   /** True while a confirm is in flight — thread into the Add button's
    * `disabled` so a double-tap can't log the draft twice. */
   confirming: boolean;
@@ -74,18 +182,17 @@ export function useAiDraftItems(): UseAiDraftItems {
     setItemsState(next);
   }, []);
 
-  const onToggleItem = useCallback((index: number) => {
-    setItemsState((prev) =>
-      prev.map((it, i) => (i === index ? { ...it, on: !it.on } : it)),
-    );
+  const addFood = useCallback((food: Food) => {
+    const item = draftItemFromFood(food);
+    originalsRef.current = [...originalsRef.current, item];
+    setItemsState((prev) => [...prev, item]);
   }, []);
 
   const onEditGrams = useCallback((index: number, grams: number) => {
     setItemsState((prev) =>
       prev.map((it, i) => {
         if (i !== index) return it;
-        const basis = originalsRef.current[index] ?? it;
-        return { ...rescaleAiFoodItem(basis, grams), on: it.on };
+        return withPortion(originalsRef.current[index] ?? it, grams);
       }),
     );
   }, []);
@@ -103,6 +210,17 @@ export function useAiDraftItems(): UseAiDraftItems {
         );
         const loggedAt = loggedAtNoonUtc(activeDate);
         for (const item of kept) {
+          if (item.foodId) {
+            // Picked from search: log the food itself; the server derives
+            // the macros from it, as for any searched food.
+            await logEntry.mutate({
+              foodId: item.foodId,
+              mealSlot: slot,
+              servings: item.quantity,
+              loggedAt,
+            });
+            continue;
+          }
           await logEntry.mutate({
             mealSlot: slot,
             servings: 1,
@@ -131,8 +249,8 @@ export function useAiDraftItems(): UseAiDraftItems {
     items,
     setItems,
     totalKcal: sumKeptAiItemsKcal(items),
-    onToggleItem,
     onEditGrams,
+    addFood,
     confirming,
     confirm,
   };

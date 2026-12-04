@@ -357,7 +357,6 @@ export function QuickAddSheetContainer() {
       describeError={describeError}
       onSubmitDescribe={() => void onSubmitDescribe()}
       describeItems={describeDraft.items}
-      onToggleDescribeItem={describeDraft.onToggleItem}
       onEditDescribeGrams={describeDraft.onEditGrams}
       describeTotalKcal={describeDraft.totalKcal}
       describeAdded={describeAdded}
