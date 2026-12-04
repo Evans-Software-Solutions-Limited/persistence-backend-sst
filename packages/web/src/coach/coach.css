@@ -2159,3 +2159,35 @@ input.pick {
 .persistence-coach li[data-state="rest"] .rw-n {
   color: var(--faint);
 }
+
+/* PER-224: "Priya this week" beside the Messages thread (C6a). */
+.persistence-coach .chat-week {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.persistence-coach .chat-week .eb {
+  margin: 0 0 8px;
+}
+.persistence-coach .chat-week .kv {
+  padding: 8px 0;
+  font: 400 13px var(--font);
+}
+.persistence-coach .chat-week .kv span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.persistence-coach .chat-week .kv b {
+  flex: none;
+  max-width: 62%;
+  overflow-wrap: anywhere;
+}
+.persistence-coach .chat-week .kv b[data-tone="warn"] {
+  color: #fbbf24;
+}
+.persistence-coach .chat-week .kv b[data-tone="bad"] {
+  color: var(--red);
+}
