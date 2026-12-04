@@ -9,6 +9,7 @@ import {
   within,
 } from "@testing-library/react";
 import { QueryClient } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router";
 import { CoachApiError } from "../api/coachApi";
 import { ClientPage } from "../clients/ClientPage";
 import { ClientsListContainer } from "../clients/ClientsListContainer";
@@ -126,7 +127,12 @@ describe("AiSummaryView (presenter)", () => {
     expect(
       screen.getByRole("heading", { name: "AI weekly summary · 21–27 Oct" }),
     ).toBeTruthy();
-    expect(screen.getByText("Week 6 of 12 · updated 3h ago")).toBeTruthy();
+    // PER-203 (K2a): a violet title and "Updated 3h ago" alone.
+    expect(
+      screen.getByRole("heading", { name: "AI weekly summary · 21–27 Oct" })
+        .className,
+    ).toBe("ai-sum-title");
+    expect(screen.getByText("Updated 3h ago")).toBeTruthy();
     expect(screen.getByText(READY.headline!)).toBeTruthy();
     const list = screen.getByRole("list", { name: "How Sam did, by area" });
     const items = within(list).getAllByRole("listitem");
@@ -148,6 +154,46 @@ describe("AiSummaryView (presenter)", () => {
     ).toBeTruthy();
     // No Generate or Regenerate button (Brad, 29 Nov).
     expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("Overview: 'Ask Sam' opens the message thread, beside the ask (K2a)", () => {
+    render(
+      <MemoryRouter>
+        <div className="persistence-coach">
+          <AiSummaryView
+            place="overview"
+            state={{ kind: "ready", summary: READY, offlineAsOf: null }}
+            clientFirst="Sam"
+            now={NOW}
+            onRetry={vi.fn()}
+            askHref="/coach/clients/c1/messages"
+          />
+        </div>
+      </MemoryRouter>,
+    );
+    expect(
+      screen.getByRole("link", { name: "Ask Sam" }).getAttribute("href"),
+    ).toBe("/coach/clients/c1/messages");
+    expect(screen.getByText("Worth a check-in:")).toBeTruthy();
+    // Still no Generate or Regenerate button (PER-156).
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("the C8a row never shows Ask, even with a link", () => {
+    render(
+      <MemoryRouter>
+        <AiSummaryView
+          place="row"
+          state={{ kind: "ready", summary: READY, offlineAsOf: null }}
+          clientFirst="Sam"
+          now={NOW}
+          onRetry={vi.fn()}
+          askHref="/coach/clients/c1/messages"
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole("link", { name: "Ask Sam" })).toBeNull();
+    expect(screen.getByText("Worth a check-in:")).toBeTruthy();
   });
 
   it("Overview ready without a programme says 'Updated'", () => {
@@ -299,6 +345,9 @@ describe("AiSummaryContainer", () => {
     expect(await screen.findByText(READY.headline!)).toBeTruthy();
     expect(aiSummary.summary).toHaveBeenCalledWith(CLIENT_ID);
     expect(screen.getByText("Worth a check-in:")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Ask Sam" }).getAttribute("href"),
+    ).toBe(`/coach/clients/${CLIENT_ID}/messages`);
   });
 
   it("shows loading while the first read is out", async () => {

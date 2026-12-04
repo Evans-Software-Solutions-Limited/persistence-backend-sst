@@ -107,6 +107,10 @@ export interface ClientDetailHeader {
    *  (device-QA follow-up: coach edit-targets water field should follow the
    *  client's unit, not the coach's). Null when unset/unresolved. */
   preferredUnits: "metric" | "imperial" | null;
+  /** PER-203: when coaching with THIS coach began (the relationship's
+   *  `activated_at`, ISO), for the web header's "client since Aug". Null
+   *  when unset. */
+  clientSince: string | null;
 }
 
 export interface ClientDetailThisWeek {
