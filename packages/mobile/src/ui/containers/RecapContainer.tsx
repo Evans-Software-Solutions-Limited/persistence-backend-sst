@@ -27,7 +27,6 @@ import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { RecapPresenter, type RecapPage } from "@/ui/presenters/RecapPresenter";
 import {
-  dayMonth,
   hoursMinutes,
   liftRows,
   volumeShort,
@@ -225,7 +224,6 @@ export function RecapContainer({
   // Ask the server (BE-H1) when the period or the one before it starts
   // before the phone's log.
   const partial = needsRemote(log.since, previousRecapWindow(period, now).from);
-  const currentPartial = needsRemote(log.since, recapWindow(period, now).from);
   const periodSessions = useMemo(() => {
     const w = recapWindow(period, now);
     return sessionsBetween(log.sessions, w.from, w.to);
@@ -253,8 +251,7 @@ export function RecapContainer({
     partial && remoteState?.period === period ? remoteState.data : null;
   // The server's recap is used only when it counts every workout the phone
   // holds for the period (one still queued would otherwise vanish). The
-  // coverage note and the comparison follow whether it was USED, not
-  // whether one arrived.
+  // comparison follows whether it was USED, not whether one arrived.
   const usedRecap =
     remoteRecap && userId && serverHolds(remoteRecap.sessionIds, periodSessions)
       ? remoteRecap
@@ -296,11 +293,6 @@ export function RecapContainer({
       period={period}
       pages={pages}
       gender={gender}
-      coverageNote={
-        currentPartial && !remoteOk && log.since
-          ? `From ${dayMonth(log.since)}, when this phone started keeping your history.`
-          : null
-      }
       onPeriod={setPeriod}
       onClose={() => router.back()}
       onShare={(page) => {

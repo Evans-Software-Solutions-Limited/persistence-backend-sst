@@ -1,54 +1,42 @@
 # Project memory · persistence-backend-sst
 
-### 2026-12-04 — Coach iPhone Clients list matches C8c ([PER-188](https://linear.app/evans-software-solutions/issue/PER-188); branch `claude/per-188-coach-clients-list`)
+### 2026-12-04 — Athlete You, History and Recap match Y1/Y2/Y4 ([PER-183](https://linear.app/evans-software-solutions/issue/PER-183); branch `claude/per-183-you-history-recap`)
 
-Mobile (`packages/mobile`) plus one additive roster field in core. No
-migration, endpoint, native or new-package change. Canvas is the source of
-truth (Brad, 2 Dec); no per-screen glow and no opaque `$bg` root.
+Mobile only (`packages/mobile`). No backend, endpoint, SQL migration, native
+or new-package change. Canvas is the source of truth (Brad, 2 Dec); no
+per-screen glow and no opaque `$bg` root.
 
-- **Backend:** `GET /trainers/me/clients` items gain `checkIn: { state:
-  "toReview" | "overdue" | "reviewed", at } | null`
-  (`coaching/forms/rosterCheckIns.ts`). One query over this coach's
-  `coach_form_requests` ⟕ `coach_form_responses` on each ACTIVE client's
-  current relationship (no `on_end`, no cancelled). Rules: an unreviewed
-  answer → toReview (newest submit); else the newest request past due and not
-  done (pending or missed) → overdue (`at` = due); else newest reviewed answer
-  → reviewed; else null. Pending clients get null. Built once for PER-226 (web
-  Clients) too. `programEndDate` already existed.
-- **Header:** eyebrow "14 OF 20 SEATS" (`seatsEyebrow`; "N ACTIVE" when
-  uncapped), 34/800 "Clients", 44px round violet "+". The "N of M client
-  slots used" line is gone; the at-cap warning card stays (a state).
-- **Filters:** search first, then one sideways row of pills with counts
-  (reuses the coach Today `Chip`): All · Need attention · To review · Ending.
-  Summary chips, Active/All/Archive, "Sorted by · Adherence" and the legend
-  are removed. "All" (default) includes pending clients; a deep-linked
-  `clientId` resets to All. Need attention = active and (training area
-  `behind` or check-in overdue) — per area, never blended (Brad, 3 Dec); old
-  payloads without areas fall back to band/MISSED. Ending = programme ends
-  today..14 days. Counts are over the whole roster.
-- **Rows:** flat on the background with `$border` hairlines (no Card, no
-  side padding); name 15/500; subtitle is the programme line only (no "2h
-  ago"; "No programme" when none); violet / red / grey check-in line
-  ("Sun · to review", "Today · to review", "Overdue 3 d", "Sun · reviewed").
-  Logic in `domain/services/clientRoster.service.ts`.
-- **Tests:** core `rosterCheckIns.test.ts` (pure) + a forms PGlite
-  integration block (to review → reviewed, overdue, coach scoping); handler
-  test pins `checkIn` merge; adherence/coaching contract tests allow the new
-  field. Mobile: service test (100%), ClientRow / ClientsListPresenter /
-  ClientsContainer / rowMemo / ClientFrames / sharedScreenGlow updated.
-  Coverage on changed files: service 100%, ClientRow 100% lines / 98%
-  branches, presenter 100% / 94%, container 100% lines / 83% branches (the
-  uncovered branches are untouched code), `rosterCheckIns.ts` 100% / 94%.
-- **Checks:** core vitest on the six affected files, core tsc + oxlint;
-  mobile jest on the affected files (`--maxWorkers=2`), mobile tsc + oxlint (0
-  errors), prettier on changed files. Full suites not run (memory).
-  `ClientsContainer.test.tsx` run alone doesn't exit without `--forceExit`
-  (an open handle, pre-existing); all its tests pass.
-- **Not done / for Brad:** the canvas programmes line joins two plans
-  ("Lean bulk · wk 6/12 + Mobility · wk 2/4"); the roster still sends one
-  `programLabel`. Adherence figures stay white (canvas greens/ambers them);
-  avatars keep the gradient ring (canvas: flat tinted circles). The
-  `AdherenceLegend` component is now unused. Device check not done.
+- **You (Y1):** coaches, then "Have a coach's code?" only. The "Request
+  sent to X — awaiting acceptance" and "N pending requests · Review" rows
+  are gone, with their props (`pendingRequestCount`,
+  `myPendingCoachRequests`, `onOpenRequests`) and the container's
+  computation. Incoming requests are still reached from their notification
+  (`persistencemobile://requests` → `/(app)/requests`); a request the
+  athlete sent no longer shows anywhere on the phone.
+- **Top lifts (Y1c):** no empty state. With no lifts in the last 7 days the
+  whole section (heading and list) is hidden.
+- **History (Y2):** the selected day is the canvas ring: a 2pt cyan ring on a
+  44pt circle, its opening painted `$bg` so the 36pt day has a 2pt gap
+  (canvas `box-shadow: 0 0 0 2px #0a0b12, 0 0 0 4px #22d3ee`). The coverage
+  line ("This phone keeps your history from …") is gone.
+- **Recap (Y4):** the coverage line ("From …, when this phone started
+  keeping your history.") is gone.
+- **Effort chip (Y2b):** `WorkoutSession.rating?` (1-10). The summary
+  screen saves the rating screen's effort with the finished workout's
+  training-log entry (`training_log.payload` is JSON, so no SQL migration).
+  `HistoryWorkoutContainer` passes it (`effortOf`, whole 1-10 only) to the
+  carousel and Workout details, which already draw "Effort 8/10 · Hard".
+  The server already stores it (`difficulty_ranking`, from the bulk record)
+  but `GET /users/me/history?date=` doesn't return it, so a workout read
+  from the server, or logged before this change, shows no chip.
+- **Tests:** presenter tests for no request rows, no lifts → no section, the
+  ring's style, no coverage lines; container tests for the rating kept in
+  the log and passed to both Y2b views, `effortOf`. Coverage on changed
+  files ≥ 92% branches, 100% lines (SessionSummaryContainer 98.9% lines).
+- **Checks:** jest on the eight affected files only (`--maxWorkers=2`),
+  mobile typecheck, oxlint on changed files (0), prettier on changed files.
+  Full suite not run (memory).
+- **Unverified:** device check. Screens rendered with the web harness.
 
 ### 2026-12-04 — Coach iPhone Today matches C2b ([PER-186](https://linear.app/evans-software-solutions/issue/PER-186); branch `claude/per-186-coach-today-c2b`)
 
