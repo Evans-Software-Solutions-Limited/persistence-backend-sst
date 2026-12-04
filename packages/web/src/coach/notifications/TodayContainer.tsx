@@ -13,6 +13,7 @@ import {
   shortTime,
   stripCells,
   todayFilterCounts,
+  weekRows,
   whoHref,
   whoOf,
   withoutItem,
@@ -119,6 +120,7 @@ export function TodayContainer({
       filter={shown}
       rows={rows}
       schedule={scheduleRows(data.schedule, at)}
+      week={data.thisWeek ? weekRows(data.thisWeek) : null}
       busyId={busyId}
       offlineAsOf={offlineAsOf}
       error={error}

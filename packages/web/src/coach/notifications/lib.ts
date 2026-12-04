@@ -5,6 +5,7 @@ import type {
   EventClient,
   PracticeAdherence,
   ScheduleSession,
+  ThisWeek,
   TodayItem,
   TodayPayload,
 } from "./types";
@@ -860,4 +861,64 @@ export function channelOptions(
     ? ["push", "email", "both", "off"]
     : ["push", "off"];
   return base.includes(current) ? base : [...base, current];
+}
+
+// ─── K1a This week (PER-223) ────────────────────────────────────────────────
+
+export interface WeekRow {
+  key: string;
+  label: string;
+  value: string;
+  /** "ok" draws the value green, as the canvas does for clients on track. */
+  tone: "ok" | "idle" | null;
+}
+
+/**
+ * The This week panel under Schedule (canvas K1a). "Clients on track" is one
+ * row per tracked area, never one blended number (product rule, 3 Dec); with
+ * no area tracked it says "Not tracked".
+ */
+export function weekRows(week: ThisWeek): WeekRow[] {
+  const rows: WeekRow[] = [
+    {
+      key: "checkIns",
+      label: "Check-ins reviewed",
+      value: `${week.checkIns.reviewed} of ${week.checkIns.total}`,
+      tone: null,
+    },
+    {
+      key: "sessions",
+      label: "Sessions clients logged",
+      value: String(week.sessionsLogged),
+      tone: null,
+    },
+  ];
+  const areas = [
+    ["training", "Training", week.onTrack.training],
+    ["calories", "Calories", week.onTrack.calories],
+  ] as const;
+  for (const [key, area, figure] of areas) {
+    if (!figure) continue;
+    rows.push({
+      key: `onTrack-${key}`,
+      label: `Clients on track · ${area}`,
+      value: `${figure.onTrack} of ${figure.clients}`,
+      tone: "ok",
+    });
+  }
+  if (!week.onTrack.training && !week.onTrack.calories) {
+    rows.push({
+      key: "onTrack",
+      label: "Clients on track",
+      value: "Not tracked",
+      tone: "idle",
+    });
+  }
+  rows.push({
+    key: "programmes",
+    label: "Programmes ending",
+    value: String(week.programmesEnding),
+    tone: null,
+  });
+  return rows;
 }

@@ -90,6 +90,8 @@ export interface TodayPayload {
   counts: { total: number; byKind: Record<string, number> };
   schedule: ScheduleSession[];
   strip: PracticeAdherence;
+  /** PER-223 (K1a). Absent from an older server: the panel is left out. */
+  thisWeek?: ThisWeek;
 }
 
 export interface QuietHours {
@@ -112,4 +114,22 @@ export interface NotificationSettingsInput {
   channels?: Record<string, Channel>;
   quietHours?: QuietHours;
   expectedRevision?: number;
+}
+
+/** One area's clients on track (PER-223): x of the y it applies to. */
+export interface AreaOnTrack {
+  onTrack: number;
+  clients: number;
+}
+
+/**
+ * PER-223 (K1a): the This week panel's counts, over the last 7 days and the
+ * coach's active clients. Clients on track is per area, never blended; an
+ * area is absent when no client counts in it.
+ */
+export interface ThisWeek {
+  checkIns: { reviewed: number; total: number };
+  sessionsLogged: number;
+  onTrack: { training?: AreaOnTrack; calories?: AreaOnTrack };
+  programmesEnding: number;
 }

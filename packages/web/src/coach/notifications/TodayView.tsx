@@ -6,11 +6,13 @@ import type {
   StripCell,
   TodayFilterId,
   TodayRowView,
+  WeekRow,
 } from "./lib";
 
 /**
  * C2a · Today (web), K · Balanced pass: the strip, one queue of what needs the
- * coach with filter chips and one action per row, and today's schedule.
+ * coach with filter chips and one action per row, today's schedule and,
+ * under it, This week (K1a, PER-223).
  */
 
 export interface TodayRow extends TodayRowView {
@@ -29,6 +31,8 @@ export interface TodayViewProps {
   filter: TodayFilterId;
   rows: TodayRow[];
   schedule: ScheduleRow[];
+  /** K1a This week (PER-223); null when the server sent none. */
+  week: WeekRow[] | null;
   busyId: string | null;
   offlineAsOf: string | null;
   error: string | null;
@@ -175,35 +179,62 @@ export function TodayView(p: TodayViewProps) {
           )}
         </section>
 
-        <section className="nt-sec" aria-labelledby="schedule-h">
-          <div className="nt-sec-head">
-            <h2 id="schedule-h" className="st">
-              Schedule today
-            </h2>
-          </div>
-          {p.schedule.length === 0 ? (
-            <p className="sub" style={{ margin: 0 }}>
-              Nothing booked today.
-            </p>
-          ) : (
-            <ul className="nt-list" aria-label="Schedule">
-              {p.schedule.map((s) => (
-                <li key={s.id} className="nt-srow">
-                  <span className="mono nt-stime">{s.time}</span>
-                  <span className="nt-qtx">
-                    <b className={`nt-name${s.own ? " own" : ""}`}>{s.title}</b>
-                    <span className="nt-facts">{s.sub}</span>
-                  </span>
-                  {s.state === "done" && <span className="pl idle">Done</span>}
-                  {s.state === "next" && <span className="pl plV">Next</span>}
-                  {s.own && s.state === null && (
-                    <span className="pl plC">You</span>
-                  )}
-                </li>
-              ))}
-            </ul>
+        {/* K1a: Schedule today and This week stack in the right column. */}
+        <div className="nt-side">
+          <section className="nt-sec" aria-labelledby="schedule-h">
+            <div className="nt-sec-head">
+              <h2 id="schedule-h" className="st">
+                Schedule today
+              </h2>
+            </div>
+            {p.schedule.length === 0 ? (
+              <p className="sub" style={{ margin: 0 }}>
+                Nothing booked today.
+              </p>
+            ) : (
+              <ul className="nt-list" aria-label="Schedule">
+                {p.schedule.map((s) => (
+                  <li key={s.id} className="nt-srow">
+                    <span className="mono nt-stime">{s.time}</span>
+                    <span className="nt-qtx">
+                      <b className={`nt-name${s.own ? " own" : ""}`}>
+                        {s.title}
+                      </b>
+                      <span className="nt-facts">{s.sub}</span>
+                    </span>
+                    {s.state === "done" && (
+                      <span className="pl idle">Done</span>
+                    )}
+                    {s.state === "next" && <span className="pl plV">Next</span>}
+                    {s.own && s.state === null && (
+                      <span className="pl plC">You</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {p.week && (
+            <section className="nt-sec" aria-labelledby="week-h">
+              <div className="nt-sec-head">
+                <h2 id="week-h" className="st">
+                  This week
+                </h2>
+              </div>
+              <dl className="nt-week">
+                {p.week.map((w) => (
+                  <div key={w.key} className="nt-wrow">
+                    <dt>{w.label}</dt>
+                    <dd className={`mono${w.tone ? ` ${w.tone}` : ""}`}>
+                      {w.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           )}
-        </section>
+        </div>
       </div>
     </>
   );
