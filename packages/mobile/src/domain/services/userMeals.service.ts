@@ -505,15 +505,21 @@ export function quickLogDraft(values: QuickLogValues): QuickLogDraft {
 /** The food fields the portion line needs (from the offline food cache). */
 export type PortionFood = Pick<Food, "servingSize" | "servingUnit">;
 
-/** Units written as a measure ("36 g"), never pluralised. */
-const MEASURE_UNITS = new Set(["g", "kg", "mg", "ml", "l", "oz", "lb"]);
+/** Small measures, shown as whole numbers ("36 g", "330 ml"). */
+const WHOLE_UNITS = new Set(["g", "mg", "ml"]);
+/** Large measures, shown with decimals ("0.33 l", "1.5 kg"). */
+const DECIMAL_UNITS = new Set(["kg", "l", "oz", "lb"]);
 
-function amountText(n: number): string {
-  return String(Math.round(n * 100) / 100);
+/** Rounded to at most 2 decimals. */
+function rounded(n: number): number {
+  return Math.round(n * 100) / 100;
 }
 
-function plural(n: number, word: string): string {
-  return n === 1 || word.endsWith("s") ? word : `${word}s`;
+/** "2 eggs", "1 egg": pluralised on the amount as shown, after rounding. */
+function counted(n: number, word: string): string {
+  const shown = rounded(n);
+  const w = shown === 1 || word.endsWith("s") ? word : `${word}s`;
+  return `${shown} ${w}`;
 }
 
 /**
@@ -536,20 +542,18 @@ export function entryPortionLabel(
     const unit = food ? food.servingUnit.trim() : "";
     if (food && unit !== "" && food.servingSize > 0) {
       const amount = n * food.servingSize;
-      if (MEASURE_UNITS.has(unit.toLowerCase())) {
-        return `${Math.round(amount)} ${unit}`;
-      }
-      return `${amountText(amount)} ${plural(amount, unit)}`;
+      const lower = unit.toLowerCase();
+      if (WHOLE_UNITS.has(lower)) return `${Math.round(amount)} ${unit}`;
+      if (DECIMAL_UNITS.has(lower)) return `${rounded(amount)} ${unit}`;
+      return counted(amount, unit);
     }
-    return `${amountText(n)} ${plural(n, "serving")}`;
+    return counted(n, "serving");
   }
-  if (entry.recipeId) {
-    return `Recipe · ${amountText(n)} ${plural(n, "portion")}`;
-  }
+  if (entry.recipeId) return `Recipe · ${counted(n, "portion")}`;
   if (entry.mealId) {
-    return n === 1
+    return rounded(n) === 1
       ? "Saved meal"
-      : `Saved meal · ${amountText(n)} ${plural(n, "portion")}`;
+      : `Saved meal · ${counted(n, "portion")}`;
   }
   return entry.aiEstimated ? "AI estimate" : "Quick log";
 }

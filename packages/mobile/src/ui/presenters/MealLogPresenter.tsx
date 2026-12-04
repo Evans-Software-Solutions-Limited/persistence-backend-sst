@@ -221,6 +221,8 @@ function MealRowBody({
       accessibilityLabel={`${row.name}, ${row.sub}, ${intl(row.kcal)} kcal`}
       style={({ pressed }) => ({ opacity: pressed && onPressRow ? 0.7 : 1 })}
     >
+      {/* Opaque so the row covers the red Delete panel while it slides. Not a
+          screen root, so the shared glow above the meals is unaffected. */}
       <View
         flexDirection="row"
         alignItems="center"
@@ -228,6 +230,7 @@ function MealRowBody({
         paddingVertical={10}
         borderBottomWidth={1}
         borderColor="$border"
+        backgroundColor="$bg"
       >
         <View flex={1} minWidth={0} gap={2}>
           <Text

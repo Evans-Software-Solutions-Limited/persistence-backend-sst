@@ -136,6 +136,16 @@ describe("MealLogPresenter (canvas N1 / N5, PER-172)", () => {
     expect(style.paddingRight).toBeUndefined();
   });
 
+  it("paints a swipeable row opaque ($bg) so the red Delete panel stays hidden behind it", () => {
+    const { getByTestId } = render({ onDeleteEntry: jest.fn() });
+    // The row body is the swipeable's sliding child; the Delete panel sits
+    // under it. A transparent row would let the red show through mid-swipe.
+    expect(getByTestId("fuel-entry-delete-e1")).toBeTruthy();
+    expect(hostStyle(getByTestId("fuel-entry-e1")).backgroundColor).toBe(
+      "#0A0B12",
+    );
+  });
+
   it("shows nothing under an empty meal (no 'Nothing logged yet')", () => {
     const { queryByText, getByTestId } = render();
     expect(queryByText("Nothing logged yet")).toBeNull();

@@ -505,6 +505,56 @@ describe("Log rows and empty meals (PER-172, N1 / N5)", () => {
     ).toBe("2 squares");
   });
 
+  it("keeps decimals for large measures and rounds small ones to whole numbers", () => {
+    const food = (servingSize: number, servingUnit: string) => ({
+      servingSize,
+      servingUnit,
+    });
+    const at = (servings: number) =>
+      entry("a", "lunch", { foodId: "f", servings });
+    // 330 ml from a 1 l serving: "0.33 l", never "0 l".
+    expect(entryPortionLabel(at(0.33), food(1, "l"))).toBe("0.33 l");
+    expect(entryPortionLabel(at(1.5), food(1, "kg"))).toBe("1.5 kg");
+    expect(entryPortionLabel(at(0.25), food(1, "oz"))).toBe("0.25 oz");
+    expect(entryPortionLabel(at(0.5), food(1, "lb"))).toBe("0.5 lb");
+    // Measures are never pluralised.
+    expect(entryPortionLabel(at(2), food(1, "kg"))).toBe("2 kg");
+    // Small measures round to whole numbers.
+    expect(entryPortionLabel(at(0.3333), food(100, "g"))).toBe("33 g");
+    expect(entryPortionLabel(at(0.004), food(100, "mg"))).toBe("0 mg");
+    expect(entryPortionLabel(at(3.3), food(100, "ml"))).toBe("330 ml");
+    // Unit case doesn't matter.
+    expect(entryPortionLabel(at(0.5), food(1, "L"))).toBe("0.5 L");
+  });
+
+  it("pluralises on the amount as shown, after rounding", () => {
+    const egg = { servingSize: 1, servingUnit: "egg" };
+    const at = (servings: number) =>
+      entry("a", "lunch", { foodId: "f", servings });
+    // 1.001 shows as "1", so it reads "1 egg", not "1 eggs".
+    expect(entryPortionLabel(at(1.001), egg)).toBe("1 egg");
+    expect(entryPortionLabel(at(0.999), egg)).toBe("1 egg");
+    expect(entryPortionLabel(at(1.01), egg)).toBe("1.01 eggs");
+    expect(
+      entryPortionLabel(
+        entry("a", "lunch", { foodId: "f", servings: 1.002 }),
+        null,
+      ),
+    ).toBe("1 serving");
+    expect(
+      entryPortionLabel(
+        entry("a", "lunch", { recipeId: "r", servings: 0.999 }),
+        null,
+      ),
+    ).toBe("Recipe · 1 portion");
+    expect(
+      entryPortionLabel(
+        entry("a", "lunch", { mealId: "m", servings: 1.004 }),
+        null,
+      ),
+    ).toBe("Saved meal");
+  });
+
   it("falls back to servings for a food the device hasn't cached, or one without a usable serving", () => {
     expect(
       entryPortionLabel(
