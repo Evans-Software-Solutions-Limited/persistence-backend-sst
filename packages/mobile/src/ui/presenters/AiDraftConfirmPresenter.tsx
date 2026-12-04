@@ -89,6 +89,7 @@ function PortionChip({
   onChange: (amount: number) => void;
   testID: string;
 }) {
+  const shown = String(Math.round(value));
   return (
     <View
       flexDirection="row"
@@ -103,7 +104,7 @@ function PortionChip({
       testID={`${testID}-chip`}
     >
       <TextInput
-        value={String(Math.round(value))}
+        value={shown}
         onChangeText={(text) => {
           const parsed = Number(text.replace(/[^0-9.]/g, ""));
           onChange(Number.isFinite(parsed) ? parsed : 0);
@@ -113,7 +114,9 @@ function PortionChip({
         testID={testID}
         accessibilityLabel={`Portion of ${name}, ${unit}`}
         style={{
-          minWidth: 22,
+          // Sized to the number: a TextInput has no width of its own, so
+          // without this the chip stretches across the row.
+          width: Math.max(2, shown.length) * 8 + 2,
           padding: 0,
           color: NEUTRAL_HEX.text2,
           fontFamily: "Geist",
