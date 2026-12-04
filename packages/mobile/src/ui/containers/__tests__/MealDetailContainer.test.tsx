@@ -153,7 +153,7 @@ describe("MealDetailContainer", () => {
     const { adapters, api, storage } = makeAdapters();
     storage.cacheMeal(USER, buildMeal());
     jest
-      .spyOn(api, "getMeals")
+      .spyOn(api, "getMeal")
       .mockResolvedValue(
         fail({ kind: "api", code: "server", message: "down", status: 500 }),
       );
@@ -168,10 +168,13 @@ describe("MealDetailContainer", () => {
     expect(mockProbe.last?.name).toBe("Standard breakfast");
     expect(mockProbe.last?.kcal).toBe(480);
     expect(mockProbe.last?.proteinG).toBe(30);
-    expect(mockProbe.last?.itemsSummary).toBeNull();
+    // The list cache has no item detail: no ingredients, no food count.
+    expect(mockProbe.last?.ingredients).toEqual([]);
+    expect(mockProbe.last?.foodCount).toBeNull();
+    expect(mockProbe.last?.photoUrl).toBeNull();
   });
 
-  it("resolves an item summary when the cached meal has item detail (e.g. freshly saved)", async () => {
+  it("lists ingredients from the food cache when the cached meal has item detail (e.g. freshly saved)", async () => {
     const { adapters, api, storage } = makeAdapters();
     storage.cacheFoods([food]);
     storage.cacheMeal(
@@ -189,7 +192,7 @@ describe("MealDetailContainer", () => {
       }),
     );
     jest
-      .spyOn(api, "getMeals")
+      .spyOn(api, "getMeal")
       .mockResolvedValue(
         fail({ kind: "api", code: "server", message: "down", status: 500 }),
       );
@@ -200,7 +203,18 @@ describe("MealDetailContainer", () => {
       </Wrapper>,
     );
 
-    await waitFor(() => expect(mockProbe.last?.itemsSummary).toBe("Oats"));
+    await waitFor(() =>
+      expect(mockProbe.last?.ingredients).toEqual([
+        {
+          id: "mi1",
+          name: "Oats",
+          kcal: 300,
+          macros: "50g C · 5g F · 10g P",
+          amount: "100 g",
+        },
+      ]),
+    );
+    expect(mockProbe.last?.foodCount).toBe(1);
   });
 
   it("resolves a recipe-referenced item and skips one that resolves to neither a food nor a recipe", async () => {
@@ -242,7 +256,7 @@ describe("MealDetailContainer", () => {
       }),
     );
     jest
-      .spyOn(api, "getMeals")
+      .spyOn(api, "getMeal")
       .mockResolvedValue(
         fail({ kind: "api", code: "server", message: "down", status: 500 }),
       );
@@ -254,14 +268,105 @@ describe("MealDetailContainer", () => {
     );
 
     await waitFor(() =>
-      expect(mockProbe.last?.itemsSummary).toBe("Protein oats"),
+      expect(mockProbe.last?.ingredients).toEqual([
+        {
+          id: "mi1",
+          name: "Protein oats",
+          kcal: 420,
+          macros: "58g C · 8g F · 32g P",
+          amount: "1 serving",
+        },
+      ]),
     );
+    expect(mockProbe.last?.foodCount).toBe(2);
+  });
+
+  it("fetches GET /meals/:id and lists every ingredient from the items' own food / recipe, then keeps them cached", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    // The list cache: the meal without item detail (GET /meals omits it).
+    storage.cacheMeal(USER, buildMeal({ name: "Bagel breakfast" }));
+    const bagel: Food = {
+      ...food,
+      id: "f-bagel",
+      name: "Bagel",
+      kcal: 230,
+      proteinG: 8.9,
+      carbsG: 46,
+      fatG: 1.2,
+      servingSize: 1,
+      servingUnit: "bagel",
+    };
+    const detail = buildMeal({
+      name: "Bagel breakfast",
+      photoUrl: "https://example.com/b.jpg",
+      items: [
+        {
+          id: "mi2",
+          foodId: null,
+          recipeId: "r9",
+          servings: 2,
+          sortOrder: 1,
+          food: null,
+          recipe: {
+            id: "r9",
+            name: "Avocado smash",
+            servings: 4,
+            totalKcal: 680,
+            totalProteinG: 8,
+            totalCarbsG: 12,
+            totalFatG: 64,
+          },
+        },
+        {
+          id: "mi1",
+          foodId: "f-bagel",
+          recipeId: null,
+          servings: 1,
+          sortOrder: 0,
+          food: bagel,
+          recipe: null,
+        },
+      ],
+    });
+    const getMeal = jest.spyOn(api, "getMeal").mockResolvedValue(ok(detail));
+
+    render(
+      <Wrapper adapters={adapters}>
+        <MealDetailContainer id="m1" />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(mockProbe.last?.ingredients).toHaveLength(2));
+    expect(getMeal).toHaveBeenCalledWith("m1");
+    expect(mockProbe.last?.ingredients).toEqual([
+      {
+        id: "mi1",
+        name: "Bagel",
+        kcal: 230,
+        macros: "46g C · 1.2g F · 8.9g P",
+        amount: "1 bagel",
+      },
+      {
+        id: "mi2",
+        name: "Avocado smash",
+        kcal: 340,
+        macros: "6g C · 32g F · 4g P",
+        amount: "2 servings",
+      },
+    ]);
+    expect(mockProbe.last?.foodCount).toBe(2);
+    expect(mockProbe.last?.photoUrl).toBe("https://example.com/b.jpg");
+    // Written back so the ingredients stay visible offline.
+    expect(
+      storage.getCachedMeals(USER).find((m) => m.id === "m1")?.items,
+    ).toHaveLength(2);
+    expect(storage.getCachedFoodById("f-bagel")?.name).toBe("Bagel");
   });
 
   it("Log meal opens the Log sheet, which logs the meal to today, notifies mutated, and routes back", async () => {
     const { adapters, api, storage } = makeAdapters();
     storage.cacheMeal(USER, buildMeal());
-    jest.spyOn(api, "getMeals").mockResolvedValue(ok([buildMeal()]));
+    jest.spyOn(api, "getMeal").mockResolvedValue(ok(buildMeal()));
     render(
       <Wrapper adapters={adapters}>
         <MealDetailContainer id="m1" />
@@ -292,7 +397,7 @@ describe("MealDetailContainer", () => {
   it("logs onto the active day (not always today) and starts the Log sheet on it (BRIEF-7 QA-20)", async () => {
     const { adapters, api, storage } = makeAdapters();
     storage.cacheMeal(USER, buildMeal());
-    jest.spyOn(api, "getMeals").mockResolvedValue(ok([buildMeal()]));
+    jest.spyOn(api, "getMeal").mockResolvedValue(ok(buildMeal()));
     const pastDay = previousDayISO(previousDayISO(localDayISO()));
     act(() => useFuelSheets.getState().setDate(pastDay));
     render(
@@ -323,7 +428,7 @@ describe("MealDetailContainer", () => {
   it('"Add to plan" opens the plan sheet and closing it hides it again', async () => {
     const { adapters, api, storage } = makeAdapters();
     storage.cacheMeal(USER, buildMeal());
-    jest.spyOn(api, "getMeals").mockResolvedValue(ok([buildMeal()]));
+    jest.spyOn(api, "getMeal").mockResolvedValue(ok(buildMeal()));
     render(
       <Wrapper adapters={adapters}>
         <MealDetailContainer id="m1" />
@@ -354,9 +459,16 @@ describe("MealDetailContainer", () => {
     expect(mockRouterBack).toHaveBeenCalledTimes(1);
   });
 
-  it("shows not-found once the list has loaded and no meal matches the id", async () => {
+  it("shows not-found (not the error state) when GET /meals/:id 404s", async () => {
     const { adapters, api } = makeAdapters();
-    jest.spyOn(api, "getMeals").mockResolvedValue(ok([]));
+    jest.spyOn(api, "getMeal").mockResolvedValue(
+      fail({
+        kind: "api",
+        code: "not_found",
+        message: "meal_not_found",
+        status: 404,
+      }),
+    );
     render(
       <Wrapper adapters={adapters}>
         <MealDetailContainer id="missing" />
@@ -371,7 +483,7 @@ describe("MealDetailContainer", () => {
     const { adapters, api } = makeAdapters();
     // Never-resolving fetch keeps the read stale + refresh in flight, so the
     // meal isn't cached yet: the presenter must show loading, not "not found".
-    jest.spyOn(api, "getMeals").mockReturnValue(new Promise(() => {}) as never);
+    jest.spyOn(api, "getMeal").mockReturnValue(new Promise(() => {}) as never);
     render(
       <Wrapper adapters={adapters}>
         <MealDetailContainer id="m1" />
@@ -381,13 +493,12 @@ describe("MealDetailContainer", () => {
     expect(mockProbe.last?.found).toBe(false);
   });
 
-  it("onRetry re-fetches the meal list", async () => {
+  it("onRetry re-fetches the meal", async () => {
     const { adapters, api } = makeAdapters();
-    const getSpy = jest
-      .spyOn(api, "getMeals")
-      .mockResolvedValue(
-        fail({ kind: "api", code: "server", message: "down", status: 500 }),
-      );
+    const getSpy = jest.spyOn(api, "getMeal").mockResolvedValue(
+      // A 4xx is not retried on a cold cache, so the error shows at once.
+      fail({ kind: "api", code: "unknown", message: "bad", status: 400 }),
+    );
     render(
       <Wrapper adapters={adapters}>
         <MealDetailContainer id="m1" />

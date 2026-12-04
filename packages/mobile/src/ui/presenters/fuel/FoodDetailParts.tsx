@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Utensils } from "lucide-react-native";
 import { IconChevronL } from "@/ui/components/icons";
+import { color } from "@/ui/theme/tokens";
 import { MACRO_HEX } from "./FuelLogSummaryPresenter";
 import { MealDetailActionsPresenter } from "./MealDetailActionsPresenter";
 
@@ -21,7 +22,8 @@ export const HERO_HEIGHT = 300;
 /** Space the pinned bar covers, so the last row scrolls clear of it. */
 export const PINNED_BAR_SPACE = 110;
 
-const BG = "#0A0B12";
+/** The page colour, for the hero and bottom-bar fades (gradient stops). */
+const BG = color.$bg;
 
 export function DetailBackButton({
   onPress,
@@ -107,7 +109,13 @@ export function DetailHero({
       )}
       <LinearGradient
         colors={["rgba(10,11,18,0)", BG]}
-        style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 120 }}
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 120,
+        }}
         pointerEvents="none"
       />
       <View position="absolute" left={20} right={20} bottom={14}>

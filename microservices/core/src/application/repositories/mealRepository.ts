@@ -214,9 +214,7 @@ export class MealRepository {
       items: meal.items.map((item) => ({
         ...item,
         food: item.foodId ? (foodsById.get(item.foodId) ?? null) : null,
-        recipe: item.recipeId
-          ? (recipesById.get(item.recipeId) ?? null)
-          : null,
+        recipe: item.recipeId ? (recipesById.get(item.recipeId) ?? null) : null,
       })),
     };
   }

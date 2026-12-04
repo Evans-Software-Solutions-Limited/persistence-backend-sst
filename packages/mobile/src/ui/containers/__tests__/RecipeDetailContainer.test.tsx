@@ -195,10 +195,25 @@ describe("RecipeDetailContainer", () => {
     expect(mockProbe.last?.proteinG).toBe(28);
     expect(mockProbe.last?.carbsG).toBe(35);
     expect(mockProbe.last?.fatG).toBe(7);
+    // PER-177: each row carries its kcal and macros when the linked food is
+    // cached (300 g of a per-100 g food = 3 servings).
     expect(mockProbe.last?.ingredients).toEqual([
-      { id: "i1", label: "Chicken breast · 300 g" },
-      { id: "i2", label: "Jasmine rice · 200 g" },
+      {
+        id: "i1",
+        name: "Chicken breast",
+        kcal: 495,
+        macros: "0g C · 10.8g F · 93g P",
+        amount: "300 g",
+      },
+      {
+        id: "i2",
+        name: "Jasmine rice",
+        kcal: null,
+        macros: null,
+        amount: "200 g",
+      },
     ]);
+    expect(mockProbe.last?.photoUrl).toBeNull();
     expect(mockProbe.last?.instructions).toBe("Cook it well.");
   });
 
@@ -233,7 +248,13 @@ describe("RecipeDetailContainer", () => {
 
     await waitFor(() =>
       expect(mockProbe.last?.ingredients).toEqual([
-        { id: "i1", label: "Mystery item · 1 unit" },
+        {
+          id: "i1",
+          name: "Mystery item",
+          kcal: null,
+          macros: null,
+          amount: "1 unit",
+        },
       ]),
     );
   });
