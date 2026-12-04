@@ -63,7 +63,7 @@ describe("Client Overview (C3)", () => {
     );
   });
 
-  it("lays out the sections in the canvas order, with the roster's programme", async () => {
+  it("lays out the sections in the canvas order", async () => {
     const { container } = renderCoach(<ClientPage />, {
       route: `/coach/clients/${CLIENT_ID}/overview`,
       path: PATH,
@@ -77,7 +77,6 @@ describe("Client Overview (C3)", () => {
       "This week",
       "AI weekly summary",
       "Training · last 7 days",
-      "Muscles · last 7 days",
       "Programmes",
       "Body",
       "Nutrition · last 7 days",
@@ -86,9 +85,8 @@ describe("Client Overview (C3)", () => {
       "Habits · 7 days",
       "Coach notes",
     ]);
-    expect(within(frame).getByText("Lean bulk · Wk 6 / 12")).toBeTruthy();
     // Only Nutrition still says so: PER-128 fills the AI summary, PER-142
-    // Muscles, PER-127 This week, PER-159 the rest, and Programmes has data.
+    // Muscles, PER-127 This week, PER-159 the rest, PER-203 Programmes.
     expect(within(frame).getAllByText(NOT_YET)).toHaveLength(1);
     expect(
       await within(frame).findByText(/First week, too early to say\./),
@@ -114,7 +112,11 @@ describe("Client Overview (C3)", () => {
     const trainingLinks = screen
       .getAllByRole("link", { name: "Training" })
       .filter((a) => a.getAttribute("role") !== "tab");
-    expect(trainingLinks).toHaveLength(3);
+    // Training · last 7 days; Programmes has Assign instead (K2a).
+    expect(trainingLinks).toHaveLength(1);
+    // Body, Habits and Notes link to their tabs once those are built.
+    for (const name of ["Body", "Habits", "Notes"])
+      expect(screen.queryByRole("link", { name })).toBeNull();
     fireEvent.click(trainingLinks[0]!);
     expect(currentPath()).toBe(`/coach/clients/${CLIENT_ID}/training`);
   });
@@ -127,20 +129,20 @@ describe("Client Overview (C3)", () => {
           slots={{
             thisWeek: <p>band from PER-127</p>,
             aiSummary: <p>grid from PER-128</p>,
-            muscles: <p>map from PER-142</p>,
+            programmes: <p>programmes from PER-203</p>,
           }}
         />
       </MemoryRouter>,
     );
     expect(screen.getByText("band from PER-127")).toBeTruthy();
     expect(screen.getByText("grid from PER-128")).toBeTruthy();
-    expect(screen.getByText("map from PER-142")).toBeTruthy();
+    expect(screen.getByText("programmes from PER-203")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "This week" })).toBeNull();
     expect(
       screen.queryByRole("heading", { name: "AI weekly summary" }),
     ).toBeNull();
-    expect(container.querySelector('[data-slot="muscles"]')).toBeNull();
-    expect(screen.getByText("No programme")).toBeTruthy();
+    expect(container.querySelector('[data-slot="programmes"]')).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Programmes" })).toBeNull();
   });
 
   it("still loads and fails like the other tabs", async () => {

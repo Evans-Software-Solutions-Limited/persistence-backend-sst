@@ -1,64 +1,128 @@
+import { StyleSheet } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  expectOneVisibleGlow,
+  inScreenLayout,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
+import { MACRO_HEX } from "../fuel/FuelLogSummaryPresenter";
 import {
   RecipeDetailPresenter,
   type RecipeDetailPresenterProps,
 } from "../RecipeDetailPresenter";
 
-function render(over: Partial<RecipeDetailPresenterProps> = {}) {
-  const props: RecipeDetailPresenterProps = {
+function props(
+  over: Partial<RecipeDetailPresenterProps> = {},
+): RecipeDetailPresenterProps {
+  return {
     found: true,
     isLoading: false,
     error: null,
     onRetry: jest.fn(),
     onBack: jest.fn(),
     name: "Chicken & rice bowl",
-    emoji: "🥘",
+    photoUrl: null,
     secondaryLine: "2 servings · My recipe",
     kcal: 640,
     proteinG: 55,
     carbsG: 70,
     fatG: 14,
     ingredients: [
-      { id: "i1", label: "Chicken breast · 300 g" },
-      { id: "i2", label: "Jasmine rice · 200 g" },
+      {
+        id: "i1",
+        name: "Chicken breast",
+        kcal: 495,
+        macros: "0g C · 10.8g F · 93g P",
+        amount: "300 g",
+      },
+      {
+        id: "i2",
+        name: "Jasmine rice",
+        kcal: null,
+        macros: null,
+        amount: "200 g",
+      },
     ],
     instructions: "1. Marinate. 2. Cook rice. 3. Sear chicken.",
     onLog: jest.fn(),
     onAddToPlan: jest.fn(),
     ...over,
   };
-  return { ...renderWithTheme(<RecipeDetailPresenter {...props} />), props };
 }
 
-describe("RecipeDetailPresenter", () => {
-  it("renders the recipe's name, macros, ingredients, and instructions", () => {
-    const { getByText, getByTestId } = render();
+function render(over: Partial<RecipeDetailPresenterProps> = {}) {
+  const p = props(over);
+  return { ...renderWithTheme(<RecipeDetailPresenter {...p} />), props: p };
+}
+
+const flat = (style: unknown) =>
+  (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
+
+describe("RecipeDetailPresenter (N13 pattern)", () => {
+  it("has the hero with the eyebrow and title, and the knife-and-fork icon instead of an emoji", () => {
+    const { getByTestId, queryByTestId, queryByText } = render();
+    expect(queryByTestId("recipe-detail-header")).toBeNull();
+    expect(getByTestId("recipe-detail-eyebrow").props.children).toBe(
+      "Recipe · 2 servings · My recipe",
+    );
     expect(getByTestId("recipe-detail-name").props.children).toBe(
       "Chicken & rice bowl",
     );
-    expect(getByText("2 servings · My recipe")).toBeTruthy();
-    expect(getByTestId("recipe-detail-per-serving-caption")).toBeTruthy();
-    expect(getByText("640 KCAL")).toBeTruthy();
-    expect(getByText("P 55G")).toBeTruthy();
-    expect(getByText("C 70G")).toBeTruthy();
-    expect(getByText("F 14G")).toBeTruthy();
-    expect(getByText("Chicken breast · 300 g")).toBeTruthy();
-    expect(getByText("Jasmine rice · 200 g")).toBeTruthy();
-    expect(getByTestId("recipe-detail-instructions")).toBeTruthy();
+    expect(getByTestId("recipe-detail-hero-icon")).toBeTruthy();
+    expect(queryByText("🥘")).toBeNull();
   });
 
-  it("omits macro pills that are null and shows a kcal placeholder when it isn't materialised yet", () => {
-    const { getByText, queryByText } = render({
+  it("shows the recipe's photo in the hero when it has one", () => {
+    const { getByTestId, queryByTestId } = render({
+      photoUrl: "https://example.com/bowl.jpg",
+    });
+    expect(getByTestId("recipe-detail-hero-photo")).toBeTruthy();
+    expect(queryByTestId("recipe-detail-hero-icon")).toBeNull();
+  });
+
+  it("falls back to a plain Recipe eyebrow when there is no secondary line", () => {
+    const { getByTestId } = render({ secondaryLine: "" });
+    expect(getByTestId("recipe-detail-eyebrow").props.children).toBe("Recipe");
+  });
+
+  it("shows the per-serving kcal and the macro strip in the macro colours", () => {
+    const { getByTestId, getByText } = render();
+    expect(getByTestId("recipe-detail-kcal").props.children).toBe("640");
+    expect(getByText("kcal per serving")).toBeTruthy();
+    expect(flat(getByTestId("recipe-detail-carbs").props.style).color).toBe(
+      MACRO_HEX.carbs,
+    );
+    expect(flat(getByTestId("recipe-detail-fat").props.style).color).toBe(
+      MACRO_HEX.fat,
+    );
+    expect(flat(getByTestId("recipe-detail-protein").props.style).color).toBe(
+      MACRO_HEX.protein,
+    );
+    expect(getByTestId("recipe-detail-protein").props.children).toBe("55g");
+  });
+
+  it("shows dashes and plain labels when the totals aren't materialised yet", () => {
+    const { getByTestId, getByText } = render({
       kcal: null,
       proteinG: null,
       carbsG: null,
       fatG: null,
     });
-    expect(getByText("— KCAL")).toBeTruthy();
-    expect(queryByText("P 55G")).toBeNull();
-    expect(queryByText("C 70G")).toBeNull();
-    expect(queryByText("F 14G")).toBeNull();
+    expect(getByTestId("recipe-detail-kcal").props.children).toBe("—");
+    expect(getByTestId("recipe-detail-carbs").props.children).toBe("—");
+    expect(getByText("Carbs")).toBeTruthy();
+    expect(getByText("Protein")).toBeTruthy();
+  });
+
+  it("lists the ingredients with kcal and macros where known, and the instructions", () => {
+    const { getByText, getByTestId } = render();
+    expect(getByTestId("recipe-detail-ingredient-i1")).toBeTruthy();
+    expect(getByText(" 495 kcal")).toBeTruthy();
+    expect(getByText("0g C · 10.8g F · 93g P")).toBeTruthy();
+    expect(getByText("300 g")).toBeTruthy();
+    expect(getByTestId("recipe-detail-ingredient-i2")).toBeTruthy();
+    expect(getByText("200 g")).toBeTruthy();
+    expect(getByTestId("recipe-detail-instructions")).toBeTruthy();
   });
 
   it("shows a fallback message when there are no ingredients", () => {
@@ -67,24 +131,29 @@ describe("RecipeDetailPresenter", () => {
   });
 
   it("omits the instructions section when there are none", () => {
-    const { queryByTestId } = render({ instructions: null });
+    const { queryByTestId, queryByText } = render({ instructions: null });
     expect(queryByTestId("recipe-detail-instructions")).toBeNull();
+    expect(queryByText("Instructions")).toBeNull();
   });
 
-  it("Back, Log meal and Add to plan fire their handlers", () => {
-    const { getByTestId, props } = render();
+  it("pins Back, Log meal and Add to plan; each fires its handler", () => {
+    const { getByTestId, props: p } = render();
+    expect(
+      flat(getByTestId("recipe-detail-action-bar").props.style),
+    ).toMatchObject({ position: "absolute", bottom: 0 });
     fireEvent.press(getByTestId("recipe-detail-back"));
     fireEvent.press(getByTestId("recipe-detail-log"));
-    expect(props.onBack).toHaveBeenCalledTimes(1);
-    expect(props.onLog).toHaveBeenCalledTimes(1);
     fireEvent.press(getByTestId("recipe-detail-add-to-plan"));
-    expect(props.onAddToPlan).toHaveBeenCalledTimes(1);
+    expect(p.onBack).toHaveBeenCalledTimes(1);
+    expect(p.onLog).toHaveBeenCalledTimes(1);
+    expect(p.onAddToPlan).toHaveBeenCalledTimes(1);
   });
 
-  it('shows "Add to plan" next to "Log meal" (N13)', () => {
-    const { getByText } = render();
-    expect(getByText("Add to plan")).toBeTruthy();
-    expect(getByText("Log meal")).toBeTruthy();
+  it("paints no glow or opaque root of its own", () => {
+    const view = renderWithTheme(
+      inScreenLayout(<RecipeDetailPresenter {...props()} />),
+    );
+    expectOneVisibleGlow(view, "athlete");
   });
 
   it("shows a blocking loader while loading with nothing found yet", () => {
@@ -97,12 +166,12 @@ describe("RecipeDetailPresenter", () => {
   });
 
   it("shows an error state when the load fails with nothing found", () => {
-    const { getByText, props } = render({
+    const { getByText, props: p } = render({
       found: false,
       error: { code: "network", message: "down" } as never,
     });
     fireEvent.press(getByText("Retry"));
-    expect(props.onRetry).toHaveBeenCalledTimes(1);
+    expect(p.onRetry).toHaveBeenCalledTimes(1);
   });
 
   it("shows a not-found state when nothing is found and there's no error/loading", () => {

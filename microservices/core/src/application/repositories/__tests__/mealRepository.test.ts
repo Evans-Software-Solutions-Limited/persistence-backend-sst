@@ -60,6 +60,128 @@ describe("MealRepository", () => {
     expect(out?.items[0].servings).toBe(2);
   });
 
+  describe("getDetail (PER-177)", () => {
+    const foodRow = {
+      id: "f1",
+      name: "Bagel",
+      brand: null,
+      barcode: null,
+      kcal: "230",
+      proteinG: "8.9",
+      carbsG: "46",
+      fatG: "1.2",
+      servingSize: "85",
+      servingUnit: "g",
+      servingQuantity: null,
+      source: "openfoodfacts",
+      createdBy: null,
+    };
+    const recipeRow = {
+      id: "r1",
+      name: "Protein oats",
+      servings: "2",
+      totalKcal: "840",
+      totalProteinG: "64",
+      totalCarbsG: null,
+      totalFatG: "16",
+    };
+    const sourceLookup = (rows: unknown, whereSpy = vi.fn()) => ({
+      from: () => ({
+        where: (cond: unknown) => {
+          whereSpy(cond);
+          return Promise.resolve(rows);
+        },
+      }),
+    });
+
+    it("returns null when the meal is missing / not owned", async () => {
+      const select = vi.fn().mockReturnValueOnce(mealLookup([]));
+      (getDb as any).mockReturnValue({ select });
+      expect(await new MealRepository().getDetail("m1", "u1")).toBeNull();
+      expect(select).toHaveBeenCalledTimes(1);
+    });
+
+    it("attaches each item's food and recipe, null when the source is gone", async () => {
+      const foodWhere = vi.fn();
+      const recipeWhere = vi.fn();
+      (getDb as any).mockReturnValue({
+        select: vi
+          .fn()
+          .mockReturnValueOnce(mealLookup([mealRow]))
+          .mockReturnValueOnce(
+            itemLookup([
+              { ...itemRow, id: "mi1", foodId: "f1", sortOrder: 0 },
+              {
+                ...itemRow,
+                id: "mi2",
+                foodId: null,
+                recipeId: "r1",
+                servings: "1",
+                sortOrder: 1,
+              },
+              { ...itemRow, id: "mi3", foodId: "gone", sortOrder: 2 },
+              {
+                ...itemRow,
+                id: "mi4",
+                foodId: null,
+                recipeId: "not-mine",
+                sortOrder: 3,
+              },
+              {
+                ...itemRow,
+                id: "mi5",
+                foodId: null,
+                recipeId: null,
+                sortOrder: 4,
+              },
+            ]),
+          )
+          .mockReturnValueOnce(sourceLookup([foodRow], foodWhere))
+          .mockReturnValueOnce(sourceLookup([recipeRow], recipeWhere)),
+      });
+      const out = await new MealRepository().getDetail("m1", "u1");
+      expect(foodWhere).toHaveBeenCalledTimes(1);
+      expect(recipeWhere).toHaveBeenCalledTimes(1);
+      const [food, recipe, goneFood, otherRecipe, neither] = out!.items;
+      expect(food.food).toMatchObject({
+        id: "f1",
+        name: "Bagel",
+        kcal: 230,
+        carbsG: 46,
+        fatG: 1.2,
+        proteinG: 8.9,
+        servingSize: 85,
+        servingUnit: "g",
+      });
+      expect(food.recipe).toBeNull();
+      expect(recipe.recipe).toEqual({
+        id: "r1",
+        name: "Protein oats",
+        servings: 2,
+        totalKcal: 840,
+        totalProteinG: 64,
+        totalCarbsG: null,
+        totalFatG: 16,
+      });
+      expect(recipe.food).toBeNull();
+      expect(goneFood.food).toBeNull();
+      expect(otherRecipe.recipe).toBeNull();
+      expect(neither.food).toBeNull();
+      expect(neither.recipe).toBeNull();
+    });
+
+    it("skips the source lookups when the meal has no items", async () => {
+      const select = vi
+        .fn()
+        .mockReturnValueOnce(mealLookup([mealRow]))
+        .mockReturnValueOnce(itemLookup([]));
+      (getDb as any).mockReturnValue({ select });
+      const out = await new MealRepository().getDetail("m1", "u1");
+      expect(out?.items).toEqual([]);
+      expect(select).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it("list maps rows without items", async () => {
     (getDb as any).mockReturnValue({
       select: vi.fn().mockReturnValue({

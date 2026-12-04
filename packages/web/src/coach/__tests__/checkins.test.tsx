@@ -34,8 +34,10 @@ describe("Client → Check-ins (C3.3a)", () => {
   it("shows Sent to with last-done pills, History, and Weekly check-in compared with last week", async () => {
     open();
     expect(await screen.findByText("Sent to Sam")).toBeTruthy();
-    const tab = screen.getByRole("tab", { name: "Check-ins" });
+    // PER-203 (K2a "Check-ins 1"): the tab counts the unreviewed one.
+    const tab = screen.getByRole("tab", { name: "Check-ins, 1 new" });
     expect(tab.getAttribute("aria-selected")).toBe("true");
+    expect(tab.querySelector(".tab-count")!.textContent).toBe("1");
     expect(screen.getByText("Last done Sun 22 Nov")).toBeTruthy();
     expect(screen.getByText("Not done yet")).toBeTruthy();
     expect(screen.getByText("Every Sun 09:00 · due Mon 12:00")).toBeTruthy();

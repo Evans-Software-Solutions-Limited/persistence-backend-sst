@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Link } from "react-router";
 import { IconChat, IconClock } from "../../ui/icons";
 import {
   STATUS_WORDS,
@@ -6,7 +7,6 @@ import {
   summaryAge,
   summaryLines,
   summaryRange,
-  summaryWeek,
 } from "./lib";
 import type { WeeklySummary } from "./types";
 
@@ -19,8 +19,12 @@ import type { WeeklySummary } from "./types";
  * - `row` (C8a expanded client row): the same grid under the violet
  *   eyebrow with "Updated 3h ago".
  *
+ * PER-203 (K2a): on the Overview the title is violet with "Updated 3h ago",
+ * the area labels are sentence case, and "Worth a check-in:" ends with "Ask
+ * Sam", which opens the message thread with the client.
+ *
  * No Generate or Regenerate button: the server makes the summary when the
- * client is read (Brad, 29 Nov).
+ * client is read (Brad, 29 Nov; PER-156).
  */
 
 export type AiSummaryPlace = "overview" | "row";
@@ -46,6 +50,7 @@ export function AiSummaryView({
   clientFirst,
   now,
   onRetry,
+  askHref,
 }: {
   place: AiSummaryPlace;
   state: AiSummaryState;
@@ -53,6 +58,8 @@ export function AiSummaryView({
   /** Epoch ms for "updated 3h ago". */
   now: number;
   onRetry: () => void;
+  /** PER-203: "Ask Sam" opens this (the client's Messages tab). */
+  askHref?: string;
 }) {
   const headingId = useId();
   const s = state.kind === "ready" ? state.summary : null;
@@ -60,7 +67,6 @@ export function AiSummaryView({
   const range = headline && s ? summaryRange(s.coversDate) : null;
   const title = range ? `${TITLE} · ${range}` : TITLE;
   const age = headline && s ? summaryAge(s.generatedAt, now) : null;
-  const week = headline && s ? summaryWeek(s.weekOfProgramme) : null;
 
   const header =
     place === "row" ? (
@@ -73,16 +79,10 @@ export function AiSummaryView({
       </div>
     ) : (
       <div className="ai-sum-head">
-        <h2 id={headingId} className="st" style={{ margin: 0 }}>
+        <h2 id={headingId} className="ai-sum-title">
           {title}
         </h2>
-        {(week || age) && (
-          <span className="ai-sum-meta">
-            {[week, age && (week ? `updated ${age}` : `Updated ${age}`)]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
-        )}
+        {age && <span className="ai-sum-meta">Updated {age}</span>}
       </div>
     );
 
@@ -98,6 +98,7 @@ export function AiSummaryView({
         headline={headline}
         clientFirst={clientFirst}
         onRetry={onRetry}
+        askHref={place === "overview" ? askHref : undefined}
       />
     </section>
   );
@@ -108,11 +109,13 @@ function Body({
   headline,
   clientFirst,
   onRetry,
+  askHref,
 }: {
   state: AiSummaryState;
   headline: string | null;
   clientFirst: string;
   onRetry: () => void;
+  askHref?: string;
 }) {
   const retry = (
     <button type="button" className="lk" onClick={onRetry}>
@@ -231,7 +234,17 @@ function Body({
               ))}
             </div>
           )}
-          {ask && (
+          {ask && askHref ? (
+            <div className="ai-sum-ask ai-sum-ask-k2">
+              <p>
+                <span className="violet">Worth a check-in:</span> {ask}
+              </p>
+              <Link className="btn v sm ai-sum-askbtn" to={askHref}>
+                <IconChat size={16} />
+                Ask {clientFirst}
+              </Link>
+            </div>
+          ) : ask ? (
             <p className="ai-sum-ask">
               <span className="violet" aria-hidden="true">
                 <IconChat size={14} />
@@ -240,7 +253,7 @@ function Body({
                 <span className="violet">Worth a check-in:</span> {ask}
               </span>
             </p>
-          )}
+          ) : null}
         </>
       );
     }

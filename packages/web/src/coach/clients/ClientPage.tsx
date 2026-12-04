@@ -33,7 +33,7 @@ import { ClientResourcesContainer } from "../resources/ClientResourcesContainer"
 import { NutritionTabContainer } from "../nutrition/NutritionTabContainer";
 import { PhotosContainer } from "../photos/PhotosContainer";
 import { Avatar, BackLink, LoadError, Loading } from "../ui/parts";
-import { IconChat } from "../ui/icons";
+import { IconChat, IconPlus } from "../ui/icons";
 import { ClientTabs, type ClientTab } from "./ClientTabs";
 import { ClientMessagesTab } from "../chat/MessagesPage";
 import { ThisWeekBandContainer } from "./Adherence";
@@ -44,6 +44,9 @@ import {
   ClientTrainingContainer,
 } from "./sections/ClientSectionsContainers";
 import { AiSummaryContainer } from "./aiSummary/AiSummaryContainer";
+import { useAssignFromClient } from "./AssignFromClient";
+import { headerMeta, unreviewedCount } from "./header";
+import { sectionKeys, sectionRetry, useSectionsApi } from "./sections/api";
 
 /** Tabs built on the web so far, by URL segment. */
 const WEB_TABS: Record<string, ClientTab> = {
@@ -90,22 +93,51 @@ export function ClientPage() {
       </>
     );
   }
+  return <ActiveClientPage key={client.id} client={client} tab={tab} />;
+}
+
+/** Open tabs as links (PER-203): a card links only to a tab that's built. */
+const tabHref = (clientId: string) => (t: ClientTab) =>
+  OPEN_TABS.includes(t) ? `/coach/clients/${clientId}/${segmentOf(t)}` : null;
+
+function ActiveClientPage({
+  client,
+  tab,
+}: {
+  client: RosterClient;
+  tab: string;
+}) {
   const selected = WEB_TABS[tab]!;
+  const coachApi = useCoachApi();
+  const assign = useAssignFromClient(client);
+  // PER-203: "Check-ins 1" counts the check-ins not reviewed yet (the same
+  // read as the Check-ins tab and the Overview's Latest check-in).
+  const responses = useQuery({
+    queryKey: coachKeys.responses(client.id),
+    queryFn: () => coachApi.responses(client.id),
+    networkMode: COACH_NETWORK_MODE,
+    retry: false,
+  });
+  const checkIns = unreviewedCount(responses.data?.data);
   return (
     <>
       <BackLink to="/coach/clients" label="Clients" />
-      <ClientHeader client={client} />
+      <ClientHeader client={client} onAssign={assign.start} />
       <ClientTabs
         selected={selected}
         open={OPEN_TABS}
         locked={false}
         lockedReason=""
         hrefFor={(t) => `/coach/clients/${client.id}/${segmentOf(t)}`}
+        counts={{ "Check-ins": checkIns }}
       />
+      {assign.element}
       {selected === "Overview" ? (
         <ClientOverviewContainer
           key={client.id}
           client={client}
+          tabHref={tabHref(client.id)}
+          onAssign={assign.start}
           slots={{
             // PER-142: Worked map, muscles hit, "+N more", PRs.
             muscles: (
@@ -161,24 +193,34 @@ export function ClientPage() {
   );
 }
 
-function ClientHeader({ client }: { client: RosterClient }) {
-  const active = lastActive(client.lastSeenAt);
-  const sub = [client.programLabel, active ? `active ${active} ago` : null]
-    .filter(Boolean)
-    .join(" · ");
+function ClientHeader({
+  client,
+  onAssign,
+}: {
+  client: RosterClient;
+  onAssign: () => void;
+}) {
+  const api = useSectionsApi();
+  // PER-203: age, height and "client since" come from the Client Detail
+  // read the Overview shares (same key), so the header waits for nothing.
+  const detail = useQuery({
+    queryKey: sectionKeys.clientDetail(client.id),
+    queryFn: () => api.clientDetail(client.id),
+    networkMode: COACH_NETWORK_MODE,
+    // The Overview's policy for this shared key: a 5xx is tried twice more.
+    retry: sectionRetry,
+  });
+  const sub = headerMeta(
+    client.programLabel,
+    detail.data?.client,
+    lastActive(client.lastSeenAt),
+  );
   return (
-    <header style={{ display: "flex", alignItems: "center", gap: 14 }}>
-      <Avatar initials={client.initials || initials(client.name)} size={48} />
-      <div style={{ flex: 1 }}>
-        <h1
-          className="h1"
-          style={{ fontSize: 24, lineHeight: "30px", letterSpacing: -0.5 }}
-        >
-          {client.name}
-        </h1>
-        {sub && (
-          <span style={{ fontSize: 12.5, color: "var(--muted)" }}>{sub}</span>
-        )}
+    <header className="client-head">
+      <Avatar initials={client.initials || initials(client.name)} size={52} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <h1 className="h1 client-head-name">{client.name}</h1>
+        {sub && <span className="client-head-meta">{sub}</span>}
       </div>
       {/* PER-136 (C3.6a): Message opens the client's Messages tab. */}
       <Link className="btn v sm" to={`/coach/clients/${client.id}/messages`}>
@@ -187,6 +229,11 @@ function ClientHeader({ client }: { client: RosterClient }) {
       </Link>
       {/* PER-144: header calendar button (C4c). */}
       {client.status === "active" && <ScheduleFromClient client={client} />}
+      {/* PER-203 (K2a): Assign a programme to this client. */}
+      <button type="button" className="btn ghost sm" onClick={onAssign}>
+        <IconPlus size={16} />
+        Assign
+      </button>
     </header>
   );
 }

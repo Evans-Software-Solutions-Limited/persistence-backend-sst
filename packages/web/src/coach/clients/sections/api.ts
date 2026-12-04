@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import { coachFetch } from "../../api/coachApi";
+import { coachFetch, isCoachApiError } from "../../api/coachApi";
 import type {
   BodyTrendPoint,
   ClientDetailSlice,
@@ -57,3 +57,10 @@ export const SectionsApiContext = createContext<SectionsApi>(sectionsApi);
 export function useSectionsApi(): SectionsApi {
   return useContext(SectionsApiContext);
 }
+
+/**
+ * A refusal is the server's answer, and offline the request never left:
+ * show either at once. Anything else is tried twice more.
+ */
+export const sectionRetry = (failures: number, e: unknown) =>
+  !(isCoachApiError(e) && (e.status === 403 || e.offline)) && failures < 2;

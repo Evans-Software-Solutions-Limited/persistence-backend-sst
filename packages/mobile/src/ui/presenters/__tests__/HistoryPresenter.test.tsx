@@ -1,7 +1,9 @@
+import { StyleSheet } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { muscleCredit } from "@persistence/training-metrics";
 import { bodyMapShading, monthCells } from "@/domain/services/youPage";
+import { color } from "@/ui/theme/tokens";
 import {
   HistoryPresenter,
   type HistoryDayView,
@@ -85,7 +87,6 @@ function props(
     cells: monthCells(2026, 9, new Set(["2026-10-26", "2026-10-25"]), NOW),
     selectedKey: day.key,
     canGoNext: false,
-    coverageNote: null,
     day,
     ...over,
   };
@@ -148,14 +149,28 @@ describe("HistoryPresenter", () => {
     expect(p.onNextMonth).not.toHaveBeenCalled();
   });
 
-  it("offline / before the phone's log: says what the phone covers", () => {
-    const q = renderWithTheme(
-      <HistoryPresenter
-        {...props(restDay, {
-          coverageNote: "This phone keeps your history from 20 Nov.",
-        })}
-      />,
+  it("PER-183 Y2: no coverage line under the month", () => {
+    const q = renderWithTheme(<HistoryPresenter {...props(restDay)} />);
+    expect(q.queryByText(/keeps your history/)).toBeNull();
+  });
+
+  it("PER-183 Y2: the selected day has a 2pt cyan ring with a 2pt background gap", () => {
+    const q = renderWithTheme(<HistoryPresenter {...props(trainingDay)} />);
+    const rings = q.getAllByTestId("history-selected-ring");
+    expect(rings).toHaveLength(1);
+    const ring = StyleSheet.flatten(rings[0]!.props.style);
+    expect(ring).toMatchObject({
+      width: 44,
+      height: 44,
+      borderTopWidth: 2,
+      borderLeftWidth: 2,
+    });
+    expect(String(ring.borderTopColor).toLowerCase()).toBe(
+      color.$primary.toLowerCase(),
     );
-    expect(q.getByTestId("history-coverage")).toBeTruthy();
+    // The gap is the screen colour, as the canvas's inner box-shadow.
+    expect(String(ring.backgroundColor).toLowerCase()).toBe(
+      color.$bg.toLowerCase(),
+    );
   });
 });

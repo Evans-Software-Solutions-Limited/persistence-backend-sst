@@ -290,23 +290,6 @@ export function YouContainer({
       subtitle: coachSubtitle(roleOf.get(c.relationshipId) ?? null, c.since),
     }));
   }, [myCoaches.data, myCoaches.coaches, relationships.data]);
-  // Coach requests stay under the coaches list (Brad, 23 Nov, PER-126):
-  // TRAINER-initiated pendings are reviewable here; CLIENT-initiated ones
-  // await the coach.
-  const pendingRequestCount = relationships.data.filter(
-    (r) => r.status === "pending" && r.initiatedBy !== "client",
-  ).length;
-  const myPendingCoachRequests = useMemo(
-    () =>
-      relationships.data
-        .filter((r) => r.status === "pending" && r.initiatedBy === "client")
-        .map((r) => ({
-          relationshipId: r.relationshipId,
-          trainerName: r.trainerName,
-        })),
-    [relationships.data],
-  );
-
   const badges = useMemo<YouBadge[]>(
     () =>
       buildMilestoneTiers(achievements.data ?? []).map((t, i) => ({
@@ -460,8 +443,6 @@ export function YouContainer({
       scrollRef={scrollRef}
       initials={initialsOf(fullName ?? session?.email ?? "") || "?"}
       coaches={coaches}
-      pendingRequestCount={pendingRequestCount}
-      myPendingCoachRequests={myPendingCoachRequests}
       gallery={gallery}
       badges={badges}
       muscles={week.muscles}
@@ -489,7 +470,6 @@ export function YouContainer({
                 `/(app)/(tabs)/coach?coachId=${encodeURIComponent(id)}&nav=${Date.now()}`,
               )
       }
-      onOpenRequests={() => push("/(app)/requests")}
       onOpenAcceptInvite={() => push("/(app)/accept-invite")}
       onOpenBadges={() => push("/(app)/achievements")}
       onOpenWeight={() => push("/(app)/weight-history")}
