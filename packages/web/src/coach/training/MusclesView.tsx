@@ -35,7 +35,9 @@ import "./training.css";
  * - **Strength · 4 weeks:** each muscle's main lift and its e1RM change.
  * - **PRs hit:** a small swipeable card carousel.
  *
- * The C8 row shows only the small Worked map and the top muscles.
+ * The C8 row shows only the small Worked map and the top muscles. The C3
+ * Overview (PER-203, K2a) draws inside "Training · last 7 days": the small
+ * Worked map, the top three muscles and a gold "3 PRs" line, no tabs.
  */
 
 export type MusclesPlace = "overview" | "training" | "row";
@@ -49,7 +51,7 @@ export type MusclesState =
   | { kind: "ready"; review: TrainingReview; offlineAsOf: string | null };
 
 const MAP_HEIGHT: Record<MusclesPlace, number> = {
-  overview: 150,
+  overview: 96,
   training: 150,
   row: 110,
 };
@@ -58,14 +60,11 @@ export function MusclesView({
   place,
   state,
   clientFirst,
-  trainingHref,
   onRetry,
 }: {
   place: MusclesPlace;
   state: MusclesState;
   clientFirst: string;
-  /** Overview's section link to the Training tab. */
-  trainingHref?: string;
   onRetry: () => void;
 }) {
   const [tab, setTab] = useState<"worked" | "strength">("worked");
@@ -91,6 +90,20 @@ export function MusclesView({
       );
     }
     const { review, offlineAsOf } = state;
+    if (place === "overview") {
+      return (
+        <>
+          {offlineAsOf && (
+            <p className="hint" role="status">
+              Offline · showing {clientFirst}&apos;s training as of{" "}
+              {offlineAsOf}
+            </p>
+          )}
+          <WorkedSmall review={review} />
+          <PrLine prs={review.prsHit} />
+        </>
+      );
+    }
     return (
       <>
         {offlineAsOf && (
@@ -117,12 +130,15 @@ export function MusclesView({
       </div>
     );
   }
+  if (place === "overview") {
+    return (
+      <div className="tr-muscles tr-small" data-slot="muscles">
+        {body}
+      </div>
+    );
+  }
   return (
-    <FrameSection
-      id="muscles"
-      title={place === "overview" ? "Muscles · last 7 days" : "Muscles"}
-      link={trainingHref ? { label: "Training", to: trainingHref } : undefined}
-    >
+    <FrameSection id="muscles" title="Muscles">
       <div className="tr-muscles">
         <MapTabs tab={tab} onChange={setTab} />
         {body}
@@ -210,6 +226,60 @@ function Worked({
         {more.length > 0 && <MoreList rows={more} />}
       </div>
     </div>
+  );
+}
+
+/** K2a: the small Worked map beside the top three muscles and their sets. */
+function WorkedSmall({ review }: { review: TrainingReview }) {
+  const { shown } = topRows(review.worked, TOP_ROWS.overview);
+  return (
+    <div className="tr-body tr-place-overview">
+      <BodyMap
+        fills={workedFills(review.worked)}
+        gender={review.bodyType}
+        height={MAP_HEIGHT.overview}
+        label={workedLabel(review)}
+      />
+      <div className="tr-list" role="list" aria-label="Most worked muscles">
+        {shown.length === 0 ? (
+          <p className="hint">No training logged in the last 7 days.</p>
+        ) : (
+          shown.map((r) => (
+            <div
+              key={r.muscle}
+              className="tr-kv"
+              role="listitem"
+              data-muscle={r.muscle}
+            >
+              <span>
+                {r.label}
+                {r.pr && <span className="sr-only"> (PR this week)</span>}
+              </span>
+              <span className="mono">{setsText(r.hardSets)}</span>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** K2a: "3 PRs · Squat 142.5 kg × 3, Hip thrust, RDL" (gold count). */
+function PrLine({ prs }: { prs: PrHit[] }) {
+  const cards = prCards(prs);
+  if (cards.length === 0) return null;
+  const [top, ...rest] = cards;
+  const names = [
+    `${top!.exerciseName} ${recordResult(top!.recordType, top!.value)}`,
+    ...rest.map((p) => p.exerciseName),
+  ].join(", ");
+  return (
+    <p className="tr-prline">
+      <span className="gold">
+        {cards.length} {cards.length === 1 ? "PR" : "PRs"}
+      </span>{" "}
+      · {names}
+    </p>
   );
 }
 

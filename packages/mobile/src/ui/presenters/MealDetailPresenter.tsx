@@ -1,22 +1,39 @@
-import { Pressable, ScrollView } from "react-native";
-import { Text, View } from "@tamagui/core";
+import type { ReactNode } from "react";
+import { ScrollView } from "react-native";
+import { View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderBar, Pill } from "@/ui/components/foundation";
 import { ErrorState, PLogoDrawLoader, EmptyState } from "@/ui/components";
-import { IconBack, IconClipboard } from "@/ui/components/icons";
+import { IconClipboard } from "@/ui/components/icons";
 import type { ApiError } from "@/shared/errors";
-import { MealDetailActionsPresenter } from "./fuel/MealDetailActionsPresenter";
+import {
+  DetailBackButton,
+  DetailHero,
+  IngredientRow,
+  KcalTotal,
+  MacroStrip,
+  PINNED_BAR_SPACE,
+  PinnedActionBar,
+  SectionEyebrow,
+} from "./fuel/FoodDetailParts";
 
 /**
- * <MealDetailPresenter> — read-only saved-meal viewer (recipes.jsx
- * `RecipeDetail`, `kind: 'meal'` branch). PR1 has no edit/delete.
- *
- * `itemsSummary` is null when the cached meal has no item detail (the
- * `GET /meals` list endpoint omits items by design — see the container);
- * a freshly-saved meal (this PR's Save-a-meal flow) has it immediately.
- *
- * Implements: specs/milestones (Fuel → Recipes PR1 brief) § <MealDetailPresenter>
+ * <MealDetailPresenter> — the saved-meal page, canvas N13 (PER-177): a 300px
+ * hero (photo, or the knife-and-fork icon with a fade), the eyebrow
+ * "Saved meal · 4 foods" and a 34px title, the 48px kcal total with the
+ * Carbs / Fat / Protein strip, every ingredient with its kcal, macros and
+ * amount, and "Add to plan" / "Log meal" pinned in a bottom bar.
  */
+
+export type MealIngredientVM = {
+  id: string;
+  name: string;
+  /** Rounded kcal for the amount in the meal; null when unknown. */
+  kcal: number | null;
+  /** "46g C · 1.2g F · 8.9g P"; null when unknown. */
+  macros: string | null;
+  /** "85 g", "2 eggs", "1 serving". */
+  amount: string;
+};
 
 export type MealDetailPresenterProps = {
   found: boolean;
@@ -25,17 +42,25 @@ export type MealDetailPresenterProps = {
   onRetry: () => void;
   onBack: () => void;
   name: string;
-  itemsSummary: string | null;
+  photoUrl: string | null;
+  /** Items in the meal; null when the cached copy has no item detail. */
+  foodCount: number | null;
   kcal: number;
   proteinG: number;
   carbsG: number;
   fatG: number;
+  ingredients: readonly MealIngredientVM[];
   /** Opens the N14 Log sheet (PER-133). */
   onLog: () => void;
   /** Opens the Add to plan sheet (PER-133). */
   onAddToPlan: () => void;
   testID?: string;
 };
+
+export function mealEyebrow(foodCount: number | null): string {
+  if (!foodCount) return "Saved meal";
+  return `Saved meal · ${foodCount} food${foodCount === 1 ? "" : "s"}`;
+}
 
 export function MealDetailPresenter({
   found,
@@ -44,137 +69,107 @@ export function MealDetailPresenter({
   onRetry,
   onBack,
   name,
-  itemsSummary,
+  photoUrl,
+  foodCount,
   kcal,
   proteinG,
   carbsG,
   fatG,
+  ingredients,
   onLog,
   onAddToPlan,
   testID = "meal-detail-screen",
 }: MealDetailPresenterProps) {
   const insets = useSafeAreaInsets();
-
-  const header = (
-    <HeaderBar
-      title="Meal"
-      eyebrow="SAVED"
-      leading={
-        <Pressable
-          onPress={onBack}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          testID="meal-detail-back"
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-        >
-          <IconBack size={18} color="#B8B8C4" />
-        </Pressable>
-      }
-      testID="meal-detail-header"
+  const back = (
+    <DetailBackButton
+      onPress={onBack}
+      top={insets.top + 4}
+      testID="meal-detail-back"
     />
   );
 
+  const state = (body: ReactNode) => (
+    <View flex={1} paddingTop={insets.top + 56} testID={testID}>
+      {back}
+      {body}
+    </View>
+  );
+
   if (isLoading && !found) {
-    return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        {header}
-        <View flex={1} alignItems="center" justifyContent="center">
-          <PLogoDrawLoader />
-        </View>
-      </View>
+    return state(
+      <View flex={1} alignItems="center" justifyContent="center">
+        <PLogoDrawLoader />
+      </View>,
     );
   }
 
   if (error && !found) {
-    return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        {header}
-        <ErrorState
-          message="Couldn't load this meal. Pull to retry."
-          onRetry={onRetry}
-          testID="meal-detail-error"
-        />
-      </View>
+    return state(
+      <ErrorState
+        message="Couldn't load this meal. Pull to retry."
+        onRetry={onRetry}
+        testID="meal-detail-error"
+      />,
     );
   }
 
   if (!found) {
-    return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        {header}
-        <EmptyState
-          icon={<IconClipboard size={28} color="#8A8A98" />}
-          title="Meal not found"
-          description="It may have been removed."
-          testID="meal-detail-not-found"
-        />
-      </View>
+    return state(
+      <EmptyState
+        icon={<IconClipboard size={28} color="#8A8A98" />}
+        title="Meal not found"
+        description="It may have been removed."
+        testID="meal-detail-not-found"
+      />,
     );
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      {header}
+    <View flex={1} testID={testID}>
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingBottom: 140,
-          gap: 14,
+          paddingBottom: PINNED_BAR_SPACE + insets.bottom,
         }}
       >
-        <View
-          borderWidth={1}
-          borderColor="$border"
-          backgroundColor="$surface2"
-          borderRadius={16}
-          overflow="hidden"
-        >
-          <View
-            aspectRatio={16 / 9}
-            backgroundColor="$surface3"
-            alignItems="center"
-            justifyContent="center"
-          >
-            <Text fontSize={64}>🍱</Text>
-          </View>
-          <View padding={14} gap={4}>
-            <Text
-              fontFamily="$display"
-              fontWeight="700"
-              fontSize={20}
-              color="$text"
-              testID="meal-detail-name"
-            >
-              {name}
-            </Text>
-            {itemsSummary ? (
-              <Text fontFamily="$body" fontSize={12} color="$text3">
-                {itemsSummary}
-              </Text>
-            ) : null}
-            <View flexDirection="row" gap={8} marginTop={8}>
-              <Pill tone="gold" size="xs">
-                {kcal} KCAL
-              </Pill>
-              <Pill tone="primary" size="xs">
-                P {proteinG}G
-              </Pill>
-              <Pill tone="gold" size="xs">
-                C {carbsG}G
-              </Pill>
-              <Pill tone="ember" size="xs">
-                F {fatG}G
-              </Pill>
-            </View>
-          </View>
-        </View>
-
-        <MealDetailActionsPresenter
-          onAddToPlan={onAddToPlan}
-          onLog={onLog}
+        <DetailHero
+          photoUrl={photoUrl}
+          eyebrow={mealEyebrow(foodCount)}
+          title={name}
           testID="meal-detail"
         />
+        <View paddingHorizontal={20} paddingTop={6}>
+          <KcalTotal kcal={kcal} testID="meal-detail" />
+          <MacroStrip
+            carbsG={carbsG}
+            fatG={fatG}
+            proteinG={proteinG}
+            testID="meal-detail"
+          />
+          {ingredients.length > 0 ? (
+            <View testID="meal-detail-ingredients">
+              <SectionEyebrow>Ingredients</SectionEyebrow>
+              {ingredients.map((ing) => (
+                <IngredientRow
+                  key={ing.id}
+                  name={ing.name}
+                  kcal={ing.kcal}
+                  macros={ing.macros}
+                  amount={ing.amount}
+                  testID={`meal-detail-ingredient-${ing.id}`}
+                />
+              ))}
+            </View>
+          ) : null}
+        </View>
       </ScrollView>
+      {back}
+      <PinnedActionBar
+        onAddToPlan={onAddToPlan}
+        onLog={onLog}
+        bottomInset={insets.bottom}
+        testID="meal-detail"
+      />
     </View>
   );
 }

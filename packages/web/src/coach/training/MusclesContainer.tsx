@@ -66,9 +66,6 @@ export function MusclesContainer({
       place={place}
       state={state}
       clientFirst={firstName(clientName)}
-      trainingHref={
-        place === "overview" ? `/coach/clients/${clientId}/training` : undefined
-      }
       onRetry={() => void q.refetch()}
     />
   );

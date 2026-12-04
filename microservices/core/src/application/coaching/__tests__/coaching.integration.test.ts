@@ -96,10 +96,19 @@ vi.mock("../../repositories/trainerService", async () => {
       {
         isTrainer: async () => true,
         getClients: async () => ROSTER,
+        getTrainerClientLimit: async () => null,
       },
     ),
   };
 });
+
+// PER-202 / PER-226: programme lines and in person / online read tables this
+// database doesn't build; they're
+// covered by rosterExtras' own PGlite suite.
+vi.mock("../../trainers/clients/rosterExtras", () => ({
+  rosterProgrammes: async () => new Map(),
+  rosterDelivery: async () => new Map(),
+}));
 
 import Elysia from "elysia";
 import { coreErrorHandler } from "../../../shared/errorHandler";
@@ -128,7 +137,15 @@ import {
 } from "../../account/accountDeletionPlan";
 import contract from "./fixtures/contract-1.2.0.json";
 
-const WITH_ADHERENCE = ROSTER.map((c) => ({ ...c, adherenceByArea: null }));
+// PER-188 adds `checkIn` beside it (null: no active relationship here).
+const WITH_ADHERENCE = ROSTER.map((c) => ({
+  ...c,
+  adherenceByArea: null,
+  checkIn: null,
+  // PER-202 / PER-226: programme lines and delivery, likewise empty here.
+  programmes: [],
+  delivery: null,
+}));
 
 const MIGRATIONS = "../../../../../../supabase/migrations/";
 const ROLLBACKS = "../../../../../../supabase/rollbacks/";
@@ -1015,7 +1032,11 @@ describe("1.2.0 contract fixtures", () => {
       inviteExpiresAt: expiresAt,
     });
     const none = await http("GET", "/trainers/me/clients", COACH_D);
-    expect(none.json).toEqual({ data: WITH_ADHERENCE, invited: [] });
+    expect(none.json).toEqual({
+      data: WITH_ADHERENCE,
+      invited: [],
+      seatLimit: null,
+    });
   });
 });
 

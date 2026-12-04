@@ -2,12 +2,10 @@ import {
   fireEvent,
   renderWithTheme,
 } from "../../../../../__tests__/test-utils";
+import { StyleSheet } from "react-native";
 import type { ApiError } from "@/shared/errors";
 import {
   ClientsListPresenter,
-  filterClients,
-  needsAttentionCount,
-  newPrCount,
   type ClientsListPresenterProps,
 } from "../ClientsListPresenter";
 import { FIXED_NOW, makeTrainerClients } from "./trainerClients.fixture";
@@ -22,8 +20,8 @@ function baseProps(
     activeCount: 5,
     searchQuery: "",
     onSearchChange: jest.fn(),
-    segment: "Active",
-    onSegmentChange: jest.fn(),
+    filter: "all",
+    onFilterChange: jest.fn(),
     isLoading: false,
     isRefreshing: false,
     error: null,
@@ -36,66 +34,190 @@ function baseProps(
   };
 }
 
-describe("filterClients", () => {
-  it("Active shows only active-status clients", () => {
-    const out = filterClients(ROSTER, "Active", "");
-    expect(out.every((c) => c.status === "active")).toBe(true);
-    expect(out.find((c) => c.id === "c-noah")).toBeUndefined();
-  });
-
-  it("All shows active + pending", () => {
-    const out = filterClients(ROSTER, "All", "");
-    expect(out).toHaveLength(ROSTER.length);
-    expect(out.find((c) => c.id === "c-noah")).toBeDefined();
-  });
-
-  it("Archive shows nothing in v1", () => {
-    expect(filterClients(ROSTER, "Archive", "")).toHaveLength(0);
-  });
-
-  it("search matches by name, case-insensitively", () => {
-    const out = filterClients(ROSTER, "All", "priya");
-    expect(out).toHaveLength(1);
-    expect(out[0].id).toBe("c-priya");
-  });
-});
-
-describe("summary counts", () => {
-  it("needsAttention counts at-risk/crisis bands and MISSED flags", () => {
-    // Tom (crisis), Marcus (atRisk + 2 MISSED) → 2.
-    expect(needsAttentionCount(ROSTER)).toBe(2);
-  });
-
-  it("newPr counts clients with a NEW PR flag", () => {
-    expect(newPrCount(ROSTER)).toBe(1);
-  });
-});
-
 describe("ClientsListPresenter", () => {
-  it("renders the header, eyebrow, summary chips, and active rows", () => {
-    const { getByText, getByTestId, queryByTestId } = renderWithTheme(
+  it("renders C8c: eyebrow, title, search before one row of pills, flat rows", () => {
+    const {
+      getByText,
+      getByTestId,
+      getAllByTestId,
+      queryByTestId,
+      queryByText,
+    } = renderWithTheme(<ClientsListPresenter {...baseProps()} />);
+    expect(StyleSheet.flatten(getByText("Clients").props.style)).toEqual(
+      expect.objectContaining({
+        fontSize: 34,
+        fontFamily: "Geist_800ExtraBold",
+      }),
+    );
+    // Uncapped: the active count; the old COACHING eyebrow and slots line go.
+    expect(getByTestId("clients-eyebrow").props.children).toBe("5 ACTIVE");
+    expect(queryByText(/COACHING/)).toBeNull();
+    expect(queryByText(/client slots used/)).toBeNull();
+    // The old controls are gone.
+    expect(queryByTestId("clients-summary-attention")).toBeNull();
+    expect(queryByTestId("clients-segmented")).toBeNull();
+    expect(queryByText(/Sorted by/i)).toBeNull();
+    expect(queryByTestId("clients-legend-toggle")).toBeNull();
+    // Rows sit in a plain list, not a bordered card.
+    expect(queryByTestId("clients-card")).toBeNull();
+    expect(getByTestId("clients-list")).toBeTruthy();
+    // Search comes before the pills.
+    expect(
+      getAllByTestId(/^clients-(search|filter-all)$/).map(
+        (n) => n.props.testID,
+      ),
+    ).toEqual(["clients-search", "clients-filter-all"]);
+    // "All" shows pending clients too.
+    expect(getByTestId("client-row-c-priya")).toBeTruthy();
+    expect(getByTestId("client-row-c-noah")).toBeTruthy();
+  });
+
+  it("the + is a 44px round violet button", () => {
+    const { getByTestId } = renderWithTheme(
       <ClientsListPresenter {...baseProps()} />,
     );
-    expect(getByText("Clients")).toBeTruthy();
-    expect(getByText("COACHING · 5 ACTIVE")).toBeTruthy();
-    expect(getByTestId("clients-summary-attention")).toBeTruthy();
-    // Active segment hides the pending client.
-    expect(getByTestId("client-row-c-priya")).toBeTruthy();
-    expect(queryByTestId("client-row-c-noah")).toBeNull();
+    expect(getByTestId("clients-invite-circle").props.style).toEqual(
+      expect.objectContaining({
+        width: 44,
+        height: 44,
+        borderTopLeftRadius: 9999,
+        backgroundColor: "rgba(167,139,250,0.14)",
+      }),
+    );
   });
 
-  it("shows the pending client under the All segment", () => {
+  it("shows 'N OF M SEATS' for a finite cap", () => {
     const { getByTestId } = renderWithTheme(
-      <ClientsListPresenter {...baseProps({ segment: "All" })} />,
+      <ClientsListPresenter
+        {...baseProps({ activeCount: 14, clientLimit: 20 })}
+      />,
     );
-    expect(getByTestId("client-row-c-noah")).toBeTruthy();
+    expect(getByTestId("clients-eyebrow").props.children).toBe(
+      "14 OF 20 SEATS",
+    );
+  });
+
+  describe("filter pills (PER-188)", () => {
+    // Tom: overdue check-in (needs attention). Priya: to review, programme
+    // ending in 5 days. Aisha: training behind. Jonas: on track, ending in
+    // 30 days. Noah: pending.
+    const PILL_ROSTER = ROSTER.map((c) => {
+      switch (c.id) {
+        case "c-tom":
+          return {
+            ...c,
+            adherenceByArea: {},
+            checkIn: {
+              state: "overdue" as const,
+              at: "2026-06-19T08:00:00.000Z",
+            },
+          };
+        case "c-priya":
+          return {
+            ...c,
+            adherenceByArea: {},
+            programEndDate: "2026-06-27",
+            checkIn: {
+              state: "toReview" as const,
+              at: "2026-06-21T09:00:00.000Z",
+            },
+          };
+        case "c-aisha":
+          return {
+            ...c,
+            adherenceByArea: {
+              training: {
+                done: 1,
+                target: 3,
+                label: "1 of 3",
+                state: "behind" as const,
+              },
+            },
+          };
+        case "c-jonas":
+          return {
+            ...c,
+            adherenceByArea: {
+              training: {
+                done: 3,
+                target: 3,
+                label: "3 of 3",
+                state: "met" as const,
+              },
+            },
+            programEndDate: "2026-07-22",
+          };
+        case "c-marcus":
+          return { ...c, adherenceByArea: {} };
+        default:
+          return c;
+      }
+    });
+
+    it("shows All · Need attention · To review · Ending with counts over the whole roster", () => {
+      const { getByTestId } = renderWithTheme(
+        <ClientsListPresenter
+          {...baseProps({ clients: PILL_ROSTER, searchQuery: "zzz" })}
+        />,
+      );
+      expect(getByTestId("clients-filter-all").props.accessibilityLabel).toBe(
+        `All, ${ROSTER.length}`,
+      );
+      expect(
+        getByTestId("clients-filter-attention").props.accessibilityLabel,
+      ).toBe("Need attention, 2");
+      expect(
+        getByTestId("clients-filter-toReview").props.accessibilityLabel,
+      ).toBe("To review, 1");
+      expect(
+        getByTestId("clients-filter-ending").props.accessibilityLabel,
+      ).toBe("Ending, 1");
+      expect(
+        getByTestId("clients-filter-all").props.accessibilityState?.selected,
+      ).toBe(true);
+    });
+
+    it.each([
+      ["attention", ["c-tom", "c-aisha"]],
+      ["toReview", ["c-priya"]],
+      ["ending", ["c-priya"]],
+    ] as const)("the %s pill shows only its clients", (filter, ids) => {
+      const { queryAllByTestId } = renderWithTheme(
+        <ClientsListPresenter
+          {...baseProps({ clients: PILL_ROSTER, filter })}
+        />,
+      );
+      const rows = queryAllByTestId(/^client-row-c-[a-z]+$/).map(
+        (n) => n.props.testID,
+      );
+      expect(rows).toEqual(ids.map((id) => `client-row-${id}`));
+    });
+
+    it("tapping a pill tells the container", () => {
+      const onFilterChange = jest.fn();
+      const { getByTestId } = renderWithTheme(
+        <ClientsListPresenter {...baseProps({ onFilterChange })} />,
+      );
+      fireEvent.press(getByTestId("clients-filter-toReview"));
+      expect(onFilterChange).toHaveBeenCalledWith("toReview");
+    });
+
+    it("shows each row's check-in line", () => {
+      const { getByTestId } = renderWithTheme(
+        <ClientsListPresenter {...baseProps({ clients: PILL_ROSTER })} />,
+      );
+      expect(getByTestId("client-row-c-priya-checkin").props.children).toBe(
+        "Sun · to review",
+      );
+      expect(getByTestId("client-row-c-tom-checkin").props.children).toBe(
+        "Overdue 3 d",
+      );
+    });
   });
 
   it("filters rows by the search query", () => {
     const { getByTestId, queryByTestId } = renderWithTheme(
-      <ClientsListPresenter
-        {...baseProps({ segment: "All", searchQuery: "marcus" })}
-      />,
+      <ClientsListPresenter {...baseProps({ searchQuery: "marcus" })} />,
     );
     expect(getByTestId("client-row-c-marcus")).toBeTruthy();
     expect(queryByTestId("client-row-c-priya")).toBeNull();
@@ -144,33 +266,11 @@ describe("ClientsListPresenter", () => {
     expect(getByText("No clients yet")).toBeTruthy();
   });
 
-  it("renders the filtered-empty state for the Archive segment", () => {
-    const { getByTestId, getByText } = renderWithTheme(
-      <ClientsListPresenter {...baseProps({ segment: "Archive" })} />,
-    );
-    expect(getByTestId("clients-empty-filtered")).toBeTruthy();
-    expect(getByText("Archived clients will show up here.")).toBeTruthy();
-  });
-
   it("renders the filtered-empty state when search matches nothing", () => {
     const { getByText } = renderWithTheme(
-      <ClientsListPresenter
-        {...baseProps({ segment: "All", searchQuery: "zzzz" })}
-      />,
+      <ClientsListPresenter {...baseProps({ searchQuery: "zzzz" })} />,
     );
     expect(getByText("No clients match those filters.")).toBeTruthy();
-  });
-
-  it("toggles the adherence legend open and closed", () => {
-    const { getByTestId, queryByTestId } = renderWithTheme(
-      <ClientsListPresenter {...baseProps()} />,
-    );
-    expect(queryByTestId("clients-legend")).toBeNull();
-    fireEvent.press(getByTestId("clients-legend-toggle"));
-    expect(getByTestId("clients-legend")).toBeTruthy();
-    // The legend's own close button collapses it.
-    fireEvent.press(getByTestId("clients-legend-close"));
-    expect(queryByTestId("clients-legend")).toBeNull();
   });
 
   it("fires onInvite from the header +", () => {
@@ -183,22 +283,10 @@ describe("ClientsListPresenter", () => {
   });
 
   describe("client-slot cap", () => {
-    it("shows the 'N of M slots used' line for a finite cap", () => {
-      const { getByText } = renderWithTheme(
-        <ClientsListPresenter
-          {...baseProps({ clientLimit: 2, slotsUsed: 1 })}
-        />,
-      );
-      expect(getByText("1 of 2 client slots used")).toBeTruthy();
-    });
-
-    it("hides the slots line when the cap is unknown/unlimited (null limit)", () => {
+    it("no warning when the cap is unknown/unlimited (null limit)", () => {
       const { queryByTestId } = renderWithTheme(
-        <ClientsListPresenter
-          {...baseProps({ clientLimit: null, slotsUsed: 3 })}
-        />,
+        <ClientsListPresenter {...baseProps({ clientLimit: null })} />,
       );
-      expect(queryByTestId("clients-slots-used")).toBeNull();
       expect(queryByTestId("clients-no-seats-warning")).toBeNull();
     });
 
@@ -209,7 +297,6 @@ describe("ClientsListPresenter", () => {
         <ClientsListPresenter
           {...baseProps({
             clientLimit: 2,
-            slotsUsed: 2,
             atCap: true,
             onInvite,
             onUpgrade,
@@ -231,7 +318,6 @@ describe("ClientsListPresenter", () => {
         <ClientsListPresenter
           {...baseProps({
             clientLimit: 30,
-            slotsUsed: 4,
             atCap: false,
             onInvite,
           })}
@@ -252,18 +338,13 @@ describe("ClientsListPresenter", () => {
     expect(onOpenClient).toHaveBeenCalledWith("c-priya");
   });
 
-  it("forwards search + segment changes to the container handlers", () => {
+  it("forwards search changes to the container", () => {
     const onSearchChange = jest.fn();
-    const onSegmentChange = jest.fn();
     const { getByTestId } = renderWithTheme(
-      <ClientsListPresenter
-        {...baseProps({ onSearchChange, onSegmentChange })}
-      />,
+      <ClientsListPresenter {...baseProps({ onSearchChange })} />,
     );
     fireEvent.changeText(getByTestId("clients-search-input"), "ai");
     expect(onSearchChange).toHaveBeenCalledWith("ai");
-    fireEvent.press(getByTestId("clients-segmented-option-All"));
-    expect(onSegmentChange).toHaveBeenCalledWith("All");
   });
 
   describe("Coach Mode Phase 8 (invite/QR) — threading accept/decline to ClientRow", () => {
@@ -280,7 +361,6 @@ describe("ClientsListPresenter", () => {
         <ClientsListPresenter
           {...baseProps({
             clients: clientsWithPendingCoachRequest,
-            segment: "All",
             onAcceptClient,
             onDeclineClient,
             pendingActionIds: new Set(["rel-noah"]),
@@ -305,7 +385,6 @@ describe("ClientsListPresenter", () => {
         <ClientsListPresenter
           {...baseProps({
             clients: clientsWithPendingCoachRequest,
-            segment: "All",
             onAcceptClient,
             onDeclineClient,
           })}
@@ -322,7 +401,6 @@ describe("ClientsListPresenter", () => {
         <ClientsListPresenter
           {...baseProps({
             clients: clientsWithPendingCoachRequest,
-            segment: "All",
           })}
         />,
       );

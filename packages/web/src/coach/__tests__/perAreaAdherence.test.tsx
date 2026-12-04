@@ -17,7 +17,6 @@ import type {
 import {
   AdherenceCell,
   RowFacts,
-  RowThisWeek,
   ThisWeekBand,
   ThisWeekBandContainer,
 } from "../clients/Adherence";
@@ -287,7 +286,7 @@ describe("C8 Adherence column", () => {
     expect(screen.getByText("Not tracked")).toBeTruthy();
   });
 
-  it("the expanded row: This week, Next session and Weight", async () => {
+  it("the expanded row: Next session and Weight, each label apart from its value", async () => {
     const calendar = fakeCalendarApi({
       range: vi.fn().mockResolvedValue({
         from: "x",
@@ -315,12 +314,14 @@ describe("C8 Adherence column", () => {
       await screen.findByRole("button", { name: "Show more for Sam Patel" }),
     );
     const area = document.getElementById(`client-row-${CLIENT_ID}`)!;
-    expect(within(area).getByText("3 of 4 in the last 7 days")).toBeTruthy();
-    expect(
-      within(area).getByText("5 of 7 days on target · 1 not logged"),
-    ).toBeTruthy();
-    expect(await within(area).findByText("Thu 07:00 · Upper B")).toBeTruthy();
+    // PER-202: the C8a card no longer repeats This week as text lines.
+    expect(within(area).queryByText("3 of 4 in the last 7 days")).toBeNull();
+    const next = await within(area).findByText("Thu 07:00 · Upper B");
     expect(await within(area).findByText("82.4 kg · +0.4")).toBeTruthy();
+    // Label and value are two cells of one spaced row, not one run of text.
+    const row = next.closest(".kv")!;
+    expect(row.querySelector("span")!.textContent).toBe("Next session");
+    expect(row.children).toHaveLength(2);
     expect(api.clientBodyTrend).toHaveBeenCalledWith(CLIENT_ID);
   });
 
@@ -340,7 +341,6 @@ describe("C8 Adherence column", () => {
       await screen.findByRole("button", { name: "Show more for Dan Hughes" }),
     );
     const area = document.getElementById("client-row-c-dan")!;
-    expect(within(area).getByText("Not tracked")).toBeTruthy();
     await waitFor(() =>
       expect(within(area).getAllByText("Couldn’t load")).toHaveLength(2),
     );
@@ -354,19 +354,6 @@ describe("C8 Adherence column", () => {
     rerender(<RowFacts nextSession={null} weight={null} />);
     expect(screen.getByText("None booked")).toBeTruthy();
     expect(screen.getByText("No weigh-ins this week")).toBeTruthy();
-    cleanup();
-    render(<RowThisWeek byArea={null} />);
-    expect(screen.getByText("Nothing to show yet.")).toBeTruthy();
-    cleanup();
-    render(
-      <RowThisWeek
-        byArea={{
-          calories: { daysOnTarget: 0, daysCounted: 0, daysNotLogged: 0 },
-        }}
-      />,
-    );
-    expect(screen.getByText("No days counted yet")).toBeTruthy();
-    expect(screen.queryByText("Training")).toBeNull();
   });
 });
 

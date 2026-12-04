@@ -10,15 +10,18 @@ import {
 import { firstName } from "../../lib/people";
 import { photosKey, usePhotosApi } from "../../photos/api";
 import { denialOf, newestFirst } from "../../photos/lib";
+import { useClientProgrammes } from "../AssignFromClient";
 import {
   ClientOverviewView,
   type ClientOverviewSlots,
 } from "../ClientOverview";
+import type { ClientTab } from "../ClientTabs";
+import type { SectionLink } from "../frame";
 import {
   ClientTrainingView,
   type ClientTrainingSlots,
 } from "../ClientTraining";
-import { sectionKeys, useSectionsApi } from "./api";
+import { sectionKeys, sectionRetry, useSectionsApi } from "./api";
 import {
   BodySection,
   CheckInSection,
@@ -26,6 +29,7 @@ import {
   NotesSection,
   OverviewTrainingSection,
   PhotosSection,
+  ProgrammesSection,
 } from "./OverviewSections";
 import type { SectionState } from "./parts";
 import {
@@ -39,13 +43,6 @@ import {
  * hands each PER-151 slot its section. Slots other tickets own (This week,
  * AI summary, muscles, programmes, nutrition) stay empty here.
  */
-
-/**
- * A refusal is the server's answer, and offline the request never left:
- * show either at once. Anything else is tried twice more.
- */
-const retry = (failures: number, e: unknown) =>
-  !(isCoachApiError(e) && (e.status === 403 || e.offline)) && failures < 2;
 
 /** A query (and an optional switch) as a section's state. */
 function stateOf<T, R = T>(
@@ -84,7 +81,7 @@ function useTrainingWeek(clientId: string) {
     queryKey: sectionKeys.trainingWeek(clientId),
     queryFn: () => api.trainingWeek(clientId),
     networkMode: COACH_NETWORK_MODE,
-    retry,
+    retry: sectionRetry,
   });
 }
 
@@ -94,7 +91,7 @@ function useClientDetail(clientId: string) {
     queryKey: sectionKeys.clientDetail(clientId),
     queryFn: () => api.clientDetail(clientId),
     networkMode: COACH_NETWORK_MODE,
-    retry,
+    retry: sectionRetry,
   });
 }
 
@@ -102,10 +99,19 @@ function useClientDetail(clientId: string) {
 export function ClientOverviewContainer({
   client,
   slots,
+  tabHref = () => null,
+  onAssign = () => {},
 }: {
   client: RosterClient;
   /** Slots other tickets fill (PER-142 muscles, …), passed through. */
   slots?: ClientOverviewSlots;
+  /**
+   * PER-203: a tab's URL, or null while it isn't on the web. Body, Habits
+   * and Notes link to their tabs once those are built (PER-218).
+   */
+  tabHref?: (tab: ClientTab) => string | null;
+  /** PER-203: the Programmes card's Assign (the header's flow). */
+  onAssign?: () => void;
 }) {
   const coachApi = useCoachApi();
   const api = useSectionsApi();
@@ -119,34 +125,40 @@ export function ClientOverviewContainer({
   const habitsOff = features?.habits === false;
   const photosOff = features?.photos === false;
 
+  const linkTo = (tabName: ClientTab): SectionLink | undefined => {
+    const to = tabHref(tabName);
+    return to ? { label: tabName, to } : undefined;
+  };
+  const programmes = useClientProgrammes(client.id);
+
   const week = useTrainingWeek(client.id);
   const detail = useClientDetail(client.id);
   const trend = useQuery({
     queryKey: sectionKeys.bodyTrend(client.id),
     queryFn: () => api.bodyTrend(client.id),
     networkMode: COACH_NETWORK_MODE,
-    retry,
+    retry: sectionRetry,
   });
   const habits = useQuery({
     queryKey: sectionKeys.habitsWeek(client.id),
     queryFn: () => api.habitsWeek(client.id),
     networkMode: COACH_NETWORK_MODE,
     enabled: !habitsOff,
-    retry,
+    retry: sectionRetry,
   });
   const responses = useQuery({
     queryKey: coachKeys.responses(client.id),
     queryFn: () => coachApi.responses(client.id),
     networkMode: COACH_NETWORK_MODE,
     enabled: !checkInsOff,
-    retry,
+    retry: sectionRetry,
   });
   const photos = useQuery({
     queryKey: photosKey(client.id),
     queryFn: () => photosApi.clientPhotos(client.id),
     networkMode: COACH_NETWORK_MODE,
     enabled: !photosOff,
-    retry,
+    retry: sectionRetry,
   });
 
   const habitsRefused =
@@ -175,9 +187,26 @@ export function ClientOverviewContainer({
             state={stateOf(week, online)}
             clientFirst={clientFirst}
             link={{ label: "Training", to: tab("training") }}
+            map={slots?.muscles}
           />
         ),
-        body: <BodySection state={bodyState} clientFirst={clientFirst} />,
+        programmes: (
+          <ProgrammesSection
+            status={programmes.status}
+            programmes={programmes.programmes}
+            clientFirst={clientFirst}
+            fallbackLine={client.programLabel}
+            onAssign={onAssign}
+            onRetry={programmes.retry}
+          />
+        ),
+        body: (
+          <BodySection
+            state={bodyState}
+            clientFirst={clientFirst}
+            link={linkTo("Body")}
+          />
+        ),
         habits: (
           <HabitsSection
             state={stateOf(habits, online, {
@@ -185,12 +214,14 @@ export function ClientOverviewContainer({
             })}
             clientFirst={clientFirst}
             settingsHref={settingsHref}
+            link={linkTo("Habits")}
           />
         ),
         notes: (
           <NotesSection
             state={stateOf(detail, online, { select: (d) => d.notes })}
             clientFirst={clientFirst}
+            link={linkTo("Notes")}
           />
         ),
         checkIn: (
@@ -241,7 +272,7 @@ export function ClientTrainingContainer({
     queryKey: sectionKeys.coachChanges(client.id),
     queryFn: () => api.coachChanges(client.id),
     networkMode: COACH_NETWORK_MODE,
-    retry,
+    retry: sectionRetry,
   });
   return (
     <ClientTrainingView

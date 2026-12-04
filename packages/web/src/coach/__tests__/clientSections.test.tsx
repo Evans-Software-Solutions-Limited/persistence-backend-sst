@@ -272,35 +272,61 @@ describe("Overview sections (C3)", () => {
     });
     const { container } = openOverview({ sections, photos });
 
+    // PER-203 (K2a): "2/4 sessions · 9.1 t", then the days as circles.
     const training = await waitFor(() => {
       const s = section(container, "last-7-days");
-      expect(within(s).getByText("Lower A")).toBeTruthy();
+      expect(within(s).getByText("Wed: Lower A, a record")).toBeTruthy();
       return s;
     });
-    expect(within(training).getByText("Squat 142.5")).toBeTruthy();
-    expect(within(training).getAllByText("Rest")).toHaveLength(5);
-    expect(within(training).getByText("9.1 t")).toBeTruthy();
-    expect(within(training).getByText("1:55 h")).toBeTruthy();
-    expect(within(training).getByText("/4")).toBeTruthy();
-    expect(within(training).getByText("PR")).toBeTruthy();
+    expect(within(training).getByLabelText("2 of 4 sessions")).toBeTruthy();
+    expect(within(training).getByLabelText("9.1 tonnes lifted")).toBeTruthy();
+    const days = within(
+      within(training).getByRole("list", { name: "Last 7 days" }),
+    ).getAllByRole("listitem");
+    expect(days.map((d) => d.dataset.state)).toEqual([
+      "trained",
+      "record",
+      "rest",
+      "rest",
+      "rest",
+      "rest",
+      "rest",
+    ]);
+    expect(days.map((d) => d.textContent!.charAt(0)).join("")).toBe("TWTFSSM");
+    expect(within(training).getByText("Tue: Upper A")).toBeTruthy();
+    expect(within(training).getAllByText(/: rest$/)).toHaveLength(5);
+    // PER-142's small map sits inside the card.
+    expect(training.querySelector('[data-slot="muscles"]')).not.toBeNull();
 
     const body = await waitFor(() => {
       const s = section(container, "body");
       expect(within(s).getByText("82.4")).toBeTruthy();
       return s;
     });
-    expect(within(body).getByText("+0.4 this week")).toBeTruthy();
+    // +0.4 a week reaches 84 kg well before January: on pace, in green.
+    const pill = within(body).getByText("+0.4 · on pace");
+    expect(pill.className).toBe("pl ok");
+    expect(
+      within(body).getByRole("img", {
+        name: "Weight from 81.5 kg on 10 Oct to 82.4 kg on 25 Oct, target 84 kg",
+      }),
+    ).toBeTruthy();
+    expect(within(body).getByText("Target 84")).toBeTruthy();
     expect(within(body).getByText("14.5 %")).toBeTruthy();
     expect(within(body).getByText("84 kg by Jan")).toBeTruthy();
+    // No Body tab on the web yet (PER-218): no link to it.
+    expect(within(body).queryByRole("link")).toBeNull();
 
     const habits = await waitFor(() => {
       const s = section(container, "habits");
-      expect(within(s).getByText("Steps")).toBeTruthy();
+      expect(within(s).getByText("Steps 8,000")).toBeTruthy();
       return s;
     });
-    expect(within(habits).getByText("8,000")).toBeTruthy();
-    expect(within(habits).getByLabelText("6 of 7 days")).toBeTruthy();
-    expect(within(habits).getByText("7 / 7")).toBeTruthy();
+    // K2a colours: 6 or more of 7 green.
+    expect(within(habits).getByLabelText("6 of 7 days").dataset.tone).toBe(
+      "good",
+    );
+    expect(within(habits).getByText("7 / 7").dataset.tone).toBe("good");
 
     const notes = section(container, "notes");
     expect(within(notes).getByText("Left knee: no deep lunges.")).toBeTruthy();
@@ -314,6 +340,14 @@ describe("Overview sections (C3)", () => {
     expect(within(checkIn).getByText("New")).toBeTruthy();
     expect(within(checkIn).getByText(/Work deadline/)).toBeTruthy();
     expect(within(checkIn).getByText("up from before")).toBeTruthy();
+    // K2a: a drop (sleep 7 → 6.5 h) reads amber; a rise stays plain.
+    expect(
+      within(checkIn).getByText("down from before").closest("[data-tone]")!
+        .textContent,
+    ).toMatch(/^6\.5/);
+    expect(
+      within(checkIn).getByText("up from before").closest("[data-tone]"),
+    ).toBeNull();
     expect(
       within(checkIn)
         .getByRole("link", { name: "Review check-in" })
@@ -525,7 +559,9 @@ describe("Overview sections (C3)", () => {
     ).toBeTruthy();
     setOnline(true);
     fireEvent.click(within(training).getByRole("button", { name: "Retry" }));
-    expect(await within(training).findByText("Lower A")).toBeTruthy();
+    expect(
+      await within(training).findByText("Wed: Lower A, a record"),
+    ).toBeTruthy();
   }, 20_000);
 
   it("a failed read says so (online)", async () => {
@@ -676,6 +712,8 @@ describe("section wording (lib)", () => {
     expect(bodyView(DETAIL.goal, [])).toEqual({
       weightKg: 82.4,
       weekChangeKg: null,
+      weekChangeFrom: null,
+      lastWeighIn: null,
       bodyFat: null,
       targetKg: 84,
       targetDate: "2027-01-31",
@@ -683,10 +721,19 @@ describe("section wording (lib)", () => {
     expect(bodyView(null, [])).toEqual({
       weightKg: null,
       weekChangeKg: null,
+      weekChangeFrom: null,
+      lastWeighIn: null,
       bodyFat: null,
       targetKg: null,
       targetDate: null,
     });
+    // PER-203: a weekly weigh-in counts (a week to the day before).
+    expect(
+      bodyView(null, [
+        { date: "2026-10-13", weightKg: 82, bodyFat: null },
+        { date: "2026-10-20", weightKg: 82.4, bodyFat: null },
+      ]).weekChangeKg,
+    ).toBe(0.4);
     // Only readings within 7 days of the latest count for the change.
     expect(
       bodyView(null, [

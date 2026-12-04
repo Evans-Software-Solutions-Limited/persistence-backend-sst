@@ -171,3 +171,29 @@
   font: 400 11px var(--font);
   color: var(--muted);
 }
+
+/* PER-203: the small map inside the Overview's Training card (K2a). */
+.tr-muscles.tr-small {
+  gap: 10px;
+  padding-bottom: 0;
+}
+.tr-body.tr-place-overview {
+  gap: 12px;
+  padding: 0;
+}
+.tr-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  font: 400 13px/18px var(--font);
+  color: var(--muted);
+}
+.tr-kv .mono {
+  color: var(--ink);
+}
+.tr-prline {
+  margin: 0;
+  font: 400 13px/18px var(--font);
+  color: var(--muted);
+}

@@ -150,8 +150,15 @@ export function bodyView(
   trend: readonly BodyTrendPoint[],
 ): {
   weightKg: number | null;
-  /** Change over the latest weigh-in's 7 days; null with one reading. */
+  /**
+   * Change since a week before the latest weigh-in (PER-203: a weekly
+   * weigh-in counts, as K2a's "+0.4" does); null with one reading.
+   */
   weekChangeKg: number | null;
+  /** The weigh-in the change is measured from (`YYYY-MM-DD`), or null. */
+  weekChangeFrom: string | null;
+  /** The latest weigh-in's day, or null. */
+  lastWeighIn: string | null;
   bodyFat: number | null;
   targetKg: number | null;
   targetDate: string | null;
@@ -161,17 +168,22 @@ export function bodyView(
   );
   const last = weights[weights.length - 1];
   let weekChangeKg: number | null = null;
+  let weekChangeFrom: string | null = null;
   if (last) {
-    const from = utcDay(last.date).getTime() - 6 * 86_400_000;
+    const from = utcDay(last.date).getTime() - 7 * 86_400_000;
     const inWeek = weights.filter((p) => utcDay(p.date).getTime() >= from);
-    if (inWeek.length > 1)
+    if (inWeek.length > 1) {
       weekChangeKg =
         Math.round((last.weightKg - inWeek[0]!.weightKg) * 10) / 10;
+      weekChangeFrom = inWeek[0]!.date;
+    }
   }
   const fat = trend.filter((p) => p.bodyFat != null);
   return {
     weightKg: last?.weightKg ?? goal?.weight.nowKg ?? null,
     weekChangeKg,
+    weekChangeFrom,
+    lastWeighIn: last?.date ?? null,
     bodyFat: fat[fat.length - 1]?.bodyFat ?? null,
     targetKg: goal?.weight.targetKg ?? null,
     targetDate: goal?.targetDate ?? null,
@@ -188,4 +200,107 @@ export function signed(n: number): string {
 /** "Jan" from a `YYYY-MM-DD` target date. */
 export function monthOf(date: string): string {
   return MONTHS[utcDay(date).getUTCMonth()]!;
+}
+
+/** "18.6 t" split for the big figure: value "18.6", unit "t". */
+export function volumeParts(kg: number): { value: string; unit: string } {
+  const [value = "", unit = ""] = volume(kg).split(" ");
+  return { value, unit };
+}
+
+export type Pace = "on" | "behind";
+
+/**
+ * PER-203 (K2a "+0.4 · on pace"): at this week's rate, does the client
+ * reach the goal weight by its date? The rate is the week's change over
+ * the real days between its two weigh-ins (two days apart is a two-day
+ * rate, not a week's), carried from the latest weigh-in to the target
+ * date. On pace when that reaches the target, or the client is already
+ * within 0.5 kg of it; behind when it falls short or moves the wrong way.
+ * Null without a target, a target date ahead of the last weigh-in, or a
+ * change between two different days.
+ */
+export function paceOf(
+  b: Pick<
+    ReturnType<typeof bodyView>,
+    | "weightKg"
+    | "weekChangeKg"
+    | "weekChangeFrom"
+    | "lastWeighIn"
+    | "targetKg"
+    | "targetDate"
+  >,
+): Pace | null {
+  if (
+    b.weightKg == null ||
+    b.weekChangeKg == null ||
+    !b.weekChangeFrom ||
+    !b.lastWeighIn ||
+    b.targetKg == null ||
+    !b.targetDate
+  )
+    return null;
+  const toGo = b.targetKg - b.weightKg;
+  if (Math.abs(toGo) <= 0.5) return "on";
+  const dayMs = 86_400_000;
+  const span =
+    (utcDay(b.lastWeighIn).getTime() - utcDay(b.weekChangeFrom).getTime()) /
+    dayMs;
+  const days =
+    (utcDay(b.targetDate).getTime() - utcDay(b.lastWeighIn).getTime()) / dayMs;
+  if (span <= 0 || days <= 0) return null;
+  const gained = (b.weekChangeKg / span) * days;
+  return Math.sign(gained) === Math.sign(toGo) &&
+    Math.abs(gained) >= Math.abs(toGo)
+    ? "on"
+    : "behind";
+}
+
+/** The weigh-ins the sparkline draws, oldest first. */
+export function weighIns(
+  trend: readonly BodyTrendPoint[],
+): { date: string; kg: number }[] {
+  return trend
+    .filter((p) => p.weightKg != null)
+    .map((p) => ({ date: p.date, kg: p.weightKg! }));
+}
+
+/** A spark point: x and y in the 300 × 70 box, with room for the labels. */
+export interface SparkGeometry {
+  path: string;
+  last: { x: number; y: number };
+  targetY: number | null;
+}
+
+/** The K2a weight line and its dashed target, in a 300 × 70 box. */
+export function sparkGeometry(
+  points: readonly { date: string; kg: number }[],
+  targetKg: number | null,
+): SparkGeometry | null {
+  if (points.length < 2) return null;
+  const t0 = utcDay(points[0]!.date).getTime();
+  const span = utcDay(points[points.length - 1]!.date).getTime() - t0 || 1;
+  const values = points.map((p) => p.kg);
+  if (targetKg != null) values.push(targetKg);
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const range = hi - lo || 1;
+  // Plot between y 10 (top) and y 52 (bottom); labels sit under 56.
+  const y = (kg: number) => 52 - ((kg - lo) / range) * 42;
+  const x = (date: string) => 4 + ((utcDay(date).getTime() - t0) / span) * 292;
+  const xy = points.map((p) => ({ x: x(p.date), y: y(p.kg) }));
+  return {
+    path: xy
+      .map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+      .join(" "),
+    last: xy[xy.length - 1]!,
+    targetY: targetKg != null ? y(targetKg) : null,
+  };
+}
+
+/** A habit's 7-day count colour (K2a): green from 6, amber at 3 or fewer. */
+export function habitTone(daysDone: number): "good" | "low" | null {
+  if (daysDone >= 6) return "good";
+  if (daysDone <= 3) return "low";
+  return null;
 }

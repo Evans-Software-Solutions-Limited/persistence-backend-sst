@@ -3,18 +3,33 @@ import { Link } from "react-router";
 import type { AdherenceByArea } from "../api/types";
 import type { InviteState } from "../lib/setup";
 import { firstName } from "../lib/people";
-import { IconChat, IconChevronDown, IconClock, IconPlus } from "../ui/icons";
+import {
+  IconChat,
+  IconChevronDown,
+  IconClock,
+  IconPlus,
+  IconSearch,
+} from "../ui/icons";
 import { Avatar, Notice, OfflineBanner } from "../ui/parts";
 import { AdherenceCell } from "./Adherence";
 import { Slot } from "./frame";
+import {
+  CLIENT_FILTERS,
+  seatsEyebrow,
+  type CheckInLine,
+  type ClientFilter,
+  type SortDir,
+} from "./roster";
 
 /**
- * Clients (C11e on C8): Invited above Active. Active rows keep the C8 columns
- * the web has data for (client, programme, last active) and, from PER-127,
- * per-area Adherence (one line per tracked area, never a blended score).
+ * Clients (C8a). PER-202 / PER-226: the "14 OF 20 SEATS" eyebrow, search,
+ * filter chips with counts, and the table (Client ↑ · Programmes · Check-in
+ * · Active · Adherence). Adherence is one line per tracked area, each in its
+ * own colour, never a blended score (PER-127). Invited clients (C11e) follow
+ * the table.
  *
  * PER-151 (C8a): clicking an active row opens the client; its expand control
- * opens the row's area below it, one row at a time.
+ * opens the row's card below it, one row at a time.
  */
 
 /**
@@ -27,7 +42,7 @@ export interface ClientRowSlots {
   aiSummary?: ReactNode;
   /** PER-142: the small Worked map, top muscles and "+N more". */
   muscles?: ReactNode;
-  /** PER-127: "This week", each tracked area's line. */
+  /** PER-202: THIS WEEK, the Mon–Sun day circles. */
   thisWeek?: ReactNode;
   /** PER-127: the "Next session" and "Weight" lines. */
   facts?: ReactNode;
@@ -45,19 +60,37 @@ export interface ActiveRow {
   clientId: string;
   name: string;
   initials: string;
-  programLabel: string | null;
+  /** PER-202: every live programme's line, newest first ("Lean bulk · wk 6/12"). */
+  programmes: string[];
   lastActive: string | null;
   /** PER-127: the roster's per-area adherence (absent from older servers). */
   adherenceByArea?: AdherenceByArea | null;
+  /** PER-226: the check-in line, or null with nothing to show. */
+  checkIn?: CheckInLine | null;
 }
 
 export interface ClientsListViewProps {
   invited: InvitedRow[];
+  /** The active rows to show: already filtered, searched and sorted. */
   active: ActiveRow[];
+  /** Every active client, for the eyebrow (defaults to `active.length`). */
+  activeCount?: number;
+  /** PER-202: the plan's client cap, for "14 OF 20 SEATS". */
+  seatLimit?: number | null;
   busyId: string | null;
   error: string | null;
   offlineAsOf: string | null;
   onResend: (profileId: string) => void;
+  /** PER-226: the search field. */
+  query?: string;
+  onQuery?: (query: string) => void;
+  /** PER-226: the selected chip, and every chip's count. */
+  filter?: ClientFilter;
+  onFilter?: (filter: ClientFilter) => void;
+  counts?: Record<ClientFilter, number>;
+  /** PER-202: the Client column's sort direction. */
+  sortDir?: SortDir;
+  onSort?: () => void;
   /** PER-151: the active row whose area is open, if any. */
   expandedId?: string | null;
   onToggleExpand?: (clientId: string) => void;
@@ -99,10 +132,19 @@ export function InviteStatePill({ state }: { state: InviteState }) {
 export function ClientsListView({
   invited,
   active,
+  activeCount = active.length,
+  seatLimit = null,
   busyId,
   error,
   offlineAsOf,
   onResend,
+  query = "",
+  onQuery,
+  filter = "all",
+  onFilter,
+  counts,
+  sortDir = "asc",
+  onSort,
   expandedId = null,
   onToggleExpand,
   onOpen,
@@ -111,27 +153,156 @@ export function ClientsListView({
   const offline = offlineAsOf !== null;
   return (
     <>
-      <header
-        style={{
-          display: "flex",
-          alignItems: "flex-end",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ flex: 1 }}>
+      <header className="cl-head">
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p className="eb">{seatsEyebrow(activeCount, seatLimit)}</p>
           <h1 className="h1">Clients</h1>
-          <span className="sub">
-            {active.length} active · {invited.length} invited
-          </span>
         </div>
-        <Link to="/coach/clients/new" className="btn v sm">
+        {activeCount > 0 && (
+          <label className="search-field cl-search">
+            <IconSearch size={16} />
+            <span className="sr-only">Search clients</span>
+            <input
+              type="search"
+              className="fld"
+              placeholder="Search clients"
+              value={query}
+              onChange={(e) => onQuery?.(e.target.value)}
+            />
+          </label>
+        )}
+        <Link to="/coach/clients/new" className="btn v">
           <IconPlus size={16} />
-          Add client
+          Add a client
         </Link>
       </header>
       {offline && <OfflineBanner subject="your clients" asOf={offlineAsOf} />}
       {error && <Notice tone="error">{error}</Notice>}
+
+      {activeCount > 0 && counts && (
+        <div className="chips" role="group" aria-label="Filter clients">
+          {CLIENT_FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={`chip${filter === f.id ? " on" : ""}`}
+              aria-pressed={filter === f.id}
+              onClick={() => onFilter?.(f.id)}
+            >
+              {f.label}
+              <span className="chip-n">{counts[f.id]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <section aria-label="Active clients">
+        {activeCount === 0 ? (
+          <p className="sub">
+            No active clients yet. Add a client and they appear here once they
+            accept.
+          </p>
+        ) : (
+          <table className="roster">
+            <thead>
+              <tr>
+                <th
+                  scope="col"
+                  aria-sort={sortDir === "asc" ? "ascending" : "descending"}
+                >
+                  <button
+                    type="button"
+                    className="roster-sort"
+                    onClick={() => onSort?.()}
+                  >
+                    Client{" "}
+                    <span aria-hidden="true">
+                      {sortDir === "asc" ? "↑" : "↓"}
+                    </span>
+                  </button>
+                </th>
+                <th scope="col">Programmes</th>
+                <th scope="col">Check-in</th>
+                <th scope="col">Active</th>
+                <th scope="col">Adherence</th>
+                <th scope="col">
+                  <span className="sr-only">More</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {active.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="hint roster-none">
+                    No clients match.
+                  </td>
+                </tr>
+              )}
+              {active.map((r) => {
+                const open = expandedId === r.clientId;
+                const areaId = `client-row-${r.clientId}`;
+                return (
+                  <Fragment key={r.clientId}>
+                    <tr
+                      className={`roster-row${open ? " open" : ""}`}
+                      onClick={(e) => {
+                        if (!fromControl(e)) onOpen?.(r.clientId);
+                      }}
+                    >
+                      <td>
+                        <Link
+                          to={`/coach/clients/${r.clientId}`}
+                          className="who"
+                        >
+                          <Avatar
+                            initials={r.initials}
+                            size={36}
+                            seed={r.name}
+                          />
+                          {r.name}
+                        </Link>
+                      </td>
+                      <td>
+                        <ProgrammeLines lines={r.programmes} />
+                      </td>
+                      <td>
+                        <CheckInCell line={r.checkIn ?? null} />
+                      </td>
+                      <td className="mono">{r.lastActive ?? "–"}</td>
+                      <td>
+                        <AdherenceCell byArea={r.adherenceByArea} />
+                      </td>
+                      <td style={{ width: 44 }}>
+                        <button
+                          type="button"
+                          className={`ibtn roster-x${open ? " on" : ""}`}
+                          aria-expanded={open}
+                          aria-controls={areaId}
+                          aria-label={`${open ? "Hide" : "Show"} more for ${r.name}`}
+                          onClick={() => onToggleExpand?.(r.clientId)}
+                        >
+                          <IconChevronDown size={16} />
+                        </button>
+                      </td>
+                    </tr>
+                    {open && (
+                      <tr className="roster-area">
+                        <td colSpan={6} id={areaId}>
+                          <ExpandedRow
+                            clientId={r.clientId}
+                            name={r.name}
+                            slots={rowSlots?.(r.clientId) ?? {}}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </section>
 
       {invited.length > 0 && (
         <section aria-labelledby="invited-h">
@@ -187,114 +358,48 @@ export function ClientsListView({
           ))}
         </section>
       )}
-
-      <section aria-labelledby="active-h">
-        <div
-          className="divider"
-          style={{
-            display: "flex",
-            gap: 8,
-            alignItems: "center",
-            paddingTop: 14,
-            marginTop: invited.length > 0 ? 4 : 0,
-          }}
-        >
-          <h2 id="active-h" className="st" style={{ margin: 0, flex: "none" }}>
-            Active
-          </h2>
-          <span
-            className="mono"
-            style={{ fontSize: 12, color: "var(--muted)" }}
-          >
-            {active.length}
-          </span>
-        </div>
-        {active.length === 0 ? (
-          <p className="sub">
-            No active clients yet. Add a client and they appear here once they
-            accept.
-          </p>
-        ) : (
-          <table className="roster">
-            <thead>
-              <tr>
-                <th scope="col">Client</th>
-                <th scope="col">Programmes</th>
-                <th scope="col">Active</th>
-                <th scope="col">Adherence</th>
-                <th scope="col">
-                  <span className="sr-only">More</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {active.map((r) => {
-                const open = expandedId === r.clientId;
-                const areaId = `client-row-${r.clientId}`;
-                return (
-                  <Fragment key={r.clientId}>
-                    <tr
-                      className="roster-row"
-                      onClick={(e) => {
-                        if (!fromControl(e)) onOpen?.(r.clientId);
-                      }}
-                    >
-                      <td>
-                        <Link
-                          to={`/coach/clients/${r.clientId}`}
-                          className="who"
-                        >
-                          <Avatar
-                            initials={r.initials}
-                            size={36}
-                            seed={r.name}
-                          />
-                          {r.name}
-                        </Link>
-                      </td>
-                      <td>{r.programLabel ?? "No programme"}</td>
-                      <td className="mono">{r.lastActive ?? "–"}</td>
-                      <td>
-                        <AdherenceCell byArea={r.adherenceByArea} />
-                      </td>
-                      <td style={{ width: 44 }}>
-                        <button
-                          type="button"
-                          className={`ibtn roster-x${open ? " on" : ""}`}
-                          aria-expanded={open}
-                          aria-controls={areaId}
-                          aria-label={`${open ? "Hide" : "Show"} more for ${r.name}`}
-                          onClick={() => onToggleExpand?.(r.clientId)}
-                        >
-                          <IconChevronDown size={16} />
-                        </button>
-                      </td>
-                    </tr>
-                    {open && (
-                      <tr className="roster-area">
-                        <td colSpan={5} id={areaId}>
-                          <ExpandedRow
-                            clientId={r.clientId}
-                            name={r.name}
-                            slots={rowSlots?.(r.clientId) ?? {}}
-                          />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </section>
     </>
   );
 }
 
+/** Up to two programme lines, then "+N"; "No programme" without one. */
+const MAX_PROGRAMME_LINES = 2;
+
+function ProgrammeLines({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return <span className="hint">No programme</span>;
+  const shown = lines.slice(0, MAX_PROGRAMME_LINES);
+  const more = lines.length - shown.length;
+  return (
+    <span className="progs">
+      {shown.map((l, i) => (
+        <span key={`${i}-${l}`} className={i === 0 ? "p1" : "p2"}>
+          {l}
+          {more > 0 && i === shown.length - 1 && (
+            <span
+              className="progs-more"
+              aria-label={`and ${more} more`}
+            >{` +${more}`}</span>
+          )}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** "Sun · to review" in violet, "Overdue 3 d" in red, "–" with none. */
+function CheckInCell({ line }: { line: CheckInLine | null }) {
+  if (!line) return <span className="hint">–</span>;
+  return (
+    <span className="ci" data-tone={line.tone}>
+      {line.day ? `${line.day} · ${line.text}` : line.text}
+    </span>
+  );
+}
+
 /**
- * C8a expanded row: AI summary and muscles side by side, then This week and
- * the Next session / Weight lines (PER-127), then Open and Message.
+ * C8a expanded row: a raised card. The AI weekly summary on the left; on the
+ * right THIS WEEK's day circles, the small muscle map, Next session and
+ * Weight, then Open and Message.
  */
 function ExpandedRow({
   clientId,
@@ -306,37 +411,35 @@ function ExpandedRow({
   slots: ClientRowSlots;
 }) {
   return (
-    <div data-frame="client-row-area">
-      <div className="grid-2">
-        <div>
-          <Slot
-            id="row-ai-summary"
-            title="AI weekly summary"
-            content={slots.aiSummary}
-          />
-        </div>
-        <div>
-          <Slot
-            id="row-muscles"
-            title="Muscles hit · last 7 days"
-            content={slots.muscles}
-          />
-        </div>
+    <div className="roster-card" data-frame="client-row-area">
+      <div className="rc-main">
+        <Slot
+          id="row-ai-summary"
+          title="AI weekly summary"
+          content={slots.aiSummary}
+        />
       </div>
-      {slots.thisWeek}
-      {slots.facts}
-      <div className="footer-bar" style={{ marginTop: 12 }}>
-        <Link className="btn v sm" to={`/coach/clients/${clientId}`}>
-          Open {firstName(name)}
-        </Link>
-        {/* PER-136: the same Messages tab link the client header uses. */}
-        <Link
-          className="btn ghost sm"
-          to={`/coach/clients/${clientId}/messages`}
-        >
-          <IconChat size={16} />
-          Message
-        </Link>
+      <div className="rc-side">
+        {slots.thisWeek}
+        <Slot
+          id="row-muscles"
+          title="Muscles hit · last 7 days"
+          content={slots.muscles}
+        />
+        {slots.facts}
+        <div className="rc-actions">
+          <Link className="btn v" to={`/coach/clients/${clientId}`}>
+            Open {firstName(name)}
+          </Link>
+          {/* PER-136: the same Messages tab link the client header uses. */}
+          <Link
+            className="btn ghost"
+            to={`/coach/clients/${clientId}/messages`}
+          >
+            <IconChat size={16} />
+            Message
+          </Link>
+        </div>
       </div>
     </div>
   );

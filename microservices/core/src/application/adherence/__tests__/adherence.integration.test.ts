@@ -61,10 +61,22 @@ vi.mock("../../repositories/trainerService", async () => {
         getClients: async (id: string) =>
           structuredClone(legacy.roster.get(id) ?? []),
         getOverview: async () => structuredClone(legacy.overview),
+        getTrainerClientLimit: async () => 20,
       },
     ),
   };
 });
+// PER-188: the roster's check-in line reads the forms tables, which this
+// database doesn't build; it's covered by the forms integration tests.
+vi.mock("../../coaching/forms/rosterCheckIns", () => ({
+  rosterCheckIns: async () => new Map(),
+}));
+// PER-202 / PER-226: programme lines and in person / online read tables this
+// database doesn't build; they're covered by rosterExtras' own PGlite suite.
+vi.mock("../../trainers/clients/rosterExtras", () => ({
+  rosterProgrammes: async () => new Map(),
+  rosterDelivery: async () => new Map(),
+}));
 vi.mock("../../repositories/clientDetailRepository", () => ({
   ClientDetailRepository: class {
     getClientDetail = async () => structuredClone(legacy.detail);
@@ -781,8 +793,19 @@ describe("design B D6 test 4 — 1.2.0 contract", () => {
     const before = legacy.roster.get(COACH_A)!;
     expect(res.json.data).toHaveLength(before.length);
     res.json.data.forEach((item: Json, i: number) => {
-      const { adherenceByArea: added, ...rest } = item;
+      const {
+        adherenceByArea: added,
+        checkIn,
+        programmes,
+        delivery,
+        ...rest
+      } = item;
       expect(rest).toEqual(before[i]);
+      // PER-188: the check-in line is added beside it, never changing a field.
+      expect(checkIn).toBeNull();
+      // PER-202 / PER-226: so are the programme lines and delivery.
+      expect(programmes).toEqual([]);
+      expect(delivery).toBeNull();
       for (const field of contract.trainerClients.itemFields) {
         expect(item[field]).toEqual(before[i]![field]);
       }

@@ -89,10 +89,7 @@ function render(over: Partial<FuelPresenterProps> = {}) {
     onAddToMeal: jest.fn(),
     onMealOptions: jest.fn(),
     onEditMeals: jest.fn(),
-    waterCups: 6,
-    waterGoal: 8,
     onOpenTargets: jest.fn(),
-    onSetWater: jest.fn(),
     onPressRow: jest.fn(),
     ...over,
   };
@@ -128,18 +125,37 @@ describe("FuelPresenter", () => {
     fireEvent.press(bare.getByTestId("fuel-new-meal"));
   });
 
-  it("renders canvas N1: header, week, compact rings, quick buttons, meals and water", () => {
+  it("renders canvas N1: header, week, compact rings, quick buttons and meals, no water (PER-172)", () => {
     const { getByTestId, queryByTestId } = render();
     expect(getByTestId("fuel-log-header")).toBeTruthy();
     expect(getByTestId("fuel-week")).toBeTruthy();
     expect(getByTestId("fuel-log-summary")).toBeTruthy();
     expect(getByTestId("fuel-quick-actions")).toBeTruthy();
     expect(getByTestId("fuel-meal-log")).toBeTruthy();
-    expect(getByTestId("fuel-water")).toBeTruthy();
+    // The water tracker isn't on the canvas; Home's water sheet keeps it.
+    expect(queryByTestId("fuel-water")).toBeNull();
     // The old hero, 4-button row and Mealprint card are gone.
     expect(queryByTestId("fuel-macro-hero")).toBeNull();
     expect(queryByTestId("fuel-quick-add")).toBeNull();
     expect(queryByTestId("mealprint-entry-card")).toBeNull();
+  });
+
+  it("draws Quick log with the canvas plus, not a pencil (PER-172)", () => {
+    const { getByTestId } = render();
+    const paths = getByTestId("fuel-quick-actions-quick-log")
+      .findAll((n) => typeof n.props.d === "string")
+      .map((n) => n.props.d as string);
+    expect([...new Set(paths)].sort()).toEqual(["M12 5v14", "M5 12h14"]);
+  });
+
+  it("passes the empty-meal Copy chip through to the meals (PER-172)", () => {
+    const onCopyYesterday = jest.fn();
+    const { getByTestId } = render({
+      onCopyYesterday,
+      slots: [{ ...slots[1]!, copyLabel: "Copy yesterday's lunch" }],
+    });
+    fireEvent.press(getByTestId("fuel-meal-copy-m2"));
+    expect(onCopyYesterday).toHaveBeenCalledWith("m2");
   });
 
   it("shows Left in the ring and Eaten · Target · Left in the strip", () => {

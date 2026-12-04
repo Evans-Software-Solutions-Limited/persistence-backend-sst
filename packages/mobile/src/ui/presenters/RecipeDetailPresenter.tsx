@@ -1,25 +1,40 @@
-import { Pressable, ScrollView } from "react-native";
+import type { ReactNode } from "react";
+import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderBar, Pill } from "@/ui/components/foundation";
 import { ErrorState, PLogoDrawLoader, EmptyState } from "@/ui/components";
-import { IconBack, IconBook } from "@/ui/components/icons";
+import { IconBook } from "@/ui/components/icons";
 import type { ApiError } from "@/shared/errors";
-import { MealDetailActionsPresenter } from "./fuel/MealDetailActionsPresenter";
+import {
+  DetailBackButton,
+  DetailHero,
+  IngredientRow,
+  KcalTotal,
+  MacroStrip,
+  PINNED_BAR_SPACE,
+  PinnedActionBar,
+  SectionEyebrow,
+} from "./fuel/FoodDetailParts";
 
 /**
- * <RecipeDetailPresenter> — read-only recipe viewer (recipes.jsx
- * `RecipeDetail`, `kind: 'recipe'` branch). PR1 has no edit/delete —
- * detail screens are read-only until PR2.
- *
- * Implements: specs/milestones (Fuel → Recipes PR1 brief) § <RecipeDetailPresenter>
+ * <RecipeDetailPresenter> — the recipe page, same pattern as the saved-meal
+ * page (canvas N13, PER-177): the 300px hero (photo, or the knife-and-fork
+ * icon with a fade), the eyebrow and 34px title, the 48px per-serving kcal
+ * with the Carbs / Fat / Protein strip in the macro colours, the
+ * ingredients, the method, and "Add to plan" / "Log meal" pinned in a
+ * bottom bar.
  */
 
 export type RecipeIngredientVM = {
   id: string;
-  /** "Chicken breast · 300 g" — pre-formatted (name · quantity+unit), or the
-   * food/custom-name fallback when a linked food isn't cached. */
-  label: string;
+  /** The linked food's name, the custom name, or "Ingredient". */
+  name: string;
+  /** kcal for the amount in the recipe; null when the food isn't cached. */
+  kcal: number | null;
+  /** "46g C · 1.2g F · 8.9g P"; null when the food isn't cached. */
+  macros: string | null;
+  /** "300 g", "2 eggs". */
+  amount: string;
 };
 
 export type RecipeDetailPresenterProps = {
@@ -29,8 +44,10 @@ export type RecipeDetailPresenterProps = {
   onRetry: () => void;
   onBack: () => void;
   name: string;
-  emoji: string;
+  photoUrl: string | null;
+  /** "4 servings · bbcgoodfood.com". */
   secondaryLine: string;
+  /** Per serving. */
   kcal: number | null;
   proteinG: number | null;
   carbsG: number | null;
@@ -51,7 +68,7 @@ export function RecipeDetailPresenter({
   onRetry,
   onBack,
   name,
-  emoji,
+  photoUrl,
   secondaryLine,
   kcal,
   proteinG,
@@ -64,215 +81,123 @@ export function RecipeDetailPresenter({
   testID = "recipe-detail-screen",
 }: RecipeDetailPresenterProps) {
   const insets = useSafeAreaInsets();
-
-  const header = (
-    <HeaderBar
-      title="Recipe"
-      eyebrow="RECIPE"
-      leading={
-        <Pressable
-          onPress={onBack}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          testID="recipe-detail-back"
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-        >
-          <IconBack size={18} color="#B8B8C4" />
-        </Pressable>
-      }
-      testID="recipe-detail-header"
+  const back = (
+    <DetailBackButton
+      onPress={onBack}
+      top={insets.top + 4}
+      testID="recipe-detail-back"
     />
   );
 
+  const state = (body: ReactNode) => (
+    <View flex={1} paddingTop={insets.top + 56} testID={testID}>
+      {back}
+      {body}
+    </View>
+  );
+
   if (isLoading && !found) {
-    return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        {header}
-        <View flex={1} alignItems="center" justifyContent="center">
-          <PLogoDrawLoader />
-        </View>
-      </View>
+    return state(
+      <View flex={1} alignItems="center" justifyContent="center">
+        <PLogoDrawLoader />
+      </View>,
     );
   }
 
   if (error && !found) {
-    return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        {header}
-        <ErrorState
-          message="Couldn't load this recipe. Pull to retry."
-          onRetry={onRetry}
-          testID="recipe-detail-error"
-        />
-      </View>
+    return state(
+      <ErrorState
+        message="Couldn't load this recipe. Pull to retry."
+        onRetry={onRetry}
+        testID="recipe-detail-error"
+      />,
     );
   }
 
   if (!found) {
-    return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        {header}
-        <EmptyState
-          icon={<IconBook size={28} color="#8A8A98" />}
-          title="Recipe not found"
-          description="It may have been removed."
-          testID="recipe-detail-not-found"
-        />
-      </View>
+    return state(
+      <EmptyState
+        icon={<IconBook size={28} color="#8A8A98" />}
+        title="Recipe not found"
+        description="It may have been removed."
+        testID="recipe-detail-not-found"
+      />,
     );
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      {header}
+    <View flex={1} testID={testID}>
       <ScrollView
         contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingBottom: 140,
-          gap: 14,
+          paddingBottom: PINNED_BAR_SPACE + insets.bottom,
         }}
       >
-        <View
-          borderWidth={1}
-          borderColor="$border"
-          backgroundColor="$surface2"
-          borderRadius={16}
-          overflow="hidden"
-        >
-          <View
-            aspectRatio={16 / 9}
-            backgroundColor="$surface3"
-            alignItems="center"
-            justifyContent="center"
-          >
-            <Text fontSize={64}>{emoji}</Text>
-          </View>
-          <View padding={14} gap={4}>
-            <Text
-              fontFamily="$display"
-              fontWeight="700"
-              fontSize={20}
-              color="$text"
-              testID="recipe-detail-name"
-            >
-              {name}
-            </Text>
-            <Text fontFamily="$body" fontSize={12} color="$text3">
-              {secondaryLine}
-            </Text>
-            <Text
-              fontFamily="$display"
-              fontWeight="600"
-              fontSize={9.5}
-              letterSpacing={1}
-              textTransform="uppercase"
-              color="$text3"
-              marginTop={8}
-              testID="recipe-detail-per-serving-caption"
-            >
-              Per serving
-            </Text>
-            <View flexDirection="row" gap={8} marginTop={6}>
-              <Pill tone="gold" size="xs">
-                {kcal ?? "—"} KCAL
-              </Pill>
-              {proteinG !== null ? (
-                <Pill tone="primary" size="xs">
-                  P {proteinG}G
-                </Pill>
-              ) : null}
-              {carbsG !== null ? (
-                <Pill tone="gold" size="xs">
-                  C {carbsG}G
-                </Pill>
-              ) : null}
-              {fatG !== null ? (
-                <Pill tone="ember" size="xs">
-                  F {fatG}G
-                </Pill>
-              ) : null}
-            </View>
-          </View>
-        </View>
+        <DetailHero
+          photoUrl={photoUrl}
+          eyebrow={secondaryLine ? `Recipe · ${secondaryLine}` : "Recipe"}
+          title={name}
+          testID="recipe-detail"
+        />
+        <View paddingHorizontal={20} paddingTop={6}>
+          <KcalTotal
+            kcal={kcal}
+            unitLabel="kcal per serving"
+            testID="recipe-detail"
+          />
+          <MacroStrip
+            carbsG={carbsG}
+            fatG={fatG}
+            proteinG={proteinG}
+            testID="recipe-detail"
+          />
 
-        <View gap={8}>
-          <Text
-            fontFamily="$display"
-            fontWeight="600"
-            fontSize={10.5}
-            letterSpacing={1.5}
-            textTransform="uppercase"
-            color="$text3"
-          >
-            Ingredients
-          </Text>
+          <SectionEyebrow>Ingredients</SectionEyebrow>
           {ingredients.length === 0 ? (
-            <Text fontFamily="$body" fontSize={12.5} color="$text3">
+            <Text
+              fontFamily="$body"
+              fontSize={14}
+              color="$text3"
+              marginTop={12}
+            >
               No ingredients listed.
             </Text>
           ) : (
-            <View
-              borderWidth={1}
-              borderColor="$border"
-              backgroundColor="$surface2"
-              borderRadius={12}
-              overflow="hidden"
-            >
-              {ingredients.map((ing, i) => (
-                <View
-                  key={ing.id}
-                  padding={14}
-                  borderTopWidth={i === 0 ? 0 : 1}
-                  borderTopColor="$border"
-                  testID={`recipe-detail-ingredient-${ing.id}`}
-                >
-                  <Text fontFamily="$body" fontSize={12.5} color="$text2">
-                    {ing.label}
-                  </Text>
-                </View>
-              ))}
-            </View>
+            ingredients.map((ing) => (
+              <IngredientRow
+                key={ing.id}
+                name={ing.name}
+                kcal={ing.kcal}
+                macros={ing.macros}
+                amount={ing.amount}
+                testID={`recipe-detail-ingredient-${ing.id}`}
+              />
+            ))
           )}
-        </View>
 
-        {instructions ? (
-          <View gap={8}>
-            <Text
-              fontFamily="$display"
-              fontWeight="600"
-              fontSize={10.5}
-              letterSpacing={1.5}
-              textTransform="uppercase"
-              color="$text3"
-            >
-              Instructions
-            </Text>
-            <View
-              borderWidth={1}
-              borderColor="$border"
-              backgroundColor="$surface2"
-              borderRadius={12}
-              padding={14}
-            >
+          {instructions ? (
+            <>
+              <SectionEyebrow>Instructions</SectionEyebrow>
               <Text
                 fontFamily="$body"
-                fontSize={13}
-                lineHeight={20}
+                fontSize={15}
+                lineHeight={22}
                 color="$text2"
+                marginTop={12}
                 testID="recipe-detail-instructions"
               >
                 {instructions}
               </Text>
-            </View>
-          </View>
-        ) : null}
-
-        <MealDetailActionsPresenter
-          onAddToPlan={onAddToPlan}
-          onLog={onLog}
-          testID="recipe-detail"
-        />
+            </>
+          ) : null}
+        </View>
       </ScrollView>
+      {back}
+      <PinnedActionBar
+        onAddToPlan={onAddToPlan}
+        onLog={onLog}
+        bottomInset={insets.bottom}
+        testID="recipe-detail"
+      />
     </View>
   );
 }

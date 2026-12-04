@@ -31,6 +31,13 @@ export type ClientTrainerRelationship = {
   assignment?: AthleteCoachingAssignment | null;
 };
 
+/**
+ * The most open workouts the relationship read returns per coach
+ * (`listOpenAssignmentsForRelationships`' `limitPerTrainer`, dated rows
+ * first). A list this long may be cut off, so it can't prove all done.
+ */
+export const RELATIONSHIP_UPCOMING_WORKOUTS_CAP = 20;
+
 export type AthleteCoachingAssignment = {
   activeProgramme: import("./progress").ActiveProgramme | null;
   upcomingWorkouts: import("./progress").TodaysTrainingItem[];

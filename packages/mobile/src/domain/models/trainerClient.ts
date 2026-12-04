@@ -86,6 +86,20 @@ export type TrainerClient = {
    * look).
    */
   adherenceByArea?: AdherenceByArea | null;
+  /**
+   * PER-188 (C8c): the check-in line under the programme ("Sun · to review",
+   * "Overdue 3 d", "Sun · reviewed"). From this coach's forms on the current
+   * relationship. null for a pending client or when there is nothing to show;
+   * absent on older servers and caches (then the row shows no line).
+   */
+  checkIn?: RosterCheckIn | null;
+};
+
+/** PER-188: one check-in status per roster client (server-computed). */
+export type RosterCheckIn = {
+  state: "toReview" | "overdue" | "reviewed";
+  /** ISO time the line reads its day from (submitted, or due when overdue). */
+  at: string;
 };
 
 /**
