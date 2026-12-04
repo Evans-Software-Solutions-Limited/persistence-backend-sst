@@ -323,8 +323,10 @@ describe("Overview sections (C3)", () => {
     expect(within(body).getByText("Target 84")).toBeTruthy();
     expect(within(body).getByText("14.5 %")).toBeTruthy();
     expect(within(body).getByText("84 kg by Jan")).toBeTruthy();
-    // No Body tab on the web yet (PER-218): no link to it.
-    expect(within(body).queryByRole("link")).toBeNull();
+    // PER-218: the Body card links to the Body tab.
+    expect(
+      within(body).getByRole("link", { name: "Body" }).getAttribute("href"),
+    ).toBe(`/coach/clients/${CLIENT_ID}/body`);
 
     const habits = await waitFor(() => {
       const s = section(container, "habits");

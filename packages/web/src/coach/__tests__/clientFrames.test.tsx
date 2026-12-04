@@ -54,7 +54,7 @@ describe("Client Overview (C3)", () => {
 
   it("an unknown tab opens Overview", async () => {
     renderCoach(<ClientPage />, {
-      route: `/coach/clients/${CLIENT_ID}/body`,
+      route: `/coach/clients/${CLIENT_ID}/nope`,
       path: PATH,
       api: fakeApi(),
     });
@@ -114,9 +114,15 @@ describe("Client Overview (C3)", () => {
       .filter((a) => a.getAttribute("role") !== "tab");
     // Training · last 7 days; Programmes has Assign instead (K2a).
     expect(trainingLinks).toHaveLength(1);
-    // Body, Habits and Notes link to their tabs once those are built.
-    for (const name of ["Body", "Habits", "Notes"])
-      expect(screen.queryByRole("link", { name })).toBeNull();
+    // PER-218: Body, Habits and Notes link to their tabs.
+    for (const [name, segment] of [
+      ["Body", "body"],
+      ["Habits", "habits"],
+      ["Notes", "notes"],
+    ])
+      expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(
+        `/coach/clients/${CLIENT_ID}/${segment}`,
+      );
     fireEvent.click(trainingLinks[0]!);
     expect(currentPath()).toBe(`/coach/clients/${CLIENT_ID}/training`);
   });

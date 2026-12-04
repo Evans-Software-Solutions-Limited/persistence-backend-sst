@@ -1,0 +1,351 @@
+/* PER-218: client → Body, Habits and Notes (canvas C3.5a, C3.5c, C3.8a). */
+.ctab-grid {
+  display: grid;
+  gap: 32px;
+  margin-top: 16px;
+}
+.body-grid {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+.habits-grid {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+.notes-grid {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+@media (max-width: 900px) {
+  .ctab-grid.body-grid,
+  .ctab-grid.habits-grid,
+  .ctab-grid.notes-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ctab-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ctab-head .eb {
+  flex: 1;
+}
+.ctab-lk {
+  font-size: 12.5px;
+  min-height: 0;
+}
+.persistence-coach .ctab-grid .strip {
+  display: grid;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+  padding: 12px 0;
+}
+.persistence-coach .ctab-grid .strip > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.persistence-coach .ctab-grid .strip > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.persistence-coach .ctab-grid .strip b {
+  font: 700 18px/24px var(--mono);
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+.persistence-coach .ctab-grid .strip b i {
+  font: 500 12px/14px var(--mono);
+  color: var(--muted);
+  font-style: normal;
+  margin-left: 2px;
+}
+.persistence-coach .ctab-grid .strip span {
+  font: 600 10px/12px var(--font);
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Body (C3.5a) */
+.body-hero {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+.body-big {
+  font-size: 56px;
+  line-height: 58px;
+  letter-spacing: -2.5px;
+}
+.body-unit {
+  font: 500 14px var(--font);
+  color: var(--muted);
+  padding-bottom: 8px;
+}
+.body-chart {
+  display: block;
+  margin: 8px 0 6px;
+}
+.body-strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.body-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: 400 13px var(--font);
+}
+.body-table th,
+.body-table td {
+  text-align: left;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line-3);
+}
+.body-table thead th {
+  font: 600 9.5px/14px var(--font);
+  letter-spacing: 2.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 4px 0;
+  border-bottom: 0;
+}
+.body-table thead th:nth-child(1) {
+  width: 33%;
+}
+.body-table thead th:nth-child(2) {
+  width: 28%;
+}
+.body-table tbody th {
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.body-table td.now {
+  font-weight: 600;
+  color: var(--ink);
+}
+.body-table td,
+.body-table td.muted {
+  color: var(--muted);
+}
+.body-table td[data-tone="up"] {
+  color: var(--green);
+}
+.body-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.body-actions .btn {
+  flex: 1;
+  height: 44px;
+}
+.body-foot {
+  display: block;
+  margin-top: 8px;
+  font: 400 11.5px/16px var(--font);
+  color: var(--muted);
+}
+.body-history {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 240px;
+  overflow-y: auto;
+}
+.body-history li {
+  display: flex;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line-3);
+  font: 400 12.5px/17px var(--font);
+  color: var(--ink-2);
+}
+.body-history li .mono {
+  flex: none;
+  width: 52px;
+  color: var(--muted);
+}
+.body-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+}
+.body-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.body-form-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Habits (C3.5c) */
+.habit-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-3);
+}
+.habit-name {
+  width: 140px;
+  flex: none;
+  font: 600 14px var(--font);
+}
+.habit-days {
+  display: grid;
+  grid-template-columns: repeat(14, 14px);
+  gap: 3px;
+}
+.habit-days i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--field);
+}
+.habit-days i[data-done] {
+  background: var(--green);
+}
+.habit-count {
+  font-size: 13px;
+  margin-left: auto;
+}
+.habits-strip {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.habits-plans {
+  margin-top: 14px;
+}
+.habits-plans .eb {
+  margin-bottom: 8px;
+}
+.habit-plan {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-3);
+  font: 400 13px var(--font);
+}
+.habit-plan span {
+  color: var(--muted);
+}
+.habit-plan b {
+  font-weight: 600;
+  color: var(--ink);
+  text-align: right;
+}
+.habit-add {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-3);
+}
+.habit-add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.habit-add-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+/* Notes (C3.8a) */
+.notes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.note-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line-3);
+}
+.note-meta {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.note-meta .pl[data-kind="private"] {
+  background: var(--field);
+  color: var(--ink-2);
+}
+.note-meta .pl[data-kind="brief"] {
+  background: rgba(167, 139, 250, 0.14);
+  color: var(--violet-soft);
+}
+.note-meta .pl[data-kind="session"] {
+  background: rgba(96, 165, 250, 0.12);
+  color: #93c5fd;
+}
+.note-day {
+  font-size: 11px;
+  color: var(--muted);
+}
+.note-text {
+  font: 400 13.5px/19px var(--font);
+  color: var(--ink-2);
+  white-space: pre-wrap;
+}
+.notes-new {
+  border-left: 1px solid var(--line);
+  padding-left: 28px;
+}
+@media (max-width: 900px) {
+  .notes-new {
+    border-left: 0;
+    padding-left: 0;
+  }
+}
+.note-modes {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.note-modes button {
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  font: 600 13px var(--font);
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.note-modes button[aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--violet);
+}
+.note-box {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 140px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  padding: 12px;
+  font: 400 13.5px/19px var(--font);
+  color: var(--ink);
+  resize: vertical;
+}
+.note-box::placeholder {
+  color: var(--muted);
+}
+.note-box[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.note-save {
+  width: 100%;
+  margin-top: 10px;
+  height: 44px;
+}
