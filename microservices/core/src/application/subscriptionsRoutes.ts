@@ -18,6 +18,8 @@ import { referralsHandler } from "./referrals/referralsHandler";
 import { vouchersHandler } from "./vouchers/vouchersHandler";
 import { foundingClaimsHandler } from "./founding/foundingClaimsHandler";
 import { adminRoutes } from "./adminRoutes";
+// PER-217: the coach web's "Manage subscription" link (RevenueCat v2 read).
+import { subscriptionsManagementHandler } from "./subscriptions/management/subscriptionsManagementHandler";
 
 export const subscriptionsRoutes = new Elysia()
   .use(subscriptionsTiersHandler)
@@ -28,4 +30,5 @@ export const subscriptionsRoutes = new Elysia()
   .use(referralsHandler)
   .use(adminRoutes)
   .use(vouchersHandler)
-  .use(foundingClaimsHandler);
+  .use(foundingClaimsHandler)
+  .use(subscriptionsManagementHandler);

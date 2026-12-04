@@ -55,6 +55,9 @@ interface RawCustomerSubscription {
   grace_period_expires_at?: unknown;
   product_id?: unknown;
   store?: unknown;
+  // Where the customer manages this subscription (the store's page, or
+  // RevenueCat's for Web Billing). Read for the coach web's Manage link.
+  management_url?: unknown;
   entitlements?: { items?: RawSubscriptionEntitlement[] };
 }
 
@@ -238,6 +241,56 @@ export function normalizeSubscription(
 export async function fetchCustomerSubscriptions(
   appUserId: string,
 ): Promise<NormalizedSubscription[]> {
+  const items = await fetchRawSubscriptions(appUserId);
+  return items
+    .map(normalizeSubscription)
+    .filter((s): s is NormalizedSubscription => s !== null);
+}
+
+/** Where a customer manages their subscription, and which store bills it. */
+export interface SubscriptionManagement {
+  managementUrl: string;
+  /** As v2 returns it: app_store, play_store, stripe, rc_billing, … */
+  store: string | null;
+}
+
+/**
+ * The customer's own management link (PER-217, coach web "Manage
+ * subscription"): `management_url` and `store` of their best access-granting
+ * subscription (highest modelled tier) that has an https URL. Null when there
+ * is none. Throws like `fetchCustomerSubscriptions` on a failed call; the
+ * caller decides how to degrade.
+ */
+export async function fetchSubscriptionManagement(
+  appUserId: string,
+): Promise<SubscriptionManagement | null> {
+  const items = await fetchRawSubscriptions(appUserId);
+  let best: { rank: number; link: SubscriptionManagement } | null = null;
+  for (const raw of items) {
+    const sub = normalizeSubscription(raw);
+    if (sub === null) continue;
+    const url = raw.management_url;
+    if (typeof url !== "string" || !isHttpsUrl(url)) continue;
+    const rank = TIER_RANK[sub.tier];
+    if (best === null || rank > best.rank) {
+      best = { rank, link: { managementUrl: url, store: sub.store } };
+    }
+  }
+  return best?.link ?? null;
+}
+
+function isHttpsUrl(raw: string): boolean {
+  try {
+    return new URL(raw).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** One `GET /customers/{id}/subscriptions` call: the raw v2 items. */
+async function fetchRawSubscriptions(
+  appUserId: string,
+): Promise<RawCustomerSubscription[]> {
   const key = getRevenueCatApiKey();
   const projectId = getRevenueCatProjectId();
   const url = `${RC_API_BASE}/projects/${projectId}/customers/${encodeURIComponent(
@@ -257,8 +310,5 @@ export async function fetchCustomerSubscriptions(
   }
 
   const json = (await res.json()) as CustomerSubscriptionsResponse;
-  const items = Array.isArray(json.items) ? json.items : [];
-  return items
-    .map(normalizeSubscription)
-    .filter((s): s is NormalizedSubscription => s !== null);
+  return Array.isArray(json.items) ? json.items : [];
 }
