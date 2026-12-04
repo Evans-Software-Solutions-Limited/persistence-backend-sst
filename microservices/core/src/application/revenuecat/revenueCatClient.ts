@@ -5,6 +5,7 @@ import {
   TIER_RANK,
   type NormalizedSubscription,
 } from "./entitlements";
+import type { SubscriptionTierName } from "../entitlement/assertEntitlement";
 
 /**
  * RevenueCat REST v2 client (M12). Server-only — uses the secret API key
@@ -255,28 +256,33 @@ export interface SubscriptionManagement {
 }
 
 /**
- * The customer's own management link (PER-217, coach web "Manage
- * subscription"): `management_url` and `store` of their best access-granting
- * subscription (highest modelled tier) that has an https URL. Null when there
- * is none. Throws like `fetchCustomerSubscriptions` on a failed call; the
- * caller decides how to degrade.
+ * The customer's own management link for ONE plan (PER-217, coach web
+ * "Manage subscription"): `management_url` and `store` of an access-granting
+ * subscription that carries an entitlement mapping (`rcEntitlementToTier`)
+ * to `tier`, the plan the page shows. A subscription for any other plan (an
+ * athlete subscription beside a granted coach plan) is never offered. Null
+ * when none matches or none has an https URL. Throws like
+ * `fetchCustomerSubscriptions` on a failed call; the caller degrades.
  */
 export async function fetchSubscriptionManagement(
   appUserId: string,
+  tier: SubscriptionTierName,
 ): Promise<SubscriptionManagement | null> {
   const items = await fetchRawSubscriptions(appUserId);
-  let best: { rank: number; link: SubscriptionManagement } | null = null;
   for (const raw of items) {
     const sub = normalizeSubscription(raw);
     if (sub === null) continue;
+    const tiers = (raw.entitlements?.items ?? []).map((e) =>
+      typeof e?.lookup_key === "string"
+        ? rcEntitlementToTier(e.lookup_key)
+        : null,
+    );
+    if (!tiers.includes(tier)) continue;
     const url = raw.management_url;
     if (typeof url !== "string" || !isHttpsUrl(url)) continue;
-    const rank = TIER_RANK[sub.tier];
-    if (best === null || rank > best.rank) {
-      best = { rank, link: { managementUrl: url, store: sub.store } };
-    }
+    return { managementUrl: url, store: sub.store };
   }
-  return best?.link ?? null;
+  return null;
 }
 
 function isHttpsUrl(raw: string): boolean {

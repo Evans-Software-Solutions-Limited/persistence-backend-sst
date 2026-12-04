@@ -4,7 +4,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 /**
  * GET /subscriptions/me/management through the real handler and the real
  * RevenueCat client, with `fetch` stubbed: never live RevenueCat or Stripe.
+ * The live plan row (what the page's Subscription row shows) is stubbed.
  */
+
+type PlanSource = { tierName: string; externalSubscriptionId: string | null };
+const planSource = vi.hoisted(() => ({
+  // Default: a RevenueCat-mirrored Coach Pro plan for whoever asks.
+  find: vi.fn(
+    async (userId: string): Promise<PlanSource | null> => ({
+      tierName: "coach_pro",
+      externalSubscriptionId: `rc_${userId}`,
+    }),
+  ),
+}));
+vi.mock("../../../repositories/subscriptionRepository", () => ({
+  SubscriptionRepository: vi.fn().mockImplementation(function () {
+    return { findLivePlanSource: planSource.find };
+  }),
+}));
 
 vi.mock("@persistence/api-utils/env", () => ({
   getEnv: vi.fn((name: string) => {
@@ -74,6 +91,7 @@ describe("GET /subscriptions/me/management", () => {
   let warn: ReturnType<typeof vi.spyOn>;
   beforeEach(() => {
     warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    planSource.find.mockClear();
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -111,15 +129,102 @@ describe("GET /subscriptions/me/management", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0]).toContain("/customers/coach-1/");
     expect(fetchMock.mock.calls[0][0]).not.toContain("coach-2");
+    expect(planSource.find).toHaveBeenCalledWith("coach-1");
   });
 
-  it("picks the highest plan with a link, and skips ones without access", async () => {
+  it("links the subscription that matches the coach plan the row shows", async () => {
     stubRevenueCat({
       items: [
         item({
           store: "play_store",
           management_url: "https://play.google.com/store/account/subscriptions",
-          entitlements: { items: [{ lookup_key: "premium" }] },
+          entitlements: { items: [{ lookup_key: "coach_pro" }] },
+        }),
+      ],
+    });
+    expect((await get()).body.data).toEqual({
+      managementUrl: "https://play.google.com/store/account/subscriptions",
+      store: "play_store",
+    });
+  });
+
+  it("a granted coach plan beside an athlete subscription is null", async () => {
+    // Voucher (or founding grant) coach plan; the athlete pays for Premium.
+    for (const externalSubscriptionId of [
+      "business_voucher_v1",
+      "founding_g1",
+      null,
+    ]) {
+      planSource.find.mockResolvedValueOnce({
+        tierName: "coach_pro",
+        externalSubscriptionId,
+      });
+      const fetchMock = stubRevenueCat({
+        items: [
+          item({
+            management_url: "https://apps.apple.com/account/subscriptions",
+            entitlements: { items: [{ lookup_key: "premium" }] },
+          }),
+        ],
+      });
+      expect((await get()).body).toEqual({ data: null });
+      // Not a RevenueCat plan: RevenueCat isn't even asked.
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  });
+
+  it("a RevenueCat plan with only an athlete subscription is null", async () => {
+    stubRevenueCat({
+      items: [item({ entitlements: { items: [{ lookup_key: "premium" }] } })],
+    });
+    expect((await get()).body).toEqual({ data: null });
+  });
+
+  it("with both subscriptions, the coach plan's one is picked", async () => {
+    stubRevenueCat({
+      items: [
+        item({
+          store: "app_store",
+          management_url: "https://apps.apple.com/account/subscriptions",
+          entitlements: { items: [{ lookup_key: "premium_plus" }] },
+        }),
+        item({
+          store: "rc_billing",
+          management_url: "https://pay.rev.cat/manage/coach",
+          entitlements: { items: [{ lookup_key: "coach_pro" }] },
+        }),
+      ],
+    });
+    expect((await get()).body.data).toEqual({
+      managementUrl: "https://pay.rev.cat/manage/coach",
+      store: "rc_billing",
+    });
+  });
+
+  it("another user's rc_ mirror never counts as the caller's", async () => {
+    planSource.find.mockResolvedValueOnce({
+      tierName: "coach_pro",
+      externalSubscriptionId: "rc_coach-2",
+    });
+    const fetchMock = stubRevenueCat({ items: [item()] });
+    expect((await get("coach-1")).body).toEqual({ data: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("no live plan is null", async () => {
+    planSource.find.mockResolvedValueOnce(null);
+    const fetchMock = stubRevenueCat({ items: [item()] });
+    expect((await get()).body).toEqual({ data: null });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("skips subscriptions without access, and malformed entitlements", async () => {
+    stubRevenueCat({
+      items: [
+        item({
+          entitlements: {
+            items: [{}, { lookup_key: 7 }, { lookup_key: "premium" }],
+          },
         }),
         item({
           gives_access: false,
@@ -155,6 +260,12 @@ describe("GET /subscriptions/me/management", () => {
 
     stubRevenueCat({ nothing: true });
     expect((await get()).body).toEqual({ data: null });
+  });
+
+  it("a failed plan read returns null, not an error", async () => {
+    planSource.find.mockRejectedValueOnce(new Error("db down"));
+    expect(await get()).toEqual({ status: 200, body: { data: null } });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("db down"));
   });
 
   it("a RevenueCat failure returns null, not an error", async () => {
