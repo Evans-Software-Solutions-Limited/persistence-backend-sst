@@ -324,7 +324,11 @@ describe("AuthGate", () => {
       StyleSheet.flatten(
         view.getByTestId("onboarding-bootstrap-loading").props.style,
       ),
-    ).toEqual(expect.objectContaining({ backgroundColor: "#0A0B12" }));
+    ).not.toHaveProperty("backgroundColor");
+    // PER-167: the loader is transparent over the root's shared glow.
+    expect(
+      view.getAllByTestId("screen-glow", { includeHiddenElements: true }),
+    ).toHaveLength(1);
     expect(mockPLogoDrawLoader).toHaveBeenCalledWith(
       expect.objectContaining({ accessibilityLabel: "Loading your account" }),
     );

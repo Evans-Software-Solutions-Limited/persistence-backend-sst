@@ -200,7 +200,6 @@ export function FuelTargetsPresenter({
     return (
       <View
         flex={1}
-        backgroundColor="$bg"
         alignItems="center"
         justifyContent="center"
         paddingTop={insets.top}
@@ -212,12 +211,7 @@ export function FuelTargetsPresenter({
   }
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID={testID}
-    >
+    <View flex={1} paddingTop={insets.top} testID={testID}>
       <HeaderBar
         title="Set targets"
         leading={

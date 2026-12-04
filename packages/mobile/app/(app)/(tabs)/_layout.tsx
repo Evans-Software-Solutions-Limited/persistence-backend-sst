@@ -13,6 +13,7 @@ import { useChatSession } from "../../../src/ui/hooks/useChatSession";
 import { useChatThreads } from "../../../src/ui/hooks/useChat";
 import { color } from "../../../src/ui/theme";
 import { TabBar, type TabSpec } from "../../../src/ui/components/foundation";
+import { screenBackgroundLayout } from "../../../src/ui/components/ScreenBackground";
 import {
   IconApple,
   IconChart,
@@ -123,6 +124,8 @@ const TAB_SCREEN_OPTIONS = {
   headerShown: false,
   sceneStyle: { backgroundColor: color.$bg },
 } as const;
+// PER-167: each tab draws the shared canvas glow (cyan athlete, violet coach).
+const TAB_SCREEN_LAYOUT = screenBackgroundLayout();
 
 const HOME_OPTIONS = { title: "Home" } as const;
 const YOU_OPTIONS = { title: "You" } as const;
@@ -267,7 +270,11 @@ export default function TabsLayout() {
   );
 
   return (
-    <Tabs screenOptions={TAB_SCREEN_OPTIONS} tabBar={renderTabBar}>
+    <Tabs
+      screenOptions={TAB_SCREEN_OPTIONS}
+      screenLayout={TAB_SCREEN_LAYOUT}
+      tabBar={renderTabBar}
+    >
       {/* Always-registered athlete tabs. */}
       <Tabs.Screen name="index" options={HOME_OPTIONS} />
       <Tabs.Screen name="you" options={YOU_OPTIONS} />

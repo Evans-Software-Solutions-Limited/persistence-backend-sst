@@ -115,7 +115,7 @@ function Stepper(p: {
 /** C3 Edit a plan (iPhone): macro wheel, meals and portions. */
 export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
   return (
-    <View flex={1} backgroundColor="$bg" testID="coach-plan-editor">
+    <View flex={1} testID="coach-plan-editor">
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
         keyboardShouldPersistTaps="handled"

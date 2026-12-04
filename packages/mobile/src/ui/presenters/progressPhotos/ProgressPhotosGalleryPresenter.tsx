@@ -1,7 +1,6 @@
 import { RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { ScreenGlow } from "@/ui/components/foundation/ScreenGlow";
 import { IconCamera, IconChevronL } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import { IconButton, TopBar } from "../you/youKit";
@@ -48,13 +47,7 @@ export function ProgressPhotosGalleryPresenter(
 ) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="photo-gallery-screen"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="photo-gallery-screen">
       <TopBar
         left={
           <IconButton

@@ -32,7 +32,8 @@ import { useNotificationBadge } from "../../src/ui/hooks/useNotificationBadge";
 import { useNotificationDeepLink } from "../../src/ui/hooks/useNotificationDeepLink";
 import { useOfflineDataBootstrap } from "../../src/ui/hooks/useOfflineDataBootstrap";
 import { useSyncWorker } from "../../src/ui/hooks/useSyncWorker";
-import { colorPalette } from "../../src/ui/theme";
+import { colorPalette, color } from "../../src/ui/theme";
+import { screenBackgroundLayout } from "../../src/ui/components/ScreenBackground";
 import { useProgressPhotoUploadWorker } from "@/ui/hooks/useProgressPhotoUploadWorker";
 
 /**
@@ -60,6 +61,10 @@ import { useProgressPhotoUploadWorker } from "@/ui/hooks/useProgressPhotoUploadW
  * they will render inside the tab bar instead of pushing over it — not what
  * we want. Keep them here.
  */
+// PER-167: every screen draws the shared canvas glow (cyan athlete, violet
+// coach). Module-level so the navigator config keeps a stable identity.
+const SCREEN_LAYOUT = screenBackgroundLayout();
+
 export default function AppLayout() {
   // Drain the sync queue on launch + on every foreground transition.
   // Mounted at the authenticated layout root so it runs for the entire
@@ -119,8 +124,9 @@ export default function AppLayout() {
           headerStyle: { backgroundColor: colorPalette.neutral1000 },
           headerTintColor: colorPalette.neutral0,
           headerTitleStyle: { fontWeight: "600" },
-          contentStyle: { backgroundColor: colorPalette.neutral1000 },
+          contentStyle: { backgroundColor: color.$bg },
         }}
+        screenLayout={SCREEN_LAYOUT}
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="notifications" options={{ headerShown: false }} />

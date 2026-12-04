@@ -100,7 +100,7 @@ export function NotificationsListPresenter({
   );
 
   return (
-    <View flex={1} backgroundColor="$bg" paddingTop={insets.top}>
+    <View flex={1} paddingTop={insets.top}>
       <HeaderBar
         large
         title="Notifications"

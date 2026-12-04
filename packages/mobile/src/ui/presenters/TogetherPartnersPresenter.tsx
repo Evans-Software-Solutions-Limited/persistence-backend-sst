@@ -145,7 +145,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
     </Pressable>
   );
   return (
-    <View flex={1} backgroundColor="$bg" testID="together-partners-root">
+    <View flex={1} testID="together-partners-root">
       {!p.embedded && (
         <View paddingTop={insets.top} flexShrink={0}>
           <HeaderBar

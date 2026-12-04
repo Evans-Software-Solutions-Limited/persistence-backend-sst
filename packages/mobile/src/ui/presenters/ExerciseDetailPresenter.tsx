@@ -96,7 +96,7 @@ export function ExerciseDetailPresenter({
 }: ExerciseDetailProps) {
   return (
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: color.$bg }}
+      style={{ flex: 1 }}
       edges={["top", "bottom"]}
       testID="exercise-detail-screen"
     >

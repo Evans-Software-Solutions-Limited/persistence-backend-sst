@@ -1,5 +1,9 @@
 import { fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  expectOneVisibleGlow,
+  inScreenLayout,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import { HomePresenter, type HomePresenterProps } from "../HomePresenter";
 import type { HomePayload } from "@/domain/models/progress";
 
@@ -92,6 +96,12 @@ function render(overrides: Partial<HomePresenterProps> = {}) {
 }
 
 describe("HomePresenter (V2)", () => {
+  it("shows the shared cyan screen glow once, with nothing painted over it (PER-167)", () => {
+    const { props } = render();
+    const view = renderWithTheme(inScreenLayout(<HomePresenter {...props} />));
+    expectOneVisibleGlow(view, "athlete");
+  });
+
   it("renders the hero, habits, quick-log, volume + PR sections from cache", () => {
     const { getByTestId } = render();
     expect(getByTestId("home-scroll")).toBeTruthy();

@@ -12,7 +12,11 @@ import {
   useExerciseFiltersPending,
 } from "../../../../src/ui/hooks/useExerciseFiltersPending";
 import { useTrainSegment } from "../../../../src/ui/hooks/useTrainSegment";
-import { colorPalette } from "../../../../src/ui/theme";
+import { color, colorPalette } from "../../../../src/ui/theme";
+import { screenBackgroundLayout } from "../../../../src/ui/components/ScreenBackground";
+
+// PER-167: the shared canvas glow behind each filter page.
+const SCREEN_LAYOUT = screenBackgroundLayout();
 
 /**
  * Hierarchical filter modal shell (ported 1:1 from legacy).
@@ -150,7 +154,7 @@ function FiltersLayoutInner() {
           headerStyle: { backgroundColor: colorPalette.neutral1000 },
           headerTintColor: colorPalette.neutral0,
           headerTitleStyle: { fontWeight: "600" },
-          contentStyle: { backgroundColor: colorPalette.neutral1000 },
+          contentStyle: { backgroundColor: color.$bg },
           // React Navigation's header area uses its own Pressable wrapper;
           // using Tamagui's `<View onPress>` inside it double-wraps and
           // produces a ripple/flash on press. A plain Pressable with an
@@ -191,6 +195,7 @@ function FiltersLayoutInner() {
             );
           },
         }}
+        screenLayout={SCREEN_LAYOUT}
       >
         <Stack.Screen name="index" options={{ title: "Filters" }} />
         <Stack.Screen

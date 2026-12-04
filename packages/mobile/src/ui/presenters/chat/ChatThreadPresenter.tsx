@@ -292,12 +292,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
       style={{ flex: 1 }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
-      <View
-        flex={1}
-        backgroundColor="$bg"
-        paddingTop={insets.top}
-        testID="chat-thread"
-      >
+      <View flex={1} paddingTop={insets.top} testID="chat-thread">
         <View
           flexDirection="row"
           alignItems="center"

@@ -1039,8 +1039,8 @@ export function IOSPurchaseFlowPresenter(props: IOSPurchaseFlowPresenterProps) {
 }
 
 const styles = StyleSheet.create({
-  presenterRoot: { flex: 1, backgroundColor: color.$bg },
-  safeArea: { flex: 1, backgroundColor: color.$bg },
+  presenterRoot: { flex: 1 },
+  safeArea: { flex: 1 },
   centeredContainer: {
     flex: 1,
     justifyContent: "center",

@@ -1,15 +1,20 @@
 import { Stack } from "expo-router";
-import { colorPalette } from "../../src/ui/theme";
+import { color } from "../../src/ui/theme";
+import { authScreenLayout } from "../../src/ui/components/ScreenBackground";
 
 export default function AuthLayout() {
   return (
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: colorPalette.neutral1000 },
+        contentStyle: { backgroundColor: color.$bg },
         animation: "fade",
         animationDuration: 250,
       }}
+      // PER-167: the shared canvas glow. Sign in, sign up, forgot and set
+      // new password are always athlete cyan; subscription-selection and
+      // success follow the mode (violet for a signed-in coach).
+      screenLayout={authScreenLayout}
     >
       <Stack.Screen name="sign-in" />
       <Stack.Screen name="sign-up" />

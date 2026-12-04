@@ -125,7 +125,7 @@ export function CreateExercisePresenter({
 
   return (
     <SafeAreaView
-      style={{ flex: 1, backgroundColor: color.$bg }}
+      style={{ flex: 1 }}
       edges={["top", "bottom"]}
       testID="create-exercise-screen"
     >

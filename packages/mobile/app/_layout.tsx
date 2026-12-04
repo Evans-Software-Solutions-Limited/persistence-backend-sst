@@ -12,6 +12,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import * as Notifications from "expo-notifications";
 import { ErrorBoundary } from "../src/ui/components/ErrorBoundary";
 import { ErrorState } from "../src/ui/components/ErrorState";
+import { ScreenBackground } from "../src/ui/components/ScreenBackground";
 import { PLogoDrawLoader } from "../src/ui/components/PLogoDrawLoader";
 import {
   captureBoundaryError,
@@ -477,7 +478,6 @@ function AuthGate() {
           flex: 1,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: color.$bg,
         }}
         testID="onboarding-bootstrap-loading"
       >
@@ -546,7 +546,13 @@ function RootLayout() {
             <PurchasesIdentityBootstrap />
             <ReferenceListBootstrap />
             <ChatDeviceReleaseBootstrap />
-            <AuthGate />
+            {/* PER-167: the shared canvas glow behind the root-level
+                screens (bootstrap loader, auth callback, not found). Each
+                navigator below draws its own per screen, and this one then
+                steps aside. */}
+            <ScreenBackground>
+              <AuthGate />
+            </ScreenBackground>
           </AppProviders>
         </AppUpdateGate>
       </ErrorBoundary>

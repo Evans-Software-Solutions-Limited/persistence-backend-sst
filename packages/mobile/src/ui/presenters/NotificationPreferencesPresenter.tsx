@@ -43,7 +43,7 @@ export function NotificationPreferencesPresenter({
   const insets = useSafeAreaInsets();
 
   return (
-    <View flex={1} backgroundColor="$bg" paddingTop={insets.top}>
+    <View flex={1} paddingTop={insets.top}>
       <HeaderBar
         title="Notifications"
         leading={

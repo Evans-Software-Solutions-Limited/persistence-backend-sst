@@ -153,13 +153,7 @@ export function TogetherStartContainer() {
   if (!gate.allowed) {
     const lockedOut = gate.state === "locked";
     return (
-      <View
-        flex={1}
-        backgroundColor="$bg"
-        paddingTop={insets.top}
-        padding={20}
-        gap={16}
-      >
+      <View flex={1} paddingTop={insets.top} padding={20} gap={16}>
         <Card surface={0}>
           <View gap={12}>
             <Text color="$text2" fontFamily="$body">

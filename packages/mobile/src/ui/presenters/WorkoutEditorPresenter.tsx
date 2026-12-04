@@ -63,7 +63,7 @@ export function WorkoutEditorPresenter({
 }: WorkoutEditorPresenterProps) {
   if (isLoading) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#0A0B12" }}>
+      <SafeAreaView style={{ flex: 1 }}>
         <View
           flex={1}
           alignItems="center"
@@ -81,7 +81,7 @@ export function WorkoutEditorPresenter({
 
   if (loadError) {
     return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: "#0A0B12" }}>
+      <SafeAreaView style={{ flex: 1 }}>
         <View
           flex={1}
           alignItems="center"

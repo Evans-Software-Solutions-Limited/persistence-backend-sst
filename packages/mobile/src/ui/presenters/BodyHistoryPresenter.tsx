@@ -120,7 +120,7 @@ export function BodyHistoryPresenter({
     (values.length ? Math.max(...values) : 1) - bodyFatMin || 1;
 
   return (
-    <View flex={1} backgroundColor="$bg" testID={`${metric}-history-screen`}>
+    <View flex={1} testID={`${metric}-history-screen`}>
       <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
         <HeaderBar
           eyebrow="BODY"

@@ -12,6 +12,7 @@ import { StubNotificationsAdapter } from "@/adapters/notifications";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
 import type { Adapters } from "@/shared/types";
 import { usePasswordRecovery } from "@/state/password-recovery";
+import { ScreenBackground } from "@/ui/components/ScreenBackground";
 import { AuthCallbackContainer } from "../AuthCallbackContainer";
 
 // The launch URL comes from expo-linking's useURL hook — control it per test.
@@ -79,18 +80,23 @@ describe("AuthCallbackContainer", () => {
     usePasswordRecovery.setState({ pending: false });
   });
 
-  it("keeps the full-screen callback loader on the canonical dark surface", () => {
+  it("keeps the full-screen callback loader transparent over the shared glow (PER-167)", () => {
     const { adapters } = createTestAdapters();
 
     const view = render(
       <TestWrapper adapters={adapters}>
-        <AuthCallbackContainer />
+        <ScreenBackground>
+          <AuthCallbackContainer />
+        </ScreenBackground>
       </TestWrapper>,
     );
 
     expect(
       StyleSheet.flatten(view.getByTestId("auth-callback-loading").props.style),
-    ).toEqual(expect.objectContaining({ backgroundColor: "#0A0B12" }));
+    ).not.toHaveProperty("backgroundColor");
+    expect(
+      view.getAllByTestId("screen-glow", { includeHiddenElements: true }),
+    ).toHaveLength(1);
   });
 
   it("establishes a session from the fragment tokens and lets AuthGate route (no explicit nav)", async () => {
