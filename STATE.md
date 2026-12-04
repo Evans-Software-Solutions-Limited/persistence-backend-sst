@@ -45,6 +45,15 @@ overrules the 18 Nov "keep the shipped row style" decision (PER-66).
   checkout's node_modules); none in changed files.
 - **Visual:** web harness before/after + canvas frames in the audit scratchpad
   (`audit/fixes/PER-172/`). Unverified on device/staging.
+- **Inspector Brad follow-up (#614):** logged rows are opaque (`$bg`) so the
+  red swipe Delete panel no longer shows through mid-swipe. Portion amounts:
+  g/mg/ml whole numbers, kg/l/oz/lb keep up to 2 decimals ("0.33 l", not
+  "0 l"), and plurals follow the shown, rounded amount ("1 egg").
+- **CI flake (not caused by this change):** `TrainOverviewContainer` › "keeps
+  Next moved on when a refresh lands before the session sync" failed once on
+  CI (its final `waitFor` hit RTL's 1s limit with Upper A still listed);
+  passed 3/3 locally before and after. The #598 race tests' waits now use a
+  per-call `{ timeout: 5000 }` (`SETTLE`), as in #603/#607.
 
 ### 2026-12-04 — Coach iPhone Today matches C2b ([PER-186](https://linear.app/evans-software-solutions/issue/PER-186); branch `claude/per-186-coach-today-c2b`)
 
