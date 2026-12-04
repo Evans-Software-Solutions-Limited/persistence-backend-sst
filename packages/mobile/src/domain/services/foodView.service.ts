@@ -1,0 +1,286 @@
+import type { Food, NutritionEntry } from "@/domain/models/nutrition";
+import { foodOwnServing, isPer100Unit } from "./nutrition.service";
+
+/**
+ * The N3 food view (PER-173): one view for every food (Brad, 26 Oct), opened
+ * by tapping a logged food and by a barcode scan (N2c). These pure helpers
+ * turn a food, or a logged entry with no food behind it, into the serving
+ * choices, the typed amount and the numbers the view shows.
+ *
+ * "Servings" here means the entry's own multiplier: how many of the food's
+ * macro bases (`servingSize`) are logged, as `scaleFoodMacros` and the server
+ * use it.
+ */
+
+export type FoodMacros = {
+  kcal: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+};
+
+/** One choice under "Serving size". */
+export type FoodServingOption = {
+  key: string;
+  /** "1 serving (240 g)", "100 g", "1 g", "1 slice", "1 portion". */
+  label: string;
+  /** Short form for the 1× chip: "1 serving", "1 slice", "1 portion". */
+  chipLabel: string;
+  /** Entry servings in one of this serving. */
+  servings: number;
+  /** Grams (or ml) in one of this serving; null when it isn't weighed. */
+  grams: number | null;
+};
+
+export type FoodBasis = {
+  /** Macros for one entry serving. */
+  perServing: FoodMacros;
+  /** The food's own serving first. Never empty. */
+  options: FoodServingOption[];
+  /** "g" or "ml" when the amount converts to a weight; null otherwise. */
+  unit: "g" | "ml" | null;
+  /** Macros per 100 g/ml for the "Per 100 g" facts, when the food has them. */
+  per100: FoodMacros | null;
+};
+
+const ZERO: FoodMacros = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+
+function scale(m: FoodMacros, k: number): FoodMacros {
+  return {
+    kcal: m.kcal * k,
+    proteinG: m.proteinG * k,
+    carbsG: m.carbsG * k,
+    fatG: m.fatG * k,
+  };
+}
+
+/** "1 serving (240 g)" → "1 serving"; "1 slice" stays. */
+function chipLabelFor(label: string): string {
+  return label.replace(/\s*\(.*\)$/, "");
+}
+
+/** Serving choices and per-serving macros for a food from the food cache. */
+export function foodBasis(
+  food: Pick<
+    Food,
+    | "kcal"
+    | "proteinG"
+    | "carbsG"
+    | "fatG"
+    | "servingSize"
+    | "servingUnit"
+    | "servingQuantity"
+  >,
+): FoodBasis {
+  const size = food.servingSize > 0 ? food.servingSize : 100;
+  const weighed = isPer100Unit(food.servingUnit);
+  const unit = weighed
+    ? (food.servingUnit.trim().toLowerCase() as "g" | "ml")
+    : null;
+  const own = foodOwnServing(food);
+  const perServing: FoodMacros = {
+    kcal: food.kcal,
+    proteinG: food.proteinG,
+    carbsG: food.carbsG,
+    fatG: food.fatG,
+  };
+  const ownLabel = own.per100 ? `100 ${unit ?? "g"}` : own.label;
+  const options: FoodServingOption[] = [
+    {
+      key: "own",
+      label: ownLabel,
+      chipLabel: own.per100 ? ownLabel : chipLabelFor(ownLabel),
+      servings: own.multiplier,
+      grams: unit ? own.multiplier * size : null,
+    },
+  ];
+  if (unit) {
+    if (!own.per100) {
+      options.push({
+        key: "100",
+        label: `100 ${unit}`,
+        chipLabel: `100 ${unit}`,
+        servings: 100 / size,
+        grams: 100,
+      });
+    }
+    options.push({
+      key: "1",
+      label: `1 ${unit}`,
+      chipLabel: `1 ${unit}`,
+      servings: 1 / size,
+      grams: 1,
+    });
+  }
+  return {
+    perServing,
+    options,
+    unit,
+    per100: unit ? scale(perServing, 100 / size) : null,
+  };
+}
+
+/**
+ * The basis for a logged entry with no cached food behind it: a recipe, a
+ * saved meal, a quick log or an AI estimate. One portion is the entry's own
+ * totals over its servings.
+ */
+export function entryBasis(
+  entry: Pick<
+    NutritionEntry,
+    "servings" | "kcal" | "proteinG" | "carbsG" | "fatG"
+  >,
+): FoodBasis {
+  const n = entry.servings > 0 ? entry.servings : 1;
+  return {
+    perServing: scale(
+      {
+        kcal: entry.kcal,
+        proteinG: entry.proteinG,
+        carbsG: entry.carbsG,
+        fatG: entry.fatG,
+      },
+      1 / n,
+    ),
+    options: [
+      {
+        key: "own",
+        label: "1 portion",
+        chipLabel: "1 portion",
+        servings: 1,
+        grams: null,
+      },
+    ],
+    unit: null,
+    per100: null,
+  };
+}
+
+/** The serving with this key, or the food's own. */
+export function servingOption(
+  basis: FoodBasis,
+  key: string,
+): FoodServingOption {
+  return basis.options.find((o) => o.key === key) ?? basis.options[0]!;
+}
+
+export type FoodPortion = {
+  /** Entry servings to log or save. */
+  servings: number;
+  /** Macros for the amount, unrounded. */
+  macros: FoodMacros;
+  /** Grams (or ml) for the amount; null when the serving isn't weighed. */
+  grams: number | null;
+};
+
+/** What `amount` of the chosen serving comes to. */
+export function foodPortion(
+  basis: FoodBasis,
+  key: string,
+  amount: number | null,
+): FoodPortion {
+  const opt = servingOption(basis, key);
+  if (amount === null || !(amount > 0)) {
+    return { servings: 0, macros: ZERO, grams: opt.grams === null ? null : 0 };
+  }
+  const servings = amount * opt.servings;
+  return {
+    servings,
+    macros: scale(basis.perServing, servings),
+    grams: opt.grams === null ? null : amount * opt.grams,
+  };
+}
+
+/**
+ * The serving and amount a logged entry opens with: its own serving when the
+ * amount is a quarter step (1.25 bagels), else grams (150 g of a 240 g pack
+ * reads better than 0.63 packs).
+ */
+export function initialPortion(
+  basis: FoodBasis,
+  servings: number,
+): { key: string; amount: number } {
+  const own = basis.options[0]!;
+  const inOwn = servings / own.servings;
+  const quarters = inOwn * 4;
+  const grams = basis.options.find((o) => o.key === "1");
+  if (Math.abs(quarters - Math.round(quarters)) < 0.01 || !grams) {
+    return { key: own.key, amount: Math.round(inOwn * 100) / 100 };
+  }
+  return {
+    key: grams.key,
+    amount: Math.round((servings / grams.servings) * 10) / 10,
+  };
+}
+
+/** The typed amount as a number: "1,25" → 1.25; empty or not a number → null. */
+export function parseAmount(text: string): number | null {
+  const t = text.trim().replace(",", ".");
+  if (t === "" || !/^\d*\.?\d*$/.test(t) || t === ".") return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** An amount as the field shows it: 1 → "1", 1.25 → "1.25". */
+export function formatAmount(n: number): string {
+  return String(Math.round(n * 100) / 100);
+}
+
+/** The ½–2 chips (canvas N2c): multiples of the food's own serving. */
+export const PORTION_CHIPS: readonly { value: number; label: string }[] = [
+  { value: 0.5, label: "½" },
+  { value: 0.75, label: "¾" },
+  { value: 1, label: "" },
+  { value: 1.5, label: "1½" },
+  { value: 2, label: "2" },
+];
+
+/** Grams for the facts and macros: 46 → "46", 1.24 → "1.2". */
+export function formatGrams(n: number): string {
+  return n >= 10 ? String(Math.round(n)) : (Math.round(n * 10) / 10).toFixed(1);
+}
+
+/** "= 106 g" readout and "for 106 g" eyebrow amount. */
+export function formatWeight(n: number): string {
+  return Math.round(n).toLocaleString("en-GB");
+}
+
+export type FoodSourceKind =
+  | "scanned"
+  | "database"
+  | "custom"
+  | "recipe"
+  | "meal"
+  | "estimate"
+  | "quick";
+
+/** The line under the food's name: where its numbers came from. */
+export function foodSourceLine(args: {
+  scanned: boolean;
+  food: Pick<Food, "source"> | null;
+  entry?: Pick<
+    NutritionEntry,
+    "recipeId" | "mealId" | "aiEstimated" | "foodId"
+  > | null;
+}): { kind: FoodSourceKind; text: string } {
+  const { scanned, food, entry } = args;
+  const src = food?.source ?? "";
+  const named =
+    src === "openfoodfacts"
+      ? "Open Food Facts"
+      : src === "usda"
+        ? "USDA"
+        : src === "user"
+          ? "your foods"
+          : "the food database";
+  if (scanned) return { kind: "scanned", text: `Scanned · ${named}` };
+  if (food) {
+    if (src === "user") return { kind: "custom", text: "Added by you" };
+    return { kind: "database", text: `From ${named}` };
+  }
+  if (entry?.recipeId) return { kind: "recipe", text: "Your recipe" };
+  if (entry?.mealId) return { kind: "meal", text: "Saved meal" };
+  if (entry?.aiEstimated) return { kind: "estimate", text: "AI estimate" };
+  if (entry?.foodId) return { kind: "database", text: "From the food database" };
+  return { kind: "quick", text: "Quick log" };
+}

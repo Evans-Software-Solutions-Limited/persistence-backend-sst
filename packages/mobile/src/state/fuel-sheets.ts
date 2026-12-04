@@ -32,6 +32,8 @@ export type FuelSheet =
   // PER-132: N1b Your meals, and a meal's ⋯ options.
   | "yourMeals"
   | "mealOptions"
+  // PER-173: N3 the food view, for a logged entry.
+  | "food"
   | null;
 
 /** A downscaled Snap photo, ready for `estimateFromPhoto`. */
@@ -100,6 +102,12 @@ export interface FuelSheetsState {
   close: () => void;
   /** Signal the Fuel screen to re-read the cache after a sheet mutation. */
   notifyMutated: () => void;
+  /** PER-173: N3, the food view for the logged entry with this id, under
+   * the name its Log row shows. */
+  openFood: (entryId: string, title: string) => void;
+  /** The logged entry the food view shows, and its name. Cleared on close. */
+  foodEntryId: string | null;
+  foodTitle: string;
 }
 
 /**
@@ -154,6 +162,11 @@ export const useFuelSheets = create<FuelSheetsState>((set) => ({
   openMealOptions: (mealKey) =>
     set({ sheet: "mealOptions", optionsMealKey: mealKey }),
   setDate: (date) => set({ date }),
-  close: () => set({ sheet: null, userMealId: null, snapStart: null }),
+  close: () =>
+    set({ sheet: null, userMealId: null, snapStart: null, foodEntryId: null }),
   notifyMutated: () => set((s) => ({ rev: s.rev + 1 })),
+  openFood: (entryId, title) =>
+    set({ sheet: "food", foodEntryId: entryId, foodTitle: title }),
+  foodEntryId: null,
+  foodTitle: "",
 }));
