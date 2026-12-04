@@ -173,7 +173,12 @@ function ActiveClientPage({
               />
             ),
             // PER-140: programmes in order with Next, single workouts.
-            programmes: <ClientProgrammesContainer client={client} />,
+            programmes: (
+              <ClientProgrammesContainer
+                client={client}
+                onAssign={assign.start}
+              />
+            ),
           }}
         />
       ) : selected === "Check-ins" ? (

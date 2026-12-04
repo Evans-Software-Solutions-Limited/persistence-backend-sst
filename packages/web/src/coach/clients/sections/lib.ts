@@ -97,14 +97,6 @@ export function recordValue(type: string, value: number): string {
   return reps ? `${num(value)} kg × ${reps}` : `${num(value)} kg`;
 }
 
-/** The week strip's record: "Squat 142.5". */
-export function stripRecord(r: {
-  exerciseName: string;
-  value: number;
-}): string {
-  return `${r.exerciseName} ${num(r.value)}`;
-}
-
 /** "4 / 4" against this coach's target, else the count alone. */
 export function sessionsLine(week: TrainingWeek): {
   value: string;
@@ -129,6 +121,33 @@ export function changeText(c: CoachChanges["changes"][number]): string {
     case "workout_swapped":
       return `${c.fromName ?? "A workout"} → ${c.name ?? "another workout"}`;
   }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The viewer's local calendar day as a whole-day count, for day maths. */
+function localDayNumber(t: Date): number {
+  return Math.round(
+    Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()) / DAY_MS,
+  );
+}
+
+/**
+ * PER-204: when a coach change happened, as the canvas words it (K3a):
+ * "Wk 6", the client's programme week then. Counted back from the
+ * programme's week now, a week per 7 days. Before the programme (or with no
+ * programme) it keeps its day, "13 Oct".
+ */
+export function changeWhen(
+  at: string,
+  programmeWeek: number | null,
+  today: Date,
+): string {
+  const t = new Date(at);
+  if (programmeWeek === null || Number.isNaN(t.getTime())) return dayMonth(at);
+  const days = localDayNumber(today) - localDayNumber(t);
+  const week = programmeWeek - Math.floor(Math.max(0, days) / 7);
+  return week >= 1 ? `Wk ${week}` : dayMonth(at);
 }
 
 const UNIT: Record<string, string> = {

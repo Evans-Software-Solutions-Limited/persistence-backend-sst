@@ -21,9 +21,10 @@ export interface ClientTrainingSlots {
 }
 
 /**
- * C3.1 Training on the web (K3a / C3.1a): programmes, the last 7 days and
- * coach changes on the left; muscles and records on the right. Until PER-140
- * fills it, Programmes shows the roster's programme.
+ * C3.1 Training on the web (K3a / C3.1a), PER-204: three columns, as the
+ * canvas draws them: programmes | last 7 days and coach changes | muscles
+ * (then records). Until PER-140 fills it, Programmes shows the roster's
+ * programme.
  */
 export function ClientTrainingView({
   client,
@@ -33,7 +34,7 @@ export function ClientTrainingView({
   slots?: ClientTrainingSlots;
 }) {
   return (
-    <div className="grid-2" data-frame="client-training">
+    <div className="grid-k3" data-frame="client-training">
       <div>
         {slots.programmes ?? (
           <FrameSection id="programmes" title="Programmes">
@@ -42,6 +43,8 @@ export function ClientTrainingView({
             </p>
           </FrameSection>
         )}
+      </div>
+      <div>
         <Slot
           id="last-7-days"
           title="Last 7 days"
