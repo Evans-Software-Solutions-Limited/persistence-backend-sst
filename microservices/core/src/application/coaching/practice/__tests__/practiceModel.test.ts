@@ -88,6 +88,7 @@ describe("practiceModel", () => {
     timezone: "Europe/London",
     trainer: { name: "Ellie Hart", coachSince: "2025-03-02T00:00:00.000Z" },
     activeClients: 14,
+    seatsUsed: 15,
     previousActiveClients: 12,
     retentionPct: 92,
     endedInRetentionWindow: [at("2026-11-10T10:00:00Z")],
@@ -101,7 +102,8 @@ describe("practiceModel", () => {
       ...base,
       plan: { name: "Coach Pro", clientLimit: 20 },
     });
-    expect(m.seats).toEqual({ used: 14, limit: 20, plan: "Coach Pro" });
+    // Seats follow the cap's count, which can differ from active clients.
+    expect(m.seats).toEqual({ used: 15, limit: 20, plan: "Coach Pro" });
     expect(m.activeClients).toEqual({ count: 14, previous: 12 });
     expect(m.month).toEqual({
       from: "2026-12-01",
@@ -119,7 +121,7 @@ describe("practiceModel", () => {
 
   it("has no cap or plan name without a live plan", () => {
     expect(practiceModel({ ...base, plan: null }).seats).toEqual({
-      used: 14,
+      used: 15,
       limit: null,
       plan: null,
     });

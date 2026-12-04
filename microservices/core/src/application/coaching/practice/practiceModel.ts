@@ -90,6 +90,12 @@ export interface PracticeInput {
   timezone: string;
   trainer: { name: string; coachSince: string | null };
   activeClients: number;
+  /**
+   * Seats taken, exactly as the seat cap counts them
+   * (`countActiveTrainerClients`): it also counts an active client whose
+   * account is deleted, which `activeClients` leaves out.
+   */
+  seatsUsed: number;
   previousActiveClients: number;
   retentionPct: number | null;
   endedInRetentionWindow: readonly Date[];
@@ -125,7 +131,7 @@ export function practiceModel(p: PracticeInput) {
     },
     checkIns: checkInSummary(p.checkIns),
     seats: {
-      used: p.activeClients,
+      used: p.seatsUsed,
       limit: p.plan?.clientLimit ?? null,
       plan: p.plan?.name ?? null,
     },

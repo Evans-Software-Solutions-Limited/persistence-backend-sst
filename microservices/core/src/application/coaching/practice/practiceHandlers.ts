@@ -8,6 +8,8 @@ import {
   TrainerRepository,
   daysAgo,
 } from "../../repositories/trainerRepository";
+import { getDb } from "@persistence/db/client";
+import { countActiveTrainerClients } from "../../entitlement/assertEntitlement";
 import { TrainingReadRepository } from "../../training/trainingReadRepository";
 import { recapWindows } from "../../training/trainingReadModels";
 import { practiceModel } from "./practiceModel";
@@ -48,16 +50,26 @@ export const practiceHandler = new Elysia()
     const repo = new PracticeRepository();
     const retentionSince = daysAgo(now, RETENTION_DAYS);
 
-    const [identity, active, previous, retentionPct, ended, checkIns, plan] =
-      await Promise.all([
-        trainers.getTrainerIdentity(trainerId),
-        trainers.getActiveClients(trainerId),
-        repo.previousActiveClients(trainerId, timezone, window.current.from),
-        trainers.getRetention(trainerId, retentionSince),
-        repo.endedSince(trainerId, retentionSince),
-        repo.answeredCheckIns(trainerId, timezone, window.current),
-        repo.plan(trainerId),
-      ]);
+    const [
+      identity,
+      active,
+      previous,
+      retentionPct,
+      ended,
+      checkIns,
+      plan,
+      seatsUsed,
+    ] = await Promise.all([
+      trainers.getTrainerIdentity(trainerId),
+      trainers.getActiveClients(trainerId),
+      repo.previousActiveClients(trainerId, timezone, window.current.from),
+      trainers.getRetention(trainerId, retentionSince),
+      repo.endedSince(trainerId, retentionSince),
+      repo.answeredCheckIns(trainerId, timezone, window.current),
+      repo.plan(trainerId),
+      // The seat cap's own count, so Seats never disagrees with it.
+      countActiveTrainerClients(getDb(), trainerId),
+    ]);
     const recordNames = await repo.recordNames(
       active.map((c) => c.clientId),
       timezone,
@@ -70,6 +82,7 @@ export const practiceHandler = new Elysia()
         timezone,
         trainer: { name: identity.name, coachSince: identity.coachSince },
         activeClients: active.length,
+        seatsUsed,
         previousActiveClients: previous,
         retentionPct,
         endedInRetentionWindow: ended,

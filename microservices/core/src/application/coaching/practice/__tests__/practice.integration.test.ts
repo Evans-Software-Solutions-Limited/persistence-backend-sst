@@ -357,7 +357,9 @@ describe("GET /trainers/me/practice", () => {
       // Sam's reviewed in 2 h and Priya's not yet. Exit forms, cancelled
       // requests, last month's answer and B's forms are left out.
       checkIns: { answered: 2, reviewed: 1, avgReplyMinutes: 120 },
-      seats: { used: 2, limit: 20, plan: "Coach Pro" },
+      // The seat cap counts the deleted client's still-active relationship
+      // too (countActiveTrainerClients), so Seats shows 3, not 2.
+      seats: { used: 3, limit: 20, plan: "Coach Pro" },
       asOf: NOW,
     });
   });
