@@ -7,6 +7,11 @@ import {
   loadCoachPrefs,
   pushHeldGroup,
 } from "../../events/coachEvents";
+import {
+  deliverCoachEmails,
+  emailAvailable,
+  pendingEmailIds,
+} from "../../events/coachEmail";
 import type { SchedulerJob } from "../coachScheduler";
 import { PAGE_SIZES } from "./pageSizes";
 
@@ -69,6 +74,16 @@ export const coachPushesJob: SchedulerJob = {
       pending.filter((p) => !quiet.get(p.trainerId)).map((p) => p.id),
       dispatcher,
     );
+    // PER-201: emails a writer never delivered (or written where no email
+    // could go out). Quiet hours don't hold emails.
+    const emailed = emailAvailable()
+      ? await deliverCoachEmails(
+          await pendingEmailIds(
+            new Date(now.getTime() - PENDING_GRACE_MS),
+            MAX_EVENTS,
+          ),
+        )
+      : 0;
 
     // Release per coach: page through the coaches who have held pushes and
     // claim each one's events only once their window has ended, so coaches
@@ -125,6 +140,6 @@ export const coachPushesJob: SchedulerJob = {
       if (page.length < PAGE_SIZES.heldTrainers) break;
       after = page[page.length - 1]!.trainerId;
     }
-    return { pushed, released, groups };
+    return { pushed, released, groups, emailed };
   },
 };

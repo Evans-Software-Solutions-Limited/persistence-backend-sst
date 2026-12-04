@@ -16,6 +16,14 @@ export const COACH_EVENT_KINDS = [
   "training_behind",
   "message_received",
   "session_booked",
+  // PER-201 (C6b): one setting each. `meal_plan_not_opened` has no writer
+  // yet (a plan assignment records no "opened" moment); the coach's choice is
+  // stored for when it does.
+  "client_left",
+  "progress_photos_added",
+  "meal_plan_not_opened",
+  "habit_streak_broken",
+  "seat_limit_reached",
 ] as const;
 
 export type CoachEventKind = (typeof COACH_EVENT_KINDS)[number];
@@ -44,6 +52,12 @@ export const DEFAULT_CHANNELS: Record<CoachEventKind, Channel> = {
   training_behind: "push",
   message_received: "push",
   session_booked: "push",
+  client_left: "push",
+  // New signals start quiet (in-app only) until the coach turns them on.
+  progress_photos_added: "off",
+  meal_plan_not_opened: "off",
+  habit_streak_broken: "off",
+  seat_limit_reached: "push",
 };
 
 /**
@@ -74,6 +88,8 @@ interface PushPayload {
   rating?: unknown;
   difficulty?: unknown;
   note?: unknown;
+  planName?: unknown;
+  streak?: unknown;
 }
 
 const str = (v: unknown): string | null =>
@@ -141,6 +157,31 @@ export function pushText(
       return {
         title: `${name} is behind on training`,
         body: str(payload.label) ?? "",
+      };
+    case "client_left":
+      return { title: `${name} left your coaching`, body: "" };
+    case "progress_photos_added":
+      return {
+        title: `${name} added progress photos`,
+        body: "Tap to see them.",
+      };
+    case "meal_plan_not_opened":
+      return {
+        title: `${name} hasn't opened ${str(payload.planName) ?? "their meal plan"}`,
+        body: "",
+      };
+    case "habit_streak_broken": {
+      const streak =
+        typeof payload.streak === "number" ? payload.streak : null;
+      return {
+        title: `${name}'s habit streak ended`,
+        body: streak ? `It had run for ${streak}.` : "",
+      };
+    }
+    case "seat_limit_reached":
+      return {
+        title: "Your client list is full",
+        body: "Someone tried to join. Upgrade to add more clients.",
       };
     default:
       return { title: `${name}: a new update`, body: "" };

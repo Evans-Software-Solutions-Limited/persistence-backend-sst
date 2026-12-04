@@ -195,6 +195,17 @@ export async function grantPhotoSharing(
   });
 }
 
+/**
+ * The client's active coaches who may see their photos now (PER-201: who
+ * hears "Progress photos added").
+ */
+export async function coachesSharingPhotos(
+  db: DbOrTx,
+  clientId: string,
+): Promise<Set<string>> {
+  return grantedTrainers(db, clientId, await activeCoaches(db, clientId));
+}
+
 /** Does this coach hold a current photo grant from this client? */
 export async function coachHasPhotoConsent(
   trainerId: string,

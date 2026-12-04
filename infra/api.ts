@@ -550,6 +550,10 @@ export const coachSchedulerCron = new sst.aws.Cron("coach-scheduler", {
       // Optional; empty = chat not configured and the job no-ops.
       STREAM_API_KEY: streamApiKey.value,
       STREAM_API_SECRET: streamApiSecret.value,
+      // PER-201: coach notification emails for the events this job writes,
+      // and the sweep for emails a writer never sent. Optional; empty = email
+      // unavailable and nothing is emailed (same secret as the API route).
+      RESEND_API_KEY: resendApiKey.value,
     },
   },
 });

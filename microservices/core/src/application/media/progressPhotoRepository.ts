@@ -30,6 +30,7 @@ import {
   presignView,
   type PresignedUpload,
 } from "./privateMediaStore";
+import { safeRecordPhotosAdded } from "../coaching/events/writers";
 
 /**
  * Progress photo sets (PER-121, backend design F).
@@ -508,6 +509,8 @@ export async function completeSet(
   }
   // Removed while we checked (the stale-upload sweep).
   if (!ready) return { ok: false, status: 404, code: "set_not_found" };
+  // PER-201: coaches who may see these photos hear about them (best-effort).
+  await safeRecordPhotosAdded(userId, ready.id, photos.length, now);
   const [dto] = await setDtos(userId, [ready], viewSeconds, now);
   return { ok: true, set: dto! };
 }

@@ -10,6 +10,7 @@ import {
   type EntitlementVerdict,
 } from "../../entitlement/assertEntitlement";
 import { NotificationDispatcher } from "../../notifications/push/notificationDispatcher";
+import { safeRecordSeatLimitReached } from "../../coaching/events/writers";
 
 /**
  * Trainer client-slot seat accounting + gates (revenue-leak fix).
@@ -182,6 +183,9 @@ export async function notifyTrainerClientLimitReached(
       err,
     );
   }
+  // PER-201: the coach's "Seat limit reached" event (feed, and email when
+  // their channel asks). Never throws.
+  await safeRecordSeatLimitReached(trainerId);
 }
 
 /**

@@ -22,6 +22,7 @@ import {
 import { getDb } from "@persistence/db/client";
 import { hhmm } from "../forms/scheduleRepository";
 import { loadCoachPrefs } from "./coachEvents";
+import { emailAvailable, publicPayload } from "./coachEmail";
 import {
   CHANNELS,
   COACH_EVENT_KINDS,
@@ -46,10 +47,13 @@ const clientProfile = profiles;
 
 /**
  * An exit form's response, or the exit form going unanswered: the coach still
- * sees these after coaching ends (Brad, 20 Nov; Inspector Brad, #548).
+ * sees these after coaching ends (Brad, 20 Nov; Inspector Brad, #548). So
+ * does the client leaving (PER-201, "Client joined or left"), which is only
+ * ever written once the coaching has ended.
  */
-const exitForm = sql`(${coachEvents.kind} in ('form_completed', 'form_missed')
-  and coalesce(${coachEvents.payload} ->> 'trigger', '') = 'on_end')`;
+const exitForm = sql`((${coachEvents.kind} in ('form_completed', 'form_missed')
+  and coalesce(${coachEvents.payload} ->> 'trigger', '') = 'on_end')
+  or ${coachEvents.kind} = 'client_left')`;
 
 function visible(trainerId: string): SQL {
   return and(
@@ -114,7 +118,7 @@ function dto(row: Row): CoachEventDTO {
     relationshipId: e.relationshipId,
     entityType: e.entityType,
     entityId: e.entityId,
-    payload: e.payload,
+    payload: publicPayload(e.payload),
     occurredAt: e.occurredAt.toISOString(),
     readAt: e.readAt ? e.readAt.toISOString() : null,
     actionedAt: e.actionedAt ? e.actionedAt.toISOString() : null,
@@ -303,7 +307,7 @@ export async function todayQueue(trainerId: string): Promise<{
         eventId: d.id,
         kind: d.kind,
         client: d.client,
-        facts: d.payload,
+        facts: publicPayload(d.payload),
         action: TODAY_ACTIONS[d.kind as CoachEventKind]!,
         occurredAt: d.occurredAt,
         readAt: d.readAt,
@@ -347,8 +351,8 @@ export interface NotificationSettingsDTO {
   quietHours: { enabled: boolean; from: string | null; until: string | null };
   /** The coach's profile time zone, which quiet hours use. */
   timeZone: string;
-  /** Email is hidden until a provider is added (Brad, 20 Nov). */
-  emailAvailable: false;
+  /** True when this stage can send coach emails (PER-201: a Resend key). */
+  emailAvailable: boolean;
   revision: number;
   updatedAt: string | null;
 }
@@ -383,7 +387,7 @@ export async function getSettings(
       until: prefs.quietUntil,
     },
     timeZone: prefs.timeZone,
-    emailAvailable: false,
+    emailAvailable: emailAvailable(),
     revision: rows[0]?.revision ?? 0,
     updatedAt: rows[0]?.updatedAt ? rows[0].updatedAt.toISOString() : null,
   };
