@@ -160,7 +160,12 @@ export function CoachTodayContainer({
       dateLabel={shortDate(at)}
       cells={
         data
-          ? stripCells(data.counts.total, activeClients, data.strip, clientLimit)
+          ? stripCells(
+              data.counts.total,
+              activeClients,
+              data.strip,
+              clientLimit,
+            )
           : []
       }
       next={data ? nextSession(data.schedule, at) : null}

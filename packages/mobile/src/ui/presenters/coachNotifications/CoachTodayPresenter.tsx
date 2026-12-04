@@ -118,6 +118,7 @@ function HeaderIcon(p: {
         }
         alignItems="center"
         justifyContent="center"
+        testID={`${p.testID}-circle`}
       >
         {p.children}
         {p.badge && p.badge > 0 ? (
@@ -486,9 +487,7 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
     body = (
       <>
         <Strip cells={p.cells} />
-        {p.next ? (
-          <NextRow next={p.next} onPress={p.onOpenNext} />
-        ) : null}
+        {p.next ? <NextRow next={p.next} onPress={p.onOpenNext} /> : null}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
