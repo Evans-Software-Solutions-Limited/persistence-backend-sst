@@ -38,6 +38,8 @@ export interface ClientProgramme {
   sequence: boolean;
   /** PER-203: the client's week in it; `of` is null with no set length. */
   week: { week: number; of: number | null };
+  /** PER-204: the assignment's start day (`YYYY-MM-DD`), for "Wk N". */
+  startDate: string;
   workouts: ClientProgrammeWorkout[];
 }
 
@@ -117,6 +119,7 @@ export function clientProgrammes(
       line: programmeLine(d, a),
       sequence: a.scheduleMode === "sequence",
       week: a.weekOfProgramme ?? { week: a.currentWeek, of: d.durationWeeks },
+      startDate: a.startDate,
       workouts: ordered.map((w, i) => ({
         key: w.id,
         workoutId: w.workoutId,

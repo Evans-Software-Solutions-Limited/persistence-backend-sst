@@ -274,9 +274,11 @@ export function ClientTrainingContainer({
     networkMode: COACH_NETWORK_MODE,
     retry: sectionRetry,
   });
-  // PER-204: coach changes read "Wk 6 · …" from the roster's programme
-  // week (the header's "week 6 of 12"); no extra read.
-  const programmeWeek = client.programmes?.[0]?.week ?? null;
+  // PER-204: coach changes read "Wk N · …" from the start day of the
+  // programme live at the change. The Programmes slot fetches; this only
+  // reads the same cached queries.
+  const programmes = useClientProgrammes(client.id, { fetch: false });
+  const programmeStarts = programmes.programmes.map((p) => p.startDate);
   return (
     <ClientTrainingView
       client={client}
@@ -298,7 +300,7 @@ export function ClientTrainingContainer({
           <CoachChangesSection
             state={stateOf(changes, online)}
             clientFirst={clientFirst}
-            programmeWeek={programmeWeek}
+            programmeStarts={programmeStarts}
           />
         ),
       }}

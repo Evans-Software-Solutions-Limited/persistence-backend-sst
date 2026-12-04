@@ -125,23 +125,24 @@ export function RecordsSection({
   );
 }
 
+const NO_STARTS: readonly string[] = [];
+
 /** K3a shows the three newest changes; "All" opens the rest. */
 export const COACH_CHANGES_SHOWN = 3;
 
 /**
  * Coach changes (K3a): what this coach changed in the client's training,
- * newest first, as "Wk 6 · Mobility programme added". `programmeWeek` is
- * the client's programme week now (null with no programme: the day shows).
+ * newest first, as "Wk 6 · Mobility programme added". `programmeStarts`
+ * are the client's programme start days; the week counts from the one live
+ * at the change (none before it, or no programme: the day shows).
  */
 export function CoachChangesSection({
   state,
   clientFirst,
-  programmeWeek = null,
-  today,
+  programmeStarts = NO_STARTS,
 }: Common & {
   state: SectionState<CoachChanges>;
-  programmeWeek?: number | null;
-  today?: Date;
+  programmeStarts?: readonly string[];
 }) {
   const [all, setAll] = useState(false);
   const headingId = "slot-coach-changes-h";
@@ -181,7 +182,7 @@ export function CoachChangesSection({
           <ul className="cc-list" id={listId}>
             {shown.map((c, i) => (
               <li key={`${c.at}-${i}`}>
-                {changeWhen(c.at, programmeWeek, today)} · {changeText(c)}
+                {changeWhen(c.at, programmeStarts)} · {changeText(c)}
               </li>
             ))}
           </ul>

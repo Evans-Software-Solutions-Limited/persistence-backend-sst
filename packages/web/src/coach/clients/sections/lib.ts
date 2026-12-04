@@ -132,22 +132,42 @@ function localDayNumber(t: Date): number {
   );
 }
 
+/** A `YYYY-MM-DD` day as a whole-day count; null when unreadable. */
+function plainDayNumber(date: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
+  if (!m) return null;
+  return Math.round(Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!) / DAY_MS);
+}
+
+/** A change's day: a plain day as written, a timestamp on the local day. */
+function changeDayNumber(at: string): number | null {
+  if (at.length <= 10) return plainDayNumber(at);
+  const t = new Date(at);
+  return Number.isNaN(t.getTime()) ? null : localDayNumber(t);
+}
+
 /**
  * PER-204: when a coach change happened, as the canvas words it (K3a):
- * "Wk 6", the client's programme week then. Counted back from the
- * programme's week now, a week per 7 days. Before the programme (or with no
- * programme) it keeps its day, "13 Oct".
+ * "Wk 3", the week of the programme that was live then, counted from its
+ * start: floor((change day − start day) / 7) + 1. Not capped at the
+ * programme's length. `programmeStarts` are the client's programme start
+ * days (`YYYY-MM-DD`); the live one is the latest start on or before the
+ * change. Before any start (or with no programme) it keeps its day,
+ * "13 Oct".
  */
 export function changeWhen(
   at: string,
-  programmeWeek: number | null,
-  today: Date = new Date(),
+  programmeStarts: readonly string[],
 ): string {
-  const t = new Date(at);
-  if (programmeWeek === null || Number.isNaN(t.getTime())) return dayMonth(at);
-  const days = localDayNumber(today) - localDayNumber(t);
-  const week = programmeWeek - Math.floor(Math.max(0, days) / 7);
-  return week >= 1 ? `Wk ${week}` : dayMonth(at);
+  const day = changeDayNumber(at);
+  if (day === null) return dayMonth(at);
+  let start: number | null = null;
+  for (const s of programmeStarts) {
+    const n = plainDayNumber(s);
+    if (n !== null && n <= day && (start === null || n > start)) start = n;
+  }
+  if (start === null) return dayMonth(at);
+  return `Wk ${Math.floor((day - start) / 7) + 1}`;
 }
 
 const UNIT: Record<string, string> = {

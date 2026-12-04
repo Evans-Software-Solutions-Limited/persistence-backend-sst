@@ -88,6 +88,7 @@ const programme = (over: Partial<ClientProgramme> = {}): ClientProgramme => ({
   line: "",
   sequence: true,
   week: { week: 6, of: 12 },
+  startDate: "2026-09-01",
   workouts: [
     {
       key: "w1",
