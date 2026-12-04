@@ -7,8 +7,13 @@ app.json change. Canvas is the source of truth (Brad, 2 Dec).
 
 - **Shared background:** `ui/components/ScreenBackground.tsx`. Every navigator
   passes `screenLayout={screenBackgroundLayout(tone?)}` — the (app) stack, the
-  (tabs) navigator, the exercise-filters stack, (auth) and (onboarding) (both
-  fixed to `athlete`) — so each scene, and any new route, draws `ScreenGlow`
+  (tabs) navigator, the exercise-filters stack and (onboarding) (fixed to
+  `athlete`) — so each scene, and any new route, draws `ScreenGlow`
+  once. (auth) uses `authScreenLayout`: sign-in, sign-up, forgot-password
+  and set-new-password are fixed to athlete; subscription-selection and
+  success follow the mode (a signed-in coach reaches them from the drawer
+  and the upgrade gates, so they glow violet). `useAuth.signOut()` already
+  resets the mode to athlete.
   once. The root layout wraps `AuthGate` in one more `<ScreenBackground>` for
   root-level screens (bootstrap loader, auth callback, not found).
 - **Tone:** follows `useUserMode` — athlete cyan (`$primary` at 9%), coach
