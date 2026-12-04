@@ -12,6 +12,7 @@ import { session as finished } from "@/domain/services/__tests__/youFixtures";
 import { createYouRemoteSource } from "@/application/queries/youRemote";
 import { remoteDayFixture } from "@/application/queries/__tests__/youRemoteFixtures";
 import {
+  effortOf,
   HistoryWorkoutContainer,
   toSummaryRecord,
 } from "../HistoryWorkoutContainer";
@@ -182,6 +183,7 @@ describe("HistoryWorkoutContainer (Y2b)", () => {
     expect(p.records.map((r) => r.exerciseId)).toEqual(["bench"]);
     // The "was" value from the workout's own response reaches the page.
     expect(p.records[0]!.previousValue).toBe(95);
+    // Logged without a rating: no effort chip.
     expect(p.rating).toBeNull();
     act(() => p.onShare("text"));
     expect(share).toHaveBeenCalledWith({ message: "text" });
@@ -193,6 +195,43 @@ describe("HistoryWorkoutContainer (Y2b)", () => {
     act(() => mockProbe.details!.onBack());
     await waitFor(() => expect(mockProbe.pages).not.toBeNull());
     share.mockRestore();
+  });
+
+  it("PER-183 Y2b: shows the effort kept with the logged workout on both views", async () => {
+    const { storage, adapters } = makeAdapters();
+    storage.saveTrainingLogEntry("user-1", {
+      ...finished(
+        "w8",
+        "2026-10-26T07:10:00.000Z",
+        { bench: [[95, 5]] },
+        { name: "Upper A" },
+      ),
+      rating: 8,
+    });
+    mockParams.id = "w8";
+    render(
+      <AdapterProvider adapters={adapters}>
+        <HistoryWorkoutContainer />
+      </AdapterProvider>,
+    );
+    await waitFor(() => expect(mockProbe.pages).not.toBeNull());
+    expect(mockProbe.pages!.rating).toBe(8);
+    act(() => mockProbe.pages!.onDetails());
+    await waitFor(() => expect(mockProbe.details).not.toBeNull());
+    expect(mockProbe.details!.rating).toBe(8);
+  });
+
+  it("effortOf keeps only a whole 1-10 rating", () => {
+    const w = finished("w", "2026-10-26T07:10:00.000Z", {});
+    expect(effortOf(null)).toBeNull();
+    expect(effortOf(w)).toBeNull();
+    expect(effortOf({ ...w, rating: null })).toBeNull();
+    expect(effortOf({ ...w, rating: 1 })).toBe(1);
+    expect(effortOf({ ...w, rating: 10 })).toBe(10);
+    expect(effortOf({ ...w, rating: 0 })).toBeNull();
+    expect(effortOf({ ...w, rating: 11 })).toBeNull();
+    expect(effortOf({ ...w, rating: 7.5 })).toBeNull();
+    expect(effortOf({ ...w, rating: "8" as unknown as number })).toBeNull();
   });
 
   it("stays open when the sync renames the workout (Inspector Brad #541)", async () => {

@@ -1,60 +1,43 @@
 # Project memory · persistence-backend-sst
 
-### 2026-12-03 — Staging demo data for app review: `seed:demo` (branch `claude/staging-demo-seed`)
+### 2026-12-04 — Athlete You, History and Recap match Y1/Y2/Y4 ([PER-183](https://linear.app/evans-software-solutions/issue/PER-183); branch `claude/per-183-you-history-recap`)
 
-Seed package and the Seed Database workflow only. No migration, schema,
-endpoint or app change. **Not yet run on staging** (dispatch is Brad's call).
+Mobile only (`packages/mobile`). No backend, endpoint, SQL migration, native
+or new-package change. Canvas is the source of truth (Brad, 2 Dec); no
+per-screen glow and no opaque `$bg` root.
 
-- **Script:** `bun run seed:demo --stage staging --email <account>` and
-  `--stage staging --reset` (`packages/seed/src/demo/`: `builder.ts` plain
-  rows, `runner.ts` reads/writes, `guard.ts`, `args.ts`, `cli.ts`). Looks the
-  owner up by email at run time and fails clearly if absent, deleted or a demo
-  user. Needs the exercise catalogue seeded first.
-- **Production guard:** refuses without an explicit `--stage staging`, and any
-  `DATABASE_URL` containing `opcvjypsoivaxerahbal` (any case, percent-encoded).
-  The workflow's first step refuses `demo`/`demo-reset` for any environment
-  but `staging` before checkout; the demo steps are also gated on `staging`.
-- **Identity:** every demo row id is `dec0de00-xxxx-0xxx-8xxx-…` (sha256 of a
-  stable key, version nibble 0, which `gen_random_uuid()`/`randomUUID()` never
-  produce). Re-run purges demo-marked rows and re-inserts the same ids in one
-  transaction (dates roll forward); inserts are `ON CONFLICT DO NOTHING`, so a
-  demo row never overwrites a real one. Demo users are `auth.users` + profiles
-  with `demo+<name>@persistence.test`, no password.
-- **Owner as coach:** grants a demo-marked `coach_pro` (else best trainer
-  tier) subscription and trainer role, recording the previous role and
-  subscription pointer in its metadata; reset restores them. A real coach
-  subscription is kept only if `check_trainer_slots` would honour it; anything
-  else that conflicts stops the seed (see Inspector fixes below).
-- **Inspector Brad fixes (4 Dec):** every subscription refusal now runs
-  before the first write (`decideOwnerSubscription`). (1) A real coach
-  subscription is used only when `payment_status` is active/trialing/past_due,
-  unexpired, the profile's `subscription_id` points at it, and real active
-  clients + demo active clients fit `trainer_client_limit`; a pending,
-  cancelled-but-running or full one gets a `DemoSeedError` saying what to
-  change. (2) Before granting, any real row matching
-  `user_subscriptions_active_unique` (active/pending/trialing/past_due, any
-  expiry) is refused with a `DemoSeedError` (no demotion). (3) No more
-  `previous_limits` snapshot: the seed reads the owner's `current_count` /
-  `reset_date` after the purge and writes them back after the inserts (demo
-  workouts never count); reset lets `update_subscription_limits` recompute the
-  tier fields from the real subscription and keeps the live usage.
-  Follow-up: a limits row absent before the seed (the grant's trigger creates
-  `workouts`) is set to `current_count = 0` after the inserts and on reset;
-  the test fixture's `reset_date` is `date_trunc('month', now())` so the
-  usage test doesn't break at a month boundary.
-- **Owner safety:** the owner trains on exercises they hold no real PR for
-  (so the PR trigger never touches their records); their own targets, habit
-  goals and streaks are detected and left alone.
-- **Not seeded:** Stream chat (nothing written to Stream or `chat_channels`);
-  progress-photo image objects (rows use placeholder S3 keys, thumbnails will
-  not load); file resources (links only); the owner's coach declaration.
-- **Tests:** guard + args, builder (states, determinism, unique keys, demo
-  parents only, no future rows), and a PGlite integration suite over every
-  real migration (seed twice → no duplicates, owner data unchanged, reset →
-  zero demo rows and role/subscription restored, refusal paths). 66 tests;
-  98.8% statements / 91.3% branches / 98.7% functions / 99.5% lines.
-- **Caveat:** reset (and a re-seed) also removes rows anyone created *about*
-  demo users or demo rows during review (e.g. a note on a demo client).
+- **You (Y1):** coaches, then "Have a coach's code?" only. The "Request
+  sent to X — awaiting acceptance" and "N pending requests · Review" rows
+  are gone, with their props (`pendingRequestCount`,
+  `myPendingCoachRequests`, `onOpenRequests`) and the container's
+  computation. Incoming requests are still reached from their notification
+  (`persistencemobile://requests` → `/(app)/requests`); a request the
+  athlete sent no longer shows anywhere on the phone.
+- **Top lifts (Y1c):** no empty state. With no lifts in the last 7 days the
+  whole section (heading and list) is hidden.
+- **History (Y2):** the selected day is the canvas ring: a 2pt cyan ring on a
+  44pt circle, its opening painted `$bg` so the 36pt day has a 2pt gap
+  (canvas `box-shadow: 0 0 0 2px #0a0b12, 0 0 0 4px #22d3ee`). The coverage
+  line ("This phone keeps your history from …") is gone.
+- **Recap (Y4):** the coverage line ("From …, when this phone started
+  keeping your history.") is gone.
+- **Effort chip (Y2b):** `WorkoutSession.rating?` (1-10). The summary
+  screen saves the rating screen's effort with the finished workout's
+  training-log entry (`training_log.payload` is JSON, so no SQL migration).
+  `HistoryWorkoutContainer` passes it (`effortOf`, whole 1-10 only) to the
+  carousel and Workout details, which already draw "Effort 8/10 · Hard".
+  The server already stores it (`difficulty_ranking`, from the bulk record)
+  but `GET /users/me/history?date=` doesn't return it, so a workout read
+  from the server, or logged before this change, shows no chip.
+- **Tests:** presenter tests for no request rows, no lifts → no section, the
+  ring's style, no coverage lines; container tests for the rating kept in
+  the log and passed to both Y2b views, `effortOf`. Coverage on changed
+  files ≥ 92% branches, 100% lines (SessionSummaryContainer 98.9% lines).
+- **Checks:** jest on the eight affected files only (`--maxWorkers=2`),
+  mobile typecheck, oxlint on changed files (0), prettier on changed files.
+  Full suite not run (memory).
+- **Unverified:** device check. Screens rendered with the web harness.
+
 ### 2026-12-04 — Coach iPhone Today matches C2b ([PER-186](https://linear.app/evans-software-solutions/issue/PER-186); branch `claude/per-186-coach-today-c2b`)
 
 Mobile only (`packages/mobile`). No backend, endpoint, migration, native or

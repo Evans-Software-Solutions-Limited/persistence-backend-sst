@@ -52,8 +52,6 @@ export type RecapPresenterProps = {
   period: RecapPeriod;
   pages: readonly RecapPage[];
   gender: "male" | "female";
-  /** Set when the phone's log doesn't cover the whole period (BE-H1 seam). */
-  coverageNote: string | null;
   onPeriod(period: RecapPeriod): void;
   onClose(): void;
   onShare(page: RecapPage): void;
@@ -208,17 +206,6 @@ export function RecapPresenter(p: RecapPresenterProps) {
         gap={16}
         alignItems="center"
       >
-        {!!p.coverageNote && (
-          <Text
-            fontFamily="$body"
-            fontSize={12}
-            color="$text3"
-            textAlign="center"
-            testID="recap-coverage"
-          >
-            {p.coverageNote}
-          </Text>
-        )}
         <View
           flexDirection="row"
           justifyContent="center"
