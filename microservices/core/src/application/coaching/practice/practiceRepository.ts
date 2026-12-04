@@ -12,17 +12,20 @@ import {
 import {
   coachFormRequests,
   coachFormResponses,
+  coachNotificationSettings,
   exercises,
   personalRecords,
   profiles,
   ptClientRelationships,
   subscriptionTiers,
+  trainerInviteCodes,
   userSubscriptions,
+  workoutPrograms,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { liveSubscriptionFilter } from "../../repositories/subscriptionRepository";
 import type { LocalWindow } from "../../training/trainingReadModels";
-import type { AnsweredCheckIn } from "./practiceModel";
+import type { AnsweredCheckIn, SetupSignals } from "./practiceModel";
 
 /**
  * PER-217 (C9a): the reads behind `GET /trainers/me/practice`. Every query is
@@ -169,5 +172,50 @@ export class PracticeRepository {
       .orderBy(desc(userSubscriptions.createdAt))
       .limit(1);
     return rows[0] ?? null;
+  }
+
+  /**
+   * The setup checklist's stored facts, all from data that already exists:
+   * an invite code this coach made, a client who ever became active, a
+   * programme in their library, and notification settings they've saved
+   * (the settings row is only written by a save, never by a read).
+   */
+  async setupSignals(trainerId: string): Promise<SetupSignals> {
+    const db = getDb();
+    const one = { one: sql<number>`1` };
+    const [code, client, programme, settings] = await Promise.all([
+      db
+        .select(one)
+        .from(trainerInviteCodes)
+        .where(eq(trainerInviteCodes.trainerId, trainerId))
+        .limit(1),
+      db
+        .select(one)
+        .from(ptClientRelationships)
+        .where(
+          and(
+            eq(ptClientRelationships.trainerId, trainerId),
+            eq(ptClientRelationships.isAiTrainer, false),
+            isNotNull(ptClientRelationships.activatedAt),
+          ),
+        )
+        .limit(1),
+      db
+        .select(one)
+        .from(workoutPrograms)
+        .where(eq(workoutPrograms.createdBy, trainerId))
+        .limit(1),
+      db
+        .select(one)
+        .from(coachNotificationSettings)
+        .where(eq(coachNotificationSettings.trainerId, trainerId))
+        .limit(1),
+    ]);
+    return {
+      inviteCode: code.length > 0,
+      firstClient: client.length > 0,
+      programme: programme.length > 0,
+      notifications: settings.length > 0,
+    };
   }
 }

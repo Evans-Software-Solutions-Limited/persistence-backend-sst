@@ -492,5 +492,35 @@ describe("ProfilesUpdateHandler", () => {
         }),
       );
     });
+
+    it("only ever edits the caller's own profile, whatever the body says", async () => {
+      // The coach web Edit profile form (PER-217) uses this endpoint. A body
+      // naming another user's id or a role must not reach the update: the
+      // row comes from the verified token and those keys are not writable.
+      const { profilesUpdateHandler } =
+        await import("../profilesUpdateHandler");
+      const response = await profilesUpdateHandler.handle(
+        new Request("http://localhost/profile", {
+          method: "PATCH",
+          headers: {
+            authorization: "Bearer test-token",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            fullName: "Ellie Hart",
+            id: "other-user-id",
+            userId: "other-user-id",
+            role: "admin",
+          }),
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      expect(profileRepositoryMocks.update).toHaveBeenCalledTimes(1);
+      expect(profileRepositoryMocks.update).toHaveBeenCalledWith(
+        "test-user-id",
+        { fullName: "Ellie Hart" },
+      );
+    });
   });
 });

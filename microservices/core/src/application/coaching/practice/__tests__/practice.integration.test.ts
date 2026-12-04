@@ -50,6 +50,9 @@ const TABLES = [
   schema.coachFormResponses,
   schema.subscriptionTiers,
   schema.userSubscriptions,
+  schema.trainerInviteCodes,
+  schema.workoutPrograms,
+  schema.coachNotificationSettings,
 ];
 
 const dialect = new PgDialect();
@@ -287,6 +290,21 @@ async function seed() {
     trainerClientLimit: 20,
     isTrainerTier: true,
   });
+  // Setup checklist facts for A only: an invite code, a programme in the
+  // library and saved notification settings. B makes its own programme.
+  await db.insert(schema.trainerInviteCodes).values({
+    trainerId: COACH_A,
+    code: "ELLIE1",
+    expiresAt: d("2026-12-05T10:00:00Z"),
+  });
+  await db.insert(schema.workoutPrograms).values([
+    { name: "Strength block", createdBy: COACH_A },
+    { name: "B's block", createdBy: COACH_B },
+  ]);
+  await db.insert(schema.coachNotificationSettings).values({
+    trainerId: COACH_A,
+  });
+
   await db.insert(schema.userSubscriptions).values({
     userId: COACH_A,
     tierName: "coach_pro",
@@ -360,6 +378,17 @@ describe("GET /trainers/me/practice", () => {
       // The seat cap counts the deleted client's still-active relationship
       // too (countActiveTrainerClients), so Seats shows 3, not 2.
       seats: { used: 3, limit: 20, plan: "Coach Pro" },
+      setup: {
+        steps: [
+          { key: "profile", done: true },
+          { key: "plan", done: true },
+          { key: "inviteCode", done: true },
+          { key: "firstClient", done: true },
+          { key: "programme", done: true },
+          { key: "notifications", done: true },
+        ],
+        done: 6,
+      },
       asOf: NOW,
     });
   });
@@ -381,6 +410,14 @@ describe("GET /trainers/me/practice", () => {
     });
     expect(data.retention.left).toEqual({ month: null, count: 0 });
     expect(data.seats).toEqual({ used: 2, limit: null, plan: null });
+    // B has a name, has had a client and made its own programme, but A's
+    // invite code and saved settings never count for B.
+    expect(data.setup.done).toBe(3);
+    expect(
+      data.setup.steps
+        .filter((s: { done: boolean }) => s.done)
+        .map((s: { key: string }) => s.key),
+    ).toEqual(["profile", "firstClient", "programme"]);
   });
 
   it("is all zeros for a coach with no clients yet", async () => {
@@ -395,5 +432,6 @@ describe("GET /trainers/me/practice", () => {
       avgReplyMinutes: null,
     });
     expect(data.retention.pct).toBeNull();
+    expect(data.setup.done).toBe(1);
   });
 });

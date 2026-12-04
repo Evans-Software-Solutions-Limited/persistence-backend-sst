@@ -85,6 +85,45 @@ export function latestDepartures(
   return { month, count: months.filter((m) => m === month).length };
 }
 
+/** Stored facts behind the setup checklist (see `setupSignals`). */
+export interface SetupSignals {
+  inviteCode: boolean;
+  firstClient: boolean;
+  programme: boolean;
+  notifications: boolean;
+}
+
+/** The C9a "Setup checklist" steps, in order. */
+export const SETUP_STEPS = [
+  "profile",
+  "plan",
+  "inviteCode",
+  "firstClient",
+  "programme",
+  "notifications",
+] as const;
+
+export type SetupStep = (typeof SETUP_STEPS)[number];
+
+/**
+ * The coach's setup checklist (C9a "Done · 6 of 6"), worked out from data
+ * that already exists; nothing new is stored. Profile = a name; plan = a
+ * live plan.
+ */
+export function setupChecklist(p: {
+  name: string;
+  hasPlan: boolean;
+  signals: SetupSignals;
+}): { steps: { key: SetupStep; done: boolean }[]; done: number } {
+  const done: Record<SetupStep, boolean> = {
+    profile: p.name.trim().length > 0,
+    plan: p.hasPlan,
+    ...p.signals,
+  };
+  const steps = SETUP_STEPS.map((key) => ({ key, done: done[key] }));
+  return { steps, done: steps.filter((s) => s.done).length };
+}
+
 export interface PracticeInput {
   window: { current: LocalWindow; previous: LocalWindow };
   timezone: string;
@@ -102,6 +141,7 @@ export interface PracticeInput {
   recordNames: readonly string[];
   checkIns: readonly AnsweredCheckIn[];
   plan: { name: string; clientLimit: number | null } | null;
+  setup: SetupSignals;
   asOf: string;
 }
 
@@ -135,6 +175,11 @@ export function practiceModel(p: PracticeInput) {
       limit: p.plan?.clientLimit ?? null,
       plan: p.plan?.name ?? null,
     },
+    setup: setupChecklist({
+      name: p.trainer.name,
+      hasPlan: p.plan !== null,
+      signals: p.setup,
+    }),
     asOf: p.asOf,
   };
 }

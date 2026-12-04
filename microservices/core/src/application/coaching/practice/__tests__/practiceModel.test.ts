@@ -4,6 +4,7 @@ import {
   latestDepartures,
   practiceModel,
   topRecordNames,
+  setupChecklist,
 } from "../practiceModel";
 
 const at = (iso: string) => new Date(iso);
@@ -94,6 +95,12 @@ describe("practiceModel", () => {
     endedInRetentionWindow: [at("2026-11-10T10:00:00Z")],
     recordNames: ["Squat", "Bench"],
     checkIns: [],
+    setup: {
+      inviteCode: true,
+      firstClient: true,
+      programme: false,
+      notifications: false,
+    },
     asOf: "2026-12-04T10:00:00.000Z",
   };
 
@@ -125,5 +132,55 @@ describe("practiceModel", () => {
       limit: null,
       plan: null,
     });
+  });
+});
+
+describe("setupChecklist", () => {
+  const none = {
+    inviteCode: false,
+    firstClient: false,
+    programme: false,
+    notifications: false,
+  };
+
+  it("lists the six steps in order, all done", () => {
+    const c = setupChecklist({
+      name: "Ellie Hart",
+      hasPlan: true,
+      signals: {
+        inviteCode: true,
+        firstClient: true,
+        programme: true,
+        notifications: true,
+      },
+    });
+    expect(c.steps.map((s) => s.key)).toEqual([
+      "profile",
+      "plan",
+      "inviteCode",
+      "firstClient",
+      "programme",
+      "notifications",
+    ]);
+    expect(c.done).toBe(6);
+  });
+
+  it("a blank name and no plan leave those steps to do", () => {
+    const c = setupChecklist({ name: "  ", hasPlan: false, signals: none });
+    expect(c.done).toBe(0);
+    expect(c.steps.every((s) => !s.done)).toBe(true);
+  });
+
+  it("is part of the practice summary", () => {
+    const c = setupChecklist({
+      name: "Ellie",
+      hasPlan: true,
+      signals: { ...none, firstClient: true },
+    });
+    expect(c.steps.filter((s) => s.done).map((s) => s.key)).toEqual([
+      "profile",
+      "plan",
+      "firstClient",
+    ]);
   });
 });

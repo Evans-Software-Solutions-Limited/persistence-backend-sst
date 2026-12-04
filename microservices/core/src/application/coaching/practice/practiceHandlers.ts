@@ -59,6 +59,7 @@ export const practiceHandler = new Elysia()
       checkIns,
       plan,
       seatsUsed,
+      setup,
     ] = await Promise.all([
       trainers.getTrainerIdentity(trainerId),
       trainers.getActiveClients(trainerId),
@@ -69,6 +70,7 @@ export const practiceHandler = new Elysia()
       repo.plan(trainerId),
       // The seat cap's own count, so Seats never disagrees with it.
       countActiveTrainerClients(getDb(), trainerId),
+      repo.setupSignals(trainerId),
     ]);
     const recordNames = await repo.recordNames(
       active.map((c) => c.clientId),
@@ -89,6 +91,7 @@ export const practiceHandler = new Elysia()
         recordNames,
         checkIns,
         plan,
+        setup,
         asOf: now.toISOString(),
       }),
     };
