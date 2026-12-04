@@ -128,7 +128,10 @@ export function ScanBarcodeSheetContainer() {
 
   // The meal the food logs into: one of Your meals, or (before the list has
   // loaded) the slot the sheet opened for.
-  const meal = findUserMeal(meals, mealKey) ?? meals[0];
+  const meal =
+    findUserMeal(meals, mealKey) ??
+    meals.find((m) => m.logSlot === slotFromStore) ??
+    meals[0];
   const mealLabel =
     meal?.name ??
     MEAL_SLOTS.find((m) => m.slot === slotFromStore)?.label ??

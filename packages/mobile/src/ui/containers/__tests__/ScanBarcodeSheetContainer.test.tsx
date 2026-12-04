@@ -7,6 +7,7 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { localDayISO, previousDayISO } from "@/shared/utils";
 import type { Food } from "@/domain/models/nutrition";
+import type { UserMeal } from "@/domain/models/userMeals";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { ScanBarcodeSheetProps } from "@/ui/presenters/ScanBarcodeSheetPresenter";
@@ -103,11 +104,12 @@ describe("ScanBarcodeSheetContainer", () => {
         slot: "breakfast",
         date: localDayISO(),
         rev: 0,
+        userMealId: null,
       }),
     );
   });
 
-  it("resolves a cached barcode to the found stage", async () => {
+  it("resolves a cached barcode to the N3 food view", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([food]);
     render(
@@ -117,39 +119,163 @@ describe("ScanBarcodeSheetContainer", () => {
     );
     act(() => useFuelSheets.getState().openScan("snack"));
     expect(mockProbe.last?.visible).toBe(true);
+    expect(mockProbe.last?.view).toBeNull();
 
-    await act(async () => {
-      mockProbe.last!.onBarcodeScanned("5012345678900");
-    });
+    await scan("5012345678900");
 
     await waitFor(() => expect(mockProbe.last?.stage).toBe("found"));
-    expect(mockProbe.last?.food?.id).toBe("f1");
+    const view = mockProbe.last!.view!;
+    expect(view.title).toBe("Oatmeal");
+    expect(view.source).toEqual({
+      kind: "scanned",
+      text: "Scanned · Open Food Facts",
+    });
+    expect(view.amountText).toBe("1");
+    expect(view.macros.kcal).toBe(300);
+    expect(view.weightLabel).toBe("100 g");
+    expect(view.factsFor).toBe("100 g");
+    // No meals cached yet: the slot the sheet opened for.
+    expect(mockProbe.last?.logLabel).toBe("Log 300 kcal to Snack");
   });
 
   it("logs the found food and closes", async () => {
+    const { storage } = await openFound();
+
+    await act(async () => {
+      mockProbe.last!.onLog();
+    });
+
+    await waitFor(() =>
+      expect(
+        storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.snack
+          .length,
+      ).toBe(1),
+    );
+    expect(useFuelSheets.getState().sheet).toBeNull();
+    expect(useFuelSheets.getState().rev).toBe(1);
+  });
+
+  it("logs from the check in the corner too", async () => {
+    const { storage } = await openFound();
+    await act(async () => {
+      mockProbe.last!.view!.onConfirm();
+    });
+    await waitFor(() =>
+      expect(
+        storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.snack
+          .length,
+      ).toBe(1),
+    );
+  });
+
+  it("logs any typed amount, and won't log an empty one", async () => {
+    const { storage } = await openFound();
+
+    act(() => mockProbe.last!.view!.onChangeAmount("1,5"));
+    await waitFor(() => expect(mockProbe.last?.view?.macros.kcal).toBe(450));
+    expect(mockProbe.last?.view?.weightLabel).toBe("150 g");
+    expect(mockProbe.last?.logLabel).toBe("Log 450 kcal to Snack");
+
+    act(() => mockProbe.last!.view!.onChangeAmount(""));
+    await waitFor(() => expect(mockProbe.last?.canLog).toBe(false));
+    await act(async () => {
+      mockProbe.last!.onLog();
+    });
+    expect(
+      storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.snack
+        .length ?? 0,
+    ).toBe(0);
+
+    act(() => mockProbe.last!.view!.onChangeAmount("2.25"));
+    await waitFor(() => expect(mockProbe.last?.canLog).toBe(true));
+    await act(async () => {
+      mockProbe.last!.onLog();
+    });
+    await waitFor(() => {
+      const e = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+        .snack[0];
+      expect(e?.servings).toBe(2.25);
+    });
+  });
+
+  it("switches serving without changing how much food it is, and the chips pick the own serving", async () => {
+    await openFound();
+    expect(mockProbe.last?.view?.servings.map((s) => s.label)).toEqual([
+      "100 g",
+      "1 g",
+    ]);
+    act(() => mockProbe.last!.view!.onSelectServing("1"));
+    await waitFor(() => expect(mockProbe.last?.view?.amountText).toBe("100"));
+    expect(mockProbe.last?.view?.macros.kcal).toBe(300);
+
+    act(() => mockProbe.last!.view!.onPickChip(0.5));
+    await waitFor(() => expect(mockProbe.last?.view?.amountText).toBe("0.5"));
+    expect(mockProbe.last?.view?.servingKey).toBe("own");
+    expect(mockProbe.last?.view?.chips.find((c) => c.on)?.value).toBe(0.5);
+    expect(mockProbe.last?.view?.macros.kcal).toBe(150);
+  });
+
+  it("logs into the chosen one of Your meals", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([food]);
+    storage.cacheUserMeals(USER, MEALS);
+    (adapters.api as InMemoryApiAdapter).userMeals = MEALS;
     render(
       <Wrapper adapters={adapters}>
         <ScanBarcodeSheetContainer />
       </Wrapper>,
     );
-    act(() => useFuelSheets.getState().openScan("snack"));
-    await act(async () => {
-      mockProbe.last!.onBarcodeScanned("5012345678900");
-    });
+    act(() => useFuelSheets.getState().openScan("breakfast"));
+    await scan("5012345678900");
     await waitFor(() => expect(mockProbe.last?.stage).toBe("found"));
+    await waitFor(() =>
+      expect(mockProbe.last?.view?.meals.map((m) => m.label)).toEqual([
+        "Breakfast",
+        "Meal 4",
+      ]),
+    );
+    expect(mockProbe.last?.view?.mealLabel).toBe("Breakfast");
 
+    act(() => mockProbe.last!.view!.onSelectMeal!("m-4"));
+    await waitFor(() =>
+      expect(mockProbe.last?.logLabel).toBe("Log 300 kcal to Meal 4"),
+    );
     await act(async () => {
-      mockProbe.last!.onAdd();
+      mockProbe.last!.onLog();
     });
+    await waitFor(() => {
+      const e = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+        .snack[0];
+      expect(e?.userMealId).toBe("m-4");
+    });
+  });
 
-    expect(
-      storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.snack
-        .length,
-    ).toBe(1);
-    expect(useFuelSheets.getState().sheet).toBeNull();
-    expect(useFuelSheets.getState().rev).toBe(1);
+  it("hands over to Quick log for the same meal", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFoods([food]);
+    storage.cacheUserMeals(USER, MEALS);
+    (adapters.api as InMemoryApiAdapter).userMeals = MEALS;
+    render(
+      <Wrapper adapters={adapters}>
+        <ScanBarcodeSheetContainer />
+      </Wrapper>,
+    );
+    act(() => useFuelSheets.getState().openScan("snack", "m-4"));
+    await scan("5012345678900");
+    await waitFor(() => expect(mockProbe.last?.view?.mealLabel).toBe("Meal 4"));
+
+    act(() => mockProbe.last!.onQuickLog());
+    const st = useFuelSheets.getState();
+    expect(st.sheet).toBe("quickLog");
+    expect(st.slot).toBe("snack");
+    expect(st.userMealId).toBe("m-4");
+  });
+
+  it("hands over to Quick log for the slot before meals load", async () => {
+    await openFound();
+    act(() => mockProbe.last!.onQuickLog());
+    expect(useFuelSheets.getState().sheet).toBe("quickLog");
+    expect(useFuelSheets.getState().slot).toBe("snack");
   });
 
   it("debounces duplicate reads, then resets on rescan", async () => {
@@ -172,7 +298,6 @@ describe("ScanBarcodeSheetContainer", () => {
 
   it("falls back to the offline state when uncached and offline", async () => {
     const { adapters } = makeAdapters();
-    // Force offline: no cached food + disconnected netInfo.
     (adapters as { netInfo: unknown }).netInfo = {
       isConnected: async () => false,
       subscribe: (cb: (c: boolean) => void) => {
@@ -186,42 +311,8 @@ describe("ScanBarcodeSheetContainer", () => {
       </Wrapper>,
     );
     act(() => useFuelSheets.getState().openScan());
-    await act(async () => {
-      mockProbe.last!.onBarcodeScanned("0000000000000");
-    });
+    await scan("0000000000000");
     await waitFor(() => expect(mockProbe.last?.stage).toBe("offline"));
-  });
-
-  it("runs the Serving/Grams/Cups portion math", async () => {
-    const { adapters, storage } = makeAdapters();
-    storage.cacheFoods([food]); // servingSize 100, 300 kcal
-    render(
-      <Wrapper adapters={adapters}>
-        <ScanBarcodeSheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openScan("snack"));
-    await act(async () => {
-      mockProbe.last!.onBarcodeScanned("5012345678900");
-    });
-    await waitFor(() => expect(mockProbe.last?.stage).toBe("found"));
-
-    // serving mode: 1 serving → 300 kcal, 100 g
-    expect(mockProbe.last?.scaled.kcal).toBe(300);
-    expect(mockProbe.last?.effectiveGrams).toBe(100);
-
-    // grams mode: default grams = servingSize (100); +10 → 110 g → 330 kcal
-    act(() => mockProbe.last!.onPortionModeChange("grams"));
-    act(() => mockProbe.last!.onPortionInc());
-    await waitFor(() => expect(mockProbe.last?.effectiveGrams).toBe(110));
-    expect(mockProbe.last?.scaled.kcal).toBe(330);
-
-    // cups mode: 1 cup ≈ 245 g → 2.45 servings → 735 kcal
-    act(() => mockProbe.last!.onPortionModeChange("cups"));
-    await waitFor(() => expect(mockProbe.last?.effectiveGrams).toBe(245));
-    expect(mockProbe.last?.scaled.kcal).toBe(735);
-    act(() => mockProbe.last!.onPortionDec()); // 0.75 cups
-    await waitFor(() => expect(mockProbe.last?.effectiveGrams).toBe(184));
   });
 
   it("logs onto the active day, not always today (BRIEF-7 QA-20)", async () => {
@@ -235,18 +326,18 @@ describe("ScanBarcodeSheetContainer", () => {
     );
     act(() => useFuelSheets.getState().setDate(pastDay));
     act(() => useFuelSheets.getState().openScan("snack"));
-    await act(async () => {
-      mockProbe.last!.onBarcodeScanned("5012345678900");
-    });
+    await scan("5012345678900");
     await waitFor(() => expect(mockProbe.last?.stage).toBe("found"));
 
     await act(async () => {
-      mockProbe.last!.onAdd();
+      mockProbe.last!.onLog();
     });
 
-    expect(
-      storage.getCachedFuelToday(USER, pastDay)?.entriesBySlot.snack.length,
-    ).toBe(1);
+    await waitFor(() =>
+      expect(
+        storage.getCachedFuelToday(USER, pastDay)?.entriesBySlot.snack.length,
+      ).toBe(1),
+    );
     expect(
       storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.snack
         .length ?? 0,
@@ -267,74 +358,19 @@ describe("ScanBarcodeSheetContainer", () => {
     expect(mockProbe.last?.dayContext).toEqual(expect.any(String));
   });
 
-  it("defaults the Serving tab to the real pack serving (OFF serving_quantity)", async () => {
+  it("opens on the 240 g pack with its per-100 g facts, and logs the pack (PER-95, canvas N2c)", async () => {
     const { adapters, storage } = makeAdapters();
-    // Per-100g macros (300 kcal), real pack serving 220 g.
-    storage.cacheFoods([
-      { ...food, barcode: "5099999999999", servingQuantity: 220 },
-    ]);
-    render(
-      <Wrapper adapters={adapters}>
-        <ScanBarcodeSheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openScan("snack"));
-    await act(async () => {
-      mockProbe.last!.onBarcodeScanned("5099999999999");
-    });
-    await waitFor(() => expect(mockProbe.last?.stage).toBe("found"));
-
-    // 1 serving now means the real 220 g pack, NOT 100 g:
-    // 2.2 × per-100g → 660 kcal, 220 g.
-    expect(mockProbe.last?.portionMode).toBe("serving");
-    expect(mockProbe.last?.effectiveGrams).toBe(220);
-    expect(mockProbe.last?.scaled.kcal).toBe(660);
-  });
-
-  it("passes the unrounded amount for the label, so half a piece reads 0.5 (inspector lead)", async () => {
-    const { adapters, storage } = makeAdapters();
+    // Chicken tikka: label macros per 100 g, pack serving 240 g.
     storage.cacheFoods([
       {
         ...food,
-        id: "egg",
-        name: "Egg",
-        barcode: "5000000000001",
-        servingSize: 1,
-        servingUnit: "piece",
-        servingQuantity: null,
-      },
-    ]);
-    render(
-      <Wrapper adapters={adapters}>
-        <ScanBarcodeSheetContainer />
-      </Wrapper>,
-    );
-    act(() => useFuelSheets.getState().openScan("snack"));
-    await act(async () => {
-      mockProbe.last!.onBarcodeScanned("5000000000001");
-    });
-    await waitFor(() => expect(mockProbe.last?.stage).toBe("found"));
-    act(() => mockProbe.last!.onPortionDec());
-    expect(mockProbe.last?.portionValue).toBe(0.5);
-    expect(mockProbe.last?.effectiveAmount).toBe(0.5);
-  });
-
-  it("gives the 240 g pack totals plus the label's per-100 g reference, and logs the pack (PER-95)", async () => {
-    const { adapters, storage } = makeAdapters();
-    // Simply Tikka Chicken Breast Pieces (4056489241430): OFF per-100 g values
-    // from the pack label, serving_quantity 240 g.
-    storage.cacheFoods([
-      {
-        ...food,
-        id: "tikka",
-        name: "Tikka Chicken Breast Pieces",
-        barcode: "4056489241430",
+        id: "f-tikka",
+        name: "Simply Tikka Chicken Breast Pieces",
+        barcode: "5000000000240",
         kcal: 139,
-        proteinG: 28.8,
-        carbsG: 0.8,
-        fatG: 2.1,
-        servingSize: 100,
-        servingUnit: "g",
+        proteinG: 28.75,
+        carbsG: 0.83,
+        fatG: 2.08,
         servingQuantity: 240,
       },
     ]);
@@ -344,32 +380,74 @@ describe("ScanBarcodeSheetContainer", () => {
       </Wrapper>,
     );
     act(() => useFuelSheets.getState().openScan("snack"));
-    await act(async () => {
-      mockProbe.last!.onBarcodeScanned("4056489241430");
-    });
+    await scan("5000000000240");
     await waitFor(() => expect(mockProbe.last?.stage).toBe("found"));
-
-    expect(mockProbe.last?.effectiveGrams).toBe(240);
-    expect(mockProbe.last?.scaled).toEqual({
-      kcal: 334,
-      proteinG: 69,
-      carbsG: 2,
-      fatG: 5,
-    });
-    expect(mockProbe.last?.per100).toEqual({
-      kcal: 139,
-      proteinG: 28.8,
-      carbsG: 0.8,
-      fatG: 2.1,
-    });
+    const view = mockProbe.last!.view!;
+    expect(view.servings[0]?.label).toBe("1 serving (240 g)");
+    expect(view.weightLabel).toBe("240 g");
+    expect(view.factsFor).toBe("240 g");
+    expect(Math.round(view.macros.kcal)).toBe(334);
+    expect(Math.round(view.per100!.kcal)).toBe(139);
+    expect(view.chips.map((c) => c.label)).toEqual([
+      "½",
+      "¾",
+      "1 serving",
+      "1½",
+      "2",
+    ]);
+    expect(mockProbe.last?.logLabel).toBe("Log 334 kcal to Snack");
 
     await act(async () => {
-      mockProbe.last!.onAdd();
+      mockProbe.last!.onLog();
     });
-    // Fuel's total for the day matches the pack label (2.4 × per-100 g).
-    const today = storage.getCachedFuelToday(USER, localDayISO());
-    const logged = today?.entriesBySlot.snack[0];
-    expect(logged?.servings).toBeCloseTo(2.4);
-    expect(logged?.kcal).toBe(334);
+    await waitFor(() => {
+      const e = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+        .snack[0];
+      expect(e?.servings).toBeCloseTo(2.4);
+      expect(e?.kcal).toBe(334);
+    });
   });
 });
+
+async function scan(code: string) {
+  await act(async () => {
+    mockProbe.last!.onBarcodeScanned(code);
+  });
+}
+
+async function openFound() {
+  const made = makeAdapters();
+  made.storage.cacheFoods([food]);
+  render(
+    <Wrapper adapters={made.adapters}>
+      <ScanBarcodeSheetContainer />
+    </Wrapper>,
+  );
+  act(() => useFuelSheets.getState().openScan("snack"));
+  await scan("5012345678900");
+  await waitFor(() => expect(mockProbe.last?.stage).toBe("found"));
+  return made;
+}
+
+const MEALS: UserMeal[] = [
+  {
+    id: "m-b",
+    name: "Breakfast",
+    logSlot: "breakfast",
+    sortOrder: 0,
+    defaultKey: "breakfast",
+    clientRequestId: null,
+    archivedAt: null,
+    updatedAt: "2026-10-01T00:00:00Z",
+  },
+  {
+    id: "m-4",
+    name: "Meal 4",
+    logSlot: "snack",
+    sortOrder: 1,
+    defaultKey: null,
+    clientRequestId: null,
+    archivedAt: null,
+    updatedAt: "2026-10-01T00:00:00Z",
+  },
+];

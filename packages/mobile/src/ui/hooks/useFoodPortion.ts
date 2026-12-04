@@ -125,7 +125,14 @@ export function countLabel(amount: number, servingLabel: string): string {
   if (!m) return `${n} × ${servingLabel}`;
   const noun = m[1]!;
   if (amount === 1) return `1 ${noun}`;
-  return `${n} ${noun.endsWith("s") ? noun : `${noun}s`}`;
+  return `${n} ${plural(noun)}`;
+}
+
+/** "portion" → "portions", "glass" → "glasses", "chips" stays. */
+function plural(noun: string): string {
+  if (/(ss|x|ch|sh)$/.test(noun)) return `${noun}es`;
+  if (noun.endsWith("s")) return noun;
+  return `${noun}s`;
 }
 
 /** The serving, amount, chips and numbers props of <FoodViewPresenter>. */
