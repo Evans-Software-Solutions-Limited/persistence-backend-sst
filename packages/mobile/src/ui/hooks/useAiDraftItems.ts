@@ -11,7 +11,7 @@ import { loggedAtNoonUtc } from "@/shared/utils";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import type { AiEstimate, Food, MealSlot } from "@/domain/models/nutrition";
 import {
-  isWholeUnit,
+  roundPortion,
   type AiDraftItem,
 } from "@/ui/presenters/AiDraftConfirmPresenter";
 import { useLogEntry } from "./useLogEntry";
@@ -51,11 +51,8 @@ export function draftItemsFromEstimate(estimate: AiEstimate): AiDraftItem[] {
   });
 }
 
-/** A typed portion as the chip shows it: whole g/ml, else 2 decimals. */
-function portionAsShown(amount: number, unit: string): number {
-  const a = Math.max(0, amount);
-  return isWholeUnit(unit) ? Math.round(a) : +a.toFixed(2);
-}
+/** A typed portion as the chip shows it (see `roundPortion`). */
+const portionAsShown = roundPortion;
 
 /** An item's kcal and macros times `ratio`, rounded. */
 function scaledMacros(item: AiDraftItem, ratio: number) {
@@ -73,16 +70,17 @@ function scaledMacros(item: AiDraftItem, ratio: number) {
  * as the chip shows it, so what is logged matches what is on screen.
  */
 export function withPortion(basis: AiDraftItem, typed: number): AiDraftItem {
-  if (basis.foodId) {
+  if (basis.foodId && basis.foodBasis) {
     const amount = portionAsShown(typed, basis.portionUnit ?? "g");
-    const ratio = basis.estimatedGrams > 0 ? amount / basis.estimatedGrams : 0;
+    // The servings the log stores, from the food's own size: unrounded, so
+    // 1.25 of a 2-half bagel logs 0.625 servings, not 0.63.
+    const quantity = amount / basis.foodBasis.size;
     return {
       ...basis,
-      ...scaledMacros(basis, ratio),
+      // As the server derives them: the food's macros times the servings.
+      ...scaledMacros({ ...basis, ...basis.foodBasis }, quantity),
       estimatedGrams: amount,
-      // The servings the log stores: unrounded, so 1.25 of a 2-half bagel
-      // logs 0.625 servings, not 0.63.
-      quantity: basis.quantity * ratio,
+      quantity,
       on: amount > 0,
     };
   }
@@ -133,6 +131,13 @@ export function draftItemFromFood(food: Food): AiDraftItem {
     on: true,
     foodId: food.id,
     portionUnit: unit,
+    foodBasis: {
+      size,
+      kcal: food.kcal,
+      proteinG: food.proteinG,
+      carbsG: food.carbsG,
+      fatG: food.fatG,
+    },
   };
 }
 

@@ -380,6 +380,41 @@ describe("useAiDraftItems", () => {
     expect(snack?.[0]?.servings).toBe(0.625);
   });
 
+  it("a serving under 0.5 ml never rounds to 0, and a typed portion logs (lead 5)", async () => {
+    const { adapters, storage } = makeAdapters();
+    const DROPS = {
+      ...OIL,
+      id: "food-drops",
+      name: "Vanilla extract",
+      servingSize: 100,
+      servingUnit: "ml",
+      servingQuantity: 0.2,
+      kcal: 800,
+      fatG: 0,
+    } as unknown as Food;
+    storage.cacheFoods([DROPS]);
+    const { result } = renderHook(() => useAiDraftItems(), {
+      wrapper: wrapper(adapters),
+    });
+    act(() => result.current.addFood(DROPS));
+    expect(result.current.items[0]?.estimatedGrams).toBe(0.2);
+    expect(result.current.items[0]?.quantity).toBeCloseTo(0.002, 10);
+    act(() => result.current.onEditGrams(0, 5));
+    expect(result.current.items[0]).toMatchObject({
+      estimatedGrams: 5,
+      quantity: 5 / 100,
+      kcal: 40,
+      on: true,
+    });
+    await act(async () => {
+      await result.current.confirm("snack");
+    });
+    const logged = storage.getCachedFuelToday(USER, localDayISO())
+      ?.entriesBySlot.snack?.[0];
+    expect(logged?.servings).toBe(0.05);
+    expect(logged?.kcal).toBe(40);
+  });
+
   it("a typed fraction of a gram is kept whole, as the chip shows it", () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {

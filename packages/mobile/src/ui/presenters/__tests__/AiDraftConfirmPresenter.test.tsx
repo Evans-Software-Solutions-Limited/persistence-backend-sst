@@ -60,6 +60,8 @@ describe("formatPortion", () => {
     expect(formatPortion(0.25, "cup")).toBe("0.25");
     expect(formatPortion(1.333, "slice")).toBe("1.33");
     expect(formatPortion(2, "slice")).toBe("2");
+    expect(formatPortion(0.2, "ml")).toBe("0.2");
+    expect(formatPortion(0, "g")).toBe("0");
   });
 });
 
@@ -196,6 +198,28 @@ describe("AiDraftConfirmPresenter (N2b, PER-175)", () => {
     // Leaving the field shows the value the draft holds again.
     fireEvent(input(), "blur");
     expect(input().props.value).toBe("1");
+  });
+
+  it("a comma decimal (iOS decimal pad, comma locales) types 1,5 as 1.5", () => {
+    const v = render({
+      items: [item({ name: "Bread", portionUnit: "slice", estimatedGrams: 1 })],
+    });
+    const input = () => v.getByTestId("ai-draft-confirm-item-0-grams");
+    fireEvent(input(), "focus");
+    fireEvent.changeText(input(), "1,5");
+    expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 1.5);
+    expect(input().props.value).toBe("1.5");
+  });
+
+  it("never shows a positive gram or ml portion as 0", () => {
+    const v = render({
+      items: [
+        item({ name: "Vanilla", portionUnit: "ml", estimatedGrams: 0.2 }),
+      ],
+    });
+    expect(v.getByTestId("ai-draft-confirm-item-0-grams").props.value).toBe(
+      "0.2",
+    );
   });
 
   it("shows a 0.25 cup as 0.25, not rounded to 0", () => {

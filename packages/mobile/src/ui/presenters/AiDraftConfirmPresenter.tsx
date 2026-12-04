@@ -47,6 +47,16 @@ export type AiDraftItem = AiFoodItem & {
   portionUnit?: string;
   byQuantity?: boolean;
   fixedKcal?: boolean;
+  /** A searched food's macro basis: the food's own size (in `portionUnit`)
+   * and its macros for that size. `withPortion` logs `amount / size`
+   * servings from it, so a tiny own serving can't zero the scale. */
+  foodBasis?: {
+    size: number;
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+  };
 };
 
 /** Grams and millilitres are typed and shown whole; anything else is a count
@@ -56,11 +66,21 @@ export function isWholeUnit(unit: string): boolean {
   return u === "g" || u === "ml";
 }
 
+/**
+ * A portion as the chip holds it: whole g/ml, else up to 2 decimals. A
+ * positive g/ml amount under 0.5 keeps 2 decimals (never less than 0.01)
+ * rather than rounding to 0.
+ */
+export function roundPortion(value: number, unit: string): number {
+  const v = Math.max(0, value);
+  if (isWholeUnit(unit) && Math.round(v) > 0) return Math.round(v);
+  if (v > 0) return Math.max(0.01, +v.toFixed(2));
+  return 0;
+}
+
 /** A portion as the chip shows it: "150" (g), "0.25" (cup), "1.5" (slice). */
 export function formatPortion(value: number, unit: string): string {
-  return isWholeUnit(unit)
-    ? String(Math.round(value))
-    : String(+value.toFixed(2));
+  return String(roundPortion(value, unit));
 }
 
 /** The amount and unit a row's chip edits. */
@@ -138,7 +158,8 @@ function PortionChip({
         onFocus={() => setEditing(formatPortion(value, unit))}
         onBlur={() => setEditing(null)}
         onChangeText={(text) => {
-          const clean = text.replace(/[^0-9.]/g, "");
+          // Comma locales: the iOS decimal pad types "," for the point.
+          const clean = text.replace(/,/g, ".").replace(/[^0-9.]/g, "");
           // A second decimal point is a typo: ignore the keystroke.
           if ((clean.match(/\./g) ?? []).length > 1) return;
           setEditing(clean);
