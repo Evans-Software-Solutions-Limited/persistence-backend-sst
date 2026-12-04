@@ -187,6 +187,7 @@ describe("FoodViewSheetContainer (canvas N3)", () => {
         rev: 0,
         foodEntryId: null,
         foodTitle: "",
+        foodTapped: null,
       }),
     );
   });
@@ -196,11 +197,56 @@ describe("FoodViewSheetContainer (canvas N3)", () => {
     expect(mockProbe.renders).toBe(0);
   });
 
-  it("renders nothing for an entry that's no longer on the day", async () => {
+  it("closes and says so for an entry that's no longer on the day", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
     setup([entry()]);
     act(() => useFuelSheets.getState().openFood("gone", "Gone"));
     await act(async () => {});
     expect(mockProbe.renders).toBe(0);
+    expect(useFuelSheets.getState().sheet).toBeNull();
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert).toHaveBeenCalledWith("Food not found", expect.any(String));
+    alert.mockRestore();
+  });
+
+  describe("when the tapped row syncs before the view opens (Inspector Brad, #625)", () => {
+    it("opens the entry under its server id, and removes that", async () => {
+      const tapped = entry({ id: "local-abc" });
+      const { storage } = setup([tapped]);
+      // The create's reply re-keys the row between the tap and the open.
+      act(() => storage.swapLocalNutritionEntryId("local-abc", "srv-1"));
+      act(() =>
+        useFuelSheets.getState().openFood("local-abc", "Bagel", tapped),
+      );
+      await waitFor(() => expect(mockProbe.last?.amountText).toBe("1.25"));
+      expect(mockProbe.last?.visible).toBe(true);
+
+      await act(async () => {
+        mockProbe.last!.onRemove();
+      });
+      await waitFor(() =>
+        expect(globalThis.fetch).toHaveBeenCalledWith(
+          "https://api.test/nutrition/entries/srv-1",
+          expect.objectContaining({ method: "DELETE" }),
+        ),
+      );
+      expect(entries(storage)).toHaveLength(0);
+    });
+
+    it("closes and says so when the tapped row has gone", async () => {
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const tapped = entry({ id: "local-abc" });
+      const { storage } = setup([tapped]);
+      act(() => storage.cacheFuelToday(USER, TODAY, day([])));
+      act(() =>
+        useFuelSheets.getState().openFood("local-abc", "Bagel", tapped),
+      );
+      await act(async () => {});
+      expect(mockProbe.renders).toBe(0);
+      expect(useFuelSheets.getState().sheet).toBeNull();
+      expect(alert).toHaveBeenCalledWith("Food not found", expect.any(String));
+      alert.mockRestore();
+    });
   });
 
   it("opens a logged food on its serving and amount, in its meal", async () => {

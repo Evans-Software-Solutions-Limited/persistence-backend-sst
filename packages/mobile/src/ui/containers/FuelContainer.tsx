@@ -399,9 +399,13 @@ export function FuelContainer() {
   const onPressRow = useCallback(
     (id: string) => {
       const row = slots.flatMap((m) => m.rows).find((r) => r.id === id);
-      openFood(id, row?.name ?? "");
+      // The entry too, so the view can find it after a sync re-keys it.
+      const tapped = data
+        ? flattenFuelEntries(data).find((e) => e.id === id)
+        : undefined;
+      openFood(id, row?.name ?? "", tapped);
     },
-    [slots, openFood],
+    [slots, data, openFood],
   );
 
   // "Log it" on a ghost row (spec-26 AC 5.2) — offline-queueable, optimistic on

@@ -251,6 +251,8 @@ describe("FuelContainer", () => {
     expect(st.sheet).toBe("food");
     expect(st.foodEntryId).toBe("e1");
     expect(st.foodTitle).toBe("Oatmeal");
+    // The tapped entry rides along, so the view can find it after a sync.
+    expect(st.foodTapped).toEqual(expect.objectContaining({ id: "e1" }));
     act(() => useFuelSheets.getState().close());
   });
 

@@ -30,7 +30,8 @@ import { FoodViewSheetPresenter } from "@/ui/presenters/fuel/FoodViewPresenter";
  * The view keeps a copy of the entry from when it opened, but Save and Remove
  * aim at the id the entry has in the cache when they're tapped: the create
  * may have synced meanwhile and swapped its `local-…` id for the server's
- * (`resolveLoggedEntry`). If the entry has gone, the view closes and says so.
+ * (`resolveLoggedEntry`). Opening finds the tapped row the same way. If the
+ * entry has gone, the view closes and says so.
  *
  * The meal is shown but not changed here: `PUT /nutrition/entries/:id` can't
  * move an entry to another of Your meals (it takes no `userMealId`).
@@ -39,10 +40,21 @@ import { FoodViewSheetPresenter } from "@/ui/presenters/fuel/FoodViewPresenter";
 /** Servings saved to 4 places, so 1/3 of a pack doesn't read as a change. */
 const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
 
+/** The view's entry has gone from the day: close, and say so. */
+function entryGone(close: () => void) {
+  close();
+  Alert.alert(
+    "Food not found",
+    "This food was changed or removed somewhere else. Pull to refresh your log.",
+  );
+}
+
 export function FoodViewSheetContainer() {
   const sheet = useFuelSheets((s) => s.sheet);
   const entryId = useFuelSheets((s) => s.foodEntryId);
+  const tapped = useFuelSheets((s) => s.foodTapped);
   const date = useFuelSheets((s) => s.date);
+  const close = useFuelSheets((s) => s.close);
   const visible = sheet === "food";
 
   const { storage } = useAdapters();
@@ -51,17 +63,24 @@ export function FoodViewSheetContainer() {
 
   // The entry as it was when the view opened. Held, so a refresh behind the
   // sheet can't swap it out mid-edit, and kept after close so the sheet
-  // still slides out.
+  // still slides out. Found the way Save and Remove find it: the tapped row
+  // may have synced to its server id before the view opened.
   const [entry, setEntry] = useState<NutritionEntry | null>(null);
   useEffect(() => {
     if (!visible || !entryId || !userId) return;
     const day = storage.getCachedFuelToday(userId, date);
-    const found = day
-      ? flattenFuelEntries(day).find((e) => e.id === entryId)
-      : undefined;
+    const live = day ? flattenFuelEntries(day) : [];
+    const found = tapped
+      ? resolveLoggedEntry(tapped, live)
+      : (live.find((e) => e.id === entryId) ?? null);
+    if (!found) {
+      setEntry(null);
+      entryGone(close);
+      return;
+    }
     // A copy: the cache may re-key its own rows in place on a sync.
-    setEntry(found ? { ...found } : null);
-  }, [visible, entryId, userId, date, storage]);
+    setEntry({ ...found });
+  }, [visible, entryId, tapped, userId, date, storage, close]);
 
   if (!entry) return null;
   return (
@@ -126,13 +145,7 @@ function LoggedFoodView({
   const current = useCallback((): NutritionEntry | null => {
     const day = userId ? storage.getCachedFuelToday(userId, date) : null;
     const live = resolveLoggedEntry(entry, day ? flattenFuelEntries(day) : []);
-    if (!live) {
-      close();
-      Alert.alert(
-        "Food not found",
-        "This food was changed or removed somewhere else. Pull to refresh your log.",
-      );
-    }
+    if (!live) entryGone(close);
     return live;
   }, [entry, userId, storage, date, close]);
 
