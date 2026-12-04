@@ -75,7 +75,6 @@ function render(over: Partial<QuickAddSheetProps> = {}) {
     describeError: null,
     onSubmitDescribe: jest.fn(),
     describeItems: [],
-    onToggleDescribeItem: jest.fn(),
     onEditDescribeGrams: jest.fn(),
     describeTotalKcal: 0,
     describeAdded: false,
@@ -340,24 +339,23 @@ describe("QuickAddSheetPresenter — describe stage", () => {
 
 describe("QuickAddSheetPresenter — describeConfirm stage (shared AiDraftConfirmPresenter)", () => {
   it("renders the shared confirm UI with the describe items", () => {
-    const { getByTestId } = render({
+    const { getByTestId, getByText } = render({
       stage: "describeConfirm",
       describeItems: [aiItem()],
       describeTotalKcal: 140,
     });
     expect(getByTestId("quick-add-describe-confirm")).toBeTruthy();
-    expect(
-      getByTestId("quick-add-describe-confirm-summary-kcal").props.children,
-    ).toBe("140");
+    expect(getByText("Log 1 · 140 kcal")).toBeTruthy();
   });
 
-  it("toggling a row calls onToggleDescribeItem", () => {
-    const { getByTestId, props } = render({
+  it("names the source and where the estimate came from; no Add missing", () => {
+    const { getByText, queryByText } = render({
       stage: "describeConfirm",
       describeItems: [aiItem()],
     });
-    fireEvent.press(getByTestId("quick-add-describe-confirm-item-0-toggle"));
-    expect(props.onToggleDescribeItem).toHaveBeenCalledWith(0);
+    expect(getByText("AI estimate")).toBeTruthy();
+    expect(getByText(/estimated from your description/)).toBeTruthy();
+    expect(queryByText("Add missing")).toBeNull();
   });
 
   it("editing grams calls onEditDescribeGrams", () => {

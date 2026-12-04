@@ -947,10 +947,10 @@ describe("QuickAddSheetContainer", () => {
       await waitFor(() =>
         expect(mockProbe.last?.stage).toBe("describeConfirm"),
       );
-      // Low-confidence item (0.5 < 0.7) starts unticked.
+      // PER-175: the low-confidence item (0.5) starts in too.
       expect(mockProbe.last?.describeItems[0]?.on).toBe(true);
-      expect(mockProbe.last?.describeItems[1]?.on).toBe(false);
-      expect(mockProbe.last?.describeTotalKcal).toBe(140);
+      expect(mockProbe.last?.describeItems[1]?.on).toBe(true);
+      expect(mockProbe.last?.describeTotalKcal).toBe(220);
 
       jest.useFakeTimers();
       await act(async () => {
@@ -959,7 +959,7 @@ describe("QuickAddSheetContainer", () => {
       expect(
         storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.breakfast
           .length,
-      ).toBe(1);
+      ).toBe(2);
       expect(mockProbe.last?.describeAdded).toBe(true);
       expect(useFuelSheets.getState().sheet).toBe("quickAdd"); // not yet closed
 
@@ -1045,7 +1045,8 @@ describe("QuickAddSheetContainer", () => {
       act(() => mockProbe.last!.onEditDescribeGrams(0, 50));
       await waitFor(() => expect(mockProbe.last?.describeTotalKcal).toBe(100));
 
-      act(() => mockProbe.last!.onToggleDescribeItem(0));
+      // PER-175: no checkbox; a portion of 0 drops the item.
+      act(() => mockProbe.last!.onEditDescribeGrams(0, 0));
       await waitFor(() => expect(mockProbe.last?.describeTotalKcal).toBe(0));
     });
 
@@ -1091,7 +1092,7 @@ describe("QuickAddSheetContainer", () => {
         expect(mockProbe.last?.stage).toBe("describeConfirm"),
       );
 
-      act(() => mockProbe.last!.onToggleDescribeItem(0)); // untick the only item
+      act(() => mockProbe.last!.onEditDescribeGrams(0, 0)); // the only item to 0 g
       await act(async () => {
         await mockProbe.last!.onConfirmDescribe();
       });

@@ -3,13 +3,14 @@ import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
-import type { AiEstimate } from "@/domain/models/nutrition";
+import type { AiEstimate, Food } from "@/domain/models/nutrition";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { localDayISO, previousDayISO } from "@/shared/utils";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import {
+  draftItemFromFood,
   draftItemsFromEstimate,
   useAiDraftItems,
 } from "@/ui/hooks/useAiDraftItems";
@@ -95,24 +96,79 @@ const estimate: AiEstimate = {
   notes: null,
 };
 
-describe("draftItemsFromEstimate", () => {
-  it("default-ticks items with confidence >= 0.7", () => {
+const OIL: Food = {
+  id: "food-oil",
+  name: "Olive oil",
+  brand: null,
+  servingSize: 100,
+  servingUnit: "ml",
+  servingQuantity: 15,
+  kcal: 800,
+  proteinG: 0,
+  carbsG: 0,
+  fatG: 90,
+} as unknown as Food;
+
+describe("draftItemsFromEstimate (PER-175: every food found starts in)", () => {
+  it("keeps likely and check-this items alike", () => {
     const items = draftItemsFromEstimate(estimate);
-    expect(items[0]?.on).toBe(true);
+    expect(items.map((i) => i.on)).toEqual([true, true]);
   });
 
-  it("default-unticks items with confidence < 0.7", () => {
-    const items = draftItemsFromEstimate(estimate);
-    expect(items[1]?.on).toBe(false);
-  });
-
-  it("ticks exactly at the 0.7 boundary", () => {
+  it("leaves out an item the AI gave no portion", () => {
     const items = draftItemsFromEstimate({
-      foods: [{ ...estimate.foods[0]!, confidence: 0.7 }],
-      overallConfidence: 0.7,
+      foods: [{ ...estimate.foods[0]!, estimatedGrams: 0 }],
+      overallConfidence: 0.9,
       notes: null,
     });
-    expect(items[0]?.on).toBe(true);
+    expect(items[0]?.on).toBe(false);
+  });
+});
+
+describe("draftItemFromFood", () => {
+  it("starts at the food's own serving, in its unit", () => {
+    const row = draftItemFromFood(OIL);
+    expect(row).toMatchObject({
+      name: "Olive oil",
+      foodId: "food-oil",
+      portionUnit: "ml",
+      estimatedGrams: 15,
+      quantity: 0.15,
+      kcal: 120,
+      fatG: 14,
+      on: true,
+    });
+  });
+
+  it("uses a count unit as the food names it", () => {
+    const row = draftItemFromFood({
+      ...OIL,
+      servingSize: 1,
+      servingUnit: " Slice ",
+      servingQuantity: null,
+      kcal: 80,
+    } as unknown as Food);
+    expect(row).toMatchObject({
+      portionUnit: "Slice",
+      estimatedGrams: 1,
+      quantity: 1,
+      kcal: 80,
+    });
+  });
+
+  it("falls back to 100 g when the food has no serving size", () => {
+    const row = draftItemFromFood({
+      ...OIL,
+      servingSize: 0,
+      servingUnit: "",
+      servingQuantity: null,
+    } as unknown as Food);
+    expect(row).toMatchObject({
+      portionUnit: "g",
+      estimatedGrams: 100,
+      quantity: 1,
+      kcal: 800,
+    });
   });
 });
 
@@ -135,7 +191,7 @@ describe("useAiDraftItems", () => {
     });
     expect(
       storage.getCachedFuelToday(USER, pastDay)?.entriesBySlot.lunch.length,
-    ).toBe(1);
+    ).toBe(2);
     expect(
       storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.lunch
         .length ?? 0,
@@ -158,18 +214,61 @@ describe("useAiDraftItems", () => {
     });
     act(() => result.current.setItems(draftItemsFromEstimate(estimate)));
     expect(result.current.items).toHaveLength(2);
-    expect(result.current.totalKcal).toBe(300); // only the kept (>=0.7) item
+    expect(result.current.totalKcal).toBe(340); // check-this items count too
   });
 
-  it("onToggleItem flips a single item's on flag", () => {
+  it("a portion typed to 0 drops the item; a new portion brings it back", () => {
     const { adapters } = makeAdapters();
     const { result } = renderHook(() => useAiDraftItems(), {
       wrapper: wrapper(adapters),
     });
     act(() => result.current.setItems(draftItemsFromEstimate(estimate)));
-    act(() => result.current.onToggleItem(1));
+    act(() => result.current.onEditGrams(1, 0));
+    expect(result.current.items[1]?.on).toBe(false);
+    expect(result.current.totalKcal).toBe(300);
+    act(() => result.current.onEditGrams(1, 10));
     expect(result.current.items[1]?.on).toBe(true);
-    expect(result.current.totalKcal).toBe(340);
+    expect(result.current.totalKcal).toBe(380);
+  });
+
+  it("addFood appends a searched food that logs as that food", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFoods([OIL]);
+    const { result } = renderHook(() => useAiDraftItems(), {
+      wrapper: wrapper(adapters),
+    });
+    act(() =>
+      result.current.setItems(draftItemsFromEstimate(estimate).slice(0, 1)),
+    );
+    act(() => result.current.addFood(OIL));
+    expect(result.current.items).toHaveLength(2);
+    expect(result.current.totalKcal).toBe(420);
+    // Its portion rescales from its own serving, in its own unit.
+    act(() => result.current.onEditGrams(1, 30));
+    expect(result.current.items[1]).toMatchObject({
+      foodId: "food-oil",
+      portionUnit: "ml",
+      estimatedGrams: 30,
+      quantity: 0.3,
+      kcal: 240,
+    });
+
+    let count = 0;
+    await act(async () => {
+      count = await result.current.confirm("dinner");
+    });
+    expect(count).toBe(2);
+    const dinner = storage.getCachedFuelToday(USER, localDayISO())
+      ?.entriesBySlot.dinner;
+    const oil = dinner?.find((e) => e.foodId === "food-oil");
+    expect(oil).toMatchObject({
+      servings: 0.3,
+      kcal: 240,
+      aiEstimated: false,
+      customName: null,
+    });
+    const ai = dinner?.find((e) => e.foodId === null);
+    expect(ai?.aiEstimated).toBe(true);
   });
 
   it("onEditGrams rescales an item's macros and recomputes the total", () => {
@@ -180,7 +279,7 @@ describe("useAiDraftItems", () => {
     act(() => result.current.setItems(draftItemsFromEstimate(estimate)));
     act(() => result.current.onEditGrams(0, 90)); // half the grams
     expect(result.current.items[0]?.kcal).toBe(150);
-    expect(result.current.totalKcal).toBe(150);
+    expect(result.current.totalKcal).toBe(190); // 150 + the 40 kcal oil
   });
 
   it("confirm logs one entry per kept item and returns the count", async () => {
@@ -194,10 +293,10 @@ describe("useAiDraftItems", () => {
     await act(async () => {
       count = await result.current.confirm("lunch");
     });
-    expect(count).toBe(1); // only the kept item
+    expect(count).toBe(2); // both foods found
     const lunch = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
       .lunch;
-    expect(lunch?.length).toBe(1);
+    expect(lunch?.length).toBe(2);
     // The AI item's name is persisted as customName so the logged row shows
     // "Grilled chicken breast", not the "Quick entry" fallback.
     expect(lunch?.[0]?.customName).toBe("Grilled chicken breast");
@@ -284,12 +383,12 @@ describe("useAiDraftItems", () => {
       const p2 = result.current.confirm("lunch");
       [first, second] = await Promise.all([p1, p2]);
     });
-    expect(first).toBe(1);
+    expect(first).toBe(2);
     expect(second).toBe(0);
     expect(
       storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.lunch
         .length,
-    ).toBe(1);
+    ).toBe(2);
   });
 
   it("exposes confirming=true while a confirm is in flight, false after", async () => {

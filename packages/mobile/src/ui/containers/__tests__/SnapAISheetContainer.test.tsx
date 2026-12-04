@@ -11,6 +11,7 @@ import * as ImagePicker from "expo-image-picker";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
+import type { Food } from "@/domain/models/nutrition";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { localDayISO } from "@/shared/utils";
@@ -211,7 +212,7 @@ describe("SnapAISheetContainer", () => {
     ]);
   });
 
-  it("low-confidence items default-unticked after a successful estimate", async () => {
+  it("check-this foods start in the draft too (PER-175, N2b Log 3)", async () => {
     const { api } = mount();
     api.aiEstimate = {
       foods: [
@@ -244,7 +245,8 @@ describe("SnapAISheetContainer", () => {
     act(() => useFuelSheets.getState().openSnap(PHOTO_START));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
     expect(mockProbe.last?.items[0]?.on).toBe(true);
-    expect(mockProbe.last?.items[1]?.on).toBe(false);
+    expect(mockProbe.last?.items[1]?.on).toBe(true);
+    expect(mockProbe.last?.totalKcal).toBe(340);
   });
 
   it("a failed estimate offers Retry, which re-sends the same photo without the camera", async () => {
@@ -483,7 +485,7 @@ describe("SnapAISheetContainer", () => {
     expect(mockProbe.last?.slot).toBe("lunch");
   });
 
-  it("toggling and editing grams recompute the confirm total", async () => {
+  it("editing grams recomputes the confirm total; 0 g drops the item", async () => {
     mount();
     act(() => useFuelSheets.getState().openSnap(PHOTO_START));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
@@ -500,8 +502,74 @@ describe("SnapAISheetContainer", () => {
       expect(mockProbe.last?.totalKcal).toBeLessThan(initialKcal),
     );
 
-    act(() => mockProbe.last!.onToggleItem(0));
+    act(() => mockProbe.last!.onEditGrams(0, 0));
     await waitFor(() => expect(mockProbe.last?.totalKcal).toBe(0));
+    expect(mockProbe.last?.items[0]?.on).toBe(false);
+  });
+
+  describe("Add missing (PER-175)", () => {
+    const OATS: Food = {
+      id: "f-oats",
+      name: "Oatmeal",
+      brand: null,
+      barcode: "1",
+      kcal: 300,
+      proteinG: 10,
+      carbsG: 50,
+      fatG: 5,
+      servingSize: 100,
+      servingUnit: "g",
+      servingQuantity: 40,
+      source: "user",
+      createdBy: USER,
+    };
+
+    it("opens search, and a picked food joins the draft and logs with it", async () => {
+      const { api, storage } = mount();
+      api.foods = [OATS];
+      act(() => useFuelSheets.getState().openSnap(PHOTO_START, "dinner"));
+      await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+
+      act(() => mockProbe.last!.onAddMissing());
+      expect(mockProbe.last?.stage).toBe("search");
+      expect(mockProbe.last?.query).toBe("");
+      act(() => mockProbe.last!.onQueryChange("oat"));
+      await waitFor(() =>
+        expect(mockProbe.last?.results.map((f) => f.id)).toEqual(["f-oats"]),
+      );
+
+      act(() => mockProbe.last!.onPickFood(mockProbe.last!.results[0]!));
+      expect(mockProbe.last?.stage).toBe("confirm");
+      expect(mockProbe.last?.items).toHaveLength(2);
+      expect(mockProbe.last?.items[1]).toMatchObject({
+        name: "Oatmeal",
+        foodId: "f-oats",
+        estimatedGrams: 40,
+        kcal: 120,
+      });
+      expect(mockProbe.last?.totalKcal).toBe(420);
+
+      await act(async () => {
+        await mockProbe.last!.onConfirm();
+      });
+      const dinner = storage.getCachedFuelToday(USER, localDayISO())
+        ?.entriesBySlot.dinner;
+      expect(dinner).toHaveLength(2);
+      expect(dinner?.find((e) => e.foodId === "f-oats")).toMatchObject({
+        servings: 0.4,
+        aiEstimated: false,
+      });
+    });
+
+    it("back from search keeps the draft as it was", async () => {
+      mount();
+      act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+      await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+      act(() => mockProbe.last!.onAddMissing());
+      act(() => mockProbe.last!.onCloseSearch());
+      expect(mockProbe.last?.stage).toBe("confirm");
+      expect(mockProbe.last?.items).toHaveLength(1);
+    });
   });
 
   it("confirm logs kept items, notifies mutation, and auto-closes after the added affirmation", async () => {
@@ -530,7 +598,7 @@ describe("SnapAISheetContainer", () => {
     mount();
     act(() => useFuelSheets.getState().openSnap(PHOTO_START));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
-    act(() => mockProbe.last!.onToggleItem(0)); // untick the only item
+    act(() => mockProbe.last!.onEditGrams(0, 0)); // the only item to 0 g
     await act(async () => {
       await mockProbe.last!.onConfirm();
     });

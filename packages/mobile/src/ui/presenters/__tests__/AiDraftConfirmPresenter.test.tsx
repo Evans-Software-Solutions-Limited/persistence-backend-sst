@@ -1,32 +1,44 @@
-import { fireEvent, within } from "@testing-library/react-native";
+import { fireEvent } from "@testing-library/react-native";
+import { StyleSheet, type TextStyle } from "react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   AiDraftConfirmPresenter,
+  confidenceWords,
   type AiDraftConfirmProps,
   type AiDraftItem,
 } from "../AiDraftConfirmPresenter";
 
 const item = (over: Partial<AiDraftItem> = {}): AiDraftItem => ({
-  name: "Grilled chicken breast",
+  name: "Chicken breast, grilled",
   quantity: 1,
   unit: "piece",
-  estimatedGrams: 180,
-  kcal: 300,
-  proteinG: 56,
+  estimatedGrams: 150,
+  kcal: 248,
+  proteinG: 46,
   carbsG: 0,
-  fatG: 7,
-  confidence: 0.94,
+  fatG: 5,
+  confidence: 0.92,
   on: true,
   ...over,
 });
 
+const THREE = [
+  item(),
+  item({
+    name: "White rice, boiled",
+    estimatedGrams: 180,
+    kcal: 216,
+    confidence: 0.88,
+  }),
+  item({ name: "Broccoli", estimatedGrams: 80, kcal: 34, confidence: 0.61 }),
+];
+
 function render(over: Partial<AiDraftConfirmProps> = {}) {
   const props: AiDraftConfirmProps = {
-    items: [item()],
-    onToggleItem: jest.fn(),
+    items: THREE,
     onEditGrams: jest.fn(),
-    totalKcal: 300,
-    slot: "breakfast",
+    totalKcal: 498,
+    slot: "dinner",
     onSlotChange: jest.fn(),
     onConfirm: jest.fn(),
     ...over,
@@ -37,110 +49,144 @@ function render(over: Partial<AiDraftConfirmProps> = {}) {
   };
 }
 
-describe("AiDraftConfirmPresenter", () => {
-  it("renders the summary card with the kept-item count and total kcal", () => {
-    const { getByTestId } = render({
-      items: [item(), item({ name: "Rice", on: false })],
-      totalKcal: 300,
-    });
-    expect(
-      getByTestId("ai-draft-confirm-summary-count").props.children,
-    ).toEqual(expect.arrayContaining([1]));
-    expect(getByTestId("ai-draft-confirm-summary-kcal").props.children).toBe(
-      "300",
+const textStyle = (n: { props: { style?: unknown } }) =>
+  (StyleSheet.flatten(n.props.style) ?? {}) as TextStyle;
+
+describe("confidenceWords", () => {
+  it("reads Likely at 0.7 or more, Check this below", () => {
+    expect(confidenceWords(0.92)).toBe("Likely · 92%");
+    expect(confidenceWords(0.7)).toBe("Likely · 70%");
+    expect(confidenceWords(0.61)).toBe("Check this · 61%");
+  });
+});
+
+describe("AiDraftConfirmPresenter (N2b, PER-175)", () => {
+  it("draws simple rows: name, confidence in words, portion chip, kcal", () => {
+    const v = render();
+    expect(v.getByText("Chicken breast, grilled")).toBeTruthy();
+    expect(v.getByText("Likely · 92%")).toBeTruthy();
+    expect(v.getByText("Likely · 88%")).toBeTruthy();
+    expect(v.getByText("Check this · 61%")).toBeTruthy();
+    expect(v.getByTestId("ai-draft-confirm-item-0-grams").props.value).toBe(
+      "150",
     );
-  });
-
-  it("renders one row per item with name, grams, confidence, and kcal", () => {
-    const { getByTestId } = render();
-    expect(getByTestId("ai-draft-confirm-item-0")).toBeTruthy();
-    expect(getByTestId("ai-draft-confirm-item-0-grams").props.value).toBe(
-      "180",
+    expect(v.getByTestId("ai-draft-confirm-item-0-kcal").props.children).toBe(
+      "248",
     );
-    expect(
-      within(getByTestId("ai-draft-confirm-item-0-confidence")).getByText(/94/),
-    ).toBeTruthy();
-    expect(getByTestId("ai-draft-confirm-item-0-kcal").props.children).toEqual([
-      "300",
-      " kcal",
-    ]);
+    // No summary card, checkboxes or "% sure" pills any more.
+    expect(v.queryByTestId("ai-draft-confirm-summary-card")).toBeNull();
+    expect(v.queryByRole("checkbox")).toBeNull();
+    expect(v.queryByText(/sure/i)).toBeNull();
   });
 
-  it("renders the confidence pill with the gold tone below the 0.7 threshold", () => {
-    const { getByTestId } = render({
-      items: [item({ confidence: 0.62, on: false })],
+  it("likely is green, check this is amber; kcal is mono", () => {
+    const v = render();
+    expect(textStyle(v.getByText("Likely · 92%")).color).toBe("#34D399");
+    expect(textStyle(v.getByText("Check this · 61%")).color).toBe("#FBBF24");
+    const kcal = textStyle(v.getByTestId("ai-draft-confirm-item-0-kcal"));
+    expect(String(kcal.fontFamily)).toMatch(/mono/i);
+  });
+
+  it("the portion chip shows the item's unit, grams by default", () => {
+    const v = render({
+      items: [item(), item({ name: "Bread", portionUnit: "slice" })],
     });
-    expect(getByTestId("ai-draft-confirm-item-0-confidence")).toBeTruthy();
+    expect(v.getByText("g")).toBeTruthy();
+    expect(v.getByText("slice")).toBeTruthy();
+    expect(v.getByLabelText("Portion of Bread, slice")).toBeTruthy();
   });
 
-  it("toggling a row calls onToggleItem with its index", () => {
-    const { getByTestId, props } = render();
-    fireEvent.press(getByTestId("ai-draft-confirm-item-0-toggle"));
-    expect(props.onToggleItem).toHaveBeenCalledWith(0);
+  it("names the source: AI estimate, with the caller's note", () => {
+    const v = render({ note: "Portions are estimated from the photo." });
+    expect(v.getByText("AI estimate")).toBeTruthy();
+    expect(v.getByText(/Portions are estimated from the photo\./)).toBeTruthy();
   });
 
-  it("editing the grams input calls onEditGrams with the parsed number", () => {
-    const { getByTestId, props } = render();
-    fireEvent.changeText(getByTestId("ai-draft-confirm-item-0-grams"), "150");
-    expect(props.onEditGrams).toHaveBeenCalledWith(0, 150);
+  it("a food added from search says so instead of a confidence", () => {
+    const v = render({ items: [item({ foodId: "f-1", confidence: 1 })] });
+    expect(v.getByText("Added from search")).toBeTruthy();
+    expect(v.queryByText(/Likely/)).toBeNull();
   });
 
-  it("all-letters grams input strips to an empty string, parsing as 0", () => {
-    const { getByTestId, props } = render();
-    fireEvent.changeText(getByTestId("ai-draft-confirm-item-0-grams"), "abc");
-    expect(props.onEditGrams).toHaveBeenCalledWith(0, 0);
+  it("the cyan button reads Log N · total kcal", () => {
+    const v = render();
+    expect(v.getByText("Log 3 · 498 kcal")).toBeTruthy();
+    fireEvent.press(v.getByTestId("ai-draft-confirm-add"));
+    expect(v.props.onConfirm).toHaveBeenCalled();
   });
 
-  it("a malformed numeric string (multiple decimal points) parses as NaN and falls back to 0", () => {
-    const { getByTestId, props } = render();
-    fireEvent.changeText(getByTestId("ai-draft-confirm-item-0-grams"), "1.2.3");
-    expect(props.onEditGrams).toHaveBeenCalledWith(0, 0);
+  it("counts only the foods that will be logged", () => {
+    const v = render({
+      items: [item(), item({ name: "Rice", estimatedGrams: 0, on: false })],
+      totalKcal: 248,
+    });
+    expect(v.getByText("Log 1 · 248 kcal")).toBeTruthy();
   });
 
-  it("changing the meal slot calls onSlotChange", () => {
-    const { getByTestId, props } = render();
-    fireEvent.press(getByTestId("ai-draft-confirm-meal-picker-option-dinner"));
-    expect(props.onSlotChange).toHaveBeenCalledWith("dinner");
-  });
-
-  it("confirming calls onConfirm", () => {
-    const { getByTestId, props } = render();
-    fireEvent.press(getByTestId("ai-draft-confirm-add"));
-    expect(props.onConfirm).toHaveBeenCalled();
-  });
-
-  it("disables Add when no items are kept", () => {
-    const { getByTestId } = render({ items: [item({ on: false })] });
+  it("disables Log when nothing will be logged", () => {
+    const v = render({ items: [item({ on: false })], totalKcal: 0 });
     expect(
-      getByTestId("ai-draft-confirm-add").props.accessibilityState.disabled,
+      v.getByTestId("ai-draft-confirm-add").props.accessibilityState.disabled,
     ).toBe(true);
   });
 
-  it("shows 'Added ✓' and disables Add when added=true", () => {
-    const { getByTestId } = render({ added: true });
-    const addBtn = getByTestId("ai-draft-confirm-add");
-    expect(addBtn.props.accessibilityState.disabled).toBe(true);
-  });
-
-  it("renders an unticked item's row with the toggle unchecked", () => {
-    const { getByTestId } = render({ items: [item({ on: false })] });
+  it("shows Logging… while confirming and Logged ✓ after", () => {
+    const confirming = render({ confirming: true });
+    expect(confirming.getByText("Logging…")).toBeTruthy();
+    confirming.unmount();
+    const added = render({ added: true });
+    expect(added.getByText("Logged ✓")).toBeTruthy();
     expect(
-      getByTestId("ai-draft-confirm-item-0-toggle").props.accessibilityState
-        .checked,
-    ).toBe(false);
+      added.getByTestId("ai-draft-confirm-add").props.accessibilityState
+        .disabled,
+    ).toBe(true);
   });
 
-  it("renders multiple items with distinct testIDs", () => {
-    const { getByTestId } = render({
-      items: [item({ name: "Chicken" }), item({ name: "Rice" })],
-    });
-    expect(getByTestId("ai-draft-confirm-item-0")).toBeTruthy();
-    expect(getByTestId("ai-draft-confirm-item-1")).toBeTruthy();
+  it("Add missing appears only when the caller handles it", () => {
+    expect(render().queryByText("Add missing")).toBeNull();
+    const onAddMissing = jest.fn();
+    const v = render({ onAddMissing });
+    fireEvent.press(v.getByTestId("ai-draft-confirm-add-missing"));
+    expect(onAddMissing).toHaveBeenCalled();
+    expect(v.getByText("Log 3 · 498 kcal")).toBeTruthy();
+  });
+
+  it("typing a portion calls onEditGrams with the parsed number", () => {
+    const v = render();
+    fireEvent.changeText(v.getByTestId("ai-draft-confirm-item-1-grams"), "200");
+    expect(v.props.onEditGrams).toHaveBeenCalledWith(1, 200);
+  });
+
+  it("letters strip to 0; a malformed number falls back to 0", () => {
+    const v = render();
+    fireEvent.changeText(v.getByTestId("ai-draft-confirm-item-0-grams"), "abc");
+    expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 0);
+    fireEvent.changeText(
+      v.getByTestId("ai-draft-confirm-item-0-grams"),
+      "1.2.3",
+    );
+    expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 0);
+  });
+
+  it("the Meal field opens the four meals and picks one", () => {
+    const v = render();
+    expect(
+      v.getByTestId("ai-draft-confirm-meal-picker-value").props.children,
+    ).toBe("Dinner");
+    expect(v.queryByTestId("ai-draft-confirm-meal-picker-options")).toBeNull();
+    fireEvent.press(v.getByTestId("ai-draft-confirm-meal-picker"));
+    expect(
+      v.getByTestId("ai-draft-confirm-meal-picker-option-dinner").props
+        .accessibilityState.checked,
+    ).toBe(true);
+    fireEvent.press(v.getByTestId("ai-draft-confirm-meal-picker-option-lunch"));
+    expect(v.props.onSlotChange).toHaveBeenCalledWith("lunch");
+    expect(v.queryByTestId("ai-draft-confirm-meal-picker-options")).toBeNull();
   });
 
   it("supports a custom testID prefix", () => {
-    const { getByTestId } = render({ testID: "custom-confirm" });
-    expect(getByTestId("custom-confirm")).toBeTruthy();
-    expect(getByTestId("custom-confirm-item-0")).toBeTruthy();
+    const v = render({ testID: "custom-confirm" });
+    expect(v.getByTestId("custom-confirm")).toBeTruthy();
+    expect(v.getByTestId("custom-confirm-item-0")).toBeTruthy();
   });
 });

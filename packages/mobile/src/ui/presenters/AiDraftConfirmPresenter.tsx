@@ -5,6 +5,7 @@ import { Btn } from "@/ui/components/foundation";
 import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
 import { IconCheck, IconChevronD, IconSearch } from "@/ui/components/icons";
 import { MEAL_SLOTS } from "@/domain/services";
+import { color } from "@/ui/theme/tokens";
 import type { AiFoodItem, MealSlot } from "@/domain/models/nutrition";
 
 /**
@@ -66,8 +67,6 @@ export type AiDraftConfirmProps = {
 const LIKELY = 0.7;
 
 const HAIRLINE = "rgba(255,255,255,0.06)";
-/** `$text` as a hex, for SVG icons (they cannot read a Tamagui token). */
-const TEXT_HEX = "#F4F4F8";
 
 const intl = (n: number) => Math.round(n).toLocaleString("en-US");
 
@@ -182,7 +181,7 @@ function MealField({
             >
               {label}
             </Text>
-            <IconChevronD size={14} color={TEXT_HEX} />
+            <IconChevronD size={14} color={color.$text} />
           </View>
         </Pressable>
       </View>
@@ -211,7 +210,7 @@ function MealField({
                   {m.label}
                 </Text>
                 {m.slot === slot ? (
-                  <IconCheck size={16} color={TEXT_HEX} />
+                  <IconCheck size={16} color={color.$text} />
                 ) : null}
               </View>
             </Pressable>
@@ -364,7 +363,7 @@ export function AiDraftConfirmPresenter({
               borderWidth={1}
               borderColor="rgba(255,255,255,0.16)"
             >
-              <IconSearch size={16} color={TEXT_HEX} />
+              <IconSearch size={16} color={color.$text} />
               <Text
                 fontFamily="$body"
                 fontWeight="600"
