@@ -665,20 +665,54 @@ describe("Training sections (C3.1)", () => {
     expect(screen.getByLabelText("850 kg lifted")).toBeTruthy();
   });
 
-  it("coach changes read 'Wk N · …', three at a time with All (K3a)", async () => {
-    const DAY = 24 * 60 * 60 * 1000;
-    const ago = (days: number) => new Date(Date.now() - days * DAY);
-    // The programme started 20 local days ago (from the programmes read).
+  const DAY = 24 * 60 * 60 * 1000;
+  const ago = (days: number) => new Date(Date.now() - days * DAY);
+  /** A library whose one programme started 20 local days ago. */
+  const startedLibrary = (scheduleMode: "dated" | "sequence") => {
     const s = ago(20);
     const start = `${s.getFullYear()}-${String(s.getMonth() + 1).padStart(2, "0")}-${String(s.getDate()).padStart(2, "0")}`;
-    const library = fakeLibraryApi({
+    return fakeLibraryApi({
       programmes: vi.fn().mockResolvedValue([summary()]),
-      programme: vi
-        .fn()
-        .mockResolvedValue(
-          detail({ assignments: [assignment({ startDate: start })] }),
-        ),
+      programme: vi.fn().mockResolvedValue(
+        detail({
+          assignments: [assignment({ startDate: start, scheduleMode })],
+        }),
+      ),
     });
+  };
+
+  it("a sequence programme: coach changes keep their day, matching the block's progress week", async () => {
+    const at = ago(1).toISOString();
+    const { container } = renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/training`,
+      path: PATH,
+      api: fakeApi(),
+      library: startedLibrary("sequence"),
+      sections: fakeSectionsApi({
+        coachChanges: vi.fn().mockResolvedValue({
+          changes: [
+            { kind: "workout_added", at, name: "Core", fromName: null },
+          ],
+          asOf: "x",
+        }),
+      }),
+    });
+    // The block is loaded (its progress week shows), and the change reads
+    // its day, not a calendar week.
+    expect(
+      await within(container).findByText(
+        "Week 6 of 12 · 4 a week · workout 22 of 48",
+      ),
+    ).toBeTruthy();
+    const changes = section(container, "coach-changes");
+    expect(
+      await within(changes).findByText(`${dayMonth(at)} · Core added`),
+    ).toBeTruthy();
+    expect(changes.textContent).not.toMatch(/Wk \d/);
+  });
+
+  it("coach changes read 'Wk N · …' for a dated programme, three at a time with All (K3a)", async () => {
+    const library = startedLibrary("dated");
     const many: CoachChanges = {
       changes: [
         {
@@ -828,30 +862,34 @@ describe("section wording (lib)", () => {
     ).toBe("A workout → another workout");
   });
 
+  /** Dated (calendar) programmes starting on these days. */
+  const dated = (...starts: string[]) =>
+    starts.map((startDate) => ({ startDate, sequence: false }));
+
   it("dates a coach change by the week of the programme live then, from its start (PER-204)", () => {
     const nov = (d: number, h = 9) => new Date(2026, 10, d, h).toISOString();
     // Started Sat 7 Nov; a change on Fri 27 Nov is day 20: week 3, whatever
     // today is (on 28 Nov the programme is in week 4).
-    expect(changeWhen(nov(27), ["2026-11-07"])).toBe("Wk 3");
+    expect(changeWhen(nov(27), dated("2026-11-07"))).toBe("Wk 3");
     // Week boundaries: days 0–6 are week 1, day 7 starts week 2.
-    expect(changeWhen(nov(7, 0), ["2026-11-07"])).toBe("Wk 1");
-    expect(changeWhen(nov(13, 23), ["2026-11-07"])).toBe("Wk 1");
-    expect(changeWhen(nov(14), ["2026-11-07"])).toBe("Wk 2");
+    expect(changeWhen(nov(7, 0), dated("2026-11-07"))).toBe("Wk 1");
+    expect(changeWhen(nov(13, 23), dated("2026-11-07"))).toBe("Wk 1");
+    expect(changeWhen(nov(14), dated("2026-11-07"))).toBe("Wk 2");
     // Before the start, with no programme, or unreadable: the day.
-    expect(changeWhen(nov(6), ["2026-11-07"])).toBe("6 Nov");
+    expect(changeWhen(nov(6), dated("2026-11-07"))).toBe("6 Nov");
     expect(changeWhen(nov(6), [])).toBe("6 Nov");
-    expect(changeWhen("soon", ["2026-11-07"])).toBe(dayMonth("soon"));
-    expect(changeWhen(nov(27), ["not a day"])).toBe("27 Nov");
+    expect(changeWhen("soon", dated("2026-11-07"))).toBe(dayMonth("soon"));
+    expect(changeWhen(nov(27), dated("not a day"))).toBe("27 Nov");
     // A plain day is read as written.
-    expect(changeWhen("2026-11-27", ["2026-11-07"])).toBe("Wk 3");
+    expect(changeWhen("2026-11-27", dated("2026-11-07"))).toBe("Wk 3");
     // Past the programme's length: not capped (a 4-week programme, day 50).
-    expect(changeWhen("2026-12-27", ["2026-11-07"])).toBe("Wk 8");
+    expect(changeWhen("2026-12-27", dated("2026-11-07"))).toBe("Wk 8");
   });
 
   it("two overlapping programmes: the earliest live one keeps the count (K3a 'Wk 6 · Mobility programme added')", () => {
     // Lean bulk started Tue 15 Sep; Mobility was added (and started) in
     // Lean bulk's week 6, on Tue 20 Oct. Order of the starts doesn't matter.
-    const starts = ["2026-10-20", "2026-09-15"];
+    const starts = dated("2026-10-20", "2026-09-15");
     const added = new Date(2026, 9, 20, 9).toISOString();
     expect(changeWhen(added, starts)).toBe("Wk 6");
     expect(
@@ -869,6 +907,25 @@ describe("section wording (lib)", () => {
     expect(changeWhen("2026-11-27", starts)).toBe("Wk 11");
     // Before Lean bulk started: the day.
     expect(changeWhen("2026-09-10", starts)).toBe("10 Sep");
+  });
+
+  it("a sequence programme keeps the change's day, so it can't disagree with the block's progress week", () => {
+    // In order with Next, the block's "Week 6 of 12" follows progress; a
+    // past change's progress week isn't known, so no calendar "Wk N".
+    const seq = [{ startDate: "2026-11-07", sequence: true }];
+    expect(changeWhen("2026-11-27", seq)).toBe("27 Nov");
+    expect(changeWhen("2026-11-06", seq)).toBe("6 Nov");
+    // Mixed: the earliest live programme decides.
+    const seqFirst = [
+      { startDate: "2026-09-15", sequence: true },
+      { startDate: "2026-10-20", sequence: false },
+    ];
+    expect(changeWhen("2026-10-27", seqFirst)).toBe("27 Oct");
+    const datedFirst = [
+      { startDate: "2026-09-15", sequence: false },
+      { startDate: "2026-10-20", sequence: true },
+    ];
+    expect(changeWhen("2026-10-27", datedFirst)).toBe("Wk 7");
   });
 
   it("words habit targets", () => {

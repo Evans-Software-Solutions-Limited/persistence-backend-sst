@@ -3,6 +3,7 @@ import { FrameSection } from "../frame";
 import {
   changeText,
   changeWhen,
+  type ChangeProgramme,
   dayLabel,
   dayMonth,
   hours,
@@ -125,24 +126,24 @@ export function RecordsSection({
   );
 }
 
-const NO_STARTS: readonly string[] = [];
+const NO_PROGRAMMES: readonly ChangeProgramme[] = [];
 
 /** K3a shows the three newest changes; "All" opens the rest. */
 export const COACH_CHANGES_SHOWN = 3;
 
 /**
  * Coach changes (K3a): what this coach changed in the client's training,
- * newest first, as "Wk 6 · Mobility programme added". `programmeStarts`
- * are the client's programme start days; the week counts from the one live
- * at the change (none before it, or no programme: the day shows).
+ * newest first, as "Wk 6 · Mobility programme added" for a dated
+ * programme, or the day for a sequence one (see {@link changeWhen}).
+ * `programmes` are the client's live programmes.
  */
 export function CoachChangesSection({
   state,
   clientFirst,
-  programmeStarts = NO_STARTS,
+  programmes = NO_PROGRAMMES,
 }: Common & {
   state: SectionState<CoachChanges>;
-  programmeStarts?: readonly string[];
+  programmes?: readonly ChangeProgramme[];
 }) {
   const [all, setAll] = useState(false);
   const headingId = "slot-coach-changes-h";
@@ -182,7 +183,7 @@ export function CoachChangesSection({
           <ul className="cc-list" id={listId}>
             {shown.map((c, i) => (
               <li key={`${c.at}-${i}`}>
-                {changeWhen(c.at, programmeStarts)} · {changeText(c)}
+                {changeWhen(c.at, programmes)} · {changeText(c)}
               </li>
             ))}
           </ul>

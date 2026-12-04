@@ -146,30 +146,47 @@ function changeDayNumber(at: string): number | null {
   return Number.isNaN(t.getTime()) ? null : localDayNumber(t);
 }
 
+/** A live programme as {@link changeWhen} needs it. */
+export interface ChangeProgramme {
+  /** The assignment's start day, `YYYY-MM-DD`. */
+  startDate: string;
+  /** In order with Next: its week follows progress, not the calendar. */
+  sequence: boolean;
+}
+
 /**
  * PER-204: when a coach change happened, as the canvas words it (K3a):
- * "Wk 3", the week of the programme that was live then, counted from its
- * start: floor((change day − start day) / 7) + 1. Not capped at the
- * programme's length. `programmeStarts` are the start days (`YYYY-MM-DD`)
- * of the client's live programmes. A change event doesn't say which
- * programme it belongs to, so the count runs from the earliest programme
- * live at the change: a programme added alongside it doesn't reset the
- * count (K3a: "Wk 6 · Mobility programme added" in week 6 of Lean bulk).
- * Before any start (or with no programme) it keeps its day, "13 Oct".
+ * "Wk 3", the week of the programme that was live then.
+ *
+ * A change event doesn't say which programme it belongs to, so the count
+ * runs from the earliest programme live at the change: a programme added
+ * alongside doesn't reset it (K3a: "Wk 6 · Mobility programme added" in
+ * week 6 of Lean bulk).
+ *
+ * - A dated (calendar) programme: floor((change day − start day) / 7) + 1,
+ *   not capped at its length.
+ * - A sequence programme (in order with Next): its week follows the
+ *   client's progress (the block's "Week 6 of 12"), and the web has no
+ *   record of what that week was on a past day. Counting calendar weeks
+ *   from its legacy start date would disagree with the block, so the
+ *   change keeps its day, "13 Oct".
+ *
+ * Before any start, or with no programme, it keeps its day too.
  */
 export function changeWhen(
   at: string,
-  programmeStarts: readonly string[],
+  programmes: readonly ChangeProgramme[],
 ): string {
   const day = changeDayNumber(at);
   if (day === null) return dayMonth(at);
-  let start: number | null = null;
-  for (const s of programmeStarts) {
-    const n = plainDayNumber(s);
-    if (n !== null && n <= day && (start === null || n < start)) start = n;
+  let live: { start: number; sequence: boolean } | null = null;
+  for (const p of programmes) {
+    const n = plainDayNumber(p.startDate);
+    if (n !== null && n <= day && (live === null || n < live.start))
+      live = { start: n, sequence: p.sequence };
   }
-  if (start === null) return dayMonth(at);
-  return `Wk ${Math.floor((day - start) / 7) + 1}`;
+  if (live === null || live.sequence) return dayMonth(at);
+  return `Wk ${Math.floor((day - live.start) / 7) + 1}`;
 }
 
 const UNIT: Record<string, string> = {
