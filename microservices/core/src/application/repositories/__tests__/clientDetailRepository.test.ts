@@ -176,6 +176,7 @@ describe("ClientDetailRepository.getClientDetail", () => {
     expect(out.adherence.band).toBeNull();
     // No preferredUnits column in the fixture row → null-safe default.
     expect(out.client.preferredUnits).toBeNull();
+    expect(out.client.clientSince).toBeNull();
     // Module d/e/f — all null when nothing set up.
     expect(out.calorieHit).toBeNull();
     expect(out.goal).toBeNull();
@@ -226,7 +227,7 @@ describe("ClientDetailRepository.getClientDetail", () => {
           preferredUnits: "imperial",
         },
       ],
-      [{ status: "pending" }], // relationship status read
+      [{ status: "pending", activatedAt: new Date("2026-08-14T09:30:00Z") }], // relationship status read
     ];
     let pi = 0;
     (getDb as any).mockReturnValue({
@@ -264,6 +265,8 @@ describe("ClientDetailRepository.getClientDetail", () => {
     expect(out.client.heightCm).toBe(172.5);
     expect(out.client.status).toBe("pending");
     expect(out.client.preferredUnits).toBe("imperial");
+    // PER-203: the relationship's activated_at, for "client since Aug".
+    expect(out.client.clientSince).toBe("2026-08-14T09:30:00.000Z");
   });
 
   it("adherence — completed/total → % + 5-band via clientRosterBand", async () => {
