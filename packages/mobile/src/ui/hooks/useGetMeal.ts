@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Food, Meal } from "@/domain/models/nutrition";
 import { MEAL_TABLES } from "@/adapters/storage";
 import {
@@ -19,13 +20,29 @@ export function isLocalMealId(id: string): boolean {
   return id.startsWith("local-");
 }
 
-export function useGetMeal(id: string): CachedResourceState<Meal | null> {
-  return useCachedResource<Meal | null>({
+export type MealDetailState = CachedResourceState<Meal | null> & {
+  /**
+   * The server answered 404 for this id: the meal is gone. Sticky for the
+   * screen: a later cache change, error clear (a silent refresh starts with
+   * `setError(null)`) or failed refetch never un-sets it. Only a fetch that
+   * returns the meal clears it.
+   */
+  gone: boolean;
+};
+
+export function useGetMeal(id: string): MealDetailState {
+  const [goneId, setGoneId] = useState<string | null>(null);
+  const state = useCachedResource<Meal | null>({
     read: (storage, userId) => ({
       value: storage.getCachedMeals(userId).find((m) => m.id === id) ?? null,
       isStale: true,
     }),
-    fetcher: (api) => api.getMeal(id),
+    fetcher: async (api) => {
+      const result = await api.getMeal(id);
+      if (result.ok) setGoneId((g) => (g === id ? null : g));
+      else if (result.error.status === 404) setGoneId(id);
+      return result;
+    },
     write: (storage, userId, value) => {
       if (!value) return;
       storage.cacheMeal(userId, value);
@@ -39,4 +56,5 @@ export function useGetMeal(id: string): CachedResourceState<Meal | null> {
     // server has no such meal, so serve the cached copy without a fetch.
     enabled: !isLocalMealId(id),
   });
+  return { ...state, gone: goneId === id };
 }

@@ -35,8 +35,10 @@ export function MealDetailContainer({ id }: { id: string }) {
 
   // A 404 means the meal is gone (deleted on another device, or no longer
   // served): show "not found", not the error state or a stale cached copy
-  // with a live "Log meal", and drop it from the cache below.
-  const notFound = mealQuery.error?.status === 404;
+  // with a live "Log meal", and drop it from the cache below. `gone` is
+  // sticky (see `useGetMeal`): the refresh the cache drop wakes, or a failed
+  // refetch after it, can't bring the stale copy back.
+  const notFound = mealQuery.gone;
   const meal = notFound ? null : mealQuery.data;
   const found = meal !== null;
   const cachedButGone = notFound && mealQuery.data !== null;

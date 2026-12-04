@@ -434,6 +434,73 @@ describe("MealDetailContainer", () => {
     await waitFor(() => expect(storage.getCachedMeals(USER)).toEqual([]));
   });
 
+  it("stays not found after the cache drop wakes a refetch that fails offline", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheMeal(USER, buildMeal());
+    // Make the cache drop notify, as the SQLite adapter's change bus does.
+    const remove = storage.removeCachedMeal.bind(storage);
+    jest
+      .spyOn(storage, "removeCachedMeal")
+      .mockImplementation((userId: string, mealId: string) => {
+        remove(userId, mealId);
+        storage.emitChange("cached_meals");
+      });
+    const getMeal = jest
+      .spyOn(api, "getMeal")
+      .mockResolvedValueOnce(
+        fail({
+          kind: "api",
+          code: "not_found",
+          message: "meal_not_found",
+          status: 404,
+        }),
+      )
+      .mockResolvedValue(
+        fail({ kind: "api", code: "network", message: "offline" }),
+      );
+    render(
+      <Wrapper adapters={adapters}>
+        <MealDetailContainer id="m1" />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(storage.removeCachedMeal).toHaveBeenCalled());
+    // The woken refresh (and any retry) fails offline.
+    await waitFor(() => expect(getMeal.mock.calls.length).toBeGreaterThan(1));
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(mockProbe.last?.found).toBe(false);
+    expect(mockProbe.last?.error).toBeNull();
+    expect(storage.getCachedMeals(USER)).toEqual([]);
+    act(() => mockProbe.last!.onLog());
+    expect(mockSheets.log?.visible).toBe(false);
+  });
+
+  it("a later fetch that returns the meal clears not found", async () => {
+    const { adapters, api } = makeAdapters();
+    const getMeal = jest.spyOn(api, "getMeal").mockResolvedValueOnce(
+      fail({
+        kind: "api",
+        code: "not_found",
+        message: "meal_not_found",
+        status: 404,
+      }),
+    );
+    render(
+      <Wrapper adapters={adapters}>
+        <MealDetailContainer id="m1" />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(getMeal).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockProbe.last?.isLoading).toBe(false));
+    expect(mockProbe.last?.found).toBe(false);
+    getMeal.mockResolvedValue(ok(buildMeal()));
+    await act(async () => {
+      mockProbe.last!.onRetry();
+    });
+    await waitFor(() => expect(mockProbe.last?.found).toBe(true));
+  });
+
   it("a meal saved offline (local- id) is shown from the cache without a fetch", async () => {
     const { adapters, api, storage } = makeAdapters();
     storage.cacheMeal(USER, buildMeal({ id: "local-abc" }));
