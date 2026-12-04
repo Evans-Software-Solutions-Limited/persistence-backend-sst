@@ -16,6 +16,7 @@ import { LoadError, Loading } from "../ui/parts";
 import { CoachShell } from "./CoachShell";
 import { ChatProvider } from "../chat/ChatProvider";
 import { placeFor } from "./places";
+import type { CoachLayoutContext } from "./layoutContext";
 import { useFeed, useToday } from "../notifications/queries";
 
 /**
@@ -180,7 +181,7 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
         }
         onSignOut={onSignOut}
       >
-        <Outlet />
+        <Outlet context={{ onSignOut } satisfies CoachLayoutContext} />
       </CoachShell>
     </ChatProvider>
   );

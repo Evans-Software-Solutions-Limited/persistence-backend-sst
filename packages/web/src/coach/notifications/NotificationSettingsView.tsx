@@ -1,13 +1,13 @@
 import { Link } from "react-router";
-import { BackLink, Notice, OfflineBanner, Toggle } from "../ui/parts";
+import { Notice, OfflineBanner, Toggle } from "../ui/parts";
 import { Dropdown } from "./Dropdown";
 import type { Channel } from "./types";
 
 /**
  * C6b · Notification settings (web): one dropdown per client event, quiet
  * hours, and a pointer to per-client mute in each client's Settings tab.
- * The canvas puts this page under You ("You · settings"); until the web You
- * place is built (PER-217) it is still reached from Notifications.
+ * The canvas puts this page under You ("You · settings"): PER-217 moved it
+ * to /coach/you/notifications, with You active in the rail and no back link.
  */
 
 export interface ChannelRow {
@@ -90,7 +90,6 @@ export function NotificationSettingsView(p: NotificationSettingsViewProps) {
   const off = offline;
   return (
     <div className="nt-setpage">
-      <BackLink to="/coach/notifications" label="Notifications" />
       <header className="nt-sethead">
         <p className="eb">You · settings</p>
         <h1 className="h1">Notifications</h1>

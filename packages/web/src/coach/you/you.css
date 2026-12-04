@@ -1,0 +1,181 @@
+/* ─── C9a · You (PER-217) ──────────────────────────────────────────────── */
+/* Its own file: coach.css is shared with tickets in flight. */
+
+.persistence-coach .yo-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.persistence-coach .yo-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.persistence-coach .yo-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.persistence-coach .yo-name {
+  margin: 0;
+  font: 800 26px/32px var(--font);
+  letter-spacing: -0.6px;
+}
+.persistence-coach .yo-line,
+.persistence-coach .yo-muted {
+  font: 400 13px var(--font);
+  color: var(--muted);
+}
+.persistence-coach .yo-muted {
+  font-size: 12px;
+}
+.persistence-coach .yo-sechead {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.persistence-coach .yo-sechead .eb {
+  flex: 1;
+}
+
+/* Practice: hairline cells, mono 26px numbers (canvas C9a). */
+.persistence-coach .yo-cells {
+  display: grid;
+  margin: 0 0 0 -16px;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+}
+.persistence-coach .yo-cell {
+  padding: 14px 16px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.persistence-coach .yo-cell-eb {
+  font-size: 9.5px;
+}
+.persistence-coach .yo-cell-v {
+  display: block;
+  margin: 4px 0;
+  font: 700 26px/32px var(--mono);
+  letter-spacing: -0.8px;
+  color: var(--ink);
+}
+.persistence-coach .yo-cell-s {
+  margin: 0;
+  font: 400 11.5px var(--font);
+  color: var(--muted);
+}
+.persistence-coach .yo-gold {
+  color: #f5c518;
+}
+
+.persistence-coach .yo-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 32px;
+}
+
+/* Your training (athlete accents are cyan, as on the canvas). */
+.persistence-coach .yo-athlete {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: 600 12.5px var(--font);
+  color: var(--cyan);
+}
+.persistence-coach .yo-next {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+}
+.persistence-coach .yo-next-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.persistence-coach .yo-next-name {
+  font: 700 20px/26px var(--font);
+}
+.persistence-coach .btn.yo-start {
+  background: var(--cyan);
+  border-color: transparent;
+  color: #083344;
+}
+.persistence-coach .yo-plan {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+}
+.persistence-coach .yo-plan .btn {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Settings rows (canvas .row). */
+.persistence-coach .yo-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.persistence-coach .yo-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line-3);
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  font: inherit;
+}
+.persistence-coach .yo-row-ic {
+  display: inline-flex;
+  color: var(--muted);
+}
+.persistence-coach .yo-row-ic .ic.s18 {
+  width: 18px;
+  height: 18px;
+}
+.persistence-coach .yo-row-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.persistence-coach .yo-row-n {
+  font: 500 15px/20px var(--font);
+  color: var(--ink);
+}
+.persistence-coach .yo-row-s {
+  font: 400 12px/16px var(--font);
+  color: var(--muted);
+}
+.persistence-coach .yo-row-chev {
+  display: inline-flex;
+  color: var(--faint);
+}
+
+@media (max-width: 1100px) {
+  .persistence-coach .yo-cells {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    margin-left: 0;
+  }
+  .persistence-coach .yo-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .persistence-coach .yo-cells {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}

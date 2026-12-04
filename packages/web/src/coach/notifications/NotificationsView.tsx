@@ -148,9 +148,6 @@ export function NotificationsView(p: NotificationsViewProps) {
             What your clients finished or still owe you, one client at a time.
           </span>
         </div>
-        <Link to="/coach/notifications/settings" className="btn sm ghost">
-          Notification settings
-        </Link>
         <button
           type="button"
           className="btn sm ghost"

@@ -10,16 +10,16 @@ import {
 } from "../ui/icons";
 import { Avatar } from "../ui/parts";
 import { useUnreadThreads } from "../chat/ChatProvider";
+import type { CoachPlace } from "./places";
 
 /**
- * The K-layout rail (canvas C11a/C3.9/C8). Today and Notifications
- * (PER-131), Clients and Library (forms, PER-129) are on the web so far;
- * the other places keep their slot so the rail matches the canvas, and say so
- * rather than link to an empty page.
+ * The K-layout rail (canvas C11a/C3.9/C8/C9a). Today and Notifications
+ * (PER-131), Clients, Library (PER-129), Messages (PER-136) and You
+ * (PER-217) are all live.
  */
 export interface CoachShellProps {
-  /** Which place is open (PER-129 adds Library, PER-131 Today and Notifications, PER-136 Messages). */
-  active?: "clients" | "library" | "today" | "notifications" | "messages";
+  /** Which place is open (PER-129 adds Library, PER-131 Today and Notifications, PER-136 Messages, PER-217 You). */
+  active?: CoachPlace;
   coachName: string;
   coachInitials: string;
   activeCount: number | null;
@@ -28,18 +28,6 @@ export interface CoachShellProps {
   /** PER-131: items in Today's queue, and unread notifications. */
   todayCount?: number | null;
   unreadCount?: number | null;
-}
-
-const LATER = "Not on the web yet";
-
-function Later({ icon, label }: { icon: ReactNode; label: string }) {
-  return (
-    <span className="coach-nav-item" aria-disabled="true" title={LATER}>
-      {icon}
-      <span style={{ flex: 1 }}>{label}</span>
-      <span className="sr-only">({LATER})</span>
-    </span>
-  );
 }
 
 /** PER-136: Messages, with the number of threads with something unread. */
@@ -130,7 +118,14 @@ export function CoachShell({
             <span style={{ flex: 1 }}>Library</span>
           </Link>
           <MessagesLink current={active === "messages"} />
-          <Later icon={<IconUser />} label="You" />
+          <Link
+            to="/coach/you"
+            className="coach-nav-item"
+            aria-current={active === "you" ? "page" : undefined}
+          >
+            <IconUser />
+            <span style={{ flex: 1 }}>You</span>
+          </Link>
         </nav>
         <div className="spacer" style={{ flex: 1 }} />
         <div className="coach-me">

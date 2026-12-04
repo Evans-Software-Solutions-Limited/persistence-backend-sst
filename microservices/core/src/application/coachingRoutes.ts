@@ -25,6 +25,8 @@ import { coachResourcesRoutes } from "./coaching/resources/resourcesHandlers";
 import { chatRoutes } from "./chat/chatHandlers";
 // PER-159 — reads for the coach client Overview / Training sections.
 import { clientSectionsRoutes } from "./coaching/clientSections/clientSectionsHandlers";
+// PER-217 — the coach's practice numbers for the web You place (C9a).
+import { practiceHandler } from "./coaching/practice/practiceHandlers";
 
 export const coachingRoutes = new Elysia()
   .use(clientProfilesHandler)
@@ -38,4 +40,5 @@ export const coachingRoutes = new Elysia()
   .use(privateMediaRoutes)
   .use(coachResourcesRoutes)
   .use(chatRoutes)
-  .use(clientSectionsRoutes);
+  .use(clientSectionsRoutes)
+  .use(practiceHandler);

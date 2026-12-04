@@ -1,0 +1,443 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { Outlet, Route, Routes } from "react-router";
+import { saveSession } from "../api/coachAuth";
+import { NotificationSettingsContainer } from "../notifications/NotificationSettingsContainer";
+import { CoachLayout } from "../shell/CoachLayout";
+import { YouApiContext, type YouApi } from "../you/api";
+import { YouContainer } from "../you/YouContainer";
+import {
+  activeDelta,
+  adherenceCells,
+  coachLine,
+  hoursMinutes,
+  leftLine,
+  monthName,
+  notificationsLine,
+  ownSession,
+  practiceCells,
+  recordsLine,
+  replyLine,
+  subscriptionLine,
+  weekCells,
+} from "../you/lib";
+import type { PracticeSummary, WeekRecap } from "../you/types";
+import type { ScheduleSession } from "../notifications/types";
+import { fakeApi, renderCoach } from "./helpers";
+import {
+  NOW,
+  fakeNotificationsApi,
+  notificationSettings,
+  todayPayload,
+} from "./notificationsFixtures";
+
+/** PER-217 (C9a): the web You place, and settings moving under it. */
+
+function practice(over: Partial<PracticeSummary> = {}): PracticeSummary {
+  return {
+    timezone: "Europe/London",
+    month: {
+      from: "2026-11-01",
+      to: "2026-11-25",
+      previousFrom: "2026-10-01",
+      previousTo: "2026-10-31",
+    },
+    trainer: { name: "Ellie Hart", coachSince: "2025-03-14T10:00:00.000Z" },
+    activeClients: { count: 14, previous: 12 },
+    retention: {
+      pct: 92,
+      windowDays: 90,
+      left: { month: "2026-08", count: 1 },
+    },
+    records: { count: 9, names: ["Squat", "Bench", "5k"] },
+    checkIns: { answered: 41, reviewed: 38, avgReplyMinutes: 190 },
+    seats: { used: 14, limit: 20, plan: "Coach Pro" },
+    asOf: NOW.toISOString(),
+    ...over,
+  };
+}
+
+const WEEK: WeekRecap = {
+  totals: { workouts: 3, durationSeconds: 11_400, volumeKg: 14_230, sets: 40 },
+  records: [{}, {}],
+};
+
+function session(over: Partial<ScheduleSession> = {}): ScheduleSession {
+  return {
+    id: "s",
+    kind: "own_training",
+    startsAt: new Date(2026, 10, 25, 18, 0).toISOString(),
+    endsAt: new Date(2026, 10, 25, 19, 0).toISOString(),
+    durationMin: 60,
+    location: null,
+    workout: { id: "w", name: "Upper A" },
+    cancelledAt: null,
+    attendees: [],
+    ...over,
+  };
+}
+
+// ─── Display helpers ─────────────────────────────────────────────────────────
+
+describe("You · lib", () => {
+  it("names months", () => {
+    expect(monthName("2026-11-01")).toBe("November");
+    expect(monthName("2026-08")).toBe("August");
+    expect(monthName("bad")).toBe("");
+  });
+
+  it("builds the profile line from what's known", () => {
+    expect(coachLine("Coach Pro", "2025-03-14T10:00:00.000Z")).toBe(
+      "Coach Pro · coaching since March 2025",
+    );
+    expect(coachLine(null, "2025-03-14T10:00:00.000Z")).toBe(
+      "coaching since March 2025",
+    );
+    expect(coachLine("Coach Pro", null)).toBe("Coach Pro");
+    expect(coachLine(null, null)).toBe("");
+  });
+
+  it("compares active clients with last month", () => {
+    expect(activeDelta(practice())).toBe("+2 vs Oct");
+    expect(
+      activeDelta(practice({ activeClients: { count: 11, previous: 12 } })),
+    ).toBe("−1 vs Oct");
+    expect(
+      activeDelta(practice({ activeClients: { count: 12, previous: 12 } })),
+    ).toBe("Same as Oct");
+  });
+
+  it("says who left, and when", () => {
+    expect(leftLine(practice())).toBe("1 left in Aug");
+    expect(
+      leftLine(
+        practice({
+          retention: {
+            pct: 100,
+            windowDays: 90,
+            left: { month: null, count: 0 },
+          },
+        }),
+      ),
+    ).toBe("Nobody left");
+  });
+
+  it("names the record exercises in sentence case", () => {
+    expect(recordsLine(["Squat", "Bench", "5k"])).toBe("Squat, bench, 5k");
+    expect(recordsLine([])).toBe("None yet");
+  });
+
+  it("gives the average reply in minutes or hours", () => {
+    expect(replyLine(190, 41)).toBe("avg reply 3 h");
+    expect(replyLine(45, 3)).toBe("avg reply 45 min");
+    expect(replyLine(null, 3)).toBe("None reviewed yet");
+    expect(replyLine(null, 0)).toBe("None answered yet");
+  });
+
+  it("shows adherence per area, never blended, and only tracked areas", () => {
+    expect(adherenceCells({})).toEqual([]);
+    expect(
+      adherenceCells({
+        training: { done: 0, target: 0, clients: 1 },
+        calories: {
+          daysOnTarget: 0,
+          daysCounted: 0,
+          daysNotLogged: 7,
+          clients: 1,
+        },
+      }),
+    ).toEqual([]);
+    expect(
+      adherenceCells(todayPayload().strip).map((c) => [c.label, c.value]),
+    ).toEqual([
+      ["Training · 7 d", "9/12"],
+      ["Calories · 7 d", "10/14"],
+    ]);
+  });
+
+  it("lays out the practice row in the canvas order", () => {
+    const cells = practiceCells(practice(), todayPayload().strip);
+    expect(cells.map((c) => [c.label, c.value, c.sub])).toEqual([
+      ["Active clients", "14", "+2 vs Oct"],
+      ["Training · 7 d", "9/12", "sessions done"],
+      ["Calories · 7 d", "10/14", "days on target"],
+      ["Retention · 90 d", "92%", "1 left in Aug"],
+      ["Client records", "9", "Squat, bench, 5k"],
+      ["Check-ins reviewed", "38 of 41", "avg reply 3 h"],
+      ["Seats", "14 of 20", "Coach Pro"],
+    ]);
+    expect(cells.find((c) => c.key === "records")?.gold).toBe(true);
+    expect(cells.some((c) => /adherence/i.test(c.label))).toBe(false);
+  });
+
+  it("copes with no Today, no retention base and no plan", () => {
+    const cells = practiceCells(
+      practice({
+        retention: {
+          pct: null,
+          windowDays: 90,
+          left: { month: null, count: 0 },
+        },
+        seats: { used: 3, limit: null, plan: null },
+      }),
+      null,
+    );
+    expect(cells.map((c) => c.key)).toEqual([
+      "clients",
+      "retention",
+      "records",
+      "checkins",
+      "seats",
+    ]);
+    expect(cells[1]?.value).toBe("–");
+    expect(cells[4]).toMatchObject({ value: "3", sub: "No plan" });
+  });
+
+  it("finds today's own training that isn't over or cancelled", () => {
+    const now = new Date(2026, 10, 25, 14, 0);
+    expect(
+      ownSession(
+        [
+          session({ id: "client", kind: "in_person" }),
+          session({
+            id: "over",
+            startsAt: new Date(2026, 10, 25, 7).toISOString(),
+            endsAt: new Date(2026, 10, 25, 8).toISOString(),
+          }),
+          session({ id: "off", cancelledAt: "x" }),
+          session({
+            id: "late",
+            startsAt: new Date(2026, 10, 25, 20, 0).toISOString(),
+            endsAt: new Date(2026, 10, 25, 21, 0).toISOString(),
+            workout: { id: "w2", name: "Lower B" },
+          }),
+          session({ location: "Gym" }),
+        ],
+        now,
+      ),
+    ).toEqual({ when: "Today · 18:00", name: "Upper A", sub: "60 min · Gym" });
+    expect(ownSession([session({ workout: null })], now)?.name).toBe(
+      "Your training",
+    );
+    expect(ownSession([], now)).toBeNull();
+  });
+
+  it("sums the coach's own week", () => {
+    expect(hoursMinutes(11_400)).toBe("3:10");
+    expect(hoursMinutes(0)).toBe("0:00");
+    expect(weekCells(WEEK).map((c) => [c.label, c.value, c.unit])).toEqual([
+      ["Workouts", "3", null],
+      ["Volume", "14.2", "t"],
+      ["Time", "3:10", "h"],
+      ["Records", "2", null],
+    ]);
+  });
+
+  it("summarises notification settings and the plan", () => {
+    expect(notificationsLine(undefined)).toBe("12 events");
+    expect(notificationsLine(notificationSettings())).toBe("12 events");
+    expect(
+      notificationsLine(
+        notificationSettings({
+          quietHours: { enabled: true, from: "21:00", until: "07:00" },
+        }),
+      ),
+    ).toBe("12 events · quiet 21:00–07:00");
+    expect(subscriptionLine(undefined)).toBe("Your coach plan");
+    expect(subscriptionLine(practice())).toBe("Coach Pro · 14 of 20 clients");
+    expect(
+      subscriptionLine(
+        practice({ seats: { used: 4, limit: null, plan: null } }),
+      ),
+    ).toBe("4 clients");
+  });
+});
+
+// ─── Container (C9a) ─────────────────────────────────────────────────────────
+
+function fakeYou(over: Partial<Record<keyof YouApi, unknown>> = {}) {
+  return {
+    practice: vi.fn().mockResolvedValue(practice()),
+    week: vi.fn().mockResolvedValue(WEEK),
+    ...over,
+  } as unknown as YouApi & Record<keyof YouApi, ReturnType<typeof vi.fn>>;
+}
+
+function renderYou({
+  you = fakeYou(),
+  notifications = fakeNotificationsApi({
+    today: vi.fn().mockResolvedValue(todayPayload()),
+    settings: vi.fn().mockResolvedValue(
+      notificationSettings({
+        quietHours: { enabled: true, from: "21:00", until: "07:00" },
+      }),
+    ),
+  }),
+  onSignOut = vi.fn() as (() => void) | null,
+} = {}) {
+  const page = (
+    <YouApiContext.Provider value={you}>
+      <Routes>
+        <Route
+          element={<Outlet context={onSignOut ? { onSignOut } : undefined} />}
+        >
+          <Route index element={<YouContainer />} />
+        </Route>
+      </Routes>
+    </YouApiContext.Provider>
+  );
+  renderCoach(page, {
+    route: "/coach/you",
+    path: "/coach/you/*",
+    api: fakeApi(),
+    notifications,
+  });
+  return { you, onSignOut };
+}
+
+describe("YouContainer", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("shows the profile, the month's practice per area, training and settings", async () => {
+    renderYou();
+    expect(
+      await screen.findByRole("heading", { name: "Ellie Hart", level: 1 }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByText("Coach Pro · coaching since March 2025"),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Your practice · November" }),
+    ).toBeTruthy();
+    await screen.findByText("Training · 7 d");
+    expect(screen.getByText("9/12")).toBeTruthy();
+    expect(screen.getByText("10/14")).toBeTruthy();
+    expect(screen.queryByText(/Avg adherence/i)).toBeNull();
+    expect(screen.queryByText(/vs September/)).toBeNull();
+    expect(screen.getByText("38 of 41")).toBeTruthy();
+    expect(screen.getByText("14 of 20")).toBeTruthy();
+    expect(screen.getByText("9").className).toContain("yo-gold");
+
+    // Your training: today's own session and the week.
+    expect(await screen.findByText("Today · 18:00")).toBeTruthy();
+    expect(screen.getByText("Upper A")).toBeTruthy();
+    const week = await screen.findByLabelText("Your training this week");
+    expect(within(week).getByText("14.2").textContent).toBe("14.2t");
+    expect(within(week).getByText("3:10").textContent).toBe("3:10h");
+
+    // Settings: Notifications under You, invite, plan.
+    const notif = await screen.findByRole("link", { name: /Notifications/ });
+    expect(notif.getAttribute("href")).toBe("/coach/you/notifications");
+    await waitFor(() =>
+      expect(notif.textContent).toContain("12 events · quiet 21:00–07:00"),
+    );
+    expect(
+      screen.getByRole("link", { name: /Invite codes/ }).getAttribute("href"),
+    ).toBe("/coach/clients/new");
+    const sub = screen.getByRole("link", { name: /Subscription/ });
+    expect(sub.getAttribute("href")).toBe("/pricing?for=coaches");
+    expect(sub.textContent).toContain("Coach Pro · 14 of 20 clients");
+  });
+
+  it("says the coach's own training is in the app", async () => {
+    renderYou();
+    const start = await screen.findByRole("button", { name: "Start" });
+    expect(screen.queryByText(/in the Persistence app/)).toBeNull();
+    fireEvent.click(start);
+    expect(screen.getByText(/in the Persistence app/)).toBeTruthy();
+    for (const name of [
+      "Open athlete mode",
+      "Plan my training",
+      "Plan my meals",
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+    }
+  });
+
+  it("with nothing booked today there's no Start", async () => {
+    renderYou({
+      notifications: fakeNotificationsApi({
+        today: vi.fn().mockResolvedValue(todayPayload({ schedule: [] })),
+      }),
+    });
+    expect(await screen.findByText("No training booked")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start" })).toBeNull();
+  });
+
+  it("signs out with the layout's sign-out", async () => {
+    const { onSignOut } = renderYou();
+    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no Sign out outside the layout", async () => {
+    renderYou({ onSignOut: null });
+    await screen.findByText("38 of 41");
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  });
+
+  it("shows loading, then an error with Try again", async () => {
+    let fail = true;
+    const you = fakeYou({
+      practice: vi.fn(() =>
+        fail ? Promise.reject(new Error("down")) : Promise.resolve(practice()),
+      ),
+    });
+    renderYou({ you });
+    expect(screen.getByText("Loading your practice…")).toBeTruthy();
+    expect(
+      await screen.findByText("We couldn't load your practice numbers."),
+    ).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("38 of 41")).toBeTruthy();
+  });
+});
+
+// ─── Shell and settings placement ────────────────────────────────────────────
+
+describe("You in the rail", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("You is live and active on its pages", async () => {
+    const b = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, "");
+    saveSession({
+      accessToken: `${b({})}.${b({ exp: 9_999_999_999 })}.s`,
+      refreshToken: null,
+      expiresAt: 9_999_999_999,
+      email: "ellie@example.com",
+    });
+    renderCoach(<CoachLayout />, {
+      route: "/coach/you/notifications",
+      path: "/coach/you/notifications",
+      api: fakeApi(),
+    });
+    const nav = await screen.findByRole("navigation", { name: "Main" });
+    expect(
+      within(nav)
+        .getByRole("link", { name: "You" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      within(nav)
+        .getByRole("link", { name: /Notifications/ })
+        .getAttribute("aria-current"),
+    ).toBeNull();
+  });
+
+  it("notification settings have the You · settings eyebrow and no back link", async () => {
+    renderCoach(<NotificationSettingsContainer />, {
+      route: "/coach/you/notifications",
+      path: "/coach/you/notifications",
+      api: fakeApi(),
+    });
+    expect(await screen.findByText("You · settings")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /Notifications/ })).toBeNull();
+  });
+});
