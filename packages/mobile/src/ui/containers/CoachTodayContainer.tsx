@@ -9,6 +9,7 @@ import {
   shortDate,
   shortTime,
   stripCells,
+  todayBadge,
   todayFilterCounts,
   whoOf,
   whoTarget,
@@ -19,7 +20,9 @@ import {
   useCoachNotificationMarks,
   useCoachToday,
 } from "@/ui/hooks/useCoachNotifications";
+import { computeClientSeatVerdict } from "@/ui/hooks/useFeatureGate";
 import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
+import { useMySubscription } from "@/ui/hooks/useMySubscription";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
 import {
@@ -38,8 +41,8 @@ import {
  * PER-131 part 2), replacing the old client-derived triage home.
  *
  * Reads `GET /trainers/me/today` cache-first (SQLite, so it opens offline),
- * the feed for the bell's unread count, and the roster for the Clients
- * cell. Acting on a row opens the place to act and marks it done; a plain
+ * the feed for the bell's unread count, and the roster and plan for the
+ * Clients cell ("14/20", PER-186). Acting on a row opens the place to act and marks it done; a plain
  * Done only marks it. Done marks are queued, so they work offline too; once
  * one drains the feed reloads, since the server also reads the event.
  */
@@ -52,6 +55,7 @@ export function CoachTodayContainer({
   const today = useCoachToday();
   const feed = useCoachFeed();
   const clients = useGetTrainerClients();
+  const subscription = useMySubscription();
   const online = useOnlineStatus();
   const { markDone } = useCoachNotificationMarks({
     onLocalWrite: today.reload,
@@ -106,6 +110,7 @@ export function CoachTodayContainer({
       initials: who.initials,
       label: view.label,
       tone: view.tone,
+      badge: todayBadge(item.kind),
       facts: view.facts,
       time: shortTime(item.occurredAt, at),
       unread: !item.readAt,
@@ -141,6 +146,15 @@ export function CoachTodayContainer({
   };
 
   const loadFailed = !data && today.error !== null;
+  const activeClients = clients.data
+    ? clients.data.filter((c) => c.status === "active").length
+    : null;
+  // The seat cap the Clients tab shows ("N of M slots used"); none while the
+  // plan is loading, lapsed or has no cap.
+  const clientLimit =
+    activeClients !== null && subscription.data
+      ? computeClientSeatVerdict(subscription.data, activeClients).limit
+      : null;
   return (
     <CoachTodayPresenter
       dateLabel={shortDate(at)}
@@ -148,10 +162,9 @@ export function CoachTodayContainer({
         data
           ? stripCells(
               data.counts.total,
-              clients.data
-                ? clients.data.filter((c) => c.status === "active").length
-                : null,
+              activeClients,
               data.strip,
+              clientLimit,
             )
           : []
       }
@@ -182,6 +195,8 @@ export function CoachTodayContainer({
       onOpenNotifications={() =>
         router.push(coachNotificationRoutes.notifications() as never)
       }
+      onOpenSearch={() => router.push("/(app)/(tabs)/clients" as never)}
+      onOpenNext={() => router.push(coachCalendarRoutes.calendar() as never)}
       onOpenCalendar={() =>
         router.push(coachCalendarRoutes.calendar() as never)
       }
