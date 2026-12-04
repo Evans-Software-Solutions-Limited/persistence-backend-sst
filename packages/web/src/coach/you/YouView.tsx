@@ -7,6 +7,7 @@ import {
   IconCard,
   IconChevronRow,
   IconDumbbell,
+  IconFlag,
   IconLogOut,
   IconPlay,
   IconTicket,
@@ -22,7 +23,8 @@ import "./you.css";
  *
  * The coach's own training runs in the app (there's no workout player or
  * athlete mode on the web), so Start, Open athlete mode and Plan my
- * training / meals say so rather than lead nowhere.
+ * training / meals say so rather than lead nowhere. No Branding row: that's
+ * not in scope (Brad, 4 Dec).
  */
 export interface YouViewProps {
   name: string;
@@ -34,13 +36,18 @@ export interface YouViewProps {
     | { state: "error"; onRetry: () => void }
     | { state: "ok"; month: string; cells: PracticeCell[] };
   session: OwnSession | null;
+  /** "Strength block · week 3 of 8", and who set it ("you" or a name). */
+  programme: { text: string; setBy: string | null } | null;
   week: WeekCell[] | null;
   notificationsLine: string;
   subscriptionLine: string;
+  /** "Done · 6 of 6" or "4 of 6 done". */
+  setupLine: string;
   /** COACH_PLANS_PATH: the coach plans page. */
   plansHref: string;
   appHint: boolean;
   onAppOnly: () => void;
+  onEditProfile: () => void;
   /** The layout's sign-out (PER-199 moves it here from the rail footer). */
   onSignOut?: () => void;
 }
@@ -72,6 +79,26 @@ function SettingRow({
   );
 }
 
+function ProgrammeLine({
+  text,
+  setBy,
+}: {
+  text: string;
+  setBy: string | null;
+}) {
+  return (
+    <span className="yo-muted">
+      {text}
+      {setBy && (
+        <>
+          {" · "}
+          <span className="yo-setby">set by {setBy}</span>
+        </>
+      )}
+    </span>
+  );
+}
+
 export function YouView(p: YouViewProps) {
   return (
     <div className="yo-page">
@@ -81,6 +108,9 @@ export function YouView(p: YouViewProps) {
           <h1 className="yo-name">{p.name}</h1>
           {p.line && <span className="yo-line">{p.line}</span>}
         </div>
+        <button type="button" className="btn yo-edit" onClick={p.onEditProfile}>
+          Edit profile
+        </button>
       </header>
 
       <section aria-labelledby="yo-practice-h">
@@ -137,7 +167,11 @@ export function YouView(p: YouViewProps) {
                 <span className="yo-next-tx">
                   <span className="yo-muted">{p.session.when}</span>
                   <b className="yo-next-name">{p.session.name}</b>
-                  <span className="yo-muted">{p.session.sub}</span>
+                  {p.programme ? (
+                    <ProgrammeLine {...p.programme} />
+                  ) : (
+                    <span className="yo-muted">{p.session.sub}</span>
+                  )}
                 </span>
                 <button
                   type="button"
@@ -152,6 +186,7 @@ export function YouView(p: YouViewProps) {
               <span className="yo-next-tx">
                 <span className="yo-muted">Today</span>
                 <b className="yo-next-name">No training booked</b>
+                {p.programme && <ProgrammeLine {...p.programme} />}
               </span>
             )}
           </div>
@@ -214,6 +249,12 @@ export function YouView(p: YouViewProps) {
               title="Subscription"
               sub={p.subscriptionLine}
               to={p.plansHref}
+            />
+            <SettingRow
+              icon={<IconFlag />}
+              title="Setup checklist"
+              sub={p.setupLine}
+              to="/coach/you/setup"
             />
             {p.onSignOut && (
               <li>

@@ -5,7 +5,13 @@ import type {
   PracticeAdherence,
   ScheduleSession,
 } from "../notifications/types";
-import type { PracticeSummary, WeekRecap } from "./types";
+import { COACH_PLANS_PATH } from "@/lib/coachPlans";
+import type {
+  OwnProgramme,
+  PracticeSummary,
+  SetupStepKey,
+  WeekRecap,
+} from "./types";
 
 /**
  * PER-217 (C9a): display helpers for the web You place. Every number comes
@@ -255,3 +261,74 @@ export function subscriptionLine(p: PracticeSummary | undefined): string {
       : `${p.seats.used} of ${p.seats.limit} clients`;
   return p.seats.plan ? `${p.seats.plan} · ${clients}` : clients;
 }
+
+/**
+ * The coach's own programme line (C9a "Strength block · week 3 of 8 · set by
+ * you"): week progress, never dates. `setBy` is "you" when the programme's
+ * assigner has the coach's own name (the Home read carries the name, not the
+ * id), the assigner's name otherwise, and null when there's no name.
+ */
+export function programmeLine(
+  p: OwnProgramme,
+  coachName: string | null,
+): { text: string; setBy: string | null } {
+  const { week, of } = p.weekOfProgramme;
+  const weeks = of === null ? `week ${week}` : `week ${week} of ${of}`;
+  const text = `${p.name} · ${weeks}`;
+  const by = p.assignedByName?.trim() || null;
+  if (!by) return { text, setBy: null };
+  const mine = coachName !== null && by === coachName.trim();
+  return { text, setBy: mine ? "you" : by };
+}
+
+/** "Done · 6 of 6", or "4 of 6 done" while steps remain. */
+export function setupLine(p: PracticeSummary | undefined): string {
+  if (!p) return "Get your practice ready";
+  const total = p.setup.steps.length;
+  return p.setup.done === total
+    ? `Done · ${total} of ${total}`
+    : `${p.setup.done} of ${total} done`;
+}
+
+/** What each setup step says, and where the coach does it. */
+export const SETUP_STEP_COPY: Record<
+  SetupStepKey,
+  { title: string; hint: string; to: string; action: string }
+> = {
+  profile: {
+    title: "Add your name",
+    hint: "Clients see it on invites, messages and programmes.",
+    to: "/coach/you?edit=profile",
+    action: "Edit profile",
+  },
+  plan: {
+    title: "Choose a coach plan",
+    hint: "Your plan sets how many clients you can coach.",
+    to: COACH_PLANS_PATH,
+    action: "See plans",
+  },
+  inviteCode: {
+    title: "Make an invite code",
+    hint: "A QR code or link that brings a client to you.",
+    to: "/coach/clients/new",
+    action: "Make a code",
+  },
+  firstClient: {
+    title: "Add your first client",
+    hint: "They join when they accept your invite.",
+    to: "/coach/clients/new",
+    action: "Add a client",
+  },
+  programme: {
+    title: "Build a programme",
+    hint: "Put one in your library, ready to assign.",
+    to: "/coach/library/programmes/new",
+    action: "New programme",
+  },
+  notifications: {
+    title: "Set your notifications",
+    hint: "Pick what reaches you, and your quiet hours.",
+    to: "/coach/you/notifications",
+    action: "Notification settings",
+  },
+};

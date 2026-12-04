@@ -24,7 +24,27 @@ export interface PracticeSummary {
     avgReplyMinutes: number | null;
   };
   seats: { used: number; limit: number | null; plan: string | null };
+  /** C9a "Setup checklist", worked out from data that already exists. */
+  setup: { steps: { key: SetupStepKey; done: boolean }[]; done: number };
   asOf: string;
+}
+
+export type SetupStepKey =
+  | "profile"
+  | "plan"
+  | "inviteCode"
+  | "firstClient"
+  | "programme"
+  | "notifications";
+
+/**
+ * The coach's own live programme, from `GET /users/me/home`
+ * (`activeProgramme`). Week progress only: the page shows no dates.
+ */
+export interface OwnProgramme {
+  name: string;
+  weekOfProgramme: { week: number; of: number | null };
+  assignedByName: string | null;
 }
 
 /** The parts of `GET /users/me/recap?period=week` the page shows. */

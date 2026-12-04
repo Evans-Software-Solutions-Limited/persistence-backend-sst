@@ -29,6 +29,7 @@ import { ProgrammesLibraryContainer } from "./library/ProgrammesLibraryContainer
 import { WorkoutBuilderContainer } from "./library/WorkoutBuilderContainer";
 import { WorkoutsLibraryContainer } from "./library/WorkoutsLibraryContainer";
 import { YouContainer } from "./you/YouContainer";
+import { SetupChecklistContainer } from "./you/SetupChecklistContainer";
 
 /**
  * Remount a screen for each client profile. A route that only changes
@@ -159,6 +160,7 @@ export default function CoachApp() {
           path="you/notifications"
           element={<NotificationSettingsContainer />}
         />
+        <Route path="you/setup" element={<SetupChecklistContainer />} />
       </Route>
     </Routes>
   );

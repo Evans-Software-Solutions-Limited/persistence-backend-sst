@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 const coachFetch = vi.hoisted(() =>
-  vi.fn(async (path: string) => ({ data: { path } })),
+  vi.fn(async (path: string, _init?: RequestInit) => ({ data: { path } })),
 );
 vi.mock("../api/coachApi", () => ({ coachFetch }));
+vi.mock("../hooks/coachQueries", () => ({ COACH_NETWORK_MODE: "always" }));
 
 import { youApi, youKeys } from "../you/api";
 
@@ -16,8 +17,36 @@ describe("youApi", () => {
     });
   });
 
+  it("reads the coach's own programme from their Home read", async () => {
+    const programme = {
+      name: "Strength block",
+      weekOfProgramme: { week: 3, of: 8 },
+      assignedByName: "Ellie Hart",
+    };
+    coachFetch.mockResolvedValueOnce({
+      data: { activeProgramme: programme } as never,
+    });
+    expect(await youApi.programme()).toEqual(programme);
+    expect(coachFetch).toHaveBeenLastCalledWith("/users/me/home");
+  });
+
+  it("edits the profile with PATCH /profile, the app's endpoint", async () => {
+    coachFetch.mockResolvedValueOnce({
+      data: { id: "coach-1", fullName: "Ellie" } as never,
+    });
+    expect(await youApi.updateProfile({ fullName: "Ellie" })).toEqual({
+      id: "coach-1",
+      fullName: "Ellie",
+    });
+    expect(coachFetch).toHaveBeenLastCalledWith("/profile", {
+      method: "PATCH",
+      body: JSON.stringify({ fullName: "Ellie" }),
+    });
+  });
+
   it("keys live under coach, so signing out drops them", () => {
     expect(youKeys.practice[0]).toBe("coach");
     expect(youKeys.week[0]).toBe("coach");
+    expect(youKeys.programme[0]).toBe("coach");
   });
 });

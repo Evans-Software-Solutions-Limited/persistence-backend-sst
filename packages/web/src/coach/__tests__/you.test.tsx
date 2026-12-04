@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { Outlet, Route, Routes } from "react-router";
+import { CoachApiError } from "../api/coachApi";
 import { saveSession } from "../api/coachAuth";
 import { NotificationSettingsContainer } from "../notifications/NotificationSettingsContainer";
 import { CoachLayout } from "../shell/CoachLayout";
 import { YouApiContext, type YouApi } from "../you/api";
+import { SetupChecklistContainer } from "../you/SetupChecklistContainer";
 import { YouContainer } from "../you/YouContainer";
 import {
   activeDelta,
@@ -16,14 +18,21 @@ import {
   notificationsLine,
   ownSession,
   practiceCells,
+  programmeLine,
   recordsLine,
   replyLine,
+  setupLine,
   subscriptionLine,
   weekCells,
 } from "../you/lib";
-import type { PracticeSummary, WeekRecap } from "../you/types";
+import type {
+  OwnProgramme,
+  PracticeSummary,
+  SetupStepKey,
+  WeekRecap,
+} from "../you/types";
 import type { ScheduleSession } from "../notifications/types";
-import { fakeApi, renderCoach } from "./helpers";
+import { currentPath, fakeApi, renderCoach } from "./helpers";
 import {
   NOW,
   fakeNotificationsApi,
@@ -52,10 +61,31 @@ function practice(over: Partial<PracticeSummary> = {}): PracticeSummary {
     records: { count: 9, names: ["Squat", "Bench", "5k"] },
     checkIns: { answered: 41, reviewed: 38, avgReplyMinutes: 190 },
     seats: { used: 14, limit: 20, plan: "Coach Pro" },
+    setup: setup(),
     asOf: NOW.toISOString(),
     ...over,
   };
 }
+
+const STEPS: SetupStepKey[] = [
+  "profile",
+  "plan",
+  "inviteCode",
+  "firstClient",
+  "programme",
+  "notifications",
+];
+
+function setup(notDone: SetupStepKey[] = []): PracticeSummary["setup"] {
+  const steps = STEPS.map((key) => ({ key, done: !notDone.includes(key) }));
+  return { steps, done: steps.filter((s) => s.done).length };
+}
+
+const PROGRAMME: OwnProgramme = {
+  name: "Strength block",
+  weekOfProgramme: { week: 3, of: 8 },
+  assignedByName: "Ellie Hart",
+};
 
 const WEEK: WeekRecap = {
   totals: { workouts: 3, durationSeconds: 11_400, volumeKg: 14_230, sets: 40 },
@@ -253,12 +283,53 @@ describe("You · lib", () => {
   });
 });
 
+describe("You · programme and setup lines", () => {
+  it("names the coach's own programme by week, set by you", () => {
+    expect(programmeLine(PROGRAMME, "Ellie Hart")).toEqual({
+      text: "Strength block · week 3 of 8",
+      setBy: "you",
+    });
+  });
+
+  it("names another assigner, and leaves it off with no name", () => {
+    expect(programmeLine(PROGRAMME, "Sam Coach").setBy).toBe("Ellie Hart");
+    expect(programmeLine(PROGRAMME, null).setBy).toBe("Ellie Hart");
+    expect(
+      programmeLine({ ...PROGRAMME, assignedByName: "  " }, "Ellie Hart"),
+    ).toEqual({ text: "Strength block · week 3 of 8", setBy: null });
+  });
+
+  it("an ongoing programme has a week and no total", () => {
+    expect(
+      programmeLine(
+        { ...PROGRAMME, weekOfProgramme: { week: 12, of: null } },
+        "Ellie Hart",
+      ).text,
+    ).toBe("Strength block · week 12");
+  });
+
+  it("says done when every step is, and counts otherwise", () => {
+    expect(setupLine(practice())).toBe("Done · 6 of 6");
+    expect(setupLine(practice({ setup: setup(["plan", "programme"]) }))).toBe(
+      "4 of 6 done",
+    );
+    expect(setupLine(undefined)).toBe("Get your practice ready");
+  });
+});
+
 // ─── Container (C9a) ─────────────────────────────────────────────────────────
 
 function fakeYou(over: Partial<Record<keyof YouApi, unknown>> = {}) {
   return {
     practice: vi.fn().mockResolvedValue(practice()),
     week: vi.fn().mockResolvedValue(WEEK),
+    programme: vi.fn().mockResolvedValue(PROGRAMME),
+    updateProfile: vi.fn(async (input: { fullName: string }) => ({
+      id: "coach-1",
+      fullName: input.fullName,
+      avatarUrl: null,
+      role: "personal_trainer",
+    })),
     ...over,
   } as unknown as YouApi & Record<keyof YouApi, ReturnType<typeof vi.fn>>;
 }
@@ -274,6 +345,7 @@ function renderYou({
     ),
   }),
   onSignOut = vi.fn() as (() => void) | null,
+  route = "/coach/you",
 } = {}) {
   const page = (
     <YouApiContext.Provider value={you}>
@@ -287,7 +359,7 @@ function renderYou({
     </YouApiContext.Provider>
   );
   renderCoach(page, {
-    route: "/coach/you",
+    route,
     path: "/coach/you/*",
     api: fakeApi(),
     notifications,
@@ -397,6 +469,209 @@ describe("YouContainer", () => {
     fail = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText("38 of 41")).toBeTruthy();
+  });
+
+  it("shows the coach's programme line under today's session", async () => {
+    renderYou();
+    expect(await screen.findByText("set by you")).toBeTruthy();
+    expect(screen.getByText("set by you").parentElement?.textContent).toBe(
+      "Strength block · week 3 of 8 · set by you",
+    );
+    // No dates on programme work.
+    expect(screen.queryByText(/\d{1,2} (Nov|Dec)|20\d\d-/)).toBeNull();
+  });
+
+  it("with no programme, today's session shows its own line", async () => {
+    renderYou({
+      you: fakeYou({ programme: vi.fn().mockResolvedValue(null) }),
+      notifications: fakeNotificationsApi({
+        today: vi
+          .fn()
+          .mockResolvedValue(
+            todayPayload({ schedule: [session({ location: "Gym" })] }),
+          ),
+      }),
+    });
+    expect(await screen.findByText("60 min · Gym")).toBeTruthy();
+    expect(screen.queryByText(/set by/)).toBeNull();
+  });
+
+  it("links the setup checklist with its count, and no Branding row", async () => {
+    renderYou({
+      you: fakeYou({
+        practice: vi
+          .fn()
+          .mockResolvedValue(practice({ setup: setup(["notifications"]) })),
+      }),
+    });
+    const row = await screen.findByRole("link", { name: /Setup checklist/ });
+    expect(row.getAttribute("href")).toBe("/coach/you/setup");
+    await waitFor(() => expect(row.textContent).toContain("5 of 6 done"));
+    expect(screen.queryByText(/Branding/)).toBeNull();
+  });
+});
+
+// ─── Edit profile (C9a) ──────────────────────────────────────────────────────
+
+describe("Edit profile", () => {
+  async function openEdit(you = fakeYou()) {
+    renderYou({ you });
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Edit profile" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: "Edit profile" });
+    const input = within(dialog).getByLabelText<HTMLInputElement>("Name");
+    await waitFor(() => expect(input.value).toBe("Ellie Hart"));
+    return { you, dialog, input };
+  }
+
+  it("saves the name through PATCH /profile and shows it", async () => {
+    const { you, dialog, input } = await openEdit();
+    expect(currentPath()).toBe("/coach/you?edit=profile");
+    fireEvent.change(input, { target: { value: "  Ellie Hart-Jones " } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Edit profile" })).toBeNull(),
+    );
+    expect(you.updateProfile).toHaveBeenCalledTimes(1);
+    expect(you.updateProfile).toHaveBeenCalledWith({
+      fullName: "Ellie Hart-Jones",
+    });
+    expect(
+      await screen.findByRole("heading", {
+        name: "Ellie Hart-Jones",
+        level: 1,
+      }),
+    ).toBeTruthy();
+    // The practice summary (name, setup checklist) is read again.
+    await waitFor(() => expect(you.practice).toHaveBeenCalledTimes(2));
+    expect(currentPath()).toBe("/coach/you");
+  });
+
+  it("needs a name, and doesn't send without one", async () => {
+    const { you, dialog, input } = await openEdit();
+    fireEvent.change(input, { target: { value: "   " } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(
+      await within(dialog).findByText("Add your name. Clients see it."),
+    ).toBeTruthy();
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+    expect(you.updateProfile).not.toHaveBeenCalled();
+  });
+
+  it("puts the server's field error on the name", async () => {
+    const { dialog, input } = await openEdit(
+      fakeYou({
+        updateProfile: vi.fn().mockRejectedValue(
+          new CoachApiError(422, {
+            validation: [{ path: "/fullName", message: "Too long." }],
+          }),
+        ),
+      }),
+    );
+    fireEvent.change(input, { target: { value: "Ellie" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByText("Too long.")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Edit profile" })).toBeTruthy();
+  });
+
+  it("keeps the change and says so when offline or it fails", async () => {
+    const updateProfile = vi
+      .fn()
+      .mockRejectedValueOnce(new CoachApiError(0, null, true))
+      .mockRejectedValueOnce(new Error("boom"));
+    const { dialog, input } = await openEdit(fakeYou({ updateProfile }));
+    fireEvent.change(input, { target: { value: "Ellie H" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByText(/You're offline/)).toBeTruthy();
+    expect(input.value).toBe("Ellie H");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(
+      await within(dialog).findByText(
+        "We couldn't save your profile. Try again.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("opens from ?edit=profile, and Cancel closes without saving", async () => {
+    const you = fakeYou();
+    renderYou({ you, route: "/coach/you?edit=profile" });
+    const dialog = await screen.findByRole("dialog", { name: "Edit profile" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog", { name: "Edit profile" })).toBeNull();
+    expect(you.updateProfile).not.toHaveBeenCalled();
+  });
+});
+
+// ─── Setup checklist page ────────────────────────────────────────────────────
+
+describe("Setup checklist", () => {
+  function renderSetup(you = fakeYou()) {
+    renderCoach(
+      <YouApiContext.Provider value={you}>
+        <SetupChecklistContainer />
+      </YouApiContext.Provider>,
+      { route: "/coach/you/setup", path: "/coach/you/setup", api: fakeApi() },
+    );
+    return you;
+  }
+
+  it("lists each step, done or to do, with where to do it", async () => {
+    renderSetup(
+      fakeYou({
+        practice: vi
+          .fn()
+          .mockResolvedValue(
+            practice({ setup: setup(["inviteCode", "programme"]) }),
+          ),
+      }),
+    );
+    expect(screen.getByText("You · settings")).toBeTruthy();
+    expect(await screen.findByText("4 of 6 steps done.")).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Setup steps" });
+    const links = within(list).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/coach/you?edit=profile",
+      "/pricing?for=coaches",
+      "/coach/clients/new",
+      "/coach/clients/new",
+      "/coach/library/programmes/new",
+      "/coach/you/notifications",
+    ]);
+    expect(links[2].textContent).toContain("Make an invite code (to do)");
+    expect(links[2].textContent).toContain("Make a code");
+    expect(links[4].textContent).toContain("(to do)");
+    expect(links[0].textContent).toContain("Add your name (done)");
+    expect(links[0].className).toContain("done");
+  });
+
+  it("says when everything's done", async () => {
+    renderSetup();
+    expect(
+      await screen.findByText("All 6 steps done. Your practice is ready."),
+    ).toBeTruthy();
+  });
+
+  it("shows loading, then an error with Try again", async () => {
+    let fail = true;
+    renderSetup(
+      fakeYou({
+        practice: vi.fn(() =>
+          fail
+            ? Promise.reject(new Error("down"))
+            : Promise.resolve(practice()),
+        ),
+      }),
+    );
+    expect(screen.getByText("Loading your checklist…")).toBeTruthy();
+    expect(
+      await screen.findByText("We couldn't load your checklist."),
+    ).toBeTruthy();
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByText("All 6 steps done. Your practice is ready."),
+    ).toBeTruthy();
   });
 });
 

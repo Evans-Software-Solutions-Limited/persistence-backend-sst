@@ -91,6 +91,10 @@
   gap: 32px;
 }
 
+.persistence-coach .btn.yo-edit {
+  flex-shrink: 0;
+}
+
 /* Your training (athlete accents are cyan, as on the canvas). */
 .persistence-coach .yo-athlete {
   background: none;
@@ -111,6 +115,9 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+}
+.persistence-coach .yo-setby {
+  color: var(--cyan);
 }
 .persistence-coach .yo-next-name {
   font: 700 20px/26px var(--font);
@@ -192,4 +199,20 @@
   .persistence-coach .yo-cells {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
+}
+
+/* Setup checklist (C9a row → its own page). */
+.persistence-coach .yo-setup header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.persistence-coach .yo-setup .yo-rows {
+  max-width: 720px;
+}
+.persistence-coach .yo-step-ic {
+  color: var(--faint);
+}
+.persistence-coach .yo-row.done .yo-step-ic {
+  color: var(--green);
 }

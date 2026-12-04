@@ -69,3 +69,23 @@ export const IconChevronRow = () => (
     <path d="m9 18 6-6-6-6" />
   </Svg>
 );
+
+export const IconFlag = () => (
+  <Svg size={18}>
+    <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" />
+    <line x1="4" x2="4" y1="22" y2="15" />
+  </Svg>
+);
+
+export const IconCircleCheck = () => (
+  <Svg size={18}>
+    <circle cx="12" cy="12" r="10" />
+    <path d="m9 12 2 2 4-4" />
+  </Svg>
+);
+
+export const IconCircle = () => (
+  <Svg size={18}>
+    <circle cx="12" cy="12" r="10" />
+  </Svg>
+);
