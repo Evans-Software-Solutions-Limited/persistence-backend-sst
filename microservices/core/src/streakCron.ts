@@ -4,6 +4,7 @@ import { nutritionStreakCron } from "./application/streaks/nutritionCron";
 import { habitCollectionCron } from "./application/streaks/habitCollectionCron";
 import { StreakRepository } from "./application/repositories/streakRepository";
 import { StreakNotificationDispatcher } from "./application/streaks/notifier";
+import { safeRecordHabitStreakBroken } from "./application/coaching/events/writers";
 
 /**
  * Nightly streak sweep — scheduled at 02:00 UTC via `sst.aws.Cron` in
@@ -53,7 +54,19 @@ async function baseHandler(): Promise<{
   console.log(`[habit-collection-cron:summary] ${JSON.stringify(habit)}`);
 
   // Pass 2: generic miss/freeze/break sweep across all active streaks.
-  const summary = await streakCron({ data, notifier, now });
+  // PER-201: a broken habit streak tells the athlete's coaches (feed, and the
+  // coach scheduler sends any push or email).
+  const summary = await streakCron({
+    data,
+    notifier,
+    now,
+    onHabitStreakBroken: (streak, brokeOn) =>
+      safeRecordHabitStreakBroken(streak.userId, {
+        streakId: streak.id,
+        streak: streak.currentCount,
+        brokeOn,
+      }),
+  });
   console.log(`[streak-cron:summary] ${JSON.stringify(summary)}`);
 
   return {

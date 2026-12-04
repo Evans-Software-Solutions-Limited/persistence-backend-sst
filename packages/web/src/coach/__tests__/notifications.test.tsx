@@ -13,7 +13,7 @@ import {
   filterToday,
   groupByClient,
   groupSummary,
-  kindsFor,
+  feedTypeOf,
   longDate,
   scheduleRows,
   sessionKindLabel,
@@ -233,11 +233,106 @@ describe("describeEvent", () => {
     );
     expect(sessionKindLabel("own_training")).toBe("Your training");
   });
+
+  it("each row has its C10e type icon (PER-201)", () => {
+    const icon = (kind: string, payload: Record<string, unknown> = {}) =>
+      describeEvent(event({ kind, payload }), NOW).icon;
+    expect(icon("check_in_completed")).toBe("checkin");
+    expect(icon("form_completed", { trigger: "on_join" })).toBe("client");
+    expect(icon("form_missed", { trigger: "on_join" })).toBe("client");
+    expect(icon("form_missed", { trigger: "weekly" })).toBe("checkin");
+    expect(icon("workout_completed")).toBe("workout");
+    expect(icon("record_hit")).toBe("workout");
+    expect(icon("training_behind")).toBe("workout");
+    expect(icon("programme_ending")).toBe("workout");
+    expect(icon("client_accepted")).toBe("client");
+    expect(icon("invite_expired")).toBe("client");
+    expect(icon("message_received")).toBe("message");
+    expect(icon("session_booked")).toBe("session");
+    expect(icon("something_new")).toBe("checkin");
+  });
+
+  it("a reviewed check-in shows its Done pill, not Review", () => {
+    const v = describeEvent(
+      event({ actionedAt: "2026-11-25T12:30:00.000Z" }),
+      NOW,
+    );
+    expect(v).toMatchObject({ pill: "Done", tone: "done", action: null });
+  });
+
+  it("missed sessions read as the canvas's Jade Moss row", () => {
+    expect(
+      describeEvent(
+        event({ kind: "training_behind", payload: { done: 1, target: 3 } }),
+        NOW,
+      ),
+    ).toMatchObject({ title: "Missed 2 sessions", pill: "Outstanding" });
+    expect(
+      describeEvent(
+        event({ kind: "training_behind", payload: { done: 2, target: 3 } }),
+        NOW,
+      ).title,
+    ).toBe("Missed 1 session");
+    expect(
+      describeEvent(event({ kind: "training_behind", payload: {} }), NOW).title,
+    ).toBe("Missed sessions");
+  });
+
+  it("the new PER-201 kinds", () => {
+    const d = (kind: string, payload: Record<string, unknown> = {}) =>
+      describeEvent(event({ kind, payload }), NOW);
+    expect(d("progress_photos_added", { photoCount: 3 })).toMatchObject({
+      title: "Progress photos added",
+      detail: "Today 12:00 · 3 photos",
+      icon: "photo",
+      action: { label: "View", href: `/coach/clients/${SAM.id}/photos` },
+    });
+    expect(d("progress_photos_added", { photoCount: 1 }).detail).toContain(
+      "1 photo",
+    );
+    expect(
+      describeEvent(
+        event({ kind: "progress_photos_added", client: null, payload: {} }),
+        NOW,
+      ).action,
+    ).toBeNull();
+    expect(d("meal_plan_not_opened", { planName: "Cut" })).toMatchObject({
+      title: "Cut not opened for 3 days",
+      icon: "meal",
+      pill: "Outstanding",
+    });
+    expect(d("meal_plan_not_opened", { days: 5 }).title).toBe(
+      "Meal plan not opened for 5 days",
+    );
+    expect(
+      d("habit_streak_broken", { habitName: "Steps", streak: 12 }),
+    ).toMatchObject({
+      title: "Steps streak broken",
+      detail: "Today 12:00 · was 12 weeks",
+      icon: "habit",
+    });
+    expect(d("habit_streak_broken").title).toBe("Habit streak broken");
+    // The habit streak is weekly (Inspector Brad #622).
+    expect(d("habit_streak_broken", { streak: 1 }).detail).toBe(
+      "Today 12:00 · was 1 week",
+    );
+    expect(d("seat_limit_reached", { used: 20, limit: 20 })).toMatchObject({
+      title: "Seat limit reached",
+      detail: "Today 12:00 · 20 of 20 seats used",
+      icon: "seat",
+    });
+    expect(d("seat_limit_reached").detail).toBe("Today 12:00");
+    expect(d("client_left")).toMatchObject({
+      title: "Left your coaching",
+      pill: "Left",
+      icon: "client",
+    });
+  });
 });
 
 describe("feed filters and grouping", () => {
   it("filters by type and person, and counts unread per type", () => {
-    expect(kindsFor("all")).toBeNull();
+    expect(feedTypeOf(event({ kind: "message_received" }))).toBeNull();
     expect(
       filterFeed(EVENTS, { type: "workouts", who: null }).map((e) => e.id),
     ).toEqual(["e-2", "e-4"]);
@@ -248,11 +343,27 @@ describe("feed filters and grouping", () => {
     ).toEqual(["e-3", "e-4"]);
     expect(unreadByType(EVENTS)).toEqual({
       all: 3,
-      "check-ins": 1,
+      "check-ins": 2,
       forms: 0,
       workouts: 1,
-      missed: 1,
     });
+  });
+
+  it("C10e types: a missed check-in is a check-in, a missed form a form (PER-201)", () => {
+    const missed = (trigger: string) =>
+      event({ kind: "form_missed", payload: { trigger } });
+    expect(feedTypeOf(missed("weekly"))).toBe("check-ins");
+    expect(feedTypeOf(missed("daily"))).toBe("check-ins");
+    expect(feedTypeOf(missed("on_join"))).toBe("forms");
+    expect(feedTypeOf(event({ kind: "form_completed" }))).toBe("forms");
+    expect(feedTypeOf(event({ kind: "training_behind" }))).toBe("workouts");
+    expect(feedTypeOf(event({ kind: "record_hit" }))).toBe("workouts");
+    expect(
+      filterFeed([missed("weekly"), missed("once")], {
+        type: "forms",
+        who: null,
+      }).map((e) => e.payload.trigger),
+    ).toEqual(["once"]);
   });
 
   it("groups by person with a summary", () => {

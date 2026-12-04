@@ -10,6 +10,7 @@ import {
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import type { DbOrTx } from "../../repositories/personalRecordsRepository";
+import { coachesSharingPhotos } from "../../media/photoSharing";
 import { deliverCoachEvents, recordCoachEvent } from "./coachEvents";
 
 /**
@@ -203,4 +204,153 @@ export async function recordClientAccepted(
     },
     now,
   );
+}
+
+/**
+ * A client left this coach (PER-201, "Client joined or left"), inside the
+ * end-coaching transaction. Keyed by the coaching cycle, like the accept.
+ * `noPush`: the leave path already pushes the coach (`notifyRelationshipEnded`);
+ * the coach's channel still decides the email.
+ */
+export async function recordClientLeft(
+  tx: DbOrTx,
+  ref: { trainerId: string; clientId: string; relationshipId: string },
+  now: Date = new Date(),
+): Promise<string | null> {
+  const rows = await tx
+    .select({ activatedAt: ptClientRelationships.activatedAt })
+    .from(ptClientRelationships)
+    .where(eq(ptClientRelationships.id, ref.relationshipId))
+    .limit(1);
+  const cycle = rows[0]?.activatedAt?.getTime() ?? now.getTime();
+  return recordCoachEvent(
+    tx,
+    {
+      ...ref,
+      kind: "client_left",
+      entityType: "relationship",
+      entityId: ref.relationshipId,
+      payload: {},
+      dedupeKey: `client_left:${ref.relationshipId}:c${cycle}`,
+      noPush: true,
+    },
+    now,
+  );
+}
+
+/**
+ * Someone couldn't join because the coach's plan is full (PER-201, "Seat
+ * limit reached"). At most one event a UTC day. `noPush`: the reject path
+ * already pushes the coach (`notifyTrainerClientLimitReached`). Best-effort,
+ * after the reject has committed; never throws.
+ */
+export async function safeRecordSeatLimitReached(
+  trainerId: string,
+  now: Date = new Date(),
+): Promise<void> {
+  try {
+    const id = await recordCoachEvent(
+      getDb(),
+      {
+        trainerId,
+        clientId: null,
+        relationshipId: null,
+        kind: "seat_limit_reached",
+        payload: {},
+        dedupeKey: `seat_limit_reached:${now.toISOString().slice(0, 10)}`,
+        noPush: true,
+      },
+      now,
+    );
+    if (id) await deliverCoachEvents([id]);
+  } catch (err) {
+    console.error("[coach-events] seat limit event failed", {
+      trainerId,
+      error: err,
+    });
+  }
+}
+
+/**
+ * A client finished a set of progress photos (PER-201, "Progress photos
+ * added"): one event per active coach who may see their photos. Keyed by the
+ * set, so a repeated complete writes nothing new. Best-effort, after the set
+ * is ready; never throws.
+ */
+export async function safeRecordPhotosAdded(
+  clientId: string,
+  setId: string,
+  photoCount: number,
+  now: Date = new Date(),
+): Promise<void> {
+  try {
+    const db = getDb();
+    const coaches = await activeCoachesOf(db, clientId);
+    if (coaches.length === 0) return;
+    const sharing = await coachesSharingPhotos(db, clientId);
+    const ids: string[] = [];
+    for (const coach of coaches) {
+      if (!sharing.has(coach.trainerId)) continue;
+      const id = await recordCoachEvent(
+        db,
+        {
+          trainerId: coach.trainerId,
+          clientId,
+          relationshipId: coach.relationshipId,
+          kind: "progress_photos_added",
+          entityType: "progress_photo_set",
+          entityId: setId,
+          payload: { setId, photoCount },
+          dedupeKey: `progress_photos_added:${setId}`,
+        },
+        now,
+      );
+      if (id) ids.push(id);
+    }
+    await deliverCoachEvents(ids);
+  } catch (err) {
+    console.error("[coach-events] photos added event failed", {
+      clientId,
+      setId,
+      error: err,
+    });
+  }
+}
+
+/**
+ * A habit streak broke in the nightly sweep (PER-201, "Habit streak
+ * broken"): one event per active coach. `streak` is the length it reached.
+ * Keyed by the streak and the period it broke on. The sweep runs outside the
+ * coach scheduler, so delivery is left to its pending sweep. Never throws.
+ */
+export async function safeRecordHabitStreakBroken(
+  clientId: string,
+  ref: { streakId: string; streak: number; brokeOn: string },
+  now: Date = new Date(),
+): Promise<void> {
+  try {
+    const db = getDb();
+    for (const coach of await activeCoachesOf(db, clientId)) {
+      await recordCoachEvent(
+        db,
+        {
+          trainerId: coach.trainerId,
+          clientId,
+          relationshipId: coach.relationshipId,
+          kind: "habit_streak_broken",
+          entityType: "user_streak",
+          entityId: ref.streakId,
+          payload: { streakId: ref.streakId, streak: ref.streak },
+          dedupeKey: `habit_streak_broken:${ref.streakId}:${ref.brokeOn}`,
+        },
+        now,
+      );
+    }
+  } catch (err) {
+    console.error("[coach-events] habit streak event failed", {
+      clientId,
+      streakId: ref.streakId,
+      error: err,
+    });
+  }
 }

@@ -14,6 +14,13 @@ vi.mock("../../notifications/push/notificationDispatcher", () => ({
   }),
 }));
 
+// Inspector Brad #622: the coach's "Client joined or left" channel gates the
+// coach push (the real check runs on PGlite in coachEvents.integration).
+const coachPushWanted = vi.fn(async () => true);
+vi.mock("../../coaching/events/coachEvents", () => ({
+  coachPushWanted: (...args: unknown[]) => coachPushWanted(...(args as [])),
+}));
+
 /** Thenable select builder — one queued row-set per awaited query. */
 function selectDb(rows: unknown[]) {
   const chain: any = {};
@@ -80,6 +87,35 @@ describe("notifyRelationshipEnded", () => {
         message: expect.stringContaining("Jamie"),
       }),
     );
+  });
+
+  it("initiatedBy 'client' → no coach push when their channel leaves push out", async () => {
+    (getDb as any).mockReturnValue(selectDb([{ fullName: "Jamie" }]));
+    coachPushWanted.mockResolvedValueOnce(false);
+    const { notifyRelationshipEnded } =
+      await import("../notifyRelationshipEnded");
+    await notifyRelationshipEnded({
+      recipientId: "trainer-1",
+      otherPartyId: "client-1",
+      initiatedBy: "client",
+      relationshipId: "rel-2",
+    });
+    expect(coachPushWanted).toHaveBeenCalledWith("trainer-1", "client_left");
+    expect(createAndDispatch).not.toHaveBeenCalled();
+  });
+
+  it("initiatedBy 'trainer' → the client is notified without a coach-channel check", async () => {
+    (getDb as any).mockReturnValue(selectDb([{ fullName: "Ellie" }]));
+    const { notifyRelationshipEnded } =
+      await import("../notifyRelationshipEnded");
+    await notifyRelationshipEnded({
+      recipientId: "client-1",
+      otherPartyId: "trainer-1",
+      initiatedBy: "trainer",
+      relationshipId: "rel-2",
+    });
+    expect(coachPushWanted).not.toHaveBeenCalled();
+    expect(createAndDispatch).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to 'Your coach' when the coach's profile lookup returns no row", async () => {

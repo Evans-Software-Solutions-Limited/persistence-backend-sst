@@ -1,5 +1,7 @@
 import { Link } from "react-router";
 import { Avatar, Notice, OfflineBanner } from "../ui/parts";
+import { Dropdown } from "./Dropdown";
+import { PillIcon, RowIcon, UsersIcon } from "./icons";
 import type { EventView, FeedTone, FeedTypeId } from "./lib";
 
 /**
@@ -50,17 +52,20 @@ export interface NotificationsViewProps {
   onMarkGroup: (key: string) => void;
 }
 
+/** C10e pills: green for done and trained, amber for outstanding. */
 const PILL: Record<FeedTone, string> = {
   done: "pl ok",
-  trained: "pl plC",
+  trained: "pl ok",
   outstanding: "pl warn",
   record: "pl nt-gold",
   info: "pl idle",
 };
 
+/** A row shows its action while there is one, else its status pill (C10e). */
 function EventRow({ row, name }: { row: NoteRow; name?: string }) {
   return (
     <li className={`nt-erow${row.unread ? " unread" : ""}`}>
+      <RowIcon icon={row.icon} />
       <span className="nt-qtx">
         <span className="nt-qtop">
           {name && <b className="nt-name">{name}</b>}
@@ -69,11 +74,17 @@ function EventRow({ row, name }: { row: NoteRow; name?: string }) {
         </span>
         {row.detail && <span className="nt-facts">{row.detail}</span>}
       </span>
-      {row.pill && <span className={PILL[row.tone]}>{row.pill}</span>}
-      {row.action && (
-        <Link to={row.action.href} className="act">
+      {row.action ? (
+        <Link to={row.action.href} className="act nt-act">
           {row.action.label}
         </Link>
+      ) : (
+        row.pill && (
+          <span className={`${PILL[row.tone]} nt-pill`}>
+            <PillIcon tone={row.tone} />
+            {row.pill}
+          </span>
+        )
       )}
     </li>
   );
@@ -91,20 +102,20 @@ function Group({
   return (
     <section className="nt-group" aria-label={g.name}>
       <div className="nt-ghead">
-        <Avatar initials={g.initials} size={36} seed={g.name} />
+        <Avatar initials={g.initials} size={38} seed={g.name} />
         <span className="nt-qtx">
           <b className="nt-name">{g.name}</b>
           <span className="nt-facts">{g.summary}</span>
         </span>
         {g.href && (
-          <Link to={g.href} className="lk quiet">
+          <Link to={g.href} className="lk">
             Open client
           </Link>
         )}
         {g.unread > 0 && onMark && (
           <button
             type="button"
-            className="lk"
+            className="lk quiet nt-mark"
             disabled={disabled}
             onClick={onMark}
             aria-label={`Mark ${g.name} read`}
@@ -137,12 +148,12 @@ export function NotificationsView(p: NotificationsViewProps) {
             What your clients finished or still owe you, one client at a time.
           </span>
         </div>
-        <Link to="/coach/notifications/settings" className="btn ghost xs">
+        <Link to="/coach/notifications/settings" className="btn sm ghost">
           Notification settings
         </Link>
         <button
           type="button"
-          className="btn ghost xs"
+          className="btn sm ghost"
           disabled={offline || p.unreadTotal === 0 || p.busy !== null}
           onClick={p.onMarkAll}
         >
@@ -168,22 +179,18 @@ export function NotificationsView(p: NotificationsViewProps) {
             </button>
           ))}
         </div>
-        <label className="sr-only" htmlFor="nt-who">
-          Client
-        </label>
-        <select
+        <Dropdown
           id="nt-who"
-          className="fld nt-select"
+          label="Client"
+          className="nt-dd-filter"
+          leading={<UsersIcon />}
           value={p.who ?? ""}
-          onChange={(e) => p.onWho(e.target.value || null)}
-        >
-          <option value="">All clients</option>
-          {p.people.map((w) => (
-            <option key={w.key} value={w.key}>
-              {w.name}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: "", label: "All clients" },
+            ...p.people.map((w) => ({ value: w.key, label: w.name })),
+          ]}
+          onChange={(v) => p.onWho(v || null)}
+        />
         <div className="seg" role="group" aria-label="Order">
           <button
             type="button"

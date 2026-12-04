@@ -15,6 +15,8 @@ import { closeFormsOnEnd } from "../coaching/forms/generators";
 import { removePlanAssignmentsForRelationship } from "../repositories/nutritionPlanRepository";
 import { removeResourceAssignmentsForRelationship } from "../coaching/resources/resourceRepository";
 import { safeFreezeChatChannel } from "../chat/chatChannels";
+import { deliverCoachEvents } from "../coaching/events/coachEvents";
+import { recordClientLeft } from "../coaching/events/writers";
 
 export interface EndCoachClientRelationshipArgs {
   trainerId: string;
@@ -251,7 +253,19 @@ export async function endCoachClientRelationship({
     // calendar (a group session goes on for the others).
     await cancelBookingsForRelationship(tx, row.id);
 
+    // 4c — PER-201: the coach's "Client joined or left" event when the client
+    // left (a coach who removed a client needs no notice of it).
+    const leftEvent =
+      initiatedBy === "client"
+        ? await recordClientLeft(tx, {
+            trainerId,
+            clientId,
+            relationshipId: row.id,
+          })
+        : null;
+
     return {
+      leftEvent,
       relationshipId: row.id,
       programmesRemoved: programmes.length,
       workoutAssignmentsRemoved: assignments.length,
@@ -260,6 +274,9 @@ export async function endCoachClientRelationship({
   });
 
   if (!outcome) return { ok: false, status: 404 };
+  const { leftEvent, ...ended } = outcome;
+  // After the commit: email it, if the coach's channel asks (best-effort).
+  if (leftEvent) await deliverCoachEvents([leftEvent]);
 
   // 5 — Design E (PER-120), after the commit: remove the client from this
   // relationship's Stream channel and freeze it; the coach keeps a read-only
@@ -268,5 +285,5 @@ export async function endCoachClientRelationship({
   // isn't configured. Another coach's channel with this athlete is untouched.
   await safeFreezeChatChannel(outcome.relationshipId);
 
-  return { ok: true, ...outcome };
+  return { ok: true, ...ended };
 }

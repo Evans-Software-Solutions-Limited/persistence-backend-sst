@@ -57,6 +57,12 @@ export interface StreakCronDeps {
   notifier: StreakNotifier;
   /** Injected for deterministic tests; the handler passes `new Date()`. */
   now: Date;
+  /**
+   * PER-201: a habit streak just broke (its coaches' "Habit streak broken").
+   * `streak` is the row as read, so `currentCount` is the length it reached.
+   * Must not throw.
+   */
+  onHabitStreakBroken?: (streak: UserStreak, brokeOn: string) => Promise<void>;
 }
 
 export interface StreakCronSummary {
@@ -179,6 +185,9 @@ export async function streakCron(
           continue;
         }
         summary.broken += 1;
+        if (streak.streakType === "habit_streak") {
+          await deps.onHabitStreakBroken?.(streak, lastCompletedEnd);
+        }
       }
     } catch (err) {
       summary.failed += 1;

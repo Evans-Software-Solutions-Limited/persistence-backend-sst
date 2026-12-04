@@ -26,7 +26,16 @@ import { NotificationDispatcher } from "../../notifications/push/notificationDis
 export interface SchedulerContext {
   now: Date;
   dispatcher: NotificationDispatcher;
+  /**
+   * PER-201 (Inspector Brad #622): one wall-clock deadline (epoch ms) for
+   * the whole run, set when it starts. Throttled coach emails stop at it, so
+   * the Lambda's 300 s timeout never kills a claimed batch. Unset: no limit.
+   */
+  deadline?: number;
 }
+
+/** The run's budget: the Lambda's 300 s less a margin for the last writes. */
+export const RUN_BUDGET_MS = 240_000;
 
 export interface SchedulerJob {
   /** Stable: it is the claim key in `coach_scheduler_runs`. */
@@ -158,5 +167,9 @@ export async function runCoachScheduler(
 
 /** The Lambda entry's default context. */
 export function defaultContext(now: Date = new Date()): SchedulerContext {
-  return { now, dispatcher: new NotificationDispatcher() };
+  return {
+    now,
+    dispatcher: new NotificationDispatcher(),
+    deadline: Date.now() + RUN_BUDGET_MS,
+  };
 }

@@ -188,6 +188,11 @@ export function notificationSettings(
     training_behind: "push",
     message_received: "push",
     session_booked: "push",
+    client_left: "push",
+    progress_photos_added: "off",
+    meal_plan_not_opened: "off",
+    habit_streak_broken: "off",
+    seat_limit_reached: "email",
   } as NotificationSettings["channels"];
   return {
     channels,

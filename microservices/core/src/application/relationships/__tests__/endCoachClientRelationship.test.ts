@@ -46,6 +46,18 @@ vi.mock("../../coaching/sessions/sessionRepository", () => ({
     cancelBookingsForRelationship(...(args as [])),
 }));
 
+// PER-201: the client-left coach event is written in the tx and delivered
+// after it. Its insert runs on PGlite in coachEvents.integration.test.ts.
+const recordClientLeft = vi.fn(async () => "evt-left" as string | null);
+const deliverCoachEvents = vi.fn(async () => 0);
+vi.mock("../../coaching/events/writers", () => ({
+  recordClientLeft: (...args: unknown[]) => recordClientLeft(...(args as [])),
+}));
+vi.mock("../../coaching/events/coachEvents", () => ({
+  deliverCoachEvents: (...args: unknown[]) =>
+    deliverCoachEvents(...(args as [])),
+}));
+
 /**
  * Thenable query-builder mock (one queue entry == one awaited query),
  * extended from trainersRespondToClientRequestHandler.test.ts's `executor`
@@ -141,6 +153,9 @@ describe("endCoachClientRelationship", () => {
     });
     // PER-123: this relationship's future bookings are cancelled in the tx.
     expect(cancelBookingsForRelationship).toHaveBeenCalledWith(ex, "rel-1");
+    // PER-201: a coach who removed a client gets no "client left" event.
+    expect(recordClientLeft).not.toHaveBeenCalled();
+    expect(deliverCoachEvents).not.toHaveBeenCalled();
 
     expect(auditTrainerAction).toHaveBeenCalledTimes(1);
     expect(auditTrainerAction).toHaveBeenCalledWith(
@@ -243,6 +258,13 @@ describe("endCoachClientRelationship", () => {
         payload: expect.objectContaining({ initiatedBy: "client" }),
       }),
     );
+    // PER-201: the coach hears the client left; delivered after the commit.
+    expect(recordClientLeft).toHaveBeenCalledWith(expect.anything(), {
+      trainerId: "trainer-1",
+      clientId: "client-1",
+      relationshipId: "rel-2",
+    });
+    expect(deliverCoachEvents).toHaveBeenCalledWith(["evt-left"]);
     // 28-coach-data-sharing-consent: client-initiated end (Leave Coach) records
     // source `leave_coach`, distinct from the trainer-initiated case above.
     expect(recordConsent).toHaveBeenCalledWith(

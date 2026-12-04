@@ -7,6 +7,11 @@ import {
   loadCoachPrefs,
   pushHeldGroup,
 } from "../../events/coachEvents";
+import {
+  deliverCoachEmails,
+  emailAvailable,
+  pendingEmailIds,
+} from "../../events/coachEmail";
 import type { SchedulerJob } from "../coachScheduler";
 import { PAGE_SIZES } from "./pageSizes";
 
@@ -24,11 +29,13 @@ import { PAGE_SIZES } from "./pageSizes";
 
 export const MAX_EVENTS = 1000;
 const PENDING_GRACE_MS = 60_000;
+/** The email sweep's share of the tick (about 100 throttled sends). */
+export const EMAIL_SWEEP_BUDGET_MS = 60_000;
 
 export const coachPushesJob: SchedulerJob = {
   name: "coach_pushes",
   cadence: "tick",
-  async run({ now, dispatcher }) {
+  async run({ now, dispatcher, deadline }) {
     const db = getDb();
     const pending = await db
       .select({ id: coachEvents.id, trainerId: coachEvents.trainerId })
@@ -68,7 +75,27 @@ export const coachPushesJob: SchedulerJob = {
     const pushed = await deliverCoachEvents(
       pending.filter((p) => !quiet.get(p.trainerId)).map((p) => p.id),
       dispatcher,
+      { deadline },
     );
+    // PER-201: emails a writer never delivered (or written where no email
+    // could go out). Quiet hours don't hold emails. Throttled sends get a
+    // fixed slice of the tick, and never pass the run's deadline (Inspector
+    // Brad #622); what doesn't fit stays pending for the next one.
+    const emailed = emailAvailable()
+      ? await deliverCoachEmails(
+          await pendingEmailIds(
+            new Date(now.getTime() - PENDING_GRACE_MS),
+            MAX_EVENTS,
+          ),
+          undefined,
+          {
+            deadline: Math.min(
+              Date.now() + EMAIL_SWEEP_BUDGET_MS,
+              deadline ?? Number.POSITIVE_INFINITY,
+            ),
+          },
+        )
+      : 0;
 
     // Release per coach: page through the coaches who have held pushes and
     // claim each one's events only once their window has ended, so coaches
@@ -125,6 +152,6 @@ export const coachPushesJob: SchedulerJob = {
       if (page.length < PAGE_SIZES.heldTrainers) break;
       after = page[page.length - 1]!.trainerId;
     }
-    return { pushed, released, groups };
+    return { pushed, released, groups, emailed };
   },
 };

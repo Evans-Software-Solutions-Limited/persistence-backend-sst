@@ -11,6 +11,7 @@ import type { DbOrTx } from "../../repositories/personalRecordsRepository";
 import { NotificationDispatcher } from "../../notifications/push/notificationDispatcher";
 import { hhmm } from "../forms/scheduleRepository";
 import { isQuietAt, safeTimeZone } from "../scheduler/zonedTime";
+import { EMAIL_PENDING, deliverCoachEmails } from "./coachEmail";
 import {
   COACH_PUSH_DEEP_LINK,
   DEFAULT_CHANNELS,
@@ -122,6 +123,40 @@ export function initialPushState(
   return isCoachQuiet(prefs, now) ? "held" : "pending";
 }
 
+/**
+ * Whether a path that pushes the coach its own way may push for `kind`
+ * (Inspector Brad #622): the coach's channel includes push. The leave and
+ * seat-limit paths keep their own notification types (the mobile inbox
+ * renders them, the seat one with its upgrade pointer) and ask this first.
+ * An unreadable setting keeps the push, as before this setting existed.
+ */
+export async function coachPushWanted(
+  trainerId: string,
+  kind: CoachEventKind,
+): Promise<boolean> {
+  try {
+    const channel = channelFor(await loadCoachPrefs(getDb(), trainerId), kind);
+    return channel === "push" || channel === "both";
+  } catch (err) {
+    console.warn(`[coach-events] channel check failed for ${trainerId}:`, err);
+    return true;
+  }
+}
+
+/**
+ * Whether a new event is emailed (PER-201): the coach's channel for the kind
+ * includes email and the client isn't muted. Quiet hours don't hold emails.
+ */
+export function wantsEmail(
+  kind: CoachEventKind,
+  alertMode: string,
+  prefs: Pick<CoachNotificationPrefs, "channels">,
+): boolean {
+  if (alertMode === "mute") return false;
+  const channel = channelFor(prefs, kind);
+  return channel === "email" || channel === "both";
+}
+
 async function alertModeFor(
   db: DbOrTx,
   trainerId: string,
@@ -143,10 +178,12 @@ async function alertModeFor(
 
 /**
  * Record one event. Returns its id when this call created it and it should be
- * pushed now (`pending`), so the caller can `deliverCoachEvents` after its
- * transaction commits; null otherwise (a duplicate, held, muted or in-app
- * only). A `pending` event the caller never delivers is swept up by the
- * scheduler.
+ * pushed now (`pending`) or emailed (PER-201: `payload.emailPending`), so the
+ * caller can `deliverCoachEvents` after its transaction commits; null
+ * otherwise (a duplicate, held, muted or in-app only). A `pending` push or
+ * email the caller never delivers is swept up by the scheduler. `noPush`
+ * leaves the email to the coach's channel: the path that pushed its own way
+ * sent no email.
  */
 export async function recordCoachEvent(
   db: DbOrTx,
@@ -165,6 +202,9 @@ export async function recordCoachEvent(
   const pushState = input.noPush
     ? "none"
     : initialPushState(input.kind, alertMode, prefs, now);
+  // Flagged even where this process can't send (the streak sweep has no
+  // email key): the coach scheduler's sweep sends it.
+  const email = wantsEmail(input.kind, alertMode, prefs);
   const inserted = await db
     .insert(coachEvents)
     .values({
@@ -174,7 +214,10 @@ export async function recordCoachEvent(
       kind: input.kind,
       entityType: input.entityType ?? null,
       entityId: input.entityId ?? null,
-      payload: input.payload ?? {},
+      payload: {
+        ...(input.payload ?? {}),
+        ...(email ? { [EMAIL_PENDING]: true } : {}),
+      },
       occurredAt: input.occurredAt ?? now,
       pushState,
       dedupeKey: input.dedupeKey,
@@ -184,7 +227,7 @@ export async function recordCoachEvent(
     .onConflictDoNothing()
     .returning({ id: coachEvents.id, pushState: coachEvents.pushState });
   const row = inserted[0];
-  return row && row.pushState === "pending" ? row.id : null;
+  return row && (row.pushState === "pending" || email) ? row.id : null;
 }
 
 /** The names pushes use: the client's name, else the coach's label. */
@@ -228,13 +271,32 @@ async function pushToCoach(
 
 /**
  * Push events that are `pending`: each is claimed (`pending` → `sent`) first,
- * so two callers never push the same event. Best-effort and never throws.
+ * so two callers never push the same event. Then emails those still marked
+ * `emailPending` (PER-201, claimed the same way). A scheduler job passes its
+ * run's `deadline`, so throttled emails stop before the Lambda does
+ * (Inspector Brad #622); what's left stays pending for the sweep.
+ * Best-effort and never throws. Returns the pushes sent.
  */
 export async function deliverCoachEvents(
   eventIds: string[],
   dispatcher: NotificationDispatcher = new NotificationDispatcher(),
+  email: {
+    deadline?: number;
+    mailer?: Parameters<typeof deliverCoachEmails>[1];
+  } = {},
 ): Promise<number> {
   if (eventIds.length === 0) return 0;
+  const pushed = await pushPending(eventIds, dispatcher);
+  await deliverCoachEmails(eventIds, email.mailer, {
+    deadline: email.deadline,
+  });
+  return pushed;
+}
+
+async function pushPending(
+  eventIds: string[],
+  dispatcher: NotificationDispatcher,
+): Promise<number> {
   try {
     const claimed = await getDb()
       .update(coachEvents)

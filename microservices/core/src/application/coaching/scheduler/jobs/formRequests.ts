@@ -55,7 +55,7 @@ const REMINDER_WINDOW_MS = 31 * 24 * HOUR_MS;
 export const missedFormsJob: SchedulerJob = {
   name: "missed_forms",
   cadence: "tick",
-  async run({ now, dispatcher }) {
+  async run({ now, dispatcher, deadline }) {
     const db = getDb();
     const due = await db
       .select({
@@ -116,7 +116,7 @@ export const missedFormsJob: SchedulerJob = {
       });
       if (eventId) events.push(eventId);
     }
-    await deliverCoachEvents(events, dispatcher);
+    await deliverCoachEvents(events, dispatcher, { deadline });
     return { missed };
   },
 };

@@ -17,6 +17,20 @@ vi.mock("../../../notifications/push/notificationDispatcher", () => ({
   }),
 }));
 
+// PER-201: the "Seat limit reached" coach event (its insert runs on PGlite in
+// coachEvents.integration.test.ts).
+const safeRecordSeatLimitReached = vi.fn(async () => {});
+vi.mock("../../../coaching/events/writers", () => ({
+  safeRecordSeatLimitReached: (...args: unknown[]) =>
+    safeRecordSeatLimitReached(...(args as [])),
+}));
+// Inspector Brad #622: the coach's channel gates the push (the real check
+// runs on PGlite in coachEvents.integration.test.ts).
+const coachPushWanted = vi.fn(async () => true);
+vi.mock("../../../coaching/events/coachEvents", () => ({
+  coachPushWanted: (...args: unknown[]) => coachPushWanted(...(args as [])),
+}));
+
 /**
  * Thenable query-builder mock. One `.select()` == one logical query and pops
  * the next queued row-set; every chain method returns the same builder and the
@@ -391,5 +405,19 @@ describe("notifyTrainerClientLimitReached (best-effort)", () => {
     await expect(
       notifyTrainerClientLimitReached("trainer-A", null),
     ).resolves.toBeUndefined();
+    // PER-201: the coach event is still written after a failed push.
+    expect(safeRecordSeatLimitReached).toHaveBeenCalledWith("trainer-A");
+  });
+
+  it("sends no push when the coach's channel leaves push out, but still writes the event", async () => {
+    const { notifyTrainerClientLimitReached } = await import("../trainerSeats");
+    coachPushWanted.mockResolvedValueOnce(false);
+    await notifyTrainerClientLimitReached("trainer-A", null);
+    expect(coachPushWanted).toHaveBeenCalledWith(
+      "trainer-A",
+      "seat_limit_reached",
+    );
+    expect(createAndDispatch).not.toHaveBeenCalled();
+    expect(safeRecordSeatLimitReached).toHaveBeenCalledWith("trainer-A");
   });
 });

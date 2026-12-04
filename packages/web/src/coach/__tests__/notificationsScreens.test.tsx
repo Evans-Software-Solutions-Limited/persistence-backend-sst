@@ -34,6 +34,29 @@ import {
 const focusOn = (el: HTMLElement) => act(() => el.focus());
 const blurOff = (el: HTMLElement) => act(() => el.blur());
 
+/** The C6b/C10e dropdowns (PER-201): a button and a listbox. */
+const CHANNEL_TEXT: Record<string, string> = {
+  push: "Notification",
+  email: "Email",
+  both: "Notification and email",
+  off: "Off",
+};
+const dropdown = (target: string | HTMLElement) =>
+  typeof target === "string" ? screen.getByLabelText(target) : target;
+/** Open a dropdown and choose the option named `text`. */
+function pickOption(target: string | HTMLElement, text: string) {
+  fireEvent.click(dropdown(target));
+  fireEvent.click(screen.getByRole("option", { name: text }));
+}
+function pickChannel(target: string | HTMLElement, channel: string) {
+  pickOption(target, CHANNEL_TEXT[channel]!);
+}
+/** A channel dropdown's value, as the API's code. */
+function channelOf(label: string): string {
+  const text = dropdown(label).textContent;
+  return Object.keys(CHANNEL_TEXT).find((k) => CHANNEL_TEXT[k] === text)!;
+}
+
 beforeEach(() => {
   localStorage.clear();
   setOnline(true);
@@ -96,14 +119,10 @@ describe("NotificationsContainer", () => {
     expect(screen.queryByText("Weekly check-in done")).toBeNull();
     expect(screen.getByText("Upper B done")).toBeTruthy();
     fireEvent.click(within(types).getByRole("button", { name: /^All/ }));
-    fireEvent.change(screen.getByLabelText("Client"), {
-      target: { value: `client:${TOM.id}` },
-    });
+    pickOption("Client", TOM.name);
     expect(screen.queryByRole("region", { name: "Sam Patel" })).toBeNull();
     expect(screen.getByRole("region", { name: "Tom Reid" })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("Client"), {
-      target: { value: "" },
-    });
+    pickOption("Client", "All clients");
     fireEvent.click(screen.getByRole("button", { name: "Latest" }));
     expect(screen.queryByRole("region")).toBeNull();
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
@@ -205,17 +224,86 @@ function renderSettings(notifications = fakeNotificationsApi()) {
 describe("NotificationSettingsContainer", () => {
   it("one dropdown per event, without email while it's unavailable", async () => {
     renderSettings();
-    const workout = (await screen.findByLabelText(
-      "Workout completed",
-    )) as HTMLSelectElement;
-    expect(workout.value).toBe("off");
-    expect([...workout.options].map((o) => o.text)).toEqual([
+    const workout = await screen.findByLabelText("Workout completed");
+    expect(channelOf("Workout completed")).toBe("off");
+    expect(workout.className).toContain("muted");
+    expect(workout.getAttribute("aria-haspopup")).toBe("listbox");
+    fireEvent.click(workout);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
       "Notification",
       "Off",
     ]);
+    expect(
+      screen.getByRole("option", { name: "Off" }).getAttribute("aria-selected"),
+    ).toBe("true");
     expect(screen.queryByText(/Emails still arrive/)).toBeNull();
     expect(screen.getByText("In your time zone (Europe/London).")).toBeTruthy();
     expect(screen.queryByLabelText("Session booked")).toBeNull();
+  });
+
+  it("lists the C6b events in the canvas's order (PER-201)", async () => {
+    renderSettings();
+    await screen.findByLabelText("Check-in submitted");
+    const labels = [...document.querySelectorAll(".nt-setlabel")]
+      .map((l) => l.textContent)
+      .filter((t) => t !== "Use quiet hours");
+    expect(labels).toEqual([
+      "Check-in submitted",
+      "Check-in overdue",
+      "Workout completed",
+      "Workout missed",
+      "New record",
+      "Progress photos added",
+      "Message",
+      "Form completed",
+      "Meal plan not opened for 3 days",
+      "Habit streak broken",
+      "Client joined or left",
+      "Seat limit reached",
+    ]);
+    expect(screen.queryByText("Behind on training")).toBeNull();
+    expect(screen.queryByText("Invite code expired")).toBeNull();
+    expect(screen.queryByText("Programme ending")).toBeNull();
+    expect(screen.getByText("You · settings")).toBeTruthy();
+    // The stored email channel shows, even while email is unavailable.
+    expect(channelOf("Seat limit reached")).toBe("email");
+  });
+
+  it("leaves out a row whose kinds the server doesn't know", async () => {
+    const s = notificationSettings();
+    const defaults = { ...s.defaults } as Record<string, string>;
+    delete defaults.habit_streak_broken;
+    delete defaults.client_left;
+    renderSettings(
+      fakeNotificationsApi({
+        settings: vi.fn().mockResolvedValue({ ...s, defaults }),
+      }),
+    );
+    await screen.findByLabelText("Check-in submitted");
+    expect(screen.queryByText("Habit streak broken")).toBeNull();
+    // "Client joined or left" stays, for the kind the server knows.
+    expect(screen.getByText("Client joined or left")).toBeTruthy();
+  });
+
+  it("Client joined or left saves both kinds", async () => {
+    const putSettings = vi
+      .fn()
+      .mockResolvedValue(notificationSettings({ revision: 3 }));
+    renderSettings(
+      fakeNotificationsApi({
+        settings: vi
+          .fn()
+          .mockResolvedValue(notificationSettings({ emailAvailable: true })),
+        putSettings,
+      }),
+    );
+    pickChannel(await screen.findByLabelText("Client joined or left"), "both");
+    await waitFor(() =>
+      expect(putSettings).toHaveBeenCalledWith({
+        channels: { client_accepted: "both", client_left: "both" },
+        expectedRevision: 2,
+      }),
+    );
   });
 
   it("shows email choices when the server offers them", async () => {
@@ -226,10 +314,13 @@ describe("NotificationSettingsContainer", () => {
           .mockResolvedValue(notificationSettings({ emailAvailable: true })),
       }),
     );
-    const sel = (await screen.findByLabelText(
-      "New record",
-    )) as HTMLSelectElement;
-    expect(sel.options).toHaveLength(4);
+    fireEvent.click(await screen.findByLabelText("New record"));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Notification",
+      "Email",
+      "Notification and email",
+      "Off",
+    ]);
     expect(screen.getByText(/Emails still arrive/)).toBeTruthy();
   });
 
@@ -245,20 +336,14 @@ describe("NotificationSettingsContainer", () => {
       putSettings: vi.fn().mockResolvedValue(saved),
     });
     renderSettings(n);
-    fireEvent.change(await screen.findByLabelText("Workout completed"), {
-      target: { value: "push" },
-    });
+    pickChannel(await screen.findByLabelText("Workout completed"), "push");
     await waitFor(() =>
       expect(n.putSettings).toHaveBeenCalledWith({
         channels: { workout_completed: "push" },
         expectedRevision: 2,
       }),
     );
-    await waitFor(() =>
-      expect(
-        (screen.getByLabelText("Workout completed") as HTMLSelectElement).value,
-      ).toBe("push"),
-    );
+    await waitFor(() => expect(channelOf("Workout completed")).toBe("push"));
   });
 
   it("turning quiet hours on sends the suggested window", async () => {
@@ -338,17 +423,13 @@ describe("NotificationSettingsContainer", () => {
         ),
     });
     renderSettings(n);
-    fireEvent.change(await screen.findByLabelText("Workout completed"), {
-      target: { value: "push" },
-    });
+    pickChannel(await screen.findByLabelText("Workout completed"), "push");
     expect(
       await screen.findByText(
         "Updated on another device. You're seeing the latest.",
       ),
     ).toBeTruthy();
-    expect(
-      (screen.getByLabelText("New record") as HTMLSelectElement).value,
-    ).toBe("off");
+    expect(channelOf("New record")).toBe("off");
   });
 
   it("a server 400 about quiet hours lands on the field", async () => {
@@ -383,17 +464,13 @@ describe("NotificationSettingsContainer", () => {
         .mockRejectedValueOnce(apiError(500, null)),
     });
     renderSettings(n);
-    fireEvent.change(await screen.findByLabelText("New record"), {
-      target: { value: "off" },
-    });
+    pickChannel(await screen.findByLabelText("New record"), "off");
     expect(
       await screen.findByText(
         "You're offline. Settings change when you're back online.",
       ),
     ).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("New record"), {
-      target: { value: "off" },
-    });
+    pickChannel("New record", "off");
     expect(
       await screen.findByText("We couldn't save that change."),
     ).toBeTruthy();
@@ -524,9 +601,7 @@ describe("offline with data already loaded", () => {
         .mockRejectedValue(apiError(409, { code: "revision_conflict" })),
     });
     renderSettings(n);
-    fireEvent.change(await screen.findByLabelText("New record"), {
-      target: { value: "off" },
-    });
+    pickChannel(await screen.findByLabelText("New record"), "off");
     expect(
       await screen.findByText(
         "Updated on another device. You're seeing the latest.",
@@ -605,16 +680,14 @@ describe("Inspector Brad #578", () => {
       ),
     });
     renderSettings(n);
-    fireEvent.change(await screen.findByLabelText("New record"), {
-      target: { value: "off" },
-    });
+    pickChannel(await screen.findByLabelText("New record"), "off");
     await waitFor(() => expect(n.putSettings).toHaveBeenCalledTimes(1));
     const until = screen.getByLabelText("Until") as HTMLInputElement;
     expect(until.disabled).toBe(false);
     focusOn(until);
     fireEvent.change(until, { target: { value: "06:30" } });
     expect(
-      (screen.getByLabelText("New record") as HTMLSelectElement).disabled,
+      (screen.getByLabelText("New record") as HTMLButtonElement).disabled,
     ).toBe(false);
     await act(async () => finish(notificationSettings({ revision: 3 })));
     // The time typed during the save is still there.
@@ -629,8 +702,8 @@ describe("Inspector Brad #578", () => {
     renderSettings(fakeNotificationsApi({ putSettings }));
     const record = await screen.findByLabelText("New record");
     const workout = screen.getByLabelText("Workout completed");
-    fireEvent.change(record, { target: { value: "off" } });
-    fireEvent.change(workout, { target: { value: "push" } });
+    pickChannel(record, "off");
+    pickChannel(workout, "push");
     await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
     expect(putSettings.mock.calls[0]![0].expectedRevision).toBe(2);
     expect(putSettings.mock.calls[1]![0].expectedRevision).toBe(3);
@@ -732,9 +805,7 @@ describe("Inspector Brad #578", () => {
     expect(
       await screen.findByText("Start and end need to be different times."),
     ).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("New record"), {
-      target: { value: "off" },
-    });
+    pickChannel("New record", "off");
     await waitFor(() =>
       expect(n.putSettings).toHaveBeenCalledWith({
         channels: { record_hit: "off" },
@@ -831,13 +902,9 @@ describe("Inspector Brad #578", () => {
     const until = (await screen.findByLabelText("Until")) as HTMLInputElement;
     focusOn(until);
     fireEvent.change(until, { target: { value: "05:45" } });
-    fireEvent.change(screen.getByLabelText("Workout completed"), {
-      target: { value: "push" },
-    });
+    pickChannel("Workout completed", "push");
     expect(await screen.findByText(/Updated on another device/)).toBeTruthy();
-    expect(
-      (screen.getByLabelText("New record") as HTMLSelectElement).value,
-    ).toBe("off");
+    expect(channelOf("New record")).toBe("off");
     expect(until.value).toBe("05:45");
   });
 
@@ -864,9 +931,7 @@ describe("Inspector Brad #578", () => {
     expect(
       await screen.findByText("Start and end need to be different times."),
     ).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("New record"), {
-      target: { value: "off" },
-    });
+    pickChannel("New record", "off");
     await waitFor(() => expect(until.value).toBe("07:00"));
     expect(
       screen.queryByText("Start and end need to be different times."),
@@ -954,12 +1019,12 @@ describe("Inspector Brad #578", () => {
     renderSettings(fakeNotificationsApi({ putSettings }));
     const record = (await screen.findByLabelText(
       "New record",
-    )) as HTMLSelectElement;
+    )) as HTMLButtonElement;
     const checkIn = screen.getByLabelText(
       "Check-in submitted",
-    ) as HTMLSelectElement;
-    fireEvent.change(record, { target: { value: "off" } });
-    fireEvent.change(checkIn, { target: { value: "off" } });
+    ) as HTMLButtonElement;
+    pickChannel(record, "off");
+    pickChannel(checkIn, "off");
     await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
     const first = notificationSettings({
       revision: 3,
@@ -967,7 +1032,7 @@ describe("Inspector Brad #578", () => {
     });
     await act(async () => saves[0]!(first));
     // The first save landing doesn't put Check-in back while its save waits.
-    expect(checkIn.value).toBe("off");
+    expect(channelOf("Check-in submitted")).toBe("off");
     await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
     expect(putSettings.mock.calls[1]![0]).toEqual({
       channels: { check_in_completed: "off" },
@@ -985,8 +1050,8 @@ describe("Inspector Brad #578", () => {
         }),
       ),
     );
-    expect(checkIn.value).toBe("off");
-    expect(record.value).toBe("off");
+    expect(channelOf("Check-in submitted")).toBe("off");
+    expect(channelOf("New record")).toBe("off");
   });
 
   it("a queued quiet-hours edit survives an earlier save landing; the toggle then sends it", async () => {
@@ -997,9 +1062,7 @@ describe("Inspector Brad #578", () => {
         putSettings,
       }),
     );
-    fireEvent.change(await screen.findByLabelText("New record"), {
-      target: { value: "off" },
-    });
+    pickChannel(await screen.findByLabelText("New record"), "off");
     await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
     const from = screen.getByLabelText("From") as HTMLInputElement;
     focusOn(from);
@@ -1094,20 +1157,16 @@ describe("Inspector Brad #578", () => {
     renderSettings(fakeNotificationsApi({ putSettings }));
     const record = (await screen.findByLabelText(
       "New record",
-    )) as HTMLSelectElement;
-    fireEvent.change(record, { target: { value: "off" } });
-    fireEvent.change(screen.getByLabelText("Check-in submitted"), {
-      target: { value: "off" },
-    });
+    )) as HTMLButtonElement;
+    pickChannel(record, "off");
+    pickChannel("Check-in submitted", "off");
     await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
     expect(putSettings.mock.calls[1]![0]).toEqual({
       channels: { check_in_completed: "off" },
       expectedRevision: 2,
     });
-    await waitFor(() => expect(record.value).toBe("push"));
-    expect(
-      (screen.getByLabelText("Check-in submitted") as HTMLSelectElement).value,
-    ).toBe("off");
+    await waitFor(() => expect(channelOf("New record")).toBe("push"));
+    expect(channelOf("Check-in submitted")).toBe("off");
   });
 
   // Round 6: messages survive queued jobs; a failure never wipes a newer choice.
@@ -1128,12 +1187,8 @@ describe("Inspector Brad #578", () => {
   it("a 409 on the first of two queued saves keeps its notice after the queue drains", async () => {
     const { calls, putSettings } = controlledPut();
     renderSettings(fakeNotificationsApi({ putSettings }));
-    fireEvent.change(await screen.findByLabelText("New record"), {
-      target: { value: "off" },
-    });
-    fireEvent.change(screen.getByLabelText("Check-in submitted"), {
-      target: { value: "off" },
-    });
+    pickChannel(await screen.findByLabelText("New record"), "off");
+    pickChannel("Check-in submitted", "off");
     await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
     const current = notificationSettings({ revision: 9 });
     await act(async () =>
@@ -1143,11 +1198,7 @@ describe("Inspector Brad #578", () => {
     await act(async () =>
       calls[1]!.resolve(notificationSettings({ revision: 10 })),
     );
-    await waitFor(() =>
-      expect(
-        (screen.getByLabelText("New record") as HTMLSelectElement).value,
-      ).toBe("push"),
-    );
+    await waitFor(() => expect(channelOf("New record")).toBe("push"));
     expect(screen.getByText(/Updated on another device/)).toBeTruthy();
   });
 
@@ -1163,9 +1214,9 @@ describe("Inspector Brad #578", () => {
     );
     const record = (await screen.findByLabelText(
       "New record",
-    )) as HTMLSelectElement;
-    fireEvent.change(record, { target: { value: "off" } });
-    fireEvent.change(record, { target: { value: "email" } });
+    )) as HTMLButtonElement;
+    pickChannel(record, "off");
+    pickChannel(record, "email");
     await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
     await act(async () => calls[0]!.reject(apiError(500, null)));
     await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
@@ -1182,7 +1233,7 @@ describe("Inspector Brad #578", () => {
         }),
       ),
     );
-    await waitFor(() => expect(record.value).toBe("email"));
+    await waitFor(() => expect(channelOf("New record")).toBe("email"));
     expect(screen.getByText("We couldn't save that change.")).toBeTruthy();
   });
 
@@ -1198,14 +1249,14 @@ describe("Inspector Brad #578", () => {
     );
     const record = (await screen.findByLabelText(
       "New record",
-    )) as HTMLSelectElement;
-    fireEvent.change(record, { target: { value: "off" } });
+    )) as HTMLButtonElement;
+    pickChannel(record, "off");
     await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(1));
     expect(putSettings.mock.calls[0]![0]).toEqual({
       channels: { record_hit: "off" },
       expectedRevision: 2,
     });
-    fireEvent.change(record, { target: { value: "email" } });
+    pickChannel(record, "email");
     await act(async () => calls[0]!.reject(apiError(500, null)));
     await waitFor(() => expect(putSettings).toHaveBeenCalledTimes(2));
     expect(putSettings.mock.calls[1]![0]).toEqual({
@@ -1331,5 +1382,122 @@ describe("Today's Queue | Calendar tabs", () => {
     expect(screen.getByRole("heading", { name: "Today" })).toBeTruthy();
     fireEvent.click(calendar);
     await waitFor(() => expect(currentPath()).toBe("/coach/today/calendar"));
+  });
+});
+
+// ─── PER-201: C10e and C6b fidelity ─────────────────────────────────────────
+
+describe("C10e and C6b match the canvas (PER-201)", () => {
+  it("rows carry type icons and pills carry an icon beside the word", async () => {
+    renderFeed(withFeed());
+    const sam = await screen.findByRole("region", { name: "Sam Patel" });
+    const icons = [...sam.querySelectorAll(".nt-ricon")].map(
+      (i) => (i as HTMLElement).dataset.icon,
+    );
+    expect(icons).toEqual(["checkin", "workout"]);
+    const trained = within(sam).getByText("Trained");
+    expect(trained.className).toContain("pl ok");
+    expect(trained.querySelector("svg")).toBeTruthy();
+    const tom = screen.getByRole("region", { name: "Tom Reid" });
+    const outstanding = within(tom).getByText("Outstanding");
+    expect(outstanding.className).toContain("pl warn");
+    expect(outstanding.querySelector("circle")).toBeTruthy();
+    // An action replaces the pill: a new check-in offers Review only.
+    expect(within(sam).getByRole("link", { name: "Review" })).toBeTruthy();
+    expect(within(sam).queryByText("Done")).toBeNull();
+  });
+
+  it("Open client is violet and Mark read grey", async () => {
+    renderFeed(withFeed());
+    const sam = await screen.findByRole("region", { name: "Sam Patel" });
+    expect(
+      within(sam).getByRole("link", { name: "Open client" }).className,
+    ).toBe("lk");
+    expect(
+      within(sam).getByRole("button", { name: "Mark Sam Patel read" })
+        .className,
+    ).toContain("lk quiet");
+  });
+
+  it("type chips are All, Check-ins, Forms, Workouts; the client filter is the canvas dropdown", async () => {
+    renderFeed(withFeed());
+    const types = await screen.findByRole("group", { name: "Type" });
+    expect(
+      within(types)
+        .getAllByRole("button")
+        .map((b) => b.textContent?.replace(/\d+/g, "").trim()),
+    ).toEqual(["All", "Check-ins", "Forms", "Workouts"]);
+    const who = screen.getByRole("combobox", { name: "Client" });
+    expect(who.textContent).toBe("All clients");
+    expect(who.querySelectorAll("svg")).toHaveLength(2);
+    expect(document.querySelector("select")).toBeNull();
+  });
+
+  it("the dropdown works from the keyboard and closes on a click outside", async () => {
+    renderFeed(withFeed());
+    const who = await screen.findByRole("combobox", { name: "Client" });
+    fireEvent.keyDown(who, { key: "ArrowDown" });
+    expect(who.getAttribute("aria-expanded")).toBe("true");
+    expect(who.getAttribute("aria-activedescendant")).toBe("nt-who-opt-0");
+    fireEvent.keyDown(who, { key: "End" });
+    fireEvent.keyDown(who, { key: "ArrowDown" });
+    expect(who.getAttribute("aria-activedescendant")).toBe("nt-who-opt-3");
+    fireEvent.keyDown(who, { key: "Home" });
+    fireEvent.keyDown(who, { key: "ArrowUp" });
+    fireEvent.keyDown(who, { key: "ArrowDown" });
+    fireEvent.keyDown(who, { key: "x" });
+    fireEvent.keyDown(who, { key: "Enter" });
+    expect(who.getAttribute("aria-expanded")).toBe("false");
+    expect(who.textContent).toBe("Lena Ortiz");
+    // Escape closes without choosing.
+    fireEvent.keyDown(who, { key: "Enter" });
+    fireEvent.keyDown(who, { key: "ArrowDown" });
+    fireEvent.keyDown(who, { key: "Escape" });
+    expect(who.getAttribute("aria-expanded")).toBe("false");
+    expect(who.textContent).toBe("Lena Ortiz");
+    // A key that opens nothing while closed.
+    fireEvent.keyDown(who, { key: "a" });
+    expect(who.getAttribute("aria-expanded")).toBe("false");
+    // Clicking the button again closes it; a click outside closes it.
+    fireEvent.click(who);
+    fireEvent.click(who);
+    expect(who.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(who);
+    const option = screen.getByRole("option", { name: "Tom Reid" });
+    fireEvent.mouseEnter(option);
+    fireEvent.mouseDown(option);
+    expect(who.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.mouseDown(document.body);
+    expect(who.getAttribute("aria-expanded")).toBe("false");
+    // Choosing the current value changes nothing.
+    fireEvent.click(who);
+    fireEvent.keyDown(who, { key: " " });
+    expect(who.textContent).toBe("Lena Ortiz");
+    fireEvent.click(who);
+    fireEvent.keyDown(who, { key: "Tab" });
+    expect(who.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("settings: You · settings eyebrow, styled dropdowns, quiet hours copy", async () => {
+    renderSettings(
+      fakeNotificationsApi({
+        settings: vi.fn().mockResolvedValue(
+          notificationSettings({
+            emailAvailable: true,
+            quietHours: { enabled: true, from: "21:00", until: "07:00" },
+          }),
+        ),
+      }),
+    );
+    expect(await screen.findByText("You · settings")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Notifications wait until quiet hours end. Emails still arrive.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByLabelText("From")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Settings tab" })).toBeTruthy();
+    expect(document.querySelector("select")).toBeNull();
+    expect(screen.getAllByRole("combobox")).toHaveLength(12);
   });
 });
