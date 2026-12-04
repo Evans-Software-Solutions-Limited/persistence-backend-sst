@@ -66,6 +66,24 @@ vi.mock("../../../adherence/coachAdherence", () => ({
     rosterAdherenceByArea(trainerId, clientIds),
 }));
 
+// PER-188: the check-in line comes from rosterCheckIns (covered by
+// coaching/forms tests); pinned here to prove it is merged by client id.
+const rosterCheckIns = vi.fn<
+  (
+    trainerId: string,
+    clients: { clientId: string; relationshipId: string }[],
+  ) => Promise<Map<string, unknown>>
+>(
+  async () =>
+    new Map([["c1", { state: "toReview", at: "2026-11-29T09:00:00.000Z" }]]),
+);
+vi.mock("../../../coaching/forms/rosterCheckIns", () => ({
+  rosterCheckIns: (
+    trainerId: string,
+    clients: { clientId: string; relationshipId: string }[],
+  ) => rosterCheckIns(trainerId, clients),
+}));
+
 describe("trainersClientsListHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -73,6 +91,7 @@ describe("trainersClientsListHandler", () => {
     mocks.getClients.mockResolvedValue([
       {
         id: "c1",
+        relationshipId: "r1",
         name: "Al Pha",
         adherence: 40,
         band: "atRisk",
@@ -80,6 +99,7 @@ describe("trainersClientsListHandler", () => {
       },
       {
         id: "c2",
+        relationshipId: "r2",
         name: "Be Ta",
         adherence: null,
         band: null,
@@ -129,6 +149,7 @@ describe("trainersClientsListHandler", () => {
     // active clients are asked for, and a pending client gets null.
     expect(body.data[0]).toEqual({
       id: "c1",
+      relationshipId: "r1",
       name: "Al Pha",
       adherence: 40,
       band: "atRisk",
@@ -141,8 +162,15 @@ describe("trainersClientsListHandler", () => {
           state: "behind",
         },
       },
+      checkIn: { state: "toReview", at: "2026-11-29T09:00:00.000Z" },
     });
     expect(body.data[1].adherenceByArea).toBeNull();
+    // PER-188: check-ins are asked for active clients on their current
+    // relationship only; a pending client gets null.
+    expect(body.data[1].checkIn).toBeNull();
+    expect(rosterCheckIns).toHaveBeenCalledWith("trainer-id", [
+      { clientId: "c1", relationshipId: "r1" },
+    ]);
     expect(rosterAdherenceByArea).toHaveBeenCalledWith("trainer-id", ["c1"]);
     // PER-108: invited profiles ride alongside as a sibling field.
     expect(body.invited).toEqual([

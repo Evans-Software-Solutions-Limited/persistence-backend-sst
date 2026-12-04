@@ -128,7 +128,12 @@ import {
 } from "../../account/accountDeletionPlan";
 import contract from "./fixtures/contract-1.2.0.json";
 
-const WITH_ADHERENCE = ROSTER.map((c) => ({ ...c, adherenceByArea: null }));
+// PER-188 adds `checkIn` beside it (null: no active relationship here).
+const WITH_ADHERENCE = ROSTER.map((c) => ({
+  ...c,
+  adherenceByArea: null,
+  checkIn: null,
+}));
 
 const MIGRATIONS = "../../../../../../supabase/migrations/";
 const ROLLBACKS = "../../../../../../supabase/rollbacks/";
