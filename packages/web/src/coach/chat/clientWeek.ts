@@ -86,7 +86,8 @@ export function latestCheckIn(
     if (!CHECK_IN_TRIGGERS.has(r.trigger)) continue;
     const at = Date.parse(r.submittedAt);
     // Newest first: the first check-in decides; an older one never shows.
-    return Number.isFinite(at) && at >= from && at <= now + 60_000 ? r : null;
+    // A future time (the coach's clock behind the server's) still counts.
+    return Number.isFinite(at) && at >= from ? r : null;
   }
   return null;
 }

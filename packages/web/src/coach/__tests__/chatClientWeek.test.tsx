@@ -109,6 +109,15 @@ describe("latestCheckIn (Inspector Brad, PR #626)", () => {
     expect(latestCheckIn([exit], NOW)).toBeNull();
   });
 
+  it("a check-in stamped a few minutes ahead (coach's clock behind) still counts", () => {
+    const ahead = painResponse(sore, {
+      submittedAt: new Date(NOW + 5 * 60_000).toISOString(),
+    });
+    expect(latestCheckIn([ahead], NOW)).toBe(ahead);
+    const rows = weekRows(client(), null, latestCheckIn([ahead], NOW), NOW);
+    expect(rows.some((r) => r.value === "“knee a bit sore”")).toBe(true);
+  });
+
   it("an old check-in is not this week's news, and hides older ones too", () => {
     const old = painResponse(sore, { submittedAt: ago(8) });
     const older = painResponse(sore, { id: "older", submittedAt: ago(20) });
