@@ -10,7 +10,11 @@ import {
   renderWithTheme,
 } from "../../../../__tests__/test-utils";
 import { useUserMode } from "@/state/user-mode";
-import { ScreenBackground, screenBackgroundLayout } from "../ScreenBackground";
+import {
+  ScreenBackground,
+  authScreenLayout,
+  screenBackgroundLayout,
+} from "../ScreenBackground";
 
 /**
  * PER-167: the one shared screen background. Navigators wrap every screen in
@@ -130,6 +134,46 @@ describe("screenBackgroundLayout", () => {
       screenBackgroundLayout("athlete")({ children: <Text>Welcome</Text> }),
     );
     expectOneVisibleGlow(view, "athlete");
+  });
+});
+
+describe("authScreenLayout ((auth) group)", () => {
+  const screen = (name: string) =>
+    authScreenLayout({
+      route: { name },
+      children: <Text>{name}</Text>,
+    });
+
+  it("keeps the signed-out screens cyan even if coach mode lingers", () => {
+    useUserMode.setState({ mode: "coach", isTrainerEligible: true });
+    for (const name of [
+      "sign-in",
+      "sign-up",
+      "forgot-password",
+      "set-new-password",
+    ]) {
+      const view = renderWithTheme(screen(name));
+      expectOneVisibleGlow(view, "athlete");
+      view.unmount();
+    }
+  });
+
+  it("gives a signed-in coach the violet glow on subscription-selection and success", () => {
+    useUserMode.setState({ mode: "coach", isTrainerEligible: true });
+    for (const name of ["subscription-selection", "success"]) {
+      const view = renderWithTheme(screen(name));
+      expect(view.getByText(name)).toBeTruthy();
+      expectOneVisibleGlow(view, "coach");
+      view.unmount();
+    }
+  });
+
+  it("keeps subscription-selection cyan for an athlete", () => {
+    useUserMode.setState({ mode: "athlete" });
+    expectOneVisibleGlow(
+      renderWithTheme(screen("subscription-selection")),
+      "athlete",
+    );
   });
 });
 

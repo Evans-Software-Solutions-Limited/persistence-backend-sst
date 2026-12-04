@@ -80,4 +80,38 @@ export function screenBackgroundLayout(tone?: ScreenGlowTone) {
   };
 }
 
+/**
+ * Routes in the (auth) group that only a signed-out user sees (or a recovery
+ * session completing a reset). They're always athlete cyan: the user mode can
+ * still read "coach" from the previous session.
+ */
+export const SIGNED_OUT_AUTH_ROUTES: ReadonlySet<string> = new Set([
+  "sign-in",
+  "sign-up",
+  "forgot-password",
+  "set-new-password",
+]);
+
+/**
+ * `screenLayout` for the (auth) group. The signed-out screens are fixed to
+ * athlete; subscription-selection and success are also reached by a
+ * signed-in user (the drawer's Manage subscription, the upgrade gates), so
+ * they follow the mode: violet for a coach.
+ */
+export function authScreenLayout({
+  route,
+  children,
+}: {
+  route: { name: string };
+  children: ReactElement;
+}): ReactElement {
+  return (
+    <ScreenBackground
+      tone={SIGNED_OUT_AUTH_ROUTES.has(route.name) ? "athlete" : undefined}
+    >
+      {children}
+    </ScreenBackground>
+  );
+}
+
 const styles = StyleSheet.create({ fill: { flex: 1 } });
