@@ -1,9 +1,15 @@
 import { useCallback, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";
-import { rescaleAiFoodItem, sumKeptAiItemsKcal } from "@/domain/services";
+import {
+  foodOwnServing,
+  isPer100Unit,
+  rescaleAiFoodItem,
+  scaleFoodMacros,
+  sumKeptAiItemsKcal,
+} from "@/domain/services";
 import { loggedAtNoonUtc } from "@/shared/utils";
 import { useFuelSheets } from "@/state/fuel-sheets";
-import type { AiEstimate, MealSlot } from "@/domain/models/nutrition";
+import type { AiEstimate, Food, MealSlot } from "@/domain/models/nutrition";
 import type { AiDraftItem } from "@/ui/presenters/AiDraftConfirmPresenter";
 import { useLogEntry } from "./useLogEntry";
 
@@ -22,25 +28,58 @@ import { useLogEntry } from "./useLogEntry";
  * Each entry is flagged `aiEstimated: true` with the item's own
  * `aiConfidence`, so AI-estimated rows stay distinguishable from manual ones.
  *
+ * PER-175 (canvas N2b): every food the AI found starts in the draft, "check
+ * this" ones too (the button reads "Log 3 · 498 kcal"). There is no checkbox:
+ * a portion typed down to 0 drops the food from the log. "Add missing" appends
+ * a food picked from search (`addFood`); it logs as that food (`foodId`), not
+ * as an AI estimate.
+ *
  * Implements: specs/13-nutrition-tracking/design.md § Revised 2026-07-03
  *             › Mobile flow (SnapAISheet)
  */
 
-const CONFIDENCE_AUTO_TICK_THRESHOLD = 0.7;
-
 export function draftItemsFromEstimate(estimate: AiEstimate): AiDraftItem[] {
-  return estimate.foods.map((f) => ({
-    ...f,
-    on: f.confidence >= CONFIDENCE_AUTO_TICK_THRESHOLD,
-  }));
+  return estimate.foods.map((f) => ({ ...f, on: f.estimatedGrams > 0 }));
+}
+
+/**
+ * A food picked through "Add missing", as a draft row at the food's own
+ * serving (PER-100: the serving the search row showed). The portion is in the
+ * food's own unit ("g", "ml", or e.g. "slice"), and `quantity` is the number of
+ * the food's macro bases that portion holds — the `servings` the log stores —
+ * so typing a new portion rescales both through `rescaleAiFoodItem`.
+ */
+export function draftItemFromFood(food: Food): AiDraftItem {
+  const hasSize = food.servingSize > 0;
+  const size = hasSize ? food.servingSize : 100;
+  const multiplier = foodOwnServing(food).multiplier;
+  const massOrVolume = isPer100Unit(food.servingUnit);
+  const unit = massOrVolume
+    ? food.servingUnit.trim().toLowerCase()
+    : hasSize
+      ? food.servingUnit.trim()
+      : "g";
+  return {
+    name: food.name,
+    quantity: multiplier,
+    unit,
+    estimatedGrams: +(size * multiplier).toFixed(2),
+    ...scaleFoodMacros(food, multiplier),
+    confidence: 1,
+    on: true,
+    foodId: food.id,
+    portionUnit: unit,
+  };
 }
 
 export type UseAiDraftItems = {
   items: AiDraftItem[];
   setItems: (items: AiDraftItem[]) => void;
   totalKcal: number;
-  onToggleItem: (index: number) => void;
+  /** Type a portion; 0 drops the item from the log. */
   onEditGrams: (index: number, grams: number) => void;
+  /** "Add missing": append a food picked from search. */
+  addFood: (food: Food) => void;
   /** True while a confirm is in flight — thread into the Add button's
    * `disabled` so a double-tap can't log the draft twice. */
   confirming: boolean;
@@ -74,10 +113,10 @@ export function useAiDraftItems(): UseAiDraftItems {
     setItemsState(next);
   }, []);
 
-  const onToggleItem = useCallback((index: number) => {
-    setItemsState((prev) =>
-      prev.map((it, i) => (i === index ? { ...it, on: !it.on } : it)),
-    );
+  const addFood = useCallback((food: Food) => {
+    const item = draftItemFromFood(food);
+    originalsRef.current = [...originalsRef.current, item];
+    setItemsState((prev) => [...prev, item]);
   }, []);
 
   const onEditGrams = useCallback((index: number, grams: number) => {
@@ -85,7 +124,8 @@ export function useAiDraftItems(): UseAiDraftItems {
       prev.map((it, i) => {
         if (i !== index) return it;
         const basis = originalsRef.current[index] ?? it;
-        return { ...rescaleAiFoodItem(basis, grams), on: it.on };
+        const next = rescaleAiFoodItem(basis, grams);
+        return { ...next, on: next.estimatedGrams > 0 };
       }),
     );
   }, []);
@@ -103,6 +143,17 @@ export function useAiDraftItems(): UseAiDraftItems {
         );
         const loggedAt = loggedAtNoonUtc(activeDate);
         for (const item of kept) {
+          if (item.foodId) {
+            // Picked from search: log the food itself; the server derives
+            // the macros from it, as for any searched food.
+            await logEntry.mutate({
+              foodId: item.foodId,
+              mealSlot: slot,
+              servings: item.quantity,
+              loggedAt,
+            });
+            continue;
+          }
           await logEntry.mutate({
             mealSlot: slot,
             servings: 1,
@@ -131,8 +182,8 @@ export function useAiDraftItems(): UseAiDraftItems {
     items,
     setItems,
     totalKcal: sumKeptAiItemsKcal(items),
-    onToggleItem,
     onEditGrams,
+    addFood,
     confirming,
     confirm,
   };

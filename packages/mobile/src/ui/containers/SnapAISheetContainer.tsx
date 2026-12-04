@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useFuelSheets, type SnapPhoto } from "@/state/fuel-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
 import {
   draftItemsFromEstimate,
   useAiDraftItems,
@@ -13,7 +14,7 @@ import {
   SNAP_PHOTO_UNREADABLE,
   type SnapCaptureResult,
 } from "@/ui/hooks/useSnapPhotoCapture";
-import type { MealSlot } from "@/domain/models/nutrition";
+import type { Food, MealSlot } from "@/domain/models/nutrition";
 import {
   SnapAISheetPresenter,
   type SnapStage,
@@ -35,6 +36,11 @@ import {
  * Every open, close and estimate call bumps a request id; a response whose id
  * is no longer current is dropped, so a late estimate for an earlier photo can
  * never fill the confirm list for a later one (Inspector Brad, #608).
+ *
+ * PER-175 (canvas N2b): "Add missing" opens food search inside this sheet
+ * (the `search` stage, the same `useSearchFoods` Quick add uses). A picked
+ * food joins the same draft (`addFood`) and the sheet returns to the review
+ * rows, so it logs with the rest on "Log N · X kcal".
  *
  * Online-only: the AI call never enters the sync queue. The callers
  * (useMealQuickActions / QuickAddSheetContainer) gate the camera on online +
@@ -71,6 +77,9 @@ export function SnapAISheetContainer() {
   const [stage, setStage] = useState<SnapStage>("recognizing");
   const [slot, setSlot] = useState<MealSlot>(slotFromStore);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // "Add missing" search (PER-175).
+  const [query, setQuery] = useState("");
+  const search = useSearchFoods(query);
   // Retained so "Retry" can re-send the same photo without recapturing.
   const lastPhotoRef = useRef<SnapPhoto | null>(null);
   // One in-sheet choice at a time.
@@ -118,6 +127,7 @@ export function SnapAISheetContainer() {
     requestIdRef.current += 1;
     if (!visible) return;
     setItems([]);
+    setQuery("");
     setSlot(slotFromStore);
     setErrorMessage(null);
     lastPhotoRef.current = null;
@@ -195,6 +205,22 @@ export function SnapAISheetContainer() {
     void runEstimate(last, slot);
   }, [onChooseAnother, runEstimate, slot]);
 
+  const onAddMissing = useCallback(() => {
+    setQuery("");
+    setStage("search");
+  }, []);
+
+  const { addFood } = draft;
+  const onPickFood = useCallback(
+    (food: Food) => {
+      addFood(food);
+      setStage("confirm");
+    },
+    [addFood],
+  );
+
+  const onCloseSearch = useCallback(() => setStage("confirm"), []);
+
   const { confirm } = draft;
   const onConfirm = useCallback(async () => {
     const count = await confirm(slot);
@@ -219,7 +245,6 @@ export function SnapAISheetContainer() {
         void captureInSheet(() => captureSnapPhoto("library"))
       }
       items={draft.items}
-      onToggleItem={draft.onToggleItem}
       onEditGrams={draft.onEditGrams}
       totalKcal={draft.totalKcal}
       slot={slot}
@@ -229,6 +254,13 @@ export function SnapAISheetContainer() {
       errorMessage={errorMessage}
       onRetry={onRetry}
       onChooseAnother={() => void onChooseAnother()}
+      onAddMissing={onAddMissing}
+      query={query}
+      onQueryChange={setQuery}
+      results={search.results}
+      isSearching={search.isSearching}
+      onPickFood={onPickFood}
+      onCloseSearch={onCloseSearch}
     />
   );
 }

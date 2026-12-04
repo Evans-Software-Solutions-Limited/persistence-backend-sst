@@ -111,7 +111,6 @@ export type QuickAddSheetProps = {
   onSubmitDescribe: () => void;
   // Describe confirm stage (shared <AiDraftConfirmPresenter>)
   describeItems: readonly AiDraftItem[];
-  onToggleDescribeItem: (index: number) => void;
   onEditDescribeGrams: (index: number, grams: number) => void;
   describeTotalKcal: number;
   describeAdded: boolean;
@@ -820,7 +819,6 @@ function DescribeStage(props: QuickAddSheetProps) {
 function DescribeConfirmStage(props: QuickAddSheetProps) {
   const {
     describeItems,
-    onToggleDescribeItem,
     onEditDescribeGrams,
     describeTotalKcal,
     slot,
@@ -832,7 +830,6 @@ function DescribeConfirmStage(props: QuickAddSheetProps) {
   return (
     <AiDraftConfirmPresenter
       items={describeItems}
-      onToggleItem={onToggleDescribeItem}
       onEditGrams={onEditDescribeGrams}
       totalKcal={describeTotalKcal}
       slot={slot}
@@ -840,6 +837,7 @@ function DescribeConfirmStage(props: QuickAddSheetProps) {
       onConfirm={onConfirmDescribe}
       added={describeAdded}
       confirming={describeConfirming}
+      note="Portions are estimated from your description. Check them before you log."
       testID="quick-add-describe-confirm"
     />
   );
