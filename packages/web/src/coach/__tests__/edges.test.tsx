@@ -421,8 +421,9 @@ describe("container edges", () => {
       path: "/coach/clients/:clientId/:tab?",
       api,
     });
+    // PER-203 (K2a): the programme in words, then "active 2h ago".
     expect(
-      await screen.findByText("Lean bulk · Wk 6 / 12 · active 2h ago"),
+      await screen.findByText("Lean bulk week 6 of 12 · active 2h ago"),
     ).toBeTruthy();
   });
 

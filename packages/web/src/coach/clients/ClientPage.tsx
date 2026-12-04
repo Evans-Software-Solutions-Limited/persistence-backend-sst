@@ -229,7 +229,7 @@ function ClientHeader({
       {/* PER-144: header calendar button (C4c). */}
       {client.status === "active" && <ScheduleFromClient client={client} />}
       {/* PER-203 (K2a): Assign a programme to this client. */}
-      <button type="button" className="btn sm" onClick={onAssign}>
+      <button type="button" className="btn ghost sm" onClick={onAssign}>
         <IconPlus size={16} />
         Assign
       </button>

@@ -36,7 +36,13 @@ import {
   workedLabel,
   MAP_COLORS,
 } from "../training/review";
-import { CLIENT_ID, fakeApi, renderCoach, setOnline } from "./helpers";
+import {
+  CLIENT_ID,
+  fakeApi,
+  fakeSectionsApi,
+  renderCoach,
+  setOnline,
+} from "./helpers";
 import { EMPTY_REVIEW, REVIEW, fakeTrainingApi } from "./trainingFixtures";
 
 /** PER-142: the client's muscle map on C3, C3.1 and the C8 row (web). */
@@ -206,12 +212,8 @@ describe("review rules", () => {
 describe("Muscles section (C3 Overview, C3.1 Training)", () => {
   it("Worked: the map, the top five muscles with sets and weight lifted", async () => {
     const { container } = view(ready());
-    expect(
-      screen.getByRole("heading", { name: "Muscles · last 7 days" }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("link", { name: "Training" }).getAttribute("href"),
-    ).toBe("/coach/clients/c1/training");
+    expect(screen.getByRole("heading", { name: "Muscles" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Training" })).toBeNull();
     expect(
       screen.getByRole("tab", { name: "Worked" }).getAttribute("aria-selected"),
     ).toBe("true");
@@ -406,6 +408,53 @@ describe("Muscles section (C3 Overview, C3.1 Training)", () => {
   });
 });
 
+describe("C3 Overview, inside Training · last 7 days (PER-203, K2a)", () => {
+  it("the small map, the top three muscles with sets, and the gold PR line", () => {
+    const { container } = view(ready(), "overview");
+    expect(screen.queryByRole("tab")).toBeNull();
+    expect(screen.queryByRole("heading")).toBeNull();
+    const list = screen.getByRole("list", { name: "Most worked muscles" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows.map((r) => r.dataset.muscle)).toEqual([
+      "quads",
+      "back",
+      "chest",
+    ]);
+    expect(within(rows[0]!).getByText("14 sets")).toBeTruthy();
+    expect(within(rows[0]!).getByText("(PR this week)")).toBeTruthy();
+    expect(screen.queryByText(/more$/)).toBeNull();
+    expect(screen.queryByText("Swipe")).toBeNull();
+    expect(screen.getByText("3 PRs").className).toBe("gold");
+    expect(container.querySelector(".tr-prline")!.textContent).toBe(
+      "3 PRs · Hip thrust 160 kg, Barbell back squat, Romanian deadlift",
+    );
+    expect(
+      container.querySelector('svg[data-side="front"]')!.getAttribute("height"),
+    ).toBe("96");
+  });
+
+  it("one PR reads in the singular; none shows no line", () => {
+    const { unmount } = view(
+      ready({ ...REVIEW, prsHit: [REVIEW.prsHit[0]!] }),
+      "overview",
+    );
+    expect(screen.getByText("1 PR")).toBeTruthy();
+    unmount();
+    view(ready({ ...REVIEW, worked: [], prsHit: [] }), "overview");
+    expect(screen.queryByText(/PRs?$/)).toBeNull();
+    expect(
+      screen.getByText("No training logged in the last 7 days."),
+    ).toBeTruthy();
+  });
+
+  it("offline: the last answer with its time", () => {
+    view({ kind: "ready", review: REVIEW, offlineAsOf: "09:14" }, "overview");
+    expect(
+      screen.getByText("Offline · showing Sam's training as of 09:14"),
+    ).toBeTruthy();
+  });
+});
+
 describe("C8 expanded row", () => {
   it("the small Worked map and the top four, with no tabs or PRs", () => {
     const { container } = view(ready(), "row");
@@ -437,6 +486,26 @@ describe("C8 expanded row", () => {
   });
 });
 
+/**
+ * PER-203: the Overview draws the map inside Training · last 7 days, which
+ * shows it unless the week is known to be empty.
+ */
+const weekWithWork = () => {
+  const sections = fakeSectionsApi();
+  sections.trainingWeek.mockResolvedValue({
+    timezone: "Europe/London",
+    from: "2026-10-22",
+    to: "2026-10-28",
+    days: [],
+    sessions: [],
+    totals: { workouts: 2, durationSeconds: 6900, volumeKg: 9100, sets: 30 },
+    prs: 1,
+    sessionsTarget: 4,
+    asOf: "2026-10-28T12:00:00.000Z",
+  });
+  return sections;
+};
+
 /** The section sets its own `retry`; keep retries instant in tests. */
 const fastRetries = () =>
   new QueryClient({
@@ -451,8 +520,9 @@ describe("on the client page", () => {
       path: PATH,
       api: fakeApi(),
       training,
+      sections: weekWithWork(),
     });
-    expect(await screen.findByText("PRs hit · 3")).toBeTruthy();
+    expect(await screen.findByText("3 PRs")).toBeTruthy();
     expect(training.review).toHaveBeenCalledWith(CLIENT_ID);
   });
 
@@ -481,10 +551,11 @@ describe("on the client page", () => {
       path: PATH,
       api: fakeApi(),
       training,
+      sections: weekWithWork(),
       queryClient: fastRetries(),
     });
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
-    expect(await screen.findByText("PRs hit · 3")).toBeTruthy();
+    expect(await screen.findByText("3 PRs")).toBeTruthy();
   });
 
   it("offline with nothing loaded, then the last answer with its time", async () => {
@@ -496,6 +567,7 @@ describe("on the client page", () => {
       path: PATH,
       api: fakeApi(),
       training,
+      sections: weekWithWork(),
       queryClient: fastRetries(),
     });
     expect(
@@ -508,6 +580,7 @@ describe("on the client page", () => {
       path: PATH,
       api: fakeApi(),
       training,
+      sections: weekWithWork(),
       queryClient,
     });
     queryClient.setQueryData(trainingKey(CLIENT_ID), REVIEW);
@@ -531,6 +604,7 @@ describe("Inspector Brad leads (#594)", () => {
       path: PATH,
       api: fakeApi(),
       training,
+      sections: weekWithWork(),
       queryClient: new QueryClient({
         defaultOptions: { queries: { retry: 3, retryDelay: 0 } },
       }),
@@ -556,13 +630,14 @@ describe("Inspector Brad leads (#594)", () => {
       path: PATH,
       api: fakeApi(),
       training,
+      sections: weekWithWork(),
     });
-    expect(await screen.findByText("PRs hit · 3")).toBeTruthy();
+    expect(await screen.findByText("3 PRs")).toBeTruthy();
     await queryClient.refetchQueries({ queryKey: trainingKey(CLIENT_ID) });
     expect(
       await screen.findByText("Sam's training isn't shared with you any more."),
     ).toBeTruthy();
-    expect(screen.queryByText("PRs hit · 3")).toBeNull();
+    expect(screen.queryByText("3 PRs")).toBeNull();
   });
 
   it("a refusal survives a later failure that isn't one (round 2)", async () => {
@@ -580,11 +655,12 @@ describe("Inspector Brad leads (#594)", () => {
       path: PATH,
       api: fakeApi(),
       training,
+      sections: weekWithWork(),
       queryClient: new QueryClient({
         defaultOptions: { queries: { retry: false, retryDelay: 0 } },
       }),
     });
-    expect(await screen.findByText("PRs hit · 3")).toBeTruthy();
+    expect(await screen.findByText("3 PRs")).toBeTruthy();
     await queryClient.refetchQueries({ queryKey: trainingKey(CLIENT_ID) });
     expect(
       await screen.findByText("Sam's training isn't shared with you any more."),
@@ -598,7 +674,7 @@ describe("Inspector Brad leads (#594)", () => {
     expect(
       screen.getByText("Sam's training isn't shared with you any more."),
     ).toBeTruthy();
-    expect(screen.queryByText("PRs hit · 3")).toBeNull();
+    expect(screen.queryByText("3 PRs")).toBeNull();
     expect(screen.queryByText(/Offline · showing Sam's training/)).toBeNull();
   });
 

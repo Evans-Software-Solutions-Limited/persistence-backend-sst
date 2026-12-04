@@ -178,8 +178,9 @@ describe("C3.1a Programmes (PER-140)", () => {
     expect(
       await screen.findByText("We couldn’t load the programme order."),
     ).toBeTruthy();
-    // The header and the section both show the roster's line.
-    expect(screen.getAllByText("Lean bulk · Wk 6 / 12")).toHaveLength(2);
+    // The section shows the roster's line; the header words it as K2a does.
+    expect(screen.getAllByText("Lean bulk · Wk 6 / 12")).toHaveLength(1);
+    expect(screen.getByText(/Lean bulk week 6 of 12/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(
       await screen.findByText("Week 6 of 12 · 4 a week · workout 22 of 48"),

@@ -63,16 +63,16 @@ export function OverviewTrainingSection({
   map?: ReactNode;
 }) {
   const line = stateLine(state, { what: "training", clientFirst });
+  // The map has its own read and states: it shows unless the week is known
+  // to be empty (that line says it all).
+  const empty = state.kind === "ready" && state.data.totals.workouts === 0;
   return (
     <FrameSection id="last-7-days" title="Training · last 7 days" link={link}>
       {line ??
         (state.kind === "ready" && (
-          <TrainingWeekBody
-            week={state.data}
-            clientFirst={clientFirst}
-            map={map}
-          />
+          <TrainingWeekBody week={state.data} clientFirst={clientFirst} />
         ))}
+      {!empty && map}
     </FrameSection>
   );
 }
@@ -80,11 +80,9 @@ export function OverviewTrainingSection({
 function TrainingWeekBody({
   week,
   clientFirst,
-  map,
 }: {
   week: TrainingWeek;
   clientFirst: string;
-  map?: ReactNode;
 }) {
   const sessions = sessionsLine(week);
   if (week.totals.workouts === 0)
@@ -114,7 +112,6 @@ function TrainingWeekBody({
         />
       </div>
       <DayDots week={week} />
-      {map}
     </>
   );
 }

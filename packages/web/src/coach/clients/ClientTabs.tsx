@@ -46,14 +46,15 @@ export function ClientTabs({
               key={tab}
               role="tab"
               aria-selected={tab === selected}
+              aria-label={
+                counts[tab] ? `${tab}, ${counts[tab]} new` : undefined
+              }
               to={hrefFor(tab)}
             >
               {tab}
               {!!counts[tab] && (
-                <span className="mono tab-count">
-                  <span className="sr-only">, </span>
+                <span className="mono tab-count" aria-hidden="true">
                   {counts[tab]}
-                  <span className="sr-only"> new</span>
                 </span>
               )}
             </Link>
