@@ -632,6 +632,28 @@ describe("todayStripAndWeek", () => {
     expect(out.thisWeek!.onTrack).toEqual({});
     expect(out.thisWeek!.sessionsLogged).toBe(0);
   });
+
+  it("leaves a client who joined this week out of training on track", async () => {
+    // Sam: coached all week, behind (1 of 3).
+    await settings(REL.aSam, COACH_A, SAM, {
+      trackTraining: true,
+      sessionsPerWeek: 3,
+    });
+    // NEW joined 3 days ago with a target of 2: behind or met, not counted.
+    await settings(REL.aNew, COACH_A, NEW, {
+      trackTraining: true,
+      sessionsPerWeek: 2,
+    });
+    await session(SAM, ago(1));
+    await session(NEW, ago(1));
+
+    const out = await todayStripAndWeek(COACH_A, NOW);
+    expect(out.thisWeek!.onTrack).toEqual({
+      training: { onTrack: 0, clients: 1 },
+    });
+    // Their workouts still count as sessions logged.
+    expect(out.thisWeek!.sessionsLogged).toBe(2);
+  });
 });
 
 describe("GET /trainers/me/today", () => {

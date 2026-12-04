@@ -345,10 +345,14 @@ export function practiceAdherence(
  *  - Training: on track when the client met their sessions-per-week target
  *    over the last 7 days (state "met", the same "On track" the client pill
  *    shows). A client with no target has nothing to be on track against and
- *    is left out of both numbers.
+ *    is left out of both numbers, and so is a client who joined partway
+ *    through the 7 days (as the training-behind alert does): the target is
+ *    for a whole week, so a few days can't fairly be judged against it.
  *  - Calories: on track when at least `CALORIES_ON_TRACK_SHARE` of the
- *    counted days were within target (5 of 7, 5 of 6, 3 of 4 …). A client
- *    with no counted days yet (no target, or just started) is left out.
+ *    counted days were within target (5 of 7, 5 of 6, 3 of 4 …). Days before
+ *    coaching are not counted, so a client who joined partway through is
+ *    judged fairly on their own days and stays in. A client with no counted
+ *    days yet (no target, or just started) is left out.
  *
  * An area key is present only when at least one client counts in it.
  */
@@ -373,10 +377,21 @@ export function caloriesOnTrack(
   );
 }
 
+/**
+ * True when training was counted over the whole window, i.e. the client was
+ * coached for all of it. The weekly target is for a full week, so a client
+ * who joined partway through can't fairly be judged against it (the same
+ * rule as the training-behind alert in `coachChecks.ts`).
+ */
+function wholeWindow(r: AdherenceReport): boolean {
+  const t = r.training!;
+  return t.from === addDays(t.to, -(r.windowDays - 1));
+}
+
 export function clientsOnTrack(reports: AdherenceReport[]): ClientsOnTrack {
   const out: ClientsOnTrack = {};
   for (const r of reports) {
-    if (r.training && r.training.target !== null) {
+    if (r.training && r.training.target !== null && wholeWindow(r)) {
       const t = (out.training ??= { onTrack: 0, clients: 0 });
       t.clients += 1;
       if (r.training.state === "met") t.onTrack += 1;

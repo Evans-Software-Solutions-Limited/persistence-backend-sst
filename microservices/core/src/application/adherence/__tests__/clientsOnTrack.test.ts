@@ -83,6 +83,38 @@ describe("clientsOnTrack", () => {
     expect(out).toEqual({});
   });
 
+  it("leaves out of training a client who joined partway through the week, met or not", () => {
+    const joined = (done: number): TrainingAdherence => ({
+      ...training(done, 3),
+      from: "2026-11-17",
+    });
+    const out = clientsOnTrack([
+      report({ training: joined(0), calories: calories(3, 3) }),
+      report({ training: joined(4) }),
+      report({ training: training(3, 3) }),
+    ]);
+    // Only the whole-week client counts for training; calories, judged on
+    // the joiner's own counted days, still includes them.
+    expect(out).toEqual({
+      training: { onTrack: 1, clients: 1 },
+      calories: { onTrack: 1, clients: 1 },
+    });
+  });
+
+  it("uses the report's window for the whole-week check (28 days)", () => {
+    const whole = report({
+      windowDays: 28,
+      training: { ...training(12, 12), from: "2026-10-24" },
+    });
+    const partial = report({
+      windowDays: 28,
+      training: { ...training(2, 12), from: "2026-11-10" },
+    });
+    expect(clientsOnTrack([whole, partial])).toEqual({
+      training: { onTrack: 1, clients: 1 },
+    });
+  });
+
   it("is empty with no clients or nothing tracked", () => {
     expect(clientsOnTrack([])).toEqual({});
     expect(clientsOnTrack([report({})])).toEqual({});
