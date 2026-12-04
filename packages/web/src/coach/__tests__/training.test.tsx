@@ -54,7 +54,7 @@ afterEach(() => {
 
 function view(
   state: MusclesState,
-  place: "overview" | "training" | "row" = "overview",
+  place: "overview" | "training" | "row" = "training",
   onRetry = vi.fn(),
 ) {
   const utils = render(
@@ -64,9 +64,6 @@ function view(
           place={place}
           state={state}
           clientFirst="Sam"
-          trainingHref={
-            place === "overview" ? "/coach/clients/c1/training" : undefined
-          }
           onRetry={onRetry}
         />
       </div>

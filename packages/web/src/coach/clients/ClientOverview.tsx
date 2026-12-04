@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { RosterClient } from "../api/types";
-import { FrameSection, Slot } from "./frame";
+import { Slot } from "./frame";
 
 /**
  * PER-151: what other tickets put on the client's Overview (C3, K2a). Every
@@ -12,10 +12,15 @@ export interface ClientOverviewSlots {
   thisWeek?: ReactNode;
   /** PER-128: the AI weekly summary grid (headline, areas, "Worth a check-in"). */
   aiSummary?: ReactNode;
-  /** Training · last 7 days: sessions, volume, the week strip. */
+  /** Training · last 7 days: sessions, volume, the days, the small map. */
   lastSevenDays?: ReactNode;
-  /** PER-142: Worked map, "Muscles hit · last 7 days", "+N more", PRs. */
+  /**
+   * PER-142: the small Worked map, its top muscles and the PR line. PER-203
+   * (K2a): drawn inside Training · last 7 days, not as its own section.
+   */
   muscles?: ReactNode;
+  /** PER-203: every programme the client is on, with Assign. */
+  programmes?: ReactNode;
   /** Goal and weight trend. */
   body?: ReactNode;
   /** Nutrition · last 7 days against the set target, and meal plans. */
@@ -32,9 +37,9 @@ export interface ClientOverviewSlots {
 
 /**
  * C3 Overview on the web (K2a / C3a): the "This week" band, then three
- * columns in the canvas order. Column 1: AI summary, training, muscles.
- * Column 2: programmes, body, nutrition. Column 3: check-in, photos, habits,
- * notes. Programmes shows the roster's programme today; the rest are slots.
+ * columns in the canvas order. Column 1: AI summary, training (with its
+ * small muscle map). Column 2: programmes, body, nutrition. Column 3:
+ * check-in, photos, habits, notes.
  */
 export function ClientOverviewView({
   client,
@@ -48,8 +53,8 @@ export function ClientOverviewView({
   return (
     <div data-frame="client-overview">
       <Slot id="this-week" title="This week" content={slots.thisWeek} />
-      <div className="grid-3" style={{ marginTop: 8 }}>
-        <div>
+      <div className="grid-3 ov-grid">
+        <div className="ov-col">
           <Slot
             id="ai-summary"
             title="AI weekly summary"
@@ -61,19 +66,14 @@ export function ClientOverviewView({
             link={training}
             content={slots.lastSevenDays}
           />
-          <Slot
-            id="muscles"
-            title="Muscles · last 7 days"
-            link={training}
-            content={slots.muscles}
-          />
         </div>
-        <div>
-          <FrameSection id="programmes" title="Programmes" link={training}>
-            <p className="sub" style={{ margin: "4px 0 8px" }}>
-              {client.programLabel ?? "No programme"}
-            </p>
-          </FrameSection>
+        <div className="ov-col">
+          <Slot
+            id="programmes"
+            title="Programmes"
+            link={training}
+            content={slots.programmes}
+          />
           <Slot id="body" title="Body" content={slots.body} />
           <Slot
             id="nutrition"
@@ -82,7 +82,7 @@ export function ClientOverviewView({
             content={slots.nutrition}
           />
         </div>
-        <div>
+        <div className="ov-col">
           <Slot
             id="check-in"
             title="Latest check-in"

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { FormResponse } from "../../api/types";
 import { compareRows, shortDate } from "../../lib/forms";
@@ -6,16 +7,27 @@ import { dateLabel, photoFor } from "../../photos/lib";
 import { POSES, POSE_LABEL, type ClientPhotoSet } from "../../photos/types";
 import { FrameSection, type SectionLink } from "../frame";
 import {
+  overviewProgrammeLine,
+  programmeProgress,
+  type ClientProgramme,
+} from "../programmes";
+import {
   bodyView,
+  dayMonth,
   habitTarget,
-  hours,
+  habitTone,
   monthOf,
   num,
+  paceOf,
   sessionsLine,
   signed,
-  volume,
+  sparkGeometry,
+  volumeParts,
+  weekday,
+  weekdayLetter,
+  weighIns,
 } from "./lib";
-import { SectionLine, Stat, WeekStrip, type SectionState } from "./parts";
+import { SectionLine, type SectionState } from "./parts";
 import { stateLine } from "./stateLine";
 import type {
   BodyTrendPoint,
@@ -35,18 +47,31 @@ interface Common {
   clientFirst: string;
 }
 
-/** Training · last 7 days: sessions, the week strip, volume, time, PRs. */
+/**
+ * Training · last 7 days (K2a): "4/4 sessions · 18.6 t", the M–S days
+ * (violet trained, gold a record), then `map`: PER-142's small Worked map
+ * with its top three muscles and the gold PR line.
+ */
 export function OverviewTrainingSection({
   state,
   clientFirst,
   link,
-}: Common & { state: SectionState<TrainingWeek>; link: SectionLink }) {
+  map,
+}: Common & {
+  state: SectionState<TrainingWeek>;
+  link: SectionLink;
+  map?: ReactNode;
+}) {
   const line = stateLine(state, { what: "training", clientFirst });
   return (
     <FrameSection id="last-7-days" title="Training · last 7 days" link={link}>
       {line ??
         (state.kind === "ready" && (
-          <TrainingWeekBody week={state.data} clientFirst={clientFirst} />
+          <TrainingWeekBody
+            week={state.data}
+            clientFirst={clientFirst}
+            map={map}
+          />
         ))}
     </FrameSection>
   );
@@ -55,9 +80,11 @@ export function OverviewTrainingSection({
 function TrainingWeekBody({
   week,
   clientFirst,
+  map,
 }: {
   week: TrainingWeek;
   clientFirst: string;
+  map?: ReactNode;
 }) {
   const sessions = sessionsLine(week);
   if (week.totals.workouts === 0)
@@ -67,68 +94,317 @@ function TrainingWeekBody({
         {sessions.of != null ? ` (target ${sessions.of} a week)` : ""}.
       </SectionLine>
     );
+  const vol = volumeParts(week.totals.volumeKg);
   return (
     <>
-      <WeekStrip week={week} />
-      <div className="strip" style={{ margin: "8px 0" }}>
-        <Stat value={sessions.value} of={sessions.of} label="Sessions" />
-        <Stat value={volume(week.totals.volumeKg)} label="Volume" />
-        <Stat value={hours(week.totals.durationSeconds)} label="Time" />
-        <Stat value={String(week.prs)} label={week.prs === 1 ? "PR" : "PRs"} />
+      <div className="ov-figs">
+        <BigFigure
+          value={sessions.value}
+          unit={sessions.of != null ? `/${sessions.of} sessions` : "sessions"}
+          label={
+            sessions.of != null
+              ? `${sessions.value} of ${sessions.of} sessions`
+              : `${sessions.value} sessions`
+          }
+        />
+        <BigFigure
+          value={vol.value}
+          unit={vol.unit}
+          label={`${vol.value} ${vol.unit === "t" ? "tonnes" : vol.unit} lifted`}
+        />
       </div>
+      <DayDots week={week} />
+      {map}
     </>
   );
 }
 
-/** Body: the latest weight and its week change, body fat, the goal target. */
+/** "82.4 kg", "4 /4 sessions": the K2a 30px figure with its small unit. */
+function BigFigure({
+  value,
+  unit,
+  label,
+}: {
+  value: string;
+  unit: string;
+  label: string;
+}) {
+  return (
+    <b className="mono ov-big" aria-label={label}>
+      <span aria-hidden="true">{value}</span>
+      <span className="ov-unit" aria-hidden="true">
+        {unit}
+      </span>
+    </b>
+  );
+}
+
+/** The seven days as circles: violet trained, gold a record, grey rest. */
+function DayDots({ week }: { week: TrainingWeek }) {
+  return (
+    <ol className="ov-days" aria-label="Last 7 days">
+      {week.days.map((d) => {
+        const state = d.record
+          ? "record"
+          : d.sessions.length > 0
+            ? "trained"
+            : "rest";
+        const what =
+          d.sessions.length > 0
+            ? d.sessions.map((s) => s.name).join(", ")
+            : "rest";
+        return (
+          <li
+            key={d.date}
+            data-state={state}
+            title={`${weekday(d.date)}: ${what}`}
+          >
+            <span aria-hidden="true">{weekdayLetter(d.date)}</span>
+            <span className="sr-only">
+              {weekday(d.date)}: {what}
+              {d.record ? ", a record" : ""}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/**
+ * Programmes · 2 (K2a): each programme in bold with "Week 6 of 12 · next
+ * Upper B" and, on the first, its progress bar. Assign opens the same flow
+ * as the header's.
+ */
+export function ProgrammesSection({
+  status,
+  programmes,
+  clientFirst,
+  fallbackLine,
+  onAssign,
+  onRetry,
+}: Common & {
+  status: "loading" | "error" | "ready";
+  programmes: ClientProgramme[];
+  /** The roster's programme, while the list can't be read. */
+  fallbackLine: string | null;
+  onAssign: () => void;
+  onRetry: () => void;
+}) {
+  const title =
+    status === "ready" && programmes.length > 0
+      ? `Programmes · ${programmes.length}`
+      : "Programmes";
+  const headingId = "slot-programmes-h";
+  return (
+    <section
+      className="sec-block"
+      aria-labelledby={headingId}
+      data-slot="programmes"
+    >
+      <div className="ov-head">
+        <h2 id={headingId} className="st" style={{ margin: 0 }}>
+          {title}
+        </h2>
+        <button type="button" className="lk" onClick={onAssign}>
+          Assign
+        </button>
+      </div>
+      {status === "loading" ? (
+        <SectionLine>Loading…</SectionLine>
+      ) : status === "error" ? (
+        <SectionLine
+          action={
+            <button type="button" className="lk" onClick={onRetry}>
+              Try again
+            </button>
+          }
+        >
+          {fallbackLine
+            ? `${fallbackLine}. We couldn't load ${clientFirst}'s programmes.`
+            : `We couldn't load ${clientFirst}'s programmes.`}
+        </SectionLine>
+      ) : programmes.length === 0 ? (
+        <SectionLine>
+          {clientFirst} isn&apos;t on a programme from you.
+        </SectionLine>
+      ) : (
+        programmes.map((p, i) => {
+          const progress = i === 0 ? programmeProgress(p) : null;
+          return (
+            <div key={p.assignmentId} className="ov-prog" data-first={i === 0}>
+              <b className="ov-prog-name">{p.name}</b>
+              <span className="ov-line">{overviewProgrammeLine(p)}</span>
+              {progress != null && (
+                <span
+                  className="ov-bar"
+                  role="progressbar"
+                  aria-label={`${p.name} progress`}
+                  aria-valuemin={0}
+                  aria-valuemax={p.week.of ?? 0}
+                  aria-valuenow={p.week.week}
+                  aria-valuetext={`Week ${p.week.week} of ${p.week.of}`}
+                >
+                  <span style={{ width: `${Math.round(progress * 100)}%` }} />
+                </span>
+              )}
+            </div>
+          );
+        })
+      )}
+    </section>
+  );
+}
+
+/**
+ * Body (K2a): the latest weight with "+0.4 · on pace", the weight line
+ * against the dashed target, body fat and the goal target.
+ */
 export function BodySection({
   state,
   clientFirst,
+  link,
 }: Common & {
   state: SectionState<{
     goal: ClientDetailSlice["goal"];
     trend: BodyTrendPoint[];
   }>;
+  /** The Body tab, once it's on the web (PER-218). */
+  link?: SectionLink;
 }) {
   const line = stateLine(state, { what: "body data", clientFirst });
   if (line || state.kind !== "ready")
     return (
-      <FrameSection id="body" title="Body">
+      <FrameSection id="body" title="Body" link={link}>
         {line}
       </FrameSection>
     );
   const b = bodyView(state.data.goal, state.data.trend);
+  const points = weighIns(state.data.trend);
+  const pace = paceOf(b, points[points.length - 1]?.date ?? null);
   return (
-    <FrameSection id="body" title="Body">
+    <FrameSection id="body" title="Body" link={link}>
       {b.weightKg == null ? (
         <SectionLine>No weigh-ins from {clientFirst} yet.</SectionLine>
       ) : (
         <>
-          <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-            <span className="big-num">{num(b.weightKg)}</span>
-            <span className="sub">kg</span>
+          <div className="ov-figrow">
+            <BigFigure
+              value={num(b.weightKg)}
+              unit="kg"
+              label={`${num(b.weightKg)} kg`}
+            />
             {b.weekChangeKg != null && (
-              <span className="sub">{signed(b.weekChangeKg)} this week</span>
+              <span
+                className={`pl ${pace === "on" ? "ok" : pace === "behind" ? "warn" : "idle"}`}
+              >
+                {signed(b.weekChangeKg)}
+                {pace === "on"
+                  ? " · on pace"
+                  : pace === "behind"
+                    ? " · behind pace"
+                    : " this week"}
+              </span>
             )}
           </div>
+          <WeightSpark points={points} targetKg={b.targetKg} />
           {b.bodyFat != null && (
-            <div className="row">
-              <span className="tx n">Body fat</span>
-              <span className="sub">{num(b.bodyFat)} %</span>
-            </div>
+            <KeyValue k="Body fat" v={`${num(b.bodyFat)} %`} />
           )}
           {b.targetKg != null && (
-            <div className="row">
-              <span className="tx n">Target</span>
-              <span className="sub">
-                {num(b.targetKg)} kg
-                {b.targetDate ? ` by ${monthOf(b.targetDate)}` : ""}
-              </span>
-            </div>
+            <KeyValue
+              k="Target"
+              v={`${num(b.targetKg)} kg${b.targetDate ? ` by ${monthOf(b.targetDate)}` : ""}`}
+            />
           )}
         </>
       )}
     </FrameSection>
+  );
+}
+
+/** The weight line (cyan) and the dashed violet target, first and last day. */
+function WeightSpark({
+  points,
+  targetKg,
+}: {
+  points: { date: string; kg: number }[];
+  targetKg: number | null;
+}) {
+  const g = sparkGeometry(points, targetKg);
+  if (!g) return null;
+  const first = points[0]!;
+  const last = points[points.length - 1]!;
+  const label = `Weight from ${num(first.kg)} kg on ${dayMonth(first.date)} to ${num(last.kg)} kg on ${dayMonth(last.date)}${
+    targetKg != null ? `, target ${num(targetKg)} kg` : ""
+  }`;
+  return (
+    <svg
+      className="ov-spark"
+      viewBox="0 0 300 70"
+      width="100%"
+      height="70"
+      role="img"
+      aria-label={label}
+    >
+      {g.targetY != null && (
+        <>
+          <line
+            x1="0"
+            x2="300"
+            y1={g.targetY}
+            y2={g.targetY}
+            stroke="#a78bfa"
+            strokeDasharray="3 3"
+          />
+          <text
+            x="298"
+            y={Math.max(8, g.targetY - 4)}
+            textAnchor="end"
+            fontSize="9.5"
+            fill="#c4b5fd"
+          >
+            Target {num(targetKg!)}
+          </text>
+        </>
+      )}
+      <path
+        d={g.path}
+        fill="none"
+        stroke="#22d3ee"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <circle cx={g.last.x} cy={g.last.y} r="4" fill="#22d3ee" />
+      <text x="4" y="68" fontSize="9.5" fill="#8a8a98">
+        {dayMonth(first.date)}
+      </text>
+      <text x="296" y="68" textAnchor="end" fontSize="9.5" fill="#8a8a98">
+        {dayMonth(last.date)}
+      </text>
+    </svg>
+  );
+}
+
+/** A K2a key / value line: muted key, mono value (coloured by `tone`). */
+function KeyValue({
+  k,
+  v,
+  tone,
+  label,
+}: {
+  k: ReactNode;
+  v: ReactNode;
+  tone?: "good" | "low" | null;
+  label?: string;
+}) {
+  return (
+    <div className="ov-kv">
+      <span>{k}</span>
+      <span className="mono" data-tone={tone ?? undefined} aria-label={label}>
+        {v}
+      </span>
+    </div>
   );
 }
 
@@ -137,7 +413,13 @@ export function HabitsSection({
   state,
   clientFirst,
   settingsHref,
-}: Common & { state: SectionState<HabitsWeek>; settingsHref: string }) {
+  link,
+}: Common & {
+  state: SectionState<HabitsWeek>;
+  settingsHref: string;
+  /** The Habits tab, once it's on the web (PER-218). */
+  link?: SectionLink;
+}) {
   const line = stateLine(state, {
     what: "habits",
     clientFirst,
@@ -145,7 +427,7 @@ export function HabitsSection({
     settingsHref,
   });
   return (
-    <FrameSection id="habits" title="Habits · 7 days">
+    <FrameSection id="habits" title="Habits · 7 days" link={link}>
       {line ??
         (state.kind === "ready" &&
           (state.data.habits.length === 0 ? (
@@ -154,17 +436,13 @@ export function HabitsSection({
             state.data.habits.map((h) => {
               const target = habitTarget(h);
               return (
-                <div key={h.goalId} className="row">
-                  <span className="tx">
-                    <span className="n">
-                      {h.label}
-                      {target && <span className="sub"> {target}</span>}
-                    </span>
-                  </span>
-                  <span className="sub" aria-label={`${h.daysDone} of 7 days`}>
-                    {h.daysDone} / 7
-                  </span>
-                </div>
+                <KeyValue
+                  key={h.goalId}
+                  k={target ? `${h.label} ${target}` : h.label}
+                  v={`${h.daysDone} / 7`}
+                  tone={habitTone(h.daysDone)}
+                  label={`${h.daysDone} of 7 days`}
+                />
               );
             })
           )))}
@@ -176,21 +454,22 @@ export function HabitsSection({
 export function NotesSection({
   state,
   clientFirst,
-}: Common & { state: SectionState<ClientDetailSlice["notes"]> }) {
+  link,
+}: Common & {
+  state: SectionState<ClientDetailSlice["notes"]>;
+  /** The Notes tab, once it's on the web (PER-218). */
+  link?: SectionLink;
+}) {
   const line = stateLine(state, { what: "notes", clientFirst });
   return (
-    <FrameSection id="notes" title="Coach notes">
+    <FrameSection id="notes" title="Coach notes" link={link}>
       {line ??
         (state.kind === "ready" &&
           (state.data.length === 0 ? (
             <SectionLine>No notes on {clientFirst} yet.</SectionLine>
           ) : (
             state.data.slice(0, 2).map((n) => (
-              <p
-                key={n.id}
-                className="sub"
-                style={{ margin: "4px 0 8px", color: "var(--ink-2)" }}
-              >
+              <p key={n.id} className="ov-note">
                 {n.content}
               </p>
             ))
@@ -248,23 +527,28 @@ export function CheckInSection({
         {!latest.reviewedAt && <span className="pl plV">New</span>}
       </div>
       {rows.map(({ q, now, trend }) => (
-        <div key={q.id} className="row">
-          <span className="tx n">{q.prompt}</span>
-          <span className="sub">
-            {now}
-            {trend && (
-              <>
-                {" "}
-                <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
-                <span className="sr-only">
-                  {trend === "up" ? "up" : "down"} from before
-                </span>
-              </>
-            )}
-          </span>
-        </div>
+        <KeyValue
+          key={q.id}
+          k={q.prompt}
+          // K2a: a drop since the last check-in reads amber (sleep 6.5 h ↓).
+          tone={trend === "down" ? "low" : null}
+          v={
+            <>
+              {now}
+              {trend && (
+                <>
+                  {" "}
+                  <span aria-hidden="true">{trend === "up" ? "↑" : "↓"}</span>
+                  <span className="sr-only">
+                    {trend === "up" ? "up" : "down"} from before
+                  </span>
+                </>
+              )}
+            </>
+          }
+        />
       ))}
-      <Link className="btn v sm" to={link.to} style={{ marginTop: 10 }}>
+      <Link className="btn v sm ov-review" to={link.to}>
         Review check-in
       </Link>
     </FrameSection>
@@ -312,15 +596,16 @@ export function PhotosSection({
     <FrameSection id="photos" title={title} link={link}>
       {line ??
         (latest ? (
-          <div style={{ display: "flex", gap: 8, margin: "6px 0 8px" }}>
+          // PER-203: three K2a tiles that stay inside the column.
+          <div className="ov-photos">
             {POSES.map((pose) => (
               <PhotoTile
                 key={pose}
                 photo={photoFor(latest, pose)}
                 label={POSE_LABEL[pose]}
-                width="33%"
-                height={120}
-                radius={8}
+                width="min(82px, calc((100% - 16px) / 3))"
+                height={108}
+                radius={12}
               />
             ))}
           </div>

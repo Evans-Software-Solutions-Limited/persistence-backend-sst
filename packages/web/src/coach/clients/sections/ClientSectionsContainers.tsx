@@ -10,10 +10,13 @@ import {
 import { firstName } from "../../lib/people";
 import { photosKey, usePhotosApi } from "../../photos/api";
 import { denialOf, newestFirst } from "../../photos/lib";
+import { useClientProgrammes } from "../AssignFromClient";
 import {
   ClientOverviewView,
   type ClientOverviewSlots,
 } from "../ClientOverview";
+import type { ClientTab } from "../ClientTabs";
+import type { SectionLink } from "../frame";
 import {
   ClientTrainingView,
   type ClientTrainingSlots,
@@ -26,6 +29,7 @@ import {
   NotesSection,
   OverviewTrainingSection,
   PhotosSection,
+  ProgrammesSection,
 } from "./OverviewSections";
 import type { SectionState } from "./parts";
 import {
@@ -102,10 +106,19 @@ function useClientDetail(clientId: string) {
 export function ClientOverviewContainer({
   client,
   slots,
+  tabHref = () => null,
+  onAssign = () => {},
 }: {
   client: RosterClient;
   /** Slots other tickets fill (PER-142 muscles, …), passed through. */
   slots?: ClientOverviewSlots;
+  /**
+   * PER-203: a tab's URL, or null while it isn't on the web. Body, Habits
+   * and Notes link to their tabs once those are built (PER-218).
+   */
+  tabHref?: (tab: ClientTab) => string | null;
+  /** PER-203: the Programmes card's Assign (the header's flow). */
+  onAssign?: () => void;
 }) {
   const coachApi = useCoachApi();
   const api = useSectionsApi();
@@ -118,6 +131,12 @@ export function ClientOverviewContainer({
   const checkInsOff = features?.checkIns === false;
   const habitsOff = features?.habits === false;
   const photosOff = features?.photos === false;
+
+  const linkTo = (tabName: ClientTab): SectionLink | undefined => {
+    const to = tabHref(tabName);
+    return to ? { label: tabName, to } : undefined;
+  };
+  const programmes = useClientProgrammes(client.id);
 
   const week = useTrainingWeek(client.id);
   const detail = useClientDetail(client.id);
@@ -175,9 +194,26 @@ export function ClientOverviewContainer({
             state={stateOf(week, online)}
             clientFirst={clientFirst}
             link={{ label: "Training", to: tab("training") }}
+            map={slots?.muscles}
           />
         ),
-        body: <BodySection state={bodyState} clientFirst={clientFirst} />,
+        programmes: (
+          <ProgrammesSection
+            status={programmes.status}
+            programmes={programmes.programmes}
+            clientFirst={clientFirst}
+            fallbackLine={client.programLabel}
+            onAssign={onAssign}
+            onRetry={programmes.retry}
+          />
+        ),
+        body: (
+          <BodySection
+            state={bodyState}
+            clientFirst={clientFirst}
+            link={linkTo("Body")}
+          />
+        ),
         habits: (
           <HabitsSection
             state={stateOf(habits, online, {
@@ -185,12 +221,14 @@ export function ClientOverviewContainer({
             })}
             clientFirst={clientFirst}
             settingsHref={settingsHref}
+            link={linkTo("Habits")}
           />
         ),
         notes: (
           <NotesSection
             state={stateOf(detail, online, { select: (d) => d.notes })}
             clientFirst={clientFirst}
+            link={linkTo("Notes")}
           />
         ),
         checkIn: (

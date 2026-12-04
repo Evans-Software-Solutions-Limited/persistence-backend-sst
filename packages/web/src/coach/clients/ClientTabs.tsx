@@ -27,12 +27,15 @@ export function ClientTabs({
   locked,
   lockedReason,
   hrefFor,
+  counts = {},
 }: {
   selected: ClientTab;
   open: readonly ClientTab[];
   locked: boolean;
   lockedReason: string;
   hrefFor: (tab: ClientTab) => string;
+  /** PER-203: a tab's count (K2a "Check-ins 1"); 0 or absent shows none. */
+  counts?: Partial<Record<ClientTab, number>>;
 }) {
   return (
     <div className="tabs" role="tablist" aria-label="Client">
@@ -46,6 +49,13 @@ export function ClientTabs({
               to={hrefFor(tab)}
             >
               {tab}
+              {!!counts[tab] && (
+                <span className="mono tab-count">
+                  <span className="sr-only">, </span>
+                  {counts[tab]}
+                  <span className="sr-only"> new</span>
+                </span>
+              )}
             </Link>
           );
         }
