@@ -64,6 +64,33 @@ export function flaggedAnswers(
   return out;
 }
 
+/** The repeating check-in triggers (not intake `on_join`, one-off `once`, or exit `on_end`). */
+const CHECK_IN_TRIGGERS: ReadonlySet<string> = new Set(["weekly", "daily"]);
+
+/** How far back a check-in still counts as this week's news. */
+export const CHECK_IN_FRESH_DAYS = 7;
+
+/**
+ * The newest repeating check-in submitted in the last 7 days, or null.
+ * `responses` is newest first, as the server sends it. The server already
+ * limits repeating requests to the current coaching relationship (since it
+ * started); only exit forms reach back to an earlier stint, and their
+ * trigger (`on_end`) is skipped here, as are intake and one-off forms.
+ */
+export function latestCheckIn(
+  responses: readonly FormResponse[] | null | undefined,
+  now: number,
+): FormResponse | null {
+  const from = now - CHECK_IN_FRESH_DAYS * 86_400_000;
+  for (const r of responses ?? []) {
+    if (!CHECK_IN_TRIGGERS.has(r.trigger)) continue;
+    const at = Date.parse(r.submittedAt);
+    // Newest first: the first check-in decides; an older one never shows.
+    return Number.isFinite(at) && at >= from && at <= now + 60_000 ? r : null;
+  }
+  return null;
+}
+
 export const COULD_NOT_LOAD = "Couldn’t load";
 
 /**

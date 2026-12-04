@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { RosterClient } from "../api/types";
 import { useCalendarApi } from "../calendar/api";
@@ -12,10 +11,12 @@ import { nextSession } from "../lib/adherence";
 import { firstName } from "./chatModel";
 import {
   COULD_NOT_LOAD,
+  latestCheckIn,
   weekRows,
   weekSessionLine,
   type WeekRow,
 } from "./clientWeek";
+import { useMinuteClock } from "./useMinuteClock";
 
 /** "Priya this week" (C6a right, above "Shared in this chat"). */
 export function ClientWeekPanel({
@@ -46,12 +47,13 @@ export function ClientWeekPanel({
  * calendar read is the coach's next four weeks, shared with the Clients
  * table (one read for every thread); the check-ins read is the client's
  * own, shared with their Check-ins tab. A failed check-ins read only drops
- * the notes rows.
+ * the notes rows. The clock ticks each minute, and Messages remounts the
+ * panel when the thread changes, so "Next" and "Sent today" stay current.
  */
 export function ClientWeekPanelContainer({ client }: { client: RosterClient }) {
   const api = useCoachApi();
   const calendar = useCalendarApi();
-  const [now] = useState(() => Date.now());
+  const now = useMinuteClock();
   const sessions = useQuery({
     queryKey: coachKeys.nextSessions,
     queryFn: () => {
@@ -78,7 +80,12 @@ export function ClientWeekPanelContainer({ client }: { client: RosterClient }) {
   return (
     <ClientWeekPanel
       name={client.name}
-      rows={weekRows(client, next, responses.data?.data[0], now)}
+      rows={weekRows(
+        client,
+        next,
+        latestCheckIn(responses.data?.data, now),
+        now,
+      )}
     />
   );
 }

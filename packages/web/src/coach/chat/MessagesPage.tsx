@@ -233,7 +233,7 @@ export function MessagesPage() {
           </section>
           <aside className="chat-side" aria-label="Alongside">
             {open.state === "active" && client?.status === "active" && (
-              <ClientWeekPanelContainer client={client} />
+              <ClientWeekPanelContainer key={client.id} client={client} />
             )}
             <SharedPanel
               title="Shared in this chat"

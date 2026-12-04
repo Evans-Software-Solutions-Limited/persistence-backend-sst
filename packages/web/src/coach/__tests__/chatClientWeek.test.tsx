@@ -1,13 +1,22 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FormResponse, RosterClient } from "../api/types";
 import { clock, weekdayName } from "../calendar/lib";
 import {
   ClientWeekPanel,
   ClientWeekPanelContainer,
 } from "../chat/ClientWeekPanel";
+import { WEEK_CLOCK_MS, useMinuteClock } from "../chat/useMinuteClock";
 import {
   flaggedAnswers,
+  latestCheckIn,
   sessionsFigure,
   weekRows,
   weekSessionLine,
@@ -53,8 +62,89 @@ const painResponse = (answer: unknown, over: Partial<FormResponse> = {}) =>
   response({
     answers: { pain: answer },
     version: { id: "v9", version: 1, questions: [PAIN] },
+    // Submitted yesterday, so it counts as this week's check-in.
+    submittedAt: new Date(Date.now() - DAY).toISOString(),
     ...over,
   });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("latestCheckIn (Inspector Brad, PR #626)", () => {
+  const sore = { value: true, details: "knee a bit sore" };
+  const ago = (days: number) => new Date(NOW - days * DAY).toISOString();
+
+  it("takes a fresh repeating check-in (weekly or daily)", () => {
+    const weekly = painResponse(sore, { submittedAt: ago(2) });
+    expect(latestCheckIn([weekly], NOW)).toBe(weekly);
+    const daily = painResponse(sore, { trigger: "daily", submittedAt: ago(0) });
+    expect(latestCheckIn([daily], NOW)).toBe(daily);
+    expect(latestCheckIn(null, NOW)).toBeNull();
+    expect(latestCheckIn([], NOW)).toBeNull();
+  });
+
+  it("skips an intake form, even a newer one, for the check-in behind it", () => {
+    const intake = painResponse(sore, {
+      id: "intake",
+      trigger: "on_join",
+      submittedAt: ago(0),
+    });
+    const once = painResponse(sore, {
+      id: "once",
+      trigger: "once",
+      submittedAt: ago(0),
+    });
+    const checkIn = painResponse(sore, { submittedAt: ago(3) });
+    expect(latestCheckIn([intake, once, checkIn], NOW)).toBe(checkIn);
+    expect(latestCheckIn([intake, once], NOW)).toBeNull();
+  });
+
+  it("never shows an exit form from an earlier coaching stint", () => {
+    const exit = painResponse(sore, {
+      id: "exit",
+      trigger: "on_end",
+      submittedAt: ago(1),
+    });
+    expect(latestCheckIn([exit], NOW)).toBeNull();
+  });
+
+  it("an old check-in is not this week's news, and hides older ones too", () => {
+    const old = painResponse(sore, { submittedAt: ago(8) });
+    const older = painResponse(sore, { id: "older", submittedAt: ago(20) });
+    expect(latestCheckIn([old, older], NOW)).toBeNull();
+    // Exactly 7 days back still counts; a bad timestamp never does.
+    const edge = painResponse(sore, { submittedAt: ago(7) });
+    expect(latestCheckIn([edge], NOW)).toBe(edge);
+    const bad = painResponse(sore, { submittedAt: "not a date" });
+    expect(latestCheckIn([bad], NOW)).toBeNull();
+    // Notes rows only come from the fresh one.
+    const rows = weekRows(client(), null, latestCheckIn([old], NOW), NOW);
+    expect(rows.some((r) => r.value === "“knee a bit sore”")).toBe(false);
+    const fresh = weekRows(
+      client(),
+      null,
+      latestCheckIn([painResponse(sore, { submittedAt: ago(1) })], NOW),
+      NOW,
+    );
+    expect(fresh.some((r) => r.value === "“knee a bit sore”")).toBe(true);
+  });
+});
+
+describe("useMinuteClock", () => {
+  it("ticks every minute and stops when unmounted", () => {
+    vi.useFakeTimers({ now: NOW });
+    const { result, unmount } = renderHook(() => useMinuteClock());
+    expect(result.current).toBe(NOW);
+    act(() => {
+      vi.advanceTimersByTime(WEEK_CLOCK_MS);
+    });
+    expect(result.current).toBe(NOW + WEEK_CLOCK_MS);
+    expect(vi.getTimerCount()).toBe(1);
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
 
 describe("clientWeek helpers", () => {
   it("writes the next session the canvas way: kind, or the workout", () => {
@@ -263,6 +353,15 @@ describe("ClientWeekPanelContainer", () => {
     const api = fakeApi({
       responses: vi.fn().mockResolvedValue({
         data: [
+          // A newer intake form never stands in for the check-in.
+          painResponse(
+            { value: true, details: "intake, ignored" },
+            {
+              id: "intake",
+              trigger: "on_join",
+              submittedAt: new Date().toISOString(),
+            },
+          ),
           painResponse({ value: true, details: "knee a bit sore" }),
           painResponse({ value: true, details: "older, ignored" }),
         ],
@@ -278,7 +377,41 @@ describe("ClientWeekPanelContainer", () => {
     ).toBeTruthy();
     expect(await screen.findByText("“knee a bit sore”")).toBeTruthy();
     expect(screen.queryByText("“older, ignored”")).toBeNull();
+    expect(screen.queryByText("“intake, ignored”")).toBeNull();
     expect(api.responses).toHaveBeenCalledWith(CLIENT_ID);
+    expect(calendar.range).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps Next current while the page stays open", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const start = new Date(Date.now() + 30_000);
+    const calendar = fakeCalendarApi({
+      range: vi.fn().mockResolvedValue({
+        from: "",
+        to: "",
+        asOf: "",
+        formsDue: [],
+        sessions: [
+          session({
+            startsAt: start.toISOString(),
+            kind: "video",
+            workout: null,
+          }),
+        ],
+      }),
+    });
+    renderCoach(
+      withCalendar(<ClientWeekPanelContainer client={client()} />, calendar),
+      { route: "/", path: "/", api: fakeApi() },
+    );
+    expect(
+      await screen.findByText(`${weekdayName(start)} ${clock(start)} · video`),
+    ).toBeTruthy();
+    // A minute later the session has started: it is no longer "Next".
+    act(() => {
+      vi.advanceTimersByTime(WEEK_CLOCK_MS);
+    });
+    expect(await screen.findByText("None booked")).toBeTruthy();
     expect(calendar.range).toHaveBeenCalledTimes(1);
   });
 
