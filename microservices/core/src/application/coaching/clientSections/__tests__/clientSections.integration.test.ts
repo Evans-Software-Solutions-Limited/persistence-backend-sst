@@ -39,6 +39,7 @@ vi.mock("@persistence/api-utils/auth/supabaseAuth", async (original) => ({
 import Elysia from "elysia";
 import { coreErrorHandler } from "../../../../shared/errorHandler";
 import { clientSectionsRoutes } from "../clientSectionsHandlers";
+import { weekMet } from "../../../streaks/collection";
 
 const TABLES = [
   schema.profiles,
@@ -447,7 +448,7 @@ describe("GET /trainers/me/clients/:clientId/habits-week", () => {
         userId: ATHLETE_A,
         goalId,
         category: "gym",
-        targetValue: "3",
+        targetValue: "4",
         unit: "sessions",
         period: "weekly",
         completionRule: "count",
@@ -487,25 +488,40 @@ describe("GET /trainers/me/clients/:clientId/habits-week", () => {
       expect(gym).toMatchObject({
         category: "gym",
         period: "weekly",
-        targetValue: 3,
+        targetValue: 4,
         setByYou: true,
         daysDone: 4,
       });
+      expect(gym.sessions).toHaveLength(28);
+      expect(gym.sessions[23]).toBe(2);
       expect(
         gym.days.flatMap((done: boolean, i: number) => (done ? [i] : [])),
       ).toEqual([0, 23, 25, 26]);
 
-      // The 7-day read (16–22 Nov): 18, 20 and 21 Nov.
+      // The 7-day read (16–22 Nov): 18 (twice), 20 and 21 Nov. Three days
+      // but four sessions, so "4x a week" is met, as the server's weekMet
+      // decides it.
       const week = await get(path(ATHLETE_A, "habits-week"), COACH_A);
-      expect(week.json.data.habits[0].days).toEqual([
-        false,
-        false,
-        true,
-        false,
-        true,
-        true,
-        false,
-      ]);
+      const w = week.json.data.habits[0];
+      expect(w.days).toEqual([false, false, true, false, true, true, false]);
+      expect(w.sessions).toEqual([0, 0, 2, 0, 1, 1, 0]);
+      const sessionCount = w.sessions.reduce(
+        (sum: number, n: number) => sum + n,
+        0,
+      );
+      expect(
+        weekMet({
+          goalId: w.goalId,
+          completionRule: "count",
+          targetValue: w.targetValue,
+          daysPerWeek: null,
+          tolerancePct: null,
+          qualifyingDays: 0,
+          sessionCount,
+        }),
+      ).toBe(true);
+      // A daily habit carries no sessions.
+      expect(res.json.data.habits.length).toBe(1);
     } finally {
       await db
         .update(schema.profiles)

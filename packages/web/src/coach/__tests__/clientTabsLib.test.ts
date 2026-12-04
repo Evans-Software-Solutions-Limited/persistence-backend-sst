@@ -206,6 +206,31 @@ describe("Habits sums", () => {
     });
   });
 
+  it("habitStats counts a weekly habit's sessions, so two on one day count twice (weekMet)", () => {
+    const T = true;
+    const F = false;
+    // "4x a week": 3 days but 4 sessions. The server's weekMet says met.
+    const gym = habit({
+      category: "gym",
+      targetValue: 4,
+      period: "weekly",
+      days: [F, T, F, T, F, T, F],
+      sessions: [0, 2, 0, 1, 0, 1, 0],
+    });
+    expect(habitStats([gym])).toEqual({
+      thisWeek: { done: 4, of: 4 },
+      avgPct: 100,
+      bestStreak: 7,
+    });
+    // Counting days alone would miss the target.
+    const { sessions: _drop, ...daysOnly } = gym;
+    expect(habitStats([daysOnly])).toEqual({
+      thisWeek: { done: 3, of: 4 },
+      avgPct: 75,
+      bestStreak: 0,
+    });
+  });
+
   it("habitPlan words a daily, weekly or untargeted habit", () => {
     expect(habitPlan(habit({}))).toBe("8,000 a day");
     expect(

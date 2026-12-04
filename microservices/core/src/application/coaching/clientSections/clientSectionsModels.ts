@@ -152,7 +152,9 @@ const isoDay = (v: string | Date): string =>
  *
  * A `count` habit (Gym) is done on a day the client completed a workout
  * session, read in the client's time zone: the same source the habit
- * streak's `weekMet` and the coach's habits-on-track use for Gym.
+ * streak's `weekMet` and the coach's habits-on-track use for Gym. It also
+ * carries `sessions`, the completed sessions on each day, because `weekMet`
+ * counts sessions (two on one day count twice), not days.
  */
 export function habitsWeekModel(p: {
   window: LocalWindow;
@@ -167,11 +169,13 @@ export function habitsWeekModel(p: {
   timeZone?: string;
 }) {
   const daysList = windowDays(p.window);
-  const gymDays = new Set<string>();
+  const gymCount = new Map<string, number>();
   for (const at of p.gymSessions ?? []) {
     const day = localDateISO(at, p.timeZone ?? "UTC");
-    if (day >= p.window.from && day <= p.window.to) gymDays.add(day);
+    if (day >= p.window.from && day <= p.window.to)
+      gymCount.set(day, (gymCount.get(day) ?? 0) + 1);
   }
+  const gymDays = new Set(gymCount.keys());
   const doneBy = new Map<string, Set<string>>();
   for (const c of p.completions) {
     const day = isoDay(c.day);
@@ -198,6 +202,9 @@ export function habitsWeekModel(p: {
         setByYou: p.trainerId != null && c.assignedByUserId === p.trainerId,
         daysDone: done.size,
         days: daysList.map((d) => done.has(d)),
+        ...(c.completionRule === "count"
+          ? { sessions: daysList.map((d) => gymCount.get(d) ?? 0) }
+          : {}),
       };
     });
   return {

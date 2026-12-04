@@ -208,10 +208,21 @@ function doneIn(days: readonly boolean[], from: number, to: number): number {
 }
 
 /**
+ * A weekly habit's sessions in [from, to): the server's per-day `sessions`
+ * when it sent them (two on one day count twice, as in weekMet), else one
+ * per done day (an API before sessions were sent).
+ */
+function sessionsIn(h: Habit, from: number, to: number): number {
+  if (!h.sessions) return doneIn(h.days, from, to);
+  return h.sessions.slice(from, to).reduce((sum, n) => sum + n, 0);
+}
+
+/**
  * The C3.5c side figures over every habit. A daily habit scores one point
- * per day done. A weekly habit (Gym) scores against its weekly target, the
- * server's `weekMet` rule: 4 sessions on a "3x a week" plan count 3 of 3,
- * and a rest day doesn't count against it.
+ * per day done. A weekly habit (Gym) scores its sessions against its weekly
+ * target, the server's `weekMet` rule: 4 sessions on a "3x a week" plan
+ * count 3 of 3, two sessions on one day count twice, and a rest day doesn't
+ * count against it.
  * - **thisWeek**: points in the last 7 days, out of 7 per daily habit plus
  *   each weekly habit's target ("16/21 Done").
  * - **avgPct**: the same over the whole window ("74 % 4-wk avg").
@@ -237,7 +248,7 @@ export function habitStats(habits: readonly Habit[]): {
   for (const h of habits) {
     if (h.period === "weekly") {
       const need = weeklyNeed(h);
-      const perBlock = blocks.map(([a, b]) => doneIn(h.days, a, b));
+      const perBlock = blocks.map(([a, b]) => sessionsIn(h, a, b));
       met.set(
         h,
         perBlock.map((n) => n >= need),

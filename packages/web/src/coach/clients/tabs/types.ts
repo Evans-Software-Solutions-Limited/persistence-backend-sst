@@ -53,6 +53,11 @@ export interface HabitsMonth {
     daysDone: number;
     /** One per day in the window, oldest first. */
     days: boolean[];
+    /**
+     * Gym (weekly count) habits only: completed sessions on each day, oldest
+     * first. The server's weekMet counts sessions, not days.
+     */
+    sessions?: number[];
   }[];
   asOf: string;
 }

@@ -327,6 +327,7 @@ describe("PER-218 additions", () => {
       completions: [{ goalId: "gym", day: "2026-11-16" }],
       gymSessions: [
         new Date("2026-11-17T09:00:00Z"),
+        new Date("2026-11-17T18:00:00Z"),
         new Date("2026-11-22T23:30:00Z"),
         new Date("2026-11-23T00:30:00Z"), // after the window (UTC)
       ],
@@ -342,6 +343,8 @@ describe("PER-218 additions", () => {
       true,
     ]);
     expect(m.habits[0]!.daysDone).toBe(2);
+    // Two sessions on 17 Nov count twice.
+    expect(m.habits[0]!.sessions).toEqual([0, 2, 0, 0, 0, 0, 1]);
   });
 
   it("habitsWeekModel says which habits the calling coach set, and a weekly period", () => {
