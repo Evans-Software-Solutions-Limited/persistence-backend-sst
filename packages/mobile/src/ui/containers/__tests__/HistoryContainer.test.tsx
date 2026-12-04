@@ -405,13 +405,9 @@ describe("HistoryContainer", () => {
     act(() => p.onBack());
     expect(mockBack).toHaveBeenCalled();
     // The log started on this phone today, so this month asks the BE-H1
-    // seam, which can't help yet: the page says what the phone covers.
-    await waitFor(() =>
-      expect(mockProbe.last!.coverageNote).toMatch(
-        /^This phone keeps your history from /,
-      ),
-    );
-    expect(remote.historyMonth).toHaveBeenCalled();
+    // seam. The canvas draws no coverage line (PER-183).
+    await waitFor(() => expect(remote.historyMonth).toHaveBeenCalled());
+    expect(mockProbe.last).not.toHaveProperty("coverageNote");
   });
 
   it("goes back a month and forward again; a selected rest day reads as one", async () => {
@@ -551,6 +547,6 @@ describe("HistoryContainer", () => {
         true,
       ),
     );
-    expect(mockProbe.last!.coverageNote).toBeNull();
+    expect(mockProbe.last).not.toHaveProperty("coverageNote");
   });
 });

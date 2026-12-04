@@ -70,7 +70,6 @@ function setup(over: Partial<RecapPresenterProps> = {}) {
     period: "week",
     pages,
     gender: "male",
-    coverageNote: null,
     onPeriod: jest.fn(),
     onClose: jest.fn(),
     onShare: jest.fn(),
@@ -96,7 +95,7 @@ describe("RecapPresenter (Y4)", () => {
     expect(q.getByText("Back squat")).toBeTruthy();
     expect(q.getByText("142.5")).toBeTruthy();
     expect(q.queryAllByTestId(/^recap-dot-/)).toHaveLength(4);
-    expect(q.queryByTestId("recap-coverage")).toBeNull();
+    expect(q.queryByText(/started keeping your history/)).toBeNull();
   });
 
   it("switches period, closes, and shares the page on screen", () => {
@@ -117,16 +116,14 @@ describe("RecapPresenter (Y4)", () => {
     expect(p.onShare).toHaveBeenLastCalledWith(pages[3]);
   });
 
-  it("new user: only the totals page, with the coverage note", () => {
+  it("new user: only the totals page, with no coverage line (PER-183)", () => {
     const { q } = setup({
       pages: [
         { ...(pages[0] as RecapPage & { kind: "big" }), big: "0", sub: "" },
       ],
-      coverageNote:
-        "From 20 Nov, when this phone started keeping your history.",
     });
     expect(q.queryAllByTestId(/^recap-dot-/)).toHaveLength(1);
-    expect(q.getByTestId("recap-coverage")).toBeTruthy();
+    expect(q.queryByText(/started keeping your history/)).toBeNull();
   });
 });
 
@@ -172,7 +169,6 @@ describe("RecapPresenter swiping", () => {
         period="month"
         pages={pages}
         gender="female"
-        coverageNote={null}
         onPeriod={jest.fn()}
         onClose={jest.fn()}
         onShare={jest.fn()}

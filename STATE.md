@@ -1,46 +1,42 @@
 # Project memory · persistence-backend-sst
 
-### 2026-12-04 — Meal and recipe detail match N13 ([PER-177](https://linear.app/evans-software-solutions/issue/PER-177); branch `claude/per-177-meal-recipe-detail`)
+### 2026-12-04 — Athlete You, History and Recap match Y1/Y2/Y4 ([PER-183](https://linear.app/evans-software-solutions/issue/PER-183); branch `claude/per-183-you-history-recap`)
 
-Mobile (`packages/mobile`) plus one backend read. No migration, native,
-new-package or app.json change. Canvas is the source of truth (Brad, 2 Dec).
+Mobile only (`packages/mobile`). No backend, endpoint, SQL migration, native
+or new-package change. Canvas is the source of truth (Brad, 2 Dec); no
+per-screen glow and no opaque `$bg` root.
 
-- **Backend:** `GET /meals/:id` now calls `MealRepository.getDetail`, which is
-  `getById` plus each item's `food` (full `FoodDTO`, same scope as
-  `FoodRepository.getByIds`: shareable rows or the caller's own) and
-  `recipe` (name, servings, whole-recipe totals; the caller's own only).
-  `getById` itself is unchanged for the entry resolvers. `GET /meals` still
-  omits items. Why: the list omits items and the app's food cache only holds
-  foods searched on this device, so a synced meal had no data for the
-  ingredient list.
-- **Mobile data:** `ApiPort.getMeal(id)` (SST + in-memory adapters, appended
-  at the end). `useGetMeal(id)` reads the meal from the saved-meals cache,
-  fetches `GET /meals/:id`, writes it back with `cacheMeal` and its foods with
-  `cacheFoods`. `MealItem` gains optional `food` / `recipe`.
-  `MealDetailContainer` no longer uses `useGetMeals`; a 404 shows "not found".
-- **Rows:** `domain/services/mealIngredients.ts`: `mealIngredientRows`
-  (food × servings, recipe per-serving × servings, same maths as
-  `materialiseMealTotals`), `recipeIngredientRows` (cached food ×
-  `servingScaleFactor`, as the server's recipe totals), `formatAmount`
-  ("36 g", "2 eggs", "1 serving").
-- **UI:** shared `presenters/fuel/FoodDetailParts.tsx`: 300px hero (photo via
-  expo-image, else lucide `Utensils` on the canvas gradient with a fade),
-  eyebrow + 34px title, 48px mono kcal, Carbs / Fat / Protein strip in
-  `MACRO_HEX` (protein green, carbs cyan, fat ember) with kcal-share %,
-  ingredient rows, `PinnedActionBar` (absolute bottom, fade) reusing
-  `MealDetailActionsPresenter`; floating 44px back button. Meal and Recipe
-  presenters compose these; the "Meal"/"Recipe" header bars, emoji heroes
-  and gold/primary pills are gone. Recipe eyebrow "Recipe · N servings ·
-  source", "kcal per serving". No per-screen glow, no opaque root
-  (`expectOneVisibleGlow` tests).
-- **List vs detail cache (Inspector lead):** `cacheMeals` (the `GET /meals`
-  list, items omitted) now keeps a meal's cached items via
-  `keepCachedMealItems` (merge on write, in both the SQLite and in-memory
-  adapters), so a later list refresh or an offline read never drops the
-  ingredients; a payload with items, or a detail `cacheMeal`, still replaces
-  them. Chosen over a separate items table: one choke point covers every list
-  writer (`useGetMeals`, `useOfflineDataBootstrap`) with no new table/DDL.
-- **Not touched:** `MealLogPresenter`, `FuelContainer` (PER-172).
+- **You (Y1):** coaches, then "Have a coach's code?" only. The "Request
+  sent to X — awaiting acceptance" and "N pending requests · Review" rows
+  are gone, with their props (`pendingRequestCount`,
+  `myPendingCoachRequests`, `onOpenRequests`) and the container's
+  computation. Incoming requests are still reached from their notification
+  (`persistencemobile://requests` → `/(app)/requests`); a request the
+  athlete sent no longer shows anywhere on the phone.
+- **Top lifts (Y1c):** no empty state. With no lifts in the last 7 days the
+  whole section (heading and list) is hidden.
+- **History (Y2):** the selected day is the canvas ring: a 2pt cyan ring on a
+  44pt circle, its opening painted `$bg` so the 36pt day has a 2pt gap
+  (canvas `box-shadow: 0 0 0 2px #0a0b12, 0 0 0 4px #22d3ee`). The coverage
+  line ("This phone keeps your history from …") is gone.
+- **Recap (Y4):** the coverage line ("From …, when this phone started
+  keeping your history.") is gone.
+- **Effort chip (Y2b):** `WorkoutSession.rating?` (1-10). The summary
+  screen saves the rating screen's effort with the finished workout's
+  training-log entry (`training_log.payload` is JSON, so no SQL migration).
+  `HistoryWorkoutContainer` passes it (`effortOf`, whole 1-10 only) to the
+  carousel and Workout details, which already draw "Effort 8/10 · Hard".
+  The server already stores it (`difficulty_ranking`, from the bulk record)
+  but `GET /users/me/history?date=` doesn't return it, so a workout read
+  from the server, or logged before this change, shows no chip.
+- **Tests:** presenter tests for no request rows, no lifts → no section, the
+  ring's style, no coverage lines; container tests for the rating kept in
+  the log and passed to both Y2b views, `effortOf`. Coverage on changed
+  files ≥ 92% branches, 100% lines (SessionSummaryContainer 98.9% lines).
+- **Checks:** jest on the eight affected files only (`--maxWorkers=2`),
+  mobile typecheck, oxlint on changed files (0), prettier on changed files.
+  Full suite not run (memory).
+- **Unverified:** device check. Screens rendered with the web harness.
 
 ### 2026-12-04 — Coach iPhone Today matches C2b ([PER-186](https://linear.app/evans-software-solutions/issue/PER-186); branch `claude/per-186-coach-today-c2b`)
 

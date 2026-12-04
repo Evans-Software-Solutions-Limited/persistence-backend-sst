@@ -190,7 +190,6 @@ describe("YouContainer", () => {
       [p.onOpenHistory, "/(app)/history"],
       [p.onOpenRecap, "/(app)/recap"],
       [p.onOpenBadges, "/(app)/achievements"],
-      [p.onOpenRequests, "/(app)/requests"],
       [p.onOpenAcceptInvite, "/(app)/accept-invite"],
     ];
     for (const [fn, path] of cases) {
@@ -377,10 +376,11 @@ describe("YouContainer", () => {
       subtitle: "Personal Trainer · since Mar 2026",
     });
     expect(p.coaches[1]!.subtitle).toBe("Personal Trainer · since Sep 2026");
-    expect(p.pendingRequestCount).toBe(1);
-    expect(p.myPendingCoachRequests).toEqual([
-      { relationshipId: "r4", trainerName: "Sam" },
-    ]);
+    // Pending requests aren't coaches, and Y1 draws no request rows
+    // (PER-183): they're reviewed from their notification.
+    expect(p.coaches.map((c) => c.id)).toEqual(["r1", "r2"]);
+    expect(p).not.toHaveProperty("pendingRequestCount");
+    expect(p).not.toHaveProperty("myPendingCoachRequests");
     expect(p.initials).toBe("BS");
   });
 
