@@ -6,6 +6,7 @@ import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 import { and, eq, is, SQL } from "drizzle-orm";
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -28,6 +29,22 @@ import * as schema from "@persistence/db/schema";
 const holder = vi.hoisted(() => ({ db: null as unknown }));
 const pushes = vi.hoisted(() => ({
   list: [] as { userId: string; input: Record<string, unknown> }[],
+}));
+
+// PER-201: coach emails are recorded, never sent.
+const emails = vi.hoisted(() => ({
+  list: [] as { to: string; subject: string; text: string; html?: string }[],
+}));
+vi.mock("../../../leads/resendClient", async (original) => ({
+  ...(await original<object>()),
+  sendEmail: async (input: {
+    to: string;
+    subject: string;
+    text: string;
+    html?: string;
+  }) => {
+    emails.list.push(input);
+  },
 }));
 
 vi.mock("@persistence/db/client", () => ({
@@ -87,8 +104,12 @@ import {
 import {
   recordClientAccepted,
   recordWorkoutCompleted,
+  safeRecordHabitStreakBroken,
+  safeRecordPhotosAdded,
+  safeRecordSeatLimitReached,
   safeRecordWorkoutCompleted,
 } from "../writers";
+import { coachEmail, deliverCoachEmails, publicPayload } from "../coachEmail";
 import { decodeCursor } from "../feedRepository";
 import { pushText } from "../kinds";
 import {
@@ -1016,7 +1037,11 @@ describe("D7.3 reminders", () => {
       "Chris missed Exit survey",
     ]);
     const feed = await http("GET", "/trainers/me/notifications", COACH_A);
-    expect(feed.json.data.map((e: Json) => e.kind)).toEqual(["form_missed"]);
+    // PER-201: the client leaving is in the feed too (the coach hears it).
+    expect(feed.json.data.map((e: Json) => e.kind).sort()).toEqual([
+      "client_left",
+      "form_missed",
+    ]);
     const since = await http(
       "GET",
       `/trainers/me/notifications?since=${encodeURIComponent("2020-01-01T00:00:00Z")}`,
@@ -1327,6 +1352,7 @@ describe("D7.7 events", () => {
       pushed: 0,
       released: 4,
       groups: 2,
+      emailed: 0,
     });
     expect(
       pushesTo(COACH_A)
@@ -2310,7 +2336,7 @@ describe("notification settings (C6)", () => {
       quietHours: { enabled: false, from: null, until: null },
       channels: { workout_completed: "off", form_completed: "push" },
     });
-    expect(Object.keys(first.json.data.channels)).toHaveLength(11);
+    expect(Object.keys(first.json.data.channels)).toHaveLength(16);
 
     const saved = await http(
       "PUT",
@@ -2707,5 +2733,311 @@ describe("Inspector Brad #555: cadence switch", () => {
     expect(
       after.filter((r) => r.trigger === "daily").map((r) => r.status),
     ).toEqual(["pending"]);
+  });
+});
+
+// ─── PER-201: C6b events and coach emails ───────────────────────────────────
+
+describe("PER-201 coach emails and the C6b events", () => {
+  const COACH_EMAIL = "ellie@example.com";
+
+  beforeEach(async () => {
+    emails.list = [];
+    process.env.RESEND_API_KEY = "re_test";
+    await db
+      .update(schema.profiles)
+      .set({ email: COACH_EMAIL })
+      .where(eq(schema.profiles.id, COACH_A));
+  });
+  afterEach(() => {
+    delete process.env.RESEND_API_KEY;
+  });
+
+  const choose = (channels: Record<string, string>) =>
+    http("PUT", "/trainers/me/notification-settings", COACH_A, { channels });
+
+  it("settings take the new kinds and offer email once a key is set", async () => {
+    const res = await choose({
+      client_left: "both",
+      progress_photos_added: "email",
+      meal_plan_not_opened: "push",
+      habit_streak_broken: "off",
+      seat_limit_reached: "email",
+    });
+    expect(res.status).toBe(200);
+    expect(res.json.data).toMatchObject({
+      emailAvailable: true,
+      channels: {
+        client_left: "both",
+        progress_photos_added: "email",
+        seat_limit_reached: "email",
+      },
+      defaults: { progress_photos_added: "off", seat_limit_reached: "push" },
+    });
+    delete process.env.RESEND_API_KEY;
+    const hidden = await http(
+      "GET",
+      "/trainers/me/notification-settings",
+      COACH_A,
+    );
+    expect(hidden.json.data.emailAvailable).toBe(false);
+  });
+
+  it("an email channel emails once, during quiet hours too, and keeps the flag out of the feed", async () => {
+    await choose({ workout_completed: "both" });
+    await http("PUT", "/trainers/me/notification-settings", COACH_A, {
+      quietHours: { enabled: true, from: "00:00", until: "23:59" },
+    });
+    const id = await recordCoachEvent(realDb(), {
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      relationshipId: await relationshipId(COACH_A, ATHLETE_C),
+      kind: "workout_completed",
+      payload: { workoutName: "Upper B" },
+      dedupeKey: "per201:email",
+    });
+    // Held for quiet hours, but still returned: the email is due now.
+    expect(id).not.toBeNull();
+    const [row] = await eventsOf(COACH_A);
+    expect(row!.pushState).toBe("held");
+    expect(row!.payload).toMatchObject({ emailPending: true });
+    const feed = await http("GET", "/trainers/me/notifications", COACH_A);
+    expect(feed.json.data[0].payload).toEqual({ workoutName: "Upper B" });
+
+    await deliverCoachEvents([id!]);
+    await deliverCoachEvents([id!]);
+    expect(emails.list).toHaveLength(1);
+    expect(emails.list[0]).toMatchObject({
+      to: COACH_EMAIL,
+      subject: "Chris finished Upper B",
+    });
+    expect(emails.list[0]!.text).toContain("/coach/notifications");
+    expect(emails.list[0]!.html).toContain("Open notifications");
+    expect(pushesTo(COACH_A)).toHaveLength(0);
+    expect((await eventsOf(COACH_A))[0]!.payload).toEqual({
+      workoutName: "Upper B",
+    });
+  });
+
+  it("a muted client is never emailed; push-only sends no email", async () => {
+    await choose({ record_hit: "email", workout_completed: "push" });
+    await setAlertMode(COACH_A, ATHLETE_C, "mute");
+    const rel = await relationshipId(COACH_A, ATHLETE_C);
+    const muted = await recordCoachEvent(realDb(), {
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      relationshipId: rel,
+      kind: "record_hit",
+      dedupeKey: "per201:muted",
+    });
+    expect(muted).toBeNull();
+    const pushOnly = await recordCoachEvent(realDb(), {
+      trainerId: COACH_A,
+      clientId: ATHLETE_E,
+      relationshipId: await relationshipId(COACH_A, ATHLETE_E),
+      kind: "workout_completed",
+      dedupeKey: "per201:push-only",
+    });
+    await deliverCoachEvents([pushOnly!]);
+    expect(emails.list).toHaveLength(0);
+    expect(pushesTo(COACH_A)).toHaveLength(1);
+  });
+
+  it("the scheduler sweeps emails a writer never sent, within a day", async () => {
+    await choose({ form_completed: "email" });
+    const base = {
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      relationshipId: await relationshipId(COACH_A, ATHLETE_C),
+      kind: "form_completed" as const,
+      payload: { formTitle: "Intake" },
+    };
+    const now = new Date("2026-11-24T12:00:00Z");
+    await recordCoachEvent(
+      realDb(),
+      {
+        ...base,
+        dedupeKey: "per201:fresh",
+      },
+      new Date(now.getTime() - 5 * 60_000),
+    );
+    await recordCoachEvent(
+      realDb(),
+      {
+        ...base,
+        dedupeKey: "per201:stale",
+      },
+      new Date(now.getTime() - 2 * 86_400_000),
+    );
+    const out = await coachPushesJob.run(ctx(now));
+    expect(out.emailed).toBe(1);
+    expect(emails.list.map((e) => e.subject)).toEqual([
+      "Chris completed Intake",
+    ]);
+  });
+
+  it("emails need a key and an address; a failed send is logged, not retried", async () => {
+    await choose({ form_completed: "email" });
+    const rel = await relationshipId(COACH_A, ATHLETE_C);
+    const id = await recordCoachEvent(realDb(), {
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      relationshipId: rel,
+      kind: "form_completed",
+      dedupeKey: "per201:fail",
+    });
+    delete process.env.RESEND_API_KEY;
+    expect(await deliverCoachEmails([id!])).toBe(0);
+    process.env.RESEND_API_KEY = "re_test";
+    const failing = vi.fn(async () => {
+      throw new Error("resend down");
+    });
+    expect(await deliverCoachEmails([id!], failing)).toBe(0);
+    expect(failing).toHaveBeenCalledTimes(1);
+    expect(await deliverCoachEmails([id!], failing)).toBe(0);
+    expect(failing).toHaveBeenCalledTimes(1);
+    // No address: claimed, nothing sent.
+    await db
+      .update(schema.profiles)
+      .set({ email: null })
+      .where(eq(schema.profiles.id, COACH_A));
+    const second = await recordCoachEvent(realDb(), {
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      relationshipId: rel,
+      kind: "form_completed",
+      dedupeKey: "per201:no-address",
+    });
+    expect(await deliverCoachEmails([second!])).toBe(0);
+    expect(emails.list).toHaveLength(0);
+  });
+
+  it("a client leaving writes client_left (no push of its own), and it stays in the feed", async () => {
+    await choose({ client_accepted: "both", client_left: "both" });
+    const { endCoachClientRelationship } =
+      await import("../../../relationships/endCoachClientRelationship");
+    await endCoachClientRelationship({
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      initiatedBy: "client",
+    });
+    const left = (await eventsOf(COACH_A)).filter(
+      (e) => e.kind === "client_left",
+    );
+    expect(left).toHaveLength(1);
+    expect(left[0]!.pushState).toBe("none");
+    expect(emails.list.map((e) => e.subject)).toEqual([
+      "Chris left your coaching",
+    ]);
+    const feed = await http("GET", "/trainers/me/notifications", COACH_A);
+    expect(feed.json.data.map((e: Json) => e.kind)).toContain("client_left");
+    // A coach removing a client writes nothing.
+    await endCoachClientRelationship({
+      trainerId: COACH_A,
+      clientId: ATHLETE_E,
+      initiatedBy: "trainer",
+    });
+    expect(
+      (await eventsOf(COACH_A)).filter((e) => e.kind === "client_left"),
+    ).toHaveLength(1);
+  });
+
+  it("seat limit: one event a day, practice-wide, emailed by channel", async () => {
+    await choose({ seat_limit_reached: "email" });
+    const day = new Date("2026-11-24T09:00:00Z");
+    await safeRecordSeatLimitReached(COACH_A, day);
+    await safeRecordSeatLimitReached(COACH_A, new Date("2026-11-24T18:00:00Z"));
+    const rows = (await eventsOf(COACH_A)).filter(
+      (e) => e.kind === "seat_limit_reached",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ clientId: null, pushState: "none" });
+    expect(emails.list.map((e) => e.subject)).toEqual([
+      "Your client list is full",
+    ]);
+    const feed = await http("GET", "/trainers/me/notifications", COACH_A);
+    expect(feed.json.data.map((e: Json) => e.kind)).toEqual([
+      "seat_limit_reached",
+    ]);
+  });
+
+  it("photos added reach only coaches the client shares photos with", async () => {
+    await choose({ progress_photos_added: "push" });
+    await db.insert(schema.dataSharingConsents).values({
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      action: "grant",
+      consentVersion: "photos-v1",
+      source: "photo_sharing_prompt",
+    });
+    const setId = randomUUID();
+    await safeRecordPhotosAdded(ATHLETE_C, setId, 3);
+    await safeRecordPhotosAdded(ATHLETE_C, setId, 3);
+    const a = (await eventsOf(COACH_A)).filter(
+      (e) => e.kind === "progress_photos_added",
+    );
+    expect(a).toHaveLength(1);
+    expect(a[0]!.payload).toEqual({ setId, photoCount: 3 });
+    expect(await eventsOf(COACH_B)).toHaveLength(0);
+    expect(pushesTo(COACH_A).map((p) => p.input.title)).toEqual([
+      "Chris added progress photos",
+    ]);
+    // No coach: nothing.
+    await safeRecordPhotosAdded(ATHLETE_G, randomUUID(), 3);
+    expect(await eventsOf(COACH_A)).toHaveLength(1);
+  });
+
+  it("a broken habit streak tells each active coach once", async () => {
+    const ref = { streakId: randomUUID(), streak: 12, brokeOn: "2026-11-22" };
+    await safeRecordHabitStreakBroken(ATHLETE_C, ref);
+    await safeRecordHabitStreakBroken(ATHLETE_C, ref);
+    const rows = [
+      ...(await eventsOf(COACH_A)),
+      ...(await eventsOf(COACH_B)),
+    ].filter((e) => e.kind === "habit_streak_broken");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.payload).toEqual({ streakId: ref.streakId, streak: 12 });
+    // Off by default: in-app only.
+    expect(rows.every((r) => r.pushState === "none")).toBe(true);
+  });
+
+  it("the writers never throw", async () => {
+    const real = holder.db;
+    holder.db = null;
+    await expect(safeRecordSeatLimitReached(COACH_A)).resolves.toBeUndefined();
+    await expect(
+      safeRecordPhotosAdded(ATHLETE_C, randomUUID(), 3),
+    ).resolves.toBeUndefined();
+    await expect(
+      safeRecordHabitStreakBroken(ATHLETE_C, {
+        streakId: randomUUID(),
+        streak: 1,
+        brokeOn: "2026-11-22",
+      }),
+    ).resolves.toBeUndefined();
+    expect(await deliverCoachEmails([randomUUID()])).toBe(0);
+    holder.db = real;
+  });
+
+  it("push text for the new kinds", () => {
+    expect(pushText("client_left", "Sam", {}).title).toBe(
+      "Sam left your coaching",
+    );
+    expect(
+      pushText("meal_plan_not_opened", "Sam", { planName: "Cut" }).title,
+    ).toBe("Sam hasn't opened Cut");
+    expect(pushText("meal_plan_not_opened", "Sam", {}).title).toBe(
+      "Sam hasn't opened their meal plan",
+    );
+    expect(pushText("habit_streak_broken", "Sam", { streak: 9 })).toEqual({
+      title: "Sam's habit streak ended",
+      body: "It had run for 9.",
+    });
+    expect(pushText("habit_streak_broken", "Sam", {}).body).toBe("");
+    expect(publicPayload({ a: 1 })).toEqual({ a: 1 });
+    expect(coachEmail("seat_limit_reached", "Sam", {}).text).toContain(
+      "Upgrade to add more clients.",
+    );
+    expect(coachEmail("client_left", "Sam", {}).text).not.toContain("\n\n\n");
   });
 });

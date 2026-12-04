@@ -236,6 +236,30 @@ describe("streakCron", () => {
     expect(notifier.notify).not.toHaveBeenCalled();
   });
 
+  it("PER-201: a broken habit streak tells its coaches; other streaks don't", async () => {
+    const data = makeData([
+      makeStreak({ lastPeriodEnd: "2026-06-07", currentCount: 12 }),
+      makeStreak({
+        id: "s2",
+        streakType: "workout_streak",
+        lastPeriodEnd: "2026-06-07",
+      }),
+    ]);
+    const onHabitStreakBroken = vi.fn(async () => {});
+    const summary = await streakCron({
+      data,
+      notifier: makeNotifier(),
+      now: NOW,
+      onHabitStreakBroken,
+    });
+    expect(summary.broken).toBe(2);
+    expect(onHabitStreakBroken).toHaveBeenCalledTimes(1);
+    expect(onHabitStreakBroken).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "s1", currentCount: 12 }),
+      "2026-06-09",
+    );
+  });
+
   it("memoises timezone per user across the sweep", async () => {
     const data = makeData([
       makeStreak({ id: "a", lastPeriodEnd: "2026-06-09" }),

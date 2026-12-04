@@ -17,6 +17,14 @@ vi.mock("../../../notifications/push/notificationDispatcher", () => ({
   }),
 }));
 
+// PER-201: the "Seat limit reached" coach event (its insert runs on PGlite in
+// coachEvents.integration.test.ts).
+const safeRecordSeatLimitReached = vi.fn(async () => {});
+vi.mock("../../../coaching/events/writers", () => ({
+  safeRecordSeatLimitReached: (...args: unknown[]) =>
+    safeRecordSeatLimitReached(...(args as [])),
+}));
+
 /**
  * Thenable query-builder mock. One `.select()` == one logical query and pops
  * the next queued row-set; every chain method returns the same builder and the
@@ -391,5 +399,7 @@ describe("notifyTrainerClientLimitReached (best-effort)", () => {
     await expect(
       notifyTrainerClientLimitReached("trainer-A", null),
     ).resolves.toBeUndefined();
+    // PER-201: the coach event is still written after a failed push.
+    expect(safeRecordSeatLimitReached).toHaveBeenCalledWith("trainer-A");
   });
 });

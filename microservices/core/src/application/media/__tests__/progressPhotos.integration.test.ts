@@ -47,6 +47,13 @@ vi.mock("../../notifications/push/notificationDispatcher", () => ({
 vi.mock("sst", () => ({
   Resource: { CoachPrivateMedia: { name: "private-media-test" } },
 }));
+// PER-201: the coach event is tested on PGlite in
+// coachEvents.integration.test.ts; here, only when it fires.
+const photosAdded = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../../coaching/events/writers", async (original) => ({
+  ...(await original<object>()),
+  safeRecordPhotosAdded: photosAdded,
+}));
 
 import Elysia from "elysia";
 import { coreErrorHandler } from "../../../shared/errorHandler";
@@ -403,6 +410,7 @@ describe("design F test 2: uploads are pinned to key, type and size", () => {
   });
 
   it("complete fails while a pose is missing, then succeeds once it's uploaded", async () => {
+    photosAdded.mockClear();
     const created = (await createSet(ATHLETE_A)).json.data;
     uploadAll(created.uploads.slice(0, 2));
     const first = await http(
@@ -421,6 +429,7 @@ describe("design F test 2: uploads are pinned to key, type and size", () => {
       `progress/${ATHLETE_A}/${created.set.id}/side.jpg`,
     ]);
     expect(bucket.keys("pending/")).toEqual([]);
+    expect(photosAdded).not.toHaveBeenCalled();
     uploadAll(created.uploads.slice(2));
     const second = await http(
       "POST",
@@ -445,6 +454,14 @@ describe("design F test 2: uploads are pinned to key, type and size", () => {
     expect(again.json.data.id).toBe(created.set.id);
     expect(bucket.sent.filter((s) => s === "HeadObjectCommand").length).toBe(
       heads,
+    );
+    // PER-201: coaches hear once, when the set first becomes ready.
+    expect(photosAdded).toHaveBeenCalledTimes(1);
+    expect(photosAdded).toHaveBeenCalledWith(
+      ATHLETE_A,
+      created.set.id,
+      3,
+      expect.any(Date),
     );
   });
 

@@ -171,8 +171,7 @@ export function pushText(
         body: "",
       };
     case "habit_streak_broken": {
-      const streak =
-        typeof payload.streak === "number" ? payload.streak : null;
+      const streak = typeof payload.streak === "number" ? payload.streak : null;
       return {
         title: `${name}'s habit streak ended`,
         body: streak ? `It had run for ${streak}.` : "",

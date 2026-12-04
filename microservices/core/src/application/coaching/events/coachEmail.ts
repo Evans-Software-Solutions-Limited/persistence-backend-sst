@@ -112,12 +112,7 @@ export async function deliverCoachEmails(
     const claimed = await getDb()
       .update(coachEvents)
       .set({ payload: sql`${coachEvents.payload} - 'emailPending'` })
-      .where(
-        and(
-          inArray(coachEvents.id, eventIds),
-          EMAIL_IS_PENDING,
-        ),
-      )
+      .where(and(inArray(coachEvents.id, eventIds), EMAIL_IS_PENDING))
       .returning();
     if (claimed.length === 0) return 0;
     const names = await namesOf([
