@@ -8,8 +8,11 @@
  *   `PUT /nutrition/user-meals` body they produce.
  * - Per-meal calorie and macro summaries, the week strip's day states and the
  *   Recents list on Add to a meal.
+ * - The Log's row portion line, empty-meal Copy chip and first-day note
+ *   (PER-172, canvas N1/N5).
  */
 import type {
+  Food,
   FuelToday,
   LogEntryInput,
   MealSlot,
@@ -496,3 +499,104 @@ export function quickLogDraft(values: QuickLogValues): QuickLogDraft {
       kcal !== null && macroKcal !== null && Math.abs(macroKcal - kcal) > 20,
   };
 }
+
+// -- Log rows and empty meals (PER-172, canvas N1 / N5) ---------------------
+
+/** The food fields the portion line needs (from the offline food cache). */
+export type PortionFood = Pick<Food, "servingSize" | "servingUnit">;
+
+/** Small measures, shown as whole numbers ("36 g", "330 ml"). */
+const WHOLE_UNITS = new Set(["g", "mg", "ml"]);
+/** Large measures, shown with decimals ("0.33 l", "1.5 kg"). */
+const DECIMAL_UNITS = new Set(["kg", "l", "oz", "lb"]);
+
+/** Rounded to at most 2 decimals. */
+function rounded(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+/** "2 eggs", "1 egg": pluralised on the amount as shown, after rounding. */
+function counted(n: number, word: string): string {
+  const shown = rounded(n);
+  const w = shown === 1 || word.endsWith("s") ? word : `${word}s`;
+  return `${shown} ${w}`;
+}
+
+/**
+ * The second line of a logged row (canvas N1): the real portion or where it
+ * came from — "36 g", "2 eggs", "Saved meal", "Recipe · 1 portion",
+ * "AI estimate". An entry stores `servings` as a multiple of its food's
+ * serving (`servingSize` `servingUnit`), so a food's amount is
+ * servings × servingSize in that unit. A food the device hasn't cached falls
+ * back to "N servings".
+ */
+export function entryPortionLabel(
+  entry: Pick<
+    NutritionEntry,
+    "foodId" | "recipeId" | "mealId" | "servings" | "aiEstimated"
+  >,
+  food: PortionFood | null | undefined,
+): string {
+  const n = entry.servings;
+  if (entry.foodId) {
+    const unit = food ? food.servingUnit.trim() : "";
+    if (food && unit !== "" && food.servingSize > 0) {
+      const amount = n * food.servingSize;
+      const lower = unit.toLowerCase();
+      if (WHOLE_UNITS.has(lower)) return `${Math.round(amount)} ${unit}`;
+      if (DECIMAL_UNITS.has(lower)) return `${rounded(amount)} ${unit}`;
+      return counted(amount, unit);
+    }
+    return counted(n, "serving");
+  }
+  if (entry.recipeId) return `Recipe · ${counted(n, "portion")}`;
+  if (entry.mealId) {
+    return rounded(n) === 1
+      ? "Saved meal"
+      : `Saved meal · ${counted(n, "portion")}`;
+  }
+  return entry.aiEstimated ? "AI estimate" : "Quick log";
+}
+
+/** The inline chip on an empty meal (canvas N1): "Copy yesterday's lunch". */
+export function copyYesterdayLabel(mealName: string): string {
+  return `Copy yesterday's ${mealName.toLowerCase()}`;
+}
+
+/** The ids of the meals that hold at least one entry on a cached day. */
+export function mealIdsWithEntries(
+  fuel: FuelToday | null,
+  meals: readonly UserMeal[],
+): Set<string> {
+  if (!fuel) return new Set();
+  const entries = Object.values(fuel.entriesBySlot).flat();
+  return new Set(
+    groupEntriesByUserMeal(entries, meals)
+      .filter((g) => g.entries.length > 0)
+      .map((g) => g.meal.id),
+  );
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * True when the account was created within the last day — the signal for the
+ * first-day note (N5). The device's day cache can't tell "no history" from
+ * "not on this phone" (past days are never cached ahead of time, and a new
+ * phone or reinstall has none), so the account's own creation time decides.
+ * A missing or unreadable date is not new. A date slightly ahead of the
+ * device clock (skew) still counts as new.
+ */
+export function isNewAccount(
+  createdAt: string | null | undefined,
+  now: Date,
+): boolean {
+  if (!createdAt) return false;
+  const t = Date.parse(createdAt);
+  if (!Number.isFinite(t)) return false;
+  return now.getTime() - t < DAY_MS;
+}
+
+/** The first-day note under the first meal (canvas N5: no history, no plan). */
+export const FIRST_DAY_NOTE =
+  "Scan, snap or search to log your first food. Tomorrow you can copy from today.";

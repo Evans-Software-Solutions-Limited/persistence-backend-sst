@@ -316,6 +316,17 @@ function finished(id: string, workoutId: string): WorkoutSession {
   };
 }
 
+/**
+ * The #598 race tests wait on the cache read, a server read and a sync
+ * re-read. RTL's own 1s `asyncUtilTimeout` (not jest's testTimeout) governs
+ * `waitFor`, and on a busy two-core CI runner those reads can miss it: "keeps
+ * Next moved on when a refresh lands before the session sync" failed exactly
+ * that way on #614's CI run (Upper A still listed when the 1s ran out). Widened
+ * per call, not globally (as in #603 / #607); the poll still exits as soon as
+ * the assertion passes.
+ */
+const SETTLE = { timeout: 5000 };
+
 describe("<TrainOverviewContainer> PER-140 programme order", () => {
   beforeEach(() => {
     captured.props = null;
@@ -403,14 +414,17 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
     });
 
     renderContainer(adapters);
-    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Lower A"));
+    await waitFor(
+      () => expect(props().inOrder?.[0]?.name).toBe("Lower A"),
+      SETTLE,
+    );
 
     // Back online: the refresh returns before the queued session lands, so
     // the server still has Upper A open.
     await act(async () => {
       props().onRefresh();
     });
-    await waitFor(() => expect(props().isRefreshing).toBe(false));
+    await waitFor(() => expect(props().isRefreshing).toBe(false), SETTLE);
     expect(props().inOrder?.[0]?.name).toBe("Lower A");
 
     // Then the session syncs and the log row takes its server id.
@@ -419,8 +433,9 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
       storage.linkTrainingLogSessionId("local-race", "srv-race");
       storage.emitChange("training_log");
     });
-    await waitFor(() =>
-      expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]),
+    await waitFor(
+      () => expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]),
+      SETTLE,
     );
   });
 
@@ -428,7 +443,7 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheHome(USER, homePayload());
     renderContainer(adapters);
-    await waitFor(() => expect(captured.props).not.toBeNull());
+    await waitFor(() => expect(captured.props).not.toBeNull(), SETTLE);
 
     props().onStartWorkout?.("w-a");
     expect(mockPush).toHaveBeenCalledWith("/(app)/session?workoutId=w-a");
@@ -455,7 +470,10 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
       completedAt: earlier,
     });
     renderContainer(adapters);
-    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Lower A"));
+    await waitFor(
+      () => expect(props().inOrder?.[0]?.name).toBe("Lower A"),
+      SETTLE,
+    );
 
     // Back online: a refresh is sent while the session is still queued, so
     // the server's answer still has Upper A open (fresh objects, as JSON).
@@ -478,7 +496,7 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
       storage.emitChange("training_log");
     });
     await act(async () => answer());
-    await waitFor(() => expect(props().isRefreshing).toBe(false));
+    await waitFor(() => expect(props().isRefreshing).toBe(false), SETTLE);
     expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]);
   });
 
@@ -491,7 +509,10 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
         seqRow(1, "w-miss-b", "Lower A"),
       ]);
     renderContainer(adapters);
-    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Upper A"));
+    await waitFor(
+      () => expect(props().inOrder?.[0]?.name).toBe("Upper A"),
+      SETTLE,
+    );
 
     // Finished before that read was sent, synced after it. The sync layer
     // notes it; the training log first holds it under its server id, so
@@ -508,8 +529,9 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
       });
       storage.emitChange("training_log");
     });
-    await waitFor(() =>
-      expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]),
+    await waitFor(
+      () => expect(props().inOrder?.map((r) => r.name)).toEqual(["Lower A"]),
+      SETTLE,
     );
   });
 
@@ -530,7 +552,10 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
     });
     const getRelationships = jest.spyOn(api, "getClientRelationships");
     renderContainer(adapters);
-    await waitFor(() => expect(props().inOrder?.[0]?.name).toBe("Lower A"));
+    await waitFor(
+      () => expect(props().inOrder?.[0]?.name).toBe("Lower A"),
+      SETTLE,
+    );
     const reads = getRelationships.mock.calls.length;
 
     // The shown read went out after the POST left and before it landed: the
@@ -546,8 +571,9 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
     });
 
     // One more read, sent after the sync, settles it; and only one.
-    await waitFor(() =>
-      expect(getRelationships.mock.calls.length).toBe(reads + 1),
+    await waitFor(
+      () => expect(getRelationships.mock.calls.length).toBe(reads + 1),
+      SETTLE,
     );
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
