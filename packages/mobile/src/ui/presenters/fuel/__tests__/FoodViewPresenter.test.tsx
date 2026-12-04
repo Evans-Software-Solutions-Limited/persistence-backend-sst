@@ -1,6 +1,7 @@
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
+  FoodViewLogActions,
   FoodViewPresenter,
   FoodViewSheetPresenter,
   type FoodViewProps,
@@ -170,6 +171,52 @@ describe("FoodViewPresenter (canvas N3)", () => {
       "0 kcal",
     );
     expect(getAllByText("—")).toHaveLength(3);
+  });
+});
+
+describe("FoodViewPresenter edge cases", () => {
+  it("falls back to the first serving for an unknown key, and to nothing", () => {
+    const { getByTestId, rerender } = renderWithTheme(
+      <FoodViewPresenter {...props({ servingKey: "nope" })} />,
+    );
+    expect(getByTestId("food-view-serving-value").props.children).toBe(
+      "1 bagel (85 g)",
+    );
+    rerender(<FoodViewPresenter {...props({ servings: [] })} />);
+    expect(getByTestId("food-view-serving-value").props.children).toBe("");
+  });
+});
+
+describe("FoodViewLogActions (canvas N2c)", () => {
+  it("logs, and hands over to Quick log", () => {
+    const onLog = jest.fn();
+    const onQuickLog = jest.fn();
+    const { getByTestId } = renderWithTheme(
+      <FoodViewLogActions
+        label="Log 334 kcal to Meal 4"
+        canLog
+        onLog={onLog}
+        onQuickLog={onQuickLog}
+      />,
+    );
+    fireEvent.press(getByTestId("food-view-log"));
+    expect(onLog).toHaveBeenCalled();
+    fireEvent.press(getByTestId("food-view-quick-log"));
+    expect(onQuickLog).toHaveBeenCalled();
+  });
+
+  it("won't log while the amount isn't accepted", () => {
+    const onLog = jest.fn();
+    const { getByTestId } = renderWithTheme(
+      <FoodViewLogActions
+        label="Log to Meal 4"
+        canLog={false}
+        onLog={onLog}
+        onQuickLog={jest.fn()}
+      />,
+    );
+    fireEvent.press(getByTestId("food-view-log"));
+    expect(onLog).not.toHaveBeenCalled();
   });
 });
 

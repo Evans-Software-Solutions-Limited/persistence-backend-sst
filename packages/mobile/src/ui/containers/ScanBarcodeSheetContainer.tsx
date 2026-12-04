@@ -7,7 +7,6 @@ import { useLogEntry } from "@/ui/hooks/useLogEntry";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { foodViewFields, useFoodPortion } from "@/ui/hooks/useFoodPortion";
 import { dayLabel, loggedAtNoonUtc, localDayISO } from "@/shared/utils";
-import { MEAL_SLOTS } from "@/domain/services";
 import {
   foodBasis,
   foodSourceLine,
@@ -15,7 +14,6 @@ import {
 } from "@/domain/services/foodView.service";
 import {
   findUserMeal,
-  isSyntheticUserMealId,
   logTargetForUserMeal,
 } from "@/domain/services/userMeals.service";
 import type { Food } from "@/domain/models/nutrition";
@@ -79,12 +77,8 @@ export function ScanBarcodeSheetContainer() {
     if (visible) {
       setStage("scanning");
       setFood(null);
-      setMealKey(
-        userMealIdFromStore ??
-          meals.find((m) => m.logSlot === slotFromStore)?.id ??
-          meals[0]?.id ??
-          "",
-      );
+      // A `slot:<slot>` key resolves to that slot's default meal.
+      setMealKey(userMealIdFromStore ?? `slot:${slotFromStore}`);
       lastScanRef.current = null;
     }
     // Only on open: a later meals refresh must not reset the scan.
@@ -126,16 +120,14 @@ export function ScanBarcodeSheetContainer() {
     lastScanRef.current = null;
   }, []);
 
-  // The meal the food logs into: one of Your meals, or (before the list has
-  // loaded) the slot the sheet opened for.
+  // The meal the food logs into. `useUserMeals` is never empty (it shows the
+  // four default meals until the list loads); a meal picked before then
+  // falls back to the slot's.
   const meal =
     findUserMeal(meals, mealKey) ??
     meals.find((m) => m.logSlot === slotFromStore) ??
-    meals[0];
-  const mealLabel =
-    meal?.name ??
-    MEAL_SLOTS.find((m) => m.slot === slotFromStore)?.label ??
-    "";
+    meals[0]!;
+  const target = useMemo(() => logTargetForUserMeal(meal), [meal]);
 
   const log = useCallback(
     async (p: FoodPortion) => {
@@ -143,7 +135,7 @@ export function ScanBarcodeSheetContainer() {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       await logEntry.mutate({
         foodId: food.id,
-        ...(meal ? logTargetForUserMeal(meal) : { mealSlot: slotFromStore }),
+        ...target,
         servings: p.servings,
         // Noon-UTC of the ACTIVE day (QA-20 — not always today) keeps the
         // optimistic entry in that day's cache bucket for every timezone (the
@@ -153,21 +145,14 @@ export function ScanBarcodeSheetContainer() {
       notifyMutated();
       close();
     },
-    [food, meal, slotFromStore, logEntry, activeDate, notifyMutated, close],
+    [food, target, logEntry, activeDate, notifyMutated, close],
   );
 
   // "Numbers wrong? Quick log from the label": the typed Quick log, into the
   // same meal. Reading the label from a photo (N2d) isn't built yet.
   const onQuickLog = useCallback(() => {
-    if (meal) {
-      openQuickLog(
-        meal.logSlot,
-        isSyntheticUserMealId(meal.id) ? null : meal.id,
-      );
-    } else {
-      openQuickLog(slotFromStore);
-    }
-  }, [meal, slotFromStore, openQuickLog]);
+    openQuickLog(target.mealSlot, target.userMealId ?? null);
+  }, [target, openQuickLog]);
 
   const kcal = Math.round(portion.portion.macros.kcal).toLocaleString("en-GB");
 
@@ -188,8 +173,8 @@ export function ScanBarcodeSheetContainer() {
               source: foodSourceLine({ scanned: true, food }),
               ...foodViewFields(basis, portion),
               meals: meals.map((m) => ({ key: m.id, label: m.name })),
-              mealKey: meal?.id ?? "",
-              mealLabel,
+              mealKey: meal.id,
+              mealLabel: meal.name,
               onSelectMeal: setMealKey,
               confirmLabel: "Log it",
               onConfirm: () => portion.submit((p) => void log(p)),
@@ -197,7 +182,7 @@ export function ScanBarcodeSheetContainer() {
             }
           : null
       }
-      logLabel={`Log ${kcal} kcal to ${mealLabel}`}
+      logLabel={`Log ${kcal} kcal to ${meal.name}`}
       canLog={portion.valid}
       onLog={() => portion.submit((p) => void log(p))}
       onQuickLog={onQuickLog}

@@ -236,6 +236,24 @@ describe("FuelContainer", () => {
     await waitFor(() => expect(spy.mock.calls.length).toBeGreaterThan(before));
   });
 
+  it("opens the N3 food view when a logged food is tapped (PER-173)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFoods([food]);
+    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
+    render(
+      <Wrapper adapters={adapters}>
+        <FuelContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+    act(() => mockProbe.last!.onPressRow!("e1", "breakfast"));
+    const st = useFuelSheets.getState();
+    expect(st.sheet).toBe("food");
+    expect(st.foodEntryId).toBe("e1");
+    expect(st.foodTitle).toBe("Oatmeal");
+    act(() => useFuelSheets.getState().close());
+  });
+
   it("derives the presenter view-model from the cached day aggregate", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([food]);

@@ -84,7 +84,11 @@ export function ScanBarcodeSheetPresenter({
       // The found food draws its own name (N2c); the past-day line stays.
       title={found ? undefined : "Scan barcode"}
       eyebrow={
-        found ? dayContext : dayContext ? `QUICK LOG · ${dayContext}` : "QUICK LOG"
+        found
+          ? dayContext
+          : dayContext
+            ? `QUICK LOG · ${dayContext}`
+            : "QUICK LOG"
       }
       accent="primary"
       height="tall"

@@ -226,12 +226,12 @@ describe("foodSourceLine", () => {
   });
 
   it("names an entry with no food behind it", () => {
-    const e = {
-      recipeId: null,
-      mealId: null,
-      aiEstimated: false,
-      foodId: null,
-    };
+    const e: {
+      recipeId: string | null;
+      mealId: string | null;
+      aiEstimated: boolean;
+      foodId: string | null;
+    } = { recipeId: null, mealId: null, aiEstimated: false, foodId: null };
     const line = (over: Partial<typeof e>) =>
       foodSourceLine({ scanned: false, food: null, entry: { ...e, ...over } })
         .text;

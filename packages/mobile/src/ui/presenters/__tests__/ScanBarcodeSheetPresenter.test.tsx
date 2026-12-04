@@ -68,6 +68,14 @@ describe("ScanBarcodeSheetPresenter", () => {
     expect(getByText("Scan barcode")).toBeTruthy();
   });
 
+  it("passes a camera read on as the code", () => {
+    const { getByTestId, props } = render();
+    fireEvent(getByTestId("scan-camera"), "barcodeScanned", {
+      data: "5000000000240",
+    });
+    expect(props.onBarcodeScanned).toHaveBeenCalledWith("5000000000240");
+  });
+
   it("shows a found food in the N3 food view with Log and Quick log (canvas N2c)", () => {
     const { getByTestId, getByText, queryByText, queryByTestId, props } =
       render({ stage: "found", view });

@@ -281,6 +281,7 @@ export function foodSourceLine(args: {
   if (entry?.recipeId) return { kind: "recipe", text: "Your recipe" };
   if (entry?.mealId) return { kind: "meal", text: "Saved meal" };
   if (entry?.aiEstimated) return { kind: "estimate", text: "AI estimate" };
-  if (entry?.foodId) return { kind: "database", text: "From the food database" };
+  if (entry?.foodId)
+    return { kind: "database", text: "From the food database" };
   return { kind: "quick", text: "Quick log" };
 }

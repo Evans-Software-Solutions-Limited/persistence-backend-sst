@@ -33,6 +33,16 @@ describe("useFuelSheets", () => {
     expect(useFuelSheets.getState().slot).toBe("breakfast");
   });
 
+  it("opens the food view for a logged entry, and close forgets it (PER-173)", () => {
+    act(() => useFuelSheets.getState().openFood("e-1", "Bagel"));
+    expect(useFuelSheets.getState().sheet).toBe("food");
+    expect(useFuelSheets.getState().foodEntryId).toBe("e-1");
+    expect(useFuelSheets.getState().foodTitle).toBe("Bagel");
+    act(() => useFuelSheets.getState().close());
+    expect(useFuelSheets.getState().sheet).toBeNull();
+    expect(useFuelSheets.getState().foodEntryId).toBeNull();
+  });
+
   it("closes the open sheet", () => {
     act(() => useFuelSheets.getState().openQuickAdd("dinner"));
     act(() => useFuelSheets.getState().close());

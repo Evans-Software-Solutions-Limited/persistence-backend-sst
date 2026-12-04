@@ -35,55 +35,71 @@ const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
 export function FoodViewSheetContainer() {
   const sheet = useFuelSheets((s) => s.sheet);
   const entryId = useFuelSheets((s) => s.foodEntryId);
-  const title = useFuelSheets((s) => s.foodTitle);
   const date = useFuelSheets((s) => s.date);
-  const close = useFuelSheets((s) => s.close);
-  const notifyMutated = useFuelSheets((s) => s.notifyMutated);
   const visible = sheet === "food";
 
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
-  const { meals } = useUserMeals(visible);
-  const editEntry = useEditEntry();
-  const deleteEntry = useDeleteEntry();
 
   // The entry as it was when the view opened. Held, so a refresh behind the
-  // sheet can't swap it out mid-edit.
+  // sheet can't swap it out mid-edit, and kept after close so the sheet
+  // still slides out.
   const [entry, setEntry] = useState<NutritionEntry | null>(null);
   useEffect(() => {
     if (!visible || !entryId || !userId) return;
     const day = storage.getCachedFuelToday(userId, date);
-    setEntry(
-      (day ? flattenFuelEntries(day) : []).find((e) => e.id === entryId) ??
-        null,
-    );
+    const found = day
+      ? flattenFuelEntries(day).find((e) => e.id === entryId)
+      : undefined;
+    setEntry(found ?? null);
   }, [visible, entryId, userId, date, storage]);
 
+  if (!entry) return null;
+  return <LoggedFoodView entry={entry} visible={visible} date={date} />;
+}
+
+function LoggedFoodView({
+  entry,
+  visible,
+  date,
+}: {
+  entry: NutritionEntry;
+  visible: boolean;
+  date: string;
+}) {
+  const title = useFuelSheets((s) => s.foodTitle);
+  const close = useFuelSheets((s) => s.close);
+  const notifyMutated = useFuelSheets((s) => s.notifyMutated);
+  const { storage } = useAdapters();
+  const { meals } = useUserMeals(visible);
+  const editEntry = useEditEntry();
+  const deleteEntry = useDeleteEntry();
+
   const food = useMemo(
-    () => (entry?.foodId ? storage.getCachedFoodById(entry.foodId) : null),
+    () => (entry.foodId ? storage.getCachedFoodById(entry.foodId) : null),
     [entry, storage],
   );
   const basis = useMemo(
-    () => (entry ? (food ? foodBasis(food) : entryBasis(entry)) : null),
+    () => (food ? foodBasis(food) : entryBasis(entry)),
     [entry, food],
   );
   const portion = useFoodPortion(basis);
   const { reset } = portion;
 
   useEffect(() => {
-    if (!visible || !entry || !basis) return;
+    if (!visible) return;
     const start = initialPortion(basis, entry.servings);
     reset(start.key, start.amount);
     // Only when a new entry opens: a later re-render must not wipe typing.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, entry]);
 
-  const mealId = entry ? userMealIdForEntry(entry, meals) : null;
+  // Its meal in Your meals, else its slot's name (MEAL_SLOTS has all four).
+  const mealId = userMealIdForEntry(entry, meals);
   const mealLabel =
     meals.find((m) => m.id === mealId)?.name ??
-    MEAL_SLOTS.find((s) => s.slot === entry?.mealSlot)?.label ??
-    "";
+    MEAL_SLOTS.find((s) => s.slot === entry.mealSlot)!.label;
 
   const onClose = useCallback(() => {
     if (visible) close();
@@ -91,7 +107,6 @@ export function FoodViewSheetContainer() {
 
   const save = useCallback(
     (p: FoodPortion) => {
-      if (!entry) return;
       const servings = round4(p.servings);
       if (servings === round4(entry.servings)) {
         close();
@@ -118,18 +133,11 @@ export function FoodViewSheetContainer() {
   );
 
   const onRemove = useCallback(() => {
-    if (!entry) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
     void deleteEntry.mutate({ id: entry.id, date }).then(notifyMutated);
     notifyMutated();
     close();
   }, [entry, date, deleteEntry, notifyMutated, close]);
-
-  if (!basis || !entry) {
-    // Nothing to show until the entry loads; keep the sheet mounted so the
-    // slide-out still animates.
-    return null;
-  }
 
   return (
     <FoodViewSheetPresenter
@@ -139,7 +147,8 @@ export function FoodViewSheetContainer() {
       title={title}
       source={foodSourceLine({ scanned: false, food, entry })}
       {...foodViewFields(basis, portion)}
-      meals={mealId ? [{ key: mealId, label: mealLabel }] : []}
+      // Shown, not changed: no picker (see the docstring).
+      meals={[]}
       mealKey={mealId ?? ""}
       mealLabel={mealLabel}
       confirmLabel="Save"

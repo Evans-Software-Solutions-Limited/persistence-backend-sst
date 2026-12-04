@@ -271,11 +271,78 @@ describe("ScanBarcodeSheetContainer", () => {
     expect(st.userMealId).toBe("m-4");
   });
 
+  it("falls back to the slot when every meal is archived", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFoods([food]);
+    const archived = MEALS.map((m) => ({
+      ...m,
+      archivedAt: "2026-11-01T00:00:00Z",
+    }));
+    storage.cacheUserMeals(USER, archived);
+    (adapters.api as InMemoryApiAdapter).userMeals = archived;
+    render(
+      <Wrapper adapters={adapters}>
+        <ScanBarcodeSheetContainer />
+      </Wrapper>,
+    );
+    act(() => useFuelSheets.getState().openScan("dinner"));
+    await scan("5012345678900");
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("found"));
+    await waitFor(() =>
+      expect(mockProbe.last?.logLabel).toBe("Log 300 kcal to Dinner"),
+    );
+    act(() => mockProbe.last!.onQuickLog());
+    expect(useFuelSheets.getState().slot).toBe("dinner");
+    expect(useFuelSheets.getState().userMealId).toBeNull();
+  });
+
   it("hands over to Quick log for the slot before meals load", async () => {
     await openFound();
     act(() => mockProbe.last!.onQuickLog());
     expect(useFuelSheets.getState().sheet).toBe("quickLog");
     expect(useFuelSheets.getState().slot).toBe("snack");
+  });
+
+  it("says when a barcode isn't in the database", async () => {
+    const { adapters } = makeAdapters();
+    render(
+      <Wrapper adapters={adapters}>
+        <ScanBarcodeSheetContainer />
+      </Wrapper>,
+    );
+    act(() => useFuelSheets.getState().openScan());
+    await scan("9999999999999");
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("not-found"));
+    expect(mockProbe.last?.view).toBeNull();
+  });
+
+  it("says when the barcode service is down, and asks for the camera", async () => {
+    const { adapters } = makeAdapters();
+    (adapters.api as InMemoryApiAdapter).nextBarcodeError = {
+      status: 503,
+      message: "down",
+    };
+    render(
+      <Wrapper adapters={adapters}>
+        <ScanBarcodeSheetContainer />
+      </Wrapper>,
+    );
+    act(() => useFuelSheets.getState().openScan());
+    expect(mockProbe.last?.hasPermission).toBe(true);
+    act(() => mockProbe.last!.onRequestPermission());
+    await scan("9999999999999");
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("unavailable"));
+  });
+
+  it("closes the store on a dismiss, but not after a handoff", async () => {
+    await openFound();
+    act(() => mockProbe.last!.onQuickLog());
+    act(() => mockProbe.last!.onClose());
+    expect(useFuelSheets.getState().sheet).toBe("quickLog");
+
+    act(() => useFuelSheets.getState().openScan("snack"));
+    act(() => mockProbe.last!.onClose());
+    expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
   it("debounces duplicate reads, then resets on rescan", async () => {

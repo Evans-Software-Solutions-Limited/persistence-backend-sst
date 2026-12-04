@@ -68,32 +68,34 @@ export type FoodViewProps = {
 };
 
 const CYAN = MACRO_HEX.carbs;
-const FIELD_BG = "#1A1D29";
+const FIELD_BG = "$surface2";
 const FIELD_BORDER = "rgba(255,255,255,0.08)";
 const ROW_BORDER = "rgba(255,255,255,0.06)";
 const ON_BORDER = "rgba(34,211,238,0.55)";
 const ON_BG = "rgba(34,211,238,0.10)";
-const RED = "#F87171";
+const RED = "$error";
 
 const kcalText = (n: number) => Math.round(n).toLocaleString("en-GB");
 
 function SourceIcon({ kind }: { kind: FoodSourceKind }) {
   if (kind === "scanned") return <IconBarcode size={14} color="#C2C2CE" />;
   if (kind === "database")
-    return <ShieldCheck size={14} color={MACRO_HEX.protein} strokeWidth={1.75} />;
+    return (
+      <ShieldCheck size={14} color={MACRO_HEX.protein} strokeWidth={1.75} />
+    );
   if (kind === "estimate" || kind === "quick")
     return <IconCamera size={14} color="#8A8A98" />;
   return <Utensils size={14} color="#C2C2CE" strokeWidth={1.75} />;
 }
 
 const SOURCE_COLOUR: Record<FoodSourceKind, string> = {
-  scanned: "#C2C2CE",
+  scanned: "$text2",
   database: MACRO_HEX.protein,
-  custom: "#C2C2CE",
-  recipe: "#C2C2CE",
-  meal: "#C2C2CE",
-  estimate: "#8A8A98",
-  quick: "#8A8A98",
+  custom: "$text2",
+  recipe: "$text2",
+  meal: "$text2",
+  estimate: "$text3",
+  quick: "$text3",
 };
 
 function FieldRow({ children }: { children: ReactNode }) {
@@ -229,14 +231,14 @@ function Chip({
       borderRadius={9999}
       borderWidth={1}
       borderColor={on ? ON_BORDER : "rgba(255,255,255,0.10)"}
-      backgroundColor={on ? ON_BG : "#12141D"}
+      backgroundColor={on ? ON_BG : "$surface"}
       justifyContent="center"
     >
       <Text
         fontFamily="$body"
         fontSize={12}
         fontWeight="600"
-        color={on ? CYAN : "#C2C2CE"}
+        color={on ? CYAN : "$text2"}
       >
         {label}
       </Text>
@@ -248,13 +250,7 @@ const RING_SIZE = 84;
 const RING_R = 40;
 const RING_C = 2 * Math.PI * RING_R;
 
-function MacroRing({
-  macros,
-  testID,
-}: {
-  macros: FoodMacros;
-  testID: string;
-}) {
+function MacroRing({ macros, testID }: { macros: FoodMacros; testID: string }) {
   const segs = ringSegments(macros.carbsG, macros.fatG, macros.proteinG, 1);
   const shares = macroShares(macros.carbsG, macros.fatG, macros.proteinG);
   const ringLabel = shares
@@ -453,7 +449,13 @@ function Facts({
           borderBottomWidth={1}
           borderColor={ROW_BORDER}
         >
-          <Text fontFamily="$body" fontSize={14} lineHeight={18} fontWeight="500" color="$text">
+          <Text
+            fontFamily="$body"
+            fontSize={14}
+            lineHeight={18}
+            fontWeight="500"
+            color="$text"
+          >
             {r.l}
           </Text>
           <Text
@@ -572,7 +574,12 @@ export function FoodViewPresenter({
         <FieldRow>
           <Text fontFamily="$body" fontSize={15} fontWeight="500" color="$text">
             Amount{" "}
-            <Text fontFamily="$body" fontSize={11.5} fontWeight="400" color="$text3">
+            <Text
+              fontFamily="$body"
+              fontSize={11.5}
+              fontWeight="400"
+              color="$text3"
+            >
               type any amount
             </Text>
           </Text>
