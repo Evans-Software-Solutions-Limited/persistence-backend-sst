@@ -16,7 +16,6 @@ import {
   IconBack,
   IconCalendar,
   IconEdit,
-  IconInfo,
   IconMessage,
   IconMore_v,
   IconNote,
@@ -31,7 +30,6 @@ import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import type { ApiError } from "@/shared/errors";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
 import type {
-  AdherenceModule,
   CalorieHitModule,
   ClientDetail,
   GoalModule,
@@ -48,10 +46,14 @@ import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
  *   ClientHeader → tab strip → LiveSessionCTA → QuickActionsRow →
  *   [This week · PER-127] → [AI summary · PER-128] →
  *   [Last 7 days] → [Muscles · PER-142] → ProgrammeCard → Upcoming →
- *   GoalCard → Body trend → TargetsCard → AdherenceBreakdown →
+ *   GoalCard → Body trend → TargetsCard →
  *   [Latest check-in] → [Progress photos] → CoachNotesCard.
  *
  * Bracketed sections are `overviewSlots` (dashed placeholders until filled).
+ *
+ * PER-171: adherence is shown per area, never as one blended score. The
+ * This week band (PER-127) carries it, so the old blended "Adherence 86%
+ * Strong" card is gone (C3b has none).
  *
  * Pure presentational; cache-first (renders whatever aggregate data is present,
  * blocking loader/error only when there's nothing at all — the CoachYou
@@ -59,22 +61,6 @@ import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
  * container; LiveSessionCTA is display-only (no on-behalf session logging this
  * phase — open decision ①).
  */
-
-const BAND_TONE: Record<NonNullable<AdherenceModule["band"]>, Tone> = {
-  stellar: "gold",
-  strong: "success",
-  wobbling: "gold",
-  atRisk: "ember",
-  crisis: "error",
-};
-
-const BAND_LABEL: Record<NonNullable<AdherenceModule["band"]>, string> = {
-  stellar: "Stellar",
-  strong: "Strong",
-  wobbling: "Wobbling",
-  atRisk: "At risk",
-  crisis: "Crisis",
-};
 
 export type ClientDetailProps = {
   /** The aggregate payload, or null before the first fetch resolves. */
@@ -336,8 +322,6 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
               onEditCalories={onEditTargets}
               onManageHabits={onManageHabits}
             />
-
-            <AdherenceBreakdown adherence={detail?.adherence ?? null} />
 
             <FrameSlot
               id="check-in"
@@ -1149,112 +1133,6 @@ function TargetsCard({
   );
 }
 
-// ── AdherenceBreakdown ───────────────────────────────────────────────────────
-function AdherenceBreakdown({
-  adherence,
-}: {
-  adherence: AdherenceModule | null;
-}) {
-  const overall = adherence?.overall ?? null;
-  const band = adherence?.band ?? null;
-  const categories = adherence?.categories ?? [];
-
-  return (
-    <Card pad={0} radius={16} testID="client-detail-adherence">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        padding={16}
-      >
-        <View flexDirection="row" alignItems="center" gap={6}>
-          <Text
-            fontFamily="$display"
-            fontWeight="700"
-            fontSize={18}
-            color="$text"
-          >
-            Adherence
-          </Text>
-          <IconInfo size={13} color="#8A8A98" />
-        </View>
-        {overall != null && band != null ? (
-          <View flexDirection="row" alignItems="baseline" gap={6}>
-            <Text
-              fontFamily="$mono"
-              fontSize={22}
-              fontWeight="700"
-              color={toneHex(BAND_TONE[band]).base}
-              testID="client-detail-adherence-overall"
-            >
-              {overall}%
-            </Text>
-            <Pill tone={BAND_TONE[band]} size="xs">
-              {BAND_LABEL[band]}
-            </Pill>
-          </View>
-        ) : (
-          <Text
-            fontFamily="$body"
-            fontSize={12}
-            color="$text3"
-            testID="client-detail-adherence-empty"
-          >
-            Not enough data yet
-          </Text>
-        )}
-      </View>
-
-      {categories.map((cat) => (
-        <View
-          key={cat.label}
-          padding={16}
-          paddingVertical={10}
-          borderTopWidth={1}
-          borderColor="$border"
-          testID={`client-detail-adherence-cat-${slug(cat.label)}`}
-        >
-          <View
-            flexDirection="row"
-            alignItems="center"
-            justifyContent="space-between"
-            marginBottom={6}
-          >
-            <View flex={1}>
-              <Text
-                fontFamily="$display"
-                fontSize={13}
-                fontWeight="500"
-                color={cat.available ? "$text" : "$text3"}
-              >
-                {cat.label}
-              </Text>
-              <Text fontFamily="$body" fontSize={11} color="$text3">
-                {cat.sub}
-              </Text>
-            </View>
-            <Text
-              fontFamily="$mono"
-              fontSize={13}
-              fontWeight="600"
-              color={cat.available ? "$text2" : "$text3"}
-            >
-              {cat.available && cat.pct != null ? `${cat.pct}%` : "—"}
-            </Text>
-          </View>
-          {cat.available && cat.pct != null ? (
-            <Bar
-              pct={cat.pct / 100}
-              color={toneHex("primary").base}
-              height={4}
-            />
-          ) : null}
-        </View>
-      ))}
-    </Card>
-  );
-}
-
 // ── ProgrammeSection (keeps the #166 block) ──────────────────────────────────
 function ProgrammeSection({
   activeProgramme,
@@ -1459,8 +1337,4 @@ function shortDate(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-}
-
-function slug(label: string): string {
-  return label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }

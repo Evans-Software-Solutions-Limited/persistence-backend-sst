@@ -35,6 +35,7 @@ import { useChatThreads } from "@/ui/hooks/useChat";
 import { CoachMessageCard } from "@/ui/presenters/chat/CoachMessageCard";
 import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSection";
 import { useMyCoachSessions } from "@/ui/hooks/useCoachCalendar";
+import { useCoachTabPlan } from "./coachTab/useCoachTabPlan";
 
 /** The newest message in a thread, counting this phone's unsent ones. */
 export function latestFromCoach(
@@ -109,6 +110,9 @@ export function toCoachTabCoach(c: MyCoach, now: Date): CoachTabCoach {
  * adds the server's history (`cached_form_history`): the coach's reply,
  * missed and paused forms, and a chevron to a past response. While that coach's joining
  * forms are untouched, C10q opens by itself once, when the tab is in view.
+ *
+ * PER-170: "Your plan from <coach>" (`useCoachTabPlan`): that coach's
+ * programme with Next (no weekday) and meal plan, refreshed with the tab.
  */
 export function CoachTabContainer() {
   const router = useRouter();
@@ -175,6 +179,9 @@ export function CoachTabContainer() {
   });
   const refreshSessions = sessions.refresh;
   const refreshHistory = history.refresh;
+  // PER-170: the selected coach's programme and meal plan.
+  const plan = useCoachTabPlan({ coach: selected, online });
+  const refreshPlan = plan.refresh;
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -183,6 +190,7 @@ export function CoachTabContainer() {
       void refreshResources({ silent: true });
       refreshSessions();
       void refreshHistory({ silent: true });
+      refreshPlan({ silent: true });
       return () => setFocused(false);
     }, [
       refresh,
@@ -190,6 +198,7 @@ export function CoachTabContainer() {
       refreshResources,
       refreshSessions,
       refreshHistory,
+      refreshPlan,
     ]),
   );
   const coachResources = useMemo(
@@ -269,8 +278,12 @@ export function CoachTabContainer() {
         void refreshResources();
         refreshSessions();
         void refreshHistory({ silent: true });
+        refreshPlan();
       }}
       sessions={sessions.element}
+      plan={plan.vm}
+      onOpenProgramme={plan.onOpenProgramme}
+      onOpenMealPlan={plan.onOpenMealPlan}
       onMessage={showMessages && thread ? openThread : null}
       messages={
         showMessages && selected ? (
