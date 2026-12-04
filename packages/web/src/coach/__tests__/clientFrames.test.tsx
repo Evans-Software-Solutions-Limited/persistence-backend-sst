@@ -237,7 +237,12 @@ describe("Clients list expandable rows (C8a)", () => {
       within(area)
         .getAllByRole("heading", { level: 2 })
         .map((h) => h.textContent),
-    ).toEqual(["AI weekly summary", "This week"]);
+    ).toEqual(["AI weekly summary"]);
+    // PER-202: the right column opens with THIS WEEK's day circles.
+    expect(
+      within(area).getByRole("heading", { level: 3, name: "This week" }),
+    ).toBeTruthy();
+    expect(await within(area).findByLabelText("Mon: rest")).toBeTruthy();
     // PER-128 fills the AI summary (a first week here) and PER-142 the
     // muscles slot (no training this week here): nothing waits.
     expect(within(area).queryAllByText(NOT_YET)).toHaveLength(0);
@@ -289,14 +294,14 @@ describe("Clients list expandable rows (C8a)", () => {
       clientId: "c2",
       name: "Priya Shah",
       initials: "PS",
-      programLabel: null,
+      programmes: [],
       lastActive: "2h",
     };
     const first = {
       clientId: CLIENT_ID,
       name: "Sam Patel",
       initials: "SP",
-      programLabel: "Lean bulk",
+      programmes: ["Lean bulk"],
       lastActive: null,
     };
     const rowSlots = vi.fn((id: string) => ({

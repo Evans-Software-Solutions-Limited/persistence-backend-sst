@@ -36,6 +36,10 @@ export interface RosterClient {
   status: "active" | "pending";
   programLabel: string | null;
   lastSeenAt: string | null;
+  /** The newest live programme's end date (YYYY-MM-DD), if any. */
+  programEndDate?: string | null;
+  /** The legacy 28-day band, for servers without per-area adherence. */
+  band?: "strong" | "wobbling" | "atRisk" | "crisis" | null;
   relationshipId?: string | null;
   initiatedBy?: "trainer" | "client" | null;
   /**
@@ -43,6 +47,33 @@ export interface RosterClient {
    * tracked; null for a pending client; absent from an older server.
    */
   adherenceByArea?: AdherenceByArea | null;
+  /**
+   * PER-188 / PER-226: the check-in line ("Sun · to review", "Overdue 3 d").
+   * null for a pending client or nothing to show; absent from older servers.
+   */
+  checkIn?: RosterCheckIn | null;
+  /**
+   * PER-202: every live programme this coach assigned, newest start first.
+   * `[]` for none or a pending client; absent from older servers.
+   */
+  programmes?: RosterProgramme[];
+  /** PER-226: "In person" / "Online" chips. null for a pending client. */
+  delivery?: "in_person" | "online" | null;
+}
+
+export interface RosterCheckIn {
+  state: "toReview" | "overdue" | "reviewed";
+  /** ISO time the line reads its day from (the due time when overdue). */
+  at: string;
+}
+
+export interface RosterProgramme {
+  name: string;
+  week: number;
+  /** null when indefinite. */
+  weeks: number | null;
+  /** YYYY-MM-DD; null when indefinite. */
+  endDate: string | null;
 }
 
 export type InviteStatus = "active" | "used" | "expired";
@@ -59,6 +90,8 @@ export interface InvitedClientSummary {
 export interface Roster {
   data: RosterClient[];
   invited: InvitedClientSummary[];
+  /** PER-202: the plan's client cap; null when unknown or older servers. */
+  seatLimit?: number | null;
 }
 
 // ─── Client profiles (coaching/clientProfilesHandler.ts) ────────────────────
