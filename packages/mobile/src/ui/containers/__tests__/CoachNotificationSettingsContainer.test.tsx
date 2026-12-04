@@ -1,3 +1,4 @@
+import { StyleSheet, type TextStyle } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import type { CoachNotificationSettings } from "@/domain/models/coachNotifications";
 import type { CoachSettingsSaveError } from "@/domain/ports/api.port";
@@ -62,6 +63,62 @@ describe("CoachNotificationSettingsContainer (C6e)", () => {
     expect(v.getByLabelText("New record, Off")).toBeTruthy();
     fireEvent.press(v.getByTestId("coach-settings-back"));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("C6e: canvas rows and words, coloured values, the switch on the row (PER-187)", async () => {
+    const h = setUp(
+      settings({
+        defaults: {
+          ...settings().defaults,
+          progress_photos_added: "off",
+        },
+      }),
+    );
+    const v = h.render(<CoachNotificationSettingsContainer />);
+    await settle();
+    expect(v.getByText("Client events")).toBeTruthy();
+    expect(v.getByLabelText("Check-in overdue, Notification")).toBeTruthy();
+    expect(v.getByLabelText("Workout missed, Notification")).toBeTruthy();
+    // A canvas event the server reports gets its row; one it doesn't, waits.
+    expect(v.getByLabelText("Progress photos added, Off")).toBeTruthy();
+    expect(v.queryByText("Habit streak broken")).toBeNull();
+    expect(v.queryByText("Meal plan not opened for 3 days")).toBeNull();
+    // No intro line and no per-client section (not on the canvas).
+    expect(
+      v.queryByText("Choose how each client event reaches you."),
+    ).toBeNull();
+    expect(v.queryByText("Per client")).toBeNull();
+    const color = (kind: string) =>
+      (
+        (StyleSheet.flatten(
+          v.getByTestId(`coach-settings-value-${kind}`).props.style,
+        ) ?? {}) as TextStyle
+      ).color;
+    expect(color("record_hit")).toBe("#C4B5FD");
+    expect(color("workout_completed")).toBe("#8A8A98");
+
+    // The switch is on the row: turning it on saves and shows the times.
+    expect(v.queryByTestId("coach-settings-quiet")).toBeNull();
+    fireEvent(
+      v.getByTestId("coach-settings-quiet-switch"),
+      "valueChange",
+      true,
+    );
+    await settle();
+    expect(h.api.putCoachNotificationSettingsCalls.at(-1)).toEqual({
+      quietHours: { enabled: true, from: "21:00", until: "07:00" },
+      expectedRevision: 1,
+    });
+    expect(v.getByTestId("coach-settings-quiet-from")).toBeTruthy();
+    // Turning it off leaves the panel as the coach had it.
+    fireEvent(
+      v.getByTestId("coach-settings-quiet-switch"),
+      "valueChange",
+      false,
+    );
+    await settle();
+    expect(v.getByTestId("coach-settings-quiet")).toBeTruthy();
+    expect(v.queryByTestId("coach-settings-quiet-from")).toBeNull();
   });
 
   it("shows email choices when email is available", async () => {

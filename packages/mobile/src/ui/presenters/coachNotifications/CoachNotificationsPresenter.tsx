@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pressable, RefreshControl, ScrollView } from "react-native";
+import { Modal, Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
@@ -7,24 +7,27 @@ import {
   IconCheck,
   IconChevronD,
   IconChevronR,
-  IconFilter,
+  IconSearch,
   IconSettings,
+  IconUsers,
 } from "@/ui/components/icons";
 import type {
   FeedTone,
   FeedTypeId,
 } from "@/domain/services/coachNotifications.service";
-import { BackButton, Chip, Initials, NoteLine, Title } from "./kit";
+import { BackButton, Chip, HeaderIcon, Initials, NoteLine, Title } from "./kit";
 
 /**
  * <CoachNotificationsPresenter> — the coach's Notifications on iPhone
  * (canvas C10k, PER-131 part 2): what clients finished or still owe, type
  * chips with unread counts, a client filter, grouped by client so the coach
  * reviews one person at a time. Clients with nothing new fold away.
- * Settings open from the gear (as on the web, #578).
+ * PER-187: the header's round search button and the full-width "All
+ * clients" field both open the C10l filter. The gear stays beside it until
+ * the Coach You screen (PER-216) gives settings their canvas place.
  *
- * <CoachNotificationsFilterPresenter> is C10l: types and clients, kept
- * until the coach resets them.
+ * <CoachNotificationsFilterPresenter> is C10l: a bottom sheet over
+ * Notifications with types and clients, kept until the coach resets them.
  */
 
 export type NoteRowVM = {
@@ -88,9 +91,9 @@ function EventRow(p: { row: NoteRowVM; onAction(): void }) {
     <View
       flexDirection="row"
       alignItems="center"
-      gap={10}
-      paddingVertical={9}
-      paddingLeft={52}
+      gap={8}
+      paddingVertical={6}
+      paddingLeft={44}
       testID={`coach-note-row-${row.id}`}
     >
       <View flex={1} minWidth={0}>
@@ -162,12 +165,12 @@ function Group(p: {
 }) {
   const { group } = p;
   const head = (
-    <View flexDirection="row" alignItems="center" gap={12}>
-      <Initials initials={group.initials} />
+    <View flexDirection="row" alignItems="center" gap={10}>
+      <Initials initials={group.initials} size={34} />
       <View flex={1} minWidth={0}>
         <Text
           fontFamily="$body"
-          fontWeight="700"
+          fontWeight="600"
           fontSize={15}
           color="$text"
           numberOfLines={1}
@@ -183,9 +186,11 @@ function Group(p: {
   );
   return (
     <View
-      paddingVertical={10}
-      borderBottomWidth={1}
-      borderBottomColor="$border"
+      marginTop={10}
+      paddingTop={12}
+      paddingBottom={4}
+      borderTopWidth={1}
+      borderTopColor="$border2"
       accessibilityLabel={group.name}
       testID={`coach-note-group-${group.key}`}
     >
@@ -216,7 +221,7 @@ function Group(p: {
             fontWeight="600"
             fontSize={12.5}
             color="$text2"
-            paddingLeft={52}
+            paddingLeft={44}
             paddingTop={4}
           >
             Mark read
@@ -254,7 +259,7 @@ export function CoachNotificationsPresenter(
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ marginTop: 14 }}
+          style={{ marginTop: 10 }}
           contentContainerStyle={{ gap: 8 }}
         >
           {p.types.map((t) => (
@@ -268,35 +273,45 @@ export function CoachNotificationsPresenter(
             />
           ))}
         </ScrollView>
-        <View flexDirection="row" alignItems="center" marginTop={12} gap={8}>
-          <Pressable
-            onPress={p.onOpenFilter}
-            accessibilityRole="button"
-            accessibilityLabel={`Clients: ${p.clientLabel}`}
-            testID="coach-notes-clients"
+        {/* C10k: a full-width field with the people icon. */}
+        <Pressable
+          onPress={p.onOpenFilter}
+          accessibilityRole="button"
+          accessibilityLabel={`Clients: ${p.clientLabel}`}
+          testID="coach-notes-clients"
+        >
+          <View
+            marginTop={8}
+            height={44}
+            paddingHorizontal={14}
+            borderRadius={12}
+            borderWidth={1}
+            borderColor="rgba(255,255,255,0.08)"
+            backgroundColor="$surface2"
+            flexDirection="row"
+            alignItems="center"
+            gap={10}
           >
-            <View
-              height={34}
-              paddingHorizontal={12}
-              borderRadius={10}
-              borderWidth={1}
-              borderColor="$border2"
-              backgroundColor="$surface"
-              flexDirection="row"
-              alignItems="center"
-              gap={6}
+            <IconUsers size={16} color="#8A8A98" />
+            <Text
+              flex={1}
+              fontFamily="$body"
+              fontWeight="500"
+              fontSize={14}
+              color="$text"
+              numberOfLines={1}
             >
-              <Text fontFamily="$body" fontSize={13} color="$text2">
-                {p.clientLabel}
-              </Text>
-              <IconChevronD size={14} color="#8A8A98" />
-            </View>
-          </Pressable>
-          <View flex={1} />
-          {p.unreadTotal > 0 ? (
+              {p.clientLabel}
+            </Text>
+            <IconChevronD size={16} color="#8A8A98" />
+          </View>
+        </Pressable>
+        {p.unreadTotal > 0 ? (
+          <View alignItems="flex-end" marginTop={10}>
             <Pressable
               onPress={p.onMarkAll}
               accessibilityRole="button"
+              hitSlop={8}
               testID="coach-notes-mark-all"
             >
               <Text
@@ -308,8 +323,8 @@ export function CoachNotificationsPresenter(
                 Mark all read
               </Text>
             </Pressable>
-          ) : null}
-        </View>
+          </View>
+        ) : null}
         {p.groups.length === 0 && p.quiet.length === 0 ? (
           <View
             marginTop={18}
@@ -324,7 +339,7 @@ export function CoachNotificationsPresenter(
             </Text>
           </View>
         ) : null}
-        <View marginTop={6}>
+        <View>
           {p.groups.map((g) => (
             <Group
               key={g.key}
@@ -376,7 +391,15 @@ export function CoachNotificationsPresenter(
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
       >
-        <View flexDirection="row" alignItems="center" marginTop={6}>
+        {/* C10k nav row: back to Today, then the round header buttons. */}
+        <View
+          flexDirection="row"
+          alignItems="center"
+          height={52}
+          marginHorizontal={-10}
+          paddingHorizontal={10}
+          gap={6}
+        >
           <View flex={1}>
             <BackButton
               label="Today"
@@ -384,30 +407,22 @@ export function CoachNotificationsPresenter(
               testID="coach-notes-back"
             />
           </View>
-          <Pressable
+          <HeaderIcon
+            label="Filter notifications"
             onPress={p.onOpenFilter}
-            accessibilityRole="button"
-            accessibilityLabel="Filter notifications"
-            hitSlop={6}
             testID="coach-notes-filter"
           >
-            <View padding={8}>
-              <IconFilter size={18} color="#C2C2CE" />
-            </View>
-          </Pressable>
-          <Pressable
+            <IconSearch size={16} color="#F4F4F8" />
+          </HeaderIcon>
+          <HeaderIcon
+            label="Notification settings"
             onPress={p.onOpenSettings}
-            accessibilityRole="button"
-            accessibilityLabel="Notification settings"
-            hitSlop={6}
             testID="coach-notes-settings"
           >
-            <View padding={8}>
-              <IconSettings size={18} color="#C2C2CE" />
-            </View>
-          </Pressable>
+            <IconSettings size={16} color="#F4F4F8" />
+          </HeaderIcon>
         </View>
-        <Title>Notifications</Title>
+        <Title size="lg">Notifications</Title>
         {p.notice ? (
           <NoteLine text={p.notice} testID="coach-notes-notice" />
         ) : null}
@@ -420,13 +435,15 @@ export function CoachNotificationsPresenter(
 // ─── C10l · Filter notifications ─────────────────────────────────────────────
 
 export type CoachNotificationsFilterPresenterProps = {
+  /** The sheet is open over Notifications. */
+  visible: boolean;
   types: { id: FeedTypeId; label: string; on: boolean }[];
   /** No client picked means every client. */
   allClients: boolean;
   people: { key: string; name: string; initials: string; on: boolean }[];
   hiddenPeople: number;
   matches: number;
-  onBack(): void;
+  onClose(): void;
   onReset(): void;
   onToggleType(id: FeedTypeId): void;
   onAllClients(): void;
@@ -434,6 +451,25 @@ export type CoachNotificationsFilterPresenterProps = {
   onShowAllPeople(): void;
   onApply(): void;
 };
+
+/** The canvas `.box`: a 24pt square checkbox, filled violet when ticked. */
+function Box(p: { on: boolean; testID: string }) {
+  return (
+    <View
+      width={24}
+      height={24}
+      borderRadius={7}
+      alignItems="center"
+      justifyContent="center"
+      borderWidth={p.on ? 0 : 1.5}
+      borderColor="$text4"
+      backgroundColor={p.on ? "$accentTrainer" : "transparent"}
+      testID={p.testID}
+    >
+      {p.on ? <IconCheck size={14} color="#1E1B4B" /> : null}
+    </View>
+  );
+}
 
 function CheckRow(p: {
   label: string;
@@ -454,17 +490,41 @@ function CheckRow(p: {
         flexDirection="row"
         alignItems="center"
         gap={12}
-        minHeight={48}
+        minHeight={44}
+        paddingVertical={8}
         borderBottomWidth={1}
         borderBottomColor="$border"
       >
-        {p.initials ? <Initials initials={p.initials} size={32} /> : null}
-        <Text flex={1} fontFamily="$body" fontSize={14.5} color="$text">
+        {p.initials ? <Initials initials={p.initials} size={30} /> : null}
+        <Text
+          flex={1}
+          fontFamily="$body"
+          fontWeight="500"
+          fontSize={14.5}
+          color="$text"
+          numberOfLines={1}
+        >
           {p.label}
         </Text>
-        {p.on ? <IconCheck size={18} color="#A78BFA" /> : null}
+        <Box on={p.on} testID={`${p.testID}-box`} />
       </View>
     </Pressable>
+  );
+}
+
+function SheetLabel(p: { children: string; first?: boolean }) {
+  return (
+    <Text
+      fontFamily="$body"
+      fontWeight="600"
+      fontSize={12.5}
+      lineHeight={16}
+      color="$text2"
+      marginTop={p.first ? 6 : 12}
+      marginBottom={2}
+    >
+      {p.children}
+    </Text>
   );
 }
 
@@ -473,122 +533,147 @@ export function CoachNotificationsFilterPresenter(
 ) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-notes-filter-view">
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+    <Modal
+      visible={p.visible}
+      transparent
+      animationType="slide"
+      onRequestClose={p.onClose}
+    >
+      <View
+        flex={1}
+        justifyContent="flex-end"
+        backgroundColor="rgba(5,6,10,0.62)"
+        testID="coach-notes-filter-view"
       >
-        <View marginTop={6}>
-          <BackButton
-            label="Notifications"
-            onPress={p.onBack}
-            testID="coach-filter-back"
-          />
-        </View>
-        <View flexDirection="row" alignItems="center">
-          <View flex={1}>
-            <Title>Show</Title>
-          </View>
-          <Pressable
-            onPress={p.onReset}
-            accessibilityRole="button"
-            testID="coach-filter-reset"
-          >
-            <Text
-              fontFamily="$body"
-              fontWeight="600"
-              fontSize={14}
-              color="$accentTrainerBright"
-            >
-              Reset
-            </Text>
-          </Pressable>
-        </View>
-        <Text
-          fontFamily="$body"
-          fontWeight="600"
-          fontSize={12}
-          color="$text3"
-          marginTop={18}
-          marginBottom={4}
-        >
-          Types
-        </Text>
-        {p.types.map((t) => (
-          <CheckRow
-            key={t.id}
-            label={t.label}
-            on={t.on}
-            onPress={() => p.onToggleType(t.id)}
-            testID={`coach-filter-type-${t.id}`}
-          />
-        ))}
-        <Text
-          fontFamily="$body"
-          fontWeight="600"
-          fontSize={12}
-          color="$text3"
-          marginTop={18}
-          marginBottom={4}
-        >
-          Clients
-        </Text>
-        <CheckRow
-          label="All clients"
-          on={p.allClients}
-          onPress={p.onAllClients}
-          testID="coach-filter-all-clients"
-        />
-        {p.people.map((w) => (
-          <CheckRow
-            key={w.key}
-            label={w.name}
-            initials={w.initials}
-            on={w.on}
-            onPress={() => p.onTogglePerson(w.key)}
-            testID={`coach-filter-person-${w.key}`}
-          />
-        ))}
-        {p.hiddenPeople > 0 ? (
-          <Pressable
-            onPress={p.onShowAllPeople}
-            accessibilityRole="button"
-            testID="coach-filter-more-people"
-          >
-            <Text
-              fontFamily="$body"
-              fontWeight="600"
-              fontSize={13}
-              color="$text2"
-              paddingVertical={14}
-            >
-              {`+${p.hiddenPeople} more ${p.hiddenPeople === 1 ? "client" : "clients"}`}
-            </Text>
-          </Pressable>
-        ) : null}
+        {/* Tapping above the sheet closes it without applying. */}
         <Pressable
-          onPress={p.onApply}
+          style={{ flex: 1 }}
+          onPress={p.onClose}
           accessibilityRole="button"
-          testID="coach-filter-apply"
+          accessibilityLabel="Close filter"
+          testID="coach-filter-close"
+        />
+        <View
+          maxHeight="88%"
+          backgroundColor="$surface"
+          borderTopLeftRadius={28}
+          borderTopRightRadius={28}
+          borderWidth={1}
+          borderBottomWidth={0}
+          borderColor="$border2"
+          paddingTop={10}
+          paddingHorizontal={20}
+          paddingBottom={Math.max(insets.bottom, 12) + 16}
+          testID="coach-filter-sheet"
         >
           <View
-            marginTop={20}
-            height={48}
-            borderRadius={12}
-            backgroundColor="$accentTrainer"
-            alignItems="center"
-            justifyContent="center"
-          >
+            width={36}
+            height={4}
+            borderRadius={9999}
+            backgroundColor="$surface5"
+            alignSelf="center"
+            marginBottom={10}
+          />
+          <View flexDirection="row" alignItems="center">
             <Text
+              flex={1}
               fontFamily="$body"
               fontWeight="700"
-              fontSize={15}
-              color="$accentTrainerInk"
+              fontSize={20}
+              lineHeight={26}
+              color="$text"
+              accessibilityRole="header"
             >
-              {`Show ${p.matches} ${p.matches === 1 ? "notification" : "notifications"}`}
+              Show
             </Text>
+            <Pressable
+              onPress={p.onReset}
+              accessibilityRole="button"
+              hitSlop={8}
+              testID="coach-filter-reset"
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={13}
+                color="$accentTrainer"
+              >
+                Reset
+              </Text>
+            </Pressable>
           </View>
-        </Pressable>
-      </ScrollView>
-    </View>
+          <ScrollView style={{ flexGrow: 0 }}>
+            <SheetLabel first>Types</SheetLabel>
+            {p.types.map((t) => (
+              <CheckRow
+                key={t.id}
+                label={t.label}
+                on={t.on}
+                onPress={() => p.onToggleType(t.id)}
+                testID={`coach-filter-type-${t.id}`}
+              />
+            ))}
+            <SheetLabel>Clients</SheetLabel>
+            <CheckRow
+              label="All clients"
+              on={p.allClients}
+              onPress={p.onAllClients}
+              testID="coach-filter-all-clients"
+            />
+            {p.people.map((w) => (
+              <CheckRow
+                key={w.key}
+                label={w.name}
+                initials={w.initials}
+                on={w.on}
+                onPress={() => p.onTogglePerson(w.key)}
+                testID={`coach-filter-person-${w.key}`}
+              />
+            ))}
+            {p.hiddenPeople > 0 ? (
+              <Pressable
+                onPress={p.onShowAllPeople}
+                accessibilityRole="button"
+                testID="coach-filter-more-people"
+              >
+                <Text
+                  fontFamily="$body"
+                  fontWeight="600"
+                  fontSize={13}
+                  lineHeight={18}
+                  color="$accentTrainer"
+                  paddingTop={12}
+                >
+                  {`+${p.hiddenPeople} more ${p.hiddenPeople === 1 ? "client" : "clients"}`}
+                </Text>
+              </Pressable>
+            ) : null}
+          </ScrollView>
+          <Pressable
+            onPress={p.onApply}
+            accessibilityRole="button"
+            testID="coach-filter-apply"
+          >
+            <View
+              marginTop={12}
+              height={52}
+              borderRadius={14}
+              backgroundColor="$accentTrainer"
+              alignItems="center"
+              justifyContent="center"
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={15}
+                color="$accentTrainerInk"
+              >
+                {`Show ${p.matches} ${p.matches === 1 ? "notification" : "notifications"}`}
+              </Text>
+            </View>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
   );
 }
