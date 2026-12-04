@@ -337,3 +337,55 @@ export function practiceAdherence(
   }
   return out;
 }
+
+/**
+ * PER-223 (K1a "Clients on track"): how many clients are on track, per area,
+ * never blended. Each area counts only the clients the coach tracks it for.
+ *
+ *  - Training: on track when the client met their sessions-per-week target
+ *    over the last 7 days (state "met", the same "On track" the client pill
+ *    shows). A client with no target has nothing to be on track against and
+ *    is left out of both numbers.
+ *  - Calories: on track when at least `CALORIES_ON_TRACK_SHARE` of the
+ *    counted days were within target (5 of 7, 5 of 6, 3 of 4 …). A client
+ *    with no counted days yet (no target, or just started) is left out.
+ *
+ * An area key is present only when at least one client counts in it.
+ */
+export const CALORIES_ON_TRACK_SHARE = 5 / 7;
+
+export interface AreaOnTrack {
+  onTrack: number;
+  clients: number;
+}
+
+export interface ClientsOnTrack {
+  training?: AreaOnTrack;
+  calories?: AreaOnTrack;
+}
+
+export function caloriesOnTrack(
+  c: Pick<CalorieAdherence, "daysOnTarget" | "daysCounted">,
+): boolean {
+  return (
+    c.daysCounted > 0 &&
+    c.daysOnTarget + EPSILON >= CALORIES_ON_TRACK_SHARE * c.daysCounted
+  );
+}
+
+export function clientsOnTrack(reports: AdherenceReport[]): ClientsOnTrack {
+  const out: ClientsOnTrack = {};
+  for (const r of reports) {
+    if (r.training && r.training.target !== null) {
+      const t = (out.training ??= { onTrack: 0, clients: 0 });
+      t.clients += 1;
+      if (r.training.state === "met") t.onTrack += 1;
+    }
+    if (r.calories && r.calories.daysCounted > 0) {
+      const c = (out.calories ??= { onTrack: 0, clients: 0 });
+      c.clients += 1;
+      if (caloriesOnTrack(r.calories)) c.onTrack += 1;
+    }
+  }
+  return out;
+}

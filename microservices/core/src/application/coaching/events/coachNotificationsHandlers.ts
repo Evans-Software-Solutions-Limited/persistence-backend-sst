@@ -7,7 +7,6 @@ import {
 import { resolveCoachScope } from "../../relationships/resolveCoachScope";
 import { isActiveTrainer } from "../clientProfileRepository";
 import { listAsOf } from "../forms/formRepository";
-import { overviewAdherenceByArea } from "../../adherence/coachAdherence";
 import {
   FEED_DEFAULT_LIMIT,
   FEED_MAX_LIMIT,
@@ -21,6 +20,7 @@ import {
 } from "./feedRepository";
 import { isCoachEventKind, type CoachEventKind } from "./kinds";
 import { todaySchedule } from "../sessions/sessionRepository";
+import { todayStripAndWeek } from "./thisWeek";
 
 /**
  * PER-117 (BE-C2, design C D4): the coach's notifications feed, read marks,
@@ -129,9 +129,9 @@ export const coachNotificationsRoutes = trainerOnly()
   .get("/trainers/me/today", async (ctx) => {
     const trainerId = getUser(ctx).sub;
     const asOf = listAsOf();
-    const [today, strip, schedule] = await Promise.all([
+    const [today, week, schedule] = await Promise.all([
       todayQueue(trainerId),
-      overviewAdherenceByArea(trainerId),
+      todayStripAndWeek(trainerId),
       todaySchedule(trainerId),
     ]);
     return {
@@ -141,7 +141,9 @@ export const coachNotificationsRoutes = trainerOnly()
         // Design I (PER-123): today's bookings in the coach's time zone, not
         // cancelled, by start time (the calendar's session shape).
         schedule,
-        strip,
+        strip: week.strip,
+        // PER-223 (K1a): the This week panel under Schedule.
+        thisWeek: week.thisWeek,
       },
       asOf,
     };
