@@ -110,11 +110,35 @@ describe("NotesRow", () => {
     const row = r.getByTestId("section-notes-a");
     expect(row.props.accessibilityLabel).toBe("Edit note");
     expect(r.getByText("Note a")).toBeTruthy();
-    expect(r.getByTestId("section-notes-more").props.children).toBe(
-      "2 older notes",
-    );
+    expect(r.getByText("2 older notes")).toBeTruthy();
+    expect(r.queryByTestId("section-notes-b")).toBeNull();
     fireEvent.press(row);
     expect(onEdit).toHaveBeenCalledWith(note("a"));
+  });
+
+  it("'N older notes' lists every note, each opening to edit; and folds back", () => {
+    const onEdit = jest.fn();
+    const r = renderWithTheme(
+      <NotesRow
+        notes={[note("a"), note("b"), note("c")]}
+        onAdd={jest.fn()}
+        onEdit={onEdit}
+      />,
+    );
+    const more = r.getByTestId("section-notes-more");
+    expect(more.props.accessibilityState).toEqual({ expanded: false });
+    fireEvent.press(more);
+    expect(
+      r.getByTestId("section-notes-more").props.accessibilityState,
+    ).toEqual({ expanded: true });
+    expect(r.getByText("Show latest only")).toBeTruthy();
+    fireEvent.press(r.getByTestId("section-notes-c"));
+    expect(onEdit).toHaveBeenLastCalledWith(note("c"));
+    fireEvent.press(r.getByTestId("section-notes-b"));
+    expect(onEdit).toHaveBeenLastCalledWith(note("b"));
+    fireEvent.press(r.getByTestId("section-notes-more"));
+    expect(r.queryByTestId("section-notes-c")).toBeNull();
+    expect(r.getByText("2 older notes")).toBeTruthy();
   });
 
   it("a titled note names itself", () => {

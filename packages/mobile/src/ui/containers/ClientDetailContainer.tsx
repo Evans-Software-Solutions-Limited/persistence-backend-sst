@@ -281,11 +281,13 @@ export function ClientDetailContainer() {
     );
   }, [id, openEditTargets, detail.data, refreshAll, weightUnit]);
 
-  // PER-190: Goals opens the client's goal to edit; with none, a new one.
+  // PER-190: Goals opens the client's goal to edit when this coach set it
+  // (the server only lets the assigner edit: 403 `not_assigner`). A goal
+  // the client set themselves, or none, opens a new one.
   const onAssignGoal = useCallback(() => {
     if (!id) return;
     const goal = detail.data?.goal;
-    if (goal) {
+    if (goal?.assignedByCoach) {
       openAssignGoalEdit(
         id,
         { goalId: goal.id, title: goal.title, targetDate: goal.targetDate },

@@ -585,7 +585,7 @@ describe("ClientDetailPresenter — actions that keep a way in (PER-190)", () =>
   it("the Notes row comes last: Add, and the latest note opens to edit", () => {
     const onAddNote = jest.fn();
     const onEditNote = jest.fn();
-    const { getByTestId, toJSON } = render({
+    const { getByTestId, getByText, toJSON } = render({
       detail: fullDetail({ notes: [NOTE, { ...NOTE, id: "n-0" }] }),
       onAddNote,
       onEditNote,
@@ -595,9 +595,7 @@ describe("ClientDetailPresenter — actions that keep a way in (PER-190)", () =>
     );
     expect(ids).toEqual(["slot-photos", "section-notes"]);
     expect(getByTestId("section-notes-title").props.children).toBe("Notes · 2");
-    expect(getByTestId("section-notes-more").props.children).toBe(
-      "1 older note",
-    );
+    expect(getByText("1 older note")).toBeTruthy();
     fireEvent.press(getByTestId("section-notes-link"));
     expect(onAddNote).toHaveBeenCalledTimes(1);
     fireEvent.press(getByTestId("section-notes-n-1"));

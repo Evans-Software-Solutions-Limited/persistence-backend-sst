@@ -286,7 +286,28 @@ describe("ClientDetailContainer — populated", () => {
     expect(useEditNutritionTargetsSheet.getState().volumeUnit).toBe("cups");
   });
 
-  it("PER-190: Goals opens the client's goal to edit", async () => {
+  it("PER-190: a goal the client set themselves opens a new goal, not edit", async () => {
+    useAssignGoalSheet.setState({
+      open: false,
+      clientId: null,
+      editGoal: null,
+      onSaved: null,
+    });
+    const { adapters, api } = makeAdapters();
+    const own = fullDetail().goal!;
+    api.clientDetails["client-1"] = fullDetail({
+      goal: { ...own, assignedByCoach: false },
+    });
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    props().onAssignGoal();
+    const s = useAssignGoalSheet.getState();
+    expect(s.open).toBe(true);
+    expect(s.clientId).toBe("client-1");
+    expect(s.editGoal).toBeNull();
+  });
+
+  it("PER-190: Goals opens the coach-set goal to edit", async () => {
     useAssignGoalSheet.setState({
       open: false,
       clientId: null,

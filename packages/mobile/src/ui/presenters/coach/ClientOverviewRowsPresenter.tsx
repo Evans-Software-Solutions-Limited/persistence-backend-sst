@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable } from "react-native";
 import Svg, {
   Circle,
@@ -549,56 +549,86 @@ export function SoFarSection(p: {
   );
 }
 
+function NoteItem(p: {
+  note: ClientDetailNote;
+  onEdit: (note: ClientDetailNote) => void;
+}) {
+  const n = p.note;
+  return (
+    <Pressable
+      onPress={() => p.onEdit(n)}
+      accessibilityRole="button"
+      accessibilityLabel={`Edit note${n.title ? `, ${n.title}` : ""}`}
+      testID={`section-notes-${n.id}`}
+    >
+      {n.title ? (
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={14}
+          color="$text"
+          numberOfLines={1}
+        >
+          {n.title}
+        </Text>
+      ) : null}
+      <Text
+        fontFamily="$body"
+        fontSize={13}
+        lineHeight={18}
+        color="$text2"
+        numberOfLines={2}
+      >
+        {n.content}
+      </Text>
+    </Pressable>
+  );
+}
+
 /**
- * The coach's private notes on the client: the latest note (tap to edit)
- * and "Add". Notes keep a way in on the Overview until the C3.8 Notes tab.
+ * The coach's private notes on the client: the latest note and "Add";
+ * "N older notes" opens the whole list in place. Each note opens the note
+ * sheet to edit or delete. Notes keep a way in on the Overview until the
+ * C3.8 Notes tab.
  */
 export function NotesRow(p: {
   notes: readonly ClientDetailNote[];
   onAdd: () => void;
   onEdit: (note: ClientDetailNote) => void;
 }) {
-  const [latest] = p.notes;
+  const [all, setAll] = useState(false);
   const more = p.notes.length - 1;
+  const shown = all ? p.notes : p.notes.slice(0, 1);
   return (
     <OverviewRow
       id="notes"
       title={p.notes.length ? `Notes · ${p.notes.length}` : "Notes"}
       link={{ label: "Add", onPress: p.onAdd }}
     >
-      {latest ? (
-        <View gap={6}>
-          <Pressable
-            onPress={() => p.onEdit(latest)}
-            accessibilityRole="button"
-            accessibilityLabel={`Edit note${latest.title ? `, ${latest.title}` : ""}`}
-            testID={`section-notes-${latest.id}`}
-          >
-            {latest.title ? (
-              <Text
-                fontFamily="$display"
-                fontWeight="600"
-                fontSize={14}
-                color="$text"
-                numberOfLines={1}
-              >
-                {latest.title}
-              </Text>
-            ) : null}
-            <Text
-              fontFamily="$body"
-              fontSize={13}
-              lineHeight={18}
-              color="$text2"
-              numberOfLines={2}
-            >
-              {latest.content}
-            </Text>
-          </Pressable>
+      {p.notes.length ? (
+        <View gap={10}>
+          {shown.map((n) => (
+            <NoteItem key={n.id} note={n} onEdit={p.onEdit} />
+          ))}
           {more > 0 ? (
-            <Muted testID="section-notes-more">
-              {`${more} older ${more === 1 ? "note" : "notes"}`}
-            </Muted>
+            <Pressable
+              onPress={() => setAll((a) => !a)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: all }}
+              hitSlop={12}
+              testID="section-notes-more"
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={12.5}
+                color="$accentTrainer"
+              >
+                {all
+                  ? "Show latest only"
+                  : `${more} older ${more === 1 ? "note" : "notes"}`}
+              </Text>
+            </Pressable>
           ) : null}
         </View>
       ) : (
