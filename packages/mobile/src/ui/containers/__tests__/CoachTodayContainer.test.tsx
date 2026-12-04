@@ -1,4 +1,5 @@
 import { act, fireEvent } from "@testing-library/react-native";
+import type { MySubscription } from "@/domain/models/subscription";
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import { COACH_TODAY_ACTIONED_ENTITY } from "@/application/commands/coachNotifications.command";
 import { CoachTodayContainer } from "@/ui/containers/CoachTodayContainer";
@@ -27,9 +28,21 @@ jest.mock("@/application/commands/sync.command", () => ({
   processSyncQueue: () => mockSync(),
 }));
 
+// PER-186: the plan's seat cap feeds the Clients cell ("2/20").
+let mockSubscription: Partial<MySubscription> | undefined;
+jest.mock("@/ui/hooks/useMySubscription", () => ({
+  useMySubscription: () => ({ data: mockSubscription }),
+}));
+const PRO = {
+  paymentStatus: "active",
+  expiresAt: null,
+  trainerClientLimit: 20,
+} as Partial<MySubscription>;
+
 beforeEach(() => {
   mockPush.mockReset();
   mockSync.mockClear();
+  mockSubscription = PRO;
 });
 
 const roster = [
@@ -131,10 +144,14 @@ describe("CoachTodayContainer (C2b)", () => {
     expect(v.getByLabelText("Notifications, 4 unread")).toBeTruthy();
     expect(v.getByTestId("coach-today-notifications-badge")).toBeTruthy();
     expect(v.getByLabelText("7 Need you")).toBeTruthy();
-    expect(v.getByLabelText("2 Clients")).toBeTruthy();
+    expect(v.getByLabelText("2/20 Clients")).toBeTruthy();
     expect(v.getByLabelText("9/12 Training")).toBeTruthy();
     expect(v.queryByTestId("coach-today-cell-calories")).toBeNull();
     expect(v.getByText(/Priya Shah · Video call/)).toBeTruthy();
+    // PER-186: each row carries its type badge; an unknown kind has none.
+    expect(v.getByTestId("coach-today-badge-t1")).toBeTruthy();
+    expect(v.getByTestId("coach-today-badge-t2")).toBeTruthy();
+    expect(v.queryByTestId("coach-today-badge-t5")).toBeNull();
     expect(v.getByLabelText("All, 7")).toBeTruthy();
     expect(v.getByLabelText("Flags, 2")).toBeTruthy();
     expect(v.getByTestId("coach-today-row-t5")).toBeTruthy();
@@ -283,8 +300,30 @@ describe("CoachTodayContainer (C2b)", () => {
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: "/(app)/coach-calendar",
     });
+    // PER-186 (C2b): Search opens the client list; the Next row opens the
+    // day's schedule.
+    fireEvent.press(v.getByLabelText("Search clients"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/(tabs)/clients");
+    fireEvent.press(v.getByTestId("coach-today-next"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/coach-calendar",
+    });
     fireEvent(v.getByTestId("coach-today-scroll"), "refresh");
     await settle();
+  });
+
+  it("Clients shows no cap while the plan is unknown or uncapped", async () => {
+    mockSubscription = undefined;
+    const h = setUp();
+    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+    expect(v.getByLabelText("2 Clients")).toBeTruthy();
+    v.unmount();
+
+    mockSubscription = { ...PRO, trainerClientLimit: null };
+    const v2 = setUp().render(<CoachTodayContainer now={() => NOW} />);
+    await settle();
+    expect(v2.getByLabelText("2 Clients")).toBeTruthy();
   });
 
   it("chips filter, and fall back to All when theirs empties", async () => {

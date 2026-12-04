@@ -622,6 +622,34 @@ function todayAction(action: string, who: Who): TodayRowView["action"] {
   }
 }
 
+/**
+ * The small type badge on a C2b queue row's avatar: a clipboard for answers
+ * to review, a calendar for a missed form, a speech bubble for a message.
+ */
+export type TodayBadge =
+  | "answers"
+  | "missed"
+  | "training"
+  | "programme"
+  | "client"
+  | "message";
+
+const TODAY_BADGE: Record<string, TodayBadge> = {
+  check_in_completed: "answers",
+  form_completed: "answers",
+  form_missed: "missed",
+  training_behind: "training",
+  programme_ending: "programme",
+  client_accepted: "client",
+  invite_expired: "client",
+  message_received: "message",
+};
+
+/** The row's badge, or null for a kind this build doesn't know. */
+export function todayBadge(kind: string): TodayBadge | null {
+  return TODAY_BADGE[kind] ?? null;
+}
+
 /** C2b chips. Records stay in Notifications: Today only holds actions. */
 export const TODAY_FILTERS = [
   {
@@ -730,12 +758,15 @@ export type StripCell = {
 
 /**
  * The C2b strip. Adherence is one cell per tracked area, never one blended
- * score (product rule, design B); an area no client tracks is left out.
+ * score (product rule, design B; Brad, 3 Dec: the canvas "Adherence" cell
+ * becomes Training x/y and Calories x/y); an area no client tracks is left
+ * out. Clients shows the seat cap ("14/20") when the plan has one.
  */
 export function stripCells(
   total: number,
   activeClients: number | null,
   strip: CoachPracticeAdherence,
+  clientLimit: number | null = null,
 ): StripCell[] {
   const cells: StripCell[] = [
     { key: "need", value: String(total), of: null, label: "Need you" },
@@ -744,7 +775,7 @@ export function stripCells(
     cells.push({
       key: "clients",
       value: String(activeClients),
-      of: null,
+      of: clientLimit !== null && clientLimit > 0 ? `/${clientLimit}` : null,
       label: "Clients",
     });
   }
@@ -771,6 +802,8 @@ export type NextSession = {
   time: string;
   title: string;
   kind: string;
+  /** A video call shows the canvas's camera icon; anything else a calendar. */
+  video: boolean;
 };
 
 /**
@@ -799,6 +832,7 @@ export function nextSession(
         ? people.join(", ")
         : sessionKindLabel(next.kind),
     kind: sessionKindLabel(next.kind),
+    video: next.kind === "video",
   };
 }
 

@@ -55,6 +55,46 @@ endpoint or app change. **Not yet run on staging** (dispatch is Brad's call).
   98.8% statements / 91.3% branches / 98.7% functions / 99.5% lines.
 - **Caveat:** reset (and a re-seed) also removes rows anyone created *about*
   demo users or demo rows during review (e.g. a note on a demo client).
+### 2026-12-04 — Coach iPhone Today matches C2b ([PER-186](https://linear.app/evans-software-solutions/issue/PER-186); branch `claude/per-186-coach-today-c2b`)
+
+Mobile only (`packages/mobile`). No backend, endpoint, migration, native or
+new-package change. Canvas is the source of truth (Brad, 2 Dec); no
+per-screen glow and no opaque `$bg` root (PER-167's shared background).
+
+- **Header:** 44px round buttons (rgba white .06 fill, hairline border; the
+  invite button violet .14/.40). Search ("Search clients") is new and first;
+  it opens the Clients tab, whose search bar is at the top. The bell stays
+  (C10k says "Bell on Today") with its badge; Calendar stays until PER-195
+  gives Today the C4b Queue | Calendar tabs. Without these two, Notifications
+  and Calendar would have no way in.
+- **Strip:** no card; hairline rules above and below and between cells, mono
+  700 20px numbers, mono 12px "/y", uppercase 10px eyebrows (1.6
+  letter-spacing). The canvas "Adherence" cell stays per area: Training x/y
+  and Calories x/y (Brad's rule, 3 Dec). Clients now shows the seat cap
+  ("14/20") from `useMySubscription` + `computeClientSeatVerdict`, the same
+  cap the Clients tab shows; no cap when the plan is loading, lapsed or
+  uncapped. `stripCells` takes an optional `clientLimit`.
+- **Queue row:** uppercase 10px letter-spaced eyebrow in violet/ember; a
+  20px type badge on the avatar (`todayBadge(kind)`: clipboard-check for
+  answers, calendar for a missed form, dumbbell, layers, user, message in
+  blue). Facts line is one line with ellipsis; action is a 36px pill.
+  "+N more" is left-aligned violet.
+- **Next line:** a hairline row (camera icon for a video call, else
+  calendar) with a chevron; it opens the Calendar page. `NextSession` gains
+  `video`.
+- **Icons:** `IconClipboardCheck` and `IconVideo` added at the end of
+  `icons.ts` (Lucide, already installed).
+- **Tests:** new `CoachTodayPresenter.test.tsx` (strip styles, uppercase
+  eyebrows, mono numbers, no "Adherence", 44px round header, badges, Next
+  row with and without a handler); container test covers the seat cap,
+  Search and Next routes and badges; service tests for `todayBadge`, the cap
+  and `video`. Coverage on changed files: service 100%, presenter 100% lines,
+  container 98% lines.
+- **Checks:** jest on the five affected files only (`--maxWorkers=2`),
+  mobile typecheck, mobile oxlint (0 errors), prettier on changed files.
+  Full suite not run (memory).
+- **Unverified:** device check. The web harness can't load Geist and
+  centres text, so the screenshots show layout, not type.
 
 ### 2026-12-04 — One shared screen background with the canvas glow ([PER-167](https://linear.app/evans-software-solutions/issue/PER-167); branch `claude/per-167-shared-screen-glow`)
 
