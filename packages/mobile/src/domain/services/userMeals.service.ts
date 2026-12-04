@@ -577,11 +577,23 @@ export function mealIdsWithEntries(
   );
 }
 
-/** True when any of these cached days has something logged. */
-export function hasLoggedHistory(days: readonly (FuelToday | null)[]): boolean {
-  return days.some(
-    (d) =>
-      d !== null && Object.values(d.entriesBySlot).some((l) => l.length > 0),
+/**
+ * True only when every earlier day is known to be empty: cached on this
+ * device, with nothing logged. An uncached day (`null`) is unknown, not
+ * empty — a returning user on a new phone, after a reinstall, or back after
+ * a week away has no cache but may well have history — so it rules the
+ * first-day note out. No days at all is unknown too.
+ */
+export function earlierDaysAllEmpty(
+  days: readonly (FuelToday | null)[],
+): boolean {
+  return (
+    days.length > 0 &&
+    days.every(
+      (d) =>
+        d !== null &&
+        Object.values(d.entriesBySlot).every((l) => l.length === 0),
+    )
   );
 }
 

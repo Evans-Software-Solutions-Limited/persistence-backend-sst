@@ -11,7 +11,7 @@ import {
   entryPortionLabel,
   findUserMeal,
   groupEntriesByUserMeal,
-  hasLoggedHistory,
+  earlierDaysAllEmpty,
   mealIdsWithEntries,
   isLocalUserMealId,
   isSyntheticUserMealId,
@@ -623,10 +623,23 @@ describe("Log rows and empty meals (PER-172, N1 / N5)", () => {
     expect([...ids].sort()).toEqual(["l", "pre"]);
   });
 
-  it("knows whether any earlier day has food logged", () => {
-    expect(hasLoggedHistory([])).toBe(false);
-    expect(hasLoggedHistory([null, day([])])).toBe(false);
-    expect(hasLoggedHistory([null, day([entry("a", "dinner")])])).toBe(true);
+  it("treats earlier days as empty only when every one is cached and empty", () => {
+    const sevenEmpty = Array.from({ length: 7 }, () => day([]));
+    expect(earlierDaysAllEmpty(sevenEmpty)).toBe(true);
+    // An uncached day is unknown (new phone, reinstall, a week away).
+    expect(earlierDaysAllEmpty([null, ...sevenEmpty.slice(1)])).toBe(false);
+    expect(earlierDaysAllEmpty(Array.from({ length: 7 }, () => null))).toBe(
+      false,
+    );
+    // Any food rules it out.
+    expect(
+      earlierDaysAllEmpty([
+        ...sevenEmpty.slice(1),
+        day([entry("a", "dinner")]),
+      ]),
+    ).toBe(false);
+    // No days at all is unknown, not empty.
+    expect(earlierDaysAllEmpty([])).toBe(false);
   });
 
   it("carries the canvas first-day copy", () => {

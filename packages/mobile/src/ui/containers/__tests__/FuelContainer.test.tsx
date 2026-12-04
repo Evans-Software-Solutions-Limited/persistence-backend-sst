@@ -7,7 +7,7 @@ import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-s
 import type { AuthSession } from "@/domain/ports/auth.port";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
-import { localDayISO, previousDayISO } from "@/shared/utils";
+import { addDaysISO, localDayISO, previousDayISO } from "@/shared/utils";
 import { useAddRecipeMenu } from "@/state/add-recipe-menu";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import type {
@@ -1059,8 +1059,17 @@ describe("FuelContainer", () => {
       expect(mockProbe.last!.slots.every((s) => !s.copyLabel)).toBe(true);
     });
 
-    it("puts the first-day note (N5) under the first meal of an empty today with no history", async () => {
-      const { adapters } = makeAdapters();
+    /** Caches the 7 earlier days on this device, each with nothing logged. */
+    function cacheEmptyEarlierDays(storage: InMemoryStorageAdapter) {
+      for (let i = 1; i <= 7; i++) {
+        const iso = addDaysISO(localDayISO(), -i);
+        storage.cacheFuelToday(USER, iso, { ...emptyToday(), date: iso });
+      }
+    }
+
+    it("puts the first-day note (N5) under the first meal when all 7 earlier days are cached and empty", async () => {
+      const { adapters, storage } = makeAdapters();
+      cacheEmptyEarlierDays(storage);
       renderFuel(adapters, emptyToday());
       await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
       const [first, ...rest] = mockProbe.last!.slots;
@@ -1071,8 +1080,36 @@ describe("FuelContainer", () => {
       expect(mockProbe.last!.slots.every((s) => !s.copyLabel)).toBe(true);
     });
 
+    it("shows no first-day note when the earlier days aren't on this device (new phone, reinstall, away a week)", async () => {
+      const { adapters, storage } = makeAdapters();
+      // Nothing cached at all: history is unknown, not empty.
+      renderFuel(adapters, emptyToday());
+      await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+      expect(mockProbe.last!.slots.every((s) => !s.note)).toBe(true);
+
+      // Six cached empty days and one uncached day is still unknown.
+      for (let i = 1; i <= 6; i++) {
+        const iso = addDaysISO(localDayISO(), -i);
+        storage.cacheFuelToday(USER, iso, { ...emptyToday(), date: iso });
+      }
+      act(() => useFuelSheets.getState().notifyMutated());
+      await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+      expect(mockProbe.last!.slots.every((s) => !s.note)).toBe(true);
+
+      // Once the seventh day is cached and empty too, it is a first day.
+      const seventh = addDaysISO(localDayISO(), -7);
+      storage.cacheFuelToday(USER, seventh, { ...emptyToday(), date: seventh });
+      act(() => useFuelSheets.getState().notifyMutated());
+      await waitFor(() =>
+        expect(mockProbe.last!.slots[0]!.note).toBe(
+          "Scan, snap or search to log your first food. Tomorrow you can copy from today.",
+        ),
+      );
+    });
+
     it("re-reads the earlier days after a sheet logs food (the chip appears)", async () => {
       const { adapters, storage } = makeAdapters();
+      cacheEmptyEarlierDays(storage);
       renderFuel(adapters, emptyToday());
       await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
       expect(slotOf("dinner").copyLabel).toBeUndefined();

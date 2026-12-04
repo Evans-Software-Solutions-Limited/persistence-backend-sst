@@ -30,9 +30,9 @@ import {
   FIRST_DAY_NOTE,
   copyYesterdayLabel,
   defaultUserMealIdForSlot,
+  earlierDaysAllEmpty,
   entryPortionLabel,
   groupEntriesByUserMeal,
-  hasLoggedHistory,
   mealIdsWithEntries,
   mealMacroLine,
   sumEntryMacros,
@@ -197,8 +197,9 @@ export function FuelContainer() {
   // `userMealId`) sit under the default meal for their slot; Mealprint plan
   // ghost rows go to that same default meal.
   // PER-172: the earlier days Copy draws from (Add to a meal → Recent reads
-  // the same 7 cached days). Yesterday drives the empty-meal chip; no food on
-  // any of them, on an empty today, is the first day (N5).
+  // the same 7 cached days). Yesterday drives the empty-meal chip. The first
+  // day (N5) needs all 7 cached AND empty: an uncached day is unknown (new
+  // phone, reinstall, back after a week away), so it shows no note.
   const earlierDays = useMemo(() => {
     if (!userId) return [];
     return Array.from({ length: COPY_HISTORY_DAYS }, (_, i) =>
@@ -219,7 +220,7 @@ export function FuelContainer() {
       data !== null &&
       entries.length === 0 &&
       !visiblePlan &&
-      !hasLoggedHistory(earlierDays);
+      earlierDaysAllEmpty(earlierDays);
     return groupEntriesByUserMeal(entries, userMeals.meals).map(
       ({ meal, entries: inMeal }, index) => {
         const totals = sumEntryMacros(inMeal);
