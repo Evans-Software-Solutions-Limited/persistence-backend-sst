@@ -28,6 +28,7 @@ import {
   shortDate,
   shortTime,
   stripCells,
+  todayBadge,
   todayFilterCounts,
   unreadByType,
   whoOf,
@@ -600,6 +601,30 @@ describe("describeToday (C2b)", () => {
     ).toHaveLength(1);
   });
 
+  it("the strip: Clients carries the seat cap when the plan has one", () => {
+    expect(stripCells(7, 14, {}, 20)[1]).toEqual({
+      key: "clients",
+      value: "14",
+      of: "/20",
+      label: "Clients",
+    });
+    // No cap (lapsed or unknown plan), or a zero cap: just the count.
+    expect(stripCells(7, 14, {}, null)[1]?.of).toBeNull();
+    expect(stripCells(7, 14, {}, 0)[1]?.of).toBeNull();
+  });
+
+  it("the queue row badge follows the event kind", () => {
+    expect(todayBadge("check_in_completed")).toBe("answers");
+    expect(todayBadge("form_completed")).toBe("answers");
+    expect(todayBadge("form_missed")).toBe("missed");
+    expect(todayBadge("training_behind")).toBe("training");
+    expect(todayBadge("programme_ending")).toBe("programme");
+    expect(todayBadge("client_accepted")).toBe("client");
+    expect(todayBadge("invite_expired")).toBe("client");
+    expect(todayBadge("message_received")).toBe("message");
+    expect(todayBadge("odd_kind")).toBeNull();
+  });
+
   it("the next booking: not ended, not cancelled, soonest", () => {
     const s = (over: Partial<CoachScheduleSession>): CoachScheduleSession => ({
       id: "s",
@@ -623,7 +648,12 @@ describe("describeToday (C2b)", () => {
         ],
         NOW,
       ),
-    ).toEqual({ time: "12:30", title: "Priya Shah", kind: "Video call" });
+    ).toEqual({
+      time: "12:30",
+      title: "Priya Shah",
+      kind: "Video call",
+      video: true,
+    });
     expect(
       nextSession(
         [
@@ -654,8 +684,8 @@ describe("describeToday (C2b)", () => {
       )?.title,
     ).toBe("A client");
     expect(
-      nextSession([s({ kind: "check_in_call", attendees: [] })], NOW)?.title,
-    ).toBe("Check-in call");
+      nextSession([s({ kind: "check_in_call", attendees: [] })], NOW),
+    ).toMatchObject({ title: "Check-in call", video: false });
     expect(nextSession([], NOW)).toBeNull();
   });
 });
