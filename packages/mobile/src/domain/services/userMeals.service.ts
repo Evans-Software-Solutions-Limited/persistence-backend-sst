@@ -577,24 +577,24 @@ export function mealIdsWithEntries(
   );
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /**
- * True only when every earlier day is known to be empty: cached on this
- * device, with nothing logged. An uncached day (`null`) is unknown, not
- * empty — a returning user on a new phone, after a reinstall, or back after
- * a week away has no cache but may well have history — so it rules the
- * first-day note out. No days at all is unknown too.
+ * True when the account was created within the last day — the signal for the
+ * first-day note (N5). The device's day cache can't tell "no history" from
+ * "not on this phone" (past days are never cached ahead of time, and a new
+ * phone or reinstall has none), so the account's own creation time decides.
+ * A missing or unreadable date is not new. A date slightly ahead of the
+ * device clock (skew) still counts as new.
  */
-export function earlierDaysAllEmpty(
-  days: readonly (FuelToday | null)[],
+export function isNewAccount(
+  createdAt: string | null | undefined,
+  now: Date,
 ): boolean {
-  return (
-    days.length > 0 &&
-    days.every(
-      (d) =>
-        d !== null &&
-        Object.values(d.entriesBySlot).every((l) => l.length === 0),
-    )
-  );
+  if (!createdAt) return false;
+  const t = Date.parse(createdAt);
+  if (!Number.isFinite(t)) return false;
+  return now.getTime() - t < DAY_MS;
 }
 
 /** The first-day note under the first meal (canvas N5: no history, no plan). */

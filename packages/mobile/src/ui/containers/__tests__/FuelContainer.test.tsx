@@ -15,6 +15,7 @@ import type {
   FuelToday,
   NutritionTarget,
 } from "@/domain/models/nutrition";
+import type { ProfilePageData } from "@/domain/models/profilePage";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { FuelPresenterProps } from "@/ui/presenters/FuelPresenter";
 import { FuelContainer } from "../FuelContainer";
@@ -1059,6 +1060,20 @@ describe("FuelContainer", () => {
       expect(mockProbe.last!.slots.every((s) => !s.copyLabel)).toBe(true);
     });
 
+    const NOTE =
+      "Scan, snap or search to log your first food. Tomorrow you can copy from today.";
+    const HOUR = 60 * 60 * 1000;
+
+    /** Caches the profile with the account created `hoursAgo` ago. */
+    function cacheAccount(storage: InMemoryStorageAdapter, hoursAgo: number) {
+      storage.cacheProfilePage(USER, {
+        profile: {
+          id: USER,
+          createdAt: new Date(Date.now() - hoursAgo * HOUR).toISOString(),
+        },
+      } as unknown as ProfilePageData);
+    }
+
     /** Caches the 7 earlier days on this device, each with nothing logged. */
     function cacheEmptyEarlierDays(storage: InMemoryStorageAdapter) {
       for (let i = 1; i <= 7; i++) {
@@ -1067,53 +1082,47 @@ describe("FuelContainer", () => {
       }
     }
 
-    it("puts the first-day note (N5) under the first meal when all 7 earlier days are cached and empty", async () => {
+    it("puts the first-day note (N5) under the first meal for an account created today, with nothing cached", async () => {
       const { adapters, storage } = makeAdapters();
-      cacheEmptyEarlierDays(storage);
+      cacheAccount(storage, 2);
       renderFuel(adapters, emptyToday());
       await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
       const [first, ...rest] = mockProbe.last!.slots;
-      expect(first!.note).toBe(
-        "Scan, snap or search to log your first food. Tomorrow you can copy from today.",
-      );
+      expect(first!.note).toBe(NOTE);
       expect(rest.every((s) => s.note === undefined)).toBe(true);
       expect(mockProbe.last!.slots.every((s) => !s.copyLabel)).toBe(true);
     });
 
-    it("shows no first-day note when the earlier days aren't on this device (new phone, reinstall, away a week)", async () => {
-      const { adapters, storage } = makeAdapters();
-      // Nothing cached at all: history is unknown, not empty.
-      renderFuel(adapters, emptyToday());
+    it("shows no first-day note for an older account with an empty today, whatever is cached", async () => {
+      // Nothing cached (new phone, reinstall, away a week).
+      const a = makeAdapters();
+      cacheAccount(a.storage, 24 * 30);
+      renderFuel(a.adapters, emptyToday());
       await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
       expect(mockProbe.last!.slots.every((s) => !s.note)).toBe(true);
-
-      // Six cached empty days and one uncached day is still unknown.
-      for (let i = 1; i <= 6; i++) {
-        const iso = addDaysISO(localDayISO(), -i);
-        storage.cacheFuelToday(USER, iso, { ...emptyToday(), date: iso });
-      }
-      act(() => useFuelSheets.getState().notifyMutated());
-      await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
-      expect(mockProbe.last!.slots.every((s) => !s.note)).toBe(true);
-
-      // Once the seventh day is cached and empty too, it is a first day.
-      const seventh = addDaysISO(localDayISO(), -7);
-      storage.cacheFuelToday(USER, seventh, { ...emptyToday(), date: seventh });
-      act(() => useFuelSheets.getState().notifyMutated());
-      await waitFor(() =>
-        expect(mockProbe.last!.slots[0]!.note).toBe(
-          "Scan, snap or search to log your first food. Tomorrow you can copy from today.",
-        ),
-      );
     });
 
-    it("re-reads the earlier days after a sheet logs food (the chip appears)", async () => {
+    it("shows no first-day note for an older account even with 7 cached empty days", async () => {
       const { adapters, storage } = makeAdapters();
+      cacheAccount(storage, 25);
       cacheEmptyEarlierDays(storage);
       renderFuel(adapters, emptyToday());
       await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+      expect(mockProbe.last!.slots.every((s) => !s.note)).toBe(true);
+    });
+
+    it("shows no first-day note when the profile isn't cached yet", async () => {
+      const { adapters } = makeAdapters();
+      renderFuel(adapters, emptyToday());
+      await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+      expect(mockProbe.last!.slots.every((s) => !s.note)).toBe(true);
+    });
+
+    it("re-reads yesterday after a sheet logs food (the chip appears)", async () => {
+      const { adapters, storage } = makeAdapters();
+      renderFuel(adapters, emptyToday());
+      await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
       expect(slotOf("dinner").copyLabel).toBeUndefined();
-      expect(mockProbe.last!.slots[0]!.note).toBeDefined();
       // Copy from earlier days wrote yesterday's dinner into the cache.
       const yesterday = previousDayISO(localDayISO());
       const y = emptyToday();
@@ -1130,11 +1139,11 @@ describe("FuelContainer", () => {
       await waitFor(() =>
         expect(slotOf("dinner").copyLabel).toBe("Copy yesterday's dinner"),
       );
-      expect(mockProbe.last!.slots.every((s) => !s.note)).toBe(true);
     });
 
-    it("drops the first-day note once today has food", async () => {
-      const { adapters } = makeAdapters();
+    it("drops the first-day note once today has food, even for a new account", async () => {
+      const { adapters, storage } = makeAdapters();
+      cacheAccount(storage, 1);
       renderFuel(adapters, makeFuel());
       await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
       expect(mockProbe.last!.slots.every((s) => !s.note)).toBe(true);

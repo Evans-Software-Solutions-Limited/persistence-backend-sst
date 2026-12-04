@@ -9,6 +9,7 @@ import { useGetFuelToday } from "@/ui/hooks/useGetFuelToday";
 import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
 import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
 import { useGetMeals } from "@/ui/hooks/useGetMeals";
+import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useDeleteEntry } from "@/ui/hooks/useDeleteEntry";
 import { useMealprintEntry } from "@/ui/hooks/useMealprintEntry";
 import { useMealQuickActions } from "@/ui/hooks/useMealQuickActions";
@@ -30,9 +31,9 @@ import {
   FIRST_DAY_NOTE,
   copyYesterdayLabel,
   defaultUserMealIdForSlot,
-  earlierDaysAllEmpty,
   entryPortionLabel,
   groupEntriesByUserMeal,
+  isNewAccount,
   mealIdsWithEntries,
   mealMacroLine,
   sumEntryMacros,
@@ -63,9 +64,10 @@ import {
  * <FuelContainer> — wires the cache-first day aggregate + AI gate + the root
  * sheet store into the pure <FuelPresenter>. Resolves each logged entry's
  * display name and portion ("36 g", "Saved meal") from the local caches (the
- * backend aggregate carries neither), decides the empty-meal Copy chips and
- * the first-day note from the cached earlier days (PER-172), and fires the immediate goal-hit reward (haptic + ring glow) the
- * moment the day enters the target band.
+ * backend aggregate carries neither), decides the empty-meal Copy chips from
+ * yesterday's cached day and the first-day note from the account's creation
+ * time (PER-172), and fires the immediate goal-hit reward (haptic + ring
+ * glow) the moment the day enters the target band.
  *
  * Implements: specs/milestones/M9-nutrition/FRONTEND_BRIEF.md § <FuelContainer>
  */
@@ -76,9 +78,6 @@ const DAY_LABEL = new Intl.DateTimeFormat("en-GB", {
   month: "short",
 });
 const DAY_NAME = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
-
-/** Earlier days Copy can draw from — matches Add to a meal's `EARLIER_DAYS`. */
-const COPY_HISTORY_DAYS = 7;
 
 /** "Fri 23 Oct" (canvas N1). */
 export function fuelDayLabel(iso: string): string {
@@ -196,31 +195,30 @@ export function FuelContainer() {
   // PER-132: entries grouped under Your meals. Entries logged by 1.2.0 (no
   // `userMealId`) sit under the default meal for their slot; Mealprint plan
   // ghost rows go to that same default meal.
-  // PER-172: the earlier days Copy draws from (Add to a meal → Recent reads
-  // the same 7 cached days). Yesterday drives the empty-meal chip. The first
-  // day (N5) needs all 7 cached AND empty: an uncached day is unknown (new
-  // phone, reinstall, back after a week away), so it shows no note.
-  const earlierDays = useMemo(() => {
-    if (!userId) return [];
-    return Array.from({ length: COPY_HISTORY_DAYS }, (_, i) =>
-      storage.getCachedFuelToday(userId, addDaysISO(date, -(i + 1))),
-    );
+  // PER-172: yesterday's cached day drives the empty-meal Copy chip.
+  const yesterdayFuel = useMemo(() => {
+    if (!userId) return null;
+    return storage.getCachedFuelToday(userId, addDaysISO(date, -1));
     // `sheetRev` re-reads the cache after a log from a sheet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, storage, date, sheetRev]);
+  // PER-172: the first-day note (N5) keys off the account's creation time.
+  // The day cache can't tell "no history" from "not on this phone". Cache
+  // only: AuthGate keeps the profile fresh, so no fetch from here.
+  const accountCreatedAt = useProfilePage(false).payload?.profile.createdAt;
 
   const slots: MealSlotVM[] = useMemo(() => {
     const entries = data ? flattenFuelEntries(data) : [];
     const isToday = date === todayIso;
     const yesterdayMeals = isToday
-      ? mealIdsWithEntries(earlierDays[0] ?? null, userMeals.meals)
+      ? mealIdsWithEntries(yesterdayFuel, userMeals.meals)
       : new Set<string>();
     const firstDay =
       isToday &&
       data !== null &&
       entries.length === 0 &&
       !visiblePlan &&
-      earlierDaysAllEmpty(earlierDays);
+      isNewAccount(accountCreatedAt, new Date());
     return groupEntriesByUserMeal(entries, userMeals.meals).map(
       ({ meal, entries: inMeal }, index) => {
         const totals = sumEntryMacros(inMeal);
@@ -267,7 +265,8 @@ export function FuelContainer() {
     storage,
     date,
     todayIso,
-    earlierDays,
+    yesterdayFuel,
+    accountCreatedAt,
   ]);
 
   // The week strip: each day's dot from the offline day cache.

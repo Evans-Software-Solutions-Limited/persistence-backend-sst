@@ -11,7 +11,7 @@ import {
   entryPortionLabel,
   findUserMeal,
   groupEntriesByUserMeal,
-  earlierDaysAllEmpty,
+  isNewAccount,
   mealIdsWithEntries,
   isLocalUserMealId,
   isSyntheticUserMealId,
@@ -623,23 +623,20 @@ describe("Log rows and empty meals (PER-172, N1 / N5)", () => {
     expect([...ids].sort()).toEqual(["l", "pre"]);
   });
 
-  it("treats earlier days as empty only when every one is cached and empty", () => {
-    const sevenEmpty = Array.from({ length: 7 }, () => day([]));
-    expect(earlierDaysAllEmpty(sevenEmpty)).toBe(true);
-    // An uncached day is unknown (new phone, reinstall, a week away).
-    expect(earlierDaysAllEmpty([null, ...sevenEmpty.slice(1)])).toBe(false);
-    expect(earlierDaysAllEmpty(Array.from({ length: 7 }, () => null))).toBe(
-      false,
-    );
-    // Any food rules it out.
-    expect(
-      earlierDaysAllEmpty([
-        ...sevenEmpty.slice(1),
-        day([entry("a", "dinner")]),
-      ]),
-    ).toBe(false);
-    // No days at all is unknown, not empty.
-    expect(earlierDaysAllEmpty([])).toBe(false);
+  it("treats an account created within the last day as new", () => {
+    const now = new Date("2026-12-04T15:00:00.000Z");
+    expect(isNewAccount("2026-12-04T09:00:00.000Z", now)).toBe(true);
+    expect(isNewAccount("2026-12-03T15:00:01.000Z", now)).toBe(true);
+    // Clock skew: a creation time a little ahead of the device still counts.
+    expect(isNewAccount("2026-12-04T15:02:00.000Z", now)).toBe(true);
+    // A day or more ago is an existing account.
+    expect(isNewAccount("2026-12-03T15:00:00.000Z", now)).toBe(false);
+    expect(isNewAccount("2026-01-01T00:00:00.000Z", now)).toBe(false);
+    // Missing or unreadable: not new.
+    expect(isNewAccount(null, now)).toBe(false);
+    expect(isNewAccount(undefined, now)).toBe(false);
+    expect(isNewAccount("", now)).toBe(false);
+    expect(isNewAccount("not a date", now)).toBe(false);
   });
 
   it("carries the canvas first-day copy", () => {
