@@ -77,6 +77,9 @@ const EXPECTED_ICON_NAMES = [
   "IconClock",
   // Vocabulary extension (2026-09-07) — offline onboarding plan picker.
   "IconWifiOff",
+  // Vocabulary extension (2026-12-04, PER-186) — coach Today badge, video call.
+  "IconClipboardCheck",
+  "IconVideo",
 ] as const;
 
 describe("icons module", () => {
