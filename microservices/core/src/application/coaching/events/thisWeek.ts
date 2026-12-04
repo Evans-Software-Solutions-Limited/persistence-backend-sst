@@ -184,28 +184,51 @@ export async function programmesEndingThisWeek(
   return Number(rows[0]!.n);
 }
 
-/**
- * `/trainers/me/today`'s strip and This week panel together, so the
- * adherence reports are built once per request.
- */
-export async function todayStripAndWeek(
+/** The three counted facts, or null when any of their reads fails. */
+async function weekCounts(
   trainerId: string,
-  now: Date = new Date(),
-): Promise<{ strip: PracticeAdherence; thisWeek: ThisWeek }> {
-  const [adherence, checkIns, sessionsLogged, programmesEnding] =
-    await Promise.all([
-      todayAdherence(trainerId, now),
+  now: Date,
+): Promise<Omit<ThisWeek, "onTrack"> | null> {
+  try {
+    const [checkIns, sessionsLogged, programmesEnding] = await Promise.all([
       checkInsThisWeek(trainerId, now),
       sessionsLoggedThisWeek(trainerId, now),
       programmesEndingThisWeek(trainerId, now),
     ]);
+    return { checkIns, sessionsLogged, programmesEnding };
+  } catch (err) {
+    console.error("[coach-today] This week counts failed", {
+      trainerId,
+      err,
+    });
+    return null;
+  }
+}
+
+/**
+ * `/trainers/me/today`'s strip and This week panel together, so the
+ * adherence reports are built once per request.
+ *
+ * The panel is extra: if its counts can't be read, `thisWeek` is left out
+ * (the web then hides the panel) and Today still loads with its queue,
+ * schedule and strip. The strip fails exactly as it did before PER-223.
+ */
+export async function todayStripAndWeek(
+  trainerId: string,
+  now: Date = new Date(),
+): Promise<{ strip: PracticeAdherence; thisWeek?: ThisWeek }> {
+  const [adherence, counts] = await Promise.all([
+    todayAdherence(trainerId, now),
+    weekCounts(trainerId, now),
+  ]);
+  if (!counts) return { strip: adherence.strip };
   return {
     strip: adherence.strip,
     thisWeek: {
-      checkIns,
-      sessionsLogged,
+      checkIns: counts.checkIns,
+      sessionsLogged: counts.sessionsLogged,
       onTrack: adherence.onTrack,
-      programmesEnding,
+      programmesEnding: counts.programmesEnding,
     },
   };
 }

@@ -629,8 +629,8 @@ describe("todayStripAndWeek", () => {
 
   it("leaves both on-track areas out when nothing is tracked", async () => {
     const out = await todayStripAndWeek(COACH_B, NOW);
-    expect(out.thisWeek.onTrack).toEqual({});
-    expect(out.thisWeek.sessionsLogged).toBe(0);
+    expect(out.thisWeek!.onTrack).toEqual({});
+    expect(out.thisWeek!.sessionsLogged).toBe(0);
   });
 });
 
@@ -670,5 +670,41 @@ describe("GET /trainers/me/today", () => {
   it("refuses an athlete (403) and a missing token (401)", async () => {
     expect((await http("/trainers/me/today", SAM)).status).toBe(403);
     expect((await http("/trainers/me/today", null)).status).toBe(401);
+  });
+
+  it("still loads Today, without thisWeek, when the counts can't be read", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    // A read the panel needs fails (here: its table is missing).
+    await pg.exec("drop table workout_sessions;");
+
+    const res = await http("/trainers/me/today", COACH_A);
+    expect(res.status).toBe(200);
+    expect(res.json.data.queue).toEqual([]);
+    expect(res.json.data.schedule).toEqual([]);
+    expect(res.json.data.strip).toEqual({});
+    expect("thisWeek" in res.json.data).toBe(false);
+    expect(errors).toHaveBeenCalledWith(
+      "[coach-today] This week counts failed",
+      expect.objectContaining({ trainerId: COACH_A }),
+    );
+    errors.mockRestore();
+  });
+
+  it("keeps the strip when the counts fail", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    await settings(REL.aSam, COACH_A, SAM, {
+      trackCalories: true,
+    });
+    await calorieWeek(SAM, 5, NOW);
+    await pg.exec("drop table coach_form_responses;");
+
+    const out = await todayStripAndWeek(COACH_A, NOW);
+    expect(out.thisWeek).toBeUndefined();
+    expect(out.strip.calories).toMatchObject({
+      daysOnTarget: 5,
+      daysCounted: 7,
+      clients: 1,
+    });
+    errors.mockRestore();
   });
 });
