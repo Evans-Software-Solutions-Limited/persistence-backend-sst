@@ -666,13 +666,29 @@ async function readUsage(
  * (limit_value, which rows exist) stay whatever the subscription trigger set
  * for the owner's real subscription; only the demo's own effect on usage is
  * undone (the workouts trigger counts demo workouts, the grant re-dates the
- * AI period).
+ * AI period). Rows absent from the snapshot go to zero usage.
  */
 async function writeUsage(
   db: DemoDb,
   userId: string,
   usage: Usage,
+  tables: Set<string>,
 ): Promise<void> {
+  if (!tables.has("subscription_limits")) return;
+  // A row that didn't exist before (the grant's trigger made it, then the
+  // demo workouts counted on it) holds no real usage.
+  const known = usage.map((u) => u.limitType);
+  await db
+    .update(subscriptionLimits)
+    .set({ currentCount: 0 })
+    .where(
+      and(
+        eq(subscriptionLimits.userId, userId),
+        known.length > 0
+          ? not(inArray(subscriptionLimits.limitType, known))
+          : undefined,
+      ),
+    );
   for (const u of usage) {
     await db
       .update(subscriptionLimits)
@@ -817,7 +833,7 @@ export async function seedDemo(
         ? await grantOwnerSubscription(tx, owner, decision.tierName)
         : decision;
     const steps = await insertPlan(tx, plan, tables.public);
-    await writeUsage(tx, owner.id, usage);
+    await writeUsage(tx, owner.id, usage, tables.public);
     return {
       ownerId: owner.id,
       users: plan.users.length,
@@ -871,7 +887,7 @@ async function restoreOwner(
     // Not present on this database.
   }
   // That recompute keeps the tier fields only: usage stays the owner's own.
-  await writeUsage(db, row.userId, usage);
+  await writeUsage(db, row.userId, usage, tables);
   const stillLive = await db
     .select({ id: userSubscriptions.id })
     .from(userSubscriptions)

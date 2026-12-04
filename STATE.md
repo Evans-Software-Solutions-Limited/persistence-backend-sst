@@ -38,6 +38,10 @@ endpoint or app change. **Not yet run on staging** (dispatch is Brad's call).
   `reset_date` after the purge and writes them back after the inserts (demo
   workouts never count); reset lets `update_subscription_limits` recompute the
   tier fields from the real subscription and keeps the live usage.
+  Follow-up: a limits row absent before the seed (the grant's trigger creates
+  `workouts`) is set to `current_count = 0` after the inserts and on reset;
+  the test fixture's `reset_date` is `date_trunc('month', now())` so the
+  usage test doesn't break at a month boundary.
 - **Owner safety:** the owner trains on exercises they hold no real PR for
   (so the PR trigger never touches their records); their own targets, habit
   goals and streaks are detected and left alone.
@@ -47,7 +51,7 @@ endpoint or app change. **Not yet run on staging** (dispatch is Brad's call).
 - **Tests:** guard + args, builder (states, determinism, unique keys, demo
   parents only, no future rows), and a PGlite integration suite over every
   real migration (seed twice → no duplicates, owner data unchanged, reset →
-  zero demo rows and role/subscription restored, refusal paths). 65 tests;
+  zero demo rows and role/subscription restored, refusal paths). 66 tests;
   98.8% statements / 91.3% branches / 98.7% functions / 99.5% lines.
 - **Caveat:** reset (and a re-seed) also removes rows anyone created *about*
   demo users or demo rows during review (e.g. a note on a demo client).

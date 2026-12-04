@@ -96,10 +96,12 @@ async function ownerData(): Promise<void> {
     "insert into user_devices (user_id, device_token, platform) values ($1, 'ExponentPushToken[owner]', 'ios')",
     [OWNER],
   );
+  // This month, by the database clock: increment_usage_limit compares the
+  // period against the real now(), not the seed's NOW.
   await pg.query(
     `insert into subscription_limits (user_id, limit_type, current_count, limit_value, reset_date)
-     values ($1, 'workouts', 2, 3, '2026-12-01T00:00:00Z')
-     on conflict (user_id, limit_type) do update set current_count = 2, limit_value = 3, reset_date = '2026-12-01T00:00:00Z'`,
+     values ($1, 'workouts', 2, 3, date_trunc('month', now()))
+     on conflict (user_id, limit_type) do update set current_count = 2, limit_value = 3, reset_date = date_trunc('month', now())`,
     [OWNER],
   );
 }
@@ -512,6 +514,26 @@ describe("staging demo seed on the real schema", () => {
       },
     ]);
     expect(used[0]!.current_count).toBe(3);
+  });
+
+  it("leaves an owner with no usage rows at zero usage, after seed and reset", async () => {
+    await pg.query("delete from subscription_limits where user_id = $1", [
+      OWNER,
+    ]);
+    const usage = () =>
+      rows(
+        "select limit_type, current_count from subscription_limits where user_id = $1 order by 1",
+        [OWNER],
+      ) as Promise<{ limit_type: string; current_count: number }[]>;
+    await seedDemo(db, { email: OWNER_EMAIL, now: NOW });
+    const seeded = await usage();
+    // The grant's trigger made a workouts row; the demo workouts don't count.
+    expect(seeded.map((r) => r.limit_type)).toContain("workouts");
+    expect(seeded.every((r) => r.current_count === 0)).toBe(true);
+    await resetDemo(db);
+    const reset = await usage();
+    expect(reset.length).toBeGreaterThan(0);
+    expect(reset.every((r) => r.current_count === 0)).toBe(true);
   });
 
   it("fails clearly when the owner doesn't exist", async () => {
