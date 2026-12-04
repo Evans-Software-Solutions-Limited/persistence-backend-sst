@@ -5312,4 +5312,18 @@ export class InMemoryApiAdapter implements ApiPort {
     };
     return ok(JSON.parse(JSON.stringify(summary)) as CoachWeeklySummary);
   }
+
+  // -- PER-177: meal detail --
+
+  async getMeal(id: string): Promise<Result<Meal, ApiError>> {
+    const meal = this.meals.find((m) => m.id === id);
+    if (!meal)
+      return fail<ApiError>({
+        kind: "api",
+        code: "not_found",
+        message: "meal_not_found",
+        status: 404,
+      });
+    return this.mayFail<Meal>(meal);
+  }
 }

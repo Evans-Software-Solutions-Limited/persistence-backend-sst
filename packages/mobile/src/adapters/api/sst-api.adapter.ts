@@ -4077,6 +4077,12 @@ export class SSTApiAdapter implements ApiPort {
     // Stamp the read so an offline copy can say "as of".
     return ok({ ...result.value, readAt: new Date().toISOString() });
   }
+
+  // -- PER-177: meal detail --
+
+  async getMeal(id: string): Promise<Result<Meal, ApiError>> {
+    return this.requestEnvelope<Meal>(`/meals/${encodeURIComponent(id)}`);
+  }
 }
 
 /** PER-153: a device call gives up after this, so sign-out never hangs. */
