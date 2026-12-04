@@ -117,6 +117,18 @@ describe("SnapAISheetPresenter — confirm / added stages", () => {
     expect(getByText("AI estimate")).toBeTruthy();
   });
 
+  it("counts only the AI's foods, not ones added from search (lead 3)", () => {
+    const { getByText } = render({
+      stage: "confirm",
+      items: [
+        item(),
+        item({ name: "Rice" }),
+        item({ name: "Olive oil", foodId: "food-1", confidence: 1 }),
+      ],
+    });
+    expect(getByText("We found 2 foods")).toBeTruthy();
+  });
+
   it("says food, not foods, for one", () => {
     const { getByText } = render({ stage: "confirm" });
     expect(getByText("We found 1 food")).toBeTruthy();

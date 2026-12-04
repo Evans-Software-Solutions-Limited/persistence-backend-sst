@@ -10,7 +10,10 @@ import {
 import { loggedAtNoonUtc } from "@/shared/utils";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import type { AiEstimate, Food, MealSlot } from "@/domain/models/nutrition";
-import type { AiDraftItem } from "@/ui/presenters/AiDraftConfirmPresenter";
+import {
+  isWholeUnit,
+  type AiDraftItem,
+} from "@/ui/presenters/AiDraftConfirmPresenter";
 import { useLogEntry } from "./useLogEntry";
 
 /**
@@ -39,15 +42,74 @@ import { useLogEntry } from "./useLogEntry";
  */
 
 export function draftItemsFromEstimate(estimate: AiEstimate): AiDraftItem[] {
-  return estimate.foods.map((f) => ({ ...f, on: f.estimatedGrams > 0 }));
+  return estimate.foods.map((f) => {
+    if (f.estimatedGrams > 0) return { ...f, on: true };
+    // No gram estimate (a drink, say): portion it by the AI's own count and
+    // unit, or, with no count either, keep the AI's kcal as given.
+    if (f.quantity > 0) return { ...f, on: true, byQuantity: true };
+    return { ...f, on: true, fixedKcal: true };
+  });
+}
+
+/** A typed portion as the chip shows it: whole g/ml, else 2 decimals. */
+function portionAsShown(amount: number, unit: string): number {
+  const a = Math.max(0, amount);
+  return isWholeUnit(unit) ? Math.round(a) : +a.toFixed(2);
+}
+
+/** An item's kcal and macros times `ratio`, rounded. */
+function scaledMacros(item: AiDraftItem, ratio: number) {
+  return {
+    kcal: Math.round(item.kcal * ratio),
+    proteinG: Math.round(item.proteinG * ratio),
+    carbsG: Math.round(item.carbsG * ratio),
+    fatG: Math.round(item.fatG * ratio),
+  };
+}
+
+/**
+ * The draft row after a portion is typed, always from the ORIGINAL item
+ * (`basis`) so edits never drift and 0 is recoverable. The portion is kept
+ * as the chip shows it, so what is logged matches what is on screen.
+ */
+export function withPortion(basis: AiDraftItem, typed: number): AiDraftItem {
+  if (basis.foodId) {
+    const amount = portionAsShown(typed, basis.portionUnit ?? "g");
+    const ratio = basis.estimatedGrams > 0 ? amount / basis.estimatedGrams : 0;
+    return {
+      ...basis,
+      ...scaledMacros(basis, ratio),
+      estimatedGrams: amount,
+      // The servings the log stores: unrounded, so 1.25 of a 2-half bagel
+      // logs 0.625 servings, not 0.63.
+      quantity: basis.quantity * ratio,
+      on: amount > 0,
+    };
+  }
+  if (basis.byQuantity) {
+    const amount = portionAsShown(typed, basis.unit);
+    return {
+      ...basis,
+      ...scaledMacros(basis, amount / basis.quantity),
+      quantity: amount,
+      on: amount > 0,
+    };
+  }
+  const grams = portionAsShown(typed, "g");
+  if (basis.fixedKcal) {
+    // No basis to scale from: the AI's kcal stands, and the row says so.
+    return { ...basis, estimatedGrams: grams, on: grams > 0 };
+  }
+  return { ...basis, ...rescaleAiFoodItem(basis, grams), on: grams > 0 };
 }
 
 /**
  * A food picked through "Add missing", as a draft row at the food's own
  * serving (PER-100: the serving the search row showed). The portion is in the
  * food's own unit ("g", "ml", or e.g. "slice"), and `quantity` is the number of
- * the food's macro bases that portion holds — the `servings` the log stores —
- * so typing a new portion rescales both through `rescaleAiFoodItem`.
+ * the food's macro bases that portion holds — the `servings` the log stores.
+ * The serving is rounded as the chip shows it (whole g/ml, else 2 decimals)
+ * and `quantity` follows it, so the logged servings match the screen.
  */
 export function draftItemFromFood(food: Food): AiDraftItem {
   const hasSize = food.servingSize > 0;
@@ -59,12 +121,14 @@ export function draftItemFromFood(food: Food): AiDraftItem {
     : hasSize
       ? food.servingUnit.trim()
       : "g";
+  const amount = portionAsShown(size * multiplier, unit);
+  const quantity = amount / size;
   return {
     name: food.name,
-    quantity: multiplier,
+    quantity,
     unit,
-    estimatedGrams: +(size * multiplier).toFixed(2),
-    ...scaleFoodMacros(food, multiplier),
+    estimatedGrams: amount,
+    ...scaleFoodMacros(food, quantity),
     confidence: 1,
     on: true,
     foodId: food.id,
@@ -123,9 +187,7 @@ export function useAiDraftItems(): UseAiDraftItems {
     setItemsState((prev) =>
       prev.map((it, i) => {
         if (i !== index) return it;
-        const basis = originalsRef.current[index] ?? it;
-        const next = rescaleAiFoodItem(basis, grams);
-        return { ...next, on: next.estimatedGrams > 0 };
+        return withPortion(originalsRef.current[index] ?? it, grams);
       }),
     );
   }, []);

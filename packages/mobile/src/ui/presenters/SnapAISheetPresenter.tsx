@@ -366,7 +366,7 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
       <SnapHeader
         title={
           reviewing
-            ? foundTitle(items.length)
+            ? foundTitle(items.filter((i) => !i.foodId).length)
             : stage === "search"
               ? "Add a missing food"
               : "AI photo recognition"

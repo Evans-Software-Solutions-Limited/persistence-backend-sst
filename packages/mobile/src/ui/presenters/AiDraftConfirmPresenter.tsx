@@ -35,12 +35,39 @@ import type { AiFoodItem, MealSlot } from "@/domain/models/nutrition";
  * through "Add missing" carries its `foodId`, logs as that food (not as an AI
  * estimate), and its portion is in `portionUnit` (the food's own unit; "g"
  * when absent).
+ *
+ * An AI item with no gram estimate (a drink, say) is portioned by its own
+ * `quantity` and `unit` (`byQuantity`), so a typed portion scales its kcal per
+ * unit. With neither (`fixedKcal`), a typed portion keeps the AI's kcal, and
+ * the row says so.
  */
 export type AiDraftItem = AiFoodItem & {
   on: boolean;
   foodId?: string;
   portionUnit?: string;
+  byQuantity?: boolean;
+  fixedKcal?: boolean;
 };
+
+/** Grams and millilitres are typed and shown whole; anything else is a count
+ * (slices, cups, glasses) and keeps up to 2 decimals. */
+export function isWholeUnit(unit: string): boolean {
+  const u = unit.trim().toLowerCase();
+  return u === "g" || u === "ml";
+}
+
+/** A portion as the chip shows it: "150" (g), "0.25" (cup), "1.5" (slice). */
+export function formatPortion(value: number, unit: string): string {
+  return isWholeUnit(unit)
+    ? String(Math.round(value))
+    : String(+value.toFixed(2));
+}
+
+/** The amount and unit a row's chip edits. */
+export function portionOf(item: AiDraftItem): { amount: number; unit: string } {
+  if (item.byQuantity) return { amount: item.quantity, unit: item.unit };
+  return { amount: item.estimatedGrams, unit: item.portionUnit ?? "g" };
+}
 
 export type AiDraftConfirmProps = {
   items: readonly AiDraftItem[];
@@ -89,7 +116,10 @@ function PortionChip({
   onChange: (amount: number) => void;
   testID: string;
 }) {
-  const shown = String(Math.round(value));
+  // The raw text while the field is being edited, so "1." keeps its point
+  // and "1.5" isn't rounded away mid-typing. Null shows the draft's value.
+  const [editing, setEditing] = useState<string | null>(null);
+  const shown = editing ?? formatPortion(value, unit);
   return (
     <View
       flexDirection="row"
@@ -105,8 +135,14 @@ function PortionChip({
     >
       <TextInput
         value={shown}
+        onFocus={() => setEditing(formatPortion(value, unit))}
+        onBlur={() => setEditing(null)}
         onChangeText={(text) => {
-          const parsed = Number(text.replace(/[^0-9.]/g, ""));
+          const clean = text.replace(/[^0-9.]/g, "");
+          // A second decimal point is a typo: ignore the keystroke.
+          if ((clean.match(/\./g) ?? []).length > 1) return;
+          setEditing(clean);
+          const parsed = Number(clean);
           onChange(Number.isFinite(parsed) ? parsed : 0);
         }}
         keyboardType="numeric"
@@ -315,12 +351,13 @@ export function AiDraftConfirmPresenter({
                   testID={`${testID}-item-${i}-confidence`}
                 >
                   {confidenceWords(item.confidence)}
+                  {item.fixedKcal ? " · calories as estimated" : null}
                 </Text>
               )}
             </View>
             <PortionChip
-              value={item.estimatedGrams}
-              unit={item.portionUnit ?? "g"}
+              value={portionOf(item).amount}
+              unit={portionOf(item).unit}
               name={item.name}
               onChange={(g) => onEditGrams(i, g)}
               testID={`${testID}-item-${i}-grams`}

@@ -4,6 +4,7 @@ import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   AiDraftConfirmPresenter,
   confidenceWords,
+  formatPortion,
   type AiDraftConfirmProps,
   type AiDraftItem,
 } from "../AiDraftConfirmPresenter";
@@ -51,6 +52,16 @@ function render(over: Partial<AiDraftConfirmProps> = {}) {
 
 const textStyle = (n: { props: { style?: unknown } }) =>
   (StyleSheet.flatten(n.props.style) ?? {}) as TextStyle;
+
+describe("formatPortion", () => {
+  it("whole grams and ml; counts and cups to 2 decimals", () => {
+    expect(formatPortion(150.6, "g")).toBe("151");
+    expect(formatPortion(14.4, "ML")).toBe("14");
+    expect(formatPortion(0.25, "cup")).toBe("0.25");
+    expect(formatPortion(1.333, "slice")).toBe("1.33");
+    expect(formatPortion(2, "slice")).toBe("2");
+  });
+});
 
 describe("confidenceWords", () => {
   it("reads Likely at 0.7 or more, Check this below", () => {
@@ -157,15 +168,89 @@ describe("AiDraftConfirmPresenter (N2b, PER-175)", () => {
     expect(v.props.onEditGrams).toHaveBeenCalledWith(1, 200);
   });
 
-  it("letters strip to 0; a malformed number falls back to 0", () => {
+  it("letters strip to 0; a second decimal point is ignored", () => {
     const v = render();
-    fireEvent.changeText(v.getByTestId("ai-draft-confirm-item-0-grams"), "abc");
+    const input = () => v.getByTestId("ai-draft-confirm-item-0-grams");
+    fireEvent.changeText(input(), "abc");
     expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 0);
-    fireEvent.changeText(
-      v.getByTestId("ai-draft-confirm-item-0-grams"),
-      "1.2.3",
+    fireEvent.changeText(input(), "1.2");
+    expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 1.2);
+    const calls = (v.props.onEditGrams as jest.Mock).mock.calls.length;
+    fireEvent.changeText(input(), "1.2.3");
+    expect(v.props.onEditGrams).toHaveBeenCalledTimes(calls);
+    expect(input().props.value).toBe("1.2");
+  });
+
+  it("typing 1.5 keeps the decimal point while editing (PER-175 lead 1)", () => {
+    const v = render({
+      items: [item({ name: "Bread", portionUnit: "slice", estimatedGrams: 1 })],
+    });
+    const input = () => v.getByTestId("ai-draft-confirm-item-0-grams");
+    fireEvent(input(), "focus");
+    fireEvent.changeText(input(), "1.");
+    expect(input().props.value).toBe("1.");
+    expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 1);
+    fireEvent.changeText(input(), "1.5");
+    expect(input().props.value).toBe("1.5");
+    expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 1.5);
+    // Leaving the field shows the value the draft holds again.
+    fireEvent(input(), "blur");
+    expect(input().props.value).toBe("1");
+  });
+
+  it("shows a 0.25 cup as 0.25, not rounded to 0", () => {
+    const v = render({
+      items: [
+        item({ name: "Oats", portionUnit: "cup", estimatedGrams: 0.25 }),
+        item({ name: "Milk", portionUnit: "cup", estimatedGrams: 0.5 }),
+      ],
+    });
+    expect(v.getByTestId("ai-draft-confirm-item-0-grams").props.value).toBe(
+      "0.25",
     );
-    expect(v.props.onEditGrams).toHaveBeenLastCalledWith(0, 0);
+    expect(v.getByTestId("ai-draft-confirm-item-1-grams").props.value).toBe(
+      "0.5",
+    );
+  });
+
+  it("shows grams and millilitres as whole numbers", () => {
+    const v = render({
+      items: [
+        item({ estimatedGrams: 150.4 }),
+        item({ name: "Oil", portionUnit: "ml", estimatedGrams: 14.6 }),
+      ],
+    });
+    expect(v.getByTestId("ai-draft-confirm-item-0-grams").props.value).toBe(
+      "150",
+    );
+    expect(v.getByTestId("ai-draft-confirm-item-1-grams").props.value).toBe(
+      "15",
+    );
+  });
+
+  it("an AI item with no portion basis says its calories stay as estimated", () => {
+    const v = render({
+      items: [item({ name: "Smoothie", fixedKcal: true, estimatedGrams: 0 })],
+    });
+    expect(v.getByText("Likely · 92% · calories as estimated")).toBeTruthy();
+  });
+
+  it("an AI item measured by count shows its quantity and unit", () => {
+    const v = render({
+      items: [
+        item({
+          name: "Orange juice",
+          estimatedGrams: 0,
+          quantity: 1.5,
+          unit: "glass",
+          byQuantity: true,
+        }),
+      ],
+    });
+    expect(v.getByTestId("ai-draft-confirm-item-0-grams").props.value).toBe(
+      "1.5",
+    );
+    expect(v.getByText("glass")).toBeTruthy();
   });
 
   it("the Meal field opens the four meals and picks one", () => {
