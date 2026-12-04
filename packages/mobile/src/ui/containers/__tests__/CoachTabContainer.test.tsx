@@ -32,6 +32,7 @@ import type {
   TodaysTrainingItem,
 } from "@/domain/models/progress";
 import type { WorkoutSession } from "@/domain/models/session";
+import { noteSessionSynced } from "@/domain/services/programmeOrder.service";
 import { usePlanSheets } from "@/state/plan-sheets";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 
@@ -92,8 +93,11 @@ function setup(opts: {
   cachedHome?: HomePayload;
   /** PER-170: workouts finished on this phone (the training log). */
   log?: WorkoutSession[];
-  /** Every API call fails, from the first render. */
-  failApi?: boolean;
+  /**
+   * Every API call fails, from the first render: as a lost connection, or
+   * (`"server"`) as a 500 while online.
+   */
+  failApi?: boolean | "server";
 }) {
   const api = new InMemoryApiAdapter();
   api.myCoaching = { coaches: opts.server, asOf: "2026-11-23T09:00:00Z" };
@@ -106,7 +110,10 @@ function setup(opts: {
   };
   if (opts.failApi) {
     api.shouldFail = true;
-    api.failError = { kind: "api", code: "network", message: "offline" };
+    api.failError =
+      opts.failApi === "server"
+        ? { kind: "api", code: "server", status: 500, message: "boom" }
+        : { kind: "api", code: "network", message: "offline" };
   }
   const storage = new InMemoryStorageAdapter();
   if (opts.cachedPlans) {
@@ -1113,6 +1120,75 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     });
     await act(async () => {});
     expect(utils.getByText("Week 6 of 12 · All done")).toBeTruthy();
+  });
+
+  it("every workout finished on this phone (offline): all done, though the read still names a Next", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      relationships: [relationship(ELLIE, LEAN_BULK)],
+      log: [
+        finishedHere("local-a", "w-ub"),
+        finishedHere("local-b", "w-lb"),
+        finishedHere("local-c", "w-ua"),
+      ],
+    });
+    await act(async () => {});
+    expect(utils.getByText("Week 6 of 12 · All done")).toBeTruthy();
+  });
+
+  it("online and the reads fail: says it couldn't load, not an empty heading", async () => {
+    await withNoRelationshipRead();
+    const utils = setup({
+      server: [],
+      cached: [ELLIE],
+      failApi: "server",
+    });
+    await act(async () => {});
+    expect(utils.getByText("Your plan from Ellie")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
+    // The plans' first read is still retrying (cold start), so only the
+    // programme is named; once its retries fail too, both are.
+    expect(utils.getByTestId("coach-tab-plan-note").props.children).toBe(
+      "Couldn't load your programme. Pull to try again.",
+    );
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 6000));
+    });
+    expect(utils.getByTestId("coach-tab-plan-note").props.children).toBe(
+      "Couldn't load your programme and meal plan. Pull to try again.",
+    );
+  }, 15_000);
+
+  it("a read sent while a finished workout's POST was in flight is read again, once (#598)", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      relationships: [relationship(ELLIE, LEAN_BULK)],
+      log: [
+        {
+          ...finishedHere("local-fly", "w-ub"),
+          completedAt: new Date(Date.now() - 60_000).toISOString(),
+        },
+      ],
+    });
+    const getRelationships = jest.spyOn(utils.api, "getClientRelationships");
+    await act(async () => {});
+    expect(utils.getByText("Week 6 of 12 · Next: Lower B")).toBeTruthy();
+    const reads = getRelationships.mock.calls.length;
+
+    // The shown read went out after the POST left and before it landed.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 5));
+      noteSessionSynced("srv-fly", {
+        sentAt: new Date(Date.now() - 60_000).toISOString(),
+        at: new Date().toISOString(),
+      });
+      utils.storage.linkTrainingLogSessionId("local-fly", "srv-fly");
+      utils.storage.emitChange("training_log");
+    });
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50));
+    });
+    expect(getRelationships.mock.calls.length).toBe(reads + 1);
   });
 
   it("offline with nothing read yet: says the plan shows once back online", async () => {

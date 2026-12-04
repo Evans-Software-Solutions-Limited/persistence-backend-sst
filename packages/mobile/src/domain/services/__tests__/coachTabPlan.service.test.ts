@@ -85,6 +85,15 @@ describe("programmeRow (PER-170)", () => {
     expect(programmeRow(SEQ, []).meta).toBe("Week 6 of 12");
   });
 
+  it("the full order with nothing left is all done, though the read still names a Next (finished offline)", () => {
+    expect(programmeRow(SEQ, [], { fullOrder: true }).meta).toBe(
+      "Week 6 of 12 · All done",
+    );
+    expect(programmeRow(SEQ, [row("Upper B")], { fullOrder: true }).meta).toBe(
+      "Week 6 of 12 · Next: Upper B",
+    );
+  });
+
   it("a dated programme keeps its calendar week and names no Next", () => {
     const dated: ActiveProgramme = {
       ...SEQ,
@@ -157,6 +166,47 @@ describe("coachTabPlanVM (PER-170)", () => {
         online: false,
       }).note,
     ).toBe("Your meal plan shows here when you're back online.");
+  });
+
+  it("online and a read failed: says it couldn't load, never an empty heading", () => {
+    const failed = { state: "unknown", failed: true } as const;
+    expect(
+      coachTabPlanVM({
+        coachFirstName: "Ellie",
+        programme: failed,
+        mealPlan: { state: "known", value: M },
+        online: true,
+      }),
+    ).toEqual({
+      programme: null,
+      mealPlan: M,
+      note: "Couldn't load your programme. Pull to try again.",
+    });
+    expect(
+      coachTabPlanVM({
+        coachFirstName: "Ellie",
+        programme: failed,
+        mealPlan: failed,
+        online: true,
+      }).note,
+    ).toBe("Couldn't load your programme and meal plan. Pull to try again.");
+    expect(
+      coachTabPlanVM({
+        coachFirstName: "Ellie",
+        programme: { state: "known", value: null },
+        mealPlan: failed,
+        online: true,
+      }).note,
+    ).toBe("Couldn't load your meal plan. Pull to try again.");
+    // Offline, the back-online line stands.
+    expect(
+      coachTabPlanVM({
+        coachFirstName: "Ellie",
+        programme: failed,
+        mealPlan: failed,
+        online: false,
+      }).note,
+    ).toBe("Your programme and meal plan show here when you're back online.");
   });
 
   it("online and still reading: no note; all read and empty: one line", () => {

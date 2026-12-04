@@ -21,8 +21,11 @@ export type CoachPlanRow = { title: string; meta: string };
 /** What the tab knows about one of the two rows. */
 export type Known<T> =
   | { state: "known"; value: T | null }
-  /** Not read yet (or the read failed): nothing to say either way. */
-  | { state: "unknown" };
+  /**
+   * Not read yet: nothing to say either way. `failed` when the last read
+   * failed while online (a 5xx or a timeout), so the section can say so.
+   */
+  | { state: "unknown"; failed?: boolean };
 
 export type CoachTabPlanVM = {
   programme: CoachPlanRow | null;
@@ -35,10 +38,16 @@ export type CoachTabPlanVM = {
  * "Week 6 of 12 · Next: Upper B". `inOrder` is the programme's open workouts
  * in order (Next first), from `programmeOrder`. A dated (older) programme
  * keeps its calendar week and names no Next.
+ *
+ * `fullOrder` is true when `inOrder` came from every open workout (the
+ * coach's relationship read): an empty list then means all done, even when
+ * the read still names a Next that this phone has since finished offline.
+ * The cached Home payload carries only Next, so it leaves this off.
  */
 export function programmeRow(
   programme: ActiveProgramme,
   inOrder: readonly TodaysTrainingItem[],
+  { fullOrder = false }: { fullOrder?: boolean } = {},
 ): CoachPlanRow {
   const w = programmeWeek(programme);
   const parts = [
@@ -47,7 +56,8 @@ export function programmeRow(
   if (isSequenceProgramme(programme)) {
     const next = inOrder[0];
     if (next) parts.push(`Next: ${next.name ?? "Workout"}`);
-    else if (programme.nextAssignmentId === null) parts.push("All done");
+    else if (fullOrder || programme.nextAssignmentId === null)
+      parts.push("All done");
   }
   return { title: programme.name, meta: parts.join(" · ") };
 }
@@ -85,8 +95,9 @@ export function mealPlanRow(fromCoach: PlanFromCoach): CoachPlanRow {
 
 /**
  * The section's view. Offline, a row that hasn't been read says it shows
- * once the phone is back online; with everything read and nothing set, one
- * line says so. Online and still reading, the rows just appear.
+ * once the phone is back online; online, a row whose read failed says it
+ * couldn't load (as PER-159's sections do); with everything read and nothing
+ * set, one line says so. Online and still reading, the rows just appear.
  */
 export function coachTabPlanVM(input: {
   coachFirstName: string;
@@ -101,8 +112,18 @@ export function coachTabPlanVM(input: {
     input.programme.state === "unknown" ? "programme" : null,
     input.mealPlan.state === "unknown" ? "meal plan" : null,
   ].filter((m): m is string => m !== null);
+  const failed = [
+    input.programme.state === "unknown" && input.programme.failed
+      ? "programme"
+      : null,
+    input.mealPlan.state === "unknown" && input.mealPlan.failed
+      ? "meal plan"
+      : null,
+  ].filter((m): m is string => m !== null);
   let note: string | null = null;
-  if (!input.online && missing.length > 0) {
+  if (input.online && failed.length > 0) {
+    note = `Couldn't load your ${failed.join(" and ")}. Pull to try again.`;
+  } else if (!input.online && missing.length > 0) {
     note =
       missing.length === 2
         ? "Your programme and meal plan show here when you're back online."

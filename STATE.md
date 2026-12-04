@@ -1,5 +1,27 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-04 — PR #610 Inspector Brad follow-ups (PER-170)
+
+Mobile only. Merged origin/main (#609; only STATE.md conflicted, both
+entries kept).
+
+- **All done offline:** `programmeRow(…, { fullOrder })`. On the
+  relationship path (every open workout), an empty `inOrder` is "All done"
+  even when the read still names a Next finished offline. The Home-cache
+  path (Next only) leaves it off.
+- **Failed read:** `Known` "unknown" carries `failed` (online and the
+  relationship read or plans read errored). The section shows "Couldn't
+  load your programme / meal plan. Pull to try again." instead of an empty
+  heading (PER-159's "couldn't load" line in the section, not a hidden
+  section). The plans' cold-start retries (~5.5 s) run before theirs shows.
+  Offline keeps the back-online line.
+- **Unsettled read:** `useCoachTabPlan` re-reads relationships once when
+  `isUnsettledRead(finished, readAt)` (as Train, #598).
+- **Checks:** focused jest (CoachTabContainer, coachTabPlan.service,
+  CoachingPresenters: 62 pass; the 3 new container tests and 2 service tests
+  failed before the fix), mobile typecheck, oxlint (0 errors), prettier.
+  Coverage: service 97/98/92/97, hook 99/96/100/100.
+
 ### 2026-12-03 — Athlete Coach tab "Your plan from <coach>" and no blended adherence on coach iPhone Overview ([PER-170](https://linear.app/evans-software-solutions/issue/PER-170), [PER-171](https://linear.app/evans-software-solutions/issue/PER-171); branch `claude/per-170-171-coach-tab-overview`)
 
 Mobile only (`packages/mobile`). No backend, endpoint, migration, native,

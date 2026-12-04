@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useRouter } from "expo-router";
 import { HOME_TABLES } from "@/adapters/storage";
 import type {
@@ -16,6 +16,7 @@ import {
 } from "@/domain/services/coachTabPlan.service";
 import {
   homeReadSentAt,
+  isUnsettledRead,
   programmeOrder,
   readSentAt,
   withSyncTimes,
@@ -90,6 +91,8 @@ export function useCoachTabPlan(input: {
     programme: ActiveProgramme;
     rows: TodaysTrainingItem[];
     readAt: string | null;
+    /** The relationship read's rows are every open workout; Home's only Next. */
+    fullOrder: boolean;
   }> => {
     void homeRevision;
     if (!coach) return { state: "unknown" };
@@ -103,6 +106,7 @@ export function useCoachTabPlan(input: {
               programme: a.activeProgramme,
               rows: a.upcomingWorkouts,
               readAt: readSentAt(relationships.data),
+              fullOrder: true,
             }
           : null,
       };
@@ -121,10 +125,16 @@ export function useCoachTabPlan(input: {
           programme: hp,
           rows: home!.todaysTraining,
           readAt: homeReadSentAt(userId!) ?? storage.getHomeAge(userId!),
+          fullOrder: false,
         },
       };
     }
-    return { state: "unknown" };
+    // Online, a failed read (a 5xx or a timeout) says so rather than
+    // leaving the heading empty; offline, the back-online line stands.
+    return {
+      state: "unknown",
+      failed: online && relationships.error !== null,
+    };
   }, [
     coach,
     relationships.data,
@@ -133,6 +143,7 @@ export function useCoachTabPlan(input: {
     storage,
     userId,
     homeRevision,
+    online,
   ]);
 
   const programme = useMemo((): Known<CoachPlanRow> => {
@@ -146,21 +157,35 @@ export function useCoachTabPlan(input: {
     );
     return {
       state: "known",
-      value: programmeRow(source.value.programme, order.inOrder),
+      value: programmeRow(source.value.programme, order.inOrder, {
+        fullOrder: source.value.fullOrder,
+      }),
     };
   }, [source, finished]);
+
+  // A read sent while a finished workout's POST was in flight can't say
+  // whether Next already moved: read again, once per such read (as Train,
+  // #598). A read sent after the sync settles it, and supersedes Home's.
+  const readAt =
+    source.state === "known" ? (source.value?.readAt ?? null) : null;
+  const unsettled = isUnsettledRead(finished, readAt);
+  const refreshRelationships = relationships.refresh;
+  useEffect(() => {
+    if (unsettled) void refreshRelationships({ silent: true });
+  }, [unsettled, readAt, refreshRelationships]);
 
   const fromCoach = useMemo(
     () => (coach ? mealPlanFromCoach(plans.cache, coach.trainerId) : null),
     [plans.cache, coach],
   );
   const plansRead = plans.cache.asOf !== null;
+  const plansFailed = online && plans.hasError;
   const mealPlan = useMemo(
     (): Known<CoachPlanRow> =>
       plansRead
         ? { state: "known", value: fromCoach ? mealPlanRow(fromCoach) : null }
-        : { state: "unknown" },
-    [plansRead, fromCoach],
+        : { state: "unknown", failed: plansFailed },
+    [plansRead, fromCoach, plansFailed],
   );
 
   const vm = useMemo(
@@ -174,7 +199,6 @@ export function useCoachTabPlan(input: {
     [coach?.firstName, programme, mealPlan, online],
   );
 
-  const refreshRelationships = relationships.refresh;
   const refreshPlans = plans.refresh;
   const refresh = useCallback(
     (opts?: { silent?: boolean }) => {
