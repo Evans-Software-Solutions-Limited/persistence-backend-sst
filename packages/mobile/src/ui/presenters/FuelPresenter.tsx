@@ -6,11 +6,10 @@ import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { DateCalendarModal } from "@/ui/components/DatePickerField";
 import { IconEdit, IconTrash } from "@/ui/components/icons";
-import { localDayISO, type VolumeUnit } from "@/shared/utils";
+import { localDayISO } from "@/shared/utils";
 import type { ApiError } from "@/shared/errors";
 import type { MealSlot } from "@/domain/models/nutrition";
 import { MealLogPresenter, type MealSlotVM } from "./MealLogPresenter";
-import { WaterTrackerPresenter } from "./WaterTrackerPresenter";
 import type { MealprintPlanProgress } from "./mealprint/MealprintEntryCard";
 import { ClearPlanConfirmDialog } from "./mealprint/ClearPlanConfirmDialog";
 import {
@@ -31,12 +30,13 @@ import {
  * <FuelPresenter> — the Fuel Log screen, canvas N1 (PER-132): header with
  * Log · Plan · Meals and the week strip → compact rings with Eaten · Target ·
  * Left → the five quick buttons → the Mealprint plan row (when the day has
- * one) → Your meals → water. Pure presentational; <FuelContainer> wires the
+ * one) → Your meals. Pure presentational; <FuelContainer> wires the
  * cache-first day aggregate, Your meals, mutations, sheet opens and day state.
  *
  * Mealprint's entry card is replaced by Suggest (One meal) and the Plan tab
- * (Brad, 23 Nov: follow the canvas, keep the entry points). Water stays below
- * the meals so it keeps an entry point.
+ * (Brad, 23 Nov: follow the canvas, keep the entry points). The water tracker
+ * is not on the canvas, so it left the Log (PER-172); water stays reachable
+ * from Home's water quick-log sheet.
  *
  * Cache-first: renders whatever day aggregate is present immediately; a blocking
  * loader/error shows only when there's no cache at all.
@@ -96,14 +96,10 @@ export type FuelPresenterProps = {
   onAddToMeal: (mealKey: string) => void;
   onMealOptions: (mealKey: string) => void;
   onEditMeals: () => void;
-
-  // Water
-  waterCups: number;
-  waterGoal: number;
-  volumeUnit?: VolumeUnit;
+  /** The empty-meal "Copy yesterday's …" chip (canvas N1). */
+  onCopyYesterday?: (mealKey: string) => void;
 
   onOpenTargets: () => void;
-  onSetWater: (cups: number) => void;
   onPressRow?: (id: string, slot: MealSlot) => void;
   onDeleteEntry?: (id: string, slot: MealSlot) => void;
   onLogGhost?: (planId: string, planMealId: string, slot: MealSlot) => void;
@@ -236,11 +232,8 @@ export function FuelPresenter(props: FuelPresenterProps) {
     onAddToMeal,
     onMealOptions,
     onEditMeals,
-    waterCups,
-    waterGoal,
-    volumeUnit = "l",
+    onCopyYesterday,
     onOpenTargets,
-    onSetWater,
     onPressRow,
     onDeleteEntry,
     onLogGhost,
@@ -344,41 +337,39 @@ export function FuelPresenter(props: FuelPresenterProps) {
         }
       >
         {header}
-        <View paddingHorizontal={20} gap={14}>
-          <FuelLogSummaryPresenter
-            eatenKcal={consumedKcal}
-            targetKcal={targetKcal}
-            eatenProteinG={consumedProteinG}
-            eatenCarbsG={consumedCarbsG}
-            eatenFatG={consumedFatG}
-            macros={macros}
-            noTarget={noTarget}
-            onOpenTargets={onOpenTargets}
-          />
-          <FuelQuickActionsPresenter {...quickActions} />
-          {/* Edit/Clear for the day's accepted Mealprint plan (amendment
-              2026-08-fuel-plan-surfacing § B), directly above its planned
-              rows. */}
-          {mealprintPlanProgress !== null ? (
-            <PlanActionsRow
-              onEditPlan={onEditPlan}
-              onOpenClearConfirm={() => setConfirmClearOpen(true)}
+        <View paddingHorizontal={20}>
+          <View gap={14}>
+            <FuelLogSummaryPresenter
+              eatenKcal={consumedKcal}
+              targetKcal={targetKcal}
+              eatenProteinG={consumedProteinG}
+              eatenCarbsG={consumedCarbsG}
+              eatenFatG={consumedFatG}
+              macros={macros}
+              noTarget={noTarget}
+              onOpenTargets={onOpenTargets}
             />
-          ) : null}
+            <FuelQuickActionsPresenter {...quickActions} />
+            {/* Edit/Clear for the day's accepted Mealprint plan (amendment
+                2026-08-fuel-plan-surfacing § B), directly above its planned
+                rows. */}
+            {mealprintPlanProgress !== null ? (
+              <PlanActionsRow
+                onEditPlan={onEditPlan}
+                onOpenClearConfirm={() => setConfirmClearOpen(true)}
+              />
+            ) : null}
+          </View>
+          {/* Canvas N1: each meal header sits 18px below what comes before. */}
           <MealLogPresenter
             slots={slots}
             onAddToMeal={onAddToMeal}
             onMealOptions={onMealOptions}
+            onCopyYesterday={onCopyYesterday}
             onEditMeals={onEditMeals}
             onPressRow={onPressRow}
             onDeleteEntry={onDeleteEntry}
             onLogGhost={onLogGhost}
-          />
-          <WaterTrackerPresenter
-            cups={waterCups}
-            goal={waterGoal}
-            onSetCups={onSetWater}
-            volumeUnit={volumeUnit}
           />
         </View>
       </ScrollView>

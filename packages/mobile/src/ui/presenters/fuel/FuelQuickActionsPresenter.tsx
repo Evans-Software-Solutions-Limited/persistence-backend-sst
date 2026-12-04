@@ -5,8 +5,8 @@ import { toneHex } from "@/ui/components/foundation/tones";
 import {
   IconBarcode,
   IconCamera,
-  IconEdit,
   IconLock,
+  IconPlus,
   IconSearch,
   IconSparkles,
 } from "@/ui/components/icons";
@@ -151,7 +151,7 @@ export function FuelQuickActionsPresenter({
       />
       <QuickAction
         testID={`${testID}-quick-log`}
-        icon={<IconEdit size={20} color={INK} />}
+        icon={<IconPlus size={20} color={INK} />}
         label="Quick log"
         onPress={onQuickLog}
       />

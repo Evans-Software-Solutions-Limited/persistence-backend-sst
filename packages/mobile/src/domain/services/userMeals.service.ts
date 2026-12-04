@@ -8,8 +8,11 @@
  *   `PUT /nutrition/user-meals` body they produce.
  * - Per-meal calorie and macro summaries, the week strip's day states and the
  *   Recents list on Add to a meal.
+ * - The Log's row portion line, empty-meal Copy chip and first-day note
+ *   (PER-172, canvas N1/N5).
  */
 import type {
+  Food,
   FuelToday,
   LogEntryInput,
   MealSlot,
@@ -496,3 +499,90 @@ export function quickLogDraft(values: QuickLogValues): QuickLogDraft {
       kcal !== null && macroKcal !== null && Math.abs(macroKcal - kcal) > 20,
   };
 }
+
+// -- Log rows and empty meals (PER-172, canvas N1 / N5) ---------------------
+
+/** The food fields the portion line needs (from the offline food cache). */
+export type PortionFood = Pick<Food, "servingSize" | "servingUnit">;
+
+/** Units written as a measure ("36 g"), never pluralised. */
+const MEASURE_UNITS = new Set(["g", "kg", "mg", "ml", "l", "oz", "lb"]);
+
+function amountText(n: number): string {
+  return String(Math.round(n * 100) / 100);
+}
+
+function plural(n: number, word: string): string {
+  return n === 1 || word.endsWith("s") ? word : `${word}s`;
+}
+
+/**
+ * The second line of a logged row (canvas N1): the real portion or where it
+ * came from — "36 g", "2 eggs", "Saved meal", "Recipe · 1 portion",
+ * "AI estimate". An entry stores `servings` as a multiple of its food's
+ * serving (`servingSize` `servingUnit`), so a food's amount is
+ * servings × servingSize in that unit. A food the device hasn't cached falls
+ * back to "N servings".
+ */
+export function entryPortionLabel(
+  entry: Pick<
+    NutritionEntry,
+    "foodId" | "recipeId" | "mealId" | "servings" | "aiEstimated"
+  >,
+  food: PortionFood | null | undefined,
+): string {
+  const n = entry.servings;
+  if (entry.foodId) {
+    const unit = food ? food.servingUnit.trim() : "";
+    if (food && unit !== "" && food.servingSize > 0) {
+      const amount = n * food.servingSize;
+      if (MEASURE_UNITS.has(unit.toLowerCase())) {
+        return `${Math.round(amount)} ${unit}`;
+      }
+      return `${amountText(amount)} ${plural(amount, unit)}`;
+    }
+    return `${amountText(n)} ${plural(n, "serving")}`;
+  }
+  if (entry.recipeId) {
+    return `Recipe · ${amountText(n)} ${plural(n, "portion")}`;
+  }
+  if (entry.mealId) {
+    return n === 1
+      ? "Saved meal"
+      : `Saved meal · ${amountText(n)} ${plural(n, "portion")}`;
+  }
+  return entry.aiEstimated ? "AI estimate" : "Quick log";
+}
+
+/** The inline chip on an empty meal (canvas N1): "Copy yesterday's lunch". */
+export function copyYesterdayLabel(mealName: string): string {
+  return `Copy yesterday's ${mealName.toLowerCase()}`;
+}
+
+/** The ids of the meals that hold at least one entry on a cached day. */
+export function mealIdsWithEntries(
+  fuel: FuelToday | null,
+  meals: readonly UserMeal[],
+): Set<string> {
+  if (!fuel) return new Set();
+  const entries = Object.values(fuel.entriesBySlot).flat();
+  return new Set(
+    groupEntriesByUserMeal(entries, meals)
+      .filter((g) => g.entries.length > 0)
+      .map((g) => g.meal.id),
+  );
+}
+
+/** True when any of these cached days has something logged. */
+export function hasLoggedHistory(
+  days: readonly (FuelToday | null)[],
+): boolean {
+  return days.some(
+    (d) =>
+      d !== null && Object.values(d.entriesBySlot).some((l) => l.length > 0),
+  );
+}
+
+/** The first-day note under the first meal (canvas N5: no history, no plan). */
+export const FIRST_DAY_NOTE =
+  "Scan, snap or search to log your first food. Tomorrow you can copy from today.";
