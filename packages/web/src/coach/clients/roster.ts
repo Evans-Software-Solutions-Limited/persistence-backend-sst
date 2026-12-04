@@ -95,9 +95,7 @@ function daysUntil(date: string, now: number): number {
 /** Any live programme ending today or within {@link ENDING_WITHIN_DAYS}. */
 export function endingSoon(c: RosterClient, now: number): boolean {
   const live = liveProgrammes(c);
-  const ends = live
-    ? live.map((p) => p.endDate)
-    : [c.programEndDate ?? null];
+  const ends = live ? live.map((p) => p.endDate) : [c.programEndDate ?? null];
   return ends.some((end) => {
     if (!end) return false;
     const days = daysUntil(end, now);
@@ -138,10 +136,9 @@ export function filterCounts(
   clients: readonly RosterClient[],
   now: number,
 ): Record<ClientFilter, number> {
-  const out = Object.fromEntries(CLIENT_FILTERS.map((f) => [f.id, 0])) as Record<
-    ClientFilter,
-    number
-  >;
+  const out = Object.fromEntries(
+    CLIENT_FILTERS.map((f) => [f.id, 0]),
+  ) as Record<ClientFilter, number>;
   for (const c of clients) {
     for (const { id } of CLIENT_FILTERS) {
       if (matchesFilter(c, id, now)) out[id] += 1;

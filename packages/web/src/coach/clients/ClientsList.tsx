@@ -363,7 +363,7 @@ export function ClientsListView({
 }
 
 /** Up to two programme lines, then "+N"; "No programme" without one. */
-export const MAX_PROGRAMME_LINES = 2;
+const MAX_PROGRAMME_LINES = 2;
 
 function ProgrammeLines({ lines }: { lines: string[] }) {
   if (lines.length === 0) return <span className="hint">No programme</span>;
@@ -432,7 +432,10 @@ function ExpandedRow({
             Open {firstName(name)}
           </Link>
           {/* PER-136: the same Messages tab link the client header uses. */}
-          <Link className="btn ghost" to={`/coach/clients/${clientId}/messages`}>
+          <Link
+            className="btn ghost"
+            to={`/coach/clients/${clientId}/messages`}
+          >
             <IconChat size={16} />
             Message
           </Link>
