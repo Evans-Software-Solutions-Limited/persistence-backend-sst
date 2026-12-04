@@ -5,6 +5,7 @@ import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconCheck, IconChevronD, IconChevronUp } from "@/ui/components/icons";
 import type { CoachChannel } from "@/domain/models/coachNotifications";
+import { color } from "@/ui/theme/tokens";
 import { BackButton, NoteLine, Title } from "./kit";
 
 /**
@@ -192,9 +193,12 @@ export function CoachNotificationSettingsPresenter(
             value={p.quietEnabled}
             onValueChange={p.onQuietEnabled}
             disabled={p.disabled}
-            trackColor={{ false: "#2A2A33", true: "#A78BFA" }}
-            thumbColor={p.quietEnabled ? "#1E1B4B" : "#C2C2CE"}
-            ios_backgroundColor="#2A2A33"
+            trackColor={{
+              false: color.$surface3,
+              true: color.$accentTrainer,
+            }}
+            thumbColor={p.quietEnabled ? color.$accentTrainerInk : color.$text2}
+            ios_backgroundColor={color.$surface3}
             accessibilityLabel="Use quiet hours"
             testID="coach-settings-quiet-switch"
           />

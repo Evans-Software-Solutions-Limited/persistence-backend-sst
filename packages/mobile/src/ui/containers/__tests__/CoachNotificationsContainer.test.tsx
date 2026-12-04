@@ -1,4 +1,5 @@
-import { act, fireEvent } from "@testing-library/react-native";
+import { StyleSheet, type ViewStyle } from "react-native";
+import { act, fireEvent, within } from "@testing-library/react-native";
 import { COACH_EVENT_READ_ENTITY } from "@/application/commands/coachNotifications.command";
 import { NO_FEED_FILTER } from "@/domain/services/coachNotifications.service";
 import { useCoachNotificationsFilter } from "@/state/coach-notifications-filter";
@@ -229,9 +230,46 @@ describe("CoachNotificationsContainer (C10k)", () => {
       v.getByTestId("coach-notes-chip-all").props.accessibilityState,
     ).toEqual({ selected: false });
 
+    // Closing the sheet keeps the applied filter and drops the draft.
     fireEvent.press(v.getByTestId("coach-notes-filter"));
-    fireEvent.press(v.getByTestId("coach-filter-back"));
+    fireEvent.press(v.getByTestId("coach-filter-type-check-ins"));
+    fireEvent.press(v.getByTestId("coach-filter-close"));
     expect(v.queryByTestId("coach-notes-filter-view")).toBeNull();
+    expect(useCoachNotificationsFilter.getState().filter.types).toEqual([
+      "check-ins",
+      "missed",
+    ]);
+  });
+
+  it("C10l is a sheet over the list with square checkboxes (PER-187)", async () => {
+    const h = setUp();
+    const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
+    await settle();
+    // C10k: the full-width client field and the round header buttons.
+    expect(v.getByText("All clients")).toBeTruthy();
+    expect(v.getByLabelText("Filter notifications")).toBeTruthy();
+    expect(v.getByLabelText("Notification settings")).toBeTruthy();
+    expect(v.queryByTestId("coach-notes-filter-view")).toBeNull();
+
+    fireEvent.press(v.getByTestId("coach-notes-filter"));
+    // The list stays underneath the sheet.
+    expect(v.getByTestId("coach-notes-filter-view")).toBeTruthy();
+    expect(v.getByTestId("coach-note-group-client:c-sam")).toBeTruthy();
+    // Ticked boxes are filled; "All clients" starts ticked, people don't.
+    const box = (id: string) =>
+      (StyleSheet.flatten(
+        v.getByTestId(`coach-filter-${id}-box`).props.style,
+      ) ?? {}) as ViewStyle;
+    expect(box("type-workouts").backgroundColor).toBe("#A78BFA");
+    expect(box("all-clients").backgroundColor).toBe("#A78BFA");
+    expect(box("person-client:c-sam").backgroundColor).not.toBe("#A78BFA");
+    expect(
+      v.getByTestId("coach-filter-person-client:c-sam").props
+        .accessibilityState,
+    ).toEqual({ checked: false });
+    fireEvent.press(v.getByTestId("coach-filter-person-client:c-sam"));
+    expect(box("person-client:c-sam").backgroundColor).toBe("#A78BFA");
+    expect(box("all-clients").backgroundColor).not.toBe("#A78BFA");
   });
 
   it("lists five clients in the filter, then +N more", async () => {
@@ -249,10 +287,11 @@ describe("CoachNotificationsContainer (C10k)", () => {
     const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
     await settle();
     fireEvent.press(v.getByTestId("coach-notes-filter"));
-    expect(v.getByText("+2 more clients")).toBeTruthy();
-    expect(v.queryByText("Client G")).toBeNull();
+    const sheet = () => within(v.getByTestId("coach-filter-sheet"));
+    expect(sheet().getByText("+2 more clients")).toBeTruthy();
+    expect(sheet().queryByText("Client G")).toBeNull();
     fireEvent.press(v.getByTestId("coach-filter-more-people"));
-    expect(v.getByText("Client G")).toBeTruthy();
+    expect(sheet().getByText("Client G")).toBeTruthy();
   });
 
   it("a remembered client that's left the feed is ignored", async () => {

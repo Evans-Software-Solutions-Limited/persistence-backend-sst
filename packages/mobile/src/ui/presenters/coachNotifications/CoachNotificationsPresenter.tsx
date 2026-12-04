@@ -570,7 +570,7 @@ export function CoachNotificationsFilterPresenter(
             width={36}
             height={4}
             borderRadius={9999}
-            backgroundColor="#3A4055"
+            backgroundColor="$surface5"
             alignSelf="center"
             marginBottom={10}
           />
