@@ -22,7 +22,7 @@ import type {
   TodayFilterId,
   TodayTone,
 } from "@/domain/services/coachNotifications.service";
-import { Chip, Eyebrow, Initials, NoteLine } from "./kit";
+import { Chip, Eyebrow, HeaderIcon, Initials, NoteLine } from "./kit";
 
 /**
  * <CoachTodayPresenter> — the coach's Today on iPhone (canvas C2b,
@@ -89,66 +89,6 @@ export type CoachTodayPresenterProps = {
   onOpenPerson(eventId: string): void;
   onAction(eventId: string): void;
 };
-
-function HeaderIcon(p: {
-  label: string;
-  onPress(): void;
-  testID: string;
-  tone?: "ghost" | "trainer";
-  badge?: number;
-  children: ReactNode;
-}) {
-  const trainer = p.tone === "trainer";
-  return (
-    <Pressable
-      onPress={p.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={p.label}
-      hitSlop={4}
-      testID={p.testID}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={9999}
-        borderWidth={1}
-        borderColor={trainer ? "rgba(167,139,250,0.4)" : "$border"}
-        backgroundColor={
-          trainer ? "rgba(167,139,250,0.14)" : "rgba(255,255,255,0.06)"
-        }
-        alignItems="center"
-        justifyContent="center"
-        testID={`${p.testID}-circle`}
-      >
-        {p.children}
-        {p.badge && p.badge > 0 ? (
-          <View
-            position="absolute"
-            top={-3}
-            right={-3}
-            minWidth={18}
-            height={18}
-            paddingHorizontal={5}
-            borderRadius={9999}
-            backgroundColor="$accentTrainer"
-            alignItems="center"
-            justifyContent="center"
-            testID={`${p.testID}-badge`}
-          >
-            <Text
-              fontFamily="$mono"
-              fontWeight="700"
-              fontSize={10}
-              color="$accentTrainerInk"
-            >
-              {p.badge > 99 ? "99+" : p.badge}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
 
 /**
  * C2b strip: no card, a hairline above and below, a hairline between cells,

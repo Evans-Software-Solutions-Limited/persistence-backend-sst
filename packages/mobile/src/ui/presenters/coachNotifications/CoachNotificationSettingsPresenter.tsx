@@ -3,16 +3,17 @@ import { Pressable, ScrollView, Switch, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { IconCheck, IconChevronR } from "@/ui/components/icons";
+import { IconCheck, IconChevronD, IconChevronUp } from "@/ui/components/icons";
 import type { CoachChannel } from "@/domain/models/coachNotifications";
 import { BackButton, NoteLine, Title } from "./kit";
 
 /**
  * <CoachNotificationSettingsPresenter> — notification settings on iPhone
- * (canvas C6e, PER-131 part 2). Quiet hours at the top, then one row per
- * client event; tap an event to choose how it reaches the coach. Email
- * choices stay hidden while the server has no email provider. Every change
- * saves on its own; controls are off only while offline.
+ * (canvas C6e, PER-131 part 2; matched to the canvas in PER-187). Quiet
+ * hours at the top with their switch, then "Client events", one row per
+ * event; tap an event to choose how it reaches the coach. Email choices
+ * stay hidden while the server has no email provider. Every change saves
+ * on its own; controls are off only while offline.
  */
 
 export type SettingsRowVM = {
@@ -104,15 +105,19 @@ function TimeField(p: {
   );
 }
 
+/** The canvas `.eb` eyebrow: 11px, uppercase, wide letter-spacing. */
 function SectionLabel(p: { children: string }) {
   return (
     <Text
       fontFamily="$body"
       fontWeight="600"
-      fontSize={12}
+      fontSize={11}
+      lineHeight={14}
+      letterSpacing={2.6}
+      textTransform="uppercase"
       color="$text3"
-      marginTop={20}
-      marginBottom={4}
+      marginTop={16}
+      marginBottom={8}
     >
       {p.children}
     </Text>
@@ -143,9 +148,6 @@ export function CoachNotificationSettingsPresenter(
   } else {
     body = (
       <>
-        <Text fontFamily="$body" fontSize={13} color="$text3" marginTop={4}>
-          Choose how each client event reaches you.
-        </Text>
         {p.notice ? (
           <NoteLine text={p.notice} testID="coach-settings-notice" />
         ) : null}
@@ -157,57 +159,57 @@ export function CoachNotificationSettingsPresenter(
           />
         ) : null}
 
-        <Pressable
-          onPress={p.onToggleQuiet}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: p.quietOpen }}
-          accessibilityLabel={`Quiet hours, ${p.quietSummary}`}
-          testID="coach-settings-quiet-row"
+        {/* C6e: quiet hours on one hairline row with the switch. */}
+        <View
+          flexDirection="row"
+          alignItems="center"
+          gap={10}
+          paddingVertical={12}
+          borderBottomWidth={1}
+          borderBottomColor="rgba(255,255,255,0.08)"
         >
-          <View
-            flexDirection="row"
-            alignItems="center"
-            gap={10}
-            marginTop={16}
-            padding={14}
-            borderRadius={12}
-            backgroundColor="$surface"
+          <Pressable
+            style={{ flex: 1 }}
+            onPress={p.onToggleQuiet}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: p.quietOpen }}
+            accessibilityLabel={`Quiet hours, ${p.quietSummary}`}
+            testID="coach-settings-quiet-row"
           >
-            <View flex={1}>
-              <Text fontFamily="$body" fontWeight="600" fontSize={15}>
-                Quiet hours
-              </Text>
-              <Text fontFamily="$body" fontSize={12.5} color="$text3">
-                {p.quietSummary}
-              </Text>
-            </View>
-            <IconChevronR size={16} color="#5C5C68" />
-          </View>
-        </Pressable>
+            <Text
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={14.5}
+              color="$text"
+            >
+              Quiet hours
+            </Text>
+            <Text fontFamily="$body" fontSize={12} color="$text3">
+              {p.quietSummary}
+            </Text>
+          </Pressable>
+          <Switch
+            value={p.quietEnabled}
+            onValueChange={p.onQuietEnabled}
+            disabled={p.disabled}
+            trackColor={{ false: "#2A2A33", true: "#A78BFA" }}
+            thumbColor={p.quietEnabled ? "#1E1B4B" : "#C2C2CE"}
+            ios_backgroundColor="#2A2A33"
+            accessibilityLabel="Use quiet hours"
+            testID="coach-settings-quiet-switch"
+          />
+        </View>
         {p.quietOpen ? (
           <View
-            marginTop={8}
-            padding={14}
-            borderRadius={12}
-            backgroundColor="$surface"
+            paddingVertical={12}
+            borderBottomWidth={1}
+            borderBottomColor="$border"
             gap={12}
             testID="coach-settings-quiet"
           >
             <Text fontFamily="$body" fontSize={12.5} color="$text3">
               {`Notifications wait until quiet hours end.${p.emailAvailable ? " Emails still arrive." : ""}`}
             </Text>
-            <View flexDirection="row" alignItems="center">
-              <Text flex={1} fontFamily="$body" fontSize={14.5}>
-                Use quiet hours
-              </Text>
-              <Switch
-                value={p.quietEnabled}
-                onValueChange={p.onQuietEnabled}
-                disabled={p.disabled}
-                accessibilityLabel="Use quiet hours"
-                testID="coach-settings-quiet-switch"
-              />
-            </View>
             {p.quietEnabled ? (
               <View flexDirection="row" gap={12}>
                 <TimeField
@@ -257,16 +259,35 @@ export function CoachNotificationSettingsPresenter(
                 <View
                   flexDirection="row"
                   alignItems="center"
-                  gap={10}
-                  minHeight={52}
+                  gap={12}
+                  minHeight={44}
+                  paddingVertical={11}
                 >
-                  <Text flex={1} fontFamily="$body" fontSize={14.5}>
+                  <Text
+                    flex={1}
+                    fontFamily="$body"
+                    fontWeight="500"
+                    fontSize={14.5}
+                    color="$text"
+                  >
                     {r.label}
                   </Text>
-                  <Text fontFamily="$body" fontSize={13} color="$text3">
+                  <Text
+                    fontFamily="$body"
+                    fontWeight="500"
+                    fontSize={13}
+                    color={
+                      r.value === "off" ? "$text3" : "$accentTrainerBright"
+                    }
+                    testID={`coach-settings-value-${r.kind}`}
+                  >
                     {r.valueLabel}
                   </Text>
-                  <IconChevronR size={16} color="#5C5C68" />
+                  {open ? (
+                    <IconChevronUp size={16} color="#8A8A98" />
+                  ) : (
+                    <IconChevronD size={16} color="#8A8A98" />
+                  )}
                 </View>
               </Pressable>
               {open ? (
@@ -308,11 +329,6 @@ export function CoachNotificationSettingsPresenter(
             </View>
           );
         })}
-
-        <SectionLabel>Per client</SectionLabel>
-        <Text fontFamily="$body" fontSize={12.5} color="$text3">
-          Mute a client, or get everything for one, from their Settings tab.
-        </Text>
       </>
     );
   }
@@ -323,14 +339,16 @@ export function CoachNotificationSettingsPresenter(
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
         keyboardShouldPersistTaps="handled"
       >
-        <View marginTop={6}>
+        {/* Opened from Notifications until the Coach You screen (PER-216)
+            takes it; the canvas back label then reads "You". */}
+        <View height={52} justifyContent="center">
           <BackButton
             label="Notifications"
             onPress={p.onBack}
             testID="coach-settings-back"
           />
         </View>
-        <Title>Notifications</Title>
+        <Title size="lg">Notifications</Title>
         {body}
       </ScrollView>
     </View>
