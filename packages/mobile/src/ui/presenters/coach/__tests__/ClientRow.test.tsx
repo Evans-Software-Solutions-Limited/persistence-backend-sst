@@ -11,24 +11,79 @@ const ROSTER = makeTrainerClients();
 const byId = (id: string): TrainerClient =>
   ROSTER.find((c) => c.id === id) as TrainerClient;
 
-describe("buildClientSubtitle", () => {
-  it("renders just the relative last-seen when programLabel is null (v1)", () => {
-    expect(buildClientSubtitle(byId("c-priya"), FIXED_NOW)).toBe("15m ago");
-  });
-
-  it("falls back to a no-sessions label when lastSeenAt is null", () => {
-    expect(buildClientSubtitle(byId("c-noah"), FIXED_NOW)).toBe(
-      "No sessions yet",
-    );
-  });
-
-  it("prefixes the programLabel segment when present (forward-compat)", () => {
+describe("buildClientSubtitle (PER-188, C8c)", () => {
+  it("is the programmes line only, with no last-seen time", () => {
     const withProgram: TrainerClient = {
       ...byId("c-priya"),
       programLabel: "Strength · Wk 4 / 12",
     };
-    expect(buildClientSubtitle(withProgram, FIXED_NOW)).toBe(
-      "Strength · Wk 4 / 12 · 15m ago",
+    expect(buildClientSubtitle(withProgram)).toBe("Strength · Wk 4 / 12");
+  });
+
+  it("says so when no programme is live", () => {
+    expect(buildClientSubtitle(byId("c-priya"))).toBe("No programme");
+  });
+});
+
+describe("ClientRow check-in line (PER-188, C8c)", () => {
+  const withCheckIn = (checkIn: TrainerClient["checkIn"]): TrainerClient => ({
+    ...byId("c-priya"),
+    programLabel: "Lean bulk · Wk 6 / 12",
+    checkIn,
+  });
+
+  it.each([
+    ["toReview", "2026-06-21T09:00:00.000Z", "Sun · to review", "#C4B5FD"],
+    ["overdue", "2026-06-19T08:00:00.000Z", "Overdue 3 d", "#F87171"],
+    ["reviewed", "2026-06-14T09:00:00.000Z", "14 Jun · reviewed", "#8A8A98"],
+  ] as const)(
+    "%s shows a coloured line under the programme",
+    (state, at, text, colour) => {
+      const { getByTestId } = renderWithTheme(
+        <ClientRow
+          client={withCheckIn({ state, at })}
+          onPress={jest.fn()}
+          now={FIXED_NOW}
+          testID="row"
+        />,
+      );
+      expect(getByTestId("row-programmes").props.children).toBe(
+        "Lean bulk · Wk 6 / 12",
+      );
+      const line = getByTestId("row-checkin");
+      expect(line.props.children).toBe(text);
+      expect(line.props.style).toEqual(
+        expect.objectContaining({ color: colour }),
+      );
+    },
+  );
+
+  it("shows no line when the server sends none (or an older cache)", () => {
+    const { queryByTestId } = renderWithTheme(
+      <ClientRow
+        client={withCheckIn(null)}
+        onPress={jest.fn()}
+        now={FIXED_NOW}
+        testID="row"
+      />,
+    );
+    expect(queryByTestId("row-checkin")).toBeNull();
+  });
+
+  it("names are 15px on a flat row with no side padding", () => {
+    const { getByText, getByTestId } = renderWithTheme(
+      <ClientRow
+        client={withCheckIn(null)}
+        onPress={jest.fn()}
+        now={FIXED_NOW}
+        testID="row"
+      />,
+    );
+    expect(getByText("Priya Shah").props.style).toEqual(
+      expect.objectContaining({ fontSize: 15, fontFamily: "Geist_500Medium" }),
+    );
+    expect(getByTestId("row-programmes").props.style).toEqual(
+      expect.objectContaining({ fontSize: 12 }),
     );
   });
 });
@@ -54,7 +109,7 @@ describe("ClientRow", () => {
     );
     expect(getByText("Priya Shah")).toBeTruthy();
     expect(getByText("NEW PR")).toBeTruthy();
-    expect(getByText("15m ago")).toBeTruthy();
+    expect(getByText("No programme")).toBeTruthy();
     expect(getByText("100% · Stellar")).toBeTruthy();
   });
 
@@ -75,7 +130,6 @@ describe("ClientRow", () => {
       <ClientRow client={byId("c-noah")} onPress={jest.fn()} now={FIXED_NOW} />,
     );
     expect(queryByText(/%/)).toBeNull();
-    expect(queryByText("No sessions yet")).toBeTruthy();
   });
 
   it("renders as the last row with default props (no divider, default clock)", () => {

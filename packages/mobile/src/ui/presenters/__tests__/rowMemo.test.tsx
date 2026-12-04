@@ -77,14 +77,25 @@ function Parent({ children }: { children: (tick: number) => React.ReactNode }) {
 }
 
 describe("ClientRow (Clients roster)", () => {
-  const roster = makeTrainerClients();
+  // PER-188: the clock now shows in the check-in line ("Overdue 4 d").
+  const roster = makeTrainerClients().map((c) =>
+    c.id === "c-tom"
+      ? {
+          ...c,
+          checkIn: {
+            state: "overdue" as const,
+            at: "2026-06-18T09:00:00.000Z",
+          },
+        }
+      : c,
+  );
   const props = {
     clients: roster,
     activeCount: 5,
     searchQuery: "",
     onSearchChange: jest.fn(),
-    segment: "All" as const,
-    onSegmentChange: jest.fn(),
+    filter: "all" as const,
+    onFilterChange: jest.fn(),
     isLoading: false,
     error: null,
     onRefresh: jest.fn(),
@@ -112,7 +123,7 @@ describe("ClientRow (Clients roster)", () => {
     const v = renderWithTheme(
       <ClientsListPresenter {...props} isRefreshing={false} />,
     );
-    expect(v.getAllByText(/4d ago/).length).toBeGreaterThan(0);
+    expect(v.getAllByText(/Overdue 4 d/).length).toBeGreaterThan(0);
 
     spy.mockReturnValue(Date.parse("2026-06-23T09:00:00.000Z"));
     v.rerender(
@@ -123,7 +134,7 @@ describe("ClientRow (Clients roster)", () => {
       />,
     );
     expect(mockAvatar).toHaveBeenCalledTimes(roster.length * 2);
-    expect(v.getAllByText(/5d ago/).length).toBeGreaterThan(0);
+    expect(v.getAllByText(/Overdue 5 d/).length).toBeGreaterThan(0);
     spy.mockRestore();
   });
 });

@@ -130,8 +130,7 @@ export function filterRoster(
 ): TrainerClient[] {
   const q = query.trim().toLowerCase();
   return clients.filter(
-    (c) =>
-      matches(c, filter, now) && (!q || c.name.toLowerCase().includes(q)),
+    (c) => matches(c, filter, now) && (!q || c.name.toLowerCase().includes(q)),
   );
 }
 

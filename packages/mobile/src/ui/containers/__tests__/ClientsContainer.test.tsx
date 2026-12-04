@@ -360,8 +360,10 @@ describe("ClientsContainer", () => {
       expect(screen.getByTestId("client-row-c-priya")).toBeTruthy(),
     );
     expect(screen.getByText("Clients")).toBeTruthy();
-    // Five active clients in the fixture → the eyebrow counts active only.
-    expect(screen.getByText("COACHING · 5 ACTIVE")).toBeTruthy();
+    // PER-188 (C8c): five active clients of a 30-seat plan.
+    expect(screen.getByTestId("clients-eyebrow").props.children).toBe(
+      "5 OF 30 SEATS",
+    );
     expect(screen.queryByTestId("clients-gate")).toBeNull();
     expect(screen.queryByTestId("clients-coming-soon")).toBeNull();
   });
@@ -453,7 +455,7 @@ describe("ClientsContainer", () => {
     });
   });
 
-  it("at the client-slot cap: warns, shows the slots line, and disables invite", async () => {
+  it("at the client-slot cap: warns, shows the seats eyebrow, and disables invite", async () => {
     // individual_trainer's real 5-client cap — the 5-client roster is exactly
     // at cap.
     const { adapters, api } = makeAdapters(
@@ -468,7 +470,9 @@ describe("ClientsContainer", () => {
     await waitFor(() =>
       expect(screen.getByTestId("clients-no-seats-warning")).toBeTruthy(),
     );
-    expect(screen.getByText("5 of 5 client slots used")).toBeTruthy();
+    expect(screen.getByTestId("clients-eyebrow").props.children).toBe(
+      "5 OF 5 SEATS",
+    );
     // Invite affordance is disabled → pressing it does not open Add client.
     fireEvent.press(screen.getByTestId("clients-invite-btn"));
     expect(mockPush).not.toHaveBeenCalledWith({
@@ -577,7 +581,7 @@ describe("ClientsContainer", () => {
     }
 
     /** Build adapters + render, pre-loaded with the pending-coach-request
-     * roster, then switch to the "All" segment so the pending row shows. */
+     * roster; the default "All" pill shows the pending row (PER-188). */
     async function renderOnAllSegment(): Promise<{
       api: InMemoryApiAdapter;
       adapters: Adapters;
@@ -589,19 +593,16 @@ describe("ClientsContainer", () => {
           <ClientsContainer />
         </Wrapper>,
       );
-      // Wait for the (default "Active") roster to land, then switch to "All"
-      // so the pending row is visible.
       await waitFor(() =>
         expect(screen.getByTestId("client-row-c-priya")).toBeTruthy(),
       );
-      fireEvent.press(screen.getByTestId("clients-segmented-option-All"));
       await waitFor(() =>
         expect(screen.getByTestId("client-row-c-noah-accept")).toBeTruthy(),
       );
       return { api, adapters };
     }
 
-    it("a clientId search param defaults the segment to All (so the just-joined pending isn't hidden)", async () => {
+    it("a clientId search param keeps the All pill (so the just-joined pending isn't hidden)", async () => {
       mockSearchParams.clientId = "c-noah";
       const { adapters, api } = makeAdapters(makeTrainerSub());
       api.trainerClients = rosterWithPendingCoachRequest();
@@ -614,8 +615,8 @@ describe("ClientsContainer", () => {
         expect(screen.getByTestId("client-row-c-noah")).toBeTruthy(),
       );
       expect(
-        screen.getByTestId("clients-segmented-option-All").props
-          .accessibilityState.selected,
+        screen.getByTestId("clients-filter-all").props.accessibilityState
+          .selected,
       ).toBe(true);
     });
 
@@ -631,6 +632,12 @@ describe("ClientsContainer", () => {
       await waitFor(() =>
         expect(screen.getByTestId("client-row-c-priya")).toBeTruthy(),
       );
+      // The coach is on another pill, which would hide the pending row.
+      fireEvent.press(screen.getByTestId("clients-filter-toReview"));
+      expect(
+        screen.getByTestId("clients-filter-toReview").props.accessibilityState
+          .selected,
+      ).toBe(true);
       const before = api.getTrainerClientsCalls;
 
       // The Clients tab stays mounted; a redeem-notification tap updates the
@@ -646,8 +653,8 @@ describe("ClientsContainer", () => {
       });
 
       expect(
-        screen.getByTestId("clients-segmented-option-All").props
-          .accessibilityState.selected,
+        screen.getByTestId("clients-filter-all").props.accessibilityState
+          .selected,
       ).toBe(true);
       await waitFor(() =>
         expect(api.getTrainerClientsCalls).toBeGreaterThan(before),
@@ -718,7 +725,6 @@ describe("ClientsContainer", () => {
       await waitFor(() =>
         expect(screen.getByTestId("client-row-c-priya")).toBeTruthy(),
       );
-      fireEvent.press(screen.getByTestId("clients-segmented-option-All"));
       await waitFor(() =>
         expect(screen.getByTestId("client-row-c-noah-accept")).toBeTruthy(),
       );
@@ -755,7 +761,6 @@ describe("ClientsContainer", () => {
       await waitFor(() =>
         expect(screen.getByTestId("client-row-c-priya")).toBeTruthy(),
       );
-      fireEvent.press(screen.getByTestId("clients-segmented-option-All"));
       await waitFor(() =>
         expect(screen.getByTestId("client-row-c-noah-accept")).toBeTruthy(),
       );
