@@ -23,6 +23,7 @@ import {
 import type { WeightUnit } from "@/shared/utils/units";
 import { CoachPhotoTile } from "@/ui/presenters/coachPhotos/kit";
 import type { PhotoSetRowView } from "@/ui/presenters/coachPhotos/ClientPhotosTabPresenter";
+import { OverviewRow } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
 
 /**
  * PER-159: the iPhone sections that fill PER-151's Overview (C3b–c) and
@@ -298,7 +299,10 @@ export function OverviewTrainingSection(
   );
 }
 
-/** Overview · Latest check-in (C3c): the summary line and Review. */
+/**
+ * Overview · Weekly check-in (C3c, PER-190): the `.eb` eyebrow "Weekly
+ * check-in · Sun" with New, the summary line and a violet Review button.
+ */
 export function OverviewCheckInSection(
   p: Common & {
     state: SectionState<{
@@ -314,7 +318,7 @@ export function OverviewCheckInSection(
   const s = p.state;
   const latest = s.kind === "ready" ? s.data : null;
   return (
-    <SectionShell
+    <OverviewRow
       id="check-in"
       title={latest ? `${latest.title} · ${latest.day}` : "Latest check-in"}
       badge={
@@ -324,11 +328,7 @@ export function OverviewCheckInSection(
           </Pill>
         ) : null
       }
-      link={
-        latest
-          ? { label: "Review", onPress: p.onReview }
-          : { label: "Check-ins", onPress: p.onReview }
-      }
+      link={latest ? undefined : { label: "Check-ins", onPress: p.onReview }}
     >
       <StateLine
         id="check-in"
@@ -340,23 +340,59 @@ export function OverviewCheckInSection(
       />
       {s.kind === "ready" ? (
         latest ? (
-          <Text fontFamily="$body" fontSize={13} color="$text2">
-            {latest.summary}
-          </Text>
+          <View flexDirection="row" alignItems="center" gap={10}>
+            <Text
+              flex={1}
+              fontFamily="$body"
+              fontSize={13}
+              lineHeight={18}
+              color="$text2"
+            >
+              {latest.summary}
+            </Text>
+            <Pressable
+              onPress={p.onReview}
+              accessibilityRole="button"
+              accessibilityLabel={`Review ${latest.title}`}
+              testID="section-check-in-link"
+              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+            >
+              <View
+                height={38}
+                paddingHorizontal={18}
+                borderRadius={14}
+                backgroundColor="$accentTrainer"
+                alignItems="center"
+                justifyContent="center"
+              >
+                <Text
+                  fontFamily="$body"
+                  fontWeight="600"
+                  fontSize={14}
+                  color="$accentTrainerInk"
+                >
+                  Review
+                </Text>
+              </View>
+            </Pressable>
+          </View>
         ) : (
           <Line testID="section-check-in-empty">
             No check-ins from {p.clientFirst} yet.
           </Line>
         )
       ) : null}
-    </SectionShell>
+    </OverviewRow>
   );
 }
 
 /** Why the server won't show the photos (PER-138's denials). */
 export type PhotosRefusal = "not_shared" | "ended";
 
-/** Overview · Progress photos (C3c): the latest set, with Compare. */
+/**
+ * Overview · Photos (C3c, PER-190): the `.eb` eyebrow "Photos · 26 Oct"
+ * with Compare, and the set as small 56 × 72 thumbs labelled underneath.
+ */
 export function OverviewPhotosSection(
   p: Common & {
     state: SectionState<PhotoSetRowView | null>;
@@ -367,7 +403,7 @@ export function OverviewPhotosSection(
   const s = p.state;
   const latest = s.kind === "ready" ? s.data : null;
   return (
-    <SectionShell
+    <OverviewRow
       id="photos"
       title={latest ? `Photos · ${latest.dateLabel}` : "Progress photos"}
       link={{ label: "Compare", onPress: p.onCompare }}
@@ -392,15 +428,25 @@ export function OverviewPhotosSection(
             latest ? (
               <View flexDirection="row" gap={8}>
                 {latest.photos.map(({ pose, photo }) => (
-                  <CoachPhotoTile
-                    key={pose}
-                    photo={photo}
-                    label={pose}
-                    flex={1}
-                    height={120}
-                    radius={10}
-                    testID={`section-photos-${pose.toLowerCase()}`}
-                  />
+                  <View key={pose} alignItems="center" gap={4}>
+                    <CoachPhotoTile
+                      photo={photo}
+                      label={`${pose} photo, ${latest.dateLabel}`}
+                      width={56}
+                      height={72}
+                      radius={12}
+                      bare
+                      testID={`section-photos-${pose.toLowerCase()}`}
+                    />
+                    <Text
+                      fontFamily="$body"
+                      fontWeight="500"
+                      fontSize={10.5}
+                      color="$text3"
+                    >
+                      {pose}
+                    </Text>
+                  </View>
                 ))}
               </View>
             ) : (
@@ -411,7 +457,7 @@ export function OverviewPhotosSection(
           ) : null}
         </>
       )}
-    </SectionShell>
+    </OverviewRow>
   );
 }
 

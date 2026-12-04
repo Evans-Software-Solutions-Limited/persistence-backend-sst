@@ -1,5 +1,8 @@
 import { useEffect, useRef } from "react";
-import { weeklySummaryView } from "@/domain/services/coachWeeklySummary.service";
+import {
+  weeklySummaryView,
+  type WeeklySummaryView,
+} from "@/domain/services/coachWeeklySummary.service";
 import { firstNameOf } from "@/ui/containers/coachPhotos/coachPhotoViews";
 import { useCoachClientWeeklySummary } from "@/ui/hooks/useCoachClientSections";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
@@ -12,23 +15,22 @@ import {
 export const GENERATING_REREAD_MS = 5_000;
 
 /**
- * PER-128: the coach's AI weekly summary for one client on iPhone, in the C3
- * Overview or a C8 expanded row. Reading it is what makes it: the server
- * generates a summary when one is due and caches it for every device
- * (PER-156), so there's no button. Shows the last saved copy at once
- * (offline with its "as of" time), reads again on open and on every
- * `refreshKey` bump (pull-to-refresh, re-focus, a sheet's save). A refusal
- * drops the saved copy.
+ * PER-128: the coach's AI weekly summary for one client, as the section's
+ * view. Reading it is what makes it: the server generates a summary when one
+ * is due and caches it for every device (PER-156), so there's no button.
+ * Shows the last saved copy at once (offline with its "as of" time), reads
+ * again on open and on every `refreshKey` bump (pull-to-refresh, re-focus, a
+ * sheet's save). A refusal drops the saved copy.
+ *
+ * PER-190: a hook, so Client Detail can also tell the client's first week
+ * (C10n) from the same read.
  */
-export function ClientWeeklySummaryContainer(p: {
-  clientId: string;
-  clientName: string | null;
-  place: WeeklySummaryPlace;
-  /** Bumped by the page's refresh paths; each bump reads again. */
-  refreshKey?: number;
-}) {
+export function useWeeklySummaryView(
+  clientId: string,
+  refreshKey?: number,
+): { view: WeeklySummaryView; retry: () => void } {
   const online = useOnlineStatus();
-  const summary = useCoachClientWeeklySummary(p.clientId);
+  const summary = useCoachClientWeeklySummary(clientId);
   const { refresh } = summary;
 
   // Read again on a refresh-key bump, not on the first render (the mount
@@ -41,7 +43,7 @@ export function ClientWeeklySummaryContainer(p: {
     }
     void refresh({ silent: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.refreshKey]);
+  }, [refreshKey]);
 
   // Another device is making the first summary: read again shortly.
   const generating = summary.data?.state === "generating";
@@ -54,17 +56,35 @@ export function ClientWeeklySummaryContainer(p: {
     return () => clearTimeout(timer);
   }, [generating, refresh, summary.data]);
 
+  return {
+    view: weeklySummaryView({
+      data: summary.data,
+      error: summary.error,
+      online,
+      now: Date.now(),
+    }),
+    retry: () => void refresh(),
+  };
+}
+
+/** The summary in the C3 Overview or a C8 expanded client row. */
+export function ClientWeeklySummaryContainer(p: {
+  clientId: string;
+  clientName: string | null;
+  place: WeeklySummaryPlace;
+  /** Bumped by the page's refresh paths; each bump reads again. */
+  refreshKey?: number;
+  /** PER-190: the Overview's "Ask Sam" opens the message thread. */
+  onAsk?: () => void;
+}) {
+  const { view, retry } = useWeeklySummaryView(p.clientId, p.refreshKey);
   return (
     <ClientWeeklySummaryPresenter
       place={p.place}
-      view={weeklySummaryView({
-        data: summary.data,
-        error: summary.error,
-        online,
-        now: Date.now(),
-      })}
+      view={view}
       clientFirst={firstNameOf(p.clientName)}
-      onRetry={() => void refresh()}
+      onRetry={retry}
+      onAsk={p.onAsk}
     />
   );
 }

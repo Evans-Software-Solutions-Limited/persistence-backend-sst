@@ -29,6 +29,7 @@ export function ClientProgrammesContainer({
   onAssignProgramme,
   onAssignWorkout,
   onStartSession,
+  onSwap,
 }: {
   clientId: string;
   activeProgramme: ActiveProgramme | null;
@@ -36,6 +37,8 @@ export function ClientProgrammesContainer({
   onAssignProgramme: () => void;
   onAssignWorkout: () => void;
   onStartSession: (workoutId: string) => void;
+  /** PER-190: Swap on a single workout. */
+  onSwap?: (assignment: CoachClientAssignment) => void;
 }) {
   const { api } = useAdapters();
   const programs = useGetPrograms(true);
@@ -130,6 +133,7 @@ export function ClientProgrammesContainer({
       onAssignProgramme={onAssignProgramme}
       onAssignWorkout={onAssignWorkout}
       onStartSession={onStartSession}
+      onSwap={onSwap}
       onRetry={onRetry}
     />
   );

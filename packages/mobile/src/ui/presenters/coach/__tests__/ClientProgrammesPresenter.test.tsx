@@ -116,6 +116,19 @@ describe("ClientProgrammesPresenter (C3.1b)", () => {
     expect(onStartSession).toHaveBeenLastCalledWith("w-core");
   });
 
+  it("PER-190: Swap on a single workout; none without the action", () => {
+    const onSwap = jest.fn();
+    const { getByTestId, queryByTestId } = renderIt({ onSwap });
+    const swap = getByTestId("client-single-wa-core-swap");
+    expect(swap.props.accessibilityLabel).toBe("Swap Core finisher");
+    fireEvent.press(swap);
+    expect(onSwap).toHaveBeenCalledWith(CORE);
+    // Programme workouts move with the programme: no Swap.
+    expect(queryByTestId("client-programme-workout-pw-3-swap")).toBeNull();
+    const without = renderIt();
+    expect(without.queryByTestId("client-single-wa-core-swap")).toBeNull();
+  });
+
   it("+ Assign opens the programme and the workout sheets", () => {
     const { getByTestId, onAssignProgramme, onAssignWorkout } = renderIt();
     fireEvent.press(getByTestId("client-programmes-assign"));

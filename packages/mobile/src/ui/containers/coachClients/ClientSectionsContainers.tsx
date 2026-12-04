@@ -7,6 +7,7 @@ import {
   responseSummary,
 } from "@/domain/services/coachForms.service";
 import { recordsNewestFirst } from "@/domain/services/coachClientSections.service";
+import { soFarItems } from "@/domain/services/coachClientOverview.service";
 import type { ApiError } from "@/shared/errors";
 import type { WeightUnit } from "@/shared/utils/units";
 import type { CachedResourceState } from "@/ui/hooks/useCachedResource";
@@ -26,6 +27,7 @@ import {
 } from "@/ui/containers/coachPhotos/coachPhotoViews";
 import type { ClientOverviewSlots } from "@/ui/presenters/coach/ClientDetailPresenter";
 import { ClientTrainingPresenter } from "@/ui/presenters/coach/ClientTrainingPresenter";
+import { SoFarSection } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
 import {
   CoachChangesSection,
   OverviewCheckInSection,
@@ -92,7 +94,10 @@ function useRefreshOnKey(
   }, [refreshKey]);
 }
 
-/** The Overview's Last 7 days, Latest check-in and Photos slots. */
+/**
+ * The Overview's Last 7 days, Latest check-in and Photos slots, and (PER-190,
+ * C10n) the first week's "So far" from the same reads.
+ */
 export function useOverviewSectionSlots(p: {
   clientId: string;
   clientName: string | null;
@@ -100,7 +105,10 @@ export function useOverviewSectionSlots(p: {
   onOpenTab: (tab: "training" | "check-ins" | "photos") => void;
   /** Bumped by the page's refresh paths; each bump reads the sections again. */
   refreshKey?: number;
-}): Pick<ClientOverviewSlots, "lastSevenDays" | "checkIn" | "photos"> {
+}): Pick<
+  ClientOverviewSlots,
+  "lastSevenDays" | "checkIn" | "photos" | "soFar"
+> {
   const online = useOnlineStatus();
   const clientFirst = firstNameOf(p.clientName);
   const settings = useClientSettings(p.clientId, {
@@ -136,6 +144,25 @@ export function useOverviewSectionSlots(p: {
     };
   }, [responses.data]);
 
+  // C10n: the forms sent and workouts done so far. Null while a read that
+  // feeds it is still loading with nothing saved.
+  const soFar = useMemo(() => {
+    const all = responses.data ?? [];
+    const formsLoading =
+      !checkInsOff && responses.data == null && responses.error == null;
+    const weekLoading = week.data == null && week.error == null;
+    if (formsLoading || weekLoading) return null;
+    return soFarItems(
+      checkInsOff ? [] : all,
+      week.data,
+      (iso) => recentDay(iso),
+      (id) => {
+        const r = all.find((x) => x.id === id);
+        return r ? responseSummary(r, previousResponse(all, r)) : "";
+      },
+    );
+  }, [checkInsOff, responses.data, responses.error, week.data, week.error]);
+
   const photosKind = photosState(photos, online);
   const photoState: SectionState<ReturnType<typeof setRowView> | null> =
     photosKind === "photos_off" || features?.photos === false
@@ -152,6 +179,14 @@ export function useOverviewSectionSlots(p: {
             };
 
   return {
+    soFar: (
+      <SoFarSection
+        items={soFar}
+        clientFirst={clientFirst}
+        onOpenForm={() => p.onOpenTab("check-ins")}
+        onOpenWorkout={() => p.onOpenTab("training")}
+      />
+    ),
     lastSevenDays: (
       <OverviewTrainingSection
         state={sectionState(week, online, { asOf: (w) => w.asOf })}

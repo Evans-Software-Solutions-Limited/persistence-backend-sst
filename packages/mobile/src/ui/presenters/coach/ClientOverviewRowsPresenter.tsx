@@ -1,0 +1,641 @@
+import { useState, type ReactNode } from "react";
+import { Pressable } from "react-native";
+import Svg, {
+  Circle,
+  Line,
+  Path,
+  Rect,
+  Text as SvgText,
+} from "react-native-svg";
+import { Text, View } from "@tamagui/core";
+import {
+  IconApple,
+  IconDumbbell,
+  IconFlag,
+  IconMessage,
+  IconUserPlus,
+} from "@/ui/components/icons";
+import {
+  nutritionBars,
+  nutritionHeading,
+  plansLabel,
+  SPARK,
+  type PlanLineView,
+  type SoFarItem,
+  type WeightView,
+} from "@/domain/services/coachClientOverview.service";
+import type { CalorieAdherence } from "@/domain/models/adherence";
+import type { ClientDetailNote } from "@/domain/models/clientDetail";
+import { ListRow } from "@/ui/presenters/coachForms/kit";
+import { color } from "@/ui/theme/tokens";
+
+/**
+ * PER-190: the coach's iPhone client Overview pieces the canvas draws
+ * (C3b, C3c, C10n): the plan line, the four quick actions, the short rows
+ * (Nutrition, Weight) and the first week's "So far". Pure.
+ */
+
+// SVG and icon props need concrete colours: the theme's own values.
+const VIOLET = color.$accentTrainer;
+const CYAN = color.$primary;
+const AMBER = color.$warning;
+const MUTED = color.$text3;
+
+/** The canvas `.act` pill: violet hairline, violet tint. */
+export function ActPill(p: {
+  label: string;
+  icon?: ReactNode;
+  height?: number;
+  onPress: () => void;
+  accessibilityLabel?: string;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={p.accessibilityLabel ?? p.label}
+      testID={p.testID}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      <View
+        height={p.height ?? 36}
+        paddingHorizontal={14}
+        borderRadius={9999}
+        borderWidth={1}
+        borderColor="rgba(167,139,250,0.45)"
+        backgroundColor="rgba(167,139,250,0.10)"
+        flexDirection="row"
+        alignItems="center"
+        gap={6}
+      >
+        {p.icon}
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={13}
+          color="$accentTrainerBright"
+        >
+          {p.label}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/** C3b: green dot, the live programme, its week and the other plans. */
+export function PlanLine(p: {
+  view: PlanLineView;
+  /** "2 plans" opens the Training tab. */
+  onOpenPlans: () => void;
+  /** With no programme, the pill assigns one. */
+  onAssignProgramme: () => void;
+}) {
+  const v = p.view;
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={10}
+      paddingVertical={12}
+      borderBottomWidth={1}
+      borderBottomColor="$border2"
+      testID="client-plan-line"
+    >
+      <View
+        width={6}
+        height={6}
+        borderRadius={9999}
+        backgroundColor={v.name ? "$success" : "$text4"}
+      />
+      <View flex={1} minWidth={0}>
+        {v.name ? (
+          <Text
+            fontFamily="$body"
+            fontWeight="700"
+            fontSize={16}
+            lineHeight={21}
+            color="$text"
+            numberOfLines={1}
+            testID="client-plan-line-name"
+          >
+            {v.name}
+          </Text>
+        ) : null}
+        <Text
+          fontFamily="$body"
+          fontSize={11.5}
+          color="$text3"
+          numberOfLines={1}
+          testID="client-plan-line-sub"
+        >
+          {v.sub}
+        </Text>
+      </View>
+      {v.count > 0 ? (
+        <ActPill
+          label={plansLabel(v.count)}
+          height={34}
+          onPress={p.onOpenPlans}
+          accessibilityLabel={`${plansLabel(v.count)}, open Training`}
+          testID="client-plan-line-plans"
+        />
+      ) : (
+        <ActPill
+          label="Assign plan"
+          height={34}
+          onPress={p.onAssignProgramme}
+          accessibilityLabel="Assign a programme"
+          testID="client-plan-line-assign"
+        />
+      )}
+    </View>
+  );
+}
+
+type QuickAction = {
+  key: string;
+  label: string;
+  icon: ReactNode;
+  onPress: () => void;
+};
+
+/** C3b: Assign, Macros, Goals and Brief, each with its own icon and tone. */
+export function QuickActionsRow(p: {
+  onAssignWorkout: () => void;
+  onEditTargets: () => void;
+  onAssignGoal: () => void;
+  onSendBrief: () => void;
+}) {
+  const actions: QuickAction[] = [
+    {
+      key: "assign",
+      label: "Assign",
+      icon: <IconDumbbell size={16} color={CYAN} />,
+      onPress: p.onAssignWorkout,
+    },
+    {
+      key: "macros",
+      label: "Macros",
+      icon: <IconApple size={16} color={color.$gold} />,
+      onPress: p.onEditTargets,
+    },
+    {
+      key: "goals",
+      label: "Goals",
+      icon: <IconFlag size={16} color={VIOLET} />,
+      onPress: p.onAssignGoal,
+    },
+    {
+      key: "brief",
+      label: "Brief",
+      icon: <IconMessage size={16} color={color.$ember} />,
+      onPress: p.onSendBrief,
+    },
+  ];
+  return (
+    <View flexDirection="row" gap={8} testID="client-detail-quick-actions">
+      {actions.map((a) => (
+        <Pressable
+          key={a.key}
+          onPress={a.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={a.label}
+          testID={`quick-action-${a.key}`}
+          style={({ pressed }) => ({
+            flex: 1,
+            minWidth: 0,
+            opacity: pressed ? 0.7 : 1,
+          })}
+        >
+          <View
+            height={48}
+            borderRadius={14}
+            backgroundColor="$surface"
+            borderWidth={1}
+            borderColor="$border"
+            flexDirection="row"
+            alignItems="center"
+            justifyContent="center"
+            gap={6}
+            testID={`quick-action-${a.key}-tile`}
+          >
+            {a.icon}
+            <Text
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={12}
+              color="$text"
+              numberOfLines={1}
+            >
+              {a.label}
+            </Text>
+          </View>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+/** A C3c short row: the `.eb` eyebrow, one violet link, then the body. */
+export function OverviewRow(p: {
+  id: string;
+  title: string;
+  link?: { label: string; onPress: () => void };
+  badge?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <View testID={`section-${p.id}`}>
+      <View flexDirection="row" alignItems="baseline" gap={8} marginBottom={8}>
+        <Text
+          flex={1}
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={11}
+          lineHeight={14}
+          letterSpacing={2.6}
+          textTransform="uppercase"
+          color="$text3"
+          accessibilityRole="header"
+          testID={`section-${p.id}-title`}
+        >
+          {p.title}
+        </Text>
+        {p.badge}
+        {p.link ? (
+          <Pressable
+            onPress={p.link.onPress}
+            accessibilityRole="link"
+            hitSlop={12}
+            testID={`section-${p.id}-link`}
+          >
+            <Text
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={12.5}
+              color="$accentTrainer"
+            >
+              {p.link.label}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {p.children}
+    </View>
+  );
+}
+
+function Muted(p: { children: ReactNode; testID: string }) {
+  return (
+    <Text
+      fontFamily="$body"
+      fontSize={13}
+      lineHeight={18}
+      color="$text3"
+      testID={p.testID}
+    >
+      {p.children}
+    </Text>
+  );
+}
+
+const CHART = { width: 362, height: 80, base: 66 } as const;
+
+/**
+ * C3c Nutrition: each day's calories against that day's own target, cyan
+ * when within 10%, amber when over or under, with the target as a violet
+ * tick. Calories only: never blended with training.
+ */
+export function NutritionRow(p: {
+  calories: Pick<
+    CalorieAdherence,
+    "daysOnTarget" | "daysCounted" | "perDay"
+  > | null;
+  clientFirst: string;
+  onOpenNutrition: () => void;
+}) {
+  const c = p.calories;
+  const bars = c?.perDay?.length ? nutritionBars(c.perDay) : [];
+  const step = CHART.width / Math.max(bars.length, 1);
+  const plot = CHART.base - 13;
+  return (
+    <OverviewRow
+      id="nutrition"
+      title={c ? nutritionHeading(c) : "Nutrition"}
+      link={{ label: "Plans", onPress: p.onOpenNutrition }}
+    >
+      {bars.length === 0 ? (
+        <Muted testID="section-nutrition-empty">
+          {c
+            ? `No calories from ${p.clientFirst} in the last 7 days.`
+            : `Calories aren't tracked for ${p.clientFirst}.`}
+        </Muted>
+      ) : (
+        <View
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={bars.map((b) => b.label).join("; ")}
+          testID="section-nutrition-chart"
+        >
+          <Svg
+            width="100%"
+            height={CHART.height}
+            viewBox={`0 0 ${CHART.width} ${CHART.height}`}
+          >
+            {bars.map((b, i) => {
+              const cx = step * i + step / 2;
+              const h = b.height * plot;
+              const targetY =
+                b.target != null ? CHART.base - b.target * plot : null;
+              return [
+                b.tone !== "none" && h > 0 ? (
+                  <Rect
+                    key={`${b.date}-bar`}
+                    testID={`nutrition-bar-${b.date}-${b.tone}`}
+                    x={cx - 14.5}
+                    y={CHART.base - h}
+                    width={29}
+                    height={h}
+                    rx={3}
+                    fill={b.tone === "on" ? CYAN : AMBER}
+                    fillOpacity={0.88}
+                  />
+                ) : null,
+                targetY != null ? (
+                  <Line
+                    key={`${b.date}-target`}
+                    x1={cx - 17.5}
+                    x2={cx + 17.5}
+                    y1={targetY}
+                    y2={targetY}
+                    stroke={VIOLET}
+                    strokeWidth={2}
+                  />
+                ) : null,
+                <SvgText
+                  key={`${b.date}-day`}
+                  x={cx}
+                  y={78}
+                  textAnchor="middle"
+                  fontSize={9.5}
+                  fill={MUTED}
+                >
+                  {b.letter}
+                </SvgText>,
+              ];
+            })}
+          </Svg>
+        </View>
+      )}
+    </OverviewRow>
+  );
+}
+
+/** C3c Weight: the latest weigh-in and change, the line and its target. */
+export function WeightRow(p: {
+  view: WeightView;
+  clientFirst: string;
+  onOpenBody: () => void;
+  /** Log a weigh-in on the client's behalf (the Log weight screen). */
+  onLog?: () => void;
+}) {
+  const s = p.view.spark;
+  return (
+    <OverviewRow
+      id="weight"
+      title={p.view.heading}
+      link={{ label: "Body", onPress: p.onOpenBody }}
+      badge={
+        p.onLog ? (
+          <Pressable
+            onPress={p.onLog}
+            accessibilityRole="button"
+            accessibilityLabel={`Log a weigh-in for ${p.clientFirst}`}
+            hitSlop={12}
+            testID="section-weight-log"
+          >
+            <Text
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={12.5}
+              color="$accentTrainer"
+            >
+              Log
+            </Text>
+          </Pressable>
+        ) : undefined
+      }
+    >
+      {s ? (
+        <View
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={s.label}
+          testID="section-weight-chart"
+        >
+          <Svg
+            width="100%"
+            height={SPARK.height}
+            viewBox={`0 0 ${SPARK.width} ${SPARK.height}`}
+          >
+            {s.targetY != null ? (
+              <>
+                <Line
+                  x1={0}
+                  x2={SPARK.width}
+                  y1={s.targetY}
+                  y2={s.targetY}
+                  stroke={VIOLET}
+                  strokeDasharray="3 3"
+                  testID="section-weight-target"
+                />
+                <SvgText
+                  x={SPARK.width - 2}
+                  y={Math.max(s.targetY - 4, 8)}
+                  textAnchor="end"
+                  fontSize={9.5}
+                  fill={color.$accentTrainerBright}
+                >
+                  {s.targetLabel}
+                </SvgText>
+              </>
+            ) : null}
+            <Path
+              d={s.path}
+              fill="none"
+              stroke={CYAN}
+              strokeWidth={2}
+              strokeLinejoin="round"
+            />
+            <Circle cx={s.last.x} cy={s.last.y} r={4} fill={CYAN} />
+            <SvgText x={4} y={76} fontSize={9.5} fill={MUTED}>
+              {s.from}
+            </SvgText>
+            <SvgText
+              x={SPARK.width - 4}
+              y={76}
+              textAnchor="end"
+              fontSize={9.5}
+              fill={MUTED}
+            >
+              {s.to}
+            </SvgText>
+          </Svg>
+        </View>
+      ) : (
+        <Muted testID="section-weight-empty">
+          {p.view.heading === "Weight"
+            ? `No weigh-ins from ${p.clientFirst} in the last 30 days.`
+            : `One weigh-in so far. The line shows from ${p.clientFirst}'s second.`}
+        </Muted>
+      )}
+    </OverviewRow>
+  );
+}
+
+/** C10n "So far": what the client has done in their first week. */
+export function SoFarSection(p: {
+  items: SoFarItem[] | null;
+  clientFirst: string;
+  onOpenForm: () => void;
+  onOpenWorkout: () => void;
+}) {
+  return (
+    <View
+      borderTopWidth={1}
+      borderTopColor="$border"
+      paddingTop={12}
+      testID="section-so-far"
+    >
+      <Text
+        fontFamily="$body"
+        fontWeight="600"
+        fontSize={15}
+        color="$text"
+        accessibilityRole="header"
+      >
+        So far
+      </Text>
+      {p.items === null ? (
+        <View marginTop={8}>
+          <Muted testID="section-so-far-loading">Loading…</Muted>
+        </View>
+      ) : p.items.length === 0 ? (
+        <View marginTop={8}>
+          <Muted testID="section-so-far-empty">
+            {`Nothing from ${p.clientFirst} yet.`}
+          </Muted>
+        </View>
+      ) : (
+        p.items.map((item) => (
+          <ListRow
+            key={item.key}
+            title={item.title}
+            subtitle={item.sub}
+            leading={
+              item.kind === "form" ? (
+                <IconUserPlus size={18} color={VIOLET} />
+              ) : (
+                <IconDumbbell size={18} color={VIOLET} />
+              )
+            }
+            onPress={item.kind === "form" ? p.onOpenForm : p.onOpenWorkout}
+            testID={`so-far-${item.key}`}
+          />
+        ))
+      )}
+    </View>
+  );
+}
+
+function NoteItem(p: {
+  note: ClientDetailNote;
+  onEdit: (note: ClientDetailNote) => void;
+}) {
+  const n = p.note;
+  return (
+    <Pressable
+      onPress={() => p.onEdit(n)}
+      accessibilityRole="button"
+      accessibilityLabel={`Edit note${n.title ? `, ${n.title}` : ""}`}
+      testID={`section-notes-${n.id}`}
+    >
+      {n.title ? (
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={14}
+          color="$text"
+          numberOfLines={1}
+        >
+          {n.title}
+        </Text>
+      ) : null}
+      <Text
+        fontFamily="$body"
+        fontSize={13}
+        lineHeight={18}
+        color="$text2"
+        numberOfLines={2}
+      >
+        {n.content}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * The coach's private notes on the client: the latest note and "Add";
+ * "N older notes" opens the whole list in place. Each note opens the note
+ * sheet to edit or delete. Notes keep a way in on the Overview until the
+ * C3.8 Notes tab.
+ */
+export function NotesRow(p: {
+  notes: readonly ClientDetailNote[];
+  onAdd: () => void;
+  onEdit: (note: ClientDetailNote) => void;
+}) {
+  const [all, setAll] = useState(false);
+  const more = p.notes.length - 1;
+  const shown = all ? p.notes : p.notes.slice(0, 1);
+  return (
+    <OverviewRow
+      id="notes"
+      title={p.notes.length ? `Notes · ${p.notes.length}` : "Notes"}
+      link={{ label: "Add", onPress: p.onAdd }}
+    >
+      {p.notes.length ? (
+        <View gap={10}>
+          {shown.map((n) => (
+            <NoteItem key={n.id} note={n} onEdit={p.onEdit} />
+          ))}
+          {more > 0 ? (
+            <Pressable
+              onPress={() => setAll((a) => !a)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: all }}
+              hitSlop={12}
+              testID="section-notes-more"
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={12.5}
+                color="$accentTrainer"
+              >
+                {all
+                  ? "Show latest only"
+                  : `${more} older ${more === 1 ? "note" : "notes"}`}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : (
+        <Muted testID="section-notes-empty">
+          No notes yet. Only you can see them.
+        </Muted>
+      )}
+    </OverviewRow>
+  );
+}

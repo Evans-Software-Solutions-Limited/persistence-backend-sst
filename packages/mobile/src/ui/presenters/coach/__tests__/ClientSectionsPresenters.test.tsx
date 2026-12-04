@@ -2,6 +2,7 @@ import {
   fireEvent,
   renderWithTheme,
 } from "../../../../../__tests__/test-utils";
+import { StyleSheet } from "react-native";
 import type {
   CoachClientChanges,
   CoachClientTrainingWeek,
@@ -180,6 +181,13 @@ describe("OverviewCheckInSection", () => {
     expect(getByText("Review")).toBeTruthy();
     fireEvent.press(getByTestId("section-check-in-link"));
     expect(onReview).toHaveBeenCalled();
+    // PER-190 (C3c): the `.eb` eyebrow and a violet Review button.
+    expect(
+      StyleSheet.flatten(getByTestId("section-check-in-title").props.style),
+    ).toMatchObject({ textTransform: "uppercase", fontSize: 11 });
+    expect(getByTestId("section-check-in-link").props.accessibilityLabel).toBe(
+      "Review Weekly check-in",
+    );
   });
 
   it("reviewed, empty, switched off, offline with a saved copy", () => {
@@ -245,6 +253,15 @@ describe("OverviewPhotosSection", () => {
     expect(getByText("Photos · 26 Oct")).toBeTruthy();
     expect(getByTestId("section-photos-front")).toBeTruthy();
     expect(getByTestId("section-photos-back")).toBeTruthy();
+    // PER-190 (C3c): small 56 × 72 thumbs, each labelled underneath, under
+    // the `.eb` eyebrow.
+    expect(
+      StyleSheet.flatten(getByTestId("section-photos-side").props.style),
+    ).toMatchObject({ width: 56, height: 72 });
+    expect(getByText("Side")).toBeTruthy();
+    expect(
+      StyleSheet.flatten(getByTestId("section-photos-title").props.style),
+    ).toMatchObject({ textTransform: "uppercase", letterSpacing: 2.6 });
     fireEvent.press(getByTestId("section-photos-link"));
     expect(onCompare).toHaveBeenCalled();
   });
