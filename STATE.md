@@ -38,6 +38,48 @@ app.json change. Canvas is the source of truth (Brad, 2 Dec).
   nothing opaque over it). 100% coverage on `ScreenBackground` + `ScreenGlow`.
 - **Follow-up risk:** screens must not paint a full-screen `$bg` root again —
   use `expectOneVisibleGlow` in tests for new screens.
+### 2026-12-03 — Coach web: Nutrition plan detail in the page, neutral buttons, left-aligned rows, fixed-size glow ([PER-168](https://linear.app/evans-software-solutions/issue/PER-168), [PER-169](https://linear.app/evans-software-solutions/issue/PER-169); branch `claude/per-168-169-coach-web-fixes`)
+
+Web only (`packages/web/src/coach`). No backend, endpoint, migration or
+mobile change. Canvas is the source of truth (Brad, 2 Dec).
+
+- **PER-168 (C3.2a):** `NutritionTab` no longer renders the plan detail as
+  `aside.side` (position: fixed, z-index 40, over the header and tab strip).
+  The tab is now `.nut-grid`, three in-flow columns: `.nut-plans` (target +
+  meal plans), `aside.nut-plan` (the opened plan, middle, with a left rule)
+  and `.nut-ate` (What Sam ate / calories line). At ≤1200px it is two
+  columns with "What they ate" below; at ≤960px one column. `.side` itself
+  is unchanged because the Check-ins form panel (`ClientFormPanel`) is a
+  deliberate dismissible drawer. Plan cards and per-plan targets stay with
+  the separate Nutrition tab ticket.
+- **PER-169 buttons:** base `.btn` is now the canvas neutral outline
+  (transparent, 1px rgba(255,255,255,.16), ink); `.v` (violet) and `.dang`
+  clear the border. Cyan has no coach class any more. The 14 bare `btn sm`
+  call sites are now `btn ghost sm`, except the two destructive confirms
+  (Resources library "Delete", client Resources "Remove"), which are now
+  `btn dang sm` like every other coach delete confirm. `.mkt .btn` overrides
+  border/background, so the global rule doesn't change marketing buttons.
+- **PER-169 rows:** `.row .tx` sets `align-items: flex-start; text-align:
+  left` (the `.lk` button class was centring the name/subline column), and
+  caps `.n`/`.s` at 100% so ellipsis still works. Inline `textAlign` hacks
+  removed from the meal-plan library, Nutrition and Programme detail rows.
+- **PER-169 glow:** the `.persistence-coach` radial glow is a
+  `0 0 / 100% 900px no-repeat` layer (canvas frame 1280×900) instead of a
+  percentage of the growing root.
+- **Tests:** new `coach/__tests__/designFixes.test.tsx` injects the real
+  `coach.css` (custom properties resolved, since jsdom can't) and checks:
+  the Nutrition panel and its ancestors are in flow, nothing on the tab is
+  fixed, the three-column order after the tab strip; `.btn` variants'
+  computed colours; a source scan that no coach `.tsx` uses a variant-less
+  `btn`; Workouts / Programme detail / Resources buttons; row alignment on
+  the three list types; the glow rule. Note: vitest stubs CSS imports (even
+  `?raw`) to "", so the test reads the file from disk; jsdom's UA
+  `button { text-align: center }` outranks author rules, so text-align is
+  read from the sheet.
+- **Checks:** web vitest 2544 tests (one `isolation.test.tsx` timing failure
+  under full-suite load, passes alone), typecheck, oxlint (0 errors),
+  prettier, build.
+- **Unverified:** staging browser check.
 
 ### 2026-12-02 — Snap AI: one tap from the camera button to Take photo / Choose from library ([PER-165](https://linear.app/evans-software-solutions/issue/PER-165); branch `claude/per-165-snap-one-tap`)
 

@@ -453,7 +453,11 @@ function AddWorkoutDialog(
       </div>
       <div className="footer-bar" style={{ justifyContent: "space-between" }}>
         <span className="sub">Not in your library yet?</span>
-        <button type="button" className="btn sm" onClick={p.onCreateWorkout}>
+        <button
+          type="button"
+          className="btn ghost sm"
+          onClick={p.onCreateWorkout}
+        >
           <IconPlus size={16} />
           Create a workout
         </button>
