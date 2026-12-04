@@ -168,6 +168,13 @@ export {
   Video as IconVideo,
 } from "lucide-react-native";
 
+// PER-190 (canvas C3b, C10n): the client Overview's Goals quick action and
+// the first week's "So far" form row.
+export {
+  Flag as IconFlag,
+  UserPlus as IconUserPlus,
+} from "lucide-react-native";
+
 // ────────────────────────────────────────────────────────────
 // Defaults (STORY-008 AC 8.4 + 8.5)
 // ────────────────────────────────────────────────────────────

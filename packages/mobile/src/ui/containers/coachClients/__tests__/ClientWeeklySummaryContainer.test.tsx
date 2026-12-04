@@ -141,11 +141,30 @@ describe("ClientWeeklySummaryContainer", () => {
         LOAD,
       ),
     ).toBeTruthy();
-    expect(r.getByText("21–27 Oct · week 6 of 12")).toBeTruthy();
+    expect(r.getByText("AI weekly summary · 21–27 Oct")).toBeTruthy();
     expect(api.weeklySummaryCalls).toEqual([CLIENT]);
     // The phone keeps the read, stamped with when it was read.
     const saved = storage.getCachedCoachClientWeeklySummary(COACH, CLIENT);
     expect(saved?.headline).toBe(READY.headline);
+  });
+
+  it("PER-190: 'Ask Sam' opens the thread through onAsk", async () => {
+    const { adapters, api } = makeAdapters();
+    api.weeklySummaries.set(CLIENT, READY);
+    const onAsk = jest.fn();
+    const r = renderIn(
+      adapters,
+      <ClientWeeklySummaryContainer
+        clientId={CLIENT}
+        clientName="Sam Patel"
+        place="overview"
+        onAsk={onAsk}
+      />,
+    );
+    fireEvent.press(
+      await r.findByTestId("section-ai-summary-ask-button", {}, LOAD),
+    );
+    expect(onAsk).toHaveBeenCalledTimes(1);
   });
 
   it("the first week shows its date", async () => {

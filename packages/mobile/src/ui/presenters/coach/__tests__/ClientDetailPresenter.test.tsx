@@ -1,5 +1,5 @@
 import { fireEvent } from "@testing-library/react-native";
-import { ScrollView, Text } from "react-native";
+import { ScrollView, StyleSheet, Text } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
   ClientDetailPresenter,
@@ -8,6 +8,11 @@ import {
 } from "../ClientDetailPresenter";
 import type { ClientDetail } from "@/domain/models/clientDetail";
 import type { ActiveProgramme } from "@/domain/models/progress";
+import type { Last7Days } from "@/domain/models/adherence";
+import type {
+  PlanLineView,
+  WeightView,
+} from "@/domain/services/coachClientOverview.service";
 
 const PROGRAMME: ActiveProgramme = {
   assignmentId: "a-1",
@@ -120,529 +125,72 @@ function fullDetail(over: Partial<ClientDetail> = {}): ClientDetail {
   };
 }
 
+const PLAN: PlanLineView = {
+  name: "Hypertrophy 8wk",
+  sub: "Week 2 of 8 · + Mobility",
+  count: 2,
+};
+
+const WEIGHT: WeightView = {
+  heading: "Weight · 78.2 kg, −0.8",
+  spark: {
+    path: "M4.0 60.0 L358.0 11.0",
+    last: { x: 358, y: 11 },
+    targetY: 30,
+    targetLabel: "Target 80",
+    from: "1 Jul",
+    to: "8 Jul",
+    label: "Weight from 79 kg on 1 Jul to 78.2 kg on 8 Jul, target 80 kg",
+  },
+};
+
+const CALORIES: NonNullable<Last7Days["calories"]> = {
+  from: "2026-07-02",
+  to: "2026-07-08",
+  daysOnTarget: 1,
+  daysCounted: 2,
+  daysNotLogged: 1,
+  perDay: [
+    { date: "2026-07-06", kcal: 2400, targetKcal: 2400, result: "on" },
+    { date: "2026-07-07", kcal: 1700, targetKcal: 2400, result: "under" },
+    { date: "2026-07-08", kcal: null, targetKcal: 2400, result: "notLogged" },
+  ],
+};
+
 function render(over: Partial<ClientDetailProps> = {}) {
   const props: ClientDetailProps = {
-    detail: fullDetail(),
+    detail: fullDetail({
+      last7Days: { training: null, calories: CALORIES },
+    }),
     clientName: "Marcus Reid",
-    bodyTrend: {
-      weight: { current: 78.2, delta: -0.8, series: [79, 78.2], unit: "kg" },
-      bodyFat: { current: 20.4, delta: -0.6, series: [21, 20.4] },
-    },
     activeProgramme: PROGRAMME,
-    assignments: [],
+    planLine: PLAN,
+    weight: WEIGHT,
     isLoading: false,
     isRefreshing: false,
     error: null,
     onRefresh: jest.fn(),
     onBack: jest.fn(),
-    onLogWeight: jest.fn(),
-    onManageHabits: jest.fn(),
     onAssignWorkout: jest.fn(),
     onEditTargets: jest.fn(),
     onAssignGoal: jest.fn(),
     onSendBrief: jest.fn(),
-    onSwapWorkout: jest.fn(),
-    onStartSession: jest.fn(),
-    onEditGoal: jest.fn(),
-    onOpenProgramme: jest.fn(),
     onAssignProgramme: jest.fn(),
-    onAddNote: jest.fn(),
-    onEditNote: jest.fn(),
     onRemoveClient: jest.fn(),
     ...over,
   };
   return { props, ...renderWithTheme(<ClientDetailPresenter {...props} />) };
 }
 
-const EMPTY_TREND: ClientDetailProps["bodyTrend"] = {
-  weight: { current: null, delta: 0, series: [], unit: "kg" },
-  bodyFat: { current: null, delta: 0, series: [] },
-};
-
-describe("ClientDetailPresenter — loader / error", () => {
-  it("shows the loader when loading with no data", () => {
-    const { getByTestId } = render({ detail: null, isLoading: true });
-    expect(getByTestId("client-detail-loader")).toBeTruthy();
-  });
-
-  it("shows the error state when errored with no data", () => {
-    const { getByTestId, props } = render({
-      detail: null,
-      isLoading: false,
-      error: { kind: "api", code: "server", message: "boom" },
-    });
-    const errorState = getByTestId("client-detail-error-state");
-    expect(errorState).toBeTruthy();
-    fireEvent(errorState, "layout");
-    expect(props.onRefresh).toBeDefined();
-  });
-});
-
-describe("ClientDetailPresenter — header", () => {
-  it("renders name, meta (age · height · programme), and pills", () => {
-    const { getByTestId, getByText } = render();
-    expect(getByTestId("client-detail-name")).toBeTruthy();
-    expect(getByText("Marcus Reid")).toBeTruthy();
-    expect(getByText("Age 32 · 178 cm · Hypertrophy 8wk")).toBeTruthy();
-    expect(getByTestId("client-detail-week-pill")).toBeTruthy();
-    // 5 planned − 4 completed = 1 missed.
-    expect(getByTestId("client-detail-missed-pill")).toBeTruthy();
-  });
-
-  it("hides null meta segments", () => {
-    const detail = fullDetail();
-    detail.client.ageYears = null;
-    detail.client.heightCm = null;
-    const { getByTestId, getAllByText } = render({
-      detail,
-      activeProgramme: PROGRAMME,
-    });
-    // Meta shows only the programme (age/height dropped); the name also
-    // appears in the LiveSessionCTA + ProgrammeCard, so assert via the meta
-    // node's text directly.
-    expect(
-      (getByTestId("client-detail-meta").children as string[]).join(""),
-    ).toBe("Hypertrophy 8wk");
-    expect(getAllByText("Hypertrophy 8wk").length).toBeGreaterThanOrEqual(1);
-  });
-
-  it("fires onBack", () => {
-    const { getByTestId, props } = render();
-    fireEvent.press(getByTestId("client-detail-back"));
-    expect(props.onBack).toHaveBeenCalledTimes(1);
-  });
-
-  // Spec 25 coach↔client offboarding AC-4.1 — the "More" kebab was dead
-  // (no onPress) before this slice; the container owns the confirm +
-  // mutation, this presenter just needs to fire the callback on tap.
-  it("fires onRemoveClient from the More kebab", () => {
-    const { getByTestId, props } = render();
-    fireEvent.press(getByTestId("client-detail-more"));
-    expect(props.onRemoveClient).toHaveBeenCalledTimes(1);
-  });
-
-  // PER-144 part 2: the C4c header calendar button, only when wired.
-  it("shows the Schedule button only when it can open the sheet", () => {
-    const onSchedule = jest.fn();
-    const { getByTestId } = render({ onSchedule });
-    fireEvent.press(getByTestId("client-detail-schedule"));
-    expect(onSchedule).toHaveBeenCalledTimes(1);
-    expect(render().queryByTestId("client-detail-schedule")).toBeNull();
-  });
-});
-
-describe("ClientDetailPresenter — LiveSessionCTA (display-only)", () => {
-  it("shows the current programme + week when a programme is active", () => {
-    const { getByTestId, getByText } = render();
-    expect(getByTestId("client-detail-live-session-workout")).toBeTruthy();
-    expect(getByText("Week 2 of 8")).toBeTruthy();
-  });
-
-  it("shows the empty state when no programme", () => {
-    const { getByTestId } = render({ activeProgramme: null });
-    expect(getByTestId("client-detail-live-session-empty")).toBeTruthy();
-  });
-});
-
-describe("ClientDetailPresenter — QuickActionsRow", () => {
-  it("wires Assign / Macros / Goals / Brief (Schedule hidden)", () => {
-    const { getByTestId, queryByTestId, props } = render();
-    fireEvent.press(getByTestId("quick-action-assign"));
-    fireEvent.press(getByTestId("quick-action-macros"));
-    fireEvent.press(getByTestId("quick-action-goals"));
-    fireEvent.press(getByTestId("quick-action-brief"));
-    expect(props.onAssignWorkout).toHaveBeenCalled();
-    expect(props.onEditTargets).toHaveBeenCalled();
-    expect(props.onAssignGoal).toHaveBeenCalled();
-    expect(props.onSendBrief).toHaveBeenCalled();
-    expect(queryByTestId("quick-action-schedule")).toBeNull();
-    // Create-and-assign was removed (Workout Authoring v2 revision) — no
-    // fourth quick action remains for it.
-    expect(queryByTestId("quick-action-create-assign")).toBeNull();
-  });
-});
-
-describe("ClientDetailPresenter — UpcomingSessionsCard (M18)", () => {
-  const ASSIGNMENTS = [
-    {
-      assignmentId: "wa-1",
-      workoutId: "w-1",
-      name: "Push Day",
-      estimatedDurationMinutes: 45,
-      dueDate: "2026-07-12",
-      status: "assigned" as const,
-      isProgrammeOccurrence: true,
-      occurrenceIndex: 2,
-      isSwapped: true,
-    },
-  ];
-
-  it("is absent when there are no open assignments", () => {
-    const { queryByTestId } = render({ assignments: [] });
-    expect(queryByTestId("client-detail-upcoming-sessions")).toBeNull();
-  });
-
-  it("renders a row per assignment with a swapped pill + wires Swap", () => {
-    const { getByTestId, props } = render({ assignments: ASSIGNMENTS });
-    expect(getByTestId("client-detail-upcoming-sessions")).toBeTruthy();
-    expect(getByTestId("upcoming-session-wa-1")).toBeTruthy();
-    expect(getByTestId("upcoming-swapped-wa-1")).toBeTruthy();
-    fireEvent.press(getByTestId("upcoming-swap-wa-1"));
-    expect(props.onSwapWorkout).toHaveBeenCalledWith(ASSIGNMENTS[0]);
-  });
-
-  it("wires the per-row Start action (M18 Start-live)", () => {
-    const { getByTestId, props } = render({ assignments: ASSIGNMENTS });
-    fireEvent.press(getByTestId("upcoming-start-wa-1"));
-    expect(props.onStartSession).toHaveBeenCalledWith(ASSIGNMENTS[0]);
-  });
-});
-
-describe("ClientDetailPresenter — GoalCard", () => {
-  it("renders the goal with coach attribution + edit pencil when assignedByCoach", () => {
-    const { getByTestId, getByText, props } = render();
-    expect(getByText("Add 4 kg lean mass")).toBeTruthy();
-    expect(getByTestId("client-detail-goal-attribution")).toBeTruthy();
-    fireEvent.press(getByTestId("client-detail-goal-edit"));
-    expect(props.onEditGoal).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows the goal's start / now / target in the coach's lb preference (PER-98)", () => {
-    const { getByText, queryByText } = render({ weightUnit: "lb" });
-    // 76.1 / 78.2 / 80 kg.
-    expect(getByText("167.8 lb")).toBeTruthy();
-    expect(getByText("172.4 lb")).toBeTruthy();
-    expect(getByText("176.4 lb")).toBeTruthy();
-    expect(queryByText("80 kg")).toBeNull();
-  });
-
-  it("shows the goal in kg by default", () => {
-    const { getByText } = render();
-    expect(getByText("76.1 kg")).toBeTruthy();
-    expect(getByText("80 kg")).toBeTruthy();
-  });
-
-  it("hides the edit pencil + attribution for a self-set goal", () => {
-    const detail = fullDetail();
-    detail.goal = { ...detail.goal!, assignedByCoach: false };
-    const { queryByTestId } = render({ detail });
-    expect(queryByTestId("client-detail-goal-edit")).toBeNull();
-    expect(queryByTestId("client-detail-goal-attribution")).toBeNull();
-  });
-
-  it("is hidden entirely when there is no goal", () => {
-    const { queryByTestId } = render({ detail: fullDetail({ goal: null }) });
-    expect(queryByTestId("client-detail-goal")).toBeNull();
-  });
-});
-
-describe("ClientDetailPresenter — Body trend (kept from #146)", () => {
-  it("renders the trend + Log-weight CTA", () => {
-    const { getByTestId, props } = render();
-    expect(getByTestId("client-detail-body-trend")).toBeTruthy();
-    fireEvent.press(getByTestId("client-detail-log-weight"));
-    expect(props.onLogWeight).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows the empty hint when no measurements", () => {
-    const { getByTestId } = render({ bodyTrend: EMPTY_TREND });
-    expect(getByTestId("client-detail-body-empty")).toBeTruthy();
-  });
-});
-
-describe("ClientDetailPresenter — TargetsCard", () => {
-  it("renders the calorie target; 'Edit all' edits the habit set", () => {
-    const { getByTestId, getByText, props } = render();
-    expect(getByTestId("client-detail-targets")).toBeTruthy();
-    expect(getByText("2400")).toBeTruthy();
-    // "Edit all" aligns to the habit set (habits ARE the client's targets).
-    fireEvent.press(getByTestId("client-detail-targets-edit"));
-    expect(props.onManageHabits).toHaveBeenCalledTimes(1);
-  });
-
-  it("tapping the calorie row opens the calorie-target editor", () => {
-    const { getByTestId, props } = render();
-    fireEvent.press(getByTestId("client-detail-target-calories"));
-    expect(props.onEditTargets).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows '—' for calories when no target set", () => {
-    const { getByTestId } = render({
-      detail: fullDetail({ calorieHit: null }),
-    });
-    expect(getByTestId("client-detail-target-calories")).toBeTruthy();
-  });
-
-  it("renders the client's habits as their daily targets", () => {
-    const { getByTestId, getByText } = render({
-      detail: fullDetail({
-        habits: {
-          collectionStreak: 3,
-          collectionSatisfied: false,
-          habits: [
-            {
-              goalId: "h-water",
-              label: "Water",
-              category: "water",
-              met: true,
-              pct: 1,
-              targetValue: 2,
-              unit: "l",
-            },
-            {
-              goalId: "h-steps",
-              label: "Steps",
-              category: "steps",
-              met: false,
-              pct: 0.6,
-              targetValue: 8000,
-              unit: "steps",
-            },
-          ],
-        },
-      }),
-    });
-    expect(getByTestId("client-detail-target-habit-h-water")).toBeTruthy();
-    expect(getByTestId("client-detail-target-habit-h-steps")).toBeTruthy();
-    // A not-yet-met habit shows its progress %.
-    expect(getByText("60%")).toBeTruthy();
-    // Target values are displayed alongside the label.
-    expect(getByText("8000 steps")).toBeTruthy();
-    expect(getByText("2 l")).toBeTruthy();
-  });
-
-  it("shows the empty-habits hint when no habits are configured", () => {
-    const { getByTestId } = render({
-      detail: fullDetail({ habits: null }),
-    });
-    expect(getByTestId("client-detail-targets-empty")).toBeTruthy();
-  });
-});
-
-describe("ClientDetailPresenter — no blended adherence (PER-171)", () => {
-  /** Every rendered string, so a stray blended figure can't hide anywhere. */
-  function allText(node: unknown, out: string[] = []): string[] {
-    if (typeof node === "string") out.push(node);
-    else if (Array.isArray(node)) node.forEach((n) => allText(n, out));
-    else if (node && typeof node === "object") {
-      allText((node as { children?: unknown }).children, out);
-    }
-    return out;
+/** Every rendered string, so a stray figure can't hide anywhere. */
+function allText(node: unknown, out: string[] = []): string[] {
+  if (typeof node === "string") out.push(node);
+  else if (Array.isArray(node)) node.forEach((n) => allText(n, out));
+  else if (node && typeof node === "object") {
+    allText((node as { children?: unknown }).children, out);
   }
-
-  it("the payload's blended score (64% At risk) shows nowhere on Overview", () => {
-    // fullDetail() carries adherence.overall 64 / band atRisk and the old
-    // per-category rows: none of it may reach the screen.
-    const { toJSON, queryByTestId, queryByText } = render();
-    expect(queryByTestId("client-detail-adherence")).toBeNull();
-    expect(queryByTestId("client-detail-adherence-overall")).toBeNull();
-    expect(queryByText("Adherence")).toBeNull();
-    expect(queryByText("At risk")).toBeNull();
-    expect(queryByText("Workouts completed")).toBeNull();
-    const text = allText(toJSON()).join(" ");
-    expect(text).not.toMatch(/64\s*%/);
-    expect(text).not.toMatch(/76\s*%/);
-  });
-
-  it("whatever the band, no blended card or label renders", () => {
-    for (const band of [
-      "stellar",
-      "strong",
-      "wobbling",
-      "atRisk",
-      "crisis",
-    ] as const) {
-      const { toJSON, queryByText, unmount } = render({
-        detail: fullDetail({
-          adherence: { overall: 86, band, categories: [] },
-        }),
-      });
-      expect(queryByText(/^(Stellar|Strong|Wobbling|Crisis)$/)).toBeNull();
-      expect(allText(toJSON()).join(" ")).not.toMatch(/86\s*%/);
-      unmount();
-    }
-  });
-
-  it("the This week band slot (PER-127) is where adherence lives", () => {
-    const { getByTestId } = render();
-    expect(getByTestId("slot-this-week")).toBeTruthy();
-  });
-});
-
-describe("ClientDetailPresenter — ProgrammeCard + habits entry", () => {
-  it("renders the programme card + assign-workout when a programme is active", () => {
-    const { getByTestId, props } = render();
-    expect(getByTestId("client-detail-programme-card")).toBeTruthy();
-    fireEvent.press(getByTestId("client-detail-programme-card-pressable"));
-    expect(props.onOpenProgramme).toHaveBeenCalledTimes(1);
-  });
-
-  it("shows assign CTAs when no programme", () => {
-    const { getByTestId, props } = render({ activeProgramme: null });
-    fireEvent.press(getByTestId("client-detail-assign-programme"));
-    expect(props.onAssignProgramme).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe("ClientDetailPresenter — CoachNotesCard", () => {
-  it("renders the notes list + an ENABLED add button that fires onAddNote", () => {
-    const { getByTestId, props } = render();
-    expect(getByTestId("client-detail-note-n-1")).toBeTruthy();
-    const add = getByTestId("client-detail-notes-add");
-    expect(add.props.accessibilityState).toMatchObject({ disabled: false });
-    fireEvent.press(add);
-    expect(props.onAddNote).toHaveBeenCalledTimes(1);
-  });
-
-  it("tapping a note fires onEditNote with that note", () => {
-    const { getByTestId, props } = render();
-    fireEvent.press(getByTestId("client-detail-note-n-1"));
-    expect(props.onEditNote).toHaveBeenCalledTimes(1);
-    expect(props.onEditNote).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "n-1" }),
-    );
-  });
-
-  it("shows the empty state with no notes", () => {
-    const { getByTestId } = render({ detail: fullDetail({ notes: [] }) });
-    expect(getByTestId("client-detail-notes-empty")).toBeTruthy();
-  });
-});
-
-describe("ClientDetailPresenter — helper edge cases", () => {
-  it("falls back to route-param initials before the aggregate lands", () => {
-    const { getByTestId } = render({ detail: null, clientName: "Sky" });
-    // Loader shows when isLoading — but here isLoading=false + detail=null,
-    // so the header renders with the fallback name.
-    expect(getByTestId("client-detail-name")).toBeTruthy();
-  });
-
-  it("handles NaN note dates without crashing", () => {
-    const detail = fullDetail({
-      notes: [
-        {
-          id: "n-bad",
-          noteType: "general",
-          title: "Kept",
-          content: "body",
-          createdAt: "not-a-date",
-        },
-      ],
-    });
-    const { getByTestId } = render({ detail });
-    expect(getByTestId("client-detail-note-n-bad")).toBeTruthy();
-  });
-
-  it("renders a single-word client name (initials fallback path)", () => {
-    const { getByText } = render({ detail: null, clientName: "Cher" });
-    expect(getByText("Cher")).toBeTruthy();
-  });
-
-  // QA-15 (device-QA batch, BRIEF-7): an empty name (onboarding hasn't set
-  // one yet) must fall back to "New client", not render blank.
-  it("falls back to 'New client' when the aggregate's name is empty", () => {
-    const detail = fullDetail();
-    detail.client.name = "";
-    const { getByText } = render({ detail, clientName: "" });
-    expect(getByText("New client")).toBeTruthy();
-  });
-
-  it("hides the missed pill when planned == completed (missed 0)", () => {
-    const detail = fullDetail({
-      thisWeek: {
-        workoutsCompleted: 5,
-        workoutsPlanned: 5,
-        volumeKg: 14200,
-        prs: 1,
-        checkIns: 6,
-      },
-    });
-    const { queryByTestId } = render({ detail });
-    expect(queryByTestId("client-detail-missed-pill")).toBeNull();
-  });
-
-  it("hides the missed + week pills entirely when there's no programme / plan", () => {
-    const detail = fullDetail({
-      thisWeek: {
-        workoutsCompleted: 2,
-        workoutsPlanned: null,
-        volumeKg: null,
-        prs: 0,
-        checkIns: null,
-      },
-    });
-    const { queryByTestId } = render({ detail, activeProgramme: null });
-    expect(queryByTestId("client-detail-missed-pill")).toBeNull();
-    expect(queryByTestId("client-detail-week-pill")).toBeNull();
-  });
-
-  it("renders a goal weight axis with a null unit (defaults to kg) + no pct bar", () => {
-    const detail = fullDetail({
-      goal: {
-        id: "g-2",
-        title: "Maintain",
-        unit: null,
-        targetDate: null,
-        assignedByCoach: false,
-        weight: { startKg: null, nowKg: null, targetKg: null },
-        pct: null,
-      },
-    });
-    const { getByTestId, queryByTestId } = render({ detail });
-    expect(getByTestId("client-detail-goal-title")).toBeTruthy();
-    // pct null → no progress bar.
-    expect(queryByTestId("client-detail-goal-bar")).toBeNull();
-  });
-
-  it("a goal in a non-kg unit shows its numbers as they are", () => {
-    const detail = fullDetail({
-      goal: {
-        id: "g-3",
-        title: "Waist",
-        unit: "cm",
-        targetDate: null,
-        assignedByCoach: false,
-        weight: { startKg: 90, nowKg: 86, targetKg: 80 },
-        pct: 0.4,
-      },
-    });
-    const { getByText } = render({ detail });
-    expect(getByText("86 cm")).toBeTruthy();
-    expect(getByText("80 cm")).toBeTruthy();
-  });
-
-  it("a blank stored name falls back to the roster name, then 'New client'", () => {
-    const blank = fullDetail();
-    blank.client = { ...blank.client, name: "", initials: "" };
-    const named = render({ detail: blank, clientName: "Sam Patel" });
-    expect(named.getByTestId("client-detail-name").props.children).toBe(
-      "Sam Patel",
-    );
-    expect(named.getByText("SP")).toBeTruthy();
-    named.unmount();
-    const nameless = render({ detail: blank, clientName: "" });
-    expect(nameless.getByTestId("client-detail-name").props.children).toBe(
-      "New client",
-    );
-    expect(nameless.getByText("?")).toBeTruthy();
-  });
-
-  it("initialsOf: two names, one name, none", () => {
-    expect(initialsOf("Marcus Reid")).toBe("MR");
-    expect(initialsOf("Cher")).toBe("CH");
-    expect(initialsOf("   ")).toBe("?");
-  });
-
-  it("hides the header week pill + shows 'Week 2' in the CTA when totalWeeks is null", () => {
-    const { queryByTestId, getByText } = render({
-      activeProgramme: { ...PROGRAMME, totalWeeks: null },
-    });
-    // Week pill needs both week + totalWeeks; hidden here.
-    expect(queryByTestId("client-detail-week-pill")).toBeNull();
-    // LiveSessionCTA falls back to "Week N" without the total.
-    expect(getByText("Week 2")).toBeTruthy();
-  });
-});
+  return out;
+}
 
 /** testIDs in render order (depth-first over the rendered tree). */
 function testIdsInOrder(node: unknown, out: string[] = []): string[] {
@@ -656,119 +204,449 @@ function testIdsInOrder(node: unknown, out: string[] = []): string[] {
   return out;
 }
 
-describe("ClientDetailPresenter — C3 Overview frame (PER-151)", () => {
+describe("ClientDetailPresenter — loader / error", () => {
+  it("shows the loader when loading with no data", () => {
+    const { getByTestId } = render({ detail: null, isLoading: true });
+    expect(getByTestId("client-detail-loader")).toBeTruthy();
+  });
+
+  it("shows the error state when errored with no data", () => {
+    const { getByTestId } = render({
+      detail: null,
+      isLoading: false,
+      error: { kind: "api", code: "server", message: "boom" },
+    });
+    expect(getByTestId("client-detail-error-state")).toBeTruthy();
+  });
+});
+
+describe("ClientDetailPresenter — header", () => {
+  it("renders name, meta (age · height · programme), and pills", () => {
+    const { getByTestId, getByText } = render();
+    expect(getByText("Marcus Reid")).toBeTruthy();
+    expect(getByText("Age 32 · 178 cm · Hypertrophy 8wk")).toBeTruthy();
+    expect(getByTestId("client-detail-week-pill")).toBeTruthy();
+    // 5 planned − 4 completed = 1 missed.
+    expect(getByTestId("client-detail-missed-pill")).toBeTruthy();
+  });
+
+  it("hides null meta segments", () => {
+    const detail = fullDetail();
+    detail.client.ageYears = null;
+    detail.client.heightCm = null;
+    const { getByTestId } = render({ detail });
+    expect(
+      (getByTestId("client-detail-meta").children as string[]).join(""),
+    ).toBe("Hypertrophy 8wk");
+  });
+
+  it("fires onBack and onRemoveClient", () => {
+    const { getByTestId, props } = render();
+    fireEvent.press(getByTestId("client-detail-back"));
+    fireEvent.press(getByTestId("client-detail-more"));
+    expect(props.onBack).toHaveBeenCalledTimes(1);
+    expect(props.onRemoveClient).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the Schedule button only when it can open the sheet", () => {
+    const onSchedule = jest.fn();
+    const { getByTestId } = render({ onSchedule });
+    fireEvent.press(getByTestId("client-detail-schedule"));
+    expect(onSchedule).toHaveBeenCalledTimes(1);
+    expect(render().queryByTestId("client-detail-schedule")).toBeNull();
+  });
+
+  it("hides the week pill when totalWeeks is null", () => {
+    const { queryByTestId } = render({
+      activeProgramme: { ...PROGRAMME, totalWeeks: null },
+    });
+    expect(queryByTestId("client-detail-week-pill")).toBeNull();
+  });
+
+  it("hides the missed pill at 0 missed and with no plan", () => {
+    const done = fullDetail({
+      thisWeek: {
+        workoutsCompleted: 5,
+        workoutsPlanned: 5,
+        volumeKg: 14200,
+        prs: 1,
+        checkIns: 6,
+      },
+    });
+    expect(
+      render({ detail: done }).queryByTestId("client-detail-missed-pill"),
+    ).toBeNull();
+    const noPlan = fullDetail({
+      thisWeek: {
+        workoutsCompleted: 2,
+        workoutsPlanned: null,
+        volumeKg: null,
+        prs: 0,
+        checkIns: null,
+      },
+    });
+    const r = render({ detail: noPlan, activeProgramme: null });
+    expect(r.queryByTestId("client-detail-missed-pill")).toBeNull();
+    expect(r.queryByTestId("client-detail-week-pill")).toBeNull();
+  });
+
+  it("falls back to the roster name, then 'New client'", () => {
+    const blank = fullDetail();
+    blank.client = { ...blank.client, name: "", initials: "" };
+    const named = render({ detail: blank, clientName: "Sam Patel" });
+    expect(named.getByTestId("client-detail-name").props.children).toBe(
+      "Sam Patel",
+    );
+    expect(named.getByText("SP")).toBeTruthy();
+    named.unmount();
+    const nameless = render({ detail: blank, clientName: "" });
+    expect(nameless.getByText("New client")).toBeTruthy();
+    expect(nameless.getByText("?")).toBeTruthy();
+    nameless.unmount();
+    const single = render({ detail: null, clientName: "Cher" });
+    expect(single.getByText("Cher")).toBeTruthy();
+  });
+
+  it("initialsOf: two names, one name, none", () => {
+    expect(initialsOf("Marcus Reid")).toBe("MR");
+    expect(initialsOf("Cher")).toBe("CH");
+    expect(initialsOf("   ")).toBe("?");
+  });
+});
+
+describe("ClientDetailPresenter — C3b plan line (PER-190)", () => {
+  it("shows the live programme, its week and other plans, with 'N plans'", () => {
+    const onOpenTab = jest.fn();
+    const { getByTestId, getByText } = render({ onOpenTab });
+    expect(getByTestId("client-plan-line-name").props.children).toBe(
+      "Hypertrophy 8wk",
+    );
+    expect(getByText("Week 2 of 8 · + Mobility")).toBeTruthy();
+    expect(getByText("2 plans")).toBeTruthy();
+    fireEvent.press(getByTestId("client-plan-line-plans"));
+    expect(onOpenTab).toHaveBeenCalledWith("training");
+  });
+
+  it("with no programme, the pill assigns one", () => {
+    const { getByTestId, queryByTestId, getByText, props } = render({
+      activeProgramme: null,
+      planLine: { name: null, sub: "No programme yet", count: 0 },
+    });
+    expect(queryByTestId("client-plan-line-name")).toBeNull();
+    expect(getByText("No programme yet")).toBeTruthy();
+    expect(getByText("Assign plan")).toBeTruthy();
+    fireEvent.press(getByTestId("client-plan-line-assign"));
+    expect(props.onAssignProgramme).toHaveBeenCalledTimes(1);
+  });
+
+  it("'1 plan' for a single programme; nothing happens without a tab handler", () => {
+    const { getByText, getByTestId } = render({
+      planLine: { ...PLAN, count: 1 },
+    });
+    expect(getByText("1 plan")).toBeTruthy();
+    fireEvent.press(getByTestId("client-plan-line-plans"));
+  });
+});
+
+describe("ClientDetailPresenter — C3b quick actions (PER-190)", () => {
+  it("wires Assign / Macros / Goals / Brief", () => {
+    const { getByTestId, props } = render();
+    fireEvent.press(getByTestId("quick-action-assign"));
+    fireEvent.press(getByTestId("quick-action-macros"));
+    fireEvent.press(getByTestId("quick-action-goals"));
+    fireEvent.press(getByTestId("quick-action-brief"));
+    expect(props.onAssignWorkout).toHaveBeenCalled();
+    expect(props.onEditTargets).toHaveBeenCalled();
+    expect(props.onAssignGoal).toHaveBeenCalled();
+    expect(props.onSendBrief).toHaveBeenCalled();
+  });
+
+  it("each action has its own icon colour (cyan, gold, violet, ember)", () => {
+    const { getByTestId } = render();
+    const colours = ["assign", "macros", "goals", "brief"].map((k) => {
+      const svg = getByTestId(`quick-action-${k}-tile`).findAll(
+        (n) => typeof n.props.stroke === "string",
+      )[0];
+      return String(svg?.props.stroke).toUpperCase();
+    });
+    expect(colours).toEqual(["#22D3EE", "#F5C518", "#A78BFA", "#FB923C"]);
+  });
+
+  it("tiles are the canvas 48pt, radius 14, label beside the icon", () => {
+    const { getByTestId } = render();
+    const tile = getByTestId("quick-action-goals-tile");
+    expect(StyleSheet.flatten(tile.props.style)).toMatchObject({
+      height: 48,
+      borderTopLeftRadius: 14,
+      flexDirection: "row",
+    });
+  });
+});
+
+describe("ClientDetailPresenter — C3b/C3c Overview order (PER-190)", () => {
   const SECTIONS = [
-    "client-detail-live-session",
+    "client-plan-line",
     "client-detail-quick-actions",
     "slot-this-week",
     "slot-ai-summary",
     "slot-last-7-days",
     "slot-muscles",
-    "client-detail-programme",
-    "client-detail-goal",
-    "client-detail-body",
-    "client-detail-targets",
+    "section-nutrition",
+    "section-weight",
     "slot-check-in",
     "slot-photos",
-    "client-detail-notes",
   ];
 
-  it("lays the Overview out in the canvas order, with today's data in place", () => {
-    const { toJSON, getByText } = render();
+  it("lays the Overview out in the canvas order", () => {
+    const { toJSON } = render();
     const ids = testIdsInOrder(toJSON()).filter((id) => SECTIONS.includes(id));
     expect(ids).toEqual(SECTIONS);
-    expect(
-      getByText("In development (PER-127). Not in this build yet."),
-    ).toBeTruthy();
-    expect(
-      getByText("In development (PER-128). Not in this build yet."),
-    ).toBeTruthy();
-    expect(
-      getByText("In development (PER-142). Not in this build yet."),
-    ).toBeTruthy();
-    // Existing data still shows (goal, notes).
-    expect(getByText("Add 4 kg lean mass")).toBeTruthy();
-    expect(
-      getByText("Knee felt off Tuesday — swap heavy squat for leg press."),
-    ).toBeTruthy();
   });
 
-  it("filled slots replace their placeholders, the AI summary included", () => {
-    const { getByText, queryByTestId } = render({
-      overviewSlots: {
-        thisWeek: <Text>band from PER-127</Text>,
-        aiSummary: <Text>grid from PER-128</Text>,
-        lastSevenDays: <Text>week strip</Text>,
-        muscles: <Text>map from PER-142</Text>,
-        checkIn: <Text>latest check-in</Text>,
-        photos: <Text>latest photos</Text>,
-      },
-    });
-    for (const t of [
-      "band from PER-127",
-      "grid from PER-128",
-      "week strip",
-      "map from PER-142",
-      "latest check-in",
-      "latest photos",
-    ]) {
-      expect(getByText(t)).toBeTruthy();
-    }
+  it("the old cards are gone", () => {
+    const { queryByTestId, queryByText } = render();
     for (const id of [
-      "slot-this-week",
-      "slot-ai-summary",
-      "slot-last-7-days",
-      "slot-muscles",
-      "slot-check-in",
-      "slot-photos",
+      "client-detail-live-session",
+      "client-detail-programme",
+      "client-detail-assign-workout",
+      "client-detail-upcoming-sessions",
+      "client-detail-goal",
+      "client-detail-body",
+      "client-detail-log-weight",
+      "client-detail-targets",
+      "client-detail-notes",
     ]) {
       expect(queryByTestId(id)).toBeNull();
     }
+    expect(queryByText("Current programme")).toBeNull();
+    expect(queryByText("Training plan")).toBeNull();
+    expect(queryByText("Private")).toBeNull();
   });
 
-  it("the check-in and photos sections link to their tabs", () => {
-    const onOpenTab = jest.fn();
-    const { getByTestId } = render({ onOpenTab });
-    fireEvent.press(getByTestId("slot-check-in-link"));
-    expect(onOpenTab).toHaveBeenLastCalledWith("check-ins");
-    fireEvent.press(getByTestId("slot-photos-link"));
-    expect(onOpenTab).toHaveBeenLastCalledWith("photos");
+  it("filled slots replace their placeholders", () => {
+    const { getByText, queryByTestId } = render({
+      overviewSlots: {
+        thisWeek: <Text>band</Text>,
+        aiSummary: <Text>grid</Text>,
+        lastSevenDays: <Text>week strip</Text>,
+        muscles: <Text>map</Text>,
+        checkIn: <Text>check-in</Text>,
+        photos: <Text>photos</Text>,
+        soFar: <Text>so far</Text>,
+      },
+    });
+    for (const t of ["band", "grid", "week strip", "map", "check-in", "photos"])
+      expect(getByText(t)).toBeTruthy();
+    // So far is the first week's only.
+    expect(queryByTestId("slot-ai-summary")).toBeNull();
+    expect(() => getByText("so far")).toThrow();
   });
 
-  it("a section link scrolls the page back to the top", () => {
-    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
-    try {
-      const { getByTestId } = render({ onOpenTab: jest.fn() });
-      // Other scrollers on the page settle on mount; only the press counts.
-      scrollTo.mockClear();
-      fireEvent.press(getByTestId("slot-check-in-link"));
-      expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
-      scrollTo.mockClear();
-      fireEvent.press(getByTestId("slot-photos-link"));
-      expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
-    } finally {
-      scrollTo.mockRestore();
-    }
-  });
-
-  it("without a tab handler the sections have no link", () => {
-    const { queryByTestId } = render();
-    expect(queryByTestId("slot-check-in-link")).toBeNull();
-    expect(queryByTestId("slot-photos-link")).toBeNull();
-  });
-
-  it("with no slots filled, the frame shows each placeholder", () => {
-    const { getByTestId } = render();
-    expect(getByTestId("client-overview")).toBeTruthy();
-    expect(getByTestId("slot-muscles")).toBeTruthy();
-    expect(getByTestId("slot-ai-summary")).toBeTruthy();
-  });
-
-  it("another tab's body replaces the Overview frame", () => {
+  it("another tab's body replaces the Overview", () => {
     const { queryByTestId, getByText } = render({
       tabBody: <Text>training tab</Text>,
     });
     expect(getByText("training tab")).toBeTruthy();
     expect(queryByTestId("client-overview")).toBeNull();
+  });
+});
+
+describe("ClientDetailPresenter — first week (C10n, PER-190)", () => {
+  it("shows This week, the summary and So far; no week sections or rows", () => {
+    const { getByText, queryByTestId, getByTestId } = render({
+      firstWeek: true,
+      overviewSlots: {
+        aiSummary: <Text>first-week line</Text>,
+        lastSevenDays: <Text>week strip</Text>,
+        soFar: <Text>so far list</Text>,
+      },
+    });
+    expect(getByTestId("slot-this-week")).toBeTruthy();
+    expect(getByText("first-week line")).toBeTruthy();
+    expect(getByText("so far list")).toBeTruthy();
+    expect(() => getByText("week strip")).toThrow();
+    for (const id of [
+      "slot-muscles",
+      "section-nutrition",
+      "section-weight",
+      "slot-check-in",
+      "slot-photos",
+    ])
+      expect(queryByTestId(id)).toBeNull();
+  });
+});
+
+describe("ClientDetailPresenter — Nutrition row (C3c, PER-190)", () => {
+  it("heads with calories on target only and draws a bar per logged day", () => {
+    const onOpenTab = jest.fn();
+    const { getByTestId, queryByTestId } = render({ onOpenTab });
+    expect(getByTestId("section-nutrition-title").props.children).toBe(
+      "Nutrition · 1 of 2 days on target",
+    );
+    expect(getByTestId("nutrition-bar-2026-07-06-on")).toBeTruthy();
+    expect(getByTestId("nutrition-bar-2026-07-07-off")).toBeTruthy();
+    // Not logged: no bar.
+    expect(queryByTestId("nutrition-bar-2026-07-08-none")).toBeNull();
+    expect(
+      getByTestId("section-nutrition-chart").props.accessibilityLabel,
+    ).toContain("Tue, 1,700 of 2,400 kcal, under");
+    fireEvent.press(getByTestId("section-nutrition-link"));
+    expect(onOpenTab).toHaveBeenCalledWith("nutrition");
+  });
+
+  it("says when calories aren't tracked, or nothing was logged", () => {
+    const untracked = render({
+      detail: fullDetail({ last7Days: { training: null, calories: null } }),
+    });
+    expect(
+      untracked.getByText("Calories aren't tracked for Marcus."),
+    ).toBeTruthy();
+    untracked.unmount();
+    const none = render({
+      detail: fullDetail({
+        last7Days: {
+          training: null,
+          calories: { ...CALORIES, daysCounted: 0, perDay: [] },
+        },
+      }),
+    });
+    expect(none.getByTestId("section-nutrition-title").props.children).toBe(
+      "Nutrition",
+    );
+    expect(
+      none.getByText("No calories from Marcus in the last 7 days."),
+    ).toBeTruthy();
+  });
+});
+
+describe("ClientDetailPresenter — Weight row (C3c, PER-190)", () => {
+  it("heads with the weigh-in and change, draws the line and dashed target", () => {
+    const onOpenTab = jest.fn();
+    const { getByTestId } = render({ onOpenTab });
+    expect(getByTestId("section-weight-title").props.children).toBe(
+      "Weight · 78.2 kg, −0.8",
+    );
+    expect(getByTestId("section-weight-target")).toBeTruthy();
+    const chart = allText(getByTestId("section-weight-chart").children);
+    expect(chart).toEqual(
+      expect.arrayContaining(["Target 80", "1 Jul", "8 Jul"]),
+    );
+    fireEvent.press(getByTestId("section-weight-link"));
+    expect(onOpenTab).toHaveBeenCalledWith("body");
+  });
+
+  it("no goal weight: no target line", () => {
+    const { queryByTestId } = render({
+      weight: {
+        ...WEIGHT,
+        spark: { ...WEIGHT.spark!, targetY: null, targetLabel: null },
+      },
+    });
+    expect(queryByTestId("section-weight-target")).toBeNull();
+  });
+
+  it("no weigh-ins, or just one, says so", () => {
+    const none = render({ weight: { heading: "Weight", spark: null } });
+    expect(
+      none.getByText("No weigh-ins from Marcus in the last 30 days."),
+    ).toBeTruthy();
+    none.unmount();
+    const one = render({ weight: { heading: "Weight · 78 kg", spark: null } });
+    expect(
+      one.getByText(
+        "One weigh-in so far. The line shows from Marcus's second.",
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe("ClientDetailPresenter — actions that keep a way in (PER-190)", () => {
+  const NOTE = {
+    id: "n-1",
+    noteType: "general",
+    title: "Knee",
+    content: "Left knee sore on deep squats.",
+    createdAt: "2026-07-01T09:00:00Z",
+  };
+
+  it("the Weight row's Log logs a weigh-in", () => {
+    const onLogWeight = jest.fn();
+    const { getByTestId } = render({ onLogWeight });
+    const log = getByTestId("section-weight-log");
+    expect(log.props.accessibilityLabel).toBe("Log a weigh-in for Marcus");
+    fireEvent.press(log);
+    expect(onLogWeight).toHaveBeenCalledTimes(1);
+  });
+
+  it("no Log without the action", () => {
+    expect(render().queryByTestId("section-weight-log")).toBeNull();
+  });
+
+  it("the Notes row comes last: Add, and the latest note opens to edit", () => {
+    const onAddNote = jest.fn();
+    const onEditNote = jest.fn();
+    const { getByTestId, getByText, toJSON } = render({
+      detail: fullDetail({ notes: [NOTE, { ...NOTE, id: "n-0" }] }),
+      onAddNote,
+      onEditNote,
+    });
+    const ids = testIdsInOrder(toJSON()).filter((id) =>
+      ["slot-photos", "section-notes"].includes(id),
+    );
+    expect(ids).toEqual(["slot-photos", "section-notes"]);
+    expect(getByTestId("section-notes-title").props.children).toBe("Notes · 2");
+    expect(getByText("1 older note")).toBeTruthy();
+    fireEvent.press(getByTestId("section-notes-link"));
+    expect(onAddNote).toHaveBeenCalledTimes(1);
+    fireEvent.press(getByTestId("section-notes-n-1"));
+    expect(onEditNote).toHaveBeenCalledWith(NOTE);
+  });
+
+  it("the Notes row stays in the client's first week", () => {
+    const { getByTestId } = render({
+      detail: fullDetail({ notes: [] }),
+      firstWeek: true,
+      onAddNote: jest.fn(),
+      onEditNote: jest.fn(),
+    });
+    expect(getByTestId("section-notes-empty").props.children).toBe(
+      "No notes yet. Only you can see them.",
+    );
+    expect(getByTestId("section-notes-title").props.children).toBe("Notes");
+  });
+
+  it("no detail yet: the Notes row is empty", () => {
+    const { getByTestId } = render({
+      detail: null,
+      clientName: "Marcus Reid",
+      onAddNote: jest.fn(),
+      onEditNote: jest.fn(),
+    });
+    expect(getByTestId("section-notes-empty")).toBeTruthy();
+  });
+});
+
+describe("ClientDetailPresenter — links scroll to the top", () => {
+  it("a row link scrolls the page back to the top", () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    try {
+      const { getByTestId } = render({ onOpenTab: jest.fn() });
+      scrollTo.mockClear();
+      fireEvent.press(getByTestId("section-weight-link"));
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+    } finally {
+      scrollTo.mockRestore();
+    }
+  });
+});
+
+describe("ClientDetailPresenter — no blended adherence (PER-171)", () => {
+  it("the payload's blended score (64% At risk) shows nowhere on Overview", () => {
+    const { toJSON, queryByText } = render();
+    expect(queryByText("Adherence")).toBeNull();
+    expect(queryByText("At risk")).toBeNull();
+    const text = allText(toJSON()).join(" ");
+    expect(text).not.toMatch(/64\s*%/);
+    expect(text).not.toMatch(/76\s*%/);
   });
 });

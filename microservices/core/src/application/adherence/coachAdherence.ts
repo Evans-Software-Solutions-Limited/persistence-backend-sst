@@ -7,7 +7,9 @@ import {
   adherenceByArea,
   computeAdherence,
   practiceAdherence,
+  trainingOnTrack,
   type AdherenceByArea,
+  type AreaOnTrack,
   type AdherenceReport,
   type CalorieAdherence,
   type PracticeAdherence,
@@ -98,4 +100,21 @@ export function last7Days(report: AdherenceReport): Last7Days {
     forms: null,
     expected: [],
   };
+}
+
+/**
+ * PER-223: the Today strip's practice adherence and the This week panel's
+ * Training on track, from one set of 7-day reports over every active client.
+ */
+export async function todayAdherence(
+  trainerId: string,
+  now: Date = new Date(),
+): Promise<{ strip: PracticeAdherence; training?: AreaOnTrack }> {
+  const reports = [
+    ...(await trainerReports(trainerId, undefined, now)).values(),
+  ];
+  const training = trainingOnTrack(reports);
+  return training
+    ? { strip: practiceAdherence(reports), training }
+    : { strip: practiceAdherence(reports) };
 }

@@ -29,6 +29,8 @@ export type ClientProgrammesPresenterProps = {
   onAssignProgramme: () => void;
   onAssignWorkout: () => void;
   onStartSession: (workoutId: string) => void;
+  /** PER-190: swap a single workout for another (the swap sheet). */
+  onSwap?: (assignment: CoachClientAssignment) => void;
   onRetry: () => void;
 };
 
@@ -80,12 +82,14 @@ function WorkoutRow({
   meta,
   next,
   onStart,
+  onSwap,
   testID,
 }: {
   name: string;
   meta: string;
   next: boolean;
   onStart: () => void;
+  onSwap?: () => void;
   testID: string;
 }) {
   return (
@@ -121,6 +125,24 @@ function WorkoutRow({
           </Text>
         ) : null}
       </View>
+      {onSwap ? (
+        <Pressable
+          onPress={onSwap}
+          accessibilityRole="button"
+          accessibilityLabel={`Swap ${name}`}
+          hitSlop={12}
+          testID={`${testID}-swap`}
+        >
+          <Text
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={13}
+            color="$accentTrainer"
+          >
+            Swap
+          </Text>
+        </Pressable>
+      ) : null}
       <Btn
         variant="soft"
         tone="trainer"
@@ -202,6 +224,7 @@ export function ClientProgrammesPresenter({
   onAssignProgramme,
   onAssignWorkout,
   onStartSession,
+  onSwap,
   onRetry,
 }: ClientProgrammesPresenterProps) {
   return (
@@ -291,6 +314,7 @@ export function ClientProgrammesPresenter({
               meta={singleWorkoutMeta(a)}
               next={false}
               onStart={() => onStartSession(a.workoutId)}
+              onSwap={onSwap ? () => onSwap(a) : undefined}
               testID={`client-single-${a.assignmentId}`}
             />
           ))

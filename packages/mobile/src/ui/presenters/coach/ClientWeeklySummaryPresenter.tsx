@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { IconClock, IconMessage, iconDefaults } from "@/ui/components/icons";
+import {
+  IconClock,
+  IconMessage,
+  IconSparkles,
+  iconDefaults,
+} from "@/ui/components/icons";
 import {
   STATUS_WORDS,
   type SummaryLineView,
@@ -9,19 +14,21 @@ import {
 } from "@/domain/services/coachWeeklySummary.service";
 import type { WeeklySummaryStatus } from "@/domain/models/coachWeeklySummary";
 import { SectionShell } from "@/ui/presenters/coach/ClientSectionsPresenters";
+import { ActPill } from "@/ui/presenters/coach/ClientOverviewRowsPresenter";
 
 /**
  * PER-128: the coach's AI weekly summary on iPhone. Pure.
  *
- * - `overview` (C3 Overview slot): the C10m / C10n section, "AI weekly
- *   summary" with "Updated 3h ago", then "21–27 Oct · week 6 of 12", the
- *   headline, one line per area with its dot (C3b grid) and "Worth a
- *   check-in:".
+ * - `overview` (C3 Overview slot): PER-190 (C3b) the violet sparkle
+ *   eyebrow "AI weekly summary · 21–27 Oct" with "Updated 3h ago", the
+ *   headline, one line per area with its dot and "Worth a check-in:" with
+ *   "Ask Sam", which opens the message thread. In the client's first week,
+ *   the C10n section: when the first summary comes.
  * - `row` (C8c expanded client row): the violet-tinted box with the headline
  *   and the compact area lines.
  *
  * No Generate or Regenerate button: the server makes the summary when the
- * client is read (Brad, 29 Nov).
+ * client is read (Brad, 29 Nov; PER-156, cost control), though C3b draws one.
  */
 
 export type WeeklySummaryPlace = "overview" | "row";
@@ -37,6 +44,8 @@ export function ClientWeeklySummaryPresenter(p: {
   view: WeeklySummaryView;
   clientFirst: string;
   onRetry: () => void;
+  /** PER-190: "Ask Sam" on the Overview opens the message thread. */
+  onAsk?: () => void;
 }) {
   const id = p.place === "row" ? "row-ai-summary" : "ai-summary";
   const body = <Body {...p} id={id} />;
@@ -57,12 +66,33 @@ export function ClientWeeklySummaryPresenter(p: {
     );
   }
   const v = p.view;
+  // C10n: the first week keeps the plain section title.
+  if (v.kind === "firstWeek")
+    return (
+      <SectionShell id={id} title="AI weekly summary">
+        {body}
+      </SectionShell>
+    );
+  const range = v.kind === "ready" ? v.range : null;
   return (
-    <SectionShell
-      id={id}
-      title="AI weekly summary"
-      badge={
-        v.kind === "ready" && v.updated ? (
+    <View gap={10} testID={`section-${id}`}>
+      <View flexDirection="row" alignItems="center" gap={8}>
+        <IconSparkles {...iconDefaults({ size: 16 })} color="#A78BFA" />
+        <Text
+          flex={1}
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={11}
+          lineHeight={14}
+          letterSpacing={2.6}
+          textTransform="uppercase"
+          color="$accentTrainer"
+          accessibilityRole="header"
+          testID={`section-${id}-title`}
+        >
+          {range ? `AI weekly summary · ${range}` : "AI weekly summary"}
+        </Text>
+        {v.kind === "ready" && v.updated ? (
           <Text
             fontFamily="$body"
             fontSize={11}
@@ -71,11 +101,10 @@ export function ClientWeeklySummaryPresenter(p: {
           >
             {v.updated}
           </Text>
-        ) : undefined
-      }
-    >
+        ) : null}
+      </View>
       {body}
-    </SectionShell>
+    </View>
   );
 }
 
@@ -99,6 +128,7 @@ function Body(p: {
   view: WeeklySummaryView;
   clientFirst: string;
   onRetry: () => void;
+  onAsk?: () => void;
 }) {
   const v = p.view;
   const t = (s: string) => `section-${p.id}-${s}`;
@@ -144,10 +174,13 @@ function Body(p: {
             lineHeight={19}
             color="$text2"
           >
-            {"First week, too early to say."}
+            {p.place === "overview"
+              ? `No summary in ${p.clientFirst}'s first week. The first one comes after a full week`
+              : "First week, too early to say."}
+            {p.place === "overview" && !v.firstOn ? "." : null}
             {v.firstOn ? (
               <>
-                {" The first one comes on "}
+                {p.place === "overview" ? ", on " : " The first one comes on "}
                 <Text fontWeight="600" color="$text">
                   {v.firstOn}
                 </Text>
@@ -194,7 +227,12 @@ function Body(p: {
       return p.place === "row" ? (
         <RowSummary view={v} clientFirst={p.clientFirst} id={p.id} />
       ) : (
-        <OverviewSummary view={v} clientFirst={p.clientFirst} id={p.id} />
+        <OverviewSummary
+          view={v}
+          clientFirst={p.clientFirst}
+          id={p.id}
+          onAsk={p.onAsk}
+        />
       );
   }
 }
@@ -208,23 +246,16 @@ function OfflineLine(p: { at: string | null; id: string }) {
   );
 }
 
-/** C3b / C10m: meta line, headline, the area grid and "Worth a check-in". */
-function OverviewSummary(p: { view: Ready; clientFirst: string; id: string }) {
+/** C3b: headline, the area grid, "Worth a check-in" and "Ask Sam". */
+function OverviewSummary(p: {
+  view: Ready;
+  clientFirst: string;
+  id: string;
+  onAsk?: () => void;
+}) {
   const v = p.view;
-  const meta = [v.range, v.week].filter(Boolean).join(" · ");
   return (
     <View gap={10} testID={`section-${p.id}-ready`}>
-      {meta ? (
-        <Text
-          fontFamily="$body"
-          fontSize={12}
-          color="$text3"
-          marginTop={-6}
-          testID={`section-${p.id}-meta`}
-        >
-          {meta}
-        </Text>
-      ) : null}
       <OfflineLine at={v.offlineAsOf} id={p.id} />
       <Text
         fontFamily="$body"
@@ -267,6 +298,19 @@ function OverviewSummary(p: { view: Ready; clientFirst: string; id: string }) {
           >
             <Text color="$accentTrainer">Worth a check-in:</Text> {v.ask}
           </Text>
+        </View>
+      ) : null}
+      {v.ask && p.onAsk ? (
+        <View flexDirection="row">
+          <ActPill
+            label={`Ask ${p.clientFirst}`}
+            icon={
+              <IconMessage {...iconDefaults({ size: 14 })} color="#C4B5FD" />
+            }
+            onPress={p.onAsk}
+            accessibilityLabel={`Ask ${p.clientFirst}: open your messages`}
+            testID={`section-${p.id}-ask-button`}
+          />
         </View>
       ) : null}
     </View>

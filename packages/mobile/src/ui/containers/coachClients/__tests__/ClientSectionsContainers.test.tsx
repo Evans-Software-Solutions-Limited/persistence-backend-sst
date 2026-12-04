@@ -282,6 +282,59 @@ describe("useOverviewSectionSlots", () => {
   });
 });
 
+describe("useOverviewSectionSlots — So far (PER-190, C10n)", () => {
+  function SoFar(p: { onOpenTab: (t: string) => void }) {
+    const slots = useOverviewSectionSlots({
+      clientId: CLIENT,
+      clientName: "Sam Patel",
+      weightUnit: "kg",
+      onOpenTab: p.onOpenTab,
+    });
+    return <View>{slots.soFar as ReactNode}</View>;
+  }
+
+  it("lists the forms sent and the workouts done, oldest first", async () => {
+    const { adapters, api } = makeAdapters();
+    api.coachTrainingWeeks.set(CLIENT, WEEK);
+    api.coachFormResponses[CLIENT] = [
+      response("r1", "2026-10-20T10:00:00.000Z", 4),
+    ];
+    const onOpenTab = jest.fn();
+    const r = renderIn(adapters, <SoFar onOpenTab={onOpenTab} />);
+    expect(r.getByTestId("section-so-far-loading")).toBeTruthy();
+    expect(await r.findByTestId("so-far-form-r1")).toBeTruthy();
+    expect(r.getByText("Lower A")).toBeTruthy();
+    expect(r.getByText("Wed · 61 min")).toBeTruthy();
+    expect(r.getByText(/^Done .* · Energy 4\/5/)).toBeTruthy();
+    const order = ["so-far-form-r1", "so-far-workout-s2"].map((id) =>
+      JSON.stringify(r.toJSON()).indexOf(`"${id}"`),
+    );
+    expect(order[0]).toBeLessThan(order[1]!);
+    fireEvent.press(r.getByTestId("so-far-form-r1"));
+    expect(onOpenTab).toHaveBeenLastCalledWith("check-ins");
+    fireEvent.press(r.getByTestId("so-far-workout-s2"));
+    expect(onOpenTab).toHaveBeenLastCalledWith("training");
+  });
+
+  it("with check-ins off, only workouts; nothing yet says so", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheCoachClientSettings(
+      COACH,
+      CLIENT,
+      settings({ checkIns: false }),
+    );
+    api.clientSettings[CLIENT] = settings({ checkIns: false });
+    api.coachTrainingWeeks.set(CLIENT, {
+      ...WEEK,
+      sessions: [],
+      days: [],
+      totals: { workouts: 0, durationSeconds: 0, volumeKg: 0, sets: 0 },
+    });
+    const r = renderIn(adapters, <SoFar onOpenTab={jest.fn()} />);
+    expect(await r.findByText("Nothing from Sam yet.")).toBeTruthy();
+  });
+});
+
 describe("a refusal (coaching ended)", () => {
   const ENDED: ApiError = {
     ...SERVER,

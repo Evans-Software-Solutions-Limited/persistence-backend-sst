@@ -12,6 +12,7 @@ import {
   type ChatMessage,
 } from "./chatModel";
 import { useChat } from "./ChatProvider";
+import { ClientWeekPanelContainer } from "./ClientWeekPanel";
 import { ThreadPane } from "./ThreadPane";
 
 export type InboxFilter = "all" | "unread";
@@ -60,8 +61,9 @@ export function SharedPanel({
 
 /**
  * Messages (C6a, PER-136): the inbox (search, All / Unread), the open
- * thread, and the client alongside with what's been shared. A thread whose
- * coaching ended stays, read-only (C9d).
+ * thread, and the client alongside: their week (PER-224), then what's been
+ * shared. A thread whose coaching ended stays, read-only (C9d), without the
+ * week.
  */
 export function MessagesPage() {
   const { channelId } = useParams();
@@ -230,6 +232,9 @@ export function MessagesPage() {
             <ThreadPane key={open.channelId} channel={open} />
           </section>
           <aside className="chat-side" aria-label="Alongside">
+            {open.state === "active" && client?.status === "active" && (
+              <ClientWeekPanelContainer key={client.id} client={client} />
+            )}
             <SharedPanel
               title="Shared in this chat"
               messages={chat.messages[open.channelId] ?? []}
