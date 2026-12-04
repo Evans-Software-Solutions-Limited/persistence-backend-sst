@@ -115,6 +115,8 @@ export interface SendEmailInput {
   text: string;
   html?: string;
   replyTo?: string;
+  /** Cuts the request off (coach emails: a 10 s limit per send, PER-201). */
+  signal?: AbortSignal;
 }
 
 /**
@@ -143,6 +145,7 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
       ...(input.html ? { html: input.html } : {}),
       ...(input.replyTo ? { reply_to: input.replyTo } : {}),
     }),
+    ...(input.signal ? { signal: input.signal } : {}),
   });
 
   if (!res.ok) {

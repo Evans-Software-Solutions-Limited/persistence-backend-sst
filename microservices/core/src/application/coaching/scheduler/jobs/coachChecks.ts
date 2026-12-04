@@ -50,7 +50,7 @@ const BEHIND_EVERY_MS = 7 * DAY_MS;
 export const inviteExpiryJob: SchedulerJob = {
   name: "invite_expiry",
   cadence: "tick",
-  async run({ now, dispatcher }) {
+  async run({ now, dispatcher, deadline }) {
     const db = getDb();
     const events: string[] = [];
     let checked = 0;
@@ -115,7 +115,7 @@ export const inviteExpiryJob: SchedulerJob = {
       }
       if (rows.length < PAGE_SIZES.expiredInvites) break;
     }
-    await deliverCoachEvents(events, dispatcher);
+    await deliverCoachEvents(events, dispatcher, { deadline });
     return { checked, events: events.length };
   },
 };
@@ -130,7 +130,7 @@ export const SEQUENCE_ENDING_REMAINING = 2;
 export const programmeEndingJob: SchedulerJob = {
   name: "programme_ending",
   cadence: "daily",
-  async run({ now, dispatcher }) {
+  async run({ now, dispatcher, deadline }) {
     const db = getDb();
     const today = now.toISOString().slice(0, 10);
     const events: string[] = [];
@@ -206,7 +206,7 @@ export const programmeEndingJob: SchedulerJob = {
       if (rows.length < PAGE_SIZES.endingProgrammes) break;
     }
     checked += await announceSequenceEndings(db, now, events);
-    await deliverCoachEvents(events, dispatcher);
+    await deliverCoachEvents(events, dispatcher, { deadline });
     return { checked, events: events.length };
   },
 };
@@ -313,7 +313,7 @@ export function asOfEndOfYesterday(input: AdherenceInput): AdherenceInput {
 export const trainingBehindJob: SchedulerJob = {
   name: "training_behind",
   cadence: "daily",
-  async run({ now, dispatcher }) {
+  async run({ now, dispatcher, deadline }) {
     const db = getDb();
     const repo = new AdherenceRepository();
     const events: string[] = [];
@@ -399,7 +399,7 @@ export const trainingBehindJob: SchedulerJob = {
       if (trainers.length < PAGE_SIZES.behindTrainers) break;
       after = trainers[trainers.length - 1]!.trainerId;
     }
-    await deliverCoachEvents(events, dispatcher);
+    await deliverCoachEvents(events, dispatcher, { deadline });
     return { trainers: seen, behind, events: events.length };
   },
 };

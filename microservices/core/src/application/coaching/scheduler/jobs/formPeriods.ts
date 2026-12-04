@@ -201,7 +201,7 @@ async function missEarlier(
 export const formPeriodsJob: SchedulerJob = {
   name: "form_periods",
   cadence: "tick",
-  async run({ now, dispatcher }) {
+  async run({ now, dispatcher, deadline }) {
     const db = getDb();
     let sent = 0;
     let missed = 0;
@@ -307,7 +307,7 @@ export const formPeriodsJob: SchedulerJob = {
       if (schedules.length < PAGE_SIZES.formRules) break;
       after = schedules[schedules.length - 1]!.id;
     }
-    await deliverCoachEvents(events, dispatcher);
+    await deliverCoachEvents(events, dispatcher, { deadline });
     return { schedules: seen, sent, missed };
   },
 };

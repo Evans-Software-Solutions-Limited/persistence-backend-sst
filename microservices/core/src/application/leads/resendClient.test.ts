@@ -232,6 +232,23 @@ describe("sendEmail", () => {
     });
   });
 
+  it("passes an abort signal to fetch, and never sends it in the body (PER-201)", async () => {
+    const fetchMock = vi.fn(
+      () => new Response(JSON.stringify({ id: "e1" }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const signal = AbortSignal.timeout(10_000);
+
+    await sendEmail({ to: "a@b.com", subject: "s", text: "t", signal });
+
+    const [, init] = fetchMock.mock.calls[0] as unknown as [
+      string,
+      RequestInit,
+    ];
+    expect(init.signal).toBe(signal);
+    expect(JSON.parse(init.body as string)).not.toHaveProperty("signal");
+  });
+
   it("throws on a non-2xx response", async () => {
     vi.stubGlobal(
       "fetch",

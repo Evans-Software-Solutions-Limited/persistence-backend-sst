@@ -272,17 +272,24 @@ async function pushToCoach(
 /**
  * Push events that are `pending`: each is claimed (`pending` → `sent`) first,
  * so two callers never push the same event. Then emails those still marked
- * `emailPending` (PER-201, claimed the same way). Best-effort and never
- * throws. Returns the pushes sent.
+ * `emailPending` (PER-201, claimed the same way). A scheduler job passes its
+ * run's `deadline`, so throttled emails stop before the Lambda does
+ * (Inspector Brad #622); what's left stays pending for the sweep.
+ * Best-effort and never throws. Returns the pushes sent.
  */
 export async function deliverCoachEvents(
   eventIds: string[],
   dispatcher: NotificationDispatcher = new NotificationDispatcher(),
-  mailer?: Parameters<typeof deliverCoachEmails>[1],
+  email: {
+    deadline?: number;
+    mailer?: Parameters<typeof deliverCoachEmails>[1];
+  } = {},
 ): Promise<number> {
   if (eventIds.length === 0) return 0;
   const pushed = await pushPending(eventIds, dispatcher);
-  await deliverCoachEmails(eventIds, mailer);
+  await deliverCoachEmails(eventIds, email.mailer, {
+    deadline: email.deadline,
+  });
   return pushed;
 }
 

@@ -35,7 +35,7 @@ export const EMAIL_SWEEP_BUDGET_MS = 60_000;
 export const coachPushesJob: SchedulerJob = {
   name: "coach_pushes",
   cadence: "tick",
-  async run({ now, dispatcher }) {
+  async run({ now, dispatcher, deadline }) {
     const db = getDb();
     const pending = await db
       .select({ id: coachEvents.id, trainerId: coachEvents.trainerId })
@@ -75,11 +75,12 @@ export const coachPushesJob: SchedulerJob = {
     const pushed = await deliverCoachEvents(
       pending.filter((p) => !quiet.get(p.trainerId)).map((p) => p.id),
       dispatcher,
+      { deadline },
     );
     // PER-201: emails a writer never delivered (or written where no email
     // could go out). Quiet hours don't hold emails. Throttled sends get a
-    // fixed slice of this 300s tick (Inspector Brad #622); what doesn't fit
-    // stays pending for the next one.
+    // fixed slice of the tick, and never pass the run's deadline (Inspector
+    // Brad #622); what doesn't fit stays pending for the next one.
     const emailed = emailAvailable()
       ? await deliverCoachEmails(
           await pendingEmailIds(
@@ -87,7 +88,12 @@ export const coachPushesJob: SchedulerJob = {
             MAX_EVENTS,
           ),
           undefined,
-          { deadline: Date.now() + EMAIL_SWEEP_BUDGET_MS },
+          {
+            deadline: Math.min(
+              Date.now() + EMAIL_SWEEP_BUDGET_MS,
+              deadline ?? Number.POSITIVE_INFINITY,
+            ),
+          },
         )
       : 0;
 

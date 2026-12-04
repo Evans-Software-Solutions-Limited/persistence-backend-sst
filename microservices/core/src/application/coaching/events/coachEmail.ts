@@ -120,7 +120,15 @@ export interface EmailDeliveryOptions {
   deadline?: number;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /** How long one send may take before it is abandoned and retried. */
+  sendTimeoutMs?: number;
 }
+
+/** One send's limit (Inspector Brad #622). */
+export const EMAIL_SEND_TIMEOUT_MS = 10_000;
+
+/** Refusals about the whole account (bad key, unverified domain). */
+const ACCOUNT_WIDE = new Set([401, 403]);
 
 /** The HTTP status in `sendEmail`'s error ("Resend send-email failed: 429 …"). */
 function statusOf(err: unknown): number | null {
@@ -159,9 +167,11 @@ async function giveUp(id: string, attempts: number): Promise<void> {
  * Email the events in `eventIds` that still have `emailPending` (Inspector
  * Brad #622). They are claimed `EMAIL_CHUNK` at a time, so a crash or a
  * timeout can only strand one chunk, and sent one by one with a pause
- * between sends. A send refused with 429 or 5xx (or no answer) is put back
- * pending with `emailAttempts` counted, up to `EMAIL_MAX_ATTEMPTS`; a 429
- * also puts back the rest of its chunk and stops the run. Past the deadline
+ * between sends, each cut off after `EMAIL_SEND_TIMEOUT_MS`. A 5xx or no
+ * answer is put back pending with `emailAttempts` counted, up to
+ * `EMAIL_MAX_ATTEMPTS`. A 429 (rate limit) or a 401/403 (the account is
+ * refused) counts nothing: the event and the rest of its chunk are put back
+ * and the run stops. Past the deadline
  * nothing new is claimed or sent: the rest is left for the next sweep. A
  * sent email is never put back. Never throws. Returns emails sent.
  */
@@ -176,6 +186,7 @@ export async function deliverCoachEmails(
   const sleep =
     options.sleep ??
     ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
+  const sendTimeoutMs = options.sendTimeoutMs ?? EMAIL_SEND_TIMEOUT_MS;
   const outOfTime = () =>
     options.deadline !== undefined && now() >= options.deadline;
   let sent = 0;
@@ -212,28 +223,42 @@ export async function deliverCoachEmails(
         first = false;
         const name = (e.clientId && names.get(e.clientId)) || "Your client";
         try {
+          // A stalled call is cut off and takes the "no answer" retry path.
           await mailer({
             to: address,
             ...coachEmail(e.kind, name, publicPayload(e.payload)),
+            signal: AbortSignal.timeout(sendTimeoutMs),
           });
           sent += 1;
         } catch (err) {
           const status = statusOf(err);
+          if (status !== null && ACCOUNT_WIDE.has(status)) {
+            // The key or the sending domain is refused: every send would
+            // fail. Nothing is counted against the events; all wait for the
+            // next sweep (Inspector Brad #622).
+            console.error(
+              `[coach-events] email account refused (${status}): check the Resend key and the sending domain. Coach emails are held.`,
+            );
+            await putBack(claimed.slice(i).map((r) => r.id));
+            return sent;
+          }
           const prior = Number(e.payload[EMAIL_ATTEMPTS] ?? 0) || 0;
-          const attempts = prior + 1;
+          // Being rate limited says nothing about this email: not counted.
+          const attempts = status === 429 ? prior : prior + 1;
           console.warn(
             `[coach-events] email failed for ${e.id} (attempt ${attempts}):`,
             err,
           );
+          if (status === 429) {
+            // Rate limited: this one and the rest wait for the next sweep.
+            await putBack([e.id], prior > 0 ? prior : undefined);
+            await putBack(claimed.slice(i + 1).map((r) => r.id));
+            return sent;
+          }
           if (retryable(status) && attempts < EMAIL_MAX_ATTEMPTS) {
             await putBack([e.id], attempts);
           } else {
             await giveUp(e.id, attempts);
-          }
-          if (status === 429) {
-            // Rate limited: leave the rest for the next sweep.
-            await putBack(claimed.slice(i + 1).map((r) => r.id));
-            return sent;
           }
         }
       }

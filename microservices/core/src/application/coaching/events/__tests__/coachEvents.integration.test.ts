@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
-import { and, eq, is, SQL } from "drizzle-orm";
+import { and, eq, inArray, is, SQL } from "drizzle-orm";
 import {
   afterAll,
   afterEach,
@@ -120,6 +120,7 @@ import {
 import { decodeCursor } from "../feedRepository";
 import { pushText } from "../kinds";
 import {
+  RUN_BUDGET_MS,
   defaultContext,
   runCoachScheduler,
   tickKey,
@@ -3263,10 +3264,9 @@ describe("PER-201: coach email delivery survives rate limits and timeouts", () =
     // Stopped at the 429: nothing more was tried.
     expect(mailer).toHaveBeenCalledTimes(2);
     expect(await payloadOf(ids[0]!)).not.toHaveProperty("emailPending");
-    expect(await payloadOf(ids[1]!)).toMatchObject({
-      emailPending: true,
-      emailAttempts: 1,
-    });
+    // A 429 isn't counted against the email (Inspector Brad #622).
+    expect(await payloadOf(ids[1]!)).toMatchObject({ emailPending: true });
+    expect(await payloadOf(ids[1]!)).not.toHaveProperty("emailAttempts");
     for (const id of ids.slice(2)) {
       const p = await payloadOf(id);
       expect(p).toMatchObject({ emailPending: true });
@@ -3355,5 +3355,169 @@ describe("PER-201: coach email delivery survives rate limits and timeouts", () =
     await deliverCoachEmails([bad!], refused, noWait);
     await deliverCoachEmails([bad!], refused, noWait);
     expect(refused).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ─── Inspector Brad #622 round 3: run deadline, 429/401/403, send timeout ───
+
+describe("PER-201: email delivery inside the scheduler run", () => {
+  beforeEach(async () => {
+    emails.list = [];
+    process.env.RESEND_API_KEY = "re_test";
+    await db
+      .update(schema.profiles)
+      .set({ email: "ellie@example.com" })
+      .where(eq(schema.profiles.id, COACH_A));
+  });
+  afterEach(() => {
+    delete process.env.RESEND_API_KEY;
+  });
+
+  const payloadOf = async (id: string) =>
+    (
+      await db
+        .select({ payload: schema.coachEvents.payload })
+        .from(schema.coachEvents)
+        .where(eq(schema.coachEvents.id, id))
+    )[0]!.payload;
+
+  async function flagged(
+    n: number,
+    kind = "form_completed",
+  ): Promise<string[]> {
+    await http("PUT", "/trainers/me/notification-settings", COACH_A, {
+      channels: { [kind]: "email" },
+    });
+    const rel = await relationshipId(COACH_A, ATHLETE_C);
+    const ids: string[] = [];
+    for (let i = 0; i < n; i++) {
+      ids.push(
+        (await recordCoachEvent(realDb(), {
+          trainerId: COACH_A,
+          clientId: ATHLETE_C,
+          relationshipId: rel,
+          kind: kind as "form_completed",
+          payload: { formTitle: `Form ${i}` },
+          dedupeKey: `per201:r3:${kind}:${i}`,
+        }))!,
+      );
+    }
+    return ids;
+  }
+
+  const noWait = { sleep: async () => {} };
+  const failed = (status: number) =>
+    new Error(`Resend send-email failed: ${status} Error`);
+
+  it("the default context sets one run deadline, short of the Lambda's 300s", () => {
+    const before = Date.now();
+    const c = defaultContext();
+    expect(c.deadline).toBeGreaterThanOrEqual(before + RUN_BUDGET_MS);
+    expect(c.deadline! - before).toBeLessThan(300_000);
+  });
+
+  it("a scheduler job's emails stop at the run deadline and stay pending", async () => {
+    await http("PUT", "/trainers/me/notification-settings", COACH_A, {
+      channels: { training_behind: "email" },
+    });
+    await setAlertMode(COACH_A, ATHLETE_C, "default", {
+      trackTraining: true,
+      sessionsPerWeek: 3,
+    });
+    const out = await trainingBehindJob.run({
+      ...ctx(new Date("2026-11-24T09:00:00Z")),
+      deadline: Date.now() - 1,
+    });
+    expect(out.events).toBe(1);
+    expect(emails.list).toHaveLength(0);
+    const [row] = (await eventsOf(COACH_A)).filter(
+      (e) => e.kind === "training_behind",
+    );
+    expect(row!.payload).toMatchObject({ emailPending: true });
+  });
+
+  it("the sweep keeps to the run deadline, even inside its own budget", async () => {
+    const ids = await flagged(2);
+    await db
+      .update(schema.coachEvents)
+      .set({ createdAt: new Date(Date.now() - 5 * 60_000) })
+      .where(inArray(schema.coachEvents.id, ids));
+    const out = await coachPushesJob.run({
+      ...ctx(new Date()),
+      deadline: Date.now() - 1,
+    });
+    expect(out.emailed).toBe(0);
+    for (const id of ids) {
+      expect(await payloadOf(id)).toMatchObject({ emailPending: true });
+    }
+  });
+
+  it("deliverCoachEvents passes the deadline on to the emails", async () => {
+    const [id] = await flagged(1);
+    await deliverCoachEvents([id!], dispatcher(), {
+      deadline: Date.now() - 1,
+    });
+    expect(emails.list).toHaveLength(0);
+    const p = await payloadOf(id!);
+    expect(p).toMatchObject({ emailPending: true });
+    // Never tried: the deadline stopped it before the claim.
+    expect(p).not.toHaveProperty("emailAttempts");
+  });
+
+  it("429s don't use up attempts", async () => {
+    const [id] = await flagged(1);
+    const limited = vi.fn(async () => {
+      throw failed(429);
+    });
+    for (let i = 0; i < EMAIL_MAX_ATTEMPTS + 2; i++) {
+      await deliverCoachEmails([id!], limited, noWait);
+    }
+    expect(limited).toHaveBeenCalledTimes(EMAIL_MAX_ATTEMPTS + 2);
+    const p = await payloadOf(id!);
+    expect(p).toMatchObject({ emailPending: true });
+    expect(p).not.toHaveProperty("emailAttempts");
+  });
+
+  it.each([401, 403])(
+    "a %i puts the row and the rest back, uncounted, and stops",
+    async (status) => {
+      const ids = await flagged(3);
+      const denied = vi.fn(async () => {
+        throw failed(status);
+      });
+      const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+      expect(await deliverCoachEmails(ids, denied, noWait)).toBe(0);
+      expect(denied).toHaveBeenCalledTimes(1);
+      for (const id of ids) {
+        const p = await payloadOf(id);
+        expect(p).toMatchObject({ emailPending: true });
+        expect(p).not.toHaveProperty("emailAttempts");
+      }
+      expect(String(warn.mock.calls[0]?.[0])).toContain("account");
+      warn.mockRestore();
+    },
+  );
+
+  it("a send that stalls times out and is retried", async () => {
+    const [id] = await flagged(1);
+    const stalled = vi.fn(
+      (input: { signal?: AbortSignal }) =>
+        new Promise<void>((_, reject) => {
+          input.signal?.addEventListener("abort", () =>
+            reject(input.signal!.reason),
+          );
+        }),
+    );
+    expect(
+      await deliverCoachEmails([id!], stalled, {
+        ...noWait,
+        sendTimeoutMs: 20,
+      }),
+    ).toBe(0);
+    expect(stalled.mock.calls[0]![0].signal).toBeInstanceOf(AbortSignal);
+    expect(await payloadOf(id!)).toMatchObject({
+      emailPending: true,
+      emailAttempts: 1,
+    });
   });
 });
