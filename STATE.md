@@ -1,5 +1,43 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-04 — Athlete You, History and Recap match Y1/Y2/Y4 ([PER-183](https://linear.app/evans-software-solutions/issue/PER-183); branch `claude/per-183-you-history-recap`)
+
+Mobile only (`packages/mobile`). No backend, endpoint, SQL migration, native
+or new-package change. Canvas is the source of truth (Brad, 2 Dec); no
+per-screen glow and no opaque `$bg` root.
+
+- **You (Y1):** coaches, then "Have a coach's code?" only. The "Request
+  sent to X — awaiting acceptance" and "N pending requests · Review" rows
+  are gone, with their props (`pendingRequestCount`,
+  `myPendingCoachRequests`, `onOpenRequests`) and the container's
+  computation. Incoming requests are still reached from their notification
+  (`persistencemobile://requests` → `/(app)/requests`); a request the
+  athlete sent no longer shows anywhere on the phone.
+- **Top lifts (Y1c):** no empty state. With no lifts in the last 7 days the
+  whole section (heading and list) is hidden.
+- **History (Y2):** the selected day is the canvas ring: a 2pt cyan ring on a
+  44pt circle, its opening painted `$bg` so the 36pt day has a 2pt gap
+  (canvas `box-shadow: 0 0 0 2px #0a0b12, 0 0 0 4px #22d3ee`). The coverage
+  line ("This phone keeps your history from …") is gone.
+- **Recap (Y4):** the coverage line ("From …, when this phone started
+  keeping your history.") is gone.
+- **Effort chip (Y2b):** `WorkoutSession.rating?` (1-10). The summary
+  screen saves the rating screen's effort with the finished workout's
+  training-log entry (`training_log.payload` is JSON, so no SQL migration).
+  `HistoryWorkoutContainer` passes it (`effortOf`, whole 1-10 only) to the
+  carousel and Workout details, which already draw "Effort 8/10 · Hard".
+  The server already stores it (`difficulty_ranking`, from the bulk record)
+  but `GET /users/me/history?date=` doesn't return it, so a workout read
+  from the server, or logged before this change, shows no chip.
+- **Tests:** presenter tests for no request rows, no lifts → no section, the
+  ring's style, no coverage lines; container tests for the rating kept in
+  the log and passed to both Y2b views, `effortOf`. Coverage on changed
+  files ≥ 92% branches, 100% lines (SessionSummaryContainer 98.9% lines).
+- **Checks:** jest on the eight affected files only (`--maxWorkers=2`),
+  mobile typecheck, oxlint on changed files (0), prettier on changed files.
+  Full suite not run (memory).
+- **Unverified:** device check. Screens rendered with the web harness.
+
 ### 2026-12-04 — Coach iPhone Today matches C2b ([PER-186](https://linear.app/evans-software-solutions/issue/PER-186); branch `claude/per-186-coach-today-c2b`)
 
 Mobile only (`packages/mobile`). No backend, endpoint, migration, native or

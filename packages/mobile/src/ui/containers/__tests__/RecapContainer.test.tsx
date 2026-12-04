@@ -347,13 +347,10 @@ describe("RecapContainer", () => {
     await waitFor(() => expect(mockProbe.last).not.toBeNull());
     expect(mockProbe.last!.period).toBe("week");
     expect(mockProbe.last!.pages[0]).toMatchObject({ id: "totals", big: "1" });
-    // The log only started today, so the BE-H1 seam is asked and can't help.
-    await waitFor(() =>
-      expect(mockProbe.last!.coverageNote).toMatch(
-        /^From .*, when this phone started keeping your history\.$/,
-      ),
-    );
-    expect(remote.recap).toHaveBeenCalledWith("week");
+    // The log only started today, so the BE-H1 seam is asked and can't
+    // help. The canvas draws no coverage line (PER-183).
+    await waitFor(() => expect(remote.recap).toHaveBeenCalledWith("week"));
+    expect(mockProbe.last).not.toHaveProperty("coverageNote");
     act(() => mockProbe.last!.onPeriod("3months"));
     await waitFor(() => expect(mockProbe.last!.period).toBe("3months"));
     await waitFor(() => expect(remote.recap).toHaveBeenCalledWith("3months"));
@@ -386,7 +383,7 @@ describe("RecapContainer", () => {
     );
     await waitFor(() => expect(remote.recap).toHaveBeenCalledWith("week"));
     await waitFor(() => expect(mockProbe.last).not.toBeNull());
-    expect(mockProbe.last!.coverageNote).toBeNull();
+    expect(mockProbe.last).not.toHaveProperty("coverageNote");
     expect(mockProbe.last!.pages[0]).toMatchObject({ sub: "" });
     r.unmount();
 
@@ -400,7 +397,7 @@ describe("RecapContainer", () => {
       </AdapterProvider>,
     );
     await waitFor(() => expect(mockProbe.last).not.toBeNull());
-    expect(mockProbe.last!.coverageNote).toBeNull();
+    expect(mockProbe.last).not.toHaveProperty("coverageNote");
     expect(mockProbe.last!.pages[0]).toMatchObject({
       sub: "Same as last week",
     });
@@ -432,7 +429,7 @@ describe("RecapContainer", () => {
     asOf: new Date().toISOString(),
   });
 
-  it("drops the coverage note and shows the server's recap once BE-H1 answers", async () => {
+  it("shows the server's recap once BE-H1 answers", async () => {
     const { adapters } = makeAdapters();
     const remote: YouRemoteSource = {
       historyMonth: jest.fn(),
@@ -448,7 +445,6 @@ describe("RecapContainer", () => {
       </AdapterProvider>,
     );
     await waitFor(() => expect(remote.recap).toHaveBeenCalled());
-    await waitFor(() => expect(mockProbe.last!.coverageNote).toBeNull());
     await waitFor(() =>
       expect(mockProbe.last!.pages[0]).toMatchObject({
         id: "totals",
@@ -477,9 +473,10 @@ describe("RecapContainer", () => {
       </AdapterProvider>,
     );
     await waitFor(() => expect(remote.recap).toHaveBeenCalled());
-    // Not used, so the page still says what the phone covers.
-    await waitFor(() => expect(mockProbe.last!.coverageNote).toMatch(/^From /));
-    expect(mockProbe.last!.pages[0]).toMatchObject({ big: "1" });
+    // Not used, so the page shows the phone's own recap.
+    await waitFor(() =>
+      expect(mockProbe.last!.pages[0]).toMatchObject({ big: "1" }),
+    );
   });
 
   it("keeps the phone's recap while the server's, though bigger, lacks a workout the phone holds (Inspector Brad #545)", async () => {
@@ -500,15 +497,11 @@ describe("RecapContainer", () => {
       </AdapterProvider>,
     );
     await waitFor(() => expect(remote.recap).toHaveBeenCalled());
-    // The server's answer wasn't used, so the page still says what the
-    // phone covers and makes no comparison with a week it never held
-    // (Inspector Brad #545, sweep 3).
+    // The server's answer wasn't used, so the page makes no comparison
+    // with a week it never held (Inspector Brad #545, sweep 3).
     await waitFor(() =>
-      expect(mockProbe.last!.coverageNote).toMatch(
-        /^From .*, when this phone started keeping your history\.$/,
-      ),
+      expect(mockProbe.last!.pages[0]).toMatchObject({ big: "1", sub: "" }),
     );
-    expect(mockProbe.last!.pages[0]).toMatchObject({ big: "1", sub: "" });
     r.unmount();
 
     // Once the server counts it, its fuller recap is shown.

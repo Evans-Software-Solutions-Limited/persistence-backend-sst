@@ -32,6 +32,14 @@ export function toSummaryRecord(r: RecordResponseSummaryPR): SummaryRecord {
   };
 }
 
+/** The workout's 1-10 effort, or null when it has none. */
+export function effortOf(w: WorkoutSession | null): number | null {
+  const r = w?.rating;
+  return typeof r === "number" && Number.isInteger(r) && r >= 1 && r <= 10
+    ? r
+    : null;
+}
+
 /**
  * <HistoryWorkoutContainer> — Y2b (PER-141): History → a past workout opens
  * the same end-of-workout carousel (`SessionSummaryPresenter`, PER-85 / row
@@ -39,8 +47,9 @@ export function toSummaryRecord(r: RecordResponseSummaryPR): SummaryRecord {
  * the canvas: Close (×) instead of Continue, and the workout's name in the
  * top bar. Close returns to the same History day.
  *
- * The effort rating isn't stored with a finished workout on the phone, so
- * the totals page shows no effort chip here.
+ * The totals page shows the effort chip ("Effort 8/10 · Hard", PER-183)
+ * from the rating kept on the workout's training log entry. A workout read
+ * from the server, or logged before the phone kept the rating, has none.
  */
 export function HistoryWorkoutContainer() {
   const { id, at } = useLocalSearchParams<{ id?: string; at?: string }>();
@@ -100,6 +109,7 @@ export function HistoryWorkoutContainer() {
   );
 
   if (!model) return null;
+  const rating = effortOf(workout);
 
   const close = () => router.back();
   const share = (message: string) => {
@@ -111,7 +121,7 @@ export function HistoryWorkoutContainer() {
       <WorkoutDetailsPresenter
         model={model}
         recordsCount={records.length}
-        rating={null}
+        rating={rating}
         weightUnit={unit}
         onBack={() => setView("pages")}
         onShare={share}
@@ -123,7 +133,7 @@ export function HistoryWorkoutContainer() {
       muscles={muscles}
       records={records}
       workoutsThisMonth={null}
-      rating={null}
+      rating={rating}
       weightUnit={unit}
       title={model.name}
       onDetails={() => setView("details")}
