@@ -873,10 +873,20 @@ export interface WeekRow {
   tone: "ok" | "idle" | null;
 }
 
+/** The on-track areas in panel order, with their row names. */
+const ON_TRACK_AREAS = [
+  ["training", "Training"],
+  ["calories", "Calories"],
+  ["gym", "Gym habit"],
+  ["steps", "Steps habit"],
+  ["water", "Water habit"],
+  ["sleep", "Sleep habit"],
+] as const;
+
 /**
  * The This week panel under Schedule (canvas K1a). "Clients on track" is one
- * row per tracked area, never one blended number (product rule, 3 Dec); with
- * no area tracked it says "Not tracked".
+ * row per area the coach set a target for, never one blended number (product
+ * rule, 3 Dec); with none it says "Not tracked".
  */
 export function weekRows(week: ThisWeek): WeekRow[] {
   const rows: WeekRow[] = [
@@ -893,12 +903,11 @@ export function weekRows(week: ThisWeek): WeekRow[] {
       tone: null,
     },
   ];
-  const areas = [
-    ["training", "Training", week.onTrack.training],
-    ["calories", "Calories", week.onTrack.calories],
-  ] as const;
-  for (const [key, area, figure] of areas) {
+  let anyArea = false;
+  for (const [key, area] of ON_TRACK_AREAS) {
+    const figure = week.onTrack[key];
     if (!figure) continue;
+    anyArea = true;
     rows.push({
       key: `onTrack-${key}`,
       label: `Clients on track · ${area}`,
@@ -906,7 +915,7 @@ export function weekRows(week: ThisWeek): WeekRow[] {
       tone: "ok",
     });
   }
-  if (!week.onTrack.training && !week.onTrack.calories) {
+  if (!anyArea) {
     rows.push({
       key: "onTrack",
       label: "Clients on track",

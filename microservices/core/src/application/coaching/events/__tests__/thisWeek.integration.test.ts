@@ -70,6 +70,10 @@ const TABLES = [
   schema.workoutAssignments,
   schema.nutritionEntries,
   schema.nutritionTargetHistory,
+  schema.nutritionTargets,
+  schema.userGoals,
+  schema.habitConfigs,
+  schema.habitCompletions,
 ];
 
 /** Columns, defaults and plain uniques (the other PGlite suites' helper). */
@@ -575,15 +579,87 @@ async function calorieWeek(userId: string, on: number, now: Date) {
   }
 }
 
+/** A habit on `clientId`, set by `assignedBy` (null = the client's own). */
+async function habit(opts: {
+  clientId: string;
+  assignedBy: string | null;
+  category: "calories" | "steps" | "gym" | "water" | "sleep";
+  targetValue: number;
+  daysPerWeek?: number | null;
+  tolerancePct?: number | null;
+  effectiveFrom?: string;
+  active?: boolean;
+}): Promise<string> {
+  const goalId = randomUUID();
+  await db.insert(schema.userGoals).values({
+    id: goalId,
+    userId: opts.clientId,
+    goalTypeId: randomUUID(),
+    isActive: opts.active ?? true,
+    assignedByUserId: opts.assignedBy,
+  });
+  const rule =
+    opts.category === "calories"
+      ? "within_tolerance"
+      : opts.category === "gym"
+        ? "count"
+        : "value_gte";
+  await db.insert(schema.habitConfigs).values({
+    userId: opts.clientId,
+    goalId,
+    category: opts.category,
+    targetValue: String(opts.targetValue),
+    unit: "x",
+    period: rule === "count" ? "weekly" : "daily",
+    completionRule: rule,
+    daysPerWeek: opts.daysPerWeek ?? null,
+    tolerancePct: opts.tolerancePct == null ? null : String(opts.tolerancePct),
+    effectiveFrom: opts.effectiveFrom ?? "2026-10-01",
+  } as typeof schema.habitConfigs.$inferInsert);
+  return goalId;
+}
+
+async function fuelTarget(userId: string, dailyKcal: number) {
+  await db.insert(schema.nutritionTargets).values({
+    userId,
+    dailyKcal: String(dailyKcal),
+    proteinG: "150",
+    carbsG: "200",
+    fatG: "60",
+  } as typeof schema.nutritionTargets.$inferInsert);
+}
+
+/** `value` logged for a habit on each of the last `n` completed days. */
+async function habitDays(
+  userId: string,
+  goalId: string,
+  n: number,
+  value: number,
+) {
+  for (let d = 1; d <= n; d++) {
+    const at = ago(d);
+    await db.insert(schema.habitCompletions).values({
+      userId,
+      goalId,
+      completedAt: at,
+      localCompletedDate: at.toISOString().slice(0, 10),
+      value: String(value),
+    });
+  }
+}
+
 describe("todayStripAndWeek", () => {
   it("returns the strip and all four counts, with clients on track per area", async () => {
-    // Sam: training met (2 of 2); calories 5 of 7 on target → on track.
+    // Sam: training met (2 of 2); a coach-set calorie habit of 5 days a
+    // week within ±10%, and 5 of 7 days on target → on track.
     await settings(REL.aSam, COACH_A, SAM, {
       trackTraining: true,
       trackCalories: true,
       sessionsPerWeek: 2,
     });
-    // Priya: training behind (1 of 3); calories 4 of 7 → not on track.
+    // Priya: training behind (1 of 3); her calorie habit is her own (not a
+    // coach-set target) → left out of Calories; a coach-set steps habit of
+    // 10,000 on 5 days, done on 3 → not on track.
     await settings(REL.aPriya, COACH_A, PRIYA, {
       trackTraining: true,
       trackCalories: true,
@@ -596,6 +672,32 @@ describe("todayStripAndWeek", () => {
     await session(PRIYA, ago(1));
     await calorieWeek(SAM, 5, NOW);
     await calorieWeek(PRIYA, 4, NOW);
+    await fuelTarget(SAM, 2000);
+    await fuelTarget(PRIYA, 2000);
+    await habit({
+      clientId: SAM,
+      assignedBy: COACH_A,
+      category: "calories",
+      targetValue: 2000,
+      daysPerWeek: 5,
+      tolerancePct: 10,
+    });
+    await habit({
+      clientId: PRIYA,
+      assignedBy: null,
+      category: "calories",
+      targetValue: 2000,
+      daysPerWeek: 1,
+      tolerancePct: 50,
+    });
+    const steps = await habit({
+      clientId: PRIYA,
+      assignedBy: COACH_A,
+      category: "steps",
+      targetValue: 10000,
+      daysPerWeek: 5,
+    });
+    await habitDays(PRIYA, steps, 3, 12000);
     await answer({
       trainerId: COACH_A,
       clientId: SAM,
@@ -621,7 +723,8 @@ describe("todayStripAndWeek", () => {
       sessionsLogged: 3,
       onTrack: {
         training: { onTrack: 1, clients: 2 },
-        calories: { onTrack: 1, clients: 2 },
+        calories: { onTrack: 1, clients: 1 },
+        steps: { onTrack: 0, clients: 1 },
       },
       programmesEnding: 1,
     });
@@ -631,6 +734,90 @@ describe("todayStripAndWeek", () => {
     const out = await todayStripAndWeek(COACH_B, NOW);
     expect(out.thisWeek!.onTrack).toEqual({});
     expect(out.thisWeek!.sessionsLogged).toBe(0);
+  });
+
+  it("counts only habits this coach set, with the area switched on", async () => {
+    await fuelTarget(SAM, 2000);
+    await fuelTarget(PRIYA, 2000);
+    await calorieWeek(SAM, 7, NOW);
+    // Coach B's calorie habit on Sam (B has calories tracked): B's row only.
+    await settings(REL.bSam, COACH_B, SAM, { trackCalories: true });
+    await habit({
+      clientId: SAM,
+      assignedBy: COACH_B,
+      category: "calories",
+      targetValue: 2000,
+      daysPerWeek: 7,
+      tolerancePct: 10,
+    });
+    // A's steps habit on Sam, done on 6 of 7 days → on track.
+    const steps = await habit({
+      clientId: SAM,
+      assignedBy: COACH_A,
+      category: "steps",
+      targetValue: 8000,
+      daysPerWeek: 6,
+    });
+    await habitDays(SAM, steps, 6, 9000);
+    // A's gym habit on Sam: 3 a week, 2 done → not on track.
+    await habit({
+      clientId: SAM,
+      assignedBy: COACH_A,
+      category: "gym",
+      targetValue: 3,
+    });
+    await session(SAM, ago(1));
+    await session(SAM, ago(2));
+    // A's water habit on Priya, but A switched Habits off for her → left out.
+    await db.insert(schema.coachClientSettings).values({
+      relationshipId: REL.aPriya,
+      trainerId: COACH_A,
+      clientId: PRIYA,
+      features: { habits: false },
+    });
+    await habit({
+      clientId: PRIYA,
+      assignedBy: COACH_A,
+      category: "water",
+      targetValue: 2,
+      daysPerWeek: 5,
+    });
+    // A's sleep habit on Priya that is no longer active → left out.
+    await habit({
+      clientId: PRIYA,
+      assignedBy: COACH_A,
+      category: "sleep",
+      targetValue: 8,
+      daysPerWeek: 5,
+      active: false,
+    });
+    // A's calorie habit on Priya, but A doesn't track her calories → left out.
+    await habit({
+      clientId: PRIYA,
+      assignedBy: COACH_A,
+      category: "calories",
+      targetValue: 2000,
+      daysPerWeek: 1,
+      tolerancePct: 10,
+    });
+    // A's habit on a former client → left out.
+    await habit({
+      clientId: JADE,
+      assignedBy: COACH_A,
+      category: "steps",
+      targetValue: 1000,
+      daysPerWeek: 1,
+    });
+
+    const a = await todayStripAndWeek(COACH_A, NOW);
+    expect(a.thisWeek!.onTrack).toEqual({
+      steps: { onTrack: 1, clients: 1 },
+      gym: { onTrack: 0, clients: 1 },
+    });
+    const b = await todayStripAndWeek(COACH_B, NOW);
+    expect(b.thisWeek!.onTrack).toEqual({
+      calories: { onTrack: 1, clients: 1 },
+    });
   });
 
   it("leaves a client who joined this week out of training on track", async () => {

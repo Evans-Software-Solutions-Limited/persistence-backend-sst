@@ -5,11 +5,11 @@ import {
 } from "./adherenceRepository";
 import {
   adherenceByArea,
-  clientsOnTrack,
   computeAdherence,
   practiceAdherence,
+  trainingOnTrack,
   type AdherenceByArea,
-  type ClientsOnTrack,
+  type AreaOnTrack,
   type AdherenceReport,
   type CalorieAdherence,
   type PracticeAdherence,
@@ -104,17 +104,17 @@ export function last7Days(report: AdherenceReport): Last7Days {
 
 /**
  * PER-223: the Today strip's practice adherence and the This week panel's
- * clients on track, from one set of 7-day reports over every active client.
+ * Training on track, from one set of 7-day reports over every active client.
  */
 export async function todayAdherence(
   trainerId: string,
   now: Date = new Date(),
-): Promise<{ strip: PracticeAdherence; onTrack: ClientsOnTrack }> {
+): Promise<{ strip: PracticeAdherence; training?: AreaOnTrack }> {
   const reports = [
     ...(await trainerReports(trainerId, undefined, now)).values(),
   ];
-  return {
-    strip: practiceAdherence(reports),
-    onTrack: clientsOnTrack(reports),
-  };
+  const training = trainingOnTrack(reports);
+  return training
+    ? { strip: practiceAdherence(reports), training }
+    : { strip: practiceAdherence(reports) };
 }

@@ -23,9 +23,13 @@ import { getDb } from "@persistence/db/client";
 import { todayAdherence } from "../../adherence/coachAdherence";
 import {
   addDays,
-  type ClientsOnTrack,
+  type AreaOnTrack,
   type PracticeAdherence,
 } from "../../adherence/computeAdherence";
+import {
+  coachHabitsOnTrack,
+  type HabitOnTrack,
+} from "../../adherence/habitsOnTrack";
 import {
   PROGRAMME_ENDING_DAYS,
   SEQUENCE_ENDING_REMAINING,
@@ -49,7 +53,11 @@ import {
  *  - `sessionsLogged`: completed workouts the clients logged in the window,
  *    since they started with this coach. Every logged workout counts, not
  *    just this coach's (as in training adherence).
- *  - `onTrack`: per area, never blended — see `clientsOnTrack`.
+ *  - `onTrack`: per area, never blended, and only against targets the coach
+ *    set: Training from the sessions-per-week target (`trainingOnTrack`);
+ *    Calories, Water, Gym, Steps and Sleep from the habits the coach set up
+ *    (`habitsOnTrack.ts`). A client with no coach-set target for an area, or
+ *    with the area switched off, is left out of it.
  *  - `programmesEnding`: live programmes this coach assigned that the
  *    programme-ending check would raise now: a dated one ending in the next
  *    7 days, or a finite sequence with two or fewer workouts left.
@@ -57,6 +65,9 @@ import {
 
 const DAY_MS = 86_400_000;
 export const THIS_WEEK_DAYS = 7;
+
+/** Clients on track per area; an area no client counts in is absent. */
+export type ClientsOnTrack = { training?: AreaOnTrack } & HabitOnTrack;
 
 export interface ThisWeek {
   checkIns: { reviewed: number; total: number };
@@ -184,18 +195,20 @@ export async function programmesEndingThisWeek(
   return Number(rows[0]!.n);
 }
 
-/** The three counted facts, or null when any of their reads fails. */
+/** The panel's own reads, or null when any of them fails. */
 async function weekCounts(
   trainerId: string,
   now: Date,
-): Promise<Omit<ThisWeek, "onTrack"> | null> {
+): Promise<(Omit<ThisWeek, "onTrack"> & { habits: HabitOnTrack }) | null> {
   try {
-    const [checkIns, sessionsLogged, programmesEnding] = await Promise.all([
-      checkInsThisWeek(trainerId, now),
-      sessionsLoggedThisWeek(trainerId, now),
-      programmesEndingThisWeek(trainerId, now),
-    ]);
-    return { checkIns, sessionsLogged, programmesEnding };
+    const [checkIns, sessionsLogged, programmesEnding, habits] =
+      await Promise.all([
+        checkInsThisWeek(trainerId, now),
+        sessionsLoggedThisWeek(trainerId, now),
+        programmesEndingThisWeek(trainerId, now),
+        coachHabitsOnTrack(trainerId, now),
+      ]);
+    return { checkIns, sessionsLogged, programmesEnding, habits };
   } catch (err) {
     console.error("[coach-today] This week counts failed", {
       trainerId,
@@ -227,7 +240,9 @@ export async function todayStripAndWeek(
     thisWeek: {
       checkIns: counts.checkIns,
       sessionsLogged: counts.sessionsLogged,
-      onTrack: adherence.onTrack,
+      onTrack: adherence.training
+        ? { training: adherence.training, ...counts.habits }
+        : counts.habits,
       programmesEnding: counts.programmesEnding,
     },
   };

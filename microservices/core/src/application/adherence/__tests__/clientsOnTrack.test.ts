@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  CALORIES_ON_TRACK_SHARE,
-  caloriesOnTrack,
-  clientsOnTrack,
+  trainingOnTrack,
   type AdherenceReport,
   type CalorieAdherence,
   type TrainingAdherence,
 } from "../computeAdherence";
 
 /**
- * PER-223 (K1a "Clients on track"): per area, never blended. Pure.
+ * PER-223 (K1a "Clients on track"), the Training row: against the coach's
+ * sessions-per-week target only. Pure.
  */
 
 const training = (done: number, target: number | null): TrainingAdherence => ({
@@ -41,64 +40,39 @@ const report = (r: Partial<AdherenceReport>): AdherenceReport => ({
   ...r,
 });
 
-describe("caloriesOnTrack", () => {
-  it("needs at least 5 of 7 counted days within target", () => {
-    expect(CALORIES_ON_TRACK_SHARE).toBeCloseTo(5 / 7);
-    expect(caloriesOnTrack({ daysOnTarget: 5, daysCounted: 7 })).toBe(true);
-    expect(caloriesOnTrack({ daysOnTarget: 4, daysCounted: 7 })).toBe(false);
-    expect(caloriesOnTrack({ daysOnTarget: 5, daysCounted: 6 })).toBe(true);
-    expect(caloriesOnTrack({ daysOnTarget: 4, daysCounted: 6 })).toBe(false);
-    expect(caloriesOnTrack({ daysOnTarget: 3, daysCounted: 4 })).toBe(true);
-    expect(caloriesOnTrack({ daysOnTarget: 1, daysCounted: 1 })).toBe(true);
-    expect(caloriesOnTrack({ daysOnTarget: 0, daysCounted: 1 })).toBe(false);
+describe("trainingOnTrack", () => {
+  it("counts clients who met the coach's sessions target, over those with one", () => {
+    expect(
+      trainingOnTrack([
+        report({ training: training(4, 4) }),
+        report({ training: training(2, 4) }),
+        // More than the target counts too.
+        report({ training: training(5, 3) }),
+      ]),
+    ).toEqual({ onTrack: 2, clients: 3 });
   });
 
-  it("is never on track with no counted days", () => {
-    expect(caloriesOnTrack({ daysOnTarget: 0, daysCounted: 0 })).toBe(false);
-  });
-});
-
-describe("clientsOnTrack", () => {
-  it("counts each area separately, over the clients it applies to", () => {
-    const out = clientsOnTrack([
-      // Training met, calories on track.
-      report({ training: training(4, 4), calories: calories(6, 7) }),
-      // Training behind, calories off.
-      report({ training: training(2, 4), calories: calories(3, 7) }),
-      // Training only, met (more than the target counts too).
-      report({ training: training(5, 3) }),
-      // Calories only, on track.
-      report({ calories: calories(5, 7) }),
-    ]);
-    expect(out).toEqual({
-      training: { onTrack: 2, clients: 3 },
-      calories: { onTrack: 2, clients: 3 },
-    });
+  it("leaves out a client with no target, and never looks at calories", () => {
+    expect(
+      trainingOnTrack([
+        report({ training: training(3, null), calories: calories(7, 7) }),
+        report({ calories: calories(7, 7) }),
+      ]),
+    ).toBeUndefined();
   });
 
-  it("leaves out a training client with no target and a calorie client with no counted days", () => {
-    const out = clientsOnTrack([
-      report({ training: training(3, null), calories: calories(0, 0) }),
-    ]);
-    expect(out).toEqual({});
-  });
-
-  it("leaves out of training a client who joined partway through the week, met or not", () => {
+  it("leaves out a client who joined partway through the week, met or not", () => {
     const joined = (done: number): TrainingAdherence => ({
       ...training(done, 3),
       from: "2026-11-17",
     });
-    const out = clientsOnTrack([
-      report({ training: joined(0), calories: calories(3, 3) }),
-      report({ training: joined(4) }),
-      report({ training: training(3, 3) }),
-    ]);
-    // Only the whole-week client counts for training; calories, judged on
-    // the joiner's own counted days, still includes them.
-    expect(out).toEqual({
-      training: { onTrack: 1, clients: 1 },
-      calories: { onTrack: 1, clients: 1 },
-    });
+    expect(
+      trainingOnTrack([
+        report({ training: joined(0) }),
+        report({ training: joined(4) }),
+        report({ training: training(3, 3) }),
+      ]),
+    ).toEqual({ onTrack: 1, clients: 1 });
   });
 
   it("uses the report's window for the whole-week check (28 days)", () => {
@@ -110,13 +84,14 @@ describe("clientsOnTrack", () => {
       windowDays: 28,
       training: { ...training(2, 12), from: "2026-11-10" },
     });
-    expect(clientsOnTrack([whole, partial])).toEqual({
-      training: { onTrack: 1, clients: 1 },
+    expect(trainingOnTrack([whole, partial])).toEqual({
+      onTrack: 1,
+      clients: 1,
     });
   });
 
-  it("is empty with no clients or nothing tracked", () => {
-    expect(clientsOnTrack([])).toEqual({});
-    expect(clientsOnTrack([report({})])).toEqual({});
+  it("is undefined with no clients or nothing tracked", () => {
+    expect(trainingOnTrack([])).toBeUndefined();
+    expect(trainingOnTrack([report({})])).toBeUndefined();
   });
 });

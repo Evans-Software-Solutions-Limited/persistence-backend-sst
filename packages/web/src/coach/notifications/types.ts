@@ -123,13 +123,26 @@ export interface AreaOnTrack {
 }
 
 /**
+ * Clients on track per area, only against targets the coach set: Training
+ * from the sessions-per-week target, the rest from the habits the coach set
+ * up. An area is absent when no client counts in it.
+ */
+export interface OnTrackByArea {
+  training?: AreaOnTrack;
+  calories?: AreaOnTrack;
+  water?: AreaOnTrack;
+  gym?: AreaOnTrack;
+  steps?: AreaOnTrack;
+  sleep?: AreaOnTrack;
+}
+
+/**
  * PER-223 (K1a): the This week panel's counts, over the last 7 days and the
- * coach's active clients. Clients on track is per area, never blended; an
- * area is absent when no client counts in it.
+ * coach's active clients. Clients on track is per area, never blended.
  */
 export interface ThisWeek {
   checkIns: { reviewed: number; total: number };
   sessionsLogged: number;
-  onTrack: { training?: AreaOnTrack; calories?: AreaOnTrack };
+  onTrack: OnTrackByArea;
   programmesEnding: number;
 }

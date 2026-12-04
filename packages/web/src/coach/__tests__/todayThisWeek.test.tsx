@@ -89,6 +89,45 @@ describe("weekRows", () => {
     ]);
   });
 
+  it("gives each coach-set habit its own row, in a fixed order, never blended", () => {
+    const rows = weekRows(
+      week({
+        onTrack: {
+          sleep: { onTrack: 1, clients: 2 },
+          water: { onTrack: 0, clients: 1 },
+          steps: { onTrack: 3, clients: 4 },
+          gym: { onTrack: 2, clients: 2 },
+          calories: { onTrack: 5, clients: 6 },
+          training: { onTrack: 7, clients: 9 },
+        },
+      }),
+    );
+    expect(
+      rows
+        .filter((r) => r.key.startsWith("onTrack"))
+        .map((r) => [r.label, r.value, r.tone]),
+    ).toEqual([
+      ["Clients on track · Training", "7 of 9", "ok"],
+      ["Clients on track · Calories", "5 of 6", "ok"],
+      ["Clients on track · Gym habit", "2 of 2", "ok"],
+      ["Clients on track · Steps habit", "3 of 4", "ok"],
+      ["Clients on track · Water habit", "0 of 1", "ok"],
+      ["Clients on track · Sleep habit", "1 of 2", "ok"],
+    ]);
+  });
+
+  it("shows a habit row alone, with no Not tracked row", () => {
+    const rows = weekRows(
+      week({ onTrack: { steps: { onTrack: 1, clients: 1 } } }),
+    );
+    expect(rows.map((r) => r.label)).toEqual([
+      "Check-ins reviewed",
+      "Sessions clients logged",
+      "Clients on track · Steps habit",
+      "Programmes ending",
+    ]);
+  });
+
   it("says Not tracked when no client tracks either area", () => {
     const rows = weekRows(
       week({

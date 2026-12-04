@@ -339,67 +339,42 @@ export function practiceAdherence(
 }
 
 /**
- * PER-223 (K1a "Clients on track"): how many clients are on track, per area,
- * never blended. Each area counts only the clients the coach tracks it for.
+ * PER-223 (K1a "Clients on track"), the Training row: how many clients met
+ * the sessions-per-week target their coach set (state "met", the same "On
+ * track" the client pill shows) over the last 7 days.
  *
- *  - Training: on track when the client met their sessions-per-week target
- *    over the last 7 days (state "met", the same "On track" the client pill
- *    shows). A client with no target has nothing to be on track against and
- *    is left out of both numbers, and so is a client who joined partway
- *    through the 7 days (as the training-behind alert does): the target is
- *    for a whole week, so a few days can't fairly be judged against it.
- *  - Calories: on track when at least `CALORIES_ON_TRACK_SHARE` of the
- *    counted days were within target (5 of 7, 5 of 6, 3 of 4 …). Days before
- *    coaching are not counted, so a client who joined partway through is
- *    judged fairly on their own days and stays in. A client with no counted
- *    days yet (no target, or just started) is left out.
+ * Only clients the coach tracks training for AND set a target for count. A
+ * client with no target is left out of both numbers, and so is a client who
+ * joined partway through the 7 days (as the training-behind alert does): the
+ * target is for a whole week. Calories and habits come from the coach's own
+ * habit setup (`habitsOnTrack.ts`), never from an invented threshold.
  *
- * An area key is present only when at least one client counts in it.
+ * undefined when no client counts.
  */
-export const CALORIES_ON_TRACK_SHARE = 5 / 7;
-
 export interface AreaOnTrack {
   onTrack: number;
   clients: number;
 }
 
-export interface ClientsOnTrack {
-  training?: AreaOnTrack;
-  calories?: AreaOnTrack;
-}
-
-export function caloriesOnTrack(
-  c: Pick<CalorieAdherence, "daysOnTarget" | "daysCounted">,
-): boolean {
-  return (
-    c.daysCounted > 0 &&
-    c.daysOnTarget + EPSILON >= CALORIES_ON_TRACK_SHARE * c.daysCounted
-  );
-}
-
 /**
  * True when training was counted over the whole window, i.e. the client was
- * coached for all of it. The weekly target is for a full week, so a client
- * who joined partway through can't fairly be judged against it (the same
- * rule as the training-behind alert in `coachChecks.ts`).
+ * coached for all of it (the training-behind alert's rule in
+ * `coachChecks.ts`).
  */
 function wholeWindow(r: AdherenceReport): boolean {
   const t = r.training!;
   return t.from === addDays(t.to, -(r.windowDays - 1));
 }
 
-export function clientsOnTrack(reports: AdherenceReport[]): ClientsOnTrack {
-  const out: ClientsOnTrack = {};
+export function trainingOnTrack(
+  reports: AdherenceReport[],
+): AreaOnTrack | undefined {
+  let out: AreaOnTrack | undefined;
   for (const r of reports) {
     if (r.training && r.training.target !== null && wholeWindow(r)) {
-      const t = (out.training ??= { onTrack: 0, clients: 0 });
-      t.clients += 1;
-      if (r.training.state === "met") t.onTrack += 1;
-    }
-    if (r.calories && r.calories.daysCounted > 0) {
-      const c = (out.calories ??= { onTrack: 0, clients: 0 });
-      c.clients += 1;
-      if (caloriesOnTrack(r.calories)) c.onTrack += 1;
+      out ??= { onTrack: 0, clients: 0 };
+      out.clients += 1;
+      if (r.training.state === "met") out.onTrack += 1;
     }
   }
   return out;
