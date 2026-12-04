@@ -1,5 +1,9 @@
 import { Stack } from "expo-router";
-import { colorPalette } from "@/ui/theme";
+import { color } from "@/ui/theme";
+import { screenBackgroundLayout } from "@/ui/components/ScreenBackground";
+
+// PER-167: the shared canvas glow behind every onboarding page (athlete cyan).
+const SCREEN_LAYOUT = screenBackgroundLayout("athlete");
 
 export default function OnboardingLayout() {
   return (
@@ -8,8 +12,9 @@ export default function OnboardingLayout() {
         headerShown: false,
         animation: "slide_from_right",
         gestureEnabled: false,
-        contentStyle: { backgroundColor: colorPalette.neutral1000 },
+        contentStyle: { backgroundColor: color.$bg },
       }}
+      screenLayout={SCREEN_LAYOUT}
     />
   );
 }

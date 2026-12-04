@@ -110,12 +110,7 @@ export function HabitSetupPresenter({
   const insets = useSafeAreaInsets();
 
   return (
-    <View
-      flex={1}
-      paddingTop={insets.top}
-      backgroundColor="$bg"
-      testID={testID}
-    >
+    <View flex={1} paddingTop={insets.top} testID={testID}>
       <HeaderBar
         large
         eyebrow={onboarding ? "Step 3 of 5" : "HABIT SETUP"}

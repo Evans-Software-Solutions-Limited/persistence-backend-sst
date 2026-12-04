@@ -582,7 +582,6 @@ export function getFeaturesList(
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: color.$bg,
   },
   loadingContainer: {
     flex: 1,

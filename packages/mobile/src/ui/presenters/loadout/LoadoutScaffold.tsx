@@ -126,7 +126,7 @@ export function LoadoutScaffold({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: color.$bg },
+  root: { flex: 1 },
   header: {
     flexDirection: "row",
     alignItems: "center",

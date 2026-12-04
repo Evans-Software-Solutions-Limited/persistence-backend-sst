@@ -87,7 +87,7 @@ function Stat(p: {
 export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} backgroundColor="$bg" paddingTop={insets.top}>
+    <View flex={1} paddingTop={insets.top}>
       <View
         flexDirection="row"
         alignItems="center"

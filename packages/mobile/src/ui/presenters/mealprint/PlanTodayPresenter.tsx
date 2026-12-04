@@ -87,12 +87,7 @@ export function PlanTodayPresenter({
 }: PlanTodayProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID={testID}
-    >
+    <View flex={1} paddingTop={insets.top} testID={testID}>
       <HeaderBar
         title="Today's plan"
         leading={

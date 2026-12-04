@@ -6,7 +6,6 @@ import {
   ScrollView,
 } from "react-native";
 import { View, Text as TamaguiText } from "@tamagui/core";
-import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeIn } from "react-native-reanimated";
 import type { OAuthProvider } from "@/domain/ports/auth.port";
 import {
@@ -72,22 +71,7 @@ export function SignUpPresenter({
   const footerStyle = useStaggeredEntry(5);
 
   return (
-    <View flex={1} backgroundColor="$background" testID="sign-up-screen">
-      <LinearGradient
-        colors={[
-          "rgba(0, 212, 255, 0.08)",
-          "rgba(0, 212, 255, 0.03)",
-          "transparent",
-        ]}
-        style={styles.topGlow}
-      />
-      <LinearGradient
-        colors={["rgba(0, 212, 255, 0.04)", "transparent"]}
-        start={{ x: 0.5, y: 0 }}
-        end={{ x: 0.5, y: 1 }}
-        style={styles.secondaryGlow}
-      />
-
+    <View flex={1} testID="sign-up-screen">
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
@@ -365,20 +349,4 @@ export function SignUpPresenter({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   scrollContent: { flexGrow: 1 },
-  topGlow: {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 400,
-  },
-  secondaryGlow: {
-    position: "absolute",
-    top: 0,
-    left: "20%",
-    right: "20%",
-    height: 250,
-    borderRadius: 200,
-    opacity: 0.5,
-  },
 });

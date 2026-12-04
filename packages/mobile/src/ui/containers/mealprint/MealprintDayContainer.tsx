@@ -963,13 +963,7 @@ export function MealprintDayContainer({
 /** The first frame while the last day is fetched (PER-157). */
 function MealprintRestoring({ testID }: { testID: string }) {
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      alignItems="center"
-      justifyContent="center"
-      testID={testID}
-    >
+    <View flex={1} alignItems="center" justifyContent="center" testID={testID}>
       <PLogoDrawLoader />
     </View>
   );

@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, TextInput } from "react-native";
 import { Text, View, useTheme } from "@tamagui/core";
 import { Globe, QrCode, Radio, ShieldCheck } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card, ScreenGlow } from "@/ui/components/foundation";
+import { Card } from "@/ui/components/foundation";
 import { IconSearch, IconWifiOff, iconDefaults } from "@/ui/components/icons";
 import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
@@ -148,13 +148,7 @@ export function TogetherJoinPresenter(p: {
   const elapsed = p.elapsedSeconds ?? 0;
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="together-join-screen"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="together-join-screen">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{

@@ -215,12 +215,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     !recommendation
   ) {
     return (
-      <View
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
-        backgroundColor="$bg"
-      >
+      <View flex={1} alignItems="center" justifyContent="center">
         <PLogoDrawLoader />
       </View>
     );

@@ -1,7 +1,6 @@
 import { Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { ScreenGlow } from "@/ui/components/foundation/ScreenGlow";
 import { IconChevronL, IconChevronR } from "@/ui/components/icons";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading, CalendarCell } from "@/domain/services/youPage";
@@ -69,13 +68,7 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
   const insets = useSafeAreaInsets();
   const d = p.day;
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="history-screen"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="history-screen">
       <TopBar
         left={
           <IconButton label="Back" onPress={p.onBack} testID="history-back">

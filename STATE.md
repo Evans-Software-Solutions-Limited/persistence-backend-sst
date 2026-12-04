@@ -1,5 +1,48 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-04 — One shared screen background with the canvas glow ([PER-167](https://linear.app/evans-software-solutions/issue/PER-167); branch `claude/per-167-shared-screen-glow`)
+
+Mobile only (`packages/mobile`). No backend, migration, native, new-package or
+app.json change. Canvas is the source of truth (Brad, 2 Dec).
+
+- **Shared background:** `ui/components/ScreenBackground.tsx`. Every navigator
+  passes `screenLayout={screenBackgroundLayout(tone?)}` — the (app) stack, the
+  (tabs) navigator, the exercise-filters stack and (onboarding) (fixed to
+  `athlete`) — so each scene, and any new route, draws `ScreenGlow`
+  once. (auth) uses `authScreenLayout`: sign-in, sign-up, forgot-password
+  and set-new-password are fixed to athlete; subscription-selection and
+  success follow the mode (a signed-in coach reaches them from the drawer
+  and the upgrade gates, so they glow violet). `useAuth.signOut()` already
+  resets the mode to athlete.
+  The root layout wraps `AuthGate` in one more `<ScreenBackground>` for
+  root-level screens (bootstrap loader, auth callback, not found).
+- **Tone:** follows `useUserMode` — athlete cyan (`$primary` at 9%), coach
+  violet (`$accentTrainer` #A78BFA at 11%). `ScreenGlow` takes `tone`;
+  colours live in `SCREEN_GLOW_TONES`.
+- **One glow only:** nested backgrounds register with their nearest ancestor
+  via context (layout effect); an ancestor with a background inside draws
+  none, so tabs inside the stack, filters inside the stack and screens inside
+  the root each show exactly one glow.
+- **Base colour:** (app), (auth), (onboarding) and filters `contentStyle`
+  `neutral1000` → `$bg` (tabs `sceneStyle` was already `$bg`).
+- **Removed:** every per-screen `ScreenGlow`, the Sign in / Sign up / Forgot
+  password two-layer `LinearGradient`, and the opaque `$bg` roots listed on
+  the ticket (MealprintChrome, PlansShoppingList, ClientsContainer wrappers,
+  coach Notifications + settings, chat inbox/thread, coach Calendar, Plan
+  editor, Workout library) plus other full-screen `$bg` roots. Footers,
+  avatar rings and inputs keep `$bg`.
+- **No glow by design:** bottom sheets, the profile drawer, the full-screen
+  photo viewer (`ProgressPhotoViewerPresenter`, opaque by intent), and
+  `RequiredUpdatePresenter` / the `ErrorBoundary` fallback (both mount
+  outside the navigators).
+- **Tests:** `ScreenBackground.test.tsx` (cyan/violet, fixed tone, nested →
+  one glow, unmount restores), `sharedScreenGlow.screens.test.tsx` (Coach tab,
+  Mealprint, Shopping list, Sign in, a former own-glow screen, coach Today,
+  Clients), plus Home and Fuel presenter tests. `test-utils` gains
+  `inScreenLayout` and `expectOneVisibleGlow` (exactly one glow, right tone,
+  nothing opaque over it). 100% coverage on `ScreenBackground` + `ScreenGlow`.
+- **Follow-up risk:** screens must not paint a full-screen `$bg` root again —
+  use `expectOneVisibleGlow` in tests for new screens.
 ### 2026-12-03 — Coach web: Nutrition plan detail in the page, neutral buttons, left-aligned rows, fixed-size glow ([PER-168](https://linear.app/evans-software-solutions/issue/PER-168), [PER-169](https://linear.app/evans-software-solutions/issue/PER-169); branch `claude/per-168-169-coach-web-fixes`)
 
 Web only (`packages/web/src/coach`). No backend, endpoint, migration or

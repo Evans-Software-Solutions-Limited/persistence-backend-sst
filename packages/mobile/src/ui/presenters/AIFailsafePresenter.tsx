@@ -58,7 +58,7 @@ export function AIFailsafePresenter({
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: color.$bg },
+  safeArea: { flex: 1 },
   content: {
     flex: 1,
     alignItems: "center",

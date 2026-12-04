@@ -93,12 +93,7 @@ export function WorkoutsListPresenter({
 
   if (isInitialLoading) {
     return (
-      <View
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
-        backgroundColor="$bg"
-      >
+      <View flex={1} alignItems="center" justifyContent="center">
         <PLogoDrawLoader />
         <Text fontFamily="$body" color="$text2" marginTop={16}>
           Loading workouts...
@@ -108,7 +103,7 @@ export function WorkoutsListPresenter({
   }
 
   return (
-    <View flex={1} backgroundColor="$bg">
+    <View flex={1}>
       <ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}

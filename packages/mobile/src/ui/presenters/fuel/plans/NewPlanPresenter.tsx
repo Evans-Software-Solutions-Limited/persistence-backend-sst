@@ -132,12 +132,7 @@ export function NewPlanPresenter({
 }: NewPlanProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID={testID}
-    >
+    <View flex={1} paddingTop={insets.top} testID={testID}>
       <PlanTopBar
         left={<BackBtn onPress={onBack} testID={`${testID}-back`} />}
         eyebrow="New plan"

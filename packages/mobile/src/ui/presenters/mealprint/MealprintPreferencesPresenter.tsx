@@ -212,7 +212,6 @@ export function MealprintPreferencesPresenter({
     return (
       <View
         flex={1}
-        backgroundColor="$bg"
         alignItems="center"
         justifyContent="center"
         paddingTop={insets.top}
@@ -227,12 +226,7 @@ export function MealprintPreferencesPresenter({
   // is a delete button for the user's allergen list.
   if (loadFailed) {
     return (
-      <View
-        flex={1}
-        backgroundColor="$bg"
-        paddingTop={insets.top}
-        testID={testID}
-      >
+      <View flex={1} paddingTop={insets.top} testID={testID}>
         <HeaderBar
           title={isWizard ? "Set up Mealprint" : "Food preferences"}
           leading={
@@ -292,12 +286,7 @@ export function MealprintPreferencesPresenter({
   }
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID={testID}
-    >
+    <View flex={1} paddingTop={insets.top} testID={testID}>
       <HeaderBar
         title={isWizard ? "Set up Mealprint" : "Food preferences"}
         leading={

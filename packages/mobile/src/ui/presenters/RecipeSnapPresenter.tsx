@@ -2,7 +2,6 @@ import { Text, View } from "@tamagui/core";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Btn, HeaderBar, IconBtn } from "@/ui/components/foundation";
 import { IconBack } from "@/ui/components/icons";
-import { color } from "@/ui/theme/tokens";
 
 /**
  * <RecipeSnapPresenter> — Snap-a-recipe-photo (recipes.jsx `SnapRecipePhoto`,
@@ -99,11 +98,7 @@ export function RecipeSnapPresenter({
   testID = "recipe-snap-screen",
 }: RecipeSnapPresenterProps) {
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: color.$bg }}
-      edges={["top", "bottom"]}
-      testID={testID}
-    >
+    <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]} testID={testID}>
       <HeaderBar
         eyebrow="PHOTO · AI"
         title="Snap a recipe"

@@ -318,12 +318,7 @@ export function CoachNotificationSettingsPresenter(
   }
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="coach-settings"
-    >
+    <View flex={1} paddingTop={insets.top} testID="coach-settings">
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
         keyboardShouldPersistTaps="handled"

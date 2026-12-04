@@ -75,7 +75,7 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
   const insets = useSafeAreaInsets();
   const view = p.view;
   return (
-    <View flex={1} backgroundColor="$bg" paddingTop={insets.top}>
+    <View flex={1} paddingTop={insets.top}>
       <View
         flexDirection="row"
         alignItems="center"
