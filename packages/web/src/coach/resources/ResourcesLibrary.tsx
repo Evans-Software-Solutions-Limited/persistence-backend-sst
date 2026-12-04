@@ -95,7 +95,7 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
             onChange={(e) => p.onQuery(e.target.value)}
           />
         </label>
-        <button type="button" className="btn sm" onClick={p.onAddLink}>
+        <button type="button" className="btn ghost sm" onClick={p.onAddLink}>
           <IconLink size={16} />
           Add link
         </button>
@@ -238,7 +238,7 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
             </button>
             <button
               type="button"
-              className="btn sm"
+              className="btn dang sm"
               disabled={p.busy}
               onClick={p.onConfirmDelete}
             >

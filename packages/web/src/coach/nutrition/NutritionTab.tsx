@@ -71,15 +71,8 @@ export function NutritionTab(p: NutritionTabProps) {
         />
       )}
       {p.error && <Notice tone="error">{p.error}</Notice>}
-      <div className="checkins-grid">
-        <div
-          style={{
-            minWidth: 0,
-            display: "grid",
-            gap: 16,
-            alignContent: "start",
-          }}
-        >
+      <div className="nut-grid">
+        <div className="nut-plans">
           <section aria-label="Target" className="sec-block">
             <span className="st">Target</span>
             {p.target ? (
@@ -138,7 +131,6 @@ export function NutritionTab(p: NutritionTabProps) {
                     <button
                       type="button"
                       className="tx lk quiet"
-                      style={{ textAlign: "left", flex: 1 }}
                       aria-current={on ? "true" : undefined}
                       onClick={() => p.onSelect(a.id)}
                     >
@@ -173,18 +165,9 @@ export function NutritionTab(p: NutritionTabProps) {
               Share a recipe with {p.clientFirst}
             </button>
           </section>
-
-          {p.calorieDays?.perDay?.length ? (
-            <WhatTheyAte clientFirst={p.clientFirst} calories={p.calorieDays} />
-          ) : p.calories ? (
-            <section aria-label="Adherence" className="sec-block">
-              <span className="st">Calories · last 7 days</span>
-              <p style={{ margin: "6px 0 0" }}>{p.calories}</p>
-            </section>
-          ) : null}
         </div>
 
-        <aside className="side" aria-label="Meal plan">
+        <aside className="nut-plan" aria-label="Meal plan">
           {selected ? (
             <PlanPanel
               plan={selected.plan}
@@ -197,6 +180,17 @@ export function NutritionTab(p: NutritionTabProps) {
             <p className="hint">Pick a plan to see its meals.</p>
           )}
         </aside>
+
+        <div className="nut-ate">
+          {p.calorieDays?.perDay?.length ? (
+            <WhatTheyAte clientFirst={p.clientFirst} calories={p.calorieDays} />
+          ) : p.calories ? (
+            <section aria-label="Adherence" className="sec-block">
+              <span className="st">Calories · last 7 days</span>
+              <p style={{ margin: "6px 0 0" }}>{p.calories}</p>
+            </section>
+          ) : null}
+        </div>
       </div>
 
       {p.menuFor && (
@@ -283,7 +277,7 @@ export function NutritionTab(p: NutritionTabProps) {
   );
 }
 
-/** C3.2a right side: the opened plan against the client's target. */
+/** C3.2a middle column: the opened plan against the client's target. */
 export function PlanPanel({
   plan,
   target,
