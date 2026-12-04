@@ -334,6 +334,7 @@ describe("ClientDetailPresenter — C3b plan line (PER-190)", () => {
     });
     expect(queryByTestId("client-plan-line-name")).toBeNull();
     expect(getByText("No programme yet")).toBeTruthy();
+    expect(getByText("Assign plan")).toBeTruthy();
     fireEvent.press(getByTestId("client-plan-line-assign"));
     expect(props.onAssignProgramme).toHaveBeenCalledTimes(1);
   });

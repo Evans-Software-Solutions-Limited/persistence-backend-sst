@@ -141,7 +141,7 @@ export function PlanLine(p: {
         />
       ) : (
         <ActPill
-          label="Assign"
+          label="Assign plan"
           height={34}
           onPress={p.onAssignProgramme}
           accessibilityLabel="Assign a programme"
