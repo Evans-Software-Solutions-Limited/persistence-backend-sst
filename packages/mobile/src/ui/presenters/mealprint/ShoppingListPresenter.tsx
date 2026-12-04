@@ -50,12 +50,7 @@ export function ShoppingListPresenter({
   const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID={testID}
-    >
+    <View flex={1} paddingTop={insets.top} testID={testID}>
       <HeaderBar
         title="Shopping list"
         leading={

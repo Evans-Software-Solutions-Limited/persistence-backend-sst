@@ -358,16 +358,13 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: color.$bg,
   },
   errorWrapper: {
     flex: 1,
-    backgroundColor: color.$bg,
   },
   gateWrapper: {
     flex: 1,
     padding: 24,
     justifyContent: "center",
-    backgroundColor: color.$bg,
   },
 });

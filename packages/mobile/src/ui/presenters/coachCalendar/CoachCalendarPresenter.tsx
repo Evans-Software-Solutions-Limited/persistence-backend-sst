@@ -359,12 +359,7 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
   }
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="coach-calendar"
-    >
+    <View flex={1} paddingTop={insets.top} testID="coach-calendar">
       <ScrollView
         testID="calendar-scroll"
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}

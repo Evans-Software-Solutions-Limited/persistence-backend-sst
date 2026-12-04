@@ -36,7 +36,6 @@ export function ComingSoon({
   return (
     <View
       flex={1}
-      backgroundColor="$background"
       justifyContent="center"
       alignItems="center"
       padding="$2xl"

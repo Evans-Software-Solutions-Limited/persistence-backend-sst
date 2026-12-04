@@ -1,7 +1,7 @@
 import { Pressable, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card, ScreenGlow } from "@/ui/components/foundation";
+import { Card } from "@/ui/components/foundation";
 import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherEyebrow } from "./TogetherEyebrow";
@@ -92,13 +92,7 @@ export function TogetherPickWorkoutPresenter(p: {
   );
   const empty = !p.today.length && !p.others.length;
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="together-pick-workout"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="together-pick-workout">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{

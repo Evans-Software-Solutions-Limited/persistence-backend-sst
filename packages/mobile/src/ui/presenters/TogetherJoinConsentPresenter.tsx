@@ -2,7 +2,7 @@ import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Link2 } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card, ScreenGlow } from "@/ui/components/foundation";
+import { Card } from "@/ui/components/foundation";
 import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
 import { IconCheck, IconEyeOff } from "@/ui/components/icons";
@@ -57,13 +57,7 @@ export function TogetherJoinConsentPresenter(p: {
     </View>
   );
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="together-join-consent"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="together-join-consent">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{

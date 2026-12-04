@@ -612,7 +612,6 @@ export function WorkoutFormBody({
       <View
         style={{
           flex: 1,
-          backgroundColor: color.$bg,
           paddingTop: insets.top,
           paddingBottom: insets.bottom,
         }}

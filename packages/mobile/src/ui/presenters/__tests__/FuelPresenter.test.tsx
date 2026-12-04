@@ -1,7 +1,11 @@
 import { Text } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import { localDayISO, previousDayISO } from "@/shared/utils";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  expectOneVisibleGlow,
+  inScreenLayout,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import { FuelPresenter, type FuelPresenterProps } from "../FuelPresenter";
 import type { MealSlotVM } from "../MealLogPresenter";
 import type { WeekDayVM } from "../fuel/FuelLogHeaderPresenter";
@@ -96,6 +100,12 @@ function render(over: Partial<FuelPresenterProps> = {}) {
 }
 
 describe("FuelPresenter", () => {
+  it("shows the shared cyan screen glow once, with nothing painted over it (PER-167)", () => {
+    const { props } = render();
+    const view = renderWithTheme(inScreenLayout(<FuelPresenter {...props} />));
+    expectOneVisibleGlow(view, "athlete");
+  });
+
   it("Plan (N6) and Meals (N11) show their own content with no days (PER-133)", () => {
     const plan = render({
       section: "plan",

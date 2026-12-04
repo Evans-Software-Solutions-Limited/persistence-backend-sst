@@ -35,7 +35,6 @@ import {
   type LoadoutRowView,
 } from "@/ui/presenters/loadout/LoadoutReviewStep";
 import { LoadoutSavedStep } from "@/ui/presenters/loadout/LoadoutSavedStep";
-import { color } from "@/ui/theme/tokens";
 
 /**
  * <LoadoutFlowContainer> — the whole athlete flow (T-2.3 … T-2.8b, T-3.4).
@@ -848,6 +847,5 @@ export function LoadoutFlowContainer() {
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: color.$bg,
   },
 });

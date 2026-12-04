@@ -239,7 +239,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: {
     flex: 1,
-    backgroundColor: color.$bg,
   },
   header: {
     paddingHorizontal: 16,

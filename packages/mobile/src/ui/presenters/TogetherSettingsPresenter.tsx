@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Pressable, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Card, ScreenGlow } from "@/ui/components/foundation";
+import { Card } from "@/ui/components/foundation";
 import { IconChevronR } from "@/ui/components/icons";
 import { TogetherAudienceSegment } from "./TogetherAudienceSegment";
 import { TogetherBackButton } from "./TogetherBackButton";
@@ -119,13 +119,7 @@ export function TogetherSettingsPresenter(p: {
   );
   const chevron = <IconChevronR size={16} color={color.$text3} />;
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="together-settings"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="together-settings">
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{

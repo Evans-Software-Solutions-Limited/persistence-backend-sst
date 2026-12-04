@@ -136,12 +136,7 @@ export function HealthSettingsPresenter({
     : APPLE_TROUBLESHOOTING;
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$background"
-      paddingTop={insets.top}
-      testID={testID}
-    >
+    <View flex={1} paddingTop={insets.top} testID={testID}>
       <HeaderBar
         title="Health & integrations"
         leading={

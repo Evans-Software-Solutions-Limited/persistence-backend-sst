@@ -369,12 +369,7 @@ export function CoachNotificationsPresenter(
   }
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="coach-notes"
-    >
+    <View flex={1} paddingTop={insets.top} testID="coach-notes">
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
         refreshControl={
@@ -478,12 +473,7 @@ export function CoachNotificationsFilterPresenter(
 ) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="coach-notes-filter-view"
-    >
+    <View flex={1} paddingTop={insets.top} testID="coach-notes-filter-view">
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
       >

@@ -16,7 +16,6 @@ import {
   type WorkoutSummaryModel,
 } from "@/domain/services/workoutSummary";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
-import { ScreenGlow } from "@/ui/components/foundation/ScreenGlow";
 import { IconChevronL, IconShareUp } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import { tint } from "@/ui/theme/tint";
@@ -59,13 +58,7 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
     p.partners?.length ? `with ${p.partners.join(", ")}` : null,
   ].filter(Boolean);
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="workout-details-screen"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="workout-details-screen">
       <View
         flexDirection="row"
         justifyContent="space-between"

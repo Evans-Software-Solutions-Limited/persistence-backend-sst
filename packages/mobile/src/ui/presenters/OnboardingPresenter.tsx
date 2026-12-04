@@ -128,12 +128,7 @@ export function OnboardingWelcomePresenter({
     ["Your plan", "We'll recommend one based on your answers"],
   ] as const;
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="onboarding-welcome"
-    >
+    <View flex={1} paddingTop={insets.top} testID="onboarding-welcome">
       <View
         minHeight={48}
         paddingHorizontal={16}
@@ -338,12 +333,7 @@ export function OnboardingRolePresenter({
     );
   };
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="onboarding-role"
-    >
+    <View flex={1} paddingTop={insets.top} testID="onboarding-role">
       <HeaderBar
         large
         titleNumberOfLines={2}
@@ -478,12 +468,7 @@ export function OnboardingIntentPresenter({
     ? NUTRITION_ONBOARDING_OPTIONS
     : TRAINING_ONBOARDING_OPTIONS;
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID={`onboarding-${kind}`}
-    >
+    <View flex={1} paddingTop={insets.top} testID={`onboarding-${kind}`}>
       <HeaderBar
         large
         titleNumberOfLines={nutrition ? 2 : 1}
@@ -663,7 +648,6 @@ export function OnboardingAccountConfirmationPresenter({
   return (
     <View
       flex={1}
-      backgroundColor="$bg"
       paddingTop={insets.top}
       testID="onboarding-account-confirmation"
     >
@@ -806,12 +790,7 @@ export function OnboardingOfflinePlansPresenter({
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="onboarding-offline-plans"
-    >
+    <View flex={1} paddingTop={insets.top} testID="onboarding-offline-plans">
       <HeaderBar
         leading={
           <IconBtn

@@ -24,6 +24,10 @@ import { useAddClientSheet } from "@/state/add-client-sheet";
 import { useUserMode } from "@/state/user-mode";
 import { ClientsContainer } from "@/ui/containers/ClientsContainer";
 import { makeTrainerClients } from "@/ui/presenters/coach/__tests__/trainerClients.fixture";
+import {
+  expectOneVisibleGlow,
+  inScreenLayout,
+} from "../../../../__tests__/test-utils";
 
 const mockFetch = jest.fn(async () => ({
   ok: true,
@@ -192,6 +196,18 @@ describe("ClientsContainer", () => {
       </Wrapper>,
     );
     expect(screen.getByTestId("clients-loading")).toBeTruthy();
+  });
+
+  it("shows the shared violet glow through its loading root (PER-167)", () => {
+    useUserMode.setState({ mode: "coach", isTrainerEligible: true });
+    const { adapters } = makeAdapters(null);
+    const view = render(
+      <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+        {inScreenLayout(<ClientsContainer />)}
+      </Wrapper>,
+    );
+    expect(view.getByTestId("clients-loading")).toBeTruthy();
+    expectOneVisibleGlow(view, "coach");
   });
 
   describe("PER-77: athlete escape while the coach subscription is unavailable", () => {

@@ -55,7 +55,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
   const canAccept = p.agreed && !p.isSubmitting && !p.isOffline && !p.isExpired;
 
   return (
-    <View flex={1} backgroundColor="$bg" paddingTop={insets.top}>
+    <View flex={1} paddingTop={insets.top}>
       <View
         height={52}
         paddingHorizontal={10}

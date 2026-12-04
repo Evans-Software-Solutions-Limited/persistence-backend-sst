@@ -185,7 +185,7 @@ export function FilterAxisDetailPresenter({
   );
 
   return (
-    <View flex={1} backgroundColor="$background" testID={testID}>
+    <View flex={1} testID={testID}>
       {searchable && onSearchChange ? (
         <View paddingHorizontal="$base" paddingTop="$sm" paddingBottom="$xs">
           <Input

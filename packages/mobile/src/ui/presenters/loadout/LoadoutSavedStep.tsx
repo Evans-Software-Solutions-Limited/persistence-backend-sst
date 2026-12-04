@@ -77,7 +77,7 @@ export function LoadoutSavedStep({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: color.$bg },
+  root: { flex: 1 },
   body: {
     flex: 1,
     alignItems: "center",

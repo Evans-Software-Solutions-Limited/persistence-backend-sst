@@ -373,11 +373,7 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
     macroTotal.fatG > 0;
 
   return (
-    <SafeAreaView
-      style={{ flex: 1, backgroundColor: color.$bg }}
-      edges={["top", "bottom"]}
-      testID={testID}
-    >
+    <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]} testID={testID}>
       <HeaderBar
         eyebrow="MANUAL"
         title="New recipe"

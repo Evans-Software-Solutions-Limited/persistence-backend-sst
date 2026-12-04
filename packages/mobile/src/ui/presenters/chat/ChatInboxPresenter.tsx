@@ -183,12 +183,7 @@ function Row(p: { row: InboxRow; onPress(): void }) {
 export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="chat-inbox"
-    >
+    <View flex={1} paddingTop={insets.top} testID="chat-inbox">
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
         keyboardShouldPersistTaps="handled"

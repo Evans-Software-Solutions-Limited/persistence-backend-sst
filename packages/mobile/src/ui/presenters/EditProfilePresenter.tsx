@@ -227,7 +227,6 @@ export function EditProfilePresenter({
     return (
       <View
         flex={1}
-        backgroundColor="$bg"
         alignItems="center"
         justifyContent="center"
         paddingTop={insets.top}
@@ -239,12 +238,7 @@ export function EditProfilePresenter({
   }
 
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="edit-profile-screen"
-    >
+    <View flex={1} paddingTop={insets.top} testID="edit-profile-screen">
       <HeaderBar
         large={onboarding}
         title={title}

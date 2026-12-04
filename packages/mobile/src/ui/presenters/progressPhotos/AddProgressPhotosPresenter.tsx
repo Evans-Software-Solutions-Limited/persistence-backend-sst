@@ -3,7 +3,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "@tamagui/core";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import { ScreenGlow } from "@/ui/components/foundation/ScreenGlow";
 import { IconCamera, IconChevronL } from "@/ui/components/icons";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
 import { color } from "@/ui/theme/tokens";
@@ -111,13 +110,7 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
   const insets = useSafeAreaInsets();
   const enabled = p.canSave && !p.isSaving;
   return (
-    <View
-      flex={1}
-      backgroundColor="$bg"
-      paddingTop={insets.top}
-      testID="add-photos-screen"
-    >
-      <ScreenGlow />
+    <View flex={1} paddingTop={insets.top} testID="add-photos-screen">
       <TopBar
         left={
           <IconButton label="Back" onPress={p.onBack} testID="add-photos-back">
