@@ -1111,6 +1111,28 @@ describe("FuelContainer", () => {
       expect(mockProbe.last!.slots.every((s) => !s.note)).toBe(true);
     });
 
+    it("shows no first-day note for a new account that logged food yesterday, and still offers the chip", async () => {
+      // Signed up at 20:00, logged dinner, back the next morning: the 24 hours
+      // haven't run out, but yesterday has food.
+      const { adapters, storage } = makeAdapters();
+      cacheAccount(storage, 12);
+      const yesterday = previousDayISO(localDayISO());
+      const y = emptyToday();
+      y.date = yesterday;
+      y.entriesBySlot.dinner = [
+        {
+          ...makeFuel().entriesBySlot.breakfast[0]!,
+          id: "y3",
+          mealSlot: "dinner",
+        },
+      ];
+      storage.cacheFuelToday(USER, yesterday, y);
+      renderFuel(adapters, emptyToday());
+      await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+      expect(mockProbe.last!.slots.every((s) => !s.note)).toBe(true);
+      expect(slotOf("dinner").copyLabel).toBe("Copy yesterday's dinner");
+    });
+
     it("shows no first-day note when the profile isn't cached yet", async () => {
       const { adapters } = makeAdapters();
       renderFuel(adapters, emptyToday());

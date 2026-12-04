@@ -218,6 +218,9 @@ export function FuelContainer() {
       data !== null &&
       entries.length === 0 &&
       !visiblePlan &&
+      // The 24 hours can run past midnight: food yesterday means it isn't
+      // the first day (and the Copy chip offers it instead).
+      yesterdayMeals.size === 0 &&
       isNewAccount(accountCreatedAt, new Date());
     return groupEntriesByUserMeal(entries, userMeals.meals).map(
       ({ meal, entries: inMeal }, index) => {
