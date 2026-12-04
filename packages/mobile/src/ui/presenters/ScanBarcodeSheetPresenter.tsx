@@ -90,7 +90,7 @@ export function ScanBarcodeSheetPresenter({
             ? `QUICK LOG · ${dayContext}`
             : "QUICK LOG"
       }
-      accent="primary"
+      accent={found ? undefined : "primary"}
       height="tall"
       testID={testID}
       footer={

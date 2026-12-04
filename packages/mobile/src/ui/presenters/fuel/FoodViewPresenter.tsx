@@ -605,7 +605,7 @@ export function FoodViewPresenter({
               accessibilityLabel={`Amount, in ${servingLabel}`}
               testID={`${testID}-amount`}
               style={{
-                minWidth: 36,
+                width: 56,
                 color: "#F4F4F8",
                 fontSize: 15,
                 fontWeight: "600",
