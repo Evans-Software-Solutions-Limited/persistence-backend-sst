@@ -712,6 +712,8 @@ describe("section wording (lib)", () => {
     expect(bodyView(DETAIL.goal, [])).toEqual({
       weightKg: 82.4,
       weekChangeKg: null,
+      weekChangeFrom: null,
+      lastWeighIn: null,
       bodyFat: null,
       targetKg: 84,
       targetDate: "2027-01-31",
@@ -719,6 +721,8 @@ describe("section wording (lib)", () => {
     expect(bodyView(null, [])).toEqual({
       weightKg: null,
       weekChangeKg: null,
+      weekChangeFrom: null,
+      lastWeighIn: null,
       bodyFat: null,
       targetKg: null,
       targetDate: null,

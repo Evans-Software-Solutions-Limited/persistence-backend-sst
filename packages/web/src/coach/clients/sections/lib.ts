@@ -155,6 +155,10 @@ export function bodyView(
    * weigh-in counts, as K2a's "+0.4" does); null with one reading.
    */
   weekChangeKg: number | null;
+  /** The weigh-in the change is measured from (`YYYY-MM-DD`), or null. */
+  weekChangeFrom: string | null;
+  /** The latest weigh-in's day, or null. */
+  lastWeighIn: string | null;
   bodyFat: number | null;
   targetKg: number | null;
   targetDate: string | null;
@@ -164,17 +168,22 @@ export function bodyView(
   );
   const last = weights[weights.length - 1];
   let weekChangeKg: number | null = null;
+  let weekChangeFrom: string | null = null;
   if (last) {
     const from = utcDay(last.date).getTime() - 7 * 86_400_000;
     const inWeek = weights.filter((p) => utcDay(p.date).getTime() >= from);
-    if (inWeek.length > 1)
+    if (inWeek.length > 1) {
       weekChangeKg =
         Math.round((last.weightKg - inWeek[0]!.weightKg) * 10) / 10;
+      weekChangeFrom = inWeek[0]!.date;
+    }
   }
   const fat = trend.filter((p) => p.bodyFat != null);
   return {
     weightKg: last?.weightKg ?? goal?.weight.nowKg ?? null,
     weekChangeKg,
+    weekChangeFrom,
+    lastWeighIn: last?.date ?? null,
     bodyFat: fat[fat.length - 1]?.bodyFat ?? null,
     targetKg: goal?.weight.targetKg ?? null,
     targetDate: goal?.targetDate ?? null,
@@ -203,35 +212,44 @@ export type Pace = "on" | "behind";
 
 /**
  * PER-203 (K2a "+0.4 · on pace"): at this week's rate, does the client
- * reach the goal weight by its date? The rate is the week's change (as the
- * pill shows it), carried from the latest weigh-in to the target date. On
- * pace when that reaches the target, or the client is already within
- * 0.5 kg of it; behind when it falls short or moves the wrong way. Null
- * without a target, a target date ahead of the last weigh-in, or a week's
- * change.
+ * reach the goal weight by its date? The rate is the week's change over
+ * the real days between its two weigh-ins (two days apart is a two-day
+ * rate, not a week's), carried from the latest weigh-in to the target
+ * date. On pace when that reaches the target, or the client is already
+ * within 0.5 kg of it; behind when it falls short or moves the wrong way.
+ * Null without a target, a target date ahead of the last weigh-in, or a
+ * change between two different days.
  */
 export function paceOf(
   b: Pick<
     ReturnType<typeof bodyView>,
-    "weightKg" | "weekChangeKg" | "targetKg" | "targetDate"
+    | "weightKg"
+    | "weekChangeKg"
+    | "weekChangeFrom"
+    | "lastWeighIn"
+    | "targetKg"
+    | "targetDate"
   >,
-  lastWeighIn: string | null,
 ): Pace | null {
   if (
     b.weightKg == null ||
     b.weekChangeKg == null ||
+    !b.weekChangeFrom ||
+    !b.lastWeighIn ||
     b.targetKg == null ||
-    !b.targetDate ||
-    !lastWeighIn
+    !b.targetDate
   )
     return null;
   const toGo = b.targetKg - b.weightKg;
   if (Math.abs(toGo) <= 0.5) return "on";
+  const dayMs = 86_400_000;
+  const span =
+    (utcDay(b.lastWeighIn).getTime() - utcDay(b.weekChangeFrom).getTime()) /
+    dayMs;
   const days =
-    (utcDay(b.targetDate).getTime() - utcDay(lastWeighIn).getTime()) /
-    86_400_000;
-  if (days <= 0) return null;
-  const gained = (b.weekChangeKg / 7) * days;
+    (utcDay(b.targetDate).getTime() - utcDay(b.lastWeighIn).getTime()) / dayMs;
+  if (span <= 0 || days <= 0) return null;
+  const gained = (b.weekChangeKg / span) * days;
   return Math.sign(gained) === Math.sign(toGo) &&
     Math.abs(gained) >= Math.abs(toGo)
     ? "on"

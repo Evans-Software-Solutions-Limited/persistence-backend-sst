@@ -21,7 +21,7 @@ import {
   ClientTrainingView,
   type ClientTrainingSlots,
 } from "../ClientTraining";
-import { sectionKeys, useSectionsApi } from "./api";
+import { sectionKeys, sectionRetry, useSectionsApi } from "./api";
 import {
   BodySection,
   CheckInSection,
@@ -43,13 +43,6 @@ import {
  * hands each PER-151 slot its section. Slots other tickets own (This week,
  * AI summary, muscles, programmes, nutrition) stay empty here.
  */
-
-/**
- * A refusal is the server's answer, and offline the request never left:
- * show either at once. Anything else is tried twice more.
- */
-const retry = (failures: number, e: unknown) =>
-  !(isCoachApiError(e) && (e.status === 403 || e.offline)) && failures < 2;
 
 /** A query (and an optional switch) as a section's state. */
 function stateOf<T, R = T>(
@@ -88,7 +81,7 @@ function useTrainingWeek(clientId: string) {
     queryKey: sectionKeys.trainingWeek(clientId),
     queryFn: () => api.trainingWeek(clientId),
     networkMode: COACH_NETWORK_MODE,
-    retry,
+    retry: sectionRetry,
   });
 }
 
@@ -98,7 +91,7 @@ function useClientDetail(clientId: string) {
     queryKey: sectionKeys.clientDetail(clientId),
     queryFn: () => api.clientDetail(clientId),
     networkMode: COACH_NETWORK_MODE,
-    retry,
+    retry: sectionRetry,
   });
 }
 
@@ -144,28 +137,28 @@ export function ClientOverviewContainer({
     queryKey: sectionKeys.bodyTrend(client.id),
     queryFn: () => api.bodyTrend(client.id),
     networkMode: COACH_NETWORK_MODE,
-    retry,
+    retry: sectionRetry,
   });
   const habits = useQuery({
     queryKey: sectionKeys.habitsWeek(client.id),
     queryFn: () => api.habitsWeek(client.id),
     networkMode: COACH_NETWORK_MODE,
     enabled: !habitsOff,
-    retry,
+    retry: sectionRetry,
   });
   const responses = useQuery({
     queryKey: coachKeys.responses(client.id),
     queryFn: () => coachApi.responses(client.id),
     networkMode: COACH_NETWORK_MODE,
     enabled: !checkInsOff,
-    retry,
+    retry: sectionRetry,
   });
   const photos = useQuery({
     queryKey: photosKey(client.id),
     queryFn: () => photosApi.clientPhotos(client.id),
     networkMode: COACH_NETWORK_MODE,
     enabled: !photosOff,
-    retry,
+    retry: sectionRetry,
   });
 
   const habitsRefused =
@@ -279,7 +272,7 @@ export function ClientTrainingContainer({
     queryKey: sectionKeys.coachChanges(client.id),
     queryFn: () => api.coachChanges(client.id),
     networkMode: COACH_NETWORK_MODE,
-    retry,
+    retry: sectionRetry,
   });
   return (
     <ClientTrainingView

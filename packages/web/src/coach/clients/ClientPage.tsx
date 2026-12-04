@@ -46,7 +46,7 @@ import {
 import { AiSummaryContainer } from "./aiSummary/AiSummaryContainer";
 import { useAssignFromClient } from "./AssignFromClient";
 import { headerMeta, unreviewedCount } from "./header";
-import { sectionKeys, useSectionsApi } from "./sections/api";
+import { sectionKeys, sectionRetry, useSectionsApi } from "./sections/api";
 
 /** Tabs built on the web so far, by URL segment. */
 const WEB_TABS: Record<string, ClientTab> = {
@@ -207,7 +207,8 @@ function ClientHeader({
     queryKey: sectionKeys.clientDetail(client.id),
     queryFn: () => api.clientDetail(client.id),
     networkMode: COACH_NETWORK_MODE,
-    retry: false,
+    // The Overview's policy for this shared key: a 5xx is tried twice more.
+    retry: sectionRetry,
   });
   const sub = headerMeta(
     client.programLabel,

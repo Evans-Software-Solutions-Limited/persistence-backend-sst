@@ -278,7 +278,7 @@ export function BodySection({
     );
   const b = bodyView(state.data.goal, state.data.trend);
   const points = weighIns(state.data.trend);
-  const pace = paceOf(b, points[points.length - 1]?.date ?? null);
+  const pace = paceOf(b);
   return (
     <FrameSection id="body" title="Body" link={link}>
       {b.weightKg == null ? (

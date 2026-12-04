@@ -22,6 +22,7 @@ import {
   type ClientProgramme,
 } from "../clients/programmes";
 import {
+  bodyView,
   habitTone,
   paceOf,
   sparkGeometry,
@@ -70,6 +71,15 @@ afterEach(() => {
   cleanup();
   setOnline(true);
 });
+
+const bodyViewDays = (trend: Parameters<typeof bodyView>[1]) => {
+  const v = bodyView(null, trend);
+  return {
+    weekChangeKg: v.weekChangeKg,
+    weekChangeFrom: v.weekChangeFrom,
+    lastWeighIn: v.lastWeighIn,
+  };
+};
 
 const programme = (over: Partial<ClientProgramme> = {}): ClientProgramme => ({
   programmeId: "p1",
@@ -175,28 +185,64 @@ describe("Overview wording (lib)", () => {
     const b = {
       weightKg: 82.4,
       weekChangeKg: 0.4,
+      weekChangeFrom: "2026-10-18",
+      lastWeighIn: "2026-10-25",
       targetKg: 84,
       targetDate: "2027-01-31",
     };
-    expect(paceOf(b, "2026-10-25")).toBe("on");
+    expect(paceOf(b)).toBe("on");
     // Too slow: 0.05 a week won't make 1.6 kg in 14 weeks.
-    expect(paceOf({ ...b, weekChangeKg: 0.05 }, "2026-10-25")).toBe("behind");
+    expect(paceOf({ ...b, weekChangeKg: 0.05 })).toBe("behind");
     // The wrong way.
-    expect(paceOf({ ...b, weekChangeKg: -0.4 }, "2026-10-25")).toBe("behind");
+    expect(paceOf({ ...b, weekChangeKg: -0.4 })).toBe("behind");
     // Already within half a kilo.
-    expect(paceOf({ ...b, weightKg: 83.7 }, "2026-10-25")).toBe("on");
+    expect(paceOf({ ...b, weightKg: 83.7 })).toBe("on");
     // A cut works the same way down.
     expect(
-      paceOf(
-        { ...b, weightKg: 90, weekChangeKg: -0.5, targetKg: 85 },
-        "2026-10-25",
-      ),
+      paceOf({ ...b, weightKg: 90, weekChangeKg: -0.5, targetKg: 85 }),
     ).toBe("on");
     // Nothing to judge by.
-    expect(paceOf({ ...b, targetDate: null }, "2026-10-25")).toBeNull();
-    expect(paceOf({ ...b, weekChangeKg: null }, "2026-10-25")).toBeNull();
-    expect(paceOf(b, null)).toBeNull();
-    expect(paceOf({ ...b, targetDate: "2026-10-01" }, "2026-10-25")).toBeNull();
+    expect(paceOf({ ...b, targetDate: null })).toBeNull();
+    expect(paceOf({ ...b, weekChangeKg: null })).toBeNull();
+    expect(paceOf({ ...b, weekChangeFrom: null })).toBeNull();
+    expect(paceOf({ ...b, lastWeighIn: null })).toBeNull();
+    expect(paceOf({ ...b, targetDate: "2026-10-01" })).toBeNull();
+    // Two readings on one day give no rate.
+    expect(paceOf({ ...b, weekChangeFrom: "2026-10-25" })).toBeNull();
+  });
+
+  it("pace uses the real days between the weigh-ins, not a week (#615 lead)", () => {
+    // +0.1 kg over 2 days is 0.05 kg a day: 3.5 kg in 10 weeks, enough
+    // for +2 kg. Read as a week's change it would be 1 kg: behind.
+    const b = {
+      weightKg: 80,
+      weekChangeKg: 0.1,
+      weekChangeFrom: "2026-10-23",
+      lastWeighIn: "2026-10-25",
+      targetKg: 82,
+      targetDate: "2027-01-03",
+    };
+    expect(paceOf(b)).toBe("on");
+    // The same change over a full week is behind.
+    expect(paceOf({ ...b, weekChangeFrom: "2026-10-18" })).toBe("behind");
+    // bodyView hands over both days.
+    expect(
+      bodyViewDays([
+        { date: "2026-10-23", weightKg: 79.9, bodyFat: null },
+        { date: "2026-10-25", weightKg: 80, bodyFat: null },
+      ]),
+    ).toEqual({
+      weekChangeKg: 0.1,
+      weekChangeFrom: "2026-10-23",
+      lastWeighIn: "2026-10-25",
+    });
+    expect(
+      bodyViewDays([{ date: "2026-10-25", weightKg: 80, bodyFat: null }]),
+    ).toEqual({
+      weekChangeKg: null,
+      weekChangeFrom: null,
+      lastWeighIn: "2026-10-25",
+    });
   });
 
   it("spark geometry, weigh-ins, habit tones and volume parts", () => {
@@ -265,6 +311,51 @@ describe("client header (K2a)", () => {
         .concat(within(header).getAllByRole("button"))
         .map((el) => el.textContent),
     ).toEqual(["Message", "Schedule", "Assign"]);
+  });
+
+  it("a single 5xx on the shared Client Detail read is tried again (#615 lead)", async () => {
+    const sections = fakeSectionsApi({
+      clientDetail: vi
+        .fn()
+        .mockRejectedValueOnce(apiError(500, { message: "boom" }))
+        .mockResolvedValue({
+          client: { ageYears: 27, heightCm: 181, clientSince: null },
+          goal: null,
+          prs: [],
+          notes: [],
+        }),
+    });
+    renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/settings`,
+      path: PATH,
+      api: fakeApi(),
+      sections,
+    });
+    expect(
+      await screen.findByText(
+        "Age 27 · 181 cm · Lean bulk week 6 of 12",
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeTruthy();
+    expect(sections.clientDetail).toHaveBeenCalledTimes(2);
+  });
+
+  it("a refusal (403) on it isn't retried", async () => {
+    const sections = fakeSectionsApi({
+      clientDetail: vi
+        .fn()
+        .mockRejectedValue(apiError(403, { code: "forbidden" })),
+    });
+    renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/settings`,
+      path: PATH,
+      api: fakeApi(),
+      sections,
+    });
+    expect(await screen.findByText("Lean bulk week 6 of 12")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(sections.clientDetail).toHaveBeenCalledTimes(1);
   });
 
   it("Assign picks a programme and opens the Assign dialog with this client", async () => {
