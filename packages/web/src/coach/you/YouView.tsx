@@ -103,7 +103,7 @@ export function YouView(p: YouViewProps) {
         )}
         {p.practice.state === "ok" && (
           <dl
-            className="yo-cells"
+            className={`yo-cells${p.practice.cells.length > 6 ? " dense" : ""}`}
             style={{
               gridTemplateColumns: `repeat(${p.practice.cells.length}, minmax(0, 1fr))`,
             }}

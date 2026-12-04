@@ -62,6 +62,20 @@
   letter-spacing: -0.8px;
   color: var(--ink);
 }
+.persistence-coach .yo-cell-v {
+  white-space: nowrap;
+}
+/* Per-area adherence makes 7 cells where the canvas has 6: a touch smaller. */
+.persistence-coach .yo-cells.dense .yo-cell {
+  padding: 14px 12px;
+}
+.persistence-coach .yo-cells.dense .yo-cell-eb {
+  letter-spacing: 1.6px;
+}
+.persistence-coach .yo-cells.dense .yo-cell-v {
+  font-size: 22px;
+  letter-spacing: -0.6px;
+}
 .persistence-coach .yo-cell-s {
   margin: 0;
   font: 400 11.5px var(--font);
