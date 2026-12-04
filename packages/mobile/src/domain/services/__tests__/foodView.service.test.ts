@@ -8,8 +8,68 @@ import {
   formatWeight,
   initialPortion,
   parseAmount,
+  resolveLoggedEntry,
   servingOption,
 } from "../foodView.service";
+import type { NutritionEntry } from "@/domain/models/nutrition";
+
+const logged = (over: Partial<NutritionEntry> = {}): NutritionEntry => ({
+  id: "local-1",
+  userId: "u",
+  foodId: "f",
+  recipeId: null,
+  mealId: null,
+  mealSlot: "breakfast",
+  servings: 1.25,
+  kcal: 230,
+  proteinG: 9,
+  carbsG: 46,
+  fatG: 1,
+  loggedAt: "2026-10-23T12:00:00.000Z",
+  loggedByUserId: null,
+  aiEstimated: false,
+  aiConfidence: null,
+  customName: null,
+  ...over,
+});
+
+describe("resolveLoggedEntry (Inspector Brad, #625)", () => {
+  it("keeps the same id while it's still there", () => {
+    const live = [logged({ id: "srv-x" }), logged()];
+    expect(resolveLoggedEntry(logged(), live)?.id).toBe("local-1");
+  });
+
+  it("follows a local id to its synced row, preferring a server id", () => {
+    const live = [
+      logged({ id: "local-2" }),
+      logged({ id: "srv-1" }),
+      logged({ id: "srv-other", servings: 2 }),
+    ];
+    expect(resolveLoggedEntry(logged(), live)?.id).toBe("srv-1");
+    expect(resolveLoggedEntry(logged(), [logged({ id: "local-2" })])?.id).toBe(
+      "local-2",
+    );
+  });
+
+  it("doesn't match a different food, meal, time or name", () => {
+    const opened = logged({ customName: "Toast" });
+    const live = [
+      logged({ id: "a", foodId: "g", customName: "Toast" }),
+      logged({ id: "b", mealSlot: "lunch", customName: "Toast" }),
+      logged({
+        id: "c",
+        loggedAt: "2026-10-24T12:00:00.000Z",
+        customName: "Toast",
+      }),
+      logged({ id: "d" }),
+    ];
+    expect(resolveLoggedEntry(opened, live)).toBeNull();
+  });
+
+  it("is null for a synced entry that has gone", () => {
+    expect(resolveLoggedEntry(logged({ id: "srv-1" }), [logged()])).toBeNull();
+  });
+});
 
 const tikka = {
   kcal: 139,

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert } from "react-native";
 import * as Haptics from "expo-haptics";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -13,6 +14,7 @@ import {
   foodBasis,
   foodSourceLine,
   initialPortion,
+  resolveLoggedEntry,
   type FoodPortion,
 } from "@/domain/services/foodView.service";
 import { userMealIdForEntry } from "@/domain/services/userMeals.service";
@@ -24,6 +26,11 @@ import { FoodViewSheetPresenter } from "@/ui/presenters/fuel/FoodViewPresenter";
  * (PER-173). Tapping a row on the Fuel Log opens it with the entry's serving
  * and amount; ✓ saves a changed amount (optimistic, queued `PUT`), and
  * "Remove from <meal>" deletes the entry (optimistic, queued `DELETE`).
+ *
+ * The view keeps a copy of the entry from when it opened, but Save and Remove
+ * aim at the id the entry has in the cache when they're tapped: the create
+ * may have synced meanwhile and swapped its `local-…` id for the server's
+ * (`resolveLoggedEntry`). If the entry has gone, the view closes and says so.
  *
  * The meal is shown but not changed here: `PUT /nutrition/entries/:id` can't
  * move an entry to another of Your meals (it takes no `userMealId`).
@@ -52,21 +59,31 @@ export function FoodViewSheetContainer() {
     const found = day
       ? flattenFuelEntries(day).find((e) => e.id === entryId)
       : undefined;
-    setEntry(found ?? null);
+    // A copy: the cache may re-key its own rows in place on a sync.
+    setEntry(found ? { ...found } : null);
   }, [visible, entryId, userId, date, storage]);
 
   if (!entry) return null;
-  return <LoggedFoodView entry={entry} visible={visible} date={date} />;
+  return (
+    <LoggedFoodView
+      entry={entry}
+      visible={visible}
+      date={date}
+      userId={userId}
+    />
+  );
 }
 
 function LoggedFoodView({
   entry,
   visible,
   date,
+  userId,
 }: {
   entry: NutritionEntry;
   visible: boolean;
   date: string;
+  userId: string | null;
 }) {
   const title = useFuelSheets((s) => s.foodTitle);
   const close = useFuelSheets((s) => s.close);
@@ -105,6 +122,20 @@ function LoggedFoodView({
     if (visible) close();
   }, [visible, close]);
 
+  // The entry as the cache holds it now; closes with a message when it's gone.
+  const current = useCallback((): NutritionEntry | null => {
+    const day = userId ? storage.getCachedFuelToday(userId, date) : null;
+    const live = resolveLoggedEntry(entry, day ? flattenFuelEntries(day) : []);
+    if (!live) {
+      close();
+      Alert.alert(
+        "Food not found",
+        "This food was changed or removed somewhere else. Pull to refresh your log.",
+      );
+    }
+    return live;
+  }, [entry, userId, storage, date, close]);
+
   const save = useCallback(
     (p: FoodPortion) => {
       const servings = round4(p.servings);
@@ -112,10 +143,12 @@ function LoggedFoodView({
         close();
         return;
       }
+      const live = current();
+      if (!live) return;
       void Haptics.selectionAsync();
       void editEntry
         .mutate({
-          id: entry.id,
+          id: live.id,
           date,
           input: {
             servings,
@@ -129,15 +162,17 @@ function LoggedFoodView({
       notifyMutated();
       close();
     },
-    [entry, date, editEntry, notifyMutated, close],
+    [entry, current, date, editEntry, notifyMutated, close],
   );
 
   const onRemove = useCallback(() => {
+    const live = current();
+    if (!live) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-    void deleteEntry.mutate({ id: entry.id, date }).then(notifyMutated);
+    void deleteEntry.mutate({ id: live.id, date }).then(notifyMutated);
     notifyMutated();
     close();
-  }, [entry, date, deleteEntry, notifyMutated, close]);
+  }, [current, date, deleteEntry, notifyMutated, close]);
 
   return (
     <FoodViewSheetPresenter

@@ -1,3 +1,4 @@
+import { Alert } from "react-native";
 import { act, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -244,6 +245,124 @@ describe("FoodViewSheetContainer (canvas N3)", () => {
         expect.objectContaining({ method: "PUT" }),
       ),
     );
+  });
+
+  describe("when the create syncs while the view is open (Inspector Brad, #625)", () => {
+    it("saves to the server id the entry was swapped to", async () => {
+      const { storage } = setup([entry({ id: "local-abc" })]);
+      act(() => useFuelSheets.getState().openFood("local-abc", "Bagel"));
+      await waitFor(() => expect(mockProbe.last?.amountText).toBe("1.25"));
+
+      // The create's reply re-keys the cached entry under the server id.
+      act(() => storage.swapLocalNutritionEntryId("local-abc", "srv-1"));
+
+      act(() => mockProbe.last!.onPickChip(2));
+      await waitFor(() => expect(mockProbe.last?.amountText).toBe("2"));
+      await act(async () => {
+        mockProbe.last!.onConfirm();
+      });
+
+      await waitFor(() =>
+        expect(globalThis.fetch).toHaveBeenCalledWith(
+          "https://api.test/nutrition/entries/srv-1",
+          expect.objectContaining({ method: "PUT" }),
+        ),
+      );
+      expect(globalThis.fetch).not.toHaveBeenCalledWith(
+        "https://api.test/nutrition/entries/local-abc",
+        expect.anything(),
+      );
+      expect(entries(storage)).toEqual([
+        expect.objectContaining({ id: "srv-1", servings: 2 }),
+      ]);
+    });
+
+    it("removes the server row after a swap", async () => {
+      const { storage } = setup([entry({ id: "local-abc" })]);
+      act(() => useFuelSheets.getState().openFood("local-abc", "Bagel"));
+      await waitFor(() => expect(mockProbe.last?.amountText).toBe("1.25"));
+      act(() => storage.swapLocalNutritionEntryId("local-abc", "srv-1"));
+
+      await act(async () => {
+        mockProbe.last!.onRemove();
+      });
+
+      await waitFor(() =>
+        expect(globalThis.fetch).toHaveBeenCalledWith(
+          "https://api.test/nutrition/entries/srv-1",
+          expect.objectContaining({ method: "DELETE" }),
+        ),
+      );
+      expect(entries(storage)).toHaveLength(0);
+      expect(useFuelSheets.getState().sheet).toBeNull();
+    });
+
+    it("finds the entry after a refresh replaced the day with server rows", async () => {
+      const { storage } = setup([entry({ id: "local-abc" })]);
+      act(() => useFuelSheets.getState().openFood("local-abc", "Bagel"));
+      await waitFor(() => expect(mockProbe.last?.amountText).toBe("1.25"));
+      act(() =>
+        storage.cacheFuelToday(
+          USER,
+          TODAY,
+          day([
+            entry({ id: "local-other", foodId: "f-x" }),
+            entry({ id: "srv-9" }),
+          ]),
+        ),
+      );
+
+      await act(async () => {
+        mockProbe.last!.onRemove();
+      });
+
+      await waitFor(() =>
+        expect(globalThis.fetch).toHaveBeenCalledWith(
+          "https://api.test/nutrition/entries/srv-9",
+          expect.objectContaining({ method: "DELETE" }),
+        ),
+      );
+      expect(entries(storage).map((e) => e.id)).toEqual(["local-other"]);
+    });
+  });
+
+  describe("when the entry has gone", () => {
+    it("closes and says so instead of saving", async () => {
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const { storage } = setup([entry()]);
+      act(() => useFuelSheets.getState().openFood("e-bagel", "Bagel"));
+      await waitFor(() => expect(mockProbe.last?.amountText).toBe("1.25"));
+      act(() => storage.cacheFuelToday(USER, TODAY, day([])));
+
+      act(() => mockProbe.last!.onPickChip(2));
+      await waitFor(() => expect(mockProbe.last?.amountText).toBe("2"));
+      await act(async () => {
+        mockProbe.last!.onConfirm();
+      });
+
+      await waitFor(() => expect(useFuelSheets.getState().sheet).toBeNull());
+      expect(alert).toHaveBeenCalledWith("Food not found", expect.any(String));
+      expect(storage.getPendingMutations()).toEqual([]);
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      alert.mockRestore();
+    });
+
+    it("closes and says so instead of removing", async () => {
+      const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const { storage } = setup([entry({ id: "local-abc" })]);
+      act(() => useFuelSheets.getState().openFood("local-abc", "Bagel"));
+      await waitFor(() => expect(mockProbe.last?.amountText).toBe("1.25"));
+      act(() => storage.cacheFuelToday(USER, TODAY, day([])));
+
+      await act(async () => {
+        mockProbe.last!.onRemove();
+      });
+
+      expect(useFuelSheets.getState().sheet).toBeNull();
+      expect(alert).toHaveBeenCalledWith("Food not found", expect.any(String));
+      expect(globalThis.fetch).not.toHaveBeenCalled();
+      alert.mockRestore();
+    });
   });
 
   it("closes without a PUT when nothing changed", async () => {

@@ -285,3 +285,38 @@ export function foodSourceLine(args: {
     return { kind: "database", text: "From the food database" };
   return { kind: "quick", text: "Quick log" };
 }
+
+/**
+ * The logged entry the food view was opened on, as the day cache holds it
+ * now (PER-173, Inspector Brad on #625). The view keeps a copy from when it
+ * opened. If the entry's create syncs while the view is open, the sync
+ * worker swaps its `local-…` id for the server id (`swapLocalNutritionEntryId`),
+ * and a later refresh replaces the day with the server's rows. So Save and
+ * Remove must aim at the id the entry has now:
+ *
+ * - the same id, when it's still there;
+ * - for a `local-…` id that has gone, the entry with the same food, meal,
+ *   servings and time, preferring a synced row. Two identical logs are
+ *   interchangeable, so either is the right target.
+ *
+ * Null when the entry is gone (removed or changed somewhere else).
+ */
+export function resolveLoggedEntry(
+  opened: NutritionEntry,
+  live: readonly NutritionEntry[],
+): NutritionEntry | null {
+  const same = live.find((e) => e.id === opened.id);
+  if (same) return same;
+  if (!opened.id.startsWith("local-")) return null;
+  const matches = live.filter(
+    (e) =>
+      e.foodId === opened.foodId &&
+      e.recipeId === opened.recipeId &&
+      e.mealId === opened.mealId &&
+      (e.customName ?? null) === (opened.customName ?? null) &&
+      e.mealSlot === opened.mealSlot &&
+      e.loggedAt === opened.loggedAt &&
+      Math.abs(e.servings - opened.servings) < 1e-6,
+  );
+  return matches.find((e) => !e.id.startsWith("local-")) ?? matches[0] ?? null;
+}
