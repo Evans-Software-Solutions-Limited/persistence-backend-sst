@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatChannel } from "../api/types";
 import {
@@ -7,7 +13,11 @@ import {
   useChat,
   useUnreadThreads,
 } from "../chat/ChatProvider";
-import { ClientMessagesTab, MessagesPage } from "../chat/MessagesPage";
+import {
+  ClientMessagesTab,
+  MessagesPage,
+  SharedPanel,
+} from "../chat/MessagesPage";
 import { ThreadView } from "../chat/ThreadView";
 import {
   composerNotice,
@@ -18,6 +28,7 @@ import {
 import type { ChatLiveEvent, ChatTransport } from "../chat/streamTransport";
 import { CoachShell } from "../shell/CoachShell";
 import { ClientPage } from "../clients/ClientPage";
+import { fakeCalendarApi, withCalendar } from "./calendarFixtures";
 import {
   CLIENT_ID,
   ROSTER,
@@ -154,10 +165,23 @@ function setup(
     ) : (
       <MessagesPage />
     );
+  // PER-224: the week panel reads the calendar; a quiet fake by default.
+  const calendar = fakeCalendarApi({
+    range: vi.fn().mockResolvedValue({
+      from: "",
+      to: "",
+      asOf: "",
+      sessions: [],
+      formsDue: [],
+    }),
+  });
   const view = renderCoach(
-    <ChatTransportContext.Provider value={() => t}>
-      <ChatProvider>{ui}</ChatProvider>
-    </ChatTransportContext.Provider>,
+    withCalendar(
+      <ChatTransportContext.Provider value={() => t}>
+        <ChatProvider>{ui}</ChatProvider>
+      </ChatTransportContext.Provider>,
+      calendar,
+    ),
     {
       route: opts.route ?? "/coach/messages/coach-rel-1",
       path: opts.path ?? "/coach/messages/:channelId?",
@@ -352,6 +376,36 @@ describe("Messages (C6a)", () => {
     expect(screen.queryByPlaceholderText("Message Sam")).toBeNull();
     expect(screen.getAllByText(/Coaching ended/).length).toBeGreaterThan(0);
     expect(screen.queryByRole("link", { name: "Open client" })).toBeNull();
+    // PER-224: no week panel once coaching has ended; Shared stays.
+    expect(screen.queryByRole("region", { name: "Sam this week" })).toBeNull();
+    expect(screen.getByText("Shared in this chat")).toBeTruthy();
+  });
+
+  it("shows the client's week above Shared (C6a, PER-224)", async () => {
+    setup();
+    const panel = await screen.findByRole("region", { name: "Sam this week" });
+    expect(await within(panel).findByText("None booked")).toBeTruthy();
+    expect(within(panel).getByText("Lean bulk · Wk 6 / 12")).toBeTruthy();
+    // The week comes first in the side column, then what's been shared.
+    const side = screen.getByRole("complementary", { name: "Alongside" });
+    expect(side.firstElementChild).toBe(panel);
+    expect(within(side).getByText("Shared in this chat")).toBeTruthy();
+  });
+
+  it("no week panel for someone not on the roster", async () => {
+    setup({
+      channels: [
+        channel({
+          otherParty: {
+            id: "not-on-roster",
+            name: "Kai Evans",
+            avatarUrl: null,
+          },
+        }),
+      ],
+    });
+    expect(await screen.findByText("Shared in this chat")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: /this week$/ })).toBeNull();
   });
 
   it("opens the newest thread from /coach/messages; empty and unknown states", async () => {
@@ -585,6 +639,53 @@ describe("rail and helpers", () => {
       renderCoach(<Bad />, { route: "/x", path: "/x", api: fakeApi() }),
     ).toThrow();
     spy.mockRestore();
+  });
+
+  it("Shared lists photos and links, newest first", () => {
+    renderCoach(
+      <SharedPanel
+        title="Shared in this chat"
+        messages={[
+          msg("p1", CLIENT_ID, 1, {
+            attachments: [{ type: "image", url: "https://cdn/x.jpg" }],
+          }),
+          msg("l1", ME, 2, {
+            attachments: [
+              {
+                type: "link",
+                link: { kind: "workout", id: "w1", title: "Upper B" },
+              },
+            ],
+          }),
+        ]}
+      />,
+      { route: "/x", path: "/x", api: fakeApi() },
+    );
+    expect(screen.getByText("Upper B")).toBeTruthy();
+    expect(screen.getAllByText(/^Photo/).length).toBe(2);
+  });
+
+  it("threads with no messages sort by name", async () => {
+    setup({
+      route: "/coach/messages/coach-rel-9",
+      channels: [
+        channel({
+          channelId: "coach-rel-9",
+          relationshipId: "rel-9",
+          otherParty: { id: "c9", name: "Zoe Quinn", avatarUrl: null },
+        }),
+        channel({
+          channelId: "coach-rel-8",
+          relationshipId: "rel-8",
+          otherParty: { id: "c8", name: "Alex Moore", avatarUrl: null },
+        }),
+      ],
+    });
+    const links = await screen.findAllByRole("link", { name: /Moore|Quinn/ });
+    expect(links.map((l) => l.textContent)).toEqual([
+      expect.stringContaining("Alex Moore"),
+      expect.stringContaining("Zoe Quinn"),
+    ]);
   });
 
   it("notices and link targets", () => {
