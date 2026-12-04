@@ -30,12 +30,18 @@
   --mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
   color-scheme: dark;
   min-height: 100dvh;
+  /*
+   * PER-169: the glow is sized to the canvas frame (1280 × 900), not to the
+   * root, which grows with the page. A fixed-height, non-repeating layer keeps
+   * it the same on a long page as on a short one.
+   */
   background:
     radial-gradient(
-      70% 40% at 55% 0%,
-      rgba(167, 139, 250, 0.08) 0%,
-      rgba(10, 11, 18, 0) 70%
-    ),
+        70% 40% at 55% 0%,
+        rgba(167, 139, 250, 0.08) 0%,
+        rgba(10, 11, 18, 0) 70%
+      )
+      0 0 / 100% 900px no-repeat,
     var(--bg);
   color: var(--ink);
   font-family: "Geist Variable", Geist, system-ui, sans-serif;
@@ -263,12 +269,16 @@
 }
 
 /* ─── Buttons ───────────────────────────────────────────────────────────── */
+/*
+ * PER-169: a bare .btn is the coach's neutral outline (secondary). Primaries
+ * add .v (violet); cyan is athlete-only and has no coach class.
+ */
 .btn {
   height: 52px;
   border-radius: 14px;
-  border: 0;
-  background: var(--cyan);
-  color: #042f39;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: transparent;
+  color: var(--ink);
   font: 600 15px/18px var(--font);
   cursor: pointer;
   display: inline-flex;
@@ -281,6 +291,7 @@
 }
 .btn.v {
   background: var(--violet);
+  border-color: transparent;
   color: var(--violet-ink);
 }
 .btn.sm {
@@ -300,6 +311,7 @@
 }
 .btn.dang {
   background: var(--red);
+  border-color: transparent;
   color: #2a0a0a;
 }
 .btn:disabled,
@@ -490,7 +502,14 @@ textarea.fld {
   min-width: 0;
   display: flex;
   flex-direction: column;
+  /* PER-169: name and subline sit on the left, also when .tx is a .lk button. */
+  align-items: flex-start;
+  text-align: left;
   gap: 2px;
+}
+.row .tx > .n,
+.row .tx > .s {
+  max-width: 100%;
 }
 .row .n {
   font: 500 15px/20px var(--font);
@@ -1111,6 +1130,35 @@ button.row[aria-current="true"] {
   overflow-y: auto;
   z-index: 40;
 }
+/*
+ * PER-168: C3.2a Nutrition tab, three columns inside the page: meal plans,
+ * the opened plan (middle) and what the client ate. Nothing is fixed, so the
+ * client header and tab strip are never covered.
+ */
+.nut-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.nut-grid > * {
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.nut-plan {
+  border-left: 1px solid var(--line);
+  padding-left: 24px;
+}
+@media (max-width: 1200px) {
+  .nut-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+  .nut-ate {
+    grid-column: 1 / -1;
+  }
+}
 @media (max-width: 960px) {
   .forms-grid,
   .editor-grid,
@@ -1131,6 +1179,13 @@ button.row[aria-current="true"] {
   }
   .qtypes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .nut-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nut-plan {
+    border-left: 0;
+    padding-left: 0;
   }
 }
 

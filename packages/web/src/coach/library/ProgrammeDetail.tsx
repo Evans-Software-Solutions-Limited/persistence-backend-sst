@@ -53,7 +53,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
         </div>
         <button
           type="button"
-          className="btn sm"
+          className="btn ghost sm"
           onClick={p.onDuplicate}
           disabled={offline || p.duplicating}
         >
@@ -62,7 +62,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
         </button>
         <button
           type="button"
-          className="btn sm"
+          className="btn ghost sm"
           onClick={p.onEdit}
           disabled={offline}
         >
@@ -145,7 +145,6 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
                   <button
                     type="button"
                     className="tx lk quiet"
-                    style={{ textAlign: "left" }}
                     aria-expanded={expanded}
                     onClick={() => setOpen(expanded ? null : entry.id)}
                   >

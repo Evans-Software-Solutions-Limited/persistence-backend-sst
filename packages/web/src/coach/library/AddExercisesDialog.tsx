@@ -93,7 +93,7 @@ export function AddExercisesDialog(p: AddExercisesDialogProps) {
         <span style={{ display: "flex", gap: 8 }}>
           <button
             type="button"
-            className="btn sm"
+            className="btn ghost sm"
             disabled={n < 2}
             onClick={p.onSuperset}
           >

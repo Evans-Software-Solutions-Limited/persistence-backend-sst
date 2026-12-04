@@ -176,7 +176,6 @@ function PlansList(p: MealPlansLibraryProps) {
           <button
             type="button"
             className="tx lk quiet"
-            style={{ textAlign: "left", flex: 1 }}
             onClick={() => p.onEdit(plan.id)}
             aria-label={`Edit ${plan.name}`}
           >
