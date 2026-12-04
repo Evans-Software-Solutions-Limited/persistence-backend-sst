@@ -111,7 +111,11 @@ export async function rosterCheckIns(
     );
   const byClient = new Map<string, CheckInRow[]>();
   for (const r of rows) {
-    byClient.set(r.clientId, [...(byClient.get(r.clientId) ?? []), r]);
+    // Push onto the client's list: copying it per row was quadratic in a
+    // client's request history, and this runs on every roster read.
+    const list = byClient.get(r.clientId);
+    if (list) list.push(r);
+    else byClient.set(r.clientId, [r]);
   }
   for (const [clientId, list] of byClient) {
     const checkIn = pickRosterCheckIn(list, now);
