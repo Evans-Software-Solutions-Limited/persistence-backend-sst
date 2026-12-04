@@ -11,7 +11,9 @@ import { ClientSectionsRepository } from "./clientSectionsRepository";
 import {
   coachChangesModel,
   habitsWeekModel,
+  lastDays,
   lastSevenDays,
+  notesTimelineModel,
   trainingWeekModel,
 } from "./clientSectionsModels";
 
@@ -24,6 +26,10 @@ import {
  * neither account deleted) and reads only the client it allowed. The habits
  * route also honours the coach's C3.9 Habits switch. Training has no switch
  * (it is always on), and coach changes are the caller's own rows.
+ *
+ * PER-218 adds the Body / Habits / Notes tabs (C3.5, C3.8): habits-week
+ * takes `?days=28` for the Habits tab's 4 weeks, and the notes timeline is
+ * a fourth read of the caller's own rows.
  */
 
 const authed = () =>
@@ -115,7 +121,8 @@ export const habitsWeekHandler = authed().get(
     const { timezone } = await new TrainingReadRepository().profileBasics(
       clientId,
     );
-    const window = lastSevenDays(now, timezone);
+    // PER-218: the Habits tab (C3.5c) reads the last 4 weeks.
+    const window = lastDays(now, timezone, ctx.query.days === "28" ? 28 : 7);
     const repo = new ClientSectionsRepository();
     const [configs, completions] = await Promise.all([
       repo.habitConfigs(clientId),
@@ -127,10 +134,16 @@ export const habitsWeekHandler = authed().get(
         configs,
         completions,
         asOf: now.toISOString(),
+        trainerId,
       }),
     };
   },
-  { params },
+  {
+    params,
+    query: t.Object({
+      days: t.Optional(t.Union([t.Literal("7"), t.Literal("28")])),
+    }),
+  },
 );
 
 /**
@@ -169,8 +182,55 @@ export const coachChangesHandler = authed().get(
   { params },
 );
 
+/** Most notes timeline entries a coach is shown. */
+export const NOTES_TIMELINE_LIMIT = 100;
+
+/**
+ * `GET /trainers/me/clients/:clientId/notes-timeline` (PER-218, C3.8a): the
+ * calling coach's private notes, the briefs they sent and their past
+ * session notes for this client, newest first. Every row is the caller's
+ * own, so another coach of the same athlete never sees them; Notes has no
+ * C3.9 switch. The writes are the existing note and brief routes.
+ */
+export const notesTimelineHandler = authed().get(
+  "/trainers/me/clients/:clientId/notes-timeline",
+  async (ctx) => {
+    const trainerId = getUser(ctx).sub;
+    const scope = await resolveCoachScope(trainerId, ctx.params.clientId);
+    if (!scope.allowed) {
+      ctx.set.status = scope.status;
+      return scope.body;
+    }
+    const { clientId } = scope.scope;
+    await auditClientDataRead({
+      trainerId,
+      clientId,
+      dataCategory: "notes_timeline",
+      route: "/trainers/me/clients/:clientId/notes-timeline",
+    }).catch(() => {});
+    const now = new Date();
+    const repo = new ClientSectionsRepository();
+    const [notes, briefs, sessions] = await Promise.all([
+      repo.privateNotes(trainerId, clientId),
+      repo.briefs(trainerId, clientId),
+      repo.sessionNotes(trainerId, clientId, now),
+    ]);
+    return {
+      data: notesTimelineModel({
+        notes,
+        briefs,
+        sessions,
+        limit: NOTES_TIMELINE_LIMIT,
+        asOf: now.toISOString(),
+      }),
+    };
+  },
+  { params },
+);
+
 /** Grouped so `coachingRoutes` adds one `.use()`. */
 export const clientSectionsRoutes = new Elysia()
   .use(trainingWeekHandler)
   .use(habitsWeekHandler)
-  .use(coachChangesHandler);
+  .use(coachChangesHandler)
+  .use(notesTimelineHandler);
