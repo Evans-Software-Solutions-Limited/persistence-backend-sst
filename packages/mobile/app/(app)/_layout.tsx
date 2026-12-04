@@ -20,6 +20,7 @@ import { SnapAISheetContainer } from "../../src/ui/containers/SnapAISheetContain
 import { YourMealsSheetContainer } from "../../src/ui/containers/YourMealsSheetContainer";
 import { MealOptionsSheetContainer } from "../../src/ui/containers/MealOptionsSheetContainer";
 import { QuickLogSheetContainer } from "../../src/ui/containers/QuickLogSheetContainer";
+import { FoodViewSheetContainer } from "../../src/ui/containers/FoodViewSheetContainer";
 import { PlanSheetsContainer } from "../../src/ui/containers/PlanSheetsContainer";
 import { DiscardWorkoutConfirmationContainer } from "../../src/ui/containers/DiscardWorkoutConfirmationContainer";
 import { ExerciseFiltersProvider } from "../../src/ui/hooks/useExerciseFilters";
@@ -515,6 +516,8 @@ export default function AppLayout() {
       <YourMealsSheetContainer />
       <MealOptionsSheetContainer />
       <QuickLogSheetContainer />
+      {/* PER-173: N3 the food view, opened by tapping a logged food. */}
+      <FoodViewSheetContainer />
       {/* PER-133 Plan tab sheets: N7 Your plans and C6 a plan from a coach. */}
       <PlanSheetsContainer />
       {/*

@@ -1,6 +1,7 @@
 import { act } from "@testing-library/react-native";
 import { useFuelSheets, type SnapStart } from "@/state/fuel-sheets";
 import { localDayISO } from "@/shared/utils";
+import type { NutritionEntry } from "@/domain/models/nutrition";
 
 const PHOTO_START: SnapStart = {
   kind: "photo",
@@ -31,6 +32,26 @@ describe("useFuelSheets", () => {
     act(() => useFuelSheets.getState().openQuickAdd());
     expect(useFuelSheets.getState().sheet).toBe("quickAdd");
     expect(useFuelSheets.getState().slot).toBe("breakfast");
+  });
+
+  it("opens the food view for a logged entry, and close forgets it (PER-173)", () => {
+    act(() => useFuelSheets.getState().openFood("e-1", "Bagel"));
+    expect(useFuelSheets.getState().sheet).toBe("food");
+    expect(useFuelSheets.getState().foodEntryId).toBe("e-1");
+    expect(useFuelSheets.getState().foodTitle).toBe("Bagel");
+    act(() => useFuelSheets.getState().close());
+    expect(useFuelSheets.getState().sheet).toBeNull();
+    expect(useFuelSheets.getState().foodEntryId).toBeNull();
+  });
+
+  it("keeps a copy of the tapped entry for the food view, and close forgets it (PER-173)", () => {
+    const tapped = { id: "local-1", servings: 1 } as NutritionEntry;
+    act(() => useFuelSheets.getState().openFood("local-1", "Bagel", tapped));
+    const kept = useFuelSheets.getState().foodTapped;
+    expect(kept).toEqual(tapped);
+    expect(kept).not.toBe(tapped);
+    act(() => useFuelSheets.getState().close());
+    expect(useFuelSheets.getState().foodTapped).toBeNull();
   });
 
   it("closes the open sheet", () => {

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { MealSlot } from "@/domain/models/nutrition";
+import type { MealSlot, NutritionEntry } from "@/domain/models/nutrition";
 import { localDayISO } from "@/shared/utils";
 
 /**
@@ -32,6 +32,8 @@ export type FuelSheet =
   // PER-132: N1b Your meals, and a meal's ⋯ options.
   | "yourMeals"
   | "mealOptions"
+  // PER-173: N3 the food view, for a logged entry.
+  | "food"
   | null;
 
 /** A downscaled Snap photo, ready for `estimateFromPhoto`. */
@@ -100,6 +102,16 @@ export interface FuelSheetsState {
   close: () => void;
   /** Signal the Fuel screen to re-read the cache after a sheet mutation. */
   notifyMutated: () => void;
+  /** PER-173: N3, the food view for the logged entry with this id, under
+   * the name its Log row shows. `tapped` is the row's entry as the Log held
+   * it, so the view still finds it if a sync swaps its `local-…` id for the
+   * server's before the view opens. */
+  openFood: (entryId: string, title: string, tapped?: NutritionEntry) => void;
+  /** The logged entry the food view shows, and its name. Cleared on close. */
+  foodEntryId: string | null;
+  foodTitle: string;
+  /** A copy of the tapped entry (see `openFood`). Cleared on close. */
+  foodTapped: NutritionEntry | null;
 }
 
 /**
@@ -154,6 +166,24 @@ export const useFuelSheets = create<FuelSheetsState>((set) => ({
   openMealOptions: (mealKey) =>
     set({ sheet: "mealOptions", optionsMealKey: mealKey }),
   setDate: (date) => set({ date }),
-  close: () => set({ sheet: null, userMealId: null, snapStart: null }),
+  close: () =>
+    set({
+      sheet: null,
+      userMealId: null,
+      snapStart: null,
+      foodEntryId: null,
+      foodTapped: null,
+    }),
   notifyMutated: () => set((s) => ({ rev: s.rev + 1 })),
+  openFood: (entryId, title, tapped) =>
+    set({
+      sheet: "food",
+      foodEntryId: entryId,
+      foodTitle: title,
+      // A copy: the cache may re-key its own rows in place on a sync.
+      foodTapped: tapped ? { ...tapped } : null,
+    }),
+  foodEntryId: null,
+  foodTitle: "",
+  foodTapped: null,
 }));

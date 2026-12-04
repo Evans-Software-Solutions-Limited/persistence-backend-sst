@@ -143,6 +143,7 @@ export function FuelContainer() {
   const mealprint = useMealprintEntry(visiblePlan);
   const openYourMeals = useFuelSheets((s) => s.openYourMeals);
   const openMealOptions = useFuelSheets((s) => s.openMealOptions);
+  const openFood = useFuelSheets((s) => s.openFood);
   const sheetRev = useFuelSheets((s) => s.rev);
   const openAddRecipeMenu = useAddRecipeMenu((s) => s.openMenu);
   const setActiveDate = useFuelSheets((s) => s.setDate);
@@ -394,6 +395,19 @@ export function FuelContainer() {
     [deleteEntry, date, fuel],
   );
 
+  // PER-173: tap a logged food → the N3 food view, under its row's name.
+  const onPressRow = useCallback(
+    (id: string) => {
+      const row = slots.flatMap((m) => m.rows).find((r) => r.id === id);
+      // The entry too, so the view can find it after a sync re-keys it.
+      const tapped = data
+        ? flattenFuelEntries(data).find((e) => e.id === id)
+        : undefined;
+      openFood(id, row?.name ?? "", tapped);
+    },
+    [slots, data, openFood],
+  );
+
   // "Log it" on a ghost row (spec-26 AC 5.2) — offline-queueable, optimistic on
   // both the plan cache (flips the meal so the ghost row disappears) and the
   // day aggregate (the ring/slot total update with no round trip).
@@ -534,6 +548,7 @@ export function FuelContainer() {
         )
       }
       onOpenTargets={() => router.push("/(app)/fuel/targets")}
+      onPressRow={onPressRow}
       onDeleteEntry={onDeleteEntry}
       onLogGhost={onLogGhost}
     />
