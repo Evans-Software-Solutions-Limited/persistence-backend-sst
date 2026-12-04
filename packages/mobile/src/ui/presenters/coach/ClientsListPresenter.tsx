@@ -3,63 +3,53 @@ import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
-import { HeaderBar } from "@/ui/components/foundation/HeaderBar";
-import { IconBtn } from "@/ui/components/foundation/IconBtn";
-import { Segmented } from "@/ui/components/foundation/Segmented";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
-import { SummaryChip } from "@/ui/components/composite/SummaryChip";
-import {
-  IconInfo,
-  IconPlus,
-  IconUsers,
-  iconDefaults,
-} from "@/ui/components/icons";
+import { IconPlus, IconUsers, iconDefaults } from "@/ui/components/icons";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import type { ApiError } from "@/shared/errors";
 import type { TrainerClient } from "@/domain/models/trainerClient";
-import { AdherenceLegend } from "./AdherenceLegend";
+import {
+  CLIENT_FILTERS,
+  filterCounts,
+  filterRoster,
+  seatsEyebrow,
+  type ClientFilter,
+} from "@/domain/services/clientRoster.service";
+import { Chip } from "@/ui/presenters/coachNotifications/kit";
 import { ClientRow } from "./ClientRow";
 import { ClientRowArea, type ClientRowSlots } from "./ClientRowArea";
 
 /**
- * <ClientsListPresenter> — the coach Clients tab roster.
- * Ports the prototype's `ClientsScreenV2` (design-source/screens/coach.jsx:
- * 393-458) 1:1: large HeaderBar ("Clients", COACHING eyebrow, trainer-tone "+")
- * → three summary chips (Need attention / New PR / Programme ends) → SearchBar →
- * trainer-accent Segmented (Active | All | Archive) → "SORTED BY · ADHERENCE"
- * header with an info toggle that expands <AdherenceLegend> → the rows in a
- * single `Card pad={0}`.
+ * <ClientsListPresenter> — the coach Clients tab roster, canvas C8c
+ * (PER-188): "14 OF 20 SEATS" eyebrow, "Clients" and a round violet "+" →
+ * search → one row of filter pills with counts (All · Need attention · To
+ * review · Ending) → the rows flat on the screen background with hairlines.
  *
  * Pure presentational; cache-first (renders whatever roster data is present,
- * blocking loader/error only when there's nothing at all). Search + segment
- * are controlled by the container; the legend toggle is local view state.
+ * blocking loader/error only when there's nothing at all). Search and the
+ * selected pill are controlled by the container.
  *
- * The roster arrives pre-sorted by adherence ascending (null last) from the
- * backend; this presenter never re-sorts — it only filters by status (segment)
- * and name (search). Rows render inside one Card mapped directly (per the
- * prototype) rather than a virtualized list.
+ * The roster arrives pre-sorted from the backend; this presenter never
+ * re-sorts — it only filters by pill and name. Pill counts are over the whole
+ * roster, not the search.
  *
  * spec-12.5 decision (2026-07-16): this surface is EXEMPT from the FlashList
- * >=20-row rule and stays a ScrollView + .map. Three reasons: (1) the roster is
- * bounded by the trainer's subscription client-slot limit; (2) the rows live in
- * one <Card radius={14}> that supplies the background + rounded-corner clipping
- * (ClientRow only draws dividers) — virtualising would mean reconstructing that
- * card container and risk a 1:1-fidelity regression; (3) the search + segmented
- * filter would have to move into a FlashList ListHeaderComponent, where a
- * TextInput risks keyboard-dismiss-on-keystroke the ScrollView avoids. ClientRow
- * is still React.memo'd (T-12.5.2) so unchanged rows skip re-render.
+ * >=20-row rule and stays a ScrollView + .map: the roster is bounded by the
+ * trainer's client-slot limit, and the search field would otherwise move into
+ * a FlashList ListHeaderComponent, where a TextInput risks keyboard-dismiss-
+ * on-keystroke the ScrollView avoids. ClientRow is still React.memo'd
+ * (T-12.5.2) so unchanged rows skip re-render.
  */
-
-export type ClientSegment = "Active" | "All" | "Archive";
 
 export type ClientsListPresenterProps = {
   clients: TrainerClient[];
-  /** Count of active-status clients (drives the eyebrow). */
+  /** Count of active-status clients (the eyebrow when uncapped). */
   activeCount: number;
   searchQuery: string;
   onSearchChange: (next: string) => void;
-  segment: ClientSegment;
-  onSegmentChange: (next: ClientSegment) => void;
+  /** PER-188: the selected filter pill. */
+  filter: ClientFilter;
+  onFilterChange: (next: ClientFilter) => void;
   isLoading: boolean;
   isRefreshing: boolean;
   error?: ApiError | null;
@@ -74,12 +64,11 @@ export type ClientsListPresenterProps = {
   onSwitchToAthlete: () => void;
   /**
    * Client-slot cap context (mirrors the backend `trainer_clients` gate).
-   * `clientLimit` null = unlimited/unknown (no "N of M" line). When `atCap`,
-   * the invite affordance is disabled and the no-seats warning renders;
-   * `onUpgrade` routes to subscription selection.
+   * `clientLimit` null = unlimited/unknown (eyebrow "N ACTIVE"); a number
+   * gives "N OF M SEATS". When `atCap`, the invite affordance is disabled and
+   * the no-seats warning renders; `onUpgrade` routes to subscription selection.
    */
   clientLimit?: number | null;
-  slotsUsed?: number;
   atCap?: boolean;
   onUpgrade?: () => void;
   /**
@@ -105,37 +94,34 @@ export type ClientsListPresenterProps = {
   onMessageClient?: (clientId: string) => void;
 };
 
-/** Filter the roster by segment status then case-insensitive name match. */
-export function filterClients(
-  clients: TrainerClient[],
-  segment: ClientSegment,
-  query: string,
-): TrainerClient[] {
-  const q = query.trim().toLowerCase();
-  return clients.filter((c) => {
-    // Active → active only. All → active + pending. Archive → none (no archived
-    // status reaches the roster in v1) → an empty state.
-    if (segment === "Active" && c.status !== "active") return false;
-    if (segment === "Archive") return false;
-    if (q && !c.name.toLowerCase().includes(q)) return false;
-    return true;
-  });
-}
-
-/** Count of clients needing attention: at-risk/crisis band OR a MISSED flag. */
-export function needsAttentionCount(clients: TrainerClient[]): number {
-  return clients.filter(
-    (c) =>
-      c.band === "atRisk" ||
-      c.band === "crisis" ||
-      c.flags.some((f) => /missed/i.test(f.label)),
-  ).length;
-}
-
-/** Count of clients with a NEW PR flag. */
-export function newPrCount(clients: TrainerClient[]): number {
-  return clients.filter((c) => c.flags.some((f) => /new pr/i.test(f.label)))
-    .length;
+/** C8c's 44px round header button (violet for the coach "+"). */
+function InviteButton(p: { onPress(): void; disabled: boolean }) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      disabled={p.disabled}
+      accessibilityRole="button"
+      accessibilityLabel="Invite client"
+      accessibilityState={{ disabled: p.disabled }}
+      hitSlop={4}
+      testID="clients-invite-btn"
+      style={{ opacity: p.disabled ? 0.4 : 1 }}
+    >
+      <View
+        width={44}
+        height={44}
+        borderRadius={9999}
+        borderWidth={1}
+        borderColor="rgba(167,139,250,0.4)"
+        backgroundColor="rgba(167,139,250,0.14)"
+        alignItems="center"
+        justifyContent="center"
+        testID="clients-invite-circle"
+      >
+        <IconPlus size={18} strokeWidth={2.2} color="#C4B5FD" />
+      </View>
+    </Pressable>
+  );
 }
 
 function EmptyState({
@@ -189,8 +175,8 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
     activeCount,
     searchQuery,
     onSearchChange,
-    segment,
-    onSegmentChange,
+    filter,
+    onFilterChange,
     isLoading,
     isRefreshing,
     error,
@@ -199,7 +185,6 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
     onOpenClient,
     onSwitchToAthlete,
     clientLimit,
-    slotsUsed,
     atCap = false,
     onUpgrade,
     onAcceptClient,
@@ -218,12 +203,7 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
   const rosterNow = useMemo(() => Date.now(), [clients]);
   const now = nowProp ?? rosterNow;
 
-  // "N of M slots used" only renders for a finite cap (a numeric limit).
-  const showSlots =
-    typeof clientLimit === "number" && typeof slotsUsed === "number";
-
   const insets = useSafeAreaInsets();
-  const [showLegend, setShowLegend] = useState(false);
   // PER-151: one expanded row at a time (UI state only).
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const toggleExpand = useCallback(
@@ -232,14 +212,12 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
   );
 
   const filtered = useMemo(
-    () => filterClients(clients, segment, searchQuery),
-    [clients, segment, searchQuery],
+    () => filterRoster(clients, filter, searchQuery, now),
+    [clients, filter, searchQuery, now],
   );
 
-  // Summary counts are computed over the WHOLE roster, not the filtered view —
-  // they're a fixed at-a-glance triage, independent of the search/segment.
-  const attention = useMemo(() => needsAttentionCount(clients), [clients]);
-  const prs = useMemo(() => newPrCount(clients), [clients]);
+  // Pill counts are over the WHOLE roster, independent of the search.
+  const counts = useMemo(() => filterCounts(clients, now), [clients, now]);
 
   if (isLoading && clients.length === 0) {
     return (
@@ -278,35 +256,36 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
           <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
         }
       >
-        <HeaderBar
-          large
-          title="Clients"
-          eyebrow={`COACHING · ${activeCount} ACTIVE`}
-          trailing={
-            <IconBtn
-              icon={<IconPlus size={18} strokeWidth={2.2} />}
-              tone="trainer"
-              onPress={onInvite}
-              disabled={atCap}
-              accessibilityLabel="Invite client"
-              testID="clients-invite-btn"
-            />
-          }
-        />
-
-        <View paddingHorizontal={16} gap={14}>
-          {/* Client-slot usage + no-seats warning. */}
-          {showSlots ? (
+        <View paddingHorizontal={20} paddingTop={8}>
+          <Text
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={11}
+            lineHeight={14}
+            letterSpacing={2.6}
+            color="$text3"
+            testID="clients-eyebrow"
+          >
+            {seatsEyebrow(activeCount, clientLimit)}
+          </Text>
+          <View flexDirection="row" alignItems="center" gap={8}>
             <Text
-              fontFamily="$body"
-              fontSize={12}
-              color="$text3"
-              testID="clients-slots-used"
+              flex={1}
+              fontFamily="$display"
+              fontWeight="800"
+              fontSize={34}
+              lineHeight={40}
+              letterSpacing={-1}
+              color="$text"
+              accessibilityRole="header"
             >
-              {`${slotsUsed} of ${clientLimit} client slots used`}
+              Clients
             </Text>
-          ) : null}
+            <InviteButton onPress={onInvite} disabled={atCap} />
+          </View>
+        </View>
 
+        <View paddingHorizontal={20} gap={10} marginTop={10}>
           {atCap ? (
             <Card
               pad={16}
@@ -354,95 +333,36 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
             </Card>
           ) : null}
 
-          {/* Summary chips. */}
-          <View flexDirection="row" gap={8}>
-            <SummaryChip
-              count={attention}
-              label="Need attention"
-              tone="ember"
-              testID="clients-summary-attention"
-            />
-            <SummaryChip
-              count={prs}
-              label="New PR"
-              tone="gold"
-              testID="clients-summary-prs"
-            />
-            {/* "Programme ends" is 0 in v1 (no program_assignments yet) — the
-                chip stays per the prototype, the count is honest. */}
-            <SummaryChip
-              count={0}
-              label="Programme ends"
-              tone="trainer"
-              testID="clients-summary-programme"
-            />
-          </View>
-
-          {/* Search. */}
           <SearchBar
             placeholder="Search clients"
             value={searchQuery}
             onChangeText={onSearchChange}
             testID="clients-search"
           />
+        </View>
 
-          {/* Segmented status filter. */}
-          <Segmented
-            options={["Active", "All", "Archive"]}
-            value={segment}
-            onChange={(v) => onSegmentChange(v as ClientSegment)}
-            accent="trainer"
-            testID="clients-segmented"
-          />
-
-          {/* Adherence header + explain toggle. */}
-          <View
-            flexDirection="row"
-            alignItems="center"
-            justifyContent="space-between"
-          >
-            <Text
-              fontFamily="$display"
-              fontSize={10.5}
-              fontWeight="600"
-              letterSpacing={1.7}
-              textTransform="uppercase"
-              color="$text3"
-            >
-              Sorted by · Adherence
-            </Text>
-            <Pressable
-              onPress={() => setShowLegend((v) => !v)}
-              accessibilityRole="button"
-              accessibilityLabel="What is adherence?"
-              accessibilityState={{ expanded: showLegend }}
-              testID="clients-legend-toggle"
-              style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-            >
-              <View
-                flexDirection="row"
-                alignItems="center"
-                gap={4}
-                paddingVertical={4}
-                paddingHorizontal={8}
-                borderRadius={6}
-                minHeight={28}
-              >
-                <IconInfo size={12} color="#8A8A98" />
-                <Text fontFamily="$body" fontSize={11.5} color="$text3">
-                  What is adherence?
-                </Text>
-              </View>
-            </Pressable>
-          </View>
-
-          {showLegend ? (
-            <AdherenceLegend
-              onClose={() => setShowLegend(false)}
-              testID="clients-legend"
+        {/* One row of filter pills with counts; scrolls sideways. */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+          style={{ marginTop: 10, flexGrow: 0 }}
+          testID="clients-filters"
+        >
+          {CLIENT_FILTERS.map((f) => (
+            <Chip
+              key={f.id}
+              label={f.label}
+              count={counts[f.id]}
+              on={filter === f.id}
+              onPress={() => onFilterChange(f.id)}
+              testID={`clients-filter-${f.id}`}
             />
-          ) : null}
+          ))}
+        </ScrollView>
 
+        <View paddingHorizontal={20} gap={14} marginTop={6}>
           {props.invitedSection ?? null}
 
           {/* Client list. */}
@@ -455,15 +375,11 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
           ) : filtered.length === 0 ? (
             <EmptyState
               title="Nothing here"
-              body={
-                segment === "Archive"
-                  ? "Archived clients will show up here."
-                  : "No clients match those filters."
-              }
+              body="No clients match those filters."
               testID="clients-empty-filtered"
             />
           ) : (
-            <Card pad={0} radius={14} testID="clients-card">
+            <View testID="clients-list">
               {filtered.map((client, i) => (
                 <ClientRow
                   key={client.id}
@@ -495,7 +411,7 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
                   }
                 />
               ))}
-            </Card>
+            </View>
           )}
         </View>
       </ScrollView>
