@@ -182,8 +182,12 @@ export function changeWhen(
   let live: { start: number; sequence: boolean } | null = null;
   for (const p of programmes) {
     const n = plainDayNumber(p.startDate);
-    if (n !== null && n <= day && (live === null || n < live.start))
+    if (n === null || n > day) continue;
+    if (live === null || n < live.start)
       live = { start: n, sequence: p.sequence };
+    // Same start: a sequence one wins whatever the list order, so the label
+    // shows the day and can't disagree with the block's progress week.
+    else if (n === live.start && p.sequence) live.sequence = true;
   }
   if (live === null || live.sequence) return dayMonth(at);
   return `Wk ${Math.floor((day - live.start) / 7) + 1}`;

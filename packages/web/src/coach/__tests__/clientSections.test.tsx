@@ -928,6 +928,22 @@ describe("section wording (lib)", () => {
     expect(changeWhen("2026-10-27", datedFirst)).toBe("Wk 7");
   });
 
+  it("a sequence and a dated programme starting the same day: the day, in either list order", () => {
+    const tie = [
+      { startDate: "2026-09-15", sequence: false },
+      { startDate: "2026-09-15", sequence: true },
+    ];
+    expect(changeWhen("2026-10-27", tie)).toBe("27 Oct");
+    expect(changeWhen("2026-10-27", [...tie].reverse())).toBe("27 Oct");
+    // Two dated programmes on the same day still read "Wk N".
+    expect(
+      changeWhen("2026-10-27", [
+        { startDate: "2026-09-15", sequence: false },
+        { startDate: "2026-09-15", sequence: false },
+      ]),
+    ).toBe("Wk 7");
+  });
+
   it("words habit targets", () => {
     const h = HABITS.habits[0]!;
     expect(habitTarget(h)).toBe("8,000");
