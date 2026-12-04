@@ -16,7 +16,22 @@ import {
   NutritionSourceUnavailableError,
   recipeNutritionDataIsUsable,
 } from "./nutritionDataValidity";
-import { usableFoodForUserCondition } from "./foodRepository";
+import {
+  toFoodDTO,
+  usableFoodForUserCondition,
+  type FoodDTO,
+} from "./foodRepository";
+
+/** The saved recipe behind a meal item; totals are for the whole recipe. */
+export type MealItemRecipeDTO = {
+  id: string;
+  name: string;
+  servings: number;
+  totalKcal: number | null;
+  totalProteinG: number | null;
+  totalCarbsG: number | null;
+  totalFatG: number | null;
+};
 
 export type MealItemDTO = {
   id: string;
@@ -24,6 +39,13 @@ export type MealItemDTO = {
   recipeId: string | null;
   servings: number;
   sortOrder: number;
+  /**
+   * PER-177: the item's food or recipe, so the meal page can list every
+   * ingredient with its kcal, macros and amount. Set only by `getDetail`
+   * (`GET /meals/:id`); null when the source is gone or not the caller's.
+   */
+  food?: FoodDTO | null;
+  recipe?: MealItemRecipeDTO | null;
 };
 
 export type MealDTO = {
@@ -107,6 +129,94 @@ export class MealRepository {
       .from(mealItems)
       .where(eq(mealItems.mealId, id));
     return toMealDTO(found[0], items);
+  }
+
+  /**
+   * `GET /meals/:id` (PER-177): `getById` plus each item's food and recipe,
+   * so the meal page can list every ingredient with its kcal, macros and
+   * amount. Other callers keep the lighter `getById`.
+   */
+  async getDetail(id: string, userId: string): Promise<MealDTO | null> {
+    const meal = await this.getById(id, userId);
+    return meal ? this.withItemSources(meal, userId) : null;
+  }
+
+  /**
+   * PER-177: attach each item's food (shareable rows or the caller's own,
+   * same scope as `FoodRepository.getByIds`) and recipe (the caller's own).
+   */
+  private async withItemSources(
+    meal: MealDTO,
+    userId: string,
+  ): Promise<MealDTO> {
+    const db = getDb();
+    const foodIds = [
+      ...new Set(
+        meal.items
+          .map((item) => item.foodId)
+          .filter((v): v is string => v != null),
+      ),
+    ];
+    const recipeIds = [
+      ...new Set(
+        meal.items
+          .map((item) => item.recipeId)
+          .filter((v): v is string => v != null),
+      ),
+    ];
+    const foodRows =
+      foodIds.length === 0
+        ? []
+        : await db
+            .select()
+            .from(foods)
+            .where(
+              and(
+                inArray(foods.id, foodIds),
+                usableFoodForUserCondition(userId),
+              ),
+            );
+    const recipeRows =
+      recipeIds.length === 0
+        ? []
+        : await db
+            .select({
+              id: recipes.id,
+              name: recipes.name,
+              servings: recipes.servings,
+              totalKcal: recipes.totalKcal,
+              totalProteinG: recipes.totalProteinG,
+              totalCarbsG: recipes.totalCarbsG,
+              totalFatG: recipes.totalFatG,
+            })
+            .from(recipes)
+            .where(
+              and(inArray(recipes.id, recipeIds), eq(recipes.userId, userId)),
+            );
+    const foodsById = new Map(foodRows.map((r) => [r.id, toFoodDTO(r)]));
+    const num = (v: string | null) => (v == null ? null : Number(v));
+    const recipesById = new Map<string, MealItemRecipeDTO>(
+      recipeRows.map((r) => [
+        r.id,
+        {
+          id: r.id,
+          name: r.name,
+          servings: Number(r.servings),
+          totalKcal: num(r.totalKcal),
+          totalProteinG: num(r.totalProteinG),
+          totalCarbsG: num(r.totalCarbsG),
+          totalFatG: num(r.totalFatG),
+        },
+      ]),
+    );
+    return {
+      ...meal,
+      items: meal.items.map((item) => ({
+        ...item,
+        food: item.foodId ? (foodsById.get(item.foodId) ?? null) : null,
+        recipe: item.recipeId ? (recipesById.get(item.recipeId) ?? null) : null,
+      })),
+    };
   }
 
   async create(

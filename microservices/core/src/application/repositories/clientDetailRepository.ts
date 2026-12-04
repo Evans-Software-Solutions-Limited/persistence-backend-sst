@@ -318,7 +318,10 @@ export class ClientDetailRepository {
     // non-AI row exists; the query mirrors that filter and defaults to "active"
     // as a type-narrowing safety net.
     const relRows = await db
-      .select({ status: ptClientRelationships.status })
+      .select({
+        status: ptClientRelationships.status,
+        activatedAt: ptClientRelationships.activatedAt,
+      })
       .from(ptClientRelationships)
       .where(
         and(
@@ -331,6 +334,7 @@ export class ClientDetailRepository {
       .limit(1);
     const status =
       (relRows[0]?.status as "active" | "pending" | undefined) ?? "active";
+    const activatedAt = relRows[0]?.activatedAt ?? null;
 
     const name = p?.fullName ?? "";
     return {
@@ -343,6 +347,7 @@ export class ClientDetailRepository {
       heightCm: p?.heightCm != null ? Number(p.heightCm) : null,
       preferredUnits:
         (p?.preferredUnits as "metric" | "imperial" | null) ?? null,
+      clientSince: activatedAt?.toISOString() ?? null,
     };
   }
 

@@ -14,7 +14,10 @@ import {
   iconDefaults,
 } from "@/ui/components/icons";
 import type { TrainerClient } from "@/domain/models/trainerClient";
-import { relativeTime } from "@/ui/presenters/coach/RecentActivityFeedPresenter";
+import {
+  checkInLine,
+  type CheckInTone,
+} from "@/domain/services/clientRoster.service";
 import { AdherenceFigures } from "./AdherencePresenters";
 import { BAND_DISPLAY } from "./clientBand";
 
@@ -37,6 +40,11 @@ import { BAND_DISPLAY } from "./clientBand";
  * `Pressable` — standard RN touch-responder negotiation means pressing a
  * button fires ONLY its own `onPress`, never bubbling to the row's
  * navigate-to-detail handler.
+ *
+ * PER-188 (C8c): the row sits flat on the screen background with a hairline
+ * under it (no card); name 15/500; the subtitle is the programme line only
+ * (no "2h ago"), then the check-in line — violet "Sun · to review", red
+ * "Overdue 3 d", grey "Sun · reviewed".
  */
 
 const TABULAR: ["tabular-nums"] = ["tabular-nums"];
@@ -69,17 +77,16 @@ export type ClientRowProps = {
   expandedArea?: ReactNode;
 };
 
-/** "{programLabel · }{lastSeen} ago" — omits the programLabel segment when null. */
-export function buildClientSubtitle(
-  client: TrainerClient,
-  now: number,
-): string {
-  const seen = client.lastSeenAt
-    ? `${relativeTime(client.lastSeenAt, now)} ago`
-    : "No sessions yet";
-  if (client.programLabel) return `${client.programLabel} · ${seen}`;
-  return seen;
+/** PER-188 (C8c): the programmes line; "No programme" when none is live. */
+export function buildClientSubtitle(client: TrainerClient): string {
+  return client.programLabel ?? "No programme";
 }
+
+const CHECK_IN_COLOR: Record<CheckInTone, string> = {
+  review: "$accentTrainerBright",
+  overdue: "$error",
+  reviewed: "$text3",
+};
 
 function ClientRowBase({
   client,
@@ -100,7 +107,8 @@ function ClientRowBase({
   // server sends null and still sends flags), keeps the old look.
   const perArea = client.adherenceByArea != null;
   const display = !perArea && client.band ? BAND_DISPLAY[client.band] : null;
-  const subtitle = buildClientSubtitle(client, now);
+  const subtitle = buildClientSubtitle(client);
+  const checkIn = checkInLine(client.checkIn, now);
   // QA-15 (device-QA batch, BRIEF-7): onboarding may not have set a name yet —
   // fall back rather than render a blank row (mirrors CoachYouContainer's
   // "?" initials fallback).
@@ -126,7 +134,6 @@ function ClientRowBase({
         alignItems="center"
         gap={12}
         paddingVertical={12}
-        paddingHorizontal={14}
         borderBottomWidth={isLast || open ? 0 : 1}
         borderColor="$border"
         minHeight={44}
@@ -142,9 +149,10 @@ function ClientRowBase({
             flexWrap="wrap"
           >
             <Text
-              fontFamily="$display"
-              fontWeight="600"
-              fontSize={20}
+              fontFamily="$body"
+              fontWeight="500"
+              fontSize={15}
+              lineHeight={20}
               color="$text"
               numberOfLines={1}
             >
@@ -164,12 +172,27 @@ function ClientRowBase({
 
           <Text
             fontFamily="$body"
-            fontSize={11}
+            fontSize={12}
+            lineHeight={16}
             color="$text3"
             numberOfLines={1}
+            testID={testID ? `${testID}-programmes` : undefined}
           >
             {subtitle}
           </Text>
+          {checkIn ? (
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              lineHeight={16}
+              color={CHECK_IN_COLOR[checkIn.tone]}
+              numberOfLines={1}
+              marginTop={2}
+              testID={testID ? `${testID}-checkin` : undefined}
+            >
+              {checkIn.text}
+            </Text>
+          ) : null}
 
           {needsCoachAccept ? (
             <View flexDirection="row" gap={8} marginTop={8}>
@@ -259,7 +282,6 @@ function ClientRowBase({
     <View>
       {row}
       <View
-        paddingHorizontal={14}
         paddingBottom={14}
         borderBottomWidth={isLast ? 0 : 1}
         borderColor="$border"

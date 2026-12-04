@@ -71,6 +71,7 @@ import type {
   WorkoutQuota,
 } from "@/domain/models/workout";
 import { filterExercises } from "@/domain/services/exercise.service";
+import { keepCachedMealItems } from "@/domain/services/mealIngredients";
 import { runSqliteMigrations } from "@/adapters/storage/sqliteMigrations";
 import type {
   StoragePort,
@@ -4406,8 +4407,10 @@ ${indentSyncQueueDdl(12)}
     const db = this.getDb();
     const now = new Date().toISOString();
     db.withTransactionSync(() => {
+      // PER-177: the list omits items; keep the detail's cached items.
+      const merged = keepCachedMealItems(meals, this.getCachedMeals(userId));
       db.runSync(`DELETE FROM cached_meals WHERE user_id = ?`, [userId]);
-      for (const meal of meals) {
+      for (const meal of merged) {
         db.runSync(
           `INSERT INTO cached_meals (user_id, id, payload, synced_at) VALUES (?, ?, ?, ?)`,
           [userId, meal.id, JSON.stringify(meal), now],

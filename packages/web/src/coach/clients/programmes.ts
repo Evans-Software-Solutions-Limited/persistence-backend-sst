@@ -36,6 +36,8 @@ export interface ClientProgramme {
   name: string;
   line: string;
   sequence: boolean;
+  /** PER-203: the client's week in it; `of` is null with no set length. */
+  week: { week: number; of: number | null };
   workouts: ClientProgrammeWorkout[];
 }
 
@@ -114,6 +116,7 @@ export function clientProgrammes(
       name: d.name,
       line: programmeLine(d, a),
       sequence: a.scheduleMode === "sequence",
+      week: a.weekOfProgramme ?? { week: a.currentWeek, of: d.durationWeeks },
       workouts: ordered.map((w, i) => ({
         key: w.id,
         workoutId: w.workoutId,
@@ -154,4 +157,25 @@ export function singleWorkoutMeta(a: CoachClientAssignment): string {
 /** "Assigned · 2 programmes, 1 workout" (C3.1a). */
 export function assignedLine(programmes: number, workouts: number): string {
   return `Assigned · ${plural(programmes, "programme", "programmes")}, ${plural(workouts, "workout", "workouts")}`;
+}
+
+/**
+ * PER-203: the Overview card's line (K2a), "Week 6 of 12 · next Upper B".
+ * No weekday or time: programme work has no dates (product rule), so Next
+ * names the workout only.
+ */
+export function overviewProgrammeLine(p: ClientProgramme): string {
+  const week =
+    p.week.of === null
+      ? `Week ${p.week.week}`
+      : `Week ${p.week.week} of ${p.week.of}`;
+  if (!p.sequence) return week;
+  const next = p.workouts.find((w) => w.state === "next");
+  return next ? `${week} · next ${next.name}` : `${week} · all workouts done`;
+}
+
+/** How far through its weeks a programme is, 0–1; null with no set length. */
+export function programmeProgress(p: ClientProgramme): number | null {
+  if (p.week.of === null || p.week.of <= 0) return null;
+  return Math.min(1, Math.max(0, p.week.week / p.week.of));
 }

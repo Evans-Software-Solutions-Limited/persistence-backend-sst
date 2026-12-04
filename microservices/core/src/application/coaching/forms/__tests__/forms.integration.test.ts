@@ -72,6 +72,7 @@ import { currentDeclarationVersion } from "../../declaration";
 import { closeFormsOnEnd, generateOnce } from "../generators";
 import type { DbOrTx } from "../../../repositories/personalRecordsRepository";
 import { repeatingFormHandler, starterFormHandler } from "../formSetupSections";
+import { rosterCheckIns } from "../rosterCheckIns";
 
 const MIGRATIONS = "../../../../../../../supabase/migrations/";
 const ROLLBACKS = "../../../../../../../supabase/rollbacks/";
@@ -3184,5 +3185,63 @@ describe("weight answers are saved to Body (PER-154, C4d)", () => {
     );
     expect(await weighIns()).toHaveLength(2);
     expect(streaks.evaluate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("roster check-in line (PER-188, C8c)", () => {
+  const current = async (coach: string, athlete: string) => ({
+    clientId: athlete,
+    relationshipId: (await relationship(coach, athlete)).id,
+  });
+
+  it("to review, then reviewed; overdue when the newest form is past due; scoped to the coach", async () => {
+    const form = await makeForm(COACH_A);
+    await makeSchedule(COACH_A, {
+      formId: form.id,
+      trigger: "once",
+      audience: "all_clients",
+      dueAfterHours: 1,
+    });
+    const roster = [
+      await current(COACH_A, ATHLETE_C),
+      await current(COACH_A, ATHLETE_E),
+    ];
+    // Nothing answered and nothing due yet: no line for either client.
+    expect((await rosterCheckIns(COACH_A, roster)).size).toBe(0);
+
+    const [c] = (await pending(ATHLETE_C)).json.data.requests;
+    expect((await answer(ATHLETE_C, c.id, { q1: "Done" })).status).toBe(201);
+    await db
+      .update(schema.coachFormRequests)
+      .set({
+        sentAt: new Date(Date.now() - 4 * 3600_000),
+        dueAt: new Date(Date.now() - 3 * 3600_000),
+      })
+      .where(eq(schema.coachFormRequests.clientId, ATHLETE_E));
+
+    const lines = await rosterCheckIns(COACH_A, roster);
+    expect(lines.get(ATHLETE_C)).toEqual({
+      state: "toReview",
+      at: expect.any(String),
+    });
+    const [eRequest] = await requestsFor(ATHLETE_E);
+    expect(lines.get(ATHLETE_E)).toEqual({
+      state: "overdue",
+      at: eRequest!.dueAt!.toISOString(),
+    });
+
+    await db
+      .update(schema.coachFormResponses)
+      .set({ reviewedAt: new Date(), reviewedBy: COACH_A });
+    expect((await rosterCheckIns(COACH_A, roster)).get(ATHLETE_C)?.state).toBe(
+      "reviewed",
+    );
+
+    // Coach B also coaches C but sent nothing: A's forms never show for B.
+    expect(
+      (await rosterCheckIns(COACH_B, [await current(COACH_B, ATHLETE_C)])).size,
+    ).toBe(0);
+    // An empty roster asks nothing.
+    expect((await rosterCheckIns(COACH_A, [])).size).toBe(0);
   });
 });

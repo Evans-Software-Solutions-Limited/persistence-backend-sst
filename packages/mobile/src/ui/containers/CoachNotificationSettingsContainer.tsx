@@ -8,7 +8,7 @@ import type {
 } from "@/domain/models/coachNotifications";
 import {
   CHANNEL_LABELS,
-  SETTINGS_ROWS,
+  settingsRows,
   channelOptions,
   quietSummary,
 } from "@/domain/services/coachNotifications.service";
@@ -248,7 +248,7 @@ export function CoachNotificationSettingsContainer() {
     <CoachNotificationSettingsPresenter
       rows={
         s
-          ? SETTINGS_ROWS.map((r) => {
+          ? settingsRows(s.defaults).map((r) => {
               const value: CoachChannel =
                 channels[r.kind] ?? s.defaults[r.kind] ?? "push";
               return {
@@ -303,6 +303,8 @@ export function CoachNotificationSettingsContainer() {
       }}
       onToggleQuiet={() => setQuietOpen((o) => !o)}
       onQuietEnabled={(on) => {
+        // The switch sits on the C6e row; turning it on shows the times.
+        if (on) setQuietOpen(true);
         const v = form.getValues();
         void changeQuiet(
           on

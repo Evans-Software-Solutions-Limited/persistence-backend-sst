@@ -5,12 +5,11 @@ import * as Haptics from "expo-haptics";
 import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
-import { useDashboard } from "@/ui/hooks/useDashboard";
 import { useGetFuelToday } from "@/ui/hooks/useGetFuelToday";
 import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
 import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
 import { useGetMeals } from "@/ui/hooks/useGetMeals";
-import { useSetWater } from "@/ui/hooks/useSetWater";
+import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useDeleteEntry } from "@/ui/hooks/useDeleteEntry";
 import { useMealprintEntry } from "@/ui/hooks/useMealprintEntry";
 import { useMealQuickActions } from "@/ui/hooks/useMealQuickActions";
@@ -20,7 +19,7 @@ import { useGetActiveMealPlan } from "@/ui/hooks/useGetActiveMealPlan";
 import { useLogPlanMeal } from "@/ui/hooks/useLogPlanMeal";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { usePlanSheets } from "@/state/plan-sheets";
-import { localDayISO, preferredVolumeUnit } from "@/shared/utils";
+import { addDaysISO, localDayISO } from "@/shared/utils";
 import {
   defaultMealSlot,
   detectDailyGoalHit,
@@ -29,8 +28,13 @@ import {
   type EntryNameLookups,
 } from "@/domain/services";
 import {
+  FIRST_DAY_NOTE,
+  copyYesterdayLabel,
   defaultUserMealIdForSlot,
+  entryPortionLabel,
   groupEntriesByUserMeal,
+  isNewAccount,
+  mealIdsWithEntries,
   mealMacroLine,
   sumEntryMacros,
   weekDayState,
@@ -57,11 +61,13 @@ import {
 } from "@/ui/presenters/fuel/FuelLogSummaryPresenter";
 
 /**
- * <FuelContainer> — wires the cache-first day aggregate + water mutation + AI
- * gate + the root sheet store into the pure <FuelPresenter>. Resolves each
- * logged entry's display name from the local caches (the backend aggregate
- * carries none) and fires the immediate goal-hit reward (haptic + ring glow) the
- * moment the day enters the target band.
+ * <FuelContainer> — wires the cache-first day aggregate + AI gate + the root
+ * sheet store into the pure <FuelPresenter>. Resolves each logged entry's
+ * display name and portion ("36 g", "Saved meal") from the local caches (the
+ * backend aggregate carries neither), decides the empty-meal Copy chips from
+ * yesterday's cached day and the first-day note from the account's creation
+ * time (PER-172), and fires the immediate goal-hit reward (haptic + ring
+ * glow) the moment the day enters the target band.
  *
  * Implements: specs/milestones/M9-nutrition/FRONTEND_BRIEF.md § <FuelContainer>
  */
@@ -117,18 +123,8 @@ export function FuelContainer() {
     void refreshFuel({ silent: true });
   }, [refreshFuel]);
   useRefreshOnFocus(onFocusRefreshFuel);
-  // Device-QA #5/#7 — the water tracker's display unit follows the user's
-  // `preferredUnits` (metric/imperial), defaulting to litres. Reuses the
-  // already-cached dashboard payload (Home's data source) rather than adding
-  // a new field/endpoint — cache-first, so this is at worst a background
-  // refresh already covered by Home's own read of the same cache.
-  const dashboard = useDashboard();
-  const volumeUnit = preferredVolumeUnit(
-    dashboard.payload?.profile.preferredUnits,
-  );
   const recipes = useGetRecipes();
   const meals = useGetMeals();
-  const setWater = useSetWater();
   const deleteEntry = useDeleteEntry();
   const mealprintGate = useMealprintGate();
   const userMeals = useUserMeals();
@@ -199,10 +195,35 @@ export function FuelContainer() {
   // PER-132: entries grouped under Your meals. Entries logged by 1.2.0 (no
   // `userMealId`) sit under the default meal for their slot; Mealprint plan
   // ghost rows go to that same default meal.
+  // PER-172: yesterday's cached day drives the empty-meal Copy chip.
+  const yesterdayFuel = useMemo(() => {
+    if (!userId) return null;
+    return storage.getCachedFuelToday(userId, addDaysISO(date, -1));
+    // `sheetRev` re-reads the cache after a log from a sheet.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, storage, date, sheetRev]);
+  // PER-172: the first-day note (N5) keys off the account's creation time.
+  // The day cache can't tell "no history" from "not on this phone". Cache
+  // only: AuthGate keeps the profile fresh, so no fetch from here.
+  const accountCreatedAt = useProfilePage(false).payload?.profile.createdAt;
+
   const slots: MealSlotVM[] = useMemo(() => {
     const entries = data ? flattenFuelEntries(data) : [];
+    const isToday = date === todayIso;
+    const yesterdayMeals = isToday
+      ? mealIdsWithEntries(yesterdayFuel, userMeals.meals)
+      : new Set<string>();
+    const firstDay =
+      isToday &&
+      data !== null &&
+      entries.length === 0 &&
+      !visiblePlan &&
+      // The 24 hours can run past midnight: food yesterday means it isn't
+      // the first day (and the Copy chip offers it instead).
+      yesterdayMeals.size === 0 &&
+      isNewAccount(accountCreatedAt, new Date());
     return groupEntriesByUserMeal(entries, userMeals.meals).map(
-      ({ meal, entries: inMeal }) => {
+      ({ meal, entries: inMeal }, index) => {
         const totals = sumEntryMacros(inMeal);
         const isSlotDefault =
           defaultUserMealIdForSlot(userMeals.meals, meal.logSlot) === meal.id ||
@@ -225,17 +246,31 @@ export function FuelContainer() {
           rows: inMeal.map((e) => ({
             id: e.id,
             name: entryDisplayLabel(e, lookups),
-            sub: `${e.servings} ${e.servings === 1 ? "serving" : "servings"}`,
+            sub: entryPortionLabel(
+              e,
+              e.foodId ? storage.getCachedFoodById(e.foodId) : null,
+            ),
             kcal: e.kcal,
-            proteinG: e.proteinG,
-            carbsG: e.carbsG,
-            fatG: e.fatG,
           })),
           ghostRows,
+          copyLabel: yesterdayMeals.has(meal.id)
+            ? copyYesterdayLabel(meal.name)
+            : undefined,
+          note: firstDay && index === 0 ? FIRST_DAY_NOTE : undefined,
         };
       },
     );
-  }, [data, lookups, visiblePlan, userMeals.meals]);
+  }, [
+    data,
+    lookups,
+    visiblePlan,
+    userMeals.meals,
+    storage,
+    date,
+    todayIso,
+    yesterdayFuel,
+    accountCreatedAt,
+  ]);
 
   // The week strip: each day's dot from the offline day cache.
   const week: WeekDayVM[] = useMemo(() => {
@@ -344,17 +379,6 @@ export function FuelContainer() {
     fuel.reload();
     void fuel.refresh();
   }, [sheetRev, fuel]);
-
-  const onSetWater = useCallback(
-    (cups: number) => {
-      const clamped = Math.max(0, cups);
-      void Haptics.selectionAsync();
-      void setWater.mutate({ date, cups: clamped }).then(() => fuel.reload());
-      // Optimistic reflect immediately (offline-safe); reconcile online.
-      fuel.reload();
-    },
-    [setWater, date, fuel],
-  );
 
   // Swipe a logged entry left → tap the revealed Delete → optimistic remove.
   // The swipe+tap is the deliberate action (iOS-standard), so there's no extra
@@ -504,11 +528,12 @@ export function FuelContainer() {
       }
       onMealOptions={openMealOptions}
       onEditMeals={openYourMeals}
-      waterCups={consumed.waterCups}
-      waterGoal={target?.waterCups ?? 8}
-      volumeUnit={volumeUnit}
+      onCopyYesterday={(key) =>
+        router.push(
+          `/(app)/fuel/add-to-meal?meal=${encodeURIComponent(key)}&tab=recent` as Href,
+        )
+      }
       onOpenTargets={() => router.push("/(app)/fuel/targets")}
-      onSetWater={onSetWater}
       onDeleteEntry={onDeleteEntry}
       onLogGhost={onLogGhost}
     />

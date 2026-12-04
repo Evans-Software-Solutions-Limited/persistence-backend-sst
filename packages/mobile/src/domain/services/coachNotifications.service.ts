@@ -839,23 +839,40 @@ export function nextSession(
 // ─── Settings (C6e) ──────────────────────────────────────────────────────────
 
 /**
- * One row per event the server knows (the web's list, #578). The canvas
- * lists a few events with no event yet (photos, meal plan not opened, habit
- * streak); they're left out. A booking never pushes the coach (they made
- * it), so it has no row either.
+ * The C6e rows, in the canvas's order and words (PER-187). "Check-in
+ * overdue" is `form_missed` and "Workout missed" is `training_behind`.
+ * Photos, meal plan not opened and habit streak are on the canvas but the
+ * server has no event for them yet: `settingsRows` shows a row only once
+ * the server reports its kind. The last three are events the server
+ * records that the canvas doesn't draw; they stay so the coach can still
+ * turn them off. A booking never pushes the coach (they made it), so it
+ * has no row.
  */
 export const SETTINGS_ROWS: { kind: string; label: string }[] = [
   { kind: "check_in_completed", label: "Check-in submitted" },
-  { kind: "form_missed", label: "Check-in or form overdue" },
+  { kind: "form_missed", label: "Check-in overdue" },
   { kind: "workout_completed", label: "Workout completed" },
-  { kind: "training_behind", label: "Behind on training" },
+  { kind: "training_behind", label: "Workout missed" },
   { kind: "record_hit", label: "New record" },
+  { kind: "progress_photos_added", label: "Progress photos added" },
   { kind: "message_received", label: "Message" },
   { kind: "form_completed", label: "Form completed" },
+  { kind: "meal_plan_not_opened", label: "Meal plan not opened for 3 days" },
+  { kind: "habit_streak_broken", label: "Habit streak broken" },
   { kind: "client_accepted", label: "Client joined" },
   { kind: "invite_expired", label: "Invite code expired" },
   { kind: "programme_ending", label: "Programme ending" },
 ];
+
+/**
+ * The rows the server can save: a kind it doesn't report would be refused
+ * (`unknown event kind`), so its row waits until the server adds it.
+ */
+export function settingsRows(
+  known: Record<string, unknown>,
+): { kind: string; label: string }[] {
+  return SETTINGS_ROWS.filter((r) => r.kind in known);
+}
 
 export const CHANNEL_LABELS: Record<CoachChannel, string> = {
   push: "Notification",

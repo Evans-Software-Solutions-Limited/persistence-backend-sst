@@ -106,6 +106,9 @@ export function AiSummaryContainer({
       clientFirst={firstName(clientName)}
       now={now}
       onRetry={() => void q.refetch()}
+      askHref={
+        place === "overview" ? `/coach/clients/${clientId}/messages` : undefined
+      }
     />
   );
 }

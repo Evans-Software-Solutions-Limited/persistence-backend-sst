@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useGetRecipe } from "@/ui/hooks/useGetRecipe";
 import { perServingDivisor } from "@/domain/services";
+import { recipeIngredientRows } from "@/domain/services/mealIngredients";
 import {
   RecipeDetailPresenter,
   type RecipeIngredientVM,
@@ -53,17 +54,14 @@ export function RecipeDetailContainer({ id }: { id: string }) {
   const perServingMacro = (total: number | null): number | null =>
     total === null ? null : Math.round(total / perServingDiv);
 
+  // PER-177: each ingredient as written, with its kcal and macros when the
+  // linked food is cached (same scaling as the server's recipe totals).
   const ingredients: RecipeIngredientVM[] = useMemo(() => {
     const r = recipe.data;
     if (!r) return [];
-    return r.ingredients.map((ing) => {
-      const foodName = ing.foodId
-        ? (storage.getCachedFoodById(ing.foodId)?.name ?? null)
-        : null;
-      const name = foodName ?? ing.customName ?? "Ingredient";
-      const label = `${name} · ${ing.quantity} ${ing.unit}`;
-      return { id: ing.id, label };
-    });
+    return recipeIngredientRows(r, (foodId) =>
+      storage.getCachedFoodById(foodId),
+    );
   }, [recipe.data, storage]);
 
   const onBack = useCallback(() => router.back(), []);
@@ -87,7 +85,7 @@ export function RecipeDetailContainer({ id }: { id: string }) {
         onRetry={onRetry}
         onBack={onBack}
         name={recipe.data?.name ?? ""}
-        emoji="🥘"
+        photoUrl={recipe.data?.photoUrl ?? null}
         secondaryLine={secondaryLine}
         kcal={perServingMacro(recipe.data?.totalKcal ?? null)}
         proteinG={perServingMacro(recipe.data?.totalProteinG ?? null)}

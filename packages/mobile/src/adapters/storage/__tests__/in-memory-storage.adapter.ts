@@ -35,6 +35,7 @@ import type {
   WorkoutQuota,
 } from "@/domain/models/workout";
 import { filterExercises } from "@/domain/services/exercise.service";
+import { keepCachedMealItems } from "@/domain/services/mealIngredients";
 import type {
   StoragePort,
   SyncQueueEntry,
@@ -1766,7 +1767,9 @@ export class InMemoryStorageAdapter implements StoragePort {
   }
   cacheMeals(userId: string, meals: Meal[]): void {
     const map = new Map<string, Meal>();
-    for (const m of meals) map.set(m.id, m);
+    // PER-177: the list omits items; keep the detail's cached items (as SQLite).
+    const cached = [...(this.mealsCache.get(userId)?.values() ?? [])];
+    for (const m of keepCachedMealItems(meals, cached)) map.set(m.id, m);
     this.mealsCache.set(userId, map);
   }
   cacheMeal(userId: string, meal: Meal): void {

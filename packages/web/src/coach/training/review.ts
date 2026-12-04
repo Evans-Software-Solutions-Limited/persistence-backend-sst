@@ -56,7 +56,7 @@ export const MUSCLE_LABELS: Record<MuscleGroup, string> = {
 };
 
 /** How many muscle rows each place shows before "+N more" (per board). */
-export const TOP_ROWS = { overview: 5, training: 5, row: 4 } as const;
+export const TOP_ROWS = { overview: 3, training: 5, row: 4 } as const;
 
 /** The first `n` rows, and how many "+N more" hides. */
 export function topRows(worked: readonly WorkedRow[], n: number) {

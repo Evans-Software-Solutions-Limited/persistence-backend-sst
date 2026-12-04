@@ -10,6 +10,7 @@ import {
   NO_FEED_FILTER,
   calendarDate,
   channelOptions,
+  settingsRows,
   dayTime,
   describeEvent,
   describeToday,
@@ -701,6 +702,57 @@ describe("settings", () => {
       "off",
     ]);
     expect(CHANNEL_LABELS.both).toBe("Notification and email");
+  });
+
+  it("settings rows follow C6e and wait for the server to know a kind", () => {
+    const known = {
+      check_in_completed: "push",
+      form_missed: "push",
+      workout_completed: "off",
+      training_behind: "push",
+      record_hit: "push",
+      message_received: "push",
+      form_completed: "push",
+      client_accepted: "push",
+      invite_expired: "push",
+      programme_ending: "push",
+      session_booked: "push",
+    };
+    expect(settingsRows(known).map((r) => r.label)).toEqual([
+      "Check-in submitted",
+      "Check-in overdue",
+      "Workout completed",
+      "Workout missed",
+      "New record",
+      "Message",
+      "Form completed",
+      "Client joined",
+      "Invite code expired",
+      "Programme ending",
+    ]);
+    // Once the server adds the canvas's other events, their rows show in
+    // the canvas's places.
+    const more = {
+      ...known,
+      progress_photos_added: "off",
+      meal_plan_not_opened: "off",
+      habit_streak_broken: "off",
+    };
+    expect(settingsRows(more).map((r) => r.label)).toEqual([
+      "Check-in submitted",
+      "Check-in overdue",
+      "Workout completed",
+      "Workout missed",
+      "New record",
+      "Progress photos added",
+      "Message",
+      "Form completed",
+      "Meal plan not opened for 3 days",
+      "Habit streak broken",
+      "Client joined",
+      "Invite code expired",
+      "Programme ending",
+    ]);
   });
 
   it("quiet hours summary", () => {

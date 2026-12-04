@@ -74,6 +74,12 @@ export interface CoachChanges {
 
 /** The parts of `GET /trainers/me/clients/:clientId` these sections read. */
 export interface ClientDetailSlice {
+  /** PER-203: the header's facts. `clientSince` is absent from an older API. */
+  client?: {
+    ageYears: number | null;
+    heightCm: number | null;
+    clientSince?: string | null;
+  };
   goal: {
     id: string;
     title: string;

@@ -46,7 +46,8 @@ const BACK = "Notifications";
  * Reads the latest 200 events cache-first (SQLite, so it opens offline);
  * type and client filters work on them on the phone. Read marks show at
  * once and are queued (design C D6). The filter stays for the session until
- * the coach resets it.
+ * the coach resets it. The C10l filter is a bottom sheet over the list
+ * (PER-187): it edits a draft, and only "Show N notifications" applies it.
  */
 export function CoachNotificationsContainer({
   now = () => new Date(),
@@ -113,136 +114,139 @@ export function CoachNotificationsContainer({
   const eventFor = (id: string): CoachEvent | undefined =>
     events.find((e) => e.id === id);
 
-  if (draft) {
-    const listed = allPeople ? people : people.slice(0, FILTER_PEOPLE_SHOWN);
-    const toggle = <T,>(list: T[], v: T) =>
-      list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
-    return (
-      <CoachNotificationsFilterPresenter
-        types={FEED_TYPES.map((t) => ({
-          id: t.id,
-          label: t.label,
-          on: draft.types.length === 0 || draft.types.includes(t.id),
-        }))}
-        allClients={draft.who.length === 0}
-        people={listed.map((w) => ({
-          key: w.key,
-          name: w.name,
-          initials: w.initials,
-          on: draft.who.includes(w.key),
-        }))}
-        hiddenPeople={people.length - listed.length}
-        matches={filterFeed(events, draft).length}
-        onBack={() => setDraft(null)}
-        onReset={() => setDraft(NO_FEED_FILTER)}
-        onToggleType={(id) => {
-          // "Every type" is shown as every box ticked; unticking one starts
-          // from the full list.
-          const from =
-            draft.types.length === 0
-              ? FEED_TYPES.map((t) => t.id)
-              : draft.types;
-          const next = toggle<FeedTypeId>(from, id);
-          // No types would read as every type: keep the last one ticked.
-          if (next.length === 0) return;
-          setDraft({
-            ...draft,
-            types: next.length === FEED_TYPES.length ? [] : next,
-          });
-        }}
-        onAllClients={() => setDraft({ ...draft, who: [] })}
-        onTogglePerson={(key) =>
-          setDraft({ ...draft, who: toggle(draft.who, key) })
-        }
-        onShowAllPeople={() => setAllPeople(true)}
-        onApply={() => {
-          setFilter(draft);
-          setDraft(null);
-        }}
-      />
-    );
-  }
-
   const named = filter.who
     .map((k) => people.find((w) => w.key === k)?.name)
     .filter((n): n is string => !!n);
   const loadFailed = !feed.data && feed.error !== null;
 
+  // The sheet edits a draft; closed, it shows the applied filter.
+  const sheet = draft ?? filter;
+  const listed = allPeople ? people : people.slice(0, FILTER_PEOPLE_SHOWN);
+  const toggle = <T,>(list: T[], v: T) =>
+    list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+
   return (
-    <CoachNotificationsPresenter
-      types={[
-        { id: "all", label: "All", count: counts.all },
-        ...FEED_TYPES.map((t) => ({
+    <>
+      <CoachNotificationsPresenter
+        types={[
+          { id: "all", label: "All", count: counts.all },
+          ...FEED_TYPES.map((t) => ({
+            id: t.id,
+            label: t.label,
+            count: counts[t.id],
+          })),
+        ]}
+        type={
+          filter.types.length === 0
+            ? "all"
+            : filter.types.length === 1
+              ? filter.types[0]!
+              : null
+        }
+        clientLabel={
+          named.length === 0
+            ? "All clients"
+            : named.length === 1
+              ? named[0]!
+              : `${named.length} clients`
+        }
+        groups={groups.filter((g) => g.unread > 0).map(toVM)}
+        quiet={groups.filter((g) => g.unread === 0).map(toVM)}
+        showQuiet={showQuiet}
+        unreadTotal={feed.data?.unreadCount ?? 0}
+        notice={
+          !online && feed.data
+            ? "You're offline. Read marks send when you're back online."
+            : null
+        }
+        isLoading={!feed.data && feed.error === null}
+        loadError={
+          loadFailed
+            ? online
+              ? "Couldn't load your notifications."
+              : "You're offline. Connect to load your notifications."
+            : null
+        }
+        isRefreshing={feed.isRefreshing}
+        onBack={() => router.back()}
+        onOpenSettings={() =>
+          router.push(coachNotificationRoutes.settings() as never)
+        }
+        onOpenFilter={() => {
+          setAllPeople(false);
+          setDraft(filter);
+        }}
+        onType={(id) =>
+          setFilter({ ...filter, types: id === "all" ? [] : [id] })
+        }
+        onOpenGroup={(key) => {
+          const who = people.find((w) => w.key === key);
+          const target = who ? whoTarget(who) : null;
+          if (target) router.push(routeForTarget(target, BACK) as never);
+        }}
+        onMarkGroup={(key) => {
+          const ids = shown
+            .filter((e) => !e.readAt && whoOf(e.client, e.payload).key === key)
+            .map((e) => e.id);
+          void markRead(ids);
+        }}
+        onMarkAll={() => {
+          const target = feed.data ? markAllTarget(feed.data) : null;
+          if (target) void markRead(target);
+        }}
+        onAction={(id) => {
+          const e = eventFor(id);
+          const action = e ? describeEvent(e, at).action : null;
+          if (action) router.push(routeForTarget(action.target, BACK) as never);
+        }}
+        onShowQuiet={() => setShowQuiet(true)}
+        onRefresh={() => {
+          void refresh();
+        }}
+      />
+      <CoachNotificationsFilterPresenter
+        visible={draft !== null}
+        types={FEED_TYPES.map((t) => ({
           id: t.id,
           label: t.label,
-          count: counts[t.id],
-        })),
-      ]}
-      type={
-        filter.types.length === 0
-          ? "all"
-          : filter.types.length === 1
-            ? filter.types[0]!
-            : null
-      }
-      clientLabel={
-        named.length === 0
-          ? "All clients"
-          : named.length === 1
-            ? named[0]!
-            : `${named.length} clients`
-      }
-      groups={groups.filter((g) => g.unread > 0).map(toVM)}
-      quiet={groups.filter((g) => g.unread === 0).map(toVM)}
-      showQuiet={showQuiet}
-      unreadTotal={feed.data?.unreadCount ?? 0}
-      notice={
-        !online && feed.data
-          ? "You're offline. Read marks send when you're back online."
-          : null
-      }
-      isLoading={!feed.data && feed.error === null}
-      loadError={
-        loadFailed
-          ? online
-            ? "Couldn't load your notifications."
-            : "You're offline. Connect to load your notifications."
-          : null
-      }
-      isRefreshing={feed.isRefreshing}
-      onBack={() => router.back()}
-      onOpenSettings={() =>
-        router.push(coachNotificationRoutes.settings() as never)
-      }
-      onOpenFilter={() => {
-        setAllPeople(false);
-        setDraft(filter);
-      }}
-      onType={(id) => setFilter({ ...filter, types: id === "all" ? [] : [id] })}
-      onOpenGroup={(key) => {
-        const who = people.find((w) => w.key === key);
-        const target = who ? whoTarget(who) : null;
-        if (target) router.push(routeForTarget(target, BACK) as never);
-      }}
-      onMarkGroup={(key) => {
-        const ids = shown
-          .filter((e) => !e.readAt && whoOf(e.client, e.payload).key === key)
-          .map((e) => e.id);
-        void markRead(ids);
-      }}
-      onMarkAll={() => {
-        const target = feed.data ? markAllTarget(feed.data) : null;
-        if (target) void markRead(target);
-      }}
-      onAction={(id) => {
-        const e = eventFor(id);
-        const action = e ? describeEvent(e, at).action : null;
-        if (action) router.push(routeForTarget(action.target, BACK) as never);
-      }}
-      onShowQuiet={() => setShowQuiet(true)}
-      onRefresh={() => {
-        void refresh();
-      }}
-    />
+          on: sheet.types.length === 0 || sheet.types.includes(t.id),
+        }))}
+        allClients={sheet.who.length === 0}
+        people={listed.map((w) => ({
+          key: w.key,
+          name: w.name,
+          initials: w.initials,
+          on: sheet.who.includes(w.key),
+        }))}
+        hiddenPeople={people.length - listed.length}
+        matches={filterFeed(events, sheet).length}
+        onClose={() => setDraft(null)}
+        onReset={() => setDraft(NO_FEED_FILTER)}
+        onToggleType={(id) => {
+          // "Every type" is shown as every box ticked; unticking one starts
+          // from the full list.
+          const from =
+            sheet.types.length === 0
+              ? FEED_TYPES.map((t) => t.id)
+              : sheet.types;
+          const next = toggle<FeedTypeId>(from, id);
+          // No types would read as every type: keep the last one ticked.
+          if (next.length === 0) return;
+          setDraft({
+            ...sheet,
+            types: next.length === FEED_TYPES.length ? [] : next,
+          });
+        }}
+        onAllClients={() => setDraft({ ...sheet, who: [] })}
+        onTogglePerson={(key) =>
+          setDraft({ ...sheet, who: toggle(sheet.who, key) })
+        }
+        onShowAllPeople={() => setAllPeople(true)}
+        onApply={() => {
+          setFilter(sheet);
+          setDraft(null);
+        }}
+      />
+    </>
   );
 }

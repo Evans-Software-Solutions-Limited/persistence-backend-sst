@@ -120,12 +120,30 @@ export type Recipe = {
   ingredients: RecipeIngredient[];
 };
 
+/** The saved recipe behind a meal item; totals are for the whole recipe. */
+export type MealItemRecipe = {
+  id: string;
+  name: string;
+  servings: number;
+  totalKcal: number | null;
+  totalProteinG: number | null;
+  totalCarbsG: number | null;
+  totalFatG: number | null;
+};
+
 export type MealItem = {
   id: string;
   foodId: string | null;
   recipeId: string | null;
   servings: number;
   sortOrder: number;
+  /**
+   * PER-177: the item's food / recipe, sent only by `GET /meals/:id` so the
+   * meal page can list every ingredient. Absent on list reads and on a meal
+   * saved on this device (resolve from the food / recipe caches then).
+   */
+  food?: Food | null;
+  recipe?: MealItemRecipe | null;
 };
 
 export type Meal = {
