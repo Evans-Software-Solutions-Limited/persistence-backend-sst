@@ -104,10 +104,10 @@ export async function swapClientProgrammeWorkoutOnBehalf({
       targetTable: "program_assignments",
       targetRowId: programAssignmentId,
       // `fromWorkoutId` (the first, Next's own) is what the Coach changes
-      // feed names; the full list is kept for the record.
+      // feed names; the slot it stands in is kept for the record.
       payload: {
-        fromWorkoutId: swap.fromWorkoutIds[0],
-        fromWorkoutIds: swap.fromWorkoutIds,
+        fromWorkoutId: swap.fromWorkoutId,
+        slotWorkoutId: swap.slotWorkoutId,
         fromAssignmentId: body.fromAssignmentId,
         toWorkoutId: body.toWorkoutId,
         assignmentIds: swap.assignmentIds,

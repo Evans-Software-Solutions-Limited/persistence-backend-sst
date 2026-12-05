@@ -52,7 +52,8 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
     repoSwap.mockResolvedValue({
       result: "swapped",
       assignmentIds: ["wa-1", "wa-2"],
-      fromWorkoutIds: ["w-old", "w-template"],
+      fromWorkoutId: "w-old",
+      slotWorkoutId: "w-template",
       nextKept: false,
     });
     (auditTrainerAction as any).mockResolvedValue(undefined);
@@ -113,7 +114,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
       targetRowId: "pa-1",
       payload: {
         fromWorkoutId: "w-old",
-        fromWorkoutIds: ["w-old", "w-template"],
+        slotWorkoutId: "w-template",
         fromAssignmentId: "wa-next",
         toWorkoutId: "w-new",
         assignmentIds: ["wa-1", "wa-2"],
@@ -141,7 +142,8 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
     repoSwap.mockResolvedValue({
       result: "swapped",
       assignmentIds: ["wa-2"],
-      fromWorkoutIds: ["w-old"],
+      fromWorkoutId: "w-old",
+      slotWorkoutId: "w-old",
       nextKept: true,
     });
     const result = await swapClientProgrammeWorkoutOnBehalf(ARGS);

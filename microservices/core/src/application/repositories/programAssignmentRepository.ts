@@ -6,6 +6,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  ne,
   or,
   sql,
 } from "drizzle-orm";
@@ -1076,18 +1077,21 @@ export class ProgramAssignmentRepository {
    * same programme are untouched and no per-client override table is needed.
    *
    * Which workouts move is worked out HERE, from Next's own row
-   * (`fromAssignmentId`), never from what the app sends: the workout that row
-   * uses now, and the workout it was created with (its
-   * `swapped_from_workout_id`, else its `workout_id`). That is the slot of
-   * the programme cycle the client's rows were built from, even when the
-   * programme's own list has changed since (PER-214 review).
+   * (`fromAssignmentId`), never from what the app sends. The slot is the
+   * workout that row was created with (its `swapped_from_workout_id`, else
+   * its `workout_id`): the programme cycle the client's rows were built
+   * from, even when the programme's own list has changed since. Every open
+   * row created with that same workout moves, whatever it uses now (the
+   * programme's workout, or a copy from an earlier Quick edit, "this session
+   * only" or "rest of programme"), except rows already on `toWorkoutId`
+   * (PER-214 review).
    *
    * Each row keeps its `programAssignmentId` and sequence/occurrence index
    * (adherence and Next stay intact) and records its TRUE original in
    * `swapped_from_workout_id` (only set on the first swap, as in
    * `swapAssignment`). Started, completed and skipped rows never change, so
    * a Next the client has already started keeps its version: `nextKept`
-   * says so, for the coach to be told.
+   * (read from what the update changed) says so, for the coach to be told.
    *
    * Ownership is folded into every query: the programme assignment must be
    * this client's, assigned by this trainer and still live; the workout rows
@@ -1105,7 +1109,10 @@ export class ProgramAssignmentRepository {
     | {
         result: "swapped";
         assignmentIds: string[];
-        fromWorkoutIds: string[];
+        /** The workout Next used before the swap. */
+        fromWorkoutId: string;
+        /** The workout Next's slot was created with. */
+        slotWorkoutId: string;
         nextKept: boolean;
       }
     | {
@@ -1150,12 +1157,11 @@ export class ProgramAssignmentRepository {
     if (!live[0]) return { result: "not_found" as const };
 
     // Next's own row, on this programme assignment, for this trainer and
-    // client. Its workouts are the ones to move.
+    // client. Its slot decides which rows move.
     const anchorRows = await db
       .select({
         workoutId: workoutAssignments.workoutId,
         swappedFromWorkoutId: workoutAssignments.swappedFromWorkoutId,
-        status: workoutAssignments.status,
       })
       .from(workoutAssignments)
       .where(
@@ -1170,10 +1176,12 @@ export class ProgramAssignmentRepository {
     const anchor = anchorRows[0];
     if (!anchor) return { result: "not_found" as const };
 
-    const from = [
-      ...new Set([anchor.workoutId, anchor.swappedFromWorkoutId]),
-    ].filter((id): id is string => id !== null && id !== toWorkoutId);
-    if (from.length === 0) return { result: "same_workout" as const };
+    // The slot Next stands in: the workout its row was created with. Every
+    // open row created with the same workout moves, whatever it uses now
+    // (the programme's workout, or a copy from an earlier Quick edit).
+    const slotWorkoutId = anchor.swappedFromWorkoutId ?? anchor.workoutId;
+    if (slotWorkoutId === toWorkoutId)
+      return { result: "same_workout" as const };
 
     const updated = await db
       .update(workoutAssignments)
@@ -1187,7 +1195,8 @@ export class ProgramAssignmentRepository {
           eq(workoutAssignments.programAssignmentId, programAssignmentId),
           eq(workoutAssignments.trainerId, trainerId),
           eq(workoutAssignments.clientId, clientId),
-          inArray(workoutAssignments.workoutId, from),
+          sql`coalesce(${workoutAssignments.swappedFromWorkoutId}, ${workoutAssignments.workoutId}) = ${slotWorkoutId}`,
+          ne(workoutAssignments.workoutId, toWorkoutId),
           eq(workoutAssignments.status, "assigned"),
         ),
       )
@@ -1197,8 +1206,10 @@ export class ProgramAssignmentRepository {
     return {
       result: "swapped",
       assignmentIds: updated.map((r) => r.id),
-      fromWorkoutIds: from,
-      nextKept: anchor.status !== "assigned",
+      fromWorkoutId: anchor.workoutId,
+      slotWorkoutId,
+      // From what the update changed: Next wasn't moved (already started).
+      nextKept: !updated.some((r) => r.id === fromAssignmentId),
     };
   }
 }
