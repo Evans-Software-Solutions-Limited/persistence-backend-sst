@@ -69,6 +69,7 @@ export function ClientNextSessionPresenter({
           testID="client-next-session-start"
         >
           <View
+            testID="client-next-session-start-face"
             height={42}
             borderRadius={14}
             backgroundColor="$accentTrainer"
@@ -96,6 +97,7 @@ export function ClientNextSessionPresenter({
           testID="client-next-session-quick-edit"
         >
           <View
+            testID="client-next-session-quick-edit-face"
             height={42}
             borderRadius={14}
             borderWidth={1}

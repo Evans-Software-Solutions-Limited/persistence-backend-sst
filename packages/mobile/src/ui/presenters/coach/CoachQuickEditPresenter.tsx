@@ -588,6 +588,7 @@ export function QuickEditSheet(p: QuickEditSheetProps) {
                   flexDirection="row"
                   alignItems="center"
                   gap={10}
+                  testID={`quick-edit-scope-${o.scope}-card`}
                   padding={12}
                   borderRadius={12}
                   borderWidth={1}

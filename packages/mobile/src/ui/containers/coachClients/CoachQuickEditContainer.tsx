@@ -294,7 +294,7 @@ export function CoachQuickEditContainer() {
         visible={mode === "sheet"}
         onClose={onCloseSheet}
         exerciseName={values.exerciseName}
-        subline={`${who ?? "They"} sets the weight`}
+        subline={who ? `${who} sets the weight` : "They set the weight"}
         reps={values.reps}
         rest={restSeconds ? restLabel(restSeconds) : null}
         onStep={(set, delta) =>
@@ -317,7 +317,7 @@ export function CoachQuickEditContainer() {
       <EquipmentAwareSwapSheet
         visible={mode === "swap"}
         onClose={onCloseSwap}
-        forExerciseId={mode === "swap" ? values.exerciseId || null : null}
+        forExerciseId={mode === "swap" ? values.exerciseId : null}
         exerciseName={values.exerciseName}
         existingExerciseIds={existingIds}
         onSelect={onPickSubstitute}
