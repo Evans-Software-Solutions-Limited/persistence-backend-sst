@@ -77,6 +77,14 @@ vi.mock("../../trainers/clients/rosterExtras", () => ({
   rosterProgrammes: async () => new Map(),
   rosterDelivery: async () => new Map(),
 }));
+// PER-222: the band's other areas read the forms, chat and programme tables,
+// which this database doesn't build; `clientWeek.integration.test.ts` covers
+// them. Pinned here to prove both routes carry the same value.
+const week = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock("../clientWeek", async (original) => ({
+  ...(await original<object>()),
+  safeClientWeek: async () => week.value,
+}));
 vi.mock("../../repositories/clientDetailRepository", () => ({
   ClientDetailRepository: class {
     getClientDetail = async () => structuredClone(legacy.detail);
@@ -403,6 +411,7 @@ beforeEach(async () => {
   vi.setSystemTime(NOW);
   legacy.overview = structuredClone(LEGACY_OVERVIEW);
   legacy.detail = structuredClone(LEGACY_DETAIL);
+  week.value = null;
   await rebuild();
   await seed();
 });
@@ -439,6 +448,25 @@ const CAL_A_7D = {
   },
 };
 
+const WEEK = {
+  nextWorkout: "Upper B",
+  checkIn: {
+    state: "done",
+    formTitle: "Weekly check-in",
+    sentAt: "2026-11-15T09:00:00.000Z",
+    dueAt: "2026-11-16T09:00:00.000Z",
+    submittedAt: "2026-11-15T10:14:00.000Z",
+    late: false,
+    reviewed: false,
+  },
+  forms: {
+    outstanding: 1,
+    newest: { title: "Progress review", sentAt: "2026-11-14T09:00:00.000Z" },
+  },
+  messages: { waiting: 0, oldestAt: null },
+  caloriesOnTrack: true,
+};
+
 describe("GET /trainers/me/clients/:clientId/adherence", () => {
   it("returns the 7-day report from the real data", async () => {
     const res = await http(
@@ -462,6 +490,8 @@ describe("GET /trainers/me/clients/:clientId/adherence", () => {
     );
     expect(res.status).toBe(200);
     expect(res.json.data.windowDays).toBe(28);
+    // PER-222: the band's other areas are for the 7-day band only.
+    expect(res.json.data).not.toHaveProperty("week");
     expect(res.json.data.training).toMatchObject({
       from: "2026-10-24",
       target: 16,
@@ -669,6 +699,7 @@ describe("design B D6 test 5 — scoping", () => {
 
 describe("design B D6 test 3 — consumers agree", () => {
   it("roster, detail, overview and the route return the same numbers", async () => {
+    week.value = WEEK;
     const route = await http(
       "GET",
       `/trainers/me/clients/${ATHLETE_C}/adherence`,
@@ -707,12 +738,17 @@ describe("design B D6 test 3 — consumers agree", () => {
 
     expect(detail.status).toBe(200);
     expect(detail.json.data.adherenceByArea).toEqual(expectedByArea);
+    // PER-222: the 7-day route's `week` and the detail's last7Days agree.
+    expect(route.json.data.week).toEqual(WEEK);
     expect(detail.json.data.last7Days).toEqual({
       training: route.json.data.training,
       calories: route.json.data.calories,
-      checkIn: null,
-      forms: null,
+      checkIn: WEEK.checkIn,
+      forms: WEEK.forms,
       expected: [],
+      nextWorkout: WEEK.nextWorkout,
+      messages: WEEK.messages,
+      caloriesOnTrack: WEEK.caloriesOnTrack,
     });
 
     // Practice level: C (3 of 4, 2 of 7) + E (calories only, 1 of 3).
@@ -765,6 +801,9 @@ describe("design B D6 test 3 — consumers agree", () => {
       checkIn: null,
       forms: null,
       expected: [],
+      nextWorkout: null,
+      messages: null,
+      caloriesOnTrack: null,
     });
   });
 

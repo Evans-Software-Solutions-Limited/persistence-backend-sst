@@ -130,6 +130,8 @@ const ROLLBACKS = "../../../../../../supabase/rollbacks/";
 const read = (dir: string, file: string) =>
   readFile(new URL(`${dir}${file}`, import.meta.url), "utf8");
 const MIGRATION = "20261125162525_chat_channels.sql";
+/** PER-222: chat_channels.coach_replied_at, the band's "replied" signal. */
+const REPLIED_MIGRATION = "20261205143000_chat_channels_coach_replied_at.sql";
 
 const dialect = new PgDialect();
 
@@ -359,6 +361,7 @@ const messageEvents = () =>
 beforeAll(async () => {
   pg = await baseDatabase();
   await pg.exec(await read(MIGRATIONS, MIGRATION));
+  await pg.exec(await read(MIGRATIONS, REPLIED_MIGRATION));
   db = drizzle(pg, { schema });
   holder.db = db;
 });
@@ -1232,9 +1235,10 @@ describe("design E test 4: the Stream webhook", () => {
     expect(holder.pushes).toEqual([]);
   });
 
-  it("ignores the coach's own messages, system messages, other events, unknown and frozen channels", async () => {
+  it("ignores system messages, other events, unknown and frozen channels, and anyone but the channel's coach and client", async () => {
     const ignored = [
-      messageNew(REL_CA, COACH_C),
+      // Not this channel's coach or client (Stream would refuse it anyway).
+      messageNew(REL_CA, COACH_E),
       messageNew(REL_CA, ATHLETE_A, randomUUID(), { type: "system" }),
       { ...messageNew(REL_CA, ATHLETE_A), type: "message.read" },
       { ...messageNew(REL_CA, ATHLETE_A), channel_type: "messaging" },
@@ -1253,6 +1257,52 @@ describe("design E test 4: the Stream webhook", () => {
     const late = await webhook(messageNew(REL_CA, ATHLETE_A));
     expect(await late.json()).toEqual({ ignored: true });
     expect(await messageEvents()).toEqual([]);
+  });
+
+  it("PER-222: the coach's own message stamps coach_replied_at, with no event or push", async () => {
+    expect((await channelRow(REL_CA))!.coachRepliedAt).toBeNull();
+    const at = "2026-12-05T10:00:00.000Z";
+    const res = await webhook(
+      messageNew(REL_CA, COACH_C, "coach-1", { created_at: at }),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true });
+    expect((await channelRow(REL_CA))!.coachRepliedAt).toEqual(new Date(at));
+    expect(await messageEvents()).toEqual([]);
+    expect(holder.pushes).toEqual([]);
+    // Only this relationship's channel.
+    expect((await channelRow(REL_EA))!.coachRepliedAt).toBeNull();
+  });
+
+  it("PER-222: a late, older coach message never rewinds coach_replied_at; a newer one moves it on", async () => {
+    const newer = "2026-12-05T10:00:00.000Z";
+    await webhook(messageNew(REL_CA, COACH_C, "c-new", { created_at: newer }));
+    await webhook(
+      messageNew(REL_CA, COACH_C, "c-old", {
+        created_at: "2026-12-04T09:00:00.000Z",
+      }),
+    );
+    expect((await channelRow(REL_CA))!.coachRepliedAt).toEqual(new Date(newer));
+    const newest = "2026-12-06T08:30:00.000Z";
+    await webhook(
+      messageNew(REL_CA, COACH_C, "c-newest", { created_at: newest }),
+    );
+    expect((await channelRow(REL_CA))!.coachRepliedAt).toEqual(
+      new Date(newest),
+    );
+  });
+
+  it("PER-222: a coach message with no usable time is stamped now; one in a frozen channel is ignored", async () => {
+    const before = Date.now();
+    await webhook(
+      messageNew(REL_CA, COACH_C, "c-bad", { created_at: "not a date" }),
+    );
+    const stamped = (await channelRow(REL_CA))!.coachRepliedAt!;
+    expect(stamped.getTime()).toBeGreaterThanOrEqual(before - 1000);
+    await end(COACH_E, ATHLETE_A);
+    const res = await webhook(messageNew(REL_EA, COACH_E));
+    expect(await res.json()).toEqual({ ignored: true });
+    expect((await channelRow(REL_EA))!.coachRepliedAt).toBeNull();
   });
 
   it("a thread reply counts; a sender taken from the event's user works too", async () => {
@@ -1863,6 +1913,37 @@ describe("locking the channel types down (Inspector Brad, #570 round 3)", () => 
 });
 
 // ─── Migration 7 ─────────────────────────────────────────────────────────────
+
+describe(`migration ${REPLIED_MIGRATION}`, () => {
+  it("applies twice, rolls back and re-applies, adding one nullable column", async () => {
+    const fresh = await baseDatabase();
+    try {
+      await fresh.exec(await read(MIGRATIONS, MIGRATION));
+      const sql = await read(MIGRATIONS, REPLIED_MIGRATION);
+      const column = () =>
+        fresh.query<{ type: string; nullable: string }>(
+          "select data_type as type, is_nullable as nullable from information_schema.columns where table_name = 'chat_channels' and column_name = 'coach_replied_at'",
+        );
+      await fresh.exec(sql);
+      await fresh.exec(sql);
+      expect((await column()).rows).toEqual([
+        { type: "timestamp with time zone", nullable: "YES" },
+      ]);
+      await fresh.exec(await read(ROLLBACKS, REPLIED_MIGRATION));
+      await fresh.exec(await read(ROLLBACKS, REPLIED_MIGRATION));
+      expect((await column()).rows).toEqual([]);
+      await fresh.exec(sql);
+      expect((await column()).rows).toHaveLength(1);
+      // RLS stays on with no policies.
+      const policies = await fresh.query<{ n: number }>(
+        "select count(*)::int as n from pg_policies where tablename = 'chat_channels'",
+      );
+      expect(policies.rows[0]!.n).toBe(0);
+    } finally {
+      await fresh.close();
+    }
+  });
+});
 
 describe("migration 20261125162525_chat_channels", () => {
   it("applies twice, rolls back and re-applies, with RLS on, no policies and its checks", async () => {

@@ -15,6 +15,12 @@ import {
   type PracticeAdherence,
   type TrainingAdherence,
 } from "./computeAdherence";
+import type {
+  ClientWeek,
+  WeekCheckIn,
+  WeekForms,
+  WeekMessages,
+} from "./clientWeek";
 
 /**
  * The coach-side consumers of the one adherence calculation (PER-114, design
@@ -81,24 +87,35 @@ export async function overviewAdherenceByArea(
 }
 
 /**
- * Client detail `last7Days` (design B D3). `checkIn`, `forms` and `expected`
- * are filled by design C (PER-116/117); until then they're null / empty.
+ * Client detail `last7Days` (design B D3). PER-222 fills `checkIn` and
+ * `forms`, and adds `nextWorkout`, `messages` and `caloriesOnTrack`, from
+ * `clientWeek.ts` (the C10m band). When those reads fail (`week` null) they
+ * are null and training and calories still show. `expected` stays empty.
  */
 export interface Last7Days {
   training: TrainingAdherence | null;
   calories: CalorieAdherence | null;
-  checkIn: null;
-  forms: null;
+  checkIn: WeekCheckIn | null;
+  forms: WeekForms | null;
   expected: never[];
+  nextWorkout: string | null;
+  messages: WeekMessages | null;
+  caloriesOnTrack: boolean | null;
 }
 
-export function last7Days(report: AdherenceReport): Last7Days {
+export function last7Days(
+  report: AdherenceReport,
+  week: ClientWeek | null = null,
+): Last7Days {
   return {
     training: report.training ?? null,
     calories: report.calories ?? null,
-    checkIn: null,
-    forms: null,
+    checkIn: week?.checkIn ?? null,
+    forms: week?.forms ?? null,
     expected: [],
+    nextWorkout: week?.nextWorkout ?? null,
+    messages: week?.messages ?? null,
+    caloriesOnTrack: week?.caloriesOnTrack ?? null,
   };
 }
 
