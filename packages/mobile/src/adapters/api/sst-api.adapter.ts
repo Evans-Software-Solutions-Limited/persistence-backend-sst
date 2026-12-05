@@ -150,6 +150,8 @@ import type {
   SentClientBrief,
   CoachClientAssignment,
   SwapWorkoutInput,
+  SwapProgrammeWorkoutInput,
+  SwapProgrammeWorkoutResult,
 } from "@/domain/ports/api.port";
 import type {
   AssignProgramInput,
@@ -4102,6 +4104,19 @@ export class SSTApiAdapter implements ApiPort {
   ): Promise<Result<CoachClientNotesTimeline, ApiError>> {
     return this.requestEnvelope<CoachClientNotesTimeline>(
       `/trainers/me/clients/${encodeURIComponent(clientId)}/notes-timeline`,
+    );
+  }
+
+  // -- PER-214: coach iPhone Quick edit --
+
+  async swapClientProgrammeWorkout(
+    clientId: string,
+    programAssignmentId: string,
+    input: SwapProgrammeWorkoutInput,
+  ): Promise<Result<SwapProgrammeWorkoutResult, ProgramApiError>> {
+    return this.requestProgramWrite<SwapProgrammeWorkoutResult>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/program-assignments/${encodeURIComponent(programAssignmentId)}/workouts`,
+      { method: "PATCH", body: input },
     );
   }
 }

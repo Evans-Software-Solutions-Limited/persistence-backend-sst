@@ -330,3 +330,107 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     ).toBeTruthy();
   });
 });
+
+describe("ClientProgrammesContainer — Next hero (PER-214, K3b)", () => {
+  const lowerA = (exercises: number) => ({
+    id: "w-la",
+    name: "Lower A",
+    description: null,
+    createdBy: "coach-1",
+    visibility: "private" as const,
+    estimatedDurationMinutes: 60,
+    showInOwnerLibrary: true,
+    exercises: Array.from({ length: exercises }, (_, i) => ({
+      id: `we-${i}`,
+      exerciseId: `ex-${i}`,
+      sortOrder: i,
+      supersetGroup: null,
+      targetSets: 3,
+      targetRepsMin: 10,
+      targetRepsMax: 10,
+      targetDurationSeconds: null,
+      restSeconds: 90,
+      notes: null,
+      exercise: null,
+    })),
+    createdAt: "",
+    updatedAt: "",
+  });
+
+  function renderHero(adapters: Adapters) {
+    const onQuickEdit = jest.fn();
+    const onStartSession = jest.fn();
+    const utils = renderWithTheme(
+      <AdapterProvider adapters={adapters}>
+        <ClientProgrammesContainer
+          clientId="c-sam"
+          activeProgramme={null}
+          refreshKey={0}
+          onAssignProgramme={jest.fn()}
+          onAssignWorkout={jest.fn()}
+          onStartSession={onStartSession}
+          onQuickEdit={onQuickEdit}
+        />
+      </AdapterProvider>,
+    );
+    return { ...utils, onQuickEdit, onStartSession };
+  }
+
+  it("shows Next (no date) with the exercise count, and folds the programmes", async () => {
+    const { adapters, api } = setup();
+    api.workouts = [lowerA(7)];
+    const view = renderHero(adapters);
+    expect(await view.findByTestId("client-next-session")).toBeTruthy();
+    expect(view.getByTestId("client-next-session-eyebrow").props.children).toBe(
+      "Next",
+    );
+    expect(view.getByTestId("client-next-session-name").props.children).toBe(
+      "Lower A",
+    );
+    expect(
+      await view.findByText("Lean bulk · week 2 · 7 exercises"),
+    ).toBeTruthy();
+    // K3b draws the programmes folded under the hero.
+    expect(view.queryByText("about 60 min · Next")).toBeNull();
+    fireEvent.press(view.getByTestId("client-programme-pa-1-toggle"));
+    expect(view.getByText("about 60 min · Next")).toBeTruthy();
+  });
+
+  it("Start session runs Next's own workout; Quick edit passes Next on", async () => {
+    const { adapters } = setup();
+    const view = renderHero(adapters);
+    await view.findByTestId("client-next-session");
+    // No workout read yet (not in the fake): the hero shows without a count.
+    expect(view.getByText("Lean bulk · week 2")).toBeTruthy();
+    fireEvent.press(view.getByTestId("client-next-session-start"));
+    expect(view.onStartSession).toHaveBeenCalledWith("w-la");
+    fireEvent.press(view.getByTestId("client-next-session-quick-edit"));
+    expect(view.onQuickEdit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        programmeId: "p-lean",
+        programmeAssignmentId: "pa-1",
+        nextAssignmentId: "wa-3",
+        workoutId: "w-la",
+      }),
+    );
+  });
+
+  it("no hero without a Quick edit handler, or without a Next", async () => {
+    const { adapters, details } = setup();
+    const plain = renderIt(adapters);
+    await plain.findByText("Week 2 of 12 · 4 a week · workout 4 of 48");
+    expect(plain.queryByTestId("client-next-session")).toBeNull();
+    plain.unmount();
+
+    details["p-lean"] = {
+      ok: true,
+      value: {
+        ...LEAN,
+        assignments: LEAN.assignments.map((a) => ({ ...a, next: null })),
+      },
+    };
+    const done = renderHero(adapters);
+    await done.findByText("Week 2 of 12 · 4 a week · all workouts done");
+    expect(done.queryByTestId("client-next-session")).toBeNull();
+  });
+});

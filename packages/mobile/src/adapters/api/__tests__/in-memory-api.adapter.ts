@@ -101,6 +101,8 @@ import type {
   WorkoutAssignmentRow,
   CoachClientAssignment,
   SwapWorkoutInput,
+  SwapProgrammeWorkoutInput,
+  SwapProgrammeWorkoutResult,
   GoalApiError,
   GoalType,
   AssignClientGoalInput,
@@ -5361,5 +5363,38 @@ export class InMemoryApiAdapter implements ApiPort {
       asOf: "2026-12-04T10:00:00.000Z",
     };
     return ok(JSON.parse(JSON.stringify(timeline)) as CoachClientNotesTimeline);
+  }
+
+  // -- PER-214: coach iPhone Quick edit --
+
+  public swapClientProgrammeWorkoutCalls: {
+    clientId: string;
+    programAssignmentId: string;
+    input: SwapProgrammeWorkoutInput;
+  }[] = [];
+  /** Queued failures for `swapClientProgrammeWorkout`, oldest first. */
+  public swapProgrammeWorkoutFailures: ProgramApiError[] = [];
+  /** What the next successful swap reports for a started Next. */
+  public swapProgrammeNextKept = false;
+  /** What the next successful swap reports as kept on another version. */
+  public swapProgrammeKeptDifferent = 0;
+  async swapClientProgrammeWorkout(
+    clientId: string,
+    programAssignmentId: string,
+    input: SwapProgrammeWorkoutInput,
+  ): Promise<Result<SwapProgrammeWorkoutResult, ProgramApiError>> {
+    this.swapClientProgrammeWorkoutCalls.push({
+      clientId,
+      programAssignmentId,
+      input,
+    });
+    const failure = this.swapProgrammeWorkoutFailures.shift();
+    if (failure) return fail(failure);
+    return ok({
+      programAssignmentId,
+      assignmentIds: ["wa-swapped"],
+      nextKept: this.swapProgrammeNextKept,
+      keptDifferent: this.swapProgrammeKeptDifferent,
+    });
   }
 }
