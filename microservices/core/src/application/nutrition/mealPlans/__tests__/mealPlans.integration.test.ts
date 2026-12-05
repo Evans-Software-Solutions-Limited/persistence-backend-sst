@@ -1009,7 +1009,8 @@ describe("plan meals logged this week (PER-219)", () => {
     );
     expect(await weekCount()).toEqual({ logged: 2, expected: 2 });
 
-    // Cut to one meal after both were logged: capped at 1 of 1, not 2 of 1.
+    // Cut to breakfast only after both were logged: lunch is no longer a
+    // plan slot, so 1 of 1, not 2 of 1.
     await put({ meals: [PLAN_BODY.meals[0]] }, 3);
     expect(await weekCount()).toEqual({ logged: 1, expected: 1 });
   });
