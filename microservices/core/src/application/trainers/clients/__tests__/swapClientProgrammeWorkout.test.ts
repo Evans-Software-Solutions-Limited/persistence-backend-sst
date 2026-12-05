@@ -42,7 +42,7 @@ const ARGS = {
   trainerId: "trainer-1",
   clientId: "client-1",
   programAssignmentId: "pa-1",
-  body: { fromWorkoutIds: ["w-old", "w-template"], toWorkoutId: "w-new" },
+  body: { fromAssignmentId: "wa-next", toWorkoutId: "w-new" },
 };
 
 describe("swapClientProgrammeWorkoutOnBehalf", () => {
@@ -52,6 +52,8 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
     repoSwap.mockResolvedValue({
       result: "swapped",
       assignmentIds: ["wa-1", "wa-2"],
+      fromWorkoutIds: ["w-old", "w-template"],
+      nextKept: false,
     });
     (auditTrainerAction as any).mockResolvedValue(undefined);
   });
@@ -87,13 +89,18 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
 
     expect(result).toEqual({
       ok: true,
-      data: { programAssignmentId: "pa-1", assignmentIds: ["wa-1", "wa-2"] },
+      data: {
+        programAssignmentId: "pa-1",
+        assignmentIds: ["wa-1", "wa-2"],
+        nextKept: false,
+      },
     });
+    // Next's row goes to the repository, which works out what moves.
     expect(repoSwap).toHaveBeenCalledWith(
       "trainer-1",
       "client-1",
       "pa-1",
-      ["w-old", "w-template"],
+      "wa-next",
       "w-new",
       txStub,
     );
@@ -107,8 +114,10 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
       payload: {
         fromWorkoutId: "w-old",
         fromWorkoutIds: ["w-old", "w-template"],
+        fromAssignmentId: "wa-next",
         toWorkoutId: "w-new",
         assignmentIds: ["wa-1", "wa-2"],
+        nextKept: false,
       },
       tx: txStub,
     });
@@ -125,6 +134,29 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
     expect(note.buildMessage("Alex")).toBe(
       "Alex changed a workout in your programme",
     );
+  });
+
+  it("says when Next was already started and kept its version", async () => {
+    (assertTrainerCanActForClient as any).mockResolvedValue({ allowed: true });
+    repoSwap.mockResolvedValue({
+      result: "swapped",
+      assignmentIds: ["wa-2"],
+      fromWorkoutIds: ["w-old"],
+      nextKept: true,
+    });
+    const result = await swapClientProgrammeWorkoutOnBehalf(ARGS);
+    expect(result).toEqual({
+      ok: true,
+      data: {
+        programAssignmentId: "pa-1",
+        assignmentIds: ["wa-2"],
+        nextKept: true,
+      },
+    });
+    expect((auditTrainerAction as any).mock.calls[0][0].payload).toMatchObject({
+      fromWorkoutId: "w-old",
+      nextKept: true,
+    });
   });
 
   it.each([

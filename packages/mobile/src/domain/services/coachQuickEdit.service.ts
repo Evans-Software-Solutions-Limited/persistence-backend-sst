@@ -38,8 +38,13 @@ export type NextSession = {
   /** The workout Next uses now (a client-only copy after a Quick edit). */
   workoutId: string;
   workoutName: string;
-  /** The programme's own workout at Next's place, if it can be read. */
-  templateWorkoutId: string | null;
+  /**
+   * Whether Next still uses one of the programme's own workouts (not a
+   * client-only copy). Read from the programme's list as a whole, never from
+   * the slot at Next's number today: the list can change after the client's
+   * workouts were made (PER-214 review).
+   */
+  onProgrammeWorkout: boolean;
   /** 1-based position of Next in programme order. */
   number: number;
   /** Workouts in all; null for an ongoing programme. */
@@ -63,11 +68,7 @@ export function nextSession(
     const a = clientAssignment(d, clientId);
     if (!a || a.scheduleMode !== "sequence" || !a.next || !a.nextAssignmentId)
       continue;
-    const ordered = [...d.workouts].sort((x, y) => x.position - y.position);
-    const slot =
-      ordered.length > 0
-        ? ordered[(a.next.number - 1) % ordered.length]
-        : undefined;
+    const nextWorkoutId = a.next.workoutId;
     const week = a.weekOfProgramme ?? {
       week: a.currentWeek,
       of: d.durationWeeks,
@@ -79,7 +80,7 @@ export function nextSession(
       nextAssignmentId: a.nextAssignmentId,
       workoutId: a.next.workoutId,
       workoutName: a.next.workoutName,
-      templateWorkoutId: slot?.workoutId ?? null,
+      onProgrammeWorkout: d.workouts.some((w) => w.workoutId === nextWorkoutId),
       number: a.next.number,
       of: a.next.of,
       week: week.week,
@@ -310,9 +311,7 @@ export function applyOptions(
       : next.weeksOf > next.week
         ? `Weeks ${next.week}–${next.weeksOf}`
         : `Week ${next.week}`;
-  const libraryReady =
-    next.templateWorkoutId !== null &&
-    next.templateWorkoutId === next.workoutId;
+  const libraryReady = next.onProgrammeWorkout;
   return [
     {
       scope: "session",
@@ -338,14 +337,15 @@ export function applyOptions(
 }
 
 /**
- * The workouts "Rest of the programme" replaces: Next's own, and the
- * programme's workout it may stand in for, so open workouts still on the
- * programme's version move too.
+ * "Rest of the programme" saved, but the client had already started Next,
+ * so that session keeps its current version (the server never changes a
+ * started workout). Said plainly rather than as a full success.
  */
-export function restFromWorkoutIds(next: NextSession): string[] {
-  return next.templateWorkoutId && next.templateWorkoutId !== next.workoutId
-    ? [next.workoutId, next.templateWorkoutId]
-    : [next.workoutId];
+export function nextKeptNotice(clientName: string | null): string {
+  const who = firstName(clientName);
+  return who
+    ? `Saved for the rest of ${who}’s programme. ${who} has already started this session, so it keeps its current version.`
+    : "Saved for the rest of their programme. They've already started this session, so it keeps its current version.";
 }
 
 /**

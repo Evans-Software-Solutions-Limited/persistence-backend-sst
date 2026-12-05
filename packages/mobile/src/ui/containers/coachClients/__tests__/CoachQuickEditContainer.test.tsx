@@ -356,8 +356,10 @@ describe("CoachQuickEditContainer (PER-214, C5d/C5e)", () => {
     expect(api.swapClientProgrammeWorkoutCalls[0]).toEqual({
       clientId: "c-sam",
       programAssignmentId: "pa-1",
-      input: { fromWorkoutIds: ["w-ub"], toWorkoutId: copyId },
+      // Next's own row: the server works out which workouts move from it.
+      input: { fromAssignmentId: "wa-22", toWorkoutId: copyId },
     });
+    expect(view.queryByTestId("coach-quick-edit-notice")).toBeNull();
     expect(api.swapClientWorkoutAssignmentCalls).toHaveLength(0);
     // The sheet closes and the page reads Next again.
     await waitFor(() =>
@@ -407,7 +409,48 @@ describe("CoachQuickEditContainer (PER-214, C5d/C5e)", () => {
     expect(api.swapClientWorkoutAssignmentCalls).toHaveLength(0);
   });
 
-  it("a refused swap shows why, keeps the sheet open and drops the unused copy", async () => {
+  it("a lost response on the rest-of-programme swap never deletes the copy", async () => {
+    const { api, view, deleteWorkout, createWorkout } = setup();
+    await view.findByText("Bench press");
+    // The swap may have landed: the client's rows could already point at the
+    // copy, so deleting it could take them with it.
+    jest.spyOn(api, "swapClientProgrammeWorkout").mockResolvedValueOnce({
+      ok: false,
+      error: { kind: "api", code: "timeout", message: "no response" },
+    });
+    await press(view, "coach-quick-edit-row-0-open");
+    await press(view, "quick-edit-sheet-save");
+    expect(
+      await view.findByText("You're offline. Connect to save the change."),
+    ).toBeTruthy();
+    expect(createWorkout).toHaveBeenCalledTimes(1);
+    expect(deleteWorkout).not.toHaveBeenCalled();
+    expect(view.getByTestId("quick-edit-sheet")).toBeTruthy();
+  });
+
+  it("a started Next keeps its version: the coach is told, not shown a full success", async () => {
+    const { api, view } = setup();
+    api.swapProgrammeNextKept = true;
+    await view.findByText("Bench press");
+    await press(view, "coach-quick-edit-row-0-open");
+    await press(view, "quick-edit-sheet-save");
+    expect(
+      (await view.findByTestId("coach-quick-edit-notice")).props.children,
+    ).toBe(
+      "Saved for the rest of Sam’s programme. Sam has already started this session, so it keeps its current version.",
+    );
+    expect(view.queryByTestId("quick-edit-sheet")).toBeNull();
+
+    // The next save that applies fully clears it.
+    api.swapProgrammeNextKept = false;
+    await press(view, "coach-quick-edit-row-0-open");
+    await press(view, "quick-edit-sheet-save");
+    await waitFor(() =>
+      expect(view.queryByTestId("coach-quick-edit-notice")).toBeNull(),
+    );
+  });
+
+  it("a refused swap shows why, keeps the sheet open and keeps the copy", async () => {
     const { api, view, deleteWorkout } = setup();
     await view.findByText("Bench press");
     await press(view, "coach-quick-edit-row-0-open");
@@ -420,7 +463,7 @@ describe("CoachQuickEditContainer (PER-214, C5d/C5e)", () => {
       ),
     ).toBeTruthy();
     expect(view.getByTestId("quick-edit-sheet")).toBeTruthy();
-    expect(deleteWorkout).toHaveBeenCalledTimes(1);
+    expect(deleteWorkout).not.toHaveBeenCalled();
 
     // Dismissing the sheet clears the error for next time.
     await press(view, "quick-edit-sheet-dismiss");

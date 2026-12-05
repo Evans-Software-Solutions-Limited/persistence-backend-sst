@@ -1069,33 +1069,45 @@ export class ProgramAssignmentRepository {
   }
 
   /**
-   * PER-214 (C5e "Rest of Sam's programme"): point EVERY open workout of one
-   * programme assignment that uses any of `fromWorkoutIds` at `toWorkoutId`.
+   * PER-214 (C5e "Rest of Sam's programme"): point the open workouts of one
+   * programme assignment that stand where Next stands at `toWorkoutId`.
    * The coach's Quick edit saves the edited copy as a new workout first, then
    * points the rest of this client's programme at it, so other clients on the
    * same programme are untouched and no per-client override table is needed.
-   * Several "from" ids let one call catch the programme's own workout AND an
-   * earlier client-only copy of it (e.g. Next edited "this session only").
+   *
+   * Which workouts move is worked out HERE, from Next's own row
+   * (`fromAssignmentId`), never from what the app sends: the workout that row
+   * uses now, and the workout it was created with (its
+   * `swapped_from_workout_id`, else its `workout_id`). That is the slot of
+   * the programme cycle the client's rows were built from, even when the
+   * programme's own list has changed since (PER-214 review).
    *
    * Each row keeps its `programAssignmentId` and sequence/occurrence index
    * (adherence and Next stay intact) and records its TRUE original in
    * `swapped_from_workout_id` (only set on the first swap, as in
-   * `swapAssignment`). Started, completed and skipped rows never change.
+   * `swapAssignment`). Started, completed and skipped rows never change, so
+   * a Next the client has already started keeps its version: `nextKept`
+   * says so, for the coach to be told.
    *
    * Ownership is folded into every query: the programme assignment must be
    * this client's, assigned by this trainer and still live; the workout rows
-   * must carry this trainer and client. Optional `tx` so the update and the
-   * audit row land in ONE transaction.
+   * must carry this trainer, client and programme assignment. Optional `tx`
+   * so the update and the audit row land in ONE transaction.
    */
   async swapProgrammeWorkouts(
     trainerId: string,
     clientId: string,
     programAssignmentId: string,
-    fromWorkoutIds: readonly string[],
+    fromAssignmentId: string,
     toWorkoutId: string,
     tx?: DbOrTx,
   ): Promise<
-    | { result: "swapped"; assignmentIds: string[] }
+    | {
+        result: "swapped";
+        assignmentIds: string[];
+        fromWorkoutIds: string[];
+        nextKept: boolean;
+      }
     | {
         result:
           | "not_found"
@@ -1104,10 +1116,6 @@ export class ProgramAssignmentRepository {
           | "nothing_to_swap";
       }
   > {
-    const from = [...new Set(fromWorkoutIds)].filter(
-      (id) => id !== toWorkoutId,
-    );
-    if (from.length === 0) return { result: "same_workout" as const };
     const db = tx ?? getDb();
 
     // The replacement must be the coach's own workout or a public one — the
@@ -1141,6 +1149,32 @@ export class ProgramAssignmentRepository {
       .limit(1);
     if (!live[0]) return { result: "not_found" as const };
 
+    // Next's own row, on this programme assignment, for this trainer and
+    // client. Its workouts are the ones to move.
+    const anchorRows = await db
+      .select({
+        workoutId: workoutAssignments.workoutId,
+        swappedFromWorkoutId: workoutAssignments.swappedFromWorkoutId,
+        status: workoutAssignments.status,
+      })
+      .from(workoutAssignments)
+      .where(
+        and(
+          eq(workoutAssignments.id, fromAssignmentId),
+          eq(workoutAssignments.programAssignmentId, programAssignmentId),
+          eq(workoutAssignments.trainerId, trainerId),
+          eq(workoutAssignments.clientId, clientId),
+        ),
+      )
+      .limit(1);
+    const anchor = anchorRows[0];
+    if (!anchor) return { result: "not_found" as const };
+
+    const from = [
+      ...new Set([anchor.workoutId, anchor.swappedFromWorkoutId]),
+    ].filter((id): id is string => id !== null && id !== toWorkoutId);
+    if (from.length === 0) return { result: "same_workout" as const };
+
     const updated = await db
       .update(workoutAssignments)
       .set({
@@ -1160,6 +1194,11 @@ export class ProgramAssignmentRepository {
       .returning({ id: workoutAssignments.id });
 
     if (updated.length === 0) return { result: "nothing_to_swap" as const };
-    return { result: "swapped", assignmentIds: updated.map((r) => r.id) };
+    return {
+      result: "swapped",
+      assignmentIds: updated.map((r) => r.id),
+      fromWorkoutIds: from,
+      nextKept: anchor.status !== "assigned",
+    };
   }
 }

@@ -10,11 +10,11 @@ import {
   copyInput,
   editedExercises,
   firstName,
+  nextKeptNotice,
   nextSession,
   quickEditErrorCode,
   quickEditErrorCopy,
   quickEditLine,
-  restFromWorkoutIds,
   restLabel,
   sameRepsForAll,
   setReps,
@@ -120,6 +120,8 @@ export function CoachQuickEditContainer() {
   // Whether the swap picker returns to the sheet (opened from it).
   const swapFromSheet = useRef(false);
   const [saving, setSaving] = useState(false);
+  // A save that only partly applied (a started Next kept its version).
+  const [notice, setNotice] = useState<string | null>(null);
 
   const ready = loaded.status === "ready" ? loaded : null;
   const ordered = useMemo(
@@ -224,6 +226,8 @@ export function CoachQuickEditContainer() {
         if (!ready || editing === undefined || !id) return;
         const { next, workout } = ready;
         setSaving(true);
+        setNotice(null);
+        let kept = false;
         const exercises = editedExercises(workout, {
           index: editing,
           exerciseId: v.exerciseId,
@@ -241,28 +245,30 @@ export function CoachQuickEditContainer() {
           const copy = await api.createWorkout(copyInput(workout, exercises));
           if (!copy.ok) {
             error = copy.error;
+          } else if (v.scope === "session") {
+            const r = await api.swapClientWorkoutAssignment(
+              id,
+              next.nextAssignmentId,
+              { workoutId: copy.value.id },
+            );
+            if (!r.ok) error = r.error;
           } else {
-            const r =
-              v.scope === "session"
-                ? await api.swapClientWorkoutAssignment(
-                    id,
-                    next.nextAssignmentId,
-                    { workoutId: copy.value.id },
-                  )
-                : await api.swapClientProgrammeWorkout(
-                    id,
-                    next.programmeAssignmentId,
-                    {
-                      fromWorkoutIds: restFromWorkoutIds(next),
-                      toWorkoutId: copy.value.id,
-                    },
-                  );
-            if (!r.ok) {
-              error = r.error;
-              // Nothing uses the copy now; best effort, it's hidden anyway.
-              void api.deleteWorkout(copy.value.id);
-            }
+            // The server works out which workouts move from Next's own row.
+            const r = await api.swapClientProgrammeWorkout(
+              id,
+              next.programmeAssignmentId,
+              {
+                fromAssignmentId: next.nextAssignmentId,
+                toWorkoutId: copy.value.id,
+              },
+            );
+            if (!r.ok) error = r.error;
+            else kept = r.value.nextKept;
           }
+          // A failed swap leaves the hidden copy in place on purpose: a lost
+          // response can't tell us the swap didn't land, and deleting a
+          // workout the client's rows already point at would take those rows
+          // with it. Unused copies are left for a server-side clean-up.
         }
         setSaving(false);
         if (error) {
@@ -271,10 +277,11 @@ export function CoachQuickEditContainer() {
           });
           return;
         }
+        if (kept) setNotice(nextKeptNotice(clientName));
         setMode("list");
         setReload((n) => n + 1);
       }),
-    [form, ready, editing, id, api],
+    [form, ready, editing, id, api, clientName],
   );
 
   const onBack = useCallback(() => {
@@ -345,6 +352,7 @@ export function CoachQuickEditContainer() {
         line: setsLine(we),
       }))}
       activeIndex={editing ?? null}
+      notice={notice}
       onBack={onBack}
       onDone={onBack}
       onRetry={() => {

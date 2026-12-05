@@ -1053,21 +1053,14 @@ describe("ProgramAssignmentRepository", () => {
       return { db, captured };
     }
 
-    it("same_workout without touching the database", async () => {
-      const db = makeDb({});
-      vi.mocked(getDb).mockReturnValue(db);
-      expect(
-        await repo.swapProgrammeWorkouts(
-          TRAINER,
-          CLIENT,
-          "pa-1",
-          ["w-1", "w-1"],
-          "w-1",
-        ),
-      ).toEqual({ result: "same_workout" });
-      expect(db.select).not.toHaveBeenCalled();
-      expect(db.update).not.toHaveBeenCalled();
-    });
+    const OK = [{ id: "w-new" }];
+    const LIVE = [{ id: "pa-1" }];
+    /** Next's own row: on the programme's workout, open. */
+    const NEXT_ROW = {
+      workoutId: "w-template",
+      swappedFromWorkoutId: null,
+      status: "assigned",
+    };
 
     it("invalid_workout when the replacement isn't the trainer's own or public", async () => {
       const db = makeDb({ selects: [[]] });
@@ -1077,7 +1070,7 @@ describe("ProgramAssignmentRepository", () => {
           TRAINER,
           CLIENT,
           "pa-1",
-          ["w-old"],
+          "wa-next",
           "w-other-coach",
         ),
       ).toEqual({ result: "invalid_workout" });
@@ -1085,51 +1078,105 @@ describe("ProgramAssignmentRepository", () => {
     });
 
     it("not_found when the programme assignment isn't this client's live one from this trainer", async () => {
-      const db = makeDb({ selects: [[{ id: "w-new" }], []] });
+      const db = makeDb({ selects: [OK, []] });
       vi.mocked(getDb).mockReturnValue(db);
       expect(
         await repo.swapProgrammeWorkouts(
           TRAINER,
           CLIENT,
           "pa-someone-else",
-          ["w-old"],
+          "wa-next",
           "w-new",
         ),
       ).toEqual({ result: "not_found" });
       expect(db.update).not.toHaveBeenCalled();
     });
 
-    it("nothing_to_swap when no open workout of the programme uses the workout", async () => {
-      const { db } = captureDb([[{ id: "w-new" }], [{ id: "pa-1" }]], []);
+    it("not_found when Next's row isn't on this programme assignment for this trainer and client", async () => {
+      const db = makeDb({ selects: [OK, LIVE, []] });
       vi.mocked(getDb).mockReturnValue(db);
       expect(
         await repo.swapProgrammeWorkouts(
           TRAINER,
           CLIENT,
           "pa-1",
-          ["w-old"],
+          "wa-elsewhere",
+          "w-new",
+        ),
+      ).toEqual({ result: "not_found" });
+      expect(db.update).not.toHaveBeenCalled();
+      // The row is read scoped to its id, the programme, trainer and client.
+      const where = new PgDialect().sqlToQuery(
+        db.select.mock.results[2].value.where.mock.calls[0][0],
+      );
+      expect(where.sql).toContain('"workout_assignments"."id" = $1');
+      expect(where.sql).toContain(
+        '"workout_assignments"."program_assignment_id" = $2',
+      );
+      expect(where.sql).toContain('"workout_assignments"."trainer_id" = $3');
+      expect(where.sql).toContain('"workout_assignments"."client_id" = $4');
+      expect(where.params).toEqual(["wa-elsewhere", "pa-1", TRAINER, CLIENT]);
+    });
+
+    it("same_workout when Next already uses the replacement", async () => {
+      const db = makeDb({
+        selects: [
+          OK,
+          LIVE,
+          [
+            {
+              workoutId: "w-new",
+              swappedFromWorkoutId: null,
+              status: "assigned",
+            },
+          ],
+        ],
+      });
+      vi.mocked(getDb).mockReturnValue(db);
+      expect(
+        await repo.swapProgrammeWorkouts(
+          TRAINER,
+          CLIENT,
+          "pa-1",
+          "wa-next",
+          "w-new",
+        ),
+      ).toEqual({ result: "same_workout" });
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it("nothing_to_swap when no open workout of the programme stands where Next does", async () => {
+      const { db } = captureDb([OK, LIVE, [NEXT_ROW]], []);
+      vi.mocked(getDb).mockReturnValue(db);
+      expect(
+        await repo.swapProgrammeWorkouts(
+          TRAINER,
+          CLIENT,
+          "pa-1",
+          "wa-next",
           "w-new",
         ),
       ).toEqual({ result: "nothing_to_swap" });
     });
 
-    it("swaps every open row of the assignment on any 'from' workout, keeping the true original", async () => {
+    it("swaps the open rows on Next's workout, keeping the true original", async () => {
       const { db, captured } = captureDb(
-        [[{ id: "w-new" }], [{ id: "pa-1" }]],
-        [{ id: "wa-3" }, { id: "wa-4" }],
+        [OK, LIVE, [NEXT_ROW]],
+        [{ id: "wa-next" }, { id: "wa-4" }],
       );
       vi.mocked(getDb).mockReturnValue(db);
       const out = await repo.swapProgrammeWorkouts(
         TRAINER,
         CLIENT,
         "pa-1",
-        // A repeat and the replacement itself are dropped from the match.
-        ["w-old", "w-template", "w-old", "w-new"],
+        "wa-next",
         "w-new",
       );
       expect(out).toEqual({
         result: "swapped",
-        assignmentIds: ["wa-3", "wa-4"],
+        assignmentIds: ["wa-next", "wa-4"],
+        fromWorkoutIds: ["w-template"],
+        nextKept: false,
       });
       expect(captured.set.workoutId).toBe("w-new");
       const dialect = new PgDialect();
@@ -1144,32 +1191,91 @@ describe("ProgramAssignmentRepository", () => {
       );
       expect(where.sql).toContain('"workout_assignments"."trainer_id" = $2');
       expect(where.sql).toContain('"workout_assignments"."client_id" = $3');
-      expect(where.sql).toContain(
-        '"workout_assignments"."workout_id" in ($4, $5)',
-      );
-      expect(where.sql).toContain('"workout_assignments"."status" = $6');
+      expect(where.sql).toContain('"workout_assignments"."workout_id" in ($4)');
+      expect(where.sql).toContain('"workout_assignments"."status" = $5');
       expect(where.params).toEqual([
         "pa-1",
         TRAINER,
         CLIENT,
-        "w-old",
         "w-template",
         "assigned",
       ]);
     });
 
-    it("runs on the caller's transaction when given one", async () => {
-      const { db: tx } = captureDb(
-        [[{ id: "w-new" }], [{ id: "pa-1" }]],
-        [{ id: "wa-1" }],
+    it("takes the slot from the cycle Next was built from, not the programme's list today", async () => {
+      // The programme's list has changed since the client's rows were made:
+      // Next was built on "w-cycle-1" (its original, kept on an earlier
+      // client-only swap) and now uses the copy "w-copy". Only those two
+      // move — whatever the programme holds at Next's place today is never
+      // named.
+      const { db, captured } = captureDb(
+        [
+          OK,
+          LIVE,
+          [
+            {
+              workoutId: "w-copy",
+              swappedFromWorkoutId: "w-cycle-1",
+              status: "assigned",
+            },
+          ],
+        ],
+        [{ id: "wa-next" }, { id: "wa-9" }],
       );
+      vi.mocked(getDb).mockReturnValue(db);
+      const out = await repo.swapProgrammeWorkouts(
+        TRAINER,
+        CLIENT,
+        "pa-1",
+        "wa-next",
+        "w-new",
+      );
+      expect(out).toMatchObject({ fromWorkoutIds: ["w-copy", "w-cycle-1"] });
+      const where = new PgDialect().sqlToQuery(captured.where);
+      expect(where.sql).toContain(
+        '"workout_assignments"."workout_id" in ($4, $5)',
+      );
+      expect(where.params).toEqual([
+        "pa-1",
+        TRAINER,
+        CLIENT,
+        "w-copy",
+        "w-cycle-1",
+        "assigned",
+      ]);
+    });
+
+    it("says when Next was already started (it keeps its version)", async () => {
+      const { db } = captureDb(
+        [OK, LIVE, [{ ...NEXT_ROW, status: "started" }]],
+        [{ id: "wa-4" }],
+      );
+      vi.mocked(getDb).mockReturnValue(db);
+      expect(
+        await repo.swapProgrammeWorkouts(
+          TRAINER,
+          CLIENT,
+          "pa-1",
+          "wa-next",
+          "w-new",
+        ),
+      ).toEqual({
+        result: "swapped",
+        assignmentIds: ["wa-4"],
+        fromWorkoutIds: ["w-template"],
+        nextKept: true,
+      });
+    });
+
+    it("runs on the caller's transaction when given one", async () => {
+      const { db: tx } = captureDb([OK, LIVE, [NEXT_ROW]], [{ id: "wa-1" }]);
       const other = makeDb({});
       vi.mocked(getDb).mockReturnValue(other);
       await repo.swapProgrammeWorkouts(
         TRAINER,
         CLIENT,
         "pa-1",
-        ["w-old"],
+        "wa-next",
         "w-new",
         tx,
       );

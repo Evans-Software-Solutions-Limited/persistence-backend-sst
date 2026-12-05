@@ -2229,10 +2229,11 @@ export interface ApiPort extends ReferralsPort {
 
   /**
    * `PATCH /trainers/me/clients/:clientId/program-assignments/:id/workouts`:
-   * point every open workout of this client's programme assignment on any
-   * of `fromWorkoutIds` at `toWorkoutId` ("Rest of Sam's programme"). 403
-   * `not_your_client`; 404 `not_found`; 409 `nothing_to_swap`; 422
-   * `invalid_workout`/`same_workout`. Online-direct.
+   * point the open workouts of this client's programme assignment that
+   * stand where Next (`fromAssignmentId`) stands at `toWorkoutId` ("Rest of
+   * Sam's programme"). The server works out which workouts those are from
+   * Next's row. 403 `not_your_client`; 404 `not_found`; 409
+   * `nothing_to_swap`; 422 `invalid_workout`/`same_workout`. Online-direct.
    */
   swapClientProgrammeWorkout(
     clientId: string,
@@ -2243,8 +2244,8 @@ export interface ApiPort extends ReferralsPort {
 
 /** Body for `PATCH …/program-assignments/:id/workouts` (PER-214). */
 export type SwapProgrammeWorkoutInput = {
-  /** Next's current workout first, then any it stands in for (≤ 10). */
-  fromWorkoutIds: string[];
+  /** Next's own row (`workout_assignments.id`). */
+  fromAssignmentId: string;
   toWorkoutId: string;
 };
 
@@ -2253,6 +2254,8 @@ export type SwapProgrammeWorkoutResult = {
   programAssignmentId: string;
   /** The open workout rows now on the new workout. */
   assignmentIds: string[];
+  /** Next was already started, so it keeps its current version. */
+  nextKept: boolean;
 };
 
 /** A refused session write, with the server's body for the form. */

@@ -5374,6 +5374,8 @@ export class InMemoryApiAdapter implements ApiPort {
   }[] = [];
   /** Queued failures for `swapClientProgrammeWorkout`, oldest first. */
   public swapProgrammeWorkoutFailures: ProgramApiError[] = [];
+  /** What the next successful swap reports for a started Next. */
+  public swapProgrammeNextKept = false;
   async swapClientProgrammeWorkout(
     clientId: string,
     programAssignmentId: string,
@@ -5386,6 +5388,10 @@ export class InMemoryApiAdapter implements ApiPort {
     });
     const failure = this.swapProgrammeWorkoutFailures.shift();
     if (failure) return fail(failure);
-    return ok({ programAssignmentId, assignmentIds: ["wa-swapped"] });
+    return ok({
+      programAssignmentId,
+      assignmentIds: ["wa-swapped"],
+      nextKept: this.swapProgrammeNextKept,
+    });
   }
 }

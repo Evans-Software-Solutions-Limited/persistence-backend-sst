@@ -5,11 +5,12 @@ import { ProgramAssignmentRepository } from "../../repositories/programAssignmen
 import { emitTrainerOnBehalfNotification } from "../onBehalfNotifications";
 
 /**
- * Body shape — the workouts to replace (Next's current workout first, then
- * e.g. the programme's own workout it was copied from), and the replacement.
+ * Body shape — Next's own row (`workout_assignments.id`), and the
+ * replacement. The server works out which workouts move from that row, so
+ * the app can never name the wrong ones.
  */
 export interface SwapClientProgrammeWorkoutBody {
-  fromWorkoutIds: string[];
+  fromAssignmentId: string;
   toWorkoutId: string;
 }
 
@@ -23,7 +24,12 @@ export interface SwapClientProgrammeWorkoutArgs {
 export type SwapClientProgrammeWorkoutResult =
   | {
       ok: true;
-      data: { programAssignmentId: string; assignmentIds: string[] };
+      data: {
+        programAssignmentId: string;
+        assignmentIds: string[];
+        /** Next was already started, so it keeps its current version. */
+        nextKept: boolean;
+      };
     }
   | {
       ok: false;
@@ -35,7 +41,7 @@ const ERRORS = {
   not_found: {
     status: 404,
     code: "not_found",
-    message: "Programme assignment not found",
+    message: "Programme assignment or workout not found",
   },
   nothing_to_swap: {
     status: 409,
@@ -85,7 +91,7 @@ export async function swapClientProgrammeWorkoutOnBehalf({
       trainerId,
       clientId,
       programAssignmentId,
-      body.fromWorkoutIds,
+      body.fromAssignmentId,
       body.toWorkoutId,
       tx,
     );
@@ -100,10 +106,12 @@ export async function swapClientProgrammeWorkoutOnBehalf({
       // `fromWorkoutId` (the first, Next's own) is what the Coach changes
       // feed names; the full list is kept for the record.
       payload: {
-        fromWorkoutId: body.fromWorkoutIds[0],
-        fromWorkoutIds: body.fromWorkoutIds,
+        fromWorkoutId: swap.fromWorkoutIds[0],
+        fromWorkoutIds: swap.fromWorkoutIds,
+        fromAssignmentId: body.fromAssignmentId,
         toWorkoutId: body.toWorkoutId,
         assignmentIds: swap.assignmentIds,
+        nextKept: swap.nextKept,
       },
       tx,
     });
@@ -134,6 +142,10 @@ export async function swapClientProgrammeWorkoutOnBehalf({
 
   return {
     ok: true,
-    data: { programAssignmentId, assignmentIds: outcome.assignmentIds },
+    data: {
+      programAssignmentId,
+      assignmentIds: outcome.assignmentIds,
+      nextKept: outcome.nextKept,
+    },
   };
 }

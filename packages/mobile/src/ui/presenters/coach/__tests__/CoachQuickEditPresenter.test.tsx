@@ -140,6 +140,27 @@ describe("CoachQuickEditPresenter (C5d)", () => {
     expect(p.onAddExercise).toHaveBeenCalled();
   });
 
+  it("shows a partly applied save as an amber notice, and nothing without one", () => {
+    const view = renderWithTheme(
+      <CoachQuickEditPresenter
+        {...pageProps({ notice: "Saved for the rest of Sam’s programme." })}
+      />,
+    );
+    const notice = view.getByTestId("coach-quick-edit-notice");
+    expect(notice.props.children).toBe(
+      "Saved for the rest of Sam’s programme.",
+    );
+    expect(StyleSheet.flatten(notice.props.style)).toMatchObject({
+      color: "#FBBF24",
+    });
+    view.unmount();
+    expect(
+      renderWithTheme(
+        <CoachQuickEditPresenter {...pageProps()} />,
+      ).queryByTestId("coach-quick-edit-notice"),
+    ).toBeNull();
+  });
+
   it("loading, error with Try again, and a finished programme", () => {
     const loading = renderWithTheme(
       <CoachQuickEditPresenter

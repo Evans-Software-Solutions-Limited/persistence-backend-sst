@@ -40,14 +40,18 @@ function patch(body: unknown, headers: Record<string, string> = auth) {
   );
 }
 
-const BODY = { fromWorkoutIds: ["w-old"], toWorkoutId: "w-new" };
+const BODY = { fromAssignmentId: "wa-next", toWorkoutId: "w-new" };
 
 describe("trainersClientProgrammeWorkoutSwapHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     swapCore.mockResolvedValue({
       ok: true,
-      data: { programAssignmentId: "pa-1", assignmentIds: ["wa-1", "wa-2"] },
+      data: {
+        programAssignmentId: "pa-1",
+        assignmentIds: ["wa-1", "wa-2"],
+        nextKept: false,
+      },
     });
   });
 
@@ -59,11 +63,18 @@ describe("trainersClientProgrammeWorkoutSwapHandler", () => {
     expect(swapCore).not.toHaveBeenCalled();
   });
 
-  it("rejects a body without both workout ids", async () => {
-    const res = await trainersClientProgrammeWorkoutSwapHandler.handle(
-      patch({ toWorkoutId: "w-new" }),
-    );
-    expect(res.status).toBe(422);
+  it("rejects a body without Next's row and the replacement", async () => {
+    for (const body of [
+      { toWorkoutId: "w-new" },
+      { fromAssignmentId: "wa-next" },
+      // The old shape: the app no longer names the workouts to move.
+      { fromWorkoutIds: ["w-old"], toWorkoutId: "w-new" },
+    ]) {
+      const res = await trainersClientProgrammeWorkoutSwapHandler.handle(
+        patch(body),
+      );
+      expect(res.status).toBe(422);
+    }
     expect(swapCore).not.toHaveBeenCalled();
   });
 
@@ -88,6 +99,7 @@ describe("trainersClientProgrammeWorkoutSwapHandler", () => {
     expect(((await res.json()) as any).data).toEqual({
       programAssignmentId: "pa-1",
       assignmentIds: ["wa-1", "wa-2"],
+      nextKept: false,
     });
     expect(swapCore).toHaveBeenCalledWith({
       trainerId: "trainer-id",

@@ -11,7 +11,7 @@ import {
   quickEditErrorCode,
   quickEditErrorCopy,
   quickEditLine,
-  restFromWorkoutIds,
+  nextKeptNotice,
   restLabel,
   sameRepsForAll,
   setReps,
@@ -94,7 +94,7 @@ const NEXT: NextSession = {
   nextAssignmentId: "wa-22",
   workoutId: "w-ub",
   workoutName: "Upper B",
-  templateWorkoutId: "w-ub",
+  onProgrammeWorkout: true,
   number: 22,
   of: 48,
   week: 6,
@@ -119,19 +119,61 @@ const we = (over: Partial<WorkoutExercise> = {}): WorkoutExercise => ({
 });
 
 describe("nextSession", () => {
-  it("reads Next, the programme's own workout at that place, and the week", () => {
-    // Next is workout 22: (22 - 1) % 4 = place 1 in programme order, Upper B.
+  it("reads Next, whether it's on one of the programme's own workouts, and the week", () => {
     expect(nextSession([programme()], "c-sam")).toEqual(NEXT);
   });
 
-  it("names the programme's workout even when Next has been moved off it", () => {
+  it("knows when Next has been moved onto a client-only copy", () => {
     const moved = assignment({
       next: { workoutId: "w-copy", workoutName: "Upper B", number: 22, of: 48 },
     });
     expect(nextSession([programme({}, [moved])], "c-sam")).toMatchObject({
       workoutId: "w-copy",
-      templateWorkoutId: "w-ub",
+      onProgrammeWorkout: false,
     });
+  });
+
+  it("doesn't guess Next's workout from the programme's list today", () => {
+    // The programme's list changed after the client's workouts were made:
+    // at Next's number (22 → place 1 of 4) the list now holds "w-new-b",
+    // but Next was built on Upper B, still one of the programme's workouts.
+    const changed = programme({
+      workouts: [
+        {
+          id: "pw-1",
+          workoutId: "w-ua",
+          position: 0,
+          name: "Upper A",
+          estimatedDurationMinutes: 50,
+        },
+        {
+          id: "pw-2",
+          workoutId: "w-new-b",
+          position: 1,
+          name: "Push",
+          estimatedDurationMinutes: 45,
+        },
+        {
+          id: "pw-3",
+          workoutId: "w-ub",
+          position: 2,
+          name: "Upper B",
+          estimatedDurationMinutes: 55,
+        },
+        {
+          id: "pw-4",
+          workoutId: "w-lb",
+          position: 3,
+          name: "Lower B",
+          estimatedDurationMinutes: 50,
+        },
+      ],
+    });
+    const next = nextSession([changed], "c-sam")!;
+    expect(next).toMatchObject({ workoutId: "w-ub", onProgrammeWorkout: true });
+    // Nothing about the slot today is carried: the server works out which
+    // workouts move from Next's own row.
+    expect(Object.values(next)).not.toContain("w-new-b");
   });
 
   it("skips dated, finished, other clients' and ended programmes; takes the first with a Next", () => {
@@ -158,7 +200,7 @@ describe("nextSession", () => {
     const old = assignment({ weekOfProgramme: undefined, currentWeek: 3 });
     expect(
       nextSession([programme({ workouts: [] }, [old])], "c-sam"),
-    ).toMatchObject({ week: 3, weeksOf: 12, templateWorkoutId: null });
+    ).toMatchObject({ week: 3, weeksOf: 12, onProgrammeWorkout: false });
   });
 });
 
@@ -391,28 +433,29 @@ describe("Apply to", () => {
   });
 
   it("the Library can't be changed from a client's own version", () => {
-    const own = applyOptions({ ...NEXT, workoutId: "w-copy" }, "Sam");
+    const own = applyOptions(
+      { ...NEXT, workoutId: "w-copy", onProgrammeWorkout: false },
+      "Sam",
+    );
     expect(own[2]).toMatchObject({
       enabled: false,
       detail: "Sam has their own version of this workout",
     });
     expect(
-      applyOptions({ ...NEXT, templateWorkoutId: null }, null)[2],
+      applyOptions({ ...NEXT, onProgrammeWorkout: false }, null)[2],
     ).toMatchObject({
       enabled: false,
       detail: "This client has their own version of this workout",
     });
   });
 
-  it("the rest of the programme also catches open workouts still on the programme's version", () => {
-    expect(restFromWorkoutIds(NEXT)).toEqual(["w-ub"]);
-    expect(restFromWorkoutIds({ ...NEXT, workoutId: "w-copy" })).toEqual([
-      "w-copy",
-      "w-ub",
-    ]);
-    expect(restFromWorkoutIds({ ...NEXT, templateWorkoutId: null })).toEqual([
-      "w-ub",
-    ]);
+  it("a started Next keeping its version is said plainly", () => {
+    expect(nextKeptNotice("Sam Patel")).toBe(
+      "Saved for the rest of Sam’s programme. Sam has already started this session, so it keeps its current version.",
+    );
+    expect(nextKeptNotice(null)).toBe(
+      "Saved for the rest of their programme. They've already started this session, so it keeps its current version.",
+    );
   });
 });
 

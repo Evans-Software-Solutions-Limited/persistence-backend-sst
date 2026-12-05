@@ -34,16 +34,21 @@ function jsonOnce(body: unknown, status = 200): jest.Mock {
 describe("SSTApiAdapter — swapClientProgrammeWorkout", () => {
   it("PATCHes the programme assignment's workouts and unwraps the envelope", async () => {
     const fetchMock = jsonOnce({
-      data: { programAssignmentId: "pa 1", assignmentIds: ["wa-1"] },
+      data: {
+        programAssignmentId: "pa 1",
+        assignmentIds: ["wa-1"],
+        nextKept: true,
+      },
     });
     const result = await new SSTApiAdapter().swapClientProgrammeWorkout(
       "c 1",
       "pa 1",
-      { fromWorkoutIds: ["w-old"], toWorkoutId: "w-new" },
+      { fromAssignmentId: "wa-next", toWorkoutId: "w-new" },
     );
     expect(result.ok && result.value).toEqual({
       programAssignmentId: "pa 1",
       assignmentIds: ["wa-1"],
+      nextKept: true,
     });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
       string,
@@ -54,7 +59,7 @@ describe("SSTApiAdapter — swapClientProgrammeWorkout", () => {
     );
     expect(init.method).toBe("PATCH");
     expect(JSON.parse(init.body as string)).toEqual({
-      fromWorkoutIds: ["w-old"],
+      fromAssignmentId: "wa-next",
       toWorkoutId: "w-new",
     });
   });
@@ -64,7 +69,7 @@ describe("SSTApiAdapter — swapClientProgrammeWorkout", () => {
     const result = await new SSTApiAdapter().swapClientProgrammeWorkout(
       "c1",
       "pa1",
-      { fromWorkoutIds: ["w-old"], toWorkoutId: "w-new" },
+      { fromAssignmentId: "wa-next", toWorkoutId: "w-new" },
     );
     expect(result.ok).toBe(false);
     if (!result.ok) {

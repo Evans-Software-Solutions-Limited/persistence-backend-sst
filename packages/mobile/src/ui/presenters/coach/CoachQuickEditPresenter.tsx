@@ -39,6 +39,8 @@ export type CoachQuickEditPresenterProps = {
   rows: QuickEditRow[];
   /** Index of the row being edited (highlighted), if any. */
   activeIndex: number | null;
+  /** A save that only partly applied, said plainly (amber). */
+  notice?: string | null;
   onBack: () => void;
   onDone: () => void;
   onRetry: () => void;
@@ -145,6 +147,19 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
             testID="coach-quick-edit-line"
           >
             {p.line}
+          </Text>
+        ) : null}
+        {p.notice ? (
+          <Text
+            fontFamily="$body"
+            fontSize={13}
+            lineHeight={18}
+            color="$warning"
+            marginTop={12}
+            accessibilityRole="alert"
+            testID="coach-quick-edit-notice"
+          >
+            {p.notice}
           </Text>
         ) : null}
 
