@@ -541,6 +541,12 @@ export interface ClientPlanAssignment extends PlanAssignment {
   usedDays: number;
   /** Plan meals (entries) logged from this plan in the last 7 days. */
   loggedThisWeek: number;
+  /**
+   * PER-219: the last 7 days' plan meals logged (once a meal a day) out of
+   * the plan's meals on each day it was eaten from. Absent from an older
+   * server.
+   */
+  mealsThisWeek?: { logged: number; expected: number };
 }
 
 export interface ClientTarget {

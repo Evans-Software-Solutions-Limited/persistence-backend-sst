@@ -31,6 +31,7 @@ import {
   PhotosSection,
   ProgrammesSection,
 } from "./OverviewSections";
+import { NutritionSection } from "./NutritionSection";
 import type { SectionState } from "./parts";
 import {
   CoachChangesSection,
@@ -41,7 +42,7 @@ import {
 /**
  * PER-159: reads the data behind the Overview and Training sections and
  * hands each PER-151 slot its section. Slots other tickets own (This week,
- * AI summary, muscles, programmes, nutrition) stay empty here.
+ * AI summary, muscles) come in through `slots`. PER-219 fills Nutrition.
  */
 
 /** A query (and an optional switch) as a section's state. */
@@ -64,15 +65,15 @@ function stateOf<T, R = T>(
   };
 }
 
-/** The coach's C3.9 switches for this client; undefined until read. */
-function useFeatures(clientId: string) {
+/** The coach's C3.9 settings for this client; undefined until read. */
+function useClientSettings(clientId: string) {
   const api = useCoachApi();
   const q = useQuery({
     queryKey: coachKeys.settings(clientId),
     queryFn: () => api.settings(clientId),
     networkMode: COACH_NETWORK_MODE,
   });
-  return q.data?.features;
+  return q.data;
 }
 
 function useTrainingWeek(clientId: string) {
@@ -120,10 +121,15 @@ export function ClientOverviewContainer({
   const clientFirst = firstName(client.name);
   const tab = (segment: string) => `/coach/clients/${client.id}/${segment}`;
   const settingsHref = tab("settings");
-  const features = useFeatures(client.id);
+  const clientSettings = useClientSettings(client.id);
+  const features = clientSettings?.features;
   const checkInsOff = features?.checkIns === false;
   const habitsOff = features?.habits === false;
   const photosOff = features?.photos === false;
+  // PER-219: the Nutrition switch hides the card; Track calories only the
+  // figure and chart (the plans still show).
+  const nutritionOff = features?.nutrition === false;
+  const caloriesOff = clientSettings?.trackCalories === false;
 
   const linkTo = (tabName: ClientTab): SectionLink | undefined => {
     const to = tabHref(tabName);
@@ -158,6 +164,22 @@ export function ClientOverviewContainer({
     queryFn: () => photosApi.clientPhotos(client.id),
     networkMode: COACH_NETWORK_MODE,
     enabled: !photosOff,
+    retry: sectionRetry,
+  });
+
+  // PER-219: the same reads (and keys) as the This week band and the
+  // Nutrition tab, so the page asks once.
+  const adherence = useQuery({
+    queryKey: coachKeys.clientAdherence(client.id),
+    queryFn: () => coachApi.clientAdherence(client.id),
+    networkMode: COACH_NETWORK_MODE,
+    retry: false,
+  });
+  const mealPlans = useQuery({
+    queryKey: coachKeys.clientMealPlans(client.id),
+    queryFn: () => coachApi.clientMealPlans(client.id),
+    networkMode: COACH_NETWORK_MODE,
+    enabled: !nutritionOff,
     retry: sectionRetry,
   });
 
@@ -205,6 +227,24 @@ export function ClientOverviewContainer({
             state={bodyState}
             clientFirst={clientFirst}
             link={linkTo("Body")}
+          />
+        ),
+        nutrition: (
+          <NutritionSection
+            nutritionOff={nutritionOff}
+            calories={
+              // No `calories` in the report: the coach doesn't track them.
+              caloriesOff ||
+              (adherence.data !== undefined && !adherence.data.calories)
+                ? { kind: "off" }
+                : stateOf(adherence, online, {
+                    select: (r) => r.calories!,
+                  })
+            }
+            plans={stateOf(mealPlans, online)}
+            clientFirst={clientFirst}
+            link={{ label: "Nutrition", to: tab("nutrition") }}
+            settingsHref={settingsHref}
           />
         ),
         habits: (

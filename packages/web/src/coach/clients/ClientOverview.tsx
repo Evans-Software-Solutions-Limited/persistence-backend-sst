@@ -23,7 +23,7 @@ export interface ClientOverviewSlots {
   programmes?: ReactNode;
   /** Goal and weight trend. */
   body?: ReactNode;
-  /** Nutrition · last 7 days against the set target, and meal plans. */
+  /** PER-219: Nutrition, days on target over the last 7 days, and plans. */
   nutrition?: ReactNode;
   /** Latest check-in, with Review. */
   checkIn?: ReactNode;
@@ -77,7 +77,7 @@ export function ClientOverviewView({
           <Slot id="body" title="Body" content={slots.body} />
           <Slot
             id="nutrition"
-            title="Nutrition · last 7 days"
+            title="Nutrition"
             link={{ label: "Nutrition", to: tab("nutrition") }}
             content={slots.nutrition}
           />
