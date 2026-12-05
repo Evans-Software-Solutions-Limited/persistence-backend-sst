@@ -78,12 +78,13 @@ describe("CoachLayout", () => {
     const nav = screen.getByRole("navigation", { name: "Main" });
     const clients = within(nav).getByRole("link", { name: /Clients/ });
     await waitFor(() => expect(clients.textContent).toContain("1"));
-    // PER-131 built Today and PER-136 Messages; You is still to come.
+    // PER-131 built Today, PER-136 Messages and PER-217 You.
     expect(within(nav).getByRole("link", { name: /Today/ })).toBeTruthy();
     expect(within(nav).getByRole("link", { name: /Messages/ })).toBeTruthy();
-    expect(
-      within(nav).getByText("You").closest("[aria-disabled]"),
-    ).toBeTruthy();
+    const you = within(nav).getByRole("link", { name: "You" });
+    expect(you.getAttribute("href")).toBe("/coach/you");
+    expect(you.getAttribute("aria-current")).toBeNull();
+    expect(nav.querySelector("[aria-disabled]")).toBeNull();
   });
 
   // PER-146: the coach platform is only for coaches with an active coach

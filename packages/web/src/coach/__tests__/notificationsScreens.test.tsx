@@ -200,13 +200,15 @@ describe("NotificationsContainer", () => {
     ).toBeTruthy();
   });
 
-  it("links to notification settings", async () => {
+  // PER-217: settings live under You now; the header has Mark all read only.
+  it("has no Notification settings button (settings are under You)", async () => {
     renderFeed(withFeed());
     expect(
-      (
-        await screen.findByRole("link", { name: "Notification settings" })
-      ).getAttribute("href"),
-    ).toBe("/coach/notifications/settings");
+      await screen.findByRole("button", { name: "Mark all read" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("link", { name: "Notification settings" }),
+    ).toBeNull();
   });
 });
 
@@ -214,8 +216,8 @@ describe("NotificationsContainer", () => {
 
 function renderSettings(notifications = fakeNotificationsApi()) {
   return renderCoach(<NotificationSettingsContainer />, {
-    route: "/coach/notifications/settings",
-    path: "/coach/notifications/settings",
+    route: "/coach/you/notifications",
+    path: "/coach/you/notifications",
     api: fakeApi(),
     notifications,
   });
@@ -499,7 +501,10 @@ describe("NotificationSettingsContainer", () => {
 describe("rail", () => {
   it("knows which place a path is in", () => {
     expect(placeFor("/coach/today")).toBe("today");
-    expect(placeFor("/coach/notifications/settings")).toBe("notifications");
+    expect(placeFor("/coach/notifications")).toBe("notifications");
+    // PER-217: notification settings sit under You.
+    expect(placeFor("/coach/you")).toBe("you");
+    expect(placeFor("/coach/you/notifications")).toBe("you");
     expect(placeFor("/coach/library/forms")).toBe("library");
     expect(placeFor("/coach/messages/abc")).toBe("messages");
     expect(placeFor("/coach/clients")).toBe("clients");

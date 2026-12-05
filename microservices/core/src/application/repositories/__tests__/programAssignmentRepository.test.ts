@@ -428,6 +428,7 @@ describe("ProgramAssignmentRepository", () => {
               startDate: "2026-06-26",
               endDate: "2026-07-23",
               assignedByName: "Bradley Evans",
+              assignedById: "trainer-1",
             },
           ],
         ],
@@ -442,6 +443,8 @@ describe("ProgramAssignmentRepository", () => {
         endDate: "2026-07-23",
         startDate: "2026-06-26",
         assignedByName: "Bradley Evans",
+        // PER-217: the assigner's id, so "set by you" doesn't hang on a name.
+        assignedById: "trainer-1",
         // PER-112: a dated programme reads its calendar week, with no Next.
         scheduleMode: "dated",
         nextAssignmentId: null,
@@ -468,6 +471,8 @@ describe("ProgramAssignmentRepository", () => {
       vi.mocked(getDb).mockReturnValue(db);
       const out = await repo.getActiveProgrammeForClient(CLIENT, TODAY);
       expect(out?.assignedByName).toBeNull();
+      // A purged coach's assignment has no assigner id either.
+      expect(out?.assignedById).toBeNull();
     });
 
     it("indefinite programme reports null totalWeeks/endDate", async () => {

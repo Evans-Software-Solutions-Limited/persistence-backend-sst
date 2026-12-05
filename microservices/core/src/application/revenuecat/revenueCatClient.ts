@@ -5,6 +5,7 @@ import {
   TIER_RANK,
   type NormalizedSubscription,
 } from "./entitlements";
+import type { SubscriptionTierName } from "../entitlement/assertEntitlement";
 
 /**
  * RevenueCat REST v2 client (M12). Server-only — uses the secret API key
@@ -55,6 +56,9 @@ interface RawCustomerSubscription {
   grace_period_expires_at?: unknown;
   product_id?: unknown;
   store?: unknown;
+  // Where the customer manages this subscription (the store's page, or
+  // RevenueCat's for Web Billing). Read for the coach web's Manage link.
+  management_url?: unknown;
   entitlements?: { items?: RawSubscriptionEntitlement[] };
 }
 
@@ -238,6 +242,61 @@ export function normalizeSubscription(
 export async function fetchCustomerSubscriptions(
   appUserId: string,
 ): Promise<NormalizedSubscription[]> {
+  const items = await fetchRawSubscriptions(appUserId);
+  return items
+    .map(normalizeSubscription)
+    .filter((s): s is NormalizedSubscription => s !== null);
+}
+
+/** Where a customer manages their subscription, and which store bills it. */
+export interface SubscriptionManagement {
+  managementUrl: string;
+  /** As v2 returns it: app_store, play_store, stripe, rc_billing, … */
+  store: string | null;
+}
+
+/**
+ * The customer's own management link for ONE plan (PER-217, coach web
+ * "Manage subscription"): `management_url` and `store` of an access-granting
+ * subscription that carries an entitlement mapping (`rcEntitlementToTier`)
+ * to `tier`, the plan the page shows. A subscription for any other plan (an
+ * athlete subscription beside a granted coach plan) is never offered. Null
+ * when none matches or none has an https URL. Throws like
+ * `fetchCustomerSubscriptions` on a failed call; the caller degrades.
+ */
+export async function fetchSubscriptionManagement(
+  appUserId: string,
+  tier: SubscriptionTierName,
+): Promise<SubscriptionManagement | null> {
+  const items = await fetchRawSubscriptions(appUserId);
+  for (const raw of items) {
+    const sub = normalizeSubscription(raw);
+    if (sub === null) continue;
+    const tiers = (raw.entitlements?.items ?? []).map((e) =>
+      typeof e?.lookup_key === "string"
+        ? rcEntitlementToTier(e.lookup_key)
+        : null,
+    );
+    if (!tiers.includes(tier)) continue;
+    const url = raw.management_url;
+    if (typeof url !== "string" || !isHttpsUrl(url)) continue;
+    return { managementUrl: url, store: sub.store };
+  }
+  return null;
+}
+
+function isHttpsUrl(raw: string): boolean {
+  try {
+    return new URL(raw).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+/** One `GET /customers/{id}/subscriptions` call: the raw v2 items. */
+async function fetchRawSubscriptions(
+  appUserId: string,
+): Promise<RawCustomerSubscription[]> {
   const key = getRevenueCatApiKey();
   const projectId = getRevenueCatProjectId();
   const url = `${RC_API_BASE}/projects/${projectId}/customers/${encodeURIComponent(
@@ -257,8 +316,5 @@ export async function fetchCustomerSubscriptions(
   }
 
   const json = (await res.json()) as CustomerSubscriptionsResponse;
-  const items = Array.isArray(json.items) ? json.items : [];
-  return items
-    .map(normalizeSubscription)
-    .filter((s): s is NormalizedSubscription => s !== null);
+  return Array.isArray(json.items) ? json.items : [];
 }

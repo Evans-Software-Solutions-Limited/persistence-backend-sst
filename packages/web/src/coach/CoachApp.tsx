@@ -28,6 +28,8 @@ import { ProgrammeDetailContainer } from "./library/ProgrammeDetailContainer";
 import { ProgrammesLibraryContainer } from "./library/ProgrammesLibraryContainer";
 import { WorkoutBuilderContainer } from "./library/WorkoutBuilderContainer";
 import { WorkoutsLibraryContainer } from "./library/WorkoutsLibraryContainer";
+import { YouContainer } from "./you/YouContainer";
+import { SetupChecklistContainer } from "./you/SetupChecklistContainer";
 
 /**
  * Remount a screen for each client profile. A route that only changes
@@ -111,9 +113,10 @@ export default function CoachApp() {
         {/* PER-131: Today (C2a), Notifications (C10e) and settings (C6b). */}
         <Route path="today" element={<TodayContainer />} />
         <Route path="notifications" element={<NotificationsContainer />} />
+        {/* PER-217: settings moved under You; the old path still works. */}
         <Route
           path="notifications/settings"
-          element={<NotificationSettingsContainer />}
+          element={<Navigate to="/coach/you/notifications" replace />}
         />
         {/* Absolute: a relative target under a splat resolves from the
             unknown path itself and keeps appending to it. */}
@@ -151,6 +154,13 @@ export default function CoachApp() {
             <PerParam name="programId" screen={ProgrammeBuilderContainer} />
           }
         />
+        {/* PER-217: You (C9a) and its Notifications settings (C6b). */}
+        <Route path="you" element={<YouContainer />} />
+        <Route
+          path="you/notifications"
+          element={<NotificationSettingsContainer />}
+        />
+        <Route path="you/setup" element={<SetupChecklistContainer />} />
       </Route>
     </Routes>
   );

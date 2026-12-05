@@ -67,6 +67,53 @@ describe("SubscriptionRepository", () => {
     vi.clearAllMocks();
   });
 
+  describe("findLivePlanSource", () => {
+    it("returns the latest live plan row and where it came from", async () => {
+      const row = {
+        tierName: "coach_pro",
+        externalSubscriptionId: "rc_user-1",
+      };
+      const limit = vi.fn().mockResolvedValue([row]);
+      const orderBy = vi.fn().mockReturnValue({ limit });
+      const where = vi.fn().mockReturnValue({ orderBy });
+      const select = vi.fn().mockReturnValue({
+        from: vi.fn().mockReturnValue({ where }),
+      });
+      (getDb as any).mockReturnValue({ select });
+
+      const { SubscriptionRepository } =
+        await import("../subscriptionRepository");
+      expect(
+        await new SubscriptionRepository().findLivePlanSource("user-1"),
+      ).toEqual(row);
+      expect(Object.keys(select.mock.calls[0][0])).toEqual([
+        "tierName",
+        "externalSubscriptionId",
+      ]);
+      expect(limit).toHaveBeenCalledWith(1);
+
+      // Scoped to the user, and only a live row (any source).
+      const rendered = new PgDialect()
+        .sqlToQuery(where.mock.calls[0][0])
+        .sql.toLowerCase();
+      expect(rendered).toContain('"user_id" = $1');
+      expect(rendered).toContain('"payment_status" in');
+      expect(rendered).toContain('"expires_at" > now()');
+      expect(rendered).not.toContain("left(");
+    });
+
+    it("returns null with no live plan", async () => {
+      (getDb as any).mockReturnValue({
+        select: vi.fn().mockReturnValue(makeSelectChain([])),
+      });
+      const { SubscriptionRepository } =
+        await import("../subscriptionRepository");
+      expect(
+        await new SubscriptionRepository().findLivePlanSource("user-1"),
+      ).toBeNull();
+    });
+  });
+
   describe("findLiveStoreSubscription", () => {
     it("returns the latest live rc_ row and renders the store/live predicates", async () => {
       const row = {

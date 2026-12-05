@@ -299,6 +299,31 @@ export class SubscriptionRepository {
     return rows[0] ?? null;
   }
 
+  /**
+   * The user's live plan row (the latest live `user_subscriptions` row, as
+   * the coach You page's Subscription row shows it) and where it came from:
+   * `externalSubscriptionId` is `rc_<user>` for a RevenueCat mirror, and a
+   * voucher, founding grant or Stripe id otherwise. PER-217's Manage link
+   * only offers RevenueCat's page for a RevenueCat plan.
+   */
+  async findLivePlanSource(userId: string): Promise<{
+    tierName: string;
+    externalSubscriptionId: string | null;
+  } | null> {
+    const rows = await getDb()
+      .select({
+        tierName: userSubscriptions.tierName,
+        externalSubscriptionId: userSubscriptions.externalSubscriptionId,
+      })
+      .from(userSubscriptions)
+      .where(
+        and(eq(userSubscriptions.userId, userId), liveSubscriptionFilter()),
+      )
+      .orderBy(desc(userSubscriptions.createdAt))
+      .limit(1);
+    return rows[0] ?? null;
+  }
+
   /** Return the user's live RevenueCat-mirrored store subscription, if any. */
   async findLiveStoreSubscription(userId: string): Promise<{
     id: string;

@@ -1,0 +1,319 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router";
+import { Avatar, LoadError, Notice } from "../ui/parts";
+import {
+  IconApple,
+  IconBellRow,
+  IconCard,
+  IconChevronRow,
+  IconDumbbell,
+  IconExternal,
+  IconFlag,
+  IconLogOut,
+  IconPlay,
+  IconTicket,
+} from "./icons";
+import type { OwnSession, PracticeCell, WeekCell } from "./lib";
+import "./you.css";
+
+/**
+ * C9a · You (web): the coach's profile line, "Your practice" numbers for the
+ * month, their own training, and settings. Adherence shows per area (Brad,
+ * 3 Dec), so the canvas's "Avg adherence" cell and its "+3% vs September"
+ * headline are Training and Calories cells instead.
+ *
+ * The coach's own training runs in the app (there's no workout player or
+ * athlete mode on the web), so Start, Open athlete mode and Plan my
+ * training / meals say so rather than lead nowhere. No Branding row: that's
+ * not in scope (Brad, 4 Dec).
+ */
+export interface YouViewProps {
+  name: string;
+  initials: string;
+  /** "Coach Pro · coaching since March 2025" (may be empty). */
+  line: string;
+  practice:
+    | { state: "loading" }
+    | { state: "error"; onRetry: () => void }
+    | { state: "ok"; month: string; cells: PracticeCell[] };
+  session: OwnSession | null;
+  /** "Strength block · week 3 of 8", and who set it ("you" or a name). */
+  programme: { text: string; setBy: string | null } | null;
+  week: WeekCell[] | null;
+  notificationsLine: string;
+  subscriptionLine: string;
+  /** "Done · 6 of 6" or "4 of 6 done". */
+  setupLine: string;
+  /** COACH_PLANS_PATH: the coach plans page. */
+  plansHref: string;
+  /**
+   * RevenueCat's management page for the coach's plan, opened in a new tab,
+   * and who bills it ("Managed in the App Store"). Null keeps the plans link.
+   */
+  manage: { href: string; label: string } | null;
+  appHint: boolean;
+  onAppOnly: () => void;
+  onEditProfile: () => void;
+  /** The layout's sign-out (PER-199 moves it here from the rail footer). */
+  onSignOut?: () => void;
+}
+
+function SettingRow({
+  icon,
+  title,
+  sub,
+  to,
+}: {
+  icon: ReactNode;
+  title: string;
+  sub: string;
+  to: string;
+}) {
+  return (
+    <li>
+      <Link to={to} className="yo-row">
+        <span className="yo-row-ic">{icon}</span>
+        <span className="yo-row-tx">
+          <span className="yo-row-n">{title}</span>
+          <span className="yo-row-s">{sub}</span>
+        </span>
+        <span className="yo-row-chev">
+          <IconChevronRow />
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+function ProgrammeLine({
+  text,
+  setBy,
+}: {
+  text: string;
+  setBy: string | null;
+}) {
+  return (
+    <span className="yo-muted">
+      {text}
+      {setBy && (
+        <>
+          {" · "}
+          <span className="yo-setby">set by {setBy}</span>
+        </>
+      )}
+    </span>
+  );
+}
+
+export function YouView(p: YouViewProps) {
+  return (
+    <div className="yo-page">
+      <header className="yo-head">
+        <Avatar initials={p.initials} size={56} />
+        <div className="yo-who">
+          <h1 className="yo-name">{p.name}</h1>
+          {p.line && <span className="yo-line">{p.line}</span>}
+        </div>
+        <button
+          type="button"
+          className="btn ghost yo-edit"
+          onClick={p.onEditProfile}
+        >
+          Edit profile
+        </button>
+      </header>
+
+      <section aria-labelledby="yo-practice-h">
+        <div className="yo-sechead">
+          <h2 id="yo-practice-h" className="eb">
+            Your practice
+            {p.practice.state === "ok" && ` · ${p.practice.month}`}
+          </h2>
+        </div>
+        {p.practice.state === "loading" && (
+          <p className="yo-muted" role="status">
+            Loading your practice…
+          </p>
+        )}
+        {p.practice.state === "error" && (
+          <LoadError
+            message="We couldn't load your practice numbers."
+            onRetry={p.practice.onRetry}
+          />
+        )}
+        {p.practice.state === "ok" && (
+          <dl
+            className={`yo-cells${p.practice.cells.length > 6 ? " dense" : ""}`}
+            style={{
+              gridTemplateColumns: `repeat(${p.practice.cells.length}, minmax(0, 1fr))`,
+            }}
+          >
+            {p.practice.cells.map((c) => (
+              <div key={c.key} className="yo-cell">
+                <dt className="eb yo-cell-eb">{c.label}</dt>
+                <dd className={`yo-cell-v mono${c.gold ? " yo-gold" : ""}`}>
+                  {c.value}
+                </dd>
+                <dd className="yo-cell-s">{c.sub}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </section>
+
+      <div className="yo-grid">
+        <section aria-labelledby="yo-training-h">
+          <div className="yo-sechead">
+            <h2 id="yo-training-h" className="eb">
+              Your training
+            </h2>
+            <button type="button" className="yo-athlete" onClick={p.onAppOnly}>
+              Open athlete mode
+            </button>
+          </div>
+          <div className="yo-next">
+            {p.session ? (
+              <>
+                <span className="yo-next-tx">
+                  <span className="yo-muted">{p.session.when}</span>
+                  <b className="yo-next-name">{p.session.name}</b>
+                  {p.programme ? (
+                    <ProgrammeLine {...p.programme} />
+                  ) : (
+                    <span className="yo-muted">{p.session.sub}</span>
+                  )}
+                </span>
+                <button
+                  type="button"
+                  className="btn v sm yo-start"
+                  onClick={p.onAppOnly}
+                >
+                  <IconPlay />
+                  Start
+                </button>
+              </>
+            ) : (
+              <span className="yo-next-tx">
+                <span className="yo-muted">Today</span>
+                <b className="yo-next-name">No training booked</b>
+                {p.programme && <ProgrammeLine {...p.programme} />}
+              </span>
+            )}
+          </div>
+          {p.week && (
+            <div
+              className="strip"
+              style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}
+              aria-label="Your training this week"
+            >
+              {p.week.map((c) => (
+                <div key={c.key}>
+                  <b className={c.gold ? "yo-gold" : undefined}>
+                    {c.value}
+                    {c.unit && <i>{c.unit}</i>}
+                  </b>
+                  <span>{c.label}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="yo-plan">
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={p.onAppOnly}
+            >
+              <IconDumbbell />
+              Plan my training
+            </button>
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={p.onAppOnly}
+            >
+              <IconApple />
+              Plan my meals
+            </button>
+          </div>
+          {p.appHint && (
+            <Notice tone="info">
+              Your own training and meals are in the Persistence app. Open it on
+              your phone to start, plan or log them.
+            </Notice>
+          )}
+        </section>
+
+        <section aria-labelledby="yo-settings-h">
+          <div className="yo-sechead">
+            <h2 id="yo-settings-h" className="eb">
+              Settings
+            </h2>
+          </div>
+          <ul className="yo-rows">
+            <SettingRow
+              icon={<IconBellRow />}
+              title="Notifications"
+              sub={p.notificationsLine}
+              to="/coach/you/notifications"
+            />
+            <SettingRow
+              icon={<IconTicket />}
+              title="Invite codes"
+              sub="QR and links"
+              to="/coach/clients/new"
+            />
+            {p.manage ? (
+              <li>
+                <a
+                  href={p.manage.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="yo-row"
+                >
+                  <span className="yo-row-ic">
+                    <IconCard />
+                  </span>
+                  <span className="yo-row-tx">
+                    <span className="yo-row-n">Subscription</span>
+                    <span className="yo-row-s">{p.subscriptionLine}</span>
+                    <span className="yo-row-s">{p.manage.label}</span>
+                  </span>
+                  <span className="yo-manage">
+                    Manage subscription
+                    <IconExternal />
+                    <span className="sr-only"> (opens in a new tab)</span>
+                  </span>
+                </a>
+              </li>
+            ) : (
+              <SettingRow
+                icon={<IconCard />}
+                title="Subscription"
+                sub={p.subscriptionLine}
+                to={p.plansHref}
+              />
+            )}
+            <SettingRow
+              icon={<IconFlag />}
+              title="Setup checklist"
+              sub={p.setupLine}
+              to="/coach/you/setup"
+            />
+            {p.onSignOut && (
+              <li>
+                <button type="button" className="yo-row" onClick={p.onSignOut}>
+                  <span className="yo-row-ic">
+                    <IconLogOut />
+                  </span>
+                  <span className="yo-row-tx">
+                    <span className="yo-row-n">Sign out</span>
+                  </span>
+                </button>
+              </li>
+            )}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}
