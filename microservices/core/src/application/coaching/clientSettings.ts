@@ -15,7 +15,16 @@ import type { DbOrTx } from "../repositories/personalRecordsRepository";
  * the relationship, so a relationship id alone is never enough.
  */
 
-/** The C3.9 feature switches. A key missing from the stored JSON means on. */
+/**
+ * The C3.9 feature switches. A key missing from the stored JSON means on.
+ *
+ * PER-208 (C3.9a) adds four: Training plan, Workout logging, Meal plans and
+ * AI summary. The board's "Food logging" is the existing `nutrition` switch
+ * (what calorie adherence and the weekly summary already read), and its "Meal
+ * plans" is new; until the coach sets Meal plans it follows `nutrition`, so a
+ * client whose Nutrition switch was off keeps meal plans off too. They live
+ * in the same JSON column, so no migration.
+ */
 export const FEATURE_KEYS = [
   "nutrition",
   "checkIns",
@@ -23,6 +32,10 @@ export const FEATURE_KEYS = [
   "habits",
   "messages",
   "resources",
+  "trainingPlan",
+  "workoutLogging",
+  "mealPlans",
+  "aiSummary",
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type Features = Record<FeatureKey, boolean>;
@@ -63,13 +76,17 @@ export function normaliseFeatures(
   return out;
 }
 
-/** Fill in the defaults: every switch is on unless stored as false. */
+/**
+ * Fill in the defaults: every switch is on unless stored as false. Meal plans
+ * unset follows the old Nutrition switch (PER-208).
+ */
 export function resolveFeatures(
   stored: Record<string, unknown> | null | undefined,
 ): Features {
   const known = normaliseFeatures(stored);
+  const defaults: Partial<Features> = { mealPlans: known.nutrition };
   return Object.fromEntries(
-    FEATURE_KEYS.map((key) => [key, known[key] ?? true]),
+    FEATURE_KEYS.map((key) => [key, known[key] ?? defaults[key] ?? true]),
   ) as Features;
 }
 
