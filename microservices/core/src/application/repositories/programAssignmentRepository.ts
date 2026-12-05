@@ -1069,11 +1069,13 @@ export class ProgramAssignmentRepository {
   }
 
   /**
-   * PER-214 (C5e "Rest of Sam's programme"): swap one workout for another on
-   * EVERY open workout of one programme assignment that still uses it. The
-   * coach's Quick edit saves the edited copy as a new workout first, then
+   * PER-214 (C5e "Rest of Sam's programme"): point EVERY open workout of one
+   * programme assignment that uses any of `fromWorkoutIds` at `toWorkoutId`.
+   * The coach's Quick edit saves the edited copy as a new workout first, then
    * points the rest of this client's programme at it, so other clients on the
    * same programme are untouched and no per-client override table is needed.
+   * Several "from" ids let one call catch the programme's own workout AND an
+   * earlier client-only copy of it (e.g. Next edited "this session only").
    *
    * Each row keeps its `programAssignmentId` and sequence/occurrence index
    * (adherence and Next stay intact) and records its TRUE original in
@@ -1089,7 +1091,7 @@ export class ProgramAssignmentRepository {
     trainerId: string,
     clientId: string,
     programAssignmentId: string,
-    fromWorkoutId: string,
+    fromWorkoutIds: readonly string[],
     toWorkoutId: string,
     tx?: DbOrTx,
   ): Promise<
@@ -1102,8 +1104,10 @@ export class ProgramAssignmentRepository {
           | "nothing_to_swap";
       }
   > {
-    if (fromWorkoutId === toWorkoutId)
-      return { result: "same_workout" as const };
+    const from = [...new Set(fromWorkoutIds)].filter(
+      (id) => id !== toWorkoutId,
+    );
+    if (from.length === 0) return { result: "same_workout" as const };
     const db = tx ?? getDb();
 
     // The replacement must be the coach's own workout or a public one — the
@@ -1149,7 +1153,7 @@ export class ProgramAssignmentRepository {
           eq(workoutAssignments.programAssignmentId, programAssignmentId),
           eq(workoutAssignments.trainerId, trainerId),
           eq(workoutAssignments.clientId, clientId),
-          eq(workoutAssignments.workoutId, fromWorkoutId),
+          inArray(workoutAssignments.workoutId, from),
           eq(workoutAssignments.status, "assigned"),
         ),
       )

@@ -8,9 +8,9 @@ import { swapClientProgrammeWorkoutOnBehalf } from "./swapClientProgrammeWorkout
 
 /**
  * PATCH /trainers/me/clients/:clientId/program-assignments/:id/workouts —
- * PER-214 Quick edit "Rest of the client's programme": swap `fromWorkoutId`
- * for `toWorkoutId` on every open workout of this client's programme
- * assignment. Authorization, swap, audit and notification live in
+ * PER-214 Quick edit "Rest of the client's programme": point every open
+ * workout of this client's programme assignment that uses any of
+ * `fromWorkoutIds` at `toWorkoutId`. Authorization, swap, audit and notification live in
  * `swapClientProgrammeWorkoutOnBehalf`.
  */
 export const trainersClientProgrammeWorkoutSwapHandler = new Elysia()
@@ -26,7 +26,10 @@ export const trainersClientProgrammeWorkoutSwapHandler = new Elysia()
         clientId: string;
         id: string;
       };
-      const body = ctx.body as { fromWorkoutId: string; toWorkoutId: string };
+      const body = ctx.body as {
+        fromWorkoutIds: string[];
+        toWorkoutId: string;
+      };
 
       const result = await swapClientProgrammeWorkoutOnBehalf({
         trainerId,
@@ -48,7 +51,10 @@ export const trainersClientProgrammeWorkoutSwapHandler = new Elysia()
         id: t.String({ minLength: 1 }),
       }),
       body: t.Object({
-        fromWorkoutId: t.String({ minLength: 1 }),
+        fromWorkoutIds: t.Array(t.String({ minLength: 1 }), {
+          minItems: 1,
+          maxItems: 10,
+        }),
         toWorkoutId: t.String({ minLength: 1 }),
       }),
     },

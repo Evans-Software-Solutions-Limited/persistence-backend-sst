@@ -1057,7 +1057,13 @@ describe("ProgramAssignmentRepository", () => {
       const db = makeDb({});
       vi.mocked(getDb).mockReturnValue(db);
       expect(
-        await repo.swapProgrammeWorkouts(TRAINER, CLIENT, "pa-1", "w-1", "w-1"),
+        await repo.swapProgrammeWorkouts(
+          TRAINER,
+          CLIENT,
+          "pa-1",
+          ["w-1", "w-1"],
+          "w-1",
+        ),
       ).toEqual({ result: "same_workout" });
       expect(db.select).not.toHaveBeenCalled();
       expect(db.update).not.toHaveBeenCalled();
@@ -1071,7 +1077,7 @@ describe("ProgramAssignmentRepository", () => {
           TRAINER,
           CLIENT,
           "pa-1",
-          "w-old",
+          ["w-old"],
           "w-other-coach",
         ),
       ).toEqual({ result: "invalid_workout" });
@@ -1086,7 +1092,7 @@ describe("ProgramAssignmentRepository", () => {
           TRAINER,
           CLIENT,
           "pa-someone-else",
-          "w-old",
+          ["w-old"],
           "w-new",
         ),
       ).toEqual({ result: "not_found" });
@@ -1101,13 +1107,13 @@ describe("ProgramAssignmentRepository", () => {
           TRAINER,
           CLIENT,
           "pa-1",
-          "w-old",
+          ["w-old"],
           "w-new",
         ),
       ).toEqual({ result: "nothing_to_swap" });
     });
 
-    it("swaps every open row of the assignment still on the workout, keeping the true original", async () => {
+    it("swaps every open row of the assignment on any 'from' workout, keeping the true original", async () => {
       const { db, captured } = captureDb(
         [[{ id: "w-new" }], [{ id: "pa-1" }]],
         [{ id: "wa-3" }, { id: "wa-4" }],
@@ -1117,7 +1123,8 @@ describe("ProgramAssignmentRepository", () => {
         TRAINER,
         CLIENT,
         "pa-1",
-        "w-old",
+        // A repeat and the replacement itself are dropped from the match.
+        ["w-old", "w-template", "w-old", "w-new"],
         "w-new",
       );
       expect(out).toEqual({
@@ -1137,13 +1144,16 @@ describe("ProgramAssignmentRepository", () => {
       );
       expect(where.sql).toContain('"workout_assignments"."trainer_id" = $2');
       expect(where.sql).toContain('"workout_assignments"."client_id" = $3');
-      expect(where.sql).toContain('"workout_assignments"."workout_id" = $4');
-      expect(where.sql).toContain('"workout_assignments"."status" = $5');
+      expect(where.sql).toContain(
+        '"workout_assignments"."workout_id" in ($4, $5)',
+      );
+      expect(where.sql).toContain('"workout_assignments"."status" = $6');
       expect(where.params).toEqual([
         "pa-1",
         TRAINER,
         CLIENT,
         "w-old",
+        "w-template",
         "assigned",
       ]);
     });
@@ -1159,7 +1169,7 @@ describe("ProgramAssignmentRepository", () => {
         TRAINER,
         CLIENT,
         "pa-1",
-        "w-old",
+        ["w-old"],
         "w-new",
         tx,
       );

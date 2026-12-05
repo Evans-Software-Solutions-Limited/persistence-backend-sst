@@ -40,7 +40,7 @@ function patch(body: unknown, headers: Record<string, string> = auth) {
   );
 }
 
-const BODY = { fromWorkoutId: "w-old", toWorkoutId: "w-new" };
+const BODY = { fromWorkoutIds: ["w-old"], toWorkoutId: "w-new" };
 
 describe("trainersClientProgrammeWorkoutSwapHandler", () => {
   beforeEach(() => {

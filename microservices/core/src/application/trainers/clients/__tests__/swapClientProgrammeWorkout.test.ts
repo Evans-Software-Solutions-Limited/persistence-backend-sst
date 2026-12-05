@@ -42,7 +42,7 @@ const ARGS = {
   trainerId: "trainer-1",
   clientId: "client-1",
   programAssignmentId: "pa-1",
-  body: { fromWorkoutId: "w-old", toWorkoutId: "w-new" },
+  body: { fromWorkoutIds: ["w-old", "w-template"], toWorkoutId: "w-new" },
 };
 
 describe("swapClientProgrammeWorkoutOnBehalf", () => {
@@ -93,7 +93,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
       "trainer-1",
       "client-1",
       "pa-1",
-      "w-old",
+      ["w-old", "w-template"],
       "w-new",
       txStub,
     );
@@ -106,6 +106,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
       targetRowId: "pa-1",
       payload: {
         fromWorkoutId: "w-old",
+        fromWorkoutIds: ["w-old", "w-template"],
         toWorkoutId: "w-new",
         assignmentIds: ["wa-1", "wa-2"],
       },

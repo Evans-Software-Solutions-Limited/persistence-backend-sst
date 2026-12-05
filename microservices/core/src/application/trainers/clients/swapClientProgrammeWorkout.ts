@@ -4,9 +4,12 @@ import { auditTrainerAction } from "../../relationships/auditTrainerAction";
 import { ProgramAssignmentRepository } from "../../repositories/programAssignmentRepository";
 import { emitTrainerOnBehalfNotification } from "../onBehalfNotifications";
 
-/** Body shape — which workout to replace, and with what. */
+/**
+ * Body shape — the workouts to replace (Next's current workout first, then
+ * e.g. the programme's own workout it was copied from), and the replacement.
+ */
 export interface SwapClientProgrammeWorkoutBody {
-  fromWorkoutId: string;
+  fromWorkoutIds: string[];
   toWorkoutId: string;
 }
 
@@ -82,7 +85,7 @@ export async function swapClientProgrammeWorkoutOnBehalf({
       trainerId,
       clientId,
       programAssignmentId,
-      body.fromWorkoutId,
+      body.fromWorkoutIds,
       body.toWorkoutId,
       tx,
     );
@@ -94,8 +97,11 @@ export async function swapClientProgrammeWorkoutOnBehalf({
       actionType: "workout_swapped",
       targetTable: "program_assignments",
       targetRowId: programAssignmentId,
+      // `fromWorkoutId` (the first, Next's own) is what the Coach changes
+      // feed names; the full list is kept for the record.
       payload: {
-        fromWorkoutId: body.fromWorkoutId,
+        fromWorkoutId: body.fromWorkoutIds[0],
+        fromWorkoutIds: body.fromWorkoutIds,
         toWorkoutId: body.toWorkoutId,
         assignmentIds: swap.assignmentIds,
       },
