@@ -607,7 +607,7 @@ describe("isolation (Design D test 1)", () => {
       (await http("GET", `/nutrition/meal-plans/${plan.id}`, CLIENT_C)).status,
     ).toBe(200);
     await pg.exec(
-      `update pt_client_relationships set status = 'ended' where id = '${REL_AC}'`,
+      `update pt_client_relationships set status = 'terminated' where id = '${REL_AC}'`,
     );
     expect(
       (await http("GET", `/nutrition/meal-plans/${plan.id}`, CLIENT_C)).status,
@@ -888,6 +888,131 @@ describe("live edit (Design D test 2)", () => {
       {},
     );
     expect(gone.status).toBe(404);
+  });
+});
+
+describe("plan meals logged this week (PER-219)", () => {
+  /** Logs every item of `meal` from the plan at `at`, as the phone does. */
+  async function logMeal(planId: string, meal: Json, at: Date, tag: string) {
+    const res = await http("POST", "/nutrition/entries/batch", CLIENT_C, {
+      entries: meal.items.map((item: Json, i: number) => ({
+        ...item.logEntry,
+        mealSlot: meal.logSlot,
+        loggedAt: at.toISOString(),
+        clientRequestId: `${tag}-${i}`,
+        sourcePlanId: planId,
+        sourcePlanMealId: meal.id,
+      })),
+    });
+    expect(res.status).toBe(200);
+  }
+
+  it("counts each plan meal once a day, out of the plan's meals on the days it was used", async () => {
+    const plan = await coachPlan();
+    await assign(plan.id);
+    const [breakfast, lunch] = (
+      await http("GET", `/nutrition/meal-plans/${plan.id}`, CLIENT_C)
+    ).json.data.meals;
+    const day = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    // Today both meals (5 entries), 2 days ago lunch only, 10 days ago
+    // breakfast (outside the week).
+    await logMeal(plan.id, breakfast, new Date(now - 60_000), "t-b");
+    await logMeal(plan.id, lunch, new Date(now - 60_000), "t-l");
+    await logMeal(plan.id, lunch, new Date(now - 2 * day), "y-l");
+    await logMeal(plan.id, breakfast, new Date(now - 10 * day), "o-b");
+
+    const view = await http(
+      "GET",
+      `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+      COACH_A,
+    );
+    expect(view.status).toBe(200);
+    expect(view.json.data.assignments[0]).toMatchObject({
+      loggedThisWeek: 8,
+      mealsThisWeek: { logged: 3, expected: 4 },
+    });
+
+    // Another active coach sees only their own plans, none here.
+    const other = await http(
+      "GET",
+      `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+      COACH_B,
+    );
+    expect(other.status).toBe(200);
+    expect(other.json.data.assignments).toEqual([]);
+
+    // A coach whose relationship has ended (terminated) is refused.
+    await pg.exec(
+      `update pt_client_relationships set status = 'terminated' where id = '${REL_BC}'`,
+    );
+    const ended = await http(
+      "GET",
+      `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+      COACH_B,
+    );
+    expect(ended.status).toBe(403);
+  });
+
+  /** The coach's view of the plan's `mealsThisWeek`. */
+  async function weekCount() {
+    const view = await http(
+      "GET",
+      `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+      COACH_A,
+    );
+    expect(view.status).toBe(200);
+    return view.json.data.assignments[0].mealsThisWeek;
+  }
+
+  it("keeps the week's count through plan edits, and never reads over 100%", async () => {
+    const plan = await coachPlan();
+    await assign(plan.id);
+    const [breakfast, lunch] = (
+      await http("GET", `/nutrition/meal-plans/${plan.id}`, CLIENT_C)
+    ).json.data.meals;
+    const now = Date.now();
+    await logMeal(plan.id, breakfast, new Date(now - 60_000), "e-b");
+    await logMeal(plan.id, lunch, new Date(now - 60_000), "e-l");
+    expect(await weekCount()).toEqual({ logged: 2, expected: 2 });
+
+    // A plan save re-inserts every meal with a new id, even a rename: the
+    // count doesn't depend on those ids.
+    const put = async (body: object, expectedRevision: number) => {
+      const res = await http(
+        "PUT",
+        `/trainers/me/meal-plans/${plan.id}`,
+        COACH_A,
+        { ...PLAN_BODY, ...body, expectedRevision },
+      );
+      expect(res.status).toBe(200);
+    };
+    await put({ name: "Training day (renamed)" }, 1);
+    expect(await weekCount()).toEqual({ logged: 2, expected: 2 });
+
+    // Swap one lunch item for another food.
+    const [, lunchBody] = PLAN_BODY.meals;
+    await put(
+      {
+        meals: [
+          PLAN_BODY.meals[0],
+          {
+            ...lunchBody,
+            items: [
+              { foodId: RICE, servings: 2 },
+              ...lunchBody!.items.slice(1),
+            ],
+          },
+        ],
+      },
+      2,
+    );
+    expect(await weekCount()).toEqual({ logged: 2, expected: 2 });
+
+    // Cut to breakfast only after both were logged: lunch is no longer a
+    // plan slot, so 1 of 1, not 2 of 1.
+    await put({ meals: [PLAN_BODY.meals[0]] }, 3);
+    expect(await weekCount()).toEqual({ logged: 1, expected: 1 });
   });
 });
 

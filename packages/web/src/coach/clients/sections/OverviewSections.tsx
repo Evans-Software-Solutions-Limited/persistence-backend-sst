@@ -384,7 +384,7 @@ function WeightSpark({
 }
 
 /** A K2a key / value line: muted key, mono value (coloured by `tone`). */
-function KeyValue({
+export function KeyValue({
   k,
   v,
   tone,

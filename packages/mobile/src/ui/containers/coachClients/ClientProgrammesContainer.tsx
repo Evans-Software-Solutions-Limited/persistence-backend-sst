@@ -9,6 +9,12 @@ import {
   clientProgrammes,
   singleWorkouts,
 } from "@/domain/services/coachClientProgrammes.service";
+import {
+  heroLine,
+  nextSession,
+  type NextSession,
+} from "@/domain/services/coachQuickEdit.service";
+import { ClientNextSessionPresenter } from "@/ui/presenters/coach/ClientNextSessionPresenter";
 import { ClientProgrammesPresenter } from "@/ui/presenters/coach/ClientProgrammesPresenter";
 import { programmeLine } from "@/ui/presenters/coach/ClientTrainingPresenter";
 
@@ -30,6 +36,7 @@ export function ClientProgrammesContainer({
   onAssignWorkout,
   onStartSession,
   onSwap,
+  onQuickEdit,
 }: {
   clientId: string;
   activeProgramme: ActiveProgramme | null;
@@ -39,6 +46,8 @@ export function ClientProgrammesContainer({
   onStartSession: (workoutId: string) => void;
   /** PER-190: Swap on a single workout. */
   onSwap?: (assignment: CoachClientAssignment) => void;
+  /** PER-214 (K3b): Quick edit on the Next hero; no handler, no hero. */
+  onQuickEdit?: (next: NextSession) => void;
 }) {
   const { api } = useAdapters();
   const programs = useGetPrograms(true);
@@ -124,8 +133,50 @@ export function ClientProgrammesContainer({
         ? "loading"
         : "ready";
 
+  // PER-214 (K3b): the client's Next and its exercise count. The count is
+  // its own read of Next's workout; the hero shows without it meanwhile.
+  const next = useMemo(
+    () => (details ? nextSession(details, clientId) : null),
+    [details, clientId],
+  );
+  const nextWorkoutId = next?.workoutId ?? null;
+  const [exerciseCount, setExerciseCount] = useState<{
+    workoutId: string;
+    count: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!nextWorkoutId || !onQuickEdit) return;
+    let alive = true;
+    void api.getWorkout(nextWorkoutId).then((r) => {
+      if (alive && r.ok)
+        setExerciseCount({
+          workoutId: nextWorkoutId,
+          count: r.value.exercises.length,
+        });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [api, nextWorkoutId, onQuickEdit, focus, refreshKey]);
+
+  const hero =
+    next && onQuickEdit ? (
+      <ClientNextSessionPresenter
+        name={next.workoutName}
+        line={heroLine(
+          next,
+          exerciseCount?.workoutId === next.workoutId
+            ? exerciseCount.count
+            : null,
+        )}
+        onStartSession={() => onStartSession(next.workoutId)}
+        onQuickEdit={() => onQuickEdit(next)}
+      />
+    ) : undefined;
+
   return (
     <ClientProgrammesPresenter
+      hero={hero}
       status={status}
       programmes={details ? clientProgrammes(details, clientId) : []}
       singles={singleWorkouts(singles ?? [])}

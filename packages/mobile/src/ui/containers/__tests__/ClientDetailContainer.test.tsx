@@ -1070,6 +1070,28 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     );
   });
 
+  it("PER-214: the Next hero's Quick edit opens Quick edit for that programme", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    fireEvent.press(strip().getByTestId("client-tab-training"));
+    const quickEdit = () =>
+      (
+        props().tabBody as ReactElement<{
+          programmes: ReactElement<{
+            onQuickEdit: (next: { programmeId: string }) => void;
+          }>;
+        }>
+      ).props.programmes.props.onQuickEdit;
+    mockPush.mockClear();
+    act(() => quickEdit()({ programmeId: "p-lean" }));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(app)/clients/[id]/quick-edit",
+      params: { id: "client-1", programId: "p-lean", name: "Jordan" },
+    });
+  });
+
   it("PER-151: an Overview section link opens that tab", async () => {
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail();

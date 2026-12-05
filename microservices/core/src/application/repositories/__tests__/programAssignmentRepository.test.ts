@@ -1032,4 +1032,235 @@ describe("ProgramAssignmentRepository", () => {
       );
     });
   });
+
+  // PER-214: Quick edit "Rest of the client's programme".
+  describe("swapProgrammeWorkouts", () => {
+    /** A db whose update captures `.set()` and `.where()` for inspection. */
+    function captureDb(selects: unknown[][], returned: unknown[]) {
+      const db: any = makeDb({ selects });
+      const captured: { set?: any; where?: any } = {};
+      db.update = vi.fn(() => ({
+        set: (vals: unknown) => {
+          captured.set = vals;
+          return {
+            where: (cond: unknown) => {
+              captured.where = cond;
+              return { returning: vi.fn().mockResolvedValue(returned) };
+            },
+          };
+        },
+      }));
+      return { db, captured };
+    }
+
+    // The SQL each query sends. Which workout each row ends up on is proved
+    // on a real database in `swapProgrammeWorkouts.pglite.test.ts`.
+    const OK = [{ id: "w-new" }];
+    const LIVE = [{ id: "pa-1" }];
+    /** Next's own row: on the programme's workout, never swapped. */
+    const NEXT_ROW = { workoutId: "w-template", swappedFromWorkoutId: null };
+    const COALESCE =
+      'coalesce("workout_assignments"."swapped_from_workout_id", "workout_assignments"."workout_id")';
+    const left = (n: number) => [{ n }];
+
+    /** The update's WHERE as SQL text and params. */
+    const whereOf = (captured: { where?: unknown }) =>
+      new PgDialect().sqlToQuery(captured.where as never);
+
+    it("invalid_workout when the replacement isn't the trainer's own or public", async () => {
+      const db = makeDb({ selects: [[]] });
+      vi.mocked(getDb).mockReturnValue(db);
+      expect(
+        await repo.swapProgrammeWorkouts(
+          TRAINER,
+          CLIENT,
+          "pa-1",
+          "wa-next",
+          "w-other-coach",
+        ),
+      ).toEqual({ result: "invalid_workout" });
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it("not_found when the programme assignment isn't this client's live one from this trainer", async () => {
+      const db = makeDb({ selects: [OK, []] });
+      vi.mocked(getDb).mockReturnValue(db);
+      expect(
+        await repo.swapProgrammeWorkouts(
+          TRAINER,
+          CLIENT,
+          "pa-someone-else",
+          "wa-next",
+          "w-new",
+        ),
+      ).toEqual({ result: "not_found" });
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it("not_found when Next's row isn't on this programme assignment for this trainer and client", async () => {
+      const db = makeDb({ selects: [OK, LIVE, []] });
+      vi.mocked(getDb).mockReturnValue(db);
+      expect(
+        await repo.swapProgrammeWorkouts(
+          TRAINER,
+          CLIENT,
+          "pa-1",
+          "wa-elsewhere",
+          "w-new",
+        ),
+      ).toEqual({ result: "not_found" });
+      expect(db.update).not.toHaveBeenCalled();
+      // The row is read scoped to its id, the programme, trainer and client.
+      const where = new PgDialect().sqlToQuery(
+        db.select.mock.results[2].value.where.mock.calls[0][0],
+      );
+      expect(where.sql).toContain('"workout_assignments"."id" = $1');
+      expect(where.sql).toContain(
+        '"workout_assignments"."program_assignment_id" = $2',
+      );
+      expect(where.sql).toContain('"workout_assignments"."trainer_id" = $3');
+      expect(where.sql).toContain('"workout_assignments"."client_id" = $4');
+      expect(where.params).toEqual(["wa-elsewhere", "pa-1", TRAINER, CLIENT]);
+    });
+
+    it("same_workout when Next already uses the replacement", async () => {
+      const db = makeDb({
+        selects: [
+          OK,
+          LIVE,
+          [{ workoutId: "w-new", swappedFromWorkoutId: null }],
+        ],
+      });
+      vi.mocked(getDb).mockReturnValue(db);
+      expect(
+        await repo.swapProgrammeWorkouts(
+          TRAINER,
+          CLIENT,
+          "pa-1",
+          "wa-next",
+          "w-new",
+        ),
+      ).toEqual({ result: "same_workout" });
+      expect(db.update).not.toHaveBeenCalled();
+    });
+
+    it("nothing_to_swap, with the count kept on a different version", async () => {
+      const { db } = captureDb([OK, LIVE, [NEXT_ROW], left(2)], []);
+      vi.mocked(getDb).mockReturnValue(db);
+      expect(
+        await repo.swapProgrammeWorkouts(
+          TRAINER,
+          CLIENT,
+          "pa-1",
+          "wa-next",
+          "w-new",
+        ),
+      ).toEqual({ result: "nothing_to_swap", keptDifferent: 2 });
+    });
+
+    it("moves only rows on Next's current version; counts the rest", async () => {
+      const { db, captured } = captureDb(
+        [
+          OK,
+          LIVE,
+          [{ workoutId: "w-c2", swappedFromWorkoutId: "w-template" }],
+          left(1),
+        ],
+        [{ id: "wa-next" }, { id: "wa-4" }],
+      );
+      vi.mocked(getDb).mockReturnValue(db);
+      const out = await repo.swapProgrammeWorkouts(
+        TRAINER,
+        CLIENT,
+        "pa-1",
+        "wa-next",
+        "w-new",
+      );
+      expect(out).toEqual({
+        result: "swapped",
+        assignmentIds: ["wa-next", "wa-4"],
+        fromWorkoutId: "w-c2",
+        slotWorkoutId: "w-template",
+        nextKept: false,
+        keptDifferent: 1,
+      });
+      expect(captured.set.workoutId).toBe("w-new");
+      // First swap stamps the current workout; a re-swap keeps the original.
+      expect(
+        new PgDialect().sqlToQuery(captured.set.swappedFromWorkoutId).sql,
+      ).toBe(COALESCE);
+      const where = whereOf(captured);
+      // Scoped to this programme, trainer and client; in Next's slot; never
+      // a row already on the replacement; open rows only.
+      expect(where.sql).toContain(
+        '"workout_assignments"."program_assignment_id" = $1',
+      );
+      expect(where.sql).toContain('"workout_assignments"."trainer_id" = $2');
+      expect(where.sql).toContain('"workout_assignments"."client_id" = $3');
+      expect(where.sql).toContain(`${COALESCE} = $4`);
+      expect(where.sql).toContain('"workout_assignments"."workout_id" <> $5');
+      expect(where.sql).toContain('"workout_assignments"."status" = $6');
+      // ...and only on Next's current version (the one the copy was built
+      // from). Untouched slot originals move only when that is Next's version.
+      expect(where.sql).toContain('"workout_assignments"."workout_id" = $7');
+      expect(where.sql).not.toContain('swapped_from_workout_id" is null');
+      expect(where.params).toEqual([
+        "pa-1",
+        TRAINER,
+        CLIENT,
+        "w-template",
+        "w-new",
+        "assigned",
+        "w-c2",
+      ]);
+      // The count of what's left uses the same slot scope.
+      const count = new PgDialect().sqlToQuery(
+        db.select.mock.results[3].value.where.mock.calls[0][0],
+      );
+      expect(count.params).toEqual([
+        "pa-1",
+        TRAINER,
+        CLIENT,
+        "w-template",
+        "w-new",
+        "assigned",
+      ]);
+    });
+
+    it("nextKept comes from what the update changed", async () => {
+      const { db } = captureDb(
+        [OK, LIVE, [NEXT_ROW], left(0)],
+        [{ id: "wa-4" }],
+      );
+      vi.mocked(getDb).mockReturnValue(db);
+      expect(
+        await repo.swapProgrammeWorkouts(
+          TRAINER,
+          CLIENT,
+          "pa-1",
+          "wa-next",
+          "w-new",
+        ),
+      ).toMatchObject({ assignmentIds: ["wa-4"], nextKept: true });
+    });
+
+    it("runs on the caller's transaction when given one", async () => {
+      const { db: tx } = captureDb(
+        [OK, LIVE, [NEXT_ROW], left(0)],
+        [{ id: "wa-1" }],
+      );
+      const other = makeDb({});
+      vi.mocked(getDb).mockReturnValue(other);
+      await repo.swapProgrammeWorkouts(
+        TRAINER,
+        CLIENT,
+        "pa-1",
+        "wa-next",
+        "w-new",
+        tx,
+      );
+      expect(tx.update).toHaveBeenCalled();
+      expect(other.select).not.toHaveBeenCalled();
+    });
+  });
 });
