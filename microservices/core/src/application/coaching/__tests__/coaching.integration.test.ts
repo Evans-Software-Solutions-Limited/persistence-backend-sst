@@ -1424,7 +1424,49 @@ describe("revision (offline contract)", () => {
     expect(get.json.data).toEqual(fresh.json.data);
   });
 
-  it("PER-208: the four new switches save per client; Meal plans follows Nutrition until set", async () => {
+  it("PER-208: turning Food logging off leaves Meal plans on", async () => {
+    const path = `/trainers/me/clients/${ATHLETE_C}/settings`;
+    const off = await http("PATCH", path, COACH_A, {
+      features: { nutrition: false },
+    });
+    expect(off.json.data.features).toMatchObject({
+      nutrition: false,
+      mealPlans: true,
+    });
+    // Meal plans is pinned at the value it showed, so later reads agree.
+    const stored = await db.select().from(schema.coachClientSettings);
+    expect(stored[0]!.features).toEqual({ nutrition: false, mealPlans: true });
+    const get = await http("GET", path, COACH_A);
+    expect(get.json.data.features).toMatchObject({
+      nutrition: false,
+      mealPlans: true,
+    });
+  });
+
+  it("PER-208: an old row with Nutrition off reads Meal plans off, and keeps it when Food logging goes back on", async () => {
+    const path = `/trainers/me/clients/${ATHLETE_C}/settings`;
+    // A row written before PER-208: Nutrition off, no Meal plans key.
+    await http("PATCH", path, COACH_A, { features: { photos: true } });
+    await db
+      .update(schema.coachClientSettings)
+      .set({ features: { nutrition: false } });
+    const old = await http("GET", path, COACH_A);
+    expect(old.json.data.features).toMatchObject({
+      nutrition: false,
+      mealPlans: false,
+    });
+    const on = await http("PATCH", path, COACH_A, {
+      features: { nutrition: true },
+    });
+    expect(on.json.data.features).toMatchObject({
+      nutrition: true,
+      mealPlans: false,
+    });
+    const stored = await db.select().from(schema.coachClientSettings);
+    expect(stored[0]!.features).toEqual({ nutrition: true, mealPlans: false });
+  });
+
+  it("PER-208: the four new switches save per client", async () => {
     const path = `/trainers/me/clients/${ATHLETE_C}/settings`;
     const fresh = await http("GET", path, COACH_A);
     expect(fresh.json.data.features).toEqual({
@@ -1440,13 +1482,13 @@ describe("revision (offline contract)", () => {
       aiSummary: true,
     });
 
-    // An old Nutrition-off client keeps meal plans off.
+    // Food logging off on its own leaves Meal plans as it was (on).
     const nutritionOff = await http("PATCH", path, COACH_A, {
       features: { nutrition: false },
     });
     expect(nutritionOff.json.data.features).toMatchObject({
       nutrition: false,
-      mealPlans: false,
+      mealPlans: true,
     });
 
     const saved = await http("PATCH", path, COACH_A, {
