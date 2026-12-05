@@ -5376,6 +5376,8 @@ export class InMemoryApiAdapter implements ApiPort {
   public swapProgrammeWorkoutFailures: ProgramApiError[] = [];
   /** What the next successful swap reports for a started Next. */
   public swapProgrammeNextKept = false;
+  /** What the next successful swap reports as kept on another version. */
+  public swapProgrammeKeptDifferent = 0;
   async swapClientProgrammeWorkout(
     clientId: string,
     programAssignmentId: string,
@@ -5392,6 +5394,7 @@ export class InMemoryApiAdapter implements ApiPort {
       programAssignmentId,
       assignmentIds: ["wa-swapped"],
       nextKept: this.swapProgrammeNextKept,
+      keptDifferent: this.swapProgrammeKeptDifferent,
     });
   }
 }

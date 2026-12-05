@@ -337,15 +337,34 @@ export function applyOptions(
 }
 
 /**
- * "Rest of the programme" saved, but the client had already started Next,
- * so that session keeps its current version (the server never changes a
- * started workout). Said plainly rather than as a full success.
+ * What a "Rest of the programme" save left alone, said plainly rather than
+ * as a full success; null when it all applied. Two things are kept:
+ * - Next, when the client has already started it (the server never changes
+ *   a started workout).
+ * - Later sessions on a different version of this workout (an earlier edit,
+ *   a one-off, a swap): the copy was built from Next's version, so the
+ *   server never overwrites them.
  */
-export function nextKeptNotice(clientName: string | null): string {
+export function restNotice(
+  clientName: string | null,
+  kept: { nextKept: boolean; keptDifferent: number },
+): string | null {
   const who = firstName(clientName);
-  return who
-    ? `Saved for the rest of ${who}’s programme. ${who} has already started this session, so it keeps its current version.`
-    : "Saved for the rest of their programme. They've already started this session, so it keeps its current version.";
+  const programme = who ? `${who}’s programme` : "their programme";
+  const n = kept.keptDifferent;
+  const later =
+    n === 1
+      ? "1 later session uses a different version"
+      : `${n} later sessions use a different version`;
+  if (kept.nextKept && n > 0)
+    return `Saved for the rest of ${programme}. ${who ?? "They"} ${who ? "has" : "have"} already started this session, so it keeps its current version, and ${later}, so ${n === 1 ? "it wasn't" : "they weren't"} changed.`;
+  if (kept.nextKept)
+    return who
+      ? `Saved for the rest of ${programme}. ${who} has already started this session, so it keeps its current version.`
+      : `Saved for the rest of ${programme}. They've already started this session, so it keeps its current version.`;
+  if (n > 0)
+    return `Saved. ${n === 1 ? "1 later session" : `${n} later sessions`} in ${programme} ${n === 1 ? "uses" : "use"} a different version, so ${n === 1 ? "it wasn't" : "they weren't"} changed.`;
+  return null;
 }
 
 /**
@@ -368,7 +387,7 @@ export function quickEditErrorCopy(code: string | undefined): string {
     case "not_swappable":
       return "This workout has already started, so it can't be changed.";
     case "nothing_to_swap":
-      return "No open workouts in the programme use this workout any more.";
+      return "Nothing was changed: no later sessions in the programme use this version of the workout.";
     case "not_found":
       return "This workout or programme is no longer assigned.";
     case "not_your_client":

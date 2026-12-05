@@ -2256,6 +2256,8 @@ export type SwapProgrammeWorkoutResult = {
   assignmentIds: string[];
   /** Next was already started, so it keeps its current version. */
   nextKept: boolean;
+  /** Later open workouts left alone because they're on a different version. */
+  keptDifferent: number;
 };
 
 /** A refused session write, with the server's body for the form. */

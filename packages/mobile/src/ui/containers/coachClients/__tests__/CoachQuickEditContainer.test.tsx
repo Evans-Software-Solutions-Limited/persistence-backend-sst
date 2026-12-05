@@ -450,6 +450,40 @@ describe("CoachQuickEditContainer (PER-214, C5d/C5e)", () => {
     );
   });
 
+  it("later sessions on a different version are kept: the coach is told how many", async () => {
+    const { api, view } = setup();
+    api.swapProgrammeKeptDifferent = 2;
+    await view.findByText("Bench press");
+    await press(view, "coach-quick-edit-row-0-open");
+    await press(view, "quick-edit-sheet-save");
+    expect(
+      (await view.findByTestId("coach-quick-edit-notice")).props.children,
+    ).toBe(
+      "Saved. 2 later sessions in Sam’s programme use a different version, so they weren't changed.",
+    );
+  });
+
+  it("nothing left to change says so clearly (409 nothing_to_swap)", async () => {
+    const { api, view } = setup();
+    api.swapProgrammeWorkoutFailures.push({
+      kind: "api",
+      code: "server",
+      message: "none",
+      status: 409,
+      programCode: "nothing_to_swap",
+    } as never);
+    await view.findByText("Bench press");
+    await press(view, "coach-quick-edit-row-0-open");
+    await press(view, "quick-edit-sheet-save");
+    expect(
+      await view.findByText(
+        "Nothing was changed: no later sessions in the programme use this version of the workout.",
+      ),
+    ).toBeTruthy();
+    expect(view.getByTestId("quick-edit-sheet")).toBeTruthy();
+    expect(view.queryByTestId("coach-quick-edit-notice")).toBeNull();
+  });
+
   it("a refused swap shows why, keeps the sheet open and keeps the copy", async () => {
     const { api, view, deleteWorkout } = setup();
     await view.findByText("Bench press");

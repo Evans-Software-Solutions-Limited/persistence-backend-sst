@@ -1080,11 +1080,13 @@ export class ProgramAssignmentRepository {
    * (`fromAssignmentId`), never from what the app sends. The slot is the
    * workout that row was created with (its `swapped_from_workout_id`, else
    * its `workout_id`): the programme cycle the client's rows were built
-   * from, even when the programme's own list has changed since. Every open
-   * row created with that same workout moves, whatever it uses now (the
-   * programme's workout, or a copy from an earlier Quick edit, "this session
-   * only" or "rest of programme"), except rows already on `toWorkoutId`
-   * (PER-214 review).
+   * from, even when the programme's own list has changed since. The copy was
+   * built from the workout Next uses now, so only open rows in the slot on
+   * that same version move: rows on Next's workout, and rows still on the
+   * slot's untouched original. Rows on any other version (an earlier "rest"
+   * edit, a "this session only" one-off, a deliberate Library swap) are kept
+   * and counted in `keptDifferent`, for the coach to be told (PER-214
+   * review).
    *
    * Each row keeps its `programAssignmentId` and sequence/occurrence index
    * (adherence and Next stay intact) and records its TRUE original in
@@ -1114,14 +1116,11 @@ export class ProgramAssignmentRepository {
         /** The workout Next's slot was created with. */
         slotWorkoutId: string;
         nextKept: boolean;
+        /** Open rows in the slot left alone: on a different version. */
+        keptDifferent: number;
       }
-    | {
-        result:
-          | "not_found"
-          | "invalid_workout"
-          | "same_workout"
-          | "nothing_to_swap";
-      }
+    | { result: "nothing_to_swap"; keptDifferent: number }
+    | { result: "not_found" | "invalid_workout" | "same_workout" }
   > {
     const db = tx ?? getDb();
 
@@ -1176,12 +1175,24 @@ export class ProgramAssignmentRepository {
     const anchor = anchorRows[0];
     if (!anchor) return { result: "not_found" as const };
 
-    // The slot Next stands in: the workout its row was created with. Every
-    // open row created with the same workout moves, whatever it uses now
-    // (the programme's workout, or a copy from an earlier Quick edit).
+    // The copy was built from the workout Next uses now. Only rows on that
+    // same version move: rows on it, and rows still on the slot's untouched
+    // original. A row on any other version (an earlier "rest" edit, a
+    // one-off, a deliberate swap) is the coach's own choice: it is kept and
+    // counted, never overwritten with a copy of a different version.
+    const fromWorkoutId = anchor.workoutId;
     const slotWorkoutId = anchor.swappedFromWorkoutId ?? anchor.workoutId;
-    if (slotWorkoutId === toWorkoutId)
+    if (fromWorkoutId === toWorkoutId)
       return { result: "same_workout" as const };
+
+    const openInSlot = and(
+      eq(workoutAssignments.programAssignmentId, programAssignmentId),
+      eq(workoutAssignments.trainerId, trainerId),
+      eq(workoutAssignments.clientId, clientId),
+      sql`coalesce(${workoutAssignments.swappedFromWorkoutId}, ${workoutAssignments.workoutId}) = ${slotWorkoutId}`,
+      ne(workoutAssignments.workoutId, toWorkoutId),
+      eq(workoutAssignments.status, "assigned"),
+    );
 
     const updated = await db
       .update(workoutAssignments)
@@ -1192,24 +1203,35 @@ export class ProgramAssignmentRepository {
       })
       .where(
         and(
-          eq(workoutAssignments.programAssignmentId, programAssignmentId),
-          eq(workoutAssignments.trainerId, trainerId),
-          eq(workoutAssignments.clientId, clientId),
-          sql`coalesce(${workoutAssignments.swappedFromWorkoutId}, ${workoutAssignments.workoutId}) = ${slotWorkoutId}`,
-          ne(workoutAssignments.workoutId, toWorkoutId),
-          eq(workoutAssignments.status, "assigned"),
+          openInSlot,
+          or(
+            eq(workoutAssignments.workoutId, fromWorkoutId),
+            and(
+              eq(workoutAssignments.workoutId, slotWorkoutId),
+              isNull(workoutAssignments.swappedFromWorkoutId),
+            ),
+          ),
         ),
       )
       .returning({ id: workoutAssignments.id });
 
-    if (updated.length === 0) return { result: "nothing_to_swap" as const };
+    // What's left open in the slot is on another version: kept.
+    const left = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(workoutAssignments)
+      .where(openInSlot);
+    const keptDifferent = Number(left[0]?.n ?? 0);
+
+    if (updated.length === 0)
+      return { result: "nothing_to_swap" as const, keptDifferent };
     return {
       result: "swapped",
       assignmentIds: updated.map((r) => r.id),
-      fromWorkoutId: anchor.workoutId,
+      fromWorkoutId,
       slotWorkoutId,
       // From what the update changed: Next wasn't moved (already started).
       nextKept: !updated.some((r) => r.id === fromAssignmentId),
+      keptDifferent,
     };
   }
 }

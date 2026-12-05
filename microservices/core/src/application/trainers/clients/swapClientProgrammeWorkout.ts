@@ -29,12 +29,14 @@ export type SwapClientProgrammeWorkoutResult =
         assignmentIds: string[];
         /** Next was already started, so it keeps its current version. */
         nextKept: boolean;
+        /** Later open workouts left alone: on a different version. */
+        keptDifferent: number;
       };
     }
   | {
       ok: false;
       status: 403 | 404 | 409 | 422;
-      body: { code: string; message: string };
+      body: { code: string; message: string; keptDifferent?: number };
     };
 
 const ERRORS = {
@@ -46,7 +48,8 @@ const ERRORS = {
   nothing_to_swap: {
     status: 409,
     code: "nothing_to_swap",
-    message: "No open workouts in this programme use that workout",
+    message:
+      "No later workouts in this programme use this version of the workout",
   },
   invalid_workout: {
     status: 422,
@@ -62,9 +65,9 @@ const ERRORS = {
 
 /**
  * PER-214 (C5e): the coach's Quick edit applied to the rest of ONE client's
- * programme. Swaps a workout for another on every open workout of the
- * programme assignment that still uses it (see
- * `ProgramAssignmentRepository.swapProgrammeWorkouts`).
+ * programme. Moves the open workouts of the programme assignment that are on
+ * the same version as Next onto the copy, and reports any left on a
+ * different version (see `ProgramAssignmentRepository.swapProgrammeWorkouts`).
  *
  *   1. `assertTrainerCanActForClient` (active coach of this client, coach role).
  *   2. The swap and one `trainer_actions_audit` row (`workout_swapped`, on the
@@ -112,6 +115,7 @@ export async function swapClientProgrammeWorkoutOnBehalf({
         toWorkoutId: body.toWorkoutId,
         assignmentIds: swap.assignmentIds,
         nextKept: swap.nextKept,
+        keptDifferent: swap.keptDifferent,
       },
       tx,
     });
@@ -124,7 +128,13 @@ export async function swapClientProgrammeWorkoutOnBehalf({
     return {
       ok: false,
       status: e.status,
-      body: { code: e.code, message: e.message },
+      body: {
+        code: e.code,
+        message: e.message,
+        ...(outcome.result === "nothing_to_swap"
+          ? { keptDifferent: outcome.keptDifferent }
+          : {}),
+      },
     };
   }
 
@@ -146,6 +156,7 @@ export async function swapClientProgrammeWorkoutOnBehalf({
       programAssignmentId,
       assignmentIds: outcome.assignmentIds,
       nextKept: outcome.nextKept,
+      keptDifferent: outcome.keptDifferent,
     },
   };
 }

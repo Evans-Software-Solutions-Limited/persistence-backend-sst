@@ -55,6 +55,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
       fromWorkoutId: "w-old",
       slotWorkoutId: "w-template",
       nextKept: false,
+      keptDifferent: 0,
     });
     (auditTrainerAction as any).mockResolvedValue(undefined);
   });
@@ -94,6 +95,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
         programAssignmentId: "pa-1",
         assignmentIds: ["wa-1", "wa-2"],
         nextKept: false,
+        keptDifferent: 0,
       },
     });
     // Next's row goes to the repository, which works out what moves.
@@ -119,6 +121,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
         toWorkoutId: "w-new",
         assignmentIds: ["wa-1", "wa-2"],
         nextKept: false,
+        keptDifferent: 0,
       },
       tx: txStub,
     });
@@ -145,6 +148,7 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
       fromWorkoutId: "w-old",
       slotWorkoutId: "w-old",
       nextKept: true,
+      keptDifferent: 0,
     });
     const result = await swapClientProgrammeWorkoutOnBehalf(ARGS);
     expect(result).toEqual({
@@ -153,12 +157,47 @@ describe("swapClientProgrammeWorkoutOnBehalf", () => {
         programAssignmentId: "pa-1",
         assignmentIds: ["wa-2"],
         nextKept: true,
+        keptDifferent: 0,
       },
     });
     expect((auditTrainerAction as any).mock.calls[0][0].payload).toMatchObject({
       fromWorkoutId: "w-old",
       nextKept: true,
+      keptDifferent: 0,
     });
+  });
+
+  it("passes on the later workouts kept on a different version, and audits them", async () => {
+    (assertTrainerCanActForClient as any).mockResolvedValue({ allowed: true });
+    repoSwap.mockResolvedValue({
+      result: "swapped",
+      assignmentIds: ["wa-next"],
+      fromWorkoutId: "w-c2",
+      slotWorkoutId: "w-template",
+      nextKept: false,
+      keptDifferent: 3,
+    });
+    const result = await swapClientProgrammeWorkoutOnBehalf(ARGS);
+    expect(result).toMatchObject({ ok: true, data: { keptDifferent: 3 } });
+    expect((auditTrainerAction as any).mock.calls[0][0].payload).toMatchObject({
+      keptDifferent: 3,
+    });
+  });
+
+  it("409 nothing_to_swap says how many later workouts are on a different version", async () => {
+    (assertTrainerCanActForClient as any).mockResolvedValue({ allowed: true });
+    repoSwap.mockResolvedValue({ result: "nothing_to_swap", keptDifferent: 2 });
+    expect(await swapClientProgrammeWorkoutOnBehalf(ARGS)).toEqual({
+      ok: false,
+      status: 409,
+      body: {
+        code: "nothing_to_swap",
+        message:
+          "No later workouts in this programme use this version of the workout",
+        keptDifferent: 2,
+      },
+    });
+    expect(auditTrainerAction).not.toHaveBeenCalled();
   });
 
   it.each([

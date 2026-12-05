@@ -51,6 +51,7 @@ describe("trainersClientProgrammeWorkoutSwapHandler", () => {
         programAssignmentId: "pa-1",
         assignmentIds: ["wa-1", "wa-2"],
         nextKept: false,
+        keptDifferent: 2,
       },
     });
   });
@@ -100,6 +101,7 @@ describe("trainersClientProgrammeWorkoutSwapHandler", () => {
       programAssignmentId: "pa-1",
       assignmentIds: ["wa-1", "wa-2"],
       nextKept: false,
+      keptDifferent: 2,
     });
     expect(swapCore).toHaveBeenCalledWith({
       trainerId: "trainer-id",

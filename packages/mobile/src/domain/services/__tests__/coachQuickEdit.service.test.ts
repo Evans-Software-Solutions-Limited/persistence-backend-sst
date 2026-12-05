@@ -11,7 +11,7 @@ import {
   quickEditErrorCode,
   quickEditErrorCopy,
   quickEditLine,
-  nextKeptNotice,
+  restNotice,
   restLabel,
   sameRepsForAll,
   setReps,
@@ -449,12 +449,26 @@ describe("Apply to", () => {
     });
   });
 
-  it("a started Next keeping its version is said plainly", () => {
-    expect(nextKeptNotice("Sam Patel")).toBe(
+  it("what a Rest save left alone is said plainly; nothing when it all applied", () => {
+    const none = { nextKept: false, keptDifferent: 0 };
+    expect(restNotice("Sam Patel", none)).toBeNull();
+    expect(restNotice("Sam Patel", { ...none, nextKept: true })).toBe(
       "Saved for the rest of Sam’s programme. Sam has already started this session, so it keeps its current version.",
     );
-    expect(nextKeptNotice(null)).toBe(
+    expect(restNotice(null, { ...none, nextKept: true })).toBe(
       "Saved for the rest of their programme. They've already started this session, so it keeps its current version.",
+    );
+    expect(restNotice("Sam Patel", { ...none, keptDifferent: 3 })).toBe(
+      "Saved. 3 later sessions in Sam’s programme use a different version, so they weren't changed.",
+    );
+    expect(restNotice(null, { ...none, keptDifferent: 1 })).toBe(
+      "Saved. 1 later session in their programme uses a different version, so it wasn't changed.",
+    );
+    expect(restNotice("Sam", { nextKept: true, keptDifferent: 2 })).toBe(
+      "Saved for the rest of Sam’s programme. Sam has already started this session, so it keeps its current version, and 2 later sessions use a different version, so they weren't changed.",
+    );
+    expect(restNotice(null, { nextKept: true, keptDifferent: 1 })).toBe(
+      "Saved for the rest of their programme. They have already started this session, so it keeps its current version, and 1 later session uses a different version, so it wasn't changed.",
     );
   });
 });
@@ -481,7 +495,7 @@ describe("errors", () => {
     ],
     [
       "nothing_to_swap",
-      "No open workouts in the programme use this workout any more.",
+      "Nothing was changed: no later sessions in the programme use this version of the workout.",
     ],
     ["not_found", "This workout or programme is no longer assigned."],
     [

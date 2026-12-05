@@ -10,7 +10,7 @@ import {
   copyInput,
   editedExercises,
   firstName,
-  nextKeptNotice,
+  restNotice,
   nextSession,
   quickEditErrorCode,
   quickEditErrorCopy,
@@ -227,7 +227,7 @@ export function CoachQuickEditContainer() {
         const { next, workout } = ready;
         setSaving(true);
         setNotice(null);
-        let kept = false;
+        let kept: { nextKept: boolean; keptDifferent: number } | null = null;
         const exercises = editedExercises(workout, {
           index: editing,
           exerciseId: v.exerciseId,
@@ -263,7 +263,7 @@ export function CoachQuickEditContainer() {
               },
             );
             if (!r.ok) error = r.error;
-            else kept = r.value.nextKept;
+            else kept = r.value;
           }
           // A failed swap leaves the hidden copy in place on purpose: a lost
           // response can't tell us the swap didn't land, and deleting a
@@ -277,7 +277,7 @@ export function CoachQuickEditContainer() {
           });
           return;
         }
-        if (kept) setNotice(nextKeptNotice(clientName));
+        setNotice(kept ? restNotice(clientName, kept) : null);
         setMode("list");
         setReload((n) => n + 1);
       }),

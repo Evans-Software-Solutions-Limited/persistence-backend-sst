@@ -38,6 +38,7 @@ describe("SSTApiAdapter — swapClientProgrammeWorkout", () => {
         programAssignmentId: "pa 1",
         assignmentIds: ["wa-1"],
         nextKept: true,
+        keptDifferent: 2,
       },
     });
     const result = await new SSTApiAdapter().swapClientProgrammeWorkout(
@@ -49,6 +50,7 @@ describe("SSTApiAdapter — swapClientProgrammeWorkout", () => {
       programAssignmentId: "pa 1",
       assignmentIds: ["wa-1"],
       nextKept: true,
+      keptDifferent: 2,
     });
     const [url, init] = fetchMock.mock.calls[0] as unknown as [
       string,
