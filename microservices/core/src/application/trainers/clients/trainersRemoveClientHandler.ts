@@ -14,8 +14,10 @@ import { notifyRelationshipEnded } from "../../relationships/notifyRelationshipE
  * Authorization is folded into the shared teardown's conditional UPDATE
  * (`trainer_id = caller AND client_id = :clientId AND status = 'active' AND
  * is_ai_trainer = false`): only the trainer on an active, human relationship
- * can end it. A miss (not yours / already ended / AI-trainer) → 404 with no
- * partial teardown. No seat/entitlement guard — removal only frees a seat.
+ * can end it. A miss (not yours / already ended / AI-trainer) → 403
+ * `not_your_client` with no partial teardown (PER-208: only the active coach
+ * can end coaching; it was a 404 before, and the body doesn't say which of
+ * the three it was). No seat/entitlement guard — removal only frees a seat.
  *
  * On success the relationship is soft-ended (status 'terminated', end_date
  * set) and the coach's workout + programme assignments for this client are
@@ -41,8 +43,11 @@ export const trainersRemoveClientHandler = new Elysia()
       });
 
       if (!result.ok) {
-        ctx.set.status = 404;
-        return { code: "not_found", message: "Client relationship not found" };
+        ctx.set.status = 403;
+        return {
+          code: "not_your_client",
+          message: "Only this client's coach can end coaching with them.",
+        };
       }
 
       // Best-effort, post-commit — never fails the teardown.

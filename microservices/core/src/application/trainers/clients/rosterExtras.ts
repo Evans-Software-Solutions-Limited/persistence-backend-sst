@@ -111,32 +111,86 @@ export async function rosterDelivery(
       coachSessions,
       eq(coachSessions.id, coachSessionAttendees.sessionId),
     )
-    .where(
-      and(
-        eq(coachSessions.trainerId, trainerId),
-        eq(coachSessions.kind, "in_person"),
-        isNull(coachSessions.cancelledAt),
-        gte(
-          coachSessions.startsAt,
-          new Date(now.getTime() - IN_PERSON_WINDOW_DAYS * DAY_MS),
-        ),
-        lte(
-          coachSessions.startsAt,
-          new Date(now.getTime() + IN_PERSON_WINDOW_DAYS * DAY_MS),
-        ),
-        inArray(
-          coachSessionAttendees.relationshipId,
-          clients.map((c) => c.relationshipId),
-        ),
-        notInArray(coachSessionAttendees.status, ["declined", "cancelled"]),
-      ),
-    );
+    .where(inPersonBookings(trainerId, clients, now));
   const inPerson = new Set(rows.map((r) => r.relationshipId));
   for (const c of clients) {
     out.set(
       c.clientId,
       inPerson.has(c.relationshipId) ? "in_person" : "online",
     );
+  }
+  return out;
+}
+
+/**
+ * The bookings that make a client in person: this coach's in-person sessions
+ * within 28 days either side of now, not cancelled, on the client's CURRENT
+ * relationship, where their place isn't declined or cancelled.
+ */
+function inPersonBookings(
+  trainerId: string,
+  clients: readonly { relationshipId: string }[],
+  now: Date,
+) {
+  return and(
+    eq(coachSessions.trainerId, trainerId),
+    eq(coachSessions.kind, "in_person"),
+    isNull(coachSessions.cancelledAt),
+    gte(
+      coachSessions.startsAt,
+      new Date(now.getTime() - IN_PERSON_WINDOW_DAYS * DAY_MS),
+    ),
+    lte(
+      coachSessions.startsAt,
+      new Date(now.getTime() + IN_PERSON_WINDOW_DAYS * DAY_MS),
+    ),
+    inArray(
+      coachSessionAttendees.relationshipId,
+      clients.map((c) => c.relationshipId),
+    ),
+    notInArray(coachSessionAttendees.status, ["declined", "cancelled"]),
+  );
+}
+
+/**
+ * PER-208 (C3.9a "Type · In person · Studio A"): where each in-person client
+ * trains, from the same bookings that make them in person. The next booked
+ * session with a place wins; with none ahead, the latest one before now.
+ * Clients with no such booking, or no place written on it, are absent.
+ */
+export async function rosterDeliveryPlaces(
+  trainerId: string,
+  clients: readonly { clientId: string; relationshipId: string }[],
+  now: Date = new Date(),
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  if (clients.length === 0) return out;
+  const rows = await getDb()
+    .select({
+      relationshipId: coachSessionAttendees.relationshipId,
+      location: coachSessions.location,
+      startsAt: coachSessions.startsAt,
+    })
+    .from(coachSessionAttendees)
+    .innerJoin(
+      coachSessions,
+      eq(coachSessions.id, coachSessionAttendees.sessionId),
+    )
+    .where(inPersonBookings(trainerId, clients, now))
+    .orderBy(asc(coachSessions.startsAt));
+  // Oldest first: each later past booking replaces the one before, and the
+  // first upcoming one replaces them and then stays.
+  const best = new Map<string, { at: number; place: string }>();
+  for (const r of rows) {
+    const place = r.location?.trim();
+    if (!place) continue;
+    const prev = best.get(r.relationshipId);
+    if (prev && prev.at >= now.getTime()) continue;
+    best.set(r.relationshipId, { at: new Date(r.startsAt).getTime(), place });
+  }
+  for (const c of clients) {
+    const b = best.get(c.relationshipId);
+    if (b) out.set(c.clientId, b.place);
   }
   return out;
 }

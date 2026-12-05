@@ -133,6 +133,9 @@ DELETE /trainers/me/clients/:clientId
 - `trainerId = getUser(ctx).sub`, `clientId = ctx.params.clientId`.
 - Calls `endCoachClientRelationship({ trainerId, clientId, initiatedBy: "trainer" })`.
 - `ok:false` → `set.status = 404` + `{ code: "not_found", message: … }`.
+  PER-208 (Dec 2026): the coach endpoint now answers `403` with code
+  `not_your_client` instead (only the active coach can end coaching). The
+  client-leaves endpoint is unchanged.
 - `ok:true` → `{ success: true }`.
 - No entitlement/seat guard needed on removal (removal only _frees_ a seat).
 
