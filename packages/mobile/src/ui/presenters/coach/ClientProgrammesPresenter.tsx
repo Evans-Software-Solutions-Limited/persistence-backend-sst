@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Btn, Pill } from "@/ui/components/foundation";
@@ -32,6 +32,11 @@ export type ClientProgrammesPresenterProps = {
   /** PER-190: swap a single workout for another (the swap sheet). */
   onSwap?: (assignment: CoachClientAssignment) => void;
   onRetry: () => void;
+  /**
+   * PER-214 (K3b): the Next session hero, drawn first. With it showing, the
+   * programmes start folded, as the canvas draws them.
+   */
+  hero?: ReactNode;
 };
 
 function SectionHead({
@@ -226,9 +231,11 @@ export function ClientProgrammesPresenter({
   onStartSession,
   onSwap,
   onRetry,
+  hero,
 }: ClientProgrammesPresenterProps) {
   return (
     <View gap={16} testID="client-programmes">
+      {hero ?? null}
       <View gap={4}>
         <SectionHead
           title="Programmes"
@@ -288,7 +295,7 @@ export function ClientProgrammesPresenter({
             <ProgrammeBlock
               key={p.assignmentId}
               programme={p}
-              initiallyOpen={i === 0}
+              initiallyOpen={i === 0 && !hero}
               onStartSession={onStartSession}
             />
           ))

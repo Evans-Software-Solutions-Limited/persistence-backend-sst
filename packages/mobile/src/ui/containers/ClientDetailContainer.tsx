@@ -313,6 +313,22 @@ export function ClientDetailContainer() {
     } as never);
   }, [router, id, name]);
 
+  // PER-214 (K3b → C5d): Quick edit of the client's Next workout.
+  const onQuickEdit = useCallback(
+    (next: { programmeId: string }) => {
+      if (!id) return;
+      router.push({
+        pathname: "/(app)/clients/[id]/quick-edit",
+        params: {
+          id,
+          programId: next.programmeId,
+          ...(name ? { name } : {}),
+        },
+      } as never);
+    },
+    [router, id, name],
+  );
+
   // PER-190: the Notes row (until the C3.8 Notes tab).
   const onAddNote = useCallback(() => {
     if (!id) return;
@@ -570,6 +586,8 @@ export function ClientDetailContainer() {
                     setTabRefreshKey((k) => k + 1);
                   })
                 }
+                // PER-214: the Next hero's Quick edit.
+                onQuickEdit={onQuickEdit}
               />
             }
           />

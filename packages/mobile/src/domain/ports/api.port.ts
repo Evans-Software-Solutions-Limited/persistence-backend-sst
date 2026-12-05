@@ -2224,7 +2224,36 @@ export interface ApiPort extends ReferralsPort {
   getCoachClientNotesTimeline(
     clientId: string,
   ): Promise<Result<CoachClientNotesTimeline, ApiError>>;
+
+  // -- PER-214: coach iPhone Quick edit --
+
+  /**
+   * `PATCH /trainers/me/clients/:clientId/program-assignments/:id/workouts`:
+   * point every open workout of this client's programme assignment on any
+   * of `fromWorkoutIds` at `toWorkoutId` ("Rest of Sam's programme"). 403
+   * `not_your_client`; 404 `not_found`; 409 `nothing_to_swap`; 422
+   * `invalid_workout`/`same_workout`. Online-direct.
+   */
+  swapClientProgrammeWorkout(
+    clientId: string,
+    programAssignmentId: string,
+    input: SwapProgrammeWorkoutInput,
+  ): Promise<Result<SwapProgrammeWorkoutResult, ProgramApiError>>;
 }
+
+/** Body for `PATCH …/program-assignments/:id/workouts` (PER-214). */
+export type SwapProgrammeWorkoutInput = {
+  /** Next's current workout first, then any it stands in for (≤ 10). */
+  fromWorkoutIds: string[];
+  toWorkoutId: string;
+};
+
+/** What `PATCH …/program-assignments/:id/workouts` changed (PER-214). */
+export type SwapProgrammeWorkoutResult = {
+  programAssignmentId: string;
+  /** The open workout rows now on the new workout. */
+  assignmentIds: string[];
+};
 
 /** A refused session write, with the server's body for the form. */
 export type CoachSessionWriteError = ApiError & {
@@ -2417,7 +2446,9 @@ export type ProgramApiError = ApiError & {
     | "same_workout"
     // PER-140 "Me" (POST /users/me/program-assignments)
     | "planning_not_available"
-    | "coach_subscription_required";
+    | "coach_subscription_required"
+    // PER-214 Quick edit (rest of the programme)
+    | "nothing_to_swap";
 };
 
 /**
