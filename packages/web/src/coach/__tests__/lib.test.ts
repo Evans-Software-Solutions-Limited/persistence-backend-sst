@@ -30,7 +30,13 @@ import {
   ruleDetail,
   ruleSummary,
 } from "../lib/schedule";
-import { applyPatch, clampSessions, trainingPatch } from "../lib/settings";
+import {
+  applyPatch,
+  clampSessions,
+  coachingDetails,
+  sinceDate,
+  trainingPatch,
+} from "../lib/settings";
 import {
   buildLibrary,
   checklistCount,
@@ -626,6 +632,40 @@ describe("settings", () => {
     expect(next.features.photos).toBe(false);
     expect(next.features.messages).toBe(true);
     expect(applyPatch(settings(), {})).toEqual(settings());
+  });
+
+  it("PER-208: the Coaching rows, in the board's order, only when known", () => {
+    expect(
+      coachingDetails({
+        since: "2026-08-04T09:00:00.000Z",
+        delivery: "in_person",
+        place: " Studio A ",
+        seatLimit: 20,
+      }),
+    ).toEqual([
+      { label: "Client since", value: "4 Aug 2026" },
+      { label: "Type", value: "In person · Studio A" },
+      { label: "Seat", value: "1 of your 20" },
+    ]);
+    // No place on the booking, or a blank one: just "In person".
+    expect(coachingDetails({ delivery: "in_person", place: " " })).toEqual([
+      { label: "Type", value: "In person" },
+    ]);
+    expect(coachingDetails({ delivery: "online", place: "Studio A" })).toEqual([
+      { label: "Type", value: "Online" },
+    ]);
+    // Unknown or uncapped seats, no delivery, no start: nothing drawn.
+    expect(
+      coachingDetails({
+        since: null,
+        delivery: null,
+        seatLimit: null,
+      }),
+    ).toEqual([]);
+    expect(coachingDetails({ seatLimit: 0 })).toEqual([]);
+    expect(sinceDate("not a date")).toBeNull();
+    expect(sinceDate(undefined)).toBeNull();
+    expect(sinceDate("2025-12-31T12:00:00.000Z")).toBe("31 Dec 2025");
   });
 });
 

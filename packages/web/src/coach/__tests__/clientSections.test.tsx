@@ -442,12 +442,10 @@ describe("Overview sections (C3)", () => {
       settings: vi.fn().mockResolvedValue(
         settings({
           features: {
-            nutrition: true,
+            ...settings().features,
             checkIns: false,
             photos: false,
             habits: false,
-            messages: true,
-            resources: true,
           },
         }),
       ),

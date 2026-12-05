@@ -59,6 +59,11 @@ export interface RosterClient {
   programmes?: RosterProgramme[];
   /** PER-226: "In person" / "Online" chips. null for a pending client. */
   delivery?: "in_person" | "online" | null;
+  /**
+   * PER-208: where an in-person client trains ("Studio A"), from the booked
+   * session's place. null when online or unknown; absent from older servers.
+   */
+  deliveryPlace?: string | null;
 }
 
 export interface RosterCheckIn {
@@ -359,6 +364,7 @@ export interface MealPlan {
 
 // ─── Settings (coaching/clientSettings.ts) ──────────────────────────────────
 
+/** PER-208 adds the last four; "Food logging" on C3.9a is `nutrition`. */
 export const FEATURE_KEYS = [
   "nutrition",
   "checkIns",
@@ -366,6 +372,10 @@ export const FEATURE_KEYS = [
   "habits",
   "messages",
   "resources",
+  "trainingPlan",
+  "workoutLogging",
+  "mealPlans",
+  "aiSummary",
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type AlertMode = "default" | "mute" | "everything";

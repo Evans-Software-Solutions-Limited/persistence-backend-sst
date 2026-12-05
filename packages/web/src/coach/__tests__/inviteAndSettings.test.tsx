@@ -16,6 +16,8 @@ import {
   currentPath,
   detail,
   fakeApi,
+  fakeSectionsApi,
+  ROSTER,
   renderCoach,
   setOnline,
   settings,
@@ -465,7 +467,143 @@ describe("Client settings (C3.9)", () => {
       screen.queryByRole("tab", { name: /not on the web yet/ }),
     ).toBeNull();
     expect(await screen.findByText("Features for Sam")).toBeTruthy();
-    expect(screen.queryByText("Training plan")).toBeNull();
+  });
+
+  it("PER-208: the ten C3.9a switches in the board's order; a new one saves", async () => {
+    const api = fakeApi({
+      patchSettings: vi.fn().mockImplementation(async (_c, patch) => ({
+        ...settings(),
+        ...patch,
+        features: { ...settings().features, ...patch.features },
+        revision: 5,
+      })),
+    });
+    renderCoach(<ClientPage />, { route: PAGE, path: PATH, api });
+    const features = await screen.findByRole("region", {
+      name: "Features for Sam",
+    });
+    expect(
+      within(features)
+        .getAllByRole("switch")
+        .map((s) => s.getAttribute("aria-label")),
+    ).toEqual([
+      "Messages",
+      "Check-ins",
+      "Progress photos",
+      "Habits",
+      "Training plan",
+      "Workout logging",
+      "Meal plans",
+      "Food logging",
+      "Resources",
+      "AI summary",
+    ]);
+    expect(within(features).queryByText("Nutrition")).toBeNull();
+    fireEvent.click(
+      within(features).getByRole("switch", { name: "AI summary" }),
+    );
+    await waitFor(() =>
+      expect(api.patchSettings).toHaveBeenCalledWith(
+        CLIENT_ID,
+        { features: { aiSummary: false } },
+        4,
+      ),
+    );
+    await waitFor(() =>
+      expect(
+        within(features)
+          .getByRole("switch", { name: "AI summary" })
+          .getAttribute("aria-checked"),
+      ).toBe("false"),
+    );
+    // Food logging is the existing Nutrition switch.
+    fireEvent.click(
+      within(features).getByRole("switch", { name: "Food logging" }),
+    );
+    await waitFor(() =>
+      expect(api.patchSettings).toHaveBeenLastCalledWith(
+        CLIENT_ID,
+        { features: { nutrition: false } },
+        5,
+      ),
+    );
+  });
+
+  it("PER-208: an older server without the new switches shows them on", async () => {
+    const { trainingPlan: _t, aiSummary: _a, ...older } = settings().features;
+    const api = fakeApi({
+      settings: vi.fn().mockResolvedValue({
+        ...settings(),
+        features: older,
+      }),
+    });
+    renderCoach(<ClientPage />, { route: PAGE, path: PATH, api });
+    expect(
+      (
+        await screen.findByRole("switch", { name: "Training plan" })
+      ).getAttribute("aria-checked"),
+    ).toBe("true");
+  });
+
+  it("PER-208: Coaching shows Client since, Type and Seat", async () => {
+    const api = fakeApi({
+      roster: vi.fn().mockResolvedValue({
+        ...ROSTER,
+        data: [
+          {
+            ...ROSTER.data[0]!,
+            delivery: "in_person",
+            deliveryPlace: "Studio A",
+          },
+        ],
+        seatLimit: 20,
+      }),
+    });
+    const sections = fakeSectionsApi({
+      clientDetail: vi.fn().mockResolvedValue({
+        client: {
+          ageYears: 27,
+          heightCm: 181,
+          clientSince: "2026-08-04T09:00:00.000Z",
+        },
+        goal: null,
+        prs: [],
+        notes: [],
+      }),
+    });
+    renderCoach(<ClientPage />, { route: PAGE, path: PATH, api, sections });
+    const coaching = await screen.findByRole("region", { name: "Coaching" });
+    await waitFor(() =>
+      expect(within(coaching).getByText("4 Aug 2026")).toBeTruthy(),
+    );
+    const rows = within(coaching)
+      .getAllByRole("term")
+      .map((t) => `${t.textContent}: ${t.nextElementSibling?.textContent}`);
+    expect(rows).toEqual([
+      "Client since: 4 Aug 2026",
+      "Type: In person · Studio A",
+      "Seat: 1 of your 20",
+    ]);
+    // The header and this tab share one Client Detail read.
+    expect(sections.clientDetail).toHaveBeenCalledTimes(1);
+  });
+
+  it("PER-208: with nothing known, no Coaching section", async () => {
+    renderCoach(<ClientPage />, { route: PAGE, path: PATH, api: fakeApi() });
+    await screen.findByText("Features for Sam");
+    expect(screen.queryByRole("region", { name: "Coaching" })).toBeNull();
+  });
+
+  it("PER-208: End coaching is the C3.9a outline red button", async () => {
+    renderCoach(<ClientPage />, { route: PAGE, path: PATH, api: fakeApi() });
+    const end = await screen.findByRole("button", {
+      name: "End coaching with Sam",
+    });
+    expect(end.className).not.toContain("dang");
+    expect(end.style.background).toBe("transparent");
+    expect(end.style.border).toBe("1px solid rgba(248, 113, 113, 0.5)");
+    expect(end.style.color).toBe("var(--red)");
+    expect(end.style.width).toBe("100%");
   });
 
   it("a 422 on sessions a week rolls back and says why (PER-147)", async () => {
@@ -694,13 +832,14 @@ describe("Client settings (C3.9)", () => {
     await waitFor(() => expect(currentPath()).toBe("/coach/clients"));
   });
 
-  it("a failed end says why", async () => {
+  it("a failed end says why: a coach who isn't theirs gets a 403 (PER-208)", async () => {
     const api = fakeApi({
-      endCoaching: vi
-        .fn()
-        .mockRejectedValue(
-          apiError(404, { message: "Client relationship not found" }),
-        ),
+      endCoaching: vi.fn().mockRejectedValue(
+        apiError(403, {
+          code: "not_your_client",
+          message: "Only this client's coach can end coaching with them.",
+        }),
+      ),
     });
     renderCoach(<ClientPage />, { route: PAGE, path: PATH, api });
     fireEvent.click(
@@ -712,8 +851,12 @@ describe("Client settings (C3.9)", () => {
       }),
     );
     expect(
-      await screen.findByText("Client relationship not found"),
+      await screen.findByText(
+        "Only this client's coach can end coaching with them.",
+      ),
     ).toBeTruthy();
+    // Nothing ended: still on the client's settings.
+    expect(currentPath()).toBe(PAGE);
   });
 
   it("someone who isn't an active client, and settings that fail to load", async () => {
