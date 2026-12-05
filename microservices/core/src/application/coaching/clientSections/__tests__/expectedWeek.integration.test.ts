@@ -341,6 +341,12 @@ describe("GET /trainers/me/clients/:clientId/expected-week", () => {
       status: "completed",
       completedAt: "2026-11-22T10:14:00Z",
     });
+    // Never sent yet: its first send is this Friday.
+    const friday = await formWithRule(COACH_A, "Friday weigh-in", {
+      trigger: "weekly",
+      weekday: 5,
+      timeLocal: "09:00",
+    });
 
     const res = await get(ATHLETE_A, COACH_A);
     expect(res.status).toBe(200);
@@ -364,14 +370,26 @@ describe("GET /trainers/me/clients/:clientId/expected-week", () => {
           doneAt: null,
         },
         {
-          formId: weekly.formId,
-          title: "Weekly check-in",
+          formId: friday.formId,
+          title: "Friday weigh-in",
           status: "notSent",
           sentAt: null,
           dueAt: null,
           reminderAt: null,
-          nextSendAt: "2026-11-29T09:00:00.000Z",
+          nextSendAt: "2026-11-27T09:00:00.000Z",
           doneAt: null,
+        },
+        // Sent Sun 22 Nov (this period) and answered: Done, not "Not sent
+        // yet" for next Sunday (Inspector Brad, #634).
+        {
+          formId: weekly.formId,
+          title: "Weekly check-in",
+          status: "done",
+          sentAt: null,
+          dueAt: null,
+          reminderAt: null,
+          nextSendAt: null,
+          doneAt: "2026-11-22T10:14:00.000Z",
         },
       ],
       asOf: "2026-11-25T12:00:00.000Z",

@@ -308,6 +308,93 @@ describe("expectedWeekModel forms", () => {
     ]);
   });
 
+  it("a weekly form sent this period and answered is Done", () => {
+    expect(
+      model([
+        form({
+          rules: [rule()],
+          lastSentAt: "2026-11-22T09:00:00.000Z",
+          lastDoneAt: "2026-11-22T10:14:00.000Z",
+        }),
+      ]),
+    ).toEqual([
+      {
+        formId: "f-1",
+        title: "Weekly check-in",
+        status: "done",
+        sentAt: null,
+        dueAt: null,
+        reminderAt: null,
+        nextSendAt: null,
+        doneAt: "2026-11-22T10:14:00.000Z",
+      },
+    ]);
+  });
+
+  it("a weekly form not sent yet this period is Not sent yet, even if last period's was answered", () => {
+    // Weekly on Thursday: this period starts Thu 19 Nov 09:00. The last
+    // send (and answer) were the period before.
+    const [row] = model([
+      form({
+        rules: [rule({ weekday: 4 })],
+        lastSentAt: "2026-11-12T09:00:00.000Z",
+        lastDoneAt: "2026-11-12T10:00:00.000Z",
+      }),
+    ]);
+    expect(row).toMatchObject({
+      status: "notSent",
+      nextSendAt: "2026-11-26T09:00:00.000Z",
+    });
+  });
+
+  it("this period's send with no answer, no longer open: Not sent yet", () => {
+    const [row] = model([
+      form({
+        rules: [rule()],
+        lastSentAt: "2026-11-22T09:00:00.000Z",
+        lastDoneAt: "2026-11-15T10:00:00.000Z",
+      }),
+    ]);
+    expect(row!.status).toBe("notSent");
+  });
+
+  it("a daily form answered today is Done", () => {
+    const [row] = model([
+      form({
+        rules: [rule({ trigger: "daily", weekday: null, timeLocal: "08:00" })],
+        lastSentAt: "2026-11-25T08:00:00.000Z",
+        lastDoneAt: "2026-11-25T08:30:00.000Z",
+      }),
+    ]);
+    expect(row).toMatchObject({
+      status: "done",
+      doneAt: "2026-11-25T08:30:00.000Z",
+    });
+  });
+
+  it("a daily form: Done for the current period's answer, Not sent yet once a new period starts", () => {
+    const [row] = model([
+      form({
+        rules: [rule({ trigger: "daily", weekday: null, timeLocal: "18:00" })],
+        lastSentAt: "2026-11-24T18:00:00.000Z",
+        lastDoneAt: "2026-11-24T19:00:00.000Z",
+      }),
+    ]);
+    // This period started Tue 18:00, so yesterday's answer counts as Done.
+    expect(row!.status).toBe("done");
+    const [later] = model([
+      form({
+        rules: [rule({ trigger: "daily", weekday: null, timeLocal: "08:00" })],
+        lastSentAt: "2026-11-24T08:00:00.000Z",
+        lastDoneAt: "2026-11-24T09:00:00.000Z",
+      }),
+    ]);
+    expect(later).toMatchObject({
+      status: "notSent",
+      nextSendAt: "2026-11-26T08:00:00.000Z",
+    });
+  });
+
   it("the client's own day and time and trigger override the rule's", () => {
     const [weekly] = model([
       form({ rules: [rule({ override: { weekday: 5, timeLocal: "07:30" } })] }),

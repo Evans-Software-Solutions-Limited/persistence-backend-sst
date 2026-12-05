@@ -23,9 +23,11 @@ import {
  *    sessions-per-week target (the band's own figure), and the Next workout
  *    in programme order. "4th of 4 sessions", never a weekday.
  *  - Forms: one row per form. A sent form not answered yet is Outstanding
- *    (Overdue once past its due time, while it can still be answered late);
- *    otherwise a weekly or daily rule that sends in the next 7 days is "Not
- *    sent yet"; otherwise a form answered in the last 7 days is Done.
+ *    (Overdue once past its due time, while it can still be answered late).
+ *    Otherwise, for a weekly or daily rule: Done when this period's send
+ *    (since the rule's latest scheduled time) was answered, else "Not sent
+ *    yet" with the next send. Otherwise a form answered in the last 7 days
+ *    is Done.
  *
  * Pure: the handler reads, this decides.
  */
@@ -118,6 +120,20 @@ export function nextSendAt(
   tz: string,
   now: Date,
 ): Date | null {
+  return sendTimes(trigger, rule, tz, now)?.next ?? null;
+}
+
+/**
+ * The period a weekly or daily rule is in: when it last sent (or should
+ * have, at or before `now`) and when it next sends. Null for any other
+ * trigger.
+ */
+export function sendTimes(
+  trigger: string,
+  rule: { weekday: number | null; timeLocal: string | null },
+  tz: string,
+  now: Date,
+): { last: Date; next: Date } | null {
   if (!rule.timeLocal) return null;
   const zone = safeTimeZone(tz);
   const today = localDateIn(now, zone);
@@ -132,9 +148,16 @@ export function nextSendAt(
   } else {
     return null;
   }
-  let at = zonedInstant(date, rule.timeLocal, zone);
-  if (at <= now) at = zonedInstant(addDays(date, step), rule.timeLocal, zone);
-  return at;
+  const at = zonedInstant(date, rule.timeLocal, zone);
+  return at <= now
+    ? {
+        last: at,
+        next: zonedInstant(addDays(date, step), rule.timeLocal, zone),
+      }
+    : {
+        last: zonedInstant(addDays(date, -step), rule.timeLocal, zone),
+        next: at,
+      };
 }
 
 /** This client's rule: the per-client override wins (C10j). */
@@ -201,23 +224,43 @@ function formRow(
       reminderAt: iso(reminderAt),
     };
   }
+  const done = { ...base, status: "done" as const, doneAt: form.lastDoneAt };
   if (form.form.archivedAt === null) {
     const horizon = now.getTime() + EXPECTED_DAYS * DAY_MS;
     let next: Date | null = null;
+    // The current period starts at the latest scheduled send of any rule.
+    let periodStart: Date | null = null;
     for (const rule of form.rules.filter(running)) {
       const r = effectiveRule(rule);
-      const at = nextSendAt(r.trigger, r, tz, now);
-      if (at && at.getTime() <= horizon && (!next || at < next)) next = at;
+      const times = sendTimes(r.trigger, r, tz, now);
+      if (!times) continue;
+      if (!periodStart || times.last > periodStart) periodStart = times.last;
+      if (times.next.getTime() <= horizon && (!next || times.next < next)) {
+        next = times.next;
+      }
     }
-    if (next) return { ...base, status: "notSent", nextSendAt: iso(next) };
+    if (next) {
+      // Inspector Brad, #634: a repeating form answered after this period's
+      // send is Done; "Not sent yet" only when nothing has gone out this
+      // period, or what went out has no answer (and isn't open any more).
+      if (answeredThisPeriod(form, periodStart!)) return done;
+      return { ...base, status: "notSent", nextSendAt: iso(next) };
+    }
   }
   if (
     form.lastDoneAt &&
     Date.parse(form.lastDoneAt) > now.getTime() - EXPECTED_DAYS * DAY_MS
   ) {
-    return { ...base, status: "done", doneAt: form.lastDoneAt };
+    return done;
   }
   return null;
+}
+
+/** The latest send is in the current period and was answered after it. */
+function answeredThisPeriod(form: ClientFormDTO, periodStart: Date): boolean {
+  if (!form.lastSentAt || !form.lastDoneAt) return false;
+  const sent = Date.parse(form.lastSentAt);
+  return sent >= periodStart.getTime() && Date.parse(form.lastDoneAt) >= sent;
 }
 
 const ORDER: Record<ExpectedFormStatus, number> = {
