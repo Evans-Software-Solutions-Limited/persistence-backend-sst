@@ -314,10 +314,10 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
               {p.clientFirst} keeps their history. You lose access to their data
               straight away; your notes stay private to you.
             </p>
-            {/* C3.9a: an outline red button, full width. */}
+            {/* C3.9a: an outline red button, full width (ghost, recoloured). */}
             <button
               type="button"
-              className="btn sm"
+              className="btn sm ghost"
               onClick={p.onAskEnd}
               disabled={offline}
               style={{

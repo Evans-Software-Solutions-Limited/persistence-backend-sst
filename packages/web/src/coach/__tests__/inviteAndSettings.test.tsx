@@ -600,6 +600,7 @@ describe("Client settings (C3.9)", () => {
       name: "End coaching with Sam",
     });
     expect(end.className).not.toContain("dang");
+    expect(end.className).toContain("ghost");
     expect(end.style.background).toBe("transparent");
     expect(end.style.border).toBe("1px solid rgba(248, 113, 113, 0.5)");
     expect(end.style.color).toBe("var(--red)");
