@@ -1,0 +1,21 @@
+/* PER-221 (C10f): "Expected this week" rows on the client Overview. */
+.persistence-coach .exp-week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.persistence-coach .exp-week .ic.s18 {
+  width: 18px;
+  height: 18px;
+}
+.persistence-coach .exp-week .exp-ic {
+  color: var(--violet);
+}
+.persistence-coach .exp-week .exp-pl {
+  flex: none;
+}
+/* Canvas "Not yet" / "Not sent yet": white .06 on ink-2. */
+.persistence-coach .exp-week .exp-pl.idle {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink-2);
+}

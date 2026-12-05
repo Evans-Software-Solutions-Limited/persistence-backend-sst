@@ -624,6 +624,12 @@ export function fakeSectionsApi(
       .mockResolvedValue({ changes: [], asOf: "2026-10-28T12:00:00.000Z" }),
     clientDetail: vi.fn().mockResolvedValue({ goal: null, prs: [], notes: [] }),
     bodyTrend: vi.fn().mockResolvedValue([]),
+    // PER-221: nothing expected, so the section isn't drawn.
+    expectedWeek: vi.fn().mockResolvedValue({
+      workout: null,
+      forms: [],
+      asOf: "2026-10-28T12:00:00.000Z",
+    }),
     ...over,
   };
 }

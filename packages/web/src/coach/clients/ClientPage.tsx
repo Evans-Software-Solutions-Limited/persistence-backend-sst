@@ -44,6 +44,7 @@ import {
   ClientTrainingContainer,
 } from "./sections/ClientSectionsContainers";
 import { AiSummaryContainer } from "./aiSummary/AiSummaryContainer";
+import { ExpectedThisWeekContainer } from "./expected/ExpectedThisWeek";
 import { useAssignFromClient } from "./AssignFromClient";
 import { headerMeta, unreviewedCount } from "./header";
 import { sectionKeys, sectionRetry, useSectionsApi } from "./sections/api";
@@ -163,6 +164,13 @@ function ActiveClientPage({
                 clientId={client.id}
                 clientName={client.name}
                 place="overview"
+              />
+            ),
+            // PER-221: Expected this week (C10f).
+            expectedThisWeek: (
+              <ExpectedThisWeekContainer
+                clientId={client.id}
+                clientName={client.name}
               />
             ),
           }}
