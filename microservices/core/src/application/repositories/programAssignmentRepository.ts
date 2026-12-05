@@ -1067,4 +1067,95 @@ export class ProgramAssignmentRepository {
 
     return { result: "swapped", assignment: updated[0], fromWorkoutId };
   }
+
+  /**
+   * PER-214 (C5e "Rest of Sam's programme"): swap one workout for another on
+   * EVERY open workout of one programme assignment that still uses it. The
+   * coach's Quick edit saves the edited copy as a new workout first, then
+   * points the rest of this client's programme at it, so other clients on the
+   * same programme are untouched and no per-client override table is needed.
+   *
+   * Each row keeps its `programAssignmentId` and sequence/occurrence index
+   * (adherence and Next stay intact) and records its TRUE original in
+   * `swapped_from_workout_id` (only set on the first swap, as in
+   * `swapAssignment`). Started, completed and skipped rows never change.
+   *
+   * Ownership is folded into every query: the programme assignment must be
+   * this client's, assigned by this trainer and still live; the workout rows
+   * must carry this trainer and client. Optional `tx` so the update and the
+   * audit row land in ONE transaction.
+   */
+  async swapProgrammeWorkouts(
+    trainerId: string,
+    clientId: string,
+    programAssignmentId: string,
+    fromWorkoutId: string,
+    toWorkoutId: string,
+    tx?: DbOrTx,
+  ): Promise<
+    | { result: "swapped"; assignmentIds: string[] }
+    | {
+        result:
+          | "not_found"
+          | "invalid_workout"
+          | "same_workout"
+          | "nothing_to_swap";
+      }
+  > {
+    if (fromWorkoutId === toWorkoutId)
+      return { result: "same_workout" as const };
+    const db = tx ?? getDb();
+
+    // The replacement must be the coach's own workout or a public one — the
+    // same readability rule as `swapAssignment`.
+    const readable = await db
+      .select({ id: workouts.id })
+      .from(workouts)
+      .where(
+        and(
+          eq(workouts.id, toWorkoutId),
+          or(
+            eq(workouts.createdBy, trainerId),
+            eq(workouts.visibility, "public"),
+          ),
+        ),
+      )
+      .limit(1);
+    if (!readable[0]) return { result: "invalid_workout" as const };
+
+    const live = await db
+      .select({ id: programAssignments.id })
+      .from(programAssignments)
+      .where(
+        and(
+          eq(programAssignments.id, programAssignmentId),
+          eq(programAssignments.clientId, clientId),
+          eq(programAssignments.assignedBy, trainerId),
+          inArray(programAssignments.status, [...LIVE_ASSIGNMENT_STATUSES]),
+        ),
+      )
+      .limit(1);
+    if (!live[0]) return { result: "not_found" as const };
+
+    const updated = await db
+      .update(workoutAssignments)
+      .set({
+        workoutId: toWorkoutId,
+        // Preserve the TRUE original: only stamp on the first swap.
+        swappedFromWorkoutId: sql`coalesce(${workoutAssignments.swappedFromWorkoutId}, ${workoutAssignments.workoutId})`,
+      })
+      .where(
+        and(
+          eq(workoutAssignments.programAssignmentId, programAssignmentId),
+          eq(workoutAssignments.trainerId, trainerId),
+          eq(workoutAssignments.clientId, clientId),
+          eq(workoutAssignments.workoutId, fromWorkoutId),
+          eq(workoutAssignments.status, "assigned"),
+        ),
+      )
+      .returning({ id: workoutAssignments.id });
+
+    if (updated.length === 0) return { result: "nothing_to_swap" as const };
+    return { result: "swapped", assignmentIds: updated.map((r) => r.id) };
+  }
 }

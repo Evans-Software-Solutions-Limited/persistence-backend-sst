@@ -27,6 +27,8 @@ import { chatRoutes } from "./chat/chatHandlers";
 import { clientSectionsRoutes } from "./coaching/clientSections/clientSectionsHandlers";
 // PER-217 — the coach's practice numbers for the web You place (C9a).
 import { practiceHandler } from "./coaching/practice/practiceHandlers";
+// PER-214 — Quick edit applied to the rest of one client's programme.
+import { trainersClientProgrammeWorkoutSwapHandler } from "./trainers/clients/trainersClientProgrammeWorkoutSwapHandler";
 
 export const coachingRoutes = new Elysia()
   .use(clientProfilesHandler)
@@ -41,4 +43,5 @@ export const coachingRoutes = new Elysia()
   .use(coachResourcesRoutes)
   .use(chatRoutes)
   .use(clientSectionsRoutes)
-  .use(practiceHandler);
+  .use(practiceHandler)
+  .use(trainersClientProgrammeWorkoutSwapHandler);
