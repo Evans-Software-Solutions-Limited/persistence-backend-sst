@@ -1158,7 +1158,7 @@ describe("ProgramAssignmentRepository", () => {
       ).toEqual({ result: "nothing_to_swap", keptDifferent: 2 });
     });
 
-    it("moves only rows on Next's version or the untouched original; counts the rest", async () => {
+    it("moves only rows on Next's current version; counts the rest", async () => {
       const { db, captured } = captureDb(
         [
           OK,
@@ -1200,10 +1200,10 @@ describe("ProgramAssignmentRepository", () => {
       expect(where.sql).toContain(`${COALESCE} = $4`);
       expect(where.sql).toContain('"workout_assignments"."workout_id" <> $5');
       expect(where.sql).toContain('"workout_assignments"."status" = $6');
-      // ...and on the version the copy was built from.
-      expect(where.sql).toContain(
-        '("workout_assignments"."workout_id" = $7 or ("workout_assignments"."workout_id" = $8 and "workout_assignments"."swapped_from_workout_id" is null))',
-      );
+      // ...and only on Next's current version (the one the copy was built
+      // from). Untouched slot originals move only when that is Next's version.
+      expect(where.sql).toContain('"workout_assignments"."workout_id" = $7');
+      expect(where.sql).not.toContain('swapped_from_workout_id" is null');
       expect(where.params).toEqual([
         "pa-1",
         TRAINER,
@@ -1212,7 +1212,6 @@ describe("ProgramAssignmentRepository", () => {
         "w-new",
         "assigned",
         "w-c2",
-        "w-template",
       ]);
       // The count of what's left uses the same slot scope.
       const count = new PgDialect().sqlToQuery(

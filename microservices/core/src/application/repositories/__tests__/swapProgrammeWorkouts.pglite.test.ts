@@ -200,6 +200,50 @@ describe("swapProgrammeWorkouts on a real database (PER-214)", () => {
     });
   });
 
+  it("This session only, then Rest (no Rest before): only Next moves; W rows are kept and counted", async () => {
+    const c2 = await workout();
+    expect(
+      await repo.swapAssignment(COACH, CLIENT, rows.next, c2),
+    ).toMatchObject({ result: "swapped" });
+    // The copy (C3) is built from C2, not from W: the untouched W rows stay.
+    const c3 = await workout();
+    expect(await rest(c3)).toMatchObject({
+      result: "swapped",
+      assignmentIds: [rows.next],
+      fromWorkoutId: c2,
+      slotWorkoutId: W,
+      nextKept: false,
+      keptDifferent: 2,
+    });
+    expect(await on()).toEqual({
+      [rows.next]: c3,
+      [rows.later[0]!]: W,
+      [rows.later[1]!]: W,
+      [rows.otherSlot]: OTHER_SLOT,
+    });
+  });
+
+  it("a Library swap on Next, then Rest: only Next moves; W rows are kept and counted", async () => {
+    expect(
+      await repo.swapAssignment(COACH, CLIENT, rows.next, LIB),
+    ).toMatchObject({ result: "swapped" });
+    const c1 = await workout();
+    expect(await rest(c1)).toMatchObject({
+      result: "swapped",
+      assignmentIds: [rows.next],
+      fromWorkoutId: LIB,
+      slotWorkoutId: W,
+      nextKept: false,
+      keptDifferent: 2,
+    });
+    expect(await on()).toEqual({
+      [rows.next]: c1,
+      [rows.later[0]!]: W,
+      [rows.later[1]!]: W,
+      [rows.otherSlot]: OTHER_SLOT,
+    });
+  });
+
   it("a row the coach swapped onto a Library workout is kept and counted", async () => {
     expect(
       await repo.swapAssignment(COACH, CLIENT, rows.later[1]!, LIB),

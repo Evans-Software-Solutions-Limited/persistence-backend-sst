@@ -1082,11 +1082,12 @@ export class ProgramAssignmentRepository {
    * its `workout_id`): the programme cycle the client's rows were built
    * from, even when the programme's own list has changed since. The copy was
    * built from the workout Next uses now, so only open rows in the slot on
-   * that same version move: rows on Next's workout, and rows still on the
-   * slot's untouched original. Rows on any other version (an earlier "rest"
-   * edit, a "this session only" one-off, a deliberate Library swap) are kept
-   * and counted in `keptDifferent`, for the coach to be told (PER-214
-   * review).
+   * that same version move: rows on Next's current workout (which, when Next
+   * is still on the slot's original, is every untouched row). Rows on any
+   * other version (an earlier "rest" edit, a "this session only" one-off, a
+   * deliberate Library swap, or the original when Next itself has changed)
+   * are kept and counted in `keptDifferent`, for the coach to be told
+   * (PER-214 review).
    *
    * Each row keeps its `programAssignmentId` and sequence/occurrence index
    * (adherence and Next stay intact) and records its TRUE original in
@@ -1176,10 +1177,13 @@ export class ProgramAssignmentRepository {
     if (!anchor) return { result: "not_found" as const };
 
     // The copy was built from the workout Next uses now. Only rows on that
-    // same version move: rows on it, and rows still on the slot's untouched
-    // original. A row on any other version (an earlier "rest" edit, a
-    // one-off, a deliberate swap) is the coach's own choice: it is kept and
-    // counted, never overwritten with a copy of a different version.
+    // same workout move. When Next is on the slot's original, that is every
+    // row still on the original; when Next is on a copy, a one-off or a
+    // Library swap, rows on the original are a DIFFERENT version and stay.
+    // A row on any other version (an earlier "rest" edit, a one-off, a
+    // deliberate swap, or the original under a changed Next) is the coach's
+    // own choice: it is kept and counted, never overwritten with a copy of a
+    // different version.
     const fromWorkoutId = anchor.workoutId;
     const slotWorkoutId = anchor.swappedFromWorkoutId ?? anchor.workoutId;
     if (fromWorkoutId === toWorkoutId)
@@ -1201,18 +1205,7 @@ export class ProgramAssignmentRepository {
         // Preserve the TRUE original: only stamp on the first swap.
         swappedFromWorkoutId: sql`coalesce(${workoutAssignments.swappedFromWorkoutId}, ${workoutAssignments.workoutId})`,
       })
-      .where(
-        and(
-          openInSlot,
-          or(
-            eq(workoutAssignments.workoutId, fromWorkoutId),
-            and(
-              eq(workoutAssignments.workoutId, slotWorkoutId),
-              isNull(workoutAssignments.swappedFromWorkoutId),
-            ),
-          ),
-        ),
-      )
+      .where(and(openInSlot, eq(workoutAssignments.workoutId, fromWorkoutId)))
       .returning({ id: workoutAssignments.id });
 
     // What's left open in the slot is on another version: kept.
