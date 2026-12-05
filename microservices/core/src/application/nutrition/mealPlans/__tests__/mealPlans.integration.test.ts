@@ -954,29 +954,64 @@ describe("plan meals logged this week (PER-219)", () => {
     expect(ended.status).toBe(403);
   });
 
-  it("counts only the plan's current meals after an edit", async () => {
-    const plan = await coachPlan();
-    await assign(plan.id);
-    const lunch = (
-      await http("GET", `/nutrition/meal-plans/${plan.id}`, CLIENT_C)
-    ).json.data.meals[1];
-    await logMeal(plan.id, lunch, new Date(), "e-l");
-    const edited = await http(
-      "PUT",
-      `/trainers/me/meal-plans/${plan.id}`,
-      COACH_A,
-      { ...PLAN_BODY, meals: [PLAN_BODY.meals[0]], expectedRevision: 1 },
-    );
-    expect(edited.status).toBe(200);
+  /** The coach's view of the plan's `mealsThisWeek`. */
+  async function weekCount() {
     const view = await http(
       "GET",
       `/trainers/me/clients/${CLIENT_C}/meal-plans`,
       COACH_A,
     );
-    expect(view.json.data.assignments[0].mealsThisWeek).toEqual({
-      logged: 0,
-      expected: 0,
-    });
+    expect(view.status).toBe(200);
+    return view.json.data.assignments[0].mealsThisWeek;
+  }
+
+  it("keeps the week's count through plan edits, and never reads over 100%", async () => {
+    const plan = await coachPlan();
+    await assign(plan.id);
+    const [breakfast, lunch] = (
+      await http("GET", `/nutrition/meal-plans/${plan.id}`, CLIENT_C)
+    ).json.data.meals;
+    const now = Date.now();
+    await logMeal(plan.id, breakfast, new Date(now - 60_000), "e-b");
+    await logMeal(plan.id, lunch, new Date(now - 60_000), "e-l");
+    expect(await weekCount()).toEqual({ logged: 2, expected: 2 });
+
+    // A plan save re-inserts every meal with a new id, even a rename: the
+    // count doesn't depend on those ids.
+    const put = async (body: object, expectedRevision: number) => {
+      const res = await http(
+        "PUT",
+        `/trainers/me/meal-plans/${plan.id}`,
+        COACH_A,
+        { ...PLAN_BODY, ...body, expectedRevision },
+      );
+      expect(res.status).toBe(200);
+    };
+    await put({ name: "Training day (renamed)" }, 1);
+    expect(await weekCount()).toEqual({ logged: 2, expected: 2 });
+
+    // Swap one lunch item for another food.
+    const [, lunchBody] = PLAN_BODY.meals;
+    await put(
+      {
+        meals: [
+          PLAN_BODY.meals[0],
+          {
+            ...lunchBody,
+            items: [
+              { foodId: RICE, servings: 2 },
+              ...lunchBody!.items.slice(1),
+            ],
+          },
+        ],
+      },
+      2,
+    );
+    expect(await weekCount()).toEqual({ logged: 2, expected: 2 });
+
+    // Cut to one meal after both were logged: capped at 1 of 1, not 2 of 1.
+    await put({ meals: [PLAN_BODY.meals[0]] }, 3);
+    expect(await weekCount()).toEqual({ logged: 1, expected: 1 });
   });
 });
 

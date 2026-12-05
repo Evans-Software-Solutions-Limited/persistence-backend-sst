@@ -261,9 +261,8 @@ export type ClientAssignmentView = AssignmentDTO & {
   loggedThisWeek: number;
   /**
    * PER-219 (K2a "Plan meals logged 19 / 24"): over the last 7 days, the
-   * plan's meals logged (one per meal per UTC day, however many items) out
-   * of the plan's meals on each day the client ate from it. Only the
-   * plan's current meals count, so an edited plan never reads over 100%.
+   * plan's meals logged out of the plan's meals on each day the client ate
+   * from it. See `planMealsThisWeek`.
    */
   mealsThisWeek: PlanMealsThisWeek;
 };
@@ -271,22 +270,31 @@ export type ClientAssignmentView = AssignmentDTO & {
 export type PlanMealsThisWeek = { logged: number; expected: number };
 
 /**
- * PER-219: `mealsThisWeek` from the (UTC day, plan meal) pairs logged in
- * the window. A day counts once any current meal of the plan was logged.
+ * PER-219: `mealsThisWeek` from the distinct (UTC day, meal slot) pairs
+ * logged from the plan in the window. A meal counts once a day however many
+ * items it has.
+ *
+ * Deliberately not keyed by `sourcePlanMealId`: a plan save
+ * (`NutritionPlanRepository.replace`) re-inserts every meal with a new id,
+ * even for a rename, so ids would read 0/0 for a week after any edit. Each
+ * day's count is capped at the plan's current meal count and `expected` is
+ * that count × the days the plan was used, so it never reads over 100%.
  */
 export function planMealsThisWeek(
-  currentMealIds: readonly string[],
-  logged: readonly { day: string; planMealId: string | null }[],
+  currentMealCount: number,
+  logged: readonly { day: string; mealSlot: string }[],
 ): PlanMealsThisWeek {
-  const current = new Set(currentMealIds);
-  const pairs = new Set<string>();
-  const days = new Set<string>();
+  if (currentMealCount === 0) return { logged: 0, expected: 0 };
+  const slotsByDay = new Map<string, Set<string>>();
   for (const l of logged) {
-    if (!l.planMealId || !current.has(l.planMealId)) continue;
-    pairs.add(`${l.day}|${l.planMealId}`);
-    days.add(l.day);
+    const slots = slotsByDay.get(l.day) ?? new Set<string>();
+    slots.add(l.mealSlot);
+    slotsByDay.set(l.day, slots);
   }
-  return { logged: pairs.size, expected: days.size * current.size };
+  let count = 0;
+  for (const slots of slotsByDay.values())
+    count += Math.min(slots.size, currentMealCount);
+  return { logged: count, expected: slotsByDay.size * currentMealCount };
 }
 
 export type Target = {
@@ -354,7 +362,7 @@ export async function listClientAssignments(
       ? await db
           .selectDistinct({
             planId: nutritionEntries.sourcePlanId,
-            planMealId: nutritionEntries.sourcePlanMealId,
+            mealSlot: nutritionEntries.mealSlot,
             day: sql<string>`((${nutritionEntries.loggedAt} at time zone 'UTC')::date)::text`,
           })
           .from(nutritionEntries)
@@ -388,7 +396,7 @@ export async function listClientAssignments(
       usedDays: Number(usageByPlan.get(r.plan.id)?.usedDays ?? 0),
       loggedThisWeek: Number(usageByPlan.get(r.plan.id)?.loggedThisWeek ?? 0),
       mealsThisWeek: planMealsThisWeek(
-        dtoById.get(r.plan.id)!.meals.map((m) => m.id),
+        dtoById.get(r.plan.id)!.meals.length,
         weekMeals.filter((w) => w.planId === r.plan.id),
       ),
     })),

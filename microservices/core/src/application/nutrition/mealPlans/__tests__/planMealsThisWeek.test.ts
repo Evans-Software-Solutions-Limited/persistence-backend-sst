@@ -6,29 +6,33 @@ import { planMealsThisWeek } from "../assignments";
 
 /** PER-219: K2a "Plan meals logged 19 / 24". */
 describe("planMealsThisWeek", () => {
-  const meals = ["m1", "m2", "m3", "m4"];
-
-  it("counts a meal once a day, out of every meal on each day used", () => {
+  it("counts a meal slot once a day, out of every meal on each day used", () => {
     expect(
-      planMealsThisWeek(meals, [
-        { day: "2026-10-27", planMealId: "m1" },
-        { day: "2026-10-27", planMealId: "m1" },
-        { day: "2026-10-27", planMealId: "m2" },
-        { day: "2026-10-26", planMealId: "m4" },
+      planMealsThisWeek(4, [
+        { day: "2026-10-27", mealSlot: "breakfast" },
+        { day: "2026-10-27", mealSlot: "lunch" },
+        { day: "2026-10-26", mealSlot: "dinner" },
       ]),
     ).toEqual({ logged: 3, expected: 8 });
   });
 
-  it("ignores entries with no plan meal or a meal no longer in the plan", () => {
+  it("caps each day at the plan's current meal count (never over 100%)", () => {
+    // The plan was cut to two meals after the client logged four slots.
     expect(
-      planMealsThisWeek(meals, [
-        { day: "2026-10-27", planMealId: null },
-        { day: "2026-10-26", planMealId: "gone" },
+      planMealsThisWeek(2, [
+        { day: "2026-10-27", mealSlot: "breakfast" },
+        { day: "2026-10-27", mealSlot: "lunch" },
+        { day: "2026-10-27", mealSlot: "snack" },
+        { day: "2026-10-27", mealSlot: "dinner" },
+        { day: "2026-10-26", mealSlot: "lunch" },
       ]),
-    ).toEqual({ logged: 0, expected: 0 });
+    ).toEqual({ logged: 3, expected: 4 });
   });
 
-  it("is zero with nothing logged", () => {
-    expect(planMealsThisWeek(meals, [])).toEqual({ logged: 0, expected: 0 });
+  it("is zero with nothing logged, or a plan with no meals", () => {
+    expect(planMealsThisWeek(4, [])).toEqual({ logged: 0, expected: 0 });
+    expect(
+      planMealsThisWeek(0, [{ day: "2026-10-27", mealSlot: "lunch" }]),
+    ).toEqual({ logged: 0, expected: 0 });
   });
 });
