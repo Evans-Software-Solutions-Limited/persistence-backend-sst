@@ -38,6 +38,25 @@ vi.mock("../disableClientHabit", () => ({
 vi.mock("../../../relationships/assertTrainerCanActForClient", () => ({
   assertTrainerCanActForClient: (...a: unknown[]) => assertMock(...a),
 }));
+// PER-212: what the client shares with this coach, and the habits hidden.
+const LEGACY = {
+  workouts: true,
+  food: true,
+  body: true,
+  habits: true,
+  photos: false,
+  sleep: false,
+};
+const sharingMock = vi.hoisted(() => vi.fn());
+const hiddenHabitsMock = vi.hoisted(() => vi.fn());
+vi.mock("@persistence/db/client", () => ({ getDb: () => ({}) }));
+vi.mock("../../../relationships/sharingAreas", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../relationships/sharingAreas")
+  >()),
+  sharingForTrainerClients: sharingMock,
+  unsharedHabitGoalIds: hiddenHabitsMock,
+}));
 vi.mock("../../../relationships/auditClientDataRead", () => ({
   auditClientDataRead: (...a: unknown[]) =>
     auditClientDataReadMock(...(a as [])),
@@ -76,6 +95,8 @@ function req(path: string, method: string, body?: unknown, auth = true) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sharingMock.mockResolvedValue(new Map([["c1", { ...LEGACY }]]));
+  hiddenHabitsMock.mockResolvedValue(new Set());
   configRepoMock.listForUser.mockResolvedValue([]);
   configRepoMock.isHabitCoachLocked.mockResolvedValue(false);
   habitRepoMock.list.mockResolvedValue([]);
@@ -295,6 +316,54 @@ describe("GET /trainers/me/clients/:clientId/habit-completions", () => {
       dataCategory: "habits",
       route: "/trainers/me/clients/:clientId/habit-completions",
     });
+  });
+
+  it("PER-212: 403 not_shared when Habits and steps is off; nothing read or audited", async () => {
+    sharingMock.mockResolvedValue(
+      new Map([["c1", { ...LEGACY, habits: false }]]),
+    );
+    const { trainersMeListClientHabitCompletionsHandler } =
+      await import("../trainersMeListClientHabitCompletionsHandler");
+    const res = await trainersMeListClientHabitCompletionsHandler.handle(
+      req("/trainers/me/clients/c1/habit-completions", "GET"),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      code: "not_shared",
+      area: "habits",
+      message: "Not shared",
+    });
+    expect(sharingMock).toHaveBeenCalledWith(expect.anything(), "trainer-1", [
+      "c1",
+    ]);
+    expect(habitRepoMock.list).not.toHaveBeenCalled();
+    expect(auditClientDataReadMock).not.toHaveBeenCalled();
+  });
+
+  it("PER-212: leaves out completions of habits that need an unshared area", async () => {
+    const sharing = { ...LEGACY, workouts: false };
+    sharingMock.mockResolvedValue(new Map([["c1", sharing]]));
+    hiddenHabitsMock.mockResolvedValue(new Set(["goal-gym"]));
+    habitRepoMock.list.mockResolvedValue([
+      { id: "hc1", goalId: "goal-water" },
+      { id: "hc2", goalId: "goal-gym" },
+      { id: "hc3", goalId: null },
+    ] as any);
+    const { trainersMeListClientHabitCompletionsHandler } =
+      await import("../trainersMeListClientHabitCompletionsHandler");
+    const res = await trainersMeListClientHabitCompletionsHandler.handle(
+      req("/trainers/me/clients/c1/habit-completions", "GET"),
+    );
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as any).data.map((c: any) => c.id)).toEqual([
+      "hc1",
+      "hc3",
+    ]);
+    expect(hiddenHabitsMock).toHaveBeenCalledWith(
+      expect.anything(),
+      "c1",
+      sharing,
+    );
   });
 
   it("still returns 200 if the read-audit write throws", async () => {

@@ -1,5 +1,6 @@
 import { Type } from "@sinclair/typebox";
 import { schemaResolver, trimmed } from "@/shared/form";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 
 /**
  * The athlete's invite flow as react-hook-forms (PER-147): entering a code
@@ -24,15 +25,42 @@ export const inviteCodeResolver = schemaResolver<InviteCodeValues>(
   { prepare: trimmed },
 );
 
+/** PER-212: the six area rows, each a plain tick. */
+export const sharingAreasSchema = Type.Object({
+  workouts: Type.Boolean(),
+  food: Type.Boolean(),
+  body: Type.Boolean(),
+  habits: Type.Boolean(),
+  photos: Type.Boolean(),
+  sleep: Type.Boolean(),
+});
+
+/**
+ * C11j: the per-area rows (PER-212) and the explicit "I agree" tick, which
+ * stays alongside them and is never pre-ticked (UK GDPR Art 9(2)(a); brief
+ * rule 3). Accept needs the tick; any mix of areas, even none, is allowed.
+ */
 export interface InviteConsentValues {
   agreed: boolean;
+  areas: SharingAreas;
 }
 
 export const inviteConsentSchema = Type.Object({
   agreed: Type.Literal(true, {
     errorMessage: "Please confirm you agree to share your data.",
   }),
+  areas: sharingAreasSchema,
 });
 
 export const inviteConsentResolver =
   schemaResolver<InviteConsentValues>(inviteConsentSchema);
+
+/** PER-212: the Coach tab's "<coach> can see" rows, saved together. */
+export interface CoachSharingValues {
+  areas: SharingAreas;
+}
+
+export const coachSharingSchema = Type.Object({ areas: sharingAreasSchema });
+
+export const coachSharingResolver =
+  schemaResolver<CoachSharingValues>(coachSharingSchema);

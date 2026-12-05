@@ -15,6 +15,7 @@ import {
   type TrainerInvitation,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { clientsSharing } from "../relationships/sharingAreas";
 import type { Db } from "@persistence/db/client";
 import { liveSubscriptionFilter } from "./subscriptionRepository";
 import { currentWeek } from "../programs/scheduling";
@@ -1030,7 +1031,17 @@ export class TrainerRepository {
       this.getActiveClients(trainerId),
     ]);
 
-    const clientIds = activeClients.map((c) => c.clientId);
+    // PER-212: workout numbers (adherence, records, recent activity) count
+    // only the clients sharing Workouts and records with this coach.
+    const clientIds = await clientsSharing(
+      getDb(),
+      trainerId,
+      activeClients.map((c) => c.clientId),
+      "workouts",
+    );
+    const sharingClients = activeClients.filter((c) =>
+      clientIds.includes(c.clientId),
+    );
 
     // Adherence: this 28d window and the previous 28d window.
     const win1End = now;
@@ -1060,7 +1071,7 @@ export class TrainerRepository {
       this.getAdherenceRows(trainerId, clientIds, win0Start, win0End, now),
       this.getClientPRsThisMonth(clientIds, monthStart),
       this.getProgramStats(trainerId, clientIds),
-      this.getRecentActivity(trainerId, activeClients, now),
+      this.getRecentActivity(trainerId, sharingClients, now),
     ]);
 
     const activeCount = activeClients.length;

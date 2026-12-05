@@ -2,6 +2,7 @@ import Elysia, { t } from "elysia";
 import { HomeReadService } from "../../repositories/homeReadService";
 import { parseBodyTrendWindow } from "../../progress/getBodyTrendHandler";
 import { assertTrainerCanActForClient } from "../../relationships/assertTrainerCanActForClient";
+import { areaShared, notSharedBody } from "../../relationships/sharingAreas";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
 import {
   getAuthUser,
@@ -43,6 +44,11 @@ export const trainersClientBodyTrendHandler = new Elysia()
       if (!verdict.allowed) {
         ctx.set.status = verdict.status;
         return verdict.body;
+      }
+      // PER-212: Weight and body not shared → "Not shared".
+      if (!(await areaShared(trainerId, clientId, "body"))) {
+        ctx.set.status = 403;
+        return notSharedBody("body");
       }
 
       await auditClientDataRead({

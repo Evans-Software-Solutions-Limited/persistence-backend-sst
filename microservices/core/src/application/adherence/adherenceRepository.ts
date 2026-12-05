@@ -10,6 +10,7 @@ import {
 import { getDb } from "@persistence/db/client";
 import { settingsDto } from "../coaching/clientSettings";
 import type { CoachScope } from "../relationships/resolveCoachScope";
+import { sharingForRelationships } from "../relationships/sharingAreas";
 import {
   localDateIn,
   safeTimeZone,
@@ -188,14 +189,34 @@ export class AdherenceRepository {
   /**
    * Inputs for many subjects, keyed by relationship id. Only the areas some
    * subject tracks are read, each in one query over all their clients.
+   *
+   * PER-212: an area the client doesn't share with this coach is read as
+   * untracked (Training needs Workouts and records, Calories needs Food and
+   * calories), so it is never loaded and every consumer (roster, detail,
+   * overview, Today, the training-behind alert, the AI summary) leaves it out.
    */
   async loadMany(
-    subjects: AdherenceSubject[],
+    tracked: AdherenceSubject[],
     window: AdherenceWindow,
     now: Date = new Date(),
   ): Promise<Map<string, AdherenceInput>> {
     const out = new Map<string, AdherenceInput>();
-    if (subjects.length === 0) return out;
+    if (tracked.length === 0) return out;
+    const sharing = await sharingForRelationships(
+      getDb(),
+      tracked.map((s) => s.relationshipId),
+    );
+    const subjects = tracked.map((s) => {
+      const areas = sharing.get(s.relationshipId)!;
+      return {
+        ...s,
+        settings: {
+          ...s.settings,
+          trackTraining: s.settings.trackTraining && areas.workouts,
+          trackCalories: s.settings.trackCalories && areas.food,
+        },
+      };
+    });
     const windowDays = WINDOW_DAYS[window];
     const since = lowerBound(now, windowDays);
 

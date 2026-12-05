@@ -159,6 +159,7 @@ const dialect = new PgDialect();
 const BASE_TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   // PER-123: offboarding cancels this relationship's future bookings, and
   // the scheduler's session reminders read these.
   schema.coachSessions,
@@ -3005,12 +3006,19 @@ describe("PER-201 coach emails and the C6b events", () => {
 
   it("photos added reach only coaches the client shares photos with", async () => {
     await choose({ progress_photos_added: "push" });
-    await db.insert(schema.dataSharingConsents).values({
+    // PER-212: sharing photos is the Progress photos area on the
+    // relationship (what the photo prompt and the invite rows write).
+    await db.insert(schema.coachDataSharingAreas).values({
+      relationshipId: await relationshipId(COACH_A, ATHLETE_C),
       trainerId: COACH_A,
       clientId: ATHLETE_C,
-      action: "grant",
-      consentVersion: "photos-v1",
-      source: "photo_sharing_prompt",
+      workouts: true,
+      food: true,
+      body: true,
+      habits: true,
+      photos: true,
+      sleep: false,
+      source: "client_update",
     });
     const setId = randomUUID();
     await safeRecordPhotosAdded(ATHLETE_C, setId, 3);
@@ -3595,5 +3603,56 @@ describe("PER-201: retries never double-send, and sends stay spaced", () => {
     expect(sentAt).toHaveLength(2);
     expect(sentAt[1]! - sentAt[0]!).toBeGreaterThanOrEqual(EMAIL_SEND_GAP_MS);
     expect(waits).toEqual([EMAIL_SEND_GAP_MS - 100]);
+  });
+});
+
+// ─── PER-212 per-area sharing ────────────────────────────────────────────────
+
+describe("PER-212: events follow what the client shares with each coach", () => {
+  const shareWith = async (
+    trainerId: string,
+    clientId: string,
+    over: Partial<Record<"workouts" | "photos" | "habits", boolean>>,
+  ) =>
+    db.insert(schema.coachDataSharingAreas).values({
+      relationshipId: await relationshipId(trainerId, clientId),
+      trainerId,
+      clientId,
+      workouts: true,
+      food: true,
+      body: true,
+      habits: true,
+      photos: false,
+      sleep: false,
+      ...over,
+      source: "client_update",
+    });
+
+  it("a finished workout reaches only the coaches the client shares workouts with", async () => {
+    await shareWith(COACH_A, ATHLETE_C, { workouts: false });
+    const session = await completedSession(ATHLETE_C, { rating: 4 });
+    await safeRecordWorkoutCompleted(ATHLETE_C, session);
+    expect(await eventsOf(COACH_A)).toHaveLength(0);
+    expect(await eventsOf(COACH_B)).toHaveLength(1);
+  });
+
+  it("an event written before the area was switched off leaves the feed; others stay", async () => {
+    await seedFeed();
+    await shareWith(COACH_A, ATHLETE_C, { workouts: false });
+    const all = await http("GET", "/trainers/me/notifications", COACH_A);
+    expect(all.json.data.map((e: Json) => e.kind)).toEqual([
+      "record_hit",
+      "form_missed",
+      "form_completed",
+    ]);
+    // Switched back on, it shows again (nothing was deleted).
+    await db
+      .update(schema.coachDataSharingAreas)
+      .set({ workouts: true })
+      .where(eq(schema.coachDataSharingAreas.clientId, ATHLETE_C));
+    const again = await http("GET", "/trainers/me/notifications", COACH_A);
+    expect(again.json.data.map((e: Json) => e.kind)).toContain(
+      "workout_completed",
+    );
   });
 });

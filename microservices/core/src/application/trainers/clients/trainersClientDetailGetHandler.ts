@@ -12,6 +12,8 @@ import {
 } from "../../adherence/coachAdherence";
 import { adherenceByArea } from "../../adherence/computeAdherence";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
+import { maskClientDetail } from "../../repositories/clientDetail";
+import { habitCategoryShared } from "../../relationships/sharingAreas";
 
 /**
  * GET /trainers/me/clients/:clientId — the Client Detail read aggregate for the
@@ -42,6 +44,12 @@ import { auditClientDataRead } from "../../relationships/auditClientDataRead";
  * `assertTrainerCanActForClient` verdict first, so every 403 is unchanged) and
  * `data` gains `adherenceByArea` and `last7Days` from the one shared
  * calculation. The legacy `adherence` and `calorieHit` modules are unchanged.
+ *
+ * PER-212: `data.sharing` is what the client lets this coach see, per area,
+ * and every module for an area that is off is emptied (`maskClientDetail`),
+ * so the coach screens can show "Not shared". `adherenceByArea` and
+ * `last7Days` already leave an unshared area out (the adherence read treats
+ * it as untracked).
  */
 export const trainersClientDetailGetHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -71,10 +79,14 @@ export const trainersClientDetailGetHandler = new Elysia()
         new ClientDetailRepository().getClientDetail(trainerId, clientId),
         clientAdherenceReport(verdict.scope, "7d"),
       ]);
+      const sharing = verdict.scope.sharing;
       const data = {
-        ...detail,
+        ...maskClientDetail(detail, sharing, (category) =>
+          habitCategoryShared(category, sharing),
+        ),
         adherenceByArea: adherenceByArea(report),
         last7Days: last7Days(report),
+        sharing,
       };
       return { data };
     },

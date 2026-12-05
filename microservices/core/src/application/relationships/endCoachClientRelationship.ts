@@ -10,6 +10,7 @@ import { getDb } from "@persistence/db/client";
 import { auditTrainerAction } from "./auditTrainerAction";
 import { cancelBookingsForRelationship } from "../coaching/sessions/sessionRepository";
 import { recordDataSharingConsent } from "./recordDataSharingConsent";
+import { clearSharingAreas } from "./sharingAreas";
 import { CONSENT_VERSION } from "./consent";
 import { closeFormsOnEnd } from "../coaching/forms/generators";
 import { removePlanAssignmentsForRelationship } from "../repositories/nutritionPlanRepository";
@@ -247,6 +248,9 @@ export async function endCoachClientRelationship({
       source: initiatedBy === "client" ? "leave_coach" : "coach_removed",
       tx,
     });
+    // PER-212: the per-area choice ends with the coaching; a re-invite asks
+    // again.
+    await clearSharingAreas(tx, row.id);
 
     // 4b — Design I (PER-123): this relationship's bookings on sessions that
     // haven't started are cancelled. The sessions stay on the coach's

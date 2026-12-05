@@ -1,0 +1,310 @@
+import { t } from "elysia";
+import {
+  and,
+  eq,
+  exists,
+  inArray,
+  notExists,
+  sql,
+  type AnyColumn,
+  type SQL,
+} from "drizzle-orm";
+import {
+  coachDataSharingAreas,
+  habitConfigs,
+  ptClientRelationships,
+  type CoachSharingSource,
+} from "@persistence/db";
+import { getDb } from "@persistence/db/client";
+import type { DbOrTx } from "../repositories/personalRecordsRepository";
+
+/**
+ * PER-212 (canvas C11j): what an athlete lets ONE coach see, per area.
+ *
+ * The athlete ticks the areas on the invite (accept, code redeem, personal
+ * code) and changes them later from their Coach tab. Every coach read of the
+ * athlete's own data checks the area it reads:
+ *
+ *  - `workouts` — Workouts and records: sessions, training review and week,
+ *    volume, records, Training x/y, workout and record alerts.
+ *  - `food` — Food and calories: calorie hit, Calories x/y, plan meals logged.
+ *  - `body` — Weight and body: measurements, body trend, goal weights.
+ *  - `habits` — Habits and steps: goals, habits and steps.
+ *  - `photos` — Progress photos (replaces the PER-121 prompt for new invites).
+ *  - `sleep` — Sleep and heart data. No coach read of sleep or heart data
+ *    exists yet (PER-212 PR B); the sleep habit is the only sleep value a
+ *    coach sees today, and it follows this area.
+ *
+ * An area that is off reads as "Not shared": single-area routes answer 403
+ * `not_shared`, aggregates and rollups leave the area out and carry the
+ * `sharing` map so the coach screens can say so. Training and Calories stay
+ * separate, never blended (Brad's rule, 3 Dec).
+ *
+ * A relationship with no row (one accepted by an app build without the area
+ * rows, before it was written) reads as `LEGACY_SHARING_AREAS`: the areas the
+ * single consent copy named (spec 28), with photos and sleep off.
+ */
+
+export const SHARING_AREAS = [
+  "workouts",
+  "food",
+  "body",
+  "habits",
+  "photos",
+  "sleep",
+] as const;
+export type SharingArea = (typeof SHARING_AREAS)[number];
+export type SharingAreas = Record<SharingArea, boolean>;
+
+export const LEGACY_SHARING_AREAS: Readonly<SharingAreas> = Object.freeze({
+  workouts: true,
+  food: true,
+  body: true,
+  habits: true,
+  photos: false,
+  sleep: false,
+});
+
+/** The request body shape for a full choice: every area, explicitly. */
+export const sharingAreasBody = t.Object({
+  workouts: t.Boolean(),
+  food: t.Boolean(),
+  body: t.Boolean(),
+  habits: t.Boolean(),
+  photos: t.Boolean(),
+  sleep: t.Boolean(),
+});
+
+/** Copies only the six areas, in order (drops anything else on the object). */
+export function pickAreas(input: SharingAreas): SharingAreas {
+  return {
+    workouts: input.workouts,
+    food: input.food,
+    body: input.body,
+    habits: input.habits,
+    photos: input.photos,
+    sleep: input.sleep,
+  };
+}
+
+/** The `not_shared` 403 body a single-area coach route answers. */
+export function notSharedBody(area: SharingArea): {
+  code: "not_shared";
+  area: SharingArea;
+  message: string;
+} {
+  return { code: "not_shared", area, message: "Not shared" };
+}
+
+const areaColumns = {
+  relationshipId: coachDataSharingAreas.relationshipId,
+  workouts: coachDataSharingAreas.workouts,
+  food: coachDataSharingAreas.food,
+  body: coachDataSharingAreas.body,
+  habits: coachDataSharingAreas.habits,
+  photos: coachDataSharingAreas.photos,
+  sleep: coachDataSharingAreas.sleep,
+};
+
+/** Each relationship's areas; a relationship with no row reads as legacy. */
+export async function sharingForRelationships(
+  db: DbOrTx,
+  relationshipIds: readonly string[],
+): Promise<Map<string, SharingAreas>> {
+  const out = new Map<string, SharingAreas>();
+  const ids = [...new Set(relationshipIds)];
+  if (ids.length === 0) return out;
+  const rows = await db
+    .select(areaColumns)
+    .from(coachDataSharingAreas)
+    .where(inArray(coachDataSharingAreas.relationshipId, ids));
+  for (const r of rows) out.set(r.relationshipId, pickAreas(r));
+  for (const id of ids) {
+    if (!out.has(id)) out.set(id, { ...LEGACY_SHARING_AREAS });
+  }
+  return out;
+}
+
+export async function sharingForRelationship(
+  db: DbOrTx,
+  relationshipId: string,
+): Promise<SharingAreas> {
+  return (await sharingForRelationships(db, [relationshipId])).get(
+    relationshipId,
+  )!;
+}
+
+/**
+ * The areas each of these clients shares with this coach, on their ACTIVE
+ * relationship, keyed by client id. A client without an active relationship
+ * with this coach is absent.
+ */
+export async function sharingForTrainerClients(
+  db: DbOrTx,
+  trainerId: string,
+  clientIds: readonly string[],
+): Promise<Map<string, SharingAreas>> {
+  const out = new Map<string, SharingAreas>();
+  if (clientIds.length === 0) return out;
+  const rels = await db
+    .select({
+      relationshipId: ptClientRelationships.id,
+      clientId: ptClientRelationships.clientId,
+    })
+    .from(ptClientRelationships)
+    .where(
+      and(
+        eq(ptClientRelationships.trainerId, trainerId),
+        eq(ptClientRelationships.status, "active"),
+        inArray(ptClientRelationships.clientId, [...new Set(clientIds)]),
+      ),
+    );
+  const byRel = await sharingForRelationships(
+    db,
+    rels.map((r) => r.relationshipId),
+  );
+  for (const r of rels) out.set(r.clientId, byRel.get(r.relationshipId)!);
+  return out;
+}
+
+/** These clients, narrowed to the ones sharing `area` with this coach. */
+export async function clientsSharing(
+  db: DbOrTx,
+  trainerId: string,
+  clientIds: readonly string[],
+  area: SharingArea,
+): Promise<string[]> {
+  const sharing = await sharingForTrainerClients(db, trainerId, clientIds);
+  return clientIds.filter((id) => sharing.get(id)?.[area] === true);
+}
+
+/**
+ * Writes the relationship's current choice (insert or replace). Call inside
+ * the same transaction as the consent stamp and log row it belongs to.
+ */
+export async function writeSharingAreas(
+  db: DbOrTx,
+  input: {
+    relationshipId: string;
+    trainerId: string;
+    clientId: string;
+    areas: SharingAreas;
+    source: CoachSharingSource;
+    now?: Date;
+  },
+): Promise<void> {
+  const now = input.now ?? new Date();
+  const areas = pickAreas(input.areas);
+  await db
+    .insert(coachDataSharingAreas)
+    .values({
+      relationshipId: input.relationshipId,
+      trainerId: input.trainerId,
+      clientId: input.clientId,
+      ...areas,
+      source: input.source,
+      createdAt: now,
+      updatedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: coachDataSharingAreas.relationshipId,
+      set: { ...areas, source: input.source, updatedAt: now },
+    });
+}
+
+/** Ending coaching forgets the choice; a new cycle chooses again. */
+export async function clearSharingAreas(
+  db: DbOrTx,
+  relationshipId: string,
+): Promise<void> {
+  await db
+    .delete(coachDataSharingAreas)
+    .where(eq(coachDataSharingAreas.relationshipId, relationshipId));
+}
+
+/**
+ * The areas an invite accept records: the athlete's choice, or (from an app
+ * build that sends none) the legacy set. AI coaches never get photos.
+ */
+export function inviteAreas(
+  chosen: SharingAreas | undefined,
+  isAiTrainer = false,
+): { areas: SharingAreas; source: CoachSharingSource } {
+  const areas = chosen ? pickAreas(chosen) : { ...LEGACY_SHARING_AREAS };
+  if (isAiTrainer) areas.photos = false;
+  return { areas, source: chosen ? "invite" : "legacy" };
+}
+
+/**
+ * For a single-area coach route: is `area` shared on this coach's active
+ * relationship with this client? Call after the role/relationship gate.
+ */
+export async function areaShared(
+  trainerId: string,
+  clientId: string,
+  area: SharingArea,
+): Promise<boolean> {
+  const sharing = await sharingForTrainerClients(getDb(), trainerId, [
+    clientId,
+  ]);
+  return sharing.get(clientId)?.[area] === true;
+}
+
+/**
+ * Habit categories and the areas each needs: every habit needs Habits and
+ * steps; the gym habit counts workouts, the calories habit reads food logs and
+ * the sleep habit reads sleep.
+ */
+export const HABIT_CATEGORY_AREAS: Record<string, readonly SharingArea[]> = {
+  water: ["habits"],
+  steps: ["habits"],
+  gym: ["habits", "workouts"],
+  calories: ["habits", "food"],
+  sleep: ["habits", "sleep"],
+};
+
+export function habitCategoryShared(
+  category: string | null,
+  sharing: SharingAreas,
+): boolean {
+  const needs = (category && HABIT_CATEGORY_AREAS[category]) || ["habits"];
+  return needs.every((a) => sharing[a]);
+}
+
+/**
+ * The client's habits (goal ids) this coach must not see: every habit when
+ * Habits and steps is off, else the ones whose category needs another area
+ * that is off (gym → workouts, calories → food, sleep → sleep).
+ */
+export async function unsharedHabitGoalIds(
+  db: DbOrTx,
+  clientId: string,
+  sharing: SharingAreas,
+): Promise<Set<string>> {
+  const configs = await db
+    .select({ goalId: habitConfigs.goalId, category: habitConfigs.category })
+    .from(habitConfigs)
+    .where(eq(habitConfigs.userId, clientId));
+  return new Set(
+    configs
+      .filter((c) => !habitCategoryShared(c.category, sharing))
+      .map((c) => c.goalId),
+  );
+}
+
+/**
+ * For set-based reads: true where the relationship in `relationshipId` shares
+ * `area`. A relationship with no row reads as `LEGACY_SHARING_AREAS`, as in
+ * `sharingForRelationships`.
+ */
+export function sharesArea(relationshipId: AnyColumn, area: SharingArea): SQL {
+  const a = coachDataSharingAreas;
+  const legacy = LEGACY_SHARING_AREAS[area];
+  const rows = getDb()
+    .select({ one: sql`1` })
+    .from(a)
+    .where(and(eq(a.relationshipId, relationshipId), eq(a[area], !legacy)));
+  // Legacy-on areas: shared unless a row says off. Legacy-off: only a row
+  // saying on shares them.
+  return legacy ? notExists(rows) : exists(rows);
+}

@@ -82,6 +82,7 @@ const dialect = new PgDialect();
 const BASE_TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   schema.coachClientSettings,
   schema.notifications,
   schema.trainerActionsAudit,
@@ -845,7 +846,38 @@ describe("live edit (Design D test 2)", () => {
       loggedThisWeek: 3,
       updatedSinceSeen: false,
     });
+    expect(coachView.json.data.foodShared).toBe(true);
     expect(await countPlanEntries(CLIENT_C, plan.id, new Date(0))).toBe(3);
+
+    // PER-212: with Food and calories not shared, the plan stays listed but
+    // the client's food log (plan meals logged) is not read.
+    const [rel] = await db
+      .select()
+      .from(schema.ptClientRelationships)
+      .where(eq(schema.ptClientRelationships.clientId, CLIENT_C));
+    await db.insert(schema.coachDataSharingAreas).values({
+      relationshipId: rel!.id,
+      trainerId: rel!.trainerId,
+      clientId: CLIENT_C,
+      workouts: true,
+      food: false,
+      body: true,
+      habits: true,
+      photos: false,
+      sleep: false,
+      source: "client_update",
+    });
+    const unshared = await http(
+      "GET",
+      `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+      COACH_A,
+    );
+    expect(unshared.json.data.foodShared).toBe(false);
+    expect(unshared.json.data.assignments[0]).toMatchObject({
+      status: "added",
+      usedDays: 0,
+      loggedThisWeek: 0,
+    });
   });
 
   it("lets the client dismiss, and the coach re-send a dismissed plan", async () => {

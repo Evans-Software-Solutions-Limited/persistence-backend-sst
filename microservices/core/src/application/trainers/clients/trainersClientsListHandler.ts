@@ -1,4 +1,9 @@
 import Elysia from "elysia";
+import { getDb } from "@persistence/db/client";
+import {
+  sharingForTrainerClients,
+  type SharingAreas,
+} from "../../relationships/sharingAreas";
 import { TrainerService } from "../../repositories/trainerService";
 import { ClientProfileRepository } from "../../coaching/clientProfileRepository";
 import { rosterAdherenceByArea } from "../../adherence/coachAdherence";
@@ -72,8 +77,18 @@ export const trainersClientsListHandler = new Elysia()
         rosterDelivery(userId, current),
         ctx.TrainerRepository.getTrainerClientLimit(userId),
       ]);
+    // PER-212: what each active client shares with this coach. With
+    // Workouts and records off, the row's workout-based numbers (28-day
+    // adherence, band, last seen, NEW PR / MISSED / IDLE flags) are emptied;
+    // `adherenceByArea` already leaves an unshared area out.
+    const sharing = await sharingForTrainerClients(
+      getDb(),
+      userId,
+      active.map((c) => c.id),
+    );
     const data = roster.map((c) => ({
-      ...c,
+      ...maskRosterRow(c, sharing.get(c.id)),
+      sharing: sharing.get(c.id) ?? null,
       adherenceByArea: byArea.get(c.id) ?? null,
       checkIn: checkIns.get(c.id) ?? null,
       programmes: programmes.get(c.id) ?? [],
@@ -84,3 +99,16 @@ export const trainersClientsListHandler = new Elysia()
     );
     return { data, invited, seatLimit };
   });
+
+/** A roster row with Workouts and records not shared (PER-212). */
+export function maskRosterRow<
+  T extends {
+    adherence: number | null;
+    band: unknown;
+    lastSeenAt: string | null;
+    flags: unknown[];
+  },
+>(row: T, sharing: SharingAreas | undefined): T {
+  if (!sharing || sharing.workouts) return row;
+  return { ...row, adherence: null, band: null, lastSeenAt: null, flags: [] };
+}

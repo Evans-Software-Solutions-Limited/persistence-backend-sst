@@ -9,6 +9,7 @@ import {
   daysAgo,
 } from "../../repositories/trainerRepository";
 import { getDb } from "@persistence/db/client";
+import { clientsSharing } from "../../relationships/sharingAreas";
 import { countActiveTrainerClients } from "../../entitlement/assertEntitlement";
 import { TrainingReadRepository } from "../../training/trainingReadRepository";
 import { recapWindows } from "../../training/trainingReadModels";
@@ -72,8 +73,14 @@ export const practiceHandler = new Elysia()
       countActiveTrainerClients(getDb(), trainerId),
       repo.setupSignals(trainerId),
     ]);
+    // PER-212: records only from clients sharing Workouts and records.
     const recordNames = await repo.recordNames(
-      active.map((c) => c.clientId),
+      await clientsSharing(
+        getDb(),
+        trainerId,
+        active.map((c) => c.clientId),
+        "workouts",
+      ),
       timezone,
       window.current,
     );

@@ -61,6 +61,7 @@ const dialect = new PgDialect();
 const TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   schema.coachClientSettings,
   schema.coachFormRequests,
   schema.coachFormResponses,

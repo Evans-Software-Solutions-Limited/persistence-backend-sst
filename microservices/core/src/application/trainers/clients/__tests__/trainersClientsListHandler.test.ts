@@ -118,9 +118,26 @@ vi.mock("../rosterExtras", () => ({
   ) => rosterDelivery(trainerId, clients),
 }));
 
+// PER-212: what each active client shares with this coach.
+const LEGACY = {
+  workouts: true,
+  food: true,
+  body: true,
+  habits: true,
+  photos: false,
+  sleep: false,
+};
+const sharingMock = vi.hoisted(() => vi.fn());
+vi.mock("@persistence/db/client", () => ({ getDb: () => ({}) }));
+vi.mock("../../../relationships/sharingAreas", async (original) => ({
+  ...(await original<object>()),
+  sharingForTrainerClients: sharingMock,
+}));
+
 describe("trainersClientsListHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sharingMock.mockResolvedValue(new Map([["c1", { ...LEGACY }]]));
     mocks.isTrainer.mockResolvedValue(true);
     mocks.getTrainerClientLimit.mockResolvedValue(20);
     mocks.getClients.mockResolvedValue([
@@ -203,8 +220,14 @@ describe("trainersClientsListHandler", () => {
         { name: "Mobility", week: 2, weeks: 4, endDate: null },
       ],
       delivery: "in_person",
+      sharing: LEGACY,
     });
     expect(body.data[1].adherenceByArea).toBeNull();
+    // PER-212: sharing is read for active clients only; pending → null.
+    expect(body.data[1].sharing).toBeNull();
+    expect(sharingMock).toHaveBeenCalledWith(expect.anything(), "trainer-id", [
+      "c1",
+    ]);
     // PER-188: check-ins are asked for active clients on their current
     // relationship only; a pending client gets null.
     expect(body.data[1].checkIn).toBeNull();
@@ -241,5 +264,29 @@ describe("trainersClientsListHandler", () => {
     );
     const body = (await res.json()) as any;
     expect(body.seatLimit).toBeNull();
+  });
+
+  it("PER-212: a client not sharing Workouts and records has the workout numbers emptied", async () => {
+    sharingMock.mockResolvedValue(
+      new Map([["c1", { ...LEGACY, workouts: false }]]),
+    );
+    const { trainersClientsListHandler } =
+      await import("../trainersClientsListHandler");
+    const res = await trainersClientsListHandler.handle(
+      new Request("http://localhost/trainers/me/clients", {
+        headers: { authorization: "Bearer token" },
+      }),
+    );
+    const body = (await res.json()) as any;
+    expect(body.data[0]).toMatchObject({
+      id: "c1",
+      adherence: null,
+      band: null,
+      lastSeenAt: null,
+      flags: [],
+      sharing: { ...LEGACY, workouts: false },
+    });
+    // The pending client is untouched.
+    expect(body.data[1]).toMatchObject({ id: "c2", sharing: null });
   });
 });

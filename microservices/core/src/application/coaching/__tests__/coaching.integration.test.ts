@@ -145,6 +145,8 @@ const WITH_ADHERENCE = ROSTER.map((c) => ({
   // PER-202 / PER-226: programme lines and delivery, likewise empty here.
   programmes: [],
   delivery: null,
+  // PER-212: per-area sharing (null: not an active relationship here).
+  sharing: null,
 }));
 
 const MIGRATIONS = "../../../../../../supabase/migrations/";
@@ -159,6 +161,7 @@ const dialect = new PgDialect();
 const BASE_TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   // PER-123: offboarding also cancels this relationship's future bookings.
   schema.coachSessions,
   schema.coachSessionAttendees,
@@ -2320,5 +2323,117 @@ describe(MIGRATION, () => {
     await m.exec(mig);
     expect((await snapshot()).settings).toHaveLength(2);
     await m.close();
+  });
+});
+
+// ─── PER-212 per-area sharing on accept ──────────────────────────────────────
+
+describe("PER-212: the athlete's per-area choice on accept", () => {
+  const CHOSEN = {
+    workouts: true,
+    food: false,
+    body: false,
+    habits: true,
+    photos: true,
+    sleep: true,
+  };
+  const areasOf = async (trainerId: string, clientId: string) =>
+    (
+      await db
+        .select()
+        .from(schema.coachDataSharingAreas)
+        .where(
+          and(
+            eq(schema.coachDataSharingAreas.trainerId, trainerId),
+            eq(schema.coachDataSharingAreas.clientId, clientId),
+          ),
+        )
+    )[0];
+
+  it("a personal code stores the ticked areas, logs them, and /users/me/coaching returns them", async () => {
+    const { code } = await readyCode();
+    const res = await http("POST", "/trainers/accept-invite-code", ATHLETE_E, {
+      code,
+      consent: true,
+      consentVersion: "v1-2026-07",
+      areas: CHOSEN,
+    });
+    expect(res.status).toBe(201);
+    const rel = (await relationship(COACH_A, ATHLETE_E))!;
+    expect(await areasOf(COACH_A, ATHLETE_E)).toMatchObject({
+      relationshipId: rel.id,
+      ...CHOSEN,
+      source: "invite",
+    });
+    const [log] = await db
+      .select()
+      .from(schema.dataSharingConsents)
+      .where(eq(schema.dataSharingConsents.clientId, ATHLETE_E));
+    expect(log!.areas).toEqual(CHOSEN);
+
+    const coaching = await http("GET", "/users/me/coaching", ATHLETE_E);
+    expect(coaching.json.data.coaches[0]).toMatchObject({
+      trainerId: COACH_A,
+      sharing: CHOSEN,
+    });
+  });
+
+  it("a general code stores the ticked areas on the pending request", async () => {
+    const created = await http("POST", "/trainers/me/invite-codes", COACH_D);
+    const res = await http("POST", "/trainers/accept-invite-code", ATHLETE_E, {
+      code: created.json.data.code,
+      consent: true,
+      consentVersion: "v1-2026-07",
+      areas: { ...CHOSEN, workouts: false },
+    });
+    expect(res.status).toBe(201);
+    expect((await relationship(COACH_D, ATHLETE_E))!.status).toBe("pending");
+    expect(await areasOf(COACH_D, ATHLETE_E)).toMatchObject({
+      ...CHOSEN,
+      workouts: false,
+      source: "invite",
+    });
+  });
+
+  it("an older build that sends no areas gets the legacy set", async () => {
+    const { code } = await readyCode();
+    expect((await accept(ATHLETE_E, code)).status).toBe(201);
+    expect(await areasOf(COACH_A, ATHLETE_E)).toMatchObject({
+      workouts: true,
+      food: true,
+      body: true,
+      habits: true,
+      photos: false,
+      sleep: false,
+      source: "legacy",
+    });
+  });
+
+  it("a partial choice is refused before anything is written", async () => {
+    const { code } = await readyCode();
+    const { sleep: _sleep, ...partial } = CHOSEN;
+    const res = await http("POST", "/trainers/accept-invite-code", ATHLETE_E, {
+      code,
+      consent: true,
+      consentVersion: "v1-2026-07",
+      areas: partial,
+    });
+    expect(res.status).toBe(422);
+    expect(await relationship(COACH_A, ATHLETE_E)).toBeUndefined();
+    expect(await areasOf(COACH_A, ATHLETE_E)).toBeUndefined();
+  });
+
+  it("existing relationships with no row read as the legacy set on /users/me/coaching", async () => {
+    const res = await http("GET", "/users/me/coaching", ATHLETE_C);
+    for (const c of res.json.data.coaches) {
+      expect(c.sharing).toEqual({
+        workouts: true,
+        food: true,
+        body: true,
+        habits: true,
+        photos: false,
+        sleep: false,
+      });
+    }
   });
 });

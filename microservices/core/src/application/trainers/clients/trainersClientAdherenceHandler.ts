@@ -43,11 +43,13 @@ export const trainersClientAdherenceHandler = new Elysia()
         route: "/trainers/me/clients/:clientId/adherence",
       }).catch(() => {});
 
-      const data = await clientAdherenceReport(
+      const report = await clientAdherenceReport(
         result.scope,
         ctx.query.window ?? "7d",
       );
-      return { data };
+      // PER-212: an unshared area is absent from the report; `sharing` says
+      // why, so the screen shows "Not shared" rather than "Not tracked".
+      return { data: { ...report, sharing: result.scope.sharing } };
     },
     {
       params: t.Object({ clientId: t.String({ minLength: 1 }) }),

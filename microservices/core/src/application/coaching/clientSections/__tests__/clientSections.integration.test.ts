@@ -44,6 +44,7 @@ import { weekMet } from "../../../streaks/collection";
 const TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   schema.coachClientSettings,
   schema.clientDataAccessLog,
   schema.muscleGroups,
@@ -127,6 +128,33 @@ const SQUAT = randomUUID();
 
 const path = (clientId: string, section: string) =>
   `/trainers/me/clients/${clientId}/${section}`;
+
+/** PER-212: this relationship's areas (the legacy set, changed by `over`). */
+async function shareAreas(
+  relationshipId: string,
+  trainerId: string,
+  clientId: string,
+  over: Partial<
+    Record<
+      "workouts" | "food" | "body" | "habits" | "photos" | "sleep",
+      boolean
+    >
+  >,
+): Promise<void> {
+  await db.insert(schema.coachDataSharingAreas).values({
+    relationshipId,
+    trainerId,
+    clientId,
+    workouts: true,
+    food: true,
+    body: true,
+    habits: true,
+    photos: false,
+    sleep: false,
+    ...over,
+    source: "client_update",
+  });
+}
 
 async function relate(
   trainerId: string,
@@ -390,7 +418,10 @@ describe("GET /trainers/me/clients/:clientId/habits-week", () => {
   });
 
   it("PER-218: ?days=28 returns the last 4 weeks, and says which habits this coach set", async () => {
-    await relate(COACH_A, ATHLETE_A);
+    const rel = await relate(COACH_A, ATHLETE_A);
+    // PER-212: the sleep habit reads sleep, so it shows only with Sleep and
+    // heart data shared.
+    await shareAreas(rel, COACH_A, ATHLETE_A, { sleep: true });
     await habit(
       ATHLETE_A,
       "steps",
@@ -930,5 +961,41 @@ describe("GET /trainers/me/clients/:clientId/notes-timeline (PER-218)", () => {
     );
     // A refused read is not logged.
     expect(await db.select().from(schema.clientDataAccessLog)).toEqual([]);
+  });
+});
+
+// ─── PER-212 per-area sharing ────────────────────────────────────────────────
+
+describe("PER-212: the sections follow what the client shares", () => {
+  it("training-week answers Not shared without Workouts and records", async () => {
+    const rel = await relate(COACH_A, ATHLETE_A);
+    await shareAreas(rel, COACH_A, ATHLETE_A, { workouts: false });
+    const res = await get(path(ATHLETE_A, "training-week"), COACH_A);
+    expect(res.status).toBe(403);
+    expect(res.json).toEqual({
+      code: "not_shared",
+      area: "workouts",
+      message: "Not shared",
+    });
+  });
+
+  it("habits-week answers Not shared without Habits and steps", async () => {
+    const rel = await relate(COACH_A, ATHLETE_A);
+    await shareAreas(rel, COACH_A, ATHLETE_A, { habits: false });
+    const res = await get(path(ATHLETE_A, "habits-week"), COACH_A);
+    expect(res.status).toBe(403);
+    expect(res.json.code).toBe("not_shared");
+    expect(res.json.area).toBe("habits");
+  });
+
+  it("habits-week leaves out a habit whose other area is off (the legacy set hides sleep)", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    await habit(ATHLETE_A, "steps", "Steps", "8000", ["2026-11-20"]);
+    await habit(ATHLETE_A, "sleep", "Sleep", "7", []);
+    const res = await get(path(ATHLETE_A, "habits-week"), COACH_A);
+    expect(res.status).toBe(200);
+    expect(
+      res.json.data.habits.map((h: { category: string }) => h.category),
+    ).toEqual(["steps"]);
   });
 });

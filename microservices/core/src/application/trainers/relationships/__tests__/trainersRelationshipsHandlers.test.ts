@@ -62,6 +62,16 @@ vi.mock("../../../relationships/recordDataSharingConsent", () => ({
     recordConsent(...(args as [])),
 }));
 
+// PER-212: the area write is tested on PGlite (sharingAreas.integration);
+// here only what the accept tx stores.
+const writeAreas = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock("../../../relationships/sharingAreas", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../relationships/sharingAreas")
+  >()),
+  writeSharingAreas: writeAreas,
+}));
+
 // PER-117: the coach's `client_accepted` event is tested on PGlite in
 // coaching/events/__tests__; here only that the accept tx calls it.
 const recordAccepted = vi.hoisted(() => vi.fn(async () => null));
@@ -183,6 +193,71 @@ describe("trainersRespondToRequestHandler", () => {
         source: "invite_accept",
       }),
     );
+    // PER-212: an older build sends no areas → the legacy set.
+    expect(writeAreas).toHaveBeenCalledWith(expect.anything(), {
+      relationshipId: "rel-1",
+      trainerId: "trainer-1",
+      clientId: "client-id",
+      areas: {
+        workouts: true,
+        food: true,
+        body: true,
+        habits: true,
+        photos: false,
+        sleep: false,
+      },
+      source: "legacy",
+    });
+  });
+
+  it("PER-212: stores the athlete's chosen areas, and never photos for an AI coach", async () => {
+    const chosen = {
+      workouts: false,
+      food: true,
+      body: false,
+      habits: false,
+      photos: true,
+      sleep: true,
+    };
+    for (const isAiTrainer of [false, true]) {
+      writeAreas.mockClear();
+      evaluateActiveSeat.mockResolvedValueOnce({ allowed: true } as any);
+      (getDb as any).mockReturnValue(
+        txDb([
+          [{ id: "rel-1", trainerId: "trainer-1" }],
+          [{ id: "trainer-1" }],
+          [
+            {
+              id: "rel-1",
+              trainerId: "trainer-1",
+              status: "active",
+              isAiTrainer,
+            },
+          ],
+        ]),
+      );
+      const { trainersRespondToRequestHandler } =
+        await import("../trainersRespondToRequestHandler");
+      const res = await trainersRespondToRequestHandler.handle(
+        post("rel-1", {
+          action: "accept",
+          consent: true,
+          consentVersion: "v1-2026-07",
+          areas: chosen,
+        }),
+      );
+      expect(res.status).toBe(200);
+      expect(writeAreas).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          areas: { ...chosen, photos: !isAiTrainer },
+          source: "invite",
+        }),
+      );
+      expect(recordConsent).toHaveBeenLastCalledWith(
+        expect.objectContaining({ areas: { ...chosen, photos: !isAiTrainer } }),
+      );
+    }
   });
 
   it("400 consent_required when accepting without consent — nothing activated", async () => {

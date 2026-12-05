@@ -12,7 +12,9 @@ import { NotificationDispatcher } from "../../notifications/push/notificationDis
 import { hhmm } from "../forms/scheduleRepository";
 import { isQuietAt, safeTimeZone } from "../scheduler/zonedTime";
 import { EMAIL_PENDING, deliverCoachEmails } from "./coachEmail";
+import { sharingForRelationship } from "../../relationships/sharingAreas";
 import {
+  EVENT_AREAS,
   COACH_PUSH_DEEP_LINK,
   DEFAULT_CHANNELS,
   isCoachEventKind,
@@ -192,6 +194,12 @@ export async function recordCoachEvent(
 ): Promise<string | null> {
   if (!isCoachEventKind(input.kind)) {
     throw new Error(`unknown coach event kind: ${input.kind}`);
+  }
+  // PER-212: nothing about an area the client doesn't share with this coach.
+  const area = EVENT_AREAS[input.kind];
+  if (area && input.relationshipId) {
+    const sharing = await sharingForRelationship(db, input.relationshipId);
+    if (!sharing[area]) return null;
   }
   const prefs = await loadCoachPrefs(db, input.trainerId);
   const alertMode = await alertModeFor(
