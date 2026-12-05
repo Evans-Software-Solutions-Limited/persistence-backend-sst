@@ -3,7 +3,9 @@ import type { TrainingSession } from "@persistence/training-metrics";
 import {
   coachChangesModel,
   habitsWeekModel,
+  lastDays,
   lastSevenDays,
+  notesTimelineModel,
   trainingWeekModel,
   windowDays,
 } from "../clientSectionsModels";
@@ -222,6 +224,8 @@ describe("habitsWeekModel", () => {
       label: "Steps",
       targetValue: 8000,
       unit: "steps",
+      period: "daily",
+      setByYou: false,
       daysDone: 2,
       days: [true, false, true, false, false, false, false],
     });
@@ -288,6 +292,183 @@ describe("coachChangesModel", () => {
         at: "2026-11-01T10:00:00.000Z",
         name: "A",
         fromName: null,
+      },
+    ]);
+    expect(m.asOf).toBe("now");
+  });
+});
+
+describe("PER-218 additions", () => {
+  it("lastDays gives the last n local days, today included", () => {
+    const now = new Date("2026-11-22T12:00:00Z");
+    expect(lastDays(now, TZ, 28)).toEqual({
+      from: "2026-10-26",
+      to: "2026-11-22",
+    });
+    expect(lastDays(now, TZ, 7)).toEqual(lastSevenDays(now, TZ));
+    expect(windowDays(lastDays(now, TZ, 28))).toHaveLength(28);
+  });
+
+  it("habitsWeekModel scores a count (Gym) habit from completed sessions, not completions", () => {
+    const m = habitsWeekModel({
+      window: WINDOW,
+      configs: [
+        {
+          goalId: "gym",
+          category: "gym",
+          label: "Gym",
+          targetValue: 3,
+          unit: "x",
+          period: "weekly",
+          completionRule: "count",
+        },
+      ],
+      // A stray completion row on a Gym goal is not what counts.
+      completions: [{ goalId: "gym", day: "2026-11-16" }],
+      gymSessions: [
+        new Date("2026-11-17T09:00:00Z"),
+        new Date("2026-11-17T18:00:00Z"),
+        new Date("2026-11-22T23:30:00Z"),
+        new Date("2026-11-23T00:30:00Z"), // after the window (UTC)
+      ],
+      asOf: "now",
+    });
+    expect(m.habits[0]!.days).toEqual([
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+    expect(m.habits[0]!.daysDone).toBe(2);
+    // Two sessions on 17 Nov count twice.
+    expect(m.habits[0]!.sessions).toEqual([0, 2, 0, 0, 0, 0, 1]);
+  });
+
+  it("habitsWeekModel says which habits the calling coach set, and a weekly period", () => {
+    const m = habitsWeekModel({
+      window: WINDOW,
+      configs: [
+        {
+          goalId: "mine",
+          category: "steps",
+          label: "Steps",
+          targetValue: 8000,
+          unit: "steps",
+          period: "daily",
+          assignedByUserId: "coach-a",
+        },
+        {
+          goalId: "theirs",
+          category: "gym",
+          label: "Gym",
+          targetValue: 3,
+          unit: "x",
+          period: "weekly",
+          assignedByUserId: "coach-b",
+        },
+        {
+          goalId: "self",
+          category: "water",
+          label: "Water",
+          targetValue: 3,
+          unit: "l",
+          assignedByUserId: null,
+        },
+      ],
+      completions: [],
+      asOf: "now",
+      trainerId: "coach-a",
+    });
+    expect(m.habits.map((h) => [h.goalId, h.setByYou, h.period])).toEqual([
+      ["mine", true, "daily"],
+      ["theirs", false, "weekly"],
+      ["self", false, "daily"],
+    ]);
+    // Without a caller nothing is "set by you".
+    const anon = habitsWeekModel({
+      window: WINDOW,
+      configs: [
+        {
+          goalId: "x",
+          category: "steps",
+          label: "Steps",
+          targetValue: 1,
+          unit: "",
+          assignedByUserId: null,
+        },
+      ],
+      completions: [],
+      asOf: "now",
+    });
+    expect(anon.habits[0]!.setByYou).toBe(false);
+  });
+
+  it("notesTimelineModel merges notes, briefs and sessions newest first, capped", () => {
+    const m = notesTimelineModel({
+      notes: [
+        { id: "n1", content: " Left knee ", createdAt: "2026-10-14T09:00:00Z" },
+        { id: "n2", content: "   ", createdAt: "2026-10-15T09:00:00Z" },
+      ],
+      briefs: [
+        {
+          id: "b1",
+          payload: { message: "Week 6 focus" },
+          createdAt: new Date("2026-10-20T09:00:00Z"),
+        },
+        { id: "b2", payload: {}, createdAt: "2026-10-22T09:00:00Z" },
+        {
+          id: "b3",
+          payload: { message: 4 },
+          createdAt: "2026-10-22T09:00:00Z",
+        },
+      ],
+      sessions: [
+        {
+          id: "s1",
+          startsAt: "2026-10-21T07:00:00Z",
+          location: "Studio A",
+          workoutName: "Lower A",
+          notes: "great depth",
+        },
+        {
+          id: "s2",
+          startsAt: "2026-10-23T07:00:00Z",
+          location: null,
+          workoutName: " ",
+          notes: "Video check-in",
+        },
+        {
+          id: "s3",
+          startsAt: "2026-10-24T07:00:00Z",
+          location: "Gym",
+          workoutName: null,
+          notes: null,
+        },
+      ],
+      limit: 3,
+      asOf: "now",
+    });
+    expect(m.entries).toEqual([
+      {
+        id: "s2",
+        kind: "session",
+        at: "2026-10-23T07:00:00.000Z",
+        text: "Video check-in",
+      },
+      {
+        id: "s1",
+        kind: "session",
+        at: "2026-10-21T07:00:00.000Z",
+        text: "Studio A · Lower A · great depth",
+      },
+      {
+        id: "b1",
+        kind: "brief",
+        at: "2026-10-20T09:00:00.000Z",
+        text: "Week 6 focus",
       },
     ]);
     expect(m.asOf).toBe("now");

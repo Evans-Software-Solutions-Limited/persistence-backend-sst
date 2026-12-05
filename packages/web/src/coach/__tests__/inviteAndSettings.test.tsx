@@ -444,7 +444,7 @@ describe("Client settings (C3.9)", () => {
   const PAGE = `/coach/clients/${CLIENT_ID}/settings`;
   const PATH = "/coach/clients/:clientId/:tab?";
 
-  it("opens on Settings with the client header; other tabs not on the web yet", async () => {
+  it("opens on Settings with the client header; every tab is on the web (PER-218)", async () => {
     renderCoach(<ClientPage />, {
       route: PAGE,
       path: PATH,
@@ -458,9 +458,12 @@ describe("Client settings (C3.9)", () => {
         .getByRole("tab", { name: "Settings" })
         .getAttribute("aria-selected"),
     ).toBe("true");
+    expect(screen.getByRole("tab", { name: "Body" }).getAttribute("href")).toBe(
+      `/coach/clients/${CLIENT_ID}/body`,
+    );
     expect(
-      screen.getByRole("tab", { name: "Body, not on the web yet" }),
-    ).toBeTruthy();
+      screen.queryByRole("tab", { name: /not on the web yet/ }),
+    ).toBeNull();
     expect(await screen.findByText("Features for Sam")).toBeTruthy();
     expect(screen.queryByText("Training plan")).toBeNull();
   });

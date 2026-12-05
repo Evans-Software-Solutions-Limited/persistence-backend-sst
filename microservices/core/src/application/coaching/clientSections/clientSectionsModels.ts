@@ -17,8 +17,13 @@ export type LocalWindow = { from: string; to: string };
 
 /** The last 7 local days, today included. */
 export function lastSevenDays(now: Date, tz: string): LocalWindow {
+  return lastDays(now, tz, 7);
+}
+
+/** The last `n` local days, today included (PER-218: 28 for Habits). */
+export function lastDays(now: Date, tz: string, n: number): LocalWindow {
   const to = localDateISO(now, tz);
-  return { from: addDaysISO(to, -6), to };
+  return { from: addDaysISO(to, -(n - 1)), to };
 }
 
 /** Every local day in the window, oldest first. */
@@ -117,6 +122,15 @@ export type HabitConfigRow = {
   label: string | null;
   targetValue: string | number | null;
   unit: string | null;
+  /** PER-218: "daily" or "weekly". */
+  period?: string | null;
+  /** PER-218: the coach who set the habit; null when the client did. */
+  assignedByUserId?: string | null;
+  /**
+   * The server's completion rule. `count` (Gym) habits never write
+   * habit_completions: they are scored from completed workout sessions.
+   */
+  completionRule?: string | null;
 };
 
 export type HabitCompletionRow = {
@@ -131,16 +145,37 @@ const isoDay = (v: string | Date): string =>
 /**
  * `GET /trainers/me/clients/:clientId/habits-week`: each active habit the
  * client has (calories left out: that's Nutrition), its target, and the days
- * in the last 7 with a completion — the same "done that day" rule History
- * uses. Habits keep the order they were read in.
+ * in the window (the last 7, or the last 28 for the Habits tab) with a
+ * completion — the same "done that day" rule History uses. Habits keep the
+ * order they were read in. `setByYou` is true when the calling coach set
+ * the habit (C3.5c "Set by you").
+ *
+ * A `count` habit (Gym) is done on a day the client completed a workout
+ * session, read in the client's time zone: the same source the habit
+ * streak's `weekMet` and the coach's habits-on-track use for Gym. It also
+ * carries `sessions`, the completed sessions on each day, because `weekMet`
+ * counts sessions (two on one day count twice), not days.
  */
 export function habitsWeekModel(p: {
   window: LocalWindow;
   configs: readonly HabitConfigRow[];
   completions: readonly HabitCompletionRow[];
   asOf: string;
+  /** The calling coach, for `setByYou`. */
+  trainerId?: string;
+  /** When the client completed workout sessions (for `count` habits). */
+  gymSessions?: readonly Date[];
+  /** The client's time zone, to read `gymSessions` as local days. */
+  timeZone?: string;
 }) {
   const daysList = windowDays(p.window);
+  const gymCount = new Map<string, number>();
+  for (const at of p.gymSessions ?? []) {
+    const day = localDateISO(at, p.timeZone ?? "UTC");
+    if (day >= p.window.from && day <= p.window.to)
+      gymCount.set(day, (gymCount.get(day) ?? 0) + 1);
+  }
+  const gymDays = new Set(gymCount.keys());
   const doneBy = new Map<string, Set<string>>();
   for (const c of p.completions) {
     const day = isoDay(c.day);
@@ -152,7 +187,10 @@ export function habitsWeekModel(p: {
   const habits = p.configs
     .filter((c) => c.category !== "calories")
     .map((c) => {
-      const done = doneBy.get(c.goalId) ?? new Set<string>();
+      const done =
+        c.completionRule === "count"
+          ? gymDays
+          : (doneBy.get(c.goalId) ?? new Set<string>());
       const target = c.targetValue == null ? null : Number(c.targetValue);
       return {
         goalId: c.goalId,
@@ -160,8 +198,13 @@ export function habitsWeekModel(p: {
         label: c.label?.trim() || "Habit",
         targetValue: target != null && Number.isFinite(target) ? target : null,
         unit: c.unit ?? "",
+        period: c.period === "weekly" ? "weekly" : "daily",
+        setByYou: p.trainerId != null && c.assignedByUserId === p.trainerId,
         daysDone: done.size,
         days: daysList.map((d) => done.has(d)),
+        ...(c.completionRule === "count"
+          ? { sessions: daysList.map((d) => gymCount.get(d) ?? 0) }
+          : {}),
       };
     });
   return {
@@ -211,4 +254,79 @@ export function coachChangesModel(p: {
     .sort((a, b) => b.at.localeCompare(a.at))
     .slice(0, p.limit);
   return { changes, asOf: p.asOf };
+}
+
+// ─── Notes timeline (C3.8) ───────────────────────────────────────────────────
+
+export type NoteTimelineKind = "private" | "brief" | "session";
+
+export type PrivateNoteRow = {
+  id: string;
+  content: string;
+  createdAt: Date | string;
+};
+
+export type BriefRow = {
+  id: string;
+  payload: Record<string, unknown>;
+  createdAt: Date | string;
+};
+
+export type SessionNoteRow = {
+  id: string;
+  startsAt: Date | string;
+  location: string | null;
+  workoutName: string | null;
+  notes: string | null;
+};
+
+/** A session's line (C3.8): "Studio A · Lower A · great depth…". */
+function sessionText(r: SessionNoteRow): string {
+  return [r.location, r.workoutName, r.notes]
+    .map((v) => v?.trim() ?? "")
+    .filter((v) => v.length > 0)
+    .join(" · ");
+}
+
+/**
+ * `GET /trainers/me/clients/:clientId/notes-timeline` (PER-218, C3.8): the
+ * calling coach's private notes, the briefs they sent and the notes on
+ * their past sessions with the client, in one list, newest first, at most
+ * `limit`. Every row is the caller's own; another coach's never reach here.
+ */
+export function notesTimelineModel(p: {
+  notes: readonly PrivateNoteRow[];
+  briefs: readonly BriefRow[];
+  sessions: readonly SessionNoteRow[];
+  limit: number;
+  asOf: string;
+}) {
+  const entries: {
+    id: string;
+    kind: NoteTimelineKind;
+    at: string;
+    text: string;
+  }[] = [];
+  for (const n of p.notes) {
+    const text = n.content.trim();
+    if (text)
+      entries.push({ id: n.id, kind: "private", at: iso(n.createdAt), text });
+  }
+  for (const b of p.briefs) {
+    const m = b.payload.message;
+    const text = typeof m === "string" ? m.trim() : "";
+    if (text)
+      entries.push({ id: b.id, kind: "brief", at: iso(b.createdAt), text });
+  }
+  for (const r of p.sessions) {
+    if (!r.notes?.trim()) continue;
+    entries.push({
+      id: r.id,
+      kind: "session",
+      at: iso(r.startsAt),
+      text: sessionText(r),
+    });
+  }
+  entries.sort((a, b) => b.at.localeCompare(a.at));
+  return { entries: entries.slice(0, p.limit), asOf: p.asOf };
 }

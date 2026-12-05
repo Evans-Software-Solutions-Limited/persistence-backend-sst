@@ -1,19 +1,39 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  lte,
+  sql,
+} from "drizzle-orm";
+import {
+  coachSessionAttendees,
+  coachSessions,
   goalTypes,
   habitCompletions,
   habitConfigs,
   programAssignments,
   trainerActionsAudit,
+  trainerClientNotes,
   userGoals,
   workoutPrograms,
   workouts,
+  workoutSessions,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import { BOOKED_STATUSES } from "../sessions/sessionRepository";
 import type {
+  BriefRow,
   CoachChangeRow,
   HabitCompletionRow,
   HabitConfigRow,
+  PrivateNoteRow,
+  SessionNoteRow,
 } from "./clientSectionsModels";
 
 /**
@@ -49,6 +69,9 @@ export class ClientSectionsRepository {
         label: goalTypes.name,
         targetValue: habitConfigs.targetValue,
         unit: habitConfigs.unit,
+        period: habitConfigs.period,
+        assignedByUserId: userGoals.assignedByUserId,
+        completionRule: habitConfigs.completionRule,
       })
       .from(habitConfigs)
       .innerJoin(userGoals, eq(habitConfigs.goalId, userGoals.id))
@@ -78,6 +101,31 @@ export class ClientSectionsRepository {
         ),
       );
     return rows.map((r) => ({ goalId: r.goalId, day: r.day as string | Date }));
+  }
+
+  /**
+   * PER-218: when the client completed workout sessions in [since, until),
+   * for Gym (`count`) habits. Same rows as the habit streak and the coach's
+   * habits-on-track: the client's own sessions with status `completed`.
+   */
+  async completedSessionTimes(
+    clientId: string,
+    since: Date,
+    until: Date,
+  ): Promise<Date[]> {
+    const rows = await getDb()
+      .select({ completedAt: workoutSessions.completedAt })
+      .from(workoutSessions)
+      .where(
+        and(
+          eq(workoutSessions.userId, clientId),
+          eq(workoutSessions.status, "completed"),
+          gte(workoutSessions.completedAt, since),
+          lt(workoutSessions.completedAt, until),
+        ),
+      );
+    // The range filter already drops sessions with no completedAt.
+    return rows.map((r) => r.completedAt as Date);
   }
 
   /**
@@ -173,4 +221,101 @@ export class ClientSectionsRepository {
     }
     return rows;
   }
+
+  /**
+   * PER-218 (C3.8): this coach's private notes on the client, newest first.
+   * Filtered by the caller's `trainerId` and the client.
+   */
+  async privateNotes(
+    trainerId: string,
+    clientId: string,
+  ): Promise<PrivateNoteRow[]> {
+    const rows = await getDb()
+      .select({
+        id: trainerClientNotes.id,
+        content: trainerClientNotes.content,
+        createdAt: trainerClientNotes.createdAt,
+      })
+      .from(trainerClientNotes)
+      .where(
+        and(
+          eq(trainerClientNotes.trainerId, trainerId),
+          eq(trainerClientNotes.clientId, clientId),
+          isNotNull(trainerClientNotes.createdAt),
+        ),
+      )
+      .orderBy(desc(trainerClientNotes.createdAt))
+      .limit(NOTES_TIMELINE_READ_CAP);
+    return rows.map((r) => ({
+      id: r.id,
+      content: r.content,
+      createdAt: r.createdAt as Date,
+    }));
+  }
+
+  /**
+   * PER-218 (C3.8): the briefs this coach sent the client, from the coach's
+   * audit trail (a brief has no table of its own: it is a notification).
+   */
+  async briefs(trainerId: string, clientId: string): Promise<BriefRow[]> {
+    return getDb()
+      .select({
+        id: trainerActionsAudit.id,
+        payload: trainerActionsAudit.payload,
+        createdAt: trainerActionsAudit.createdAt,
+      })
+      .from(trainerActionsAudit)
+      .where(
+        and(
+          eq(trainerActionsAudit.trainerId, trainerId),
+          eq(trainerActionsAudit.clientId, clientId),
+          eq(trainerActionsAudit.actionType, "brief_sent"),
+        ),
+      )
+      .orderBy(desc(trainerActionsAudit.createdAt))
+      .limit(NOTES_TIMELINE_READ_CAP);
+  }
+
+  /**
+   * PER-218 (C3.8): this coach's sessions with the client that have started
+   * by `now`, aren't cancelled, still have the client booked (invited or
+   * accepted) and carry notes, newest first.
+   */
+  async sessionNotes(
+    trainerId: string,
+    clientId: string,
+    now: Date,
+  ): Promise<SessionNoteRow[]> {
+    return getDb()
+      .select({
+        id: coachSessions.id,
+        startsAt: coachSessions.startsAt,
+        location: coachSessions.location,
+        workoutName: workouts.name,
+        notes: coachSessions.notes,
+      })
+      .from(coachSessions)
+      .innerJoin(
+        coachSessionAttendees,
+        eq(coachSessionAttendees.sessionId, coachSessions.id),
+      )
+      .leftJoin(workouts, eq(workouts.id, coachSessions.workoutId))
+      .where(
+        and(
+          eq(coachSessions.trainerId, trainerId),
+          eq(coachSessionAttendees.clientId, clientId),
+          // Same rule as the calendar: a removed (cancelled) or declined
+          // attendee is no longer booked, so that session's notes stay out.
+          inArray(coachSessionAttendees.status, BOOKED_STATUSES),
+          isNull(coachSessions.cancelledAt),
+          lte(coachSessions.startsAt, now),
+          sql`coalesce(btrim(${coachSessions.notes}), '') <> ''`,
+        ),
+      )
+      .orderBy(desc(coachSessions.startsAt))
+      .limit(NOTES_TIMELINE_READ_CAP);
+  }
 }
+
+/** At most this many rows of each kind are read for the notes timeline. */
+export const NOTES_TIMELINE_READ_CAP = 100;

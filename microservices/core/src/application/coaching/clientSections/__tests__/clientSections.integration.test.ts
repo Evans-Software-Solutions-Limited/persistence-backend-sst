@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
-import { is, SQL } from "drizzle-orm";
+import { eq, is, SQL } from "drizzle-orm";
 import {
   afterAll,
   afterEach,
@@ -39,6 +39,7 @@ vi.mock("@persistence/api-utils/auth/supabaseAuth", async (original) => ({
 import Elysia from "elysia";
 import { coreErrorHandler } from "../../../../shared/errorHandler";
 import { clientSectionsRoutes } from "../clientSectionsHandlers";
+import { weekMet } from "../../../streaks/collection";
 
 const TABLES = [
   schema.profiles,
@@ -59,6 +60,9 @@ const TABLES = [
   schema.programAssignments,
   schema.workouts,
   schema.trainerActionsAudit,
+  schema.trainerClientNotes,
+  schema.coachSessions,
+  schema.coachSessionAttendees,
 ];
 
 const dialect = new PgDialect();
@@ -199,6 +203,7 @@ async function habit(
   label: string,
   target: string,
   doneOn: string[],
+  assignedByUserId: string | null = null,
 ) {
   const typeId = randomUUID();
   const goalId = randomUUID();
@@ -208,6 +213,7 @@ async function habit(
     userId,
     goalTypeId: typeId,
     isActive: true,
+    assignedByUserId,
   });
   await db.insert(schema.habitConfigs).values({
     userId,
@@ -375,10 +381,171 @@ describe("GET /trainers/me/clients/:clientId/habits-week", () => {
         label: "Steps",
         targetValue: 8000,
         unit: "steps",
+        period: "daily",
+        setByYou: false,
         daysDone: 3,
         days: [true, false, true, false, false, false, true],
       },
     ]);
+  });
+
+  it("PER-218: ?days=28 returns the last 4 weeks, and says which habits this coach set", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    await habit(
+      ATHLETE_A,
+      "steps",
+      "Steps",
+      "8000",
+      ["2026-10-25", "2026-10-26", "2026-11-10", "2026-11-22"],
+      COACH_A,
+    );
+    await habit(ATHLETE_A, "water", "Water", "3", ["2026-11-01"], COACH_B);
+    await habit(ATHLETE_A, "sleep", "Sleep", "7", []);
+
+    const res = await get(`${path(ATHLETE_A, "habits-week")}?days=28`, COACH_A);
+    expect(res.status).toBe(200);
+    const d = res.json.data;
+    expect(d).toMatchObject({ from: "2026-10-26", to: "2026-11-22" });
+    const [steps, water, sleep] = d.habits;
+    expect(steps.days).toHaveLength(28);
+    // 25 Oct is outside the 28 days.
+    expect(steps.daysDone).toBe(3);
+    expect(steps.days[0]).toBe(true);
+    expect(steps.days[27]).toBe(true);
+    expect(steps.setByYou).toBe(true);
+    // Set by another coach of the same athlete, or by the athlete.
+    expect(water.setByYou).toBe(false);
+    expect(water.daysDone).toBe(1);
+    expect(sleep.setByYou).toBe(false);
+
+    // The default stays 7 days.
+    const week = await get(path(ATHLETE_A, "habits-week"), COACH_A);
+    expect(week.json.data.habits[0].days).toHaveLength(7);
+    // Only 7 or 28.
+    const bad = await get(`${path(ATHLETE_A, "habits-week")}?days=90`, COACH_A);
+    expect(bad.status).toBe(422);
+  });
+
+  it("PER-218: a Gym habit's days come from the client's completed workouts, in their time zone", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    // New York is UTC-5 in November: today there is 22 Nov.
+    await db
+      .update(schema.profiles)
+      .set({ timezone: "America/New_York" })
+      .where(eq(schema.profiles.id, ATHLETE_A));
+    try {
+      const typeId = randomUUID();
+      const goalId = randomUUID();
+      await db.insert(schema.goalTypes).values({ id: typeId, name: "Gym" });
+      await db.insert(schema.userGoals).values({
+        id: goalId,
+        userId: ATHLETE_A,
+        goalTypeId: typeId,
+        isActive: true,
+        assignedByUserId: COACH_A,
+      });
+      await db.insert(schema.habitConfigs).values({
+        userId: ATHLETE_A,
+        goalId,
+        category: "gym",
+        targetValue: "4",
+        unit: "sessions",
+        period: "weekly",
+        completionRule: "count",
+        effectiveFrom: "2026-10-01",
+      } as typeof schema.habitConfigs.$inferInsert);
+      const session = async (
+        userId: string,
+        completedAt: string,
+        status = "completed",
+      ) =>
+        db.insert(schema.workoutSessions).values({
+          id: randomUUID(),
+          userId,
+          name: "Session",
+          status,
+          startedAt: new Date(Date.parse(completedAt) - 3_000_000),
+          completedAt: status === "completed" ? new Date(completedAt) : null,
+          totalDurationSeconds: 3000,
+        } as typeof schema.workoutSessions.$inferInsert);
+      await session(ATHLETE_A, "2026-11-22T03:00:00Z"); // 21 Nov, 22:00 local
+      await session(ATHLETE_A, "2026-11-20T15:00:00Z");
+      await session(ATHLETE_A, "2026-11-18T15:00:00Z");
+      await session(ATHLETE_A, "2026-11-18T18:00:00Z"); // same day, once
+      await session(ATHLETE_A, "2026-10-26T15:00:00Z"); // first day
+      // Left out: 25 Oct local (before the 28 days), a session still in
+      // progress, and another athlete's workout.
+      await session(ATHLETE_A, "2026-10-26T03:00:00Z");
+      await session(ATHLETE_A, "2026-11-19T15:00:00Z", "in_progress");
+      await session(ATHLETE_B, "2026-11-19T15:00:00Z");
+
+      const res = await get(
+        `${path(ATHLETE_A, "habits-week")}?days=28`,
+        COACH_A,
+      );
+      expect(res.status).toBe(200);
+      const [gym] = res.json.data.habits;
+      expect(gym).toMatchObject({
+        category: "gym",
+        period: "weekly",
+        targetValue: 4,
+        setByYou: true,
+        daysDone: 4,
+      });
+      expect(gym.sessions).toHaveLength(28);
+      expect(gym.sessions[23]).toBe(2);
+      expect(
+        gym.days.flatMap((done: boolean, i: number) => (done ? [i] : [])),
+      ).toEqual([0, 23, 25, 26]);
+
+      // The 7-day read (16–22 Nov): 18 (twice), 20 and 21 Nov. Three days
+      // but four sessions, so "4x a week" is met, as the server's weekMet
+      // decides it.
+      const week = await get(path(ATHLETE_A, "habits-week"), COACH_A);
+      const w = week.json.data.habits[0];
+      expect(w.days).toEqual([false, false, true, false, true, true, false]);
+      expect(w.sessions).toEqual([0, 0, 2, 0, 1, 1, 0]);
+      const sessionCount = w.sessions.reduce(
+        (sum: number, n: number) => sum + n,
+        0,
+      );
+      expect(
+        weekMet({
+          goalId: w.goalId,
+          completionRule: "count",
+          targetValue: w.targetValue,
+          daysPerWeek: null,
+          tolerancePct: null,
+          qualifyingDays: 0,
+          sessionCount,
+        }),
+      ).toBe(true);
+      // A daily habit carries no sessions.
+      expect(res.json.data.habits.length).toBe(1);
+    } finally {
+      await db
+        .update(schema.profiles)
+        .set({ timezone: "Europe/London" })
+        .where(eq(schema.profiles.id, ATHLETE_A));
+    }
+  });
+
+  it("PER-218: ?days=28 is still 403 habits_off with the switch off, and for another coach's client", async () => {
+    const rel = await relate(COACH_A, ATHLETE_A);
+    await settings(rel, COACH_A, ATHLETE_A, { features: { habits: false } });
+    await habit(ATHLETE_A, "steps", "Steps", "8000", ["2026-11-18"]);
+    const off = await get(`${path(ATHLETE_A, "habits-week")}?days=28`, COACH_A);
+    expect(off.status).toBe(403);
+    expect(off.json.code).toBe("habits_off");
+    expect(off.json.data).toBeUndefined();
+
+    await relate(COACH_B, ATHLETE_B);
+    const denied = await get(
+      `${path(ATHLETE_B, "habits-week")}?days=28`,
+      COACH_A,
+    );
+    expect(denied.status).toBe(403);
+    expect(denied.json.code).toBe("not_your_client");
   });
 
   it("is 403 habits_off when this coach switched Habits off", async () => {
@@ -550,5 +717,218 @@ describe("GET /trainers/me/clients/:clientId/coach-changes", () => {
     const denied = await get(path(ATHLETE_B, "coach-changes"), COACH_A);
     expect(denied.status).toBe(403);
     expect(denied.json.data).toBeUndefined();
+  });
+});
+
+describe("GET /trainers/me/clients/:clientId/notes-timeline (PER-218)", () => {
+  async function note(
+    trainerId: string,
+    clientId: string,
+    content: string,
+    at: string,
+  ) {
+    await db.insert(schema.trainerClientNotes).values({
+      trainerId,
+      clientId,
+      title: "",
+      content,
+      createdAt: new Date(at),
+    } as typeof schema.trainerClientNotes.$inferInsert);
+  }
+
+  async function brief(
+    trainerId: string,
+    clientId: string,
+    message: string,
+    at: string,
+  ) {
+    await db.insert(schema.trainerActionsAudit).values({
+      trainerId,
+      clientId,
+      actionType: "brief_sent",
+      targetTable: "notifications",
+      targetRowId: randomUUID(),
+      payload: { message },
+      createdAt: new Date(at),
+    });
+  }
+
+  async function session(
+    trainerId: string,
+    clientId: string,
+    relationshipId: string,
+    startsAt: string,
+    over: {
+      notes?: string | null;
+      location?: string | null;
+      workoutName?: string;
+      cancelled?: boolean;
+      status?: "invited" | "accepted" | "declined" | "cancelled";
+    } = {},
+  ) {
+    const id = randomUUID();
+    let workoutId: string | null = null;
+    if (over.workoutName) {
+      workoutId = randomUUID();
+      await db.insert(schema.workouts).values({
+        id: workoutId,
+        name: over.workoutName,
+        createdBy: trainerId,
+      } as typeof schema.workouts.$inferInsert);
+    }
+    await db.insert(schema.coachSessions).values({
+      id,
+      trainerId,
+      kind: "in_person",
+      startsAt: new Date(startsAt),
+      durationMin: 60,
+      location: over.location ?? null,
+      workoutId,
+      notes: over.notes === undefined ? "Good session." : over.notes,
+      cancelledAt: over.cancelled ? new Date(startsAt) : null,
+    });
+    await db.insert(schema.coachSessionAttendees).values({
+      sessionId: id,
+      clientId,
+      relationshipId,
+      status: over.status ?? "accepted",
+    });
+  }
+
+  it("lists this coach's private notes, briefs and past session notes, newest first", async () => {
+    const rel = await relate(COACH_A, ATHLETE_A);
+    await note(
+      COACH_A,
+      ATHLETE_A,
+      "Left knee: no deep lunges.",
+      "2026-10-14T09:00:00Z",
+    );
+    await note(
+      COACH_A,
+      ATHLETE_A,
+      "Prefers 07:00 sessions.",
+      "2026-08-04T09:00:00Z",
+    );
+    await brief(
+      COACH_A,
+      ATHLETE_A,
+      "Week 6 focus: squat top set.",
+      "2026-10-20T09:00:00Z",
+    );
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-21T07:00:00Z", {
+      location: "Studio A",
+      workoutName: "Lower A",
+      notes: "great depth, cue knees out on set 3.",
+    });
+    // Left out: a future session, a cancelled one, one with blank notes,
+    // and other kinds of audit row.
+    await session(COACH_A, ATHLETE_A, rel, "2026-11-30T07:00:00Z");
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-01T07:00:00Z", {
+      cancelled: true,
+    });
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-02T07:00:00Z", {
+      notes: "  ",
+    });
+    await db.insert(schema.trainerActionsAudit).values({
+      trainerId: COACH_A,
+      clientId: ATHLETE_A,
+      actionType: "workout_assigned",
+      targetTable: "workout_assignments",
+      targetRowId: randomUUID(),
+      payload: { message: "not a brief" },
+    });
+
+    const res = await get(path(ATHLETE_A, "notes-timeline"), COACH_A);
+    expect(res.status).toBe(200);
+    expect(
+      res.json.data.entries.map((e: Json) => [
+        e.kind,
+        e.text,
+        e.at.slice(0, 10),
+      ]),
+    ).toEqual([
+      [
+        "session",
+        "Studio A · Lower A · great depth, cue knees out on set 3.",
+        "2026-10-21",
+      ],
+      ["brief", "Week 6 focus: squat top set.", "2026-10-20"],
+      ["private", "Left knee: no deep lunges.", "2026-10-14"],
+      ["private", "Prefers 07:00 sessions.", "2026-08-04"],
+    ]);
+    const log = await db.select().from(schema.clientDataAccessLog);
+    expect(log.map((l) => l.dataCategory)).toEqual(["notes_timeline"]);
+  });
+
+  it("lists sessions the client is booked on (invited or accepted), not ones they declined or were removed from", async () => {
+    const rel = await relate(COACH_A, ATHLETE_A);
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-21T07:00:00Z", {
+      notes: "accepted",
+      status: "accepted",
+    });
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-20T07:00:00Z", {
+      notes: "invited",
+      status: "invited",
+    });
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-19T07:00:00Z", {
+      notes: "declined",
+      status: "declined",
+    });
+    // Removed from a group session: the attendee row is cancelled.
+    await session(COACH_A, ATHLETE_A, rel, "2026-10-18T07:00:00Z", {
+      notes: "removed",
+      status: "cancelled",
+    });
+
+    const res = await get(path(ATHLETE_A, "notes-timeline"), COACH_A);
+    expect(res.status).toBe(200);
+    expect(res.json.data.entries.map((e: Json) => e.text)).toEqual([
+      "accepted",
+      "invited",
+    ]);
+  });
+
+  it("two coaches of the same athlete never see each other's notes, briefs or sessions", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    const relB = await relate(COACH_B, ATHLETE_A);
+    await note(COACH_B, ATHLETE_A, "Coach B private.", "2026-11-01T09:00:00Z");
+    await brief(COACH_B, ATHLETE_A, "Coach B brief.", "2026-11-02T09:00:00Z");
+    await session(COACH_B, ATHLETE_A, relB, "2026-11-03T07:00:00Z", {
+      notes: "B session",
+    });
+    // Coach A's note on a different athlete.
+    await note(COACH_A, ATHLETE_B, "About Lena.", "2026-11-04T09:00:00Z");
+
+    const a = await get(path(ATHLETE_A, "notes-timeline"), COACH_A);
+    expect(a.status).toBe(200);
+    expect(a.json.data.entries).toEqual([]);
+    const b = await get(path(ATHLETE_A, "notes-timeline"), COACH_B);
+    expect(b.json.data.entries.map((e: Json) => e.kind)).toEqual([
+      "session",
+      "brief",
+      "private",
+    ]);
+  });
+
+  it("is 403 for the wrong coach, an ended relationship and a non-coach; 401 without a token", async () => {
+    await relate(COACH_B, ATHLETE_B);
+    await note(COACH_B, ATHLETE_B, "Private to B.", "2026-11-01T09:00:00Z");
+    const wrong = await get(path(ATHLETE_B, "notes-timeline"), COACH_A);
+    expect(wrong.status).toBe(403);
+    expect(wrong.json.code).toBe("not_your_client");
+    expect(wrong.json.data).toBeUndefined();
+
+    await relate(COACH_A, ATHLETE_A, "ended");
+    expect((await get(path(ATHLETE_A, "notes-timeline"), COACH_A)).status).toBe(
+      403,
+    );
+    const plain = await get(path(ATHLETE_A, "notes-timeline"), PLAIN_USER);
+    expect(plain.status).toBe(403);
+    expect(plain.json.code).toBe("not_a_trainer");
+    expect((await get(path(ATHLETE_A, "notes-timeline"), null)).status).toBe(
+      401,
+    );
+    // A refused read is not logged.
+    expect(await db.select().from(schema.clientDataAccessLog)).toEqual([]);
   });
 });

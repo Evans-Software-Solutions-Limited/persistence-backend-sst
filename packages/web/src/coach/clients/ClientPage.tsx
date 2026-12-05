@@ -47,6 +47,11 @@ import { AiSummaryContainer } from "./aiSummary/AiSummaryContainer";
 import { useAssignFromClient } from "./AssignFromClient";
 import { headerMeta, unreviewedCount } from "./header";
 import { sectionKeys, sectionRetry, useSectionsApi } from "./sections/api";
+import {
+  BodyTabContainer,
+  HabitsTabContainer,
+  NotesTabContainer,
+} from "./tabs/ClientTabsContainers";
 
 /** Tabs built on the web so far, by URL segment. */
 const WEB_TABS: Record<string, ClientTab> = {
@@ -58,6 +63,9 @@ const WEB_TABS: Record<string, ClientTab> = {
   messages: "Messages", // PER-136 (C3.6)
   overview: "Overview", // PER-151 (C3 frame)
   training: "Training", // PER-151 (C3.1 frame)
+  body: "Body", // PER-218 (C3.5a)
+  habits: "Habits", // PER-218 (C3.5c)
+  notes: "Notes", // PER-218 (C3.8a)
 };
 const OPEN_TABS: ClientTab[] = Object.values(WEB_TABS);
 const segmentOf = (tab: ClientTab) =>
@@ -191,6 +199,12 @@ function ActiveClientPage({
         <PhotosContainer key={client.id} client={client} />
       ) : selected === "Messages" ? (
         <ClientMessagesTab key={client.id} client={client} />
+      ) : selected === "Body" ? (
+        <BodyTabContainer key={client.id} client={client} />
+      ) : selected === "Habits" ? (
+        <HabitsTabContainer key={client.id} client={client} />
+      ) : selected === "Notes" ? (
+        <NotesTabContainer key={client.id} client={client} />
       ) : (
         <ClientSettingsPage client={client} />
       )}
