@@ -24,6 +24,7 @@ export function SendBriefSheet() {
   const clientId = useSendBriefSheet((s) => s.clientId);
   const clientName = useSendBriefSheet((s) => s.clientName);
   const closeSheet = useSendBriefSheet((s) => s.closeSheet);
+  const onSent = useSendBriefSheet((s) => s.onSent);
 
   const { api } = useAdapters();
 
@@ -49,10 +50,11 @@ export function SendBriefSheet() {
     setSubmitting(false);
     if (result.ok) {
       closeSheet();
+      onSent?.();
       return;
     }
     setError("Couldn’t send the brief. Please try again.");
-  }, [api, canSend, clientId, trimmed, closeSheet]);
+  }, [api, canSend, clientId, trimmed, closeSheet, onSent]);
 
   return (
     <BottomSheet

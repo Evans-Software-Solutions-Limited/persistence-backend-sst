@@ -15,7 +15,13 @@ export interface SendBriefSheetState {
   clientId: string | null;
   /** Client display name for the sheet copy; null falls back to generic. */
   clientName: string | null;
-  openSheet: (clientId: string, clientName?: string) => void;
+  /** PER-213: called after a brief is sent (the Notes tab reads again). */
+  onSent: (() => void) | null;
+  openSheet: (
+    clientId: string,
+    clientName?: string,
+    onSent?: () => void,
+  ) => void;
   closeSheet: () => void;
 }
 
@@ -23,7 +29,14 @@ export const useSendBriefSheet = create<SendBriefSheetState>((set) => ({
   open: false,
   clientId: null,
   clientName: null,
-  openSheet: (clientId, clientName) =>
-    set({ open: true, clientId, clientName: clientName ?? null }),
-  closeSheet: () => set({ open: false, clientId: null, clientName: null }),
+  onSent: null,
+  openSheet: (clientId, clientName, onSent) =>
+    set({
+      open: true,
+      clientId,
+      clientName: clientName ?? null,
+      onSent: onSent ?? null,
+    }),
+  closeSheet: () =>
+    set({ open: false, clientId: null, clientName: null, onSent: null }),
 }));

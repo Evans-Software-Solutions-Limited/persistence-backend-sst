@@ -337,6 +337,7 @@ import type {
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
+import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes";
 
 type ApiSuccessResponse<T> = { data: T };
 type ApiErrorResponse = { error: string };
@@ -4082,6 +4083,26 @@ export class SSTApiAdapter implements ApiPort {
 
   async getMeal(id: string): Promise<Result<Meal, ApiError>> {
     return this.requestEnvelope<Meal>(`/meals/${encodeURIComponent(id)}`);
+  }
+
+  // -- PER-213: coach iPhone client Body and Notes tabs --
+
+  async getClientMeasurements(
+    clientId: string,
+    params?: PaginationParams,
+  ): Promise<Result<ApiMeasurement[], ApiError>> {
+    return this.requestEnvelope<ApiMeasurement[]>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/measurements`,
+      { params },
+    );
+  }
+
+  async getCoachClientNotesTimeline(
+    clientId: string,
+  ): Promise<Result<CoachClientNotesTimeline, ApiError>> {
+    return this.requestEnvelope<CoachClientNotesTimeline>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/notes-timeline`,
+    );
   }
 }
 

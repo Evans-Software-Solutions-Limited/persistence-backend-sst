@@ -1,0 +1,368 @@
+import type { ReactNode } from "react";
+import { Pressable } from "react-native";
+import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
+import { Text, View } from "@tamagui/core";
+import {
+  BODY_CHART,
+  type BodyHeroView,
+  type MeasureRowView,
+} from "@/domain/services/coachClientBody.service";
+import { color } from "@/ui/theme/tokens";
+
+/**
+ * PER-213: the coach's iPhone client Body tab (C3.5b). The hero weight and
+ * its "+0.4 · on pace" pill, the weight line to the goal's dashed target,
+ * the measurements table (Measure, Now, Week, Start) and "Log weight for
+ * Sam". Pure: the container reads and routes.
+ */
+
+const VIOLET = color.$accentTrainer;
+const CYAN = color.$primary;
+const MUTED = color.$text3;
+
+/** Each part's state, from its read. */
+export type BodyPart<T> =
+  | { kind: "loading" }
+  | { kind: "error"; onRetry: () => void }
+  | { kind: "ready"; data: T };
+
+export type ClientBodyTabProps = {
+  clientFirst: string;
+  /** Null with no weigh-in yet. */
+  hero: BodyPart<BodyHeroView | null>;
+  rows: BodyPart<MeasureRowView[]>;
+  /**
+   * The server refused the reads (coaching ended, not this coach's
+   * client): no body data and no Log weight.
+   */
+  refused: boolean;
+  onLogWeight: () => void;
+};
+
+function Line1(p: { children: ReactNode; testID: string }) {
+  return (
+    <Text
+      fontFamily="$body"
+      fontSize={13}
+      lineHeight={18}
+      color="$text3"
+      paddingVertical={12}
+      testID={p.testID}
+    >
+      {p.children}
+    </Text>
+  );
+}
+
+function ErrorLine(p: { what: string; onRetry: () => void; testID: string }) {
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={8}
+      paddingVertical={12}
+      testID={p.testID}
+    >
+      <Text flex={1} fontFamily="$body" fontSize={13} color="$text3">
+        {`Couldn't load ${p.what}.`}
+      </Text>
+      <Pressable
+        onPress={p.onRetry}
+        accessibilityRole="button"
+        hitSlop={12}
+        testID={`${p.testID}-retry`}
+      >
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={12.5}
+          color="$accentTrainer"
+        >
+          Retry
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** C3.5b: 44pt mono weight, unit, and the pill on the right. */
+function Hero(p: { view: BodyHeroView }) {
+  const v = p.view;
+  return (
+    <View
+      flexDirection="row"
+      alignItems="flex-end"
+      gap={8}
+      paddingTop={12}
+      paddingBottom={4}
+      testID="body-hero"
+    >
+      <Text
+        fontFamily="$mono"
+        fontWeight="700"
+        fontSize={44}
+        lineHeight={46}
+        letterSpacing={-2}
+        color="$text"
+        accessibilityLabel={`${v.weight} ${v.unit}`}
+        testID="body-hero-weight"
+      >
+        {v.weight}
+      </Text>
+      <Text
+        fontFamily="$body"
+        fontWeight="500"
+        fontSize={14}
+        color="$text3"
+        paddingBottom={6}
+        testID="body-hero-unit"
+      >
+        {v.unit}
+      </Text>
+      <View flex={1} />
+      {v.pill ? (
+        <View
+          height={22}
+          paddingHorizontal={8}
+          borderRadius={9999}
+          alignSelf="center"
+          backgroundColor={
+            v.pill.tone === "ok"
+              ? "rgba(52,211,153,0.12)"
+              : "rgba(251,191,36,0.12)"
+          }
+          justifyContent="center"
+          testID={`body-hero-pill-${v.pill.tone}`}
+        >
+          <Text
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={11}
+            color={v.pill.tone === "ok" ? "$success" : "$warning"}
+          >
+            {v.pill.text}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** C3.5b: the cyan weight line, its last point and the dashed target. */
+function Chart(p: { chart: NonNullable<BodyHeroView["chart"]> }) {
+  const c = p.chart;
+  return (
+    <View
+      accessible
+      accessibilityRole="image"
+      accessibilityLabel={c.label}
+      testID="body-chart"
+    >
+      <Svg
+        width="100%"
+        height={BODY_CHART.height}
+        viewBox={`0 0 ${BODY_CHART.width} ${BODY_CHART.height}`}
+      >
+        {c.targetY != null ? (
+          <>
+            <Line
+              x1={0}
+              x2={BODY_CHART.width}
+              y1={c.targetY}
+              y2={c.targetY}
+              stroke={VIOLET}
+              strokeDasharray="3 3"
+              testID="body-chart-target"
+            />
+            <SvgText
+              x={BODY_CHART.width - 2}
+              y={Math.max(c.targetY - 4, 8)}
+              textAnchor="end"
+              fontSize={9.5}
+              fill={color.$accentTrainerBright}
+            >
+              {c.targetLabel}
+            </SvgText>
+          </>
+        ) : null}
+        <Path
+          d={c.path}
+          fill="none"
+          stroke={CYAN}
+          strokeWidth={2}
+          strokeLinejoin="round"
+        />
+        <Circle cx={c.last.x} cy={c.last.y} r={4} fill={CYAN} />
+        <SvgText x={4} y={94} fontSize={9.5} fill={MUTED}>
+          {c.from}
+        </SvgText>
+        <SvgText
+          x={BODY_CHART.width - 4}
+          y={94}
+          textAnchor="end"
+          fontSize={9.5}
+          fill={MUTED}
+        >
+          {c.to}
+        </SvgText>
+      </Svg>
+    </View>
+  );
+}
+
+/** The canvas grid: 1.2fr 1fr .7fr .7fr. */
+const COLS = [1.2, 1, 0.7, 0.7] as const;
+
+function HeadCell(p: { flex: number; children: string }) {
+  return (
+    <Text
+      flex={p.flex}
+      fontFamily="$body"
+      fontWeight="600"
+      fontSize={9.5}
+      letterSpacing={2.2}
+      textTransform="uppercase"
+      color="$text3"
+    >
+      {p.children}
+    </Text>
+  );
+}
+
+/** C3.5b: Measure, Now, Week, Start; Week green when it went up. */
+function Table(p: { rows: MeasureRowView[] }) {
+  return (
+    <View testID="body-table">
+      <View flexDirection="row" paddingVertical={4}>
+        <HeadCell flex={COLS[0]}>Measure</HeadCell>
+        <HeadCell flex={COLS[1]}>Now</HeadCell>
+        <HeadCell flex={COLS[2]}>Week</HeadCell>
+        <HeadCell flex={COLS[3]}>Start</HeadCell>
+      </View>
+      {p.rows.map((r) => (
+        <View
+          key={r.key}
+          flexDirection="row"
+          alignItems="center"
+          paddingVertical={9}
+          borderBottomWidth={1}
+          borderBottomColor="rgba(255,255,255,0.06)"
+          accessible
+          accessibilityLabel={`${r.label}: now ${r.now}, week ${r.week}, start ${r.start}`}
+          testID={`body-row-${r.key}`}
+        >
+          <Text flex={COLS[0]} fontFamily="$body" fontSize={13} color="$text2">
+            {r.label}
+          </Text>
+          <Text
+            flex={COLS[1]}
+            fontFamily="$mono"
+            fontWeight="600"
+            fontSize={13}
+            color="$text"
+            numberOfLines={1}
+            testID={`body-row-${r.key}-now`}
+          >
+            {r.now}
+          </Text>
+          <Text
+            flex={COLS[2]}
+            fontFamily="$mono"
+            fontSize={13}
+            color={r.weekTone === "up" ? "$success" : "$text3"}
+            testID={`body-row-${r.key}-week-${r.weekTone}`}
+          >
+            {r.week}
+          </Text>
+          <Text
+            flex={COLS[3]}
+            fontFamily="$mono"
+            fontSize={13}
+            color="$text3"
+            testID={`body-row-${r.key}-start`}
+          >
+            {r.start}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
+  if (p.refused) {
+    return (
+      <View paddingHorizontal={20} testID="client-body-tab">
+        <Line1 testID="body-refused">
+          {`You can't see ${p.clientFirst}'s body data. Only their current coaches can.`}
+        </Line1>
+      </View>
+    );
+  }
+  const { hero, rows } = p;
+  return (
+    <View paddingHorizontal={20} testID="client-body-tab">
+      {hero.kind === "loading" ? (
+        <Line1 testID="body-hero-loading">Loading…</Line1>
+      ) : hero.kind === "error" ? (
+        <ErrorLine
+          what="the weight line"
+          onRetry={hero.onRetry}
+          testID="body-hero-error"
+        />
+      ) : hero.data == null ? (
+        <Line1 testID="body-hero-empty">
+          {`No weigh-ins from ${p.clientFirst} in the last 90 days.`}
+        </Line1>
+      ) : (
+        <>
+          <Hero view={hero.data} />
+          {hero.data.chart ? <Chart chart={hero.data.chart} /> : null}
+        </>
+      )}
+
+      {rows.kind === "loading" ? (
+        hero.kind === "loading" ? null : (
+          <Line1 testID="body-table-loading">Loading…</Line1>
+        )
+      ) : rows.kind === "error" ? (
+        <ErrorLine
+          what="measurements"
+          onRetry={rows.onRetry}
+          testID="body-table-error"
+        />
+      ) : rows.data.length === 0 ? (
+        <Line1 testID="body-table-empty">
+          {`No measurements from ${p.clientFirst} yet.`}
+        </Line1>
+      ) : (
+        <Table rows={rows.data} />
+      )}
+
+      <View marginTop={12}>
+        <Pressable
+          onPress={p.onLogWeight}
+          accessibilityRole="button"
+          testID="body-log-weight"
+        >
+          <View
+            height={44}
+            borderRadius={14}
+            backgroundColor="$accentTrainer"
+            alignItems="center"
+            justifyContent="center"
+          >
+            <Text
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={14}
+              color="$accentTrainerInk"
+            >
+              {`Log weight for ${p.clientFirst}`}
+            </Text>
+          </View>
+        </Pressable>
+      </View>
+    </View>
+  );
+}

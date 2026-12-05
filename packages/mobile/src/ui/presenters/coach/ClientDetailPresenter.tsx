@@ -108,6 +108,11 @@ export type ClientDetailProps = {
   onOpenTab?: (tab: OverviewLinkTab) => void;
   /** PER-144: the header calendar button opens the C4c schedule sheet. */
   onSchedule?: () => void;
+  /**
+   * PER-213: actions pinned to the bottom of the screen for the open tab
+   * (C3.8b Notes: "Add note" and "Send brief"), over the scroll.
+   */
+  tabFooter?: ReactNode;
 };
 
 /** The tabs an Overview section links to. */
@@ -195,7 +200,9 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
         ref={scrollRef}
         testID="client-detail-scroll"
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{
+          paddingBottom: props.tabFooter ? 100 + FOOTER_SPACE : 100,
+        }}
         refreshControl={
           <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
         }
@@ -300,9 +307,23 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
           </View>
         )}
       </ScrollView>
+      {props.tabFooter ? (
+        <View
+          position="absolute"
+          left={20}
+          right={20}
+          bottom={insets.bottom + 12}
+          testID="client-detail-tab-footer"
+        >
+          {props.tabFooter}
+        </View>
+      ) : null}
     </View>
   );
 }
+
+/** Room under the last row for the pinned tab footer (48pt + gaps). */
+const FOOTER_SPACE = 72;
 
 // ── ClientHeader ────────────────────────────────────────────────────────────
 function ClientHeader({
