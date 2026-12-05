@@ -259,7 +259,35 @@ export type ClientAssignmentView = AssignmentDTO & {
   usedDays: number;
   /** Entries logged from this plan in the last 7 days. */
   loggedThisWeek: number;
+  /**
+   * PER-219 (K2a "Plan meals logged 19 / 24"): over the last 7 days, the
+   * plan's meals logged (one per meal per UTC day, however many items) out
+   * of the plan's meals on each day the client ate from it. Only the
+   * plan's current meals count, so an edited plan never reads over 100%.
+   */
+  mealsThisWeek: PlanMealsThisWeek;
 };
+
+export type PlanMealsThisWeek = { logged: number; expected: number };
+
+/**
+ * PER-219: `mealsThisWeek` from the (UTC day, plan meal) pairs logged in
+ * the window. A day counts once any current meal of the plan was logged.
+ */
+export function planMealsThisWeek(
+  currentMealIds: readonly string[],
+  logged: readonly { day: string; planMealId: string | null }[],
+): PlanMealsThisWeek {
+  const current = new Set(currentMealIds);
+  const pairs = new Set<string>();
+  const days = new Set<string>();
+  for (const l of logged) {
+    if (!l.planMealId || !current.has(l.planMealId)) continue;
+    pairs.add(`${l.day}|${l.planMealId}`);
+    days.add(l.day);
+  }
+  return { logged: pairs.size, expected: days.size * current.size };
+}
 
 export type Target = {
   dailyKcal: number;
@@ -321,6 +349,23 @@ export async function listClientAssignments(
           .groupBy(nutritionEntries.sourcePlanId)
       : [];
   const usageByPlan = new Map(usage.map((u) => [u.planId, u]));
+  const weekMeals =
+    planIds.length > 0
+      ? await db
+          .selectDistinct({
+            planId: nutritionEntries.sourcePlanId,
+            planMealId: nutritionEntries.sourcePlanMealId,
+            day: sql<string>`((${nutritionEntries.loggedAt} at time zone 'UTC')::date)::text`,
+          })
+          .from(nutritionEntries)
+          .where(
+            and(
+              eq(nutritionEntries.userId, scope.clientId),
+              inArray(nutritionEntries.sourcePlanId, planIds),
+              gte(nutritionEntries.loggedAt, weekAgo),
+            ),
+          )
+      : [];
   const dtos = await loadPlanDtos(
     db,
     rows.map((r) => r.plan),
@@ -342,6 +387,10 @@ export async function listClientAssignments(
       updatedSinceSeen: r.plan.revision > r.a.seenRevision,
       usedDays: Number(usageByPlan.get(r.plan.id)?.usedDays ?? 0),
       loggedThisWeek: Number(usageByPlan.get(r.plan.id)?.loggedThisWeek ?? 0),
+      mealsThisWeek: planMealsThisWeek(
+        dtoById.get(r.plan.id)!.meals.map((m) => m.id),
+        weekMeals.filter((w) => w.planId === r.plan.id),
+      ),
     })),
     target: t
       ? {
