@@ -114,7 +114,11 @@ export function YouView(p: YouViewProps) {
           <h1 className="yo-name">{p.name}</h1>
           {p.line && <span className="yo-line">{p.line}</span>}
         </div>
-        <button type="button" className="btn yo-edit" onClick={p.onEditProfile}>
+        <button
+          type="button"
+          className="btn ghost yo-edit"
+          onClick={p.onEditProfile}
+        >
           Edit profile
         </button>
       </header>
@@ -181,7 +185,7 @@ export function YouView(p: YouViewProps) {
                 </span>
                 <button
                   type="button"
-                  className="btn sm yo-start"
+                  className="btn v sm yo-start"
                   onClick={p.onAppOnly}
                 >
                   <IconPlay />
@@ -214,11 +218,19 @@ export function YouView(p: YouViewProps) {
             </div>
           )}
           <div className="yo-plan">
-            <button type="button" className="btn sm" onClick={p.onAppOnly}>
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={p.onAppOnly}
+            >
               <IconDumbbell />
               Plan my training
             </button>
-            <button type="button" className="btn sm" onClick={p.onAppOnly}>
+            <button
+              type="button"
+              className="btn ghost sm"
+              onClick={p.onAppOnly}
+            >
               <IconApple />
               Plan my meals
             </button>

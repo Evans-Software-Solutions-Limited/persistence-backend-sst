@@ -122,7 +122,8 @@
 .persistence-coach .yo-next-name {
   font: 700 20px/26px var(--font);
 }
-.persistence-coach .btn.yo-start {
+/* Canvas cyan: the coach's own (athlete) training, over .v. */
+.persistence-coach .btn.v.yo-start {
   background: var(--cyan);
   border-color: transparent;
   color: #083344;
