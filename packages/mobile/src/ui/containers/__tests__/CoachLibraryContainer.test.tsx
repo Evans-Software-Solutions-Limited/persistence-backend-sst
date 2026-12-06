@@ -1,4 +1,6 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import type { Workout } from "@/domain/models/workout";
+import { ok } from "@/shared/errors";
 import { useCoachLibraryTab } from "@/state/coach-library-tab";
 import { CoachLibraryContainer } from "@/ui/containers/CoachLibraryContainer";
 import {
@@ -11,6 +13,12 @@ import {
 const mockPush = jest.fn();
 const mockParams: { segment?: string } = {};
 jest.mock("expo-router", () => ({
+  // The workout library hooks route through the module-level `router`.
+  router: {
+    push: (...args: unknown[]) => mockPush(...args),
+    back: jest.fn(),
+    replace: jest.fn(),
+  },
   useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn() }),
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (cb: () => void) => {
@@ -133,24 +141,152 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
     });
   });
 
-  it("Programmes is the existing hub; Meals is the meal-plan library (PER-135); the others are In development", () => {
+  it("Programmes is the existing hub; Meals is the meal-plan library (PER-135); Resources is live (PER-143)", () => {
     const h = setupCoachForms();
     const view = h.render(<CoachLibraryContainer />);
     fireEvent.press(view.getByTestId("coach-library-segment-programmes"));
     expect(view.getByTestId("programmes-hub").props.children).toBe("embedded");
     expect(view.queryByTestId("coach-library-new-form")).toBeNull();
+    expect(view.queryByTestId("coach-library-new-workout")).toBeNull();
     fireEvent.press(view.getByTestId("coach-library-segment-meals"));
     expect(view.getByTestId("meal-plans-library")).toBeTruthy();
-    for (const s of ["workouts"]) {
-      fireEvent.press(view.getByTestId(`coach-library-segment-${s}`));
-      expect(view.getByTestId(`coach-library-placeholder-${s}`)).toBeTruthy();
-    }
-    // PER-143: Resources is live.
     fireEvent.press(view.getByTestId("coach-library-segment-resources"));
     expect(view.getByTestId("resources-library")).toBeTruthy();
-    expect(
-      view.queryByTestId("coach-library-placeholder-resources"),
-    ).toBeNull();
+  });
+
+  describe("Workouts (PER-215)", () => {
+    const workout = (id: string, name: string, over: Partial<Workout> = {}) =>
+      ({
+        id,
+        name,
+        description: null,
+        createdBy: COACH,
+        visibility: "private",
+        estimatedDurationMinutes: 45,
+        showInOwnerLibrary: true,
+        exercises: [],
+        createdAt: "2026-10-20T00:00:00Z",
+        updatedAt: "2026-10-20T00:00:00Z",
+        ...over,
+      }) as Workout;
+
+    beforeEach(() => {
+      act(() => useCoachLibraryTab.setState({ segment: "workouts" }));
+    });
+
+    it("is no longer a placeholder: the cached library shows offline, with the note", async () => {
+      const h = setupCoachForms({ online: false });
+      h.storage.cacheCoachWorkoutLibrary(COACH, [
+        workout("w1", "Upper A"),
+        workout("w2", "Mobility reset", { showInOwnerLibrary: false }),
+      ]);
+      h.api.shouldFail = true;
+      const view = h.render(<CoachLibraryContainer />);
+      expect(view.getByTestId("coach-library-title").props.children).toBe(
+        "Workouts",
+      );
+      expect(
+        view.queryByTestId("coach-library-placeholder-workouts"),
+      ).toBeNull();
+      await waitFor(() => expect(view.getByText("Upper A")).toBeTruthy());
+      expect(
+        view.getByText("0 exercises · Hidden from my workouts"),
+      ).toBeTruthy();
+      await waitFor(() =>
+        expect(view.getByTestId("workouts-library-offline")).toBeTruthy(),
+      );
+      // The failed refresh keeps the cached rows on screen.
+      expect(view.queryByTestId("workouts-library-error")).toBeNull();
+    });
+
+    it("reads every workout the coach built from the server and writes it through", async () => {
+      const h = setupCoachForms();
+      const getWorkouts = jest
+        .spyOn(h.api, "getWorkouts")
+        .mockResolvedValue(
+          ok({ workouts: [workout("w9", "Lower B")], total: 1, quota: null }),
+        );
+      const view = h.render(<CoachLibraryContainer />);
+      await waitFor(() => expect(view.getByText("Lower B")).toBeTruthy());
+      // Unfiltered: no ownerLibraryOnly, so hidden workouts are included.
+      expect(getWorkouts).toHaveBeenCalledWith({ type: "mine" });
+      expect(
+        h.storage.getCachedCoachWorkoutLibrary(COACH)?.map((w) => w.id),
+      ).toEqual(["w9"]);
+
+      fireEvent.press(view.getByTestId("workouts-row-w9"));
+      expect(mockPush).toHaveBeenCalledWith(
+        "/(app)/workouts/w9/edit?ctx=coach",
+      );
+    });
+
+    it("none yet: the empty state's Create workout and the header + open the creator", async () => {
+      const h = setupCoachForms();
+      jest
+        .spyOn(h.api, "getWorkouts")
+        .mockResolvedValue(ok({ workouts: [], total: 0, quota: null }));
+      const view = h.render(<CoachLibraryContainer />);
+      await waitFor(() =>
+        expect(view.getByTestId("workouts-library-empty")).toBeTruthy(),
+      );
+      fireEvent.press(view.getByTestId("workouts-library-empty-action"));
+      expect(mockPush).toHaveBeenLastCalledWith(
+        "/(app)/workouts/create?ctx=coach",
+      );
+      mockPush.mockClear();
+      fireEvent.press(view.getByTestId("coach-library-new-workout"));
+      expect(mockPush).toHaveBeenLastCalledWith(
+        "/(app)/workouts/create?ctx=coach",
+      );
+    });
+
+    it("an empty cached library with a failed refresh reads No workouts yet", async () => {
+      const h = setupCoachForms();
+      h.storage.cacheCoachWorkoutLibrary(COACH, []);
+      const getWorkouts = jest.spyOn(h.api, "getWorkouts");
+      h.api.shouldFail = true;
+      const view = h.render(<CoachLibraryContainer />);
+      await waitFor(() => expect(getWorkouts).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(view.getByTestId("workouts-library-empty")).toBeTruthy(),
+      );
+      expect(view.queryByTestId("workouts-library-error")).toBeNull();
+    });
+
+    it("nothing cached and the read fails: Couldn't load, and Try again reads again", async () => {
+      const h = setupCoachForms();
+      const getWorkouts = jest.spyOn(h.api, "getWorkouts");
+      h.api.shouldFail = true;
+      const view = h.render(<CoachLibraryContainer />);
+      await waitFor(() =>
+        expect(view.getByTestId("workouts-library-error")).toBeTruthy(),
+      );
+      const calls = getWorkouts.mock.calls.length;
+      h.api.shouldFail = false;
+      getWorkouts.mockResolvedValue(
+        ok({ workouts: [workout("w1", "Upper A")], total: 1, quota: null }),
+      );
+      fireEvent.press(view.getByTestId("workouts-library-error-action"));
+      await waitFor(() => expect(view.getByText("Upper A")).toBeTruthy());
+      expect(getWorkouts.mock.calls.length).toBeGreaterThan(calls);
+    });
+
+    it("the header + faces the workout cap: at the cap it opens the plans, not the creator", async () => {
+      const h = setupCoachForms();
+      jest
+        .spyOn(h.api, "getWorkouts")
+        .mockResolvedValue(ok({ workouts: [], total: 0, quota: null }));
+      h.storage.cacheWorkoutsList(COACH, "mine", [], { used: 3, limit: 3 });
+      const view = h.render(<CoachLibraryContainer />);
+      await waitFor(() =>
+        expect(view.getByTestId("workouts-library-empty")).toBeTruthy(),
+      );
+      fireEvent.press(view.getByTestId("coach-library-new-workout"));
+      expect(mockPush).toHaveBeenCalledWith("/(auth)/subscription-selection");
+      expect(mockPush).not.toHaveBeenCalledWith(
+        "/(app)/workouts/create?ctx=coach",
+      );
+    });
   });
 
   it("?segment= (the old Programs tab's redirect) picks the segment", () => {
