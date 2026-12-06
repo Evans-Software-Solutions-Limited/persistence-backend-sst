@@ -21,6 +21,7 @@ import {
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { todayAdherence } from "../../adherence/coachAdherence";
+import { sharesArea } from "../../relationships/sharingAreas";
 import {
   addDays,
   type AreaOnTrack,
@@ -136,6 +137,8 @@ export async function sessionsLoggedThisWeek(
     .where(
       and(
         activeClientOf(trainerId),
+        // PER-212: only clients sharing Workouts and records.
+        sharesArea(ptClientRelationships.id, "workouts"),
         eq(workoutSessions.status, "completed"),
         gte(workoutSessions.completedAt, since),
         lte(workoutSessions.completedAt, now),

@@ -6,6 +6,7 @@ import {
 } from "@persistence/api-utils/auth/supabaseAuth";
 import { SessionService } from "../../repositories/sessionService";
 import { assertTrainerCanActForClient } from "../../relationships/assertTrainerCanActForClient";
+import { areaShared, notSharedBody } from "../../relationships/sharingAreas";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
 
 /**
@@ -35,6 +36,11 @@ export const trainersMeListClientSessionsHandler = new Elysia()
       if (!verdict.allowed) {
         ctx.set.status = verdict.status;
         return verdict.body;
+      }
+      // PER-212: Workouts and records not shared → "Not shared".
+      if (!(await areaShared(trainerId, clientId, "workouts"))) {
+        ctx.set.status = 403;
+        return notSharedBody("workouts");
       }
 
       await auditClientDataRead({

@@ -13,6 +13,11 @@ import type { DbOrTx } from "../repositories/personalRecordsRepository";
 import type { EntitlementVerdict } from "../entitlement/assertEntitlement";
 import { evaluateTrainerJoinSeat } from "../trainers/seats/trainerSeats";
 import { recordDataSharingConsent } from "../relationships/recordDataSharingConsent";
+import {
+  inviteAreas,
+  writeSharingAreas,
+  type SharingAreas,
+} from "../relationships/sharingAreas";
 import type { DbTransaction } from "../relationships/auditTrainerAction";
 import { CoachClientSettingsRepository } from "./clientSettings";
 import { generateOnJoin } from "./forms/generators";
@@ -156,6 +161,8 @@ export async function acceptPersonalCode(
   codeRow: PersonalCodeRow,
   userId: string,
   consentVersion: string,
+  // PER-212: what the athlete ticked on the invite; omitted by older builds.
+  chosenAreas?: SharingAreas,
 ): Promise<PersonalAcceptResult> {
   const profile = await lockProfile(tx, codeRow);
   if (!profile) return INVALID_CODE;
@@ -306,12 +313,22 @@ export async function acceptPersonalCode(
     relationshipId = inserted[0]!.id;
   }
 
+  const sharing = inviteAreas(chosenAreas);
+  await writeSharingAreas(tx, {
+    relationshipId,
+    trainerId,
+    clientId: userId,
+    areas: sharing.areas,
+    source: sharing.source,
+    now,
+  });
   await recordDataSharingConsent({
     trainerId,
     clientId: userId,
     action: "grant",
     consentVersion,
     source: "personal_invite_redeem",
+    areas: sharing.areas,
     tx,
   });
 

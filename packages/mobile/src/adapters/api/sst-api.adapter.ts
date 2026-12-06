@@ -1,4 +1,5 @@
 import { createCloudApis } from "@/adapters/together/cloudApi";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { MAX_IN_FLIGHT_REQUESTS, RequestLimiter } from "./requestLimiter";
 import { REQUEST_LOG_CAPACITY, RequestLog } from "./requestLog";
 import type { CoachPractice } from "@/domain/models/coachPractice";
@@ -2217,6 +2218,7 @@ export class SSTApiAdapter implements ApiPort {
     code: string,
     consent: boolean,
     consentVersion: string,
+    areas?: SharingAreas,
   ): Promise<Result<AcceptInviteCodeResult, AcceptInviteCodeApiError>> {
     // Mirrors `inviteClient`'s `requestRaw` special-case: success is
     // `{ data: AcceptInviteCodeResult }`; a domain failure is a flat
@@ -2229,7 +2231,10 @@ export class SSTApiAdapter implements ApiPort {
       { data: AcceptInviteCodeResult } | { code: string; message: string }
     >("/trainers/accept-invite-code", {
       method: "POST",
-      body: { code, consent, consentVersion },
+      // PER-212: the C11j area ticks (an older backend ignores them).
+      body: areas
+        ? { code, consent, consentVersion, areas }
+        : { code, consent, consentVersion },
     });
     if (!result.ok) {
       return fail<AcceptInviteCodeApiError>(result.error);
@@ -4118,6 +4123,23 @@ export class SSTApiAdapter implements ApiPort {
     return this.requestProgramWrite<SwapProgrammeWorkoutResult>(
       `/trainers/me/clients/${encodeURIComponent(clientId)}/program-assignments/${encodeURIComponent(programAssignmentId)}/workouts`,
       { method: "PATCH", body: input },
+    );
+  }
+
+  // -- PER-212: what the athlete lets each coach see --
+
+  async updateCoachSharing(
+    relationshipId: string,
+    areas: SharingAreas,
+  ): Promise<
+    Result<{ relationshipId: string; areas: SharingAreas }, ApiError>
+  > {
+    return this.requestEnvelope<{
+      relationshipId: string;
+      areas: SharingAreas;
+    }>(
+      `/clients/me/relationships/${encodeURIComponent(relationshipId)}/sharing`,
+      { method: "PUT", body: { areas } },
     );
   }
 

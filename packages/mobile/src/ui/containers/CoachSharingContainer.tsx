@@ -1,0 +1,98 @@
+import { useCallback, useEffect, useState } from "react";
+import { useForm } from "react-hook-form";
+import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import type { SharingArea, SharingAreas } from "@/domain/models/sharingAreas";
+import type { ApiError } from "@/shared/errors";
+import {
+  coachSharingResolver,
+  type CoachSharingValues,
+} from "@/ui/forms/inviteForms";
+import { CoachSharingSection } from "@/ui/presenters/coaching/CoachSharingSection";
+
+/**
+ * <CoachSharingContainer> — the Coach tab's "<coach> can see" rows (PER-212).
+ * A react-hook-form over the six areas, seeded from the coach's current
+ * sharing (`GET /users/me/coaching`), saved with
+ * `PUT /clients/me/relationships/:id/sharing`. A save refreshes the coach
+ * list so every screen reads the new choice; switching to another coach
+ * resets the rows to theirs.
+ */
+export function CoachSharingContainer(p: {
+  relationshipId: string;
+  firstName: string;
+  sharing: SharingAreas;
+  /** After a save, so the cached coach list carries the new areas. */
+  onSaved(): void;
+}) {
+  const { api } = useAdapters();
+  const online = useOnlineStatus();
+  const form = useForm<CoachSharingValues>({
+    resolver: coachSharingResolver,
+    defaultValues: { areas: { ...p.sharing } },
+  });
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  // Another coach, or the server's choice changed: start from theirs.
+  const key = `${p.relationshipId}:${JSON.stringify(p.sharing)}`;
+  useEffect(() => {
+    form.reset({ areas: { ...p.sharing } });
+    setError("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+
+  const areas = form.watch("areas");
+
+  const onToggle = useCallback(
+    (area: SharingArea) =>
+      form.setValue(`areas.${area}`, !form.getValues(`areas.${area}`), {
+        shouldDirty: true,
+      }),
+    [form],
+  );
+
+  const save = useCallback(
+    async (values: CoachSharingValues) => {
+      if (!online) return;
+      setIsSaving(true);
+      setError("");
+      const result = await api.updateCoachSharing(
+        p.relationshipId,
+        values.areas,
+      );
+      setIsSaving(false);
+      if (result.ok) {
+        form.reset({ areas: { ...result.value.areas } });
+        p.onSaved();
+        return;
+      }
+      setError(saveErrorCopy(result.error, p.firstName));
+    },
+    [api, online, form, p],
+  );
+
+  return (
+    <CoachSharingSection
+      firstName={p.firstName}
+      areas={areas}
+      onToggle={onToggle}
+      dirty={form.formState.isDirty}
+      isSaving={isSaving}
+      isOffline={!online}
+      errorMessage={error}
+      onSave={() => void form.handleSubmit(save)()}
+    />
+  );
+}
+
+/** Inline copy for a failed save. */
+export function saveErrorCopy(e: ApiError, coachFirstName: string): string {
+  if (e.code === "network" || e.code === "timeout") {
+    return "You're offline. Saving needs a connection.";
+  }
+  if ("status" in e && e.status === 404) {
+    return `${coachFirstName} isn't coaching you any more.`;
+  }
+  return "Couldn't save. Please try again.";
+}

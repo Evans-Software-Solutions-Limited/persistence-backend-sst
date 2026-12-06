@@ -2,7 +2,12 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import {
+  PgDialect,
+  PgSelectBase,
+  getTableConfig,
+  type PgTable,
+} from "drizzle-orm/pg-core";
 import { is, SQL } from "drizzle-orm";
 import {
   afterAll,
@@ -91,6 +96,7 @@ const dialect = new PgDialect();
 const BASE_TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   schema.dataSharingConsents,
   schema.trainerClientNotes,
   schema.nutritionTargets,
@@ -830,6 +836,98 @@ describe("the lease", () => {
     expect(await count("client_ai_summaries")).toBe(1);
     // B released the lease it won.
     expect(await count("client_ai_summary_claims")).toBe(0);
+  });
+
+  it("a lease withdrawn while generating (the client switched an area off) stores nothing and shows nothing", async () => {
+    // What the sharing PUT does in its transaction when Workouts or Food is
+    // switched off (PER-212): delete the lease, then the cached summary.
+    sdk.create = vi.fn(async () => {
+      await pg.query(
+        `delete from client_ai_summary_claims where trainer_id = $1 and client_id = $2`,
+        [COACH_A, ATHLETE_C],
+      );
+      return toolResponse();
+    });
+    const res = await readSummary(COACH_A);
+    expect(res.status).toBe(200);
+    expect(res.json.data).toMatchObject({
+      state: "generating",
+      summary: null,
+      headline: null,
+    });
+    expect(await count("client_ai_summaries")).toBe(0);
+    // The call reached the model, so it's charged.
+    expect(await count("ai_usage_log")).toBe(1);
+
+    // The next read makes a new one.
+    sdk.create = vi.fn(async () => toolResponse());
+    const next = await readSummary(COACH_A);
+    expect(next.json.data.headline).toBe("Summary 2.");
+    expect(await count("client_ai_summaries")).toBe(1);
+  });
+
+  it("Workouts switched off after the evidence was read but before the claim: no AI call, nothing stored, lease released", async () => {
+    // The sharing PUT commits in the window between the evidence read and
+    // the claim, so there is no lease yet for it to delete.
+    const claim = ClientAiSummaryRepository.prototype.claim;
+    const spy = vi
+      .spyOn(ClientAiSummaryRepository.prototype, "claim")
+      .mockImplementation(async function (
+        this: ClientAiSummaryRepository,
+        ...args: Parameters<typeof claim>
+      ) {
+        await pg.query(
+          `insert into coach_data_sharing_areas (relationship_id, trainer_id, client_id, workouts, food, body, habits, photos, sleep, source)
+           values ($1, $2, $3, false, true, true, true, false, false, 'client_update')`,
+          [REL_AC, COACH_A, ATHLETE_C],
+        );
+        return claim.apply(this, args);
+      });
+    const forLock = vi.spyOn(PgSelectBase.prototype, "for");
+    const res = await readSummary(COACH_A);
+    spy.mockRestore();
+    // The re-read waited behind the save's row lock.
+    expect(forLock).toHaveBeenCalledWith("share");
+    forLock.mockRestore();
+    expect(res.json.data).toMatchObject({ state: "generating", summary: null });
+    expect(sdk.create).not.toHaveBeenCalled();
+    expect(await count("client_ai_summaries")).toBe(0);
+    expect(await count("client_ai_summary_claims")).toBe(0);
+    expect(await count("ai_usage_log")).toBe(0);
+  });
+
+  it("an area switched on, or one the summary doesn't read, after the evidence was read: generated as usual", async () => {
+    const claim = ClientAiSummaryRepository.prototype.claim;
+    const spy = vi
+      .spyOn(ClientAiSummaryRepository.prototype, "claim")
+      .mockImplementation(async function (
+        this: ClientAiSummaryRepository,
+        ...args: Parameters<typeof claim>
+      ) {
+        await pg.query(
+          `insert into coach_data_sharing_areas (relationship_id, trainer_id, client_id, workouts, food, body, habits, photos, sleep, source)
+           values ($1, $2, $3, true, true, false, true, true, true, 'client_update')`,
+          [REL_AC, COACH_A, ATHLETE_C],
+        );
+        return claim.apply(this, args);
+      });
+    const res = await readSummary(COACH_A);
+    spy.mockRestore();
+    expect(res.json.data.headline).toBe("Summary 1.");
+    expect(await count("client_ai_summaries")).toBe(1);
+  });
+
+  it("a lease taken over by another request: this writer's result is dropped", async () => {
+    sdk.create = vi.fn(async () => {
+      await pg.query(
+        `update client_ai_summary_claims set claim_token = $3 where trainer_id = $1 and client_id = $2`,
+        [COACH_A, ATHLETE_C, randomUUID()],
+      );
+      return toolResponse();
+    });
+    const res = await readSummary(COACH_A);
+    expect(res.json.data.state).toBe("generating");
+    expect(await count("client_ai_summaries")).toBe(0);
   });
 
   it("a live lease with no cache → waits, then 'generating'", async () => {

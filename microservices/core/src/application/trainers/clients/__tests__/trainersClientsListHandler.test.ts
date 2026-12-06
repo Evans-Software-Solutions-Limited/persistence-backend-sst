@@ -27,7 +27,10 @@ vi.mock("@persistence/api-utils/auth/supabaseAuth", () => ({
   getUser: vi.fn((ctx) => ctx.user || { sub: "trainer-id" }),
 }));
 
-vi.mock("../../../repositories/trainerRepository", () => ({
+vi.mock("../../../repositories/trainerRepository", async (original) => ({
+  byAdherenceNullsLast: (
+    await original<typeof import("../../../repositories/trainerRepository")>()
+  ).byAdherenceNullsLast,
   TrainerRepository: vi.fn().mockImplementation(function () {
     return mocks;
   }),
@@ -128,9 +131,26 @@ vi.mock("../rosterExtras", () => ({
   ) => rosterDeliveryPlaces(trainerId, clients),
 }));
 
+// PER-212: what each active client shares with this coach.
+const LEGACY = {
+  workouts: true,
+  food: true,
+  body: true,
+  habits: true,
+  photos: false,
+  sleep: false,
+};
+const sharingMock = vi.hoisted(() => vi.fn());
+vi.mock("@persistence/db/client", () => ({ getDb: () => ({}) }));
+vi.mock("../../../relationships/sharingAreas", async (original) => ({
+  ...(await original<object>()),
+  sharingForTrainerClients: sharingMock,
+}));
+
 describe("trainersClientsListHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    sharingMock.mockResolvedValue(new Map([["c1", { ...LEGACY }]]));
     mocks.isTrainer.mockResolvedValue(true);
     mocks.getTrainerClientLimit.mockResolvedValue(20);
     mocks.getClients.mockResolvedValue([
@@ -214,8 +234,14 @@ describe("trainersClientsListHandler", () => {
       ],
       delivery: "in_person",
       deliveryPlace: "Studio A",
+      sharing: LEGACY,
     });
     expect(body.data[1].adherenceByArea).toBeNull();
+    // PER-212: sharing is read for active clients only; pending → null.
+    expect(body.data[1].sharing).toBeNull();
+    expect(sharingMock).toHaveBeenCalledWith(expect.anything(), "trainer-id", [
+      "c1",
+    ]);
     // PER-188: check-ins are asked for active clients on their current
     // relationship only; a pending client gets null.
     expect(body.data[1].checkIn).toBeNull();
@@ -257,5 +283,166 @@ describe("trainersClientsListHandler", () => {
     );
     const body = (await res.json()) as any;
     expect(body.seatLimit).toBeNull();
+  });
+
+  it("PER-212: a client not sharing Workouts and records has the workout numbers emptied", async () => {
+    sharingMock.mockResolvedValue(
+      new Map([["c1", { ...LEGACY, workouts: false }]]),
+    );
+    const { trainersClientsListHandler } =
+      await import("../trainersClientsListHandler");
+    const res = await trainersClientsListHandler.handle(
+      new Request("http://localhost/trainers/me/clients", {
+        headers: { authorization: "Bearer token" },
+      }),
+    );
+    const body = (await res.json()) as any;
+    expect(body.data[0]).toMatchObject({
+      id: "c1",
+      adherence: null,
+      band: null,
+      lastSeenAt: null,
+      flags: [],
+      sharing: { ...LEGACY, workouts: false },
+    });
+    // The pending client is untouched.
+    expect(body.data[1]).toMatchObject({ id: "c2", sharing: null });
+  });
+
+  it("PER-212: the roster is re-sorted after masking, so a hidden client joins the no-adherence group at the end", async () => {
+    mocks.getClients.mockResolvedValue([
+      // getClients' order: adherence ascending, nulls last.
+      {
+        id: "c1",
+        relationshipId: "r1",
+        adherence: 20,
+        band: "atRisk",
+        status: "active",
+      },
+      {
+        id: "c3",
+        relationshipId: "r3",
+        adherence: 60,
+        band: "wobbling",
+        status: "active",
+      },
+      {
+        id: "c4",
+        relationshipId: "r4",
+        adherence: 90,
+        band: "strong",
+        status: "active",
+      },
+      {
+        id: "c2",
+        relationshipId: "r2",
+        adherence: null,
+        band: null,
+        status: "pending",
+      },
+    ]);
+    sharingMock.mockResolvedValue(
+      new Map([
+        ["c1", { ...LEGACY, workouts: false }],
+        ["c3", { ...LEGACY }],
+        ["c4", { ...LEGACY }],
+      ]),
+    );
+    const { trainersClientsListHandler } =
+      await import("../trainersClientsListHandler");
+    const res = await trainersClientsListHandler.handle(
+      new Request("http://localhost/trainers/me/clients", {
+        headers: { authorization: "Bearer token" },
+      }),
+    );
+    const body = (await res.json()) as any;
+    expect(body.data.map((c: any) => [c.id, c.adherence])).toEqual([
+      ["c3", 60],
+      ["c4", 90],
+      // Nulls in client-id order.
+      ["c1", null],
+      ["c2", null],
+    ]);
+  });
+
+  it("PER-212: hidden clients in the null group are ordered by client id, not by their hidden adherence", async () => {
+    mocks.getClients.mockResolvedValue([
+      // getClients' order, from the unmasked numbers: c5 (15%) before c4 (90%).
+      {
+        id: "c5",
+        relationshipId: "r5",
+        adherence: 15,
+        band: "atRisk",
+        status: "active",
+      },
+      {
+        id: "c4",
+        relationshipId: "r4",
+        adherence: 90,
+        band: "strong",
+        status: "active",
+      },
+      {
+        id: "c3",
+        relationshipId: "r3",
+        adherence: null,
+        band: null,
+        status: "active",
+      },
+    ]);
+    sharingMock.mockResolvedValue(
+      new Map([
+        ["c5", { ...LEGACY, workouts: false }],
+        ["c4", { ...LEGACY, workouts: false }],
+        ["c3", { ...LEGACY }],
+      ]),
+    );
+    const { trainersClientsListHandler } =
+      await import("../trainersClientsListHandler");
+    const res = await trainersClientsListHandler.handle(
+      new Request("http://localhost/trainers/me/clients", {
+        headers: { authorization: "Bearer token" },
+      }),
+    );
+    const body = (await res.json()) as any;
+    expect(body.data.map((c: any) => [c.id, c.adherence])).toEqual([
+      ["c3", null],
+      ["c4", null],
+      ["c5", null],
+    ]);
+  });
+
+  it("PER-212: with no client hidden, getClients' order is kept exactly (1.2.0)", async () => {
+    mocks.getClients.mockResolvedValue([
+      {
+        id: "c9",
+        relationshipId: "r9",
+        adherence: null,
+        band: null,
+        status: "active",
+      },
+      {
+        id: "c3",
+        relationshipId: "r3",
+        adherence: null,
+        band: null,
+        status: "active",
+      },
+    ]);
+    sharingMock.mockResolvedValue(
+      new Map([
+        ["c9", { ...LEGACY }],
+        ["c3", { ...LEGACY }],
+      ]),
+    );
+    const { trainersClientsListHandler } =
+      await import("../trainersClientsListHandler");
+    const res = await trainersClientsListHandler.handle(
+      new Request("http://localhost/trainers/me/clients", {
+        headers: { authorization: "Bearer token" },
+      }),
+    );
+    const body = (await res.json()) as any;
+    expect(body.data.map((c: any) => c.id)).toEqual(["c9", "c3"]);
   });
 });

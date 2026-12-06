@@ -7,6 +7,10 @@ import {
 import { getDb } from "@persistence/db/client";
 import { resolveFeatures, type Features } from "./clientSettings";
 import { countAthleteResources } from "./resources/resourceRepository";
+import {
+  sharingForRelationships,
+  type SharingAreas,
+} from "../relationships/sharingAreas";
 
 /**
  * `GET /users/me/coaching` (PER-108, design A D3): the athlete's coaches, one
@@ -29,6 +33,8 @@ export interface MyCoach {
   due: { forms: number };
   newPlans: number;
   resources: number;
+  /** PER-212: what the athlete lets this coach see (their Coach tab rows). */
+  sharing: SharingAreas;
 }
 
 export async function listMyCoaches(
@@ -68,6 +74,10 @@ export async function listMyCoaches(
     rows.length > 0
       ? await countAthleteResources(userId)
       : new Map<string, number>();
+  const sharing = await sharingForRelationships(
+    getDb(),
+    rows.map((r) => r.relationshipId),
+  );
 
   return {
     asOf,
@@ -81,6 +91,7 @@ export async function listMyCoaches(
       due: { forms: 0 },
       newPlans: 0,
       resources: resources.get(r.relationshipId) ?? 0,
+      sharing: sharing.get(r.relationshipId)!,
     })),
   };
 }

@@ -15,6 +15,10 @@ import {
 import type { WeekOfProgramme } from "../../programs/scheduling";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
 import { resolveCoachScope } from "../../relationships/resolveCoachScope";
+import {
+  lockRelationshipShared,
+  sharingForRelationship,
+} from "../../relationships/sharingAreas";
 import { AiUsageLogRepository } from "../../repositories/aiUsageLogRepository";
 import {
   AI_COACH_SUMMARY_DAILY_LIMIT,
@@ -319,6 +323,30 @@ export async function readWeeklySummary(input: {
       : ok(emptyModule("generating", coversDate, evidence.programme ?? null));
   }
 
+  // PER-212 (Inspector Brad #636): the client may have switched off
+  // Workouts or Food after the evidence was read but before this claim. That
+  // save deleted any lease it could see (none, then), so check again now the
+  // lease is ours: a save after this point deletes our lease instead, and the
+  // insert drops the result. Nothing was spent yet, so no AI call is made.
+  // The row lock first: a save that already deleted the leases but hasn't
+  // committed holds `FOR UPDATE` on this row, so this waits for it and then
+  // reads its choice. Autocommit is enough: our lease is already committed,
+  // so any later save deletes it (Inspector Brad #636).
+  await lockRelationshipShared(getDb(), scope.relationshipId);
+  const nowSharing = await sharingForRelationship(
+    getDb(),
+    scope.relationshipId,
+  );
+  if (
+    (scope.sharing.workouts && !nowSharing.workouts) ||
+    (scope.sharing.food && !nowSharing.food)
+  ) {
+    await summaries.release(trainerId, clientId, token).catch(() => undefined);
+    return ok(
+      emptyModule("generating", coversDate, evidence.programme ?? null),
+    );
+  }
+
   // Re-check the cache now the lease is ours: another request may have
   // stored a summary and released the lease between our first read and the
   // claim. Generating again would be a second AI call (and a second usage
@@ -403,15 +431,26 @@ async function generateAndStore(input: {
       weekOfProgramme: evidence.programme ?? null,
       evidenceKey: input.key,
     };
-    const inserted = await summaries.insertGenerated({
-      trainerId,
-      clientId,
-      coversDate,
-      ...content,
-    });
-    const winner = inserted
-      ? null
-      : await summaries.getLatest(trainerId, clientId);
+    const outcome = await summaries.insertGenerated(
+      { trainerId, clientId, coversDate, ...content },
+      input.token,
+    );
+    if (outcome === "withdrawn") {
+      // The client switched off an area this summary may describe while it
+      // was generated (PER-212): nothing was stored and the text is never
+      // shown. The next read makes a new one from the areas still shared.
+      const module = emptyModule(
+        "generating",
+        coversDate,
+        evidence.programme ?? null,
+      );
+      responseSizeBytes = Buffer.byteLength(JSON.stringify({ data: module }));
+      return module;
+    }
+    const winner =
+      outcome === "inserted"
+        ? null
+        : await summaries.getLatest(trainerId, clientId);
     // Today's one generation is now spent, so no Regenerate button.
     const module: WeeklySummaryModule = winner
       ? readyModule(winner, false)

@@ -7,6 +7,7 @@ import {
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import type { WeekOfProgramme } from "../programs/scheduling";
+import type { DbOrTx } from "./personalRecordsRepository";
 import type { SummaryAreaLine } from "../trainers/services/weeklySummary";
 
 /**
@@ -59,6 +60,12 @@ export type ClientAiSummaryRow = {
    */
   confirmedCoversDate: string | null;
 };
+
+/**
+ * What `insertGenerated` did: stored the row, lost the once-a-day conflict,
+ * or dropped it because the lease was withdrawn (PER-212).
+ */
+export type SummaryInsertOutcome = "inserted" | "conflict" | "withdrawn";
 
 /** The columns a generation writes (PER-115 + PER-156). */
 export type ClientAiSummaryContent = {
@@ -185,8 +192,16 @@ export class ClientAiSummaryRepository {
   /**
    * Write a new generation for `coversDate`. Conflict-tolerant on the
    * once-a-day key: if a row for that day already exists (a legacy row, or a
-   * writer whose lease expired), this no-ops and returns false; the caller
-   * then serves the cached row.
+   * writer whose lease expired), this no-ops and returns `"conflict"`; the
+   * caller then serves the cached row.
+   *
+   * With `claimToken`, the write only happens while this caller still holds
+   * the generation lease, checked under a share lock on the lease row
+   * (PER-212, Inspector Brad #636). Switching off a summary area deletes the
+   * lease in the same transaction that deletes the cached summary, so a
+   * generation still in flight returns `"withdrawn"` instead of storing text
+   * that may describe the area. The lock orders the two: whichever commits
+   * second sees the other's work.
    */
   async insertGenerated(
     input: {
@@ -194,31 +209,49 @@ export class ClientAiSummaryRepository {
       clientId: string;
       coversDate: string;
     } & ClientAiSummaryContent,
-  ): Promise<boolean> {
-    const inserted = await getDb()
-      .insert(clientAiSummaries)
-      .values({
-        trainerId: input.trainerId,
-        clientId: input.clientId,
-        coversDate: input.coversDate,
-        summary: input.summary,
-        model: input.model,
-        headline: input.headline,
-        areas: input.areas,
-        ask: input.ask,
-        weekOfProgramme: input.weekOfProgramme,
-        evidenceKey: input.evidenceKey,
-        refreshCount: 0,
-      })
-      .onConflictDoNothing({
-        target: [
-          clientAiSummaries.trainerId,
-          clientAiSummaries.clientId,
-          clientAiSummaries.coversDate,
-        ],
-      })
-      .returning({ id: clientAiSummaries.id });
-    return inserted.length > 0;
+    claimToken?: string,
+  ): Promise<SummaryInsertOutcome> {
+    const write = async (db: DbOrTx): Promise<SummaryInsertOutcome> => {
+      const inserted = await db
+        .insert(clientAiSummaries)
+        .values({
+          trainerId: input.trainerId,
+          clientId: input.clientId,
+          coversDate: input.coversDate,
+          summary: input.summary,
+          model: input.model,
+          headline: input.headline,
+          areas: input.areas,
+          ask: input.ask,
+          weekOfProgramme: input.weekOfProgramme,
+          evidenceKey: input.evidenceKey,
+          refreshCount: 0,
+        })
+        .onConflictDoNothing({
+          target: [
+            clientAiSummaries.trainerId,
+            clientAiSummaries.clientId,
+            clientAiSummaries.coversDate,
+          ],
+        })
+        .returning({ id: clientAiSummaries.id });
+      return inserted.length > 0 ? "inserted" : "conflict";
+    };
+    if (claimToken === undefined) return write(getDb());
+    return getDb().transaction(async (tx) => {
+      const held = await tx
+        .select({ token: clientAiSummaryClaims.claimToken })
+        .from(clientAiSummaryClaims)
+        .where(
+          and(
+            eq(clientAiSummaryClaims.trainerId, input.trainerId),
+            eq(clientAiSummaryClaims.clientId, input.clientId),
+            eq(clientAiSummaryClaims.claimToken, claimToken),
+          ),
+        )
+        .for("share");
+      return held.length > 0 ? write(tx) : "withdrawn";
+    });
   }
 
   /**

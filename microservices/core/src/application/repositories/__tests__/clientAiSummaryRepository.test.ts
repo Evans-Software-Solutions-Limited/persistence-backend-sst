@@ -129,8 +129,8 @@ describe("ClientAiSummaryRepository", () => {
   });
 
   it.each([
-    [[{ id: "sum-new" }], true],
-    [[], false],
+    [[{ id: "sum-new" }], "inserted"],
+    [[], "conflict"],
   ])(
     "insertGenerated writes refresh_count 0 with the evidence key, conflict-tolerant (%j → %s)",
     async (returned, expected) => {
@@ -153,6 +153,37 @@ describe("ClientAiSummaryRepository", () => {
         refreshCount: 0,
       });
       expect(onConflictDoNothing).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each([
+    [[{ token: "token-1" }], "inserted"],
+    [[], "withdrawn"],
+  ])(
+    "insertGenerated with a claim token writes only while the lease is held, under a share lock (%j → %s)",
+    async (held, expected) => {
+      const forLock = vi.fn().mockResolvedValue(held);
+      const where = vi.fn().mockReturnValue({ for: forLock });
+      const from = vi.fn().mockReturnValue({ where });
+      const returning = vi.fn().mockResolvedValue([{ id: "sum-new" }]);
+      const onConflictDoNothing = vi.fn().mockReturnValue({ returning });
+      const values = vi.fn().mockReturnValue({ onConflictDoNothing });
+      const tx = { select: () => ({ from }), insert: () => ({ values }) };
+      (getDb as any).mockReturnValue({
+        transaction: async (fn: (t: unknown) => unknown) => fn(tx),
+      });
+      const outcome = await new ClientAiSummaryRepository().insertGenerated(
+        {
+          trainerId: "trainer-1",
+          clientId: "client-1",
+          coversDate: "2026-07-07",
+          ...CONTENT,
+        },
+        "token-1",
+      );
+      expect(outcome).toBe(expected);
+      expect(forLock).toHaveBeenCalledWith("share");
+      expect(values).toHaveBeenCalledTimes(expected === "inserted" ? 1 : 0);
     },
   );
 

@@ -92,6 +92,7 @@ const dialect = new PgDialect();
 const BASE_TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   schema.dataSharingConsents,
   schema.trainerClientNotes,
   schema.nutritionTargets,

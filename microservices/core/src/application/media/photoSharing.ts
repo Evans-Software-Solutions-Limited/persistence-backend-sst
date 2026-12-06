@@ -1,26 +1,33 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
-  dataSharingConsents,
+  coachDataSharingAreas,
   profiles,
   ptClientRelationships,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import type { DbOrTx } from "../repositories/personalRecordsRepository";
 import { recordDataSharingConsent } from "../relationships/recordDataSharingConsent";
+import {
+  sharingForRelationships,
+  writeSharingAreas,
+  type SharingAreas,
+} from "../relationships/sharingAreas";
 
 /**
- * The one-time photo-sharing consent (PER-121, backend design F).
+ * The one-time photo-sharing consent (PER-121, backend design F), now the
+ * Progress photos area (PER-212).
  *
- * Photos are a data type today's coach consent copy (spec 28) doesn't name,
- * so a coach only sees a client's progress photos after the client confirms
- * "Share progress photos with your coaches". It is stored as one
- * `data_sharing_consents` row per active coach: `action = 'grant'`,
- * `source = 'photo_sharing_prompt'`.
+ * A coach sees a client's progress photos only while that relationship's
+ * Progress photos area is on (`coach_data_sharing_areas.photos`). A new
+ * invite asks with its Photos row (never pre-ticked), and the athlete can
+ * change it from their Coach tab. The one-time "Share progress photos with
+ * your coaches" prompt remains only for relationships whose areas were not
+ * chosen by the athlete (backfilled, or accepted from an older build):
+ * confirming it turns their Progress photos area on and appends a `grant`
+ * row (`source = 'photo_sharing_prompt'`) with the areas.
  *
- * A grant only counts for the CURRENT coaching cycle: it must be newer than
- * the relationship's `activated_at` and than the pair's latest `withdraw`
- * (leaving or removing a coach writes one). So a coach who stops coaching and
- * is later re-accepted needs the client to confirm again.
+ * The area ends with the coaching (ending deletes the row), so a coach who
+ * is re-accepted needs the client to choose again.
  *
  * AI coach relationships (`is_ai_trainer`) are never offered or granted:
  * photos never reach AI (Brad, 20 Nov 2026).
@@ -30,10 +37,8 @@ export const PHOTO_SHARING_SOURCE = "photo_sharing_prompt" as const;
 
 /**
  * Stamped on every photo-sharing grant, recording which wording the athlete
- * agreed to. It is a record only: `grantedTrainers` matches grants on
- * action, source and coaching cycle, never on this version, so a grant
- * stamped with an older version (e.g. `photos-v0-placeholder`) still counts
- * and nobody is asked again when it changes.
+ * agreed to. It is a record only: access follows the Progress photos area,
+ * never this version, so nobody is asked again when it changes.
  * v1 (26 Nov 2026): Brad's approved wording below (PER-137).
  */
 export const PHOTO_SHARING_CONSENT_VERSION = "photos-v1";
@@ -61,8 +66,8 @@ export interface PhotoSharingStatus {
 
 interface ActiveCoach {
   trainerId: string;
+  relationshipId: string;
   name: string | null;
-  activatedAt: Date | null;
 }
 
 async function activeCoaches(
@@ -72,8 +77,8 @@ async function activeCoaches(
   return db
     .select({
       trainerId: ptClientRelationships.trainerId,
+      relationshipId: ptClientRelationships.id,
       name: profiles.fullName,
-      activatedAt: ptClientRelationships.activatedAt,
     })
     .from(ptClientRelationships)
     .innerJoin(profiles, eq(profiles.id, ptClientRelationships.trainerId))
@@ -88,61 +93,77 @@ async function activeCoaches(
     .orderBy(ptClientRelationships.createdAt);
 }
 
-/** Which of these coaches hold a photo grant for the current cycle. */
-async function grantedTrainers(
+interface PhotoState {
+  /** Coaches who may see the photos now (their Progress photos area is on). */
+  granted: Set<string>;
+  /**
+   * Coaches the one-time prompt may still ask about: Progress photos off on
+   * a relationship whose areas weren't chosen on the invite or the Coach tab
+   * (backfilled, or accepted from an older build). PER-212: a new invite's
+   * Photos row replaces the prompt.
+   */
+  askable: Set<string>;
+  /** Each coach's current areas, for the prompt's write. */
+  areas: Map<string, SharingAreas>;
+}
+
+/** Each active coach's Progress photos area (PER-212). */
+async function photoState(
   db: DbOrTx,
-  clientId: string,
   coaches: ActiveCoach[],
-): Promise<Set<string>> {
-  if (coaches.length === 0) return new Set();
+): Promise<PhotoState> {
+  const state: PhotoState = {
+    granted: new Set(),
+    askable: new Set(),
+    areas: new Map(),
+  };
+  if (coaches.length === 0) return state;
   const rows = await db
     .select({
-      trainerId: dataSharingConsents.trainerId,
-      action: dataSharingConsents.action,
-      source: dataSharingConsents.source,
-      createdAt: dataSharingConsents.createdAt,
+      relationshipId: coachDataSharingAreas.relationshipId,
+      source: coachDataSharingAreas.source,
     })
-    .from(dataSharingConsents)
+    .from(coachDataSharingAreas)
     .where(
-      and(
-        eq(dataSharingConsents.clientId, clientId),
-        inArray(
-          dataSharingConsents.trainerId,
-          coaches.map((c) => c.trainerId),
-        ),
+      inArray(
+        coachDataSharingAreas.relationshipId,
+        coaches.map((c) => c.relationshipId),
       ),
-    )
-    .orderBy(desc(dataSharingConsents.createdAt));
-  const granted = new Set<string>();
+    );
+  const sourceOf = new Map(rows.map((r) => [r.relationshipId, r.source]));
+  const areas = await sharingForRelationships(
+    db,
+    coaches.map((c) => c.relationshipId),
+  );
   for (const coach of coaches) {
-    // Newest first: the first withdraw ends every older grant.
-    for (const row of rows) {
-      if (row.trainerId !== coach.trainerId) continue;
-      if (row.action === "withdraw") break;
-      if (
-        row.action === "grant" &&
-        row.source === PHOTO_SHARING_SOURCE &&
-        (!coach.activatedAt || row.createdAt >= coach.activatedAt)
-      ) {
-        granted.add(coach.trainerId);
-        break;
-      }
+    const a = areas.get(coach.relationshipId)!;
+    state.areas.set(coach.trainerId, a);
+    if (a.photos) {
+      state.granted.add(coach.trainerId);
+      continue;
+    }
+    const source = sourceOf.get(coach.relationshipId);
+    if (source === undefined || PROMPTABLE_SOURCES.has(source)) {
+      state.askable.add(coach.trainerId);
     }
   }
-  return granted;
+  return state;
 }
+
+/** Areas a relationship got without the athlete choosing them. */
+const PROMPTABLE_SOURCES = new Set(["legacy", "backfill"]);
 
 function status(
   coaches: ActiveCoach[],
-  granted: Set<string>,
+  state: Pick<PhotoState, "granted" | "askable">,
 ): PhotoSharingStatus {
   const list = coaches.map((c) => ({
     trainerId: c.trainerId,
     name: c.name,
-    sharing: granted.has(c.trainerId),
+    sharing: state.granted.has(c.trainerId),
   }));
   return {
-    needsPrompt: list.some((c) => !c.sharing),
+    needsPrompt: coaches.some((c) => state.askable.has(c.trainerId)),
     coaches: list,
     consentVersion: PHOTO_SHARING_CONSENT_VERSION,
     copy: PHOTO_SHARING_COPY,
@@ -154,7 +175,7 @@ export async function photoSharingStatus(
 ): Promise<PhotoSharingStatus> {
   const db = getDb();
   const coaches = await activeCoaches(db, clientId);
-  return status(coaches, await grantedTrainers(db, clientId, coaches));
+  return status(coaches, await photoState(db, coaches));
 }
 
 /**
@@ -178,20 +199,31 @@ export async function grantPhotoSharing(
       )
       .for("update");
     const coaches = await activeCoaches(tx, clientId);
-    const granted = await grantedTrainers(tx, clientId, coaches);
+    const state = await photoState(tx, coaches);
     for (const coach of coaches) {
-      if (granted.has(coach.trainerId)) continue;
+      if (!state.askable.has(coach.trainerId)) continue;
+      // PER-212: the prompt turns on this coach's Progress photos area.
+      const areas = { ...state.areas.get(coach.trainerId)!, photos: true };
+      await writeSharingAreas(tx, {
+        relationshipId: coach.relationshipId,
+        trainerId: coach.trainerId,
+        clientId,
+        areas,
+        source: "client_update",
+      });
       await recordDataSharingConsent({
         trainerId: coach.trainerId,
         clientId,
         action: "grant",
         consentVersion: PHOTO_SHARING_CONSENT_VERSION,
         source: PHOTO_SHARING_SOURCE,
+        areas,
         tx,
       });
-      granted.add(coach.trainerId);
+      state.granted.add(coach.trainerId);
+      state.askable.delete(coach.trainerId);
     }
-    return status(coaches, granted);
+    return status(coaches, state);
   });
 }
 
@@ -203,7 +235,7 @@ export async function coachesSharingPhotos(
   db: DbOrTx,
   clientId: string,
 ): Promise<Set<string>> {
-  return grantedTrainers(db, clientId, await activeCoaches(db, clientId));
+  return (await photoState(db, await activeCoaches(db, clientId))).granted;
 }
 
 /** Does this coach hold a current photo grant from this client? */
@@ -215,5 +247,5 @@ export async function coachHasPhotoConsent(
   const coaches = (await activeCoaches(db, clientId)).filter(
     (c) => c.trainerId === trainerId,
   );
-  return (await grantedTrainers(db, clientId, coaches)).has(trainerId);
+  return (await photoState(db, coaches)).granted.has(trainerId);
 }
