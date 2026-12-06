@@ -14,7 +14,11 @@ import { SCALE_MAX, type Question } from "./questions";
  * fact follows its area ("facts follow their area", Brad, 6 Dec):
  *
  *  - `weightKg` and `weightChangeKg` read Weight and body (`body`). The
- *    change is against the weigh-in before this check-in's weight.
+ *    weight is the question `syncFormWeightToBody` saves (the first typed
+ *    one), else a kept "Filled for you" answer. Either way it is the latest
+ *    weigh-in, so the change is that weigh-in (as stored, 2 decimals) less
+ *    the one before it. Nothing matches on value: the phone rounds a
+ *    prefill to 1 decimal (Inspector Brad, #643).
  *  - `sessions` reads Workouts and records (`workouts`): the answer to the
  *    "sessions done" question, against the coach's sessions-per-week target
  *    when the coach tracks training.
@@ -55,12 +59,28 @@ function scaleLabel(prompt: string): string | null {
 export function answerHighlights(
   questions: readonly Question[],
   answers: Record<string, unknown>,
+  prefilled: readonly string[] = [],
 ): {
   weightKg: number | null;
+  /** True when the weight is a kept "Filled for you" answer. */
+  weightKept: boolean;
   sessionsDone: number | null;
   scale: CheckInHighlights["scale"] | null;
 } {
-  const weight = formWeightAnswer(questions, answers);
+  // The same pick as `syncFormWeightToBody`: kept questions are left out,
+  // so the weight shown is the weight saved. Only with no typed weight is a
+  // kept one used; it is the latest weigh-in coming back.
+  const typed = formWeightAnswer(
+    questions.filter((q) => !prefilled.includes(q.id)),
+    answers,
+  );
+  const kept = typed
+    ? null
+    : formWeightAnswer(
+        questions.filter((q) => prefilled.includes(q.id)),
+        answers,
+      );
+  const weight = typed ?? kept;
   let sessionsDone: number | null = null;
   let scale: CheckInHighlights["scale"] | null = null;
   for (const q of questions) {
@@ -81,20 +101,27 @@ export function answerHighlights(
       if (label) scale = { label, value, max: SCALE_MAX };
     }
   }
-  return { weightKg: weight?.kg ?? null, sessionsDone, scale };
+  return {
+    weightKg: weight?.kg ?? null,
+    weightKept: kept !== null,
+    sessionsDone,
+    scale,
+  };
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
- * The weigh-in before this check-in's weight: the latest weigh-ins at or
- * before `now`, skipping the one this weight is (the synced weigh-in, or the
- * latest one coming back as "Filled for you").
+ * The change this check-in's weight shows. When the weight is the latest
+ * weigh-in (just synced, or kept from "Filled for you"), it is that stored
+ * weigh-in less the one before it; otherwise the answer less the latest.
+ * null with nothing to compare.
  */
-async function previousWeightKg(
+async function weightChangeKg(
   db: DbOrTx,
   clientId: string,
   weightKg: number,
+  isLatest: boolean,
   now: Date,
 ): Promise<number | null> {
   const rows = await db
@@ -110,9 +137,8 @@ async function previousWeightKg(
     .orderBy(desc(bodyMeasurements.measuredAt))
     .limit(2);
   const kgs = rows.map((r) => Number(r.kg));
-  const own = kgs.findIndex((kg) => Math.abs(kg - weightKg) < 0.005);
-  const prev = own === 0 ? kgs[1] : kgs[0];
-  return prev === undefined ? null : prev;
+  const [base, prev] = isLatest ? [kgs[0], kgs[1]] : [weightKg, kgs[0]];
+  return base === undefined || prev === undefined ? null : round1(base - prev);
 }
 
 async function sessionsTarget(
@@ -143,21 +169,30 @@ export async function checkInHighlights(
     relationshipId: string;
     questions: readonly Question[];
     answers: Record<string, unknown>;
+    /** Question ids the phone filled in and the athlete kept. */
+    prefilled: readonly string[];
+    /** True when `syncFormWeightToBody` saved this check-in's weight. */
+    weighedIn: boolean;
     sharing: SharingAreas;
     now: Date;
   },
 ): Promise<CheckInHighlights | null> {
-  const found = answerHighlights(input.questions, input.answers);
+  const found = answerHighlights(
+    input.questions,
+    input.answers,
+    input.prefilled,
+  );
   const out: CheckInHighlights = {};
   if (found.weightKg !== null && input.sharing.body) {
     out.weightKg = found.weightKg;
-    const prev = await previousWeightKg(
+    const change = await weightChangeKg(
       db,
       input.clientId,
       found.weightKg,
+      input.weighedIn || found.weightKept,
       input.now,
     );
-    if (prev !== null) out.weightChangeKg = round1(found.weightKg - prev);
+    if (change !== null) out.weightChangeKg = change;
   }
   if (found.sessionsDone !== null && input.sharing.workouts) {
     out.sessions = {

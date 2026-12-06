@@ -23,6 +23,7 @@ describe("answerHighlights", () => {
     ];
     expect(answerHighlights(questions, { w: 200, s: 3, m: 2, e: 5 })).toEqual({
       weightKg: 90.72,
+      weightKept: false,
       sessionsDone: 3,
       // The first answered scale that names a label.
       scale: { label: "mood", value: 2, max: 5 },
@@ -45,9 +46,15 @@ describe("answerHighlights", () => {
         e: "4",
         steps: 9000,
       }),
-    ).toEqual({ weightKg: null, sessionsDone: null, scale: null });
+    ).toEqual({
+      weightKg: null,
+      weightKept: false,
+      sessionsDone: null,
+      scale: null,
+    });
     expect(answerHighlights(questions, {})).toEqual({
       weightKg: null,
+      weightKept: false,
       sessionsDone: null,
       scale: null,
     });
@@ -56,6 +63,24 @@ describe("answerHighlights", () => {
       answerHighlights([q({ id: "constructor", prefill: "sessions_done" })], {})
         .sessionsDone,
     ).toBeNull();
+  });
+
+  it("picks the weight as the Body sync does: a typed one over a kept one", () => {
+    const questions = [
+      q({ id: "first", prefill: "weight" }),
+      q({ id: "second", prefill: "weight" }),
+    ];
+    // First kept (prefilled), second changed: the second is the one saved.
+    expect(
+      answerHighlights(questions, { first: 82.4, second: 81.9 }, ["first"]),
+    ).toMatchObject({ weightKg: 81.9, weightKept: false });
+    // Only kept answers: the first kept one, marked as kept.
+    expect(
+      answerHighlights(questions, { first: 82.4, second: 81.9 }, [
+        "first",
+        "second",
+      ]),
+    ).toMatchObject({ weightKg: 82.4, weightKept: true });
   });
 
   it("does not take a word that only contains a label", () => {

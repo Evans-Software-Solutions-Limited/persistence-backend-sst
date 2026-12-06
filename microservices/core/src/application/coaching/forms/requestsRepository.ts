@@ -406,6 +406,8 @@ export async function submitResponse(
           relationshipId: request.relationshipId,
           questions: version[0]!.questions as Question[],
           answers: checked.value,
+          prefilled,
+          weighedIn,
           sharing: await sharingForRelationship(tx, request.relationshipId),
           now,
         })
