@@ -8,6 +8,8 @@ import {
   composerAccess,
   firstNameOf,
   partyName,
+  QUICK_TEXT_REPLIES,
+  withQuickReply,
 } from "@/domain/services/chat.service";
 import { useUserMode } from "@/state/user-mode";
 import {
@@ -102,6 +104,10 @@ function useLinkSections(enabled: boolean): LinkPickerSection[] {
  * coach's message push. `back` names where it was opened from; `from=client`
  * (opened inside the client) hides the "week" button that would open it
  * again. The composer is a react-hook-form (TypeBox schema).
+ *
+ * Coach quick replies (C6d, PER-192): "Moved it for you" and "See you then"
+ * fill the message box (in front of anything typed) and focus it; nothing
+ * sends until Send. "Send a workout" opens the picker with workouts only.
  */
 export function ChatThreadContainer() {
   const router = useRouter();
@@ -112,7 +118,9 @@ export function ChatThreadContainer() {
   }>();
   const role = useUserMode((s) => (s.mode === "coach" ? "coach" : "athlete"));
   const chat = useChatThread(params.channelId ?? "");
-  const [picking, setPicking] = useState(false);
+  /** The link picker: every kind (Attach), or workouts only (quick reply). */
+  const [picking, setPicking] = useState<"all" | "workout" | null>(null);
+  const [focusToken, setFocusToken] = useState(0);
   const sections = useLinkSections(role === "coach");
 
   const form = useForm<ChatComposerValues>({
@@ -180,11 +188,34 @@ export function ChatThreadContainer() {
       { text: "Photo", onPress: () => void addPhoto() },
       {
         text: "Workout, meal plan or form",
-        onPress: () => setPicking(true),
+        onPress: () => setPicking("all"),
       },
       { text: "Cancel", style: "cancel" },
     ]);
   };
+
+  const quickReplies =
+    role === "coach" && access.canSend
+      ? [
+          ...QUICK_TEXT_REPLIES.map((reply, i) => ({
+            label: reply,
+            testID: `chat-quick-reply-${i}`,
+            onPress: () => {
+              form.setValue(
+                "text",
+                withQuickReply(form.getValues("text"), reply),
+              );
+              if (form.formState.errors.text) form.clearErrors("text");
+              setFocusToken((n) => n + 1);
+            },
+          })),
+          {
+            label: "Send a workout",
+            testID: "chat-quick-workout",
+            onPress: () => setPicking("workout"),
+          },
+        ]
+      : [];
 
   return (
     <>
@@ -215,6 +246,7 @@ export function ChatThreadContainer() {
           link: values.link,
           imageUri: values.imageUri,
           error: form.formState.errors.text?.message ?? null,
+          focusToken,
           onChangeText: (t) => {
             form.setValue("text", t);
             if (form.formState.errors.text) form.clearErrors("text");
@@ -227,14 +259,20 @@ export function ChatThreadContainer() {
         onRetry={chat.retry}
         onDiscard={chat.discard}
         onOpenLink={(link) => router.push(linkRoute(link, role) as never)}
+        quickReplies={quickReplies}
       />
       <ChatLinkPickerPresenter
-        visible={picking}
-        sections={sections}
-        onClose={() => setPicking(false)}
+        visible={picking !== null}
+        title={picking === "workout" ? "Send a workout" : undefined}
+        sections={
+          picking === "workout"
+            ? sections.filter((s) => s.kind === "workout")
+            : sections
+        }
+        onClose={() => setPicking(null)}
         onPick={(link) => {
           form.setValue("link", link);
-          setPicking(false);
+          setPicking(null);
         }}
       />
     </>

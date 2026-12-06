@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,10 +12,11 @@ import { Text, View } from "@tamagui/core";
 
 import {
   IconArrowUp,
-  IconBack,
+  IconChevronL,
   IconClipboard,
   IconDumbbell,
   IconApple,
+  IconMessage,
   IconPlus,
   IconWifiOff,
   IconX,
@@ -34,6 +35,11 @@ import {
  * link cards, read state, and the composer. Unsent messages show "Waiting
  * to send"; a refused one says why and offers Retry or Delete. A thread
  * whose coaching ended is read-only (C9d).
+ *
+ * Coach (PER-192, C6d): the other person's bubbles are surface2, a row of
+ * quick replies sits above the composer, and the right-hand button is the
+ * canvas's round icon button. The athlete keeps surface3 bubbles and the
+ * filled Send until PER-182.
  */
 export type ChatThreadPresenterProps = {
   backLabel: string;
@@ -54,6 +60,8 @@ export type ChatThreadPresenterProps = {
     link: ChatLink | null;
     imageUri: string | null;
     error: string | null;
+    /** A new value focuses the message box (after a quick reply). */
+    focusToken?: number;
     onChangeText(text: string): void;
     onAttach(): void;
     onRemoveLink(): void;
@@ -63,6 +71,14 @@ export type ChatThreadPresenterProps = {
   onRetry(id: string): void;
   onDiscard(id: string): void;
   onOpenLink(link: ChatLink): void;
+  /** C6d quick-reply chips above the composer (coach). Empty hides the row. */
+  quickReplies?: readonly QuickReply[];
+};
+
+export type QuickReply = {
+  label: string;
+  onPress(): void;
+  testID: string;
 };
 
 const LINK_ICON = {
@@ -154,11 +170,12 @@ function Bubble(p: {
   }
   const ownBg = p.role === "coach" ? "$accentTrainer" : "$primary";
   const ownInk = p.role === "coach" ? "$accentTrainerInk" : "$primaryInk";
+  const otherBg = p.role === "coach" ? "$surface2" : "$surface3";
   const failed = p.item.status === "failed";
   return (
     <View
       alignSelf={p.own ? "flex-end" : "flex-start"}
-      maxWidth="80%"
+      maxWidth="78%"
       testID={`chat-message-${message.id}`}
     >
       <View
@@ -167,7 +184,8 @@ function Bubble(p: {
         borderRadius={18}
         borderBottomRightRadius={p.own ? 6 : 18}
         borderBottomLeftRadius={p.own ? 18 : 6}
-        backgroundColor={p.own ? ownBg : "$surface3"}
+        backgroundColor={p.own ? ownBg : otherBg}
+        testID={`chat-bubble-${message.id}`}
         opacity={p.item.status === "sent" ? 1 : 0.75}
         gap={8}
       >
@@ -286,7 +304,11 @@ function Attachment(p: { label: string; onRemove(): void; testID: string }) {
 export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollView>(null);
+  const input = useRef<TextInput>(null);
   const c = p.composer;
+  useEffect(() => {
+    if (c.focusToken) input.current?.focus();
+  }, [c.focusToken]);
   return (
     <KeyboardAvoidingView
       style={{ flex: 1 }}
@@ -297,8 +319,8 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
           flexDirection="row"
           alignItems="center"
           justifyContent="space-between"
-          paddingHorizontal={16}
-          paddingVertical={8}
+          paddingHorizontal={10}
+          height={52}
         >
           <Pressable
             onPress={p.onBack}
@@ -306,9 +328,20 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             accessibilityLabel={`Back to ${p.backLabel}`}
             testID="chat-thread-back"
           >
-            <View flexDirection="row" alignItems="center" gap={4} padding={6}>
-              <IconBack size={18} color="#C2C2CE" />
-              <Text fontFamily="$body" fontSize={13.5} color="$text2">
+            <View
+              flexDirection="row"
+              alignItems="center"
+              gap={2}
+              minHeight={44}
+              paddingRight={6}
+            >
+              <IconChevronL size={16} color="#C2C2CE" />
+              <Text
+                fontFamily="$body"
+                fontWeight="500"
+                fontSize={14}
+                color="$text2"
+              >
                 {p.backLabel}
               </Text>
             </View>
@@ -418,110 +451,167 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             </Text>
           </View>
         ) : (
-          <View
-            paddingHorizontal={16}
-            paddingTop={10}
-            paddingBottom={insets.bottom + 10}
-            borderTopWidth={1}
-            borderTopColor="$border2"
-            gap={8}
-          >
-            {c.link || c.imageUri ? (
-              <View flexDirection="row" gap={8} flexWrap="wrap">
-                {c.imageUri ? (
-                  <Attachment
-                    label="Photo"
-                    onRemove={c.onRemoveImage}
-                    testID="chat-draft-photo"
-                  />
-                ) : null}
-                {c.link ? (
-                  <Attachment
-                    label={`${linkKindLabel(c.link.kind)} · ${c.link.title}`}
-                    onRemove={c.onRemoveLink}
-                    testID="chat-draft-link"
-                  />
-                ) : null}
-              </View>
-            ) : null}
-            {c.error ? (
-              <Text
-                fontFamily="$body"
-                fontSize={12}
-                color="$error"
-                testID="chat-composer-error"
+          <View paddingBottom={insets.bottom + 10}>
+            {p.quickReplies && p.quickReplies.length > 0 ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={{
+                  gap: 6,
+                  paddingHorizontal: 16,
+                  paddingBottom: 8,
+                }}
+                testID="chat-quick-replies"
               >
-                {c.error}
-              </Text>
+                {p.quickReplies.map((r) => (
+                  <Pressable
+                    key={r.testID}
+                    onPress={r.onPress}
+                    accessibilityRole="button"
+                    testID={r.testID}
+                  >
+                    <View
+                      height={30}
+                      paddingHorizontal={13}
+                      borderRadius={9999}
+                      borderWidth={1}
+                      borderColor="$border2"
+                      backgroundColor="$surface"
+                      alignItems="center"
+                      justifyContent="center"
+                    >
+                      <Text
+                        fontFamily="$body"
+                        fontWeight="600"
+                        fontSize={13}
+                        color="$text2"
+                      >
+                        {r.label}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </ScrollView>
             ) : null}
-            <View flexDirection="row" alignItems="center" gap={8}>
-              <Pressable
-                onPress={c.onAttach}
-                accessibilityRole="button"
-                accessibilityLabel="Attach"
-                testID="chat-attach"
-              >
+            <View
+              // C6d: the coach's divider is inset 16px like the chips.
+              marginHorizontal={p.role === "coach" ? 16 : 0}
+              paddingHorizontal={p.role === "coach" ? 0 : 16}
+              paddingTop={10}
+              borderTopWidth={1}
+              borderTopColor="$border2"
+              gap={8}
+            >
+              {c.link || c.imageUri ? (
+                <View flexDirection="row" gap={8} flexWrap="wrap">
+                  {c.imageUri ? (
+                    <Attachment
+                      label="Photo"
+                      onRemove={c.onRemoveImage}
+                      testID="chat-draft-photo"
+                    />
+                  ) : null}
+                  {c.link ? (
+                    <Attachment
+                      label={`${linkKindLabel(c.link.kind)} · ${c.link.title}`}
+                      onRemove={c.onRemoveLink}
+                      testID="chat-draft-link"
+                    />
+                  ) : null}
+                </View>
+              ) : null}
+              {c.error ? (
+                <Text
+                  fontFamily="$body"
+                  fontSize={12}
+                  color="$error"
+                  testID="chat-composer-error"
+                >
+                  {c.error}
+                </Text>
+              ) : null}
+              <View flexDirection="row" alignItems="center" gap={8}>
+                <Pressable
+                  onPress={c.onAttach}
+                  accessibilityRole="button"
+                  accessibilityLabel="Attach"
+                  testID="chat-attach"
+                >
+                  <View
+                    width={44}
+                    height={44}
+                    borderRadius={9999}
+                    backgroundColor="$surface"
+                    borderWidth={1}
+                    borderColor="$border2"
+                    alignItems="center"
+                    justifyContent="center"
+                  >
+                    <IconPlus size={18} color="#F4F4F8" />
+                  </View>
+                </Pressable>
                 <View
-                  width={44}
-                  height={44}
-                  borderRadius={9999}
+                  flex={1}
+                  minHeight={44}
+                  borderRadius={22}
                   backgroundColor="$surface"
                   borderWidth={1}
                   borderColor="$border2"
-                  alignItems="center"
+                  paddingHorizontal={16}
                   justifyContent="center"
                 >
-                  <IconPlus size={18} color="#F4F4F8" />
-                </View>
-              </Pressable>
-              <View
-                flex={1}
-                minHeight={44}
-                borderRadius={22}
-                backgroundColor="$surface"
-                borderWidth={1}
-                borderColor="$border2"
-                paddingHorizontal={16}
-                justifyContent="center"
-              >
-                <TextInput
-                  value={c.text}
-                  onChangeText={c.onChangeText}
-                  placeholder={c.placeholder}
-                  placeholderTextColor="#8A8A98"
-                  accessibilityLabel={c.placeholder}
-                  multiline
-                  style={{
-                    color: "#F4F4F8",
-                    fontSize: 14,
-                    maxHeight: 120,
-                    paddingVertical: 10,
-                  }}
-                  testID="chat-input"
-                />
-              </View>
-              <Pressable
-                onPress={c.onSend}
-                accessibilityRole="button"
-                accessibilityLabel="Send"
-                testID="chat-send"
-              >
-                <View
-                  width={44}
-                  height={44}
-                  borderRadius={9999}
-                  backgroundColor={
-                    p.role === "coach" ? "$accentTrainer" : "$primary"
-                  }
-                  alignItems="center"
-                  justifyContent="center"
-                >
-                  <IconArrowUp
-                    size={18}
-                    color={p.role === "coach" ? "#1E1B4B" : "#042F39"}
+                  <TextInput
+                    ref={input}
+                    value={c.text}
+                    onChangeText={c.onChangeText}
+                    placeholder={c.placeholder}
+                    placeholderTextColor="#8A8A98"
+                    accessibilityLabel={c.placeholder}
+                    multiline
+                    style={{
+                      color: "#F4F4F8",
+                      fontSize: 14,
+                      maxHeight: 120,
+                      paddingVertical: 10,
+                    }}
+                    testID="chat-input"
                   />
                 </View>
-              </Pressable>
+                <Pressable
+                  onPress={c.onSend}
+                  accessibilityRole="button"
+                  accessibilityLabel="Send"
+                  testID="chat-send"
+                >
+                  {p.role === "coach" ? (
+                    <View
+                      width={44}
+                      height={44}
+                      borderRadius={9999}
+                      backgroundColor="rgba(255,255,255,0.06)"
+                      borderWidth={1}
+                      borderColor="$border2"
+                      alignItems="center"
+                      justifyContent="center"
+                      testID="chat-send-coach"
+                    >
+                      <IconMessage size={18} color="#C4B5FD" />
+                    </View>
+                  ) : (
+                    <View
+                      width={44}
+                      height={44}
+                      borderRadius={9999}
+                      backgroundColor="$primary"
+                      alignItems="center"
+                      justifyContent="center"
+                    >
+                      <IconArrowUp size={18} color="#042F39" />
+                    </View>
+                  )}
+                </Pressable>
+              </View>
             </View>
           </View>
         )}

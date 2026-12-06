@@ -5,6 +5,8 @@ import type {
 } from "@/domain/models/chat";
 import {
   applyIncoming,
+  AVATAR_TONES,
+  avatarTone,
   applySummaries,
   classifySendError,
   clockTime,
@@ -18,9 +20,11 @@ import {
   linkKindLabel,
   listTime,
   mergeMessages,
+  newMessageTargets,
   outboxAsMessage,
   partyName,
   previewOf,
+  QUICK_TEXT_REPLIES,
   reconcileThreads,
   refusedCopy,
   sendableOutbox,
@@ -28,6 +32,7 @@ import {
   timeline,
   toStreamAttachments,
   unreadThreadCount,
+  withQuickReply,
 } from "../chat.service";
 
 const msg = (
@@ -614,5 +619,104 @@ describe("sharedItems", () => {
       msg("c", "2026-11-29T11:00:00Z"),
     ]);
     expect(items.map((i) => i.messageId)).toEqual(["b", "a"]);
+  });
+});
+
+describe("coach iPhone inbox and thread (PER-192)", () => {
+  it("the coach inbox puts Photo in front of a photo's caption; elsewhere the caption shows alone", () => {
+    const captioned = msg("a", "x", "them", {
+      text: "new PB board",
+      attachments: [{ type: "image", url: "u" }],
+    });
+    expect(previewOf(captioned, "me", { photoCaption: true })).toBe(
+      "Photo · new PB board",
+    );
+    expect(previewOf(captioned, "me")).toBe("new PB board");
+    expect(
+      previewOf({ ...captioned, userId: "me" }, "me", { photoCaption: true }),
+    ).toBe("You: Photo · new PB board");
+    // A link with a caption keeps the caption alone.
+    expect(
+      previewOf(
+        msg("b", "x", "them", {
+          text: "Try this",
+          attachments: [
+            { type: "link", link: { kind: "workout", id: "w", title: "W" } },
+          ],
+        }),
+        "me",
+        { photoCaption: true },
+      ),
+    ).toBe("Try this");
+    const rows = inboxRows([thread({ lastMessage: captioned })], [], "me", {
+      filter: "all",
+      query: "",
+      now: new Date(),
+      fallbackName: "x",
+    });
+    expect(rows[0]!.preview).toBe("Photo · new PB board");
+  });
+
+  it("a quick reply fills an empty box, or goes in front of typed text", () => {
+    expect(QUICK_TEXT_REPLIES).toEqual(["Moved it for you", "See you then"]);
+    expect(withQuickReply("", "See you then")).toBe("See you then");
+    expect(withQuickReply("   ", "See you then")).toBe("See you then");
+    expect(withQuickReply(" Friday 12:30 works. ", "Moved it for you")).toBe(
+      "Moved it for you Friday 12:30 works.",
+    );
+  });
+
+  it("gives each person a steady tint from the canvas palette", () => {
+    expect(avatarTone("client-1")).toBe(avatarTone("client-1"));
+    for (const id of ["a", "b", "client-1", "", "x".repeat(50)]) {
+      expect(AVATAR_TONES).toContain(avatarTone(id));
+    }
+    // Different ids spread across the palette.
+    const used = new Set(
+      ["a", "b", "c", "d", "e", "f", "g", "h"].map((id) => avatarTone(id)),
+    );
+    expect(used.size).toBeGreaterThan(2);
+  });
+
+  it("New message lists active clients by name, not ended coaching", () => {
+    const targets = newMessageTargets(
+      [
+        thread({
+          channelId: "c-s",
+          otherParty: { id: "s", name: "Sam Patel", avatarUrl: null },
+        }),
+        thread({
+          channelId: "c-a",
+          state: "frozen",
+          otherParty: { id: "a", name: "Alex Moore", avatarUrl: null },
+        }),
+        thread({
+          channelId: "c-n",
+          otherParty: { id: "n", name: null, avatarUrl: null },
+        }),
+        thread({ channelId: "c-p" }),
+      ],
+      "Your client",
+    );
+    expect(targets).toEqual([
+      {
+        channelId: "c-p",
+        otherPartyId: "client",
+        name: "Priya Shah",
+        initials: "PS",
+      },
+      {
+        channelId: "c-s",
+        otherPartyId: "s",
+        name: "Sam Patel",
+        initials: "SP",
+      },
+      {
+        channelId: "c-n",
+        otherPartyId: "n",
+        name: "Your client",
+        initials: "YC",
+      },
+    ]);
   });
 });

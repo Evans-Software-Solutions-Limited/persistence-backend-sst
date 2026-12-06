@@ -336,8 +336,16 @@ export function applyIncoming(
   };
 }
 
-/** One line under the name in the inbox. */
-export function previewOf(message: ChatMessage | null, myId: string): string {
+/**
+ * One line under the name in the inbox. `photoCaption` (the coach inbox,
+ * C6c) puts "Photo · " in front of a photo's caption; elsewhere a caption
+ * shows on its own.
+ */
+export function previewOf(
+  message: ChatMessage | null,
+  myId: string,
+  opts: { photoCaption?: boolean } = {},
+): string {
   if (!message) return "No messages yet";
   const own = message.userId === myId;
   const text = message.text.trim();
@@ -351,6 +359,11 @@ export function previewOf(message: ChatMessage | null, myId: string): string {
         : image
           ? "Photo"
           : "Message";
+  } else if (
+    opts.photoCaption &&
+    message.attachments.some((a) => a.type === "image")
+  ) {
+    body = `Photo · ${text}`;
   }
   return own ? `You: ${body}` : body;
 }
@@ -436,7 +449,7 @@ export function inboxRows(
         otherPartyId: t.otherParty.id,
         name,
         initials: initialsOf(name),
-        preview: previewOf(last, myId),
+        preview: previewOf(last, myId, { photoCaption: true }),
         time: listTime(last?.createdAt ?? null, opts.now),
         unread: t.unread,
         frozen: t.state === "frozen",
@@ -511,4 +524,72 @@ export function sharedItems(
       })),
     )
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+// ─── Coach iPhone inbox and thread (C6c / C6d, PER-192) ─────────────────────
+
+/**
+ * C6d quick replies. These two fill the message box so the coach can edit
+ * before sending; the row adds "Send a workout" (the workout picker). The
+ * same two as coach web (PER-207).
+ */
+export const QUICK_TEXT_REPLIES = ["Moved it for you", "See you then"] as const;
+
+/**
+ * The message box after a quick reply: the reply alone when the box is
+ * empty (spaces count as empty), otherwise the reply in front of what the
+ * coach has typed, so nothing typed is lost.
+ */
+export function withQuickReply(current: string, reply: string): string {
+  const typed = current.trim();
+  return typed ? `${reply} ${typed}` : reply;
+}
+
+export type AvatarTone = { bg: string; fg: string };
+
+/** The C6c avatar tints: blue, violet, green, orange and grey. */
+export const AVATAR_TONES: readonly AvatarTone[] = [
+  { bg: "rgba(96,165,250,0.16)", fg: "#93C5FD" },
+  { bg: "rgba(167,139,250,0.16)", fg: "#C4B5FD" },
+  { bg: "rgba(52,211,153,0.14)", fg: "#6EE7B7" },
+  { bg: "rgba(251,146,60,0.14)", fg: "#FDBA74" },
+  { bg: "#232735", fg: "#C2C2CE" },
+];
+
+/** One person always gets the same tint (a small hash of their id). */
+export function avatarTone(id: string): AvatarTone {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return AVATAR_TONES[h % AVATAR_TONES.length]!;
+}
+
+export type NewMessageTarget = {
+  channelId: string;
+  otherPartyId: string;
+  name: string;
+  initials: string;
+};
+
+/**
+ * C6c "New message" (+): the clients the coach can write to now. Every
+ * coaching relationship already has its own thread, so this lists the
+ * active ones by name. A thread whose coaching ended is read-only (C9d)
+ * and isn't offered.
+ */
+export function newMessageTargets(
+  threads: readonly ChatThread[],
+  fallbackName: string,
+): NewMessageTarget[] {
+  return threads
+    .filter((t) => t.state === "active")
+    .map((t) => {
+      const name = partyName(t.otherParty, fallbackName);
+      return {
+        channelId: t.channelId,
+        otherPartyId: t.otherParty.id,
+        name,
+        initials: initialsOf(name),
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

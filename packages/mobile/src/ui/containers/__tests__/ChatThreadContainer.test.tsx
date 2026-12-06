@@ -1,4 +1,4 @@
-import { act, fireEvent } from "@testing-library/react-native";
+import { act, fireEvent, within } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import { FROZEN } from "@/adapters/chat/__tests__/fake-chat.adapter";
 import { useUserMode } from "@/state/user-mode";
@@ -54,16 +54,21 @@ jest.mock("@/ui/hooks/useNutritionPlans", () => ({
 }));
 jest.mock("@/ui/hooks/useCoachForms", () => ({
   useCoachFormsLibrary: () => ({
-    data: {
-      forms: [
-        { id: "f1", title: "Weekly check-in", archivedAt: null },
-        { id: "f2", title: "Gone", archivedAt: "x" },
-      ],
-    },
+    data: mockFormsLoaded
+      ? {
+          forms: [
+            { id: "f1", title: "Weekly check-in", archivedAt: null },
+            { id: "f2", title: "Gone", archivedAt: "x" },
+          ],
+        }
+      : undefined,
   }),
 }));
+/** False: the coach's forms haven't loaded yet. */
+let mockFormsLoaded = true;
 
 beforeEach(() => {
+  mockFormsLoaded = true;
   mockPush.mockReset();
   mockBack.mockReset();
   mockPick.mockReset();
@@ -212,6 +217,7 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     expect(v.queryByTestId("chat-draft-photo")).toBeNull();
 
     await act(async () => buttons[1]!.onPress!());
+    expect(v.getByText("Add a link")).toBeTruthy();
     expect(v.getByTestId("chat-link-pick-meal_plan-p1")).toBeTruthy();
     expect(v.queryByTestId("chat-link-pick-meal_plan-p2")).toBeNull();
     expect(v.queryByTestId("chat-link-pick-form-f2")).toBeNull();
@@ -249,6 +255,97 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     alert.mockRestore();
   });
 
+  it("coach quick replies fill the box without sending; Send a workout picks workouts only (C6d, PER-192)", async () => {
+    const { h, v } = await open();
+    const row = v.getByTestId("chat-quick-replies");
+    expect(row).toBeTruthy();
+    expect(
+      ["chat-quick-reply-0", "chat-quick-reply-1", "chat-quick-workout"].map(
+        (id) => v.getByTestId(id),
+      ),
+    ).toHaveLength(3);
+    expect(v.getByText("Moved it for you")).toBeTruthy();
+    expect(v.getByText("See you then")).toBeTruthy();
+    expect(v.getByText("Send a workout")).toBeTruthy();
+
+    // An empty Send shows the error; a quick reply clears it and fills the box.
+    fireEvent.press(v.getByTestId("chat-send"));
+    await act(async () => {});
+    expect(v.getByTestId("chat-composer-error")).toBeTruthy();
+    fireEvent.press(v.getByTestId("chat-quick-reply-1"));
+    expect(v.queryByTestId("chat-composer-error")).toBeNull();
+    expect(v.getByTestId("chat-input").props.value).toBe("See you then");
+    expect(h.chat.sendCalls).toHaveLength(0);
+
+    // Typed text is kept: the reply goes in front.
+    fireEvent.changeText(v.getByTestId("chat-input"), "Friday 12:30 works.");
+    fireEvent.press(v.getByTestId("chat-quick-reply-0"));
+    expect(v.getByTestId("chat-input").props.value).toBe(
+      "Moved it for you Friday 12:30 works.",
+    );
+    await act(async () => {
+      fireEvent.press(v.getByTestId("chat-send"));
+    });
+    expect(h.chat.sendCalls.map((c) => c.input.text)).toEqual([
+      "Moved it for you Friday 12:30 works.",
+    ]);
+
+    // Send a workout: the picker titled for it, workouts only.
+    fireEvent.press(v.getByTestId("chat-quick-workout"));
+    expect(
+      within(v.getByTestId("chat-link-picker")).getByText("Send a workout"),
+    ).toBeTruthy();
+    expect(v.getByTestId("chat-link-pick-workout-w1")).toBeTruthy();
+    expect(v.queryByTestId("chat-link-pick-meal_plan-p1")).toBeNull();
+    expect(v.queryByTestId("chat-link-pick-form-f1")).toBeNull();
+    fireEvent.press(v.getByTestId("chat-link-pick-workout-w1"));
+    expect(v.queryByTestId("chat-link-picker")).toBeNull();
+    expect(v.getByText("Workout · Upper B")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(v.getByTestId("chat-send"));
+    });
+    expect(h.chat.sendCalls[1]!.input.attachments).toEqual([
+      {
+        type: "persistence_link",
+        link_kind: "workout",
+        item_id: "w1",
+        title: "Upper B",
+      },
+    ]);
+  });
+
+  it("Send a workout before the forms load still lists workouts; no route id is unavailable", async () => {
+    mockFormsLoaded = false;
+    delete mockParams.channelId;
+    const { v } = await open();
+    expect(v.getByText("This conversation isn't available.")).toBeTruthy();
+    expect(v.queryByTestId("chat-quick-replies")).toBeNull();
+    v.unmount();
+
+    mockParams.channelId = "coach-rel-1";
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const again = await open();
+    fireEvent.press(again.v.getByTestId("chat-attach"));
+    await act(async () => alert.mock.calls[0]![2]![1]!.onPress!());
+    expect(again.v.getByTestId("chat-link-picker-empty-form")).toBeTruthy();
+    fireEvent.press(again.v.getByTestId("chat-link-picker-close"));
+    fireEvent.press(again.v.getByTestId("chat-quick-workout"));
+    expect(again.v.getByTestId("chat-link-pick-workout-w1")).toBeTruthy();
+    alert.mockRestore();
+  });
+
+  it("no quick replies in a read-only thread or for the athlete", async () => {
+    const frozen = chatHarness({ channels: [channel({ state: "frozen" })] });
+    const a = await open(frozen);
+    expect(a.v.queryByTestId("chat-quick-replies")).toBeNull();
+    a.v.unmount();
+
+    useUserMode.setState({ mode: "athlete" });
+    const b = await open();
+    expect(b.v.getByTestId("chat-input")).toBeTruthy();
+    expect(b.v.queryByTestId("chat-quick-replies")).toBeNull();
+  });
+
   it("opened inside the client: back to the client, no week button", async () => {
     mockParams.channelId = "client-client-1";
     mockParams.back = "Priya Shah";
@@ -257,6 +354,8 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     expect(v.getByText("Priya Shah")).toBeTruthy();
     expect(v.queryByTestId("chat-thread-action")).toBeNull();
     expect(v.getByText("Can we swap Thursday?")).toBeTruthy();
+    // C3.6b: the quick replies show inside the client too.
+    expect(v.getByTestId("chat-quick-replies")).toBeTruthy();
   });
 
   it("athlete: attach goes straight to the photo, cyan bubbles, back to Coach", async () => {
