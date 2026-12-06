@@ -259,7 +259,42 @@ export type ClientAssignmentView = AssignmentDTO & {
   usedDays: number;
   /** Entries logged from this plan in the last 7 days. */
   loggedThisWeek: number;
+  /**
+   * PER-219 (K2a "Plan meals logged 19 / 24"): over the last 7 days, the
+   * plan's meals logged out of the plan's meals on each day the client ate
+   * from it. See `planMealsThisWeek`.
+   */
+  mealsThisWeek: PlanMealsThisWeek;
 };
+
+export type PlanMealsThisWeek = { logged: number; expected: number };
+
+/**
+ * PER-219: `mealsThisWeek`, counted against the plan's distinct meal slots
+ * (breakfast, lunch, snack, dinner). `logged` is the (UTC day, slot) pairs
+ * logged from the plan where the slot is one of the plan's; `expected` is
+ * the days the client ate from the plan × the plan's distinct slots. So a
+ * slot counts once a day however many items (or snacks) it has, a slot not
+ * in the plan never counts, and it never reads over 100%.
+ *
+ * Deliberately not keyed by `sourcePlanMealId`: a plan save
+ * (`NutritionPlanRepository.replace`) re-inserts every meal with a new id,
+ * even for a rename, so ids would read 0/0 for a week after any edit.
+ */
+export function planMealsThisWeek(
+  planSlots: readonly string[],
+  logged: readonly { day: string; mealSlot: string }[],
+): PlanMealsThisWeek {
+  const slots = new Set(planSlots);
+  if (slots.size === 0) return { logged: 0, expected: 0 };
+  const days = new Set<string>();
+  const pairs = new Set<string>();
+  for (const l of logged) {
+    days.add(l.day);
+    if (slots.has(l.mealSlot)) pairs.add(`${l.day}|${l.mealSlot}`);
+  }
+  return { logged: pairs.size, expected: days.size * slots.size };
+}
 
 export type Target = {
   dailyKcal: number;
@@ -325,6 +360,23 @@ export async function listClientAssignments(
           .groupBy(nutritionEntries.sourcePlanId)
       : [];
   const usageByPlan = new Map(usage.map((u) => [u.planId, u]));
+  const weekMeals =
+    planIds.length > 0
+      ? await db
+          .selectDistinct({
+            planId: nutritionEntries.sourcePlanId,
+            mealSlot: nutritionEntries.mealSlot,
+            day: sql<string>`((${nutritionEntries.loggedAt} at time zone 'UTC')::date)::text`,
+          })
+          .from(nutritionEntries)
+          .where(
+            and(
+              eq(nutritionEntries.userId, scope.clientId),
+              inArray(nutritionEntries.sourcePlanId, planIds),
+              gte(nutritionEntries.loggedAt, weekAgo),
+            ),
+          )
+      : [];
   const dtos = await loadPlanDtos(
     db,
     rows.map((r) => r.plan),
@@ -346,6 +398,10 @@ export async function listClientAssignments(
       updatedSinceSeen: r.plan.revision > r.a.seenRevision,
       usedDays: Number(usageByPlan.get(r.plan.id)?.usedDays ?? 0),
       loggedThisWeek: Number(usageByPlan.get(r.plan.id)?.loggedThisWeek ?? 0),
+      mealsThisWeek: planMealsThisWeek(
+        dtoById.get(r.plan.id)!.meals.map((m) => m.logSlot),
+        weekMeals.filter((w) => w.planId === r.plan.id),
+      ),
     })),
     target: t
       ? {

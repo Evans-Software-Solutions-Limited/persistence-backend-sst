@@ -109,6 +109,12 @@ const rosterDelivery = vi.fn(
     _clients: { clientId: string; relationshipId: string }[],
   ) => new Map([["c1", "in_person"]]),
 );
+const rosterDeliveryPlaces = vi.fn(
+  async (
+    _trainerId: string,
+    _clients: { clientId: string; relationshipId: string }[],
+  ) => new Map([["c1", "Studio A"]]),
+);
 vi.mock("../rosterExtras", () => ({
   rosterProgrammes: (trainerId: string, clientIds: string[]) =>
     rosterProgrammes(trainerId, clientIds),
@@ -116,6 +122,10 @@ vi.mock("../rosterExtras", () => ({
     trainerId: string,
     clients: { clientId: string; relationshipId: string }[],
   ) => rosterDelivery(trainerId, clients),
+  rosterDeliveryPlaces: (
+    trainerId: string,
+    clients: { clientId: string; relationshipId: string }[],
+  ) => rosterDeliveryPlaces(trainerId, clients),
 }));
 
 // PER-212: what each active client shares with this coach.
@@ -220,6 +230,7 @@ describe("trainersClientsListHandler", () => {
         { name: "Mobility", week: 2, weeks: 4, endDate: null },
       ],
       delivery: "in_person",
+      deliveryPlace: "Studio A",
       sharing: LEGACY,
     });
     expect(body.data[1].adherenceByArea).toBeNull();
@@ -245,6 +256,11 @@ describe("trainersClientsListHandler", () => {
     // cap is the caller's own.
     expect(body.data[1].programmes).toEqual([]);
     expect(body.data[1].delivery).toBeNull();
+    // PER-208: the in-person place, read the same scoped way.
+    expect(body.data[1].deliveryPlace).toBeNull();
+    expect(rosterDeliveryPlaces).toHaveBeenCalledWith("trainer-id", [
+      { clientId: "c1", relationshipId: "r1" },
+    ]);
     expect(rosterProgrammes).toHaveBeenCalledWith("trainer-id", ["c1"]);
     expect(rosterDelivery).toHaveBeenCalledWith("trainer-id", [
       { clientId: "c1", relationshipId: "r1" },

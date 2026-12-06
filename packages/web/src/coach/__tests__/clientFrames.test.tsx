@@ -79,15 +79,15 @@ describe("Client Overview (C3)", () => {
       "Training · last 7 days",
       "Programmes",
       "Body",
-      "Nutrition · last 7 days",
+      "Nutrition",
       "Latest check-in",
       "Progress photos",
       "Habits · 7 days",
       "Coach notes",
     ]);
-    // Only Nutrition still says so: PER-128 fills the AI summary, PER-142
-    // Muscles, PER-127 This week, PER-159 the rest, PER-203 Programmes.
-    expect(within(frame).getAllByText(NOT_YET)).toHaveLength(1);
+    // Nothing waits: PER-128 fills the AI summary, PER-142 Muscles, PER-127
+    // This week, PER-159 the rest, PER-203 Programmes, PER-219 Nutrition.
+    expect(within(frame).queryAllByText(NOT_YET)).toHaveLength(0);
     expect(
       await within(frame).findByText(/First week, too early to say\./),
     ).toBeTruthy();

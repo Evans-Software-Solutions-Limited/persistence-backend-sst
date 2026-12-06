@@ -1,21 +1,37 @@
+import type { ReactNode } from "react";
 import { CLIENT_SETTINGS_LIMITS } from "@persistence/form-limits";
 import type { AlertMode, ClientSettings, FeatureKey } from "../api/types";
+import type { CoachingDetail } from "../lib/settings";
 import { Dialog, Notice, OfflineBanner, Toggle } from "../ui/parts";
 
 /**
- * C3.9 · Client settings (web). Features for the client, alerts and ending
- * coaching, per the board; plus what the coach tracks for adherence (tracked
- * areas and a sessions-per-week target, design B), added at Brad's request.
- * The board's "shares with you" and "Coaching" details have no API yet.
+ * C3.9 · Client settings (web). Features for the client, alerts, coaching
+ * details and ending coaching, per the board (C3.9a, PER-208); plus what the
+ * coach tracks for adherence (tracked areas and a sessions-per-week target,
+ * design B), added at Brad's request. The board's "Sam shares with you" is
+ * its own ticket (athlete per-area consent): it renders into `sharesSlot`.
  */
 
+/** The ten C3.9a switches, in the board's order. Food logging is `nutrition`. */
 const FEATURE_ROWS: { key: FeatureKey; title: string; sub: string }[] = [
   { key: "messages", title: "Messages", sub: "Chat with you" },
   { key: "checkIns", title: "Check-ins", sub: "Weekly and daily forms" },
   { key: "photos", title: "Progress photos", sub: "Front, side and back" },
   { key: "habits", title: "Habits", sub: "Steps, water, sleep, custom" },
-  { key: "nutrition", title: "Nutrition", sub: "Meal plans and food logging" },
+  {
+    key: "trainingPlan",
+    title: "Training plan",
+    sub: "Your programmes and edits",
+  },
+  {
+    key: "workoutLogging",
+    title: "Workout logging",
+    sub: "Log sessions themselves",
+  },
+  { key: "mealPlans", title: "Meal plans", sub: "Plans you send" },
+  { key: "nutrition", title: "Food logging", sub: "Their own diary" },
   { key: "resources", title: "Resources", sub: "Files and videos you share" },
+  { key: "aiSummary", title: "AI summary", sub: "Weekly summary for you" },
 ];
 
 const ALERTS: { mode: AlertMode; label: string }[] = [
@@ -36,6 +52,13 @@ export interface ClientSettingsViewProps {
   error: string | null;
   confirmEnd: boolean;
   ending: boolean;
+  /** C3.9a "Coaching": Client since, Type, Seat (only the known ones). */
+  details: CoachingDetail[];
+  /**
+   * C3.9a "Sam shares with you" goes here when athlete per-area consent
+   * lands (PER-212 / PER-225); nothing is drawn until then.
+   */
+  sharesSlot?: ReactNode;
   onTrackTraining: (on: boolean) => void;
   onTrackCalories: (on: boolean) => void;
   onSessions: (n: number) => void;
@@ -133,6 +156,7 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
         </section>
 
         <div>
+          {p.sharesSlot}
           <section aria-label={`Tracked for ${p.clientFirst}`}>
             <Eyebrow>{`Tracked for ${p.clientFirst}`}</Eyebrow>
             <SwitchRow
@@ -243,28 +267,72 @@ export function ClientSettingsView(p: ClientSettingsViewProps) {
           </section>
         </div>
 
-        <section aria-label="End coaching">
-          <Eyebrow>End coaching</Eyebrow>
-          <p
-            style={{
-              margin: "0 0 12px",
-              fontSize: 13,
-              lineHeight: "19px",
-              color: "var(--ink-2)",
-            }}
-          >
-            {p.clientFirst} keeps their history. You lose access to their data
-            straight away; your notes stay private to you.
-          </p>
-          <button
-            type="button"
-            className="btn sm dang"
-            onClick={p.onAskEnd}
-            disabled={offline}
-          >
-            End coaching with {p.clientFirst}
-          </button>
-        </section>
+        <div>
+          {p.details.length > 0 && (
+            <section aria-label="Coaching" style={{ marginBottom: 16 }}>
+              <Eyebrow>Coaching</Eyebrow>
+              <dl style={{ margin: 0 }}>
+                {p.details.map((d) => (
+                  <div
+                    key={d.label}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      padding: "8px 0",
+                      borderBottom: "1px solid var(--line-3)",
+                      fontSize: 13,
+                    }}
+                  >
+                    <dt style={{ color: "var(--muted)" }}>{d.label}</dt>
+                    <dd
+                      className="mono"
+                      style={{
+                        margin: 0,
+                        fontWeight: 600,
+                        color: "var(--ink)",
+                        textAlign: "right",
+                      }}
+                    >
+                      {d.value}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+          <section aria-label="End coaching">
+            <Eyebrow>End coaching</Eyebrow>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 12.5,
+                lineHeight: "18px",
+                color: "var(--ink-2)",
+              }}
+            >
+              {p.clientFirst} keeps their history. You lose access to their data
+              straight away; your notes stay private to you.
+            </p>
+            {/* C3.9a: an outline red button, full width (ghost, recoloured). */}
+            <button
+              type="button"
+              className="btn sm ghost"
+              onClick={p.onAskEnd}
+              disabled={offline}
+              style={{
+                marginTop: 10,
+                height: 44,
+                width: "100%",
+                background: "transparent",
+                border: "1px solid rgba(248, 113, 113, 0.5)",
+                color: "var(--red)",
+              }}
+            >
+              End coaching with {p.clientFirst}
+            </button>
+          </section>
+        </div>
       </div>
       {p.confirmEnd && (
         <Dialog

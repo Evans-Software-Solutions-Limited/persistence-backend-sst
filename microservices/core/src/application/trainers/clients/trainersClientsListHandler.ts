@@ -8,7 +8,11 @@ import { TrainerService } from "../../repositories/trainerService";
 import { ClientProfileRepository } from "../../coaching/clientProfileRepository";
 import { rosterAdherenceByArea } from "../../adherence/coachAdherence";
 import { rosterCheckIns } from "../../coaching/forms/rosterCheckIns";
-import { rosterDelivery, rosterProgrammes } from "./rosterExtras";
+import {
+  rosterDelivery,
+  rosterDeliveryPlaces,
+  rosterProgrammes,
+} from "./rosterExtras";
 import {
   getAuthUser,
   requireAuth,
@@ -42,6 +46,10 @@ import {
  * `delivery` ("in_person" | "online", null for a pending client), and the
  * response gains a sibling `seatLimit` (the coach's plan's client cap, null
  * when unknown) for the "14 OF 20 SEATS" eyebrow. All additive.
+ *
+ * PER-208 (C3.9a): each item also gains `deliveryPlace` — where an in-person
+ * client trains ("Studio A"), from the same bookings as `delivery`; null when
+ * online, pending, or no place is written on the booking. Additive.
  */
 export const trainersClientsListHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -63,7 +71,7 @@ export const trainersClientsListHandler = new Elysia()
       clientId: c.id,
       relationshipId: c.relationshipId,
     }));
-    const [byArea, checkIns, programmes, delivery, seatLimit] =
+    const [byArea, checkIns, programmes, delivery, seatLimit, places] =
       await Promise.all([
         rosterAdherenceByArea(
           userId,
@@ -76,6 +84,7 @@ export const trainersClientsListHandler = new Elysia()
         ),
         rosterDelivery(userId, current),
         ctx.TrainerRepository.getTrainerClientLimit(userId),
+        rosterDeliveryPlaces(userId, current),
       ]);
     // PER-212: what each active client shares with this coach. With
     // Workouts and records off, the row's workout-based numbers (28-day
@@ -93,6 +102,7 @@ export const trainersClientsListHandler = new Elysia()
       checkIn: checkIns.get(c.id) ?? null,
       programmes: programmes.get(c.id) ?? [],
       delivery: delivery.get(c.id) ?? null,
+      deliveryPlace: places.get(c.id) ?? null,
     }));
     const invited = await new ClientProfileRepository().invitedSummaries(
       userId,

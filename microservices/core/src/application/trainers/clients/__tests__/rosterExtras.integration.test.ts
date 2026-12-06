@@ -30,6 +30,7 @@ vi.mock("@persistence/db/client", () => ({
 import {
   IN_PERSON_WINDOW_DAYS,
   rosterDelivery,
+  rosterDeliveryPlaces,
   rosterProgrammes,
 } from "../rosterExtras";
 
@@ -238,5 +239,83 @@ describe("rosterDelivery", () => {
       "in_person",
     );
     expect((await rosterDelivery(COACH_A, [], NOW)).size).toBe(0);
+  });
+});
+
+describe("rosterDeliveryPlaces (PER-208)", () => {
+  const rel = [{ clientId: SHARED, relationshipId: REL_A_SHARED }];
+
+  it("the next booked place wins; with none ahead, the latest one before now", async () => {
+    await booking(COACH_A, SHARED, REL_A_SHARED, {
+      startsAt: new Date(NOW.getTime() - 10 * DAY),
+      location: "Old gym",
+    });
+    await booking(COACH_A, SHARED, REL_A_SHARED, {
+      startsAt: new Date(NOW.getTime() - 2 * DAY),
+      location: "  Park  ",
+    });
+    expect((await rosterDeliveryPlaces(COACH_A, rel, NOW)).get(SHARED)).toBe(
+      "Park",
+    );
+
+    await booking(COACH_A, SHARED, REL_A_SHARED, {
+      startsAt: new Date(NOW.getTime() + 5 * DAY),
+      location: "Studio B",
+    });
+    await booking(COACH_A, SHARED, REL_A_SHARED, {
+      startsAt: new Date(NOW.getTime() + 2 * DAY),
+      location: "Studio A",
+    });
+    // A booking with no place written on it is skipped.
+    await booking(COACH_A, SHARED, REL_A_SHARED, {
+      startsAt: new Date(NOW.getTime() + DAY),
+      location: " ",
+    });
+    expect((await rosterDeliveryPlaces(COACH_A, rel, NOW)).get(SHARED)).toBe(
+      "Studio A",
+    );
+    expect((await rosterDeliveryPlaces(COACH_A, [], NOW)).size).toBe(0);
+  });
+
+  it("only the coach's own in-person bookings on the current relationship count", async () => {
+    await booking(COACH_B, SHARED, REL_B_SHARED, { location: "B's studio" });
+    await booking(COACH_A, SHARED, REL_A_SHARED, {
+      kind: "video",
+      location: "Zoom",
+    });
+    await booking(COACH_A, SHARED, REL_A_OLD, { location: "Old relationship" });
+    await booking(
+      COACH_A,
+      SHARED,
+      REL_A_SHARED,
+      { location: "Declined place" },
+      "declined",
+    );
+    await booking(COACH_A, SHARED, REL_A_SHARED, {
+      location: "Cancelled",
+      cancelledAt: NOW,
+    });
+    expect((await rosterDeliveryPlaces(COACH_A, rel, NOW)).has(SHARED)).toBe(
+      false,
+    );
+    // Passing B's relationship as A's still reads only A's own sessions.
+    expect(
+      (
+        await rosterDeliveryPlaces(
+          COACH_A,
+          [{ clientId: SHARED, relationshipId: REL_B_SHARED }],
+          NOW,
+        )
+      ).has(SHARED),
+    ).toBe(false);
+    expect(
+      (
+        await rosterDeliveryPlaces(
+          COACH_B,
+          [{ clientId: SHARED, relationshipId: REL_B_SHARED }],
+          NOW,
+        )
+      ).get(SHARED),
+    ).toBe("B's studio");
   });
 });

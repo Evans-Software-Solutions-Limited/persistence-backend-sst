@@ -76,6 +76,7 @@ vi.mock("../../coaching/forms/rosterCheckIns", () => ({
 vi.mock("../../trainers/clients/rosterExtras", () => ({
   rosterProgrammes: async () => new Map(),
   rosterDelivery: async () => new Map(),
+  rosterDeliveryPlaces: async () => new Map(),
 }));
 vi.mock("../../repositories/clientDetailRepository", () => ({
   ClientDetailRepository: class {
@@ -815,6 +816,7 @@ describe("design B D6 test 4 — 1.2.0 contract", () => {
         checkIn,
         programmes,
         delivery,
+        deliveryPlace,
         sharing,
         ...rest
       } = item;
@@ -826,6 +828,8 @@ describe("design B D6 test 4 — 1.2.0 contract", () => {
       // PER-202 / PER-226: so are the programme lines and delivery.
       expect(programmes).toEqual([]);
       expect(delivery).toBeNull();
+      // PER-208: and the in-person place.
+      expect(deliveryPlace).toBeNull();
       for (const field of contract.trainerClients.itemFields) {
         expect(item[field]).toEqual(before[i]![field]);
       }
