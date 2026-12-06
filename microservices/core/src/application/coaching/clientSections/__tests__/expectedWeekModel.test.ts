@@ -308,6 +308,66 @@ describe("expectedWeekModel forms", () => {
     ]);
   });
 
+  describe("an older request still answerable late", () => {
+    const answered = {
+      rules: [rule()],
+      pendingRequestId: "r-old",
+      lastSentAt: "2026-11-22T09:00:00.000Z",
+      lastDoneAt: "2026-11-22T10:14:00.000Z",
+    };
+
+    it("with no due time, and this period answered: Done", () => {
+      const [row] = model(
+        [form(answered)],
+        [
+          request({
+            id: "r-old",
+            status: "missed",
+            sentAt: new Date("2026-11-15T09:00:00Z"),
+            dueAt: null,
+          }),
+        ],
+      );
+      expect(row).toMatchObject({
+        status: "done",
+        doneAt: "2026-11-22T10:14:00.000Z",
+        sentAt: null,
+      });
+    });
+
+    it("inside its late window, and this period answered: Done", () => {
+      const [row] = model(
+        [form(answered)],
+        [
+          request({
+            id: "r-old",
+            sentAt: new Date("2026-11-15T09:00:00Z"),
+            // Due Thu 19 Nov: answerable late until Thu 26 Nov.
+            dueAt: new Date("2026-11-19T12:00:00Z"),
+          }),
+        ],
+      );
+      expect(row).toMatchObject({ status: "done" });
+    });
+
+    it("with the latest send unanswered, it stays Overdue", () => {
+      const [row] = model(
+        [form({ ...answered, lastDoneAt: "2026-11-08T10:00:00.000Z" })],
+        [
+          request({
+            id: "r-old",
+            sentAt: new Date("2026-11-15T09:00:00Z"),
+            dueAt: new Date("2026-11-19T12:00:00Z"),
+          }),
+        ],
+      );
+      expect(row).toMatchObject({
+        status: "overdue",
+        sentAt: "2026-11-15T09:00:00.000Z",
+      });
+    });
+  });
+
   it("a weekly form sent this period and answered is Done", () => {
     expect(
       model([

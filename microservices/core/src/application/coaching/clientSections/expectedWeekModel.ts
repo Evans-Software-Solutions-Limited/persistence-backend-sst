@@ -209,7 +209,10 @@ function formRow(
     nextSendAt: null,
     doneAt: null,
   };
-  if (pending) {
+  // Inspector Brad, #634: an older request still answerable late (with no
+  // due time, forever) stays the form's pending one. Once a later send was
+  // answered, that answer wins: the old request doesn't make it Overdue.
+  if (pending && !supersededByAnswer(form, pending)) {
     const overdue = effectiveStatus(pending, now) === "missed";
     const rule = form.rules.find((r) => r.scheduleId === pending.scheduleId);
     const reminderAt =
@@ -254,6 +257,18 @@ function formRow(
     return done;
   }
   return null;
+}
+
+/** The open request is older than the latest send, which was answered. */
+function supersededByAnswer(
+  form: ClientFormDTO,
+  pending: PendingRequestRow,
+): boolean {
+  if (!form.lastSentAt || !form.lastDoneAt) return false;
+  const latest = Date.parse(form.lastSentAt);
+  return (
+    pending.sentAt.getTime() < latest && Date.parse(form.lastDoneAt) >= latest
+  );
 }
 
 /** The latest send is in the current period and was answered after it. */
