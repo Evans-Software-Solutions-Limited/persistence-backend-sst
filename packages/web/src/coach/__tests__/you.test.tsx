@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { Outlet, Route, Routes } from "react-router";
 import { CoachApiError } from "../api/coachApi";
-import { saveSession } from "../api/coachAuth";
+import { loadSession, saveSession } from "../api/coachAuth";
 import { NotificationSettingsContainer } from "../notifications/NotificationSettingsContainer";
 import { CoachLayout } from "../shell/CoachLayout";
 import { YouApiContext, type YouApi } from "../you/api";
@@ -785,6 +785,42 @@ describe("You in the rail", () => {
         .getByRole("link", { name: /Notifications/ })
         .getAttribute("aria-current"),
     ).toBeNull();
+  });
+
+  // PER-199: the rail footer is the avatar and name only (canvas K1a), so the
+  // You place's Sign out row is the coach's way to sign out.
+  it("the rail footer has no Sign out; You signs the coach out", async () => {
+    const b = (o: unknown) => btoa(JSON.stringify(o)).replace(/=+$/, "");
+    saveSession({
+      accessToken: `${b({})}.${b({ exp: 9_999_999_999 })}.s`,
+      refreshToken: null,
+      expiresAt: 9_999_999_999,
+      email: "ellie@example.com",
+    });
+    const { queryClient } = renderCoach(
+      <YouApiContext.Provider value={fakeYou()}>
+        <Routes>
+          <Route element={<CoachLayout />}>
+            <Route path="you" element={<YouContainer />} />
+          </Route>
+        </Routes>
+      </YouApiContext.Provider>,
+      { route: "/coach/you", path: "/coach/*", api: fakeApi() },
+    );
+    const rail = await screen.findByRole("complementary", { name: "Coach" });
+    const footer = rail.querySelector(".coach-me")!;
+    expect(within(rail).getByText("Ellie Hart")).toBeTruthy();
+    expect(footer.textContent).toBe("EHEllie Hart");
+    expect(within(rail).queryByRole("button")).toBeNull();
+    expect(within(rail).queryByText(/sign out/i)).toBeNull();
+
+    const main = screen.getByRole("main");
+    fireEvent.click(
+      await within(main).findByRole("button", { name: "Sign out" }),
+    );
+    await waitFor(() => expect(currentPath()).toBe("/coach/login"));
+    expect(loadSession()).toBeNull();
+    expect(queryClient.getQueryData(["coach", "profile"])).toBeUndefined();
   });
 
   it("notification settings have the You · settings eyebrow and no back link", async () => {

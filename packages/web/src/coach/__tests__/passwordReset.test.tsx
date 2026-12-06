@@ -56,13 +56,13 @@ describe("Forgot password (PER-162, the app's flow)", () => {
       state: { email: "ellie@example.com" },
     });
     expect(
-      screen.getByRole("heading", { name: "Reset Password" }),
+      screen.getByRole("heading", { name: "Reset password" }),
     ).toBeTruthy();
     // The email typed on sign-in comes along.
     expect((screen.getByLabelText("Email") as HTMLInputElement).value).toBe(
       "ellie@example.com",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Send Reset Link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
     expect(
       await screen.findByText(
         "We've sent a password reset link to your email address.",
@@ -73,7 +73,7 @@ describe("Forgot password (PER-162, the app's flow)", () => {
       "ellie@example.com",
       expect.stringMatching(/\/coach\/callback$/),
     );
-    fireEvent.click(screen.getByRole("link", { name: "Back to Sign In" }));
+    fireEvent.click(screen.getByRole("link", { name: "Back to sign in" }));
     expect(
       await screen.findByRole("heading", { name: "Sign in page" }),
     ).toBeTruthy();
@@ -81,7 +81,7 @@ describe("Forgot password (PER-162, the app's flow)", () => {
 
   it("asks for an email before sending", async () => {
     at("/coach/forgot-password");
-    fireEvent.click(screen.getByRole("button", { name: "Send Reset Link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
     expect(
       await screen.findByText("Please enter your email address"),
     ).toBeTruthy();
@@ -100,7 +100,7 @@ describe("Forgot password (PER-162, the app's flow)", () => {
       target: { value: "ellie@example.com" },
     });
     const send = () =>
-      fireEvent.click(screen.getByRole("button", { name: "Send Reset Link" }));
+      fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
     send();
     expect(
       await screen.findByText("Unable to validate email address"),
@@ -123,7 +123,7 @@ describe("Set a new password from the reset link (PER-162)", () => {
     updatePassword.mockResolvedValueOnce(undefined);
     at(recoveryHash());
     expect(
-      await screen.findByRole("heading", { name: "Set a New Password" }),
+      await screen.findByRole("heading", { name: "Set a new password" }),
     ).toBeTruthy();
     expect(loadSession()?.refreshToken).toBe("rt");
     fireEvent.change(screen.getByLabelText("New password"), {
@@ -133,7 +133,7 @@ describe("Set a new password from the reset link (PER-162)", () => {
       target: { value: "newpass1" },
     });
     expect(screen.getByText("Passwords match")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Save Password" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save password" }));
     expect(await screen.findByRole("heading", { name: "Today" })).toBeTruthy();
     expect(updatePassword).toHaveBeenCalledWith(
       loadSession()?.accessToken,
@@ -150,7 +150,7 @@ describe("Set a new password from the reset link (PER-162)", () => {
     });
     at("/coach/reset-password");
     const save = () =>
-      fireEvent.click(screen.getByRole("button", { name: "Save Password" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save password" }));
     const set = (label: string, value: string) =>
       fireEvent.change(screen.getByLabelText(label), { target: { value } });
     set("New password", "abc");
@@ -194,7 +194,7 @@ describe("Set a new password from the reset link (PER-162)", () => {
       target: { value: "samepass" },
     });
     const save = () =>
-      fireEvent.click(screen.getByRole("button", { name: "Save Password" }));
+      fireEvent.click(screen.getByRole("button", { name: "Save password" }));
     save();
     expect(
       await screen.findByText(
@@ -210,7 +210,7 @@ describe("Set a new password from the reset link (PER-162)", () => {
   it("without a reset link's session, asks for a new link", async () => {
     at("/coach/reset-password");
     expect(
-      await screen.findByRole("heading", { name: "Reset Password" }),
+      await screen.findByRole("heading", { name: "Reset password" }),
     ).toBeTruthy();
   });
 
@@ -228,9 +228,9 @@ describe("Set a new password from the reset link (PER-162)", () => {
     fireEvent.change(screen.getByLabelText("Confirm password"), {
       target: { value: "newpass1" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save Password" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save password" }));
     expect(
-      await screen.findByRole("heading", { name: "Reset Password" }),
+      await screen.findByRole("heading", { name: "Reset password" }),
     ).toBeTruthy();
     expect(updatePassword).not.toHaveBeenCalled();
   });
