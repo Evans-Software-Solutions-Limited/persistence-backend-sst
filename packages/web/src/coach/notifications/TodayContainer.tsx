@@ -26,7 +26,7 @@ import "./notifications.css";
 
 /**
  * Container for C2a Today (PER-131). Reads `GET /trainers/me/today` and the
- * roster (active count). Acting on a row marks it done on the server
+ * roster (active count and seat cap, PER-200). Acting on a row marks it done on the server
  * (`POST /trainers/me/today/:eventId/actioned`, idempotent) and drops it from
  * the queue straight away.
  */
@@ -107,6 +107,9 @@ export function TodayContainer({
   const active = roster.data
     ? roster.data.data.filter((c) => c.status === "active").length
     : null;
+  // PER-200 (K1a "14/20"): the plan's client cap, as the Clients page shows.
+  const seatLimit =
+    typeof roster.data?.seatLimit === "number" ? roster.data.seatLimit : null;
   const offlineAsOf =
     isCoachApiError(today.error) && today.error.offline
       ? clock(new Date(today.dataUpdatedAt))
@@ -115,7 +118,7 @@ export function TodayContainer({
   return (
     <TodayView
       dateLabel={longDate(at)}
-      cells={stripCells(data.counts.total, active, data.strip)}
+      cells={stripCells(data.counts.total, active, data.strip, seatLimit)}
       filters={filters}
       filter={shown}
       rows={rows}

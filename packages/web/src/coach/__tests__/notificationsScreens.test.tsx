@@ -14,6 +14,7 @@ import { TodayContainer } from "../notifications/TodayContainer";
 import { CoachLayout } from "../shell/CoachLayout";
 import { placeFor } from "../shell/places";
 import {
+  ROSTER,
   apiError,
   currentPath,
   fakeApi,
@@ -1346,7 +1347,7 @@ describe("the workspace opens on Today", () => {
       });
       await waitFor(() => expect(currentPath()).toBe("/coach/today"));
       expect(
-        await screen.findByRole("tab", { name: "Queue", selected: true }),
+        await screen.findByRole("heading", { name: "Today", level: 1 }),
       ).toBeTruthy();
     },
   );
@@ -1365,28 +1366,71 @@ describe("the workspace opens on Today", () => {
   });
 });
 
-describe("Today's Queue | Calendar tabs", () => {
-  it("Queue is selected and Calendar links to the calendar page", async () => {
+describe("Today matches K1a (PER-200)", () => {
+  const renderK1a = (roster = ROSTER) =>
     renderCoach(<TodayContainer now={() => NOW} />, {
       route: "/coach/today",
-      path: "/coach/today",
-      api: fakeApi(),
+      path: "/coach/*",
+      api: fakeApi({ roster: vi.fn().mockResolvedValue(roster) }),
       notifications: fakeNotificationsApi({
         today: vi.fn().mockResolvedValue(todayPayload()),
       }),
     });
-    const tabs = await screen.findByRole("tablist", { name: "Today" });
-    expect(
-      within(tabs)
-        .getByRole("tab", { name: "Queue" })
-        .getAttribute("aria-selected"),
-    ).toBe("true");
-    const calendar = within(tabs).getByRole("tab", { name: "Calendar" });
-    expect(calendar.getAttribute("aria-selected")).toBe("false");
+
+  it("has a Today title, no tabs, and a Calendar link in Schedule today", async () => {
+    renderK1a();
+    const title = await screen.findByRole("heading", {
+      name: "Today",
+      level: 1,
+    });
+    expect(title.className).toBe("nt-title");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("tab")).toBeNull();
+    const schedule = screen
+      .getByRole("heading", { name: "Schedule today" })
+      .closest("section")!;
+    const calendar = within(schedule).getByRole("link", { name: "Calendar" });
     expect(calendar.getAttribute("href")).toBe("/coach/today/calendar");
-    expect(screen.getByRole("heading", { name: "Today" })).toBeTruthy();
     fireEvent.click(calendar);
     await waitFor(() => expect(currentPath()).toBe("/coach/today/calendar"));
+  });
+
+  it("Active clients shows the plan's seat cap", async () => {
+    const active = ROSTER.data.filter((c) => c.status === "active").length;
+    renderK1a({ ...ROSTER, seatLimit: 20 });
+    const cell = (await screen.findByText("Active clients")).parentElement!;
+    expect(cell.querySelector("b")!.textContent).toBe(`${active}/20`);
+    expect(screen.getByText("Training · sessions")).toBeTruthy();
+    expect(screen.getByText("Calories · days on target")).toBeTruthy();
+    expect(screen.queryByText(/adherence/i)).toBeNull();
+  });
+
+  it("no seat cap when the roster sends none", async () => {
+    const active = ROSTER.data.filter((c) => c.status === "active").length;
+    renderK1a({ ...ROSTER, seatLimit: null });
+    const cell = (await screen.findByText("Active clients")).parentElement!;
+    expect(cell.querySelector("b")!.textContent).toBe(String(active));
+  });
+
+  it("every row keeps its time and its action together at the end", async () => {
+    renderK1a();
+    const queue = await screen.findByRole("list", { name: "Queue" });
+    const rows = within(queue).getAllByRole("listitem");
+    for (const row of rows) {
+      const end = row.querySelector(".nt-qend")!;
+      expect(end.querySelector(".nt-time")!.textContent).not.toBe("");
+      // The action is in the DOM on every row (CSS shows it on the first,
+      // hovered or focused row), so the keyboard can reach it.
+      expect(
+        end.querySelector(".nt-qact")!.querySelector("a, button"),
+      ).toBeTruthy();
+    }
+    expect(
+      within(rows[0]!).getByRole("link", { name: /^Review Sam Patel/ }),
+    ).toBeTruthy();
+    expect(
+      within(rows[1]!).getByRole("button", { name: /Mark done: Tom Reid/ }),
+    ).toBeTruthy();
   });
 });
 
