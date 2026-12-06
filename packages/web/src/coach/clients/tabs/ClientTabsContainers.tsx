@@ -14,6 +14,7 @@ import {
   useOnline,
 } from "../../hooks/coachQueries";
 import { firstName } from "../../lib/people";
+import { isNotShared } from "../../lib/sharing";
 import { sectionKeys, sectionRetry, useSectionsApi } from "../sections/api";
 import { bodyView, paceOf, weighIns } from "../sections/lib";
 import type { SectionState } from "../sections/parts";
@@ -46,6 +47,8 @@ function stateOf<T, R = T>(
       data: select ? select(q.data) : (q.data as unknown as R),
     };
   if (q.isPending && q.fetchStatus !== "idle") return { kind: "loading" };
+  // PER-225: the client hasn't shared this area with the coach (PER-212).
+  if (isNotShared(q.error)) return { kind: "notShared" };
   return {
     kind: "error",
     offline: !online || (isCoachApiError(q.error) && q.error.offline),

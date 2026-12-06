@@ -1,3 +1,4 @@
+import type { SharingAreas } from "../../api/types";
 /**
  * PER-159: wire shapes for the coach client Overview (C3) and Training (C3.1)
  * sections. The three new reads are under `coaching/clientSections` in
@@ -74,6 +75,12 @@ export interface CoachChanges {
 
 /** The parts of `GET /trainers/me/clients/:clientId` these sections read. */
 export interface ClientDetailSlice {
+  /**
+   * PER-212: what the client lets this coach see, per area. Absent from an
+   * older server. PER-225 shows it in Settings; an area that is off reads
+   * "Not shared" wherever it would show.
+   */
+  sharing?: SharingAreas;
   /** PER-203: the header's facts. `clientSince` is absent from an older API. */
   client?: {
     ageYears: number | null;

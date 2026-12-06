@@ -1,3 +1,4 @@
+import { notSharedLine } from "@/domain/models/sharingAreas";
 import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 
@@ -53,6 +54,11 @@ const clock = (ms: number) => {
 export function ClientNutritionContainer(p: {
   clientId: string;
   clientName: string | null;
+  /**
+   * PER-193: Food and calories isn't shared with this coach (PER-212): the
+   * calorie line says "Not shared" (the plans still show).
+   */
+  foodNotShared?: boolean;
 }) {
   const { api } = useAdapters();
   const { session } = useAuth();
@@ -185,8 +191,10 @@ export function ClientNutritionContainer(p: {
             ? `Plan meals logged this week: ${loggedThisWeek(assignments)}`
             : null
         }
-        calories={calorieLine(state.calories)}
-        calorieDays={state.calories}
+        calories={
+          p.foodNotShared ? notSharedLine(first) : calorieLine(state.calories)
+        }
+        calorieDays={p.foodNotShared ? null : state.calories}
         online={online}
         offlineLine={
           !online && state.readAt

@@ -1,3 +1,4 @@
+import { notSharedLine } from "@/domain/models/sharingAreas";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
@@ -36,6 +37,11 @@ export type ClientBodyTabProps = {
    * client): no body data and no Log weight.
    */
   refused: boolean;
+  /**
+   * PER-193: the client hasn't shared Weight and body with this coach
+   * (PER-212): "Not shared", and no Log weight.
+   */
+  notShared?: boolean;
   onLogWeight: () => void;
 };
 
@@ -290,6 +296,13 @@ function Table(p: { rows: MeasureRowView[] }) {
 }
 
 export function ClientBodyTabPresenter(p: ClientBodyTabProps) {
+  if (p.notShared) {
+    return (
+      <View paddingHorizontal={20} testID="client-body-tab">
+        <Line1 testID="body-not-shared">{notSharedLine(p.clientFirst)}</Line1>
+      </View>
+    );
+  }
   if (p.refused) {
     return (
       <View paddingHorizontal={20} testID="client-body-tab">

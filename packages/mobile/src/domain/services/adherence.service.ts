@@ -1,3 +1,4 @@
+import { NOT_SHARED, type SharingAreas } from "@/domain/models/sharingAreas";
 import type {
   AdherenceByArea,
   CalorieAdherence,
@@ -212,9 +213,14 @@ function formsRow(f: WeekForms): BandRow {
  * check-in and forms only when the server sent them (an older server or
  * cache leaves them out). Every value is the server's.
  */
-export function bandRows(w: Last7Days): BandRow[] {
+export function bandRows(
+  w: Last7Days,
+  sharing?: SharingAreas | null,
+): BandRow[] {
   const out: BandRow[] = [];
-  if (w.training) {
+  if (!w.training && sharing?.workouts === false) {
+    out.push(notSharedRow("training", "Training"));
+  } else if (w.training) {
     out.push({
       key: "training",
       area: "Training",
@@ -227,7 +233,9 @@ export function bandRows(w: Last7Days): BandRow[] {
     out.push(checkInRow(w.checkIn));
     out.push(formsRow(w.forms));
   }
-  if (w.calories) {
+  if (!w.calories && sharing?.food === false) {
+    out.push(notSharedRow("calories", "Calories"));
+  } else if (w.calories) {
     const onTrack = w.caloriesOnTrack;
     out.push({
       key: "calories",
@@ -244,6 +252,20 @@ export function bandRows(w: Last7Days): BandRow[] {
     });
   }
   return out;
+}
+
+/**
+ * PER-193: an area the client hasn't shared (PER-212). The server leaves it
+ * out; the row says so instead of disappearing.
+ */
+function notSharedRow(key: "training" | "calories", area: string): BandRow {
+  return {
+    key,
+    area,
+    sub: "Set on their Coach tab",
+    value: "–",
+    status: { text: NOT_SHARED, tone: "idle" },
+  };
 }
 
 /** "7 days · 6 on target" (C3.2b heading). */
