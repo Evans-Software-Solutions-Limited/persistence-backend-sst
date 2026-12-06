@@ -1,4 +1,6 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import type { CoachResource } from "@/domain/models/coachResources";
+import type { ProgramSummary } from "@/domain/models/program";
 import type { Workout } from "@/domain/models/workout";
 import { ok } from "@/shared/errors";
 import { useCoachLibraryTab } from "@/state/coach-library-tab";
@@ -26,14 +28,20 @@ jest.mock("expo-router", () => ({
     React.useEffect(() => cb(), [cb]);
   },
 }));
-// The programmes hub has its own suite; here it only has to be what
-// Library → Programmes renders.
-jest.mock("@/ui/containers/CoachLibraryHubContainer", () => {
+// PER-198: Programmes and Exercises are their own tabs now. Their lists have
+// their own suites; here they only have to be what each tab renders.
+jest.mock("@/ui/containers/ProgramsListContainer", () => {
   const { Text } = jest.requireActual("react-native");
   return {
-    CoachLibraryHubContainer: (p: { embedded?: boolean }) => (
-      <Text testID="programmes-hub">{p.embedded ? "embedded" : "full"}</Text>
+    ProgramsListContainer: () => (
+      <Text testID="programmes-list">programmes</Text>
     ),
+  };
+});
+jest.mock("@/ui/containers/ExerciseListContainer", () => {
+  const { Text } = jest.requireActual("react-native");
+  return {
+    ExerciseListContainer: () => <Text testID="exercises-list">exercises</Text>,
   };
 });
 // PER-135: Library → Meals has its own suite (coachMealPlans.test.tsx).
@@ -141,13 +149,26 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
     });
   });
 
-  it("Programmes is the existing hub; Meals is the meal-plan library (PER-135); Resources is live (PER-143)", () => {
+  it("Programmes and Exercises are tabs, with no embedded hub (PER-198); Meals is the meal-plan library (PER-135); Resources is live (PER-143)", () => {
     const h = setupCoachForms();
     const view = h.render(<CoachLibraryContainer />);
     fireEvent.press(view.getByTestId("coach-library-segment-programmes"));
-    expect(view.getByTestId("programmes-hub").props.children).toBe("embedded");
+    expect(view.getByTestId("programmes-list")).toBeTruthy();
+    expect(view.queryByTestId("coach-library-hub")).toBeNull();
+    expect(view.queryByTestId("coach-library-segment")).toBeNull();
     expect(view.queryByTestId("coach-library-new-form")).toBeNull();
     expect(view.queryByTestId("coach-library-new-workout")).toBeNull();
+    fireEvent.press(view.getByTestId("coach-library-new-programme"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/programs/create");
+
+    fireEvent.press(view.getByTestId("coach-library-segment-exercises"));
+    expect(view.getByTestId("exercises-list")).toBeTruthy();
+    expect(view.getByTestId("coach-library-title").props.children).toBe(
+      "Exercises",
+    );
+    fireEvent.press(view.getByTestId("coach-library-new-exercise"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/exercises/create");
+
     fireEvent.press(view.getByTestId("coach-library-segment-meals"));
     expect(view.getByTestId("meal-plans-library")).toBeTruthy();
     fireEvent.press(view.getByTestId("coach-library-segment-resources"));
@@ -293,9 +314,186 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
     const h = setupCoachForms();
     mockParams.segment = "programmes";
     const view = h.render(<CoachLibraryContainer />);
-    expect(view.getByTestId("programmes-hub")).toBeTruthy();
+    expect(view.getByTestId("programmes-list")).toBeTruthy();
     expect(view.getByTestId("coach-library-title").props.children).toBe(
       "Programmes",
     );
+  });
+
+  describe("library-wide search (PER-198, C5c)", () => {
+    const workout = (id: string, name: string) =>
+      ({
+        id,
+        name,
+        description: null,
+        createdBy: COACH,
+        visibility: "private",
+        estimatedDurationMinutes: 45,
+        showInOwnerLibrary: true,
+        exercises: [],
+        createdAt: "2026-10-20T00:00:00Z",
+        updatedAt: "2026-10-20T00:00:00Z",
+      }) as Workout;
+    const programme = (id: string, name: string): ProgramSummary => ({
+      id,
+      name,
+      description: null,
+      durationWeeks: 8,
+      daysPerWeek: 4,
+      workoutCount: 4,
+      activeClientCount: 0,
+      createdAt: null,
+      updatedAt: null,
+    });
+    const resource = (id: string, title: string): CoachResource => ({
+      id,
+      kind: "file",
+      title,
+      url: null,
+      mediaId: `m-${id}`,
+      mime: "application/pdf",
+      bytes: 1024,
+      revision: 1,
+      archivedAt: null,
+      createdAt: "2026-11-01T09:00:00Z",
+      updatedAt: "2026-11-01T09:00:00Z",
+    });
+
+    /** Everything cached on the phone, and the server unreachable. */
+    const offlineLibrary = () => {
+      const h = setupCoachForms({ online: false });
+      h.storage.cachePrograms(COACH, [
+        programme("p1", "Strength block"),
+        programme("p2", "Upper focus"),
+      ]);
+      h.storage.cacheCoachWorkoutLibrary(COACH, [
+        workout("w1", "Upper A"),
+        workout("w2", "Lower B"),
+      ]);
+      h.storage.cacheCoachForms(COACH, {
+        forms: [
+          makeForm("f1", "Weekly check-in"),
+          makeForm("f2", "Upper body screening"),
+        ],
+        templates: [],
+        asOf: "a",
+      });
+      const resources = [
+        resource("r1", "Upper warm-up"),
+        resource("r2", "Shopping list"),
+      ];
+      h.storage.cacheCoachResources(COACH, resources);
+      // The in-memory resources read ignores `shouldFail`; give it the same
+      // list so its refresh doesn't empty the cache.
+      h.api.coachResources = resources;
+      h.api.shouldFail = true;
+      return h;
+    };
+
+    it("searches the cached programmes, workouts, forms and resources offline", async () => {
+      const h = offlineLibrary();
+      const view = h.render(<CoachLibraryContainer />);
+      expect(view.getByTestId("coach-library-search").props.placeholder).toBe(
+        "Search programmes, workouts, forms…",
+      );
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "UPPER");
+      await waitFor(() =>
+        expect(view.getByTestId("library-search-workout-w1")).toBeTruthy(),
+      );
+      // The results replace the tab's body.
+      expect(view.queryByTestId("forms-library")).toBeNull();
+      expect(view.getByTestId("library-search-programme-p2")).toBeTruthy();
+      expect(view.getByTestId("library-search-form-f2")).toBeTruthy();
+      expect(view.getByTestId("library-search-resource-r1")).toBeTruthy();
+      expect(view.queryByTestId("library-search-programme-p1")).toBeNull();
+      expect(view.queryByTestId("library-search-workout-w2")).toBeNull();
+      expect(view.queryByTestId("library-search-form-f1")).toBeNull();
+      expect(view.queryByTestId("library-search-resource-r2")).toBeNull();
+      expect(view.getByText("8 wk · 4 d · Draft")).toBeTruthy();
+      await waitFor(() =>
+        expect(view.getByTestId("library-search-offline")).toBeTruthy(),
+      );
+    });
+
+    it("each result opens its item", async () => {
+      const h = offlineLibrary();
+      const view = h.render(<CoachLibraryContainer />);
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "upper");
+      await waitFor(() =>
+        expect(view.getByTestId("library-search-programme-p2")).toBeTruthy(),
+      );
+      fireEvent.press(view.getByTestId("library-search-programme-p2"));
+      expect(mockPush).toHaveBeenLastCalledWith("/(app)/programs/p2");
+      fireEvent.press(view.getByTestId("library-search-workout-w1"));
+      expect(mockPush).toHaveBeenLastCalledWith(
+        "/(app)/workouts/w1/edit?ctx=coach",
+      );
+      fireEvent.press(view.getByTestId("library-search-form-f2"));
+      expect(mockPush).toHaveBeenLastCalledWith({
+        pathname: "/(app)/coach-forms/[id]",
+        params: { id: "f2" },
+      });
+    });
+
+    it("a resource result opens Resources, already searched for it", async () => {
+      const h = offlineLibrary();
+      const view = h.render(<CoachLibraryContainer />);
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "warm");
+      await waitFor(() =>
+        expect(view.getByTestId("library-search-resource-r1")).toBeTruthy(),
+      );
+      fireEvent.press(view.getByTestId("library-search-resource-r1"));
+      expect(useCoachLibraryTab.getState().segment).toBe("resources");
+      expect(view.getByTestId("coach-library-search").props.value).toBe("");
+      expect(view.getByTestId("resources-library")).toBeTruthy();
+      expect(view.getByText("Upper warm-up")).toBeTruthy();
+      expect(view.queryByText("Shopping list")).toBeNull();
+    });
+
+    it("says when nothing matches", async () => {
+      const h = offlineLibrary();
+      const view = h.render(<CoachLibraryContainer />);
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "zumba");
+      await waitFor(() =>
+        expect(view.getByTestId("library-search-empty")).toBeTruthy(),
+      );
+      expect(view.getByText("No matches for “zumba”")).toBeTruthy();
+    });
+
+    it("a blank query, or choosing a tab, leaves the search", async () => {
+      const h = offlineLibrary();
+      const view = h.render(<CoachLibraryContainer />);
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "   ");
+      expect(view.queryByTestId("library-search")).toBeNull();
+      expect(view.getByTestId("forms-library")).toBeTruthy();
+
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "upper");
+      await waitFor(() =>
+        expect(view.getByTestId("library-search")).toBeTruthy(),
+      );
+      fireEvent.press(view.getByTestId("coach-library-segment-programmes"));
+      expect(view.queryByTestId("library-search")).toBeNull();
+      expect(view.getByTestId("coach-library-search").props.value).toBe("");
+      expect(view.getByTestId("programmes-list")).toBeTruthy();
+    });
+
+    it("refreshes from the server once the coach searches, and the results follow", async () => {
+      const h = setupCoachForms();
+      h.api.programs = [programme("p9", "Upper power")];
+      jest
+        .spyOn(h.api, "getWorkouts")
+        .mockResolvedValue(
+          ok({ workouts: [workout("w9", "Upper C")], total: 1, quota: null }),
+        );
+      const view = h.render(<CoachLibraryContainer />);
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "upper");
+      await waitFor(() =>
+        expect(view.getByTestId("library-search-programme-p9")).toBeTruthy(),
+      );
+      await waitFor(() =>
+        expect(view.getByTestId("library-search-workout-w9")).toBeTruthy(),
+      );
+      expect(h.api.listProgramsCalls).toBeGreaterThan(0);
+    });
   });
 });
