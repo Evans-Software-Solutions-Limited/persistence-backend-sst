@@ -5,6 +5,7 @@ import type { Workout } from "@/domain/models/workout";
 import { ok } from "@/shared/errors";
 import { useCoachLibraryTab } from "@/state/coach-library-tab";
 import { CoachLibraryContainer } from "@/ui/containers/CoachLibraryContainer";
+import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import {
   COACH,
   makeForm,
@@ -492,7 +493,11 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
       );
       // `/(app)/(tabs)/library?segment=programmes` while the tab stays mounted.
       mockParams.segment = "programmes";
-      view.rerender(<CoachLibraryContainer />);
+      view.rerender(
+        <AdapterProvider adapters={h.adapters}>
+          <CoachLibraryContainer />
+        </AdapterProvider>,
+      );
       await waitFor(() =>
         expect(view.getByTestId("programmes-list")).toBeTruthy(),
       );
@@ -512,7 +517,11 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
       // The same `?segment=` doesn't re-run the param effect; Coach You's
       // "Plan training" and the old Programs redirect also set the segment
       // on the store, which is what leaves the search.
-      view.rerender(<CoachLibraryContainer />);
+      view.rerender(
+        <AdapterProvider adapters={h.adapters}>
+          <CoachLibraryContainer />
+        </AdapterProvider>,
+      );
       expect(view.getByTestId("library-search")).toBeTruthy();
       act(() => useCoachLibraryTab.getState().setSegment("programmes"));
       expect(view.queryByTestId("library-search")).toBeNull();
