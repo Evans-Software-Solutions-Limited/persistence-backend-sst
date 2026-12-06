@@ -1089,6 +1089,33 @@ button.row[aria-current="true"] {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
   gap: 40px;
 }
+/* PER-206 (C3.3a): violet calendar / clipboard icons on every row. */
+.checkins-grid .row > .ic:first-child {
+  color: var(--violet);
+}
+/* PER-206 (C3.3a): the compare dropdown, "vs" inside, fills its column. */
+.persistence-coach .ck-dd {
+  display: flex;
+  min-width: 0;
+}
+.persistence-coach .ck-dd .nt-dd-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+  gap: 6px;
+  background: var(--field);
+  border-color: var(--line-2);
+  font: 600 12.5px var(--font);
+}
+.persistence-coach .ck-dd .ck-dd-vs {
+  color: var(--muted);
+  font-weight: 500;
+  flex: none;
+}
+.persistence-coach .ck-dd .nt-dd-menu {
+  width: 100%;
+  min-width: 180px;
+}
 .cmp {
   display: grid;
   grid-template-columns: 1.1fr 1.3fr 1fr;
@@ -1227,6 +1254,55 @@ input.pick {
   height: 22px;
   flex: none;
   accent-color: var(--violet);
+}
+/* PER-206 (C3.7a): violet row icons, chevron rows and the canvas's own
+   tick box (a hidden native checkbox drives it, so keys and readers work). */
+.resources-grid .row > .ic:first-child {
+  color: var(--violet);
+}
+.resources-grid .row > .ic:last-child {
+  color: var(--faint);
+}
+.pick-wrap {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+.pick-wrap input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pick-box {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1.5px solid var(--faint);
+  color: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+.pick-wrap input:checked + .pick-box {
+  background: var(--violet);
+  border-color: var(--violet);
+  color: var(--violet-ink);
+}
+.pick-wrap input:focus-visible + .pick-box {
+  outline: 2px solid var(--violet-soft);
+  outline-offset: 2px;
+}
+.pick-wrap input:disabled + .pick-box {
+  opacity: 0.45;
+}
+.pl.res-opened {
+  background: var(--field);
+  color: var(--ink-2);
 }
 .res-head,
 .res-row {
