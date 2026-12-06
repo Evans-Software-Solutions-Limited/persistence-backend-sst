@@ -15,7 +15,17 @@ import type { DbOrTx } from "../repositories/personalRecordsRepository";
  * the relationship, so a relationship id alone is never enough.
  */
 
-/** The C3.9 feature switches. A key missing from the stored JSON means on. */
+/**
+ * The C3.9 feature switches. A key missing from the stored JSON means on.
+ *
+ * PER-208 (C3.9a) adds four: Training plan, Workout logging, Meal plans and
+ * AI summary. The board's "Food logging" is the existing `nutrition` switch
+ * (what calorie adherence and the weekly summary already read), and its "Meal
+ * plans" is new. On rows written before it, Meal plans reads as the old
+ * Nutrition switch, so a client whose Nutrition was off keeps meal plans off;
+ * the first write of either pins it (`mergeFeatures`). They live
+ * in the same JSON column, so no migration.
+ */
 export const FEATURE_KEYS = [
   "nutrition",
   "checkIns",
@@ -23,6 +33,10 @@ export const FEATURE_KEYS = [
   "habits",
   "messages",
   "resources",
+  "trainingPlan",
+  "workoutLogging",
+  "mealPlans",
+  "aiSummary",
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
 export type Features = Record<FeatureKey, boolean>;
@@ -63,14 +77,40 @@ export function normaliseFeatures(
   return out;
 }
 
-/** Fill in the defaults: every switch is on unless stored as false. */
+/**
+ * Fill in the defaults: every switch is on unless stored as false. Meal plans
+ * unset follows the old Nutrition switch (PER-208).
+ */
 export function resolveFeatures(
   stored: Record<string, unknown> | null | undefined,
 ): Features {
   const known = normaliseFeatures(stored);
+  const defaults: Partial<Features> = { mealPlans: known.nutrition };
   return Object.fromEntries(
-    FEATURE_KEYS.map((key) => [key, known[key] ?? true]),
+    FEATURE_KEYS.map((key) => [key, known[key] ?? defaults[key] ?? true]),
   ) as Features;
+}
+
+/**
+ * The stored switches after a patch. Meal plans only follows Nutrition while
+ * neither has been written since PER-208, so the first write of Nutrition
+ * (Food logging) pins Meal plans at the value it showed. Turning Food logging
+ * off then never turns Meal plans off with it, and an old row whose Nutrition
+ * was off keeps meal plans off when Food logging goes back on.
+ */
+export function mergeFeatures(
+  stored: Record<string, unknown> | null | undefined,
+  patch: Record<string, unknown>,
+): Partial<Features> {
+  const before = normaliseFeatures(stored);
+  const incoming = normaliseFeatures(patch);
+  const pin =
+    incoming.nutrition !== undefined &&
+    before.mealPlans === undefined &&
+    incoming.mealPlans === undefined
+      ? { mealPlans: resolveFeatures(stored).mealPlans }
+      : {};
+  return { ...before, ...pin, ...incoming };
 }
 
 export function settingsDto(
@@ -174,10 +214,7 @@ export class CoachClientSettingsRepository {
       const features =
         patch.features === undefined
           ? current.features
-          : {
-              ...normaliseFeatures(current.features),
-              ...normaliseFeatures(patch.features),
-            };
+          : mergeFeatures(current.features, patch.features);
 
       const updated = await tx
         .update(coachClientSettings)

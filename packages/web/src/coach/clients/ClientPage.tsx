@@ -16,6 +16,7 @@ import { clockTime, firstName, initials, lastActive } from "../lib/people";
 import {
   applyPatch,
   clampSessions,
+  coachingDetails,
   trainingPatch,
   untouchedBy,
 } from "../lib/settings";
@@ -282,6 +283,22 @@ function ClientSettingsPage({ client }: { client: RosterClient }) {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [ending, setEnding] = useState(false);
   const clientFirst = firstName(client.name);
+  // PER-208 (C3.9a "Coaching"): Client since from the Client Detail read the
+  // header already makes (same key), Type and Seat from the roster.
+  const sectionsApi = useSectionsApi();
+  const detail = useQuery({
+    queryKey: sectionKeys.clientDetail(client.id),
+    queryFn: () => sectionsApi.clientDetail(client.id),
+    networkMode: COACH_NETWORK_MODE,
+    retry: sectionRetry,
+  });
+  const roster = useRoster();
+  const details = coachingDetails({
+    since: detail.data?.client?.clientSince,
+    delivery: client.delivery,
+    place: client.deliveryPlace,
+    seatLimit: roster.data?.seatLimit,
+  });
   // The settings as a react-hook-form (PER-147): each change is checked
   // against the schema before it saves. The query's data (with its
   // optimistic update and rollback) stays what the screen shows.
@@ -366,6 +383,7 @@ function ClientSettingsPage({ client }: { client: RosterClient }) {
           error={error ?? firstMessage(form.formState.errors) ?? null}
           confirmEnd={confirmEnd}
           ending={ending}
+          details={details}
           onTrackTraining={(on) =>
             void change(trainingPatch(settingsQ.data!, on))
           }
