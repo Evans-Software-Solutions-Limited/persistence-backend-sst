@@ -112,16 +112,32 @@ export function answerHighlights(
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
- * The change this check-in's weight shows. When the weight is the latest
- * weigh-in (just synced, or kept from "Filled for you"), it is that stored
- * weigh-in less the one before it; otherwise the answer less the latest.
- * null with nothing to compare.
+ * How far a kept prefill can sit from the weigh-in it came from: the phone
+ * rounds to 1 decimal (0.05 kg, or 0.05 lb ≈ 0.023 kg), with room to spare.
+ */
+export const PREFILL_ROUNDING_KG = 0.06;
+
+/**
+ * How this check-in's weight relates to Body: `synced` (saved by this
+ * submit, so it is the latest weigh-in), `kept` (a "Filled for you" answer
+ * left unchanged) or `other`.
+ */
+type WeightSource = "synced" | "kept" | "other";
+
+/**
+ * The change this check-in's weight shows. null with nothing to compare.
+ *  - synced: the latest weigh-in (this one) less the one before it.
+ *  - kept: the same stored pair, but only while the latest weigh-in is
+ *    within rounding of the answer. A newer weigh-in that landed after the
+ *    phone filled the form in isn't this weight, so the answer is compared
+ *    with it instead (Inspector Brad, #643 round 3).
+ *  - other: the answer less the latest weigh-in.
  */
 async function weightChangeKg(
   db: DbOrTx,
   clientId: string,
   weightKg: number,
-  isLatest: boolean,
+  source: WeightSource,
   now: Date,
 ): Promise<number | null> {
   const rows = await db
@@ -137,6 +153,11 @@ async function weightChangeKg(
     .orderBy(desc(bodyMeasurements.measuredAt))
     .limit(2);
   const kgs = rows.map((r) => Number(r.kg));
+  const isLatest =
+    source === "synced" ||
+    (source === "kept" &&
+      kgs[0] !== undefined &&
+      Math.abs(kgs[0] - weightKg) <= PREFILL_ROUNDING_KG);
   const [base, prev] = isLatest ? [kgs[0], kgs[1]] : [weightKg, kgs[0]];
   return base === undefined || prev === undefined ? null : round1(base - prev);
 }
@@ -189,7 +210,7 @@ export async function checkInHighlights(
       db,
       input.clientId,
       found.weightKg,
-      input.weighedIn || found.weightKept,
+      input.weighedIn ? "synced" : found.weightKept ? "kept" : "other",
       input.now,
     );
     if (change !== null) out.weightChangeKg = change;

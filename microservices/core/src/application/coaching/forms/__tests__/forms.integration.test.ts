@@ -3423,6 +3423,23 @@ describe("check-in facts line follows each area (PER-200, K1a)", () => {
     expect(rows).toHaveLength(2);
   });
 
+  it("a newer weigh-in after the prefill: the kept answer is compared with it (Inspector Brad #643 round 3)", async () => {
+    await weighIn("83.30", 7);
+    // The phone filled in 82.4 from this weigh-in...
+    await weighIn("82.37", 2);
+    // ...then a newer one landed (Health sync) before the athlete sent it.
+    await weighIn("81.50", 0.5);
+    const req = await weeklyRequest();
+    expect(
+      (await answer(ATHLETE_C, req.id, ANSWERS, undefined, ["weight"])).status,
+    ).toBe(201);
+    // 82.4 against the newer 81.50, not 82.37's change against 83.30 (−0.9).
+    expect((await checkInEvent()).payload.highlights).toMatchObject({
+      weightKg: 82.4,
+      weightChangeKg: 0.9,
+    });
+  });
+
   it("a kept lb weight compares the stored weigh-ins", async () => {
     await weighIn("83.50", 7);
     // 181.6 lb on the phone is this 82.37 kg weigh-in, rounded.
