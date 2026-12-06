@@ -97,7 +97,12 @@ export function WorkoutBuilderContainer({
     values: base ?? undefined,
   });
   const values = form.watch();
-  const [openKey, setOpenKey] = useState<string | null>(null);
+  // C12f opens the first exercise's set editor until the coach picks one.
+  const [chosenKey, setOpenKey] = useState<string | null | undefined>(
+    undefined,
+  );
+  const openKey =
+    chosenKey === undefined ? (values.exercises[0]?.key ?? null) : chosenKey;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -270,8 +275,8 @@ export function WorkoutBuilderContainer({
       onRemoveExercise={(i) =>
         set("exercises", removeExercise(values.exercises, i))
       }
-      onMoveExercise={(i, by) =>
-        set("exercises", moveExercise(values.exercises, i, by))
+      onMoveExercise={(from, to) =>
+        set("exercises", moveExercise(values.exercises, from, to))
       }
       onAddExercise={() => setPicking(true)}
       onCancel={() => {

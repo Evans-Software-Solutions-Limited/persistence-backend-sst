@@ -659,14 +659,18 @@ describe("Library → Resources (C5b)", () => {
   it("delete removes it from the library (and every client)", async () => {
     const api = fakeApi();
     openLibrary(api);
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Delete from Library" }),
+    );
     expect(
       screen.getByText(
         "It's removed from your Library and from every client who has it.",
       ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete from Library" }),
+    );
     fireEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", {
         name: "Delete",
@@ -689,7 +693,9 @@ describe("Library → Resources (C5b)", () => {
           .mockRejectedValue(apiError(500, { message: "Nope" })),
       }),
     );
-    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Delete from Library" }),
+    );
     fireEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", {
         name: "Delete",
@@ -775,7 +781,7 @@ describe("Library → Resources (C5b)", () => {
       await screen.findByText(/Offline · showing your resources as of/),
     ).toBeTruthy();
     expect(
-      screen.getByText("Sharing and deleting need a connection."),
+      screen.getByText("Sharing, replacing and deleting need a connection."),
     ).toBeTruthy();
     cleanup();
     openLibrary(
@@ -949,7 +955,7 @@ describe("Library → Resources: Shared with (PER-155)", () => {
       ],
     });
 
-  it("shows who has each resource, and nothing about opens", async () => {
+  it("shows who has each resource; Opens is a dash when the API doesn't say", async () => {
     openLibrary();
     expect(await screen.findAllByText("Shared with")).toHaveLength(2);
     const row = screen.getByRole("button", {
@@ -962,7 +968,8 @@ describe("Library → Resources: Shared with (PER-155)", () => {
       name: "Shopping list · lean bulk",
     });
     expect(within(detail).getByText("Sam Patel")).toBeTruthy();
-    expect(screen.queryByText(/opens?\b/i)).toBeNull();
+    // An older API names no openers: no counts, no Opened rows.
+    expect(row.querySelector(".res-opens")!.textContent).toBe("—");
     expect(screen.queryByText(/opened/i)).toBeNull();
     // A resource nobody has says so in the side panel.
     fireEvent.click(link);
@@ -1005,11 +1012,278 @@ describe("Library → Resources: Shared with (PER-155)", () => {
       name: /Shopping list · lean bulk/,
     });
     await waitFor(() => expect(api.resourceShares).toHaveBeenCalled());
-    await waitFor(() => expect(within(row).getByText("—")).toBeTruthy());
+    // Shared with and Opens both read "—".
+    await waitFor(() => expect(within(row).getAllByText("—")).toHaveLength(2));
     const detail = screen.getByRole("region", {
       name: "Shopping list · lean bulk",
     });
     expect(within(detail).getByText("—")).toBeTruthy();
+    expect(within(detail).queryByText("Opened")).toBeNull();
+  });
+
+  it("C5b: Opens counts who opened it; the panel names who hasn't (PER-211)", async () => {
+    const api = fakeApi({
+      roster: rosterWithPriya(),
+      resourceShares: vi.fn().mockResolvedValue([
+        {
+          resourceId: "res-1",
+          clientIds: [PRIYA, CLIENT_ID],
+          openedClientIds: [CLIENT_ID],
+        },
+        { resourceId: "res-3", clientIds: [PRIYA], openedClientIds: [PRIYA] },
+      ]),
+    });
+    openLibrary(api);
+    expect(await screen.findByText("Opens")).toBeTruthy();
+    const row = await screen.findByRole("button", {
+      name: /Shopping list · lean bulk/,
+    });
+    await waitFor(() =>
+      expect(row.querySelector(".res-opens")!.textContent).toBe("1 of 2"),
+    );
+    const link = screen.getByRole("button", { name: /Studio booking page/ });
+    expect(link.querySelector(".res-opens")!.textContent).toBe("—");
+    const detail = screen.getByRole("region", {
+      name: "Shopping list · lean bulk",
+    });
+    // The preview tile, then Opened and Not opened (amber).
+    expect(
+      within(detail).getByRole("img", { name: "PDF preview" }),
+    ).toBeTruthy();
+    expect(within(detail).getByText("1 of 2 clients")).toBeTruthy();
+    const notOpened = within(detail).getByText("Priya Shah");
+    expect(notOpened.className).toBe("res-warn");
+    // Everyone opened it: no Not opened row.
+    fireEvent.click(screen.getByRole("button", { name: /Hip hinge drill/ }));
+    const hinge = screen.getByRole("region", { name: "Hip hinge drill" });
+    expect(within(hinge).getByText("1 of 1 client")).toBeTruthy();
+    expect(within(hinge).queryByText("Not opened")).toBeNull();
+    // A link shows where it goes and offers Replace link.
+    fireEvent.click(link);
+    const booking = screen.getByRole("region", { name: "Studio booking page" });
+    expect(within(booking).getByText("Link")).toBeTruthy();
+    expect(
+      within(booking).getByRole("button", { name: "Replace link" }),
+    ).toBeTruthy();
+  });
+
+  it("C5b Replace file: uploads a new file under the same resource (PER-211)", async () => {
+    const upload = {
+      url: "https://bucket.example/pending/r",
+      method: "PUT" as const,
+      headers: { "content-type": "application/pdf" },
+      expiresAt: "2099-01-01T00:00:00.000Z",
+    };
+    const api = fakeApi({
+      createResourceUpload: vi.fn().mockResolvedValue({
+        mediaId: "media-new",
+        contentType: "application/pdf",
+        bytes: 1200,
+        status: "pending",
+        upload,
+      }),
+      updateResource: vi
+        .fn()
+        .mockRejectedValueOnce(
+          apiError(409, { code: "revision_conflict", message: "Stale" }),
+        )
+        .mockRejectedValueOnce(
+          apiError(422, {
+            code: "invalid_resource",
+            errors: [{ at: "title", message: "too long" }],
+          }),
+        )
+        .mockResolvedValue(
+          resource({
+            title: "Shopping list v2",
+            mediaId: "media-new",
+            revision: 2,
+          }),
+        ),
+    });
+    openLibrary(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Replace file" }),
+    );
+    const dialog = screen.getByRole("dialog", {
+      name: "Replace Shopping list · lean bulk",
+    });
+    expect(
+      (within(dialog).getByLabelText("Name") as HTMLInputElement).value,
+    ).toBe("Shopping list · lean bulk");
+    // No file yet: the resolver stops it.
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    );
+    await waitFor(() =>
+      expect(
+        within(dialog).getByLabelText("New file").getAttribute("aria-invalid"),
+      ).toBe("true"),
+    );
+    expect(api.createResourceUpload).not.toHaveBeenCalled();
+    const file = pdf("v2.pdf");
+    fireEvent.change(within(dialog).getByLabelText("New file"), {
+      target: { files: [file] },
+    });
+    fireEvent.change(within(dialog).getByLabelText("Name"), {
+      target: { value: "Shopping list v2" },
+    });
+    // 409: changed somewhere else.
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    );
+    expect(
+      await within(dialog).findByText(
+        "This resource was changed somewhere else. Close this and try again.",
+      ),
+    ).toBeTruthy();
+    // 422 on the name lands on the field.
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    );
+    expect(
+      await within(dialog).findByText("Add a name of up to 120 characters."),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    );
+    expect(await screen.findByText("Replaced Shopping list v2.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(api.putUpload).toHaveBeenCalledWith(upload, file);
+    expect(api.updateResource).toHaveBeenLastCalledWith("res-1", {
+      title: "Shopping list v2",
+      mediaId: "media-new",
+      expectedRevision: 1,
+    });
+    expect(
+      screen.getByRole("region", { name: "Shopping list v2" }),
+    ).toBeTruthy();
+  });
+
+  it("C5b Replace file: other failures show a banner; offline can't upload", async () => {
+    const api = fakeApi({
+      createResourceUpload: vi
+        .fn()
+        .mockRejectedValue(apiError(500, { message: "Storage is down" })),
+    });
+    openLibrary(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Replace file" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("New file"), {
+      target: { files: [pdf()] },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    );
+    expect(await within(dialog).findByText("Storage is down")).toBeTruthy();
+    // Choosing nothing clears the file.
+    fireEvent.change(within(dialog).getByLabelText("New file"), {
+      target: { files: [] },
+    });
+    // Going offline with it open: it says so and holds Replace.
+    setOnline(false);
+    expect(
+      await within(dialog).findByText(/Uploading needs a connection/),
+    ).toBeTruthy();
+    expect(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    ).toHaveProperty("disabled", true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // Offline: the panel's buttons wait for a connection.
+    expect(
+      await screen.findByText(
+        "Sharing, replacing and deleting need a connection.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("C5b Replace link: changes the link; a bad link lands on the field", async () => {
+    const api = fakeApi({
+      updateResource: vi
+        .fn()
+        .mockRejectedValueOnce(
+          apiError(422, {
+            code: "invalid_resource",
+            errors: [{ at: "url", message: "bad" }],
+          }),
+        )
+        .mockRejectedValueOnce(new Error("network"))
+        .mockResolvedValue(
+          resource({
+            id: "res-2",
+            kind: "link",
+            title: "Studio booking page",
+            url: "https://www.studio.example/new",
+            mediaId: null,
+            mime: null,
+            bytes: null,
+            revision: 2,
+          }),
+        ),
+    });
+    openLibrary(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Studio booking page/ }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Replace link" }));
+    const dialog = screen.getByRole("dialog", {
+      name: "Replace Studio booking page",
+    });
+    const url = within(dialog).getByLabelText("Link") as HTMLInputElement;
+    expect(url.value).toBe("https://www.studio.example/book");
+    // A name is needed.
+    const name = within(dialog).getByLabelText("Name") as HTMLInputElement;
+    fireEvent.change(name, { target: { value: "" } });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace link" }),
+    );
+    expect(
+      await within(dialog).findByText("Add a name of up to 120 characters."),
+    ).toBeTruthy();
+    fireEvent.change(name, { target: { value: "Studio booking page" } });
+    // The resolver checks the link before the server does.
+    fireEvent.change(url, { target: { value: "not a link" } });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace link" }),
+    );
+    expect(
+      await within(dialog).findByText(
+        "Enter a full link starting with https://",
+      ),
+    ).toBeTruthy();
+    expect(api.updateResource).not.toHaveBeenCalled();
+    fireEvent.change(url, {
+      target: { value: "https://www.studio.example/new" },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace link" }),
+    );
+    await waitFor(() => expect(api.updateResource).toHaveBeenCalledTimes(1));
+    expect(
+      await within(dialog).findByText(
+        "Enter a full link starting with https://",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace link" }),
+    );
+    expect(
+      await within(dialog).findByText("We couldn't change that link."),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace link" }),
+    );
+    expect(
+      await screen.findByText("Replaced Studio booking page."),
+    ).toBeTruthy();
+    expect(api.updateResource).toHaveBeenLastCalledWith("res-2", {
+      title: "Studio booking page",
+      url: "https://www.studio.example/new",
+      expectedRevision: 1,
+    });
   });
 
   it("sharing and deleting refresh Shared with", async () => {
@@ -1023,7 +1297,9 @@ describe("Library → Resources: Shared with (PER-155)", () => {
       within(dialog).getByRole("button", { name: "Share with 1 client" }),
     );
     await waitFor(() => expect(api.resourceShares).toHaveBeenCalledTimes(2));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Delete from Library" }),
+    );
     fireEvent.click(
       within(screen.getByRole("dialog")).getByRole("button", {
         name: "Delete",

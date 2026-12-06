@@ -295,19 +295,60 @@ export function removeExercise(
   );
 }
 
-/** Move an exercise up or down one place. */
+/**
+ * Move an exercise from one place to another (C12f): one place with the
+ * arrows or the grip's arrow keys, anywhere by drag and drop.
+ */
 export function moveExercise(
   list: BuilderExercise[],
-  index: number,
-  by: -1 | 1,
+  from: number,
+  to: number,
 ): BuilderExercise[] {
-  const to = index + by;
-  if (index < 0 || index >= list.length || to < 0 || to >= list.length) {
+  if (
+    from === to ||
+    from < 0 ||
+    from >= list.length ||
+    to < 0 ||
+    to >= list.length
+  ) {
     return list;
   }
   const next = [...list];
-  [next[index], next[to]] = [next[to]!, next[index]!];
+  const [moved] = next.splice(from, 1);
+  next.splice(to, 0, moved!);
   return next;
+}
+
+/** A run of the list: one exercise, or a superset's neighbours together. */
+export interface ExerciseRun {
+  start: number;
+  indexes: number[];
+  grouped: boolean;
+}
+
+/**
+ * C12f draws a superset's exercises together behind one violet rule. Only
+ * neighbours with the same group join a run; a lone member stays single.
+ */
+export function supersetRuns(
+  list: readonly { supersetGroup: number | null }[],
+): ExerciseRun[] {
+  const runs: ExerciseRun[] = [];
+  list.forEach((ex, i) => {
+    const last = runs[runs.length - 1];
+    const prev = i > 0 ? list[i - 1]! : null;
+    if (
+      last &&
+      ex.supersetGroup !== null &&
+      prev?.supersetGroup === ex.supersetGroup
+    ) {
+      last.indexes.push(i);
+      last.grouped = true;
+    } else {
+      runs.push({ start: i, indexes: [i], grouped: false });
+    }
+  });
+  return runs;
 }
 
 /**

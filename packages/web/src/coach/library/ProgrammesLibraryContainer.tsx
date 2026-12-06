@@ -9,7 +9,12 @@ import { useLibraryApi } from "./api";
 import { AssignProgrammeContainer } from "./AssignProgrammeContainer";
 import { useDuplicateProgramme } from "./useDuplicateProgramme";
 import { filterProgrammes, whoIsOn, type ProgrammeFilter } from "./programmes";
-import { libraryKeys, refreshProgrammes, useProgrammes } from "./queries";
+import {
+  libraryKeys,
+  refreshProgrammes,
+  useLibraryWorkouts,
+  useProgrammes,
+} from "./queries";
 import { ProgrammesLibrary, type DeleteAsk } from "./ProgrammesLibrary";
 
 /** C12a Library → Programmes (`/coach/library/programmes`). */
@@ -19,6 +24,8 @@ export function ProgrammesLibraryContainer() {
   const queryClient = useQueryClient();
   const online = useOnline();
   const list = useProgrammes();
+  // C12a "Workouts 18" in the tabs; shared with the Workouts tab's read.
+  const workouts = useLibraryWorkouts();
   const [filter, setFilter] = useState<ProgrammeFilter>("active");
   const [query, setQuery] = useState("");
   const [assignId, setAssignId] = useState<string | null>(null);
@@ -142,6 +149,7 @@ export function ProgrammesLibraryContainer() {
         onAskDelete={(id) => void askDelete(id)}
         onCancelDelete={() => setDeleteAsk(null)}
         onConfirmDelete={() => void confirmDelete()}
+        workoutCount={workouts.data ? workouts.data.length : null}
       />
       {assignId && (
         <AssignProgrammeContainer

@@ -1,6 +1,13 @@
 import { useState } from "react";
 import { LibraryTabs } from "../forms/FormsLibrary";
-import { IconPlus, IconSearch } from "../ui/icons";
+import {
+  IconChevron,
+  IconCopy,
+  IconMore,
+  IconPlus,
+  IconSearch,
+  IconUserPlus,
+} from "../ui/icons";
 import { Dialog, LoadError, Notice, OfflineBanner } from "../ui/parts";
 import { editedLabel, lengthLabel, type ProgrammeFilter } from "./programmes";
 import type { ProgramSummary } from "./types";
@@ -37,6 +44,8 @@ export interface ProgrammesLibraryProps {
   onAskDelete: (id: string) => void;
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
+  /** C12a tab counts: every workout, every programme (null while loading). */
+  workoutCount?: number | null;
 }
 
 /** C12a Library → Programmes, with S1, S3–S6, S11 and S12. */
@@ -44,7 +53,13 @@ export function ProgrammesLibrary(p: ProgrammesLibraryProps) {
   const offline = p.offlineAsOf !== null;
   return (
     <>
-      <LibraryTabs current="programmes" />
+      <LibraryTabs
+        current="programmes"
+        counts={{
+          workouts: p.workoutCount ?? null,
+          programmes: p.all ? p.all.length : null,
+        }}
+      />
       <header className="lib-head">
         <div>
           <h1 className="h1">Programmes</h1>
@@ -173,6 +188,10 @@ function Body(p: ProgrammesLibraryProps) {
               ))}
             </tbody>
           </table>
+          <p className="hint lib-foot">
+            Open a programme to see its workouts in order and who is on it.
+            Hover a row for Assign and Duplicate.
+          </p>
         </div>
       )}
     </>
@@ -197,41 +216,51 @@ function Row(p: ProgrammesLibraryProps & { prog: ProgramSummary }) {
           {prog.name}
         </button>
       </td>
-      <td>{lengthLabel(prog)}</td>
+      <td className="lib-len">{lengthLabel(prog)}</td>
       <td className="mono">{prog.workoutCount}</td>
-      <td className="mono">{prog.activeClientCount}</td>
-      <td>{editedLabel(prog.updatedAt ?? prog.createdAt)}</td>
-      <td onClick={(e) => e.stopPropagation()}>
+      <td className={`mono lib-on${prog.activeClientCount ? "" : " none"}`}>
+        {prog.activeClientCount}
+      </td>
+      <td className="lib-upd">
+        {editedLabel(prog.updatedAt ?? prog.createdAt)}
+      </td>
+      <td className="lib-actions-cell" onClick={(e) => e.stopPropagation()}>
+        <span className="lib-chev" aria-hidden="true">
+          <IconChevron size={16} />
+        </span>
         <div className="lib-actions">
           <button
             type="button"
-            className="btn xs ghost"
+            className="lib-round"
             onClick={() => p.onAssign(prog.id)}
             disabled={offline}
             aria-label={`Assign ${prog.name}`}
+            title="Assign"
           >
-            Assign
+            <IconUserPlus size={16} />
           </button>
           <button
             type="button"
-            className="btn xs ghost"
+            className="lib-round"
             onClick={() => p.onDuplicate(prog.id)}
             disabled={offline || p.duplicating}
             aria-label={`Duplicate ${prog.name}`}
+            title="Duplicate"
           >
-            Duplicate
+            <IconCopy size={16} />
           </button>
           <div className="lib-menu">
             <button
               type="button"
-              className="btn xs ghost"
+              className="lib-round"
               aria-haspopup="menu"
               aria-expanded={menu}
               aria-label={`More for ${prog.name}`}
+              title="More"
               onClick={() => setMenu(!menu)}
               disabled={offline}
             >
-              More
+              <IconMore size={16} />
             </button>
             {menu && (
               <div

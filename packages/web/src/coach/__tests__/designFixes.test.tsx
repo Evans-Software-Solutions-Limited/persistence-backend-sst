@@ -208,7 +208,7 @@ describe("PER-169 · neutral secondary buttons, violet primaries", () => {
     expect(bare).toEqual([]);
   });
 
-  it("Workouts: Duplicate and Edit are outline, Assign is violet", async () => {
+  it("Workouts: Duplicate is outline, Edit is violet (C12e, PER-211)", async () => {
     renderCoach(<WorkoutsLibraryContainer />, {
       route: "/coach/library/workouts",
       path: "/coach/library/workouts",
@@ -218,13 +218,12 @@ describe("PER-169 · neutral secondary buttons, violet primaries", () => {
       }),
     });
     const dup = await screen.findByRole("button", { name: "Duplicate" });
+    expect(dup.className).toBe("btn ghost sm");
+    expect(isClear(css(dup).backgroundColor)).toBe(true);
     const edit = screen.getByRole("button", { name: "Edit" });
-    for (const b of [dup, edit]) {
-      expect(b.className).toBe("btn ghost sm");
-      expect(isClear(css(b).backgroundColor)).toBe(true);
-    }
-    const assign = screen.getByRole("button", { name: "Assign to a client" });
-    expect(css(assign).backgroundColor).toBe(VIOLET);
+    expect(css(edit).backgroundColor).toBe(VIOLET);
+    // C12e has no "Assign to a client" in the preview.
+    expect(screen.queryByRole("button", { name: /Assign/ })).toBeNull();
   });
 
   it("Programme detail: Duplicate and Edit are outline, Assign is violet", async () => {
@@ -286,12 +285,38 @@ describe("PER-169 · list rows are left-aligned", () => {
     rows.forEach(expectLeft);
   });
 
-  it("Programme detail workouts", async () => {
-    openProgramme();
-    await screen.findByRole("button", { name: "Duplicate" });
-    const rows = document.querySelectorAll<HTMLElement>(".row > button.tx");
-    expect(rows.length).toBeGreaterThan(0);
-    rows.forEach(expectLeft);
+  it("Programme detail workouts (C12b rows, PER-211)", async () => {
+    // These rows are styled by library.css, so add it beside coach.css.
+    const lib = document.createElement("style");
+    lib.textContent = readFileSync(
+      join(__dirname, "..", "library", "library.css"),
+      "utf8",
+    ).replace(
+      /var\((--[\w-]+)\)/g,
+      (all, name: string) => vars.get(name) ?? all,
+    );
+    document.head.appendChild(lib);
+    try {
+      openProgramme();
+      await screen.findByRole("button", { name: "Duplicate" });
+      const rows = document.querySelectorAll<HTMLElement>(".lib-wrow > button");
+      expect(rows.length).toBeGreaterThan(0);
+      rows.forEach((row) => {
+        expect(row.getAttribute("style")).toBeNull();
+        expect(css(row).display).toBe("flex");
+        // jsdom does not cascade text-align onto buttons; read library.css.
+        const align = [...lib.sheet!.cssRules]
+          .filter((r): r is CSSStyleRule => r instanceof CSSStyleRule)
+          .filter((r) => row.matches(r.selectorText))
+          .map((r) => r.style.getPropertyValue("text-align"))
+          .filter(Boolean);
+        expect(align).toEqual(["left"]);
+        const tx = row.querySelector<HTMLElement>(".tx")!;
+        expect(css(tx).flexDirection).toBe("column");
+      });
+    } finally {
+      lib.remove();
+    }
   });
 
   it("a plain .lk keeps its centred icon and label", () => {

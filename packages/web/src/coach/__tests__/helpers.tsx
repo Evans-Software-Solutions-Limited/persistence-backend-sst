@@ -438,6 +438,8 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
     resourceShares: vi
       .fn()
       .mockResolvedValue([{ resourceId: "res-1", clientIds: [CLIENT_ID] }]),
+    // PER-211: Replace file / link.
+    updateResource: vi.fn(),
     ...over,
   };
   return api;
