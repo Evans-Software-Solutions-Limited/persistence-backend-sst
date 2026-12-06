@@ -204,7 +204,7 @@ describe("ProgressPhotoViewerPresenter (Y3c, portrait)", () => {
     expect(s.getByLabelText("Front photo, 25 Oct 2026, 82.4 kg")).toBeTruthy();
     expect(s.getByText("14.8%")).toBeTruthy();
     // Still portrait (1.2.0, iPad multitasking, a failed lock): the numbers
-    // sit on a second row so Delete and Add stay on screen.
+    // sit on a second row so Add stays on screen.
     expect(s.getByTestId("photo-viewer-stats-row2")).toBeTruthy();
     expect(s.queryByTestId("photo-viewer-stats")).toBeNull();
     expect(s.getByText("Latest")).toBeTruthy();
@@ -214,10 +214,11 @@ describe("ProgressPhotoViewerPresenter (Y3c, portrait)", () => {
     expect(p.onToggle).toHaveBeenCalled();
     fireEvent.press(s.getByTestId("photo-viewer-close"));
     fireEvent.press(s.getByTestId("photo-viewer-add"));
-    fireEvent.press(s.getByTestId("photo-viewer-delete"));
     expect(p.onClose).toHaveBeenCalled();
     expect(p.onAdd).toHaveBeenCalled();
-    expect(p.onDelete).toHaveBeenCalled();
+    // PER-184 (Y3c): no Delete in the bar; it lives in the dropdown.
+    expect(s.queryByTestId("photo-viewer-delete")).toBeNull();
+    expect(s.queryByLabelText("Delete these photos")).toBeNull();
   });
 
   it("in landscape puts the numbers on the same bar as the dropdown, as on the canvas", () => {
@@ -229,9 +230,9 @@ describe("ProgressPhotoViewerPresenter (Y3c, portrait)", () => {
       expect(s.getByTestId("photo-viewer-stats")).toBeTruthy();
       expect(s.queryByTestId("photo-viewer-stats-row2")).toBeNull();
       expect(s.getByText("14.8%")).toBeTruthy();
-      fireEvent.press(s.getByTestId("photo-viewer-delete"));
+      // The canvas bar: Close, dropdown, numbers, Add. No Delete.
+      expect(s.queryByTestId("photo-viewer-delete")).toBeNull();
       fireEvent.press(s.getByTestId("photo-viewer-add"));
-      expect(p.onDelete).toHaveBeenCalled();
       expect(p.onAdd).toHaveBeenCalled();
     } finally {
       mockWindow.width = 390;
@@ -248,6 +249,12 @@ describe("ProgressPhotoViewerPresenter (Y3c, portrait)", () => {
     expect(p.onSelectPose).toHaveBeenCalledWith("Back");
     fireEvent.press(s.getByTestId("photo-viewer-date-s2"));
     expect(p.onSelectDate).toHaveBeenCalledWith("s2");
+    // PER-184: Delete (Brad approved, not drawn) sits under the dates.
+    const del = s.getByLabelText("Delete these photos");
+    expect(s.getByText("Delete these photos")).toBeTruthy();
+    expect(p.onDelete).not.toHaveBeenCalled();
+    fireEvent.press(del);
+    expect(p.onDelete).toHaveBeenCalledTimes(1);
   });
 
   it("renders without a photo", () => {
