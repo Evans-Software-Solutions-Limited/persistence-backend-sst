@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo } from "react";
-import { ScrollView } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useCoachLibraryTab } from "@/state/coach-library-tab";
@@ -14,16 +13,19 @@ import {
   useCoachFormsLibrary,
 } from "@/ui/hooks/useCoachForms";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import {
+  useCoachWorkoutLibrary,
+  useCreateCoachWorkout,
+} from "@/ui/hooks/useCoachWorkoutLibrary";
 import { CoachLibraryHubContainer } from "@/ui/containers/CoachLibraryHubContainer";
 import { CoachResourcesLibraryContainer } from "@/ui/containers/coachResources/CoachResourcesLibraryContainer";
 import { CoachMealPlansLibraryContainer } from "@/ui/containers/coachMealPlans/CoachMealPlansLibraryContainer";
 import {
   CoachLibraryPresenter,
   isLibrarySegment,
-  LIBRARY_SEGMENT_LABELS,
 } from "@/ui/presenters/coachForms/CoachLibraryPresenter";
 import { FormsLibraryPresenter } from "@/ui/presenters/coachForms/FormsLibraryPresenter";
-import { InDevelopment } from "@/ui/presenters/coachForms/kit";
+import { WorkoutsLibraryPresenter } from "@/ui/presenters/coachForms/WorkoutsLibraryPresenter";
 
 /** Which trigger the send sheet starts on after "+ Add" in a C10g section. */
 export const SECTION_TRIGGER: Partial<Record<LibrarySectionKey, string>> = {
@@ -81,11 +83,33 @@ export function CoachFormsLibraryContainer() {
   );
 }
 
-const PLACEHOLDER_TICKETS: Partial<Record<string, string>> = {};
+/**
+ * PER-215 — the Workouts segment's body (canvas C5c row style): every
+ * workout the coach has built, cache-first so it works offline (the
+ * `cached_coach_workout_library` slot the standalone workout library uses).
+ */
+export function CoachWorkoutsLibraryContainer() {
+  const library = useCoachWorkoutLibrary();
+  const onCreate = useCreateCoachWorkout();
+  const online = useOnlineStatus();
+  return (
+    <WorkoutsLibraryPresenter
+      workouts={library.workouts}
+      isLoading={library.isLoading}
+      isRefreshing={library.isRefreshing}
+      error={library.error}
+      offline={!online}
+      onRefresh={library.onRefresh}
+      onOpen={library.onOpen}
+      onCreate={onCreate}
+    />
+  );
+}
 
 /**
- * PER-129 K shell — the coach Library tab. Forms is live (C10g), Programmes
- * is the existing programmes hub, the rest are marked "In development".
+ * PER-129 K shell — the coach Library tab. Forms is live (C10g), Workouts
+ * lists the coach's workouts (PER-215), Programmes is the existing
+ * programmes hub, Meals and Resources are their libraries.
  * `?segment=` (e.g. the old Programs tab's redirect) picks the segment.
  */
 export function CoachLibraryContainer() {
@@ -93,6 +117,7 @@ export function CoachLibraryContainer() {
   const { segment: param } = useLocalSearchParams<{ segment?: string }>();
   const segment = useCoachLibraryTab((s) => s.segment);
   const setSegment = useCoachLibraryTab((s) => s.setSegment);
+  const onNewWorkout = useCreateCoachWorkout();
 
   useEffect(() => {
     if (isLibrarySegment(param)) setSegment(param);
@@ -103,23 +128,18 @@ export function CoachLibraryContainer() {
       segment={segment}
       onSegment={setSegment}
       onNewForm={() => router.push("/(app)/coach-forms/edit" as never)}
+      onNewWorkout={onNewWorkout}
     >
       {segment === "forms" ? (
         <CoachFormsLibraryContainer />
+      ) : segment === "workouts" ? (
+        <CoachWorkoutsLibraryContainer />
       ) : segment === "programmes" ? (
         <CoachLibraryHubContainer embedded />
       ) : segment === "resources" ? (
         <CoachResourcesLibraryContainer />
-      ) : segment === "meals" ? (
-        <CoachMealPlansLibraryContainer />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 20 }}>
-          <InDevelopment
-            title={LIBRARY_SEGMENT_LABELS[segment]}
-            ticket={PLACEHOLDER_TICKETS[segment]}
-            testID={`coach-library-placeholder-${segment}`}
-          />
-        </ScrollView>
+        <CoachMealPlansLibraryContainer />
       )}
     </CoachLibraryPresenter>
   );
