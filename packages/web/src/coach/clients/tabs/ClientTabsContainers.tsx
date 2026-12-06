@@ -41,14 +41,15 @@ function stateOf<T, R = T>(
   online: boolean,
   select?: (data: T) => R,
 ): SectionState<R> {
+  // PER-225: the client hasn't shared this area with the coach (PER-212).
+  // Ahead of the cached data, so a revoked area stops showing it.
+  if (isNotShared(q.error)) return { kind: "notShared" };
   if (q.data !== undefined)
     return {
       kind: "ready",
       data: select ? select(q.data) : (q.data as unknown as R),
     };
   if (q.isPending && q.fetchStatus !== "idle") return { kind: "loading" };
-  // PER-225: the client hasn't shared this area with the coach (PER-212).
-  if (isNotShared(q.error)) return { kind: "notShared" };
   return {
     kind: "error",
     offline: !online || (isCoachApiError(q.error) && q.error.offline),

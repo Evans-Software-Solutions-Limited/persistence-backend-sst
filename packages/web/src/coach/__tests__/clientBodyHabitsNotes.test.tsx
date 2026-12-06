@@ -690,3 +690,40 @@ describe("Notes tab (C3.8a)", () => {
     expect(await screen.findByText("Check the note.")).toBeTruthy();
   });
 });
+
+describe("PER-225: a revoked area on the Body and Habits tabs (round 2)", () => {
+  const refused = (area: string) =>
+    apiError(403, { code: "not_shared", area, message: "Not shared" });
+  const LINE = "Not shared. Only Sam can change this, from their Coach tab.";
+
+  it("Habits: kept habits give way to Not shared after a refused refetch", async () => {
+    const tabs = fakeTabsApi({
+      habitsMonth: vi
+        .fn()
+        .mockResolvedValueOnce(HABITS)
+        .mockRejectedValue(refused("habits")),
+    });
+    const { queryClient } = open("habits", { tabs });
+    expect((await screen.findAllByText(/Steps/)).length).toBeGreaterThan(0);
+    await queryClient.refetchQueries();
+    expect(await screen.findByText(LINE)).toBeTruthy();
+    expect(screen.queryByText(/Steps/)).toBeNull();
+  });
+
+  it("Body: kept measurements give way to Not shared after a refused refetch", async () => {
+    const tabs = fakeTabsApi({
+      measurements: vi
+        .fn()
+        .mockResolvedValueOnce(MEASUREMENTS)
+        .mockRejectedValue(refused("body")),
+      bodyTrend: vi
+        .fn()
+        .mockResolvedValueOnce(TREND)
+        .mockRejectedValue(refused("body")),
+    });
+    const { queryClient } = open("body", { tabs });
+    expect((await screen.findAllByText(/82\.4/)).length).toBeGreaterThan(0);
+    await queryClient.refetchQueries();
+    await waitFor(() => expect(screen.getAllByText(LINE).length).toBe(2));
+  });
+});

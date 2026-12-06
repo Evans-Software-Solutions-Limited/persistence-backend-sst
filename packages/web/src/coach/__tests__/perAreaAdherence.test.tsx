@@ -560,6 +560,33 @@ describe("C3.2 What Sam ate · 7 days", () => {
     expect(screen.queryByText(/What Sam ate/)).toBeNull();
   });
 
+  it("PER-225 round 2: Food not shared says Not shared, not nothing", async () => {
+    renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/nutrition`,
+      path: "/coach/clients/:clientId/:tab?",
+      api: fakeApi({
+        clientAdherence: vi.fn().mockResolvedValue({
+          asOf: "x",
+          sharing: {
+            workouts: true,
+            food: false,
+            body: true,
+            habits: true,
+            photos: true,
+            sleep: false,
+          },
+        }),
+      }),
+    });
+    expect(await screen.findByText("Calories · last 7 days")).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Not shared. Only Sam can change this, from their Coach tab.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/What Sam ate/)).toBeNull();
+  });
+
   it("the Nutrition tab reads the days from the adherence route", async () => {
     renderCoach(<ClientPage />, {
       route: `/coach/clients/${CLIENT_ID}/nutrition`,

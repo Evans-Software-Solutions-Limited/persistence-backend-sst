@@ -53,14 +53,16 @@ function stateOf<T, R = T>(
   opts: { off?: boolean; select?: (data: T) => R } = {},
 ): SectionState<R> {
   if (opts.off) return { kind: "off" };
+  // PER-225: the client hasn't shared this area with the coach (PER-212).
+  // Ahead of the cached data: React Query keeps `data` when a refetch fails,
+  // and a revoked area must not keep showing what was read before.
+  if (isNotShared(q.error)) return { kind: "notShared" };
   if (q.data !== undefined)
     return {
       kind: "ready",
       data: opts.select ? opts.select(q.data) : (q.data as unknown as R),
     };
   if (q.isPending && q.fetchStatus !== "idle") return { kind: "loading" };
-  // PER-225: the client hasn't shared this area with the coach (PER-212).
-  if (isNotShared(q.error)) return { kind: "notShared" };
   return {
     kind: "error",
     offline: !online || (isCoachApiError(q.error) && q.error.offline),
@@ -197,15 +199,19 @@ export function ClientOverviewContainer({
   const bodyState: SectionState<{
     goal: NonNullable<typeof detail.data>["goal"];
     trend: NonNullable<typeof trend.data>;
-  }> = areaOff(sharing, "body")
-    ? { kind: "notShared" }
-    : detail.data !== undefined && trend.data !== undefined
-      ? { kind: "ready", data: { goal: detail.data.goal, trend: trend.data } }
-      : detail.data === undefined
-        ? stateOf(detail, online, { select: () => ({ goal: null, trend: [] }) })
-        : stateOf(trend, online, {
-            select: (t) => ({ goal: detail.data!.goal, trend: t }),
-          });
+  }> =
+    // A refused refetch wins over a kept trend (React Query keeps `data`).
+    areaOff(sharing, "body") || isNotShared(trend.error)
+      ? { kind: "notShared" }
+      : detail.data !== undefined && trend.data !== undefined
+        ? { kind: "ready", data: { goal: detail.data.goal, trend: trend.data } }
+        : detail.data === undefined
+          ? stateOf(detail, online, {
+              select: () => ({ goal: null, trend: [] }),
+            })
+          : stateOf(trend, online, {
+              select: (t) => ({ goal: detail.data!.goal, trend: t }),
+            });
 
   return (
     <ClientOverviewView
