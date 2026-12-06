@@ -8,10 +8,12 @@ import {
   clientAssignment,
   clientProgrammes,
   programmeLine,
+  recordWorkoutIds,
   singleWorkoutMeta,
   singleWorkouts,
   workoutMeta,
   workoutStates,
+  workoutStatus,
 } from "@/domain/services/coachClientProgrammes.service";
 
 const assignment = (
@@ -53,6 +55,7 @@ const detail = (
       position: 3,
       name: "Lower B",
       estimatedDurationMinutes: 55,
+      exerciseCount: 6,
     },
     {
       id: "pw-1",
@@ -87,17 +90,24 @@ describe("clientProgrammes", () => {
       programmeId: "p-lean",
       assignmentId: "pa-1",
       name: "Lean bulk",
-      line: "Week 6 of 12 · 4 a week · workout 23 of 48",
+      line: "Week 6 of 12 · 4 a week · 4 workouts",
       sequence: true,
       nextWorkoutId: "w-ub",
     });
+    // PER-191: each workout carries its exercise count (null from an older API).
+    expect(p!.workouts.map((w) => w.exerciseCount)).toEqual([
+      null,
+      null,
+      null,
+      6,
+    ]);
     expect(p!.workouts.map((w) => [w.name, w.state])).toEqual([
       ["Upper A", "done"],
       ["Lower A", "done"],
       ["Upper B", "next"],
       ["Lower B", "later"],
     ]);
-    expect(p!.line).not.toMatch(/Mon|Tue|Wed|Thu|Fri|Sat|Sun|starts/);
+    expect(p!.line).not.toMatch(/Mon|Tue|Wed|Thu|Fri|Sat|Sun|starts|ends/);
   });
 
   it("skips programmes the client isn't live on, and other clients", () => {
@@ -137,14 +147,14 @@ describe("clientProgrammes", () => {
       next: { workoutId: "w-ua", workoutName: "Upper A", number: 9, of: null },
     });
     expect(programmeLine(detail([a], { durationWeeks: null }), a)).toBe(
-      "Week 3 · 4 a week · workout 9",
+      "Week 3 · 4 a week · 4 workouts",
     );
   });
 
   it("every workout done reads so, and marks the round done", () => {
     const a = assignment({ next: null, nextAssignmentId: null });
     expect(programmeLine(detail([a]), a)).toBe(
-      "Week 6 of 12 · 4 a week · all workouts done",
+      "Week 6 of 12 · 4 a week · 4 workouts",
     );
     expect(workoutStates(4, a)).toEqual(["done", "done", "done", "done"]);
   });
@@ -205,19 +215,45 @@ describe("single workouts and copy", () => {
     );
   });
 
-  it("workoutMeta and assignedLine", () => {
+  it("workoutMeta, workoutStatus and assignedLine (PER-191, C3.1b)", () => {
     const w = {
       key: "k",
       workoutId: "w",
       name: "Upper A",
       estimatedDurationMinutes: 50,
+      exerciseCount: 6,
       state: "done" as const,
     };
-    expect(workoutMeta(w)).toBe("about 50 min · Done");
-    expect(workoutMeta({ ...w, state: "next" })).toBe("about 50 min · Next");
+    expect(workoutMeta(w)).toBe("6 exercises · ~50 min");
+    expect(workoutMeta({ ...w, exerciseCount: 1 })).toBe(
+      "1 exercise · ~50 min",
+    );
     expect(
-      workoutMeta({ ...w, state: "later", estimatedDurationMinutes: null }),
+      workoutMeta({
+        ...w,
+        exerciseCount: null,
+        estimatedDurationMinutes: null,
+      }),
     ).toBe("");
+    expect(workoutStatus(w)).toEqual({ text: "Done", tone: "done" });
+    expect(workoutStatus(w, new Set(["w"]))).toEqual({
+      text: "Done · record",
+      tone: "record",
+    });
+    expect(workoutStatus({ ...w, state: "next" }, new Set(["w"]))).toEqual({
+      text: "Next",
+      tone: "next",
+    });
+    expect(workoutStatus({ ...w, state: "later" })).toBeNull();
+    expect(workoutStatus({ ...w, state: null })).toBeNull();
+    expect(
+      recordWorkoutIds([
+        { workoutId: "w-a", record: true },
+        { workoutId: "w-b", record: false },
+        { workoutId: null, record: true },
+        { record: true },
+      ]),
+    ).toEqual(new Set(["w-a"]));
     expect(assignedLine(2, 1)).toBe("Assigned · 2 programmes, 1 workout");
     expect(assignedLine(1, 0)).toBe("Assigned · 1 programme, 0 workouts");
   });

@@ -8,7 +8,9 @@ import {
   librarySubline,
   loggedThisWeek,
   macroLine,
+  planDayNames,
   plannedLine,
+  sentAgo,
   targetSetBy,
 } from "../coachMealPlans.service";
 import { emptyPlanMeal, newDraftPlan } from "../nutritionPlans.service";
@@ -51,18 +53,65 @@ describe("coach meal plans copy (PER-135)", () => {
       text: "Sam chose Not now",
       tone: "paused",
     });
-    // PER-155: a plan with the client reads Assigned, however long ago it
-    // was sent; nothing about opening it.
-    expect(assignmentStatus({ ...base, status: "sent" }, "Sam")).toEqual({
-      text: "Assigned",
+    // PER-191 (C3.2b): a sent plan says when, and whether it was opened.
+    const now = new Date("2026-11-26T12:00:00");
+    const sent = { ...base, status: "sent" as const, openedAt: null };
+    expect(assignmentStatus(sent, "Sam", now)).toEqual({
+      text: "Sent 2 days ago · not opened",
       tone: "waiting",
     });
-    const longAgo = {
-      ...base,
-      status: "sent" as const,
-      sentAt: "2026-10-21T09:00:00",
-    };
-    expect(assignmentStatus(longAgo, "Sam").text).toBe(ASSIGNED);
+    expect(
+      assignmentStatus(
+        { ...sent, openedAt: "2026-11-25T08:00:00Z" },
+        "Sam",
+        now,
+      ).text,
+    ).toBe("Sent 2 days ago · opened");
+    // An older server sends no openedAt: just when.
+    expect(
+      assignmentStatus({ ...base, status: "sent" as const }, "Sam", now).text,
+    ).toBe("Sent 2 days ago");
+    expect(
+      assignmentStatus(
+        { status: "sent" as const, usedDays: 0, openedAt: null },
+        "Sam",
+        now,
+      ).text,
+    ).toBe("Sent · not opened");
+    // The plan editor keeps its Assigned line.
+    expect(ASSIGNED).toBe("Assigned");
+  });
+
+  it("PER-191: sentAgo words the day it was sent", () => {
+    const now = new Date("2026-11-26T12:00:00");
+    expect(sentAgo("2026-11-26T08:00:00", now)).toBe("Sent today");
+    expect(sentAgo("2026-11-25T23:00:00", now)).toBe("Sent yesterday");
+    expect(sentAgo("2026-11-20T09:00:00", now)).toBe("Sent 6 days ago");
+    // A clock that ran ahead never reads in the future.
+    expect(sentAgo("2026-11-27T09:00:00", now)).toBe("Sent today");
+    expect(sentAgo("garbage", now)).toBe("Sent");
+    expect(sentAgo(new Date().toISOString())).toBe("Sent today");
+  });
+
+  it("PER-191: planDayNames maps each day to the plan eaten from", () => {
+    const plan = (name: string) => ({ name }) as never;
+    expect(
+      planDayNames([
+        {
+          plan: plan("Training day"),
+          daysThisWeek: ["2026-11-23", "2026-11-24"],
+        },
+        { plan: plan("Rest day"), daysThisWeek: ["2026-11-24"] },
+        { plan: plan("Old"), daysThisWeek: undefined },
+      ]),
+    ).toEqual({
+      "2026-11-23": "Training day",
+      "2026-11-24": "Training day, Rest day",
+    });
+    expect(planDayNames([{ plan: plan("x"), daysThisWeek: [] }])).toEqual({});
+    // An older server: no column.
+    expect(planDayNames([{ plan: plan("x") }])).toBeNull();
+    expect(planDayNames([])).toBeNull();
   });
 
   it("usage, adherence, who set the target, names", () => {

@@ -383,6 +383,8 @@ export const nutritionMealPlansHandlers = authed()
           t.Union([t.Literal("added"), t.Literal("dismissed")]),
         ),
         seenRevision: t.Optional(t.Integer({ minimum: 0 })),
+        // PER-191: the client opened the plan (the coach's "not opened").
+        opened: t.Optional(t.Literal(true)),
       }),
     },
   );

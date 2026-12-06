@@ -175,6 +175,9 @@ export {
   UserPlus as IconUserPlus,
 } from "lucide-react-native";
 
+// PER-194 (canvas C11i): the invited client's "Weekly check-in" row.
+export { Repeat as IconRepeat } from "lucide-react-native";
+
 // ────────────────────────────────────────────────────────────
 // Defaults (STORY-008 AC 8.4 + 8.5)
 // ────────────────────────────────────────────────────────────

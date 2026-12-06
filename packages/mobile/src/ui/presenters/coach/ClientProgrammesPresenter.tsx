@@ -1,21 +1,25 @@
 import { useState, type ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { Btn, Pill } from "@/ui/components/foundation";
+import { Btn } from "@/ui/components/foundation";
 import { IconChevronR } from "@/ui/components/icons";
 import type { CoachClientAssignment } from "@/domain/ports/api.port";
 import {
   assignedLine,
   singleWorkoutMeta,
   workoutMeta,
+  workoutStatus,
   type ClientProgramme,
+  type WorkoutStatus,
 } from "@/domain/services/coachClientProgrammes.service";
 
 /**
  * C3.1b Programmes on iPhone (PER-140), filling PER-151's `programmes` slot:
  * every programme from this coach as a dropdown listing its workouts in
  * programme order with Next (no weekdays or start dates), then the single
- * workouts. Every workout has "Start session" (the coach runs it and logs
+ * workouts. PER-191: each workout reads "6 exercises · ~50 min" then its
+ * status in the canvas colour (green Done, gold "Done · record", violet
+ * Next), with no days or times. Every workout has "Start session" (the coach runs it and logs
  * the client's sets, C3.1d). "+ Assign" opens the Assign programme sheet
  * (no start date) or the Assign workout sheet with the client picked.
  */
@@ -37,6 +41,14 @@ export type ClientProgrammesPresenterProps = {
    * programmes start folded, as the canvas draws them.
    */
   hero?: ReactNode;
+  /** PER-191: workouts whose last-7-days session set a record. */
+  recordWorkoutIds?: ReadonlySet<string>;
+};
+
+const STATUS_COLOR: Record<WorkoutStatus["tone"], string> = {
+  done: "$success",
+  record: "$gold",
+  next: "$accentTrainer",
 };
 
 function SectionHead({
@@ -85,14 +97,14 @@ function SectionHead({
 function WorkoutRow({
   name,
   meta,
-  next,
+  status,
   onStart,
   onSwap,
   testID,
 }: {
   name: string;
   meta: string;
-  next: boolean;
+  status: WorkoutStatus | null;
   onStart: () => void;
   onSwap?: () => void;
   testID: string;
@@ -108,25 +120,32 @@ function WorkoutRow({
       testID={testID}
     >
       <View flex={1} minWidth={0}>
-        <View flexDirection="row" alignItems="center" gap={6}>
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={14}
+          color="$text"
+          numberOfLines={1}
+        >
+          {name}
+        </Text>
+        {meta || status ? (
           <Text
-            fontFamily="$display"
-            fontWeight="600"
-            fontSize={14}
-            color="$text"
-            numberOfLines={1}
+            fontFamily="$body"
+            fontSize={11.5}
+            color="$text3"
+            testID={`${testID}-meta`}
           >
-            {name}
-          </Text>
-          {next ? (
-            <Pill tone="trainer" size="xs">
-              Next
-            </Pill>
-          ) : null}
-        </View>
-        {meta ? (
-          <Text fontFamily="$body" fontSize={11.5} color="$text3">
             {meta}
+            {meta && status ? " · " : ""}
+            {status ? (
+              <Text
+                color={STATUS_COLOR[status.tone]}
+                testID={`${testID}-status`}
+              >
+                {status.text}
+              </Text>
+            ) : null}
           </Text>
         ) : null}
       </View>
@@ -165,10 +184,12 @@ function ProgrammeBlock({
   programme,
   initiallyOpen,
   onStartSession,
+  recordWorkoutIds,
 }: {
   programme: ClientProgramme;
   initiallyOpen: boolean;
   onStartSession: (workoutId: string) => void;
+  recordWorkoutIds?: ReadonlySet<string>;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   return (
@@ -211,7 +232,7 @@ function ProgrammeBlock({
               key={w.key}
               name={w.name}
               meta={workoutMeta(w)}
-              next={w.state === "next"}
+              status={workoutStatus(w, recordWorkoutIds)}
               onStart={() => onStartSession(w.workoutId)}
               testID={`client-programme-workout-${w.key}`}
             />
@@ -232,6 +253,7 @@ export function ClientProgrammesPresenter({
   onSwap,
   onRetry,
   hero,
+  recordWorkoutIds,
 }: ClientProgrammesPresenterProps) {
   return (
     <View gap={16} testID="client-programmes">
@@ -297,6 +319,7 @@ export function ClientProgrammesPresenter({
               programme={p}
               initiallyOpen={i === 0 && !hero}
               onStartSession={onStartSession}
+              recordWorkoutIds={recordWorkoutIds}
             />
           ))
         )}
@@ -319,7 +342,7 @@ export function ClientProgrammesPresenter({
               key={a.assignmentId}
               name={a.name ?? "Workout"}
               meta={singleWorkoutMeta(a)}
-              next={false}
+              status={null}
               onStart={() => onStartSession(a.workoutId)}
               onSwap={onSwap ? () => onSwap(a) : undefined}
               testID={`client-single-${a.assignmentId}`}

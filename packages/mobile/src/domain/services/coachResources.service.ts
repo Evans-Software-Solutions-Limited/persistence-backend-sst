@@ -24,6 +24,8 @@ export function typeLabel(r: { kind: ResourceKind; mime: string | null }) {
   if (r.kind === "link") return "Link";
   if (r.mime === "application/pdf") return "PDF";
   if (r.mime?.startsWith("image/")) return "Image";
+  // PER-191 (C3.7b "Video · shared 20 Oct"): a video file reads Video.
+  if (r.mime?.startsWith("video/")) return "Video";
   return "File";
 }
 
@@ -80,9 +82,17 @@ export function sharedLine(cr: ClientResource): string {
   return `${typeLabel(cr.resource)} · shared ${dayMonth(cr.assignedAt)}`;
 }
 
-/** The API stamps the first open only, so the pill has no count. */
-export function openedLabel(r: { openedAt: string | null }): string {
-  return r.openedAt ? "Opened" : "Not opened";
+/**
+ * C3.7b's pill: "Not opened", "Opened", or "Opened 3 times" once the client
+ * opened it more than once (PER-191; an older server sends no count).
+ */
+export function openedLabel(r: {
+  openedAt: string | null;
+  openCount?: number;
+}): string {
+  if (!r.openedAt) return "Not opened";
+  const n = r.openCount ?? 1;
+  return n > 1 ? `Opened ${n} times` : "Opened";
 }
 
 export function matchesQuery(

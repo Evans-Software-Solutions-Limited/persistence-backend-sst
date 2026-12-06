@@ -21,6 +21,8 @@ export type CoachClientTrainingWeek = {
   /** Newest first. */
   sessions: {
     id: string;
+    /** PER-191: the workout it ran (absent from an older server). */
+    workoutId?: string | null;
     name: string;
     date: string;
     startedAt: string;

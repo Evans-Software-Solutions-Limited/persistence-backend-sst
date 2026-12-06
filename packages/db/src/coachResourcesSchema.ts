@@ -76,6 +76,9 @@ export const coachResourceAssignments = pgTable(
       .notNull()
       .defaultNow(),
     openedAt: timestamp("opened_at", { withTimezone: true }),
+    // PER-191 (C3.7b "Opened 3 times"): every open adds one.
+    // 20261206120000_coach_open_tracking.sql.
+    openCount: integer("open_count").notNull().default(0),
     removedAt: timestamp("removed_at", { withTimezone: true }),
     clientRequestId: text("client_request_id"),
   },

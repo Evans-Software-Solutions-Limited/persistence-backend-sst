@@ -5441,4 +5441,20 @@ export class InMemoryApiAdapter implements ApiPort {
       ? ok(JSON.parse(JSON.stringify(this.coachPractice)) as CoachPractice)
       : fail(this.coachPracticeError);
   }
+
+  // -- PER-191: coach iPhone client tabs --
+
+  /** Keyed by client id; absent reads as not tracked (null). */
+  public coachSixWeekTraining: Record<
+    string,
+    { done: number; target: number | null } | ApiError
+  > = {};
+
+  async getCoachClientSixWeekTraining(
+    clientId: string,
+  ): Promise<Result<{ done: number; target: number | null } | null, ApiError>> {
+    const v = this.coachSixWeekTraining[clientId];
+    if (v && "kind" in v) return fail(v);
+    return ok(v ?? null);
+  }
 }

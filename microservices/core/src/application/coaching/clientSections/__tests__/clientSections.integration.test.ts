@@ -194,6 +194,7 @@ async function workout(
   startedAt: string,
   weightKg: number,
   reps: number,
+  workoutId: string | null = null,
 ): Promise<{ sessionId: string; setId: string }> {
   const sessionId = randomUUID();
   const seId = randomUUID();
@@ -201,6 +202,7 @@ async function workout(
   await db.insert(schema.workoutSessions).values({
     id: sessionId,
     userId,
+    workoutId,
     name,
     status: "completed",
     startedAt: new Date(startedAt),
@@ -296,12 +298,14 @@ describe("GET /trainers/me/clients/:clientId/training-week", () => {
   it("returns the client's last 7 days with records and this coach's target", async () => {
     const rel = await relate(COACH_A, ATHLETE_A);
     await settings(rel, COACH_A, ATHLETE_A, { sessionsPerWeek: 4 });
+    const lowerWorkout = randomUUID();
     const lower = await workout(
       ATHLETE_A,
       "Lower A",
       "2026-11-17T07:00:00Z",
       142.5,
       3,
+      lowerWorkout,
     );
     await workout(ATHLETE_A, "Upper A", "2026-11-20T07:00:00Z", 60, 10);
     // Outside the window: 8 days ago.
@@ -335,6 +339,11 @@ describe("GET /trainers/me/clients/:clientId/training-week", () => {
     expect(d.sessions.map((s: Json) => [s.name, s.record])).toEqual([
       ["Upper A", false],
       ["Lower A", true],
+    ]);
+    // PER-191: each session names the workout it ran (null for none).
+    expect(d.sessions.map((s: Json) => s.workoutId)).toEqual([
+      null,
+      lowerWorkout,
     ]);
     expect(d.days[1]).toMatchObject({
       date: "2026-11-17",

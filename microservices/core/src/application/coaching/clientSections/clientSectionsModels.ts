@@ -42,14 +42,14 @@ export function windowDays(w: LocalWindow): string[] {
  *   started on it and the day's first record (the canvas week strip:
  *   "Tue · Lower A · Squat 142.5").
  * - **sessions**: the workouts, newest first, with length, volume, completed
- *   sets and whether a record was set in it.
+ *   sets, whether a record was set in it and the workout it ran (PER-191).
  * - **totals** and **prs** for the window; **sessionsTarget** is the
  *   sessions-per-week target THIS coach set (C3.9), or null.
  */
 export function trainingWeekModel(p: {
   window: LocalWindow;
   timezone: string;
-  sessions: readonly TrainingSession[];
+  sessions: readonly (TrainingSession & { workoutId?: string | null })[];
   records: readonly WindowRecord[];
   sessionsTarget: number | null;
   asOf: string;
@@ -90,6 +90,8 @@ export function trainingWeekModel(p: {
       const t = sessionTotals(s);
       return {
         id: s.id,
+        // PER-191: the workout it ran, so C3.1b can tag "Done · record".
+        workoutId: s.workoutId ?? null,
         name: s.name,
         date: dayOf(s.startedAt),
         startedAt: s.startedAt,

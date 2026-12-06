@@ -375,7 +375,11 @@ function patchCoachPlan(
 function queueAssignment(
   storage: StoragePort,
   planId: string,
-  body: { status?: "added" | "dismissed"; seenRevision?: number },
+  body: {
+    status?: "added" | "dismissed";
+    seenRevision?: number;
+    opened?: true;
+  },
 ): void {
   const queued = unsentFor(
     storage,
@@ -414,19 +418,30 @@ export function answerCoachPlanCommand(
   queueAssignment(deps.storage, planId, { status });
 }
 
-/** Opening a coach plan clears its "updated" marker. No-op when not marked. */
+/**
+ * Opening a coach plan clears its "updated" marker and, the first time,
+ * tells the coach it was opened (PER-191; only when the server sent
+ * `openedAt: null`, so an older server never gets the field). No-op when
+ * neither applies.
+ */
 export function markCoachPlanSeenCommand(
   deps: NutritionPlansCommandDeps,
   planId: string,
 ): void {
   const cache = readPlansCache(deps.storage, deps.userId);
   const entry = cache.fromCoaches.find((c) => c.plan.id === planId);
-  if (!entry || !entry.updatedSinceSeen) return;
+  if (!entry) return;
+  const seen = entry.updatedSinceSeen;
+  const opened = entry.openedAt === null;
+  if (!seen && !opened) return;
+  const now = nowIso(deps);
   patchCoachPlan(deps.storage, deps.userId, planId, () => ({
     updatedSinceSeen: false,
+    ...(opened ? { openedAt: now } : {}),
   }));
   queueAssignment(deps.storage, planId, {
-    seenRevision: entry.plan.revision,
+    ...(seen ? { seenRevision: entry.plan.revision } : {}),
+    ...(opened ? { opened: true as const } : {}),
   });
 }
 

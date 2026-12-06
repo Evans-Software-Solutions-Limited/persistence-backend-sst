@@ -100,14 +100,24 @@ export function InviteStepContainer() {
       copied={copied}
       onShare={() => {
         if (!live) return;
-        // A share error (not a cancel) rejects; nothing to show for it.
+        // PER-194: with no Done on C11h, a finished share moves on to the
+        // invited client. A cancel stays here; a share error (not a
+        // cancel) rejects, with nothing to show for it.
         Share.share({
           message: inviteShareMessage({
             clientFirst,
             code: live.code,
             link: live.link,
           }),
-        }).catch(() => {});
+        })
+          .then((r) => {
+            if (r.action === Share.sharedAction) {
+              router.replace(
+                coachClientRoutes.invited(resolveProfileId(rawId)),
+              );
+            }
+          })
+          .catch(() => {});
       }}
       onCopy={() => {
         if (!live) return;
@@ -116,9 +126,6 @@ export function InviteStepContainer() {
       onIssue={() => void issue(rawId)}
       onBack={() =>
         router.replace(coachClientRoutes.setup(resolveProfileId(rawId), "add"))
-      }
-      onDone={() =>
-        router.replace(coachClientRoutes.invited(resolveProfileId(rawId)))
       }
       declaration={
         <DeclarationSheetContainer

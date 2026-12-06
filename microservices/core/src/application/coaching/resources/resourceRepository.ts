@@ -72,6 +72,8 @@ export interface ClientResourceDTO {
   resource: ResourceDTO;
   assignedAt: string;
   openedAt: string | null;
+  /** PER-191 (C3.7b "Opened 3 times"): how many times the client opened it. */
+  openCount: number;
 }
 
 /** One resource in the athlete's Coach tab. */
@@ -119,6 +121,7 @@ function clientResourceDto(
     resource: resourceDto(r),
     assignedAt: a.assignedAt.toISOString(),
     openedAt: iso(a.openedAt),
+    openCount: a.openCount ?? 0,
   };
 }
 
@@ -852,15 +855,20 @@ export async function listAthleteResources(
 
 /**
  * `POST /users/me/resources/:assignmentId/opened`: stamps `opened_at` the
- * first time; later calls keep the first stamp. Null when the assignment
- * isn't one the caller can see (including while that coach has the client's
+ * first time; later calls keep the first stamp. Every call adds one to
+ * `open_count` (PER-191, "Opened 3 times"). Null when the assignment isn't
+ * one the caller can see (including while that coach has the client's
  * Resources switched off, PER-150).
  */
 export async function markOpened(
   clientId: string,
   assignmentId: string,
   now = new Date(),
-): Promise<{ assignmentId: string; openedAt: string } | null> {
+): Promise<{
+  assignmentId: string;
+  openedAt: string;
+  openCount: number;
+} | null> {
   return getDb().transaction(async (tx) => {
     const rows = await tx
       .select({ a: coachResourceAssignments })
@@ -885,19 +893,18 @@ export async function markOpened(
       .for("update", { of: coachResourceAssignments });
     const row = rows[0]?.a;
     if (!row) return null;
-    if (row.openedAt) {
-      return { assignmentId: row.id, openedAt: row.openedAt.toISOString() };
-    }
+    // The row is locked above, so the count can't lose a concurrent open.
+    const openedAt = row.openedAt ?? now;
+    const openCount = (row.openCount ?? 0) + 1;
     await tx
       .update(coachResourceAssignments)
-      .set({ openedAt: now })
-      .where(
-        and(
-          eq(coachResourceAssignments.id, row.id),
-          isNull(coachResourceAssignments.openedAt),
-        ),
-      );
-    return { assignmentId: row.id, openedAt: now.toISOString() };
+      .set({ openedAt, openCount })
+      .where(eq(coachResourceAssignments.id, row.id));
+    return {
+      assignmentId: row.id,
+      openedAt: openedAt.toISOString(),
+      openCount,
+    };
   });
 }
 
