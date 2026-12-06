@@ -229,7 +229,7 @@ export function MessagesPage() {
                 </Link>
               )}
             </header>
-            <ThreadPane key={open.channelId} channel={open} />
+            <ThreadPane key={open.channelId} channel={open} quickReplies />
           </section>
           <aside className="chat-side" aria-label="Alongside">
             {open.state === "active" && client?.status === "active" && (

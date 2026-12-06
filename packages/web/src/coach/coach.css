@@ -1401,13 +1401,17 @@ input.pick {
 }
 .persistence-coach .chat-list {
   flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
   gap: 8px;
   padding: 14px 0;
   overflow-y: auto;
   max-height: 60vh;
+}
+/* Short threads sit at the bottom; long ones still scroll to the top. */
+.persistence-coach .chat-list > :first-child {
+  margin-top: auto;
 }
 .persistence-coach .chat-bubble {
   max-width: 60%;
@@ -1466,18 +1470,81 @@ input.pick {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
+  flex: none;
 }
+/*
+ * PER-207 (C6a): quick replies. The canvas row runs past the pane into the
+ * side panel; here a reply that doesn't fit wraps to a second line.
+ */
+.persistence-coach .chat-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.persistence-coach .chat-quick .chip {
+  height: 30px;
+  color: var(--ink-2);
+  text-decoration: none;
+}
+/* PER-207 (C6a, C3.6a): round + · input · round send, on one line. */
 .persistence-coach .chat-row {
+  position: relative;
   display: flex;
   gap: 8px;
   align-items: center;
-  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.persistence-coach .chat-row .ibtn {
+  width: 44px;
+  height: 44px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.persistence-coach .chat-row .chat-send {
+  color: var(--violet-soft);
+}
+.persistence-coach .chat-row .chat-send:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.persistence-coach .chat-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.persistence-coach .chat-attach {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--field);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.persistence-coach .chat-attach button {
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: 500 13.5px var(--font);
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.persistence-coach .chat-attach button:hover {
+  background: rgba(255, 255, 255, 0.06);
 }
 .persistence-coach .chat-input {
   flex: 1;
-  min-width: 160px;
+  min-width: 0;
   height: 44px;
   border-radius: 22px;
   background: var(--surface);
@@ -1492,6 +1559,35 @@ input.pick {
   color: var(--muted);
   text-align: center;
   font-size: 13px;
+}
+/*
+ * PER-207: on the wide layout the Messages page and the client's Messages
+ * tab fill the viewport, so the composer is pinned to the bottom of the
+ * pane (C6a, C3.6a) and the thread scrolls above it.
+ */
+@media (min-width: 1101px) {
+  .persistence-coach .coach-main:has(> .chat-page),
+  .persistence-coach .coach-main:has(> .chat-tab) {
+    height: 100dvh;
+  }
+  .persistence-coach .chat-page,
+  .persistence-coach .chat-tab {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .persistence-coach .chat-center,
+  .persistence-coach .chat-thread {
+    min-height: 0;
+  }
+  .persistence-coach .chat-list {
+    max-height: none;
+  }
+  .persistence-coach .chat-page > .chat-inbox,
+  .persistence-coach .chat-page > .chat-side,
+  .persistence-coach .chat-tab > .chat-side {
+    overflow-y: auto;
+  }
 }
 
 /* PER-151: C8a expandable client rows. */
