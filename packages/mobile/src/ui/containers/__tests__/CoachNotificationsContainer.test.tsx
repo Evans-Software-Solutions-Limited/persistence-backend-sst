@@ -145,10 +145,8 @@ describe("CoachNotificationsContainer (C10k)", () => {
       pathname: "/(app)/coach-clients/[profileId]",
       params: { profileId: "prof-1" },
     });
-    fireEvent.press(v.getByTestId("coach-notes-settings"));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/(app)/coach-notifications/settings",
-    });
+    // Settings open from Coach You now (C2c, PER-216): no gear here.
+    expect(v.queryByTestId("coach-notes-settings")).toBeNull();
     fireEvent.press(v.getByTestId("coach-notes-back"));
     expect(mockBack).toHaveBeenCalled();
   });
@@ -246,10 +244,11 @@ describe("CoachNotificationsContainer (C10k)", () => {
     const h = setUp();
     const v = h.render(<CoachNotificationsContainer now={() => NOW} />);
     await settle();
-    // C10k: the full-width client field and the round header buttons.
+    // C10k: the full-width client field and the round search button; the
+    // gear went to Coach You → Settings (PER-216).
     expect(v.getByText("All clients")).toBeTruthy();
     expect(v.getByLabelText("Filter notifications")).toBeTruthy();
-    expect(v.getByLabelText("Notification settings")).toBeTruthy();
+    expect(v.queryByLabelText("Notification settings")).toBeNull();
     expect(v.queryByTestId("coach-notes-filter-view")).toBeNull();
 
     fireEvent.press(v.getByTestId("coach-notes-filter"));

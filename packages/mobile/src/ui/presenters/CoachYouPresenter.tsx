@@ -1,300 +1,555 @@
-import { RefreshControl, ScrollView, Pressable } from "react-native";
+import type { ReactNode } from "react";
+import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { Avatar, Card } from "@/ui/components/foundation";
-import { toneHex } from "@/ui/components/foundation/tones";
+import {
+  IconApple,
+  IconBell,
+  IconChevronR,
+  IconDumbbell,
+  IconPlay,
+  IconSettings,
+} from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
-import { ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { IconSettings, IconSwap } from "@/ui/components/icons";
-import type { ApiError } from "@/shared/errors";
-import type { CoachOverview } from "@/domain/models/coachOverview";
-import { BusinessStatsPresenter } from "./coach/BusinessStatsPresenter";
-import { ClientOverviewDonutPresenter } from "./coach/ClientOverviewDonutPresenter";
-import { YourTrainingPeekPresenter } from "./coach/YourTrainingPeekPresenter";
-import { ProgramStatsPresenter } from "./coach/ProgramStatsPresenter";
-import { RecentActivityFeedPresenter } from "./coach/RecentActivityFeedPresenter";
+import type {
+  MealPlanRow,
+  OwnSession,
+  PracticeDelta,
+  YouCell,
+} from "@/domain/services/coachYou.service";
+import { IconButton } from "./you/youKit";
 
 /**
- * <CoachYouPresenter> — the coach's own dashboard ("Your practice").
- * Ports the prototype's `CoachYouScreen` 1:1 (design-source/screens/coach.jsx:
- * 12-281): Header (COACH eyebrow + "Your practice" + COACH-badged avatar) →
- * ModeSwitchCard → BusinessStats (with the invite affordance) →
- * ClientOverview donut → YourTrainingPeek → ProgramStats → RecentActivity.
+ * <CoachYouPresenter> — the coach's iPhone You (canvas C2c, PER-216):
  *
- * Pure presentational; cache-first (renders whatever overview data is present,
- * blocking loader/error only when there's nothing at all). Trainer-purple
- * accent throughout the header + mode card; the stat tiles, donut, training
- * peek, programmes, and feed keep the prototype's per-section tones.
+ *   profile header (initials, name, plan · seats, Settings) →
+ *   Your practice · <month> (Active, adherence per area, Retention,
+ *   Records) → Your training (today's own session with Start, the
+ *   programme line, the last 7 days, Plan my training / meals, the meal
+ *   plan) → Settings (Notifications).
  *
- * specs/24-coach-authoring STORY-004: the "Workout library" card (relocated
- * here from the profile drawer by device-QA #5) is RETIRED — Programs →
- * Workouts (`CoachLibraryHubContainer`) is now the single canonical entry to
- * the coach workout library, so this dashboard no longer links to it.
+ * Adherence is per area (Training x/y, Calories x/y) where the canvas draws
+ * one "Adherence" cell, and the headline is the active clients' change since
+ * last month, not a blended "+3%" (Brad, 3 Dec). No Branding row: Branding
+ * isn't in scope (Brad, 4 Dec, PER-217). No location in the header line:
+ * nothing stores one.
+ *
+ * Pure: every string and number arrives ready to show.
  */
 
+export type PracticeView =
+  | { state: "loading" }
+  | { state: "error"; onRetry: () => void }
+  | { state: "ok"; month: string; delta: PracticeDelta; cells: YouCell[] };
+
 export type CoachYouPresenterProps = {
-  overview: CoachOverview | null;
-  /** Header avatar initials (falls back to overview.trainer.initials). */
   initials: string;
-  /** Coach name for the mode card, e.g. "Bradley Evans". */
-  coachName: string;
-  /** Mode-card sub line, e.g. "Coach since Feb 2024 · 8 active clients". */
-  coachMeta: string;
-  /** Current-month label for the business section, e.g. "March". */
-  monthLabel: string;
-
-  /** Own-training peek (athlete-side, reused). */
-  streakCount: number;
-  streakUnit?: string;
-  sessionCaption: string | null;
-
-  isLoading: boolean;
+  name: string;
+  /** "Coach Pro · 14 of 20 clients"; null until the practice read lands. */
+  line: string | null;
+  practice: PracticeView;
+  session: OwnSession | null;
+  /** "Strength block · week 3 of 8", and who set it ("you" or a name). */
+  programme: { text: string; setBy: string | null } | null;
+  week: YouCell[];
+  mealPlan: MealPlanRow | null;
   isRefreshing: boolean;
-  error?: ApiError | null;
-
   onRefresh: () => void;
-  onOpenDrawer: () => void;
-  onSwitchToAthlete: () => void;
-  onOpenCoachSettings: () => void;
-  onInvite: () => void;
-  onStartSession?: () => void;
-  onViewAllPrograms?: () => void;
+  onOpenSettings: () => void;
+  onOpenAthleteMode: () => void;
+  onStart: (workoutId: string) => void;
+  onPlanTraining: () => void;
+  onPlanMeals: () => void;
+  onOpenMealPlan: (planId: string) => void;
+  onOpenNotifications: () => void;
 };
 
-export function CoachYouPresenter(props: CoachYouPresenterProps) {
-  const {
-    overview,
-    initials,
-    coachName,
-    coachMeta,
-    monthLabel,
-    streakCount,
-    streakUnit,
-    sessionCaption,
-    isLoading,
-    isRefreshing,
-    error,
-    onRefresh,
-    onOpenDrawer,
-    onSwitchToAthlete,
-    onOpenCoachSettings,
-    onInvite,
-    onStartSession,
-    onViewAllPrograms,
-  } = props;
+const HAIRLINE = "rgba(255,255,255,0.06)";
 
-  const insets = useSafeAreaInsets();
+/** Canvas `.eb`: 11pt, 2.6pt tracking, uppercase. */
+function Eyebrow(p: { children: string; color?: string }) {
+  return (
+    <Text
+      flex={1}
+      fontFamily="$display"
+      fontWeight="600"
+      fontSize={11}
+      lineHeight={14}
+      letterSpacing={2.6}
+      textTransform="uppercase"
+      color={p.color ?? "$text3"}
+      accessibilityRole="header"
+      numberOfLines={1}
+    >
+      {p.children}
+    </Text>
+  );
+}
 
-  if (isLoading && overview === null) {
-    return (
+/** Canvas `.sec`: eyebrow left, a slot right. */
+function Section(p: { marginTop?: number; children: ReactNode }) {
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={8}
+      marginTop={p.marginTop ?? 22}
+      marginBottom={6}
+    >
+      {p.children}
+    </View>
+  );
+}
+
+/**
+ * Canvas `.strip`: hairlines above and below and between cells, mono
+ * numbers with a small unit over uppercase eyebrows.
+ */
+export function YouStrip(p: { cells: YouCell[]; testID: string }) {
+  const dense = p.cells.length > 4;
+  return (
+    <View
+      flexDirection="row"
+      paddingVertical={12}
+      borderTopWidth={1}
+      borderBottomWidth={1}
+      borderColor="$border2"
+      testID={p.testID}
+    >
+      {p.cells.map((c, i) => (
+        <View
+          key={c.key}
+          flex={1}
+          minWidth={0}
+          gap={3}
+          paddingLeft={i === 0 ? 0 : dense ? 8 : 14}
+          borderLeftWidth={i === 0 ? 0 : 1}
+          borderLeftColor="rgba(255,255,255,0.08)"
+          accessible
+          accessibilityLabel={`${c.value}${c.unit ?? ""} ${c.label}`}
+          testID={`${p.testID}-${c.key}`}
+        >
+          <Text
+            fontFamily="$mono"
+            fontWeight="700"
+            fontSize={20}
+            lineHeight={24}
+            letterSpacing={-0.5}
+            color={c.gold ? "$gold" : "$text"}
+            numberOfLines={1}
+          >
+            {c.value}
+            {c.unit ? (
+              <Text
+                fontFamily="$mono"
+                fontWeight="500"
+                fontSize={12}
+                color="$text3"
+              >
+                {c.unit}
+              </Text>
+            ) : null}
+          </Text>
+          <Text
+            fontFamily="$body"
+            fontWeight="600"
+            fontSize={dense ? 9 : 10}
+            lineHeight={12}
+            letterSpacing={dense ? 0.6 : 1.6}
+            textTransform="uppercase"
+            color="$text3"
+            numberOfLines={1}
+          >
+            {c.label}
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** Canvas `.act.cy`: a 40pt cyan pill with an icon. */
+function PlanButton(p: {
+  label: string;
+  icon: ReactNode;
+  onPress: () => void;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={p.label}
+      testID={p.testID}
+      style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.7 : 1 })}
+    >
       <View
-        flex={1}
+        height={40}
+        borderRadius={999}
+        borderWidth={1}
+        borderColor="rgba(34,211,238,0.45)"
+        backgroundColor="$primaryDim"
+        flexDirection="row"
         alignItems="center"
         justifyContent="center"
-        testID="coach-you-loader"
+        gap={6}
+        paddingHorizontal={14}
       >
-        <PLogoDrawLoader />
+        {p.icon}
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={13}
+          color="$primaryBright"
+          numberOfLines={1}
+        >
+          {p.label}
+        </Text>
       </View>
-    );
-  }
-  if (error && overview === null) {
-    return (
-      <View flex={1} testID="coach-you-error-state">
-        <ErrorState
-          message="Couldn't load your practice."
-          onRetry={onRefresh}
-          secondaryLabel="Switch to athlete mode"
-          onSecondary={onSwitchToAthlete}
-        />
+    </Pressable>
+  );
+}
+
+/** Canvas `.row`: icon, title over subtitle, chevron, hairline under. */
+function Row(p: {
+  icon: ReactNode;
+  title: string;
+  subtitle: ReactNode;
+  onPress?: () => void;
+  testID: string;
+}) {
+  const body = (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={12}
+      paddingVertical={12}
+      borderBottomWidth={1}
+      borderColor={HAIRLINE}
+    >
+      {p.icon}
+      <View flex={1} minWidth={0} gap={2}>
+        <Text
+          fontFamily="$display"
+          fontWeight="500"
+          fontSize={15}
+          lineHeight={20}
+          color="$text"
+          textAlign="left"
+          numberOfLines={1}
+        >
+          {p.title}
+        </Text>
+        <Text
+          fontFamily="$body"
+          fontSize={12}
+          lineHeight={16}
+          color="$text3"
+          textAlign="left"
+          numberOfLines={1}
+        >
+          {p.subtitle}
+        </Text>
       </View>
-    );
-  }
-
-  const primaryHex = toneHex("primary").base;
-  // Concrete hex for the icon props below (SVG consumers can't take a token).
-  const text2Hex = color.$text2;
-
+      {p.onPress ? <IconChevronR size={16} color={color.$text4} /> : null}
+    </View>
+  );
+  if (!p.onPress) return <View testID={p.testID}>{body}</View>;
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <ScrollView
-        testID="coach-you-scroll"
-        contentContainerStyle={{ paddingBottom: 140 }}
-        refreshControl={
-          <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
-        }
-      >
-        {/* Header. */}
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={p.title}
+      testID={p.testID}
+    >
+      {body}
+    </Pressable>
+  );
+}
+
+/** "Strength block · week 3 of 8 · set by you" ("set by …" in cyan). */
+function ProgrammeLine(p: { text: string; setBy: string | null }) {
+  return (
+    <Text
+      fontFamily="$body"
+      fontSize={12}
+      lineHeight={16}
+      color="$text3"
+      numberOfLines={1}
+      testID="coach-you-programme"
+    >
+      {p.text}
+      {p.setBy ? (
+        <>
+          {" · "}
+          <Text fontFamily="$body" fontSize={12} color="$primaryBright">
+            set by {p.setBy}
+          </Text>
+        </>
+      ) : null}
+    </Text>
+  );
+}
+
+function Practice(p: { practice: PracticeView }) {
+  const v = p.practice;
+  return (
+    <>
+      <Section>
+        <Eyebrow color={color.$accentTrainer}>
+          {v.state === "ok" ? `Your practice · ${v.month}` : "Your practice"}
+        </Eyebrow>
+        {v.state === "ok" ? (
+          <Text
+            fontFamily="$body"
+            fontWeight="500"
+            fontSize={11.5}
+            color={v.delta.tone === "up" ? "$success" : "$text3"}
+            testID="coach-you-delta"
+          >
+            {v.delta.text}
+          </Text>
+        ) : null}
+      </Section>
+      {v.state === "ok" ? (
+        <YouStrip cells={v.cells} testID="coach-you-practice" />
+      ) : v.state === "loading" ? (
+        <Text
+          fontFamily="$body"
+          fontSize={12.5}
+          color="$text3"
+          paddingVertical={12}
+          testID="coach-you-practice-loading"
+        >
+          Loading your practice…
+        </Text>
+      ) : (
         <View
           flexDirection="row"
           alignItems="center"
-          justifyContent="space-between"
-          paddingHorizontal={20}
-          paddingTop={8}
-          paddingBottom={16}
+          gap={12}
+          paddingVertical={12}
+          testID="coach-you-practice-error"
         >
-          <View>
+          <Text flex={1} fontFamily="$body" fontSize={12.5} color="$text3">
+            Couldn&apos;t load your practice.
+          </Text>
+          <Pressable
+            onPress={v.onRetry}
+            accessibilityRole="button"
+            hitSlop={8}
+            testID="coach-you-practice-retry"
+          >
             <Text
               fontFamily="$display"
-              fontSize={10.5}
               fontWeight="600"
-              letterSpacing={1.7}
-              textTransform="uppercase"
+              fontSize={13}
               color="$accentTrainer"
-              marginBottom={4}
             >
-              Coach
+              Try again
             </Text>
+          </Pressable>
+        </View>
+      )}
+    </>
+  );
+}
+
+function Training(p: CoachYouPresenterProps) {
+  const s = p.session;
+  const workoutId = s?.workoutId ?? null;
+  return (
+    <>
+      <Section marginTop={24}>
+        <Eyebrow color={color.$primary}>Your training</Eyebrow>
+        <Pressable
+          onPress={p.onOpenAthleteMode}
+          accessibilityRole="button"
+          hitSlop={8}
+          testID="coach-you-athlete-mode"
+        >
+          <Text
+            fontFamily="$display"
+            fontWeight="600"
+            fontSize={13}
+            color="$primary"
+          >
+            Open athlete mode
+          </Text>
+        </Pressable>
+      </Section>
+      <View
+        flexDirection="row"
+        alignItems="center"
+        gap={12}
+        paddingTop={6}
+        paddingBottom={12}
+        testID="coach-you-session"
+      >
+        <View flex={1} minWidth={0}>
+          <Text fontFamily="$body" fontSize={12} color="$text3">
+            {s ? s.when : "Today"}
+          </Text>
+          <Text
+            fontFamily="$display"
+            fontWeight="700"
+            fontSize={20}
+            lineHeight={26}
+            letterSpacing={-0.3}
+            color="$text"
+            numberOfLines={1}
+          >
+            {s ? s.name : "No training booked"}
+          </Text>
+          {p.programme ? <ProgrammeLine {...p.programme} /> : null}
+        </View>
+        {workoutId ? (
+          <Pressable
+            onPress={() => p.onStart(workoutId)}
+            accessibilityRole="button"
+            accessibilityLabel={`Start ${s?.name ?? "training"}`}
+            testID="coach-you-start"
+            style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+          >
+            <View
+              height={44}
+              paddingHorizontal={18}
+              borderRadius={14}
+              backgroundColor="$primary"
+              flexDirection="row"
+              alignItems="center"
+              gap={8}
+            >
+              <IconPlay size={16} color={color.$primaryInk} />
+              <Text
+                fontFamily="$display"
+                fontWeight="600"
+                fontSize={14}
+                color="$primaryInk"
+              >
+                Start
+              </Text>
+            </View>
+          </Pressable>
+        ) : null}
+      </View>
+      <YouStrip cells={p.week} testID="coach-you-week" />
+      <View flexDirection="row" gap={8} marginTop={12}>
+        <PlanButton
+          label="Plan my training"
+          icon={<IconDumbbell size={16} color={color.$primaryBright} />}
+          onPress={p.onPlanTraining}
+          testID="coach-you-plan-training"
+        />
+        <PlanButton
+          label="Plan my meals"
+          icon={<IconApple size={16} color={color.$primaryBright} />}
+          onPress={p.onPlanMeals}
+          testID="coach-you-plan-meals"
+        />
+      </View>
+      {p.mealPlan ? (
+        <View marginTop={4}>
+          <Row
+            icon={<IconApple size={18} color={color.$primary} />}
+            title={p.mealPlan.name}
+            subtitle={`${p.mealPlan.macros} · set by ${p.mealPlan.setBy}`}
+            onPress={
+              p.mealPlan.editable
+                ? () => p.onOpenMealPlan(p.mealPlan!.planId)
+                : undefined
+            }
+            testID="coach-you-meal-plan"
+          />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+export function CoachYouPresenter(p: CoachYouPresenterProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View flex={1} paddingTop={insets.top} testID="coach-you">
+      <ScrollView
+        testID="coach-you-scroll"
+        contentContainerStyle={{
+          paddingTop: 8,
+          paddingHorizontal: 20,
+          paddingBottom: 140,
+        }}
+        refreshControl={
+          <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
+        }
+      >
+        <View flexDirection="row" alignItems="center" gap={12}>
+          <View
+            width={52}
+            height={52}
+            borderRadius={999}
+            borderWidth={2}
+            borderColor="$accentTrainer"
+            backgroundColor="$accentTrainerGlow"
+            alignItems="center"
+            justifyContent="center"
+            testID="coach-you-avatar"
+          >
+            <Text
+              fontFamily="$display"
+              fontWeight="700"
+              fontSize={17}
+              color="$accentTrainerBright"
+            >
+              {p.initials}
+            </Text>
+          </View>
+          <View flex={1} minWidth={0}>
             <Text
               fontFamily="$display"
               fontWeight="800"
-              fontSize={32}
-              letterSpacing={-1}
+              fontSize={24}
+              lineHeight={30}
+              letterSpacing={-0.5}
               color="$text"
               numberOfLines={1}
+              accessibilityRole="header"
             >
-              Your practice
+              {p.name}
             </Text>
+            {p.line ? (
+              <Text
+                fontFamily="$body"
+                fontSize={12.5}
+                color="$text3"
+                numberOfLines={1}
+                testID="coach-you-line"
+              >
+                {p.line}
+              </Text>
+            ) : null}
           </View>
-          <Avatar
-            initials={initials}
-            size={40}
-            tone="trainer"
-            badge="COACH"
-            onPress={onOpenDrawer}
-            testID="coach-you-avatar"
-          />
+          <IconButton
+            label="Settings"
+            onPress={p.onOpenSettings}
+            testID="coach-you-settings"
+          >
+            <IconSettings size={18} color={color.$text} />
+          </IconButton>
         </View>
 
-        <View paddingHorizontal={16} gap={16}>
-          {/* Mode switch card. */}
-          <Card pad={0} radius={16} accent="trainer">
-            <View
-              flexDirection="row"
-              alignItems="center"
-              gap={12}
-              padding={14}
-              paddingHorizontal={16}
-            >
-              <Avatar
-                initials={initials}
-                size={48}
-                tone="trainer"
-                badge="COACH"
-              />
-              <View flex={1}>
-                <Text
-                  fontFamily="$display"
-                  fontWeight="700"
-                  fontSize={18}
-                  color="$text"
-                >
-                  {coachName}
-                </Text>
-                <Text
-                  fontFamily="$body"
-                  fontSize={12}
-                  color="$text3"
-                  marginTop={2}
-                >
-                  {coachMeta}
-                </Text>
-              </View>
-            </View>
-            <View flexDirection="row" borderTopWidth={1} borderColor="$border">
-              <Pressable
-                onPress={onSwitchToAthlete}
-                accessibilityRole="button"
-                accessibilityLabel="Switch to Athlete"
-                testID="coach-switch-athlete"
-                style={({ pressed }) => ({
-                  flex: 1,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <View
-                  flexDirection="row"
-                  alignItems="center"
-                  justifyContent="center"
-                  gap={8}
-                  padding={14}
-                  paddingHorizontal={12}
-                  borderRightWidth={1}
-                  borderColor="$border"
-                >
-                  <IconSwap size={14} color={primaryHex} />
-                  <Text
-                    fontFamily="$display"
-                    fontWeight="600"
-                    fontSize={13}
-                    color="$text2"
-                  >
-                    Switch to Athlete
-                  </Text>
-                </View>
-              </Pressable>
-              <Pressable
-                onPress={onOpenCoachSettings}
-                accessibilityRole="button"
-                accessibilityLabel="Coach settings"
-                testID="coach-settings"
-                style={({ pressed }) => ({
-                  flex: 1,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <View
-                  flexDirection="row"
-                  alignItems="center"
-                  justifyContent="center"
-                  gap={8}
-                  padding={14}
-                  paddingHorizontal={12}
-                >
-                  <IconSettings size={14} color={text2Hex} />
-                  <Text
-                    fontFamily="$display"
-                    fontWeight="600"
-                    fontSize={13}
-                    color="$text2"
-                  >
-                    Coach settings
-                  </Text>
-                </View>
-              </Pressable>
-            </View>
-          </Card>
+        <Practice practice={p.practice} />
+        <Training {...p} />
 
-          {overview ? (
-            <>
-              <BusinessStatsPresenter
-                stats={overview.businessStats}
-                monthLabel={monthLabel}
-                onInvite={onInvite}
-                testID="coach-business-stats"
-              />
-              <ClientOverviewDonutPresenter
-                breakdown={overview.clientHealthBreakdown}
-                testID="coach-client-overview"
-              />
-              <YourTrainingPeekPresenter
-                streakCount={streakCount}
-                streakUnit={streakUnit}
-                sessionCaption={sessionCaption}
-                onStartSession={onStartSession}
-                testID="coach-training-peek"
-              />
-              <ProgramStatsPresenter
-                programs={overview.programStats.programs}
-                onViewAll={onViewAllPrograms}
-                testID="coach-program-stats"
-              />
-              <RecentActivityFeedPresenter
-                events={overview.recentActivity}
-                testID="coach-recent-activity"
-              />
-            </>
-          ) : null}
-        </View>
+        <Section marginTop={18}>
+          <Eyebrow>Settings</Eyebrow>
+        </Section>
+        <Row
+          icon={<IconBell size={18} color={color.$text3} />}
+          title="Notifications"
+          subtitle="Which client events reach you"
+          onPress={p.onOpenNotifications}
+          testID="coach-you-notifications"
+        />
       </ScrollView>
     </View>
   );

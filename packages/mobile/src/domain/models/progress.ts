@@ -90,6 +90,11 @@ export type ActiveProgramme = {
    */
   assignedByName?: string | null;
   /**
+   * The assigner's user id (PER-217's read): Coach You's "set by you" is
+   * decided by this, not the name. Absent on older cached payloads.
+   */
+  assignedById?: string | null;
+  /**
    * PER-140 (design G): `sequence` = no dates, workouts in programme order
    * with Next; `dated` (or absent, older API / cache) = the 1.2.0 calendar
    * programme, shown as today.

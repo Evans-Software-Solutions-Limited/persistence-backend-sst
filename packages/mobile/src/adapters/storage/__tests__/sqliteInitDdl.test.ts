@@ -10,6 +10,7 @@
  * and executes every init statement, then the DELETE list in `clearAll()`.
  */
 import { SQLiteStorageAdapter } from "../sqlite.adapter";
+import { makePractice } from "@/domain/services/__tests__/coachPractice.fixture";
 
 // Hoisted above the import by babel-jest.
 jest.mock("expo-sqlite", () => {
@@ -99,5 +100,17 @@ describe("SQLite init DDL", () => {
     const adapter = new SQLiteStorageAdapter();
     await adapter.initialize("fingerprint-a");
     expect(() => adapter.clearAll()).not.toThrow();
+  });
+
+  it("keeps the coach's practice read per coach until sign-out (PER-216)", async () => {
+    const adapter = new SQLiteStorageAdapter();
+    await adapter.initialize("fingerprint-a");
+    expect(adapter.getCachedCoachPractice("coach-1")).toBeNull();
+    const practice = makePractice();
+    adapter.cacheCoachPractice("coach-1", practice);
+    expect(adapter.getCachedCoachPractice("coach-1")).toEqual(practice);
+    expect(adapter.getCachedCoachPractice("coach-2")).toBeNull();
+    adapter.clearAll();
+    expect(adapter.getCachedCoachPractice("coach-1")).toBeNull();
   });
 });

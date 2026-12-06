@@ -307,6 +307,7 @@ import type {
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
+import type { CoachPractice } from "@/domain/models/coachPractice";
 import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes";
 
 /**
@@ -5396,5 +5397,22 @@ export class InMemoryApiAdapter implements ApiPort {
       nextKept: this.swapProgrammeNextKept,
       keptDifferent: this.swapProgrammeKeptDifferent,
     });
+  }
+
+  // -- PER-216: coach iPhone You --
+
+  /** `getCoachPractice` answers this; null fails with `coachPracticeError`. */
+  public coachPractice: CoachPractice | null = null;
+  public coachPracticeError: ApiError = {
+    kind: "api",
+    code: "network",
+    message: "offline",
+  };
+  public coachPracticeCalls = 0;
+  async getCoachPractice(): Promise<Result<CoachPractice, ApiError>> {
+    this.coachPracticeCalls += 1;
+    return this.coachPractice
+      ? ok(JSON.parse(JSON.stringify(this.coachPractice)) as CoachPractice)
+      : fail(this.coachPracticeError);
   }
 }

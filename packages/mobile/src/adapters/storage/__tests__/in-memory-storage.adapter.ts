@@ -131,6 +131,7 @@ import type {
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
+import type { CoachPractice } from "@/domain/models/coachPractice";
 
 /**
  * In-memory storage adapter for testing.
@@ -1882,6 +1883,7 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   clearAll(): void {
     this.queue = [];
+    this.coachPractice.clear();
     this.coachClientProfiles.clear();
     this.coachClientSettings.clear();
     this.nutritionPlansCache.clear();
@@ -2752,6 +2754,19 @@ export class InMemoryStorageAdapter implements StoragePort {
 
   clearCachedCoachClientWeeklySummary(userId: string, clientId: string): void {
     this.coachWeeklySummaries.delete(`${userId}|${clientId}`);
+  }
+
+  // -- PER-216: coach iPhone You --
+
+  private coachPractice = new Map<string, string>();
+
+  getCachedCoachPractice(userId: string): CoachPractice | null {
+    const hit = this.coachPractice.get(userId);
+    return hit ? (JSON.parse(hit) as CoachPractice) : null;
+  }
+
+  cacheCoachPractice(userId: string, value: CoachPractice): void {
+    this.coachPractice.set(userId, JSON.stringify(value));
   }
 }
 
