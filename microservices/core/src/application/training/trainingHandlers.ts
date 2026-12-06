@@ -5,6 +5,7 @@ import {
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
 import { resolveCoachScope } from "../relationships/resolveCoachScope";
+import { notSharedBody } from "../relationships/sharingAreas";
 import { auditClientDataRead } from "../relationships/auditClientDataRead";
 import { TrainingReadRepository } from "./trainingReadRepository";
 import {
@@ -214,6 +215,11 @@ export const trainingReviewHandler = authed().get(
     if (!scope.allowed) {
       ctx.set.status = scope.status;
       return scope.body;
+    }
+    // PER-212: Workouts and records not shared → "Not shared".
+    if (!scope.scope.sharing.workouts) {
+      ctx.set.status = 403;
+      return notSharedBody("workouts");
     }
     const clientId = scope.scope.clientId;
     await auditClientDataRead({

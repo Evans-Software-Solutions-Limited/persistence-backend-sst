@@ -55,6 +55,7 @@ import { trainingRoutes } from "../../trainingRoutes";
 const TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   schema.coachClientSettings,
   schema.clientDataAccessLog,
   schema.muscleGroups,

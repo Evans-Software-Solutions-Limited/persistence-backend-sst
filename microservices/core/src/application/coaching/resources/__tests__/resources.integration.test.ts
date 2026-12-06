@@ -83,6 +83,7 @@ const dialect = new PgDialect();
 const BASE_TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   // PER-123: offboarding also cancels this relationship's future bookings.
   schema.coachSessions,
   schema.coachSessionAttendees,
@@ -1236,6 +1237,8 @@ describe("PER-150: /users/me/coaching counts the athlete's visible resources", (
         "newPlans",
         "relationshipId",
         "resources",
+        // PER-212: what the athlete lets this coach see.
+        "sharing",
         "since",
         "trainerId",
       ].sort(),

@@ -315,6 +315,8 @@ export async function listClientAssignments(
 ): Promise<{
   assignments: ClientAssignmentView[];
   target: Target;
+  /** PER-212: false when the client doesn't share Food and calories. */
+  foodShared: boolean;
   asOf: string;
 }> {
   const db = getDb();
@@ -338,8 +340,10 @@ export async function listClientAssignments(
 
   const planIds = rows.map((r) => r.plan.id);
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  // PER-212: plan usage is the client's food log; with Food and calories not
+  // shared it is never read (counts 0, `foodShared: false`).
   const usage =
-    planIds.length > 0
+    planIds.length > 0 && scope.sharing.food
       ? await db
           .select({
             planId: nutritionEntries.sourcePlanId,
@@ -408,6 +412,7 @@ export async function listClientAssignments(
           setByUserId: t.setByUserId,
         }
       : null,
+    foodShared: scope.sharing.food,
     asOf: now.toISOString(),
   };
 }

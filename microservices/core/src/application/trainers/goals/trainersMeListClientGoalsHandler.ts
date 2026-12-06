@@ -6,6 +6,7 @@ import {
 } from "@persistence/api-utils/auth/supabaseAuth";
 import { GoalService } from "../../repositories/goalService";
 import { assertTrainerCanActForClient } from "../../relationships/assertTrainerCanActForClient";
+import { areaShared, notSharedBody } from "../../relationships/sharingAreas";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
 
 /**
@@ -32,6 +33,11 @@ export const trainersMeListClientGoalsHandler = new Elysia()
       if (!verdict.allowed) {
         ctx.set.status = verdict.status;
         return verdict.body;
+      }
+      // PER-212: Habits and steps (goals) not shared → "Not shared".
+      if (!(await areaShared(trainerId, clientId, "habits"))) {
+        ctx.set.status = 403;
+        return notSharedBody("habits");
       }
 
       await auditClientDataRead({

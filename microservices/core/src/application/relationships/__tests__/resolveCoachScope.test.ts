@@ -31,6 +31,20 @@ vi.mock("../../coaching/clientSettings", async (original) => ({
   },
 }));
 
+// PER-212: the scope carries the relationship's sharing areas.
+const sharingFor = vi.fn(async () => ({
+  workouts: true,
+  food: false,
+  body: true,
+  habits: true,
+  photos: false,
+  sleep: true,
+}));
+vi.mock("../sharingAreas", async (original) => ({
+  ...(await original<object>()),
+  sharingForRelationship: (...a: unknown[]) => sharingFor(...(a as [])),
+}));
+
 import { resolveCoachScope } from "../resolveCoachScope";
 
 describe("resolveCoachScope", () => {
@@ -74,8 +88,17 @@ describe("resolveCoachScope", () => {
         relationshipId: "rel-1",
         activatedAt: null,
         settings: { trackTraining: false, alertMode: "default", revision: 1 },
+        sharing: {
+          workouts: true,
+          food: false,
+          body: true,
+          habits: true,
+          photos: false,
+          sleep: true,
+        },
       },
     });
     expect(find).toHaveBeenCalledWith("t", "rel-1");
+    expect(sharingFor).toHaveBeenCalledWith(expect.anything(), "rel-1");
   });
 });

@@ -1,3 +1,4 @@
+import type { SharingAreas } from "./sharingAreas";
 /**
  * The athlete's side of coaching relationships (PER-126, APP-A3; backend
  * design A, D3). Wire shapes mirror the merged BE-A1 routes 1:1:
@@ -30,6 +31,11 @@ export type MyCoach = {
   due: { forms: number };
   newPlans: number;
   resources: number;
+  /**
+   * PER-212: what the athlete lets this coach see. Absent from an older
+   * backend (the Coach tab then hides its "can see" rows).
+   */
+  sharing?: SharingAreas;
 };
 
 export type MyCoaching = {

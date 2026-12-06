@@ -69,7 +69,33 @@ export function CalendarView({
     <section className="cal" aria-label="Calendar">
       <header className="cal-head">
         <div>
-          <p className="eb">{weekTitle(weekStart)}</p>
+          {/* C4a draws only the week eyebrow; the week arrows and This week
+              sit on its line, styled as part of it (Brad, 6 Dec: kept as an
+              accepted deviation, PER-200), not as a row of their own. */}
+          <div className="cal-nav">
+            <p className="eb">{weekTitle(weekStart)}</p>
+            <button
+              type="button"
+              className="cal-step"
+              aria-label="Previous week"
+              onClick={onPrev}
+            >
+              <IconBack size={14} />
+            </button>
+            <button
+              type="button"
+              className="cal-step"
+              aria-label="Next week"
+              onClick={onNext}
+            >
+              <IconChevron size={14} />
+            </button>
+            {!thisWeek && (
+              <button type="button" className="cal-today" onClick={onThisWeek}>
+                This week
+              </button>
+            )}
+          </div>
           <div className="cal-tabs" role="tablist" aria-label="Today">
             <Link role="tab" aria-selected="false" to="/coach/today">
               Queue
@@ -92,33 +118,6 @@ export function CalendarView({
           Schedule
         </button>
       </header>
-
-      <div className="cal-nav">
-        <button
-          type="button"
-          className="ibtn"
-          aria-label="Previous week"
-          onClick={onPrev}
-        >
-          <IconBack size={16} />
-        </button>
-        <button
-          type="button"
-          className="btn ghost xs"
-          disabled={thisWeek}
-          onClick={onThisWeek}
-        >
-          This week
-        </button>
-        <button
-          type="button"
-          className="ibtn"
-          aria-label="Next week"
-          onClick={onNext}
-        >
-          <IconChevron size={16} />
-        </button>
-      </div>
 
       {offlineAsOf !== null && (
         <OfflineBanner subject="your calendar" asOf={offlineAsOf || null} />

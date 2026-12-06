@@ -44,6 +44,7 @@ import { practiceHandler } from "../practiceHandlers";
 const TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   schema.exercises,
   schema.personalRecords,
   schema.coachFormRequests,

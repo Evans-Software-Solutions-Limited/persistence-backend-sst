@@ -104,10 +104,17 @@ describe("Calendar (C4a)", () => {
     expect(screen.getByText("2 clients")).toBeTruthy();
     const key = screen.getByRole("list", { name: "Key" });
     expect(within(key).getAllByRole("listitem")).toHaveLength(5);
-    expect(screen.getByRole("button", { name: "This week" })).toHaveProperty(
-      "disabled",
-      true,
-    );
+    // PER-200: the week arrows sit on the eyebrow's line, in the header;
+    // "This week" only shows away from the current week.
+    const head = screen.getByText("Week 48 · 23 Nov – 29 Nov").parentElement!;
+    expect(head.closest("header")).toBeTruthy();
+    expect(
+      within(head).getByRole("button", { name: "Previous week" }),
+    ).toBeTruthy();
+    expect(
+      within(head).getByRole("button", { name: "Next week" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "This week" })).toBeNull();
     const [from, to] = cal.range.mock.calls[0] as [string, string];
     expect(new Date(from).getDate()).toBe(23);
     expect(new Date(to).getDate()).toBe(30);

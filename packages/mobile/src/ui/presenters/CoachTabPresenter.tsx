@@ -31,7 +31,9 @@ import type {
  * message, passed in as `messages`. Upcoming sessions (PER-144) follow the
  * forms, passed in as `sessions`. "Your plan from <coach>" (PER-170) comes
  * next: the programme row (PER-140) opens Train, the meal-plan row (PER-133)
- * opens Fuel's plan. Resources (PER-143) closes it, as on C2e.
+ * opens Fuel's plan. Resources (PER-143) follows, as on C2e. Last, PER-212:
+ * "<coach> can see", the C11j rows, where the athlete changes what this
+ * coach sees (passed in as `sharing`; no canvas frame, Brad's default 5 Dec).
  */
 
 export type CoachTabCoach = {
@@ -70,6 +72,8 @@ export type CoachTabPresenterProps = {
   plan?: CoachTabPlanVM | null;
   onOpenProgramme?(): void;
   onOpenMealPlan?(): void;
+  /** PER-212: "<coach> can see", the C11j rows; absent hides it. */
+  sharing?: ReactNode;
 };
 
 export function CoachTabPresenter(p: CoachTabPresenterProps) {
@@ -192,6 +196,8 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
             onOpen={p.onOpenResource ?? (() => {})}
           />
         )}
+
+        {p.sharing}
       </ScrollView>
     </View>
   );

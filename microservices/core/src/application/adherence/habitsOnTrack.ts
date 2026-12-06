@@ -11,6 +11,10 @@ import {
   workoutSessions,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import {
+  habitCategoryShared,
+  sharingForRelationships,
+} from "../relationships/sharingAreas";
 import { settingsDto } from "../coaching/clientSettings";
 import {
   isHabitCategory,
@@ -259,9 +263,18 @@ export async function loadHabitSubjects(
       ),
     );
 
+  // PER-212: a habit counts only when the client shares what it reads with
+  // this coach (Habits and steps, plus food or workouts for the calories and
+  // gym habits).
+  const sharing = await sharingForRelationships(
+    db,
+    rows.map((r) => r.relationshipId),
+  );
   const subjects = new Map<string, HabitSubject>();
   for (const r of rows) {
     if (!isHabitCategory(r.category)) continue;
+    const areas = sharing.get(r.relationshipId)!;
+    if (!habitCategoryShared(r.category, areas)) continue;
     let s = subjects.get(r.clientId);
     if (!s) {
       const settings = settingsDto(r.settings, r.relationshipId, r.clientId);
@@ -272,7 +285,7 @@ export async function loadHabitSubjects(
         coachingStart: r.activatedAt
           ? localDateIn(new Date(r.activatedAt), timeZone)
           : null,
-        trackCalories: settings.trackCalories,
+        trackCalories: settings.trackCalories && areas.food,
         nutritionOn: settings.features.nutrition,
         habitsOn: settings.features.habits,
         habits: [],

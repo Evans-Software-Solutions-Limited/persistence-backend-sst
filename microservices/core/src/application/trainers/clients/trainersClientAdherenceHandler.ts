@@ -50,10 +50,15 @@ export const trainersClientAdherenceHandler = new Elysia()
 
       const window = ctx.query.window ?? "7d";
       const report = await clientAdherenceReport(result.scope, window);
-      if (window !== "7d") return { data: report };
+      // PER-212: an unshared area is absent from the report; `sharing` says
+      // why, so the screen shows "Not shared" rather than "Not tracked".
+      const sharing = result.scope.sharing;
+      if (window !== "7d") return { data: { ...report, sharing } };
       // PER-222 (C10f): the band's other cells. Left out if they fail.
       const week = await safeClientWeek(result.scope, report);
-      return { data: week ? { ...report, week } : report };
+      return {
+        data: week ? { ...report, week, sharing } : { ...report, sharing },
+      };
     },
     {
       params: t.Object({ clientId: t.String({ minLength: 1 }) }),

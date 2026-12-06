@@ -14,6 +14,7 @@ import type { Adapters } from "@/shared/types";
 import type { ChatThread } from "@/domain/models/chat";
 import type { MyCoachSession } from "@/domain/models/coachCalendar";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { saveErrorCopy } from "@/ui/containers/CoachSharingContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   CoachTabContainer,
@@ -1318,5 +1319,128 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
       utils.getByTestId("coach-tab").props.refreshControl.props.onRefresh();
     });
     expect(utils.api.nutritionPlansCalls.length).toBe(calls + 1);
+  });
+});
+
+describe("CoachTabContainer — what the coach can see (PER-212)", () => {
+  const SHARES = {
+    workouts: true,
+    food: true,
+    body: false,
+    habits: true,
+    photos: false,
+    sleep: false,
+  };
+  const ellie = { ...ELLIE, sharing: SHARES };
+  const marcus = {
+    ...MARCUS,
+    sharing: { ...SHARES, food: false, photos: true },
+  };
+  const checked = (
+    utils: ReturnType<typeof setup>,
+    area: string,
+  ): boolean | undefined =>
+    utils.getByTestId(`coach-tab-sharing-area-${area}`).props.accessibilityState
+      ?.checked;
+
+  beforeEach(() => {
+    delete mockParams.coachId;
+    delete mockParams.nav;
+  });
+
+  it("no section when the server sends no sharing (an older backend)", async () => {
+    const utils = setup({ server: [ELLIE] });
+    await act(async () => {});
+    expect(utils.queryByTestId("coach-tab-sharing")).toBeNull();
+  });
+
+  it("shows the selected coach's areas as the C11j rows, with no Save until a change", async () => {
+    const utils = setup({ server: [ellie] });
+    await act(async () => {});
+    expect(utils.getByText("Ellie can see")).toBeTruthy();
+    expect(checked(utils, "workouts")).toBe(true);
+    expect(checked(utils, "body")).toBe(false);
+    expect(checked(utils, "sleep")).toBe(false);
+    expect(utils.getByText("Ellie sees only what's ticked.")).toBeTruthy();
+    expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
+  });
+
+  it("a change shows Save; saving sends all six areas and refreshes the coach list", async () => {
+    const utils = setup({ server: [ellie] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-sleep"));
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-food"));
+    expect(checked(utils, "sleep")).toBe(true);
+    expect(checked(utils, "food")).toBe(false);
+    const before = utils.api.getMyCoachingCalls;
+    await act(async () => {
+      fireEvent.press(utils.getByTestId("coach-tab-sharing-save"));
+    });
+    expect(utils.api.coachSharingCalls).toEqual([
+      {
+        relationshipId: "rel-ellie",
+        areas: { ...SHARES, sleep: true, food: false },
+      },
+    ]);
+    expect(utils.api.getMyCoachingCalls).toBeGreaterThan(before);
+    expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
+    expect(checked(utils, "sleep")).toBe(true);
+    expect(checked(utils, "food")).toBe(false);
+  });
+
+  it("switching coach drops an unsaved change and shows that coach's areas", async () => {
+    const utils = setup({ server: [ellie, marcus] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-body"));
+    expect(utils.getByTestId("coach-tab-sharing-save")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(utils.getByTestId("coach-tab-chip-rel-marcus"));
+    });
+    expect(utils.getByText("Marcus can see")).toBeTruthy();
+    expect(checked(utils, "body")).toBe(false);
+    expect(checked(utils, "food")).toBe(false);
+    expect(checked(utils, "photos")).toBe(true);
+    expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
+  });
+
+  it("a failed save says why and keeps the change to try again", async () => {
+    const utils = setup({ server: [ellie] });
+    await act(async () => {});
+    utils.api.coachSharingFailures = [
+      { kind: "api", code: "not_found", status: 404, message: "gone" },
+    ];
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-photos"));
+    await act(async () => {
+      fireEvent.press(utils.getByTestId("coach-tab-sharing-save"));
+    });
+    expect(utils.getByText("Ellie isn't coaching you any more.")).toBeTruthy();
+    expect(checked(utils, "photos")).toBe(true);
+    expect(utils.getByTestId("coach-tab-sharing-save")).toBeTruthy();
+  });
+
+  it("offline: says saving needs a connection and Save does nothing", async () => {
+    const utils = setup({ server: [ellie], cached: [ellie], online: false });
+    await act(async () => {});
+    expect(utils.getByTestId("coach-tab-sharing-offline")).toBeTruthy();
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-photos"));
+    await act(async () => {
+      fireEvent.press(utils.getByTestId("coach-tab-sharing-save"));
+    });
+    expect(utils.api.coachSharingCalls).toEqual([]);
+  });
+
+  it("saveErrorCopy: offline, gone, anything else", () => {
+    expect(
+      saveErrorCopy({ kind: "api", code: "network", message: "x" }, "Ellie"),
+    ).toBe("You're offline. Saving needs a connection.");
+    expect(
+      saveErrorCopy({ kind: "api", code: "timeout", message: "x" }, "Ellie"),
+    ).toBe("You're offline. Saving needs a connection.");
+    expect(
+      saveErrorCopy(
+        { kind: "api", code: "server", status: 500, message: "x" },
+        "Ellie",
+      ),
+    ).toBe("Couldn't save. Please try again.");
   });
 });

@@ -6,6 +6,12 @@ import {
 } from "@persistence/api-utils/auth/supabaseAuth";
 import { HabitService } from "../../repositories/habitService";
 import { assertTrainerCanActForClient } from "../../relationships/assertTrainerCanActForClient";
+import { getDb } from "@persistence/db/client";
+import {
+  notSharedBody,
+  sharingForTrainerClients,
+  unsharedHabitGoalIds,
+} from "../../relationships/sharingAreas";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
 import { parseWindowDays } from "../../habits/listHabitCompletionsHandler";
 
@@ -36,6 +42,14 @@ export const trainersMeListClientHabitCompletionsHandler = new Elysia()
         ctx.set.status = verdict.status;
         return verdict.body;
       }
+      // PER-212: Habits and steps not shared → "Not shared".
+      const sharing = (
+        await sharingForTrainerClients(getDb(), trainerId, [clientId])
+      ).get(clientId);
+      if (!sharing?.habits) {
+        ctx.set.status = 403;
+        return notSharedBody("habits");
+      }
 
       await auditClientDataRead({
         trainerId,
@@ -49,7 +63,11 @@ export const trainersMeListClientHabitCompletionsHandler = new Elysia()
         goalId,
         windowDays: parseWindowDays(window),
       });
-      return { data: completions };
+      // A habit that also reads workouts or food needs that area too.
+      const hidden = await unsharedHabitGoalIds(getDb(), clientId, sharing);
+      return {
+        data: completions.filter((c) => !c.goalId || !hidden.has(c.goalId)),
+      };
     },
     {
       params: t.Object({ clientId: t.String({ minLength: 1 }) }),

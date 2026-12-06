@@ -1186,6 +1186,10 @@ export const dataSharingConsents = pgTable(
     consentVersion: text("consent_version").notNull(),
     // 'invite_accept' | 'invite_code_redeem' | 'leave_coach' | 'coach_removed'
     source: text("source").notNull(),
+    // PER-212: the per-area choice this event recorded ({workouts, food,
+    // body, habits, photos, sleep}); null on rows from before areas existed
+    // and on withdrawals. Migration: 20261205160000_coach_data_sharing_areas.sql.
+    areas: jsonb("areas").$type<Record<string, boolean>>(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -4253,3 +4257,5 @@ export * from "./chatSchema";
 export * from "./aiSummaryCacheSchema";
 // PER-157: Mealprint result cache (reuse a recent result when nothing changed).
 export * from "./mealprintCacheSchema";
+// PER-212: what each athlete lets each coach see, per area (canvas C11j).
+export * from "./coachDataSharingAreasSchema";

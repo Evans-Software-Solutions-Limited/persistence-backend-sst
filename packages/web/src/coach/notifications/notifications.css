@@ -9,26 +9,65 @@
   gap: 10px;
   flex-wrap: wrap;
 }
-/* Queue | Calendar, matching the calendar page's .cal-tabs (PER-144). */
-.persistence-coach .nt-tabs {
-  display: flex;
-  gap: 4px;
-  margin-top: 4px;
+/* K1a Today header (PER-200): the date over an 800 32px title. */
+.persistence-coach .nt-date {
+  font: 500 13.5px var(--font);
 }
-.persistence-coach .nt-tabs [role="tab"] {
-  height: 40px;
-  padding: 0 14px;
-  display: inline-flex;
-  align-items: center;
-  font: 800 20px var(--font);
-  color: var(--muted);
-  border-bottom: 2px solid transparent;
+.persistence-coach .nt-title {
+  margin: 2px 0 0;
+  font: 800 32px/38px var(--font);
+  letter-spacing: -1px;
+}
+/* K1a strip: 28px numbers on Today (the shared strip is 20px). */
+.persistence-coach .nt-strip b {
+  font-size: 28px;
+  line-height: 32px;
+}
+/* K1a "Calendar" link in the Schedule today heading. */
+.persistence-coach .nt-link {
+  font: 600 12.5px var(--font);
+  color: var(--violet);
   text-decoration: none;
 }
-.persistence-coach .nt-tabs [role="tab"][aria-selected="true"] {
-  font-size: 28px;
-  color: var(--ink);
-  border-bottom-color: var(--violet);
+.persistence-coach .nt-link:hover {
+  text-decoration: underline;
+}
+/* K1a queue row end: the time, or the action on the first row and on a
+   hovered or focused row. Both share one grid cell, so the row never
+   reflows, and the action stays focusable (focus reveals it). */
+.persistence-coach .nt-qend {
+  display: grid;
+  flex: none;
+  align-items: center;
+  justify-items: end;
+}
+.persistence-coach .nt-qend > * {
+  grid-area: 1 / 1;
+}
+.persistence-coach .nt-qact {
+  opacity: 0;
+  pointer-events: none;
+}
+.persistence-coach .nt-qrow:first-child .nt-qact,
+.persistence-coach .nt-qrow:hover .nt-qact,
+.persistence-coach .nt-qrow:focus-within .nt-qact {
+  opacity: 1;
+  pointer-events: auto;
+}
+.persistence-coach .nt-qrow:first-child .nt-time,
+.persistence-coach .nt-qrow:hover .nt-time,
+.persistence-coach .nt-qrow:focus-within .nt-time {
+  visibility: hidden;
+}
+/* No hover on touch screens: every row shows its action. */
+@media (hover: none) {
+  .persistence-coach .nt-qact {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .persistence-coach .nt-qrow .nt-time {
+    visibility: hidden;
+  }
 }
 .persistence-coach .nt-grid {
   display: grid;

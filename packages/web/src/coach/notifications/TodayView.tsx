@@ -10,9 +10,10 @@ import type {
 } from "./lib";
 
 /**
- * C2a · Today (web), K · Balanced pass: the strip, one queue of what needs the
- * coach with filter chips and one action per row, today's schedule and,
- * under it, This week (K1a, PER-223).
+ * C2a · Today (web), K1a · Balanced pass (PER-200): a "Today" title, the
+ * strip, one queue of what needs the coach with filter chips (the action on
+ * the first or hovered row), today's schedule with a Calendar link and,
+ * under it, This week (PER-223).
  */
 
 export interface TodayRow extends TodayRowView {
@@ -82,20 +83,13 @@ export function TodayView(p: TodayViewProps) {
   const offline = p.offlineAsOf !== null;
   return (
     <>
+      {/* K1a: the date over a "Today" title. The Calendar link sits in the
+          Schedule today heading; the calendar page keeps its Queue |
+          Calendar tabs (C4a). */}
       <header className="nt-head">
         <div style={{ flex: 1 }}>
-          <span className="sub">{p.dateLabel}</span>
-          <h1 className="sr-only">Today</h1>
-          {/* Queue | Calendar (canvas C2a / C4a); the calendar page (PER-144)
-              shows the same pair with Calendar selected. */}
-          <div className="nt-tabs" role="tablist" aria-label="Today">
-            <span role="tab" aria-selected="true">
-              Queue
-            </span>
-            <Link role="tab" aria-selected="false" to="/coach/today/calendar">
-              Calendar
-            </Link>
-          </div>
+          <span className="sub nt-date">{p.dateLabel}</span>
+          <h1 className="nt-title">Today</h1>
         </div>
         <Link to="/coach/clients/new" className="btn v sm">
           <IconPlus size={16} />
@@ -106,7 +100,7 @@ export function TodayView(p: TodayViewProps) {
       {p.error && <Notice tone="error">{p.error}</Notice>}
 
       <div
-        className="strip"
+        className="strip nt-strip"
         style={{
           gridTemplateColumns: `repeat(${p.cells.length}, minmax(0, 1fr))`,
         }}
@@ -166,13 +160,20 @@ export function TodayView(p: TodayViewProps) {
                     </span>
                     {r.facts && <span className="nt-facts">{r.facts}</span>}
                   </span>
-                  <span className="mono nt-time">{r.time}</span>
-                  <RowAction
-                    row={r}
-                    disabled={p.busyId === r.eventId}
-                    onFollow={p.onFollow}
-                    onDone={p.onDone}
-                  />
+                  {/* K1a: the time on the right; the action shows on the
+                      first row and on a hovered or focused row (CSS), and
+                      stays in the DOM for keyboard and screen readers. */}
+                  <span className="nt-qend">
+                    <span className="mono nt-time">{r.time}</span>
+                    <span className="nt-qact">
+                      <RowAction
+                        row={r}
+                        disabled={p.busyId === r.eventId}
+                        onFollow={p.onFollow}
+                        onDone={p.onDone}
+                      />
+                    </span>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -186,6 +187,9 @@ export function TodayView(p: TodayViewProps) {
               <h2 id="schedule-h" className="st">
                 Schedule today
               </h2>
+              <Link to="/coach/today/calendar" className="nt-link">
+                Calendar
+              </Link>
             </div>
             {p.schedule.length === 0 ? (
               <p className="sub" style={{ margin: 0 }}>

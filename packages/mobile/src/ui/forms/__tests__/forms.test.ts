@@ -12,7 +12,12 @@ import {
   quickLogAccepts,
   quickLogResolver,
 } from "../fuelForms";
-import { inviteCodeResolver, inviteConsentResolver } from "../inviteForms";
+import { NOTHING_SHARED } from "@/domain/models/sharingAreas";
+import {
+  coachSharingResolver,
+  inviteCodeResolver,
+  inviteConsentResolver,
+} from "../inviteForms";
 import {
   amountAccepts,
   amountResolver,
@@ -56,11 +61,35 @@ describe("invite (C11j)", () => {
     );
     expect(
       messageAt(
-        await errorsOf(inviteConsentResolver, { agreed: false }),
+        await errorsOf(inviteConsentResolver, {
+          agreed: false,
+          areas: { ...NOTHING_SHARED },
+        }),
         "agreed",
       ),
     ).toBe("Please confirm you agree to share your data.");
-    expect(await errorsOf(inviteConsentResolver, { agreed: true })).toEqual({});
+    expect(
+      await errorsOf(inviteConsentResolver, {
+        agreed: true,
+        areas: { ...NOTHING_SHARED },
+      }),
+    ).toEqual({});
+  });
+
+  it("sharing areas: every one of the six must be a yes or no (PER-212)", async () => {
+    const all = { ...NOTHING_SHARED, workouts: true };
+    expect(await errorsOf(coachSharingResolver, { areas: all })).toEqual({});
+    expect(
+      await errorsOf(inviteConsentResolver, { agreed: true, areas: all }),
+    ).toEqual({});
+    const { sleep: _omit, ...partial } = all;
+    expect(
+      Object.keys(
+        await errorsOf(coachSharingResolver, {
+          areas: partial as typeof all,
+        }),
+      ),
+    ).not.toHaveLength(0);
   });
 });
 

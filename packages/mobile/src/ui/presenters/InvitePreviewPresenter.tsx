@@ -4,31 +4,25 @@ import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import { IconCheck, IconChevronL } from "@/ui/components/icons";
+import { IconChevronL } from "@/ui/components/icons";
+import type { SharingArea, SharingAreas } from "@/domain/models/sharingAreas";
 import { CoachAvatar, WarnNote } from "./coaching/coachingKit";
+import { CheckBox, SharingAreaRows } from "./coaching/SharingAreaRows";
 
 /**
  * <InvitePreviewPresenter> — canvas C11j (C7g consent + what's ready),
  * signed off 18 Nov. Shown after a code is entered and previewed
  * (`GET /invites/:code/preview`), before anything is shared.
  *
- * Consent (Brad, 23 Nov): the "<coach> can see" rows are a fixed,
- * read-only list — the backend records one consent, not per-area choices —
- * and a never-pre-ticked "I agree" tick gates "Accept and start"
- * (28-coach-data-sharing-consent, UK GDPR Art 9(2)(a)).
+ * Consent (PER-212, Brad 5 Dec): the "<coach> can see" rows are tickable,
+ * one per area (C11j plus C7g's "Habits and steps"), none ticked to start.
+ * The explicit "I agree" tick stays alongside them, never pre-ticked, and
+ * gates "Accept and start" (28-coach-data-sharing-consent, UK GDPR
+ * Art 9(2)(a); brief rule 3).
  *
- * Pure: the container owns the preview, the tick, connectivity and the
+ * Pure: the container owns the preview, the ticks, connectivity and the
  * accept call.
  */
-
-/** What a coach sees once accepted, in canvas C11j order. */
-export const COACH_CAN_SEE: readonly { label: string; shared: boolean }[] = [
-  { label: "Workouts and records", shared: true },
-  { label: "Food and calories", shared: true },
-  { label: "Weight and body", shared: true },
-  { label: "Progress photos", shared: true },
-  { label: "Sleep and heart data", shared: false },
-];
 
 export type InvitePreviewPresenterProps = {
   coachName: string;
@@ -38,6 +32,9 @@ export type InvitePreviewPresenterProps = {
   /** "Lean bulk programme · 2 forms · …"; empty hides the section. */
   readyLine: string;
   agreed: boolean;
+  /** PER-212: the area rows' ticks. */
+  areas: SharingAreas;
+  onToggleArea(area: SharingArea): void;
   isSubmitting: boolean;
   isOffline: boolean;
   /** The code ran out while this screen was open. */
@@ -140,32 +137,12 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
         )}
 
         <SectionHead>{`${p.coachFirstName} can see`}</SectionHead>
-        {COACH_CAN_SEE.map((row) => (
-          <View
-            key={row.label}
-            flexDirection="row"
-            alignItems="center"
-            gap={12}
-            paddingVertical={8}
-            borderBottomWidth={1}
-            borderBottomColor="$border"
-            accessible
-            accessibilityLabel={`${row.label}: ${row.shared ? "shared" : "not shared"}`}
-            testID={`invite-preview-share-${row.shared ? "on" : "off"}`}
-          >
-            <Text
-              flex={1}
-              fontFamily="$body"
-              fontWeight="500"
-              fontSize={14}
-              lineHeight={20}
-              color="$text"
-            >
-              {row.label}
-            </Text>
-            <CheckBox checked={row.shared} />
-          </View>
-        ))}
+        <SharingAreaRows
+          areas={p.areas}
+          onToggle={p.onToggleArea}
+          disabled={p.isSubmitting}
+          testIDPrefix="invite-preview"
+        />
 
         <Pressable
           onPress={p.onToggleAgree}
@@ -285,24 +262,6 @@ function SectionHead(p: { children: string }) {
       >
         {p.children}
       </Text>
-    </View>
-  );
-}
-
-/** Canvas `.box`: violet when ticked, an outline when not. */
-function CheckBox(p: { checked: boolean }) {
-  return (
-    <View
-      width={24}
-      height={24}
-      borderRadius={7}
-      alignItems="center"
-      justifyContent="center"
-      backgroundColor={p.checked ? "$accentTrainer" : "transparent"}
-      borderWidth={p.checked ? 0 : 1.5}
-      borderColor="$text4"
-    >
-      {p.checked ? <IconCheck size={14} color="#1E1B4B" /> : null}
     </View>
   );
 }

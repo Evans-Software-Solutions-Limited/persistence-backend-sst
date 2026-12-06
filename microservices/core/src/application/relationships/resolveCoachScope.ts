@@ -10,6 +10,7 @@ import {
   settingsDto,
   type CoachClientSettingsDTO,
 } from "../coaching/clientSettings";
+import { sharingForRelationship, type SharingAreas } from "./sharingAreas";
 
 /**
  * The several-coaches scoping helper (PER-108, design A D2 / PER-101).
@@ -31,6 +32,11 @@ export interface CoachScope {
   /** When the relationship last became active (design B's start date). */
   activatedAt: string | null;
   settings: CoachClientSettingsDTO;
+  /**
+   * PER-212: what the client lets THIS coach see, per area. A read of an
+   * area that is off answers "Not shared" (`notSharedBody`).
+   */
+  sharing: SharingAreas;
 }
 
 export type CoachScopeResult =
@@ -72,10 +78,10 @@ export async function resolveCoachScope(
     };
   }
 
-  const settingsRow = await new CoachClientSettingsRepository().find(
-    trainerId,
-    rel.id,
-  );
+  const [settingsRow, sharing] = await Promise.all([
+    new CoachClientSettingsRepository().find(trainerId, rel.id),
+    sharingForRelationship(getDb(), rel.id),
+  ]);
 
   return {
     allowed: true,
@@ -85,6 +91,7 @@ export async function resolveCoachScope(
       relationshipId: rel.id,
       activatedAt: rel.activatedAt ? rel.activatedAt.toISOString() : null,
       settings: settingsDto(settingsRow, rel.id, clientId),
+      sharing,
     },
   };
 }
