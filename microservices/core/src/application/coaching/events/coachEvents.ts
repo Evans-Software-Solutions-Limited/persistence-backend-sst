@@ -4,7 +4,6 @@ import {
   coachEvents,
   coachNotificationSettings,
   profiles,
-  ptClientRelationships,
   type CoachEvent,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
@@ -13,7 +12,10 @@ import { NotificationDispatcher } from "../../notifications/push/notificationDis
 import { hhmm } from "../forms/scheduleRepository";
 import { isQuietAt, safeTimeZone } from "../scheduler/zonedTime";
 import { EMAIL_PENDING, deliverCoachEmails } from "./coachEmail";
-import { sharingForRelationship } from "../../relationships/sharingAreas";
+import {
+  lockRelationshipShared,
+  sharingForRelationship,
+} from "../../relationships/sharingAreas";
 import {
   EVENT_AREAS,
   COACH_PUSH_DEEP_LINK,
@@ -197,19 +199,34 @@ export async function recordCoachEvent(
     throw new Error(`unknown coach event kind: ${input.kind}`);
   }
   // PER-212: nothing about an area the client doesn't share with this coach.
+  // The row lock, the sharing read and the insert share one short
+  // transaction (a savepoint when `db` already is one), so the `FOR SHARE`
+  // lock is held until the event is written: a sharing save in flight (its
+  // `FOR UPDATE` on this row) either commits first, and this reads the new
+  // choice, or waits, and its withdrawal then sees this event (Inspector
+  // Brad #636). No network call happens inside; delivery is the caller's,
+  // after this returns.
   const area = EVENT_AREAS[input.kind];
-  if (area && input.relationshipId) {
-    // Waits behind a sharing save in flight (its `FOR UPDATE` on this row),
-    // so this reads the new choice, or the save's withdrawal sees this event
-    // (Inspector Brad #636).
-    await db
-      .select({ id: ptClientRelationships.id })
-      .from(ptClientRelationships)
-      .where(eq(ptClientRelationships.id, input.relationshipId))
-      .for("share");
-    const sharing = await sharingForRelationship(db, input.relationshipId);
+  const relationshipId = input.relationshipId;
+  if (!area || !relationshipId) return writeCoachEvent(db, input, now);
+  // Both the database and a transaction can open one (a savepoint in a
+  // transaction); `DbOrTx` leaves the method off its type only.
+  return (db as WithTransaction).transaction(async (tx) => {
+    await lockRelationshipShared(tx, relationshipId);
+    const sharing = await sharingForRelationship(tx, relationshipId);
     if (!sharing[area]) return null;
-  }
+    return writeCoachEvent(tx, input, now);
+  });
+}
+
+type WithTransaction = DbOrTx & Pick<ReturnType<typeof getDb>, "transaction">;
+
+/** `recordCoachEvent` after the sharing check: prefs, then the insert. */
+async function writeCoachEvent(
+  db: DbOrTx,
+  input: CoachEventInput,
+  now: Date,
+): Promise<string | null> {
   const prefs = await loadCoachPrefs(db, input.trainerId);
   const alertMode = await alertModeFor(
     db,

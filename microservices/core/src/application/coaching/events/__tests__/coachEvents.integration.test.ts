@@ -4,6 +4,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import {
   PgDialect,
+  PgInsertBuilder,
   PgSelectBase,
   getTableConfig,
   type PgTable,
@@ -258,6 +259,10 @@ const COACHED_SINCE = new Date("2020-01-01T00:00:00Z");
 let pg: PGlite;
 let db: ReturnType<typeof drizzle<typeof schema>>;
 const realDb = () => db as unknown as DbOrTx;
+// eslint-disable-next-line @typescript-eslint/unbound-method
+const forOriginal = PgSelectBase.prototype.for;
+// eslint-disable-next-line @typescript-eslint/unbound-method
+const valuesOriginal = PgInsertBuilder.prototype.values;
 const dispatcher = () => new NotificationDispatcher();
 const ctx = (now: Date) => ({ now, dispatcher: dispatcher() });
 
@@ -3661,10 +3666,38 @@ describe("PER-212: events follow what the client shares with each coach", () => 
     );
   });
 
-  it("an area event locks the relationship row FOR SHARE before reading the areas, so it waits behind a sharing save", async () => {
-    // PGlite has one connection, so the wait itself can't be shown here; the
-    // lock is asserted on the query instead.
-    const forLock = vi.spyOn(PgSelectBase.prototype, "for");
+  it("an area event takes the FOR SHARE row lock, reads the areas and inserts inside one transaction", async () => {
+    // PGlite has one connection, so the wait itself can't be shown here. The
+    // structure is asserted instead: the lock is taken inside the
+    // transaction and held (the transaction is still open) until the insert.
+    const steps: string[] = [];
+    let open = false;
+    const transaction = db.transaction.bind(db);
+    const txSpy = vi.spyOn(db, "transaction").mockImplementation((async (
+      fn: (tx: unknown) => unknown,
+    ) =>
+      transaction(async (tx) => {
+        open = true;
+        steps.push("begin");
+        try {
+          return await fn(tx);
+        } finally {
+          open = false;
+          steps.push("commit");
+        }
+      })) as unknown as typeof db.transaction);
+    const forSpy = vi
+      .spyOn(PgSelectBase.prototype, "for")
+      .mockImplementation(function (this: unknown, ...args: unknown[]) {
+        steps.push(`for:${String(args[0])}:${open ? "in" : "out"}`);
+        return forOriginal.apply(this, args as never);
+      } as never);
+    const valuesSpy = vi
+      .spyOn(PgInsertBuilder.prototype, "values")
+      .mockImplementation(function (this: unknown, ...args: unknown[]) {
+        steps.push(`insert:${open ? "in" : "out"}`);
+        return valuesOriginal.apply(this, args as never);
+      } as never);
     const relC = await relationshipId(COACH_A, ATHLETE_C);
     try {
       await recordCoachEvent(realDb(), {
@@ -3675,9 +3708,24 @@ describe("PER-212: events follow what the client shares with each coach", () => 
         payload: {},
         dedupeKey: "lock:record",
       });
-      expect(forLock).toHaveBeenCalledWith("share");
-      forLock.mockClear();
-      // An event that reads no area takes no lock.
+      expect(steps).toEqual(["begin", "for:share:in", "insert:in", "commit"]);
+      expect(await eventsOf(COACH_A)).toHaveLength(1);
+
+      // Not shared: the transaction ends with no insert.
+      await shareWith(COACH_A, ATHLETE_C, { workouts: false });
+      steps.length = 0;
+      await recordCoachEvent(realDb(), {
+        trainerId: COACH_A,
+        clientId: ATHLETE_C,
+        relationshipId: relC,
+        kind: "record_hit",
+        payload: {},
+        dedupeKey: "lock:record:2",
+      });
+      expect(steps).toEqual(["begin", "for:share:in", "commit"]);
+
+      // An event that reads no area takes no lock and no transaction.
+      steps.length = 0;
       await recordCoachEvent(realDb(), {
         trainerId: COACH_A,
         clientId: ATHLETE_C,
@@ -3686,9 +3734,11 @@ describe("PER-212: events follow what the client shares with each coach", () => 
         payload: { formTitle: "Weekly check-in" },
         dedupeKey: "lock:form",
       });
-      expect(forLock).not.toHaveBeenCalledWith("share");
+      expect(steps).toEqual(["insert:out"]);
     } finally {
-      forLock.mockRestore();
+      txSpy.mockRestore();
+      forSpy.mockRestore();
+      valuesSpy.mockRestore();
     }
   });
 });

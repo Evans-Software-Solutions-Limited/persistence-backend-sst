@@ -15,7 +15,10 @@ import {
 import type { WeekOfProgramme } from "../../programs/scheduling";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
 import { resolveCoachScope } from "../../relationships/resolveCoachScope";
-import { sharingForRelationship } from "../../relationships/sharingAreas";
+import {
+  lockRelationshipShared,
+  sharingForRelationship,
+} from "../../relationships/sharingAreas";
 import { AiUsageLogRepository } from "../../repositories/aiUsageLogRepository";
 import {
   AI_COACH_SUMMARY_DAILY_LIMIT,
@@ -325,6 +328,11 @@ export async function readWeeklySummary(input: {
   // save deleted any lease it could see (none, then), so check again now the
   // lease is ours: a save after this point deletes our lease instead, and the
   // insert drops the result. Nothing was spent yet, so no AI call is made.
+  // The row lock first: a save that already deleted the leases but hasn't
+  // committed holds `FOR UPDATE` on this row, so this waits for it and then
+  // reads its choice. Autocommit is enough: our lease is already committed,
+  // so any later save deletes it (Inspector Brad #636).
+  await lockRelationshipShared(getDb(), scope.relationshipId);
   const nowSharing = await sharingForRelationship(
     getDb(),
     scope.relationshipId,

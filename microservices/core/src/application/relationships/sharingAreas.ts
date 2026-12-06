@@ -309,3 +309,20 @@ export function sharesArea(relationshipId: AnyColumn, area: SharingArea): SQL {
   // saying on shares them.
   return legacy ? notExists(rows) : exists(rows);
 }
+
+/**
+ * Lock the relationship row `FOR SHARE`, so this waits behind a sharing save
+ * in flight (its `FOR UPDATE` on the same row) and then reads its choice
+ * (Inspector Brad #636). Held until the surrounding transaction ends; on its
+ * own it only orders this read after the save.
+ */
+export async function lockRelationshipShared(
+  db: DbOrTx,
+  relationshipId: string,
+): Promise<void> {
+  await db
+    .select({ id: ptClientRelationships.id })
+    .from(ptClientRelationships)
+    .where(eq(ptClientRelationships.id, relationshipId))
+    .for("share");
+}

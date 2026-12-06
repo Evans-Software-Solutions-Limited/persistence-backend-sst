@@ -41,9 +41,11 @@ const SCOPE = vi.hoisted(() => ({
 const sharingNowMock = vi.hoisted(() =>
   vi.fn(async (..._args: unknown[]) => ({ ...SCOPE.sharing })),
 );
+const lockMock = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => {}));
 vi.mock("../../../relationships/sharingAreas", async (original) => ({
   ...(await original<object>()),
   sharingForRelationship: sharingNowMock,
+  lockRelationshipShared: lockMock,
 }));
 const gateMock = vi.hoisted(() =>
   vi.fn(async () => ({ allowed: true, scope: SCOPE }) as any),
@@ -442,6 +444,14 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
           summary: null,
         });
         expect(sharingNowMock.mock.calls[0]?.[1]).toBe("rel-1");
+        // The row lock is taken before the re-read, after the claim.
+        expect(lockMock.mock.calls[0]?.[1]).toBe("rel-1");
+        expect(lockMock.mock.invocationCallOrder[0]).toBeLessThan(
+          sharingNowMock.mock.invocationCallOrder[0]!,
+        );
+        expect(claimMock.mock.invocationCallOrder[0]).toBeLessThan(
+          lockMock.mock.invocationCallOrder[0]!,
+        );
         expect(generateSummaryMock).not.toHaveBeenCalled();
         expect(insertGeneratedMock).not.toHaveBeenCalled();
         expect(releaseMock).toHaveBeenCalledWith(

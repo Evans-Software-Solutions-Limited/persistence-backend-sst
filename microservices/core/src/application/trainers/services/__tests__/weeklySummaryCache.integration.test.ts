@@ -2,7 +2,12 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import {
+  PgDialect,
+  PgSelectBase,
+  getTableConfig,
+  type PgTable,
+} from "drizzle-orm/pg-core";
 import { is, SQL } from "drizzle-orm";
 import {
   afterAll,
@@ -878,8 +883,12 @@ describe("the lease", () => {
         );
         return claim.apply(this, args);
       });
+    const forLock = vi.spyOn(PgSelectBase.prototype, "for");
     const res = await readSummary(COACH_A);
     spy.mockRestore();
+    // The re-read waited behind the save's row lock.
+    expect(forLock).toHaveBeenCalledWith("share");
+    forLock.mockRestore();
     expect(res.json.data).toMatchObject({ state: "generating", summary: null });
     expect(sdk.create).not.toHaveBeenCalled();
     expect(await count("client_ai_summaries")).toBe(0);
