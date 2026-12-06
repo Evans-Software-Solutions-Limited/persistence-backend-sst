@@ -76,6 +76,15 @@ Brad wants the per-area wording live before Sleep is released, use the
 
 ## Also check at the same release
 
+- **Earlier Sleep ticks are cleared.** The release resets every Sleep tick
+  stored under the old copy (DPIA addendum, section 7, step 2), so the "Every
+  area starts switched off" and "only with your explicit consent" lines above
+  are true for every athlete on release day. Optional sentence, if Brad wants
+  to tell athletes _[confirm]_ Brad:
+
+  > If you ticked Sleep and heart data before this update, we have switched
+  > it off. Tick it again on your Coach tab if you want your coach to see it.
+
 - **"Health & body metrics"** in "What we collect" already covers data read
   from Apple Health or Health Connect with consent. No change is needed unless
   a server sync of Health app sleep or heart data is added (see the DPIA

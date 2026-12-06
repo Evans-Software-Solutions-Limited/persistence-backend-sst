@@ -2,8 +2,10 @@
 
 **Status: DRAFT. Needs Brad's sign-off. Not legal advice. Not wired into the
 app.** The app hides the Sleep row (`SLEEP_AREA_ENABLED = false`) and the
-server stores Sleep as off (`COACH_SLEEP_SHARING_ENABLED` unset) until this is
-signed off.
+server reads Sleep as not shared, and stores new choices as off
+(`COACH_SLEEP_SHARING_ENABLED` unset), until this is signed off. Rows ticked
+under the PR A copy still hold Sleep as on and must be reset before release
+(see "Consent version" below).
 **Date:** 6 Dec 2026 · **Proposed consent version:** `v2-2026-12`
 
 ## Where the athlete sees it
@@ -69,12 +71,29 @@ and steps (see the DPIA addendum, section 8).
   app (`packages/mobile/src/domain/models/consent.ts`) together, at release.
   The bump rule in `../LEGAL_GUIDANCE.md` § 2 Decision 3 is: "you add a new
   data category a coach can see".
+- **Sleep ticked under the PR A copy is not valid consent for this release.**
+  PR A (#636) showed a live Sleep row from 5 Dec 2026 until PR B (#644) hid
+  it. Athletes who ticked it then agreed under the `v1-2026-07` copy, which
+  still said sleep and heart rate are "never shared". Their stored choice
+  (`coach_data_sharing_areas.sleep = true`) therefore does not meet the Art.
+  9(2)(a) test for this processing: it was not informed by the v2 copy, and
+  no `v2-2026-12` consent row exists for it. The release flag only changes
+  how Sleep is **read** while it is off. It does not change what is stored,
+  so flipping the flag alone would turn those stored ticks into live sharing.
+  The DPIA addendum's release checklist (section 7, step 2) therefore requires
+  a one-time data step that clears every stored Sleep tick **before** the flag
+  is turned on.
 - **Who is asked again** _[confirm]_: proposed **nobody is asked again for the
-  areas they already have**. Sleep is off for every existing relationship
-  (backfill, legacy and every invite while the flag is off). It turns on only
-  through a new tick on the Coach tab, which writes a new consent row with
-  `v2-2026-12` and the areas. Existing rows keep `v1-2026-07` for the areas
-  they cover.
+  areas they already have**, on these conditions:
+  - Only after the reset step above has run is Sleep off on every
+    relationship: backfill, legacy, every invite while the flag is off, and
+    every row ticked under the PR A copy.
+  - From then on, Sleep turns on only through a new tick under the v2 copy,
+    on the invite or the Coach tab. Each such tick writes a new consent row
+    with `v2-2026-12` and the areas.
+  - Existing consent rows keep `v1-2026-07` for the other areas they cover.
+  - Athletes whose Sleep tick was cleared are not told it was on. Telling
+    them, for example in the release notes, is optional _[confirm]_ Brad.
 
 ## Not changed by this draft
 
