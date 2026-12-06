@@ -27,6 +27,9 @@ describe("sectionsApi", () => {
     expect(await sectionsApi.bodyTrend(id)).toEqual({
       path: `/clients/${enc}/body-trend?window=30d`,
     });
+    expect(await sectionsApi.expectedWeek(id)).toEqual({
+      path: `/trainers/me/clients/${enc}/expected-week`,
+    });
   });
 
   it("keys live under coach, per client", () => {
@@ -36,5 +39,10 @@ describe("sectionsApi", () => {
       "a",
     ]);
     expect(sectionKeys.bodyTrend("a")[0]).toBe("coach");
+    expect(sectionKeys.expectedWeek("a")).toEqual([
+      "coach",
+      "expected-week",
+      "a",
+    ]);
   });
 });
