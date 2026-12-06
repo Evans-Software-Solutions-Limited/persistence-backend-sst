@@ -8,7 +8,8 @@ import { IconPlus } from "@/ui/components/icons";
 /**
  * PER-129 K shell — the coach Library tab (canvas C10g header). "Library"
  * label, the segment's name as the title, the segment tabs, then the body.
- * The new-form button sits beside the title on Forms only.
+ * The + beside the title is New form on Forms and New workout on Workouts
+ * (PER-215, canvas C5c's header +).
  */
 
 export const LIBRARY_SEGMENTS = [
@@ -38,6 +39,7 @@ export type CoachLibraryPresenterProps = {
   segment: LibrarySegment;
   onSegment: (segment: LibrarySegment) => void;
   onNewForm: () => void;
+  onNewWorkout: () => void;
   children: ReactNode;
 };
 
@@ -64,25 +66,17 @@ export function CoachLibraryPresenter(p: CoachLibraryPresenterProps) {
             {LIBRARY_SEGMENT_LABELS[p.segment]}
           </Text>
           {p.segment === "forms" ? (
-            <Pressable
+            <NewButton
+              label="New form"
               onPress={p.onNewForm}
-              accessibilityRole="button"
-              accessibilityLabel="New form"
               testID="coach-library-new-form"
-            >
-              <View
-                width={44}
-                height={44}
-                borderRadius={9999}
-                alignItems="center"
-                justifyContent="center"
-                backgroundColor="rgba(167,139,250,0.14)"
-                borderWidth={1}
-                borderColor="rgba(167,139,250,0.4)"
-              >
-                <IconPlus size={20} color="#C4B5FD" />
-              </View>
-            </Pressable>
+            />
+          ) : p.segment === "workouts" ? (
+            <NewButton
+              label="New workout"
+              onPress={p.onNewWorkout}
+              testID="coach-library-new-workout"
+            />
           ) : null}
         </View>
         <ScrollView
@@ -132,5 +126,30 @@ export function CoachLibraryPresenter(p: CoachLibraryPresenterProps) {
       </View>
       <View flex={1}>{p.children}</View>
     </View>
+  );
+}
+
+/** Canvas `.ibtn` in violet: the 44pt round + beside the title. */
+function NewButton(p: { label: string; onPress: () => void; testID: string }) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={p.label}
+      testID={p.testID}
+    >
+      <View
+        width={44}
+        height={44}
+        borderRadius={9999}
+        alignItems="center"
+        justifyContent="center"
+        backgroundColor="rgba(167,139,250,0.14)"
+        borderWidth={1}
+        borderColor="rgba(167,139,250,0.4)"
+      >
+        <IconPlus size={20} color="#C4B5FD" />
+      </View>
+    </Pressable>
   );
 }
