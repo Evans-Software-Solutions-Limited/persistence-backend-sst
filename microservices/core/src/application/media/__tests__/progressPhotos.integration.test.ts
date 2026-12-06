@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
-import { eq, is, SQL } from "drizzle-orm";
+import { and, eq, is, SQL } from "drizzle-orm";
 import {
   afterAll,
   afterEach,
@@ -103,6 +103,7 @@ const dialect = new PgDialect();
 const BASE_TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   // PER-123: offboarding also cancels this relationship's future bookings.
   schema.coachSessions,
   schema.coachSessionAttendees,
@@ -1121,7 +1122,9 @@ describe("the one-time photo-sharing consent", () => {
       "Share your progress photos with your coaches. Only your current coaches can see them, and they lose access when coaching ends.",
     );
     // Grants written while the wording was a placeholder (photos-v0) must
-    // not force anyone to confirm again.
+    // not force anyone to confirm again. PER-212: the migration's backfill
+    // turned such a grant into the Progress photos area (tested in
+    // sharingAreas.integration); this stages its result.
     for (const trainerId of [COACH_C, COACH_E]) {
       await db.insert(schema.dataSharingConsents).values({
         trainerId,
@@ -1129,6 +1132,27 @@ describe("the one-time photo-sharing consent", () => {
         action: "grant",
         consentVersion: "photos-v0-placeholder",
         source: "photo_sharing_prompt",
+      });
+      const [rel] = await db
+        .select({ id: schema.ptClientRelationships.id })
+        .from(schema.ptClientRelationships)
+        .where(
+          and(
+            eq(schema.ptClientRelationships.trainerId, trainerId),
+            eq(schema.ptClientRelationships.clientId, ATHLETE_A),
+          ),
+        );
+      await db.insert(schema.coachDataSharingAreas).values({
+        relationshipId: rel!.id,
+        trainerId,
+        clientId: ATHLETE_A,
+        workouts: true,
+        food: true,
+        body: true,
+        habits: true,
+        photos: true,
+        sleep: false,
+        source: "backfill",
       });
     }
     const status = await http(
@@ -1158,6 +1182,99 @@ describe("the one-time photo-sharing consent", () => {
         .from(schema.dataSharingConsents)
         .where(eq(schema.dataSharingConsents.clientId, ATHLETE_B)),
     ).toEqual([]);
+  });
+});
+
+describe("PER-212: photo sharing is the Progress photos area", () => {
+  const rel = async (trainerId: string) =>
+    (
+      await db
+        .select({ id: schema.ptClientRelationships.id })
+        .from(schema.ptClientRelationships)
+        .where(
+          and(
+            eq(schema.ptClientRelationships.trainerId, trainerId),
+            eq(schema.ptClientRelationships.clientId, ATHLETE_A),
+          ),
+        )
+    )[0]!.id;
+  const areas = async (trainerId: string) =>
+    (
+      await db
+        .select()
+        .from(schema.coachDataSharingAreas)
+        .where(
+          eq(schema.coachDataSharingAreas.relationshipId, await rel(trainerId)),
+        )
+    )[0];
+  const choose = async (trainerId: string, photos: boolean, source: string) =>
+    db.insert(schema.coachDataSharingAreas).values({
+      relationshipId: await rel(trainerId),
+      trainerId,
+      clientId: ATHLETE_A,
+      workouts: true,
+      food: false,
+      body: true,
+      habits: true,
+      photos,
+      sleep: true,
+      source,
+    } as typeof schema.coachDataSharingAreas.$inferInsert);
+
+  it("the prompt turns the photos area on, keeps the other areas, and logs them", async () => {
+    await choose(COACH_C, false, "backfill");
+    await share(ATHLETE_A);
+    expect(await areas(COACH_C)).toMatchObject({
+      photos: true,
+      food: false,
+      sleep: true,
+      source: "client_update",
+    });
+    // A coach with no row (an older accept) gets the legacy set plus photos.
+    expect(await areas(COACH_E)).toMatchObject({
+      workouts: true,
+      food: true,
+      photos: true,
+      sleep: false,
+    });
+    const logs = await db.select().from(schema.dataSharingConsents);
+    expect(logs.map((l) => l.areas?.photos)).toEqual([true, true]);
+    expect((await gallery(COACH_C, ATHLETE_A)).status).toBe(200);
+  });
+
+  it("an invite where photos were left unticked is not asked again; ticked shares at once", async () => {
+    await choose(COACH_C, false, "invite");
+    await choose(COACH_E, true, "invite");
+    const status = await http(
+      "GET",
+      "/users/me/progress-photos/sharing",
+      ATHLETE_A,
+    );
+    expect(status.json.data.needsPrompt).toBe(false);
+    expect(status.json.data.coaches).toEqual([
+      { trainerId: COACH_C, name: "Ellie", sharing: false },
+      { trainerId: COACH_E, name: "Marcus", sharing: true },
+    ]);
+    expect((await gallery(COACH_C, ATHLETE_A)).status).toBe(403);
+    expect((await gallery(COACH_E, ATHLETE_A)).status).toBe(200);
+  });
+
+  it("switching photos off later closes the gallery; ending coaching forgets the choice", async () => {
+    await choose(COACH_C, true, "invite");
+    expect((await gallery(COACH_C, ATHLETE_A)).status).toBe(200);
+    await db
+      .update(schema.coachDataSharingAreas)
+      .set({ photos: false, source: "client_update" })
+      .where(eq(schema.coachDataSharingAreas.trainerId, COACH_C));
+    const off = await gallery(COACH_C, ATHLETE_A);
+    expect(off.status).toBe(403);
+    expect(off.json.code).toBe("photo_sharing_not_granted");
+    await endCoachClientRelationship({
+      trainerId: COACH_C,
+      clientId: ATHLETE_A,
+      initiatedBy: "client",
+    });
+    expect(await areas(COACH_C)).toBeUndefined();
   });
 });
 

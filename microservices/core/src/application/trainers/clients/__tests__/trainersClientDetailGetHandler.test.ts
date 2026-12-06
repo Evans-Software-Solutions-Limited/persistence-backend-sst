@@ -22,6 +22,16 @@ vi.mock("@persistence/api-utils/auth/supabaseAuth", () => ({
 }));
 
 const verdict = { value: { allowed: true } as any };
+// PER-212: what the client shares with this coach (on the resolved scope).
+const LEGACY = {
+  workouts: true,
+  food: true,
+  body: true,
+  habits: true,
+  photos: false,
+  sleep: false,
+};
+const sharing = { value: { ...LEGACY } };
 vi.mock("../../../relationships/assertTrainerCanActForClient", () => ({
   assertTrainerCanActForClient: vi.fn(async () => verdict.value),
 }));
@@ -37,7 +47,12 @@ vi.mock("../../../relationships/resolveCoachScope", async () => {
         trainerId,
         clientId,
       );
-      return v.allowed ? { allowed: true, scope: { trainerId, clientId } } : v;
+      return v.allowed
+        ? {
+            allowed: true,
+            scope: { trainerId, clientId, sharing: sharing.value },
+          }
+        : v;
     }),
   };
 });
@@ -129,6 +144,7 @@ describe("trainersClientDetailGetHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     verdict.value = { allowed: true };
+    sharing.value = { ...LEGACY };
     getClientDetail.mockResolvedValue(FULL);
     auditClientDataReadMock.mockResolvedValue(undefined);
   });
@@ -279,6 +295,21 @@ describe("trainersClientDetailGetHandler", () => {
     const res = await trainersClientDetailGetHandler.handle(get("client-1"));
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
+    expect(body.data.client.id).toBe("client-1");
+  });
+
+  it("PER-212: returns data.sharing and empties the modules of an unshared area", async () => {
+    sharing.value = { ...LEGACY, workouts: false };
+    const { trainersClientDetailGetHandler } =
+      await import("../trainersClientDetailGetHandler");
+    const res = await trainersClientDetailGetHandler.handle(get("client-1"));
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as any;
+    expect(body.data.sharing).toEqual({ ...LEGACY, workouts: false });
+    expect(body.data.adherence.overall).toBeNull();
+    expect(body.data.volume.weekKg).toBeNull();
+    expect(body.data.thisWeek.workoutsCompleted).toBe(0);
+    expect(body.data.recentSessions).toEqual([]);
     expect(body.data.client.id).toBe("client-1");
   });
 });

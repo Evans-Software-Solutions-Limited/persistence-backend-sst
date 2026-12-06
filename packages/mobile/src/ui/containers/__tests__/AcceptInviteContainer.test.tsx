@@ -287,6 +287,11 @@ describe("AcceptInviteContainer", () => {
       };
       utils.api.myCoaching = { coaches: [ELLIE], asOf: "2026-11-23T09:00:00Z" };
       await previewCode(utils, "ELLIE1");
+      // PER-212: the athlete ticks what Ellie may see; nothing starts ticked.
+      fireEvent.press(utils.getByTestId("invite-preview-area-workouts"));
+      fireEvent.press(utils.getByTestId("invite-preview-area-sleep"));
+      fireEvent.press(utils.getByTestId("invite-preview-area-food"));
+      fireEvent.press(utils.getByTestId("invite-preview-area-food"));
       fireEvent.press(utils.getByTestId("invite-preview-agree"));
       await act(async () => {
         fireEvent.press(utils.getByTestId("invite-preview-accept"));
@@ -294,7 +299,18 @@ describe("AcceptInviteContainer", () => {
 
       expect(utils.api.acceptInviteCodeCalls).toEqual(["ELLIE1"]);
       expect(utils.api.acceptInviteCodeConsentCalls).toEqual([
-        { consent: true, consentVersion: "v1-2026-07" },
+        {
+          consent: true,
+          consentVersion: "v1-2026-07",
+          areas: {
+            workouts: true,
+            food: false,
+            body: false,
+            habits: false,
+            photos: false,
+            sleep: true,
+          },
+        },
       ]);
       // The coach is cached before landing, so the Coach tab is there.
       expect(utils.storage.getCachedMyCoaches("athlete-1")?.coaches).toEqual([
@@ -587,6 +603,26 @@ describe("AcceptInviteContainer", () => {
       fireEvent.press(utils.getByTestId("invite-preview-cancel"));
       expect(mockReplace).toHaveBeenCalledWith("/(app)/(tabs)/you");
       expect(utils.api.acceptInviteCodeCalls).toEqual([]);
+    });
+
+    it("the area ticks start empty and reset with the agreement for every preview (PER-212)", async () => {
+      const utils = await renderFlow();
+      await previewCode(utils, "ELLIE1");
+      const checked = (area: string) =>
+        utils.getByTestId(`invite-preview-area-${area}`).props
+          .accessibilityState?.checked;
+      expect(checked("photos")).toBe(false);
+      fireEvent.press(utils.getByTestId("invite-preview-area-photos"));
+      fireEvent.press(utils.getByTestId("invite-preview-agree"));
+      expect(checked("photos")).toBe(true);
+      fireEvent.press(utils.getByTestId("invite-preview-not-now"));
+
+      await previewCode(utils, "MARC12");
+      expect(checked("photos")).toBe(false);
+      expect(
+        utils.getByTestId("invite-preview-agree").props.accessibilityState
+          ?.checked,
+      ).toBe(false);
     });
 
     it("opens the privacy policy", async () => {

@@ -1,4 +1,5 @@
 import type { DashboardPayload } from "@/domain/models/dashboard";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import type {
   BootstrapPayload,
   BootstrapSectionKey,
@@ -307,6 +308,7 @@ import type {
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
+import type { CoachPractice } from "@/domain/models/coachPractice";
 import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes";
 
 /**
@@ -2139,6 +2141,7 @@ export class InMemoryApiAdapter implements ApiPort {
   public acceptInviteCodeConsentCalls: {
     consent: boolean;
     consentVersion: string;
+    areas?: SharingAreas;
   }[] = [];
   /** Next success value returned by `acceptTrainerInviteCode`. */
   public nextAcceptInviteCodeResult: AcceptInviteCodeResult = {
@@ -2161,9 +2164,12 @@ export class InMemoryApiAdapter implements ApiPort {
     code: string,
     consent: boolean,
     consentVersion: string,
+    areas?: SharingAreas,
   ): Promise<Result<AcceptInviteCodeResult, AcceptInviteCodeApiError>> {
     this.acceptInviteCodeCalls.push(code);
-    this.acceptInviteCodeConsentCalls.push({ consent, consentVersion });
+    this.acceptInviteCodeConsentCalls.push(
+      areas ? { consent, consentVersion, areas } : { consent, consentVersion },
+    );
     if (this.shouldFail) {
       return fail<AcceptInviteCodeApiError>(
         this.failError as AcceptInviteCodeApiError,
@@ -5396,5 +5402,43 @@ export class InMemoryApiAdapter implements ApiPort {
       nextKept: this.swapProgrammeNextKept,
       keptDifferent: this.swapProgrammeKeptDifferent,
     });
+  }
+
+  // -- PER-212: what the athlete lets each coach see --
+
+  public coachSharingCalls: { relationshipId: string; areas: SharingAreas }[] =
+    [];
+  public coachSharingFailures: ApiError[] = [];
+  async updateCoachSharing(relationshipId: string, areas: SharingAreas) {
+    this.coachSharingCalls.push({ relationshipId, areas: { ...areas } });
+    const failure = this.coachSharingFailures.shift();
+    if (failure) return fail(failure);
+    // The server's coach list now carries the new choice.
+    this.myCoaching = {
+      ...this.myCoaching,
+      coaches: this.myCoaching.coaches.map((c) =>
+        c.relationshipId === relationshipId
+          ? { ...c, sharing: { ...areas } }
+          : c,
+      ),
+    };
+    return ok({ relationshipId, areas: { ...areas } });
+  }
+
+  // -- PER-216: coach iPhone You --
+
+  /** `getCoachPractice` answers this; null fails with `coachPracticeError`. */
+  public coachPractice: CoachPractice | null = null;
+  public coachPracticeError: ApiError = {
+    kind: "api",
+    code: "network",
+    message: "offline",
+  };
+  public coachPracticeCalls = 0;
+  async getCoachPractice(): Promise<Result<CoachPractice, ApiError>> {
+    this.coachPracticeCalls += 1;
+    return this.coachPractice
+      ? ok(JSON.parse(JSON.stringify(this.coachPractice)) as CoachPractice)
+      : fail(this.coachPracticeError);
   }
 }

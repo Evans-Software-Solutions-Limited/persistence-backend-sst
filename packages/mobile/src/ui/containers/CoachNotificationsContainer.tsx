@@ -29,10 +29,7 @@ import {
   CoachNotificationsPresenter,
   type NoteGroupVM,
 } from "@/ui/presenters/coachNotifications/CoachNotificationsPresenter";
-import {
-  coachNotificationRoutes,
-  routeForTarget,
-} from "./coachNotifications/routes";
+import { routeForTarget } from "./coachNotifications/routes";
 
 /** Clients listed in the C10l filter before "+N more clients". */
 export const FILTER_PEOPLE_SHOWN = 5;
@@ -169,9 +166,6 @@ export function CoachNotificationsContainer({
         }
         isRefreshing={feed.isRefreshing}
         onBack={() => router.back()}
-        onOpenSettings={() =>
-          router.push(coachNotificationRoutes.settings() as never)
-        }
         onOpenFilter={() => {
           setAllPeople(false);
           setDraft(filter);

@@ -20,6 +20,12 @@ import {
 } from "../seats/trainerSeats";
 import { recordDataSharingConsent } from "../../relationships/recordDataSharingConsent";
 import {
+  inviteAreas,
+  sharingAreasBody,
+  writeSharingAreas,
+  type SharingAreas,
+} from "../../relationships/sharingAreas";
+import {
   acceptPersonalCode,
   findPersonalCode,
 } from "../../coaching/acceptPersonalCode";
@@ -34,7 +40,13 @@ import {
  * POST /trainers/accept-invite-code — client enters a trainer's invite code
  * to create a relationship. No trainer-role gate (this is the client action).
  *
- * Body: { code: string, consent: boolean, consentVersion: string }
+ * Body: { code: string, consent: boolean, consentVersion: string,
+ *         areas?: { workouts, food, body, habits, photos, sleep } }
+ *
+ * PER-212: `areas` is what the athlete ticked on the invite (C11j). It is
+ * stored on the relationship in the same transaction as the consent, for a
+ * general code (pending) and a personal code (active) alike. An older build
+ * sends none and gets the legacy set (`inviteAreas`).
  *
  * Validates the code is active + not expired, creates a pending relationship,
  * marks the code as used.
@@ -99,10 +111,11 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
       const db = getDb();
-      const { code, consent, consentVersion } = ctx.body as {
+      const { code, consent, consentVersion, areas } = ctx.body as {
         code: string;
         consent?: boolean;
         consentVersion?: string;
+        areas?: SharingAreas;
       };
       const normalizedCode = code.toUpperCase().trim();
 
@@ -137,6 +150,7 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
               personal,
               userId,
               consentVersion,
+              areas,
             );
             if ("ok" in outcome) {
               ctx.set.status = outcome.replay ? 200 : 201;
@@ -319,6 +333,16 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
             relationshipId = inserted[0].id;
           }
 
+          // PER-212: the athlete's per-area choice, same tx as the stamp.
+          const sharing = inviteAreas(areas);
+          await writeSharingAreas(tx, {
+            relationshipId,
+            trainerId,
+            clientId: userId,
+            areas: sharing.areas,
+            source: sharing.source,
+          });
+
           // Append-only accountability log (spec 28) — same tx as the stamp.
           await recordDataSharingConsent({
             trainerId,
@@ -326,6 +350,7 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
             action: "grant",
             consentVersion: consentVersion as string,
             source: "invite_code_redeem",
+            areas: sharing.areas,
             tx,
           });
 
@@ -433,6 +458,8 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
         // generic 422 schema-validation error.
         consent: t.Optional(t.Boolean()),
         consentVersion: t.Optional(t.String()),
+        // PER-212: optional so older builds keep working (legacy set).
+        areas: t.Optional(sharingAreasBody),
       }),
     },
   );

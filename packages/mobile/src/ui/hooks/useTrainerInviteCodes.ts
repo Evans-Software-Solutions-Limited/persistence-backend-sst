@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import type { ApiError, Result } from "@/shared/errors";
 import type {
   AcceptInviteCodeApiError,
@@ -62,6 +63,8 @@ export function useAcceptInviteCode(): {
     code: string,
     consent: boolean,
     consentVersion: string,
+    /** PER-212: the C11j area ticks. */
+    areas?: SharingAreas,
   ) => Promise<Result<AcceptInviteCodeResult, AcceptInviteCodeApiError>>;
   isPending: boolean;
 } {
@@ -69,10 +72,20 @@ export function useAcceptInviteCode(): {
   const [isPending, setIsPending] = useState(false);
 
   const mutate = useCallback(
-    async (code: string, consent: boolean, consentVersion: string) => {
+    async (
+      code: string,
+      consent: boolean,
+      consentVersion: string,
+      areas?: SharingAreas,
+    ) => {
       setIsPending(true);
       try {
-        return await api.acceptTrainerInviteCode(code, consent, consentVersion);
+        return await api.acceptTrainerInviteCode(
+          code,
+          consent,
+          consentVersion,
+          areas,
+        );
       } finally {
         setIsPending(false);
       }

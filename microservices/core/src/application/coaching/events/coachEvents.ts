@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   coachClientSettings,
   coachEvents,
@@ -13,6 +13,11 @@ import { hhmm } from "../forms/scheduleRepository";
 import { isQuietAt, safeTimeZone } from "../scheduler/zonedTime";
 import { EMAIL_PENDING, deliverCoachEmails } from "./coachEmail";
 import {
+  lockRelationshipShared,
+  sharingForRelationship,
+} from "../../relationships/sharingAreas";
+import {
+  EVENT_AREAS,
   COACH_PUSH_DEEP_LINK,
   DEFAULT_CHANNELS,
   isCoachEventKind,
@@ -193,6 +198,35 @@ export async function recordCoachEvent(
   if (!isCoachEventKind(input.kind)) {
     throw new Error(`unknown coach event kind: ${input.kind}`);
   }
+  // PER-212: nothing about an area the client doesn't share with this coach.
+  // The row lock, the sharing read and the insert share one short
+  // transaction (a savepoint when `db` already is one), so the `FOR SHARE`
+  // lock is held until the event is written: a sharing save in flight (its
+  // `FOR UPDATE` on this row) either commits first, and this reads the new
+  // choice, or waits, and its withdrawal then sees this event (Inspector
+  // Brad #636). No network call happens inside; delivery is the caller's,
+  // after this returns.
+  const area = EVENT_AREAS[input.kind];
+  const relationshipId = input.relationshipId;
+  if (!area || !relationshipId) return writeCoachEvent(db, input, now);
+  // Both the database and a transaction can open one (a savepoint in a
+  // transaction); `DbOrTx` leaves the method off its type only.
+  return (db as WithTransaction).transaction(async (tx) => {
+    await lockRelationshipShared(tx, relationshipId);
+    const sharing = await sharingForRelationship(tx, relationshipId);
+    if (!sharing[area]) return null;
+    return writeCoachEvent(tx, input, now);
+  });
+}
+
+type WithTransaction = DbOrTx & Pick<ReturnType<typeof getDb>, "transaction">;
+
+/** `recordCoachEvent` after the sharing check: prefs, then the insert. */
+async function writeCoachEvent(
+  db: DbOrTx,
+  input: CoachEventInput,
+  now: Date,
+): Promise<string | null> {
   const prefs = await loadCoachPrefs(db, input.trainerId);
   const alertMode = await alertModeFor(
     db,
@@ -360,4 +394,35 @@ export async function pushHeldGroup(
     },
     first.id,
   );
+}
+
+/**
+ * PER-212 (Inspector Brad #636): the client switched these event kinds' area
+ * off, so nothing about them still waiting to go out reaches the coach.
+ * Pushes that are `pending` or `held` (quiet hours) become `skipped` (never
+ * pushed, which is the truth; `sent` would claim a delivery), and the
+ * `emailPending` flag is removed, so neither delivery sweep picks them up.
+ * Delivered events and the feed are untouched: the feed already hides events
+ * of an area that is off. Run inside the sharing update's transaction.
+ */
+export async function withdrawUndeliveredEvents(
+  db: DbOrTx,
+  scope: { trainerId: string; clientId: string; kinds: CoachEventKind[] },
+): Promise<void> {
+  if (scope.kinds.length === 0) return;
+  const mine = and(
+    eq(coachEvents.trainerId, scope.trainerId),
+    eq(coachEvents.clientId, scope.clientId),
+    inArray(coachEvents.kind, scope.kinds),
+  );
+  await db
+    .update(coachEvents)
+    .set({ pushState: "skipped" })
+    .where(and(mine, inArray(coachEvents.pushState, ["pending", "held"])));
+  await db
+    .update(coachEvents)
+    .set({ payload: sql`${coachEvents.payload} - 'emailPending'` })
+    .where(
+      and(mine, sql`${coachEvents.payload} ->> 'emailPending' is not null`),
+    );
 }

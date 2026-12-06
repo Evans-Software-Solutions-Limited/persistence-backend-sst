@@ -2,7 +2,13 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import {
+  PgDialect,
+  PgInsertBuilder,
+  PgSelectBase,
+  getTableConfig,
+  type PgTable,
+} from "drizzle-orm/pg-core";
 import { and, eq, inArray, is, SQL } from "drizzle-orm";
 import {
   afterAll,
@@ -159,6 +165,7 @@ const dialect = new PgDialect();
 const BASE_TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   // PER-123: offboarding cancels this relationship's future bookings, and
   // the scheduler's session reminders read these.
   schema.coachSessions,
@@ -252,6 +259,10 @@ const COACHED_SINCE = new Date("2020-01-01T00:00:00Z");
 let pg: PGlite;
 let db: ReturnType<typeof drizzle<typeof schema>>;
 const realDb = () => db as unknown as DbOrTx;
+// eslint-disable-next-line @typescript-eslint/unbound-method
+const forOriginal = PgSelectBase.prototype.for;
+// eslint-disable-next-line @typescript-eslint/unbound-method
+const valuesOriginal = PgInsertBuilder.prototype.values;
 const dispatcher = () => new NotificationDispatcher();
 const ctx = (now: Date) => ({ now, dispatcher: dispatcher() });
 
@@ -3005,12 +3016,19 @@ describe("PER-201 coach emails and the C6b events", () => {
 
   it("photos added reach only coaches the client shares photos with", async () => {
     await choose({ progress_photos_added: "push" });
-    await db.insert(schema.dataSharingConsents).values({
+    // PER-212: sharing photos is the Progress photos area on the
+    // relationship (what the photo prompt and the invite rows write).
+    await db.insert(schema.coachDataSharingAreas).values({
+      relationshipId: await relationshipId(COACH_A, ATHLETE_C),
       trainerId: COACH_A,
       clientId: ATHLETE_C,
-      action: "grant",
-      consentVersion: "photos-v1",
-      source: "photo_sharing_prompt",
+      workouts: true,
+      food: true,
+      body: true,
+      habits: true,
+      photos: true,
+      sleep: false,
+      source: "client_update",
     });
     const setId = randomUUID();
     await safeRecordPhotosAdded(ATHLETE_C, setId, 3);
@@ -3595,5 +3613,132 @@ describe("PER-201: retries never double-send, and sends stay spaced", () => {
     expect(sentAt).toHaveLength(2);
     expect(sentAt[1]! - sentAt[0]!).toBeGreaterThanOrEqual(EMAIL_SEND_GAP_MS);
     expect(waits).toEqual([EMAIL_SEND_GAP_MS - 100]);
+  });
+});
+
+// ─── PER-212 per-area sharing ────────────────────────────────────────────────
+
+describe("PER-212: events follow what the client shares with each coach", () => {
+  const shareWith = async (
+    trainerId: string,
+    clientId: string,
+    over: Partial<Record<"workouts" | "photos" | "habits", boolean>>,
+  ) =>
+    db.insert(schema.coachDataSharingAreas).values({
+      relationshipId: await relationshipId(trainerId, clientId),
+      trainerId,
+      clientId,
+      workouts: true,
+      food: true,
+      body: true,
+      habits: true,
+      photos: false,
+      sleep: false,
+      ...over,
+      source: "client_update",
+    });
+
+  it("a finished workout reaches only the coaches the client shares workouts with", async () => {
+    await shareWith(COACH_A, ATHLETE_C, { workouts: false });
+    const session = await completedSession(ATHLETE_C, { rating: 4 });
+    await safeRecordWorkoutCompleted(ATHLETE_C, session);
+    expect(await eventsOf(COACH_A)).toHaveLength(0);
+    expect(await eventsOf(COACH_B)).toHaveLength(1);
+  });
+
+  it("an event written before the area was switched off leaves the feed; others stay", async () => {
+    await seedFeed();
+    await shareWith(COACH_A, ATHLETE_C, { workouts: false });
+    const all = await http("GET", "/trainers/me/notifications", COACH_A);
+    expect(all.json.data.map((e: Json) => e.kind)).toEqual([
+      "record_hit",
+      "form_missed",
+      "form_completed",
+    ]);
+    // Switched back on, it shows again (nothing was deleted).
+    await db
+      .update(schema.coachDataSharingAreas)
+      .set({ workouts: true })
+      .where(eq(schema.coachDataSharingAreas.clientId, ATHLETE_C));
+    const again = await http("GET", "/trainers/me/notifications", COACH_A);
+    expect(again.json.data.map((e: Json) => e.kind)).toContain(
+      "workout_completed",
+    );
+  });
+
+  it("an area event takes the FOR SHARE row lock, reads the areas and inserts inside one transaction", async () => {
+    // PGlite has one connection, so the wait itself can't be shown here. The
+    // structure is asserted instead: the lock is taken inside the
+    // transaction and held (the transaction is still open) until the insert.
+    const steps: string[] = [];
+    let open = false;
+    const transaction = db.transaction.bind(db);
+    const txSpy = vi.spyOn(db, "transaction").mockImplementation((async (
+      fn: (tx: unknown) => unknown,
+    ) =>
+      transaction(async (tx) => {
+        open = true;
+        steps.push("begin");
+        try {
+          return await fn(tx);
+        } finally {
+          open = false;
+          steps.push("commit");
+        }
+      })) as unknown as typeof db.transaction);
+    const forSpy = vi
+      .spyOn(PgSelectBase.prototype, "for")
+      .mockImplementation(function (this: unknown, ...args: unknown[]) {
+        steps.push(`for:${String(args[0])}:${open ? "in" : "out"}`);
+        return forOriginal.apply(this, args as never);
+      } as never);
+    const valuesSpy = vi
+      .spyOn(PgInsertBuilder.prototype, "values")
+      .mockImplementation(function (this: unknown, ...args: unknown[]) {
+        steps.push(`insert:${open ? "in" : "out"}`);
+        return valuesOriginal.apply(this, args as never);
+      } as never);
+    const relC = await relationshipId(COACH_A, ATHLETE_C);
+    try {
+      await recordCoachEvent(realDb(), {
+        trainerId: COACH_A,
+        clientId: ATHLETE_C,
+        relationshipId: relC,
+        kind: "record_hit",
+        payload: {},
+        dedupeKey: "lock:record",
+      });
+      expect(steps).toEqual(["begin", "for:share:in", "insert:in", "commit"]);
+      expect(await eventsOf(COACH_A)).toHaveLength(1);
+
+      // Not shared: the transaction ends with no insert.
+      await shareWith(COACH_A, ATHLETE_C, { workouts: false });
+      steps.length = 0;
+      await recordCoachEvent(realDb(), {
+        trainerId: COACH_A,
+        clientId: ATHLETE_C,
+        relationshipId: relC,
+        kind: "record_hit",
+        payload: {},
+        dedupeKey: "lock:record:2",
+      });
+      expect(steps).toEqual(["begin", "for:share:in", "commit"]);
+
+      // An event that reads no area takes no lock and no transaction.
+      steps.length = 0;
+      await recordCoachEvent(realDb(), {
+        trainerId: COACH_A,
+        clientId: ATHLETE_C,
+        relationshipId: relC,
+        kind: "form_completed",
+        payload: { formTitle: "Weekly check-in" },
+        dedupeKey: "lock:form",
+      });
+      expect(steps).toEqual(["insert:out"]);
+    } finally {
+      txSpy.mockRestore();
+      forSpy.mockRestore();
+      valuesSpy.mockRestore();
+    }
   });
 });

@@ -224,3 +224,74 @@ export function habitProgressPct(input: {
   if (need <= 0) return 1;
   return Math.max(0, Math.min(1, input.qualifyingDays / need));
 }
+
+// ─── PER-212: per-area sharing ──────────────────────────────────────────────
+
+/** The adherence category sub-line for an area the client doesn't share. */
+export const NOT_SHARED = "Not shared";
+
+/**
+ * The aggregate as this coach may see it (PER-212): every module for an area
+ * the client doesn't share is emptied, and its adherence category says "Not
+ * shared". Workouts and records → adherence %, PRs, volume, this week's
+ * training and recent sessions; Food and calories → the calorie hit; Habits
+ * and steps → the goal and habits (a habit that also reads food or workouts
+ * needs that area too); Sleep and heart data → the Health "Sleep" category;
+ * Weight and body → the goal's weights. Header,
+ * notes and the coach's own assignment are the coach's and always shown.
+ */
+export function maskClientDetail(
+  detail: ClientDetail,
+  sharing: import("../relationships/sharingAreas").SharingAreas,
+  habitShared: (category: string) => boolean,
+): ClientDetail {
+  const out: ClientDetail = { ...detail };
+  const categories = detail.adherence.categories.map((c) => ({ ...c }));
+  const notShared = (label: string) => {
+    const c = categories.find((x) => x.label === label);
+    if (c) Object.assign(c, { pct: null, sub: NOT_SHARED, available: false });
+  };
+  out.adherence = { ...detail.adherence, categories };
+  if (!sharing.workouts) {
+    out.adherence.overall = null;
+    out.adherence.band = null;
+    notShared("Workouts completed");
+    out.prs = [];
+    out.volume = { weekKg: null, daily: [] };
+    out.thisWeek = {
+      ...detail.thisWeek,
+      workoutsCompleted: 0,
+      volumeKg: null,
+      prs: 0,
+    };
+    out.recentSessions = [];
+  }
+  if (!sharing.food) {
+    out.calorieHit = null;
+    notShared("Calorie target");
+  }
+  if (!sharing.sleep) notShared("Sleep");
+  if (!sharing.habits) {
+    out.goal = null;
+    out.habits = null;
+  } else {
+    if (detail.goal && !sharing.body) {
+      out.goal = {
+        ...detail.goal,
+        weight: { startKg: null, nowKg: null, targetKg: null },
+        pct: null,
+      };
+    }
+    if (detail.habits) {
+      const habits = detail.habits.habits.filter((h) =>
+        habitShared(h.category),
+      );
+      out.habits = {
+        ...detail.habits,
+        habits,
+        collectionSatisfied: habits.length > 0 && habits.every((h) => h.met),
+      };
+    }
+  }
+  return out;
+}

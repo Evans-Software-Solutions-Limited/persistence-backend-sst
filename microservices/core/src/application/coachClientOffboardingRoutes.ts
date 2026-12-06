@@ -7,9 +7,13 @@ import Elysia from "elysia";
 // grouping here adds no prefix and does not change their URLs.
 import { trainersRemoveClientHandler } from "./trainers/clients/trainersRemoveClientHandler";
 import { clientLeaveCoachHandler } from "./trainers/relationships/clientLeaveCoachHandler";
+import { clientSharingHandlers } from "./trainers/relationships/clientSharingHandlers";
 
 export const coachClientOffboardingRoutes = new Elysia()
   // DELETE /trainers/me/clients/:clientId — coach removes a client.
   .use(trainersRemoveClientHandler)
   // DELETE /clients/me/relationships/:relationshipId — client leaves a coach.
-  .use(clientLeaveCoachHandler);
+  .use(clientLeaveCoachHandler)
+  // PER-212: GET/PUT /clients/me/relationships/:relationshipId/sharing — the
+  // athlete changes what this coach can see.
+  .use(clientSharingHandlers);

@@ -3,6 +3,7 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { ptClientRelationships, profiles } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { CoachingAggregateRepository } from "../../repositories/coachingAggregateRepository";
+import { sharingForRelationships } from "../../relationships/sharingAreas";
 import {
   getAuthUser,
   requireAuth,
@@ -81,6 +82,11 @@ export const trainersClientRelationshipsListHandler = new Elysia()
         activeTrainerIds,
         userId,
       );
+      // PER-212: what the athlete lets each coach see (their Coach tab).
+      const sharing = await sharingForRelationships(
+        db,
+        visible.map((r) => r.relationshipId),
+      );
       const data = visible.map((r) => ({
         relationshipId: r.relationshipId,
         trainerId: r.trainerId,
@@ -95,6 +101,7 @@ export const trainersClientRelationshipsListHandler = new Elysia()
         since: r.createdAt ? new Date(r.createdAt).toISOString() : null,
         assignment:
           r.status === "active" ? (assignments.get(r.trainerId) ?? null) : null,
+        sharing: sharing.get(r.relationshipId)!,
       }));
       return {
         data,

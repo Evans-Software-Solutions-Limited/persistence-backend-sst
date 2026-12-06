@@ -1,4 +1,5 @@
 import type { TogetherCloudApi } from "./togetherCloud.port";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import type { TogetherSocialApi } from "./togetherSocial.port";
 import type { TogetherOfflineApi } from "./togetherOfflineApi.port";
 import type { DashboardPayload } from "@/domain/models/dashboard";
@@ -95,6 +96,7 @@ import type {
 import type { ChatChannel, ChatToken } from "@/domain/models/chat";
 import type { Result, ApiError } from "@/shared/errors";
 import type { ReferralsPort } from "@/domain/ports/referrals.port";
+import type { CoachPractice } from "@/domain/models/coachPractice";
 import type { PaginatedResult, PaginationParams } from "@/shared/types";
 import type { PersonalRecord } from "@/domain/models/record";
 import type { Achievement } from "@/domain/models/achievement";
@@ -1132,6 +1134,8 @@ export interface ApiPort extends ReferralsPort {
     code: string,
     consent: boolean,
     consentVersion: string,
+    /** PER-212: the athlete's C11j area ticks; omitted = the legacy set. */
+    areas?: SharingAreas,
   ): Promise<Result<AcceptInviteCodeResult, AcceptInviteCodeApiError>>;
 
   /**
@@ -2240,6 +2244,26 @@ export interface ApiPort extends ReferralsPort {
     programAssignmentId: string,
     input: SwapProgrammeWorkoutInput,
   ): Promise<Result<SwapProgrammeWorkoutResult, ProgramApiError>>;
+
+  // -- PER-212: what the athlete lets each coach see --
+
+  /**
+   * `PUT /clients/me/relationships/:relationshipId/sharing`: replace what
+   * the athlete lets this coach see (every area). 404 when the relationship
+   * isn't the caller's active or pending one with a human coach.
+   */
+  updateCoachSharing(
+    relationshipId: string,
+    areas: SharingAreas,
+  ): Promise<Result<{ relationshipId: string; areas: SharingAreas }, ApiError>>;
+
+  // -- PER-216: coach iPhone You --
+
+  /**
+   * `GET /trainers/me/practice` (PER-217): the coach's practice numbers for
+   * this local month. 403 for a non-coach.
+   */
+  getCoachPractice(): Promise<Result<CoachPractice, ApiError>>;
 }
 
 /** Body for `PATCH …/program-assignments/:id/workouts` (PER-214). */

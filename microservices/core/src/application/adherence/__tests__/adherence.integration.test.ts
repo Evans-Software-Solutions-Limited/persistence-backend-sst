@@ -122,6 +122,7 @@ const dialect = new PgDialect();
 const BASE_TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   schema.dataSharingConsents,
   schema.trainerClientNotes,
   schema.nutritionTargets,
@@ -468,6 +469,16 @@ const WEEK = {
   caloriesOnTrack: true,
 };
 
+/** PER-212: the areas a relationship with no row shares. */
+const LEGACY_SHARING = {
+  workouts: true,
+  food: true,
+  body: true,
+  habits: true,
+  photos: false,
+  sleep: false,
+};
+
 describe("GET /trainers/me/clients/:clientId/adherence", () => {
   it("returns the 7-day report from the real data", async () => {
     const res = await http(
@@ -480,6 +491,8 @@ describe("GET /trainers/me/clients/:clientId/adherence", () => {
       asOf: NOW.toISOString(),
       windowDays: 7,
       ...CAL_A_7D,
+      // PER-212: what the client shares with this coach (the legacy set).
+      sharing: LEGACY_SHARING,
     });
   });
 
@@ -694,7 +707,11 @@ describe("design B D6 test 5 — scoping", () => {
       `/trainers/me/clients/${ATHLETE_C}/adherence`,
       COACH_A,
     );
-    expect(res.json.data).toEqual({ asOf: NOW.toISOString(), windowDays: 7 });
+    expect(res.json.data).toEqual({
+      asOf: NOW.toISOString(),
+      windowDays: 7,
+      sharing: LEGACY_SHARING,
+    });
   });
 });
 
@@ -839,9 +856,12 @@ describe("design B D6 test 4 — 1.2.0 contract", () => {
         programmes,
         delivery,
         deliveryPlace,
+        sharing,
         ...rest
       } = item;
       expect(rest).toEqual(before[i]);
+      // PER-212: per-area sharing is added beside it too (active clients).
+      expect(sharing).toEqual(item.status === "active" ? LEGACY_SHARING : null);
       // PER-188: the check-in line is added beside it, never changing a field.
       expect(checkIn).toBeNull();
       // PER-202 / PER-226: so are the programme lines and delivery.
@@ -875,8 +895,15 @@ describe("design B D6 test 4 — 1.2.0 contract", () => {
 
   it("keeps every client detail field the 1.2.0 bundle reads, unchanged", async () => {
     const res = await http("GET", `/trainers/me/clients/${ATHLETE_C}`, COACH_A);
-    const { adherenceByArea: byArea, last7Days: week, ...rest } = res.json.data;
+    const {
+      adherenceByArea: byArea,
+      last7Days: week,
+      sharing,
+      ...rest
+    } = res.json.data;
     expect(rest).toEqual(LEGACY_DETAIL);
+    // PER-212: additive; a relationship with no row reads as the legacy set.
+    expect(sharing).toEqual(LEGACY_SHARING);
     expect(byArea).toHaveProperty("training");
     expect(week).toHaveProperty("calories");
     for (const field of contract.clientDetail.fields) {

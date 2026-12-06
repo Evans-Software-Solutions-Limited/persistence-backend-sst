@@ -33,6 +33,7 @@ vi.mock("@persistence/db", async (original) => ({
 
 import type { CoachScope } from "../../relationships/resolveCoachScope";
 import { settingsDto } from "../../coaching/clientSettings";
+import { LEGACY_SHARING_AREAS } from "../../relationships/sharingAreas";
 import type { AdherenceReport } from "../computeAdherence";
 import {
   loadClientWeek,
@@ -62,6 +63,7 @@ const TABLES = [
   schema.userGoals,
   schema.habitConfigs,
   schema.habitCompletions,
+  schema.coachDataSharingAreas,
 ];
 
 /** Columns, defaults and plain primary keys (the other PGlite suites' helper). */
@@ -118,6 +120,7 @@ const scope = (
   relationshipId,
   activatedAt: COACHED_SINCE.toISOString(),
   settings: { ...settingsDto(null, relationshipId, SAM), ...over },
+  sharing: { ...LEGACY_SHARING_AREAS },
 });
 
 /** A 7-day report with calories tracked (the values don't matter here). */
@@ -711,6 +714,20 @@ describe("caloriesOnTrack", () => {
     expect((await loadClientWeek(scope(), TRACKED, NOW)).caloriesOnTrack).toBe(
       false,
     );
+  });
+
+  it("PER-212: is null when the client doesn't share Habits and steps with this coach", async () => {
+    await settings(COACH_A, REL_A);
+    await calorieWeek(5);
+    await calorieHabit(COACH_A, 5);
+    await pg.query(
+      `insert into coach_data_sharing_areas (relationship_id, trainer_id, client_id, workouts, food, body, habits, photos, sleep, source)
+       values ($1, $2, $3, true, true, true, false, false, false, 'client_update')`,
+      [REL_A, COACH_A, SAM],
+    );
+    expect(
+      (await loadClientWeek(scope(), TRACKED, NOW)).caloriesOnTrack,
+    ).toBeNull();
   });
 });
 

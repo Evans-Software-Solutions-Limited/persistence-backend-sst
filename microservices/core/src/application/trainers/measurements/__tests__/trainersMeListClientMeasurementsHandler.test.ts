@@ -26,6 +26,15 @@ vi.mock("../../../relationships/assertTrainerCanActForClient", () => ({
 }));
 
 const auditClientDataReadMock = vi.fn(async () => undefined);
+// PER-212: the per-area check; the area is shared unless a test says not.
+const areaSharedMock = vi.hoisted(() => vi.fn(async () => true));
+vi.mock("../../../relationships/sharingAreas", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("../../../relationships/sharingAreas")
+  >()),
+  areaShared: areaSharedMock,
+}));
+
 vi.mock("../../../relationships/auditClientDataRead", () => ({
   auditClientDataRead: (...a: unknown[]) =>
     auditClientDataReadMock(...(a as [])),
@@ -56,6 +65,7 @@ function get(
 describe("trainersMeListClientMeasurementsHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    areaSharedMock.mockResolvedValue(true);
     (assertTrainerCanActForClient as any).mockResolvedValue({ allowed: true });
     repoList.mockResolvedValue([{ id: "x-1" }]);
     auditClientDataReadMock.mockResolvedValue(undefined);
@@ -124,5 +134,27 @@ describe("trainersMeListClientMeasurementsHandler", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(body.data).toEqual([{ id: "x-1" }]);
+  });
+
+  it("PER-212: 403 not_shared when the client doesn't share this area; nothing read or audited", async () => {
+    areaSharedMock.mockResolvedValue(false);
+    const { trainersMeListClientMeasurementsHandler } =
+      await import("../trainersMeListClientMeasurementsHandler");
+    const res = await trainersMeListClientMeasurementsHandler.handle(
+      get("client-1"),
+    );
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({
+      code: "not_shared",
+      area: "body",
+      message: "Not shared",
+    });
+    expect(areaSharedMock).toHaveBeenCalledWith(
+      "trainer-id",
+      "client-1",
+      "body",
+    );
+    expect(repoList).not.toHaveBeenCalled();
+    expect(auditClientDataReadMock).not.toHaveBeenCalled();
   });
 });

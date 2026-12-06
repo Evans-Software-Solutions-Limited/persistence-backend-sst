@@ -1,5 +1,11 @@
 import Elysia from "elysia";
+import { getDb } from "@persistence/db/client";
+import {
+  sharingForTrainerClients,
+  type SharingAreas,
+} from "../../relationships/sharingAreas";
 import { TrainerService } from "../../repositories/trainerService";
+import { byAdherenceNullsLast } from "../../repositories/trainerRepository";
 import { ClientProfileRepository } from "../../coaching/clientProfileRepository";
 import { rosterAdherenceByArea } from "../../adherence/coachAdherence";
 import { rosterCheckIns } from "../../coaching/forms/rosterCheckIns";
@@ -81,16 +87,52 @@ export const trainersClientsListHandler = new Elysia()
         ctx.TrainerRepository.getTrainerClientLimit(userId),
         rosterDeliveryPlaces(userId, current),
       ]);
-    const data = roster.map((c) => ({
-      ...c,
+    // PER-212: what each active client shares with this coach. With
+    // Workouts and records off, the row's workout-based numbers (28-day
+    // adherence, band, last seen, NEW PR / MISSED / IDLE flags) are emptied;
+    // `adherenceByArea` already leaves an unshared area out. Re-sorted after
+    // masking, so a hidden client joins the no-adherence group at the end.
+    const sharing = await sharingForTrainerClients(
+      getDb(),
+      userId,
+      active.map((c) => c.id),
+    );
+    const rows = roster.map((c) => ({
+      ...maskRosterRow(c, sharing.get(c.id)),
+      sharing: sharing.get(c.id) ?? null,
       adherenceByArea: byArea.get(c.id) ?? null,
       checkIn: checkIns.get(c.id) ?? null,
       programmes: programmes.get(c.id) ?? [],
       delivery: delivery.get(c.id) ?? null,
       deliveryPlace: places.get(c.id) ?? null,
     }));
+    // With a row hidden, ties in the null group go by client id, so a hidden
+    // client's place never follows their hidden number (Inspector Brad
+    // #636). With none hidden, getClients' order is kept exactly, as 1.2.0
+    // bundles show it today.
+    const anyHidden = roster.some((c) => sharing.get(c.id)?.workouts === false);
+    const data = anyHidden
+      ? rows.sort(
+          (a, b) =>
+            byAdherenceNullsLast(a, b) ||
+            (a.adherence === null ? a.id.localeCompare(b.id) : 0),
+        )
+      : rows;
     const invited = await new ClientProfileRepository().invitedSummaries(
       userId,
     );
     return { data, invited, seatLimit };
   });
+
+/** A roster row with Workouts and records not shared (PER-212). */
+export function maskRosterRow<
+  T extends {
+    adherence: number | null;
+    band: unknown;
+    lastSeenAt: string | null;
+    flags: unknown[];
+  },
+>(row: T, sharing: SharingAreas | undefined): T {
+  if (!sharing || sharing.workouts) return row;
+  return { ...row, adherence: null, band: null, lastSeenAt: null, flags: [] };
+}
