@@ -12,6 +12,8 @@ export interface ClientOverviewSlots {
   thisWeek?: ReactNode;
   /** PER-128: the AI weekly summary grid (headline, areas, "Worth a check-in"). */
   aiSummary?: ReactNode;
+  /** PER-221: "Expected this week" under the AI summary (C10f). */
+  expectedThisWeek?: ReactNode;
   /** Training · last 7 days: sessions, volume, the days, the small map. */
   lastSevenDays?: ReactNode;
   /**
@@ -37,8 +39,8 @@ export interface ClientOverviewSlots {
 
 /**
  * C3 Overview on the web (K2a / C3a): the "This week" band, then three
- * columns in the canvas order. Column 1: AI summary, training (with its
- * small muscle map). Column 2: programmes, body, nutrition. Column 3:
+ * columns in the canvas order. Column 1: AI summary, Expected this week
+ * (C10f, PER-221), training (with its small muscle map). Column 2: programmes, body, nutrition. Column 3:
  * check-in, photos, habits, notes.
  */
 export function ClientOverviewView({
@@ -59,6 +61,11 @@ export function ClientOverviewView({
             id="ai-summary"
             title="AI weekly summary"
             content={slots.aiSummary}
+          />
+          <Slot
+            id="expected-week"
+            title="Expected this week"
+            content={slots.expectedThisWeek}
           />
           <Slot
             id="last-7-days"

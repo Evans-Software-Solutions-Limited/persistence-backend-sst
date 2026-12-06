@@ -20,6 +20,11 @@ import {
   notesTimelineModel,
   trainingWeekModel,
 } from "./clientSectionsModels";
+import { clientAdherenceReport } from "../../adherence/coachAdherence";
+import { localDateIn, safeTimeZone } from "../../adherence/computeAdherence";
+import { listClientForms } from "../forms/requestsRepository";
+import { ExpectedWeekRepository } from "./expectedWeekRepository";
+import { expectedWeekModel } from "./expectedWeekModel";
 
 /**
  * PER-159: three additive, read-only coach routes for the client Overview
@@ -258,9 +263,77 @@ export const notesTimelineHandler = authed().get(
   { params },
 );
 
+/**
+ * `GET /trainers/me/clients/:clientId/expected-week` (PER-221, C10f): what
+ * the client is expected to do this week and where each stands: the Next
+ * workout against the weekly sessions target, and each form (Outstanding,
+ * Overdue, Not sent yet or Done). Programme work has no dates, so the week
+ * is the rolling 7 days the This week band uses (see `expectedWeekModel`).
+ * Forms follow the coach's C3.9 Check-ins switch: off, none are listed.
+ */
+export const expectedWeekHandler = authed().get(
+  "/trainers/me/clients/:clientId/expected-week",
+  async (ctx) => {
+    const trainerId = getUser(ctx).sub;
+    const scope = await resolveCoachScope(trainerId, ctx.params.clientId);
+    if (!scope.allowed) {
+      ctx.set.status = scope.status;
+      return scope.body;
+    }
+    const { clientId, relationshipId, activatedAt, settings } = scope.scope;
+    await auditClientDataRead({
+      trainerId,
+      clientId,
+      dataCategory: "expected_week",
+      route: "/trainers/me/clients/:clientId/expected-week",
+    }).catch(() => {});
+
+    const now = new Date();
+    const { timezone } = await new TrainingReadRepository().profileBasics(
+      clientId,
+    );
+    const timeZone = safeTimeZone(timezone);
+    const repo = new ExpectedWeekRepository();
+    const [report, next, forms] = await Promise.all([
+      clientAdherenceReport(scope.scope, "7d", now),
+      repo.nextWorkout(trainerId, clientId, localDateIn(now, timeZone)),
+      settings.features.checkIns
+        ? listClientForms(
+            {
+              kind: "active",
+              trainerId,
+              clientId,
+              relationshipId,
+              activatedAt: activatedAt ? new Date(activatedAt) : null,
+            },
+            undefined,
+            now,
+          )
+        : Promise.resolve([]),
+    ]);
+    const pending = await repo.pendingRequests(
+      trainerId,
+      clientId,
+      forms.flatMap((f) => (f.pendingRequestId ? [f.pendingRequestId] : [])),
+    );
+    return {
+      data: expectedWeekModel({
+        training: report.training ?? null,
+        next,
+        forms,
+        pending,
+        timeZone,
+        now,
+      }),
+    };
+  },
+  { params },
+);
+
 /** Grouped so `coachingRoutes` adds one `.use()`. */
 export const clientSectionsRoutes = new Elysia()
   .use(trainingWeekHandler)
   .use(habitsWeekHandler)
   .use(coachChangesHandler)
-  .use(notesTimelineHandler);
+  .use(notesTimelineHandler)
+  .use(expectedWeekHandler);
