@@ -67,6 +67,8 @@ const BASE_TABLES = [
   schema.dataSharingConsents,
   schema.clientAiSummaries,
   schema.habitConfigs,
+  schema.clientAiSummaryClaims,
+  schema.coachEvents,
 ];
 
 function ddl(table: PgTable): string {
@@ -300,7 +302,7 @@ describe("sharing helpers and the Coach-tab endpoint", () => {
   });
   beforeEach(async () => {
     await pg.exec(
-      "truncate coach_data_sharing_areas, client_ai_summaries, data_sharing_consents, habit_configs, pt_client_relationships, profiles cascade",
+      "truncate coach_data_sharing_areas, client_ai_summaries, data_sharing_consents, habit_configs, client_ai_summary_claims, coach_events, pt_client_relationships, profiles cascade",
     );
     await seedProfiles();
   });
@@ -431,7 +433,11 @@ describe("sharing helpers and the Coach-tab endpoint", () => {
     );
     expect(
       await unsharedHabitGoalIds(tx(), ATHLETE, { ...LEGACY_SHARING_AREAS }),
-    ).toEqual(new Set([goals.sleep]));
+    ).toEqual(new Set());
+    // Brad, 5 Dec: the sleep habit is a habit; Sleep off doesn't hide it.
+    expect(
+      await unsharedHabitGoalIds(tx(), ATHLETE, { ...ALL_ON, sleep: false }),
+    ).toEqual(new Set());
     expect(
       await unsharedHabitGoalIds(tx(), ATHLETE, {
         ...ALL_ON,
@@ -496,8 +502,11 @@ describe("sharing helpers and the Coach-tab endpoint", () => {
     });
   });
 
-  it("PUT on a pending relationship works; on another's, an ended one or an AI coach 404s", async () => {
-    const pending = await relationship(COACH, ATHLETE, { status: "pending" });
+  it("PUT on a pending relationship the client sent works; on another's, an ended one or an AI coach 404s", async () => {
+    const pending = await relationship(COACH, ATHLETE, {
+      status: "pending",
+      initiatedBy: "client",
+    });
     const ended = await relationship(COACH_2, ATHLETE, {
       status: "terminated",
     });
@@ -512,6 +521,24 @@ describe("sharing helpers and the Coach-tab endpoint", () => {
     expect((await put(ai, ATHLETE)).status).toBe(404);
     expect(await areasRow(ended)).toBeNull();
     expect(await areasRow(ai)).toBeNull();
+  });
+
+  it("a coach's invite the client hasn't accepted: GET and PUT 404, and no grant or areas are written", async () => {
+    const invite = await relationship(COACH, ATHLETE, {
+      status: "pending",
+      initiatedBy: "trainer",
+    });
+    const path = `/clients/me/relationships/${invite}/sharing`;
+    expect((await http("GET", path, ATHLETE)).status).toBe(404);
+    expect((await http("PUT", path, ATHLETE, { areas: ALL_ON })).status).toBe(
+      404,
+    );
+    expect(await areasRow(invite)).toBeNull();
+    const log = await db
+      .select()
+      .from(schema.dataSharingConsents)
+      .where(eq(schema.dataSharingConsents.clientId, ATHLETE));
+    expect(log).toHaveLength(0);
   });
 
   it("PUT needs every area (422 on a partial choice)", async () => {
@@ -559,5 +586,105 @@ describe("sharing helpers and the Coach-tab endpoint", () => {
     await summary(COACH);
     await put({ ...LEGACY_SHARING_AREAS, food: false, workouts: false });
     expect(await count(COACH)).toBe(0);
+  });
+
+  it("switching off Workouts or Food deletes the generation lease, so a summary still being generated is never stored", async () => {
+    const rel = await relationship(COACH, ATHLETE);
+    const lease = async (trainerId: string) =>
+      pg.query(
+        `insert into client_ai_summary_claims (trainer_id, client_id, claim_token, claimed_until)
+         values ($1, $2, gen_random_uuid(), now() + interval '1 minute')`,
+        [trainerId, ATHLETE],
+      );
+    const leases = async (trainerId: string) =>
+      (
+        await pg.query<{ n: number }>(
+          "select count(*)::int as n from client_ai_summary_claims where trainer_id = $1",
+          [trainerId],
+        )
+      ).rows[0]!.n;
+    await lease(COACH);
+    await lease(COACH_2);
+    const put = (areas: SharingAreas) =>
+      http("PUT", `/clients/me/relationships/${rel}/sharing`, ATHLETE, {
+        areas,
+      });
+    // Body off: no summary area changed, the lease stays.
+    await put({ ...LEGACY_SHARING_AREAS, body: false });
+    expect(await leases(COACH)).toBe(1);
+    // Workouts off: this coach's lease goes; another coach's stays.
+    await put({ ...LEGACY_SHARING_AREAS, body: false, workouts: false });
+    expect(await leases(COACH)).toBe(0);
+    expect(await leases(COACH_2)).toBe(1);
+  });
+
+  it("switching an area off withdraws its held pushes and pending emails to this coach; other areas, coaches and delivered events are untouched", async () => {
+    const rel = await relationship(COACH, ATHLETE);
+    const event = async (
+      trainerId: string,
+      kind: string,
+      pushState: string,
+      payload: Record<string, unknown> = {},
+    ) => {
+      const r = await pg.query<{ id: string }>(
+        `insert into coach_events (trainer_id, client_id, relationship_id, kind, payload, push_state, dedupe_key)
+         values ($1, $2, $3, $4, $5, $6, gen_random_uuid()::text) returning id`,
+        [trainerId, ATHLETE, rel, kind, JSON.stringify(payload), pushState],
+      );
+      return r.rows[0]!.id;
+    };
+    const state = async (id: string) =>
+      (
+        await pg.query<{
+          push_state: string;
+          payload: Record<string, unknown>;
+        }>("select push_state, payload from coach_events where id = $1", [id])
+      ).rows[0]!;
+    const held = await event(COACH, "workout_completed", "held");
+    const pending = await event(COACH, "record_hit", "pending");
+    const email = await event(COACH, "training_behind", "none", {
+      emailPending: true,
+      emailAttempts: 1,
+      sessions: 2,
+    });
+    const sent = await event(COACH, "workout_completed", "sent", {
+      emailPending: true,
+    });
+    const habit = await event(COACH, "habit_streak_broken", "held", {
+      emailPending: true,
+    });
+    const other = await event(COACH_2, "workout_completed", "held", {
+      emailPending: true,
+    });
+
+    const res = await http(
+      "PUT",
+      `/clients/me/relationships/${rel}/sharing`,
+      ATHLETE,
+      { areas: { ...LEGACY_SHARING_AREAS, workouts: false } },
+    );
+    expect(res.status).toBe(200);
+
+    // Workouts events still waiting: never pushed, no email.
+    expect(await state(held)).toEqual({ push_state: "skipped", payload: {} });
+    expect(await state(pending)).toEqual({
+      push_state: "skipped",
+      payload: {},
+    });
+    expect(await state(email)).toEqual({
+      push_state: "none",
+      payload: { emailAttempts: 1, sessions: 2 },
+    });
+    // An already-pushed event keeps its state; its waiting email is dropped.
+    expect(await state(sent)).toEqual({ push_state: "sent", payload: {} });
+    // Habits is still shared; another coach is a different relationship.
+    expect(await state(habit)).toEqual({
+      push_state: "held",
+      payload: { emailPending: true },
+    });
+    expect(await state(other)).toEqual({
+      push_state: "held",
+      payload: { emailPending: true },
+    });
   });
 });

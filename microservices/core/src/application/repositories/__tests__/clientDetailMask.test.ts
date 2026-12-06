@@ -197,11 +197,40 @@ describe("maskClientDetail", () => {
     });
   });
 
-  it("a habit that reads an unshared area is left out, and the week is judged on the rest", () => {
+  it("the sleep habit follows Habits and steps, not Sleep; the Health Sleep category does", () => {
+    // Brad, 5 Dec: Sleep and heart data is raw Health data only.
     const out = mask(LEGACY_SHARING_AREAS);
+    expect(out.habits!.habits.map((h) => h.category)).toEqual([
+      "water",
+      "sleep",
+    ]);
+    expect(out.habits!.collectionSatisfied).toBe(false);
+    expect(category(out, "Sleep").sub).toBe(NOT_SHARED);
+  });
+
+  it("a habit that reads an unshared area is left out, and the week is judged on the rest", () => {
+    const base = detail();
+    const d: ClientDetail = {
+      ...base,
+      habits: {
+        ...base.habits!,
+        habits: [
+          base.habits!.habits[0]!,
+          {
+            ...base.habits!.habits[1]!,
+            goalId: "g",
+            label: "Gym",
+            category: "gym",
+          },
+        ],
+      },
+    };
+    const sharing = { ...LEGACY_SHARING_AREAS, workouts: false };
+    const out = maskClientDetail(d, sharing, (c) =>
+      habitCategoryShared(c, sharing),
+    );
     expect(out.habits!.habits.map((h) => h.category)).toEqual(["water"]);
     expect(out.habits!.collectionSatisfied).toBe(true);
-    expect(category(out, "Sleep").sub).toBe(NOT_SHARED);
   });
 
   it("with no goal or habits module, masking leaves them null", () => {

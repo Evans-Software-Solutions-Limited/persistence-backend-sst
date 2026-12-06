@@ -833,6 +833,47 @@ describe("the lease", () => {
     expect(await count("client_ai_summary_claims")).toBe(0);
   });
 
+  it("a lease withdrawn while generating (the client switched an area off) stores nothing and shows nothing", async () => {
+    // What the sharing PUT does in its transaction when Workouts or Food is
+    // switched off (PER-212): delete the lease, then the cached summary.
+    sdk.create = vi.fn(async () => {
+      await pg.query(
+        `delete from client_ai_summary_claims where trainer_id = $1 and client_id = $2`,
+        [COACH_A, ATHLETE_C],
+      );
+      return toolResponse();
+    });
+    const res = await readSummary(COACH_A);
+    expect(res.status).toBe(200);
+    expect(res.json.data).toMatchObject({
+      state: "generating",
+      summary: null,
+      headline: null,
+    });
+    expect(await count("client_ai_summaries")).toBe(0);
+    // The call reached the model, so it's charged.
+    expect(await count("ai_usage_log")).toBe(1);
+
+    // The next read makes a new one.
+    sdk.create = vi.fn(async () => toolResponse());
+    const next = await readSummary(COACH_A);
+    expect(next.json.data.headline).toBe("Summary 2.");
+    expect(await count("client_ai_summaries")).toBe(1);
+  });
+
+  it("a lease taken over by another request: this writer's result is dropped", async () => {
+    sdk.create = vi.fn(async () => {
+      await pg.query(
+        `update client_ai_summary_claims set claim_token = $3 where trainer_id = $1 and client_id = $2`,
+        [COACH_A, ATHLETE_C, randomUUID()],
+      );
+      return toolResponse();
+    });
+    const res = await readSummary(COACH_A);
+    expect(res.json.data.state).toBe("generating");
+    expect(await count("client_ai_summaries")).toBe(0);
+  });
+
   it("a live lease with no cache → waits, then 'generating'", async () => {
     Object.assign(SUMMARY_READ_TIMING, { peerWaitMs: 20 });
     await pg.query(

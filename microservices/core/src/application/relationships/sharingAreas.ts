@@ -31,9 +31,9 @@ import type { DbOrTx } from "../repositories/personalRecordsRepository";
  *  - `body` — Weight and body: measurements, body trend, goal weights.
  *  - `habits` — Habits and steps: goals, habits and steps.
  *  - `photos` — Progress photos (replaces the PER-121 prompt for new invites).
- *  - `sleep` — Sleep and heart data. No coach read of sleep or heart data
- *    exists yet (PER-212 PR B); the sleep habit is the only sleep value a
- *    coach sees today, and it follows this area.
+ *  - `sleep` — Sleep and heart data: the raw sleep and heart data from
+ *    Health only. No coach read of it exists yet (PER-212 PR B). The sleep
+ *    HABIT is a habit, under Habits and steps (Brad, 5 Dec).
  *
  * An area that is off reads as "Not shared": single-area routes answer 403
  * `not_shared`, aggregates and rollups leave the area out and carry the
@@ -252,15 +252,16 @@ export async function areaShared(
 
 /**
  * Habit categories and the areas each needs: every habit needs Habits and
- * steps; the gym habit counts workouts, the calories habit reads food logs and
- * the sleep habit reads sleep.
+ * steps; the gym habit counts workouts and the calories habit reads food logs.
+ * The sleep habit needs Habits and steps only: the Sleep area covers raw sleep
+ * and heart data from Health, not the habit (Brad, 5 Dec).
  */
 export const HABIT_CATEGORY_AREAS: Record<string, readonly SharingArea[]> = {
   water: ["habits"],
   steps: ["habits"],
   gym: ["habits", "workouts"],
   calories: ["habits", "food"],
-  sleep: ["habits", "sleep"],
+  sleep: ["habits"],
 };
 
 export function habitCategoryShared(
@@ -274,7 +275,7 @@ export function habitCategoryShared(
 /**
  * The client's habits (goal ids) this coach must not see: every habit when
  * Habits and steps is off, else the ones whose category needs another area
- * that is off (gym → workouts, calories → food, sleep → sleep).
+ * that is off (gym → workouts, calories → food).
  */
 export async function unsharedHabitGoalIds(
   db: DbOrTx,

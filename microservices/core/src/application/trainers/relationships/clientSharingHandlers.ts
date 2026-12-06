@@ -1,6 +1,10 @@
 import Elysia, { t } from "elysia";
-import { and, eq, inArray } from "drizzle-orm";
-import { clientAiSummaries, ptClientRelationships } from "@persistence/db";
+import { and, eq, or } from "drizzle-orm";
+import {
+  clientAiSummaries,
+  clientAiSummaryClaims,
+  ptClientRelationships,
+} from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import {
   getAuthUser,
@@ -17,6 +21,8 @@ import {
   type SharingAreas,
 } from "../../relationships/sharingAreas";
 import type { DbOrTx } from "../../repositories/personalRecordsRepository";
+import { withdrawUndeliveredEvents } from "../../coaching/events/coachEvents";
+import { kindsForArea } from "../../coaching/events/kinds";
 
 /**
  * PER-212 — the athlete changes what one coach can see, from their Coach tab
@@ -27,8 +33,11 @@ import type { DbOrTx } from "../../repositories/personalRecordsRepository";
  *  - `PUT /clients/me/relationships/:relationshipId/sharing` `{ areas }` →
  *    the same shape. Every area must be sent (no partial update).
  *
- * Only the caller's own active or pending relationship with a human coach
- * (404 otherwise: never reveals another person's relationship). A PUT, in
+ * Only the caller's own active relationship with a human coach, or a pending
+ * one the client sent (404 otherwise: never reveals another person's
+ * relationship). A coach's invite the client hasn't accepted yet is not
+ * theirs to grant on here: accepting it is the consent step (Inspector Brad
+ * #636). A PUT, in
  * one transaction, replaces the choice and appends a `grant` row to the
  * consent log with the new `areas` (source `sharing_areas_update`), under a
  * row lock so two saves can't interleave.
@@ -36,7 +45,13 @@ import type { DbOrTx } from "../../repositories/personalRecordsRepository";
  * Switching off Workouts and records or Food and calories also deletes this
  * coach's cached AI weekly summary of the client: it may describe that area,
  * and it must not be shown again (the next read makes a new one, from the
- * shared areas only).
+ * shared areas only). The generation lease is deleted first: that row lock
+ * orders this against a summary still being generated, whose insert checks
+ * it still holds the lease and drops its result otherwise.
+ *
+ * Every area switched off also withdraws that area's coach events still
+ * waiting to go out (a push held for quiet hours, a pending email), so none
+ * reaches the coach after the client said no.
  */
 
 /** Areas the AI weekly summary reads (training and calories / plan meals). */
@@ -58,7 +73,13 @@ async function ownRelationship(
       and(
         eq(ptClientRelationships.id, relationshipId),
         eq(ptClientRelationships.clientId, clientId),
-        inArray(ptClientRelationships.status, ["active", "pending"]),
+        or(
+          eq(ptClientRelationships.status, "active"),
+          and(
+            eq(ptClientRelationships.status, "pending"),
+            eq(ptClientRelationships.initiatedBy, "client"),
+          ),
+        ),
         eq(ptClientRelationships.isAiTrainer, false),
       ),
     )
@@ -130,7 +151,23 @@ export const clientSharingHandlers = new Elysia()
           areas,
           tx,
         });
-        if (SUMMARY_AREAS.some((a) => before[a] && !areas[a])) {
+        const switchedOff = (
+          Object.keys(areas) as (keyof SharingAreas)[]
+        ).filter((a) => before[a] && !areas[a]);
+        await withdrawUndeliveredEvents(tx, {
+          trainerId: rel.trainerId,
+          clientId,
+          kinds: switchedOff.flatMap(kindsForArea),
+        });
+        if (SUMMARY_AREAS.some((a) => switchedOff.includes(a))) {
+          await tx
+            .delete(clientAiSummaryClaims)
+            .where(
+              and(
+                eq(clientAiSummaryClaims.trainerId, rel.trainerId),
+                eq(clientAiSummaryClaims.clientId, clientId),
+              ),
+            );
           await tx
             .delete(clientAiSummaries)
             .where(

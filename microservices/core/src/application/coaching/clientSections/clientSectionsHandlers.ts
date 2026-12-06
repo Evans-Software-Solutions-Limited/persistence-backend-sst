@@ -152,7 +152,7 @@ export const habitsWeekHandler = authed().get(
         ? repo.completedSessionTimes(clientId, since, until)
         : Promise.resolve([]),
     ]);
-    // A habit that also reads workouts, food or sleep needs that area too.
+    // A habit that also reads workouts or food needs that area too.
     const configs = allConfigs.filter((c) =>
       habitCategoryShared(c.category, sharing),
     );

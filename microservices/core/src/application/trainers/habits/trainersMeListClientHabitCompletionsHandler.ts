@@ -63,7 +63,7 @@ export const trainersMeListClientHabitCompletionsHandler = new Elysia()
         goalId,
         windowDays: parseWindowDays(window),
       });
-      // A habit that also reads workouts, food or sleep needs that area too.
+      // A habit that also reads workouts or food needs that area too.
       const hidden = await unsharedHabitGoalIds(getDb(), clientId, sharing);
       return {
         data: completions.filter((c) => !c.goalId || !hidden.has(c.goalId)),

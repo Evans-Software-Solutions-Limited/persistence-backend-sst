@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   coachClientSettings,
   coachEvents,
@@ -368,4 +368,35 @@ export async function pushHeldGroup(
     },
     first.id,
   );
+}
+
+/**
+ * PER-212 (Inspector Brad #636): the client switched these event kinds' area
+ * off, so nothing about them still waiting to go out reaches the coach.
+ * Pushes that are `pending` or `held` (quiet hours) become `skipped` (never
+ * pushed, which is the truth; `sent` would claim a delivery), and the
+ * `emailPending` flag is removed, so neither delivery sweep picks them up.
+ * Delivered events and the feed are untouched: the feed already hides events
+ * of an area that is off. Run inside the sharing update's transaction.
+ */
+export async function withdrawUndeliveredEvents(
+  db: DbOrTx,
+  scope: { trainerId: string; clientId: string; kinds: CoachEventKind[] },
+): Promise<void> {
+  if (scope.kinds.length === 0) return;
+  const mine = and(
+    eq(coachEvents.trainerId, scope.trainerId),
+    eq(coachEvents.clientId, scope.clientId),
+    inArray(coachEvents.kind, scope.kinds),
+  );
+  await db
+    .update(coachEvents)
+    .set({ pushState: "skipped" })
+    .where(and(mine, inArray(coachEvents.pushState, ["pending", "held"])));
+  await db
+    .update(coachEvents)
+    .set({ payload: sql`${coachEvents.payload} - 'emailPending'` })
+    .where(
+      and(mine, sql`${coachEvents.payload} ->> 'emailPending' is not null`),
+    );
 }

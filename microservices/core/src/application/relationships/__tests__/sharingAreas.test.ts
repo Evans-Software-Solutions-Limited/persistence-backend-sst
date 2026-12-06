@@ -78,7 +78,7 @@ describe("habitCategoryShared", () => {
     expect(habitCategoryShared(null, habitsOnly)).toBe(true);
   });
 
-  it("needs the area a habit reads: gym workouts, calories food, sleep sleep", () => {
+  it("needs the area a habit reads: gym workouts, calories food; the sleep habit is a habit", () => {
     expect(habitCategoryShared("gym", habitsOnly)).toBe(false);
     expect(habitCategoryShared("gym", { ...habitsOnly, workouts: true })).toBe(
       true,
@@ -87,10 +87,16 @@ describe("habitCategoryShared", () => {
     expect(habitCategoryShared("calories", { ...habitsOnly, food: true })).toBe(
       true,
     );
-    expect(habitCategoryShared("sleep", habitsOnly)).toBe(false);
-    expect(habitCategoryShared("sleep", { ...habitsOnly, sleep: true })).toBe(
-      true,
-    );
+    // Brad, 5 Dec: the sleep habit belongs under Habits and steps; the Sleep
+    // area is raw sleep and heart data from Health only.
+    expect(habitCategoryShared("sleep", habitsOnly)).toBe(true);
+    expect(
+      habitCategoryShared("sleep", {
+        ...habitsOnly,
+        habits: false,
+        sleep: true,
+      }),
+    ).toBe(false);
   });
 });
 

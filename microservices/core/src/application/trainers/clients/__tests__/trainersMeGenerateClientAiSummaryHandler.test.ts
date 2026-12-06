@@ -61,7 +61,12 @@ const loadEvidenceMock = vi.hoisted(() =>
   vi.fn(async (..._args: unknown[]) => EVIDENCE as any),
 );
 const getLatestMock = vi.hoisted(() => vi.fn(async () => null as any));
-const insertGeneratedMock = vi.hoisted(() => vi.fn(async () => true));
+const insertGeneratedMock = vi.hoisted(() =>
+  vi.fn(
+    async (..._args: unknown[]) =>
+      "inserted" as "inserted" | "conflict" | "withdrawn",
+  ),
+);
 const claimMock = vi.hoisted(() =>
   vi.fn(async (..._args: unknown[]) => "token-1" as string | null),
 );
@@ -221,7 +226,7 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
     gateMock.mockResolvedValue({ allowed: true, scope: SCOPE });
     assertEntitlementMock.mockResolvedValue({ allowed: true });
     getLatestMock.mockResolvedValue(null);
-    insertGeneratedMock.mockResolvedValue(true);
+    insertGeneratedMock.mockResolvedValue("inserted");
     claimMock.mockResolvedValue("token-1");
     releaseMock.mockResolvedValue(undefined);
     confirmMock.mockResolvedValue(undefined);
@@ -357,18 +362,22 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
         canManualRefresh: false,
         refreshing: false,
       });
-      expect(insertGeneratedMock).toHaveBeenCalledWith({
-        trainerId: "trainer-1",
-        clientId: "client-1",
-        coversDate: "2026-11-25",
-        summary: LEGACY,
-        model: "eu.anthropic.test-model",
-        headline: WEEKLY.headline,
-        areas: WEEKLY.areas,
-        ask: WEEKLY.ask,
-        weekOfProgramme: { week: 3, of: 8 },
-        evidenceKey: KEY,
-      });
+      expect(insertGeneratedMock).toHaveBeenCalledWith(
+        {
+          trainerId: "trainer-1",
+          clientId: "client-1",
+          coversDate: "2026-11-25",
+          summary: LEGACY,
+          model: "eu.anthropic.test-model",
+          headline: WEEKLY.headline,
+          areas: WEEKLY.areas,
+          ask: WEEKLY.ask,
+          weekOfProgramme: { week: 3, of: 8 },
+          evidenceKey: KEY,
+        },
+        // Stored only while this request still holds the lease (PER-212).
+        "token-1",
+      );
       expect(loadEvidenceMock.mock.calls[0]?.[0]).toBe(SCOPE);
       expect(loadEvidenceMock.mock.calls[0]?.[1]).toBe("Europe/London");
       expect(generateSummaryMock.mock.calls[0]?.[1]).toEqual([
@@ -394,7 +403,7 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
     });
 
     it("a lost insert (a row for today already exists) serves that row", async () => {
-      insertGeneratedMock.mockResolvedValue(false);
+      insertGeneratedMock.mockResolvedValue("conflict");
       // The first read, the re-check after the claim, then the conflict's row.
       getLatestMock
         .mockResolvedValueOnce(null)
@@ -404,6 +413,28 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       expect(generateSummaryMock).toHaveBeenCalledTimes(1);
       expect(res.body.data.summary).toBe("Cached summary text.");
       expect(res.body.data.canManualRefresh).toBe(false);
+    });
+
+    it("a generation withdrawn mid-flight (an area switched off) is never shown or re-read: generating, lease released, usage recorded", async () => {
+      insertGeneratedMock.mockResolvedValue("withdrawn");
+      const res = await call(get());
+      expect(generateSummaryMock).toHaveBeenCalledTimes(1);
+      expect(res.body.data).toMatchObject({
+        state: "generating",
+        summary: null,
+        headline: null,
+        areas: [],
+        canManualRefresh: false,
+      });
+      // Only the first read and the post-claim re-check: the conflict path's
+      // re-read never runs.
+      expect(getLatestMock).toHaveBeenCalledTimes(2);
+      expect(releaseMock).toHaveBeenCalledWith(
+        "trainer-1",
+        "client-1",
+        "token-1",
+      );
+      expect(recordMock).toHaveBeenCalledTimes(1);
     });
 
     it("after winning the lease, a summary a peer stored today is served: lease released, no AI call, no usage", async () => {

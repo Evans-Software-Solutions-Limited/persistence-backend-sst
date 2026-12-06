@@ -403,15 +403,26 @@ async function generateAndStore(input: {
       weekOfProgramme: evidence.programme ?? null,
       evidenceKey: input.key,
     };
-    const inserted = await summaries.insertGenerated({
-      trainerId,
-      clientId,
-      coversDate,
-      ...content,
-    });
-    const winner = inserted
-      ? null
-      : await summaries.getLatest(trainerId, clientId);
+    const outcome = await summaries.insertGenerated(
+      { trainerId, clientId, coversDate, ...content },
+      input.token,
+    );
+    if (outcome === "withdrawn") {
+      // The client switched off an area this summary may describe while it
+      // was generated (PER-212): nothing was stored and the text is never
+      // shown. The next read makes a new one from the areas still shared.
+      const module = emptyModule(
+        "generating",
+        coversDate,
+        evidence.programme ?? null,
+      );
+      responseSizeBytes = Buffer.byteLength(JSON.stringify({ data: module }));
+      return module;
+    }
+    const winner =
+      outcome === "inserted"
+        ? null
+        : await summaries.getLatest(trainerId, clientId);
     // Today's one generation is now spent, so no Regenerate button.
     const module: WeeklySummaryModule = winner
       ? readyModule(winner, false)

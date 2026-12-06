@@ -5,6 +5,7 @@ import {
   type SharingAreas,
 } from "../../relationships/sharingAreas";
 import { TrainerService } from "../../repositories/trainerService";
+import { byAdherenceNullsLast } from "../../repositories/trainerRepository";
 import { ClientProfileRepository } from "../../coaching/clientProfileRepository";
 import { rosterAdherenceByArea } from "../../adherence/coachAdherence";
 import { rosterCheckIns } from "../../coaching/forms/rosterCheckIns";
@@ -89,21 +90,25 @@ export const trainersClientsListHandler = new Elysia()
     // PER-212: what each active client shares with this coach. With
     // Workouts and records off, the row's workout-based numbers (28-day
     // adherence, band, last seen, NEW PR / MISSED / IDLE flags) are emptied;
-    // `adherenceByArea` already leaves an unshared area out.
+    // `adherenceByArea` already leaves an unshared area out. Re-sorted after
+    // masking, so a hidden client joins the no-adherence group at the end
+    // instead of keeping a place that would hint at their number.
     const sharing = await sharingForTrainerClients(
       getDb(),
       userId,
       active.map((c) => c.id),
     );
-    const data = roster.map((c) => ({
-      ...maskRosterRow(c, sharing.get(c.id)),
-      sharing: sharing.get(c.id) ?? null,
-      adherenceByArea: byArea.get(c.id) ?? null,
-      checkIn: checkIns.get(c.id) ?? null,
-      programmes: programmes.get(c.id) ?? [],
-      delivery: delivery.get(c.id) ?? null,
-      deliveryPlace: places.get(c.id) ?? null,
-    }));
+    const data = roster
+      .map((c) => ({
+        ...maskRosterRow(c, sharing.get(c.id)),
+        sharing: sharing.get(c.id) ?? null,
+        adherenceByArea: byArea.get(c.id) ?? null,
+        checkIn: checkIns.get(c.id) ?? null,
+        programmes: programmes.get(c.id) ?? [],
+        delivery: delivery.get(c.id) ?? null,
+        deliveryPlace: places.get(c.id) ?? null,
+      }))
+      .sort(byAdherenceNullsLast);
     const invited = await new ClientProfileRepository().invitedSummaries(
       userId,
     );

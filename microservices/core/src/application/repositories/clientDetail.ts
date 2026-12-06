@@ -235,8 +235,9 @@ export const NOT_SHARED = "Not shared";
  * the client doesn't share is emptied, and its adherence category says "Not
  * shared". Workouts and records → adherence %, PRs, volume, this week's
  * training and recent sessions; Food and calories → the calorie hit; Habits
- * and steps → the goal and habits (a habit that also reads food, workouts or
- * sleep needs that area too); Weight and body → the goal's weights. Header,
+ * and steps → the goal and habits (a habit that also reads food or workouts
+ * needs that area too); Sleep and heart data → the Health "Sleep" category;
+ * Weight and body → the goal's weights. Header,
  * notes and the coach's own assignment are the coach's and always shown.
  */
 export function maskClientDetail(

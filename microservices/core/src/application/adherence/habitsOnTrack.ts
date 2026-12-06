@@ -259,8 +259,8 @@ export async function loadHabitSubjects(
     );
 
   // PER-212: a habit counts only when the client shares what it reads with
-  // this coach (Habits and steps, plus food, workouts or sleep for the
-  // calories, gym and sleep habits).
+  // this coach (Habits and steps, plus food or workouts for the calories and
+  // gym habits).
   const sharing = await sharingForRelationships(
     db,
     rows.map((r) => r.relationshipId),

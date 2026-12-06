@@ -27,7 +27,10 @@ vi.mock("@persistence/api-utils/auth/supabaseAuth", () => ({
   getUser: vi.fn((ctx) => ctx.user || { sub: "trainer-id" }),
 }));
 
-vi.mock("../../../repositories/trainerRepository", () => ({
+vi.mock("../../../repositories/trainerRepository", async (original) => ({
+  byAdherenceNullsLast: (
+    await original<typeof import("../../../repositories/trainerRepository")>()
+  ).byAdherenceNullsLast,
   TrainerRepository: vi.fn().mockImplementation(function () {
     return mocks;
   }),
@@ -304,5 +307,61 @@ describe("trainersClientsListHandler", () => {
     });
     // The pending client is untouched.
     expect(body.data[1]).toMatchObject({ id: "c2", sharing: null });
+  });
+
+  it("PER-212: the roster is re-sorted after masking, so a hidden client joins the no-adherence group at the end", async () => {
+    mocks.getClients.mockResolvedValue([
+      // getClients' order: adherence ascending, nulls last.
+      {
+        id: "c1",
+        relationshipId: "r1",
+        adherence: 20,
+        band: "atRisk",
+        status: "active",
+      },
+      {
+        id: "c3",
+        relationshipId: "r3",
+        adherence: 60,
+        band: "wobbling",
+        status: "active",
+      },
+      {
+        id: "c4",
+        relationshipId: "r4",
+        adherence: 90,
+        band: "strong",
+        status: "active",
+      },
+      {
+        id: "c2",
+        relationshipId: "r2",
+        adherence: null,
+        band: null,
+        status: "pending",
+      },
+    ]);
+    sharingMock.mockResolvedValue(
+      new Map([
+        ["c1", { ...LEGACY, workouts: false }],
+        ["c3", { ...LEGACY }],
+        ["c4", { ...LEGACY }],
+      ]),
+    );
+    const { trainersClientsListHandler } =
+      await import("../trainersClientsListHandler");
+    const res = await trainersClientsListHandler.handle(
+      new Request("http://localhost/trainers/me/clients", {
+        headers: { authorization: "Bearer token" },
+      }),
+    );
+    const body = (await res.json()) as any;
+    expect(body.data.map((c: any) => [c.id, c.adherence])).toEqual([
+      ["c3", 60],
+      ["c4", 90],
+      // Nulls keep getClients' relative order.
+      ["c1", null],
+      ["c2", null],
+    ]);
   });
 });

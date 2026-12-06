@@ -418,10 +418,7 @@ describe("GET /trainers/me/clients/:clientId/habits-week", () => {
   });
 
   it("PER-218: ?days=28 returns the last 4 weeks, and says which habits this coach set", async () => {
-    const rel = await relate(COACH_A, ATHLETE_A);
-    // PER-212: the sleep habit reads sleep, so it shows only with Sleep and
-    // heart data shared.
-    await shareAreas(rel, COACH_A, ATHLETE_A, { sleep: true });
+    await relate(COACH_A, ATHLETE_A);
     await habit(
       ATHLETE_A,
       "steps",
@@ -988,14 +985,21 @@ describe("PER-212: the sections follow what the client shares", () => {
     expect(res.json.area).toBe("habits");
   });
 
-  it("habits-week leaves out a habit whose other area is off (the legacy set hides sleep)", async () => {
-    await relate(COACH_A, ATHLETE_A);
+  it("habits-week leaves out a habit whose other area is off; the sleep habit follows Habits and steps", async () => {
+    const rel = await relate(COACH_A, ATHLETE_A);
+    // Workouts off hides the gym habit. Sleep is off too, and the sleep habit
+    // still shows (Brad, 5 Dec: it is a habit, not Health sleep data).
+    await shareAreas(rel, COACH_A, ATHLETE_A, {
+      workouts: false,
+      sleep: false,
+    });
     await habit(ATHLETE_A, "steps", "Steps", "8000", ["2026-11-20"]);
+    await habit(ATHLETE_A, "gym", "Gym", "3", []);
     await habit(ATHLETE_A, "sleep", "Sleep", "7", []);
     const res = await get(path(ATHLETE_A, "habits-week"), COACH_A);
     expect(res.status).toBe(200);
     expect(
-      res.json.data.habits.map((h: { category: string }) => h.category),
-    ).toEqual(["steps"]);
+      res.json.data.habits.map((h: { category: string }) => h.category).sort(),
+    ).toEqual(["sleep", "steps"]);
   });
 });

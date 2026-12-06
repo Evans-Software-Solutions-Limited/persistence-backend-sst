@@ -1070,7 +1070,12 @@ export class TrainerRepository {
       this.getAdherenceRows(trainerId, clientIds, win1Start, win1End, now),
       this.getAdherenceRows(trainerId, clientIds, win0Start, win0End, now),
       this.getClientPRsThisMonth(clientIds, monthStart),
-      this.getProgramStats(trainerId, clientIds),
+      // Programme assignments are the coach's own data, not an area the
+      // client shares, so every active client counts (Inspector Brad #636).
+      this.getProgramStats(
+        trainerId,
+        activeClients.map((c) => c.clientId),
+      ),
       this.getRecentActivity(trainerId, sharingClients, now),
     ]);
 
@@ -1224,13 +1229,7 @@ export class TrainerRepository {
       };
     });
 
-    // Adherence ascending; null-adherence clients sort last.
-    return clients.sort((a, b) => {
-      if (a.adherence === null && b.adherence === null) return 0;
-      if (a.adherence === null) return 1;
-      if (b.adherence === null) return -1;
-      return a.adherence - b.adherence;
-    });
+    return clients.sort(byAdherenceNullsLast);
   }
 
   // ─── Invitations ──────────────────────────────────────────────────────────
@@ -1472,4 +1471,19 @@ export class TrainerRepository {
       .returning({ id: trainerInvitations.id });
     return rows.length > 0;
   }
+}
+
+/**
+ * The roster order: adherence ascending; null-adherence clients sort last
+ * (stable, so ties keep their order). Shared with the roster handler, which
+ * re-sorts after hiding a client's unshared numbers (PER-212).
+ */
+export function byAdherenceNullsLast(
+  a: { adherence: number | null },
+  b: { adherence: number | null },
+): number {
+  if (a.adherence === null && b.adherence === null) return 0;
+  if (a.adherence === null) return 1;
+  if (b.adherence === null) return -1;
+  return a.adherence - b.adherence;
 }
