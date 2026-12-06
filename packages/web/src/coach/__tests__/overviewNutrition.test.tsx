@@ -189,6 +189,10 @@ describe("Overview Nutrition card (K2a)", () => {
         habits: true,
         messages: true,
         resources: true,
+        trainingPlan: true,
+        workoutLogging: true,
+        mealPlans: false,
+        aiSummary: true,
       },
     });
     const api = withData({ settings: vi.fn().mockResolvedValue(off) });

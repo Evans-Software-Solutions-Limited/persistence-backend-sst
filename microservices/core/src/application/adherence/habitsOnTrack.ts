@@ -206,10 +206,12 @@ const DAY_MS = 86_400_000;
  * with the client's settings under this coach and the data the habits need.
  * Each query is filtered by the caller's trainer id or by the client ids
  * that query returned, and bounded to the window (plus time-zone slack).
+ * PER-222: `clientIds` narrows it to those clients (one client's band).
  */
 export async function loadHabitSubjects(
   trainerId: string,
   now: Date,
+  clientIds?: readonly string[],
 ): Promise<HabitSubject[]> {
   const db = getDb();
   const rows = await db
@@ -251,6 +253,9 @@ export async function loadHabitSubjects(
         eq(ptClientRelationships.status, "active"),
         eq(ptClientRelationships.isAiTrainer, false),
         isNull(profiles.deletedAt),
+        clientIds
+          ? inArray(ptClientRelationships.clientId, [...clientIds])
+          : undefined,
       ),
     );
 

@@ -2,8 +2,11 @@ import type {
   AdherenceByArea,
   CalorieAdherence,
   CalorieDay,
+  Last7Days,
   TrainingAdherence,
   TrainingState,
+  WeekCheckIn,
+  WeekForms,
 } from "@/domain/models/adherence";
 
 /**
@@ -121,6 +124,126 @@ export function dayRows(perDay: readonly CalorieDay[]): DayRow[] {
         : "–"),
     result: d.result,
   }));
+}
+
+// ─── C10m This week band (PER-222) ─────────────────────────────────────────
+
+export type BandRow = {
+  key: "training" | "check-in" | "forms" | "calories";
+  area: string;
+  sub: string;
+  value: string;
+  status?: { text: string; tone: StatusTone };
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** "Sun 10:14", in the phone's time zone. */
+function momentOf(iso: string): string {
+  const d = new Date(iso);
+  return `${WEEKDAY[d.getDay()]} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** "Sun". */
+function weekdayOf(iso: string): string {
+  return WEEKDAY[new Date(iso).getDay()]!;
+}
+
+function checkInRow(c: WeekCheckIn | null): BandRow {
+  const area = "Weekly check-in";
+  if (!c)
+    return { key: "check-in", area, value: "–", sub: "None sent this week" };
+  if (c.state === "done") {
+    return {
+      key: "check-in",
+      area,
+      value: "Done",
+      status: c.late
+        ? { text: "Late", tone: "warn" }
+        : { text: "On time", tone: "ok" },
+      sub: momentOf(c.submittedAt ?? c.sentAt),
+    };
+  }
+  if (c.state === "missed") {
+    return {
+      key: "check-in",
+      area,
+      value: "Missed",
+      status: { text: "Overdue", tone: "warn" },
+      sub: c.dueAt
+        ? `Was due ${momentOf(c.dueAt)}`
+        : `Sent ${weekdayOf(c.sentAt)}`,
+    };
+  }
+  return {
+    key: "check-in",
+    area,
+    value: "Sent",
+    status: { text: "Not yet", tone: "idle" },
+    sub: c.dueAt ? `Due ${momentOf(c.dueAt)}` : `Sent ${weekdayOf(c.sentAt)}`,
+  };
+}
+
+function formsRow(f: WeekForms): BandRow {
+  if (f.outstanding === 0 || !f.newest) {
+    return {
+      key: "forms",
+      area: "Forms",
+      value: "0",
+      status: { text: "All done", tone: "ok" },
+      sub: "Nothing outstanding",
+    };
+  }
+  return {
+    key: "forms",
+    area: "Forms",
+    value: String(f.outstanding),
+    status: { text: "Outstanding", tone: "warn" },
+    sub:
+      f.outstanding > 1
+        ? `${f.newest.title} +${f.outstanding - 1}`
+        : f.newest.title,
+  };
+}
+
+/**
+ * The band's rows in the canvas order (C10m): Training, Weekly check-in,
+ * Forms, Calories. Training and Calories only when tracked, never blended;
+ * check-in and forms only when the server sent them (an older server or
+ * cache leaves them out). Every value is the server's.
+ */
+export function bandRows(w: Last7Days): BandRow[] {
+  const out: BandRow[] = [];
+  if (w.training) {
+    out.push({
+      key: "training",
+      area: "Training",
+      sub: w.nextWorkout ? `Next: ${w.nextWorkout}` : w.training.label,
+      value: trainingFigure(w.training),
+      status: trainingStatus(w.training.state),
+    });
+  }
+  if (w.checkIn !== undefined && w.forms) {
+    out.push(checkInRow(w.checkIn));
+    out.push(formsRow(w.forms));
+  }
+  if (w.calories) {
+    const onTrack = w.caloriesOnTrack;
+    out.push({
+      key: "calories",
+      area: "Calories",
+      sub: calorieSub(w.calories),
+      value: calorieFigure(w.calories),
+      ...(onTrack == null
+        ? {}
+        : {
+            status: onTrack
+              ? { text: "On track", tone: "ok" as const }
+              : { text: "Behind", tone: "warn" as const },
+          }),
+    });
+  }
+  return out;
 }
 
 /** "7 days · 6 on target" (C3.2b heading). */
