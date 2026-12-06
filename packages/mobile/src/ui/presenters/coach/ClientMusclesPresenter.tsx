@@ -31,7 +31,7 @@ import {
   type MusclesPlace,
 } from "@/domain/services/coachTrainingReview.service";
 import { MUSCLE_DISPLAY_LABELS } from "@persistence/training-metrics";
-import { notSharedLine } from "@/domain/models/sharingAreas";
+import { notSharedLine } from "@/domain/models/coachSharing";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 

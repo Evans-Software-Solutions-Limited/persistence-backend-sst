@@ -1,4 +1,4 @@
-import { notSharedLine } from "@/domain/models/sharingAreas";
+import { notSharedLine } from "@/domain/models/coachSharing";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";

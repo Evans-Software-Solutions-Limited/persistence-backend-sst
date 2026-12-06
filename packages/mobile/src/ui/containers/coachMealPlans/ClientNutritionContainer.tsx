@@ -1,4 +1,4 @@
-import { notSharedLine } from "@/domain/models/sharingAreas";
+import { notSharedLine } from "@/domain/models/coachSharing";
 import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 

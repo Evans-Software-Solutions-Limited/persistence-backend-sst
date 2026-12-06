@@ -4,8 +4,8 @@ import {
   COACH_SHARE_ROWS,
   notSharedLine,
   sharedCount,
-  type SharingAreas,
-} from "@/domain/models/sharingAreas";
+} from "@/domain/models/coachSharing";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { bandRows } from "@/domain/services/adherence.service";
 import { featureOn } from "@/domain/services/coachClientProfiles.service";
 import { sectionState } from "@/ui/containers/coachClients/ClientSectionsContainers";

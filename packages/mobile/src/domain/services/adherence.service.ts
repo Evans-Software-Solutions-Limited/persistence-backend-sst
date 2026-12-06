@@ -1,4 +1,5 @@
-import { NOT_SHARED, type SharingAreas } from "@/domain/models/sharingAreas";
+import { NOT_SHARED } from "@/domain/models/coachSharing";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import type {
   AdherenceByArea,
   CalorieAdherence,

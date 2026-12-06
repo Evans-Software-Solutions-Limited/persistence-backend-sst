@@ -7,11 +7,8 @@ import type {
   AlertMode,
   FeatureKey,
 } from "@/domain/models/coachClientProfiles";
-import {
-  COACH_SHARE_ROWS,
-  sharedCount,
-  type SharingAreas,
-} from "@/domain/models/sharingAreas";
+import { COACH_SHARE_ROWS, sharedCount } from "@/domain/models/coachSharing";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { featureOn } from "@/domain/services/coachClientProfiles.service";
 import type { SettingsFormValues } from "@/ui/forms/clientProfileForms";
 import { ListRow, SegRow, ToggleRow } from "@/ui/presenters/coachForms/kit";
