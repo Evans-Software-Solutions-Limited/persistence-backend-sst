@@ -39,7 +39,7 @@ function open() {
     type: (field: HTMLElement, value: string) =>
       fireEvent.change(field, { target: { value } }),
     signIn: () =>
-      fireEvent.click(screen.getByRole("button", { name: "Sign In" })),
+      fireEvent.click(screen.getByRole("button", { name: "Sign in" })),
     send: () =>
       fireEvent.click(
         screen.getByRole("button", { name: "Email me a sign-in link" }),
