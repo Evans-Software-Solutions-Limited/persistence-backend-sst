@@ -33,6 +33,11 @@ export type CoachWorkoutLibrary = {
   readonly isLoading: boolean;
   readonly isRefreshing: boolean;
   readonly error: string | null;
+  /**
+   * A cached library exists on this phone, even an empty one. An empty
+   * cache with a failed refresh is "No workouts yet", not "Couldn't load".
+   */
+  readonly hasCache: boolean;
   readonly onRefresh: () => void;
   readonly onOpen: (workoutId: string) => void;
 };
@@ -138,7 +143,15 @@ export function useCoachWorkoutLibrary(): CoachWorkoutLibrary {
   }, []);
   const onRefresh = useCallback(() => void load(true), [load]);
 
-  return { workouts, isLoading, isRefreshing, error, onRefresh, onOpen };
+  return {
+    workouts,
+    isLoading,
+    isRefreshing,
+    error,
+    hasCache: cached !== null,
+    onRefresh,
+    onOpen,
+  };
 }
 
 /**

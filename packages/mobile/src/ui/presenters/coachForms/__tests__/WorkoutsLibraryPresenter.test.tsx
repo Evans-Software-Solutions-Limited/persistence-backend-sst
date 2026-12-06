@@ -42,6 +42,7 @@ function setup(over: Partial<WorkoutsLibraryPresenterProps> = {}) {
     isLoading: false,
     isRefreshing: false,
     error: null,
+    hasCache: false,
     offline: false,
     onRefresh: jest.fn(),
     onOpen: jest.fn(),
@@ -97,6 +98,12 @@ describe("WorkoutsLibraryPresenter (PER-215, canvas C5c row)", () => {
     ).toBeTruthy();
     fireEvent.press(view.getByTestId("workouts-library-empty-action"));
     expect(props.onCreate).toHaveBeenCalled();
+  });
+
+  it("an empty cache with a failed refresh is still None yet, not Couldn't load", () => {
+    const { view } = setup({ error: "Network down", hasCache: true });
+    expect(view.getByText("No workouts yet")).toBeTruthy();
+    expect(view.queryByTestId("workouts-library-error")).toBeNull();
   });
 
   it("nothing cached and the read failed: Couldn't load, Try again refreshes", () => {

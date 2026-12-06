@@ -240,6 +240,19 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
       );
     });
 
+    it("an empty cached library with a failed refresh reads No workouts yet", async () => {
+      const h = setupCoachForms();
+      h.storage.cacheCoachWorkoutLibrary(COACH, []);
+      const getWorkouts = jest.spyOn(h.api, "getWorkouts");
+      h.api.shouldFail = true;
+      const view = h.render(<CoachLibraryContainer />);
+      await waitFor(() => expect(getWorkouts).toHaveBeenCalled());
+      await waitFor(() =>
+        expect(view.getByTestId("workouts-library-empty")).toBeTruthy(),
+      );
+      expect(view.queryByTestId("workouts-library-error")).toBeNull();
+    });
+
     it("nothing cached and the read fails: Couldn't load, and Try again reads again", async () => {
       const h = setupCoachForms();
       const getWorkouts = jest.spyOn(h.api, "getWorkouts");

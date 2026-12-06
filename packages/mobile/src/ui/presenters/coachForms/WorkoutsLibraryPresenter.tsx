@@ -13,7 +13,7 @@ import { ListRow, OfflineNote } from "./kit";
  * (violet icon, name, grey facts line, chevron, hairline), one per workout
  * the coach has built. States follow the library states board: nothing
  * cached → loader; nothing cached and the read failed → "Couldn't load";
- * none yet → "No workouts yet" with Create workout. The header's + (the
+ * none yet (an empty cache, even if the refresh failed) → "No workouts yet" with Create workout. The header's + (the
  * Library shell) also creates one.
  */
 export type WorkoutsLibraryPresenterProps = {
@@ -21,6 +21,8 @@ export type WorkoutsLibraryPresenterProps = {
   isLoading: boolean;
   isRefreshing: boolean;
   error: string | null;
+  /** A cached library exists, even an empty one (see useCoachWorkoutLibrary). */
+  hasCache: boolean;
   offline: boolean;
   onRefresh: () => void;
   onOpen: (workoutId: string) => void;
@@ -51,7 +53,7 @@ export function WorkoutsLibraryPresenter(p: WorkoutsLibraryPresenterProps) {
       testID="workouts-library"
     >
       {p.offline ? <OfflineNote testID="workouts-library-offline" /> : null}
-      {nothing && p.error !== null ? (
+      {nothing && p.error !== null && !p.hasCache ? (
         <EmptyBlock
           title="Couldn't load your workouts."
           body="Check your connection and try again."

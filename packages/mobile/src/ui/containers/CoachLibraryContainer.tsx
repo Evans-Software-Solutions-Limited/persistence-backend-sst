@@ -98,6 +98,7 @@ export function CoachWorkoutsLibraryContainer() {
       isLoading={library.isLoading}
       isRefreshing={library.isRefreshing}
       error={library.error}
+      hasCache={library.hasCache}
       offline={!online}
       onRefresh={library.onRefresh}
       onOpen={library.onOpen}
