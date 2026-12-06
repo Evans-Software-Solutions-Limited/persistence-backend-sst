@@ -57,6 +57,14 @@ const LINK_LABEL: Record<LinkKind, string> = {
 
 export const linkLabel = (kind: LinkKind) => LINK_LABEL[kind];
 
+/**
+ * C6a quick replies (PER-207). These two fill the message box so the coach
+ * can edit before sending; the composer adds "Send a workout" (the workout
+ * picker) and "Send a resource" (the client's Resources tab, where
+ * resources are shared).
+ */
+export const QUICK_TEXT_REPLIES = ["Moved it for you", "See you then"] as const;
+
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | null =>

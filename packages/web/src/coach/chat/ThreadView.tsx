@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { IconForm, IconPlus, IconSend, IconX } from "../ui/icons";
 import {
@@ -8,7 +8,9 @@ import {
   linkLabel,
   type ChatLink,
   type ChatMessage,
+  type LinkKind,
   type PendingMessage,
+  QUICK_TEXT_REPLIES,
 } from "./chatModel";
 
 /**
@@ -36,10 +38,17 @@ export interface ThreadViewProps {
     disabled: boolean;
     onText(text: string): void;
     onPhoto(file: File): void;
-    onPickLink(): void;
+    /** Open the link picker; `only` limits it to one kind. */
+    onPickLink(only?: LinkKind): void;
     onRemoveLink(): void;
     onRemovePhoto(): void;
     onSend(): void;
+    /**
+     * C6a quick replies above the composer (Messages only; the client's
+     * Messages tab, C3.6a, has none). `resourcesHref` is where "Send a
+     * resource" goes.
+     */
+    quickReplies?: { resourcesHref: string } | null;
   };
   onRetry(id: string): void;
   onDiscard(id: string): void;
@@ -110,6 +119,8 @@ function Bubble({
 export function ThreadView(p: ThreadViewProps) {
   const end = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [attaching, setAttaching] = useState(false);
   const count = p.messages.length + p.pending.length;
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
@@ -222,7 +233,39 @@ export function ThreadView(p: ThreadViewProps) {
               {c.error}
             </p>
           )}
-          <div className="chat-row">
+          {c.quickReplies && (
+            <div className="chat-quick" aria-label="Quick replies">
+              {QUICK_TEXT_REPLIES.map((reply) => (
+                <button
+                  key={reply}
+                  type="button"
+                  className="chip"
+                  onClick={() => {
+                    c.onText(reply);
+                    input.current?.focus();
+                  }}
+                >
+                  {reply}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="chip"
+                onClick={() => c.onPickLink("workout")}
+              >
+                Send a workout
+              </button>
+              <Link className="chip" to={c.quickReplies.resourcesHref}>
+                Send a resource
+              </Link>
+            </div>
+          )}
+          <div
+            className="chat-row"
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setAttaching(false);
+            }}
+          >
             <input
               ref={file}
               type="file"
@@ -238,21 +281,41 @@ export function ThreadView(p: ThreadViewProps) {
             <button
               type="button"
               className="ibtn"
-              aria-label="Add a photo"
-              onClick={() => file.current?.click()}
+              aria-label="Attach"
+              aria-haspopup="menu"
+              aria-expanded={attaching}
+              onClick={() => setAttaching((open) => !open)}
             >
               <IconPlus />
             </button>
-            <button
-              type="button"
-              className="btn ghost sm"
-              onClick={c.onPickLink}
-            >
-              Send a workout, plan or form
-            </button>
-            <label style={{ flex: 1, display: "flex" }}>
+            {attaching && (
+              <div className="chat-attach" role="menu" aria-label="Attach">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAttaching(false);
+                    file.current?.click();
+                  }}
+                >
+                  Photo
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setAttaching(false);
+                    c.onPickLink();
+                  }}
+                >
+                  Workout, plan or form
+                </button>
+              </div>
+            )}
+            <label className="chat-field">
               <span className="sr-only">{c.placeholder}</span>
               <input
+                ref={input}
                 className="chat-input"
                 value={c.text}
                 placeholder={c.placeholder}
@@ -262,7 +325,7 @@ export function ThreadView(p: ThreadViewProps) {
             </label>
             <button
               type="submit"
-              className="btn v sm"
+              className="ibtn chat-send"
               disabled={c.disabled}
               aria-label="Send"
             >

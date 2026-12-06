@@ -250,8 +250,9 @@ describe("Messages (C6a)", () => {
     fireEvent.change(screen.getByLabelText("Photo file"), {
       target: { files: [file] },
     });
+    fireEvent.click(screen.getByRole("button", { name: "Attach" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Send a workout, plan or form" }),
+      screen.getByRole("menuitem", { name: "Workout, plan or form" }),
     );
     fireEvent.click(await screen.findByRole("button", { name: "Upper B" }));
     expect(screen.getByText("Workout · Upper B")).toBeTruthy();
@@ -270,17 +271,111 @@ describe("Messages (C6a)", () => {
       },
     ]);
     // Links can be removed, and the picker cancelled.
+    fireEvent.click(screen.getByRole("button", { name: "Attach" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Send a workout, plan or form" }),
+      screen.getByRole("menuitem", { name: "Workout, plan or form" }),
     );
     fireEvent.click(
       await screen.findByRole("button", { name: "Weekly check-in" }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Remove link" }));
+    fireEvent.click(screen.getByRole("button", { name: "Attach" }));
     fireEvent.click(
-      screen.getByRole("button", { name: "Send a workout, plan or form" }),
+      screen.getByRole("menuitem", { name: "Workout, plan or form" }),
     );
     fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+  });
+
+  it("the composer is round + · input · round send; + opens Photo or a link (C6a, PER-207)", async () => {
+    setup();
+    await screen.findByText("Of course.");
+    // No text button squeezing the input any more.
+    expect(
+      screen.queryByRole("button", { name: "Send a workout, plan or form" }),
+    ).toBeNull();
+    const row = screen
+      .getByPlaceholderText("Message Sam")
+      .closest(".chat-row")!;
+    const buttons = within(row as HTMLElement).getAllByRole("button");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Attach",
+      "Send",
+    ]);
+    expect(buttons.every((b) => b.classList.contains("ibtn"))).toBe(true);
+    expect(buttons[1]!.classList.contains("chat-send")).toBe(true);
+    // + toggles the attach menu; Escape closes it.
+    const attach = screen.getByRole("button", { name: "Attach" });
+    expect(attach.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(attach);
+    expect(attach.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      within(screen.getByRole("menu", { name: "Attach" }))
+        .getAllByRole("menuitem")
+        .map((m) => m.textContent),
+    ).toEqual(["Photo", "Workout, plan or form"]);
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: "Photo" }), {
+      key: "Escape",
+    });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(attach);
+    fireEvent.click(attach);
+    expect(screen.queryByRole("menu")).toBeNull();
+    // Photo opens the file chooser and closes the menu.
+    const input = screen.getByLabelText("Photo file") as HTMLInputElement;
+    const choose = vi.spyOn(input, "click").mockImplementation(() => {});
+    fireEvent.click(attach);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Photo" }));
+    expect(choose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("quick replies fill the message, pick a workout or open Resources (C6a, PER-207)", async () => {
+    const { t } = setup();
+    await screen.findByText("Of course.");
+    const quick = screen.getByLabelText("Quick replies");
+    expect(Array.from(quick.children).map((b) => b.textContent)).toEqual([
+      "Moved it for you",
+      "See you then",
+      "Send a workout",
+      "Send a resource",
+    ]);
+    // A text reply fills the box (editable) and focuses it; nothing is sent.
+    const box = screen.getByPlaceholderText("Message Sam") as HTMLInputElement;
+    fireEvent.click(
+      within(quick).getByRole("button", { name: "See you then" }),
+    );
+    expect(box.value).toBe("See you then");
+    expect(document.activeElement).toBe(box);
+    fireEvent.click(
+      within(quick).getByRole("button", { name: "Moved it for you" }),
+    );
+    expect(box.value).toBe("Moved it for you");
+    expect(t.sends).toHaveLength(0);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    });
+    await waitFor(() =>
+      expect(t.sends.map((x) => x.text)).toEqual(["Moved it for you"]),
+    );
+    // Send a workout: the picker shows workouts only.
+    fireEvent.click(
+      within(quick).getByRole("button", { name: "Send a workout" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: "Send a workout",
+    });
+    expect(within(dialog).queryByText("Forms")).toBeNull();
+    expect(within(dialog).queryByText("Meal plans")).toBeNull();
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: "Upper B" }),
+    );
+    expect(screen.getByText("Workout · Upper B")).toBeTruthy();
+    // Send a resource: the client's Resources tab, where sharing happens.
+    expect(
+      within(quick)
+        .getByRole("link", { name: "Send a resource" })
+        .getAttribute("href"),
+    ).toBe(`/coach/clients/${CLIENT_ID}/resources`);
   });
 
   it("a refused send says why and offers Retry and Delete; a duplicate counts as sent", async () => {
@@ -510,6 +605,10 @@ describe("Client Messages tab (C3.6a)", () => {
       }),
     ]);
     expect(await screen.findByText("Shared with Sam")).toBeTruthy();
+    // C3.6a: the same round composer, but no quick replies.
+    expect(screen.getByRole("button", { name: "Attach" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
+    expect(screen.queryByLabelText("Quick replies")).toBeNull();
   });
 
   it("before the conversation exists it says so", async () => {
