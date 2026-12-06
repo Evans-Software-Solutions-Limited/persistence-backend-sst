@@ -536,6 +536,13 @@ describe("Today helpers", () => {
         label: "Calories · days on target",
       },
     ]);
+    // PER-200 (K1a "14/20"): the seat cap when the plan has one.
+    expect(stripCells(3, 14, todayPayload().strip, 20)[1]).toEqual({
+      key: "clients",
+      value: "14",
+      of: "/20",
+      label: "Active clients",
+    });
     expect(
       stripCells(0, null, {
         training: { done: 0, target: 0, clients: 1 },
