@@ -179,6 +179,97 @@ describe("ThisWeekBandPresenter (C10m)", () => {
   });
 });
 
+describe("ThisWeekBandPresenter (PER-222, C10m rows)", () => {
+  const at = (d: number, h: number, m = 0) =>
+    new Date(2026, 10, d, h, m).toISOString();
+  const FULL: Last7Days = {
+    ...WEEK,
+    training: { ...WEEK.training!, state: "met" },
+    calories: { ...WEEK.calories!, daysNotLogged: 0 },
+    checkIn: {
+      state: "done",
+      formTitle: "Weekly check-in",
+      sentAt: at(29, 9),
+      dueAt: at(30, 9),
+      submittedAt: at(29, 10, 14),
+      late: false,
+      reviewed: false,
+    },
+    forms: {
+      outstanding: 1,
+      newest: { title: "Progress review", sentAt: at(28, 9) },
+    },
+    nextWorkout: "Upper B",
+    caloriesOnTrack: true,
+  };
+
+  it("shows Training, Weekly check-in, Forms and Calories with the canvas copy", () => {
+    const { getByTestId, getByText, queryByText } = renderWithTheme(
+      <ThisWeekBandPresenter last7Days={FULL} offlineLine={null} />,
+    );
+    expect(getByText("Next: Upper B")).toBeTruthy();
+    expect(getByTestId("this-week-check-in-value").props.children).toBe("Done");
+    expect(getByText("On time")).toBeTruthy();
+    expect(getByText("Sun 10:14")).toBeTruthy();
+    expect(getByText("Progress review")).toBeTruthy();
+    expect(getByText("Outstanding")).toBeTruthy();
+    expect(getByTestId("this-week-calories-pill")).toBeTruthy();
+    // No Messages row on iPhone, and never a blended score.
+    expect(queryByText("Messages")).toBeNull();
+    expect(queryByText(/Adherence/)).toBeNull();
+  });
+
+  it("styles the rows as the canvas: hairline under each, 20pt mono figure, label and line", () => {
+    const { getByTestId, getByText } = renderWithTheme(
+      <ThisWeekBandPresenter last7Days={FULL} offlineLine={null} />,
+    );
+    const flat = (el: { props: { style?: unknown } }) =>
+      Object.assign(
+        {},
+        ...[el.props.style].flat(Infinity).filter(Boolean),
+      ) as Record<string, unknown>;
+    const rowStyle = flat(getByTestId("this-week-forms"));
+    expect(rowStyle.borderBottomWidth).toBe(1);
+    expect(rowStyle.borderTopWidth).toBeUndefined();
+    const value = flat(getByTestId("this-week-forms-value"));
+    expect(value.fontSize).toBe(20);
+    expect(String(value.fontFamily)).toMatch(/mono/i);
+    expect(flat(getByText("Forms")).fontSize).toBe(12.5);
+    expect(flat(getByText("Progress review")).fontSize).toBe(12);
+  });
+
+  it("each pill has a marker: a tick when fine, a clock when not, none when neutral", () => {
+    const { getByTestId, queryByTestId, rerender } = renderWithTheme(
+      <ThisWeekBandPresenter last7Days={FULL} offlineLine={null} />,
+    );
+    expect(getByTestId("this-week-check-in-pill-icon")).toBeTruthy();
+    expect(getByTestId("this-week-forms-pill-icon")).toBeTruthy();
+    rerender(
+      <ThisWeekBandPresenter
+        last7Days={{
+          ...FULL,
+          checkIn: { ...FULL.checkIn!, state: "waiting", submittedAt: null },
+        }}
+        offlineLine={null}
+      />,
+    );
+    expect(getByTestId("this-week-check-in-pill")).toBeTruthy();
+    expect(queryByTestId("this-week-check-in-pill-icon")).toBeNull();
+  });
+
+  it("shows the week's rows even with nothing tracked", () => {
+    const { getByTestId, queryByTestId } = renderWithTheme(
+      <ThisWeekBandPresenter
+        last7Days={{ ...FULL, training: null, calories: null }}
+        offlineLine={null}
+      />,
+    );
+    expect(getByTestId("this-week-check-in")).toBeTruthy();
+    expect(queryByTestId("this-week-training")).toBeNull();
+    expect(queryByTestId("this-week-not-tracked")).toBeNull();
+  });
+});
+
 describe("CalorieDaysPresenter (C3.2b)", () => {
   it("the heading and one row per day", () => {
     const { getByText, getByTestId } = renderWithTheme(

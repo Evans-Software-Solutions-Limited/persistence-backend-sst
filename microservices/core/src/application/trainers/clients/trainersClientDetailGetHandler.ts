@@ -11,6 +11,7 @@ import {
   last7Days,
 } from "../../adherence/coachAdherence";
 import { adherenceByArea } from "../../adherence/computeAdherence";
+import { safeClientWeek } from "../../adherence/clientWeek";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
 import { maskClientDetail } from "../../repositories/clientDetail";
 import { habitCategoryShared } from "../../relationships/sharingAreas";
@@ -44,6 +45,8 @@ import { habitCategoryShared } from "../../relationships/sharingAreas";
  * `assertTrainerCanActForClient` verdict first, so every 403 is unchanged) and
  * `data` gains `adherenceByArea` and `last7Days` from the one shared
  * calculation. The legacy `adherence` and `calorieHit` modules are unchanged.
+ * PER-222: `last7Days` also carries the band's check-in, forms, Next,
+ * messages and calories pill (`clientWeek.ts`).
  *
  * PER-212: `data.sharing` is what the client lets this coach see, per area,
  * and every module for an area that is off is emptied (`maskClientDetail`),
@@ -79,13 +82,15 @@ export const trainersClientDetailGetHandler = new Elysia()
         new ClientDetailRepository().getClientDetail(trainerId, clientId),
         clientAdherenceReport(verdict.scope, "7d"),
       ]);
+      // PER-222 (C10m): check-in, forms, Next and the calories pill.
+      const week = await safeClientWeek(verdict.scope, report);
       const sharing = verdict.scope.sharing;
       const data = {
         ...maskClientDetail(detail, sharing, (category) =>
           habitCategoryShared(category, sharing),
         ),
         adherenceByArea: adherenceByArea(report),
-        last7Days: last7Days(report),
+        last7Days: last7Days(report, week),
         sharing,
       };
       return { data };

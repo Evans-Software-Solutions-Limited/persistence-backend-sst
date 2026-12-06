@@ -73,6 +73,11 @@ const REPORT = vi.hoisted(() => ({
     perDay: [],
   },
 }));
+// PER-222: the band's other areas (`clientWeek.ts`, its own PGlite suite).
+const safeClientWeek = vi.fn(async (): Promise<unknown> => null);
+vi.mock("../../../adherence/clientWeek", () => ({
+  safeClientWeek: (...a: unknown[]) => safeClientWeek(...(a as [])),
+}));
 vi.mock("../../../adherence/coachAdherence", async (original) => ({
   ...(await original<object>()),
   clientAdherenceReport: vi.fn(async () => REPORT),
@@ -223,7 +228,51 @@ describe("trainersClientDetailGetHandler", () => {
       checkIn: null,
       forms: null,
       expected: [],
+      nextWorkout: null,
+      messages: null,
+      caloriesOnTrack: null,
     });
+  });
+
+  it("PER-222: fills last7Days' check-in, forms, Next, messages and calories pill from the client's week", async () => {
+    const week = {
+      nextWorkout: "Upper B",
+      checkIn: {
+        state: "missed",
+        formTitle: "Weekly check-in",
+        sentAt: "2026-11-15T09:00:00.000Z",
+        dueAt: "2026-11-16T09:00:00.000Z",
+        submittedAt: null,
+        late: false,
+        reviewed: false,
+      },
+      forms: { outstanding: 0, newest: null },
+      messages: { waiting: 2, oldestAt: "2026-11-18T08:00:00.000Z" },
+      caloriesOnTrack: false,
+    };
+    safeClientWeek.mockResolvedValueOnce(week);
+    const { trainersClientDetailGetHandler } =
+      await import("../trainersClientDetailGetHandler");
+    const res = await trainersClientDetailGetHandler.handle(get("client-1"));
+    const body = (await res.json()) as any;
+    expect(body.data.last7Days).toEqual({
+      training: null,
+      calories: REPORT.calories,
+      checkIn: week.checkIn,
+      forms: week.forms,
+      expected: [],
+      nextWorkout: "Upper B",
+      messages: week.messages,
+      caloriesOnTrack: false,
+    });
+    // Read for the scoped relationship, with the same 7-day report.
+    expect(safeClientWeek).toHaveBeenCalledWith(
+      expect.objectContaining({
+        trainerId: "trainer-id",
+        clientId: "client-1",
+      }),
+      REPORT,
+    );
   });
 
   it("logs a coach read-audit row (category=client_detail_aggregate) after the gate passes", async () => {

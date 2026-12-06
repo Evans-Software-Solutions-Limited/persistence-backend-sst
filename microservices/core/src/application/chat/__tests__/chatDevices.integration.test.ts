@@ -63,6 +63,7 @@ const ROLLBACKS = "../../../../../../supabase/rollbacks/";
 const read = (dir: string, file: string) =>
   readFile(new URL(`${dir}${file}`, import.meta.url), "utf8");
 const CHANNELS_MIGRATION = "20261125162525_chat_channels.sql";
+const REPLIED_MIGRATION = "20261205143000_chat_channels_coach_replied_at.sql";
 const MIGRATION = "20261129224153_chat_push_devices.sql";
 
 const dialect = new PgDialect();
@@ -99,6 +100,8 @@ async function baseDatabase(): Promise<PGlite> {
   await pg.exec(ddl(schema.profiles));
   await pg.exec(ddl(schema.ptClientRelationships));
   await pg.exec(await read(MIGRATIONS, CHANNELS_MIGRATION));
+  // PER-222: chat_channels.coach_replied_at (every channel read selects it).
+  await pg.exec(await read(MIGRATIONS, REPLIED_MIGRATION));
   return pg;
 }
 

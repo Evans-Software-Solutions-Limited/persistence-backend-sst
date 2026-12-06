@@ -3,11 +3,14 @@ import type {
   BodyTrendPoint,
   CalorieAdherence,
   CalorieDay,
+  ClientAdherence,
+  ClientWeek,
   TrainingAdherence,
   TrainingState,
+  WeekCheckIn,
 } from "../api/types";
 import type { CoachSession } from "../calendar/types";
-import { KIND_LABEL, clock, weekdayName } from "../calendar/lib";
+import { KIND_LABEL, clock, longDay, weekdayName } from "../calendar/lib";
 import { kcalText } from "./mealPlans";
 
 /**
@@ -173,4 +176,163 @@ export function nextSession(
 export function nextSessionLine(s: CoachSession): string {
   const at = new Date(s.startsAt);
   return `${weekdayName(at)} ${clock(at)} · ${s.workout?.name ?? KIND_LABEL[s.kind]}`;
+}
+
+// ─── C10f This week band (PER-222) ─────────────────────────────────────────
+
+export interface BandCell {
+  key: "training" | "check-in" | "forms" | "calories" | "messages";
+  area: string;
+  /** The big figure: "3", "Done", "–". */
+  value: string;
+  /** The smaller "/4" after it, when there is one. */
+  of?: string;
+  status?: { text: string; tone: Tone };
+  sub: string;
+}
+
+const DAY_MS = 86_400_000;
+
+/** A weekday within the last 6 days ("Sat"), else "Thu 30 Oct". */
+function dayOf(iso: string, now: number): string {
+  const d = new Date(iso);
+  return now - d.getTime() < 6 * DAY_MS ? weekdayName(d) : longDay(d);
+}
+
+/** "Sun 10:14". */
+function momentOf(iso: string, now: number): string {
+  return `${dayOf(iso, now)} ${clock(new Date(iso))}`;
+}
+
+function trainingCell(
+  t: TrainingAdherence,
+  next: string | null | undefined,
+): BandCell {
+  return {
+    key: "training",
+    area: "Training",
+    value: String(t.done),
+    of: t.target === null ? undefined : `/${t.target}`,
+    status: trainingStatus(t.state),
+    sub: next ? `Next: ${next}` : t.label,
+  };
+}
+
+function caloriesCell(
+  c: CalorieAdherence,
+  onTrack: boolean | null | undefined,
+): BandCell {
+  return {
+    key: "calories",
+    area: "Calories",
+    value: c.daysCounted === 0 ? "–" : String(c.daysOnTarget),
+    of: c.daysCounted === 0 ? undefined : `/${c.daysCounted}`,
+    status:
+      onTrack == null
+        ? undefined
+        : onTrack
+          ? { text: "On track", tone: "ok" }
+          : { text: "Behind", tone: "warn" },
+    sub: calorieSub(c),
+  };
+}
+
+function checkInCell(c: WeekCheckIn | null, now: number): BandCell {
+  const area = "Weekly check-in";
+  if (!c) {
+    return { key: "check-in", area, value: "–", sub: "None sent this week" };
+  }
+  if (c.state === "done") {
+    const at = momentOf(c.submittedAt ?? c.sentAt, now);
+    return {
+      key: "check-in",
+      area,
+      value: "Done",
+      status: c.late
+        ? { text: "Late", tone: "warn" }
+        : { text: "On time", tone: "ok" },
+      sub: `${at} · ${c.reviewed ? "reviewed" : "to review"}`,
+    };
+  }
+  if (c.state === "missed") {
+    return {
+      key: "check-in",
+      area,
+      value: "Missed",
+      status: { text: "Overdue", tone: "warn" },
+      sub: c.dueAt
+        ? `Was due ${momentOf(c.dueAt, now)}`
+        : `Sent ${dayOf(c.sentAt, now)}`,
+    };
+  }
+  return {
+    key: "check-in",
+    area,
+    value: "Sent",
+    status: { text: "Not yet", tone: "idle" },
+    sub: c.dueAt
+      ? `Due ${momentOf(c.dueAt, now)}`
+      : `Sent ${dayOf(c.sentAt, now)}`,
+  };
+}
+
+function formsCell(f: ClientWeek["forms"], now: number): BandCell {
+  if (f.outstanding === 0 || !f.newest) {
+    return {
+      key: "forms",
+      area: "Forms",
+      value: "0",
+      status: { text: "All done", tone: "ok" },
+      sub: "Nothing outstanding",
+    };
+  }
+  const more = f.outstanding > 1 ? ` +${f.outstanding - 1}` : "";
+  return {
+    key: "forms",
+    area: "Forms",
+    value: String(f.outstanding),
+    status: { text: "Outstanding", tone: "warn" },
+    sub: `${f.newest.title}${more} · sent ${dayOf(f.newest.sentAt, now)}`,
+  };
+}
+
+function messagesCell(
+  m: NonNullable<ClientWeek["messages"]>,
+  now: number,
+): BandCell {
+  if (m.waiting === 0 || !m.oldestAt) {
+    return {
+      key: "messages",
+      area: "Messages",
+      value: "0",
+      status: { text: "Up to date", tone: "ok" },
+      sub: "Nothing waiting",
+    };
+  }
+  return {
+    key: "messages",
+    area: "Messages",
+    value: String(m.waiting),
+    status: { text: "To reply", tone: "warn" },
+    sub: `Waiting since ${momentOf(m.oldestAt, now)}`,
+  };
+}
+
+/**
+ * The band's cells in the canvas order (C10f): Training, Weekly check-in,
+ * Forms, Calories, Messages. Training and Calories only when tracked, never
+ * blended; the other three only when the server sent `week` (Messages only
+ * when the client has a chat).
+ */
+export function bandCells(r: ClientAdherence, now: number): BandCell[] {
+  const w = r.week;
+  const out: BandCell[] = [];
+  if (r.training) out.push(trainingCell(r.training, w?.nextWorkout));
+  if (w) {
+    out.push(checkInCell(w.checkIn, now));
+    out.push(formsCell(w.forms, now));
+  }
+  if (r.calories) out.push(caloriesCell(r.calories, w?.caloriesOnTrack));
+  if (w?.messages) out.push(messagesCell(w.messages, now));
+  return out;
 }
