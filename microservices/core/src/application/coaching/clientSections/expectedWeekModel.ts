@@ -212,7 +212,13 @@ function formRow(
   // Inspector Brad, #634: an older request still answerable late (with no
   // due time, forever) stays the form's pending one. Once a later send was
   // answered, that answer wins: the old request doesn't make it Overdue.
-  if (pending && !supersededByAnswer(form, pending)) {
+  // Only an overdue one: a request still on time (say from another rule,
+  // like on_join) stays Outstanding.
+  const superseded =
+    pending !== undefined &&
+    effectiveStatus(pending, now) === "missed" &&
+    supersededByAnswer(form, pending);
+  if (pending && !superseded) {
     const overdue = effectiveStatus(pending, now) === "missed";
     const rule = form.rules.find((r) => r.scheduleId === pending.scheduleId);
     const reminderAt =

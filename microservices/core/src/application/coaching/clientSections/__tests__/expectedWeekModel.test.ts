@@ -350,6 +350,29 @@ describe("expectedWeekModel forms", () => {
       expect(row).toMatchObject({ status: "done" });
     });
 
+    it("an open on_join request still on time stays Outstanding behind a weekly answer", () => {
+      const [row] = model(
+        [
+          form({
+            ...answered,
+            rules: [rule(), rule({ scheduleId: "join", trigger: "on_join" })],
+          }),
+        ],
+        [
+          request({
+            id: "r-old",
+            scheduleId: "join",
+            sentAt: new Date("2026-11-15T09:00:00Z"),
+            dueAt: null,
+          }),
+        ],
+      );
+      expect(row).toMatchObject({
+        status: "outstanding",
+        sentAt: "2026-11-15T09:00:00.000Z",
+      });
+    });
+
     it("with the latest send unanswered, it stays Overdue", () => {
       const [row] = model(
         [form({ ...answered, lastDoneAt: "2026-11-08T10:00:00.000Z" })],
