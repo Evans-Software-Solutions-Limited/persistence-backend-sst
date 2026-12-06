@@ -23,11 +23,16 @@ import {
 import { useChat } from "./ChatProvider";
 import { ThreadView } from "./ThreadView";
 
-/** Pick a workout, meal plan or form to link (the coach's own). */
+/**
+ * Pick a workout, meal plan or form to link (the coach's own). `only`
+ * limits it to one kind (the C6a "Send a workout" quick reply).
+ */
 function LinkPicker({
+  only,
   onPick,
   onClose,
 }: {
+  only: LinkKind | null;
   onPick(link: ChatLink): void;
   onClose(): void;
 }) {
@@ -71,9 +76,17 @@ function LinkPicker({
         .map((f) => ({ id: f.id, title: f.title })),
     },
   ];
+  const shown = only ? sections.filter((s) => s.kind === only) : sections;
   return (
-    <Dialog title="Send a workout, plan or form" onClose={onClose}>
-      {sections.map((s) => (
+    <Dialog
+      title={
+        only
+          ? `Send a ${linkLabel(only).toLowerCase()}`
+          : "Send a workout, plan or form"
+      }
+      onClose={onClose}
+    >
+      {shown.map((s) => (
         <div key={s.kind} style={{ marginTop: 12 }}>
           <p className="eb">{s.title}</p>
           {!s.items ? (
@@ -115,10 +128,18 @@ function LinkPicker({
  * and the client's Messages tab (C3.6a). The composer is a react-hook-form
  * with a TypeBox schema; sending goes through the chat provider.
  */
-export function ThreadPane({ channel }: { channel: ChatChannel }) {
+export function ThreadPane({
+  channel,
+  quickReplies = false,
+}: {
+  channel: ChatChannel;
+  /** C6a quick replies above the composer (Messages, not the client tab). */
+  quickReplies?: boolean;
+}) {
   const chat = useChat();
   const [file, setFile] = useState<File | null>(null);
-  const [picking, setPicking] = useState(false);
+  // null: closed; "all": every kind; else only that kind.
+  const [picking, setPicking] = useState<LinkKind | "all" | null>(null);
   const form = useForm<ComposerValues>({
     resolver: composerResolver,
     defaultValues: EMPTY_COMPOSER,
@@ -168,23 +189,29 @@ export function ThreadPane({ channel }: { channel: ChatChannel }) {
             setFile(f);
             form.setValue("photo", f.name);
           },
-          onPickLink: () => setPicking(true),
+          onPickLink: (only) => setPicking(only ?? "all"),
           onRemoveLink: () => form.setValue("link", null),
           onRemovePhoto: () => {
             setFile(null);
             form.setValue("photo", null);
           },
           onSend: () => void submit(),
+          quickReplies: quickReplies
+            ? {
+                resourcesHref: `/coach/clients/${encodeURIComponent(channel.otherParty.id)}/resources`,
+              }
+            : null,
         }}
         onRetry={(id) => void chat.retry(channel.channelId, id)}
         onDiscard={(id) => chat.discard(channel.channelId, id)}
       />
       {picking && (
         <LinkPicker
-          onClose={() => setPicking(false)}
+          only={picking === "all" ? null : picking}
+          onClose={() => setPicking(null)}
           onPick={(link) => {
             form.setValue("link", link);
-            setPicking(false);
+            setPicking(null);
           }}
         />
       )}
