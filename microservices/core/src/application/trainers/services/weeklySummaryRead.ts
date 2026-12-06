@@ -15,6 +15,7 @@ import {
 import type { WeekOfProgramme } from "../../programs/scheduling";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
 import { resolveCoachScope } from "../../relationships/resolveCoachScope";
+import { sharingForRelationship } from "../../relationships/sharingAreas";
 import { AiUsageLogRepository } from "../../repositories/aiUsageLogRepository";
 import {
   AI_COACH_SUMMARY_DAILY_LIMIT,
@@ -317,6 +318,25 @@ export async function readWeeklySummary(input: {
     return winner
       ? serve(winner)
       : ok(emptyModule("generating", coversDate, evidence.programme ?? null));
+  }
+
+  // PER-212 (Inspector Brad #636): the client may have switched off
+  // Workouts or Food after the evidence was read but before this claim. That
+  // save deleted any lease it could see (none, then), so check again now the
+  // lease is ours: a save after this point deletes our lease instead, and the
+  // insert drops the result. Nothing was spent yet, so no AI call is made.
+  const nowSharing = await sharingForRelationship(
+    getDb(),
+    scope.relationshipId,
+  );
+  if (
+    (scope.sharing.workouts && !nowSharing.workouts) ||
+    (scope.sharing.food && !nowSharing.food)
+  ) {
+    await summaries.release(trainerId, clientId, token).catch(() => undefined);
+    return ok(
+      emptyModule("generating", coversDate, evidence.programme ?? null),
+    );
   }
 
   // Re-check the cache now the lease is ours: another request may have

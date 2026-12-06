@@ -861,6 +861,53 @@ describe("the lease", () => {
     expect(await count("client_ai_summaries")).toBe(1);
   });
 
+  it("Workouts switched off after the evidence was read but before the claim: no AI call, nothing stored, lease released", async () => {
+    // The sharing PUT commits in the window between the evidence read and
+    // the claim, so there is no lease yet for it to delete.
+    const claim = ClientAiSummaryRepository.prototype.claim;
+    const spy = vi
+      .spyOn(ClientAiSummaryRepository.prototype, "claim")
+      .mockImplementation(async function (
+        this: ClientAiSummaryRepository,
+        ...args: Parameters<typeof claim>
+      ) {
+        await pg.query(
+          `insert into coach_data_sharing_areas (relationship_id, trainer_id, client_id, workouts, food, body, habits, photos, sleep, source)
+           values ($1, $2, $3, false, true, true, true, false, false, 'client_update')`,
+          [REL_AC, COACH_A, ATHLETE_C],
+        );
+        return claim.apply(this, args);
+      });
+    const res = await readSummary(COACH_A);
+    spy.mockRestore();
+    expect(res.json.data).toMatchObject({ state: "generating", summary: null });
+    expect(sdk.create).not.toHaveBeenCalled();
+    expect(await count("client_ai_summaries")).toBe(0);
+    expect(await count("client_ai_summary_claims")).toBe(0);
+    expect(await count("ai_usage_log")).toBe(0);
+  });
+
+  it("an area switched on, or one the summary doesn't read, after the evidence was read: generated as usual", async () => {
+    const claim = ClientAiSummaryRepository.prototype.claim;
+    const spy = vi
+      .spyOn(ClientAiSummaryRepository.prototype, "claim")
+      .mockImplementation(async function (
+        this: ClientAiSummaryRepository,
+        ...args: Parameters<typeof claim>
+      ) {
+        await pg.query(
+          `insert into coach_data_sharing_areas (relationship_id, trainer_id, client_id, workouts, food, body, habits, photos, sleep, source)
+           values ($1, $2, $3, true, true, false, true, true, true, 'client_update')`,
+          [REL_AC, COACH_A, ATHLETE_C],
+        );
+        return claim.apply(this, args);
+      });
+    const res = await readSummary(COACH_A);
+    spy.mockRestore();
+    expect(res.json.data.headline).toBe("Summary 1.");
+    expect(await count("client_ai_summaries")).toBe(1);
+  });
+
   it("a lease taken over by another request: this writer's result is dropped", async () => {
     sdk.create = vi.fn(async () => {
       await pg.query(

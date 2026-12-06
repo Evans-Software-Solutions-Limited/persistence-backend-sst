@@ -4,6 +4,7 @@ import {
   coachEvents,
   coachNotificationSettings,
   profiles,
+  ptClientRelationships,
   type CoachEvent,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
@@ -198,6 +199,14 @@ export async function recordCoachEvent(
   // PER-212: nothing about an area the client doesn't share with this coach.
   const area = EVENT_AREAS[input.kind];
   if (area && input.relationshipId) {
+    // Waits behind a sharing save in flight (its `FOR UPDATE` on this row),
+    // so this reads the new choice, or the save's withdrawal sees this event
+    // (Inspector Brad #636).
+    await db
+      .select({ id: ptClientRelationships.id })
+      .from(ptClientRelationships)
+      .where(eq(ptClientRelationships.id, input.relationshipId))
+      .for("share");
     const sharing = await sharingForRelationship(db, input.relationshipId);
     if (!sharing[area]) return null;
   }

@@ -2,7 +2,12 @@ import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
-import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
+import {
+  PgDialect,
+  PgSelectBase,
+  getTableConfig,
+  type PgTable,
+} from "drizzle-orm/pg-core";
 import { and, eq, inArray, is, SQL } from "drizzle-orm";
 import {
   afterAll,
@@ -3654,5 +3659,36 @@ describe("PER-212: events follow what the client shares with each coach", () => 
     expect(again.json.data.map((e: Json) => e.kind)).toContain(
       "workout_completed",
     );
+  });
+
+  it("an area event locks the relationship row FOR SHARE before reading the areas, so it waits behind a sharing save", async () => {
+    // PGlite has one connection, so the wait itself can't be shown here; the
+    // lock is asserted on the query instead.
+    const forLock = vi.spyOn(PgSelectBase.prototype, "for");
+    const relC = await relationshipId(COACH_A, ATHLETE_C);
+    try {
+      await recordCoachEvent(realDb(), {
+        trainerId: COACH_A,
+        clientId: ATHLETE_C,
+        relationshipId: relC,
+        kind: "record_hit",
+        payload: {},
+        dedupeKey: "lock:record",
+      });
+      expect(forLock).toHaveBeenCalledWith("share");
+      forLock.mockClear();
+      // An event that reads no area takes no lock.
+      await recordCoachEvent(realDb(), {
+        trainerId: COACH_A,
+        clientId: ATHLETE_C,
+        relationshipId: relC,
+        kind: "form_completed",
+        payload: { formTitle: "Weekly check-in" },
+        dedupeKey: "lock:form",
+      });
+      expect(forLock).not.toHaveBeenCalledWith("share");
+    } finally {
+      forLock.mockRestore();
+    }
   });
 });

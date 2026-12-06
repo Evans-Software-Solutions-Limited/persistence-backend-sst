@@ -28,6 +28,22 @@ const SCOPE = vi.hoisted(() => ({
   relationshipId: "rel-1",
   activatedAt: "2026-01-05T09:00:00.000Z" as string | null,
   settings: {} as any,
+  sharing: {
+    workouts: true,
+    food: true,
+    body: true,
+    habits: true,
+    photos: false,
+    sleep: false,
+  },
+}));
+// PER-212: the sharing re-read after the claim (own PGlite suite).
+const sharingNowMock = vi.hoisted(() =>
+  vi.fn(async (..._args: unknown[]) => ({ ...SCOPE.sharing })),
+);
+vi.mock("../../../relationships/sharingAreas", async (original) => ({
+  ...(await original<object>()),
+  sharingForRelationship: sharingNowMock,
 }));
 const gateMock = vi.hoisted(() =>
   vi.fn(async () => ({ allowed: true, scope: SCOPE }) as any),
@@ -229,6 +245,7 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
     insertGeneratedMock.mockResolvedValue("inserted");
     claimMock.mockResolvedValue("token-1");
     releaseMock.mockResolvedValue(undefined);
+    sharingNowMock.mockResolvedValue({ ...SCOPE.sharing });
     confirmMock.mockResolvedValue(undefined);
     countForUserTodayMock.mockResolvedValue(0);
     recordMock.mockResolvedValue(undefined);
@@ -414,6 +431,27 @@ describe("GET/POST /trainers/me/clients/:clientId/ai-summary (PER-156)", () => {
       expect(res.body.data.summary).toBe("Cached summary text.");
       expect(res.body.data.canManualRefresh).toBe(false);
     });
+
+    it.each(["workouts", "food"] as const)(
+      "%s switched off before the claim: no AI call, lease released, generating",
+      async (area) => {
+        sharingNowMock.mockResolvedValue({ ...SCOPE.sharing, [area]: false });
+        const res = await call(get());
+        expect(res.body.data).toMatchObject({
+          state: "generating",
+          summary: null,
+        });
+        expect(sharingNowMock.mock.calls[0]?.[1]).toBe("rel-1");
+        expect(generateSummaryMock).not.toHaveBeenCalled();
+        expect(insertGeneratedMock).not.toHaveBeenCalled();
+        expect(releaseMock).toHaveBeenCalledWith(
+          "trainer-1",
+          "client-1",
+          "token-1",
+        );
+        expect(recordMock).not.toHaveBeenCalled();
+      },
+    );
 
     it("a generation withdrawn mid-flight (an area switched off) is never shown or re-read: generating, lease released, usage recorded", async () => {
       insertGeneratedMock.mockResolvedValue("withdrawn");

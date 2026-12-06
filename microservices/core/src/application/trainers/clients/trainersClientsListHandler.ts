@@ -91,24 +91,33 @@ export const trainersClientsListHandler = new Elysia()
     // Workouts and records off, the row's workout-based numbers (28-day
     // adherence, band, last seen, NEW PR / MISSED / IDLE flags) are emptied;
     // `adherenceByArea` already leaves an unshared area out. Re-sorted after
-    // masking, so a hidden client joins the no-adherence group at the end
-    // instead of keeping a place that would hint at their number.
+    // masking, so a hidden client joins the no-adherence group at the end.
     const sharing = await sharingForTrainerClients(
       getDb(),
       userId,
       active.map((c) => c.id),
     );
-    const data = roster
-      .map((c) => ({
-        ...maskRosterRow(c, sharing.get(c.id)),
-        sharing: sharing.get(c.id) ?? null,
-        adherenceByArea: byArea.get(c.id) ?? null,
-        checkIn: checkIns.get(c.id) ?? null,
-        programmes: programmes.get(c.id) ?? [],
-        delivery: delivery.get(c.id) ?? null,
-        deliveryPlace: places.get(c.id) ?? null,
-      }))
-      .sort(byAdherenceNullsLast);
+    const rows = roster.map((c) => ({
+      ...maskRosterRow(c, sharing.get(c.id)),
+      sharing: sharing.get(c.id) ?? null,
+      adherenceByArea: byArea.get(c.id) ?? null,
+      checkIn: checkIns.get(c.id) ?? null,
+      programmes: programmes.get(c.id) ?? [],
+      delivery: delivery.get(c.id) ?? null,
+      deliveryPlace: places.get(c.id) ?? null,
+    }));
+    // With a row hidden, ties in the null group go by client id, so a hidden
+    // client's place never follows their hidden number (Inspector Brad
+    // #636). With none hidden, getClients' order is kept exactly, as 1.2.0
+    // bundles show it today.
+    const anyHidden = roster.some((c) => sharing.get(c.id)?.workouts === false);
+    const data = anyHidden
+      ? rows.sort(
+          (a, b) =>
+            byAdherenceNullsLast(a, b) ||
+            (a.adherence === null ? a.id.localeCompare(b.id) : 0),
+        )
+      : rows;
     const invited = await new ClientProfileRepository().invitedSummaries(
       userId,
     );

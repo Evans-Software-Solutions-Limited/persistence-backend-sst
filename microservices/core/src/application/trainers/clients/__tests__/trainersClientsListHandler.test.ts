@@ -359,9 +359,90 @@ describe("trainersClientsListHandler", () => {
     expect(body.data.map((c: any) => [c.id, c.adherence])).toEqual([
       ["c3", 60],
       ["c4", 90],
-      // Nulls keep getClients' relative order.
+      // Nulls in client-id order.
       ["c1", null],
       ["c2", null],
     ]);
+  });
+
+  it("PER-212: hidden clients in the null group are ordered by client id, not by their hidden adherence", async () => {
+    mocks.getClients.mockResolvedValue([
+      // getClients' order, from the unmasked numbers: c5 (15%) before c4 (90%).
+      {
+        id: "c5",
+        relationshipId: "r5",
+        adherence: 15,
+        band: "atRisk",
+        status: "active",
+      },
+      {
+        id: "c4",
+        relationshipId: "r4",
+        adherence: 90,
+        band: "strong",
+        status: "active",
+      },
+      {
+        id: "c3",
+        relationshipId: "r3",
+        adherence: null,
+        band: null,
+        status: "active",
+      },
+    ]);
+    sharingMock.mockResolvedValue(
+      new Map([
+        ["c5", { ...LEGACY, workouts: false }],
+        ["c4", { ...LEGACY, workouts: false }],
+        ["c3", { ...LEGACY }],
+      ]),
+    );
+    const { trainersClientsListHandler } =
+      await import("../trainersClientsListHandler");
+    const res = await trainersClientsListHandler.handle(
+      new Request("http://localhost/trainers/me/clients", {
+        headers: { authorization: "Bearer token" },
+      }),
+    );
+    const body = (await res.json()) as any;
+    expect(body.data.map((c: any) => [c.id, c.adherence])).toEqual([
+      ["c3", null],
+      ["c4", null],
+      ["c5", null],
+    ]);
+  });
+
+  it("PER-212: with no client hidden, getClients' order is kept exactly (1.2.0)", async () => {
+    mocks.getClients.mockResolvedValue([
+      {
+        id: "c9",
+        relationshipId: "r9",
+        adherence: null,
+        band: null,
+        status: "active",
+      },
+      {
+        id: "c3",
+        relationshipId: "r3",
+        adherence: null,
+        band: null,
+        status: "active",
+      },
+    ]);
+    sharingMock.mockResolvedValue(
+      new Map([
+        ["c9", { ...LEGACY }],
+        ["c3", { ...LEGACY }],
+      ]),
+    );
+    const { trainersClientsListHandler } =
+      await import("../trainersClientsListHandler");
+    const res = await trainersClientsListHandler.handle(
+      new Request("http://localhost/trainers/me/clients", {
+        headers: { authorization: "Bearer token" },
+      }),
+    );
+    const body = (await res.json()) as any;
+    expect(body.data.map((c: any) => c.id)).toEqual(["c9", "c3"]);
   });
 });
