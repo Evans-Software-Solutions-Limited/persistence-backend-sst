@@ -723,13 +723,17 @@ export interface StripCell {
 }
 
 /**
- * The C2a strip. Adherence is one cell per tracked area, never one blended
- * score (product rule, design B); an area no client tracks is left out.
+ * The C2a / K1a strip. Adherence is one cell per tracked area, never one
+ * blended score (product rule, design B; K1a's "Avg adherence" cell is drawn
+ * as Training and Calories, Brad 3 Dec); an area no client tracks is left
+ * out. Active clients shows the plan's client cap ("14/20", PER-200) when
+ * the roster sends one.
  */
 export function stripCells(
   total: number,
   activeClients: number | null,
   strip: PracticeAdherence,
+  seatLimit: number | null = null,
 ): StripCell[] {
   const cells: StripCell[] = [
     { key: "need", value: String(total), of: null, label: "Need you" },
@@ -738,7 +742,7 @@ export function stripCells(
     cells.push({
       key: "clients",
       value: String(activeClients),
-      of: null,
+      of: seatLimit !== null ? `/${seatLimit}` : null,
       label: "Active clients",
     });
   }
