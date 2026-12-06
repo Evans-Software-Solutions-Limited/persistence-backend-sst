@@ -76,6 +76,13 @@ describe("practiceCells", () => {
       ["Records", "9", null],
     ]);
     expect(cells.find((c) => c.key === "records")?.gold).toBe(true);
+    // The month heading doesn't cover Today's rolling 7 days: say so.
+    expect(cells.filter((c) => c.window).map((c) => [c.key, c.window])).toEqual(
+      [
+        ["training", "Last 7 days"],
+        ["calories", "Last 7 days"],
+      ],
+    );
     expect(cells.some((c) => /adherence/i.test(c.label))).toBe(false);
   });
 

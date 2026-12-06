@@ -50,7 +50,15 @@ export type YouCell = {
   label: string;
   /** The canvas paints records gold. */
   gold?: boolean;
+  /**
+   * The cell's time window when it differs from its strip's: Training and
+   * Calories count the last 7 days (Today's strip) under a month heading.
+   */
+  window?: string;
 };
+
+/** The window the adherence cells count (Today's rolling 7 days). */
+export const ADHERENCE_WINDOW = "Last 7 days";
 
 export type PracticeDelta = { text: string; tone: "up" | "down" | "same" };
 
@@ -68,7 +76,9 @@ export function practiceDelta(p: CoachPractice): PracticeDelta {
 
 /**
  * The "Your practice" strip: Active, adherence per area (only the areas the
- * coach's clients track, as on Today), Retention and Records.
+ * coach's clients track, as on Today), Retention and Records. The month
+ * heading covers Active, Retention and Records; the adherence cells say
+ * they count the last 7 days.
  */
 export function practiceCells(
   p: CoachPractice,
@@ -88,6 +98,7 @@ export function practiceCells(
       value: String(strip.training.done),
       unit: `/${strip.training.target}`,
       label: "Training",
+      window: ADHERENCE_WINDOW,
     });
   }
   if (strip?.calories && strip.calories.daysCounted > 0) {
@@ -96,6 +107,7 @@ export function practiceCells(
       value: String(strip.calories.daysOnTarget),
       unit: `/${strip.calories.daysCounted}`,
       label: "Calories",
+      window: ADHERENCE_WINDOW,
     });
   }
   cells.push(

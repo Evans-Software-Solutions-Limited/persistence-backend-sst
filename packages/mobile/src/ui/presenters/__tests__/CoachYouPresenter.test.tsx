@@ -18,8 +18,20 @@ function props(
       delta: { text: "+2 clients vs Nov", tone: "up" },
       cells: [
         { key: "active", value: "14", unit: null, label: "Active" },
-        { key: "training", value: "10", unit: "/14", label: "Training" },
-        { key: "calories", value: "20", unit: "/28", label: "Calories" },
+        {
+          key: "training",
+          value: "10",
+          unit: "/14",
+          label: "Training",
+          window: "Last 7 days",
+        },
+        {
+          key: "calories",
+          value: "20",
+          unit: "/28",
+          label: "Calories",
+          window: "Last 7 days",
+        },
         { key: "retention", value: "92", unit: "%", label: "Retention" },
         {
           key: "records",
@@ -93,12 +105,30 @@ describe("CoachYouPresenter (C2c)", () => {
     expect(getByText("+2 clients vs Nov")).toBeTruthy();
     expect(
       getByTestId("coach-you-practice-training").props.accessibilityLabel,
-    ).toBe("10/14 Training");
+    ).toBe("10/14 Training, last 7 days");
     expect(
       getByTestId("coach-you-practice-calories").props.accessibilityLabel,
-    ).toBe("20/28 Calories");
+    ).toBe("20/28 Calories, last 7 days");
     expect(getByText("Retention")).toBeTruthy();
     expect(getByText("Records")).toBeTruthy();
+  });
+
+  it("labels the adherence cells' 7-day window under the month heading", () => {
+    const { getByTestId, queryByTestId } = renderWithTheme(
+      <CoachYouPresenter {...props()} />,
+    );
+    for (const key of ["training", "calories"]) {
+      const w = getByTestId(`coach-you-practice-${key}-window`);
+      expect(w.props.children).toBe("Last 7 days");
+      expect(flat(w).color).toBe("#5C5C68");
+    }
+    // Month-to-date cells carry no window of their own.
+    for (const key of ["active", "retention", "records"]) {
+      expect(queryByTestId(`coach-you-practice-${key}-window`)).toBeNull();
+    }
+    expect(
+      getByTestId("coach-you-practice-active").props.accessibilityLabel,
+    ).toBe("14 Active");
   });
 
   it("colours a gain green and anything else muted", () => {

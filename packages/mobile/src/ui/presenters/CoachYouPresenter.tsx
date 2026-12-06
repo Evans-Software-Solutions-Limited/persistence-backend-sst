@@ -126,7 +126,9 @@ export function YouStrip(p: { cells: YouCell[]; testID: string }) {
           borderLeftWidth={i === 0 ? 0 : 1}
           borderLeftColor="rgba(255,255,255,0.08)"
           accessible
-          accessibilityLabel={`${c.value}${c.unit ?? ""} ${c.label}`}
+          accessibilityLabel={`${c.value}${c.unit ?? ""} ${c.label}${
+            c.window ? `, ${c.window.toLowerCase()}` : ""
+          }`}
           testID={`${p.testID}-${c.key}`}
         >
           <Text
@@ -162,6 +164,18 @@ export function YouStrip(p: { cells: YouCell[]; testID: string }) {
           >
             {c.label}
           </Text>
+          {c.window ? (
+            <Text
+              fontFamily="$body"
+              fontSize={9.5}
+              lineHeight={12}
+              color="$text4"
+              numberOfLines={1}
+              testID={`${p.testID}-${c.key}-window`}
+            >
+              {c.window}
+            </Text>
+          ) : null}
         </View>
       ))}
     </View>
