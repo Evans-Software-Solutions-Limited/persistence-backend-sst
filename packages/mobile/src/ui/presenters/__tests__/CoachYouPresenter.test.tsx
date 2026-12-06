@@ -1,137 +1,297 @@
+import { StyleSheet } from "react-native";
 import { fireEvent, renderWithTheme } from "../../../../__tests__/test-utils";
-import { CoachYouPresenter } from "../CoachYouPresenter";
 import {
-  makeCoachOverview,
-  makeEmptyCoachOverview,
-} from "../coach/__tests__/coachOverview.fixture";
+  CoachYouPresenter,
+  type CoachYouPresenterProps,
+} from "../CoachYouPresenter";
 
-function baseProps() {
+function props(
+  over: Partial<CoachYouPresenterProps> = {},
+): CoachYouPresenterProps {
   return {
-    overview: makeCoachOverview(),
-    initials: "BE",
-    coachName: "Bradley Evans",
-    coachMeta: "Coach since Feb 2024 · 8 active clients",
-    monthLabel: "March",
-    streakCount: 23,
-    streakUnit: "day",
-    sessionCaption: "Last session: Upper Body · 45m",
-    isLoading: false,
+    initials: "EH",
+    name: "Ellie Hart",
+    line: "Coach Pro · 14 of 20 clients",
+    practice: {
+      state: "ok",
+      month: "December",
+      delta: { text: "+2 clients vs Nov", tone: "up" },
+      cells: [
+        { key: "active", value: "14", unit: null, label: "Active" },
+        {
+          key: "training",
+          value: "10",
+          unit: "/14",
+          label: "Training",
+          window: "Last 7 days",
+        },
+        {
+          key: "calories",
+          value: "20",
+          unit: "/28",
+          label: "Calories",
+          window: "Last 7 days",
+        },
+        { key: "retention", value: "92", unit: "%", label: "Retention" },
+        {
+          key: "records",
+          value: "9",
+          unit: null,
+          label: "Records",
+          gold: true,
+        },
+      ],
+    },
+    session: { when: "Today · 18:00", name: "Upper A", workoutId: "w1" },
+    programme: { text: "Strength block · week 3 of 8", setBy: "you" },
+    week: [
+      { key: "workouts", value: "3", unit: null, label: "Workouts" },
+      { key: "volume", value: "14.2", unit: "t", label: "Volume" },
+      { key: "time", value: "3:10", unit: "h", label: "Time" },
+    ],
+    mealPlan: {
+      planId: "p1",
+      name: "Training day plan",
+      macros: "2,500 kcal · 180 g protein",
+      setBy: "you",
+      editable: true,
+    },
     isRefreshing: false,
-    error: null,
     onRefresh: jest.fn(),
-    onOpenDrawer: jest.fn(),
-    onSwitchToAthlete: jest.fn(),
-    onOpenCoachSettings: jest.fn(),
-    onInvite: jest.fn(),
-    onStartSession: jest.fn(),
-    onViewAllPrograms: jest.fn(),
+    onOpenSettings: jest.fn(),
+    onOpenAthleteMode: jest.fn(),
+    onStart: jest.fn(),
+    onPlanTraining: jest.fn(),
+    onPlanMeals: jest.fn(),
+    onOpenMealPlan: jest.fn(),
+    onOpenNotifications: jest.fn(),
+    ...over,
   };
 }
 
-describe("CoachYouPresenter", () => {
-  it("renders the header + all sections with data", () => {
+const flat = (el: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
+
+describe("CoachYouPresenter (C2c)", () => {
+  it("draws the profile header with the plan and seats, and Settings", () => {
+    const p = props();
     const { getByText, getByTestId } = renderWithTheme(
-      <CoachYouPresenter {...baseProps()} />,
+      <CoachYouPresenter {...p} />,
     );
-    expect(getByText("Your practice")).toBeTruthy();
-    expect(getByText("Bradley Evans")).toBeTruthy();
-    expect(getByTestId("coach-business-stats")).toBeTruthy();
-    expect(getByTestId("coach-client-overview")).toBeTruthy();
-    expect(getByTestId("coach-training-peek")).toBeTruthy();
-    expect(getByTestId("coach-program-stats")).toBeTruthy();
-    expect(getByTestId("coach-recent-activity")).toBeTruthy();
+    expect(getByText("Ellie Hart")).toBeTruthy();
+    expect(getByText("EH")).toBeTruthy();
+    expect(getByText("Coach Pro · 14 of 20 clients")).toBeTruthy();
+    fireEvent.press(getByTestId("coach-you-settings"));
+    expect(p.onOpenSettings).toHaveBeenCalled();
   });
 
-  it("retires the Workout library card (STORY-004 — Programs > Workouts is now canonical)", () => {
-    const { queryByTestId, queryByText } = renderWithTheme(
-      <CoachYouPresenter {...baseProps()} />,
-    );
-    expect(queryByTestId("coach-workout-library")).toBeNull();
-    expect(queryByText("Workout library")).toBeNull();
+  it("leaves the old dashboard behind", () => {
+    const { queryByText } = renderWithTheme(<CoachYouPresenter {...props()} />);
+    for (const gone of [
+      "Coach settings",
+      "Switch to Athlete",
+      "Branding",
+      "Adherence",
+    ]) {
+      expect(queryByText(gone)).toBeNull();
+    }
   });
 
-  it("shows the blocking loader only when loading with no data", () => {
-    const { getByTestId } = renderWithTheme(
-      <CoachYouPresenter {...baseProps()} overview={null} isLoading />,
+  it("shows the practice for the month with adherence per area", () => {
+    const { getByText, getByTestId } = renderWithTheme(
+      <CoachYouPresenter {...props()} />,
     );
-    expect(getByTestId("coach-you-loader")).toBeTruthy();
+    expect(getByText("Your practice · December")).toBeTruthy();
+    expect(getByText("+2 clients vs Nov")).toBeTruthy();
+    expect(
+      getByTestId("coach-you-practice-training").props.accessibilityLabel,
+    ).toBe("10/14 Training, last 7 days");
+    expect(
+      getByTestId("coach-you-practice-calories").props.accessibilityLabel,
+    ).toBe("20/28 Calories, last 7 days");
+    expect(getByText("Retention")).toBeTruthy();
+    expect(getByText("Records")).toBeTruthy();
   });
 
-  it("shows the error state only when error with no data", () => {
-    const onRefresh = jest.fn();
-    const { getByTestId } = renderWithTheme(
+  it("labels the adherence cells' 7-day window under the month heading", () => {
+    const { getByTestId, queryByTestId } = renderWithTheme(
+      <CoachYouPresenter {...props()} />,
+    );
+    for (const key of ["training", "calories"]) {
+      const w = getByTestId(`coach-you-practice-${key}-window`);
+      expect(w.props.children).toBe("Last 7 days");
+      expect(flat(w).color).toBe("#5C5C68");
+    }
+    // Month-to-date cells carry no window of their own.
+    for (const key of ["active", "retention", "records"]) {
+      expect(queryByTestId(`coach-you-practice-${key}-window`)).toBeNull();
+    }
+    expect(
+      getByTestId("coach-you-practice-active").props.accessibilityLabel,
+    ).toBe("14 Active");
+  });
+
+  it("colours a gain green and anything else muted", () => {
+    const up = renderWithTheme(<CoachYouPresenter {...props()} />);
+    expect(flat(up.getByTestId("coach-you-delta")).color).toBe("#34D399");
+    const same = renderWithTheme(
       <CoachYouPresenter
-        {...baseProps()}
-        overview={null}
-        error={{ kind: "api", code: "server", message: "boom" }}
-        onRefresh={onRefresh}
+        {...props({
+          practice: {
+            state: "ok",
+            month: "December",
+            delta: { text: "Same clients as Nov", tone: "same" },
+            cells: [],
+          },
+        })}
       />,
     );
-    expect(getByTestId("coach-you-error-state")).toBeTruthy();
+    expect(flat(same.getByTestId("coach-you-delta")).color).toBe("#8A8A98");
   });
 
-  it("offers a switch-to-athlete escape from the error state (strand-guard)", () => {
-    const props = baseProps();
-    const { getByText } = renderWithTheme(
+  it("says when the practice is loading, and offers a retry on failure", () => {
+    const loading = renderWithTheme(
+      <CoachYouPresenter {...props({ practice: { state: "loading" } })} />,
+    );
+    expect(loading.getByText("Loading your practice…")).toBeTruthy();
+    expect(loading.getByText("Your practice")).toBeTruthy();
+    const onRetry = jest.fn();
+    const failed = renderWithTheme(
       <CoachYouPresenter
-        {...props}
-        overview={null}
-        error={{ kind: "api", code: "unauthorized", message: "403" }}
+        {...props({ practice: { state: "error", onRetry } })}
       />,
     );
-    fireEvent.press(getByText("Switch to athlete mode"));
-    expect(props.onSwitchToAthlete).toHaveBeenCalledTimes(1);
+    expect(failed.getByText("Couldn't load your practice.")).toBeTruthy();
+    fireEvent.press(failed.getByTestId("coach-you-practice-retry"));
+    expect(onRetry).toHaveBeenCalled();
   });
 
-  it("keeps rendering cached data when an error arrives with data present", () => {
-    const { getByText, queryByTestId } = renderWithTheme(
+  it("shows today's own training with Start and the programme line", () => {
+    const p = props();
+    const { getByText, getByTestId } = renderWithTheme(
+      <CoachYouPresenter {...p} />,
+    );
+    expect(getByText("Today · 18:00")).toBeTruthy();
+    expect(getByText("Upper A")).toBeTruthy();
+    expect(getByText("set by you")).toBeTruthy();
+    fireEvent.press(getByTestId("coach-you-start"));
+    expect(p.onStart).toHaveBeenCalledWith("w1");
+    fireEvent.press(getByTestId("coach-you-athlete-mode"));
+    expect(p.onOpenAthleteMode).toHaveBeenCalled();
+  });
+
+  it("has no Start with nothing booked, or a booking with no workout", () => {
+    const none = renderWithTheme(
+      <CoachYouPresenter {...props({ session: null, programme: null })} />,
+    );
+    expect(none.getByText("No training booked")).toBeTruthy();
+    expect(none.queryByTestId("coach-you-start")).toBeNull();
+    expect(none.queryByTestId("coach-you-programme")).toBeNull();
+    const noWorkout = renderWithTheme(
       <CoachYouPresenter
-        {...baseProps()}
-        error={{ kind: "api", code: "network", message: "offline" }}
+        {...props({
+          session: {
+            when: "Today · 18:00",
+            name: "Your training",
+            workoutId: null,
+          },
+        })}
       />,
     );
-    expect(queryByTestId("coach-you-error-state")).toBeNull();
-    expect(getByText("Your practice")).toBeTruthy();
+    expect(noWorkout.queryByTestId("coach-you-start")).toBeNull();
   });
 
-  it("wires the avatar, mode-switch, settings, and invite callbacks", () => {
-    const props = baseProps();
-    const { getByTestId } = renderWithTheme(<CoachYouPresenter {...props} />);
-    fireEvent.press(getByTestId("coach-you-avatar"));
-    expect(props.onOpenDrawer).toHaveBeenCalled();
-    fireEvent.press(getByTestId("coach-switch-athlete"));
-    expect(props.onSwitchToAthlete).toHaveBeenCalledTimes(1);
-    fireEvent.press(getByTestId("coach-settings"));
-    expect(props.onOpenCoachSettings).toHaveBeenCalledTimes(1);
-    fireEvent.press(getByTestId("coach-invite-btn"));
-    expect(props.onInvite).toHaveBeenCalledTimes(1);
-  });
-
-  it("renders the header + mode card but no sections when overview is null (not loading/error)", () => {
-    const { getByText, queryByTestId } = renderWithTheme(
+  it("names another assigner, and none", () => {
+    const other = renderWithTheme(
       <CoachYouPresenter
-        {...baseProps()}
-        overview={null}
-        isLoading={false}
-        error={null}
+        {...props({ programme: { text: "Lean bulk · week 6", setBy: "Sam" } })}
       />,
     );
-    // Header + mode card still render…
-    expect(getByText("Your practice")).toBeTruthy();
-    expect(getByText("Bradley Evans")).toBeTruthy();
-    // …but the data sections are absent.
-    expect(queryByTestId("coach-business-stats")).toBeNull();
-    expect(queryByTestId("coach-recent-activity")).toBeNull();
-  });
-
-  it("renders the empty-state sections without crashing", () => {
-    const { getByTestId } = renderWithTheme(
+    expect(other.getByText("set by Sam")).toBeTruthy();
+    const nobody = renderWithTheme(
       <CoachYouPresenter
-        {...baseProps()}
-        overview={makeEmptyCoachOverview()}
+        {...props({ programme: { text: "Lean bulk · week 6", setBy: null } })}
       />,
     );
-    expect(getByTestId("coach-programs-empty")).toBeTruthy();
-    expect(getByTestId("coach-activity-empty")).toBeTruthy();
+    expect(nobody.getByText("Lean bulk · week 6")).toBeTruthy();
+    expect(nobody.queryByText("set by Sam")).toBeNull();
+  });
+
+  it("shows the last 7 days with units", () => {
+    const { getByTestId } = renderWithTheme(<CoachYouPresenter {...props()} />);
+    expect(getByTestId("coach-you-week-volume").props.accessibilityLabel).toBe(
+      "14.2t Volume",
+    );
+    expect(getByTestId("coach-you-week-time").props.accessibilityLabel).toBe(
+      "3:10h Time",
+    );
+  });
+
+  it("wires Plan my training and Plan my meals", () => {
+    const p = props();
+    const { getByTestId } = renderWithTheme(<CoachYouPresenter {...p} />);
+    fireEvent.press(getByTestId("coach-you-plan-training"));
+    fireEvent.press(getByTestId("coach-you-plan-meals"));
+    expect(p.onPlanTraining).toHaveBeenCalled();
+    expect(p.onPlanMeals).toHaveBeenCalled();
+  });
+
+  it("opens the coach's own meal plan; a plan from their coach is read-only", () => {
+    const p = props();
+    const mine = renderWithTheme(<CoachYouPresenter {...p} />);
+    expect(
+      mine.getByText("2,500 kcal · 180 g protein · set by you"),
+    ).toBeTruthy();
+    fireEvent.press(mine.getByTestId("coach-you-meal-plan"));
+    expect(p.onOpenMealPlan).toHaveBeenCalledWith("p1");
+
+    const theirs = renderWithTheme(
+      <CoachYouPresenter
+        {...props({
+          mealPlan: {
+            planId: "c1",
+            name: "Lean bulk",
+            macros: "2,800 kcal · 190 g protein",
+            setBy: "Sam",
+            editable: false,
+          },
+        })}
+      />,
+    );
+    expect(
+      theirs.getByTestId("coach-you-meal-plan").props.accessibilityRole,
+    ).toBeUndefined();
+    const none = renderWithTheme(
+      <CoachYouPresenter {...props({ mealPlan: null })} />,
+    );
+    expect(none.queryByTestId("coach-you-meal-plan")).toBeNull();
+  });
+
+  it("opens notification settings from Settings", () => {
+    const p = props();
+    const { getByText, getByTestId } = renderWithTheme(
+      <CoachYouPresenter {...p} />,
+    );
+    expect(getByText("Which client events reach you")).toBeTruthy();
+    fireEvent.press(getByTestId("coach-you-notifications"));
+    expect(p.onOpenNotifications).toHaveBeenCalled();
+  });
+
+  it("hides the header line until the practice read lands", () => {
+    const { queryByTestId } = renderWithTheme(
+      <CoachYouPresenter {...props({ line: null })} />,
+    );
+    expect(queryByTestId("coach-you-line")).toBeNull();
+  });
+
+  it("paints records gold and tightens a five-cell strip", () => {
+    const { getByTestId, getByText } = renderWithTheme(
+      <CoachYouPresenter {...props()} />,
+    );
+    expect(flat(getByText("9")).color).toBe("#F5C518");
+    expect(flat(getByTestId("coach-you-practice-training")).paddingLeft).toBe(
+      8,
+    );
+    expect(flat(getByTestId("coach-you-week-volume")).paddingLeft).toBe(14);
   });
 });

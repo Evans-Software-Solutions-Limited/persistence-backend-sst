@@ -95,6 +95,7 @@ import type {
 import type { ChatChannel, ChatToken } from "@/domain/models/chat";
 import type { Result, ApiError } from "@/shared/errors";
 import type { ReferralsPort } from "@/domain/ports/referrals.port";
+import type { CoachPractice } from "@/domain/models/coachPractice";
 import type { PaginatedResult, PaginationParams } from "@/shared/types";
 import type { PersonalRecord } from "@/domain/models/record";
 import type { Achievement } from "@/domain/models/achievement";
@@ -2240,6 +2241,14 @@ export interface ApiPort extends ReferralsPort {
     programAssignmentId: string,
     input: SwapProgrammeWorkoutInput,
   ): Promise<Result<SwapProgrammeWorkoutResult, ProgramApiError>>;
+
+  // -- PER-216: coach iPhone You --
+
+  /**
+   * `GET /trainers/me/practice` (PER-217): the coach's practice numbers for
+   * this local month. 403 for a non-coach.
+   */
+  getCoachPractice(): Promise<Result<CoachPractice, ApiError>>;
 }
 
 /** Body for `PATCH …/program-assignments/:id/workouts` (PER-214). */

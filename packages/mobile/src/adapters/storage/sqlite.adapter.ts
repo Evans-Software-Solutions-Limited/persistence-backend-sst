@@ -143,6 +143,7 @@ import type {
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
+import type { CoachPractice } from "@/domain/models/coachPractice";
 
 const DB_NAME = "persistence.db";
 
@@ -1206,6 +1207,13 @@ ${indentSyncQueueDdl(8)}
         payload TEXT NOT NULL,
         synced_at TEXT NOT NULL,
         PRIMARY KEY (user_id, client_id)
+      );
+      -- PER-216 the coach's practice numbers for Coach You, one payload per
+      -- coach. New TABLE, so CREATE TABLE IF NOT EXISTS covers upgrades too.
+      CREATE TABLE IF NOT EXISTS cached_coach_practice (
+        user_id TEXT PRIMARY KEY,
+        payload TEXT NOT NULL,
+        synced_at TEXT NOT NULL
       );
 
       CREATE INDEX IF NOT EXISTS idx_sync_queue_status ON sync_queue(status, created_at);
@@ -4871,6 +4879,7 @@ ${indentSyncQueueDdl(12)}
       DELETE FROM cached_coach_client_training_week;
       DELETE FROM cached_coach_client_changes;
       DELETE FROM cached_coach_client_weekly_summary;
+      DELETE FROM cached_coach_practice;
     `);
   }
 
@@ -5369,6 +5378,16 @@ ${indentSyncQueueDdl(12)}
       `DELETE FROM cached_coach_client_weekly_summary WHERE user_id = ? AND client_id = ?`,
       [userId, clientId],
     );
+  }
+
+  // -- PER-216: coach iPhone You --
+
+  getCachedCoachPractice(userId: string): CoachPractice | null {
+    return this.readBlob<CoachPractice>("cached_coach_practice", userId);
+  }
+
+  cacheCoachPractice(userId: string, value: CoachPractice): void {
+    this.writeBlob("cached_coach_practice", userId, value);
   }
 }
 

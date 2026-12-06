@@ -8,7 +8,6 @@ import {
   IconChevronD,
   IconChevronR,
   IconSearch,
-  IconSettings,
   IconUsers,
 } from "@/ui/components/icons";
 import type {
@@ -23,8 +22,8 @@ import { BackButton, Chip, HeaderIcon, Initials, NoteLine, Title } from "./kit";
  * chips with unread counts, a client filter, grouped by client so the coach
  * reviews one person at a time. Clients with nothing new fold away.
  * PER-187: the header's round search button and the full-width "All
- * clients" field both open the C10l filter. The gear stays beside it until
- * the Coach You screen (PER-216) gives settings their canvas place.
+ * clients" field both open the C10l filter. Notification settings open from
+ * Coach You → Settings (C2c, PER-216), so there's no gear here.
  *
  * <CoachNotificationsFilterPresenter> is C10l: a bottom sheet over
  * Notifications with types and clients, kept until the coach resets them.
@@ -65,7 +64,6 @@ export type CoachNotificationsPresenterProps = {
   loadError: string | null;
   isRefreshing: boolean;
   onBack(): void;
-  onOpenSettings(): void;
   onOpenFilter(): void;
   onType(id: "all" | FeedTypeId): void;
   onOpenGroup(key: string): void;
@@ -413,13 +411,6 @@ export function CoachNotificationsPresenter(
             testID="coach-notes-filter"
           >
             <IconSearch size={16} color="#F4F4F8" />
-          </HeaderIcon>
-          <HeaderIcon
-            label="Notification settings"
-            onPress={p.onOpenSettings}
-            testID="coach-notes-settings"
-          >
-            <IconSettings size={16} color="#F4F4F8" />
           </HeaderIcon>
         </View>
         <Title size="lg">Notifications</Title>
