@@ -99,6 +99,7 @@ const tables = [
   schema.workouts,
   schema.workoutExercises,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   schema.togetherSessions,
   schema.togetherParticipants,
   schema.togetherInvites,

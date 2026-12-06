@@ -10,6 +10,7 @@ import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { usePendingInvite } from "@/state/pending-invite";
 import { useUserMode } from "@/state/user-mode";
 import { CONSENT_VERSION, PRIVACY_POLICY_URL } from "@/domain/models/consent";
+import { NOTHING_SHARED, type SharingArea } from "@/domain/models/sharingAreas";
 import {
   firstName,
   readyLine,
@@ -42,7 +43,9 @@ import { coachInitials } from "@/ui/presenters/coaching/coachingKit";
  * tab (C11k). A general code still creates a request the coach accepts.
  *
  * 28-coach-data-sharing-consent: accepting is the explicit-consent moment.
- * The C11j tick is never pre-ticked and resets for every preview.
+ * The C11j tick is never pre-ticked and resets for every preview. PER-212:
+ * the area rows start unticked too, reset with it, and are sent with the
+ * accept; the athlete can change them later from the Coach tab.
  */
 export function AcceptInviteContainer() {
   const router = useRouter();
@@ -65,9 +68,10 @@ export function AcceptInviteContainer() {
   const errorMessage = codeForm.formState.errors.code?.message ?? "";
   const consentForm = useForm<InviteConsentValues>({
     resolver: inviteConsentResolver,
-    defaultValues: { agreed: false },
+    defaultValues: { agreed: false, areas: { ...NOTHING_SHARED } },
   });
   const agreed = consentForm.watch("agreed");
+  const areas = consentForm.watch("areas");
   const [isLooking, setIsLooking] = useState(false);
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [acceptError, setAcceptError] = useState("");
@@ -95,8 +99,8 @@ export function AcceptInviteContainer() {
       setIsLooking(false);
       if (result.ok) {
         setPreview(result.value);
-        // The tick resets for every preview.
-        consentForm.reset({ agreed: false });
+        // The ticks reset for every preview.
+        consentForm.reset({ agreed: false, areas: { ...NOTHING_SHARED } });
         setAcceptError("");
         setExpired(false);
         return;
@@ -122,76 +126,94 @@ export function AcceptInviteContainer() {
     [consentForm],
   );
 
+  const onToggleArea = useCallback(
+    (area: SharingArea) =>
+      consentForm.setValue(
+        `areas.${area}`,
+        !consentForm.getValues(`areas.${area}`),
+        { shouldDirty: true },
+      ),
+    [consentForm],
+  );
+
   const onOpenPrivacyPolicy = useCallback(() => {
     // Best-effort: a Linking failure must not block the consent flow.
     Linking.openURL(PRIVACY_POLICY_URL).catch(() => {});
   }, []);
 
-  const handleAccept = useCallback(async () => {
-    if (!preview || !online) return;
-    if (isPastExpiry(preview)) {
-      setExpired(true);
-      return;
-    }
-    setAcceptError("");
-    const result = await accept.mutate(code.trim(), true, CONSENT_VERSION);
-
-    if (result.ok) {
-      const data = result.value;
-      if (data.relationshipStatus === "active") {
-        // Personal code: connected now. Load the coach before landing on the
-        // Coach tab, which only shows while someone coaches you.
-        setFinishing(true);
-        await myCoaches.refresh({ silent: true });
-        // The Coach tab exists only once the coach is cached (every
-        // `useMyCoaches` re-reads synchronously on write). If that read
-        // failed, land on You rather than be bounced Home by the tab guard.
-        const userId = session?.userId;
-        const cached = userId ? storage.getCachedMyCoaches(userId) : null;
-        const hasCoach =
-          cached?.coaches.some(
-            (c) => c.relationshipId === data.relationshipId,
-          ) ?? false;
-        // Open on the coach just accepted (with an existing coach it would be
-        // the last chip), as a fresh navigation (Inspector Brad, #547).
-        // The Coach tab is athlete-mode only; a trainer still in coach mode
-        // (QR / deep link) would be bounced Home too (Inspector Brad, #547).
-        router.replace(
-          hasCoach && useUserMode.getState().mode === "athlete"
-            ? `/(app)/(tabs)/coach?coachId=${encodeURIComponent(data.relationshipId)}&nav=${Date.now()}`
-            : "/(app)/(tabs)/you",
-        );
-        Alert.alert(`You're connected with ${data.trainerName}`);
+  const handleAccept = useCallback(
+    async (values: InviteConsentValues) => {
+      if (!preview || !online) return;
+      if (isPastExpiry(preview)) {
+        setExpired(true);
         return;
       }
-      // General code (or a backend without `relationshipStatus`): the coach
-      // still has to accept.
-      Alert.alert(
-        "Request sent",
-        `Request sent to ${data.trainerName} — awaiting their acceptance.`,
-        [{ text: "OK", onPress: onBack }],
+      setAcceptError("");
+      const result = await accept.mutate(
+        code.trim(),
+        true,
+        CONSENT_VERSION,
+        values.areas,
       );
-      return;
-    }
 
-    if (result.error.acceptCode === "invalid_code" && isPastExpiry(preview)) {
-      setExpired(true);
-      return;
-    }
-    setAcceptError(
-      acceptErrorCopy(result.error, firstName(preview.coach.name)),
-    );
-  }, [
-    preview,
-    online,
-    accept,
-    code,
-    myCoaches,
-    router,
-    onBack,
-    session,
-    storage,
-  ]);
+      if (result.ok) {
+        const data = result.value;
+        if (data.relationshipStatus === "active") {
+          // Personal code: connected now. Load the coach before landing on the
+          // Coach tab, which only shows while someone coaches you.
+          setFinishing(true);
+          await myCoaches.refresh({ silent: true });
+          // The Coach tab exists only once the coach is cached (every
+          // `useMyCoaches` re-reads synchronously on write). If that read
+          // failed, land on You rather than be bounced Home by the tab guard.
+          const userId = session?.userId;
+          const cached = userId ? storage.getCachedMyCoaches(userId) : null;
+          const hasCoach =
+            cached?.coaches.some(
+              (c) => c.relationshipId === data.relationshipId,
+            ) ?? false;
+          // Open on the coach just accepted (with an existing coach it would be
+          // the last chip), as a fresh navigation (Inspector Brad, #547).
+          // The Coach tab is athlete-mode only; a trainer still in coach mode
+          // (QR / deep link) would be bounced Home too (Inspector Brad, #547).
+          router.replace(
+            hasCoach && useUserMode.getState().mode === "athlete"
+              ? `/(app)/(tabs)/coach?coachId=${encodeURIComponent(data.relationshipId)}&nav=${Date.now()}`
+              : "/(app)/(tabs)/you",
+          );
+          Alert.alert(`You're connected with ${data.trainerName}`);
+          return;
+        }
+        // General code (or a backend without `relationshipStatus`): the coach
+        // still has to accept.
+        Alert.alert(
+          "Request sent",
+          `Request sent to ${data.trainerName} — awaiting their acceptance.`,
+          [{ text: "OK", onPress: onBack }],
+        );
+        return;
+      }
+
+      if (result.error.acceptCode === "invalid_code" && isPastExpiry(preview)) {
+        setExpired(true);
+        return;
+      }
+      setAcceptError(
+        acceptErrorCopy(result.error, firstName(preview.coach.name)),
+      );
+    },
+    [
+      preview,
+      online,
+      accept,
+      code,
+      myCoaches,
+      router,
+      onBack,
+      session,
+      storage,
+    ],
+  );
 
   if (preview) {
     const name = preview.coach.name;
@@ -202,6 +224,8 @@ export function AcceptInviteContainer() {
         initials={coachInitials(name) || "?"}
         readyLine={readyLine(preview.ready)}
         agreed={agreed}
+        areas={areas}
+        onToggleArea={onToggleArea}
         isSubmitting={accept.isPending || finishing}
         isOffline={!online}
         isExpired={expired}

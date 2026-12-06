@@ -5,6 +5,10 @@ import {
   requireAuth,
 } from "@persistence/api-utils/auth/supabaseAuth";
 import { resolveCoachScope } from "../../relationships/resolveCoachScope";
+import {
+  habitCategoryShared,
+  notSharedBody,
+} from "../../relationships/sharingAreas";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
 import { TrainingReadRepository } from "../../training/trainingReadRepository";
 import { ClientSectionsRepository } from "./clientSectionsRepository";
@@ -64,6 +68,11 @@ export const trainingWeekHandler = authed().get(
       return scope.body;
     }
     const { clientId, settings } = scope.scope;
+    // PER-212: Workouts and records not shared → "Not shared".
+    if (!scope.scope.sharing.workouts) {
+      ctx.set.status = 403;
+      return notSharedBody("workouts");
+    }
     await auditClientDataRead({
       trainerId,
       clientId,
@@ -114,6 +123,12 @@ export const habitsWeekHandler = authed().get(
         message: "Habits are switched off for this client",
       };
     }
+    // PER-212: Habits and steps not shared → "Not shared".
+    const { sharing } = scope.scope;
+    if (!sharing.habits) {
+      ctx.set.status = 403;
+      return notSharedBody("habits");
+    }
     const { clientId } = scope.scope;
     await auditClientDataRead({
       trainerId,
@@ -135,11 +150,17 @@ export const habitsWeekHandler = authed().get(
     since.setUTCDate(since.getUTCDate() - 1);
     const until = new Date(`${window.to}T00:00:00.000Z`);
     until.setUTCDate(until.getUTCDate() + 2);
-    const [configs, completions, gymSessions] = await Promise.all([
+    const [allConfigs, completions, gymSessions] = await Promise.all([
       repo.habitConfigs(clientId),
       repo.habitCompletions(clientId, window.from, window.to),
-      repo.completedSessionTimes(clientId, since, until),
+      sharing.workouts
+        ? repo.completedSessionTimes(clientId, since, until)
+        : Promise.resolve([]),
     ]);
+    // A habit that also reads workouts or food needs that area too.
+    const configs = allConfigs.filter((c) =>
+      habitCategoryShared(c.category, sharing),
+    );
     return {
       data: habitsWeekModel({
         window,

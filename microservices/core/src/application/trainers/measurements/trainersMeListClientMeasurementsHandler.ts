@@ -6,6 +6,7 @@ import {
 } from "@persistence/api-utils/auth/supabaseAuth";
 import { MeasurementService } from "../../repositories/measurementService";
 import { assertTrainerCanActForClient } from "../../relationships/assertTrainerCanActForClient";
+import { areaShared, notSharedBody } from "../../relationships/sharingAreas";
 import { auditClientDataRead } from "../../relationships/auditClientDataRead";
 
 /**
@@ -33,6 +34,11 @@ export const trainersMeListClientMeasurementsHandler = new Elysia()
       if (!verdict.allowed) {
         ctx.set.status = verdict.status;
         return verdict.body;
+      }
+      // PER-212: Weight and body not shared → "Not shared".
+      if (!(await areaShared(trainerId, clientId, "body"))) {
+        ctx.set.status = 403;
+        return notSharedBody("body");
       }
 
       await auditClientDataRead({

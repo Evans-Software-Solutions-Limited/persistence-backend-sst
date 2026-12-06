@@ -1,3 +1,5 @@
+import type { SharingArea } from "../../relationships/sharingAreas";
+
 /**
  * Coach event kinds (PER-117, design C D4). Validated here rather than by a
  * database CHECK, so a later ticket adds a kind with no migration:
@@ -30,6 +32,26 @@ export type CoachEventKind = (typeof COACH_EVENT_KINDS)[number];
 
 export function isCoachEventKind(value: string): value is CoachEventKind {
   return (COACH_EVENT_KINDS as readonly string[]).includes(value);
+}
+
+/**
+ * PER-212: the area an event reads. An event about an area the client
+ * doesn't share with this coach is never written, and one written before the
+ * area was switched off is hidden from the feed and Today.
+ */
+export const EVENT_AREAS: Partial<Record<CoachEventKind, SharingArea>> = {
+  workout_completed: "workouts",
+  record_hit: "workouts",
+  training_behind: "workouts",
+  progress_photos_added: "photos",
+  habit_streak_broken: "habits",
+};
+
+/** Event kinds that read each area, for the feed's filter. */
+export function kindsForArea(area: SharingArea): CoachEventKind[] {
+  return (Object.keys(EVENT_AREAS) as CoachEventKind[]).filter(
+    (k) => EVENT_AREAS[k] === area,
+  );
 }
 
 export const CHANNELS = ["push", "email", "both", "off"] as const;

@@ -55,10 +55,43 @@
   height: 10px;
   border-radius: 3px;
 }
+/* PER-200: the week eyebrow's line carries the week arrows and This week,
+   in the eyebrow's own small type, so C4a's header keeps its shape. */
 .persistence-coach .cal-nav {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+}
+.persistence-coach .cal-nav .eb {
+  margin: 0 6px 0 0;
+}
+.persistence-coach .cal-step {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.persistence-coach .cal-step:hover,
+.persistence-coach .cal-step:focus-visible {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+}
+.persistence-coach .cal-today {
+  margin-left: 4px;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: 600 11px var(--font);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--violet);
+  cursor: pointer;
 }
 .persistence-coach .cal-grid {
   overflow-x: auto;

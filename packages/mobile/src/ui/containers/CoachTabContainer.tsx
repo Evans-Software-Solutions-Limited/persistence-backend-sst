@@ -15,6 +15,7 @@ import {
   CoachTabPresenter,
   type CoachTabCoach,
 } from "@/ui/presenters/CoachTabPresenter";
+import { CoachSharingContainer } from "@/ui/containers/CoachSharingContainer";
 import { CoachFormsSection } from "@/ui/presenters/athleteForms/CoachFormsSection";
 import { coachInitials } from "@/ui/presenters/coaching/coachingKit";
 import { resourcesFromCoach } from "@/domain/services/coachResources.service";
@@ -264,6 +265,10 @@ export function CoachTabContainer() {
       : null;
   }, [thread, chat.outbox, chat.userId]);
   const showMessages = selected?.messages === true;
+  // PER-212: what the athlete lets the selected coach see.
+  const selectedSharing = selected
+    ? my.coaches.find((c) => c.relationshipId === selected.id)?.sharing
+    : undefined;
 
   return (
     <CoachTabPresenter
@@ -324,6 +329,16 @@ export function CoachTabContainer() {
       }
       resources={coachResources}
       onOpenResource={(id) => void openResource(id)}
+      sharing={
+        selected && selectedSharing ? (
+          <CoachSharingContainer
+            relationshipId={selected.id}
+            firstName={selected.firstName}
+            sharing={selectedSharing}
+            onSaved={() => void refresh({ silent: true })}
+          />
+        ) : null
+      }
     />
   );
 }

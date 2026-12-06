@@ -42,7 +42,19 @@ vi.mock("../relationships/assertTrainerCanActForClient", () => ({
 vi.mock("../relationships/resolveCoachScope", () => ({
   resolveCoachScope: vi.fn(async (trainerId: string, clientId: string) => ({
     allowed: true,
-    scope: { trainerId, clientId },
+    scope: {
+      trainerId,
+      clientId,
+      // PER-212: the legacy sharing set.
+      sharing: {
+        workouts: true,
+        food: true,
+        body: true,
+        habits: true,
+        photos: false,
+        sleep: false,
+      },
+    },
   })),
 }));
 vi.mock("../adherence/coachAdherence", async (original) => ({
@@ -54,7 +66,13 @@ vi.mock("../adherence/coachAdherence", async (original) => ({
 }));
 
 // Detail aggregate returns a unique marker so we can tell it apart.
-const DETAIL_MARKER = { client: { id: "MARKER-DETAIL" } };
+const DETAIL_MARKER = {
+  client: { id: "MARKER-DETAIL" },
+  // PER-212: the sharing mask reads the adherence categories and habits.
+  adherence: { overall: null, band: null, categories: [] },
+  goal: null,
+  habits: null,
+};
 vi.mock("../repositories/clientDetailRepository", () => ({
   ClientDetailRepository: vi.fn(function () {
     return {

@@ -2352,6 +2352,45 @@ describe("SSTApiAdapter Trainer invite-code / QR (Coach Mode Phase 8)", () => {
       });
     });
 
+    it("PER-212: sends the C11j area ticks with the consent when given", async () => {
+      const fetchMock = installFetchMock(
+        async () =>
+          new Response(
+            JSON.stringify({
+              data: {
+                success: true,
+                relationshipId: "rel-1",
+                trainerName: "Coach Carter",
+                message: "ok",
+              },
+            }),
+            { status: 201, headers: { "Content-Type": "application/json" } },
+          ),
+      );
+      const areas = {
+        workouts: true,
+        food: false,
+        body: false,
+        habits: true,
+        photos: false,
+        sleep: true,
+      };
+      const result = await new SSTApiAdapter().acceptTrainerInviteCode(
+        "AB23CD",
+        true,
+        "v1-2026-07",
+        areas,
+      );
+      expect(result.ok).toBe(true);
+      const body = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
+      expect(body).toEqual({
+        code: "AB23CD",
+        consent: true,
+        consentVersion: "v1-2026-07",
+        areas,
+      });
+    });
+
     it.each([
       ["invalid_code", 404],
       ["self_invite", 400],
@@ -3190,5 +3229,51 @@ describe("SSTApiAdapter.getCoachClientWeeklySummary (PER-128)", () => {
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error.status).toBe(403);
+  });
+});
+
+describe("SSTApiAdapter.updateCoachSharing (PER-212)", () => {
+  const AREAS = {
+    workouts: true,
+    food: true,
+    body: false,
+    habits: true,
+    photos: false,
+    sleep: true,
+  };
+
+  it("PUTs all six areas to the relationship and unwraps the envelope", async () => {
+    const fetchMock = installFetchMock(
+      async () =>
+        new Response(
+          JSON.stringify({ data: { relationshipId: "rel 1", areas: AREAS } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+    );
+    const result = await new SSTApiAdapter().updateCoachSharing("rel 1", AREAS);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.value).toEqual({ relationshipId: "rel 1", areas: AREAS });
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      "/clients/me/relationships/rel%201/sharing",
+    );
+    expect(fetchMock.mock.calls[0][1]?.method).toBe("PUT");
+    expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
+      areas: AREAS,
+    });
+  });
+
+  it("a 404 (coaching ended) comes back as an error with its status", async () => {
+    installFetchMock(
+      async () =>
+        new Response(JSON.stringify({ code: "not_found", message: "gone" }), {
+          status: 404,
+          headers: { "Content-Type": "application/json" },
+        }),
+    );
+    const result = await new SSTApiAdapter().updateCoachSharing("rel-1", AREAS);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.error.status).toBe(404);
   });
 });

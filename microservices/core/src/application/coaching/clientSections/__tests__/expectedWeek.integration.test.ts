@@ -57,6 +57,7 @@ const TABLES = [
   schema.coachFormSchedules,
   schema.coachFormScheduleClients,
   schema.coachFormRequests,
+  schema.coachDataSharingAreas,
 ];
 
 const dialect = new PgDialect();
@@ -419,6 +420,37 @@ describe("GET /trainers/me/clients/:clientId/expected-week", () => {
       programmeName: null,
       done: 0,
       target: 3,
+      status: "notYet",
+    });
+  });
+
+  it("PER-212: Workouts not shared: no sessions count or target; the programme's Next stays (programmes are ungated)", async () => {
+    const rel = await relate(COACH_A, ATHLETE_A);
+    await settings(rel, COACH_A, ATHLETE_A, {
+      trackTraining: true,
+      sessionsPerWeek: 4,
+    });
+    await session(ATHLETE_A, "2026-11-24T08:00:00Z");
+    await programme(COACH_A, ATHLETE_A, ["Upper B", "Lower B"]);
+    await db.insert(schema.coachDataSharingAreas).values({
+      relationshipId: rel,
+      trainerId: COACH_A,
+      clientId: ATHLETE_A,
+      workouts: false,
+      food: true,
+      body: true,
+      habits: true,
+      photos: false,
+      sleep: false,
+      source: "client_update",
+    });
+    const res = await get(ATHLETE_A, COACH_A);
+    expect(res.status).toBe(200);
+    expect(res.json.data.workout).toEqual({
+      name: "Lower B",
+      programmeName: expect.any(String),
+      done: null,
+      target: null,
       status: "notYet",
     });
   });

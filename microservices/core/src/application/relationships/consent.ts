@@ -30,5 +30,9 @@ export type ConsentSource =
   // PER-121 (design F): the one-time "Share progress photos with your
   // coaches" prompt; one `grant` row per active coach.
   | "photo_sharing_prompt"
+  // PER-212: the athlete changed what this coach can see from their Coach
+  // tab (`PUT /clients/me/relationships/:id/sharing`); a `grant` row with
+  // the new `areas`.
+  | "sharing_areas_update"
   | "leave_coach"
   | "coach_removed";

@@ -189,8 +189,9 @@ describe("endCoachClientRelationship", () => {
     expect(setArgs.endDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(setArgs.updatedAt).toBeInstanceOf(Date);
     // consent-version select + update + 3 deletes + the PER-108 profile update
-    // + the PER-118 assignment update + the PER-122 resource update
-    expect(ex.where).toHaveBeenCalledTimes(8);
+    // + the PER-212 sharing-areas delete + the PER-118 assignment update + the
+    // PER-122 resource update
+    expect(ex.where).toHaveBeenCalledTimes(9);
 
     // 28-coach-data-sharing-consent: withdrawal clears the current-consent
     // stamp on the SAME update, and appends a `withdraw` row — source

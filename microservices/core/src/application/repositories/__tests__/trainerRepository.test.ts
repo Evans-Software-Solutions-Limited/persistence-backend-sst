@@ -5,6 +5,19 @@ vi.mock("@persistence/db/client", () => ({
   getDb: vi.fn(),
 }));
 
+// PER-212: which clients share an area (own PGlite suite). By default every
+// client shares everything.
+const clientsSharingMock = vi.hoisted(() =>
+  vi.fn(
+    async (_db: unknown, _trainerId: string, ids: readonly string[]) =>
+      ids as string[],
+  ),
+);
+vi.mock("../../relationships/sharingAreas", async (original) => ({
+  ...(await original<object>()),
+  clientsSharing: clientsSharingMock,
+}));
+
 import { getDb } from "@persistence/db/client";
 import { PgDialect } from "drizzle-orm/pg-core";
 import type { SQL } from "drizzle-orm";
@@ -853,6 +866,52 @@ describe("TrainerRepository", () => {
         programs: [{ id: "p1", name: "Prog", activeClients: 2 }],
       });
       expect(overview.recentActivity).toEqual(recent);
+    });
+
+    it("workout numbers count only clients sharing Workouts; programme stats count every active client", async () => {
+      const { TrainerRepository } = await import("../trainerRepository");
+      const repo = new TrainerRepository();
+      stubOverviewMethods(repo, {
+        identity: { name: "T", email: "t@x.io", coachSince: null },
+        clients: [
+          { clientId: "c1", clientName: "Al Pha", createdAt: null },
+          { clientId: "c2", clientName: "Be Ta", createdAt: null },
+        ],
+        limit: null,
+        newClients: 0,
+        churn: 0,
+        retention: null,
+        adhThis: [],
+        adhPrev: [],
+        prs: { count: 0, distinctClients: 0 },
+        programStats: { activeProgramsCount: 0, programs: [] },
+        recentActivity: [],
+      });
+      // c2 has switched Workouts and records off for this coach.
+      clientsSharingMock.mockResolvedValueOnce(["c1"]);
+      await repo.getOverview("t1", new Date("2026-05-15T00:00:00Z"));
+      expect(clientsSharingMock.mock.calls[0]?.slice(1)).toEqual([
+        "t1",
+        ["c1", "c2"],
+        "workouts",
+      ]);
+      expect(repo.getAdherenceRows).toHaveBeenCalledWith(
+        "t1",
+        ["c1"],
+        expect.anything(),
+        expect.anything(),
+        expect.anything(),
+      );
+      expect(repo.getClientPRsThisMonth).toHaveBeenCalledWith(
+        ["c1"],
+        expect.anything(),
+      );
+      expect(repo.getProgramStats).toHaveBeenCalledWith("t1", ["c1", "c2"]);
+      expect(repo.getRecentActivity).toHaveBeenCalledWith(
+        "t1",
+        [{ clientId: "c1", clientName: "Al Pha", createdAt: null }],
+        expect.anything(),
+      );
     });
 
     it("null slots when tier unknown, null adherence/delta when no assignments", async () => {

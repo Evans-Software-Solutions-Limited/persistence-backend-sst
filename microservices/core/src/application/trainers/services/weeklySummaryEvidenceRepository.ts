@@ -44,6 +44,10 @@ const DAY_MS = 86_400_000;
  *    completed days, when the coach has Nutrition on.
  *
  * Never photos, never the coach's private notes, never food rows.
+ *
+ * PER-212: an area the client doesn't share with this coach is never loaded:
+ * Training and Calories drop out of the adherence report, plan meals need
+ * Food and calories.
  */
 export async function loadWeeklySummaryEvidence(
   scope: CoachScope,
@@ -66,7 +70,8 @@ export async function loadWeeklySummaryEvidence(
     features.checkIns
       ? latestCheckIns(scope, timeZone, now)
       : Promise.resolve([]),
-    features.nutrition
+    // PER-212: plan meals logged are food logs: Food and calories only.
+    features.nutrition && scope.sharing.food
       ? planMealsLogged(scope, timeZone, now, today, coachingStart)
       : Promise.resolve(null),
   ]);

@@ -138,6 +138,7 @@ const dialect = new PgDialect();
 const BASE_TABLES = [
   schema.profiles,
   schema.ptClientRelationships,
+  schema.coachDataSharingAreas,
   // PER-123: offboarding also cancels this relationship's future bookings.
   schema.coachSessions,
   schema.coachSessionAttendees,

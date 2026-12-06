@@ -13,6 +13,12 @@ import {
   notifyTrainerClientLimitReached,
 } from "../seats/trainerSeats";
 import { recordDataSharingConsent } from "../../relationships/recordDataSharingConsent";
+import {
+  inviteAreas,
+  sharingAreasBody,
+  writeSharingAreas,
+  type SharingAreas,
+} from "../../relationships/sharingAreas";
 import { generateOnJoin } from "../../coaching/forms/generators";
 import { recordClientAccepted } from "../../coaching/events/writers";
 import { safeProvisionChatChannel } from "../../chat/chatChannels";
@@ -69,6 +75,9 @@ type RespondAcceptTxResult =
  * pending→active: stamp `consent_given_at`/`consent_version` on the row and
  * append a `data_sharing_consents` `grant` row (source `invite_accept`).
  * `decline` needs no consent (nothing is being shared).
+ *
+ * PER-212: `areas` (optional, for older builds) is the athlete's per-area
+ * choice from the invite (C11j), stored in the same transaction.
  */
 export const trainersRespondToRequestHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -81,10 +90,11 @@ export const trainersRespondToRequestHandler = new Elysia()
       const { sub: userId } = getUser(ctx);
       const db = getDb();
       const { relationshipId } = ctx.params as { relationshipId: string };
-      const { action, consent, consentVersion } = ctx.body as {
+      const { action, consent, consentVersion, areas } = ctx.body as {
         action: "accept" | "decline";
         consent?: boolean;
         consentVersion?: string;
+        areas?: SharingAreas;
       };
 
       // 28-coach-data-sharing-consent: accept is a consent-capture point.
@@ -221,6 +231,7 @@ export const trainersRespondToRequestHandler = new Elysia()
               id: ptClientRelationships.id,
               trainerId: ptClientRelationships.trainerId,
               status: ptClientRelationships.status,
+              isAiTrainer: ptClientRelationships.isAiTrainer,
             });
 
           const row = updated[0];
@@ -232,6 +243,16 @@ export const trainersRespondToRequestHandler = new Elysia()
             };
           }
 
+          // PER-212: the athlete's per-area choice, same tx as the stamp.
+          const sharing = inviteAreas(areas, row.isAiTrainer === true);
+          await writeSharingAreas(tx, {
+            relationshipId: row.id,
+            trainerId: row.trainerId,
+            clientId: userId,
+            areas: sharing.areas,
+            source: sharing.source,
+          });
+
           // Append-only accountability log (spec 28) — same tx as the stamp.
           await recordDataSharingConsent({
             trainerId: row.trainerId,
@@ -239,6 +260,7 @@ export const trainersRespondToRequestHandler = new Elysia()
             action: "grant",
             consentVersion: consentVersion as string,
             source: "invite_accept",
+            areas: sharing.areas,
             tx,
           });
 
@@ -291,6 +313,8 @@ export const trainersRespondToRequestHandler = new Elysia()
         // generic 422 schema-validation error.
         consent: t.Optional(t.Boolean()),
         consentVersion: t.Optional(t.String()),
+        // PER-212: optional so older builds keep working (legacy set).
+        areas: t.Optional(sharingAreasBody),
       }),
     },
   );

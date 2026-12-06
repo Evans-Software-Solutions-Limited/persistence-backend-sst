@@ -2,7 +2,10 @@ import { fireEvent, renderWithTheme } from "../../../../__tests__/test-utils";
 import { coachInitials } from "../coaching/coachingKit";
 import { CoachTabPresenter } from "../CoachTabPresenter";
 import {
-  COACH_CAN_SEE,
+  NOTHING_SHARED,
+  SHARING_AREA_ROWS,
+} from "@/domain/models/sharingAreas";
+import {
   InvitePreviewPresenter,
   type InvitePreviewPresenterProps,
 } from "../InvitePreviewPresenter";
@@ -25,6 +28,8 @@ function previewProps(
     initials: "EH",
     readyLine: "2 forms · calorie target",
     agreed: false,
+    areas: { ...NOTHING_SHARED },
+    onToggleArea: jest.fn(),
     isSubmitting: false,
     isOffline: false,
     isExpired: false,
@@ -38,16 +43,46 @@ function previewProps(
 }
 
 describe("InvitePreviewPresenter (C11j)", () => {
-  it("lists what the coach will see as a fixed list, sleep and heart not shared", () => {
-    const { getByText, getAllByTestId, getByLabelText } = renderWithTheme(
-      <InvitePreviewPresenter {...previewProps()} />,
-    );
-    for (const row of COACH_CAN_SEE) expect(getByText(row.label)).toBeTruthy();
-    expect(getAllByTestId("invite-preview-share-on")).toHaveLength(4);
-    expect(getAllByTestId("invite-preview-share-off")).toHaveLength(1);
-    expect(getByLabelText("Sleep and heart data: not shared")).toBeTruthy();
+  it("lists the six areas as tickable rows, none ticked to start (PER-212)", () => {
+    const { getByText, getAllByTestId, queryAllByTestId, getByTestId } =
+      renderWithTheme(<InvitePreviewPresenter {...previewProps()} />);
+    for (const row of SHARING_AREA_ROWS) {
+      expect(getByText(row.label)).toBeTruthy();
+      expect(
+        getByTestId(`invite-preview-area-${row.area}`).props.accessibilityState
+          ?.checked,
+      ).toBe(false);
+    }
+    // Six area boxes plus the "I agree" box, all unticked.
+    expect(getAllByTestId("checkbox-off")).toHaveLength(7);
+    expect(queryAllByTestId("checkbox-on")).toHaveLength(0);
     expect(getByText("Accept and start")).toBeTruthy();
     expect(getByText("Not now")).toBeTruthy();
+  });
+
+  it("raises an area toggle and shows the ticked areas, sleep included", () => {
+    const props = previewProps({
+      areas: { ...NOTHING_SHARED, sleep: true, food: true },
+    });
+    const { getByTestId, getAllByTestId } = renderWithTheme(
+      <InvitePreviewPresenter {...props} />,
+    );
+    fireEvent.press(getByTestId("invite-preview-area-sleep"));
+    expect(props.onToggleArea).toHaveBeenCalledWith("sleep");
+    expect(
+      getByTestId("invite-preview-area-sleep").props.accessibilityState
+        ?.checked,
+    ).toBe(true);
+    expect(getAllByTestId("checkbox-on")).toHaveLength(2);
+  });
+
+  it("while accepting, the area rows are locked", () => {
+    const props = previewProps({ agreed: true, isSubmitting: true });
+    const { getByTestId } = renderWithTheme(
+      <InvitePreviewPresenter {...props} />,
+    );
+    fireEvent.press(getByTestId("invite-preview-area-food"));
+    expect(props.onToggleArea).not.toHaveBeenCalled();
   });
 
   it("raises the tick; Accept only once ticked", () => {
