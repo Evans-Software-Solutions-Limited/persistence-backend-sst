@@ -146,11 +146,11 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     const { adapters, getProgram } = setup();
     const { findByText, getByText } = renderIt(adapters);
     expect(
-      await findByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+      await findByText("Week 2 of 12 · 4 a week · 2 workouts"),
     ).toBeTruthy();
     expect(getProgram.mock.calls.map((c) => c[0])).toEqual(["p-lean"]);
-    expect(getByText("about 50 min · Done")).toBeTruthy();
-    expect(getByText("about 60 min · Next")).toBeTruthy();
+    expect(getByText("~50 min · Done")).toBeTruthy();
+    expect(getByText("~60 min · Next")).toBeTruthy();
   });
 
   it("a programme deleted meanwhile is skipped; other failures show the error", async () => {
@@ -158,7 +158,7 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     api.programs = [summary("p-lean", 2), summary("p-gone", 1)];
     const first = renderIt(adapters);
     expect(
-      await first.findByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+      await first.findByText("Week 2 of 12 · 4 a week · 2 workouts"),
     ).toBeTruthy();
     first.unmount();
 
@@ -176,7 +176,7 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     });
     await waitFor(() =>
       expect(
-        second.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+        second.getByText("Week 2 of 12 · 4 a week · 2 workouts"),
       ).toBeTruthy(),
     );
   });
@@ -184,7 +184,7 @@ describe("ClientProgrammesContainer (PER-140)", () => {
   it("re-reads when the screen refreshes", async () => {
     const { adapters, getProgram } = setup();
     const view = renderIt(adapters);
-    await view.findByText("Week 2 of 12 · 4 a week · workout 4 of 48");
+    await view.findByText("Week 2 of 12 · 4 a week · 2 workouts");
     const before = getProgram.mock.calls.length;
     view.rerender(
       <AdapterProvider adapters={adapters}>
@@ -252,7 +252,7 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     });
     await waitFor(() =>
       expect(
-        view.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
+        view.getByText("Week 2 of 12 · 4 a week · 2 workouts"),
       ).toBeTruthy(),
     );
     expect(singles).toHaveBeenCalledTimes(2);
@@ -302,9 +302,7 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     ];
     const view = renderIt(adapters);
     expect(await view.findByText("Core finisher")).toBeTruthy();
-    expect(
-      view.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
-    ).toBeTruthy();
+    expect(view.getByText("Week 2 of 12 · 4 a week · 2 workouts")).toBeTruthy();
 
     // Offline in the gym after a session: every re-read fails.
     const offline = {
@@ -325,9 +323,7 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     });
     expect(view.queryByTestId("client-programmes-error")).toBeNull();
     expect(view.getByText("Core finisher")).toBeTruthy();
-    expect(
-      view.getByText("Week 2 of 12 · 4 a week · workout 4 of 48"),
-    ).toBeTruthy();
+    expect(view.getByText("Week 2 of 12 · 4 a week · 2 workouts")).toBeTruthy();
   });
 });
 
@@ -391,9 +387,9 @@ describe("ClientProgrammesContainer — Next hero (PER-214, K3b)", () => {
       await view.findByText("Lean bulk · week 2 · 7 exercises"),
     ).toBeTruthy();
     // K3b draws the programmes folded under the hero.
-    expect(view.queryByText("about 60 min · Next")).toBeNull();
+    expect(view.queryByText("~60 min · Next")).toBeNull();
     fireEvent.press(view.getByTestId("client-programme-pa-1-toggle"));
-    expect(view.getByText("about 60 min · Next")).toBeTruthy();
+    expect(view.getByText("~60 min · Next")).toBeTruthy();
   });
 
   it("Start session runs Next's own workout; Quick edit passes Next on", async () => {
@@ -418,7 +414,7 @@ describe("ClientProgrammesContainer — Next hero (PER-214, K3b)", () => {
   it("no hero without a Quick edit handler, or without a Next", async () => {
     const { adapters, details } = setup();
     const plain = renderIt(adapters);
-    await plain.findByText("Week 2 of 12 · 4 a week · workout 4 of 48");
+    await plain.findByText("Week 2 of 12 · 4 a week · 2 workouts");
     expect(plain.queryByTestId("client-next-session")).toBeNull();
     plain.unmount();
 
@@ -430,7 +426,9 @@ describe("ClientProgrammesContainer — Next hero (PER-214, K3b)", () => {
       },
     };
     const done = renderHero(adapters);
-    await done.findByText("Week 2 of 12 · 4 a week · all workouts done");
+    // PER-191: the line no longer carries "all workouts done"; no Next shows instead.
+    await done.findByText("Week 2 of 12 · 4 a week · 2 workouts");
+    expect(done.queryByText(/· Next/)).toBeNull();
     expect(done.queryByTestId("client-next-session")).toBeNull();
   });
 });
