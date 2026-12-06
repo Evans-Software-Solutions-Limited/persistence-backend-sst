@@ -37,7 +37,8 @@ it.each([
     window.history.replaceState(null, "", route);
     setConsent({ advertising: true, affiliate: true });
     renderPage(<App />, { route });
-    await screen.findByText(/^(Sign in|Reset Password|Expired)$/);
+    // "Sign in" is both the heading and the button (sentence case, PER-199).
+    await screen.findAllByText(/^(Sign in|Reset password|Expired)$/);
     expect(initMetaPixel).not.toHaveBeenCalled();
     expect(trackPageView).not.toHaveBeenCalled();
     expect(initTradedoubler).not.toHaveBeenCalled();

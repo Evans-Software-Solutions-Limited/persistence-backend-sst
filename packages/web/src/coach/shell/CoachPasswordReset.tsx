@@ -49,7 +49,7 @@ export function CoachForgotPasswordView({
       }}
     >
       <AuthBrand />
-      <h1 className="h1">Reset Password</h1>
+      <h1 className="h1">Reset password</h1>
       <p className="sub">
         {sent
           ? "Check your email for a reset link"
@@ -61,7 +61,7 @@ export function CoachForgotPasswordView({
             We&apos;ve sent a password reset link to your email address.
           </p>
           <Link className="btn ghost sm" to="/coach/login" style={linkButton}>
-            Back to Sign In
+            Back to sign in
           </Link>
         </>
       ) : (
@@ -89,14 +89,14 @@ export function CoachForgotPasswordView({
           </div>
           {error && <Notice tone="error">{error}</Notice>}
           <button className="btn v sm" type="submit" disabled={sending}>
-            {sending ? "Sending..." : "Send Reset Link"}
+            {sending ? "Sending..." : "Send reset link"}
           </button>
           <Link
             className="lk"
             to="/coach/login"
             style={{ alignSelf: "center" }}
           >
-            ← Back to Sign In
+            ← Back to sign in
           </Link>
         </>
       )}
@@ -205,7 +205,7 @@ export function CoachSetPasswordView({
       }}
     >
       <AuthBrand />
-      <h1 className="h1">Set a New Password</h1>
+      <h1 className="h1">Set a new password</h1>
       <p className="sub" role={saved ? "status" : undefined}>
         {saved
           ? "Password updated — signing you in"
@@ -261,7 +261,7 @@ export function CoachSetPasswordView({
         )}
       </div>
       <button className="btn v sm" type="submit" disabled={saving || saved}>
-        {saving ? "Saving..." : "Save Password"}
+        {saving ? "Saving..." : "Save password"}
       </button>
     </AuthPage>
   );

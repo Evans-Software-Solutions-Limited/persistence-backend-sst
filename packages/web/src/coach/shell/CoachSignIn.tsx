@@ -128,7 +128,7 @@ export function CoachSignInView({
           </div>
           {error && <Notice tone="error">{error}</Notice>}
           <button className="btn v sm" type="submit" disabled={busy}>
-            {state === "signingIn" ? "Signing in..." : "Sign In"}
+            {state === "signingIn" ? "Signing in..." : "Sign in"}
           </button>
           <Divider />
           <button
@@ -157,7 +157,7 @@ const emailField = Type.String({
   errorMessage: "Enter the email of the account you coach from.",
 });
 
-/** Sign In: email and a password, as on the app (PER-162). */
+/** Sign in: email and a password, as on the app (PER-162). */
 const passwordResolver = schemaResolver<SignInValues>(
   Type.Object({
     email: emailField,
@@ -178,7 +178,7 @@ const linkResolver = schemaResolver<SignInValues>(
 
 export function CoachSignIn() {
   const navigate = useNavigate();
-  // Which button submitted: the form checks the password only for Sign In.
+  // Which button submitted: the form checks the password only for Sign in.
   const mode = useRef<"password" | "link">("password");
   const resolver = useMemo<Resolver<SignInValues>>(
     () => (values, context, options) =>
