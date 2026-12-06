@@ -38,6 +38,12 @@ export const chatChannels = pgTable(
     // Set when Stream froze the channel. NULL on a `frozen` row means the
     // channel was never created in Stream (closed, nothing to read).
     frozenAt: timestamp("frozen_at", { withTimezone: true }),
+    // PER-222: when the coach last wrote in the thread (the Stream webhook,
+    // `message.new` from the coach). The coach's This week band counts the
+    // client's messages after it as waiting. NULL = no coach message seen
+    // since the column was added. Migration:
+    // 20261205143000_chat_channels_coach_replied_at.sql.
+    coachRepliedAt: timestamp("coach_replied_at", { withTimezone: true }),
   },
   (t) => [
     uniqueIndex("chat_channels_stream_channel_uq").on(

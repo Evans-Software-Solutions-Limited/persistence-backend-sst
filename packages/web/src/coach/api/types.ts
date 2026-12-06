@@ -627,6 +627,38 @@ export interface ClientAdherence {
   calories?: CalorieAdherence;
   /** PER-127: present only when the coach tracks training. */
   training?: TrainingAdherence;
+  /**
+   * PER-222: the band's other cells (7-day window only). Absent from an
+   * older server, or when the server couldn't read them.
+   */
+  week?: ClientWeek;
+}
+
+/** PER-222: `clientWeek.ts` on the server (C10f / C10m). */
+export interface ClientWeek {
+  /** Next in programme order (sequence programmes); null with none. */
+  nextWorkout: string | null;
+  /** The newest weekly check-in sent in the last 7 days; null for none. */
+  checkIn: WeekCheckIn | null;
+  /** One-off and intake forms the client still owes. */
+  forms: {
+    outstanding: number;
+    newest: { title: string; sentAt: string } | null;
+  };
+  /** The client's messages waiting for the coach; null without a chat. */
+  messages: { waiting: number; oldestAt: string | null } | null;
+  /** The coach's Calories habit verdict; null when there's nothing to judge. */
+  caloriesOnTrack: boolean | null;
+}
+
+export interface WeekCheckIn {
+  state: "done" | "waiting" | "missed";
+  formTitle: string;
+  sentAt: string;
+  dueAt: string | null;
+  submittedAt: string | null;
+  late: boolean;
+  reviewed: boolean;
 }
 
 // ─── Per-area adherence (PER-114 computeAdherence, read by PER-127) ─────────

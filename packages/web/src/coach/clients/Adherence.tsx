@@ -17,16 +17,14 @@ import {
   NOT_TRACKED,
   areaFigures,
   areaLabel,
-  calorieFigure,
-  calorieSub,
+  bandCells,
   nextSession,
   nextSessionLine,
-  trainingFigure,
-  trainingStatus,
   weightLine,
+  type BandCell,
 } from "../lib/adherence";
 import { clockTime } from "../lib/people";
-import { FrameSection } from "./frame";
+import { IconCheck, IconClock } from "../ui/icons";
 import { areaTones } from "./roster";
 
 /**
@@ -75,12 +73,29 @@ export interface ThisWeekBandProps {
   /** Offline: when the figures were read ("09:14"). */
   offlineAsOf: string | null;
   settingsHref: string;
+  /** Test seam: "now" for the day labels (defaults to when it mounted). */
+  now?: number;
 }
 
+/**
+ * PER-222 (C10f): the band leads Overview with no visible heading — Training,
+ * Weekly check-in, Forms, Calories, Messages, each with its figure, a pill
+ * (words and an icon, not colour alone) and a line. The heading stays for
+ * screen readers.
+ */
 export function ThisWeekBand(p: ThisWeekBandProps) {
   const r = p.report;
+  const [mountedAt] = useState(() => Date.now());
+  const cells = r ? bandCells(r, p.now ?? mountedAt) : [];
   return (
-    <FrameSection id="this-week" title="This week">
+    <section
+      className="sec-block"
+      aria-labelledby="slot-this-week-h"
+      data-slot="this-week"
+    >
+      <h2 id="slot-this-week-h" className="sr-only">
+        This week
+      </h2>
       {p.offlineAsOf && (
         <p className="hint" style={{ margin: "2px 0 6px" }}>
           Offline · as of {p.offlineAsOf}
@@ -90,7 +105,7 @@ export function ThisWeekBand(p: ThisWeekBandProps) {
         <p className="hint" style={{ margin: "2px 0 6px" }}>
           {p.loading ? "Loading…" : (p.error ?? "Nothing to show yet.")}
         </p>
-      ) : !r.training && !r.calories ? (
+      ) : !r.training && !r.calories && !r.week ? (
         <p className="hint" style={{ margin: "2px 0 6px" }}>
           {NOT_TRACKED}. Choose what to track in{" "}
           <Link className="lk" to={p.settingsHref}>
@@ -99,45 +114,42 @@ export function ThisWeekBand(p: ThisWeekBandProps) {
           .
         </p>
       ) : (
-        <div className="week-band" role="list" aria-label="This week by area">
-          {r.training && (
-            <BandCell
-              area="Training"
-              value={trainingFigure(r.training)}
-              status={trainingStatus(r.training.state)}
-              sub={r.training.label}
-            />
-          )}
-          {r.calories && (
-            <BandCell
-              area="Calories"
-              value={calorieFigure(r.calories)}
-              sub={calorieSub(r.calories)}
-            />
-          )}
+        <div
+          className="week-band"
+          role="list"
+          aria-label="This week by area"
+          style={{
+            gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))`,
+          }}
+        >
+          {cells.map((c) => (
+            <BandCellView key={c.key} cell={c} />
+          ))}
         </div>
       )}
-    </FrameSection>
+    </section>
   );
 }
 
-function BandCell({
-  area,
-  value,
-  status,
-  sub,
-}: {
-  area: string;
-  value: string;
-  status?: { text: string; tone: string };
-  sub: string;
-}) {
+function BandCellView({ cell }: { cell: BandCell }) {
   return (
-    <div className="week-cell" role="listitem">
-      <span className="eb">{area}</span>
-      <b className="mono">{value}</b>
-      {status && <span className={`pl ${status.tone}`}>{status.text}</span>}
-      <span className="hint">{sub}</span>
+    <div className="week-cell" role="listitem" data-cell={cell.key}>
+      <span className="wk-area">{cell.area}</span>
+      <b className="mono">
+        {cell.value}
+        {cell.of && <span className="wk-of">{cell.of}</span>}
+      </b>
+      {cell.status && (
+        <span className={`pl ${cell.status.tone}`}>
+          {cell.status.tone === "ok" ? (
+            <IconCheck size={14} />
+          ) : cell.status.tone === "warn" ? (
+            <IconClock size={14} />
+          ) : null}
+          {cell.status.text}
+        </span>
+      )}
+      <span className="wk-sub">{cell.sub}</span>
     </div>
   );
 }

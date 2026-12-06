@@ -55,8 +55,34 @@ export type AdherenceByArea = {
   >;
 };
 
-/** Client detail `last7Days` (checkIn / forms come with design C). */
+/** PER-222: the newest weekly check-in sent in the last 7 days. */
+export type WeekCheckIn = {
+  state: "done" | "waiting" | "missed";
+  formTitle: string;
+  sentAt: string;
+  dueAt: string | null;
+  submittedAt: string | null;
+  late: boolean;
+  reviewed: boolean;
+};
+
+/** PER-222: one-off and intake forms the client still owes. */
+export type WeekForms = {
+  outstanding: number;
+  newest: { title: string; sentAt: string } | null;
+};
+
+/**
+ * Client detail `last7Days`. PER-222 (C10m): the server's check-in, forms,
+ * Next and calories pill, computed once server-side (`clientWeek.ts`). Each
+ * is absent from an older server or cache, and null when there is nothing to
+ * show (or the server couldn't read it).
+ */
 export type Last7Days = {
   training: TrainingAdherence | null;
   calories: CalorieAdherence | null;
+  checkIn?: WeekCheckIn | null;
+  forms?: WeekForms | null;
+  nextWorkout?: string | null;
+  caloriesOnTrack?: boolean | null;
 };

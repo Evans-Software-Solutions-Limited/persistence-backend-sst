@@ -8,20 +8,14 @@ import {
   NOT_TRACKED,
   areaFigures,
   areaLabel,
-  calorieFigure,
-  calorieSub,
+  bandRows,
   dayRows,
   daysHeading,
-  trainingFigure,
-  trainingStatus,
+  type BandRow,
   type StatusTone,
 } from "@/domain/services/adherence.service";
-import {
-  EyebrowHead,
-  LinkButton,
-  StatusPill,
-  type PillTone,
-} from "@/ui/presenters/coachForms/kit";
+import { IconCheck, IconClock } from "@/ui/components/icons";
+import { EyebrowHead, LinkButton } from "@/ui/presenters/coachForms/kit";
 
 /**
  * PER-127: per-area adherence on iPhone — the C8c row figures, the C10m
@@ -30,12 +24,6 @@ import {
  */
 
 const TABULAR: ["tabular-nums"] = ["tabular-nums"];
-
-const PILL_TONE: Record<StatusTone, PillTone> = {
-  ok: "done",
-  warn: "waiting",
-  idle: "paused",
-};
 
 /** C8c: "Training 4/4" / "Calories 6/7" on the right of a client row. */
 export function AdherenceFigures(p: {
@@ -77,42 +65,90 @@ export function AdherenceFigures(p: {
 
 // ─── C10m "This week" band ─────────────────────────────────────────────────
 
-function BandRow(p: {
-  area: string;
-  sub: string;
-  value: string;
-  status?: { text: string; tone: StatusTone };
-  testID: string;
-}) {
+/**
+ * PER-222 (C10m): the canvas `.pl` with its marker — a tick when fine, a
+ * clock when not, none when neutral. Words and an icon, not colour alone.
+ */
+function BandPill(p: { text: string; tone: StatusTone; testID: string }) {
+  const c = BAND_PILL[p.tone];
+  const Icon =
+    p.tone === "ok" ? IconCheck : p.tone === "warn" ? IconClock : null;
   return (
     <View
       flexDirection="row"
       alignItems="center"
-      gap={10}
-      paddingVertical={10}
-      borderTopWidth={1}
-      borderTopColor="$border2"
+      gap={4}
+      height={22}
+      paddingHorizontal={8}
+      borderRadius={9999}
+      backgroundColor={c.bg}
+      flexShrink={0}
       testID={p.testID}
     >
+      {Icon ? (
+        <Icon
+          size={14}
+          color={c.fg}
+          strokeWidth={2}
+          testID={`${p.testID}-icon`}
+        />
+      ) : null}
+      <Text fontFamily="$body" fontWeight="600" fontSize={11} color={c.fg}>
+        {p.text}
+      </Text>
+    </View>
+  );
+}
+
+const BAND_PILL: Record<StatusTone, { bg: string; fg: string }> = {
+  ok: { bg: "rgba(52,211,153,0.12)", fg: "#34D399" },
+  warn: { bg: "rgba(251,191,36,0.12)", fg: "#FBBF24" },
+  idle: { bg: "rgba(255,255,255,0.06)", fg: "#C2C2CE" },
+};
+
+/** One C10m row: label and line, then the mono figure and its pill. */
+function BandRowView(p: { row: BandRow }) {
+  const r = p.row;
+  const testID = `this-week-${r.key}`;
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={12}
+      paddingVertical={10}
+      borderBottomWidth={1}
+      borderBottomColor="$border"
+      testID={testID}
+    >
       <View flex={1} minWidth={0}>
-        <Text fontFamily="$body" fontWeight="600" fontSize={14} color="$text">
-          {p.area}
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={12.5}
+          color="$text2"
+        >
+          {r.area}
         </Text>
         <Text fontFamily="$body" fontSize={12} color="$text3">
-          {p.sub}
+          {r.sub}
         </Text>
       </View>
       <Text
         fontFamily="$mono"
-        fontWeight="600"
-        fontSize={15}
+        fontWeight="700"
+        fontSize={20}
         color="$text"
         fontVariant={TABULAR}
+        testID={`${testID}-value`}
       >
-        {p.value}
+        {r.value}
       </Text>
-      {p.status ? (
-        <StatusPill tone={PILL_TONE[p.status.tone]} text={p.status.text} />
+      {r.status ? (
+        <BandPill
+          text={r.status.text}
+          tone={r.status.tone}
+          testID={`${testID}-pill`}
+        />
       ) : null}
     </View>
   );
@@ -126,6 +162,7 @@ export function ThisWeekBandPresenter(p: {
   onOpenSettings?: () => void;
 }) {
   const w = p.last7Days;
+  const rows = w ? bandRows(w) : [];
   return (
     <View testID="this-week-band">
       <Text
@@ -152,7 +189,7 @@ export function ThisWeekBandPresenter(p: {
         <Text fontFamily="$body" fontSize={13} color="$text3">
           Nothing to show yet.
         </Text>
-      ) : !w.training && !w.calories ? (
+      ) : rows.length === 0 ? (
         <View gap={2} testID="this-week-not-tracked">
           <Text fontFamily="$body" fontSize={13} color="$text3">
             {`${NOT_TRACKED}. Choose what to track in Settings.`}
@@ -165,23 +202,9 @@ export function ThisWeekBandPresenter(p: {
         </View>
       ) : (
         <View>
-          {w.training ? (
-            <BandRow
-              area="Training"
-              sub={w.training.label}
-              value={trainingFigure(w.training)}
-              status={trainingStatus(w.training.state)}
-              testID="this-week-training"
-            />
-          ) : null}
-          {w.calories ? (
-            <BandRow
-              area="Calories"
-              sub={calorieSub(w.calories)}
-              value={calorieFigure(w.calories)}
-              testID="this-week-calories"
-            />
-          ) : null}
+          {rows.map((row) => (
+            <BandRowView key={row.key} row={row} />
+          ))}
         </View>
       )}
     </View>

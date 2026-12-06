@@ -1,4 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { eq, sql } from "drizzle-orm";
+import { chatChannels } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import {
   deliverCoachEvents,
@@ -21,8 +23,11 @@ import { getStreamConfig, STREAM_CHANNEL_TYPE } from "./streamClient";
  * `message_received` coach event, deduplicated on Stream's message id (Stream
  * retries webhooks). The coach's push then follows design C: their channel
  * for the kind, quiet hours (held) and per-client mute (`recordCoachEvent`).
- * The coach's own messages and every other event type are acknowledged and
- * ignored. Message text is never stored.
+ * The coach's own message in an active channel stamps
+ * `chat_channels.coach_replied_at` (PER-222: the This week band's "replied"
+ * signal), never earlier than a time already stamped (Stream may deliver out
+ * of order). Every other event type is acknowledged and ignored. Message
+ * text is never stored.
  */
 
 const json = (status: number, body: unknown): Response =>
@@ -64,6 +69,19 @@ interface StreamWebhookEvent {
     created_at?: unknown;
     user?: { id?: unknown };
   };
+}
+
+/** Keep the newest coach message time; an older, late delivery never rewinds it. */
+async function recordCoachReply(
+  relationshipId: string,
+  at: Date,
+): Promise<void> {
+  await getDb()
+    .update(chatChannels)
+    .set({
+      coachRepliedAt: sql`greatest(${chatChannels.coachRepliedAt}, ${at.toISOString()}::timestamptz)`,
+    })
+    .where(eq(chatChannels.relationshipId, relationshipId));
 }
 
 const str = (v: unknown): string | null =>
@@ -116,13 +134,22 @@ export async function handleStreamWebhook(
   }
 
   const channel = await channelByStreamId(channelId);
-  // Only the client's own messages in a live channel tell the coach anything.
-  if (!channel || channel.state !== "active" || senderId !== channel.clientId) {
+  if (!channel || channel.state !== "active") {
     return json(200, { ignored: true });
   }
 
   const sentAt = str(event.message?.created_at) ?? str(event.created_at);
-  const occurredAt = sentAt ? new Date(sentAt) : new Date();
+  const parsed = sentAt ? new Date(sentAt) : new Date();
+  const occurredAt = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+
+  // PER-222: the coach's own message is their reply. Only its time is kept
+  // (the band counts the client's messages after it); no event, no push.
+  if (senderId === channel.trainerId) {
+    await recordCoachReply(channel.relationshipId, occurredAt);
+    return json(200, { ok: true });
+  }
+  // Otherwise only the client's own messages tell the coach anything.
+  if (senderId !== channel.clientId) return json(200, { ignored: true });
   const eventId = await recordCoachEvent(getDb(), {
     trainerId: channel.trainerId,
     clientId: channel.clientId,
@@ -131,7 +158,7 @@ export async function handleStreamWebhook(
     entityType: "chat_message",
     entityId: null,
     payload: { messageId, channelId },
-    occurredAt: Number.isNaN(occurredAt.getTime()) ? new Date() : occurredAt,
+    occurredAt,
     dedupeKey: messageDedupeKey(messageId),
   });
   if (eventId) await deliverCoachEvents([eventId], dispatcher);

@@ -1526,20 +1526,21 @@ input.pick {
  * PER-203: the band is a hairline stat strip, not tiles (K: "No tiles…
  * stat strips, not boxes"). One cell per tracked area, never blended.
  */
+/* PER-222 (C10f): five cells, each label, figure, pill and line. */
 .persistence-coach .week-band {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   margin: 6px 0 8px;
-  padding: 12px 0;
+  padding: 14px 0;
   border-top: 1px solid var(--line-2);
   border-bottom: 1px solid var(--line-2);
 }
 .persistence-coach .week-cell {
-  display: grid;
-  gap: 4px;
-  justify-items: start;
-  align-content: start;
-  padding: 0 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 0 0 18px;
   border-left: 1px solid var(--line);
   min-width: 0;
 }
@@ -1547,10 +1548,25 @@ input.pick {
   padding-left: 0;
   border-left: 0;
 }
+.persistence-coach .week-cell .wk-area {
+  font: 600 12.5px var(--font);
+  color: var(--ink-2);
+}
 .persistence-coach .week-cell b {
-  font: 700 20px/24px var(--mono);
-  letter-spacing: -0.5px;
+  font: 700 26px/30px var(--mono);
+  letter-spacing: -0.8px;
   color: var(--ink);
+}
+.persistence-coach .week-cell .wk-of {
+  font-size: 15px;
+  color: var(--muted);
+}
+.persistence-coach .week-cell .pl {
+  flex: none;
+}
+.persistence-coach .week-cell .wk-sub {
+  font: 400 12px var(--font);
+  color: var(--muted);
 }
 .persistence-coach table.ate {
   width: 100%;
