@@ -15,7 +15,8 @@ import type { CoachPlace } from "./places";
 /**
  * The K-layout rail (canvas C11a/C3.9/C8/C9a). Today and Notifications
  * (PER-131), Clients, Library (PER-129), Messages (PER-136) and You
- * (PER-217) are all live.
+ * (PER-217) are all live. The footer is the avatar and name only, as on the
+ * canvas (K1a, PER-199); Sign out lives on the You place.
  */
 export interface CoachShellProps {
   /** Which place is open (PER-129 adds Library, PER-131 Today and Notifications, PER-136 Messages, PER-217 You). */
@@ -23,7 +24,6 @@ export interface CoachShellProps {
   coachName: string;
   coachInitials: string;
   activeCount: number | null;
-  onSignOut: () => void;
   children: ReactNode;
   /** PER-131: items in Today's queue, and unread notifications. */
   todayCount?: number | null;
@@ -55,7 +55,6 @@ export function CoachShell({
   coachName,
   coachInitials,
   activeCount,
-  onSignOut,
   children,
   todayCount = null,
   unreadCount = null,
@@ -132,14 +131,6 @@ export function CoachShell({
           <Avatar initials={coachInitials} size={32} />
           <span className="name">{coachName}</span>
         </div>
-        <button
-          type="button"
-          className="lk quiet"
-          style={{ padding: "0 10px", minHeight: 32, fontSize: 12 }}
-          onClick={onSignOut}
-        >
-          Sign out
-        </button>
       </aside>
       <main className="coach-main">{children}</main>
     </div>

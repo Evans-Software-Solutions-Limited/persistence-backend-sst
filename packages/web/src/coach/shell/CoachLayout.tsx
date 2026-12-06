@@ -179,7 +179,6 @@ function SignedIn({ onSignOut }: { onSignOut: () => void }) {
             ? roster.data.data.filter((c) => c.status === "active").length
             : null
         }
-        onSignOut={onSignOut}
       >
         <Outlet context={{ onSignOut } satisfies CoachLayoutContext} />
       </CoachShell>
