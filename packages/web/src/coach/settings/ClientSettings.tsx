@@ -8,8 +8,8 @@ import { Dialog, Notice, OfflineBanner, Toggle } from "../ui/parts";
  * C3.9 · Client settings (web). Features for the client, alerts, coaching
  * details and ending coaching, per the board (C3.9a, PER-208); plus what the
  * coach tracks for adherence (tracked areas and a sessions-per-week target,
- * design B), added at Brad's request. The board's "Sam shares with you" is
- * its own ticket (athlete per-area consent): it renders into `sharesSlot`.
+ * design B), added at Brad's request. The board's "Sam shares with you"
+ * (PER-225) renders into `sharesSlot`.
  */
 
 /** The ten C3.9a switches, in the board's order. Food logging is `nutrition`. */
@@ -55,8 +55,8 @@ export interface ClientSettingsViewProps {
   /** C3.9a "Coaching": Client since, Type, Seat (only the known ones). */
   details: CoachingDetail[];
   /**
-   * C3.9a "Sam shares with you" goes here when athlete per-area consent
-   * lands (PER-212 / PER-225); nothing is drawn until then.
+   * C3.9a "Sam shares with you" (PER-225, `SharesWithYou`); nothing is
+   * drawn while the Client Detail read is loading or failed.
    */
   sharesSlot?: ReactNode;
   onTrackTraining: (on: boolean) => void;
