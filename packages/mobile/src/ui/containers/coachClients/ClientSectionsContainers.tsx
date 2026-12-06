@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import type { PrHighlight } from "@/domain/models/clientDetail";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import type { ActiveProgramme } from "@/domain/models/progress";
 import {
   previousResponse,
@@ -53,11 +54,15 @@ export function sectionState<T, R = T>(
   online: boolean,
   opts: {
     off?: boolean;
+    /** PER-193: the client hasn't shared this area (PER-212). */
+    notShared?: boolean;
     select?: (data: T) => R;
     asOf?: (data: T) => string | null;
   } = {},
 ): SectionState<R> {
   if (opts.off) return { kind: "off" };
+  // Ahead of a refusal: an unshared area's read is refused with a 403 too.
+  if (opts.notShared) return { kind: "notShared" };
   // A refusal wins over anything saved: a former client's data never shows.
   if (r.error?.status === 403) return { kind: "refused" };
   if (r.data != null)
@@ -105,6 +110,8 @@ export function useOverviewSectionSlots(p: {
   onOpenTab: (tab: "training" | "check-ins" | "photos") => void;
   /** Bumped by the page's refresh paths; each bump reads the sections again. */
   refreshKey?: number;
+  /** PER-193: the Client Detail `sharing`; null before it lands. */
+  sharing?: SharingAreas | null;
 }): Pick<
   ClientOverviewSlots,
   "lastSevenDays" | "checkIn" | "photos" | "soFar"
@@ -189,7 +196,10 @@ export function useOverviewSectionSlots(p: {
     ),
     lastSevenDays: (
       <OverviewTrainingSection
-        state={sectionState(week, online, { asOf: (w) => w.asOf })}
+        state={sectionState(week, online, {
+          notShared: p.sharing?.workouts === false,
+          asOf: (w) => w.asOf,
+        })}
         clientFirst={clientFirst}
         weightUnit={p.weightUnit}
         onOpenTraining={() => p.onOpenTab("training")}
@@ -240,9 +250,12 @@ export function ClientTrainingContainer(p: {
   programmes?: ReactNode;
   /** Bumped by the page's refresh paths; each bump reads the sections again. */
   refreshKey?: number;
+  /** PER-193: the Client Detail `sharing`; null before it lands. */
+  sharing?: SharingAreas | null;
 }) {
   const online = useOnlineStatus();
   const clientFirst = firstNameOf(p.clientName);
+  const workoutsOff = p.sharing?.workouts === false;
   const week = useCoachClientTrainingWeek(p.clientId);
   const changes = useCoachClientChanges(p.clientId);
   // Records come from the page's Client Detail read, which refreshes itself.
@@ -258,7 +271,10 @@ export function ClientTrainingContainer(p: {
         programmes: p.programmes,
         lastSevenDays: (
           <TrainingWeekSection
-            state={sectionState(week, online, { asOf: (w) => w.asOf })}
+            state={sectionState(week, online, {
+              notShared: workoutsOff,
+              asOf: (w) => w.asOf,
+            })}
             clientFirst={clientFirst}
             weightUnit={p.weightUnit}
             onRetry={() => void week.refresh()}
@@ -267,6 +283,7 @@ export function ClientTrainingContainer(p: {
         records: (
           <RecordsSection
             state={sectionState({ data: p.prs, error: p.prsError }, online, {
+              notShared: workoutsOff,
               select: recordsNewestFirst,
             })}
             clientFirst={clientFirst}

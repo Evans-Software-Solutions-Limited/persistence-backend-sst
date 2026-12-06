@@ -24,6 +24,8 @@ export function ClientMusclesContainer(p: {
   refreshKey?: number;
   /** Overview's "Training" link. */
   onOpenTraining?: () => void;
+  /** PER-225: the client switched Workouts off for this coach. */
+  notShared?: boolean;
 }) {
   const online = useOnlineStatus();
   const review = useCoachTrainingReview(p.clientId, {
@@ -36,6 +38,7 @@ export function ClientMusclesContainer(p: {
       place={p.place}
       review={review.review}
       denied={review.denied}
+      notShared={p.notShared}
       failed={
         review.review || !review.error ? false : offline ? "offline" : "server"
       }

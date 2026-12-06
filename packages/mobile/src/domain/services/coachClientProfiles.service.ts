@@ -10,6 +10,7 @@ import type {
   ClientProfileDetail,
   ClientSettings,
   FeatureKey,
+  Features,
   Invite,
   SettingsPatch,
   SetupItem,
@@ -522,4 +523,15 @@ export function mergeSettingsPatch(
     merged.features = { ...older.features, ...newer.features };
   }
   return merged;
+}
+
+/**
+ * PER-193: whether a switch shows on. The PER-208 switches are missing from
+ * older servers and caches: they read as on, except Meal plans, which then
+ * follows the old Nutrition switch (as the server's `resolveFeatures` does).
+ */
+export function featureOn(features: Features, key: FeatureKey): boolean {
+  const value = features[key];
+  if (typeof value === "boolean") return value;
+  return key === "mealPlans" ? features.nutrition !== false : true;
 }

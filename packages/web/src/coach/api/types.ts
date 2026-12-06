@@ -632,6 +632,11 @@ export interface ClientAdherence {
    * older server, or when the server couldn't read them.
    */
   week?: ClientWeek;
+  /**
+   * PER-212: the client's per-area sharing. An area that is off is left out
+   * of the report; PER-225 shows its cell as "Not shared".
+   */
+  sharing?: SharingAreas;
 }
 
 /** PER-222: `clientWeek.ts` on the server (C10f / C10m). */
@@ -689,6 +694,19 @@ export interface CalorieDay {
   kcal: number | null;
   targetKcal: number | null;
   result: CalorieDayResult;
+}
+
+/**
+ * PER-212: what the athlete lets this coach see, per area. Only the athlete
+ * changes it, from their Coach tab.
+ */
+export interface SharingAreas {
+  workouts: boolean;
+  food: boolean;
+  body: boolean;
+  habits: boolean;
+  photos: boolean;
+  sleep: boolean;
 }
 
 /** Roster `adherenceByArea`: an area key only when that area is tracked. */

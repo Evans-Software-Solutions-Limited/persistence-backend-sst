@@ -1,4 +1,4 @@
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import { useState } from "react";
 import { Alert, Pressable, Share } from "react-native";
 import * as Clipboard from "expo-clipboard";
@@ -6,6 +6,7 @@ import * as Clipboard from "expo-clipboard";
 import { InviteStepContainer } from "../InviteStepContainer";
 import { InvitedClientContainer, inviteLine } from "../InvitedClientContainer";
 import { ClientSettingsContainer } from "../ClientSettingsContainer";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { resetSyncedProfileIdsForTest } from "@/application/commands/coachClientProfiles.command";
 import {
   INVITE_REFUSAL_COPY,
@@ -509,11 +510,26 @@ describe("invite refusals", () => {
   });
 });
 
-describe("C3.9 client settings", () => {
-  function open(conflictAt: string | null = null, cached = true) {
+describe("C3.9b client settings", () => {
+  const CANVAS_SHARING: SharingAreas = {
+    workouts: true,
+    food: true,
+    body: true,
+    habits: true,
+    photos: true,
+    sleep: false,
+  };
+  function open(
+    conflictAt: string | null = null,
+    cached = true,
+    opts: {
+      sharing?: SharingAreas | null;
+      settings?: ReturnType<typeof clientSettings>;
+    } = {},
+  ) {
     const h = setupClients({ online: false });
     h.server.offline = true;
-    const s = clientSettings();
+    const s = opts.settings ?? clientSettings();
     if (cached) {
       h.storage.cacheCoachClientSettings(COACH, "c-sam", { ...s, conflictAt });
       h.api.clientSettings["c-sam"] = s;
@@ -525,6 +541,7 @@ describe("C3.9 client settings", () => {
       <ClientSettingsContainer
         clientId="c-sam"
         clientFirst="Sam"
+        sharing={opts.sharing === undefined ? CANVAS_SHARING : opts.sharing}
         ending={false}
         onEndCoaching={onEnd}
       />,
@@ -533,11 +550,60 @@ describe("C3.9 client settings", () => {
   }
   const payloads = (h: ReturnType<typeof setupClients>) =>
     h.storage.getUncompletedMutations().map((e) => JSON.parse(e.payload));
+  const switches = (view: ReturnType<typeof open>["view"]) =>
+    view
+      .getAllByRole("switch")
+      .map(
+        (s) =>
+          `${s.props.accessibilityLabel}:${s.props.accessibilityState.checked}`,
+      );
+
+  it("PER-193: the board's seven switches, no Tracked or Resources, Meal plans not Nutrition", () => {
+    const { view } = open(null, true, {
+      settings: clientSettings({
+        features: {
+          ...clientSettings().features,
+          trainingPlan: true,
+          workoutLogging: false,
+          mealPlans: true,
+          aiSummary: true,
+        },
+      }),
+    });
+    expect(view.getByText("Features for Sam")).toBeTruthy();
+    expect(switches(view)).toEqual([
+      "Messages:true",
+      "Check-ins:true",
+      "Progress photos:true",
+      "Habits:true",
+      "Training plan:true",
+      "Workout logging:false",
+      "Meal plans:true",
+    ]);
+    expect(view.queryByText("Tracked for Sam")).toBeNull();
+    expect(view.queryByText("Resources")).toBeNull();
+    expect(view.queryByText("Nutrition")).toBeNull();
+    expect(view.queryByText("Food logging")).toBeNull();
+    expect(view.queryByText("AI summary")).toBeNull();
+    expect(view.queryByTestId("settings-training")).toBeNull();
+    expect(view.queryByTestId("settings-calories")).toBeNull();
+  });
+
+  it("PER-193: an older cache without the new switches shows them on, and Meal plans follows Nutrition", () => {
+    const { view } = open(null, true, {
+      settings: clientSettings({
+        features: { ...clientSettings().features, nutrition: false },
+      }),
+    });
+    expect(switches(view).slice(4)).toEqual([
+      "Training plan:true",
+      "Workout logging:true",
+      "Meal plans:false",
+    ]);
+  });
 
   it("each switch saves on its own, offline, through one queued PATCH", async () => {
     const { h, view, onEnd } = open();
-    expect(view.getByText("Tracked for Sam")).toBeTruthy();
-    expect(view.getByText("Features for Sam")).toBeTruthy();
     fireEvent.press(view.getByTestId("settings-feature-photos"));
     await waitFor(() =>
       expect(
@@ -545,46 +611,90 @@ describe("C3.9 client settings", () => {
           .checked,
       ).toBe(false),
     );
-    fireEvent.press(view.getByTestId("settings-training"));
+    fireEvent.press(view.getByTestId("settings-feature-trainingPlan"));
     await waitFor(() =>
-      expect(view.getByTestId("settings-sessions-value").props.children).toBe(
-        3,
-      ),
+      expect(
+        view.getByTestId("settings-feature-trainingPlan").props
+          .accessibilityState.checked,
+      ).toBe(false),
     );
-    fireEvent.press(view.getByTestId("settings-sessions-plus"));
+    fireEvent.press(view.getByTestId("settings-feature-workoutLogging"));
+    fireEvent.press(view.getByTestId("settings-feature-mealPlans"));
     await waitFor(() =>
-      expect(view.getByTestId("settings-sessions-value").props.children).toBe(
-        4,
-      ),
+      expect(
+        view.getByTestId("settings-feature-mealPlans").props.accessibilityState
+          .checked,
+      ).toBe(false),
     );
-    fireEvent.press(view.getByTestId("settings-sessions-minus"));
-    fireEvent.press(view.getByTestId("settings-calories"));
     fireEvent.press(view.getByTestId("settings-alerts"));
     fireEvent.press(view.getByTestId("settings-alert-mode-mute"));
     await waitFor(() => expect(view.getByText("Muted")).toBeTruthy());
     // Each change was tried at once (offline, so each waits as its own
-    // row), all against the revision the phone had; together they hold
-    // every change.
+    // row, merging into the one still waiting), all against the revision
+    // the phone had; together they hold every change.
     const rows = payloads(h);
     expect(rows.every((r) => r.expectedRevision === 2)).toBe(true);
-    expect(Object.assign({}, ...rows)).toEqual({
-      features: { photos: false },
-      trackTraining: true,
-      sessionsPerWeek: 3,
-      trackCalories: true,
-      alertMode: "mute",
-      expectedRevision: 2,
+    expect(rows.reduce((all, r) => ({ ...all, ...r.features }), {})).toEqual({
+      photos: false,
+      trainingPlan: false,
+      workoutLogging: false,
+      mealPlans: false,
     });
+    expect(rows.some((r) => r.alertMode === "mute")).toBe(true);
     expect(
       h.storage.getCachedCoachClientSettings(COACH, "c-sam"),
     ).toMatchObject({
-      trackTraining: true,
-      sessionsPerWeek: 3,
-      trackCalories: true,
       alertMode: "mute",
+      features: {
+        photos: false,
+        trainingPlan: false,
+        workoutLogging: false,
+        mealPlans: false,
+      },
     });
     fireEvent.press(view.getByTestId("settings-end"));
     expect(onEnd).toHaveBeenCalled();
+  });
+
+  it("PER-193: What Sam shares with you · 4 of 5 shared · set by Sam, read only", () => {
+    const { view, h } = open();
+    const row = view.getByTestId("settings-shares");
+    expect(within(row).getByText("What Sam shares with you")).toBeTruthy();
+    expect(within(row).getByText("4 of 5 shared · set by Sam")).toBeTruthy();
+    expect(view.queryByTestId("settings-shares-list")).toBeNull();
+    fireEvent.press(row);
+    const list = view.getByTestId("settings-shares-list");
+    const value = (area: string) =>
+      within(view.getByTestId(`settings-share-${area}`)).getAllByText(
+        /Shared|Not shared/,
+      )[0]!.props.children;
+    expect(within(list).getByText("Workouts and records")).toBeTruthy();
+    expect(value("workouts")).toBe("Shared");
+    expect(value("food")).toBe("Shared");
+    expect(value("body")).toBe("Shared");
+    expect(value("photos")).toBe("Shared");
+    expect(value("sleep")).toBe("Not shared");
+    // Five rows: Habits and steps isn't on the board.
+    expect(view.queryByTestId("settings-share-habits")).toBeNull();
+    expect(
+      within(list).getByText("Only Sam can change this, from their Coach tab."),
+    ).toBeTruthy();
+    // Nothing to change here, and nothing is sent.
+    expect(within(list).queryAllByRole("switch")).toHaveLength(0);
+    expect(payloads(h)).toEqual([]);
+    fireEvent.press(row);
+    expect(view.queryByTestId("settings-shares-list")).toBeNull();
+  });
+
+  it("PER-193: counts what is shared, and hides the row before sharing is known", () => {
+    const some = open(null, true, {
+      sharing: { ...CANVAS_SHARING, workouts: false, photos: false },
+    });
+    expect(some.view.getByText("2 of 5 shared · set by Sam")).toBeTruthy();
+    some.view.unmount();
+    const none = open(null, true, { sharing: null });
+    expect(none.view.queryByTestId("settings-shares")).toBeNull();
+    expect(none.view.getByTestId("settings-alerts")).toBeTruthy();
   });
 
   it("shows the conflict note and clears it", async () => {
@@ -599,12 +709,13 @@ describe("C3.9 client settings", () => {
   it("loads from the server when nothing is cached, and says when it can't", async () => {
     const online = setupClients();
     online.api.clientSettings["c-sam"] = clientSettings({
-      trackCalories: true,
+      features: { ...clientSettings().features, mealPlans: false },
     });
     const v1 = online.render(
       <ClientSettingsContainer
         clientId="c-sam"
         clientFirst="Sam"
+        sharing={null}
         ending
         onEndCoaching={() => {}}
       />,
@@ -612,8 +723,9 @@ describe("C3.9 client settings", () => {
     expect(v1.getByText("Loading settings…")).toBeTruthy();
     await waitFor(() =>
       expect(
-        v1.getByTestId("settings-calories").props.accessibilityState.checked,
-      ).toBe(true),
+        v1.getByTestId("settings-feature-mealPlans").props.accessibilityState
+          .checked,
+      ).toBe(false),
     );
     expect(v1.getByText("Ending…")).toBeTruthy();
     v1.unmount();
@@ -639,6 +751,7 @@ describe("C3.9 client settings", () => {
           <ClientSettingsContainer
             clientId="c-sam"
             clientFirst="Sam"
+            sharing={null}
             refreshKey={key}
             ending={false}
             onEndCoaching={() => {}}
