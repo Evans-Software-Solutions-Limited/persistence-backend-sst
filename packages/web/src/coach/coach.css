@@ -1093,6 +1093,9 @@ button.row[aria-current="true"] {
 .checkins-grid .row > .ic:first-child {
   color: var(--violet);
 }
+.checkins-grid .row > .ic:last-child {
+  color: var(--faint);
+}
 /* PER-206 (C3.3a): the compare dropdown, "vs" inside, fills its column. */
 .persistence-coach .ck-dd {
   display: flex;
