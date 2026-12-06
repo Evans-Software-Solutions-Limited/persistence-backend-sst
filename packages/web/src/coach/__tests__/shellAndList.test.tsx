@@ -79,7 +79,14 @@ describe("CoachLayout", () => {
     const clients = within(nav).getByRole("link", { name: /Clients/ });
     await waitFor(() => expect(clients.textContent).toContain("1"));
     // PER-131 built Today, PER-136 Messages and PER-217 You.
-    expect(within(nav).getByRole("link", { name: /Today/ })).toBeTruthy();
+    const today = within(nav).getByRole("link", { name: /Today/ });
+    // PER-199: Today is the canvas's inbox tray (K1a, C10e), not a calendar.
+    expect(
+      today.querySelector(
+        'polyline[points="22 12 16 12 14 15 10 15 8 12 2 12"]',
+      ),
+    ).not.toBeNull();
+    expect(today.querySelector("rect")).toBeNull();
     expect(within(nav).getByRole("link", { name: /Messages/ })).toBeTruthy();
     const you = within(nav).getByRole("link", { name: "You" });
     expect(you.getAttribute("href")).toBe("/coach/you");
@@ -272,7 +279,7 @@ describe("Coach sign-in", () => {
       screen.getByRole("button", { name: "Email me a sign-in link" }),
     );
     expect(onSendLink).toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
     expect(onSubmit).toHaveBeenCalled();
     rerender(
       <MemoryRouter>

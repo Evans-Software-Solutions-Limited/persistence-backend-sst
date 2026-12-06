@@ -586,7 +586,6 @@ describe("rail and helpers", () => {
         coachName="Ellie"
         coachInitials="EH"
         activeCount={1}
-        onSignOut={() => {}}
       >
         <p>{chat.status}</p>
         <p>{String(n)}</p>
