@@ -1,6 +1,7 @@
 import { createCloudApis } from "@/adapters/together/cloudApi";
 import { MAX_IN_FLIGHT_REQUESTS, RequestLimiter } from "./requestLimiter";
 import { REQUEST_LOG_CAPACITY, RequestLog } from "./requestLog";
+import type { CoachPractice } from "@/domain/models/coachPractice";
 import { isDiagnosticsAllowed } from "@/diagnostics/allowed";
 import type {
   BootstrapPayload,
@@ -4118,6 +4119,12 @@ export class SSTApiAdapter implements ApiPort {
       `/trainers/me/clients/${encodeURIComponent(clientId)}/program-assignments/${encodeURIComponent(programAssignmentId)}/workouts`,
       { method: "PATCH", body: input },
     );
+  }
+
+  // -- PER-216: coach iPhone You --
+
+  async getCoachPractice(): Promise<Result<CoachPractice, ApiError>> {
+    return this.requestEnvelope<CoachPractice>("/trainers/me/practice");
   }
 }
 
