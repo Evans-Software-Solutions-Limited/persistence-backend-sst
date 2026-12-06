@@ -114,3 +114,40 @@ export interface BodyTrendPoint {
   weightKg: number | null;
   bodyFat: number | null;
 }
+
+/**
+ * PER-221 (C10f): one `GET /trainers/me/clients/:clientId/expected-week`.
+ * Programme work has no dates, so the week is the rolling 7 days the This
+ * week band uses.
+ */
+export interface ExpectedWeek {
+  /** The Next workout against the weekly target; null with neither. */
+  workout: ExpectedWorkout | null;
+  /** One row per form: open first, then the next sends, then done. */
+  forms: ExpectedForm[];
+  asOf: string;
+}
+
+export interface ExpectedWorkout {
+  /** Next in programme order; null once the week's target is met. */
+  name: string | null;
+  programmeName: string | null;
+  /** Sessions in the last 7 days; null when training isn't tracked. */
+  done: number | null;
+  /** Sessions per week; null with no target. */
+  target: number | null;
+  status: "notYet" | "done";
+}
+
+export interface ExpectedForm {
+  formId: string;
+  title: string;
+  status: "outstanding" | "overdue" | "notSent" | "done";
+  sentAt: string | null;
+  dueAt: string | null;
+  /** Outstanding: the next reminder still to go out. */
+  reminderAt: string | null;
+  /** Not sent yet: when the rule next sends it. */
+  nextSendAt: string | null;
+  doneAt: string | null;
+}

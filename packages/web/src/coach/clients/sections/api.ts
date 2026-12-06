@@ -4,6 +4,7 @@ import type {
   BodyTrendPoint,
   ClientDetailSlice,
   CoachChanges,
+  ExpectedWeek,
   HabitsWeek,
   TrainingWeek,
 } from "./types";
@@ -39,6 +40,13 @@ export const sectionsApi = {
         `/clients/${encodeURIComponent(clientId)}/body-trend?window=30d`,
       )
     ).data,
+  // PER-221: "Expected this week" (C10f).
+  expectedWeek: async (clientId: string): Promise<ExpectedWeek> =>
+    (
+      await coachFetch<{ data: ExpectedWeek }>(
+        `${client(clientId)}/expected-week`,
+      )
+    ).data,
 };
 
 /** Under `["coach", …]`, so signing out drops them too. */
@@ -48,6 +56,7 @@ export const sectionKeys = {
   coachChanges: (id: string) => ["coach", "coach-changes", id] as const,
   clientDetail: (id: string) => ["coach", "client-detail", id] as const,
   bodyTrend: (id: string) => ["coach", "body-trend", id] as const,
+  expectedWeek: (id: string) => ["coach", "expected-week", id] as const,
 };
 
 export type SectionsApi = typeof sectionsApi;
