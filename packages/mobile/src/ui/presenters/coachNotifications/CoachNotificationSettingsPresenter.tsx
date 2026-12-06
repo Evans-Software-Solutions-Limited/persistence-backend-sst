@@ -43,6 +43,8 @@ export type CoachNotificationSettingsPresenterProps = {
   isLoading: boolean;
   loadError: string | null;
   onBack(): void;
+  /** The back link: "You" from Coach You (C6e), else "Notifications". */
+  backLabel?: string;
   onRetry(): void;
   onToggleRow(kind: string): void;
   onChannel(kind: string, channel: CoachChannel): void;
@@ -348,11 +350,11 @@ export function CoachNotificationSettingsPresenter(
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
         keyboardShouldPersistTaps="handled"
       >
-        {/* Opened from Notifications until the Coach You screen (PER-216)
-            takes it; the canvas back label then reads "You". */}
+        {/* C6e: "You" when opened from Coach You (PER-216). Notifications'
+            settings button still opens it until PER-187 removes it. */}
         <View height={52} justifyContent="center">
           <BackButton
-            label="Notifications"
+            label={p.backLabel ?? "Notifications"}
             onPress={p.onBack}
             testID="coach-settings-back"
           />

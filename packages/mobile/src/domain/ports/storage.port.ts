@@ -107,6 +107,7 @@ import type {
   CoachClientTrainingWeek,
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
+import type { CoachPractice } from "@/domain/models/coachPractice";
 
 /**
  * One row in the recent-sets cache. Keyed by (userId, exerciseId,
@@ -1607,6 +1608,11 @@ export interface StoragePort {
   ): void;
   /** Dropped when the server refuses (coaching ended, not your client). */
   clearCachedCoachClientWeeklySummary(userId: string, clientId: string): void;
+
+  // -- PER-216: coach iPhone You --
+  /** The last practice read (`cached_coach_practice`), for offline. */
+  getCachedCoachPractice(userId: string): CoachPractice | null;
+  cacheCoachPractice(userId: string, value: CoachPractice): void;
 }
 
 /**

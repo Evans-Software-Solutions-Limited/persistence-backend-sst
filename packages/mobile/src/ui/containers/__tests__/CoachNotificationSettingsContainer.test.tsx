@@ -18,8 +18,10 @@ import {
 import { ME, harness, settings } from "./coachNotificationsKit";
 
 const mockBack = jest.fn();
+const mockParams: { from?: string } = {};
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: jest.fn(), back: mockBack }),
+  useLocalSearchParams: () => mockParams,
 }));
 jest.mock("@/application/commands/sync.command", () => ({
   ...jest.requireActual("@/application/commands/sync.command"),
@@ -63,6 +65,20 @@ describe("CoachNotificationSettingsContainer (C6e)", () => {
     expect(v.getByLabelText("New record, Off")).toBeTruthy();
     fireEvent.press(v.getByTestId("coach-settings-back"));
     expect(mockBack).toHaveBeenCalled();
+    expect(v.getByLabelText("Back to Notifications")).toBeTruthy();
+  });
+
+  it("C6e: the back link reads You when opened from Coach You (PER-216)", async () => {
+    mockParams.from = "you";
+    try {
+      const h = setUp();
+      const v = h.render(<CoachNotificationSettingsContainer />);
+      await settle();
+      expect(v.getByLabelText("Back to You")).toBeTruthy();
+      expect(v.queryByLabelText("Back to Notifications")).toBeNull();
+    } finally {
+      delete mockParams.from;
+    }
   });
 
   it("C6e: canvas rows and words, coloured values, the switch on the row (PER-187)", async () => {

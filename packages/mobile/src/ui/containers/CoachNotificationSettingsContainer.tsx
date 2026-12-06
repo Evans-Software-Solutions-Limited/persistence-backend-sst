@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useForm } from "react-hook-form";
 import type {
   CoachChannel,
@@ -70,6 +70,8 @@ export const SAVE_ERROR = "We couldn't save that change.";
  */
 export function CoachNotificationSettingsContainer() {
   const router = useRouter();
+  // C6e: opened from Coach You (PER-216), the back link reads "You".
+  const { from } = useLocalSearchParams<{ from?: string }>();
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
@@ -293,6 +295,7 @@ export function CoachNotificationSettingsContainer() {
           : null
       }
       onBack={() => router.back()}
+      backLabel={from === "you" ? "You" : "Notifications"}
       onRetry={() => {
         void q.refresh();
       }}

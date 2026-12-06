@@ -2,6 +2,7 @@ import { createCloudApis } from "@/adapters/together/cloudApi";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { MAX_IN_FLIGHT_REQUESTS, RequestLimiter } from "./requestLimiter";
 import { REQUEST_LOG_CAPACITY, RequestLog } from "./requestLog";
+import type { CoachPractice } from "@/domain/models/coachPractice";
 import { isDiagnosticsAllowed } from "@/diagnostics/allowed";
 import type {
   BootstrapPayload,
@@ -4140,6 +4141,12 @@ export class SSTApiAdapter implements ApiPort {
       `/clients/me/relationships/${encodeURIComponent(relationshipId)}/sharing`,
       { method: "PUT", body: { areas } },
     );
+  }
+
+  // -- PER-216: coach iPhone You --
+
+  async getCoachPractice(): Promise<Result<CoachPractice, ApiError>> {
+    return this.requestEnvelope<CoachPractice>("/trainers/me/practice");
   }
 }
 
