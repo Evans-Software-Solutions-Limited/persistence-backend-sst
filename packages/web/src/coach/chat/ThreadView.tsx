@@ -276,7 +276,12 @@ export function ThreadView(p: ThreadViewProps) {
                 to={c.quickReplies.resourcesHref}
                 onClick={(e) => {
                   // Leaving unmounts the thread, so ask before a draft goes.
-                  const draft = c.text.trim() || c.photo || c.link;
+                  // A modifier or non-left click opens a new tab instead
+                  // (React Router leaves it to the browser): nothing is lost.
+                  const leaves =
+                    e.button === 0 &&
+                    !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+                  const draft = leaves && (c.text.trim() || c.photo || c.link);
                   if (draft && !window.confirm(LEAVE_DRAFT)) {
                     e.preventDefault();
                   }

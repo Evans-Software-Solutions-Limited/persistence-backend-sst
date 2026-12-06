@@ -403,6 +403,25 @@ describe("Messages (C6a)", () => {
       expect(fireEvent.click(resource())).toBe(false); // default prevented
       expect(confirm).toHaveBeenLastCalledWith(LEAVE_DRAFT);
       expect(box.value).toBe("Here's the drill");
+      // Round 3: Cmd-, Ctrl-, Shift-, Alt- and non-left clicks open a new
+      // tab (nothing is lost): no prompt, and the default is not prevented.
+      confirm.mockClear();
+      for (const init of [
+        { metaKey: true },
+        { ctrlKey: true },
+        { shiftKey: true },
+        { altKey: true },
+        { button: 1 },
+      ]) {
+        expect(fireEvent.click(resource(), init)).toBe(true);
+      }
+      expect(confirm).not.toHaveBeenCalled();
+      expect(box.value).toBe("Here's the drill");
+      // A plain left click with the draft still asks.
+      confirm.mockReturnValueOnce(false);
+      expect(fireEvent.click(resource(), { button: 0 })).toBe(false);
+      expect(confirm).toHaveBeenCalledWith(LEAVE_DRAFT);
+      confirm.mockClear();
       // A photo alone is a draft too.
       fireEvent.change(box, { target: { value: "" } });
       fireEvent.change(screen.getByLabelText("Photo file"), {
@@ -422,7 +441,7 @@ describe("Messages (C6a)", () => {
       confirm.mockReturnValueOnce(false);
       expect(fireEvent.click(resource())).toBe(false);
       expect(screen.getByText("Workout · Upper B")).toBeTruthy();
-      expect(confirm).toHaveBeenCalledTimes(3);
+      expect(confirm).toHaveBeenCalledTimes(2);
       // Confirming leaves for the Resources tab.
       confirm.mockReturnValueOnce(true);
       fireEvent.click(resource());
