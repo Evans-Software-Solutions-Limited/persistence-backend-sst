@@ -2456,6 +2456,7 @@ describe("PER-212: the athlete's per-area choice on accept", () => {
     )[0];
 
   it("a personal code stores the ticked areas, logs them, and /users/me/coaching returns them", async () => {
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
     const { code } = await readyCode();
     const res = await http("POST", "/trainers/accept-invite-code", ATHLETE_E, {
       code,
@@ -2484,6 +2485,7 @@ describe("PER-212: the athlete's per-area choice on accept", () => {
   });
 
   it("a general code stores the ticked areas on the pending request", async () => {
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
     const created = await http("POST", "/trainers/me/invite-codes", COACH_D);
     const res = await http("POST", "/trainers/accept-invite-code", ATHLETE_E, {
       code: created.json.data.code,
@@ -2497,6 +2499,31 @@ describe("PER-212: the athlete's per-area choice on accept", () => {
       ...CHOSEN,
       workouts: false,
       source: "invite",
+    });
+  });
+
+  it("PER-212 PR B: with the Sleep flag off, a ticked Sleep is stored, logged and returned as off", async () => {
+    const { code } = await readyCode();
+    const res = await http("POST", "/trainers/accept-invite-code", ATHLETE_E, {
+      code,
+      consent: true,
+      consentVersion: "v1-2026-07",
+      areas: CHOSEN,
+    });
+    expect(res.status).toBe(201);
+    expect(await areasOf(COACH_A, ATHLETE_E)).toMatchObject({
+      ...CHOSEN,
+      sleep: false,
+    });
+    const [log] = await db
+      .select()
+      .from(schema.dataSharingConsents)
+      .where(eq(schema.dataSharingConsents.clientId, ATHLETE_E));
+    expect(log!.areas).toEqual({ ...CHOSEN, sleep: false });
+    const coaching = await http("GET", "/users/me/coaching", ATHLETE_E);
+    expect(coaching.json.data.coaches[0].sharing).toEqual({
+      ...CHOSEN,
+      sleep: false,
     });
   });
 

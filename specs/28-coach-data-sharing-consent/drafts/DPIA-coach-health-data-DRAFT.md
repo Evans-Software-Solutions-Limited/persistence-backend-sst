@@ -1,0 +1,177 @@
+# DRAFT: DPIA addendum, coaches reading athletes' health data per area (PER-212)
+
+**Status: DRAFT. Needs Brad's sign-off. Not legal advice.**
+**Controller:** Evans Software Solutions Limited
+**App:** Persistence (iOS app, coach web)
+**Prepared by:** Claude (build agent) for Brad Evans · **Date:** 6 Dec 2026 · **Version:** draft 2 (addendum to `../DPIA.md`, draft 1)
+**Covers:** PER-212 PR A (#636, merged 6 Dec 2026) and PR B (the coach read of Sleep and heart data).
+
+> This addendum updates the coach-sharing parts of `../DPIA.md`. Where the two
+> disagree, this draft describes the system as built after PER-212. Anything
+> marked _[confirm]_ is Brad's decision. Once signed, fold it into `../DPIA.md`
+> and keep a signed copy in the business records.
+
+## 1. What changed and why this needs a fresh DPIA
+
+DPIA draft 1 says a coach sees one fixed set of data, and that "raw Apple
+Health data (sleep, heart rate, steps) is never shared". Two changes make that
+no longer accurate:
+
+1. **Per-area consent (PR A, live on staging).** The athlete now picks what
+   each coach can see, one area at a time. There are six areas:
+   - Workouts and records
+   - Food and calories
+   - Weight and body
+   - Habits and steps (goals, habits and steps)
+   - Progress photos
+   - Sleep and heart data
+2. **A new coach read of sleep and heart data (PR B, built but switched off).**
+   With the Sleep and heart data area on, a coach can read the athlete's sleep
+   nights and resting heart rate.
+
+Sleep and heart rate are data concerning health, so they are special-category
+data under UK GDPR Art. 9. Sharing them with a third party (the coach) is a new
+purpose for that data. It also widens the combination of health data a coach
+holds about one person. Under Art. 35 and the ICO's screening criteria, that
+change needs this DPIA to be reviewed before the processing starts.
+
+## 2. Description of the processing
+
+### 2.1 Data in the Sleep and heart data area
+
+| Data                                                                                              | Where it comes from today                                                                                                                                | Server table                             |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Sleep nights: date, total minutes, deep, light, REM and awake minutes, start and end time, source | Today only the athlete's **manual** sleep quick-log reaches the server (`POST /health/sleep`). Apple Health and Health Connect sleep stays on the phone. | `sleep_data`                             |
+| Resting heart rate per day (bpm)                                                                  | **Nothing writes this today.** The column exists for a future health sync.                                                                               | `daily_activity_data.resting_heart_rate` |
+
+_[confirm]_ If a later release syncs Apple Health or Health Connect sleep or
+heart data to the server, that is a further change in scope, and this DPIA must
+be reviewed again before it ships.
+
+Not in this area:
+
+- The **sleep habit** (for example "Sleep 7 h") is a habit. It follows Habits
+  and steps (Brad, 5 Dec 2026).
+- **Check-in answers** about sleep (for example "sleep 6.5 h") are what the
+  athlete types into the coach's form. They are not health-app data.
+
+### 2.2 Who receives it
+
+Only a coach (personal trainer or physiotherapist) the athlete has an **active**
+coaching relationship with, and only when the athlete has turned Sleep and heart
+data on **for that coach**. With several coaches, each coach has a separate
+choice. AI coaches have no access to this route.
+
+### 2.3 How it flows
+
+1. The athlete ticks "Sleep and heart data" on the invite or on their Coach
+   tab, next to the separate "I agree" tick (never pre-ticked).
+2. The server stores the choice per relationship (`coach_data_sharing_areas`)
+   and appends a consent row with the areas and the consent version
+   (`data_sharing_consents`).
+3. The coach's app calls `GET /trainers/me/clients/:clientId/sleep` (last 7, 14
+   or 28 days).
+4. The server checks, in order:
+   - the coach's role;
+   - an active relationship with this athlete, with neither account deleted;
+   - that the athlete shares Sleep and heart data with this coach.
+5. Every query also filters by that relationship and by the athlete's choice in
+   SQL (`sharesArea`), as a second lock.
+6. Each read is written to the read-audit log (`client_data_access_log`,
+   category `sleep_heart`, de-duplicated over 15 minutes).
+
+### 2.4 Release gate (as built)
+
+The processing does not reach real users until Brad signs off. Two switches
+hold it off, and both are off by default:
+
+- **Server:** `COACH_SLEEP_SHARING_ENABLED`. Unless this is set to `true` on the
+  core API, every relationship reads Sleep as not shared, the coach route
+  answers "Not shared", and any choice an app sends is stored as off.
+- **App:** `SLEEP_AREA_ENABLED`. The Sleep and heart data row is hidden on the
+  invite and the Coach tab.
+
+## 3. Necessity and proportionality
+
+- **Lawful basis (Art. 6):** Art. 6(1)(b), performance of the contract. The
+  athlete chose a coaching service. _[confirm]_
+- **Art. 9 condition:** Art. 9(2)(a), **explicit consent**:
+  - **specific:** a separate row for this area, for this named coach;
+  - **informed:** the consent copy says what is shared and with whom (see
+    `CONSENT-COPY-sleep-area-DRAFT.md`);
+  - **affirmative:** the row starts unticked, and the separate "I agree" tick
+    is never pre-ticked;
+  - **recorded:** consent log row with the areas and a version;
+  - **withdrawable as easily as given:** untick the row on the Coach tab, or
+    end coaching.
+- **Necessity:** sleep and recovery affect training load and progress, and a
+  coach adjusts the programme for them. The area is optional, starts off, and is
+  never needed to use coaching. _[confirm this reasoning]_
+- **Data minimisation:**
+  - The read covers at most 28 days, not the full history.
+  - It returns one night per date, plus a daily resting heart rate.
+  - No raw sample streams, no heart rate variability, no other Health data.
+  - Steps follow Habits and steps, not this area.
+- **Accuracy:** the athlete owns the data and can edit or delete manual entries.
+- **Retention:** `sleep_data` and `daily_activity_data` rows are pruned after 12
+  months by the nightly retention sweep. The coach keeps no copy on our servers.
+  The read-audit log is kept for 12 months.
+- **Rights:**
+  - **access:** the read-audit log answers "who viewed my sleep data";
+  - **erasure:** account deletion removes the data;
+  - **withdrawal:** untick the area, or end coaching. Ending coaching deletes
+    the area choice, so a new coaching cycle asks again.
+
+## 4. Consultation
+
+- Athletes are told through the consent copy and the privacy notice (drafts in
+  this folder).
+- _[confirm]_ Ask a fixed-fee privacy professional to review this addendum, the
+  privacy-notice wording and the Sleep consent copy before release. This is the
+  same one-hour review recommended in `../LEGAL_GUIDANCE.md`.
+
+## 5. Risks and mitigations
+
+| #   | Risk                                                                                            | Likelihood | Severity | Mitigation                                                                                                                                                                                                                      | Residual                  |
+| --- | ----------------------------------------------------------------------------------------------- | ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| S1  | A coach reads sleep or heart data without valid consent                                         | Low        | High     | Area off by default; separate unticked row plus the "I agree" tick; server check plus SQL mask; release flag off until sign-off; tests for shared and not shared                                                                | Low                       |
+| S2  | One coach of several sees data the athlete gave only another coach                              | Low        | High     | The choice is per relationship; every query joins the caller's own active relationship; two-coach test                                                                                                                          | Low                       |
+| S3  | Consent copy or privacy notice still says sleep and heart rate are "never shared" after release | Medium     | Medium   | Release checklist (section 7): new copy, new consent version and privacy notice ship together with the flag                                                                                                                     | Low once done _[confirm]_ |
+| S4  | Withdrawal is not immediate                                                                     | Low        | Medium   | Unticking takes effect on the next read (no cache); ending coaching deletes the choice                                                                                                                                          | Low                       |
+| S5  | Sensitive inference (for example a sleep disorder or illness) by the coach                      | Low        | Medium   | Only summary nights and resting heart rate; 28-day window; coaches bound by our coach terms _[confirm the coach terms cover onward use and confidentiality]_                                                                    | Low                       |
+| S6  | The scope grows quietly (for example a HealthKit sync starts writing to these tables)           | Medium     | High     | This DPIA records that only manual sleep reaches the server today; any sync requires a DPIA review first _[confirm as a release rule]_                                                                                          | Low with the rule         |
+| S7  | Apple HealthKit rules (App Review 5.1.3) on sharing Health data with third parties              | Low        | High     | Today no HealthKit data reaches the server. If it later does, it is shared only with a coach the user chose, for a health or fitness purpose, with consent. _[confirm against the current guideline before any HealthKit sync]_ | Low                       |
+| S8  | Accountability: we cannot show who saw what                                                     | Low        | Medium   | Read-audit row on every sleep read (`sleep_heart`)                                                                                                                                                                              | Low                       |
+
+## 6. Outcome
+
+- Residual risk after mitigations: **Low** _[confirm]_.
+- Prior consultation with the ICO: not needed if every risk is Low (Art. 36).
+- Approved to proceed: **[Brad Evans]**, date _[fill in]_.
+
+## 7. Release checklist (all at once, after sign-off)
+
+1. Brad signs this addendum, the privacy-notice wording and the Sleep consent copy.
+2. Bump `CONSENT_VERSION` on the server and in the app together. The proposed
+   value is `v2-2026-12`. See the consent-copy draft for which athletes are
+   asked again.
+3. Update the privacy page (`packages/web/src/pages/Privacy.tsx`) and the
+   in-app privacy policy with the approved wording.
+4. Replace the "is never shared" line in the email-invite consent sheet
+   (`DataSharingConsentSheet`) with the approved copy.
+5. Set `COACH_SLEEP_SHARING_ENABLED=true` on the core API (this needs an infra
+   change to pass it through) and set `SLEEP_AREA_ENABLED = true` in the app.
+6. Ship the coach screens that show sleep, or "Not shared", in PER-225 (coach
+   web) and PER-193 (coach iPhone).
+
+## 8. Points found while drafting (for Brad)
+
+- **Steps.** PR A put steps under "Habits and steps", which is on by default in
+  the legacy and backfill set. The live privacy page and the email-invite
+  consent sheet still say steps are "never shared". Today a coach sees the
+  steps habit and its daily completions. This is outside PR B's scope, but the
+  privacy-notice draft in this folder words steps under Habits and steps, so
+  that the steps wording can be corrected at the same release. _[confirm]_
+- **Manual sleep.** The athlete's manual sleep quick-log is covered by the Sleep
+  and heart data area, not only Health app data. This draft treats all sleep
+  nights as health data, which is the more protective reading. _[confirm]_
