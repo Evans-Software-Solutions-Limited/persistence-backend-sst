@@ -88,9 +88,14 @@ and steps (see the DPIA addendum, section 8).
   - Only after the reset step above has run is Sleep off on every
     relationship: backfill, legacy, every invite while the flag is off, and
     every row ticked under the PR A copy.
-  - From then on, Sleep turns on only through a new tick under the v2 copy,
-    on the invite or the Coach tab. Each such tick writes a new consent row
-    with `v2-2026-12` and the areas.
+  - The server also accepts a Sleep tick only from an app that sends
+    `consentVersion` `v2-2026-12` or later, on every write path, including
+    the Coach-tab PUT, which starts carrying the version (DPIA section 7,
+    step 3, _[confirm]_ Brad). Without that, app builds still showing the v1
+    copy could store new Sleep ticks after release.
+  - With both in place, Sleep turns on only through a new tick under the v2
+    copy, on the invite or the Coach tab. Each such tick writes a new consent
+    row with `v2-2026-12` and the areas.
   - Existing consent rows keep `v1-2026-07` for the other areas they cover.
   - Athletes whose Sleep tick was cleared are not told it was on. Telling
     them, for example in the release notes, is optional _[confirm]_ Brad.

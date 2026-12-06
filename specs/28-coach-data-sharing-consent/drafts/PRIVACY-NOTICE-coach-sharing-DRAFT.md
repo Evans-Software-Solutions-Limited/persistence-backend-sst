@@ -77,9 +77,10 @@ Brad wants the per-area wording live before Sleep is released, use the
 ## Also check at the same release
 
 - **Earlier Sleep ticks are cleared.** The release resets every Sleep tick
-  stored under the old copy (DPIA addendum, section 7, step 2), so the "Every
-  area starts switched off" and "only with your explicit consent" lines above
-  are true for every athlete on release day. Optional sentence, if Brad wants
+  stored under the old copy (DPIA addendum, section 7, step 2), and the server
+  refuses Sleep from app versions that showed the old copy (step 3). Together,
+  these make the "Every area starts switched off" and "only with your explicit
+  consent" lines above true for every athlete from release day on. Optional sentence, if Brad wants
   to tell athletes _[confirm]_ Brad:
 
   > If you ticked Sleep and heart data before this update, we have switched
