@@ -60,7 +60,13 @@ jest.mock(
 beforeEach(() => {
   mockPush.mockClear();
   delete mockParams.segment;
-  act(() => useCoachLibraryTab.setState({ segment: "forms" }));
+  act(() =>
+    useCoachLibraryTab.setState({
+      segment: "forms",
+      query: "",
+      resourcesQuery: "",
+    }),
+  );
 });
 
 describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
@@ -475,6 +481,66 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
       expect(view.queryByTestId("library-search")).toBeNull();
       expect(view.getByTestId("coach-library-search").props.value).toBe("");
       expect(view.getByTestId("programmes-list")).toBeTruthy();
+    });
+
+    it("a deep link to a segment leaves an open search (round 2)", async () => {
+      const h = offlineLibrary();
+      const view = h.render(<CoachLibraryContainer />);
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "upper");
+      await waitFor(() =>
+        expect(view.getByTestId("library-search")).toBeTruthy(),
+      );
+      // `/(app)/(tabs)/library?segment=programmes` while the tab stays mounted.
+      mockParams.segment = "programmes";
+      view.rerender(<CoachLibraryContainer />);
+      await waitFor(() =>
+        expect(view.getByTestId("programmes-list")).toBeTruthy(),
+      );
+      expect(view.queryByTestId("library-search")).toBeNull();
+      expect(view.getByTestId("coach-library-search").props.value).toBe("");
+    });
+
+    it("a repeat push with the same segment still leaves the search (round 2)", async () => {
+      const h = offlineLibrary();
+      mockParams.segment = "programmes";
+      const view = h.render(<CoachLibraryContainer />);
+      expect(view.getByTestId("programmes-list")).toBeTruthy();
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "upper");
+      await waitFor(() =>
+        expect(view.getByTestId("library-search")).toBeTruthy(),
+      );
+      // The same `?segment=` doesn't re-run the param effect; Coach You's
+      // "Plan training" and the old Programs redirect also set the segment
+      // on the store, which is what leaves the search.
+      view.rerender(<CoachLibraryContainer />);
+      expect(view.getByTestId("library-search")).toBeTruthy();
+      act(() => useCoachLibraryTab.getState().setSegment("programmes"));
+      expect(view.queryByTestId("library-search")).toBeNull();
+      expect(view.getByTestId("coach-library-search").props.value).toBe("");
+      expect(view.getByTestId("programmes-list")).toBeTruthy();
+    });
+
+    it("a resource result's title doesn't come back after a later search (round 2)", async () => {
+      const h = offlineLibrary();
+      const view = h.render(<CoachLibraryContainer />);
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "warm");
+      await waitFor(() =>
+        expect(view.getByTestId("library-search-resource-r1")).toBeTruthy(),
+      );
+      fireEvent.press(view.getByTestId("library-search-resource-r1"));
+      expect(view.queryByText("Shopping list")).toBeNull();
+
+      // A new search, then the box cleared by hand: Resources mounts again
+      // with its own search empty, not the old title.
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "list");
+      await waitFor(() =>
+        expect(view.getByTestId("library-search")).toBeTruthy(),
+      );
+      expect(useCoachLibraryTab.getState().resourcesQuery).toBe("");
+      fireEvent.changeText(view.getByTestId("coach-library-search"), "");
+      expect(view.getByTestId("resources-library")).toBeTruthy();
+      expect(view.getByText("Upper warm-up")).toBeTruthy();
+      expect(view.getByText("Shopping list")).toBeTruthy();
     });
 
     it("refreshes from the server once the coach searches, and the results follow", async () => {

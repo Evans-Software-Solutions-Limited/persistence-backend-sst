@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 
 import { useCoachLibraryTab } from "@/state/coach-library-tab";
@@ -30,7 +30,6 @@ import { CoachMealPlansLibraryContainer } from "@/ui/containers/coachMealPlans/C
 import {
   CoachLibraryPresenter,
   isLibrarySegment,
-  type LibrarySegment,
 } from "@/ui/presenters/coachForms/CoachLibraryPresenter";
 import { FormsLibraryPresenter } from "@/ui/presenters/coachForms/FormsLibraryPresenter";
 import { WorkoutsLibraryPresenter } from "@/ui/presenters/coachForms/WorkoutsLibraryPresenter";
@@ -179,9 +178,14 @@ export function CoachLibraryContainer() {
   const segment = useCoachLibraryTab((s) => s.segment);
   const setSegment = useCoachLibraryTab((s) => s.setSegment);
   const onNewWorkout = useCreateCoachWorkout();
-  const [query, setQuery] = useState("");
+  // PER-198: the search lives in the tab store, so picking a segment from
+  // anywhere (a tab, `?segment=`, the old Programs redirect, Coach You's
+  // "Plan training") leaves it. See `useCoachLibraryTab`.
+  const query = useCoachLibraryTab((s) => s.query);
+  const setQuery = useCoachLibraryTab((s) => s.setQuery);
   // A resource result opens Resources, already searched for that resource.
-  const [resourcesQuery, setResourcesQuery] = useState("");
+  const resourcesQuery = useCoachLibraryTab((s) => s.resourcesQuery);
+  const onOpenResource = useCoachLibraryTab((s) => s.openResource);
 
   useEffect(() => {
     if (isLibrarySegment(param)) setSegment(param);
@@ -189,29 +193,10 @@ export function CoachLibraryContainer() {
 
   const searching = normaliseLibraryQuery(query) !== "";
 
-  const onSegment = useCallback(
-    (next: LibrarySegment) => {
-      // Choosing a tab leaves the search and shows that tab.
-      setQuery("");
-      setResourcesQuery("");
-      setSegment(next);
-    },
-    [setSegment],
-  );
-
-  const onOpenResource = useCallback(
-    (title: string) => {
-      setQuery("");
-      setResourcesQuery(title);
-      setSegment("resources");
-    },
-    [setSegment],
-  );
-
   return (
     <CoachLibraryPresenter
       segment={segment}
-      onSegment={onSegment}
+      onSegment={setSegment}
       onNewForm={() => router.push("/(app)/coach-forms/edit" as never)}
       onNewWorkout={onNewWorkout}
       onNewProgramme={() => router.push("/(app)/programs/create" as never)}
