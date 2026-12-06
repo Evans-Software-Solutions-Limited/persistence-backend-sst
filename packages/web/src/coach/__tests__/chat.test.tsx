@@ -21,6 +21,7 @@ import {
 import { ThreadView } from "../chat/ThreadView";
 import {
   composerNotice,
+  LEAVE_DRAFT,
   linkHref,
   type ChatMessage,
   type ThreadSummary,
@@ -339,23 +340,29 @@ describe("Messages (C6a)", () => {
       "Send a workout",
       "Send a resource",
     ]);
-    // A text reply fills the box (editable) and focuses it; nothing is sent.
+    // A text reply fills an empty box (editable) and focuses it; nothing
+    // is sent. A box holding only spaces counts as empty.
     const box = screen.getByPlaceholderText("Message Sam") as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "   " } });
     fireEvent.click(
       within(quick).getByRole("button", { name: "See you then" }),
     );
     expect(box.value).toBe("See you then");
     expect(document.activeElement).toBe(box);
+    // Round 2: with text typed, the reply goes in front, never over it.
+    fireEvent.change(box, { target: { value: "Friday 12:30 works." } });
     fireEvent.click(
       within(quick).getByRole("button", { name: "Moved it for you" }),
     );
-    expect(box.value).toBe("Moved it for you");
+    expect(box.value).toBe("Moved it for you Friday 12:30 works.");
     expect(t.sends).toHaveLength(0);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Send" }));
     });
     await waitFor(() =>
-      expect(t.sends.map((x) => x.text)).toEqual(["Moved it for you"]),
+      expect(t.sends.map((x) => x.text)).toEqual([
+        "Moved it for you Friday 12:30 works.",
+      ]),
     );
     // Send a workout: the picker shows workouts only.
     fireEvent.click(
@@ -376,6 +383,101 @@ describe("Messages (C6a)", () => {
         .getByRole("link", { name: "Send a resource" })
         .getAttribute("href"),
     ).toBe(`/coach/clients/${CLIENT_ID}/resources`);
+  });
+
+  it("Send a resource asks before an unsent draft is lost (PER-207 round 2)", async () => {
+    setup();
+    await screen.findByText("Of course.");
+    const resource = () =>
+      within(screen.getByLabelText("Quick replies")).getByRole("link", {
+        name: "Send a resource",
+      });
+    const confirm = vi.spyOn(window, "confirm");
+    try {
+      // Typed text: cancelling keeps the coach in the thread with the text.
+      const box = screen.getByPlaceholderText(
+        "Message Sam",
+      ) as HTMLInputElement;
+      fireEvent.change(box, { target: { value: "Here's the drill" } });
+      confirm.mockReturnValueOnce(false);
+      expect(fireEvent.click(resource())).toBe(false); // default prevented
+      expect(confirm).toHaveBeenLastCalledWith(LEAVE_DRAFT);
+      expect(box.value).toBe("Here's the drill");
+      // A photo alone is a draft too.
+      fireEvent.change(box, { target: { value: "" } });
+      fireEvent.change(screen.getByLabelText("Photo file"), {
+        target: { files: [new File(["x"], "board.jpg")] },
+      });
+      confirm.mockReturnValueOnce(false);
+      expect(fireEvent.click(resource())).toBe(false);
+      expect(screen.getByText("Photo · board.jpg")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+      // So is a link alone.
+      fireEvent.click(
+        within(screen.getByLabelText("Quick replies")).getByRole("button", {
+          name: "Send a workout",
+        }),
+      );
+      fireEvent.click(await screen.findByRole("button", { name: "Upper B" }));
+      confirm.mockReturnValueOnce(false);
+      expect(fireEvent.click(resource())).toBe(false);
+      expect(screen.getByText("Workout · Upper B")).toBeTruthy();
+      expect(confirm).toHaveBeenCalledTimes(3);
+      // Confirming leaves for the Resources tab.
+      confirm.mockReturnValueOnce(true);
+      fireEvent.click(resource());
+      await waitFor(() =>
+        expect(screen.queryByPlaceholderText("Message Sam")).toBeNull(),
+      );
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it("Send a resource with no draft leaves without asking (PER-207 round 2)", async () => {
+    setup();
+    await screen.findByText("Of course.");
+    const confirm = vi.spyOn(window, "confirm");
+    try {
+      fireEvent.click(
+        within(screen.getByLabelText("Quick replies")).getByRole("link", {
+          name: "Send a resource",
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.queryByPlaceholderText("Message Sam")).toBeNull(),
+      );
+      expect(confirm).not.toHaveBeenCalled();
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it("the Attach menu closes when a click or focus goes outside it (PER-207 round 2)", async () => {
+    setup();
+    await screen.findByText("Of course.");
+    const attach = screen.getByRole("button", { name: "Attach" });
+    const chip = within(screen.getByLabelText("Quick replies")).getByRole(
+      "button",
+      { name: "See you then" },
+    );
+    // A click inside the menu or on the message box keeps it open.
+    fireEvent.click(attach);
+    fireEvent.pointerDown(screen.getByRole("menuitem", { name: "Photo" }));
+    fireEvent.focusIn(screen.getByPlaceholderText("Message Sam"));
+    expect(screen.getByRole("menu", { name: "Attach" })).toBeTruthy();
+    // A click outside (here, a quick-reply chip) closes it.
+    fireEvent.pointerDown(chip);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(attach.getAttribute("aria-expanded")).toBe("false");
+    // Focus moving outside (e.g. tabbing away) closes it too.
+    fireEvent.click(attach);
+    expect(screen.getByRole("menu", { name: "Attach" })).toBeTruthy();
+    fireEvent.focusIn(chip);
+    expect(screen.queryByRole("menu")).toBeNull();
+    // Once closed, outside clicks do nothing (the listener is gone).
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 
   it("a refused send says why and offers Retry and Delete; a duplicate counts as sent", async () => {

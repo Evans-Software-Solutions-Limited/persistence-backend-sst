@@ -65,6 +65,10 @@ export const linkLabel = (kind: LinkKind) => LINK_LABEL[kind];
  */
 export const QUICK_TEXT_REPLIES = ["Moved it for you", "See you then"] as const;
 
+/** Asked before "Send a resource" leaves a thread with an unsent draft. */
+export const LEAVE_DRAFT =
+  "Leave this conversation? Your unsent message, photo or link will be lost.";
+
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown): string | null =>

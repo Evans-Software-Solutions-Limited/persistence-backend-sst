@@ -10,6 +10,7 @@ import {
   type ChatMessage,
   type LinkKind,
   type PendingMessage,
+  LEAVE_DRAFT,
   QUICK_TEXT_REPLIES,
 } from "./chatModel";
 
@@ -120,7 +121,21 @@ export function ThreadView(p: ThreadViewProps) {
   const end = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   const [attaching, setAttaching] = useState(false);
+  // The Attach menu closes when a click or focus lands outside the row.
+  useEffect(() => {
+    if (!attaching) return;
+    const close = (e: Event) => {
+      if (!row.current?.contains(e.target as Node)) setAttaching(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("focusin", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("focusin", close);
+    };
+  }, [attaching]);
   const count = p.messages.length + p.pending.length;
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: "end" });
@@ -241,7 +256,8 @@ export function ThreadView(p: ThreadViewProps) {
                   type="button"
                   className="chip"
                   onClick={() => {
-                    c.onText(reply);
+                    // Never wipe what the coach typed: the reply goes first.
+                    c.onText(c.text.trim() ? `${reply} ${c.text}` : reply);
                     input.current?.focus();
                   }}
                 >
@@ -255,12 +271,23 @@ export function ThreadView(p: ThreadViewProps) {
               >
                 Send a workout
               </button>
-              <Link className="chip" to={c.quickReplies.resourcesHref}>
+              <Link
+                className="chip"
+                to={c.quickReplies.resourcesHref}
+                onClick={(e) => {
+                  // Leaving unmounts the thread, so ask before a draft goes.
+                  const draft = c.text.trim() || c.photo || c.link;
+                  if (draft && !window.confirm(LEAVE_DRAFT)) {
+                    e.preventDefault();
+                  }
+                }}
+              >
                 Send a resource
               </Link>
             </div>
           )}
           <div
+            ref={row}
             className="chat-row"
             onKeyDown={(e) => {
               if (e.key === "Escape") setAttaching(false);
