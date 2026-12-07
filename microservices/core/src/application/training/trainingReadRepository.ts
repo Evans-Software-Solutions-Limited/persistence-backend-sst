@@ -90,12 +90,14 @@ export class TrainingReadRepository {
     tz: string,
     from: string,
     to: string,
-  ): Promise<TrainingSession[]> {
+  ): Promise<(TrainingSession & { workoutId: string | null })[]> {
     const db = getDb();
     const localDay = sql`(${workoutSessions.startedAt} AT TIME ZONE ${tz})::date`;
     const rows = await db
       .select({
         id: workoutSessions.id,
+        // PER-191: which workout the session ran (the coach's record tag).
+        workoutId: workoutSessions.workoutId,
         name: workoutSessions.name,
         startedAt: workoutSessions.startedAt,
         completedAt: workoutSessions.completedAt,
@@ -212,6 +214,7 @@ export class TrainingReadRepository {
     }
     return rows.map((r) => ({
       id: r.id,
+      workoutId: r.workoutId ?? null,
       name: r.name ?? "Workout",
       // Filtered on IS NOT NULL above.
       startedAt: r.startedAt!.toISOString(),

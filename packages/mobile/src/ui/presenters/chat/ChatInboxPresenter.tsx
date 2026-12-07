@@ -2,14 +2,19 @@ import { Pressable, RefreshControl, ScrollView, TextInput } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
-import { IconSearch, IconWifiOff } from "@/ui/components/icons";
-import type { InboxFilter, InboxRow } from "@/domain/services/chat.service";
+import { IconPlus, IconSearch, IconWifiOff } from "@/ui/components/icons";
+import {
+  avatarTone,
+  type InboxFilter,
+  type InboxRow,
+} from "@/domain/services/chat.service";
 
 /**
- * <ChatInboxPresenter> — the coach Messages tab (canvas C6c, PER-136).
- * Title, search, All / Unread chips, then one row per client, newest first;
- * unread rows in bold with a violet count. A thread whose coaching ended
- * stays (read-only, C9d) and says so.
+ * <ChatInboxPresenter> — the coach Messages tab (canvas C6c, PER-136,
+ * PER-192). Title with the New message (+) button, search, All / Unread
+ * chips, then one row per client, newest first, each with its own avatar
+ * tint; unread rows in bold with a violet count. A thread whose coaching
+ * ended stays (read-only, C9d) and says so.
  */
 export type ChatInboxPresenterProps = {
   rows: readonly InboxRow[];
@@ -25,6 +30,8 @@ export type ChatInboxPresenterProps = {
   onFilter(f: InboxFilter): void;
   onOpen(channelId: string): void;
   onRefresh(): void;
+  /** C6c +: start a message to a client. */
+  onNewMessage(): void;
 };
 
 function Chip(p: {
@@ -48,8 +55,8 @@ function Chip(p: {
         paddingHorizontal={13}
         borderRadius={9999}
         borderWidth={1}
-        borderColor={p.on ? "$accentTrainer" : "$border2"}
-        backgroundColor={p.on ? "$accentTrainerDim" : "$surface"}
+        borderColor={p.on ? "rgba(167,139,250,0.5)" : "$border2"}
+        backgroundColor={p.on ? "rgba(167,139,250,0.14)" : "$surface"}
         flexDirection="row"
         alignItems="center"
         gap={6}
@@ -77,23 +84,24 @@ function Chip(p: {
   );
 }
 
-export function ChatAvatar(p: { initials: string; size?: number }) {
-  const size = p.size ?? 44;
+export function ChatAvatar(p: {
+  initials: string;
+  size?: number;
+  /** The person's id: picks their C6c tint. */
+  toneId: string;
+}) {
+  const size = p.size ?? 40;
+  const tone = avatarTone(p.toneId);
   return (
     <View
       width={size}
       height={size}
       borderRadius={9999}
-      backgroundColor="$accentTrainerDim"
+      backgroundColor={tone.bg}
       alignItems="center"
       justifyContent="center"
     >
-      <Text
-        fontFamily="$body"
-        fontWeight="700"
-        fontSize={13}
-        color="$accentTrainerBright"
-      >
+      <Text fontFamily="$body" fontWeight="700" fontSize={13} color={tone.fg}>
         {p.initials}
       </Text>
     </View>
@@ -114,12 +122,16 @@ function Row(p: { row: InboxRow; onPress(): void }) {
       <View
         flexDirection="row"
         alignItems="center"
-        gap={12}
-        paddingVertical={11}
+        gap={10}
+        paddingVertical={10}
         borderBottomWidth={1}
         borderBottomColor="$border"
       >
-        <ChatAvatar initials={row.initials} />
+        <ChatAvatar
+          initials={row.initials}
+          size={40}
+          toneId={row.otherPartyId}
+        />
         <View flex={1} minWidth={0} gap={2}>
           <View flexDirection="row" alignItems="center" gap={8}>
             <Text
@@ -127,7 +139,7 @@ function Row(p: { row: InboxRow; onPress(): void }) {
               numberOfLines={1}
               fontFamily="$body"
               fontWeight={bold ? "700" : "600"}
-              fontSize={15}
+              fontSize={14}
               lineHeight={20}
               color="$text"
             >
@@ -191,18 +203,39 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
       >
-        <Text
-          fontFamily="$display"
-          fontWeight="800"
-          fontSize={34}
-          lineHeight={40}
-          letterSpacing={-1}
-          color="$text"
-          marginTop={18}
-          accessibilityRole="header"
-        >
-          Messages
-        </Text>
+        <View flexDirection="row" alignItems="center" gap={8} marginTop={18}>
+          <Text
+            flex={1}
+            fontFamily="$display"
+            fontWeight="800"
+            fontSize={34}
+            lineHeight={40}
+            letterSpacing={-1}
+            color="$text"
+            accessibilityRole="header"
+          >
+            Messages
+          </Text>
+          <Pressable
+            onPress={p.onNewMessage}
+            accessibilityRole="button"
+            accessibilityLabel="New message"
+            testID="chat-inbox-new"
+          >
+            <View
+              width={44}
+              height={44}
+              borderRadius={9999}
+              borderWidth={1}
+              borderColor="rgba(167,139,250,0.4)"
+              backgroundColor="rgba(167,139,250,0.14)"
+              alignItems="center"
+              justifyContent="center"
+            >
+              <IconPlus size={18} color="#C4B5FD" />
+            </View>
+          </Pressable>
+        </View>
         <View
           marginTop={12}
           height={44}
@@ -226,7 +259,7 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
             testID="chat-inbox-search"
           />
         </View>
-        <View flexDirection="row" gap={8} marginTop={12} marginBottom={6}>
+        <View flexDirection="row" gap={8} marginTop={10} marginBottom={6}>
           <Chip
             label="All"
             on={p.filter === "all"}

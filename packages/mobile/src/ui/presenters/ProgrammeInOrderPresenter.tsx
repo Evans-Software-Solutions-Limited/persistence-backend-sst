@@ -1,6 +1,6 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { Btn, Card, Pill } from "@/ui/components/foundation";
+import { Btn, Card } from "@/ui/components/foundation";
 import { IconChevronR } from "@/ui/components/icons";
 import type {
   ActiveProgramme,
@@ -14,7 +14,8 @@ import {
 /**
  * <ProgrammeInOrderPresenter> — the athlete's coach programme on Train (C2f,
  * PER-140): it sits in place, in violet, with no dates. The card leads with
- * Next ("Upper B · Next · about 55 min · Start Upper B"), then the next few
+ * Next ("Upper B", then C2f's day line with Next in place of the day:
+ * "Next · 7 exercises · about 55 min", then "Start Upper B"), then the next few
  * workouts in programme order. Past dates are fine elsewhere; nothing here
  * names a day.
  *
@@ -34,7 +35,28 @@ export type ProgrammeInOrderProps = {
   onStart: (workoutId: string) => void;
   onOpenWorkout: (workoutId: string) => void;
   onOpenProgramme?: () => void;
+  /** How many exercises Next has, once read; null leaves the count out. */
+  nextExerciseCount?: number | null;
 };
+
+/**
+ * C2f's day line, with Next in place of the day (PER-184; no dates on
+ * assigned work): "Next · 7 exercises · about 55 min".
+ */
+export function nextLine(
+  next: Pick<TodaysTrainingItem, "estimatedDurationMinutes">,
+  exerciseCount: number | null,
+): string {
+  const parts = ["Next"];
+  if (exerciseCount) {
+    parts.push(
+      `${exerciseCount} ${exerciseCount === 1 ? "exercise" : "exercises"}`,
+    );
+  }
+  const minutes = minutesLabel(next.estimatedDurationMinutes);
+  if (minutes) parts.push(minutes);
+  return parts.join(" · ");
+}
 
 /** "From Ellie · Lean bulk · week 6 of 12". */
 export function programmeHeading(
@@ -58,6 +80,7 @@ export function ProgrammeInOrderPresenter({
   onStart,
   onOpenWorkout,
   onOpenProgramme,
+  nextExerciseCount = null,
 }: ProgrammeInOrderProps) {
   const next = inOrder[0] ?? null;
   const then = inOrder.slice(1, 1 + THEN_COUNT);
@@ -85,16 +108,14 @@ export function ProgrammeInOrderPresenter({
           >
             {nextName}
           </Text>
-          <View flexDirection="row" alignItems="center" gap={6}>
-            <Pill tone="trainer" size="xs">
-              Next
-            </Pill>
-            {minutesLabel(next.estimatedDurationMinutes) ? (
-              <Text fontFamily="$body" fontSize={12} color="$text3">
-                {minutesLabel(next.estimatedDurationMinutes)}
-              </Text>
-            ) : null}
-          </View>
+          <Text
+            fontFamily="$body"
+            fontSize={12.5}
+            color="$text3"
+            testID="train-programme-next-line"
+          >
+            {nextLine(next, nextExerciseCount)}
+          </Text>
           <View marginTop={8}>
             <Btn
               variant="filled"

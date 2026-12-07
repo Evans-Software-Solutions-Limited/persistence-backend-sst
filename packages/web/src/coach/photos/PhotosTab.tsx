@@ -6,7 +6,6 @@ import {
   POSES,
   type ClientPhoto,
   type ClientPhotoSet,
-  type CompareMode,
   type PhotoPose,
   type PhotosDenial,
 } from "./types";
@@ -15,8 +14,10 @@ import "./photos.css";
 
 /**
  * Client → Photos on the web (canvas C3.4a): sets by date on the left, two
- * dates compared on the right (side by side or with a wipe), by pose, with
- * weight and body fat for both dates.
+ * dates compared side by side on the right, by pose, with weight and body fat
+ * for both dates. PER-206: the canvas has pose tabs only, so any two dates
+ * are picked from the sets themselves: a set swaps in for the one picked
+ * before the last.
  */
 
 /** One photo on the board's dark placeholder; the image once it loads. */
@@ -54,17 +55,10 @@ export interface PhotosTabProps {
   /** The compared sets as [older, newer]; null with fewer than two sets. */
   pair: [ClientPhotoSet, ClientPhotoSet] | null;
   pose: PhotoPose;
-  mode: CompareMode;
-  /** Wipe position, 0–100 (% of the older photo shown). */
-  wipe: number;
   offlineAsOf: string | null;
   onPose: (pose: PhotoPose) => void;
-  onMode: (mode: CompareMode) => void;
-  onWipe: (value: number) => void;
-  /** Compare this set with the latest. */
+  /** Compare this set with the one picked last. */
   onPickSet: (setId: string) => void;
-  onOlder: (setId: string) => void;
-  onNewer: (setId: string) => void;
 }
 
 export function PhotosTab(p: PhotosTabProps) {
@@ -100,7 +94,7 @@ export function PhotosTab(p: PhotosTabProps) {
                   type="button"
                   className="photo-set"
                   aria-pressed={pairIds.has(set.id)}
-                  aria-label={`${date}: compare with the latest`}
+                  aria-label={`${date}: compare`}
                   onClick={() => p.onPickSet(set.id)}
                 >
                   <span>{date}</span>
@@ -126,17 +120,6 @@ export function PhotosTab(p: PhotosTabProps) {
             <span className="eb" style={{ flex: 1 }}>
               Compare
             </span>
-            {p.pair && (
-              <select
-                className="photos-mode"
-                aria-label="Compare view"
-                value={p.mode}
-                onChange={(e) => p.onMode(e.target.value as CompareMode)}
-              >
-                <option value="side">Side by side</option>
-                <option value="wipe">Wipe</option>
-              </select>
-            )}
             <span className="pose-tabs" role="tablist" aria-label="Pose">
               {POSES.map((pose) => (
                 <button
@@ -183,72 +166,20 @@ function Compare(
   const stats = compareStats(older, newer);
   return (
     <>
-      {p.mode === "side" ? (
-        <div className="photos-pair">
-          <PhotoTile
-            photo={photoFor(older, p.pose)}
-            label={olderLabel}
-            width={230}
-            height={320}
-            radius={12}
-          />
-          <PhotoTile
-            photo={photoFor(newer, p.pose)}
-            label={newerLabel}
-            width={230}
-            height={320}
-            radius={12}
-          />
-        </div>
-      ) : (
-        <div className="photos-wipe">
-          <PhotoTile
-            photo={photoFor(newer, p.pose)}
-            label={newerLabel}
-            width="100%"
-            height="100%"
-            radius={0}
-          />
-          <span
-            style={{
-              position: "absolute",
-              inset: 0,
-              clipPath: `inset(0 ${100 - p.wipe}% 0 0)`,
-            }}
-          >
-            <PhotoTile
-              photo={photoFor(older, p.pose)}
-              label={olderLabel}
-              width="100%"
-              height="100%"
-              radius={0}
-            />
-          </span>
-          <span className="wipe-line" style={{ left: `${p.wipe}%` }} />
-          <input
-            type="range"
-            min={0}
-            max={100}
-            value={p.wipe}
-            aria-label={`Wipe between ${dateLabel(older.takenOn)} and ${dateLabel(newer.takenOn)}`}
-            onChange={(e) => p.onWipe(Number(e.target.value))}
-          />
-        </div>
-      )}
-      <div className="photos-dates">
-        <DateSelect
-          label="Earlier date"
-          sets={p.sets}
-          value={older.id}
-          other={newer.id}
-          onChange={p.onOlder}
+      <div className="photos-pair">
+        <PhotoTile
+          photo={photoFor(older, p.pose)}
+          label={olderLabel}
+          width={230}
+          height={320}
+          radius={12}
         />
-        <DateSelect
-          label="Later date"
-          sets={p.sets}
-          value={newer.id}
-          other={older.id}
-          onChange={p.onNewer}
+        <PhotoTile
+          photo={photoFor(newer, p.pose)}
+          label={newerLabel}
+          width={230}
+          height={320}
+          radius={12}
         />
       </div>
       <div className="photos-strip">
@@ -277,36 +208,6 @@ function Compare(
         </div>
       </div>
     </>
-  );
-}
-
-function DateSelect({
-  label,
-  sets,
-  value,
-  other,
-  onChange,
-}: {
-  label: string;
-  sets: ClientPhotoSet[];
-  value: string;
-  other: string;
-  onChange: (id: string) => void;
-}) {
-  return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {sets
-        .filter((s) => s.id !== other)
-        .map((s) => (
-          <option key={s.id} value={s.id}>
-            {dateLabel(s.takenOn)}
-          </option>
-        ))}
-    </select>
   );
 }
 

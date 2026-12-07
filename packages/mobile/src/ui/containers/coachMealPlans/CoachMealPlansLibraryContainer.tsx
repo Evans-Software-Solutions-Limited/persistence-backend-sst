@@ -2,9 +2,11 @@ import { useState } from "react";
 import { router } from "expo-router";
 
 import {
+  clientsPill,
   kcalText,
   librarySubline,
 } from "@/domain/services/coachMealPlans.service";
+import type { Meal } from "@/domain/models/nutrition";
 import { visibleMyPlans } from "@/domain/services/nutritionPlans.service";
 import { useGetMeals } from "@/ui/hooks/useGetMeals";
 import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
@@ -27,9 +29,25 @@ const portionKcal = (total: number | null, servings: number) =>
   kcalText((total ?? 0) / (servings > 0 ? servings : 1));
 
 /**
- * C2 Library · Meals (iPhone, PER-135). The coach's plans are their own
- * plans on this phone (PER-133 cache and queue), so they show and edit
- * offline; Delete queues too. Send and recipe share need a connection.
+ * "Saved meal · 4 foods" (canvas C1). The list's `itemCount`, else the items
+ * a cached detail read left; plain "Saved meal" when neither is known (an
+ * older server's list sends no items and no count).
+ */
+export function mealSubline(meal: Pick<Meal, "items" | "itemCount">): string {
+  const n =
+    meal.itemCount ?? (meal.items.length > 0 ? meal.items.length : null);
+  if (n === null) return "Saved meal";
+  return `Saved meal · ${n} ${n === 1 ? "food" : "foods"}`;
+}
+
+/**
+ * C1 Library · Nutrition (iPhone, PER-135 / PER-197). The coach's plans are
+ * their own plans on this phone (PER-133 cache and queue), so they show and
+ * edit offline; Delete queues too. Send and recipe share need a connection.
+ * A tap on a plan opens the editor; a long press offers Send and Delete.
+ * "With N clients" is the plans read's `clientCounts` (cached with it).
+ * "Import a recipe from a link" is the athlete-side import (PER-56): the
+ * recipe lands in the coach's own recipes.
  */
 export function CoachMealPlansLibraryContainer() {
   const online = useOnlineStatus();
@@ -51,6 +69,11 @@ export function CoachMealPlansLibraryContainer() {
   const deletePlan = byId(deleteId);
   const sharing = (recipes.data ?? []).find((r) => r.id === shareId) ?? null;
   const conflictId = plans.cache.conflictPlanIds[0] ?? null;
+  const clientCounts = plans.cache.clientCounts ?? {};
+  const openEditor = (id: string) =>
+    router.push(
+      `/(app)/coach-meal-plans/edit?id=${encodeURIComponent(id)}` as never,
+    );
 
   return (
     <>
@@ -64,6 +87,7 @@ export function CoachMealPlansLibraryContainer() {
                 title: p.name,
                 subtitle: librarySubline(p),
                 kcal: kcalText(p.totals.kcal),
+                pill: clientsPill(clientCounts[p.id]),
               }))
         }
         recipes={
@@ -81,7 +105,7 @@ export function CoachMealPlansLibraryContainer() {
             ? meals.data.map((m) => ({
                 id: m.id,
                 title: m.name,
-                subtitle: "Saved meal",
+                subtitle: mealSubline(m),
                 kcal: kcalText(m.totalKcal),
               }))
             : null
@@ -90,8 +114,10 @@ export function CoachMealPlansLibraryContainer() {
         conflict={!!conflictId}
         onTab={setTab}
         onNew={() => router.push("/(app)/coach-meal-plans/edit" as never)}
-        onPlan={setMenuId}
+        onPlan={openEditor}
+        onPlanMenu={setMenuId}
         onRecipe={setShareId}
+        onImport={() => router.push("/(app)/fuel/recipe-import" as never)}
         onDismissConflict={() => conflictId && plans.clearConflict(conflictId)}
       />
       {toast ? (
@@ -103,7 +129,6 @@ export function CoachMealPlansLibraryContainer() {
         visible={!!menuPlan}
         title={menuPlan?.name ?? ""}
         actions={[
-          { key: "edit", title: "Edit plan" },
           {
             key: "send",
             title: "Send to a client",
@@ -115,9 +140,7 @@ export function CoachMealPlansLibraryContainer() {
         onAction={(key) => {
           const id = menuId;
           setMenuId(null);
-          if (key === "edit") {
-            router.push(`/(app)/coach-meal-plans/edit?id=${id}` as never);
-          } else if (key === "send") setSendId(id);
+          if (key === "send") setSendId(id);
           else setDeleteId(id);
         }}
         onClose={() => setMenuId(null)}
@@ -144,6 +167,8 @@ export function CoachMealPlansLibraryContainer() {
           onDone={(m) => {
             setSendId(null);
             setToast(m);
+            // The send changed this plan's "With N clients".
+            void plans.refresh();
           }}
           onClose={() => setSendId(null)}
         />

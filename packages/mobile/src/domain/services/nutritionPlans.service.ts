@@ -241,9 +241,13 @@ export function mergePlansResponse(
   isDelta: boolean,
 ): NutritionPlansCache {
   const conflictPlanIds = cache?.conflictPlanIds ?? [];
+  // PER-197: counts come in full on every read; an older server sends none,
+  // so the last known counts stay.
+  const clientCounts = response.clientCounts ?? cache?.clientCounts;
   const aliases = {
     ...(cache?.aliases ? { aliases: cache.aliases } : {}),
     ...(cache?.ownRevisions ? { ownRevisions: cache.ownRevisions } : {}),
+    ...(clientCounts ? { clientCounts } : {}),
   };
   if (!isDelta || !cache) {
     return {

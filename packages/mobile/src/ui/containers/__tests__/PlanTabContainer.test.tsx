@@ -317,6 +317,23 @@ describe("PlanTabContainer", () => {
     expect(mockPlans.clearConflict).toHaveBeenCalledWith("p1");
   });
 
+  it("PER-191: opening a coach plan not opened yet tells the coach; an opened one doesn't", () => {
+    mockPlans.cache = {
+      ...emptyPlansCache(),
+      fromCoaches: [coach({ openedAt: null })],
+    };
+    const first = render(<PlanTabContainer active />);
+    expect(mockPlans.markSeen).toHaveBeenCalledWith("c1");
+    first.unmount();
+    mockPlans.markSeen.mockClear();
+    mockPlans.cache = {
+      ...emptyPlansCache(),
+      fromCoaches: [coach({ openedAt: "2026-11-22T09:00:00.000Z" })],
+    };
+    render(<PlanTabContainer active />);
+    expect(mockPlans.markSeen).not.toHaveBeenCalled();
+  });
+
   it("a coach plan: Duplicate selects the copy, opening clears 'updated', edits are refused", async () => {
     mockPlans.cache = {
       ...emptyPlansCache(),

@@ -88,11 +88,17 @@ export const trainingWeekHandler = authed().get(
       repo.sessions(clientId, timezone, window.from, window.to),
       repo.records(clientId, timezone, window.from, window.to),
     ]);
+    const programmeSlots = await new ClientSectionsRepository().programmeSlots(
+      trainerId,
+      clientId,
+      sessions.map((s) => s.id),
+    );
     return {
       data: trainingWeekModel({
         window,
         timezone,
         sessions,
+        programmeSlots,
         records,
         sessionsTarget: settings.sessionsPerWeek,
         asOf: now.toISOString(),

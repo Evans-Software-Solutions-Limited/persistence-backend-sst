@@ -5,6 +5,7 @@ import { AdapterProvider } from "../useAdapters";
 import { useUserMode } from "@/state/user-mode";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useCoachLibrarySegment } from "@/ui/hooks/useCoachLibrarySegment";
+import { useCoachLibraryTab } from "@/state/coach-library-tab";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -197,6 +198,12 @@ describe("useAuth", () => {
       });
       useTrainSegment.setState({ segment: "Exercises", pendingCreate: true });
       useCoachLibrarySegment.setState({ segment: "Exercises" });
+      // PER-198: coach A's Library search + a resource result's title.
+      useCoachLibraryTab.setState({
+        segment: "resources",
+        query: "Smith",
+        resourcesQuery: "Mobility guide",
+      });
     });
 
     await act(async () => {
@@ -214,6 +221,12 @@ describe("useAuth", () => {
     expect(useTrainSegment.getState().pendingCreate).toBe(false);
     // Same for the Coach Library segment (STORY-004 slice).
     expect(useCoachLibrarySegment.getState().segment).toBe("Programmes");
+    // PER-198: and the Library tab's search, so coach B doesn't see A's text.
+    expect(useCoachLibraryTab.getState()).toMatchObject({
+      segment: "forms",
+      query: "",
+      resourcesQuery: "",
+    });
   });
 
   it("throws and sets error when sign-in fails", async () => {
@@ -1010,6 +1023,7 @@ describe("useAuth", () => {
       });
       useTrainSegment.setState({ segment: "Exercises", pendingCreate: true });
       useCoachLibrarySegment.setState({ segment: "Workouts" });
+      useCoachLibraryTab.setState({ query: "Smith" });
     });
     expect(result.current.session).not.toBeNull();
 
@@ -1029,6 +1043,7 @@ describe("useAuth", () => {
     expect(useUserMode.getState().mode).toBe("athlete");
     expect(useTrainSegment.getState().segment).toBe("Training");
     expect(useCoachLibrarySegment.getState().segment).toBe("Programmes");
+    expect(useCoachLibraryTab.getState().query).toBe("");
     expect(storage.getLastSyncedAt("workout")).toBeNull();
   });
 

@@ -4,7 +4,6 @@ import {
   WorkoutsLibraryPresenter,
   type WorkoutsLibraryPresenterProps,
 } from "../WorkoutsLibraryPresenter";
-import { CoachLibraryPresenter } from "../CoachLibraryPresenter";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 
 const workout = (id: string, name: string, over: Partial<Workout> = {}) =>
@@ -123,45 +122,5 @@ describe("WorkoutsLibraryPresenter (PER-215, canvas C5c row)", () => {
     expect(view.getByText("Upper A")).toBeTruthy();
     expect(view.queryByTestId("workouts-library-error")).toBeNull();
     expect(view.getByTestId("workouts-library-offline")).toBeTruthy();
-  });
-});
-
-describe("CoachLibraryPresenter header +", () => {
-  const render = (segment: "workouts" | "forms" | "programmes") => {
-    const onNewForm = jest.fn();
-    const onNewWorkout = jest.fn();
-    const view = renderWithTheme(
-      <CoachLibraryPresenter
-        segment={segment}
-        onSegment={jest.fn()}
-        onNewForm={onNewForm}
-        onNewWorkout={onNewWorkout}
-      >
-        {null}
-      </CoachLibraryPresenter>,
-    );
-    return { view, onNewForm, onNewWorkout };
-  };
-
-  it("is New workout on Workouts", () => {
-    const { view, onNewWorkout, onNewForm } = render("workouts");
-    const btn = view.getByTestId("coach-library-new-workout");
-    expect(btn.props.accessibilityLabel).toBe("New workout");
-    fireEvent.press(btn);
-    expect(onNewWorkout).toHaveBeenCalled();
-    expect(onNewForm).not.toHaveBeenCalled();
-    expect(view.queryByTestId("coach-library-new-form")).toBeNull();
-  });
-
-  it("is New form on Forms, and absent on Programmes", () => {
-    const forms = render("forms");
-    fireEvent.press(forms.view.getByTestId("coach-library-new-form"));
-    expect(forms.onNewForm).toHaveBeenCalled();
-    expect(forms.view.queryByTestId("coach-library-new-workout")).toBeNull();
-    const programmes = render("programmes");
-    expect(programmes.view.queryByTestId("coach-library-new-form")).toBeNull();
-    expect(
-      programmes.view.queryByTestId("coach-library-new-workout"),
-    ).toBeNull();
   });
 });

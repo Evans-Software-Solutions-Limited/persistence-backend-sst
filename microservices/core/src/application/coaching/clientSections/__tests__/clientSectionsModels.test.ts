@@ -86,11 +86,14 @@ describe("lastSevenDays / windowDays", () => {
 });
 
 describe("trainingWeekModel", () => {
-  const lowerA = session("s-lower", "Lower A", "2026-11-17T07:00:00Z", [
-    { reps: 3, weightKg: 142.5 },
-    { reps: 5, weightKg: 100 },
-    { reps: 5, weightKg: 100, done: false },
-  ]);
+  const lowerA = {
+    ...session("s-lower", "Lower A", "2026-11-17T07:00:00Z", [
+      { reps: 3, weightKg: 142.5 },
+      { reps: 5, weightKg: 100 },
+      { reps: 5, weightKg: 100, done: false },
+    ]),
+    workoutId: "w-lower",
+  };
   const upperA = session("s-upper", "Upper A", "2026-11-16T07:00:00Z", [
     { reps: 10, weightKg: null },
   ]);
@@ -132,8 +135,15 @@ describe("trainingWeekModel", () => {
       volumeKg: 927.5,
       sets: 2,
       record: true,
+      // PER-191: the workout it ran.
+      workoutId: "w-lower",
     });
-    expect(m.sessions[1]).toMatchObject({ record: false, volumeKg: 0 });
+    // A session with no workout (or an older read) carries null.
+    expect(m.sessions[1]).toMatchObject({
+      record: false,
+      volumeKg: 0,
+      workoutId: null,
+    });
     expect(m.totals).toEqual({
       workouts: 2,
       durationSeconds: 6000,

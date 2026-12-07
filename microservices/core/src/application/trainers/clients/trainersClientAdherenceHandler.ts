@@ -63,7 +63,9 @@ export const trainersClientAdherenceHandler = new Elysia()
     {
       params: t.Object({ clientId: t.String({ minLength: 1 }) }),
       query: t.Object({
-        window: t.Optional(t.Union([t.Literal("7d"), t.Literal("28d")])),
+        window: t.Optional(
+          t.Union([t.Literal("7d"), t.Literal("28d"), t.Literal("42d")]),
+        ),
       }),
     },
   );

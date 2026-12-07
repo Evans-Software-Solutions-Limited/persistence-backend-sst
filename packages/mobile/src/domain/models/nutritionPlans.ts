@@ -112,6 +112,11 @@ export type PlanFromCoach = {
   addedAt: string | null;
   /** The coach edited the plan since the person last opened it. */
   updatedSinceSeen: boolean;
+  /**
+   * PER-191: when the person first opened this send (the coach sees "not
+   * opened" until then). Absent from an older server, which can't take it.
+   */
+  openedAt?: string | null;
 };
 
 /** `GET /nutrition/meal-plans?since=` → `data`. */
@@ -120,6 +125,11 @@ export type NutritionPlansResponse = {
   fromCoaches: PlanFromCoach[];
   deletedIds: string[];
   asOf: string;
+  /**
+   * PER-197: plan id → how many active clients have this coach's plan now.
+   * Always in full, even on a `?since=` read. Absent from older servers.
+   */
+  clientCounts?: Record<string, number>;
 };
 
 /** The phone's copy of the person's plans (one row per user). */
@@ -151,6 +161,8 @@ export type NutritionPlansCache = {
    * past a revision made on another device (Inspector Brad, #554).
    */
   ownRevisions?: Record<string, number[]>;
+  /** PER-197: the last read's `clientCounts` (the coach library's "With N clients"). */
+  clientCounts?: Record<string, number>;
 };
 
 /** One body for `POST` / `PUT /nutrition/meal-plans`. */

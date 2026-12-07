@@ -108,6 +108,8 @@ const BASE_TABLES = [
   schema.trainerActionsAudit,
   schema.clientDataAccessLog,
   schema.workouts,
+  // PER-191: the programme read counts each workout's exercises.
+  schema.workoutExercises,
   schema.workoutPrograms,
   schema.programWorkouts,
   schema.programAssignments,

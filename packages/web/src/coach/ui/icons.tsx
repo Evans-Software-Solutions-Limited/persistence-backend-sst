@@ -191,6 +191,14 @@ export const IconTrophy = (p: P) => (
     <path d="M17 6h3v2a3 3 0 0 1-3 3M7 6H4v2a3 3 0 0 0 3 3" />
   </Svg>
 );
+// PER-206: the canvas's check-in icons (C3.3a). A repeating form shows the
+// calendar; a one-off form and every answered check-in show the clipboard.
+export const IconCalendarForm = (p: P) => (
+  <Svg {...p}>
+    <rect width="18" height="18" x="3" y="4" rx="2" />
+    <path d="M16 2v4M8 2v4M3 10h18M14 14l-4 4M10 14l4 4" />
+  </Svg>
+);
 // PER-211: Library icons, as drawn on C12a/b/e/f and C10a.
 export const IconUserPlus = (p: P) => (
   <Svg {...p}>
