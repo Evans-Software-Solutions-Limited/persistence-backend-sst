@@ -3,18 +3,21 @@ import { useForm } from "react-hook-form";
 import { Pressable, TextInput, View as RNView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
+import { IconPlus, IconX } from "@/ui/components/icons";
 import { ReorderableList } from "@/ui/components/workouts/ReorderableList";
 import { ExerciseReorderHandle } from "@/ui/components/workouts/ExerciseReorderHandle";
 import { USER_MEAL_NAME_MAX } from "@/domain/models/userMeals";
 import { mealNameResolver, type MealNameValues } from "@/ui/forms/fuelForms";
 
 /**
- * <YourMealsSheetPresenter> — canvas N1b "Your meals" (PER-132, signed off 18
- * Nov): drag to reorder, Rename, Add a meal, Done. Every change is saved as
- * it happens (offline-first); Done just closes.
+ * <YourMealsSheetPresenter> — canvas N1b "Your meals" (PER-132, PER-176):
+ * the title with a close button, the canvas subtitle, then drag to reorder,
+ * Rename, Add a meal, Done. Every change is saved as it happens
+ * (offline-first); Done just closes.
  *
- * The canvas subtitle ("Days on a plan use the plan's meals…") is left out:
- * plans no longer drive a day (Brad, 17 Nov).
+ * PER-176: the canvas is the source of truth (Brad, 2 Dec), so the subtitle
+ * is back and there's no offline line. Until the list has been fetched the
+ * rows show their Rename buttons switched off and Add a meal is off.
  *
  * Pure: the container owns the list and the writes.
  */
@@ -41,6 +44,10 @@ export type YourMealsSheetProps = {
 };
 
 export const YOUR_MEAL_ROW_HEIGHT = 60;
+
+/** Canvas N1b subtitle. */
+export const YOUR_MEALS_SUBTITLE =
+  "Days on a plan use the plan's meals. These are your meals for every other day.";
 
 function NameInput({
   initial,
@@ -134,17 +141,62 @@ export function YourMealsSheetPresenter({
   };
 
   const listHeight = Math.min(meals.length, 6) * YOUR_MEAL_ROW_HEIGHT;
+  const addOff = !editable || full || adding;
 
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Your meals"
       scrollable={false}
       height="content"
       testID={testID}
     >
       <View gap={14}>
+        <View
+          flexDirection="row"
+          justifyContent="space-between"
+          alignItems="center"
+        >
+          <Text
+            fontFamily="$body"
+            fontSize={22}
+            lineHeight={28}
+            fontWeight="700"
+            color="$text"
+            accessibilityRole="header"
+          >
+            Your meals
+          </Text>
+          <Pressable
+            onPress={onClose}
+            accessibilityRole="button"
+            accessibilityLabel="Close"
+            testID={`${testID}-close`}
+            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          >
+            <View
+              width={44}
+              height={44}
+              borderRadius={9999}
+              backgroundColor="rgba(255,255,255,0.06)"
+              borderWidth={1}
+              borderColor="rgba(255,255,255,0.08)"
+              alignItems="center"
+              justifyContent="center"
+            >
+              <IconX size={20} color="#F4F4F8" />
+            </View>
+          </Pressable>
+        </View>
+        <Text
+          fontFamily="$body"
+          fontSize={13}
+          lineHeight={18}
+          color="$text2"
+          testID={`${testID}-subtitle`}
+        >
+          {YOUR_MEALS_SUBTITLE}
+        </Text>
         <RNView style={{ height: listHeight }}>
           <ReorderableList
             testID={`${testID}-list`}
@@ -203,50 +255,40 @@ export function YourMealsSheetPresenter({
                         {meal.sub}
                       </Text>
                     </View>
-                    {editable ? (
-                      <Pressable
-                        onPress={() => setRenaming(meal.id)}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Rename ${meal.name}`}
-                        testID={`your-meal-rename-${meal.id}`}
+                    <Pressable
+                      onPress={() => setRenaming(meal.id)}
+                      disabled={!editable}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Rename ${meal.name}`}
+                      accessibilityState={{ disabled: !editable }}
+                      testID={`your-meal-rename-${meal.id}`}
+                      style={{ opacity: editable ? 1 : 0.4 }}
+                    >
+                      <View
+                        height={32}
+                        paddingHorizontal={12}
+                        borderRadius={9999}
+                        borderWidth={1}
+                        borderColor="$border"
+                        backgroundColor="$surface"
+                        justifyContent="center"
                       >
-                        <View
-                          height={32}
-                          paddingHorizontal={12}
-                          borderRadius={9999}
-                          borderWidth={1}
-                          borderColor="$border"
-                          backgroundColor="$surface"
-                          justifyContent="center"
+                        <Text
+                          fontFamily="$body"
+                          fontSize={12}
+                          fontWeight="600"
+                          color="$text2"
                         >
-                          <Text
-                            fontFamily="$body"
-                            fontSize={12}
-                            fontWeight="600"
-                            color="$text2"
-                          >
-                            Rename
-                          </Text>
-                        </View>
-                      </Pressable>
-                    ) : null}
+                          Rename
+                        </Text>
+                      </View>
+                    </Pressable>
                   </>
                 )}
               </View>
             )}
           />
         </RNView>
-
-        {!editable ? (
-          <Text
-            fontFamily="$body"
-            fontSize={13}
-            color="$text3"
-            testID={`${testID}-offline`}
-          >
-            Connect to the internet once to edit your meals.
-          </Text>
-        ) : null}
 
         {editable && adding ? (
           <View flexDirection="row" gap={8} alignItems="center">
@@ -263,17 +305,31 @@ export function YourMealsSheetPresenter({
           </View>
         ) : null}
 
-        <Btn
-          variant="outline"
-          tone="primary"
-          size="lg"
-          full
-          disabled={!editable || full || adding}
+        {/* Canvas `.btn.outline`: a white hairline button, not the cyan
+            outline Btn. */}
+        <Pressable
           onPress={() => setAdding(true)}
+          disabled={addOff}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: addOff }}
           testID={`${testID}-add`}
+          style={({ pressed }) => ({
+            height: 52,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: "rgba(255,255,255,0.16)",
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            opacity: addOff ? 0.4 : pressed ? 0.7 : 1,
+          })}
         >
-          Add a meal
-        </Btn>
+          <IconPlus size={16} color="#F4F4F8" />
+          <Text fontFamily="$body" fontSize={15} fontWeight="600" color="$text">
+            Add a meal
+          </Text>
+        </Pressable>
         <Btn
           variant="filled"
           tone="primary"

@@ -5,6 +5,7 @@ import {
   useClientProfile,
   useCoachProfile,
   useLibrary,
+  useResourceLibrary,
 } from "../hooks/coachQueries";
 import { firstName } from "../lib/people";
 import {
@@ -55,6 +56,8 @@ export function InviteContainer() {
   const tried = useRef(false);
   const [copied, setCopied] = useState(false);
   const programmes = useProgrammes();
+  // PER-209: so the ready list leaves out archived or deleted resources.
+  const resources = useResourceLibrary();
   const lib = useMemo(
     () =>
       buildLibrary(
@@ -62,8 +65,15 @@ export function InviteContainer() {
         library.schedules,
         library.plans,
         programmes.data,
+        resources.data,
       ),
-    [library.forms, library.schedules, library.plans, programmes.data],
+    [
+      library.forms,
+      library.schedules,
+      library.plans,
+      programmes.data,
+      resources.data,
+    ],
   );
   const preview = usePreview(detailQ.data, lib);
   const detail = detailQ.data;

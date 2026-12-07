@@ -1,28 +1,45 @@
 import { Pressable, TextInput } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
+import { IconCamera, IconCheck } from "@/ui/components/icons";
+import { color } from "@/ui/theme/tokens";
+import { GEIST_MONO_FAMILY } from "@/ui/theme/fonts";
+import type { FoodMacros } from "@/domain/services/foodView.service";
+import { QUICK_LOG_NAME_MAX } from "@/domain/services/userMeals.service";
 import { MACRO_HEX } from "./FuelLogSummaryPresenter";
+import { MacroRing } from "./FoodViewPresenter";
+import { MealPickerPresenter, type MealChoice } from "../MealPickerPresenter";
 
 /**
- * <QuickLogSheetPresenter> — canvas N2e "Quick log" (PER-132): the empty form
- * for name, calories and macros. Calories are required; the name and macros
- * are optional. When the macros add up to a different total, it says so and
- * logs the calories typed. Pick a meal with the chips.
+ * <QuickLogSheetPresenter> — canvas N2e "Quick log" (PER-132, PER-176): the
+ * same view as any food, typed. Title with the camera and ✓ buttons, the
+ * Name / Calories / Protein / Carbs / Fat field rows, the "Meal" field (the
+ * shared Your meals picker, PER-174), the 84px calorie ring with C/F/P
+ * shares, then "Log 450 kcal to Meal 4". Calories are required; the name and
+ * macros are optional. When the macros add up to a different total, it says
+ * so and logs the calories typed.
  *
- * Not built here: the canvas's "Or tap the camera to read a label" (N2d), whose
- * text-recognition approach is still undecided.
+ * The camera reads a nutrition label (N2d): the line under the title then
+ * reads "Read from your photo · check the numbers" and an Amount row shows
+ * what the label was for.
+ *
+ * Pure: the container owns the form, the photo and the log.
  */
 
 export type QuickLogField = "name" | "kcal" | "protein" | "carbs" | "fat";
 
-export type QuickLogMealChip = { key: string; label: string };
+/** The line under the title: the camera hint, progress, result or error. */
+export type QuickLogLabelLine = {
+  text: string;
+  tone: "muted" | "accent" | "warning";
+};
 
 export type QuickLogSheetProps = {
   visible: boolean;
   onClose: () => void;
   values: Record<QuickLogField, string>;
   onChange: (field: QuickLogField, value: string) => void;
-  meals: readonly QuickLogMealChip[];
+  meals: readonly MealChoice[];
   selectedMealKey: string;
   onSelectMeal: (key: string) => void;
   /** "Your macros add up to 640 kcal. We'll log the 450 you typed." or null. */
@@ -30,8 +47,16 @@ export type QuickLogSheetProps = {
   /** Kcal shown on the button, "" until typed. */
   kcalLabel: string;
   mealLabel: string;
+  /** What the ring shows: the calories typed and the macros' grams. */
+  ring: FoodMacros;
   canLog: boolean;
   onLog: () => void;
+  labelLine: QuickLogLabelLine;
+  /** "1 pack (240 g)" after a label photo; null hides the Amount row. */
+  amountLabel: string | null;
+  onCamera: () => void;
+  /** Offline, or a label is being read. */
+  cameraDisabled: boolean;
   testID?: string;
 };
 
@@ -43,11 +68,86 @@ const ROWS: { field: QuickLogField; label: string; unit: string }[] = [
   { field: "fat", label: "Fat", unit: "g" },
 ];
 
-const LABEL_COLOUR: Partial<Record<QuickLogField, string>> = {
-  protein: MACRO_HEX.protein,
-  carbs: MACRO_HEX.carbs,
-  fat: MACRO_HEX.fat,
+const CYAN = MACRO_HEX.carbs;
+const FIELD_BORDER = "rgba(255,255,255,0.08)";
+const ROW_BORDER = "rgba(255,255,255,0.06)";
+
+const LINE_COLOUR: Record<QuickLogLabelLine["tone"], string> = {
+  muted: "$text3",
+  accent: CYAN,
+  warning: "$gold",
 };
+
+const LINE_ICON: Record<QuickLogLabelLine["tone"], string> = {
+  muted: color.$text3,
+  accent: CYAN,
+  warning: color.$gold,
+};
+
+function RoundButton({
+  label,
+  disabled,
+  onPress,
+  testID,
+  children,
+}: {
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+  testID: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      testID={testID}
+      style={({ pressed }) => ({
+        opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+      })}
+    >
+      <View
+        width={44}
+        height={44}
+        borderRadius={9999}
+        backgroundColor="rgba(255,255,255,0.06)"
+        borderWidth={1}
+        borderColor={FIELD_BORDER}
+        alignItems="center"
+        justifyContent="center"
+      >
+        {children}
+      </View>
+    </Pressable>
+  );
+}
+
+function FieldRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      justifyContent="space-between"
+      paddingVertical={10}
+      borderBottomWidth={1}
+      borderColor={ROW_BORDER}
+    >
+      <Text fontFamily="$body" fontSize={15} fontWeight="500" color="$text">
+        {label}
+      </Text>
+      {children}
+    </View>
+  );
+}
 
 export function QuickLogSheetPresenter({
   visible,
@@ -60,15 +160,20 @@ export function QuickLogSheetPresenter({
   warning,
   kcalLabel,
   mealLabel,
+  ring,
   canLog,
   onLog,
+  labelLine,
+  amountLabel,
+  onCamera,
+  cameraDisabled,
   testID = "quick-log-sheet",
 }: QuickLogSheetProps) {
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title="Quick log"
+      height="tall"
       testID={testID}
       footer={
         <Btn
@@ -78,6 +183,7 @@ export function QuickLogSheetPresenter({
           full
           disabled={!canLog}
           onPress={onLog}
+          icon={<IconCheck size={16} strokeWidth={2.5} />}
           testID={`${testID}-log`}
         >
           {kcalLabel
@@ -86,114 +192,164 @@ export function QuickLogSheetPresenter({
         </Btn>
       }
     >
-      <View gap={4}>
-        {ROWS.map(({ field, label, unit }) => (
-          <View
-            key={field}
-            flexDirection="row"
-            alignItems="center"
-            justifyContent="space-between"
-            paddingVertical={10}
-            borderBottomWidth={1}
-            borderColor="$border"
-          >
+      <View gap={14}>
+        <View
+          flexDirection="row"
+          justifyContent="space-between"
+          alignItems="flex-start"
+          gap={12}
+        >
+          <View flex={1}>
             <Text
               fontFamily="$body"
-              fontSize={15}
-              fontWeight="500"
-              color={LABEL_COLOUR[field] ?? "$text"}
+              fontSize={24}
+              lineHeight={30}
+              fontWeight="700"
+              color="$text"
+              accessibilityRole="header"
             >
-              {label}
+              Quick log
             </Text>
-            <View flexDirection="row" alignItems="center" gap={6}>
-              <TextInput
-                value={values[field]}
-                onChangeText={(v) => onChange(field, v)}
-                keyboardType={field === "name" ? "default" : "decimal-pad"}
-                placeholder={field === "name" ? "Optional" : "0"}
-                placeholderTextColor="#8A8A98"
-                maxLength={field === "name" ? 80 : 7}
-                accessibilityLabel={unit ? `${label} in ${unit}` : label}
-                testID={`${testID}-${field}`}
-                style={{
-                  height: 40,
-                  minWidth: field === "name" ? 190 : 88,
-                  paddingHorizontal: 14,
-                  borderRadius: 12,
-                  backgroundColor: "#1A1D29",
-                  borderWidth: 1,
-                  borderColor: "rgba(255,255,255,0.08)",
-                  color: "#F4F4F8",
-                  fontSize: 15,
-                  fontWeight: "600",
-                  textAlign: field === "name" ? "left" : "right",
-                }}
-              />
-              {unit ? (
-                <Text fontFamily="$body" fontSize={13} color="$text3">
-                  {unit}
-                </Text>
-              ) : null}
+            <View flexDirection="row" alignItems="center" gap={6} marginTop={6}>
+              <IconCamera size={14} color={LINE_ICON[labelLine.tone]} />
+              <Text
+                flexShrink={1}
+                fontFamily="$body"
+                fontSize={12}
+                lineHeight={16}
+                fontWeight="500"
+                color={LINE_COLOUR[labelLine.tone]}
+                accessibilityLiveRegion="polite"
+                testID={`${testID}-label-line`}
+              >
+                {labelLine.text}
+              </Text>
             </View>
           </View>
-        ))}
+          <View flexDirection="row" gap={8}>
+            <RoundButton
+              label="Fill from a photo of the nutrition label"
+              disabled={cameraDisabled}
+              onPress={onCamera}
+              testID={`${testID}-camera`}
+            >
+              <IconCamera size={20} color={CYAN} />
+            </RoundButton>
+            <RoundButton
+              label="Log it"
+              disabled={!canLog}
+              onPress={onLog}
+              testID={`${testID}-confirm`}
+            >
+              <IconCheck size={20} color={CYAN} />
+            </RoundButton>
+          </View>
+        </View>
 
-        <Text
-          fontFamily="$display"
-          fontSize={10.5}
-          fontWeight="600"
-          letterSpacing={1.5}
-          textTransform="uppercase"
-          color="$text3"
-          marginTop={14}
-        >
-          Meal
-        </Text>
-        <View flexDirection="row" flexWrap="wrap" gap={8} marginTop={6}>
-          {meals.map((m) => {
-            const on = m.key === selectedMealKey;
+        <View>
+          {ROWS.map(({ field, label, unit }) => {
+            const isName = field === "name";
             return (
-              <Pressable
-                key={m.key}
-                onPress={() => onSelectMeal(m.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: on }}
-                testID={`${testID}-meal-${m.key}`}
-              >
-                <View
-                  height={36}
-                  paddingHorizontal={12}
-                  borderRadius={9999}
-                  borderWidth={1}
-                  borderColor={on ? "rgba(34,211,238,0.55)" : "$border"}
-                  backgroundColor={on ? "rgba(34,211,238,0.10)" : "$surface"}
-                  justifyContent="center"
-                >
-                  <Text
-                    fontFamily="$body"
-                    fontSize={12}
-                    fontWeight="600"
-                    color={on ? "$primary" : "$text2"}
+              <View key={field}>
+                <FieldRow label={label}>
+                  <View
+                    height={40}
+                    minWidth={isName ? 190 : 120}
+                    maxWidth={isName ? 230 : undefined}
+                    paddingHorizontal={14}
+                    borderRadius={12}
+                    backgroundColor="$surface2"
+                    borderWidth={1}
+                    borderColor={FIELD_BORDER}
+                    flexDirection="row"
+                    alignItems="center"
+                    justifyContent={isName ? "flex-start" : "flex-end"}
+                    gap={4}
                   >
-                    {m.label}
-                  </Text>
-                </View>
-              </Pressable>
+                    <TextInput
+                      value={values[field]}
+                      onChangeText={(v) => onChange(field, v)}
+                      keyboardType={isName ? "default" : "decimal-pad"}
+                      placeholder={isName ? "Optional" : "0"}
+                      placeholderTextColor="#8A8A98"
+                      maxLength={isName ? QUICK_LOG_NAME_MAX : 7}
+                      accessibilityLabel={unit ? `${label} in ${unit}` : label}
+                      testID={`${testID}-${field}`}
+                      style={{
+                        flex: isName ? 1 : undefined,
+                        width: isName ? undefined : 64,
+                        padding: 0,
+                        color: "#F4F4F8",
+                        fontSize: 15,
+                        fontWeight: isName ? "600" : "700",
+                        fontFamily: isName ? undefined : GEIST_MONO_FAMILY,
+                        textAlign: isName ? "left" : "right",
+                      }}
+                    />
+                    {unit ? (
+                      <Text
+                        fontFamily="$body"
+                        fontSize={12}
+                        fontWeight="500"
+                        color="$text3"
+                      >
+                        {unit}
+                      </Text>
+                    ) : null}
+                  </View>
+                </FieldRow>
+                {isName && amountLabel ? (
+                  <FieldRow label="Amount">
+                    <View
+                      height={40}
+                      minWidth={120}
+                      paddingHorizontal={14}
+                      borderRadius={12}
+                      backgroundColor="$surface2"
+                      borderWidth={1}
+                      borderColor={FIELD_BORDER}
+                      alignItems="flex-end"
+                      justifyContent="center"
+                    >
+                      <Text
+                        fontFamily="$body"
+                        fontSize={15}
+                        fontWeight="600"
+                        color="$text"
+                        testID={`${testID}-amount`}
+                      >
+                        {amountLabel}
+                      </Text>
+                    </View>
+                  </FieldRow>
+                ) : null}
+              </View>
             );
           })}
+          <View borderBottomWidth={1} borderColor={ROW_BORDER}>
+            <MealPickerPresenter
+              meals={meals}
+              value={selectedMealKey}
+              onChange={onSelectMeal}
+              testID={`${testID}-meal`}
+            />
+          </View>
         </View>
 
         {warning ? (
           <Text
             fontFamily="$body"
-            fontSize={13}
+            fontSize={12}
+            lineHeight={16}
+            fontWeight="500"
             color="$gold"
-            marginTop={12}
             testID={`${testID}-warning`}
           >
             {warning}
           </Text>
         ) : null}
+
+        <MacroRing macros={ring} testID={`${testID}-macros`} />
       </View>
     </BottomSheet>
   );

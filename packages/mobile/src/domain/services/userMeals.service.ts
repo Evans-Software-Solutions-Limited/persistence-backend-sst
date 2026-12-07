@@ -500,6 +500,85 @@ export function quickLogDraft(values: QuickLogValues): QuickLogDraft {
   };
 }
 
+/** The Quick log name field's limit (its TextInput `maxLength`). */
+export const QUICK_LOG_NAME_MAX = 80;
+
+/** What a nutrition-label photo fills into Quick log (PER-176, canvas N2d). */
+export type QuickLogFromLabel = {
+  values: QuickLogValues;
+  /** "1 pack (240 g)" for the Amount row, or null when there's no amount. */
+  amountLabel: string | null;
+  /** 0..1, the AI's overall confidence, kept on the logged entry. */
+  confidence: number;
+};
+
+/** Up to one decimal, no trailing ".0": 69 → "69", 2.25 → "2.3". */
+function oneDecimal(n: number): string {
+  return String(Math.round(n * 10) / 10);
+}
+
+const MEASURED_UNITS = new Set(["g", "ml"]);
+
+/** "240 g", "330 ml" or "1 pack (240 g)". */
+function labelAmount(quantity: number, unit: string, grams: number): string {
+  const u = unit.trim();
+  if (u === "" || MEASURED_UNITS.has(u.toLowerCase())) {
+    return `${Math.round(u === "" ? grams : quantity)} ${u === "" ? "g" : u.toLowerCase()}`;
+  }
+  return grams > 0
+    ? `${oneDecimal(quantity)} ${u} (${Math.round(grams)} g)`
+    : `${oneDecimal(quantity)} ${u}`;
+}
+
+/**
+ * Fill Quick log from the photo estimate of a nutrition label (canvas N2d,
+ * "Read from your photo · check the numbers"). The photo estimate already
+ * reads a visible label's stated values for the whole pack. One item gives
+ * its name and amount ("1 pack (240 g)"); several are added together under
+ * their joined names, with the total weight. Null when nothing was found.
+ */
+export function quickLogFromLabel(estimate: {
+  foods: readonly {
+    name: string;
+    quantity: number;
+    unit: string;
+    estimatedGrams: number;
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+  }[];
+  overallConfidence: number;
+}): QuickLogFromLabel | null {
+  const foods = estimate.foods;
+  if (foods.length === 0) return null;
+  const sum = (pick: (f: (typeof foods)[number]) => number) =>
+    foods.reduce((t, f) => t + Math.max(0, pick(f)), 0);
+  const grams = sum((f) => f.estimatedGrams);
+  const only = foods.length === 1 ? foods[0]! : null;
+  const name = foods
+    .map((f) => f.name.trim())
+    .filter((n) => n.length > 0)
+    .join(", ")
+    .slice(0, QUICK_LOG_NAME_MAX)
+    .trim();
+  return {
+    values: {
+      name,
+      kcal: String(Math.round(sum((f) => f.kcal))),
+      protein: oneDecimal(sum((f) => f.proteinG)),
+      carbs: oneDecimal(sum((f) => f.carbsG)),
+      fat: oneDecimal(sum((f) => f.fatG)),
+    },
+    amountLabel: only
+      ? labelAmount(only.quantity, only.unit, only.estimatedGrams)
+      : grams > 0
+        ? `${Math.round(grams)} g`
+        : null,
+    confidence: Math.min(1, Math.max(0, estimate.overallConfidence)),
+  };
+}
+
 // -- Log rows and empty meals (PER-172, canvas N1 / N5) ---------------------
 
 /** The food fields the portion line needs (from the offline food cache). */

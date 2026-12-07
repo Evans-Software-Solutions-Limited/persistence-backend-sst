@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import type {
   CoachForm,
+  CoachResource,
   FormSchedule,
   MealPlan,
   RuleOverride,
@@ -34,6 +35,8 @@ import {
   IconPlus,
   IconX,
 } from "../ui/icons";
+import { resourceMeta } from "../lib/resources";
+import { ResourceIcon } from "../resources/ClientResourcesTab";
 
 /**
  * The right-hand pane of the set-up step (C11b and the clickable prototype),
@@ -975,6 +978,155 @@ export function WelcomeEditor({
           + First name
         </button>
       </div>
+    </>
+  );
+}
+
+// ─── Resources (PER-209) ─────────────────────────────────────────────────────
+
+/** The API's cap on set-up resources (`resourceSetupSection.ts`). */
+export const RESOURCE_SETUP_MAX = 20;
+
+export const LIBRARY_LOADING = "Loading your Library…";
+export const LIBRARY_FAILED = "Your Library didn't load.";
+export const RESOURCE_STALE = "No longer in your Library, so it won't be sent";
+
+/**
+ * `resources` is undefined until the library loads; `libraryFailed` says it
+ * couldn't. Saved rows then say so instead of "no longer in your Library".
+ * A resource archived or deleted since it was picked stays listed so the
+ * coach can see and remove it; the container leaves it out of the save.
+ */
+export function ResourcesEditor({
+  items,
+  onChange,
+  disabled,
+  clientFirst,
+  resources,
+  libraryFailed,
+  onRetry,
+}: EditorBase & {
+  resources: CoachResource[] | undefined;
+  libraryFailed: boolean;
+  onRetry: () => void;
+}) {
+  const byId = new Map((resources ?? []).map((r) => [r.id, r]));
+  const live = (resources ?? []).filter((r) => !r.archivedAt);
+  const isLive = (id: string | null) =>
+    !!id && !!byId.get(id) && !byId.get(id)!.archivedAt;
+  const chosen = new Set(items.map((i) => i.refId));
+  const available = live.filter((r) => !chosen.has(r.id));
+  const sendable = resources
+    ? items.filter((i) => isLive(i.refId)).length
+    : items.length;
+  const full = sendable >= RESOURCE_SETUP_MAX;
+  const status = libraryFailed ? LIBRARY_FAILED : LIBRARY_LOADING;
+  return (
+    <>
+      <Heading
+        title="Resources"
+        sub={`Guides, videos and links from your Library, in ${clientFirst}'s Resources when they accept.`}
+      />
+      {items.length === 0 && (
+        <p className="sub" style={{ margin: "4px 0 8px" }}>
+          No resources added. Pick some from your Library, or skip this.
+        </p>
+      )}
+      {items.map((item, index) => {
+        const resource = byId.get(item.refId ?? "");
+        const title = resource?.title ?? "Resource";
+        const stale = resources !== undefined && !isLive(item.refId);
+        return (
+          <div
+            className="row"
+            key={item.refId ?? index}
+            data-stale={stale ? "true" : undefined}
+          >
+            {resource && <ResourceIcon resource={resource} />}
+            <span className="tx">
+              <span className="n">{title}</span>
+              <span className={stale ? "s err" : "s"}>
+                {resources === undefined
+                  ? status
+                  : stale
+                    ? RESOURCE_STALE
+                    : resourceMeta(resource!)}
+              </span>
+            </span>
+            <button
+              type="button"
+              className="ibtn danger"
+              aria-label={`Remove ${title}`}
+              disabled={disabled}
+              onClick={() =>
+                onChange(renumber(items.filter((_, i) => i !== index)))
+              }
+            >
+              <IconX size={16} />
+            </button>
+          </div>
+        );
+      })}
+      {resources === undefined ? (
+        <p className="hint">
+          {status}
+          {libraryFailed && (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="lk"
+                style={{ minHeight: 0, display: "inline" }}
+                onClick={onRetry}
+              >
+                Try again
+              </button>
+            </>
+          )}
+        </p>
+      ) : full ? (
+        <p className="hint">
+          You can add up to {RESOURCE_SETUP_MAX} resources here. Share more from{" "}
+          {clientFirst}'s Resources tab after they accept.
+        </p>
+      ) : (
+        <Picker
+          label="Add a resource from your Library"
+          empty={
+            live.length === 0
+              ? "No resources in your Library yet."
+              : "You've added every resource in your Library."
+          }
+          count={available.length}
+          disabled={disabled}
+        >
+          {available.map((r) => (
+            <div className="row" role="listitem" key={r.id}>
+              <ResourceIcon resource={r} />
+              <span className="tx">
+                <span className="n">{r.title}</span>
+                <span className="s">{resourceMeta(r)}</span>
+              </span>
+              <button
+                type="button"
+                className="act"
+                aria-label={`Add ${r.title}`}
+                disabled={disabled}
+                onClick={() =>
+                  onChange(
+                    renumber([
+                      ...items,
+                      { refId: r.id, config: {}, sortOrder: items.length },
+                    ]),
+                  )
+                }
+              >
+                Add
+              </button>
+            </div>
+          ))}
+        </Picker>
+      )}
     </>
   );
 }

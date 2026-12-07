@@ -270,17 +270,18 @@ describe("Add client · 2 Set up (C11b)", () => {
     const rows = within(nav)
       .getAllByRole("button")
       .map((b) => b.textContent);
-    expect(rows.slice(0, 6)).toEqual([
+    expect(rows.slice(0, 7)).toEqual([
       "Starter formsNot added",
       "Repeating check-insNot added",
       // PER-152: the Programme section is on the web now.
       "ProgrammeNot added",
       "Calorie and macro targetsNot added",
       "Meal planNot added",
+      // PER-209: and Resources (C11b "6 of 7").
+      "ResourcesNot added",
       "Welcome message“Hi Lena”",
     ]);
-    expect(within(nav).queryByText("Resources")).toBeNull();
-    expect(within(nav).getByText("1 of 6")).toBeTruthy();
+    expect(within(nav).getByText("1 of 7")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Set up Lena" })).toBeTruthy();
   });
 
