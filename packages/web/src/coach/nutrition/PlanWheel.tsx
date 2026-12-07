@@ -12,9 +12,15 @@ import {
 export function PlanWheel({
   view,
   size = 132,
+  stacked = false,
 }: {
   view: PlanVsTarget;
   size?: number;
+  /**
+   * PER-205 (C3.2a): each macro as a small coloured label over "186/180g",
+   * as the client Nutrition tab sets it. Otherwise one line per macro.
+   */
+  stacked?: boolean;
 }) {
   const tone =
     view.centreTone === "ok"
@@ -85,19 +91,29 @@ export function PlanWheel({
       <div style={{ flex: 1, minWidth: 180, display: "grid", gap: 10 }}>
         {view.macros.map((m) => (
           <div key={m.key}>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                fontSize: 13,
-              }}
-            >
-              <span style={{ color: MACRO_COLOURS[m.key] }}>{m.label}</span>
-              <span className="mono">
-                {m.planned}
-                {m.target !== null ? ` / ${m.target}g` : "g"}
-              </span>
-            </div>
+            {stacked ? (
+              <div className="wheel-macro">
+                <span style={{ color: MACRO_COLOURS[m.key] }}>{m.label}</span>
+                <span className="mono">
+                  <b>{m.planned}</b>
+                  <small>{m.target !== null ? `/${m.target}g` : "g"}</small>
+                </span>
+              </div>
+            ) : (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  fontSize: 13,
+                }}
+              >
+                <span style={{ color: MACRO_COLOURS[m.key] }}>{m.label}</span>
+                <span className="mono">
+                  {m.planned}
+                  {m.target !== null ? ` / ${m.target}g` : "g"}
+                </span>
+              </div>
+            )}
             {m.target !== null && (
               <div
                 aria-hidden="true"

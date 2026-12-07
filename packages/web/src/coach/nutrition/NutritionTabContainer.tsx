@@ -16,6 +16,7 @@ import { NOT_SHARED, onlyTheyCanChange } from "../lib/sharing";
 import { Dialog, Toast } from "../ui/parts";
 import { NutritionTab } from "./NutritionTab";
 import { SendPlanContainer } from "./SendPlanContainer";
+import { TargetsContainer } from "./TargetsDialog";
 import { ShareRecipeContainer } from "./ShareRecipeContainer";
 
 /**
@@ -59,6 +60,10 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
   const [sharing, setSharing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // PER-205: Edit targets for a plan (its assignment id), or "own".
+  const [targetsFor, setTargetsFor] = useState<string | null>(null);
+  // PER-205: "Sent 2 days ago" is counted from when the tab opened.
+  const [now] = useState(() => new Date());
 
   const assignments = plans.data?.assignments ?? null;
   const find = (id: string | null) =>
@@ -69,7 +74,8 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
   const noteFor = find(noteId);
   // PER-225: Food not shared leaves calories out of the report; say why
   // instead of dropping the block (iPhone's `foodNotShared`).
-  const foodNotShared = adherence.data?.sharing?.food === false;
+  const foodNotShared =
+    adherence.data?.sharing?.food === false || plans.data?.foodShared === false;
   const calories = foodNotShared
     ? `${NOT_SHARED}. ${onlyTheyCanChange(first)}`
     : adherence.data?.calories
@@ -88,6 +94,7 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
     closeSend();
     setNoteId(null);
     setSharing(false);
+    setTargetsFor(null);
     setToast(message);
     window.setTimeout(() => setToast(null), 2500);
   }
@@ -109,6 +116,10 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
         target={plans.data?.target ?? null}
         calories={calories}
         calorieDays={foodNotShared ? null : (adherence.data?.calories ?? null)}
+        week={foodNotShared ? null : (plans.data?.week ?? null)}
+        now={now}
+        onEditTargets={setTargetsFor}
+        onEditOwnTarget={() => setTargetsFor("own")}
         loggedThisWeek={assignments ? loggedThisWeek(assignments) : 0}
         selectedId={selectedId}
         menuFor={find(menuId)}
@@ -201,6 +212,29 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
           client={client}
           onDone={done}
           onClose={() => setSharing(false)}
+        />
+      )}
+      {targetsFor === "own" && (
+        <TargetsContainer
+          mode="own"
+          clientId={client.id}
+          clientFirst={first}
+          initial={plans.data?.target ?? null}
+          waterCups={plans.data?.target?.waterCups}
+          onDone={done}
+          onClose={() => setTargetsFor(null)}
+        />
+      )}
+      {targetsFor && find(targetsFor) && (
+        <TargetsContainer
+          mode="plan"
+          clientId={client.id}
+          clientFirst={first}
+          planName={find(targetsFor)!.plan.name}
+          assignmentId={targetsFor}
+          initial={find(targetsFor)!.targets ?? null}
+          onDone={done}
+          onClose={() => setTargetsFor(null)}
         />
       )}
       {toast && <Toast text={toast} />}
