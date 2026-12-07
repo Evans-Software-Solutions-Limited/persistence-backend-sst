@@ -343,9 +343,15 @@ export async function createSessions(
   clientRequestId: string | null,
   /** PER-195: ISO weekdays of a repeat on several days ("Mon and Thu"). */
   repeatWeekdays: readonly number[] = [],
+  /**
+   * PER-195: the IANA zone the coach picked the days and time in (their
+   * phone's). The series is laid out there, so "Mon and Thu 07:00" means
+   * the coach's Monday and Thursday. Null falls back to the profile zone.
+   */
+  repeatTimeZone: string | null = null,
 ): Promise<CreateResult> {
   return getDb().transaction(async (tx) => {
-    const tz = await trainerTimeZone(tx, trainerId);
+    const tz = repeatTimeZone ?? (await trainerTimeZone(tx, trainerId));
     const starts =
       repeatCount > 1
         ? weeklyDayStarts(fields.startsAt, repeatCount, repeatWeekdays, tz)

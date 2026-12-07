@@ -30,6 +30,7 @@ import {
 } from "./sessionRepository";
 import { announceSessionChanges } from "./sessionNotifications";
 import { MAX_OCCURRENCES } from "./sessionTimes";
+import { safeTimeZone } from "../scheduler/zonedTime";
 import { TICK_MINUTES } from "../scheduler/coachScheduler";
 
 /**
@@ -274,6 +275,10 @@ export const coachSessionsHandler = trainerOnly()
       if (kind === "own_training" && clientIds.length > 0) {
         return invalid(ctx.set, OWN_TRAINING);
       }
+      const repeatZone = body.repeat?.timeZone ?? null;
+      if (repeatZone !== null && safeTimeZone(repeatZone) !== repeatZone) {
+        return invalid(ctx.set, "repeat.timeZone must be an IANA time zone");
+      }
       const checked = await checkFields(trainerId, ctx.set, {
         ...body,
         clientIds,
@@ -295,6 +300,7 @@ export const coachSessionsHandler = trainerOnly()
         body.repeat?.count ?? 1,
         key,
         body.repeat?.weekdays ?? [],
+        repeatZone,
       );
       if (result.created) {
         const first = result.sessions[0]!;
@@ -321,8 +327,9 @@ export const coachSessionsHandler = trainerOnly()
           t.Object({
             frequency: t.Literal("weekly"),
             count: t.Integer({ minimum: 1, maximum: MAX_OCCURRENCES }),
-            // PER-195: ISO weekdays (1 = Monday … 7 = Sunday) in the coach's
-            // zone for a repeat on several days; `count` is still the
+            // PER-195: ISO weekdays (1 = Monday … 7 = Sunday) in
+            // `timeZone` (else the coach's profile zone) for a repeat on
+            // several days; `count` is still the
             // number of sessions in all. The start's own day is always in.
             weekdays: t.Optional(
               t.Array(t.Integer({ minimum: 1, maximum: 7 }), {
@@ -331,6 +338,9 @@ export const coachSessionsHandler = trainerOnly()
                 uniqueItems: true,
               }),
             ),
+            // PER-195: the zone the weekdays and time were picked in (the
+            // coach's phone). Without it the profile zone is used.
+            timeZone: t.Optional(t.String({ minLength: 1, maxLength: 64 })),
           }),
         ),
       }),

@@ -107,9 +107,15 @@ export type NewCoachSession = {
   /**
    * `count` sessions in all. PER-195: `weekdays` (ISO, 1 = Monday … 7 =
    * Sunday) repeats on several days ("Weekly · Mon and Thu"); the start's
-   * own day is always one of them.
+   * own day is always one of them. `timeZone` is the phone's IANA zone,
+   * so the server lays the series out on the days the coach picked.
    */
-  repeat?: { frequency: "weekly"; count: number; weekdays?: number[] };
+  repeat?: {
+    frequency: "weekly";
+    count: number;
+    weekdays?: number[];
+    timeZone?: string;
+  };
 };
 
 /** `PATCH /trainers/me/sessions/:id` body. */

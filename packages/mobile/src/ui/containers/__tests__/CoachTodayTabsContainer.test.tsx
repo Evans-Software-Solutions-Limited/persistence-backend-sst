@@ -8,8 +8,12 @@ import { CoachTodayTabsContainer } from "@/ui/containers/CoachTodayTabsContainer
  */
 
 let mockParams: { view?: string } = {};
+const mockSetParams = jest.fn((next: { view?: string }) => {
+  mockParams = { ...mockParams, ...next };
+});
 jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
+  router: { setParams: (next: { view?: string }) => mockSetParams(next) },
 }));
 
 jest.mock("@/ui/containers/CoachTodayContainer", () => ({
@@ -35,6 +39,7 @@ jest.mock("@/ui/containers/CoachCalendarContainer", () => ({
 
 beforeEach(() => {
   mockParams = {};
+  mockSetParams.mockClear();
 });
 
 describe("CoachTodayTabsContainer", () => {
@@ -58,6 +63,28 @@ describe("CoachTodayTabsContainer", () => {
     mockParams = { view: "calendar" };
     act(() => v.rerender(<CoachTodayTabsContainer now={now} />));
     expect(v.getByTestId("calendar-body")).toBeTruthy();
+  });
+
+  it("opens Calendar from a second link after the coach taps Queue", () => {
+    mockParams = { view: "calendar" };
+    const v = render(<CoachTodayTabsContainer />);
+    expect(v.getByTestId("calendar-body")).toBeTruthy();
+    // The coach taps Queue: the link's view is cleared.
+    fireEvent.press(v.getByTestId("calendar-body"));
+    expect(mockSetParams).toHaveBeenLastCalledWith({ view: "" });
+    v.rerender(<CoachTodayTabsContainer />);
+    expect(v.getByTestId("queue-body")).toBeTruthy();
+    // Another /coach-calendar link asks for Calendar again.
+    mockParams = { view: "calendar" };
+    act(() => v.rerender(<CoachTodayTabsContainer />));
+    expect(v.getByTestId("calendar-body")).toBeTruthy();
+  });
+
+  it("leaves the route alone when no link asked for a tab", () => {
+    const v = render(<CoachTodayTabsContainer />);
+    fireEvent.press(v.getByTestId("queue-body"));
+    expect(v.getByTestId("calendar-body")).toBeTruthy();
+    expect(mockSetParams).not.toHaveBeenCalled();
   });
 
   it("ignores a view it doesn't know", () => {

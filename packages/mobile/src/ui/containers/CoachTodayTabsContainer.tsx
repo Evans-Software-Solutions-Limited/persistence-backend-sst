@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import type { TodayView } from "@/ui/presenters/coachNotifications/TodayTabs";
 import { CoachCalendarContainer } from "./CoachCalendarContainer";
 import { CoachTodayContainer } from "./CoachTodayContainer";
@@ -24,10 +24,16 @@ export function CoachTodayTabsContainer({
   useEffect(() => {
     if (asked) setView(asked);
   }, [asked]);
+  // A tab the coach taps clears the link's `view`, so the next link sets
+  // it afresh and switches the tab even if it asks for the same one.
+  const show = (next: TodayView) => {
+    setView(next);
+    if (params.view) router.setParams({ view: "" } as never);
+  };
 
   return view === "calendar" ? (
-    <CoachCalendarContainer onShowQueue={() => setView("queue")} now={now} />
+    <CoachCalendarContainer onShowQueue={() => show("queue")} now={now} />
   ) : (
-    <CoachTodayContainer onShowCalendar={() => setView("calendar")} now={now} />
+    <CoachTodayContainer onShowCalendar={() => show("calendar")} now={now} />
   );
 }

@@ -307,7 +307,23 @@ export function sessionValues(s: CoachSession): ScheduleValues {
   };
 }
 
-export function toNewSession(v: ScheduleValues): NewCoachSession {
+/** The phone's IANA zone ("Australia/Sydney"), or undefined if unknown. */
+export function deviceTimeZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * `timeZone` is where the date, time and weekdays were picked (the phone):
+ * the server lays a repeat out there, not in the profile's zone (PER-195).
+ */
+export function toNewSession(
+  v: ScheduleValues,
+  timeZone: string | undefined = deviceTimeZone(),
+): NewCoachSession {
   const start = startsAtOf(v)!;
   const p = prepare(v);
   const weekdays = repeatWeekdays(v);
@@ -331,6 +347,7 @@ export function toNewSession(v: ScheduleValues): NewCoachSession {
             count: repeatCount(v),
             // One day is the plain weekly repeat the server always took.
             ...(weekdays.length > 1 ? { weekdays } : {}),
+            ...(timeZone ? { timeZone } : {}),
           },
         }
       : {}),

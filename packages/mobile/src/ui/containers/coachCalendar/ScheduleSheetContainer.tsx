@@ -166,6 +166,9 @@ export function ScheduleSheetContainer({
         ? values.clientIds[0]!
         : null);
   const programme = useClientProgrammeWorkouts(oneClient);
+  // The workout the coach chose by hand: kept, and still listed, when the
+  // clients change and it is no longer one of the programme's.
+  const pickedWorkout = useRef<SessionWorkoutOption | null>(null);
   const workouts = useMemo<SessionWorkoutOption[]>(() => {
     const fromPlan = programme.options;
     const planIds = new Set(fromPlan.map((w) => w.id));
@@ -173,19 +176,24 @@ export function ScheduleSheetContainer({
       .filter((w) => !planIds.has(w.id))
       .map((w) => ({ id: w.id, name: w.name }));
     const all = [...fromPlan, ...mine];
-    const linked = editing?.workout;
-    return linked && !all.some((w) => w.id === linked.id)
-      ? [linked, ...all]
-      : all;
+    const kept = editing?.workout ?? pickedWorkout.current;
+    return kept && !all.some((w) => w.id === kept.id) ? [kept, ...all] : all;
   }, [programme.options, workoutsState.mine.workouts, editing]);
 
   // A new session with one client starts on their Next, as C4c draws it,
-  // until the coach picks a workout themselves.
-  const pickedWorkout = useRef(false);
+  // until the coach picks a workout themselves. The default follows the
+  // client: another client gets their own Next, and several clients (or
+  // none) get no workout, so one client's programme is never booked for
+  // another without the coach seeing it.
+  const autoWorkout = useRef<string | null>(null);
+  const handPicked = useRef(false);
   const next = programme.nextWorkoutId;
   useEffect(() => {
-    if (!isNew || !next || pickedWorkout.current) return;
-    if (form.getValues("workoutId") === "") form.setValue("workoutId", next);
+    if (!isNew || handPicked.current) return;
+    const current = form.getValues("workoutId");
+    if (current !== "" && current !== autoWorkout.current) return;
+    autoWorkout.current = next;
+    if (current !== (next ?? "")) form.setValue("workoutId", next ?? "");
   }, [form, isNew, next]);
 
   const names = useMemo(() => {
@@ -271,7 +279,11 @@ export function ScheduleSheetContainer({
       errors={errors}
       onChange={(changed) => {
         if (changed.workoutId !== values.workoutId) {
-          pickedWorkout.current = true;
+          // A hand pick (None included) is the coach's: no default
+          // replaces it.
+          handPicked.current = true;
+          pickedWorkout.current =
+            workouts.find((w) => w.id === changed.workoutId) ?? null;
         }
         applyValues(form, changed);
       }}

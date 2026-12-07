@@ -464,6 +464,60 @@ describe("design I test 3: weekly repeats", () => {
     });
   });
 
+  it("lays the days out in the phone's zone, not the profile's (PER-195)", async () => {
+    // A coach in Sydney whose profile still says Europe/London books
+    // Thu 29 Oct 2026, 07:00 AEDT (Wed 20:00 in London), Mon and Thu.
+    const sydney = await book(COACH_A, {
+      startsAt: "2026-10-28T20:00:00Z",
+      clientIds: [ATHLETE_C],
+      repeat: {
+        frequency: "weekly",
+        count: 4,
+        weekdays: [1, 4],
+        timeZone: "Australia/Sydney",
+      },
+    });
+    // Thu 29, Mon 2, Thu 5, Mon 9: 07:00 in Sydney every time.
+    expect(sydney.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-28T20:00:00.000Z",
+      "2026-11-01T20:00:00.000Z",
+      "2026-11-04T20:00:00.000Z",
+      "2026-11-08T20:00:00.000Z",
+    ]);
+
+    // Los Angeles across the end of US summer time (Sun 1 Nov 2026):
+    // Mon 26 Oct 07:00 PDT, still 07:00 on the Mondays and Thursdays after.
+    const la = await book(COACH_A, {
+      startsAt: "2026-10-26T14:00:00Z",
+      clientIds: [ATHLETE_C],
+      repeat: {
+        frequency: "weekly",
+        count: 4,
+        weekdays: [1, 4],
+        timeZone: "America/Los_Angeles",
+      },
+    });
+    expect(la.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-26T14:00:00.000Z",
+      "2026-10-29T14:00:00.000Z",
+      "2026-11-02T15:00:00.000Z",
+      "2026-11-05T15:00:00.000Z",
+    ]);
+  });
+
+  it("refuses a zone that isn't an IANA time zone", async () => {
+    for (const timeZone of ["Mars/Olympus", "not a zone"]) {
+      const res = await http("POST", "/trainers/me/sessions", COACH_A, {
+        kind: "in_person",
+        durationMin: 60,
+        startsAt: FUTURE,
+        repeat: { frequency: "weekly", count: 2, timeZone },
+      });
+      expect(res.status).toBe(422);
+    }
+    expect(await sessionRows()).toHaveLength(0);
+  });
+
   it("refuses a weekday outside 1–7 or named twice", async () => {
     for (const weekdays of [[0], [8], [1, 1], []]) {
       const res = await http("POST", "/trainers/me/sessions", COACH_A, {

@@ -2,6 +2,7 @@ import type { FieldErrors } from "react-hook-form";
 import { session } from "@/domain/services/__tests__/coachCalendarFixtures";
 import {
   blankValues,
+  deviceTimeZone,
   earliestDay,
   isEmptyPatch,
   latestDay,
@@ -210,12 +211,50 @@ describe("PER-195: picked times and weekday repeats", () => {
 
   it("sends the weekdays only for a repeat on more than one day", () => {
     expect(
-      toNewSession(base({ repeatWeeks: 4, repeatDays: [1] })).repeat,
+      toNewSession(base({ repeatWeeks: 4, repeatDays: [1] }), "").repeat,
     ).toEqual({ frequency: "weekly", count: 8, weekdays: [1, 4] });
     expect(
-      toNewSession(base({ repeatWeeks: 4, repeatDays: [4] })).repeat,
+      toNewSession(base({ repeatWeeks: 4, repeatDays: [4] }), "").repeat,
     ).toEqual({ frequency: "weekly", count: 4 });
     expect(toNewSession(base({ repeatDays: [1] })).repeat).toBeUndefined();
+  });
+
+  it("sends the zone the days were picked in with a repeat (PER-195)", () => {
+    // A coach in Sydney: the server lays Mon and Thu out in Sydney, not in
+    // the profile's zone.
+    expect(
+      toNewSession(
+        base({ repeatWeeks: 4, repeatDays: [1] }),
+        "Australia/Sydney",
+      ).repeat,
+    ).toEqual({
+      frequency: "weekly",
+      count: 8,
+      weekdays: [1, 4],
+      timeZone: "Australia/Sydney",
+    });
+    // By default it is the phone's own zone.
+    expect(toNewSession(base({ repeatWeeks: 2 })).repeat?.timeZone).toBe(
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    );
+    expect(deviceTimeZone()).toBe(
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    );
+  });
+
+  it("leaves the zone out when the phone can't say", () => {
+    const spy = jest.spyOn(Intl, "DateTimeFormat").mockImplementation(() => {
+      throw new Error("no Intl");
+    });
+    try {
+      expect(deviceTimeZone()).toBeUndefined();
+      expect(toNewSession(base({ repeatWeeks: 2 })).repeat).toEqual({
+        frequency: "weekly",
+        count: 2,
+      });
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("refuses a new series of more than 26 sessions", async () => {

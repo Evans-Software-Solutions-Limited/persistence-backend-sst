@@ -764,6 +764,8 @@ describe("CoachCalendarContainer (C4b)", () => {
       frequency: "weekly",
       count: 8,
       weekdays: [3, 5],
+      // The phone's zone, so the server reads Wed and Fri as the coach does.
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
     expect(v.getByText("8 sessions scheduled")).toBeTruthy();
   });
@@ -834,6 +836,119 @@ describe("CoachCalendarContainer (C4b)", () => {
       fireEvent.press(v.getByTestId("schedule-submit"));
     });
     expect(h.api.createCoachSessionCalls[0]!.input.workoutId).toBe("w-lo");
+  });
+
+  /** Sam on Lean bulk (Next: Upper B); Tom has no programme. */
+  function samOnLeanBulk() {
+    const h = setUp();
+    h.api.workouts = [
+      { id: "w-lib", name: "Mobility", createdBy: "test-user" },
+    ] as never;
+    h.api.clientActiveProgrammes["c-sam"] = {
+      assignmentId: "a1",
+      programId: "p1",
+      name: "Lean bulk",
+      week: 6,
+      totalWeeks: 12,
+      endDate: null,
+      startDate: "2026-09-21",
+      scheduleMode: "sequence",
+    };
+    h.api.programDetail = {
+      id: "p1",
+      name: "Lean bulk",
+      workouts: [
+        { id: "e1", workoutId: "w-lo", position: 0, name: "Lower A" },
+        { id: "e2", workoutId: "w-up", position: 1, name: "Upper B" },
+      ],
+      assignments: [
+        {
+          id: "a1",
+          clientId: "c-sam",
+          next: {
+            workoutId: "w-up",
+            workoutName: "Upper B",
+            number: 2,
+            of: 48,
+          },
+        },
+      ],
+    } as never;
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    return { h, v };
+  }
+
+  it("drops Sam's Next when another client joins (PER-195)", async () => {
+    const { h, v } = samOnLeanBulk();
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-schedule"));
+    fireEvent.press(v.getByTestId("schedule-who-c-sam"));
+    await settle();
+    expect(v.getByText("Upper B · from Lean bulk")).toBeTruthy();
+    // Tom alone (no programme): no workout.
+    fireEvent.press(v.getByTestId("schedule-who-c-sam"));
+    fireEvent.press(v.getByTestId("schedule-who-c-tom"));
+    await settle();
+    expect(v.getByTestId("schedule-workout").props.accessibilityLabel).toBe(
+      "Workout: None",
+    );
+    // Sam alone again: back on Sam's Next.
+    fireEvent.press(v.getByTestId("schedule-who-c-tom"));
+    fireEvent.press(v.getByTestId("schedule-who-c-sam"));
+    await settle();
+    expect(v.getByText("Upper B · from Lean bulk")).toBeTruthy();
+    // Tom joins: Sam's Next isn't Tom's, so neither is booked onto it.
+    fireEvent.press(v.getByTestId("schedule-who-c-tom"));
+    await settle();
+    expect(v.getByTestId("schedule-workout").props.accessibilityLabel).toBe(
+      "Workout: None",
+    );
+    await act(async () => {
+      fireEvent.press(v.getByTestId("schedule-submit"));
+    });
+    expect(h.api.createCoachSessionCalls[0]!.input).toMatchObject({
+      workoutId: null,
+      clientIds: ["c-sam", "c-tom"],
+    });
+  });
+
+  it("keeps, and still lists, a workout the coach picked by hand (PER-195)", async () => {
+    const { h, v } = samOnLeanBulk();
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-schedule"));
+    fireEvent.press(v.getByTestId("schedule-who-c-sam"));
+    await settle();
+    fireEvent.press(v.getByTestId("schedule-workout"));
+    fireEvent.press(v.getByTestId("schedule-workout-options-w-lo"));
+    fireEvent.press(v.getByTestId("schedule-who-c-tom"));
+    await settle();
+    expect(v.getByText("Lower A · from Lean bulk")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(v.getByTestId("schedule-submit"));
+    });
+    expect(h.api.createCoachSessionCalls[0]!.input).toMatchObject({
+      workoutId: "w-lo",
+      clientIds: ["c-sam", "c-tom"],
+    });
+  });
+
+  it("keeps None when the coach chose it, whoever is booked (PER-195)", async () => {
+    const { h, v } = samOnLeanBulk();
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-schedule"));
+    fireEvent.press(v.getByTestId("schedule-who-c-sam"));
+    await settle();
+    fireEvent.press(v.getByTestId("schedule-workout"));
+    fireEvent.press(v.getByTestId("schedule-workout-options-none"));
+    fireEvent.press(v.getByTestId("schedule-who-c-sam"));
+    fireEvent.press(v.getByTestId("schedule-who-c-sam"));
+    await settle();
+    await act(async () => {
+      fireEvent.press(v.getByTestId("schedule-submit"));
+    });
+    expect(h.api.createCoachSessionCalls[0]!.input.workoutId).toBeNull();
   });
 });
 
