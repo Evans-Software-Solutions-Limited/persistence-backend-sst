@@ -108,6 +108,23 @@ export function liveResourceItems(
     .map((i, n) => ({ ...i, sortOrder: n }));
 }
 
+/**
+ * The set-up resources that will reach the client: once the library has
+ * loaded, an item no longer in it (archived or deleted) is left out, as the
+ * save and `materialise` leave it out. Before then, all of them.
+ */
+function sendableResources(items: SetupItem[], lib: Library): SetupItem[] {
+  const library = lib.resources;
+  return library
+    ? items.filter(
+        (i) =>
+          i.refId !== null &&
+          !!library.get(i.refId) &&
+          !library.get(i.refId)?.archivedAt,
+      )
+    : items;
+}
+
 export function programmeTitle(lib: Library, id: string | null): string {
   return (id && lib.programmes?.get(id)?.name) || "Programme";
 }
@@ -201,8 +218,10 @@ export function checklistSummary(
       return items.length === 1
         ? programmeTitle(lib, items[0].refId)
         : plural(items.length, "programme", "programmes");
-    case "resource":
-      return plural(items.length, "resource", "resources");
+    case "resource": {
+      const live = sendableResources(items, lib).length;
+      return live > 0 ? plural(live, "resource", "resources") : "Not added";
+    }
     case "welcome_message":
       return `“${truncate(String((items[0].config.text as string | undefined) ?? ""), 25)}”`;
   }
@@ -242,7 +261,9 @@ export function overviewSummary(
     case "resource":
       // Library not loaded yet (or failed): count them rather than guess.
       return lib.resources
-        ? items.map((i) => resourceTitle(lib, i.refId)).join(" · ")
+        ? sendableResources(items, lib)
+            .map((i) => resourceTitle(lib, i.refId))
+            .join(" · ") || "Not added"
         : plural(items.length, "resource", "resources");
     case "welcome_message":
       return `“${truncate(String((items[0].config.text as string | undefined) ?? ""), 48)}”`;
@@ -372,7 +393,7 @@ export function readyLines(
     lines.push(`${title}, ${when}`);
   }
   // C11c ends the list with "2 resources".
-  const resources = itemsOf(detail, "resource").length;
+  const resources = sendableResources(itemsOf(detail, "resource"), lib).length;
   if (resources > 0) {
     lines.push(plural(resources, "resource", "resources"));
   }

@@ -716,3 +716,44 @@ describe("picker copy once everything is added (lead 3)", () => {
     expect(screen.queryByText("No resources in your Library yet.")).toBeNull();
   });
 });
+
+describe("the Overview and invite step leave out stale resources (#656 round 3)", () => {
+  const withArchived = buildLibrary([], [], [], [], [...LIBRARY, ARCHIVED]);
+  const stale = [pick("res-1"), pick("res-old", 1), pick("gone", 2)];
+
+  it("names and counts only the resources the client will get", () => {
+    expect(overviewSummary("resource", stale, withArchived)).toBe(
+      "Shopping list · lean bulk",
+    );
+    expect(checklistSummary("resource", stale, withArchived, "Lena")).toBe(
+      "1 resource",
+    );
+    expect(
+      readyLines(detail({ setup: { resource: stale } }), withArchived),
+    ).toEqual(["1 resource"]);
+  });
+
+  it("reads Not added, with no ready line, when every pick is stale", () => {
+    const allStale = [pick("res-old"), pick("gone", 1)];
+    expect(overviewSummary("resource", allStale, withArchived)).toBe(
+      "Not added",
+    );
+    expect(checklistSummary("resource", allStale, withArchived, "Lena")).toBe(
+      "Not added",
+    );
+    expect(
+      readyLines(detail({ setup: { resource: allStale } }), withArchived),
+    ).toEqual([]);
+  });
+
+  it("counts every pick while the library hasn't loaded", () => {
+    const notLoaded = buildLibrary([], [], [], []);
+    expect(overviewSummary("resource", stale, notLoaded)).toBe("3 resources");
+    expect(checklistSummary("resource", stale, notLoaded, "Lena")).toBe(
+      "3 resources",
+    );
+    expect(
+      readyLines(detail({ setup: { resource: stale } }), notLoaded),
+    ).toEqual(["3 resources"]);
+  });
+});
