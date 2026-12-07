@@ -93,7 +93,17 @@ export type TrainerClient = {
    * absent on older servers and caches (then the row shows no line).
    */
   checkIn?: RosterCheckIn | null;
+  /**
+   * PER-202 (sent by the server since then) / PER-189 (C3b "In person"
+   * pill): "in_person" when this coach booked the client into an in-person
+   * session within 28 days either side of now, else "online". null for a
+   * pending client; absent on older servers and caches (then no pill).
+   */
+  delivery?: RosterDelivery | null;
 };
+
+/** PER-189: how a client is coached, from the coach's calendar. */
+export type RosterDelivery = "in_person" | "online";
 
 /** PER-188: one check-in status per roster client (server-computed). */
 export type RosterCheckIn = {

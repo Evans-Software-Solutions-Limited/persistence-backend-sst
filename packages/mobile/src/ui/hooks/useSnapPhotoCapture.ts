@@ -127,7 +127,12 @@ export async function captureSnapPhoto(
   if (!manipulated.base64) return { status: "cancelled" };
   return {
     status: "photo",
-    photo: { base64: manipulated.base64, mediaType: "image/jpeg" },
+    photo: {
+      base64: manipulated.base64,
+      mediaType: "image/jpeg",
+      width: manipulated.width,
+      height: manipulated.height,
+    },
   };
 }
 
