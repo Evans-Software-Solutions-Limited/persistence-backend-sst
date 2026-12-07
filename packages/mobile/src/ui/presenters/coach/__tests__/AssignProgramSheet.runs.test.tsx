@@ -203,4 +203,59 @@ describe("AssignProgramSheet runs (PER-196 review)", () => {
     expect(firstOpener).toHaveBeenCalledTimes(1);
     expect(secondOpener).not.toHaveBeenCalled();
   });
+  it("client-anchored: a run for one programme doesn't land on a programme picked while it ran", async () => {
+    const { adapters, api } = makeAdapters();
+    const programme = (id: string, name: string) => ({
+      id,
+      name,
+      description: null,
+      durationWeeks: 8,
+      daysPerWeek: 4,
+      workoutCount: 4,
+      activeClientCount: 0,
+      createdAt: null,
+      updatedAt: null,
+    });
+    api.programs = [
+      programme("prog-a", "Strength A"),
+      programme("prog-b", "Strength B"),
+    ];
+    let release: () => void = () => {};
+    const real = api.assignProgram.bind(api);
+    jest.spyOn(api, "assignProgram").mockImplementation(
+      (programId, input) =>
+        new Promise<Result<ProgramAssignmentRow, ProgramApiError>>(
+          (resolve) => {
+            release = () => void real(programId, input).then(resolve);
+          },
+        ),
+    );
+    const onAssigned = jest.fn();
+    render(<Sheet adapters={adapters} />);
+    act(() => {
+      useAssignProgramSheet.getState().openForClient("c-tom", onAssigned);
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId("assign-program-prog-a")).toBeTruthy(),
+    );
+    press("assign-program-prog-a");
+    await act(async () => press("assign-submit"));
+
+    // While A's send is out, the coach picks B instead.
+    press("assign-program-prog-b");
+
+    // A's run returns assigned: the opener refreshes, but the sheet isn't
+    // closed and nothing is written under B, which was never sent.
+    await act(async () => {
+      release();
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(api.assignProgramCalls.map((c) => c.programId)).toEqual(["prog-a"]);
+    expect(onAssigned).toHaveBeenCalledTimes(1);
+    expect(useAssignProgramSheet.getState().open).toBe(true);
+    expect(screen.queryByTestId("assign-summary")).toBeNull();
+    expect(
+      screen.getByTestId("assign-program-prog-b").props.accessibilityState,
+    ).toMatchObject({ selected: true });
+  });
 });

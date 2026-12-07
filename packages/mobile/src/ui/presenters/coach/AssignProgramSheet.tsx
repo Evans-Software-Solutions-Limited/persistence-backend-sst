@@ -454,6 +454,9 @@ export function AssignProgramSheet() {
 
   const pickProgramme = useCallback(
     (programId: string) => {
+      // A different programme is a new session: a run still going for the
+      // old one must not write its result under this one.
+      if (form.getValues("programId") !== programId) session.current += 1;
       setValue("programId", programId, { shouldValidate: true });
       // A new programme for the fixed client starts a fresh attempt.
       if (anchoredClientId) {
@@ -461,7 +464,7 @@ export function AssignProgramSheet() {
         setOutcomes({});
       }
     },
-    [setValue, anchoredClientId],
+    [form, setValue, anchoredClientId],
   );
 
   const submit = useCallback(
