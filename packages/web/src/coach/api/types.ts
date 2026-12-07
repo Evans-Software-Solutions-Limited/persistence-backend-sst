@@ -609,6 +609,10 @@ export interface CoachSavedMeal {
   totalProteinG: number;
   totalCarbsG: number;
   totalFatG: number;
+  /**
+   * PER-197: how many foods the saved meal holds. Absent from an older API.
+   */
+  itemCount?: number;
 }
 
 /** `GET /trainers/me/clients/:clientId/adherence` → `calories` (PER-114). */
@@ -765,4 +769,14 @@ export interface ResourceShares {
    * API older than PER-211.
    */
   openedClientIds?: string[];
+}
+
+/**
+ * PER-210 (C5a, C1 "With N clients"): `GET /trainers/me/meal-plans` in full.
+ * `clientCounts` maps a plan id to how many active clients have it now (plans
+ * nobody has are left out); absent from an API older than PER-197.
+ */
+export interface LibraryPlanList {
+  plans: LibraryPlan[];
+  clientCounts?: Record<string, number>;
 }

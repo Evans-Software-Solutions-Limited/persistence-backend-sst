@@ -269,11 +269,16 @@ describe("PER-169 · list rows are left-aligned", () => {
       path: "/coach/library/meal-plans",
       api: fakeApi(),
     });
-    expectLeft(
-      await screen.findByRole("button", {
-        name: "Edit Lean bulk · Training day",
-      }),
-    );
+    // PER-210 (C5a): the plans are a C12a table; names start on the left.
+    const name = await screen.findByRole("button", {
+      name: "Lean bulk · Training day",
+    });
+    expect(name.className).toBe("lib-name");
+    expect(name.getAttribute("style")).toBeNull();
+    expect(name.closest("td")).toBeTruthy();
+    expect(
+      readFileSync(join(__dirname, "..", "library", "library.css"), "utf8"),
+    ).toMatch(/\.lib-name \{[^}]*text-align: left;/);
   });
 
   it("Nutrition plan rows", async () => {

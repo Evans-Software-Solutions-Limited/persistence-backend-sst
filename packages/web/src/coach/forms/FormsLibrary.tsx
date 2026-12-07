@@ -49,7 +49,12 @@ export function LibraryTabs({
 }: {
   current?: "forms" | "resources" | "meal-plans" | "workouts" | "programmes";
   /** C12a/C12e "Workouts 18", "Programmes 6", once each list has loaded. */
-  counts?: { workouts?: number | null; programmes?: number | null };
+  counts?: {
+    workouts?: number | null;
+    programmes?: number | null;
+    /** PER-210 (C5a "Meal plans 9"): the coach's plans. */
+    mealPlans?: number | null;
+  };
 }) {
   return (
     <div className="tabs" role="tablist" aria-label="Library">
@@ -75,6 +80,7 @@ export function LibraryTabs({
         to="/coach/library/meal-plans"
       >
         Meal plans
+        <TabCount n={counts?.mealPlans} />
       </Link>
       <Link
         role="tab"
