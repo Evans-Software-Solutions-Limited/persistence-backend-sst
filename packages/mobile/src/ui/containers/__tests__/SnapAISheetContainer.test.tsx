@@ -57,6 +57,12 @@ const PHOTO_START: SnapStart = { kind: "photo", photo: PHOTO };
 
 const USER = "user-1";
 
+/** The name of the meal the sheet will log into (PER-174). */
+function pickedMealLabel() {
+  const p = mockProbe.last;
+  return p?.meals.find((m) => m.key === p.mealKey)?.label;
+}
+
 function makeAdapters(online = true) {
   const api = new InMemoryApiAdapter();
   const storage = new InMemoryStorageAdapter();
@@ -201,7 +207,7 @@ describe("SnapAISheetContainer", () => {
     );
     expect(mockProbe.last?.visible).toBe(true);
     expect(mockProbe.last?.stage).toBe("recognizing");
-    expect(mockProbe.last?.slot).toBe("lunch");
+    expect(pickedMealLabel()).toBe("Lunch");
 
     await act(async () => {
       finish();
@@ -279,7 +285,12 @@ describe("SnapAISheetContainer", () => {
     api.nextAiEstimateError = { status: 503, message: "ai_unavailable" };
     act(() => useFuelSheets.getState().openSnap(PHOTO_START, "breakfast"));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
-    act(() => mockProbe.last!.onSlotChange("snack"));
+    act(() =>
+      mockProbe.last!.onMealChange(
+        mockProbe.last!.meals.find((m) => m.label === "Snack")?.key ??
+          "slot:snack",
+      ),
+    );
     api.nextAiEstimateError = null;
     await act(async () => {
       mockProbe.last!.onRetry();
@@ -482,7 +493,7 @@ describe("SnapAISheetContainer", () => {
     act(() => useFuelSheets.getState().openSnap(PHOTO_START, "lunch"));
     await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
     expect(mockProbe.last?.errorMessage).toBeNull();
-    expect(mockProbe.last?.slot).toBe("lunch");
+    expect(pickedMealLabel()).toBe("Lunch");
   });
 
   it("editing grams recomputes the confirm total; 0 g drops the item", async () => {
@@ -761,5 +772,67 @@ describe("SnapAISheetContainer", () => {
     mount();
     act(() => useFuelSheets.setState({ sheet: "snap", snapStart: null }));
     expect(mockProbe.last?.stage).toBe("permission");
+  });
+});
+
+// PER-174 (canvas N2b): the photo on the sheet, and Your meals.
+describe("SnapAISheetContainer — photo and Your meals (PER-174)", () => {
+  const MEAL = (id: string, name: string, slot: "breakfast" | "snack") => ({
+    id,
+    name,
+    logSlot: slot,
+    sortOrder: id === "m1" ? 0 : 3,
+    defaultKey: id === "m1" ? slot : null,
+    clientRequestId: null,
+    archivedAt: null,
+    updatedAt: "2026-12-01T00:00:00Z",
+  });
+
+  it("shows the photo being read, at its size, and clears it on close", async () => {
+    mount();
+    act(() =>
+      useFuelSheets.getState().openSnap({
+        kind: "photo",
+        photo: { ...PHOTO, width: 1080, height: 810 },
+      }),
+    );
+    expect(mockProbe.last?.photo).toEqual({
+      uri: "data:image/jpeg;base64,BASE64DATA",
+      width: 1080,
+      height: 810,
+    });
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+    act(() => useFuelSheets.getState().close());
+    act(() => useFuelSheets.getState().openSnap({ kind: "cameraDenied" }));
+    expect(mockProbe.last?.photo).toBeNull();
+  });
+
+  it("opens on the meal it was aimed at and logs into the meal picked", async () => {
+    const { storage, api } = mount();
+    api.userMeals = [
+      MEAL("m1", "Breakfast", "breakfast"),
+      MEAL("m4", "Meal 4", "snack"),
+    ];
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START, "breakfast"));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+    await waitFor(() =>
+      expect(mockProbe.last?.meals.map((m) => m.label)).toEqual([
+        "Breakfast",
+        "Meal 4",
+      ]),
+    );
+    expect(mockProbe.last?.mealKey).toBe("m1");
+
+    act(() => mockProbe.last!.onMealChange("m4"));
+    expect(mockProbe.last?.mealKey).toBe("m4");
+    await act(async () => {
+      mockProbe.last!.onConfirm();
+    });
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("added"));
+    const snack =
+      storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.snack ??
+      [];
+    expect(snack.length).toBeGreaterThan(0);
+    expect(snack.every((e) => e.userMealId === "m4")).toBe(true);
   });
 });

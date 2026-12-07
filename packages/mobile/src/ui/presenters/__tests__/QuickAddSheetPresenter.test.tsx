@@ -37,24 +37,43 @@ const aiItem = (over: Partial<AiDraftItem> = {}): AiDraftItem => ({
   ...over,
 });
 
+const MEALS = [
+  { key: "m1", label: "Breakfast" },
+  { key: "m4", label: "Meal 4" },
+];
+
+const ROWS = [
+  {
+    key: "e:1",
+    name: "Protein Porridge Chocolate",
+    sub: "1 pot · 344 kcal",
+    selected: false,
+  },
+  { key: "e:2", name: "Bagel", sub: "1 bagel · 230 kcal", selected: true },
+];
+
 function render(over: Partial<QuickAddSheetProps> = {}) {
   const props: QuickAddSheetProps = {
     visible: true,
     onClose: jest.fn(),
     mealLabel: "Breakfast",
+    meals: MEALS,
+    mealKey: "m1",
+    onMealChange: jest.fn(),
     stage: "menu",
     aiLocked: true,
     aiOffline: false,
-    yesterday: { items: ["Oatmeal", "Greek yogurt"], kcal: 480 },
-    savedMeals: [{ id: "m1", name: "Standard breakfast", kcal: 480 }],
-    savedRecipes: [{ id: "r1", name: "Protein oats", kcal: 420 }],
-    onLogYesterday: jest.fn(),
-    onLogMeal: jest.fn(),
-    onLogRecipe: jest.fn(),
+    tab: "all",
+    onTab: jest.fn(),
+    rows: ROWS,
+    onToggleRow: jest.fn(),
+    addLabel: "Add 1 · 230 kcal",
+    canAddPicked: true,
+    onAddPicked: jest.fn(),
     onScan: jest.fn(),
     onSnap: jest.fn(),
     onSearch: jest.fn(),
-    onManual: jest.fn(),
+    onQuickLog: jest.fn(),
     onDescribe: jest.fn(),
     query: "",
     onQueryChange: jest.fn(),
@@ -65,8 +84,6 @@ function render(over: Partial<QuickAddSheetProps> = {}) {
     onClearSelection: jest.fn(),
     servings: 1,
     onServingsChange: jest.fn(),
-    slot: "breakfast",
-    onSlotChange: jest.fn(),
     onAdd: jest.fn(),
     onBackToMenu: jest.fn(),
     describeText: "",
@@ -84,68 +101,111 @@ function render(over: Partial<QuickAddSheetProps> = {}) {
   return { ...renderWithTheme(<QuickAddSheetPresenter {...props} />), props };
 }
 
-describe("QuickAddSheetPresenter — menu stage", () => {
-  it("renders the from-yesterday, saved-meals, and action tiles", () => {
-    const { getByTestId } = render();
-    expect(getByTestId("quick-add-yesterday")).toBeTruthy();
-    expect(getByTestId("quick-add-meal-m1")).toBeTruthy();
-    expect(getByTestId("quick-add-tile-scan")).toBeTruthy();
-    expect(getByTestId("quick-add-tile-snap")).toBeTruthy();
-    expect(getByTestId("quick-add-tile-search")).toBeTruthy();
-    expect(getByTestId("quick-add-tile-manual")).toBeTruthy();
+// PER-174 (canvas N30): the shipped add-food screen.
+describe("QuickAddSheetPresenter — menu stage (N30)", () => {
+  it("has no QUICK ADD eyebrow; the meal's name is the title", () => {
+    const v = render();
+    expect(v.queryByText(/QUICK ADD/)).toBeNull();
+    expect(v.queryByText(/^Add to /)).toBeNull();
+    expect(v.getByTestId("quick-add-meal-title-value").props.children).toBe(
+      "Breakfast",
+    );
   });
 
-  it("shows the AI badge on Snap when locked", () => {
+  it("the title lists Your meals and picks one", () => {
+    const v = render();
+    expect(v.queryByTestId("quick-add-meal-title-options")).toBeNull();
+    fireEvent.press(v.getByTestId("quick-add-meal-title"));
+    expect(
+      v.getByTestId("quick-add-meal-title-option-m1").props.accessibilityState
+        .checked,
+    ).toBe(true);
+    fireEvent.press(v.getByTestId("quick-add-meal-title-option-m4"));
+    expect(v.props.onMealChange).toHaveBeenCalledWith("m4");
+    expect(v.queryByTestId("quick-add-meal-title-options")).toBeNull();
+  });
+
+  it("shows the search field, the three tabs and the three tiles", () => {
+    const v = render();
+    expect(v.getByText("Search for a food")).toBeTruthy();
+    expect(v.getByText("All")).toBeTruthy();
+    expect(v.getByText("My Meals")).toBeTruthy();
+    expect(v.getByText("Recipes")).toBeTruthy();
+    expect(v.getByText("Barcode scan")).toBeTruthy();
+    expect(v.getByText("Add photo")).toBeTruthy();
+    expect(v.getByText("Quick log")).toBeTruthy();
+    // The drawer's old entries are gone.
+    expect(v.queryByText("Manual entry")).toBeNull();
+    expect(v.queryByText("Search foods")).toBeNull();
+    expect(v.queryByText("AI snap photo")).toBeNull();
+    expect(v.queryByText("Same as yesterday")).toBeNull();
+  });
+
+  it("routes the search field, tabs and tiles", () => {
+    const v = render();
+    fireEvent.press(v.getByTestId("quick-add-search-field"));
+    fireEvent.press(v.getByTestId("quick-add-tab-meals"));
+    fireEvent.press(v.getByTestId("quick-add-tile-scan"));
+    fireEvent.press(v.getByTestId("quick-add-tile-snap"));
+    fireEvent.press(v.getByTestId("quick-add-tile-quick-log"));
+    expect(v.props.onSearch).toHaveBeenCalled();
+    expect(v.props.onTab).toHaveBeenCalledWith("meals");
+    expect(v.props.onScan).toHaveBeenCalled();
+    expect(v.props.onSnap).toHaveBeenCalled();
+    expect(v.props.onQuickLog).toHaveBeenCalled();
+    expect(
+      v.getByTestId("quick-add-tab-all").props.accessibilityState.selected,
+    ).toBe(true);
+  });
+
+  it("shows the AI badge on Add photo when locked", () => {
     const { getByTestId } = render({ aiLocked: true });
     expect(getByTestId("quick-add-tile-snap-ai")).toBeTruthy();
   });
 
-  it("hides from-yesterday when there's no history", () => {
-    const { queryByTestId } = render({ yesterday: null });
-    expect(queryByTestId("quick-add-yesterday")).toBeNull();
+  it("lists History rows; + ticks a row and the button adds the picks", () => {
+    const v = render();
+    expect(v.getByText("History")).toBeTruthy();
+    expect(v.getByText("1 pot · 344 kcal")).toBeTruthy();
+    expect(
+      v.getByTestId("quick-add-row-e:2-add").props.accessibilityState.checked,
+    ).toBe(true);
+    fireEvent.press(v.getByTestId("quick-add-row-e:1-add"));
+    expect(v.props.onToggleRow).toHaveBeenCalledWith("e:1");
+    expect(v.getByText("Add 1 · 230 kcal")).toBeTruthy();
+    fireEvent.press(v.getByTestId("quick-add-add-picked"));
+    expect(v.props.onAddPicked).toHaveBeenCalled();
   });
 
-  it("routes the menu actions", () => {
-    const { getByTestId, props } = render();
-    fireEvent.press(getByTestId("quick-add-yesterday"));
-    fireEvent.press(getByTestId("quick-add-meal-m1"));
-    fireEvent.press(getByTestId("quick-add-tile-scan"));
-    fireEvent.press(getByTestId("quick-add-tile-snap"));
-    fireEvent.press(getByTestId("quick-add-tile-search"));
-    fireEvent.press(getByTestId("quick-add-tile-manual"));
-    expect(props.onLogYesterday).toHaveBeenCalled();
-    expect(props.onLogMeal).toHaveBeenCalledWith("m1");
-    expect(props.onScan).toHaveBeenCalled();
-    expect(props.onSnap).toHaveBeenCalled();
-    expect(props.onSearch).toHaveBeenCalled();
-    expect(props.onManual).toHaveBeenCalled();
+  it("the add button is disabled with nothing picked", () => {
+    const v = render({ canAddPicked: false, addLabel: "Pick what to add" });
+    fireEvent.press(v.getByTestId("quick-add-add-picked"));
+    expect(v.props.onAddPicked).not.toHaveBeenCalled();
   });
 
-  it("renders the saved-recipes list and logs one on tap", () => {
-    const { getByTestId, getByText, props } = render();
-    expect(getByTestId("quick-add-recipe-r1")).toBeTruthy();
-    expect(getByText("Protein oats")).toBeTruthy();
-    fireEvent.press(getByTestId("quick-add-recipe-r1"));
-    expect(props.onLogRecipe).toHaveBeenCalledWith("r1");
+  it.each([
+    ["all", "Foods you log show up here."],
+    ["meals", "No saved meals yet."],
+    ["recipes", "No recipes yet."],
+  ] as const)("an empty %s tab says so", (tab, copy) => {
+    const v = render({ tab, rows: [] });
+    expect(v.getByText(copy)).toBeTruthy();
+    // The History heading is only on All.
+    expect(v.queryByText("History") !== null).toBe(tab === "all");
   });
 
-  it("hides the Recipes section when there are no saved recipes", () => {
-    const { queryByTestId } = render({ savedRecipes: [] });
-    expect(queryByTestId("quick-add-recipe-r1")).toBeNull();
+  it("says where the food goes on a past day (BRIEF-7 QA-20), and not on today", () => {
+    expect(render().queryByTestId("quick-add-day-note")).toBeNull();
+    const v = render({ dayContext: "Tuesday 21 Jul" });
+    expect(
+      v.getByText("Adding to Tuesday 21 Jul, not today's log"),
+    ).toBeTruthy();
   });
 
-  it('shows a plain "QUICK ADD" eyebrow with no day-context', () => {
-    const { getByText, queryByText } = render();
-    expect(getByText("QUICK ADD")).toBeTruthy();
-    expect(queryByText(/QUICK ADD ·/)).toBeNull();
-  });
-
-  it("appends the day-context to the eyebrow when logging onto a past day (BRIEF-7 QA-20)", () => {
-    const { getByText, queryByText } = render({
-      dayContext: "TUESDAY · JUL 21",
-    });
-    expect(getByText("QUICK ADD · TUESDAY · JUL 21")).toBeTruthy();
-    expect(queryByText("QUICK ADD")).toBeNull();
+  it("has no add button off the menu", () => {
+    const v = render({ stage: "search" });
+    expect(v.queryByTestId("quick-add-add-picked")).toBeNull();
+    expect(v.queryByTestId("quick-add-meal-title")).toBeNull();
   });
 });
 
@@ -245,8 +305,9 @@ describe("QuickAddSheetPresenter — search stage", () => {
     expect(getByTestId("quick-add-off-credit")).toBeTruthy();
     fireEvent.press(getByTestId("quick-add-servings-inc"));
     expect(props.onServingsChange).toHaveBeenCalledWith(1.5);
-    fireEvent.press(getByTestId("quick-add-meal-picker-option-dinner"));
-    expect(props.onSlotChange).toHaveBeenCalledWith("dinner");
+    fireEvent.press(getByTestId("quick-add-meal-picker"));
+    fireEvent.press(getByTestId("quick-add-meal-picker-option-m4"));
+    expect(props.onMealChange).toHaveBeenCalledWith("m4");
     fireEvent.press(getByTestId("quick-add-confirm"));
     expect(props.onAdd).toHaveBeenCalled();
   });
@@ -279,7 +340,7 @@ describe("QuickAddSheetPresenter — Or describe it… CTA", () => {
     expect(props.onDescribe).not.toHaveBeenCalled();
   });
 
-  it("disables the Snap tile when offline and does not fire onSnap", () => {
+  it("disables the Add photo tile when offline and does not fire onSnap", () => {
     const { getByTestId, props } = render({
       aiLocked: false,
       aiOffline: true,
