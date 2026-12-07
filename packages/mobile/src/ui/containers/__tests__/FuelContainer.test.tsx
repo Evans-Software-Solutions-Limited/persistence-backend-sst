@@ -9,6 +9,7 @@ import type { Adapters } from "@/shared/types";
 import { addDaysISO, localDayISO, previousDayISO } from "@/shared/utils";
 import { useAddRecipeMenu } from "@/state/add-recipe-menu";
 import { useFuelSheets } from "@/state/fuel-sheets";
+import { usePlanSheets } from "@/state/plan-sheets";
 import type {
   Food,
   FuelToday,
@@ -356,6 +357,53 @@ describe("FuelContainer", () => {
     expect(useAddRecipeMenu.getState().open).toBe(true);
     act(() => useAddRecipeMenu.getState().closeMenu());
     expect(mockPush).not.toHaveBeenCalledWith("/(app)/fuel/recipes");
+  });
+
+  it("opens the section another screen asks for, once (PER-134; the retired /fuel/plan-today redirect)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
+    render(
+      <Wrapper adapters={adapters}>
+        <FuelContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+    expect(mockProbe.last!.section).toBe("log");
+    act(() => usePlanSheets.getState().showFuelSection("plan"));
+    await waitFor(() => expect(mockProbe.last!.section).toBe("plan"));
+    // The request is consumed, so a later visit isn't forced back to Plan.
+    expect(usePlanSheets.getState().fuelSection).toBeNull();
+    act(() => mockProbe.last!.onSection("log"));
+    expect(mockProbe.last!.section).toBe("log");
+  });
+
+  it("fires the goal-hit haptic when a log moves the day into the target band", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
+    render(
+      <Wrapper adapters={adapters}>
+        <FuelContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+    expect(Haptics.notificationAsync as jest.Mock).not.toHaveBeenCalled();
+    // A sheet logs food that lands every macro on target.
+    storage.cacheFuelToday(USER, localDayISO(), {
+      ...makeFuel(),
+      consumed: {
+        kcal: 2000,
+        proteinG: 150,
+        carbsG: 200,
+        fatG: 60,
+        waterCups: 4,
+      },
+      remainingKcal: 0,
+    });
+    act(() => useFuelSheets.getState().notifyMutated());
+    await waitFor(() => expect(mockProbe.last?.consumedKcal).toBe(2000));
+    expect(Haptics.notificationAsync as jest.Mock).toHaveBeenCalledWith(
+      Haptics.NotificationFeedbackType.Success,
+    );
   });
 
   it("a cached Mealprint day plan adds no planned rows or plan actions to the Log (PER-178)", async () => {
