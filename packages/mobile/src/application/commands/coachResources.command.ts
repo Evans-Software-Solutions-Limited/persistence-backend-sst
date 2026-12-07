@@ -306,14 +306,18 @@ export function markOpenedCommand(
   const { storage, userId } = deps;
   const cached = storage.getCachedMyResources(userId) ?? [];
   const row = cached.find((r) => r.assignmentId === assignmentId);
-  if (!row || row.openedAt) return;
-  const now = nowIso(deps);
-  storage.cacheMyResources(
-    userId,
-    cached.map((r) =>
-      r.assignmentId === assignmentId ? { ...r, openedAt: now } : r,
-    ),
-  );
+  if (!row) return;
+  // PER-191: every open is sent, so the coach sees "Opened 3 times"; the
+  // first one also stamps the row here.
+  if (!row.openedAt) {
+    const now = nowIso(deps);
+    storage.cacheMyResources(
+      userId,
+      cached.map((r) =>
+        r.assignmentId === assignmentId ? { ...r, openedAt: now } : r,
+      ),
+    );
+  }
   const entityId = `${userId}:${assignmentId}`;
   if (
     liveResourceEntries(storage, MY_RESOURCE_OPENED_ENTITY, entityId).length > 0

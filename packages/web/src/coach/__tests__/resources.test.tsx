@@ -67,13 +67,31 @@ describe("Client → Resources (C3.7a)", () => {
     const list = screen.getByRole("region", { name: "Sam's resources" });
     expect(within(list).getByText("Shopping list · lean bulk")).toBeTruthy();
     expect(within(list).getByText("PDF · shared 20 Oct")).toBeTruthy();
-    expect(within(list).getByText("Opened")).toBeTruthy();
-    expect(within(list).getByText("Not opened")).toBeTruthy();
+    // C3.7a (PER-206): a neutral "Opened", an amber "Not opened", no tick
+    // in the pill, and a chevron row instead of an × to remove.
+    expect(within(list).getByText("Opened").className).toBe("pl res-opened");
+    expect(within(list).getByText("Not opened").className).toBe("pl warn");
+    expect(within(list).getByText("Opened").querySelector("svg")).toBeNull();
+    expect(within(list).queryByRole("button", { name: /^Remove/ })).toBeNull();
+    const row = within(list).getByRole("button", {
+      name: /^Shopping list · lean bulk/,
+    });
+    expect(row.className).toBe("row");
+    expect(row.lastElementChild!.innerHTML).toContain("m9 18 6-6-6-6");
     const picker = screen.getByRole("region", {
       name: "Add resources for Sam",
     });
     // Only what Sam doesn't have yet.
     expect(await within(picker).findByText("Hip hinge drill")).toBeTruthy();
+    // The canvas's own tick box, driven by a real (hidden) checkbox.
+    const box = within(picker).getByRole("checkbox", {
+      name: /Hip hinge drill/,
+    }) as HTMLInputElement;
+    expect(box.parentElement!.className).toBe("pick-wrap");
+    expect(box.nextElementSibling!.className).toBe("pick-box");
+    expect(box.checked).toBe(false);
+    fireEvent.click(box);
+    expect(box.checked).toBe(true);
     expect(within(picker).queryByText("Studio booking page")).toBeNull();
     expect(within(picker).getByText("Image · 840 KB")).toBeTruthy();
     expect(
@@ -148,10 +166,10 @@ describe("Client → Resources (C3.7a)", () => {
     // The coach can still remove items while it's off.
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Remove Studio booking page from Sam",
+        name: /^Studio booking page/,
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove from Sam" }));
     await waitFor(() =>
       expect(api.removeClientResource).toHaveBeenCalledWith(CLIENT_ID, "as-2"),
     );
@@ -171,20 +189,29 @@ describe("Client → Resources (C3.7a)", () => {
     openTab(api);
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "Remove Shopping list · lean bulk from Sam",
+        name: /^Shopping list · lean bulk/,
       }),
     );
+    // The row opens the item: what it is, whether Sam opened it, and Remove.
+    const dialog = screen.getByRole("dialog", {
+      name: "Shopping list · lean bulk",
+    });
     expect(
-      screen.getByText("Sam won't see it any more. It stays in your Library."),
+      within(dialog).getByText("PDF · shared 20 Oct · Opened"),
+    ).toBeTruthy();
+    expect(
+      within(dialog).getByText(
+        "Remove it and Sam won't see it any more. It stays in your Library.",
+      ),
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Remove Shopping list · lean bulk from Sam",
+        name: /^Shopping list · lean bulk/,
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove from Sam" }));
     expect(await screen.findByText("Server trouble")).toBeTruthy();
   });
 
@@ -1057,10 +1084,10 @@ describe("Client → Resources refreshes Shared with (PER-155)", () => {
     expect(stale()).toBe(false);
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Remove Shopping list · lean bulk from Sam",
+        name: /^Shopping list · lean bulk/,
       }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove from Sam" }));
     await waitFor(() => expect(stale()).toBe(true));
   });
 });

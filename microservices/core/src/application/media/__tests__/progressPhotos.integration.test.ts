@@ -299,6 +299,9 @@ beforeAll(async () => {
   await pg.exec(await read(MIGRATIONS, MIGRATION));
   // PER-150: the nightly media purge checks `coach_resources.media_id`.
   await pg.exec(await read(MIGRATIONS, "20261125101829_coach_resources.sql"));
+  await pg.exec(
+    await read(MIGRATIONS, "20261206120000_coach_resource_open_count.sql"),
+  );
   db = drizzle(pg, { schema });
   holder.db = db;
 });

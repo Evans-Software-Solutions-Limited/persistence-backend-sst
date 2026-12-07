@@ -59,6 +59,7 @@ const TABLES = [
   schema.habitCompletions,
   schema.workoutPrograms,
   schema.programAssignments,
+  schema.workoutAssignments,
   schema.workouts,
   schema.trainerActionsAudit,
   schema.trainerClientNotes,
@@ -194,6 +195,7 @@ async function workout(
   startedAt: string,
   weightKg: number,
   reps: number,
+  workoutId: string | null = null,
 ): Promise<{ sessionId: string; setId: string }> {
   const sessionId = randomUUID();
   const seId = randomUUID();
@@ -201,6 +203,7 @@ async function workout(
   await db.insert(schema.workoutSessions).values({
     id: sessionId,
     userId,
+    workoutId,
     name,
     status: "completed",
     startedAt: new Date(startedAt),
@@ -296,12 +299,14 @@ describe("GET /trainers/me/clients/:clientId/training-week", () => {
   it("returns the client's last 7 days with records and this coach's target", async () => {
     const rel = await relate(COACH_A, ATHLETE_A);
     await settings(rel, COACH_A, ATHLETE_A, { sessionsPerWeek: 4 });
+    const lowerWorkout = randomUUID();
     const lower = await workout(
       ATHLETE_A,
       "Lower A",
       "2026-11-17T07:00:00Z",
       142.5,
       3,
+      lowerWorkout,
     );
     await workout(ATHLETE_A, "Upper A", "2026-11-20T07:00:00Z", 60, 10);
     // Outside the window: 8 days ago.
@@ -336,6 +341,11 @@ describe("GET /trainers/me/clients/:clientId/training-week", () => {
       ["Upper A", false],
       ["Lower A", true],
     ]);
+    // PER-191: each session names the workout it ran (null for none).
+    expect(d.sessions.map((s: Json) => s.workoutId)).toEqual([
+      null,
+      lowerWorkout,
+    ]);
     expect(d.days[1]).toMatchObject({
       date: "2026-11-17",
       sessions: [{ name: "Lower A" }],
@@ -344,6 +354,97 @@ describe("GET /trainers/me/clients/:clientId/training-week", () => {
     // The read is logged to the coach read-audit.
     const log = await db.select().from(schema.clientDataAccessLog);
     expect(log.map((l) => l.dataCategory)).toEqual(["training_week"]);
+  });
+
+  it("PER-191: each session names the programme slot of this coach's it completed", async () => {
+    await relate(COACH_A, ATHLETE_A);
+    await relate(COACH_B, ATHLETE_A);
+    const upper = randomUUID();
+    const mine = randomUUID();
+    const theirs = randomUUID();
+    await db.insert(schema.programAssignments).values([
+      {
+        id: mine,
+        programId: randomUUID(),
+        clientId: ATHLETE_A,
+        assignedBy: COACH_A,
+        startDate: "2026-11-01",
+        scheduleMode: "sequence",
+      },
+      {
+        id: theirs,
+        programId: randomUUID(),
+        clientId: ATHLETE_A,
+        assignedBy: COACH_B,
+        startDate: "2026-11-01",
+        scheduleMode: "sequence",
+      },
+    ]);
+    const a = await workout(
+      ATHLETE_A,
+      "Upper A",
+      "2026-11-17T07:00:00Z",
+      60,
+      5,
+      upper,
+    );
+    const b = await workout(
+      ATHLETE_A,
+      "Upper A",
+      "2026-11-20T07:00:00Z",
+      60,
+      5,
+      upper,
+    );
+    const c = await workout(
+      ATHLETE_A,
+      "Free",
+      "2026-11-21T07:00:00Z",
+      60,
+      5,
+      upper,
+    );
+    const occurrence = (
+      programAssignmentId: string,
+      trainerId: string,
+      sequenceIndex: number | null,
+      completedSessionId: string,
+    ) => ({
+      trainerId,
+      clientId: ATHLETE_A,
+      workoutId: upper,
+      assignedDate: "2026-11-01",
+      status: "completed" as const,
+      programAssignmentId,
+      sequenceIndex,
+      completedSessionId,
+    });
+    await db.insert(schema.workoutAssignments).values([
+      occurrence(mine, COACH_A, 0, a.sessionId),
+      occurrence(mine, COACH_A, 4, b.sessionId),
+      // One session that completed two slots names the earlier one.
+      occurrence(mine, COACH_A, 8, a.sessionId),
+      // A dated (non-sequence) occurrence has no slot.
+      occurrence(mine, COACH_A, null, c.sessionId),
+      // Another coach's programme: never shown to this coach.
+      occurrence(theirs, COACH_B, 2, c.sessionId),
+    ]);
+
+    const res = await get(path(ATHLETE_A, "training-week"), COACH_A);
+    expect(res.status).toBe(200);
+    expect(
+      res.json.data.sessions.map((s: Json) => [s.id, s.programmeSlot]),
+    ).toEqual([
+      [c.sessionId, null],
+      [b.sessionId, { assignmentId: mine, sequenceIndex: 4 }],
+      [a.sessionId, { assignmentId: mine, sequenceIndex: 0 }],
+    ]);
+    const other = await get(path(ATHLETE_A, "training-week"), COACH_B);
+    expect(other.json.data.sessions.map((s: Json) => s.programmeSlot)).toEqual([
+      { assignmentId: theirs, sequenceIndex: 2 },
+      null,
+      null,
+    ]);
   });
 
   it("has no target when the coach set none", async () => {

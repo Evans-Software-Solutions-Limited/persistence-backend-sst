@@ -40,6 +40,11 @@ export type ClientResource = {
   resource: CoachResource;
   assignedAt: string;
   openedAt: string | null;
+  /**
+   * PER-191 (C3.7b "Opened 3 times"): how many times the client opened it.
+   * Absent from an older server.
+   */
+  openCount?: number;
 };
 
 /** One resource the athlete has (Coach tab), with a short-lived file link. */

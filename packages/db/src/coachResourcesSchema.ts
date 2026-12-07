@@ -76,6 +76,12 @@ export const coachResourceAssignments = pgTable(
       .notNull()
       .defaultNow(),
     openedAt: timestamp("opened_at", { withTimezone: true }),
+    // PER-191 (C3.7b "Opened 3 times"): every open adds one.
+    // 20261206120000_coach_resource_open_count.sql.
+    openCount: integer("open_count").notNull().default(0),
+    // The `Idempotency-Key` of the last open counted, so a sync-queue retry
+    // of the same open isn't counted twice. Same migration.
+    lastOpenKey: text("last_open_key"),
     removedAt: timestamp("removed_at", { withTimezone: true }),
     clientRequestId: text("client_request_id"),
   },

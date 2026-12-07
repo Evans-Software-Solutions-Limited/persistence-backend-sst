@@ -17,14 +17,17 @@ import { PhotoImage, type PhotoPoseLabel } from "./PhotoTile";
  * (Brad, 26 Nov: landscape only, for this page; the container turns the
  * screen). The photo fills the screen; one bar across the top, as on the
  * canvas: Close, one dropdown for pose and date ("Front · 25 Oct 2026"),
- * that date's weight, body fat and change vs the latest photos, then
- * Delete (Brad approved, not drawn) and Add photos. The dropdown holds the
- * pose switch and every date with photos.
+ * that date's weight, body fat and change vs the latest photos, then Add
+ * photos. The dropdown holds the pose switch and every date with photos.
+ *
+ * PER-184: the canvas draws no Delete in the bar, so "Delete these photos"
+ * (Brad approved) sits at the foot of the dropdown, under the dates. It is
+ * the only way to delete a set, so it stays.
  *
  * The one-row bar only fits a landscape screen. When the screen is still
  * portrait (a 1.2.0 binary over the air, iPad multitasking, or a lock that
- * failed) the numbers drop to a second row so Delete and Add stay on screen
- * (Inspector Brad, #573). Pure.
+ * failed) the numbers drop to a second row so Add stays on screen
+ * (Inspector Brad, #573). The canvas has no portrait frame. Pure.
  */
 
 export type ViewerDateOption = {
@@ -171,13 +174,6 @@ export function ProgressPhotoViewerPresenter(
           {landscape && stats}
           <View flex={1} />
           <IconButton
-            label="Delete these photos"
-            onPress={p.onDelete}
-            testID="photo-viewer-delete"
-          >
-            <IconTrash size={18} color={color.$text2} />
-          </IconButton>
-          <IconButton
             label="Add photos"
             onPress={p.onAdd}
             testID="photo-viewer-add"
@@ -194,7 +190,7 @@ export function ProgressPhotoViewerPresenter(
           top={barTop + 52}
           left={barLeft + 58}
           width={300}
-          maxHeight={260}
+          maxHeight={312}
           borderRadius={16}
           backgroundColor="$surface"
           borderWidth={1}
@@ -282,6 +278,32 @@ export function ProgressPhotoViewerPresenter(
               </Pressable>
             ))}
           </ScrollView>
+          <Pressable
+            onPress={p.onDelete}
+            accessibilityRole="button"
+            accessibilityLabel="Delete these photos"
+            testID="photo-viewer-delete"
+          >
+            <View
+              flexDirection="row"
+              alignItems="center"
+              gap={10}
+              minHeight={44}
+              paddingHorizontal={12}
+              borderTopWidth={1}
+              borderColor="rgba(255,255,255,0.08)"
+            >
+              <IconTrash size={16} color={color.$error} />
+              <Text
+                fontFamily="$display"
+                fontWeight="600"
+                fontSize={14}
+                color="$error"
+              >
+                Delete these photos
+              </Text>
+            </View>
+          </Pressable>
         </View>
       )}
     </View>

@@ -19,6 +19,8 @@ export type ProgramWorkoutEntry = {
   position: number;
   name: string;
   estimatedDurationMinutes: number | null;
+  /** PER-191: the workout's exercise count (coach detail; absent before). */
+  exerciseCount?: number;
 };
 
 /** A client currently (or previously) assigned to a programme. */

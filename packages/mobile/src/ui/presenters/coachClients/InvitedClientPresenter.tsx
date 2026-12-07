@@ -4,12 +4,14 @@ import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
-  IconClipboard,
+  IconApple,
+  IconClock,
   IconDumbbell,
-  IconFlame,
   IconLock,
-  IconMail,
+  IconMessage,
   IconNote,
+  IconRepeat,
+  IconUserPlus,
 } from "@/ui/components/icons";
 import type { SetupSection } from "@/domain/models/coachClientProfiles";
 import {
@@ -29,7 +31,10 @@ import {
  * C11i — the invited client. It looks like their client page, but only
  * Overview is open: the other tabs show a lock until they accept (Brad,
  * 18 Nov). Overview is what's ready (tap a row to change it, same pages as
- * C11l–r) and the private notes; Resend invite, Copy link, Cancel invite.
+ * C11l–r); Resend invite, Copy link, Cancel invite. PER-194: as the canvas
+ * draws it, no private-notes row and no "+ Add to the set-up" under the
+ * rows (notes stay on the name tap); with nothing set up, the add link is
+ * the empty state's way in. Row icons and the clock on the pill follow C11i.
  */
 export type InvitedRow = { section: SetupSection; title: string; sub: string };
 
@@ -40,7 +45,6 @@ export type InvitedClientPresenterProps = {
   clientFirst: string;
   rows: readonly InvitedRow[];
   canAddMore: boolean;
-  notes: string | null;
   inviteLine: string;
   cancelled: boolean;
   offline: boolean;
@@ -62,13 +66,13 @@ export type InvitedClientPresenterProps = {
 };
 
 const ICON: Partial<Record<SetupSection, ReactNode>> = {
-  starter_form: <IconClipboard size={18} color="#A78BFA" />,
-  repeating_form: <IconClipboard size={18} color="#A78BFA" />,
+  starter_form: <IconUserPlus size={18} color="#A78BFA" />,
+  repeating_form: <IconRepeat size={18} color="#A78BFA" />,
   programme: <IconDumbbell size={18} color="#A78BFA" />,
-  nutrition_target: <IconFlame size={18} color="#A78BFA" />,
-  meal_plan: <IconFlame size={18} color="#A78BFA" />,
+  nutrition_target: <IconApple size={18} color="#A78BFA" />,
+  meal_plan: <IconApple size={18} color="#A78BFA" />,
   resource: <IconNote size={18} color="#A78BFA" />,
-  welcome_message: <IconMail size={18} color="#A78BFA" />,
+  welcome_message: <IconMessage size={18} color="#A78BFA" />,
 };
 
 function LockedTabs() {
@@ -185,7 +189,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
             gap={4}
             testID="invited-pill"
           >
-            <IconMail size={12} color="#C2C2CE" />
+            <IconClock size={12} color="#C2C2CE" />
             <Text
               fontFamily="$body"
               fontWeight="600"
@@ -281,7 +285,7 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
             testID={`invited-row-${r.section}`}
           />
         ))}
-        {p.canAddMore ? (
+        {p.rows.length === 0 && p.canAddMore ? (
           <Pressable
             onPress={p.onAddMore}
             accessibilityRole="button"
@@ -298,13 +302,6 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
             </Text>
           </Pressable>
         ) : null}
-        <ListRow
-          title="Private notes"
-          subtitle={p.notes ?? "Add a note only you see"}
-          leading={<IconNote size={18} color="#A78BFA" />}
-          onPress={p.onEditDetails}
-          testID="invited-notes"
-        />
         {!p.cancelled ? (
           <Pressable
             onPress={p.onCancelInvite}

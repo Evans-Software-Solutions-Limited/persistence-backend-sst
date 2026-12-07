@@ -1,5 +1,6 @@
 import {
   changeText,
+  changeWeek,
   clockTime,
   dayLabel,
   dayMonth,
@@ -91,6 +92,20 @@ describe("coachClientSections.service", () => {
     expect(
       changeText({ kind: "workout_swapped", at, name: null, fromName: null }),
     ).toBe("A workout → another workout");
+  });
+
+  it("PER-191: changeWeek counts programme weeks from the start day", () => {
+    const start = "2026-10-01";
+    expect(changeWeek("2026-10-01T09:00:00", start)).toBe(1);
+    expect(changeWeek("2026-10-07T23:00:00", start)).toBe(1);
+    expect(changeWeek("2026-10-08T00:30:00", start)).toBe(2);
+    expect(changeWeek("2026-11-05T12:00:00", start)).toBe(6);
+    // Before the start, without a programme, or unreadable: no week.
+    expect(changeWeek("2026-09-30T12:00:00", start)).toBeNull();
+    expect(changeWeek("2026-10-08T12:00:00", null)).toBeNull();
+    expect(changeWeek("2026-10-08T12:00:00", undefined)).toBeNull();
+    expect(changeWeek("not a date", start)).toBeNull();
+    expect(changeWeek("2026-10-08T12:00:00", "soon")).toBeNull();
   });
 
   it("shows the sessions target only when the coach set one", () => {

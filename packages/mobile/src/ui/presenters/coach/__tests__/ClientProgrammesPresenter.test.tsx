@@ -8,7 +8,7 @@ const LEAN: ClientProgramme = {
   programmeId: "p-lean",
   assignmentId: "pa-1",
   name: "Lean bulk",
-  line: "Week 6 of 12 · 4 a week · workout 23 of 48",
+  line: "Week 6 of 12 · 4 a week · 4 workouts",
   sequence: true,
   nextWorkoutId: "w-ub",
   workouts: [
@@ -17,21 +17,36 @@ const LEAN: ClientProgramme = {
       workoutId: "w-ua",
       name: "Upper A",
       estimatedDurationMinutes: 50,
+      exerciseCount: 6,
       state: "done",
+      slot: "pa-1:20",
+    },
+    {
+      key: "pw-2",
+      workoutId: "w-la",
+      name: "Lower A",
+      estimatedDurationMinutes: 60,
+      exerciseCount: 7,
+      state: "done",
+      slot: "pa-1:21",
     },
     {
       key: "pw-3",
       workoutId: "w-ub",
       name: "Upper B",
       estimatedDurationMinutes: 55,
+      exerciseCount: 7,
       state: "next",
+      slot: "pa-1:22",
     },
     {
       key: "pw-4",
       workoutId: "w-lb",
       name: "Lower B",
       estimatedDurationMinutes: null,
+      exerciseCount: null,
       state: "later",
+      slot: "pa-1:23",
     },
   ],
 };
@@ -41,14 +56,16 @@ const MOBILITY: ClientProgramme = {
   programmeId: "p-mob",
   assignmentId: "pa-2",
   name: "Mobility",
-  line: "Week 2 of 4 · 7 a week · workout 9 of 28",
+  line: "Week 2 of 4 · 7 a week · 3 workouts",
   workouts: [
     {
       key: "pw-9",
       workoutId: "w-hips",
       name: "Hips and ankles",
       estimatedDurationMinutes: 10,
+      exerciseCount: 5,
       state: "next",
+      slot: "pa-2:0",
     },
   ],
 };
@@ -93,18 +110,42 @@ describe("ClientProgrammesPresenter (C3.1b)", () => {
     expect(getByTestId("client-programmes-count").props.children).toBe(
       "Assigned · 2 programmes, 1 workout",
     );
-    expect(
-      getByText("Week 6 of 12 · 4 a week · workout 23 of 48"),
-    ).toBeTruthy();
+    expect(getByText("Week 6 of 12 · 4 a week · 4 workouts")).toBeTruthy();
     expect(getByTestId("client-programme-workout-pw-1")).toBeTruthy();
-    expect(getByText("about 50 min · Done")).toBeTruthy();
-    expect(getByText("about 55 min · Next")).toBeTruthy();
+    // PER-191 (C3.1b): exercises and ~minutes, then the status in colour,
+    // with no day or time.
+    expect(getByText("6 exercises · ~50 min · Done")).toBeTruthy();
+    expect(getByText("7 exercises · ~55 min · Next")).toBeTruthy();
+    expect(
+      getByTestId("client-programme-workout-pw-1-status").props.children,
+    ).toBe("Done");
+    expect(
+      getByTestId("client-programme-workout-pw-3-status").props.children,
+    ).toBe("Next");
+    // A later workout with nothing to say has no line.
+    expect(queryByTestId("client-programme-workout-pw-4-meta")).toBeNull();
     // The second programme starts closed.
     expect(queryByTestId("client-programme-workout-pw-9")).toBeNull();
     fireEvent.press(getByTestId("client-programme-pa-2-toggle"));
     expect(getByTestId("client-programme-workout-pw-9")).toBeTruthy();
     fireEvent.press(getByTestId("client-programme-pa-1-toggle"));
     expect(queryByTestId("client-programme-workout-pw-1")).toBeNull();
+  });
+
+  it("PER-191: a done workout whose session set a record reads Done · record in gold", () => {
+    const { getByTestId } = renderIt({
+      // Lower A's slot this round; Upper A's record was last round's.
+      recordSlots: new Set(["pa-1:21", "pa-1:16"]),
+    });
+    const record = getByTestId("client-programme-workout-pw-2-status");
+    expect(record.props.children).toBe("Done · record");
+    expect(
+      getByTestId("client-programme-workout-pw-1-status").props.children,
+    ).toBe("Done");
+    // Next never takes the record tag.
+    expect(
+      getByTestId("client-programme-workout-pw-3-status").props.children,
+    ).toBe("Next");
   });
 
   it("Start session on a programme workout and on a single workout", () => {

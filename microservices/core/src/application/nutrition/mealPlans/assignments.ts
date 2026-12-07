@@ -167,6 +167,8 @@ export async function assignPlanInTx(
         note,
         sentAt: now,
         seenRevision: plan.revision,
+        // PER-191: a new send starts unopened.
+        openedAt: null,
         updatedAt: now,
       })
       .where(eq(nutritionPlanAssignments.id, live[0].id))
@@ -265,7 +267,18 @@ export type ClientAssignmentView = AssignmentDTO & {
    * from it. See `planMealsThisWeek`.
    */
   mealsThisWeek: PlanMealsThisWeek;
+  /**
+   * PER-191 (C3.2b's Plan column): the days the client ate from this plan,
+   * oldest first (UTC days, like `usedDays`), from the whole day
+   * `today - 7` through today.
+   */
+  daysThisWeek: string[];
 };
+
+/** PER-191: the distinct days a plan was eaten from, oldest first. */
+export function planDays(logged: readonly { day: string }[]): string[] {
+  return [...new Set(logged.map((l) => l.day))].sort();
+}
 
 export type PlanMealsThisWeek = { logged: number; expected: number };
 
@@ -340,6 +353,17 @@ export async function listClientAssignments(
 
   const planIds = rows.map((r) => r.plan.id);
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  // PER-191: the Plan column's days are whole (UTC) days, oldest `today - 7`,
+  // like the calorie rows they sit beside. A rolling 168h cutoff would drop
+  // the oldest day's meals logged before this time of day, so the day window
+  // starts at that day's midnight. `mealsThisWeek` keeps the rolling week.
+  const firstDay = new Date(
+    Date.UTC(
+      weekAgo.getUTCFullYear(),
+      weekAgo.getUTCMonth(),
+      weekAgo.getUTCDate(),
+    ),
+  );
   // PER-212: plan usage is the client's food log; with Food and calories not
   // shared it is never read (counts 0, `foodShared: false`).
   const usage =
@@ -360,20 +384,23 @@ export async function listClientAssignments(
           .groupBy(nutritionEntries.sourcePlanId)
       : [];
   const usageByPlan = new Map(usage.map((u) => [u.planId, u]));
+  // PER-212: the week's plan meals are the client's food log too, so they
+  // are read only while Food and calories is shared.
   const weekMeals =
-    planIds.length > 0
+    planIds.length > 0 && scope.sharing.food
       ? await db
           .selectDistinct({
             planId: nutritionEntries.sourcePlanId,
             mealSlot: nutritionEntries.mealSlot,
             day: sql<string>`((${nutritionEntries.loggedAt} at time zone 'UTC')::date)::text`,
+            inWeek: sql<boolean>`${nutritionEntries.loggedAt} >= ${weekAgo.toISOString()}`,
           })
           .from(nutritionEntries)
           .where(
             and(
               eq(nutritionEntries.userId, scope.clientId),
               inArray(nutritionEntries.sourcePlanId, planIds),
-              gte(nutritionEntries.loggedAt, weekAgo),
+              gte(nutritionEntries.loggedAt, firstDay),
             ),
           )
       : [];
@@ -400,8 +427,9 @@ export async function listClientAssignments(
       loggedThisWeek: Number(usageByPlan.get(r.plan.id)?.loggedThisWeek ?? 0),
       mealsThisWeek: planMealsThisWeek(
         dtoById.get(r.plan.id)!.meals.map((m) => m.logSlot),
-        weekMeals.filter((w) => w.planId === r.plan.id),
+        weekMeals.filter((w) => w.planId === r.plan.id && w.inWeek),
       ),
+      daysThisWeek: planDays(weekMeals.filter((w) => w.planId === r.plan.id)),
     })),
     target: t
       ? {
@@ -475,13 +503,19 @@ export async function removeAssignment(
 /**
  * The client's own answer: "Add to my plans" (`added`), "Not now"
  * (`dismissed`), and/or "I've seen revision N". `seenRevision` only moves
- * forward and never past the plan's revision. Null when the client has no
- * live assignment of this plan on an active relationship.
+ * forward and never past the plan's revision. `opened` (PER-191) stamps the
+ * first time the client opened the plan, for the coach's "not opened"; later
+ * opens keep the first stamp. Null when the client has no live assignment of
+ * this plan on an active relationship.
  */
 export async function clientUpdateAssignment(
   clientId: string,
   planId: string,
-  update: { status?: "added" | "dismissed"; seenRevision?: number },
+  update: {
+    status?: "added" | "dismissed";
+    seenRevision?: number;
+    opened?: boolean;
+  },
 ): Promise<{ assignment: AssignmentDTO; updatedSinceSeen: boolean } | null> {
   if (!isUuid(planId)) return null;
   const repo = new NutritionPlanRepository();
@@ -508,6 +542,7 @@ export async function clientUpdateAssignment(
     patch.status = update.status;
     if (update.status === "added" && !assignment.addedAt) patch.addedAt = now;
   }
+  if (update.opened && !assignment.openedAt) patch.openedAt = now;
   if (update.seenRevision !== undefined) {
     patch.seenRevision = Math.max(
       assignment.seenRevision,

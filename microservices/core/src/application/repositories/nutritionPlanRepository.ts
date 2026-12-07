@@ -1,4 +1,14 @@
-import { and, asc, eq, gt, inArray, isNull, ne, or } from "drizzle-orm";
+import {
+  and,
+  asc,
+  countDistinct,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  ne,
+  or,
+} from "drizzle-orm";
 import {
   foods,
   meals,
@@ -159,6 +169,8 @@ export type AssignmentDTO = {
   addedAt: string | null;
   removedAt: string | null;
   updatedAt: string;
+  /** PER-191: when the client first opened this send; null = not opened. */
+  openedAt: string | null;
 };
 
 export type Readable =
@@ -250,6 +262,7 @@ export function assignmentDto(row: NutritionPlanAssignment): AssignmentDTO {
     addedAt: iso(row.addedAt),
     removedAt: iso(row.removedAt),
     updatedAt: row.updatedAt.toISOString(),
+    openedAt: iso(row.openedAt ?? null),
   };
 }
 
@@ -963,9 +976,57 @@ export class NutritionPlanRepository {
         sentAt: r.a.sentAt.toISOString(),
         addedAt: iso(r.a.addedAt),
         updatedSinceSeen: r.plan.revision > r.a.seenRevision,
+        // PER-191: the phone says it opened the plan once (the coach's
+        // "not opened") while this is null.
+        openedAt: iso(r.a.openedAt ?? null),
       })),
       deletedIds,
     };
+  }
+
+  /**
+   * PER-197 (canvas C1 "With N clients"): for each of the coach's own live
+   * plans, how many distinct clients have it now. Counted the way a client
+   * reads a plan (`getReadable`): a `sent` or `added` assignment from THIS
+   * coach on a relationship that is still `active` with this coach, to a
+   * client whose account isn't deleted. Another coach's assignments never
+   * count, even for the same athlete. Plans with no clients are left out.
+   */
+  async clientCounts(
+    trainerId: string,
+    db: DbOrTx = getDb(),
+  ): Promise<Record<string, number>> {
+    const rows = await db
+      .select({
+        planId: nutritionPlanAssignments.planId,
+        clients: countDistinct(nutritionPlanAssignments.clientId),
+      })
+      .from(nutritionPlanAssignments)
+      .innerJoin(
+        nutritionPlans,
+        eq(nutritionPlans.id, nutritionPlanAssignments.planId),
+      )
+      .innerJoin(
+        ptClientRelationships,
+        eq(ptClientRelationships.id, nutritionPlanAssignments.relationshipId),
+      )
+      .innerJoin(profiles, eq(profiles.id, nutritionPlanAssignments.clientId))
+      .where(
+        and(
+          eq(nutritionPlanAssignments.trainerId, trainerId),
+          inArray(nutritionPlanAssignments.status, [...READABLE_STATUSES]),
+          eq(nutritionPlans.ownerId, trainerId),
+          isNull(nutritionPlans.archivedAt),
+          eq(ptClientRelationships.status, "active"),
+          eq(ptClientRelationships.trainerId, trainerId),
+          eq(ptClientRelationships.clientId, nutritionPlanAssignments.clientId),
+          isNull(profiles.deletedAt),
+        ),
+      )
+      .groupBy(nutritionPlanAssignments.planId);
+    const counts: Record<string, number> = {};
+    for (const r of rows) counts[r.planId] = Number(r.clients);
+    return counts;
   }
 
   /** Create a plan for `ownerId`; a replayed key returns the first plan. */
