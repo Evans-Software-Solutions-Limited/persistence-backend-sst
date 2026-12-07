@@ -499,9 +499,9 @@ describe("C3.2 What Sam ate · 7 days", () => {
       "Sat2,4000",
       "Sun900No target",
     ]);
-    expect(
-      screen.getByText("3 of 6 days on target · 1 not logged"),
-    ).toBeTruthy();
+    // PER-205: the footer strip; an older server has no protein or plan figure.
+    const strip = screen.getByLabelText("This week");
+    expect(strip.textContent).toBe("3/6On target");
     expect(
       screen.getByText("Each day is measured against Sam’s target that day."),
     ).toBeTruthy();
@@ -514,7 +514,7 @@ describe("C3.2 What Sam ate · 7 days", () => {
         calories={{ ...PER_DAY, daysCounted: 0, daysOnTarget: 0 }}
       />,
     );
-    expect(screen.getByText("No days counted yet.")).toBeTruthy();
+    expect(screen.getByLabelText("This week").textContent).toBe("–On target");
   });
 
   const tab = (over: Partial<Parameters<typeof NutritionTab>[0]> = {}) =>

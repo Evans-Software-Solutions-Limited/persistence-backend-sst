@@ -68,8 +68,10 @@ export const ASSIGNED = "Assigned";
  * `tone` picks the pill colour (ok = green, warn = amber, idle = grey).
  */
 export function assignmentStatus(
-  a: Pick<ClientPlanAssignment, "status" | "usedDays">,
+  a: Pick<ClientPlanAssignment, "status" | "usedDays"> &
+    Partial<Pick<ClientPlanAssignment, "sentAt" | "openedAt">>,
   clientFirst: string,
+  now?: Date,
 ): { text: string; tone: "ok" | "warn" | "idle" } {
   if (a.status === "added") {
     return {
@@ -83,8 +85,24 @@ export function assignmentStatus(
   if (a.status === "dismissed") {
     return { text: `${clientFirst} chose Not now`, tone: "idle" };
   }
-  // Sent, not yet added or dismissed: no sent time, no opened wording.
-  return { text: ASSIGNED, tone: "warn" };
+  // PER-205 (C3.2a, reverses PER-155 on the client Nutrition tab): "Sent 2
+  // days ago · not opened". With no `now` (other screens) it still reads
+  // Assigned. "· not opened" / "· opened" only when the server tracks opens.
+  if (!now || !a.sentAt) return { text: ASSIGNED, tone: "warn" };
+  const opened =
+    a.openedAt === null ? " · not opened" : a.openedAt ? " · opened" : "";
+  return { text: `Sent ${sentAgo(a.sentAt, now)}${opened}`, tone: "warn" };
+}
+
+/** "today", "yesterday", "2 days ago": calendar days in the viewer's zone. */
+export function sentAgo(sentAt: string, now: Date): string {
+  const sent = new Date(sentAt);
+  const day = (d: Date) =>
+    Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
+  const days = Math.max(0, Math.round(day(now) - day(sent)));
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  return `${days} days ago`;
 }
 
 /** "Plan meals logged this week: 19" across the client's plans. */
@@ -515,3 +533,79 @@ export function targetSetBy(
 
 /** C4 row keys are unique across the picker's tabs. */
 export const rowKey = (tab: string, id: string) => `${tab}:${id}`;
+
+// ─── PER-205: C3.2a plan cards, per-plan targets, Days without a plan ────────
+
+/** The targets a plan or client carries, without who set them. */
+export type TargetNumbers = Pick<
+  ClientTarget,
+  "dailyKcal" | "proteinG" | "carbsG" | "fatG"
+>;
+
+/** "2,500 kcal · 180P 300C 70F" */
+export function targetLine(t: TargetNumbers): string {
+  return `${kcalText(t.dailyKcal)} kcal · ${macroLine({ ...t, kcal: t.dailyKcal })}`;
+}
+
+/** C3.2a card: "5 meals · 2,476 planned". */
+export function plannedLine(plan: Pick<LibraryPlan, "meals" | "totals">) {
+  return `${plural(plan.meals.length, "meal", "meals")} · ${kcalText(plan.totals.kcal)} planned`;
+}
+
+/**
+ * What the opened plan is measured against (Brad, 2 Dec, reversing 17 Nov):
+ * its own targets, else the client's own target, else nothing (the wheel
+ * shows what's planned).
+ */
+export function planTarget(
+  targets: TargetNumbers | null | undefined,
+  own: ClientTarget | null,
+): ClientTarget | null {
+  if (!targets) return own;
+  // Mirror the server's week (nutritionWeek.ts): a plan kcal or protein of 0
+  // means "use the client's own", so the wheel and What Sam ate agree (#654).
+  const orOwn = (plan: number, mine: number | undefined) =>
+    plan > 0 ? plan : (mine ?? 0);
+  return {
+    ...targets,
+    dailyKcal: orOwn(targets.dailyKcal, own?.dailyKcal),
+    proteinG: orOwn(targets.proteinG, own?.proteinG),
+    setByUserId: null,
+  };
+}
+
+/**
+ * "Days without a plan" caption: whose target it is. The client's own reads
+ * "Sam’s own target (from their calculator)", as the canvas words it.
+ */
+export function ownTargetCaption(
+  setByUserId: string | null,
+  coachId: string | null,
+  clientId: string,
+  clientFirst: string,
+): string {
+  const by = targetSetBy(setByUserId, coachId, clientId, clientFirst);
+  return by === `${clientFirst}’s own target`
+    ? `${by} (from their calculator)`
+    : `${clientFirst}’s own target · ${by.toLowerCase()}`;
+}
+
+/**
+ * "19/24 plan meals" across the client's plans (PER-219 `mealsThisWeek`).
+ * null when the server sent none (an older server).
+ */
+export function planMealsWeek(
+  assignments: Pick<ClientPlanAssignment, "mealsThisWeek">[],
+): { logged: number; expected: number } | null {
+  const weeks = assignments
+    .map((a) => a.mealsThisWeek)
+    .filter((w): w is { logged: number; expected: number } => !!w);
+  if (weeks.length === 0) return null;
+  return weeks.reduce(
+    (t, w) => ({
+      logged: t.logged + w.logged,
+      expected: t.expected + w.expected,
+    }),
+    { logged: 0, expected: 0 },
+  );
+}

@@ -1,4 +1,5 @@
 import Elysia, { t } from "elysia";
+import { CLIENT_SETUP_LIMITS } from "@persistence/form-limits";
 import {
   getAuthUser,
   getUser,
@@ -17,6 +18,7 @@ import {
   patchAssignmentNote,
   removeAssignment,
 } from "./assignments";
+import { setPlanTargets, withClientNutrition } from "./clientNutrition";
 import { copyRecipeToUser } from "./copyGraph";
 import {
   addShoppingPlan,
@@ -58,7 +60,13 @@ export const coachMealPlanAssignmentHandlers = authed()
         ctx.set.status = scope.status;
         return scope.body;
       }
-      return { data: await listClientAssignments(scope.scope) };
+      // PER-205: per-plan targets and the week, on top of the plans.
+      return {
+        data: await withClientNutrition(
+          scope.scope,
+          await listClientAssignments(scope.scope),
+        ),
+      };
     },
     { params: clientParams },
   )
@@ -144,6 +152,57 @@ export const coachMealPlanAssignmentHandlers = authed()
       return new Response(null, { status: 204 });
     },
     { params: assignmentParams },
+  )
+  .put(
+    // PER-205 (C3.2a "Edit targets"): this coach's targets for one plan sent
+    // to this client. `null` clears them, so the plan is measured against
+    // the client's own target again.
+    "/trainers/me/clients/:clientId/meal-plans/:assignmentId/targets",
+    async (ctx) => {
+      const scope = await resolveCoachScope(
+        getUser(ctx).sub,
+        ctx.params.clientId,
+      );
+      if (!scope.allowed) {
+        ctx.set.status = scope.status;
+        return scope.body;
+      }
+      const result = await setPlanTargets(
+        scope.scope,
+        ctx.params.assignmentId,
+        ctx.body.targets,
+      );
+      if (!result.ok) {
+        ctx.set.status = 404;
+        return NOT_FOUND;
+      }
+      return { data: { targets: result.targets } };
+    },
+    {
+      params: assignmentParams,
+      body: t.Object({
+        targets: t.Nullable(
+          t.Object({
+            dailyKcal: t.Number({
+              minimum: 0,
+              maximum: CLIENT_SETUP_LIMITS.maxKcal,
+            }),
+            proteinG: t.Number({
+              minimum: 0,
+              maximum: CLIENT_SETUP_LIMITS.maxMacroG,
+            }),
+            carbsG: t.Number({
+              minimum: 0,
+              maximum: CLIENT_SETUP_LIMITS.maxMacroG,
+            }),
+            fatG: t.Number({
+              minimum: 0,
+              maximum: CLIENT_SETUP_LIMITS.maxMacroG,
+            }),
+          }),
+        ),
+      }),
+    },
   )
   .post(
     "/trainers/me/clients/:clientId/recipes/:recipeId/share",
