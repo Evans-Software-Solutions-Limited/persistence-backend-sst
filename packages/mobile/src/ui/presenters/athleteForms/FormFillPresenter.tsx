@@ -78,20 +78,19 @@ function TopBar(p: { saved: boolean; onClose(): void }) {
   );
 }
 
-/** C4f: the "Filled for you" card, one row per answer, from Train or Body. */
+/**
+ * C4f "Filled for you": an eyebrow, then one hairline key/value row per
+ * filled-in answer, from Train or Body. The prompt sits on the left in
+ * grey; the answer and its source ("4 sessions · from Train") on the right
+ * in Geist Mono 600, cyan. No card (PER-181). Tapping a row opens that
+ * question to change it.
+ */
 function FilledForYou(p: {
   rows: readonly FilledRow[];
   onOpen(index: number): void;
 }) {
   return (
-    <View
-      marginTop={18}
-      padding={14}
-      borderRadius={14}
-      backgroundColor="rgba(255,255,255,0.04)"
-      gap={10}
-      testID="form-fill-filled"
-    >
+    <View marginTop={16} testID="form-fill-filled">
       <Text
         fontFamily="$body"
         fontWeight="600"
@@ -100,6 +99,7 @@ function FilledForYou(p: {
         letterSpacing={2.6}
         textTransform="uppercase"
         color="$text3"
+        marginBottom={8}
       >
         Filled for you
       </Text>
@@ -111,22 +111,33 @@ function FilledForYou(p: {
           accessibilityLabel={`${r.prompt}, ${r.detail}. Change it`}
           testID={`form-fill-filled-${r.index}`}
         >
-          <View flexDirection="row" alignItems="baseline" gap={12}>
+          <View
+            flexDirection="row"
+            justifyContent="space-between"
+            gap={12}
+            paddingVertical={8}
+            borderBottomWidth={1}
+            borderBottomColor="$border"
+            testID={`form-fill-filled-row-${r.index}`}
+          >
             <Text
-              flex={1}
+              flexShrink={1}
               fontFamily="$body"
-              fontWeight="500"
-              fontSize={14}
-              lineHeight={19}
-              color="$text"
+              fontSize={13}
+              lineHeight={18}
+              color="$text3"
             >
               {r.prompt}
             </Text>
             <Text
-              fontFamily="$body"
-              fontSize={12.5}
-              lineHeight={17}
-              color="$text2"
+              flexShrink={1}
+              fontFamily="$mono"
+              fontWeight="600"
+              fontSize={13}
+              lineHeight={18}
+              color="$primaryBright"
+              textAlign="right"
+              testID={`form-fill-filled-value-${r.index}`}
             >
               {r.detail}
             </Text>
