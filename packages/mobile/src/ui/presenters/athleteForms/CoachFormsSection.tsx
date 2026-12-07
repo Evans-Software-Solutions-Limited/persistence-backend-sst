@@ -20,10 +20,14 @@ import type {
 /**
  * PER-130: the forms part of the athlete's Coach tab. C10p: "To fill in"
  * leads the tab, one card per form with its due line and Fill in; then
- * "Done and missed". C10r: late forms in amber, the offline note, forms
- * waiting to send, missed and paused forms (PER-154). A past response with
- * a chevron opens it. Values from the boards' inline styles, in the app's
- * tokens.
+ * "Done". C10r: late forms in amber, the offline note, forms waiting to
+ * send, missed and paused forms (PER-154), and the title reads "Done and
+ * missed" once something was missed. A past response with a chevron opens
+ * it. Values from the boards' inline styles, in the app's tokens.
+ *
+ * PER-180: the Coach tab puts the latest message between the two parts
+ * (C10p), so each part is its own component: `CoachFormsToFill` and
+ * `CoachFormsDone`. `CoachFormsSection` still shows both together.
  */
 
 export type CoachFormsSectionProps = {
@@ -197,7 +201,16 @@ function Done(p: { row: DoneRow; onOpenPast(requestId: string): void }) {
   );
 }
 
-export function CoachFormsSection(p: CoachFormsSectionProps) {
+/** C10p "Done"; C10r "Done and missed" once a form was missed (PER-180). */
+export function doneTitle(done: readonly DoneRow[]): string {
+  return done.some((r) => r.missed) ? "Done and missed" : "Done";
+}
+
+/** C10p/r: the offline note and "To fill in". Nothing when neither shows. */
+export function CoachFormsToFill(
+  p: Pick<CoachFormsSectionProps, "toFill" | "offlineNote" | "onOpen">,
+) {
+  if (!p.offlineNote && p.toFill.length === 0) return null;
   return (
     <View testID="coach-forms">
       {p.offlineNote ? (
@@ -239,15 +252,34 @@ export function CoachFormsSection(p: CoachFormsSectionProps) {
           ))}
         </View>
       ) : null}
-
-      {p.done.length > 0 ? (
-        <View testID="coach-forms-done">
-          <SectionTitle title="Done and missed" rule />
-          {p.done.map((row) => (
-            <Done key={row.requestId} row={row} onOpenPast={p.onOpenPast} />
-          ))}
-        </View>
-      ) : null}
     </View>
+  );
+}
+
+/** C10p "Done" / C10r "Done and missed". Nothing while there are none. */
+export function CoachFormsDone(
+  p: Pick<CoachFormsSectionProps, "done" | "onOpenPast">,
+) {
+  if (p.done.length === 0) return null;
+  return (
+    <View testID="coach-forms-done">
+      <SectionTitle title={doneTitle(p.done)} rule />
+      {p.done.map((row) => (
+        <Done key={row.requestId} row={row} onOpenPast={p.onOpenPast} />
+      ))}
+    </View>
+  );
+}
+
+export function CoachFormsSection(p: CoachFormsSectionProps) {
+  return (
+    <>
+      <CoachFormsToFill
+        toFill={p.toFill}
+        offlineNote={p.offlineNote}
+        onOpen={p.onOpen}
+      />
+      <CoachFormsDone done={p.done} onOpenPast={p.onOpenPast} />
+    </>
   );
 }
