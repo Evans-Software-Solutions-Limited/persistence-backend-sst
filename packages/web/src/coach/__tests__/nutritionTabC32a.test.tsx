@@ -584,6 +584,45 @@ describe("Nutrition tab container (C3.2a)", () => {
     expect(await screen.findByText("Sam’s own target updated")).toBeTruthy();
   });
 
+  it("a new own target re-reads the client's calorie adherence and the roster; plan targets don't", async () => {
+    const api = withPlans();
+    const { queryClient } = open(api);
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const own = await screen.findByRole("region", {
+      name: "Days without a plan",
+    });
+    await waitFor(() => expect(api.clientAdherence).toHaveBeenCalled());
+    const reads = vi.mocked(api.clientAdherence).mock.calls.length;
+    fireEvent.click(within(own).getByRole("button", { name: "Edit" }));
+    fireEvent.click(
+      within(
+        screen.getByRole("dialog", { name: "Days without a plan" }),
+      ).getByRole("button", { name: "Save targets" }),
+    );
+    expect(await screen.findByText("Sam’s own target updated")).toBeTruthy();
+    // The cached adherence is refetched, scored against the new target.
+    expect(vi.mocked(api.clientAdherence).mock.calls.length).toBeGreaterThan(
+      reads,
+    );
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ["coach", "roster"],
+    });
+
+    invalidate.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "Edit targets" }));
+    fireEvent.click(
+      within(
+        screen.getByRole("dialog", {
+          name: "Targets for Lean bulk · Training day",
+        }),
+      ).getByRole("button", { name: "Save targets" }),
+    );
+    expect(await screen.findByText("Plan targets saved")).toBeTruthy();
+    expect(invalidate).not.toHaveBeenCalledWith({
+      queryKey: ["coach", "roster"],
+    });
+  });
+
   it("Set targets on a plan without any starts empty and has no way back to the client's own", async () => {
     const api = withPlans();
     open(api);

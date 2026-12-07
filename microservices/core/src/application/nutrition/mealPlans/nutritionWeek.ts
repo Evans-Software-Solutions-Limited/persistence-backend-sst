@@ -76,7 +76,11 @@ export interface NutritionWeekDay {
   followedAssignmentId: string | null;
   targetKcal: number | null;
   targetProteinG: number | null;
-  /** Where the day's target came from; null with no target. */
+  /**
+   * Where the day's target came from: "plan" when the followed plan set kcal
+   * or protein above 0 (a value it leaves at 0 comes from the client's own
+   * target), "own" otherwise; null with no target.
+   */
   targetSource: TargetSource | null;
   result: CalorieDayResult;
   /** null when protein isn't counted that day (no target, before coaching). */
@@ -132,6 +136,11 @@ export function ownTargetResolver(
   };
 }
 
+/** A target above 0, else null (0 or missing means "no target here"). */
+function positive(n: number | undefined): number | null {
+  return n !== undefined && n > 0 ? n : null;
+}
+
 export function computeNutritionWeek(input: NutritionWeekInput): NutritionWeek {
   const tz = safeTimeZone(input.timeZone);
   const today = localDateIn(input.now, tz);
@@ -181,11 +190,13 @@ export function computeNutritionWeek(input: NutritionWeekInput): NutritionWeek {
       }
     }
     const own = ownOn(date);
-    const target = followed?.targets
-      ? { kcal: followed.targets.dailyKcal, protein: followed.targets.proteinG }
-      : own
-        ? { kcal: own.dailyKcal, protein: own.proteinG }
-        : null;
+    // Each of kcal and protein falls back to the client's own target on its
+    // own: a plan with 0 kcal (protein only) still counts the day's calories
+    // against the client's own kcal target.
+    const planKcal = positive(followed?.targets?.dailyKcal);
+    const planProtein = positive(followed?.targets?.proteinG);
+    const targetKcal = planKcal ?? positive(own?.dailyKcal);
+    const targetProteinG = planProtein ?? positive(own?.proteinG);
     const dayKcal = kcal.has(date) ? kcal.get(date)! : null;
     const dayProtein = protein.has(date) ? protein.get(date)! : null;
     const base = {
@@ -193,13 +204,14 @@ export function computeNutritionWeek(input: NutritionWeekInput): NutritionWeek {
       kcal: dayKcal,
       proteinG: dayProtein,
       followedAssignmentId: followed?.assignmentId ?? null,
-      targetKcal: target?.kcal ?? null,
-      targetProteinG: target?.protein ?? null,
-      targetSource: target
-        ? followed?.targets
+      targetKcal,
+      targetProteinG,
+      targetSource:
+        planKcal !== null || planProtein !== null
           ? ("plan" as const)
-          : ("own" as const)
-        : null,
+          : targetKcal !== null || targetProteinG !== null
+            ? ("own" as const)
+            : null,
     };
     if (input.coachingStart !== null && date < input.coachingStart) {
       out.days.push({ ...base, result: "beforeCoaching", proteinHit: null });

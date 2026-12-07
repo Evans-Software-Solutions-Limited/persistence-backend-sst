@@ -166,6 +166,16 @@ export function TargetsContainer({
       await queryClient.invalidateQueries({
         queryKey: coachKeys.clientMealPlans(clientId),
       });
+      if (mode === "own") {
+        // The client's own target re-scores their calorie adherence
+        // (Overview, the roster and this tab's calories line).
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: coachKeys.clientAdherence(clientId),
+          }),
+          queryClient.invalidateQueries({ queryKey: coachKeys.roster }),
+        ]);
+      }
       onDone(
         mode === "own"
           ? `${clientFirst}’s own target updated`

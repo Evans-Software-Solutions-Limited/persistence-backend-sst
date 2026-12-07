@@ -204,3 +204,68 @@ describe("computeNutritionWeek", () => {
     expect(week.days.at(-1)).toMatchObject({ date: "2026-12-07", kcal: 2400 });
   });
 });
+
+describe("a plan target of 0 (PER-205 review)", () => {
+  it("falls back to the client's own kcal for a protein-only plan, keeping the plan's protein", () => {
+    const proteinOnly = {
+      ...TRAINING,
+      targets: { dailyKcal: 0, proteinG: 200, carbsG: 0, fatG: 0 },
+    };
+    const week = computeNutritionWeek(
+      input({
+        plans: [proteinOnly, REST],
+        entries: [entry("07", 2380, 190, "plan-training")],
+      }),
+    );
+    expect(week.days.at(-1)).toMatchObject({
+      followedAssignmentId: "as-training",
+      targetKcal: 2400,
+      targetProteinG: 200,
+      targetSource: "plan",
+      result: "on",
+      proteinHit: true,
+    });
+    // The day still counts for calories.
+    expect(week.daysCounted).toBe(7);
+    expect(week.daysOnTarget).toBe(1);
+  });
+
+  it("falls back to the client's own protein when the plan sets 0 g, and counts nothing with no own target either", () => {
+    const kcalOnly = {
+      ...TRAINING,
+      targets: { dailyKcal: 2500, proteinG: 0, carbsG: 0, fatG: 0 },
+    };
+    const withOwn = computeNutritionWeek(
+      input({
+        plans: [kcalOnly],
+        entries: [entry("07", 2500, 160, "plan-training")],
+      }),
+    );
+    expect(withOwn.days.at(-1)).toMatchObject({
+      targetKcal: 2500,
+      targetProteinG: 170,
+      targetSource: "plan",
+      proteinHit: true,
+    });
+
+    const zero = {
+      ...TRAINING,
+      targets: { dailyKcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
+    };
+    const none = computeNutritionWeek(
+      input({
+        plans: [zero],
+        ownTargets: [],
+        entries: [entry("07", 2500, 160, "plan-training")],
+      }),
+    );
+    expect(none.days.at(-1)).toMatchObject({
+      targetKcal: null,
+      targetProteinG: null,
+      targetSource: null,
+      result: "noTarget",
+      proteinHit: null,
+    });
+    expect(none.daysCounted).toBe(0);
+  });
+});
