@@ -1,4 +1,4 @@
-import { Pressable, TextInput } from "react-native";
+import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { DateCalendarModal } from "@/ui/components/DatePickerField";
@@ -9,14 +9,14 @@ import type {
 } from "@/domain/models/coachCalendar";
 import {
   KIND_LABEL,
+  isoWeekday,
   lengthLabel,
   longDay,
   parseDay,
   reminderLabel,
-  weekdayName,
+  weeklyLabel,
 } from "@/domain/services/coachCalendar.service";
 import {
-  ChoiceChips,
   FieldButton,
   FieldInput,
   Note,
@@ -25,15 +25,17 @@ import {
 import {
   LENGTH_OPTIONS,
   LOCATION_MAX,
-  NOTES_MAX,
   REMINDER_OPTIONS,
-  REPEAT_OPTIONS,
   VIDEO_URL_MAX,
-  startsAtOf,
+  normaliseTime,
+  repeatWeekdays,
+  timeOptions,
+  weekOptions,
   withCurrent,
   type ScheduleValues,
 } from "@/ui/forms/scheduleSessionForms";
 import { FieldError, KindTabs, LabeledField, ValueRow } from "./calendarKit";
+import { PickerModal, RepeatPicker } from "./SchedulePickers";
 
 /**
  * <ScheduleSheetPresenter> — "Schedule with Sam" on iPhone (canvas C4c,
@@ -43,11 +45,22 @@ import { FieldError, KindTabs, LabeledField, ValueRow } from "./calendarKit";
  * repeating session it asks whether the change is for this session or this
  * and later.
  *
+ * PER-195 (C4c): Time and Length are fields and Workout, Repeats and
+ * "Sam gets" are rows, as drawn; their choices open over the sheet
+ * (`SchedulePickers`), not inline. Time is picked, not typed. Workouts from
+ * the client's programme read "Upper B · from Lean bulk"; a repeat can fall
+ * on several weekdays ("Weekly · Mon and Thu"). No Notes field (not drawn).
+ *
  * Pure: the container owns the react-hook-form and passes values, errors
  * and `onChange` (see `shared/form/controlled.ts`).
  */
 
-export type ScheduleChooser = "length" | "workout" | "repeat" | "reminder";
+export type ScheduleChooser =
+  | "time"
+  | "length"
+  | "workout"
+  | "repeat"
+  | "reminder";
 
 export type ScheduleSheetPresenterProps = {
   visible: boolean;
@@ -80,10 +93,30 @@ export type ScheduleSheetPresenterProps = {
   onClose(): void;
 };
 
-function repeatLabel(n: number, values: ScheduleValues): string {
-  if (n === 1) return "Doesn't repeat";
-  const start = startsAtOf(values);
-  return `Weekly${start ? ` on ${weekdayName(start)}` : ""} · ${n} weeks`;
+/**
+ * C4c draws the sheet hugging its fields (about 55% of the phone). With no
+ * Who list, booked names or edit scope it fits the 60% snap; otherwise the
+ * taller snap leaves room to scroll.
+ */
+export function sheetHeight(
+  p: Pick<ScheduleSheetPresenterProps, "clients" | "withNames" | "scope">,
+): "peek" | "tall" {
+  return p.clients === null && p.withNames === null && p.scope === null
+    ? "peek"
+    : "tall";
+}
+
+/** C4c "Weekly · Mon and Thu"; "Doesn't repeat". */
+function repeatLabel(values: ScheduleValues): string {
+  if (values.repeatWeeks <= 1) return "Doesn't repeat";
+  const days = repeatWeekdays(values);
+  return days.length > 0 ? weeklyLabel(days) : "Weekly";
+}
+
+/** C4c "Upper B · from Lean bulk"; a library workout by name. */
+function workoutText(w: SessionWorkoutOption | null): string {
+  if (!w) return "None";
+  return w.from ? `${w.name} · from ${w.from}` : w.name;
 }
 
 function reminderText(m: number): string {
@@ -97,11 +130,13 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
   const own = v.kind === "own_training";
   const set = (patch: Partial<ScheduleValues>) =>
     p.onChange({ ...v, ...patch });
-  const toggle = (c: ScheduleChooser) =>
-    p.onChooser(p.chooser === c ? null : c);
+  const close = () => p.onChooser(null);
+  const pick = (patch: Partial<ScheduleValues>) => {
+    set(patch);
+    close();
+  };
   const day = parseDay(v.date);
-  const workoutName =
-    p.workouts.find((w) => w.id === v.workoutId)?.name ?? "None";
+  const workout = p.workouts.find((w) => w.id === v.workoutId) ?? null;
 
   return (
     <>
@@ -110,7 +145,7 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
         onClose={p.onClose}
         title={p.title}
         accent="trainer"
-        height="tall"
+        height={sheetHeight(p)}
         testID="schedule-sheet"
         footer={
           <View paddingHorizontal={20} paddingTop={6}>
@@ -236,15 +271,13 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
             <FieldError message={p.errors.date} testID="schedule-date-error" />
           </LabeledField>
           <LabeledField label="Time" flex={4}>
-            <FieldInput
-              value={v.time}
-              onChangeText={(time) => set({ time })}
-              placeholder="07:00"
-              keyboardType="numbers-and-punctuation"
-              maxLength={5}
-              accessibilityLabel="Time"
+            <FieldButton
+              onPress={() => p.onChooser("time")}
+              accessibilityLabel={`Time: ${v.time || "pick a time"}`}
               testID="schedule-time"
-            />
+            >
+              {v.time || "Pick a time"}
+            </FieldButton>
             <FieldError message={p.errors.time} testID="schedule-time-error" />
           </LabeledField>
         </View>
@@ -252,7 +285,7 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
         <View flexDirection="row" gap={8} marginTop={12}>
           <LabeledField label="Length" flex={4}>
             <FieldButton
-              onPress={() => toggle("length")}
+              onPress={() => p.onChooser("length")}
               accessibilityLabel={`Length: ${lengthLabel(v.durationMin)}`}
               testID="schedule-length"
             >
@@ -297,49 +330,14 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
             <View flex={6} />
           )}
         </View>
-        {p.chooser === "length" ? (
-          <View marginTop={10}>
-            <ChoiceChips
-              label="Length"
-              options={withCurrent(LENGTH_OPTIONS, v.durationMin).map((m) => ({
-                value: String(m),
-                label: lengthLabel(m),
-              }))}
-              value={String(v.durationMin)}
-              onChange={(m) => {
-                set({ durationMin: Number(m) });
-                p.onChooser(null);
-              }}
-              testID="schedule-length-options"
-            />
-          </View>
-        ) : null}
 
         <View marginTop={10}>
           <ValueRow
             label="Workout"
-            value={workoutName}
-            onPress={() => toggle("workout")}
-            expanded={p.chooser === "workout"}
+            value={workoutText(workout)}
+            onPress={() => p.onChooser("workout")}
             testID="schedule-workout"
           />
-          {p.chooser === "workout" ? (
-            <View marginTop={10} marginBottom={4}>
-              <ChoiceChips
-                label="Workout"
-                options={[
-                  { value: "", label: "None" },
-                  ...p.workouts.map((w) => ({ value: w.id, label: w.name })),
-                ]}
-                value={v.workoutId}
-                onChange={(workoutId) => {
-                  set({ workoutId });
-                  p.onChooser(null);
-                }}
-                testID="schedule-workout-options"
-              />
-            </View>
-          ) : null}
           <FieldError
             message={p.errors.workoutId}
             testID="schedule-workout-error"
@@ -349,28 +347,14 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
             <>
               <ValueRow
                 label="Repeats"
-                value={repeatLabel(v.repeatWeeks, v)}
-                onPress={() => toggle("repeat")}
-                expanded={p.chooser === "repeat"}
+                value={repeatLabel(v)}
+                onPress={() => p.onChooser("repeat")}
                 testID="schedule-repeat"
               />
-              {p.chooser === "repeat" ? (
-                <View marginTop={10} marginBottom={4}>
-                  <ChoiceChips
-                    label="Repeats"
-                    options={REPEAT_OPTIONS.map((n) => ({
-                      value: String(n),
-                      label: n === 1 ? "Doesn't repeat" : `${n} weeks`,
-                    }))}
-                    value={String(v.repeatWeeks)}
-                    onChange={(n) => {
-                      set({ repeatWeeks: Number(n) });
-                      p.onChooser(null);
-                    }}
-                    testID="schedule-repeat-options"
-                  />
-                </View>
-              ) : null}
+              <FieldError
+                message={p.errors.repeatWeeks}
+                testID="schedule-repeat-error"
+              />
             </>
           ) : p.scope ? (
             <View marginTop={10}>
@@ -397,71 +381,13 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
           ) : null}
 
           {!own ? (
-            <>
-              <ValueRow
-                label={p.getsLabel}
-                value={reminderText(v.reminderMinutes)}
-                onPress={() => toggle("reminder")}
-                expanded={p.chooser === "reminder"}
-                testID="schedule-reminder"
-              />
-              {p.chooser === "reminder" ? (
-                <View marginTop={10} marginBottom={4}>
-                  <ChoiceChips
-                    label={p.getsLabel}
-                    options={withCurrent(
-                      REMINDER_OPTIONS,
-                      v.reminderMinutes,
-                    ).map((m) => ({
-                      value: String(m),
-                      label: m === 0 ? "Invite only" : reminderLabel(m),
-                    }))}
-                    value={String(v.reminderMinutes)}
-                    onChange={(m) => {
-                      set({ reminderMinutes: Number(m) });
-                      p.onChooser(null);
-                    }}
-                    testID="schedule-reminder-options"
-                  />
-                </View>
-              ) : null}
-            </>
+            <ValueRow
+              label={p.getsLabel}
+              value={reminderText(v.reminderMinutes)}
+              onPress={() => p.onChooser("reminder")}
+              testID="schedule-reminder"
+            />
           ) : null}
-        </View>
-
-        <View marginTop={12} gap={6}>
-          <Text
-            fontFamily="$body"
-            fontWeight="600"
-            fontSize={12}
-            color="$text2"
-          >
-            Notes
-          </Text>
-          <TextInput
-            value={v.notes}
-            onChangeText={(notes) => set({ notes })}
-            multiline
-            maxLength={NOTES_MAX}
-            placeholder="Only you see these"
-            placeholderTextColor="#5C5C68"
-            accessibilityLabel="Notes"
-            testID="schedule-notes"
-            style={{
-              minHeight: 64,
-              borderRadius: 12,
-              backgroundColor: "#1A1D29",
-              borderWidth: 1,
-              borderColor: "rgba(255,255,255,0.10)",
-              paddingHorizontal: 14,
-              paddingVertical: 10,
-              color: "#F4F4F8",
-              fontFamily: "Geist",
-              fontSize: 14,
-              textAlignVertical: "top",
-            }}
-          />
-          <FieldError message={p.errors.notes} testID="schedule-notes-error" />
         </View>
       </BottomSheet>
       <DateCalendarModal
@@ -476,6 +402,72 @@ export function ScheduleSheetPresenter(p: ScheduleSheetPresenterProps) {
         onClose={() => p.onDateOpen(false)}
         label="Session date"
         testID="schedule-date-modal"
+      />
+      <PickerModal
+        visible={p.visible && p.chooser === "time"}
+        label="Time"
+        options={timeOptions(v.time).map((t) => ({ value: t, label: t }))}
+        value={normaliseTime(v.time)}
+        onPick={(time) => pick({ time })}
+        onClose={close}
+        testID="schedule-time-options"
+      />
+      <PickerModal
+        visible={p.visible && p.chooser === "length"}
+        label="Length"
+        options={withCurrent(LENGTH_OPTIONS, v.durationMin).map((m) => ({
+          value: String(m),
+          label: lengthLabel(m),
+        }))}
+        value={String(v.durationMin)}
+        onPick={(m) => pick({ durationMin: Number(m) })}
+        onClose={close}
+        testID="schedule-length-options"
+      />
+      <PickerModal
+        visible={p.visible && p.chooser === "workout"}
+        label="Workout"
+        options={[
+          { value: "", label: "None" },
+          ...p.workouts.map((w) => ({ value: w.id, label: workoutText(w) })),
+        ]}
+        value={v.workoutId}
+        onPick={(workoutId) => pick({ workoutId })}
+        onClose={close}
+        testID="schedule-workout-options"
+      />
+      <RepeatPicker
+        visible={p.visible && p.chooser === "repeat"}
+        startDay={day ? isoWeekday(day) : null}
+        weeks={v.repeatWeeks}
+        chosen={v.repeatDays}
+        weekOptions={weekOptions(repeatWeekdays(v).length)}
+        onChange={(next) => {
+          // Fewer weeks when more days would pass 26 sessions.
+          const allowed = weekOptions(
+            repeatWeekdays({ ...v, repeatDays: next.repeatDays }).length,
+          );
+          set({
+            repeatDays: next.repeatDays,
+            repeatWeeks: allowed.includes(next.repeatWeeks)
+              ? next.repeatWeeks
+              : allowed[allowed.length - 1]!,
+          });
+        }}
+        onClose={close}
+        testID="schedule-repeat-options"
+      />
+      <PickerModal
+        visible={p.visible && p.chooser === "reminder"}
+        label={p.getsLabel}
+        options={withCurrent(REMINDER_OPTIONS, v.reminderMinutes).map((m) => ({
+          value: String(m),
+          label: reminderText(m),
+        }))}
+        value={String(v.reminderMinutes)}
+        onPick={(m) => pick({ reminderMinutes: Number(m) })}
+        onClose={close}
+        testID="schedule-reminder-options"
       />
     </>
   );

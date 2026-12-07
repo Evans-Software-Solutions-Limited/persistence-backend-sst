@@ -24,8 +24,10 @@ import {
   startOfDay,
   weekDays,
   weekStart,
+  seriesWeekdays,
   weekTitle,
   weekdayName,
+  weeklyLabel,
 } from "@/domain/services/coachCalendar.service";
 import { suggestedStart } from "@/ui/forms/scheduleSessionForms";
 import { useAdapters } from "@/ui/hooks/useAdapters";
@@ -52,6 +54,7 @@ import {
 /** Rows of the session sheet. */
 export function sessionRows(
   s: CoachSession,
+  series: readonly CoachSession[] = [],
 ): { label: string; value: string }[] {
   const start = new Date(s.startsAt);
   const end = new Date(s.endsAt);
@@ -66,7 +69,11 @@ export function sessionRows(
   if (s.videoUrl) rows.push({ label: "Video link", value: s.videoUrl });
   rows.push({ label: "Workout", value: s.workout?.name ?? "None" });
   if (s.seriesId) {
-    rows.push({ label: "Repeats", value: `Weekly on ${weekdayName(start)}` });
+    // PER-195: "Weekly · Mon and Thu", from the occurrences the phone holds.
+    rows.push({
+      label: "Repeats",
+      value: weeklyLabel(seriesWeekdays(s, series)),
+    });
   }
   if (s.kind !== "own_training") {
     rows.push({
@@ -82,7 +89,8 @@ export function sessionRows(
 
 /**
  * <CoachCalendarContainer> — the coach's calendar on iPhone (canvas C4b,
- * PER-144 part 2), opened from the Calendar icon in the Today header.
+ * PER-144 part 2). PER-195: Today's Calendar tab (`CoachTodayTabsContainer`
+ * owns which tab is open).
  *
  * Reads `GET /trainers/me/calendar` for the visible week ± 2 weeks
  * cache-first (SQLite, so it opens offline) and reads again when the coach
@@ -90,8 +98,11 @@ export function sessionRows(
  * Cancel); + books a session (C4c); a forms-due row opens to who owes it.
  */
 export function CoachCalendarContainer({
+  onShowQueue,
   now = () => new Date(),
 }: {
+  /** PER-195: the Queue tab. */
+  onShowQueue(): void;
   now?: () => Date;
 }) {
   const router = useRouter();
@@ -256,7 +267,8 @@ export function CoachCalendarContainer({
             : null
         }
         isRefreshing={calendar.isRefreshing}
-        onBack={() => router.back()}
+        onShowQueue={onShowQueue}
+        onShowToday={() => setDay(startOfDay(now()))}
         onPrevWeek={() => setDay(addDays(day, -7))}
         onNextWeek={() => setDay(addDays(day, 7))}
         onSelectDay={(key) => {
@@ -293,7 +305,7 @@ export function CoachCalendarContainer({
         <SessionSheetPresenter
           visible
           title={sessionTitle(open)}
-          rows={sessionRows(open)}
+          rows={sessionRows(open, data?.sessions ?? [])}
           attendees={bookedAttendees(open).map((a) => ({
             id: a.clientId,
             name: personName(a.name),

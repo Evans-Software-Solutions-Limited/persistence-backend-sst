@@ -4,6 +4,7 @@ import {
   localDayBounds,
   localHhmm,
   shiftLikeLocal,
+  weeklyDayStarts,
   weeklyStarts,
 } from "../sessionTimes";
 import {
@@ -29,6 +30,46 @@ describe("sessionTimes", () => {
       "07:30",
       "07:30",
       "07:30",
+    ]);
+  });
+
+  it("repeats on several weekdays from the start, at its local time (PER-195)", () => {
+    // Thu 22 Oct 2026 07:00 BST; London goes back on 25 Oct.
+    const starts = weeklyDayStarts(
+      new Date("2026-10-22T06:00:00Z"),
+      5,
+      [1, 4],
+      "Europe/London",
+    );
+    expect(starts.map((d) => d.toISOString())).toEqual([
+      "2026-10-22T06:00:00.000Z", // Thu (BST)
+      "2026-10-26T07:00:00.000Z", // Mon (GMT)
+      "2026-10-29T07:00:00.000Z", // Thu
+      "2026-11-02T07:00:00.000Z", // Mon
+      "2026-11-05T07:00:00.000Z", // Thu
+    ]);
+    expect(starts.map((d) => localHhmm(d, "Europe/London"))).toEqual(
+      Array(5).fill("07:00"),
+    );
+  });
+
+  it("always keeps the start's own weekday, and is weekly with none given", () => {
+    const start = new Date("2026-10-27T11:30:00Z"); // Tue 07:30 New York
+    // Friday only: Tuesday (the start) stays in the series.
+    expect(
+      weeklyDayStarts(start, 3, [5], "America/New_York").map((d) =>
+        d.toISOString(),
+      ),
+    ).toEqual([
+      "2026-10-27T11:30:00.000Z",
+      "2026-10-30T11:30:00.000Z",
+      "2026-11-03T12:30:00.000Z",
+    ]);
+    expect(weeklyDayStarts(start, 3, [], "America/New_York")).toEqual(
+      weeklyStarts(start, 3, "America/New_York"),
+    );
+    expect(weeklyDayStarts(start, 1, [1, 3, 5], "America/New_York")).toEqual([
+      start,
     ]);
   });
 

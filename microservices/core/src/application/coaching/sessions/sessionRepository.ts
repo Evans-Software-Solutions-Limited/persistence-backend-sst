@@ -27,7 +27,11 @@ import { randomUUID } from "node:crypto";
 import { getDb } from "@persistence/db/client";
 import type { DbOrTx } from "../../repositories/personalRecordsRepository";
 import { safeTimeZone } from "../scheduler/zonedTime";
-import { localDayBounds, shiftLikeLocal, weeklyStarts } from "./sessionTimes";
+import {
+  localDayBounds,
+  shiftLikeLocal,
+  weeklyDayStarts,
+} from "./sessionTimes";
 
 /**
  * Coach sessions (PER-123, BE-I2, design I C4): the coach's bookings, their
@@ -337,12 +341,20 @@ export async function createSessions(
   attendees: AttendeeRef[],
   repeatCount: number,
   clientRequestId: string | null,
+  /** PER-195: ISO weekdays of a repeat on several days ("Mon and Thu"). */
+  repeatWeekdays: readonly number[] = [],
+  /**
+   * PER-195: the IANA zone the coach picked the days and time in (their
+   * phone's). The series is laid out there, so "Mon and Thu 07:00" means
+   * the coach's Monday and Thursday. Null falls back to the profile zone.
+   */
+  repeatTimeZone: string | null = null,
 ): Promise<CreateResult> {
   return getDb().transaction(async (tx) => {
-    const tz = await trainerTimeZone(tx, trainerId);
+    const tz = repeatTimeZone ?? (await trainerTimeZone(tx, trainerId));
     const starts =
       repeatCount > 1
-        ? weeklyStarts(fields.startsAt, repeatCount, tz)
+        ? weeklyDayStarts(fields.startsAt, repeatCount, repeatWeekdays, tz)
         : [fields.startsAt];
     const seriesId = repeatCount > 1 ? randomUUID() : null;
     const now = new Date();
@@ -351,6 +363,7 @@ export async function createSessions(
       ...fields,
       startsAt,
       seriesId,
+      timeZone: tz,
       clientRequestId: i === 0 ? clientRequestId : null,
       createdAt: now,
       updatedAt: now,
@@ -421,6 +434,11 @@ async function targetsFor(
     .for("update");
 }
 
+/** A stored booking zone, if it is one the server still knows. */
+function storedZone(zone: string | null): string | null {
+  return zone !== null && safeTimeZone(zone) === zone ? zone : null;
+}
+
 async function lockOwn(
   tx: DbOrTx,
   trainerId: string,
@@ -465,6 +483,12 @@ export async function patchSessions(
   scope: SessionScope,
   patch: SessionPatch,
   expectedRevision: number | undefined,
+  /**
+   * PER-195: the IANA zone the coach edits in (their phone's). Used for a
+   * series move only when the session has no stored booking zone (rows from
+   * before it was stored); then the profile zone.
+   */
+  timeZone: string | null = null,
 ): Promise<PatchResult> {
   return getDb().transaction(async (tx): Promise<PatchResult> => {
     const session = await lockOwn(tx, trainerId, sessionId);
@@ -503,7 +527,13 @@ export async function patchSessions(
         return { ok: false, reason: "own_training_attendees" };
     }
 
-    const tz = await trainerTimeZone(tx, trainerId);
+    // A series keeps its wall-clock time in the zone it was booked in, even
+    // if the coach has travelled since: stored zone, then the request's,
+    // then the profile's.
+    const tz =
+      storedZone(session.timeZone) ??
+      timeZone ??
+      (await trainerTimeZone(tx, trainerId));
     const now = new Date();
     const moves =
       (patch.startsAt !== undefined &&
