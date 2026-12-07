@@ -1370,6 +1370,57 @@ describe("Library → Resources: Shared with (PER-155)", () => {
     expect(api.updateResource).toHaveBeenCalledTimes(1);
   });
 
+  it("C5b Replace: a 404 after an earlier replace clears its success notice (#651)", async () => {
+    const api = fakeApi({
+      createResourceUpload: vi.fn().mockResolvedValue({
+        mediaId: "m",
+        contentType: "application/pdf",
+        bytes: 1200,
+        status: "pending",
+        upload: null,
+      }),
+      updateResource: vi
+        .fn()
+        .mockResolvedValueOnce(resource({ revision: 2 }))
+        .mockRejectedValue(
+          apiError(404, {
+            code: "resource_not_found",
+            message: "That resource wasn't found",
+          }),
+        ),
+    });
+    openLibrary(api);
+    const replaceOnce = async (file: string) => {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Replace file" }),
+      );
+      const dialog = screen.getByRole("dialog", {
+        name: "Replace Shopping list · lean bulk",
+      });
+      fireEvent.change(within(dialog).getByLabelText("New file"), {
+        target: { files: [pdf(file)] },
+      });
+      fireEvent.click(
+        within(dialog).getByRole("button", { name: "Replace file" }),
+      );
+    };
+    await replaceOnce("a.pdf");
+    expect(
+      await screen.findByText("Replaced Shopping list · lean bulk."),
+    ).toBeTruthy();
+    // Deleted in another tab before the next replace.
+    await replaceOnce("b.pdf");
+    expect(
+      await screen.findByText(
+        "Shopping list · lean bulk was deleted somewhere else, so nothing was replaced.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText("Replaced Shopping list · lean bulk."),
+    ).toBeNull();
+    expect(api.updateResource).toHaveBeenCalledTimes(2);
+  });
+
   it("C5b Replace file: other failures show a banner; offline can't upload", async () => {
     const api = fakeApi({
       createResourceUpload: vi

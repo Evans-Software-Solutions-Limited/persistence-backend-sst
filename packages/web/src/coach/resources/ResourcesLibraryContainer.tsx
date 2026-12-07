@@ -197,6 +197,8 @@ export function ResourcesLibraryContainer() {
           old?.filter((r) => r.id !== target.id),
         );
         setDialog(null);
+        // An earlier "Replaced …" notice would contradict this (#651).
+        setNotice(null);
         setError(
           `${target.title} was deleted somewhere else, so nothing was replaced.`,
         );
