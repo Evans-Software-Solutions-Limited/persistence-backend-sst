@@ -24,6 +24,10 @@ import type {
 import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
 import { coachTabBarHeight } from "@/ui/navigation/coachTabs";
 import {
+  SheetPresenceContext,
+  useSheetPresenceHost,
+} from "@/ui/components/foundation/SheetPresence";
+import {
   NotesRow,
   NutritionRow,
   PlanLine,
@@ -193,6 +197,10 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
   // PER-185: with the tab bar pinned, the footer and the scroll's end clear it.
   const barHeight = props.bottomBar ? coachTabBarHeight(insets.bottom) : 0;
   const scrollEnd = props.bottomBar ? barHeight + BAR_SCROLL_GAP : 100;
+  // PER-185: the tabs mount their sheets in place, inside the scroll, so the
+  // pinned bar (drawn after it) would paint over an open sheet's footer and
+  // still take taps. While any sheet in here is open, the bar stands down.
+  const sheets = useSheetPresenceHost();
 
   if (isLoading && detail === null) {
     return (
@@ -217,150 +225,154 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="client-detail">
-      <ScrollView
-        ref={scrollRef}
-        testID="client-detail-scroll"
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingBottom: props.tabFooter ? scrollEnd + FOOTER_SPACE : scrollEnd,
-        }}
-        refreshControl={
-          <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
-        }
-      >
-        <ClientHeader
-          detail={detail}
-          fallbackName={clientName}
-          view={
-            props.header ??
-            clientHeaderView({
-              ageYears: detail?.client.ageYears ?? null,
-              heightCm: detail?.client.heightCm ?? null,
-              trend: [],
-              fallbackWeightKg: detail?.goal?.weight.nowKg ?? null,
-              unit: "kg",
-              lastSeenAt: null,
-              thisWeek: detail?.thisWeek ?? null,
-              programme: activeProgramme,
-              delivery: null,
-              sharing: detail?.sharing,
-              now: new Date(),
-            })
+    <SheetPresenceContext.Provider value={sheets.register}>
+      <View flex={1} paddingTop={insets.top} testID="client-detail">
+        <ScrollView
+          ref={scrollRef}
+          testID="client-detail-scroll"
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingBottom: props.tabFooter
+              ? scrollEnd + FOOTER_SPACE
+              : scrollEnd,
+          }}
+          refreshControl={
+            <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
           }
-          // PER-189: the compact header on every tab but Overview.
-          compact={!!props.tabBody}
-          onBack={onBack}
-          onRemoveClient={onRemoveClient}
-          onMessage={props.onMessage}
-          onSchedule={props.onSchedule}
-        />
-        {props.tabStrip}
-
-        {props.tabBody ? (
-          props.tabBody
-        ) : (
-          <View paddingHorizontal={16} testID="client-overview">
-            <PlanLine
-              view={props.planLine}
-              onOpenPlans={() => openTab("training")}
-              onAssignProgramme={props.onAssignProgramme}
-            />
-
-            <View marginTop={12} marginBottom={16}>
-              <QuickActionsRow
-                onAssignWorkout={props.onAssignWorkout}
-                onEditTargets={props.onEditTargets}
-                onAssignGoal={props.onAssignGoal}
-                onSendBrief={props.onSendBrief}
-              />
-            </View>
-
-            <View gap={20}>
-              <FrameSlot
-                id="this-week"
-                title="This week"
-                ticket="PER-127"
-                content={slots.thisWeek}
-              />
-
-              <FrameSlot
-                id="ai-summary"
-                title="AI weekly summary"
-                ticket="PER-128"
-                content={slots.aiSummary}
-              />
-
-              {props.firstWeek ? (
-                slots.soFar
-              ) : (
-                <>
-                  <FrameSlot
-                    id="last-7-days"
-                    title="Last 7 days · training"
-                    content={slots.lastSevenDays}
-                  />
-
-                  <FrameSlot
-                    id="muscles"
-                    title="Muscles · last 7 days"
-                    ticket="PER-142"
-                    content={slots.muscles}
-                  />
-
-                  <NutritionRow
-                    calories={detail?.last7Days?.calories ?? null}
-                    clientFirst={clientFirst}
-                    onOpenNutrition={() => openTab("nutrition")}
-                  />
-
-                  <WeightRow
-                    view={props.weight}
-                    clientFirst={clientFirst}
-                    onOpenBody={() => openTab("body")}
-                    onLog={props.onLogWeight}
-                  />
-
-                  <FrameSlot
-                    id="check-in"
-                    title="Weekly check-in"
-                    content={slots.checkIn}
-                  />
-
-                  <FrameSlot
-                    id="photos"
-                    title="Photos"
-                    content={slots.photos}
-                  />
-                </>
-              )}
-
-              {props.onAddNote && props.onEditNote ? (
-                <NotesRow
-                  notes={detail?.notes ?? []}
-                  onAdd={props.onAddNote}
-                  onEdit={props.onEditNote}
-                />
-              ) : null}
-            </View>
-          </View>
-        )}
-      </ScrollView>
-      {props.tabFooter ? (
-        <View
-          position="absolute"
-          left={20}
-          right={20}
-          bottom={
-            props.bottomBar ? barHeight + BAR_FOOTER_GAP : insets.bottom + 12
-          }
-          testID="client-detail-tab-footer"
         >
-          {props.tabFooter}
-        </View>
-      ) : null}
-      {props.bottomBar}
-    </View>
+          <ClientHeader
+            detail={detail}
+            fallbackName={clientName}
+            view={
+              props.header ??
+              clientHeaderView({
+                ageYears: detail?.client.ageYears ?? null,
+                heightCm: detail?.client.heightCm ?? null,
+                trend: [],
+                fallbackWeightKg: detail?.goal?.weight.nowKg ?? null,
+                unit: "kg",
+                lastSeenAt: null,
+                thisWeek: detail?.thisWeek ?? null,
+                programme: activeProgramme,
+                delivery: null,
+                sharing: detail?.sharing,
+                now: new Date(),
+              })
+            }
+            // PER-189: the compact header on every tab but Overview.
+            compact={!!props.tabBody}
+            onBack={onBack}
+            onRemoveClient={onRemoveClient}
+            onMessage={props.onMessage}
+            onSchedule={props.onSchedule}
+          />
+          {props.tabStrip}
+
+          {props.tabBody ? (
+            props.tabBody
+          ) : (
+            <View paddingHorizontal={16} testID="client-overview">
+              <PlanLine
+                view={props.planLine}
+                onOpenPlans={() => openTab("training")}
+                onAssignProgramme={props.onAssignProgramme}
+              />
+
+              <View marginTop={12} marginBottom={16}>
+                <QuickActionsRow
+                  onAssignWorkout={props.onAssignWorkout}
+                  onEditTargets={props.onEditTargets}
+                  onAssignGoal={props.onAssignGoal}
+                  onSendBrief={props.onSendBrief}
+                />
+              </View>
+
+              <View gap={20}>
+                <FrameSlot
+                  id="this-week"
+                  title="This week"
+                  ticket="PER-127"
+                  content={slots.thisWeek}
+                />
+
+                <FrameSlot
+                  id="ai-summary"
+                  title="AI weekly summary"
+                  ticket="PER-128"
+                  content={slots.aiSummary}
+                />
+
+                {props.firstWeek ? (
+                  slots.soFar
+                ) : (
+                  <>
+                    <FrameSlot
+                      id="last-7-days"
+                      title="Last 7 days · training"
+                      content={slots.lastSevenDays}
+                    />
+
+                    <FrameSlot
+                      id="muscles"
+                      title="Muscles · last 7 days"
+                      ticket="PER-142"
+                      content={slots.muscles}
+                    />
+
+                    <NutritionRow
+                      calories={detail?.last7Days?.calories ?? null}
+                      clientFirst={clientFirst}
+                      onOpenNutrition={() => openTab("nutrition")}
+                    />
+
+                    <WeightRow
+                      view={props.weight}
+                      clientFirst={clientFirst}
+                      onOpenBody={() => openTab("body")}
+                      onLog={props.onLogWeight}
+                    />
+
+                    <FrameSlot
+                      id="check-in"
+                      title="Weekly check-in"
+                      content={slots.checkIn}
+                    />
+
+                    <FrameSlot
+                      id="photos"
+                      title="Photos"
+                      content={slots.photos}
+                    />
+                  </>
+                )}
+
+                {props.onAddNote && props.onEditNote ? (
+                  <NotesRow
+                    notes={detail?.notes ?? []}
+                    onAdd={props.onAddNote}
+                    onEdit={props.onEditNote}
+                  />
+                ) : null}
+              </View>
+            </View>
+          )}
+        </ScrollView>
+        {props.tabFooter ? (
+          <View
+            position="absolute"
+            left={20}
+            right={20}
+            bottom={
+              props.bottomBar ? barHeight + BAR_FOOTER_GAP : insets.bottom + 12
+            }
+            testID="client-detail-tab-footer"
+          >
+            {props.tabFooter}
+          </View>
+        ) : null}
+        {sheets.anyOpen ? null : props.bottomBar}
+      </View>
+    </SheetPresenceContext.Provider>
   );
 }
 

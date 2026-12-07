@@ -20,6 +20,7 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
 import { toneHex, toneTokens } from "./tones";
+import { useReportSheetPresence } from "./SheetPresence";
 
 /**
  * <BottomSheet> — slide-up modal for inline flows (Scan, Snap, Quick add,
@@ -241,6 +242,9 @@ export function BottomSheet({
   // the closed sheet at `index = -1`; `onAnimate` clears `mounted` only after
   // the close settles, dropping the machinery from the tree (PR #83 review).
   const [mounted, setMounted] = useState(visible);
+  // PER-185: tell a hosting screen (the coach client screen) a sheet is open,
+  // so it can stand its pinned tab bar down instead of painting over the sheet.
+  useReportSheetPresence(visible);
 
   useEffect(() => {
     if (visible) {

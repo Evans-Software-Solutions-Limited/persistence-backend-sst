@@ -51,3 +51,8 @@ export {
   NEUTRAL_HEX,
 } from "./tones";
 export type { Tone, PillTone } from "./tones";
+export {
+  SheetPresenceContext,
+  useReportSheetPresence,
+  useSheetPresenceHost,
+} from "./SheetPresence";

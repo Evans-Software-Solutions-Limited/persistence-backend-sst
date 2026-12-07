@@ -1,5 +1,6 @@
 import { fireEvent } from "@testing-library/react-native";
-import { ScrollView, StyleSheet, Text } from "react-native";
+import { useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
   ClientDetailPresenter,
@@ -7,6 +8,10 @@ import {
   type ClientDetailProps,
 } from "../ClientDetailPresenter";
 import type { ClientDetail } from "@/domain/models/clientDetail";
+import type { NutritionPlan } from "@/domain/models/nutritionPlans";
+import { FormPickerSheetPresenter } from "@/ui/presenters/coachForms/ClientSetupSheetPresenter";
+import { PlanOpenedSheetPresenter } from "@/ui/presenters/coachMealPlans/PlanOpenedSheetPresenter";
+import { AddResourcesSheetPresenter } from "@/ui/presenters/coachResources/AddResourcesSheetPresenter";
 import type { ActiveProgramme } from "@/domain/models/progress";
 import type { Last7Days } from "@/domain/models/adherence";
 import type {
@@ -124,6 +129,21 @@ function fullDetail(over: Partial<ClientDetail> = {}): ClientDetail {
     ...over,
   };
 }
+
+const PLAN_FIXTURE: NutritionPlan = {
+  id: "plan-1",
+  ownerId: "coach-1",
+  name: "Lean bulk",
+  notes: null,
+  source: "coach",
+  sourcePlanId: null,
+  revision: 1,
+  archivedAt: null,
+  createdAt: "2026-07-01T00:00:00.000Z",
+  updatedAt: "2026-07-01T00:00:00.000Z",
+  totals: { kcal: 2400, proteinG: 180, carbsG: 260, fatG: 70 },
+  meals: [],
+};
 
 const PLAN: PlanLineView = {
   name: "Hypertrophy 8wk",
@@ -589,6 +609,94 @@ describe("ClientDetailPresenter — coach tab bar (C3b, C3.xb, PER-185)", () => 
     expect(getByTestId("client-detail-error-state")).toBeTruthy();
     expect(getByTestId("bar")).toBeTruthy();
   });
+});
+
+/**
+ * PER-185 round 2: the tabs mount their sheets in place, inside the scroll.
+ * The bar is drawn after the scroll, so while a sheet is open it stands down
+ * (not drawn, so it can't paint over the sheet's footer or take a tap), and
+ * comes back when the sheet closes.
+ */
+describe("ClientDetailPresenter — tab sheets over the tab bar (PER-185)", () => {
+  function TabWithSheet({
+    kind,
+  }: {
+    kind: "checkins" | "nutrition" | "resources";
+  }) {
+    const [open, setOpen] = useState(false);
+    const close = () => setOpen(false);
+    return (
+      <>
+        <Pressable testID="open-sheet" onPress={() => setOpen(true)} />
+        <Pressable testID="close-sheet" onPress={close} />
+        {kind === "checkins" ? (
+          <FormPickerSheetPresenter
+            visible={open}
+            onClose={close}
+            firstName="Marcus"
+            forms={[
+              { id: "f-1", title: "Weekly check-in", subtitle: "12 questions" },
+            ]}
+            onPick={jest.fn()}
+            onNewForm={jest.fn()}
+          />
+        ) : kind === "nutrition" ? (
+          <PlanOpenedSheetPresenter
+            visible={open}
+            plan={PLAN_FIXTURE}
+            target={null}
+            clientFirst="Marcus"
+            online
+            onEdit={jest.fn()}
+            onClose={close}
+          />
+        ) : (
+          <AddResourcesSheetPresenter
+            visible={open}
+            onClose={close}
+            firstName="Marcus"
+            candidates={[]}
+            libraryCount={0}
+            query=""
+            onQuery={jest.fn()}
+            selected={[]}
+            onToggle={jest.fn()}
+            busy={false}
+            offline={false}
+            error={null}
+            onUpload={jest.fn()}
+            onLink={jest.fn()}
+            onAdd={jest.fn()}
+          />
+        )}
+      </>
+    );
+  }
+
+  it.each([
+    ["Check-ins", "checkins", "form-picker-sheet"],
+    ["Nutrition", "nutrition", "plan-opened-sheet"],
+    ["Resources", "resources", "add-resources-sheet"],
+  ] as const)(
+    "%s: the bar stands down while its sheet is open, and works once it closes",
+    (_tab, kind, sheetId) => {
+      const onBar = jest.fn();
+      const { getByTestId, queryByTestId } = render({
+        tabBody: <TabWithSheet kind={kind} />,
+        bottomBar: <Pressable testID="bar" onPress={onBar} />,
+      });
+      expect(getByTestId("bar")).toBeTruthy();
+
+      fireEvent.press(getByTestId("open-sheet"));
+      expect(getByTestId(sheetId)).toBeTruthy();
+      // Not drawn over the sheet, so nothing there to take a tap.
+      expect(queryByTestId("bar")).toBeNull();
+
+      fireEvent.press(getByTestId("close-sheet"));
+      fireEvent.press(getByTestId("bar"));
+      expect(onBar).toHaveBeenCalledTimes(1);
+    },
+  );
 });
 
 describe("ClientDetailPresenter — first week (C10n, PER-190)", () => {
