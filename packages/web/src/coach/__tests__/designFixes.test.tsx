@@ -255,26 +255,22 @@ describe("PER-169 · neutral secondary buttons, violet primaries", () => {
 });
 
 describe("PER-169 · list rows are left-aligned", () => {
-  const expectLeft = (row: HTMLElement) => {
-    expect(row.className).toBe("tx lk quiet");
-    expect(row.getAttribute("style")).toBeNull();
-    expect(css(row).flexDirection).toBe("column");
-    // .lk centres its children; inside a row they start on the left.
-    expect(css(row).alignItems).toBe("flex-start");
-    expect(declared(row, "text-align")).toBe("left");
-  };
-
   it("meal-plan library rows", async () => {
     renderCoach(<MealPlansLibraryContainer />, {
       route: "/coach/library/meal-plans",
       path: "/coach/library/meal-plans",
       api: fakeApi(),
     });
-    expectLeft(
-      await screen.findByRole("button", {
-        name: "Edit Lean bulk · Training day",
-      }),
-    );
+    // PER-210 (C5a): the plans are a C12a table; names start on the left.
+    const name = await screen.findByRole("button", {
+      name: "Lean bulk · Training day",
+    });
+    expect(name.className).toBe("lib-name");
+    expect(name.getAttribute("style")).toBeNull();
+    expect(name.closest("td")).toBeTruthy();
+    expect(
+      readFileSync(join(__dirname, "..", "library", "library.css"), "utf8"),
+    ).toMatch(/\.lib-name \{[^}]*text-align: left;/);
   });
 
   it("Nutrition plan rows", async () => {

@@ -16,7 +16,11 @@ import { MealPlansLibrary, type LibraryNutritionTab } from "./MealPlansLibrary";
 import { SendPlanContainer } from "./SendPlanContainer";
 import { ShareRecipeContainer } from "./ShareRecipeContainer";
 
-/** C2 Library · Nutrition (`/coach/library/meal-plans`). */
+/**
+ * Library → Meal plans (`/coach/library/meal-plans`, PER-210 canvas C5a):
+ * plans with their client counts (PER-197), recipes and saved meals, a
+ * search, and the picked row in a side panel.
+ */
 export function MealPlansLibraryContainer() {
   const api = useCoachApi();
   const navigate = useNavigate();
@@ -24,6 +28,10 @@ export function MealPlansLibraryContainer() {
   const online = useOnline();
   const roster = useRoster();
   const [tab, setTab] = useState<LibraryNutritionTab>("plans");
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<
+    Record<LibraryNutritionTab, string | null>
+  >({ plans: null, recipes: null, meals: null });
   const [sendId, setSendId] = useState<string | null>(null);
   const [shareId, setShareId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -31,11 +39,19 @@ export function MealPlansLibraryContainer() {
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
-  const plans = useQuery({
-    queryKey: coachKeys.libraryPlans,
-    queryFn: () => api.libraryPlans(),
+  // One read for the plans and their client counts. The key sits under
+  // `libraryPlans`, so every meal-plan refresh refetches it too; the plans it
+  // brings back also seed the editor's cache.
+  const list = useQuery({
+    queryKey: [...coachKeys.libraryPlans, "with-counts"],
+    queryFn: async () => {
+      const data = await api.libraryPlanList();
+      queryClient.setQueryData(coachKeys.libraryPlans, data.plans);
+      return data;
+    },
     networkMode: COACH_NETWORK_MODE,
   });
+  const planList = list.data?.plans ?? null;
   const recipes = useQuery({
     queryKey: coachKeys.recipes,
     queryFn: () => api.recipes(),
@@ -48,12 +64,12 @@ export function MealPlansLibraryContainer() {
   });
   const active = (roster.data?.data ?? []).filter((c) => c.status === "active");
   const byId = (id: string | null) =>
-    plans.data?.find((p) => p.id === id) ?? null;
+    planList?.find((p) => p.id === id) ?? null;
   const sendPlan = byId(sendId);
   const sharing = recipes.data?.find((r) => r.id === shareId) ?? null;
 
   const loadError =
-    plans.isError && !plans.data
+    list.isError && !planList
       ? online
         ? "We couldn’t load your meal plans."
         : "You’re offline. Your meal plans load when you’re back online."
@@ -62,6 +78,8 @@ export function MealPlansLibraryContainer() {
   function done(message: string) {
     setSendId(null);
     setShareId(null);
+    // A send changes who has the plan: refetch the list's client counts.
+    void queryClient.invalidateQueries({ queryKey: coachKeys.libraryPlans });
     setToast(message);
     window.setTimeout(() => setToast(null), 2500);
   }
@@ -70,21 +88,28 @@ export function MealPlansLibraryContainer() {
     <>
       <MealPlansLibrary
         tab={tab}
-        plans={plans.data ?? (plans.isError ? [] : null)}
+        plans={planList}
+        clientCounts={list.data?.clientCounts ?? null}
+        query={query}
+        selectedId={picked[tab]}
+        loadError={loadError}
         recipes={recipes.data ?? (recipes.isError ? [] : null)}
         meals={meals.data ?? (meals.isError ? [] : null)}
         offlineAsOf={
           online
             ? null
-            : plans.dataUpdatedAt
-              ? clockTime(plans.dataUpdatedAt)
+            : list.dataUpdatedAt
+              ? clockTime(list.dataUpdatedAt)
               : null
         }
         notice={null}
-        error={error ?? loadError}
+        error={error}
         confirmDelete={byId(deleteId)}
         deleting={deleting}
         onTab={setTab}
+        onQuery={setQuery}
+        onSelect={(id) => setPicked({ ...picked, [tab]: id })}
+        onRetry={() => void list.refetch()}
         onNew={() => void navigate("/coach/library/meal-plans/new")}
         onEdit={(id) => void navigate(`/coach/library/meal-plans/${id}/edit`)}
         onSend={setSendId}
