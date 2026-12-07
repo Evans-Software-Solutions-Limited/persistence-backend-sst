@@ -21,6 +21,8 @@ export type ChatLinkPickerPresenterProps = {
   sections: readonly LinkPickerSection[];
   onPick(link: ChatLink): void;
   onClose(): void;
+  /** The sheet's title; "Add a link" by default ("Send a workout", PER-192). */
+  title?: string;
 };
 
 export function ChatLinkPickerPresenter(p: ChatLinkPickerPresenterProps) {
@@ -56,7 +58,7 @@ export function ChatLinkPickerPresenter(p: ChatLinkPickerPresenterProps) {
               color="$text"
               accessibilityRole="header"
             >
-              Add a link
+              {p.title ?? "Add a link"}
             </Text>
             <Pressable
               onPress={p.onClose}
