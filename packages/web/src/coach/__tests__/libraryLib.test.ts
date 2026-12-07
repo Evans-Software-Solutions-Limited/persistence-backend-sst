@@ -27,6 +27,7 @@ import {
   type ProgrammeValues,
 } from "../library/programmeForm";
 import {
+  clientsLabel,
   copyName,
   cycleLine,
   editedLabel,
@@ -35,6 +36,7 @@ import {
   lengthLabel,
   programmesUsing,
   progressLine,
+  progressShare,
   runsLine,
   totalWorkouts,
   usageLine,
@@ -64,6 +66,7 @@ import {
   stepReps,
   stepRest,
   supersetLetters,
+  supersetRuns,
   toWorkoutInput,
   workoutMeta,
   workoutValues,
@@ -491,6 +494,52 @@ describe("set editor rules (C5 on the web, PER-139's rules)", () => {
     ]);
     expect(moveExercise([a, b], 0, -1)).toEqual([a, b]);
     expect(moveExercise([a, b], 5, 1)).toEqual([a, b]);
+    // Drag and drop (PER-211): any card to any place.
+    expect(moveExercise([a, b, c], 2, 0).map((e) => e.name)).toEqual([
+      "Curl",
+      "Lat pulldown",
+      "Lateral raise",
+    ]);
+    expect(moveExercise([a, b, c], 0, 2).map((e) => e.name)).toEqual([
+      "Lateral raise",
+      "Curl",
+      "Lat pulldown",
+    ]);
+    const same = [a, b];
+    expect(moveExercise(same, 1, 1)).toBe(same);
+    expect(moveExercise(same, 0, 2)).toBe(same);
+  });
+
+  it("groups superset neighbours into runs (C12f, PER-211)", () => {
+    const g = (supersetGroup: number | null) => ({ supersetGroup });
+    expect(supersetRuns([])).toEqual([]);
+    expect(
+      supersetRuns([g(null), g(1), g(1), g(null), g(2), g(3), g(3), g(3)]),
+    ).toEqual([
+      { start: 0, indexes: [0], grouped: false },
+      { start: 1, indexes: [1, 2], grouped: true },
+      { start: 3, indexes: [3], grouped: false },
+      { start: 4, indexes: [4], grouped: false },
+      { start: 5, indexes: [5, 6, 7], grouped: true },
+    ]);
+    // Two singles in a row stay apart; a group split by another stays split.
+    expect(supersetRuns([g(null), g(null)])).toHaveLength(2);
+    expect(supersetRuns([g(1), g(null), g(1)]).map((r) => r.grouped)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("measures how far a client is through a programme (C12b bar, PER-211)", () => {
+    expect(progressShare({ number: 22, of: 48 })).toBeCloseTo(21 / 48);
+    expect(progressShare({ number: 1, of: 12 })).toBe(0);
+    expect(progressShare({ number: 60, of: 48 })).toBe(1);
+    expect(progressShare({ number: 0, of: 12 })).toBe(0);
+    expect(progressShare({ number: 3, of: null })).toBeNull();
+    expect(progressShare({ number: 3, of: 0 })).toBeNull();
+    expect(clientsLabel(1)).toBe("1 client");
+    expect(clientsLabel(5)).toBe("5 clients");
   });
 
   it("round-trips 10/8/8 and leaves an old range as saved", () => {
