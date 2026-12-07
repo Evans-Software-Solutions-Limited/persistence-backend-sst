@@ -440,6 +440,28 @@ describe("C8c expanded row", () => {
 });
 
 describe("ClientMusclesPresenter", () => {
+  it("PER-225: Workouts not shared says Not shared, even with a kept review", () => {
+    const view = renderWithTheme(
+      <ClientMusclesPresenter
+        place="training"
+        review={REVIEW}
+        denied={false}
+        notShared
+        failed={false}
+        offlineAsOf={null}
+        clientFirst="Sam"
+        onRetry={jest.fn()}
+      />,
+    );
+    expect(view.getByTestId("muscles-training-not-shared")).toBeTruthy();
+    expect(
+      view.getByText(
+        "Not shared. Only Sam can change this, from their Coach tab.",
+      ),
+    ).toBeTruthy();
+    expect(view.queryByTestId("muscles-training-more")).toBeNull();
+  });
+
   it("one PR reads in the singular; the drawer closes", () => {
     const view = renderWithTheme(
       <ClientMusclesPresenter

@@ -92,6 +92,23 @@ export interface TodayPayload {
   strip: PracticeAdherence;
   /** PER-223 (K1a). Absent from an older server: the panel is left out. */
   thisWeek?: ThisWeek;
+  /**
+   * PER-200 (K1a): records the coach's clients set in the last 7 days (only
+   * clients sharing Workouts). Absent when the server couldn't read it.
+   */
+  clientPrsThisWeek?: number;
+}
+
+/**
+ * PER-200 (K1a): a check-in's facts, on its event payload. Each fact is
+ * only there while its area is shared: weight with Weight and body,
+ * sessions with Workouts and records.
+ */
+export interface CheckInHighlights {
+  weightKg?: number;
+  weightChangeKg?: number;
+  sessions?: { done: number; target: number | null };
+  scale?: { label: string; value: number; max: number };
 }
 
 export interface QuietHours {

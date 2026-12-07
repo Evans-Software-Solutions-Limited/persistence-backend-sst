@@ -10,7 +10,7 @@ import type {
   AlertMode,
   ClientProfile,
   ClientSettings,
-  FeatureKey,
+  Features,
   ProfileFields,
   SetupItem,
   SetupSection,
@@ -274,7 +274,7 @@ export interface SettingsFormValues {
   trackCalories: boolean;
   sessionsPerWeek: number | null;
   alertMode: AlertMode;
-  features: Record<FeatureKey, boolean>;
+  features: Features;
 }
 
 export const SESSIONS_MESSAGE = "Choose 1 to 14 sessions a week.";

@@ -106,7 +106,7 @@ export function TodayView(p: TodayViewProps) {
         }}
       >
         {p.cells.map((c) => (
-          <div key={c.key}>
+          <div key={c.key} className={c.tone ? `nt-${c.tone}` : undefined}>
             <b>
               {c.value}
               {c.of && <i>{c.of}</i>}

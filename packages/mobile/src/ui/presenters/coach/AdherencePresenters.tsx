@@ -1,3 +1,4 @@
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { Text, View } from "@tamagui/core";
 import type {
   AdherenceByArea,
@@ -157,12 +158,14 @@ function BandRowView(p: { row: BandRow }) {
 export function ThisWeekBandPresenter(p: {
   /** The detail's `last7Days`; undefined from an older server or cache. */
   last7Days: Last7Days | undefined;
+  /** PER-193: the detail's `sharing`; an unshared area reads Not shared. */
+  sharing?: SharingAreas | null;
   /** Offline: "Offline · as of 09:14". */
   offlineLine: string | null;
   onOpenSettings?: () => void;
 }) {
   const w = p.last7Days;
-  const rows = w ? bandRows(w) : [];
+  const rows = w ? bandRows(w, p.sharing) : [];
   return (
     <View testID="this-week-band">
       <Text

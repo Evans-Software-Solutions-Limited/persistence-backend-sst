@@ -5,17 +5,13 @@ import type {
   CachedClientSettings,
   SettingsPatch,
 } from "@/domain/models/coachClientProfiles";
-import {
-  applySettingsPatch,
-  clampSessions,
-  trainingPatch,
-} from "@/domain/services/coachClientProfiles.service";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
+import { applySettingsPatch } from "@/domain/services/coachClientProfiles.service";
 import {
   settingsResolver,
   settingsValues,
   type SettingsFormValues,
 } from "@/ui/forms/clientProfileForms";
-import { messageAt } from "@/shared/form";
 import {
   useClientSettings,
   useCoachClientActions,
@@ -23,14 +19,18 @@ import {
 import { ClientSettingsPresenter } from "@/ui/presenters/coachClients/ClientSettingsPresenter";
 
 /**
- * C3.9 — the client's Settings tab, as a react-hook-form. Each switch saves
+ * C3.9b — the client's Settings tab, as a react-hook-form. Each switch saves
  * on its own (offline too, through the queue with the revision the phone
  * has); the form checks the whole set first and only a valid change is
  * queued. A 409 from the queue shows the server's copy and says so.
+ * PER-193: "What Sam shares with you" reads the page's Client Detail
+ * `sharing` (passed in), so it adds no request.
  */
 export function ClientSettingsContainer(p: {
   clientId: string;
   clientFirst: string;
+  /** From the page's Client Detail read; null before it lands. */
+  sharing: SharingAreas | null;
   refreshKey?: number;
   ending: boolean;
   onEndCoaching: () => void;
@@ -82,13 +82,10 @@ export function ClientSettingsContainer(p: {
     <ClientSettingsPresenter
       clientFirst={p.clientFirst}
       values={values}
-      error={messageAt(form.formState.errors, "sessionsPerWeek") ?? null}
+      sharing={p.sharing}
       conflict={!!data?.conflictAt}
       loadFailed={settings.error !== null}
       ending={p.ending}
-      onTraining={(on) => void save(trainingPatch(data!, on))}
-      onCalories={(on) => void save({ trackCalories: on })}
-      onSessions={(n) => void save({ sessionsPerWeek: clampSessions(n) })}
       onFeature={(key, on) => void save({ features: { [key]: on } })}
       onAlertMode={(mode) => void save({ alertMode: mode })}
       onEndCoaching={p.onEndCoaching}
