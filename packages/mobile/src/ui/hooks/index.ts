@@ -63,7 +63,7 @@ export {
   type MealSuggestFailure,
   type UseMealSuggest,
 } from "./useMealSuggest";
-// ⚠ `useMealprintGate` and `useMealprintEntry` are deliberately NOT exported
+// ⚠ `useMealprintGate` is deliberately NOT exported
 // here, and `useLoadoutGate` is absent for the same reason: both import
 // `expo-router`'s singleton `router`, and this barrel is imported wholesale by
 // suites that mock neither expo-router nor react-query (`nutrition-hooks`,

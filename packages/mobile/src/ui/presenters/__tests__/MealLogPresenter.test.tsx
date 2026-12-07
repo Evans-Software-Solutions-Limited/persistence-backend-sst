@@ -281,57 +281,24 @@ describe("MealLogPresenter (canvas N1 / N5, PER-172)", () => {
     expect(queryByTestId("fuel-entry-delete-e1")).toBeNull();
   });
 
-  // ─── spec-26 Phase 2 — ghost rows (AC 5.1/5.2) ────────────────────────────
-
-  describe("ghost rows", () => {
-    const ghostSlots: MealSlotVM[] = [
-      {
-        key: "m-dinner",
-        slot: "dinner",
-        label: "Dinner",
-        kcal: 0,
-        rows: [],
-        copyLabel: "Copy yesterday's dinner",
-        ghostRows: [
-          {
-            planId: "plan-1",
-            planMealId: "meal-1",
-            label: "Chicken & rice bowl",
-            kcal: 640,
-          },
-        ],
-      },
-    ];
-
-    it("renders a ghost row for a planned-but-unlogged meal, distinct from a real row", () => {
-      const { getByTestId, getByText } = render({
-        slots: ghostSlots,
-        onLogGhost: jest.fn(),
-      });
-      expect(getByTestId("fuel-ghost-meal-1")).toBeTruthy();
-      expect(getByText(/Chicken & rice bowl · 640 kcal/)).toBeTruthy();
-      expect(getByText("PLANNED")).toBeTruthy();
+  // PER-178: planned rows are retired (canvas N1, decided 17 Nov). An empty
+  // meal is just empty: its Copy chip shows, and nothing planned is drawn.
+  it("draws no planned rows: an empty meal offers its Copy chip (PER-178)", () => {
+    const { getByTestId, queryByText } = render({
+      slots: [
+        {
+          key: "m-dinner",
+          slot: "dinner",
+          label: "Dinner",
+          kcal: 0,
+          rows: [],
+          copyLabel: "Copy yesterday's dinner",
+        },
+      ],
+      onCopyYesterday: jest.fn(),
     });
-
-    it("a meal with a planned row isn't empty, so it shows no Copy chip", () => {
-      const { queryByTestId } = render({
-        slots: ghostSlots,
-        onCopyYesterday: jest.fn(),
-      });
-      expect(queryByTestId("fuel-meal-copy-m-dinner")).toBeNull();
-    });
-
-    it("'Log it' fires onLogGhost with (planId, planMealId, slot)", () => {
-      const onLogGhost = jest.fn();
-      const { getByTestId } = render({ slots: ghostSlots, onLogGhost });
-      fireEvent.press(getByTestId("fuel-ghost-log-meal-1"));
-      expect(onLogGhost).toHaveBeenCalledWith("plan-1", "meal-1", "dinner");
-    });
-
-    it("renders the ghost row read-only (no Log it button) when onLogGhost is omitted", () => {
-      const { getByTestId, queryByTestId } = render({ slots: ghostSlots });
-      expect(getByTestId("fuel-ghost-meal-1")).toBeTruthy();
-      expect(queryByTestId("fuel-ghost-log-meal-1")).toBeNull();
-    });
+    expect(getByTestId("fuel-meal-copy-m-dinner")).toBeTruthy();
+    expect(queryByText("PLANNED")).toBeNull();
+    expect(queryByText("Log it")).toBeNull();
   });
 });
