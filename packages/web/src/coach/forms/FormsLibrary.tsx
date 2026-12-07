@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type {
   CoachForm,
@@ -25,11 +26,14 @@ import { initials as initialsOf } from "../lib/people";
 import {
   IconCheck,
   IconChevron,
+  IconClipboardCheck,
   IconClock,
   IconEye,
   IconForm,
   IconPlus,
+  IconRepeat,
   IconSend,
+  IconUserPlus,
   IconX,
 } from "../ui/icons";
 import { Avatar, Dialog, Notice, OfflineBanner } from "../ui/parts";
@@ -41,8 +45,11 @@ import { RuleFields } from "./RuleFields";
  */
 export function LibraryTabs({
   current = "forms",
+  counts,
 }: {
   current?: "forms" | "resources" | "meal-plans" | "workouts" | "programmes";
+  /** C12a/C12e "Workouts 18", "Programmes 6", once each list has loaded. */
+  counts?: { workouts?: number | null; programmes?: number | null };
 }) {
   return (
     <div className="tabs" role="tablist" aria-label="Library">
@@ -52,6 +59,7 @@ export function LibraryTabs({
         to="/coach/library/workouts"
       >
         Workouts
+        <TabCount n={counts?.workouts} />
       </Link>
       <Link
         role="tab"
@@ -59,6 +67,7 @@ export function LibraryTabs({
         to="/coach/library/programmes"
       >
         Programmes
+        <TabCount n={counts?.programmes} />
       </Link>
       <Link
         role="tab"
@@ -84,6 +93,21 @@ export function LibraryTabs({
     </div>
   );
 }
+
+/** A Library tab's count, small and mono after its name (C12a). */
+function TabCount({ n }: { n: number | null | undefined }) {
+  if (n === null || n === undefined) return null;
+  return <span className="lib-tab-n"> {n}</span>;
+}
+
+/** C10a: each group's own icon (join, repeat, once, ends; a plain form). */
+const GROUP_ICONS: Record<LibraryGroup, () => ReactNode> = {
+  on_join: () => <IconUserPlus size={20} />,
+  repeating: () => <IconRepeat size={20} />,
+  once: () => <IconClipboardCheck size={20} />,
+  on_end: () => <IconClipboardCheck size={20} />,
+  none: () => <IconForm size={20} />,
+};
 
 const ORDER: LibraryGroup[] = [
   "on_join",
@@ -183,6 +207,8 @@ export function FormsLibrary(p: FormsLibraryProps) {
               <section key={group} aria-label={GROUP_TITLES[group]}>
                 <div className="grp">
                   <span className="st">{GROUP_TITLES[group]}</span>
+                  {/* C10a: the hint and "+ Add" sit at the right. */}
+                  <span style={{ flex: 1 }} />
                   {group === "on_join" && (
                     <span className="hint">
                       Sent to every new client when they join, in this order.
@@ -238,7 +264,16 @@ export function FormsLibrary(p: FormsLibraryProps) {
                           : undefined
                       }
                     >
-                      <IconForm size={20} />
+                      <span
+                        aria-hidden="true"
+                        data-icon={group}
+                        style={{
+                          display: "inline-flex",
+                          color: "var(--violet)",
+                        }}
+                      >
+                        {GROUP_ICONS[group]()}
+                      </span>
                       <span className="tx">
                         <span className="n">{row.form.title}</span>
                         <span className="s">{rowLine(row, lastSent)}</span>

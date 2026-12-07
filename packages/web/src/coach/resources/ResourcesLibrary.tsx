@@ -1,7 +1,7 @@
 import type { CoachResource, RosterClient } from "../api/types";
 import { LibraryTabs } from "../forms/FormsLibrary";
+import "../library/library.css";
 import {
-  dayMonth,
   hostOf,
   resourceMeta,
   sharedWithFull,
@@ -29,9 +29,10 @@ const FILTERS: { key: ResourceFilter; label: string }[] = [
 
 /**
  * Library → Resources (C5b): search, All · Files · Links, the list with who
- * each resource is shared with (PER-155; no open counts, Brad 29 Nov), and
- * the selected resource beside it with Share (bulk, to any clients) and
- * Delete (removes it from every client, Brad 26 Nov).
+ * each resource is shared with (PER-155) and how many of them opened it
+ * (PER-211), and the selected resource beside it: a preview tile, Opened and
+ * Not opened, Share (bulk, to any clients) and Replace file. Delete (removes
+ * it from every client, Brad 26 Nov) stays as a quiet link under them.
  */
 export interface ResourcesLibraryProps {
   rows: CoachResource[];
@@ -61,6 +62,13 @@ export interface ResourcesLibraryProps {
   onAskDelete: () => void;
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
+  /**
+   * PER-211: which clients opened each resource, by resource id. Null while
+   * it loads, or from an API that doesn't say.
+   */
+  opened?: Record<string, readonly string[]> | null;
+  /** PER-211 C5b "Replace file" (a link: Replace link). */
+  onReplace?: () => void;
 }
 
 export function ResourcesLibrary(p: ResourcesLibraryProps) {
@@ -129,7 +137,7 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
             <span className="eb">Name</span>
             <span className="eb">Type</span>
             <span className="eb">Shared with</span>
-            <span className="eb">Added</span>
+            <span className="eb">Opens</span>
           </div>
           {p.rows.length === 0 && (
             <p className="hint">
@@ -150,65 +158,14 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
               <b>{r.title}</b>
               <span>{resourceMeta(r)}</span>
               <SharedWithCell ids={idsOf(p, r.id)} nameOf={p.nameOf} />
-              <span>{dayMonth(r.createdAt)}</span>
+              <span className="res-opens">
+                {opensLabel(idsOf(p, r.id), openedOf(p, r.id))}
+              </span>
             </button>
           ))}
         </div>
         {p.selected ? (
-          <section aria-label={p.selected.title} className="sec-block">
-            <span className="pl idle">{typeLabel(p.selected)}</span>
-            <h2 className="h2" style={{ fontSize: 20, margin: "10px 0 12px" }}>
-              {p.selected.title}
-            </h2>
-            <div className="kv">
-              <span>Type</span>
-              <b className="mono">{resourceMeta(p.selected)}</b>
-            </div>
-            {p.selected.url && (
-              <div className="kv">
-                <span>Link</span>
-                <a href={p.selected.url} target="_blank" rel="noreferrer">
-                  {hostOf(p.selected.url)}
-                </a>
-              </div>
-            )}
-            <div className="kv">
-              <span>Added</span>
-              <b className="mono">{dayMonth(p.selected.createdAt)}</b>
-            </div>
-            <div className="kv">
-              <span>Shared with</span>
-              <b>
-                {p.shares === null
-                  ? "—"
-                  : sharedWithFull(idsOf(p, p.selected.id) ?? [], p.nameOf)}
-              </b>
-            </div>
-            <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-              <button
-                type="button"
-                className="btn v sm"
-                disabled={p.busy}
-                onClick={p.onShare}
-              >
-                Share
-              </button>
-              <button
-                type="button"
-                className="btn sm ghost"
-                disabled={p.busy}
-                onClick={p.onAskDelete}
-              >
-                <IconTrash size={16} />
-                Delete
-              </button>
-            </div>
-            {p.offline && (
-              <span className="hint" style={{ display: "block", marginTop: 8 }}>
-                Sharing and deleting need a connection.
-              </span>
-            )}
-          </section>
+          <Detail {...p} selected={p.selected} />
         ) : (
           <p className="sub">Pick a resource to share it or see its details.</p>
         )}
@@ -251,12 +208,119 @@ export function ResourcesLibrary(p: ResourcesLibraryProps) {
   );
 }
 
+/** C5b side panel: preview tile, title, Shared with, Opened, Not opened. */
+function Detail(p: ResourcesLibraryProps & { selected: CoachResource }) {
+  const r = p.selected;
+  const ids = idsOf(p, r.id);
+  const opened = openedOf(p, r.id);
+  const notOpened =
+    ids && opened ? ids.filter((id) => !opened.includes(id)) : [];
+  return (
+    <section aria-label={r.title} className="sec-block res-detail">
+      <span
+        className="res-tile"
+        role="img"
+        aria-label={`${typeLabel(r)} preview`}
+      >
+        {resourceMeta(r)}
+      </span>
+      <h2 className="h2" style={{ fontSize: 19, margin: "16px 0 8px" }}>
+        {r.title}
+      </h2>
+      {r.url && (
+        <div className="kv">
+          <span>Link</span>
+          <a href={r.url} target="_blank" rel="noreferrer">
+            {hostOf(r.url)}
+          </a>
+        </div>
+      )}
+      <div className="kv">
+        <span>Shared with</span>
+        <b>{ids === null ? "—" : sharedWithFull(ids, p.nameOf)}</b>
+      </div>
+      {ids !== null && ids.length > 0 && opened !== null && (
+        <div className="kv">
+          <span>Opened</span>
+          <b className="mono">
+            {opened.length} of{" "}
+            {ids.length === 1 ? "1 client" : `${ids.length} clients`}
+          </b>
+        </div>
+      )}
+      {notOpened.length > 0 && (
+        <div className="kv">
+          <span>Not opened</span>
+          <b className="res-warn">{sharedWithFull(notOpened, p.nameOf)}</b>
+        </div>
+      )}
+      <div className="lib-half" style={{ marginTop: 16 }}>
+        <button
+          type="button"
+          className="btn v sm"
+          disabled={p.busy}
+          onClick={p.onShare}
+        >
+          Share
+        </button>
+        {p.onReplace && (
+          <button
+            type="button"
+            className="btn sm ghost"
+            disabled={p.busy}
+            onClick={p.onReplace}
+          >
+            {r.kind === "link" ? "Replace link" : "Replace file"}
+          </button>
+        )}
+      </div>
+      <button
+        type="button"
+        className="lk quiet"
+        disabled={p.busy}
+        onClick={p.onAskDelete}
+        style={{ marginTop: 4 }}
+      >
+        <IconTrash size={14} />
+        Delete from Library
+      </button>
+      {p.offline && (
+        <span className="hint" style={{ display: "block", marginTop: 8 }}>
+          Sharing, replacing and deleting need a connection.
+        </span>
+      )}
+    </section>
+  );
+}
+
 /** Null while the shares load; otherwise this resource's client ids. */
 function idsOf(
   p: Pick<ResourcesLibraryProps, "shares">,
   resourceId: string,
 ): readonly string[] | null {
   return p.shares === null ? null : (p.shares[resourceId] ?? []);
+}
+
+/**
+ * C5b Opens column: "4 of 5" clients have opened it. The API stamps each
+ * client's first open only, so it counts clients, not opens. "—" while it
+ * loads, when nobody has it, or when the API doesn't say.
+ */
+function opensLabel(
+  ids: readonly string[] | null,
+  opened: readonly string[] | null,
+): string {
+  if (ids === null || opened === null || ids.length === 0) return "—";
+  return `${opened.length} of ${ids.length}`;
+}
+
+/** PER-211: who opened it; null while loading or when the API doesn't say. */
+function openedOf(
+  p: Pick<ResourcesLibraryProps, "shares" | "opened">,
+  resourceId: string,
+): readonly string[] | null {
+  if (p.shares === null || !p.opened) return null;
+  return p.opened[resourceId] ?? [];
 }
 
 /** C5b "Shared with" cell: names, then "+N" (PER-155). */

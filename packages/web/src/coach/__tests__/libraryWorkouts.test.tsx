@@ -21,7 +21,6 @@ import {
 } from "./helpers";
 import {
   PROGRAMMES,
-  SAM,
   WORKOUTS,
   detail,
   exercise,
@@ -78,7 +77,22 @@ describe("C12e Library → Workouts", () => {
         .getAttribute("aria-selected"),
     ).toBe("true");
     const table = await screen.findByRole("table");
-    expect(within(table).getByText("Hidden from my workouts")).toBeTruthy();
+    // C12e: an eye-off icon beside the name says it is hidden.
+    const hidden = within(table).getByText("Hidden from my workouts");
+    expect(hidden.closest(".lib-hidden")?.querySelector("svg")).toBeTruthy();
+    // C12a/e: both tabs carry counts once loaded.
+    await waitFor(() =>
+      expect(
+        screen
+          .getAllByRole("tab")
+          .slice(0, 2)
+          .map((t) => t.textContent),
+      ).toEqual([`Workouts ${WORKOUTS.length}`, "Programmes 2"]),
+    );
+    // C12e: no single-workout assign on the web; Duplicate and Edit only.
+    expect(screen.queryByRole("button", { name: "Assign to a client" })).toBe(
+      null,
+    );
     expect(within(table).getAllByText("Edited 20 Oct")).toHaveLength(2);
     // The first workout is previewed: exercises with reps per set.
     const preview = screen.getByRole("complementary", {
@@ -201,66 +215,6 @@ describe("C12e Library → Workouts", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     expect(currentPath()).toBe("/coach/library/workouts/w-upper-a/edit");
   });
-
-  it("assigns a single workout to one client, with no date", async () => {
-    const library = fakeLibraryApi({
-      workouts: vi.fn().mockResolvedValue(WORKOUTS),
-      assignWorkout: vi
-        .fn()
-        .mockRejectedValueOnce(apiError(422, { code: "invalid_workout" }))
-        .mockRejectedValueOnce(apiError(0, null, true))
-        .mockResolvedValue(undefined),
-    });
-    openList(library);
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Assign to a client" }),
-    );
-    const dlg = await screen.findByRole("dialog", { name: "Assign workout" });
-    fireEvent.click(
-      within(dlg).getByRole("button", { name: "Assign workout" }),
-    );
-    expect(await within(dlg).findByText("Pick a client.")).toBeTruthy();
-    fireEvent.change(within(dlg).getByPlaceholderText("Search your clients"), {
-      target: { value: "nobody" },
-    });
-    expect(within(dlg).getByText("No clients match.")).toBeTruthy();
-    fireEvent.change(within(dlg).getByPlaceholderText("Search your clients"), {
-      target: { value: "" },
-    });
-    fireEvent.click(within(dlg).getByRole("radio", { name: /Sam Patel/ }));
-    fireEvent.click(
-      within(dlg).getByRole("button", { name: "Assign workout" }),
-    );
-    expect(
-      await within(dlg).findByText(
-        "That workout must be your own or a public one.",
-      ),
-    ).toBeTruthy();
-    fireEvent.click(
-      within(dlg).getByRole("button", { name: "Assign workout" }),
-    );
-    expect(
-      await within(dlg).findByText(
-        "You’re offline. Assigning needs a connection.",
-      ),
-    ).toBeTruthy();
-    fireEvent.click(
-      within(dlg).getByRole("button", { name: "Assign workout" }),
-    );
-    await waitFor(() =>
-      expect(library.assignWorkout).toHaveBeenLastCalledWith(SAM, "w-upper-a"),
-    );
-    expect(await screen.findByText("Assigned to Sam Patel")).toBeTruthy();
-  });
-
-  it("closes the assign dialog with Cancel", async () => {
-    openList(fakeLibraryApi({ workouts: vi.fn().mockResolvedValue(WORKOUTS) }));
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Assign to a client" }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
 });
 
 describe("C12f Workout builder with the C5 set editor", () => {
@@ -276,14 +230,21 @@ describe("C12f Workout builder with the C5 set editor", () => {
     expect(screen.getByDisplayValue("Upper A")).toBeTruthy();
     // Collapsed card line.
     expect(screen.getByText("3 sets · 10, 8, 8 · Rest 2:00")).toBeTruthy();
-    // In programmes, with Brad's note on edits.
+    // In programmes: the programme's name, its clients on the right.
+    const use = (
+      await screen.findAllByText("Lean bulk · Upper / Lower")
+    )[0]!.closest<HTMLElement>(".row")!;
+    expect(within(use).getByText("2 clients").className).toBe("mono hint");
+    // C12f: no note under In programmes; each row says who is on it.
     expect(
-      (await screen.findAllByText("Workout 1 of 2 · 2 clients")).length,
-    ).toBeGreaterThan(0);
+      screen.queryByText("Changes apply to each client's next workout onward."),
+    ).toBeNull();
+    // C12f: the first exercise opens with the builder.
     expect(
-      screen.getByText("Changes apply to each client's next workout onward."),
-    ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Bench press/ }));
+      screen
+        .getByRole("button", { name: /^Bench press/ })
+        .getAttribute("aria-expanded"),
+    ).toBe("true");
     const sets = screen.getByRole("group", { name: "Sets for Bench press" });
     // Type, step, arrow keys.
     fireEvent.change(within(sets).getByLabelText("Reps, set 1"), {
@@ -330,12 +291,24 @@ describe("C12f Workout builder with the C5 set editor", () => {
     // Collapse: "3 sets · 10, 8, 8".
     fireEvent.click(screen.getByRole("button", { name: /^Bench press/ }));
     expect(screen.getByText("3 sets · 10, 8, 8 · Rest 2:15")).toBeTruthy();
+    // Reorder shows the arrows; Done hides them again.
+    expect(
+      screen.queryByRole("button", { name: "Move Barbell row up" }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Reorder" }));
+    expect(
+      screen.getByRole("button", { name: "Move Bench press up" }),
+    ).toHaveProperty("disabled", true);
     fireEvent.click(
       screen.getByRole("button", { name: "Move Barbell row up" }),
     );
     fireEvent.click(
       screen.getByRole("button", { name: "Move Barbell row down" }),
     );
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(
+      screen.queryByRole("button", { name: "Move Barbell row up" }),
+    ).toBeNull();
     fireEvent.change(screen.getByLabelText(/Description/), {
       target: { value: "Tempo 3-1-1" },
     });
@@ -377,11 +350,113 @@ describe("C12f Workout builder with the C5 set editor", () => {
     expect(
       await screen.findByRole("radio", { name: "Public · Anyone" }),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /^Bench press/ }));
     fireEvent.click(screen.getByRole("button", { name: "Same reps for all" }));
     expect(
       (screen.getByLabelText("Reps, set 4") as HTMLInputElement).value,
     ).toBe("8");
+  });
+
+  it("C12f: drag a card or use the grip's arrow keys to reorder; supersets group", async () => {
+    const library = fakeLibraryApi({
+      workout: vi.fn().mockResolvedValue(
+        workout({
+          exercises: [
+            exercise(),
+            exercise({ name: "Barbell row", sortOrder: 1 }),
+            exercise({ name: "Lat pulldown", sortOrder: 2, supersetGroup: 1 }),
+            exercise({ name: "Lateral raise", sortOrder: 3, supersetGroup: 1 }),
+          ],
+        }),
+      ),
+      updateWorkout: vi.fn().mockResolvedValue(workout()),
+    });
+    openBuilder(library, "w-upper-a");
+    expect(
+      await screen.findByRole("heading", { name: "Exercises · 4" }),
+    ).toBeTruthy();
+    const ss = screen.getByRole("group", { name: "Superset A" });
+    expect(within(ss).getAllByText("SUPERSET A")).toHaveLength(2);
+    expect(within(ss).getByText("Lat pulldown")).toBeTruthy();
+    expect(within(ss).queryByText("Bench press")).toBeNull();
+    const names = () =>
+      [...document.querySelectorAll(".lib-xcard b")].map((b) => b.textContent);
+    const grip = (n: string) =>
+      screen.getByRole("button", { name: new RegExp(`^Move ${n}, exercise`) });
+    // Grip keys: the first can't go up, the last can't go down.
+    fireEvent.keyDown(grip("Bench press"), { key: "ArrowUp" });
+    fireEvent.keyDown(grip("Lateral raise"), { key: "ArrowDown" });
+    fireEvent.keyDown(grip("Bench press"), { key: "Tab" });
+    expect(names()).toEqual([
+      "Bench press",
+      "Barbell row",
+      "Lat pulldown",
+      "Lateral raise",
+    ]);
+    fireEvent.keyDown(grip("Bench press"), { key: "ArrowDown" });
+    expect(names()[1]).toBe("Bench press");
+    fireEvent.keyDown(grip("Bench press"), { key: "ArrowUp" });
+    expect(names()[0]).toBe("Bench press");
+    // Drag Lateral raise onto the first card.
+    const cards = () => [
+      ...document.querySelectorAll<HTMLElement>(".lib-xcard"),
+    ];
+    const dataTransfer = { effectAllowed: "" };
+    // Only the grip drags: the card isn't draggable until it is held, and a
+    // drag that starts in the set editor (say, selecting reps) moves nothing.
+    expect(cards()[0]!.getAttribute("draggable")).toBe("false");
+    const reps = screen.getByLabelText("Reps, set 1");
+    fireEvent.dragStart(reps, { dataTransfer });
+    expect(cards()[0]!.getAttribute("data-dragging")).toBeNull();
+    fireEvent.pointerDown(grip("Bench press"));
+    expect(cards()[0]!.getAttribute("draggable")).toBe("true");
+    fireEvent.pointerUp(grip("Bench press"));
+    expect(cards()[0]!.getAttribute("draggable")).toBe("false");
+    // Released off the grip (moved away, or a context menu): it still lets
+    // go, so a later drag in a reps box can't move the card.
+    fireEvent.pointerDown(grip("Bench press"));
+    expect(cards()[0]!.getAttribute("draggable")).toBe("true");
+    fireEvent.pointerUp(document.body);
+    expect(cards()[0]!.getAttribute("draggable")).toBe("false");
+    fireEvent.dragStart(reps, { dataTransfer });
+    expect(cards()[0]!.getAttribute("data-dragging")).toBeNull();
+    fireEvent.pointerDown(grip("Bench press"));
+    fireEvent.pointerCancel(grip("Bench press"));
+    expect(cards()[0]!.getAttribute("draggable")).toBe("false");
+    fireEvent.pointerDown(grip("Lateral raise"));
+    fireEvent.dragStart(cards()[3]!, { dataTransfer });
+    expect(cards()[3]!.getAttribute("data-dragging")).toBe("true");
+    fireEvent.dragOver(cards()[0]!, { dataTransfer });
+    expect(cards()[0]!.getAttribute("data-over")).toBe("true");
+    fireEvent.drop(cards()[0]!, { dataTransfer });
+    expect(names()).toEqual([
+      "Lateral raise",
+      "Bench press",
+      "Barbell row",
+      "Lat pulldown",
+    ]);
+    expect(cards()[0]!.getAttribute("data-over")).toBeNull();
+    // Dropping on itself, or ending a drag, changes nothing.
+    fireEvent.pointerDown(grip("Bench press"));
+    fireEvent.dragStart(cards()[1]!, { dataTransfer });
+    fireEvent.drop(cards()[1]!, { dataTransfer });
+    fireEvent.pointerDown(grip("Bench press"));
+    fireEvent.dragStart(cards()[1]!, { dataTransfer });
+    fireEvent.dragEnd(cards()[1]!, { dataTransfer });
+    // The drag ended: the card lets go of draggable.
+    expect(cards()[1]!.getAttribute("draggable")).toBe("false");
+    expect(names()[1]).toBe("Bench press");
+    expect(cards()[1]!.getAttribute("data-dragging")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save workout" }));
+    await waitFor(() => expect(library.updateWorkout).toHaveBeenCalled());
+    const input = library.updateWorkout.mock.calls[0]![1];
+    expect(
+      input.exercises.map((e: { exerciseId: string }) => e.exerciseId),
+    ).toEqual([
+      "ex-Lateral raise",
+      "ex-Bench press",
+      "ex-Barbell row",
+      "ex-Lat pulldown",
+    ]);
   });
 
   it("S9: can't save yet — name, exercises, reps 1–100", async () => {
@@ -617,7 +692,11 @@ describe("C12f Workout builder with the C5 set editor", () => {
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByText(/Couldn’t load this workout/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    // An old plan above 20 sets is kept as saved, not cut.
+    // An old plan above 20 sets is kept as saved, not cut. Close the open
+    // card to see its line.
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Bench press/ }),
+    );
     expect(
       await screen.findByText("25 sets · 5 reps · Rest 2:30"),
     ).toBeTruthy();
