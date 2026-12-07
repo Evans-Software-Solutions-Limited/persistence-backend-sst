@@ -13,6 +13,7 @@
  */
 
 import type { AdherenceByArea, Last7Days } from "./adherence";
+import type { SharingAreas } from "./sharingAreas";
 
 /** Module a — one adherence category row (design.md § Module a). */
 export type AdherenceCategory = {
@@ -166,4 +167,10 @@ export type ClientDetail = {
   adherenceByArea?: AdherenceByArea;
   /** PER-114: the last 7 days by area, for the C3 This week band (PER-127). */
   last7Days?: Last7Days;
+  /**
+   * PER-212: what the client lets this coach see, per area (absent from
+   * older servers and caches). PER-193 shows it in Settings, and an area
+   * that is off reads "Not shared" on the client's tabs.
+   */
+  sharing?: SharingAreas;
 };

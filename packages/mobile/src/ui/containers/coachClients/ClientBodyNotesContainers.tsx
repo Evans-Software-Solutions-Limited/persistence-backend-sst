@@ -54,6 +54,8 @@ export function ClientBodyContainer(p: {
   goal: { targetKg: number | null; targetDate: string | null };
   refreshKey: number;
   onLogWeight: () => void;
+  /** PER-193: Weight and body isn't shared with this coach (PER-212). */
+  notShared?: boolean;
 }) {
   const trend = useCoachClientBodyTrend(p.clientId, p.refreshKey);
   const measurements = useCoachClientMeasurements(p.clientId, p.refreshKey);
@@ -66,6 +68,7 @@ export function ClientBodyContainer(p: {
       hero={hero}
       rows={rows}
       refused={refusedBy(trend.error) || refusedBy(measurements.error)}
+      notShared={p.notShared ?? false}
       onLogWeight={p.onLogWeight}
     />
   );

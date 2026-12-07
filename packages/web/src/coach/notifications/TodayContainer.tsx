@@ -118,7 +118,15 @@ export function TodayContainer({
   return (
     <TodayView
       dateLabel={longDate(at)}
-      cells={stripCells(data.counts.total, active, data.strip, seatLimit)}
+      cells={stripCells(
+        data.counts.total,
+        active,
+        data.strip,
+        seatLimit,
+        typeof data.clientPrsThisWeek === "number"
+          ? data.clientPrsThisWeek
+          : null,
+      )}
       filters={filters}
       filter={shown}
       rows={rows}

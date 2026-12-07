@@ -105,7 +105,7 @@ export function ThisWeekBand(p: ThisWeekBandProps) {
         <p className="hint" style={{ margin: "2px 0 6px" }}>
           {p.loading ? "Loading…" : (p.error ?? "Nothing to show yet.")}
         </p>
-      ) : !r.training && !r.calories && !r.week ? (
+      ) : cells.length === 0 ? (
         <p className="hint" style={{ margin: "2px 0 6px" }}>
           {NOT_TRACKED}. Choose what to track in{" "}
           <Link className="lk" to={p.settingsHref}>

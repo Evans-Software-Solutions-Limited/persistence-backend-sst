@@ -1,6 +1,7 @@
 import { initials } from "../lib/people";
 import type {
   Channel,
+  CheckInHighlights,
   CoachEvent,
   EventClient,
   PracticeAdherence,
@@ -575,6 +576,42 @@ export interface TodayRowView {
     | { kind: "done"; label: string };
 }
 
+const signed = (n: number) =>
+  `${n > 0 ? "+" : n < 0 ? "−" : "±"}${Math.abs(n).toFixed(1)}`;
+
+/**
+ * K1a's check-in facts line, "82.4 kg (+0.4) · 4 of 4 sessions · energy
+ * 4/5" (PER-200), from the event's highlights. The server only sends a fact
+ * while its area is shared. null when there are none.
+ */
+export function checkInFacts(raw: unknown): string | null {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const h = raw as CheckInHighlights;
+  const bits: string[] = [];
+  const kg = num(h.weightKg);
+  if (kg !== null) {
+    const change = num(h.weightChangeKg);
+    bits.push(
+      `${kg.toFixed(1)} kg${change !== null ? ` (${signed(change)})` : ""}`,
+    );
+  }
+  const done = num(h.sessions?.done);
+  if (done !== null) {
+    const target = num(h.sessions?.target);
+    bits.push(
+      target !== null
+        ? `${done} of ${target} sessions`
+        : `${done} session${done === 1 ? "" : "s"}`,
+    );
+  }
+  const scaleValue = num(h.scale?.value);
+  const scaleLabel = str(h.scale?.label);
+  if (scaleValue !== null && scaleLabel) {
+    bits.push(`${scaleLabel} ${scaleValue}/${num(h.scale?.max) ?? 5}`);
+  }
+  return bits.length > 0 ? bits.join(" · ") : null;
+}
+
 export function describeToday(item: TodayItem): TodayRowView {
   const f = item.facts;
   const who = whoOf(item.client, f);
@@ -584,10 +621,18 @@ export function describeToday(item: TodayItem): TodayRowView {
   let facts: string;
   switch (item.kind) {
     case "check_in_completed":
-    case "form_completed":
+    case "form_completed": {
       label = formTitle ?? "Form completed";
-      facts = f.late === true ? "Answered late" : "New answers to review";
+      const highlights = checkInFacts(f.highlights);
+      facts = highlights
+        ? [highlights, f.late === true ? "answered late" : null]
+            .filter(Boolean)
+            .join(" · ")
+        : f.late === true
+          ? "Answered late"
+          : "New answers to review";
       break;
+    }
     case "form_missed":
       label = `Missed ${formTitle ?? "a form"}`;
       tone = "ember";
@@ -720,6 +765,8 @@ export interface StripCell {
   value: string;
   of: string | null;
   label: string;
+  /** K1a draws "Client PRs this week" in gold. */
+  tone?: "gold";
 }
 
 /**
@@ -734,6 +781,7 @@ export function stripCells(
   activeClients: number | null,
   strip: PracticeAdherence,
   seatLimit: number | null = null,
+  clientPrs: number | null = null,
 ): StripCell[] {
   const cells: StripCell[] = [
     { key: "need", value: String(total), of: null, label: "Need you" },
@@ -760,6 +808,17 @@ export function stripCells(
       value: String(strip.calories.daysOnTarget),
       of: `/${strip.calories.daysCounted}`,
       label: "Calories · days on target",
+    });
+  }
+  // K1a's gold cell (PER-200): records clients sharing Workouts set in the
+  // last 7 days. Left out when the server sent none.
+  if (clientPrs !== null) {
+    cells.push({
+      key: "prs",
+      value: String(clientPrs),
+      of: null,
+      label: "Client PRs this week",
+      tone: "gold",
     });
   }
   return cells;

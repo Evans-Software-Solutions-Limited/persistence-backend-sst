@@ -12,6 +12,7 @@ import {
 } from "../hooks/coachQueries";
 import { calorieLine, kcalText, loggedThisWeek } from "../lib/mealPlans";
 import { clockTime, firstName } from "../lib/people";
+import { NOT_SHARED, onlyTheyCanChange } from "../lib/sharing";
 import { Dialog, Toast } from "../ui/parts";
 import { NutritionTab } from "./NutritionTab";
 import { SendPlanContainer } from "./SendPlanContainer";
@@ -66,9 +67,14 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
   const sendPlan: LibraryPlan | null =
     library.data?.find((p) => p.id === (sendId ?? sendParam)) ?? null;
   const noteFor = find(noteId);
-  const calories = adherence.data?.calories
-    ? calorieLine(adherence.data.calories)
-    : null;
+  // PER-225: Food not shared leaves calories out of the report; say why
+  // instead of dropping the block (iPhone's `foodNotShared`).
+  const foodNotShared = adherence.data?.sharing?.food === false;
+  const calories = foodNotShared
+    ? `${NOT_SHARED}. ${onlyTheyCanChange(first)}`
+    : adherence.data?.calories
+      ? calorieLine(adherence.data.calories)
+      : null;
 
   function closeSend() {
     setSendId(null);
@@ -102,7 +108,7 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
         assignments={assignments ?? (plans.isError ? [] : null)}
         target={plans.data?.target ?? null}
         calories={calories}
-        calorieDays={adherence.data?.calories ?? null}
+        calorieDays={foodNotShared ? null : (adherence.data?.calories ?? null)}
         loggedThisWeek={assignments ? loggedThisWeek(assignments) : 0}
         selectedId={selectedId}
         menuFor={find(menuId)}

@@ -73,6 +73,7 @@ import { closeFormsOnEnd, generateOnce } from "../generators";
 import type { DbOrTx } from "../../../repositories/personalRecordsRepository";
 import { repeatingFormHandler, starterFormHandler } from "../formSetupSections";
 import { rosterCheckIns } from "../rosterCheckIns";
+import { todayQueue } from "../../events/feedRepository";
 
 const MIGRATIONS = "../../../../../../../supabase/migrations/";
 const ROLLBACKS = "../../../../../../../supabase/rollbacks/";
@@ -3244,5 +3245,325 @@ describe("roster check-in line (PER-188, C8c)", () => {
     ).toBe(0);
     // An empty roster asks nothing.
     expect((await rosterCheckIns(COACH_A, [])).size).toBe(0);
+  });
+});
+
+describe("check-in facts line follows each area (PER-200, K1a)", () => {
+  const CHECK_IN = [
+    {
+      id: "weight",
+      type: "number",
+      prompt: "Morning weight",
+      unit: "kg",
+      prefill: "weight",
+    },
+    {
+      id: "sessions",
+      type: "number",
+      prompt: "Sessions done",
+      prefill: "sessions_done",
+    },
+    { id: "energy", type: "scale", prompt: "Energy this week?" },
+    { id: "knee", type: "short_text", prompt: "Anything sore?" },
+  ];
+  const ANSWERS = { weight: 82.4, sessions: 4, energy: 4, knee: "a bit sore" };
+
+  /** A weekly check-in request for C from A (the trigger is what counts). */
+  async function weeklyRequest() {
+    const form = await makeForm(COACH_A, "Weekly check-in", CHECK_IN);
+    await makeSchedule(COACH_A, {
+      formId: form.id,
+      trigger: "once",
+      audience: "selected",
+      clientIds: [ATHLETE_C],
+    });
+    const req = (await requestsFor(ATHLETE_C)).find(
+      (r) => r.formId === form.id,
+    )!;
+    await db
+      .update(schema.coachFormRequests)
+      .set({ trigger: "weekly" })
+      .where(eq(schema.coachFormRequests.id, req.id));
+    return req;
+  }
+
+  const checkInEvent = async () =>
+    (
+      await db
+        .select()
+        .from(schema.coachEvents)
+        .where(
+          and(
+            eq(schema.coachEvents.trainerId, COACH_A),
+            eq(schema.coachEvents.kind, "check_in_completed"),
+          ),
+        )
+    )[0]!;
+
+  async function share(over: { workouts?: boolean; body?: boolean }) {
+    const rel = await relationship(COACH_A, ATHLETE_C);
+    await db.insert(schema.coachDataSharingAreas).values({
+      relationshipId: rel.id,
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      workouts: true,
+      food: true,
+      body: true,
+      habits: true,
+      photos: false,
+      sleep: false,
+      ...over,
+      source: "client_update",
+    });
+  }
+
+  async function weighIn(kg: string, daysAgo: number) {
+    await db.insert(schema.bodyMeasurements).values({
+      userId: ATHLETE_C,
+      weightKg: kg,
+      measuredAt: new Date(Date.now() - daysAgo * 86_400_000),
+    });
+  }
+
+  it("stores weight and its change, sessions against the target, and energy when shared", async () => {
+    await weighIn("82.00", 7);
+    const rel = await relationship(COACH_A, ATHLETE_C);
+    await db.insert(schema.coachClientSettings).values({
+      relationshipId: rel.id,
+      trainerId: COACH_A,
+      clientId: ATHLETE_C,
+      trackTraining: true,
+      sessionsPerWeek: 4,
+    });
+    const req = await weeklyRequest();
+    expect((await answer(ATHLETE_C, req.id, ANSWERS)).status).toBe(201);
+
+    expect((await checkInEvent()).payload.highlights).toEqual({
+      weightKg: 82.4,
+      weightChangeKg: 0.4,
+      sessions: { done: 4, target: 4 },
+      scale: { label: "energy", value: 4, max: 5 },
+    });
+    const today = await todayQueue(COACH_A);
+    const item = today.queue.find((i) => i.kind === "check_in_completed")!;
+    expect(item.facts.highlights).toEqual({
+      weightKg: 82.4,
+      weightChangeKg: 0.4,
+      sessions: { done: 4, target: 4 },
+      scale: { label: "energy", value: 4, max: 5 },
+    });
+  });
+
+  it("leaves weight out when Weight isn't shared, and sessions when Workouts isn't; the answers stay", async () => {
+    await weighIn("82.00", 7);
+    await share({ body: false, workouts: false });
+    const req = await weeklyRequest();
+    const sent = await answer(ATHLETE_C, req.id, ANSWERS);
+    expect(sent.status).toBe(201);
+
+    const stored = (await checkInEvent()).payload;
+    expect(stored.highlights).toEqual({
+      scale: { label: "energy", value: 4, max: 5 },
+    });
+    expect(JSON.stringify(stored)).not.toContain("82.4");
+    // The coach still sees every answer on the check-in itself.
+    const responses = await http(
+      "GET",
+      `/trainers/me/clients/${ATHLETE_C}/form-responses`,
+      COACH_A,
+    );
+    expect(responses.status).toBe(200);
+    expect(
+      responses.json.data.find((r: Json) => r.id === sent.json.data.id).answers,
+    ).toEqual(ANSWERS);
+  });
+
+  it("stores no target when the coach doesn't track training, and no change with no earlier weigh-in", async () => {
+    const req = await weeklyRequest();
+    expect((await answer(ATHLETE_C, req.id, ANSWERS)).status).toBe(201);
+    expect((await checkInEvent()).payload.highlights).toEqual({
+      weightKg: 82.4,
+      sessions: { done: 4, target: null },
+      scale: { label: "energy", value: 4, max: 5 },
+    });
+  });
+
+  it("compares a kept 'Filled for you' weight with the weigh-in before it", async () => {
+    await weighIn("82.90", 7);
+    await weighIn("82.40", 1);
+    const req = await weeklyRequest();
+    // The phone filled 82.4 from the latest weigh-in and it was kept, so it
+    // isn't saved again: the change is against the one before it.
+    expect(
+      (await answer(ATHLETE_C, req.id, ANSWERS, undefined, ["weight"])).status,
+    ).toBe(201);
+    expect((await checkInEvent()).payload.highlights).toMatchObject({
+      weightKg: 82.4,
+      weightChangeKg: -0.5,
+    });
+  });
+
+  it("a kept prefill of a 2-decimal weigh-in shows the real change, not ±0 (Inspector Brad #643)", async () => {
+    await weighIn("82.00", 7);
+    // Stored to 2 decimals; the phone fills it in rounded to 82.4.
+    await weighIn("82.37", 1);
+    const req = await weeklyRequest();
+    expect(
+      (await answer(ATHLETE_C, req.id, ANSWERS, undefined, ["weight"])).status,
+    ).toBe(201);
+    expect((await checkInEvent()).payload.highlights).toMatchObject({
+      weightKg: 82.4,
+      weightChangeKg: 0.4,
+    });
+    // Kept, so nothing new was saved to Body.
+    const rows = await db
+      .select()
+      .from(schema.bodyMeasurements)
+      .where(eq(schema.bodyMeasurements.userId, ATHLETE_C));
+    expect(rows).toHaveLength(2);
+  });
+
+  it("a newer weigh-in after the prefill: the kept answer is compared with it (Inspector Brad #643 round 3)", async () => {
+    await weighIn("83.30", 7);
+    // The phone filled in 82.4 from this weigh-in...
+    await weighIn("82.37", 2);
+    // ...then a newer one landed (Health sync) before the athlete sent it.
+    await weighIn("81.50", 0.5);
+    const req = await weeklyRequest();
+    expect(
+      (await answer(ATHLETE_C, req.id, ANSWERS, undefined, ["weight"])).status,
+    ).toBe(201);
+    // 82.4 against the newer 81.50, not 82.37's change against 83.30 (−0.9).
+    expect((await checkInEvent()).payload.highlights).toMatchObject({
+      weightKg: 82.4,
+      weightChangeKg: 0.9,
+    });
+  });
+
+  it("a kept lb weight compares the stored weigh-ins", async () => {
+    await weighIn("83.50", 7);
+    // 181.6 lb on the phone is this 82.37 kg weigh-in, rounded.
+    await weighIn("82.37", 1);
+    const form = [{ ...CHECK_IN[0], unit: "lb" }, ...CHECK_IN.slice(1)];
+    const created = await makeForm(COACH_A, "Weekly check-in", form);
+    await makeSchedule(COACH_A, {
+      formId: created.id,
+      trigger: "once",
+      audience: "selected",
+      clientIds: [ATHLETE_C],
+    });
+    const req = (await requestsFor(ATHLETE_C)).find(
+      (r) => r.formId === created.id,
+    )!;
+    await db
+      .update(schema.coachFormRequests)
+      .set({ trigger: "weekly" })
+      .where(eq(schema.coachFormRequests.id, req.id));
+    expect(
+      (
+        await answer(
+          ATHLETE_C,
+          req.id,
+          { ...ANSWERS, weight: 181.6 },
+          undefined,
+          ["weight"],
+        )
+      ).status,
+    ).toBe(201);
+    expect((await checkInEvent()).payload.highlights).toMatchObject({
+      weightKg: 82.37,
+      weightChangeKg: -1.1,
+    });
+  });
+
+  it("a kept first weight and a changed second one: the saved one, with the right sign", async () => {
+    await weighIn("82.37", 3);
+    const form = [
+      CHECK_IN[0],
+      { ...CHECK_IN[0], id: "weight2", prompt: "Evening weight" },
+      ...CHECK_IN.slice(1),
+    ];
+    const created = await makeForm(COACH_A, "Weekly check-in", form);
+    await makeSchedule(COACH_A, {
+      formId: created.id,
+      trigger: "once",
+      audience: "selected",
+      clientIds: [ATHLETE_C],
+    });
+    const req = (await requestsFor(ATHLETE_C)).find(
+      (r) => r.formId === created.id,
+    )!;
+    await db
+      .update(schema.coachFormRequests)
+      .set({ trigger: "weekly" })
+      .where(eq(schema.coachFormRequests.id, req.id));
+    // First kept at 82.4 (the latest, rounded); second typed lower: 81.6.
+    expect(
+      (
+        await answer(
+          ATHLETE_C,
+          req.id,
+          { ...ANSWERS, weight: 82.4, weight2: 81.6 },
+          undefined,
+          ["weight"],
+        )
+      ).status,
+    ).toBe(201);
+    // 81.6 was saved to Body; it is 0.77 down on the 82.37 before it.
+    expect((await checkInEvent()).payload.highlights).toMatchObject({
+      weightKg: 81.6,
+      weightChangeKg: -0.8,
+    });
+  });
+
+  it("drops a fact when its area is switched off after the check-in was sent", async () => {
+    await weighIn("82.00", 7);
+    const req = await weeklyRequest();
+    expect((await answer(ATHLETE_C, req.id, ANSWERS)).status).toBe(201);
+    await share({ body: false });
+
+    const today = await todayQueue(COACH_A);
+    const item = today.queue.find((i) => i.kind === "check_in_completed")!;
+    expect(item.facts.highlights).toEqual({
+      sessions: { done: 4, target: null },
+      scale: { label: "energy", value: 4, max: 5 },
+    });
+    const feed = await http("GET", "/trainers/me/notifications", COACH_A);
+    const event = feed.json.data.find(
+      (e: Json) => e.kind === "check_in_completed",
+    );
+    expect(event.payload.highlights).toEqual(item.facts.highlights);
+
+    // Workouts off too: only the energy answer is left.
+    await db
+      .update(schema.coachDataSharingAreas)
+      .set({ workouts: false })
+      .where(eq(schema.coachDataSharingAreas.clientId, ATHLETE_C));
+    const after = await todayQueue(COACH_A);
+    expect(
+      after.queue.find((i) => i.kind === "check_in_completed")!.facts
+        .highlights,
+    ).toEqual({ scale: { label: "energy", value: 4, max: 5 } });
+  });
+
+  it("stores no highlights on a one-off form", async () => {
+    const form = await makeForm(COACH_A, "Goals", CHECK_IN);
+    await makeSchedule(COACH_A, {
+      formId: form.id,
+      trigger: "once",
+      audience: "selected",
+      clientIds: [ATHLETE_C],
+    });
+    const req = (await requestsFor(ATHLETE_C)).find(
+      (r) => r.formId === form.id,
+    )!;
+    expect((await answer(ATHLETE_C, req.id, ANSWERS)).status).toBe(201);
+    const done = (
+      await db
+        .select()
+        .from(schema.coachEvents)
+        .where(eq(schema.coachEvents.kind, "form_completed"))
+    )[0]!;
+    expect("highlights" in done.payload).toBe(false);
   });
 });
