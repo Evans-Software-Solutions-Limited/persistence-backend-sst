@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, type ScrollView } from "react-native";
+import type { ScrollView } from "react-native";
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
@@ -11,12 +11,8 @@ import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
 import { useGetMeals } from "@/ui/hooks/useGetMeals";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useDeleteEntry } from "@/ui/hooks/useDeleteEntry";
-import { useMealprintEntry } from "@/ui/hooks/useMealprintEntry";
 import { useMealQuickActions } from "@/ui/hooks/useMealQuickActions";
 import { useUserMeals } from "@/ui/hooks/useUserMeals";
-import { useMealprintGate } from "@/ui/hooks/useMealprintGate";
-import { useGetActiveMealPlan } from "@/ui/hooks/useGetActiveMealPlan";
-import { useLogPlanMeal } from "@/ui/hooks/useLogPlanMeal";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { usePlanSheets } from "@/state/plan-sheets";
 import { addDaysISO, localDayISO } from "@/shared/utils";
@@ -40,13 +36,9 @@ import {
   weekDayState,
   weekDaysFor,
 } from "@/domain/services/userMeals.service";
-import { plannedMealsForSlot } from "@/domain/models/mealprint";
 import type { MealSlot } from "@/domain/models/nutrition";
 import { FuelPresenter } from "@/ui/presenters/FuelPresenter";
-import type {
-  MealGhostRowVM,
-  MealSlotVM,
-} from "@/ui/presenters/MealLogPresenter";
+import type { MealSlotVM } from "@/ui/presenters/MealLogPresenter";
 import type {
   FuelSection,
   WeekDayVM,
@@ -86,7 +78,7 @@ export function fuelDayLabel(iso: string): string {
 
 export function FuelContainer() {
   const router = useRouter();
-  const { api, storage } = useAdapters();
+  const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
 
@@ -126,21 +118,7 @@ export function FuelContainer() {
   const recipes = useGetRecipes();
   const meals = useGetMeals();
   const deleteEntry = useDeleteEntry();
-  const mealprintGate = useMealprintGate();
   const userMeals = useUserMeals();
-  // spec-26 Phase 2 — the active plan for the VIEWED day (AC 5.1/5.3). Enabled
-  // whenever Mealprint is entitled (unlike the sheets' `visible`-gated reads):
-  // Fuel is the tab this feeds directly, but entitlement loss must suppress
-  // both the network read and any cached plan rows immediately.
-  const activePlan = useGetActiveMealPlan(date, mealprintGate.allowed);
-  const visiblePlan = mealprintGate.allowed ? activePlan.data : null;
-  const logPlanMeal = useLogPlanMeal();
-  // spec-26 T-0.6/Phase 2 — the Mealprint card's four-state gate, first-run
-  // decision, stalled retry AND (Phase 2) the active-plan progress/Today-view
-  // routing. Preferences are cache-only (see the hook's docstring on launch
-  // fan-out); `activePlan.data` is this container's own already-fetched read,
-  // not a second subscription.
-  const mealprint = useMealprintEntry(visiblePlan);
   const openYourMeals = useFuelSheets((s) => s.openYourMeals);
   const openMealOptions = useFuelSheets((s) => s.openMealOptions);
   const openFood = useFuelSheets((s) => s.openFood);
@@ -194,8 +172,7 @@ export function FuelContainer() {
   );
 
   // PER-132: entries grouped under Your meals. Entries logged by 1.2.0 (no
-  // `userMealId`) sit under the default meal for their slot; Mealprint plan
-  // ghost rows go to that same default meal.
+  // `userMealId`) sit under the default meal for their slot.
   // PER-172: yesterday's cached day drives the empty-meal Copy chip.
   const yesterdayFuel = useMemo(() => {
     if (!userId) return null;
@@ -218,7 +195,6 @@ export function FuelContainer() {
       isToday &&
       data !== null &&
       entries.length === 0 &&
-      !visiblePlan &&
       // The 24 hours can run past midnight: food yesterday means it isn't
       // the first day (and the Copy chip offers it instead).
       yesterdayMeals.size === 0 &&
@@ -226,18 +202,6 @@ export function FuelContainer() {
     return groupEntriesByUserMeal(entries, userMeals.meals).map(
       ({ meal, entries: inMeal }, index) => {
         const totals = sumEntryMacros(inMeal);
-        const isSlotDefault =
-          defaultUserMealIdForSlot(userMeals.meals, meal.logSlot) === meal.id ||
-          meal.id === `slot:${meal.logSlot}`;
-        const ghostRows: MealGhostRowVM[] =
-          visiblePlan && isSlotDefault
-            ? plannedMealsForSlot(visiblePlan, meal.logSlot).map((pm) => ({
-                planId: visiblePlan.id,
-                planMealId: pm.id,
-                label: pm.label,
-                kcal: pm.kcal,
-              }))
-            : [];
         return {
           key: meal.id,
           slot: meal.logSlot,
@@ -253,7 +217,6 @@ export function FuelContainer() {
             ),
             kcal: e.kcal,
           })),
-          ghostRows,
           copyLabel: yesterdayMeals.has(meal.id)
             ? copyYesterdayLabel(meal.name)
             : undefined,
@@ -264,7 +227,6 @@ export function FuelContainer() {
   }, [
     data,
     lookups,
-    visiblePlan,
     userMeals.meals,
     storage,
     date,
@@ -408,73 +370,6 @@ export function FuelContainer() {
     [slots, data, openFood],
   );
 
-  // "Log it" on a ghost row (spec-26 AC 5.2) — offline-queueable, optimistic on
-  // both the plan cache (flips the meal so the ghost row disappears) and the
-  // day aggregate (the ring/slot total update with no round trip).
-  const onLogGhost = useCallback(
-    (planId: string, planMealId: string, _slot: MealSlot) => {
-      const plan = visiblePlan;
-      const meal = plan?.meals.find((m) => m.id === planMealId);
-      if (!plan || plan.id !== planId || !meal) return;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      void logPlanMeal.mutate({ plan, meal }).then(() => {
-        activePlan.reload();
-        fuel.reload();
-      });
-      activePlan.reload();
-      fuel.reload();
-    },
-    [visiblePlan, activePlan, logPlanMeal, fuel],
-  );
-
-  // "Clear plan" (amendment 2026-08-fuel-plan-surfacing § B) — DELETE the
-  // viewed day's active plan, confirmed already in the presenter's dialog.
-  // Direct/online, matching `deletePlan`'s gated-but-unqueued posture (see
-  // `api.port.ts`'s "Mealprint day plans" docstring) — the same shape as
-  // `PlanTodayContainer.onDeletePlan`. Logged entries are untouched
-  // (`loggedEntryId` is `ON DELETE SET NULL` server-side): only the plan and
-  // its unlogged meals disappear, which `activePlan.reload()` reflects by
-  // collapsing `mealprintPlanProgress` back to `null` — that in turn hides
-  // this row, the ghost rows, and closes the confirm dialog (FuelPresenter's
-  // own reset effect).
-  const [clearingPlan, setClearingPlan] = useState(false);
-  const onClearPlan = useCallback(() => {
-    const plan = visiblePlan;
-    if (!plan || clearingPlan) return;
-    setClearingPlan(true);
-    void api
-      .deletePlan(plan.id)
-      .then((res) => {
-        // `deletePlan` resolves `Result.Err` (never rejects) on a 5xx/404/offline
-        // attempt. Do NOT touch the cache on failure: the plan still exists
-        // server-side, and faking success flashes the row + ghost rows away only
-        // for the subscription to re-fetch them right back (online) or leaves them
-        // wrongly gone until reconnect (offline). Surface it and leave the plan +
-        // dialog in place so the user can retry.
-        if (!res.ok) {
-          Alert.alert(
-            "Couldn't clear plan",
-            "We couldn't clear your plan just now. Check your connection and try again.",
-          );
-          return;
-        }
-        if (userId) storage.removeCachedMealPlan(userId, plan.planDate);
-        // Only the active-plan cache is invalidated: the ghost rows derive solely
-        // from `activePlan`, and /nutrition/today carries no plan-derived data (the
-        // prototyped `plannedMeals` field was reverted), so today needs no reload.
-        activePlan.reload();
-      })
-      .finally(() => setClearingPlan(false));
-  }, [visiblePlan, activePlan, api, storage, userId, clearingPlan]);
-
-  // "Edit plan" — the same Today/plan-config route the ACTIVE entry-card
-  // variant itself opens on tap (`useMealprintEntry`'s `onPress`); per-meal
-  // swap ("replace-meal") lives there (amendment § B).
-  const onEditPlan = useCallback(() => {
-    if (!mealprintGate.allowed || visiblePlan === null) return;
-    router.push("/(app)/fuel/plan-today");
-  }, [router, mealprintGate.allowed, visiblePlan]);
-
   // Log · Plan · Meals (canvas N1). PER-133: Plan is the meal plans tab
   // (N6–N10) and Meals the saved meals and recipes library (N11–N12).
   const [section, setSection] = useState<FuelSection>("log");
@@ -530,10 +425,6 @@ export function FuelContainer() {
       macros={macros}
       noTarget={target === null}
       quickActions={quickActions}
-      mealprintPlanProgress={mealprint.planProgress}
-      onEditPlan={onEditPlan}
-      onClearPlan={onClearPlan}
-      clearingPlan={clearingPlan}
       slots={slots}
       onAddToMeal={(key) =>
         router.push(
@@ -550,7 +441,6 @@ export function FuelContainer() {
       onOpenTargets={() => router.push("/(app)/fuel/targets")}
       onPressRow={onPressRow}
       onDeleteEntry={onDeleteEntry}
-      onLogGhost={onLogGhost}
     />
   );
 }

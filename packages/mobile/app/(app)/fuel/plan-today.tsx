@@ -1,24 +1,17 @@
-import { PlanTodayContainer } from "@/ui/containers/PlanTodayContainer";
-import { AdaptiveSuiteRouteGuard } from "@/ui/components/subscription/AdaptiveSuiteRouteGuard";
-import { useMealprintGate } from "@/ui/hooks/useMealprintGate";
+import { useEffect } from "react";
+import { Redirect } from "expo-router";
+import { usePlanSheets } from "@/state/plan-sheets";
 
 /**
- * Fuel → today's Mealprint plan (spec-26 Phase 2, STORY-005 AC 5.3/5.4).
- * Pushed from the Fuel Mealprint card once it has an active plan
- * (`useMealprintEntry`'s `onPress`, when `planProgress` is present) and from
- * the plan sheet's "saved" confirmation.
+ * `/(app)/fuel/plan-today` — kept for old links only (PER-178).
  *
- * Spec: specs/26-mealprint-meal-planning/design.md § 4 item 5
+ * The old Today's plan screen is retired: on the canvas a saved plan lives on
+ * the Fuel Plan tab (nn4, "Retire PlanTodayPresenter"). An old deep link or a
+ * stale navigation state opens Fuel on Plan instead of a "not found" screen.
  */
-export default function PlanTodayScreen() {
-  const gate = useMealprintGate();
-  return (
-    <AdaptiveSuiteRouteGuard
-      allowed={gate.allowed}
-      isResolved={gate.isResolved}
-      fallback="/(app)/(tabs)/fuel"
-    >
-      <PlanTodayContainer />
-    </AdaptiveSuiteRouteGuard>
-  );
+export default function PlanTodayRedirect() {
+  useEffect(() => {
+    usePlanSheets.getState().showFuelSection("plan");
+  }, []);
+  return <Redirect href="/(app)/(tabs)/fuel" />;
 }

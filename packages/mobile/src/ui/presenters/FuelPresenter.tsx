@@ -1,17 +1,13 @@
-import { type ReactNode, type RefObject, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView } from "react-native";
-import { Text, View } from "@tamagui/core";
+import type { ReactNode, RefObject } from "react";
+import { RefreshControl, ScrollView } from "react-native";
+import { View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { DateCalendarModal } from "@/ui/components/DatePickerField";
-import { IconEdit, IconTrash } from "@/ui/components/icons";
 import { localDayISO } from "@/shared/utils";
 import type { ApiError } from "@/shared/errors";
 import type { MealSlot } from "@/domain/models/nutrition";
 import { MealLogPresenter, type MealSlotVM } from "./MealLogPresenter";
-import type { MealprintPlanProgress } from "./mealprint/MealprintEntryCard";
-import { ClearPlanConfirmDialog } from "./mealprint/ClearPlanConfirmDialog";
 import {
   FuelLogHeaderPresenter,
   type FuelSection,
@@ -29,14 +25,16 @@ import {
 /**
  * <FuelPresenter> — the Fuel Log screen, canvas N1 (PER-132): header with
  * Log · Plan · Meals and the week strip → compact rings with Eaten · Target ·
- * Left → the five quick buttons → the Mealprint plan row (when the day has
- * one) → Your meals. Pure presentational; <FuelContainer> wires the
- * cache-first day aggregate, Your meals, mutations, sheet opens and day state.
+ * Left → the five quick buttons → Your meals. Pure presentational;
+ * <FuelContainer> wires the cache-first day aggregate, Your meals, mutations,
+ * sheet opens and day state.
  *
  * Mealprint's entry card is replaced by Suggest (One meal) and the Plan tab
  * (Brad, 23 Nov: follow the canvas, keep the entry points). The water tracker
  * is not on the canvas, so it left the Log (PER-172); water stays reachable
- * from Home's water quick-log sheet.
+ * from Home's water quick-log sheet. The planned rows and the Mealprint plan's
+ * Edit / Clear row are gone too (decided 17 Nov, PER-178): a saved plan lives
+ * on the Plan tab.
  *
  * Cache-first: renders whatever day aggregate is present immediately; a blocking
  * loader/error shows only when there's no cache at all.
@@ -82,15 +80,6 @@ export type FuelPresenterProps = {
   // Five quick buttons.
   quickActions: Omit<FuelQuickActionsProps, "testID">;
 
-  /**
-   * Present ⇒ the viewed day has an accepted Mealprint plan (spec-26 Phase 2):
-   * its Edit/Clear row shows above the meals and its meals show as ghost rows.
-   */
-  mealprintPlanProgress: MealprintPlanProgress | null;
-  onEditPlan: () => void;
-  onClearPlan: () => void;
-  clearingPlan?: boolean;
-
   // Meals (Your meals).
   slots: readonly MealSlotVM[];
   onAddToMeal: (mealKey: string) => void;
@@ -102,7 +91,6 @@ export type FuelPresenterProps = {
   onOpenTargets: () => void;
   onPressRow?: (id: string, slot: MealSlot) => void;
   onDeleteEntry?: (id: string, slot: MealSlot) => void;
-  onLogGhost?: (planId: string, planMealId: string, slot: MealSlot) => void;
   scrollRef?: RefObject<ScrollView | null>;
   /**
    * PER-133: the Plan (N6–N10) or Meals (N11–N12) section's content, shown
@@ -113,91 +101,6 @@ export type FuelPresenterProps = {
   onNew?: () => void;
   testID?: string;
 };
-
-const ERROR_TONE = toneHex("error");
-
-/**
- * <PlanActionsRow> — "Edit"/"Clear" for the day's active Mealprint plan
- * (spec-26 amendment 2026-08-fuel-plan-surfacing § B). Sits between the
- * Mealprint entry card and the meal log — "where the plan is shown on Fuel"
- * per the amendment — only rendered while there IS an active plan
- * (`mealprintPlanProgress !== null`, mirrored by <FuelPresenter>'s gate).
- *
- * Two independent, sibling `Pressable`s (not nested inside one outer
- * Pressable) — same reasoning as `MealprintOfferCard`'s two real CTAs: each
- * needs its own a11y label, and a shared outer Pressable would swallow one of
- * them on iOS.
- */
-function PlanActionsRow({
-  onEditPlan,
-  onOpenClearConfirm,
-  testID = "fuel-plan-actions",
-}: {
-  onEditPlan: () => void;
-  onOpenClearConfirm: () => void;
-  testID?: string;
-}) {
-  return (
-    <View
-      flexDirection="row"
-      alignItems="center"
-      justifyContent="space-between"
-      paddingHorizontal={2}
-      testID={testID}
-    >
-      <Text
-        fontFamily="$display"
-        fontSize={10.5}
-        fontWeight="600"
-        letterSpacing={1.5}
-        textTransform="uppercase"
-        color="$gold"
-      >
-        Mealprint plan
-      </Text>
-      <View flexDirection="row" alignItems="center" gap={16}>
-        <Pressable
-          onPress={onEditPlan}
-          testID={`${testID}-edit`}
-          accessibilityRole="button"
-          accessibilityLabel="Edit plan"
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-        >
-          <View flexDirection="row" alignItems="center" gap={4}>
-            <IconEdit size={12} color={NEUTRAL_HEX.text3} />
-            <Text
-              fontFamily="$display"
-              fontWeight="600"
-              fontSize={11.5}
-              color="$text3"
-            >
-              Edit
-            </Text>
-          </View>
-        </Pressable>
-        <Pressable
-          onPress={onOpenClearConfirm}
-          testID={`${testID}-clear`}
-          accessibilityRole="button"
-          accessibilityLabel="Clear plan"
-          style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
-        >
-          <View flexDirection="row" alignItems="center" gap={4}>
-            <IconTrash size={12} color={ERROR_TONE.base} />
-            <Text
-              fontFamily="$display"
-              fontWeight="600"
-              fontSize={11.5}
-              color="$error"
-            >
-              Clear
-            </Text>
-          </View>
-        </Pressable>
-      </View>
-    </View>
-  );
-}
 
 export function FuelPresenter(props: FuelPresenterProps) {
   const {
@@ -224,10 +127,6 @@ export function FuelPresenter(props: FuelPresenterProps) {
     macros,
     noTarget,
     quickActions,
-    mealprintPlanProgress,
-    onEditPlan,
-    onClearPlan,
-    clearingPlan = false,
     slots,
     onAddToMeal,
     onMealOptions,
@@ -236,7 +135,6 @@ export function FuelPresenter(props: FuelPresenterProps) {
     onOpenTargets,
     onPressRow,
     onDeleteEntry,
-    onLogGhost,
     scrollRef,
     sectionContent,
     onNew,
@@ -244,14 +142,6 @@ export function FuelPresenter(props: FuelPresenterProps) {
   } = props;
 
   const insets = useSafeAreaInsets();
-
-  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
-  // The plan can disappear out from under an open dialog (cleared elsewhere,
-  // or this device's own clear just succeeded) — reset so a LATER plan
-  // doesn't inherit a stale "confirm open" flag from a previous one.
-  useEffect(() => {
-    if (mealprintPlanProgress === null) setConfirmClearOpen(false);
-  }, [mealprintPlanProgress]);
 
   const header = (
     <View paddingHorizontal={20}>
@@ -350,15 +240,6 @@ export function FuelPresenter(props: FuelPresenterProps) {
               onOpenTargets={onOpenTargets}
             />
             <FuelQuickActionsPresenter {...quickActions} />
-            {/* Edit/Clear for the day's accepted Mealprint plan (amendment
-                2026-08-fuel-plan-surfacing § B), directly above its planned
-                rows. */}
-            {mealprintPlanProgress !== null ? (
-              <PlanActionsRow
-                onEditPlan={onEditPlan}
-                onOpenClearConfirm={() => setConfirmClearOpen(true)}
-              />
-            ) : null}
           </View>
           {/* Canvas N1: each meal header sits 18px below what comes before. */}
           <MealLogPresenter
@@ -369,17 +250,9 @@ export function FuelPresenter(props: FuelPresenterProps) {
             onEditMeals={onEditMeals}
             onPressRow={onPressRow}
             onDeleteEntry={onDeleteEntry}
-            onLogGhost={onLogGhost}
           />
         </View>
       </ScrollView>
-      {mealprintPlanProgress !== null && confirmClearOpen ? (
-        <ClearPlanConfirmDialog
-          isProcessing={clearingPlan}
-          onCancel={() => setConfirmClearOpen(false)}
-          onConfirm={onClearPlan}
-        />
-      ) : null}
     </View>
   );
 }
