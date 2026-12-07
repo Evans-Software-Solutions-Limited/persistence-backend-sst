@@ -62,6 +62,7 @@ const BEFORE = [
   "20261120143109_your_meals_entry_idempotency.sql",
   "20261121000100_nutrition_target_history.sql",
   "20261121000118_meal_plans_coach_assignments.sql",
+  "20261206120100_meal_plan_assignment_opened_at.sql",
 ];
 
 const dialect = new PgDialect();
