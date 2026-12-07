@@ -250,12 +250,15 @@ describe("trainersRespondToRequestHandler", () => {
       expect(writeAreas).toHaveBeenCalledWith(
         expect.anything(),
         expect.objectContaining({
-          areas: { ...chosen, photos: !isAiTrainer },
+          // PER-212 PR B: Sleep is stored as off while its flag is off.
+          areas: { ...chosen, photos: !isAiTrainer, sleep: false },
           source: "invite",
         }),
       );
       expect(recordConsent).toHaveBeenLastCalledWith(
-        expect.objectContaining({ areas: { ...chosen, photos: !isAiTrainer } }),
+        expect.objectContaining({
+          areas: { ...chosen, photos: !isAiTrainer, sleep: false },
+        }),
       );
     }
   });

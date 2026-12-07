@@ -1360,7 +1360,8 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     expect(utils.getByText("Ellie can see")).toBeTruthy();
     expect(checked(utils, "workouts")).toBe(true);
     expect(checked(utils, "body")).toBe(false);
-    expect(checked(utils, "sleep")).toBe(false);
+    // PER-212 PR B: Sleep and heart data is hidden until Brad's sign-off.
+    expect(utils.queryByTestId("coach-tab-sharing-area-sleep")).toBeNull();
     expect(utils.getByText("Ellie sees only what's ticked.")).toBeTruthy();
     expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
   });
@@ -1368,9 +1369,9 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
   it("a change shows Save; saving sends all six areas and refreshes the coach list", async () => {
     const utils = setup({ server: [ellie] });
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-sleep"));
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-body"));
     fireEvent.press(utils.getByTestId("coach-tab-sharing-area-food"));
-    expect(checked(utils, "sleep")).toBe(true);
+    expect(checked(utils, "body")).toBe(true);
     expect(checked(utils, "food")).toBe(false);
     const before = utils.api.getMyCoachingCalls;
     await act(async () => {
@@ -1379,12 +1380,12 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     expect(utils.api.coachSharingCalls).toEqual([
       {
         relationshipId: "rel-ellie",
-        areas: { ...SHARES, sleep: true, food: false },
+        areas: { ...SHARES, body: true, food: false },
       },
     ]);
     expect(utils.api.getMyCoachingCalls).toBeGreaterThan(before);
     expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
-    expect(checked(utils, "sleep")).toBe(true);
+    expect(checked(utils, "body")).toBe(true);
     expect(checked(utils, "food")).toBe(false);
   });
 

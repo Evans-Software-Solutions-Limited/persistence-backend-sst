@@ -401,6 +401,74 @@ describe("sharing helpers and the Coach-tab endpoint", () => {
     expect(await ids("photos")).toEqual([on]);
   });
 
+  it("PER-212 PR B: Sleep reads as not shared everywhere while its release flag is off", async () => {
+    const rel = await relationship(COACH, ATHLETE);
+    // A row saying Sleep is on (written before the flag existed).
+    await writeSharingAreas(tx(), {
+      relationshipId: rel,
+      trainerId: COACH,
+      clientId: ATHLETE,
+      areas: ALL_ON,
+      source: "invite",
+    });
+    const sleepIds = async () =>
+      (
+        await db
+          .select({ id: schema.ptClientRelationships.id })
+          .from(schema.ptClientRelationships)
+          .where(sharesArea(schema.ptClientRelationships.id, "sleep"))
+      ).map((r) => r.id);
+    try {
+      expect(await sharingForRelationship(tx(), rel)).toEqual({
+        ...ALL_ON,
+        sleep: false,
+      });
+      expect(await areaShared(COACH, ATHLETE, "sleep")).toBe(false);
+      expect(await sleepIds()).toEqual([]);
+      // The other areas are untouched by the flag.
+      expect(await areaShared(COACH, ATHLETE, "photos")).toBe(true);
+
+      vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+      expect(await sharingForRelationship(tx(), rel)).toEqual(ALL_ON);
+      expect(await areaShared(COACH, ATHLETE, "sleep")).toBe(true);
+      expect(await sleepIds()).toEqual([rel]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("PER-212 PR B: PUT stores and logs Sleep as off while its flag is off, and as chosen once it is on", async () => {
+    const rel = await relationship(COACH, ATHLETE);
+    const put = () =>
+      http("PUT", `/clients/me/relationships/${rel}/sharing`, ATHLETE, {
+        areas: ALL_ON,
+      });
+    const off = await put();
+    expect(off.status).toBe(200);
+    expect(off.json.data.areas).toEqual({ ...ALL_ON, sleep: false });
+    expect(await areasRow(rel)).toEqual({
+      ...ALL_ON,
+      sleep: false,
+      source: "client_update",
+    });
+    try {
+      vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+      const on = await put();
+      expect(on.json.data.areas).toEqual(ALL_ON);
+      expect(await areasRow(rel)).toEqual({
+        ...ALL_ON,
+        source: "client_update",
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    const logs = await db
+      .select()
+      .from(schema.dataSharingConsents)
+      .where(eq(schema.dataSharingConsents.clientId, ATHLETE));
+    expect(logs.map((l) => l.areas?.sleep).sort()).toEqual([false, true]);
+  });
+
   it("unsharedHabitGoalIds hides every habit without Habits, else those needing an unshared area", async () => {
     const goals: Record<string, string> = {};
     for (const category of ["water", "steps", "gym", "calories", "sleep"]) {
