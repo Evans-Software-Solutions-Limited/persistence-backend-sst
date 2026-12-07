@@ -11,6 +11,7 @@ import {
   ClientNotesContainer,
 } from "@/ui/containers/coachClients/ClientBodyNotesContainers";
 import { ClientNotesActions } from "@/ui/presenters/coach/ClientNotesTabPresenter";
+import { ClientHabitsContainer } from "@/ui/containers/coachClients/ClientHabitsContainer";
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 import type { ReactElement, ReactNode } from "react";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -831,17 +832,23 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     ).toBe(1);
   });
 
-  it("a Habits deep link (its own screen) shows the In development block", async () => {
+  it("PER-189: a Habits deep link opens the C3.5d tab inside the client", async () => {
     mockParams.tab = "habits";
     const { adapters, api } = makeAdapters();
     api.clientDetails["client-1"] = fullDetail();
     renderWith(adapters);
     await waitFor(() => expect(props().detail).not.toBeNull());
-    expect(
-      renderWithTheme(<>{props().tabBody}</>).getByTestId(
-        "client-tab-placeholder-habits",
-      ),
-    ).toBeTruthy();
+    const body = props().tabBody as ReactElement<{
+      clientId: string;
+      clientFirst: string;
+      notShared: boolean;
+    }>;
+    expect(body.type).toBe(ClientHabitsContainer);
+    expect(body.props).toMatchObject({
+      clientId: "client-1",
+      clientFirst: "Jordan",
+      notShared: false,
+    });
     expect(props().tabFooter).toBeUndefined();
   });
 
@@ -864,17 +871,34 @@ describe("ClientDetailContainer — C3 tab strip (PER-129)", () => {
     });
   });
 
-  it("Habits opens the existing habits screen", async () => {
+  it("PER-189: Habits is a tab; Edit habits opens the habit setup screen", async () => {
     const { adapters, api } = makeAdapters();
-    api.clientDetails["client-1"] = fullDetail();
+    api.clientDetails["client-1"] = fullDetail({
+      sharing: {
+        workouts: true,
+        food: true,
+        body: true,
+        habits: false,
+        photos: true,
+        sleep: false,
+      },
+    });
     renderWith(adapters);
     await waitFor(() => expect(props().detail).not.toBeNull());
     fireEvent.press(strip().getByTestId("client-tab-habits"));
+    expect(mockPush).not.toHaveBeenCalled();
+    const body = props().tabBody as ReactElement<{
+      notShared: boolean;
+      onManageHabits: () => void;
+    }>;
+    expect(body.type).toBe(ClientHabitsContainer);
+    // PER-193: Habits and steps not shared reads "Not shared".
+    expect(body.props.notShared).toBe(true);
+    act(() => body.props.onManageHabits());
     expect(mockPush).toHaveBeenCalledWith({
       pathname: "/(app)/clients/[id]/habits",
       params: { id: "client-1", name: "Jordan" },
     });
-    expect(props().tabBody).toBeNull();
   });
 
   it("PER-136: Messages and the header button open the client's thread", async () => {
@@ -1237,6 +1261,11 @@ describe("ClientDetailContainer — actions that keep a way in (PER-190)", () =>
     });
     fireEvent.press(
       renderWithTheme(<>{props().tabStrip}</>).getByTestId("client-tab-habits"),
+    );
+    act(() =>
+      (
+        props().tabBody as ReactElement<{ onManageHabits: () => void }>
+      ).props.onManageHabits(),
     );
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: "/(app)/clients/[id]/habits",
@@ -1690,5 +1719,126 @@ describe("ClientDetailContainer — what the client shares (PER-193)", () => {
     expect(body().props.notShared).toBe(false);
     fireEvent.press(strip().getByTestId("client-tab-nutrition"));
     expect(body().props.foodNotShared).toBe(false);
+  });
+});
+
+describe("ClientDetailContainer — header and tab strip (PER-189)", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockParams.id = "client-1";
+    mockParams.name = "Jordan";
+    delete mockParams.tab;
+  });
+
+  function strip() {
+    return renderWithTheme(<>{props().tabStrip}</>);
+  }
+
+  it("C3b: meta, Training pill, WK and In person from the page, trend and roster", async () => {
+    jest.useFakeTimers({
+      now: new Date("2026-12-07T12:00:00.000Z"),
+      doNotFake: ["setTimeout", "setInterval", "setImmediate", "nextTick"],
+    });
+    try {
+      const { adapters, api } = makeAdapters();
+      api.clientDetails["client-1"] = fullDetail({
+        thisWeek: {
+          workoutsCompleted: 4,
+          workoutsPlanned: 4,
+          volumeKg: 12000,
+          prs: 1,
+          checkIns: 1,
+        },
+      });
+      api.clientActiveProgrammes["client-1"] = ACTIVE;
+      api.clientBodyTrends["client-1"] = [
+        { date: "2026-12-01", weightKg: 82.0, bodyFat: null },
+        { date: "2026-12-06", weightKg: 82.4, bodyFat: null },
+      ];
+      api.trainerClients = makeTrainerClients([
+        {
+          id: "client-1",
+          lastSeenAt: "2026-12-07T10:00:00.000Z",
+          delivery: "in_person",
+        },
+      ]);
+      renderWith(adapters);
+      await waitFor(() =>
+        expect(props().header?.meta).toBe(
+          "30 · 180 cm · 82.4 kg · active 2h ago",
+        ),
+      );
+      await waitFor(() =>
+        expect(props().header?.pills.map((p) => p.text)).toEqual([
+          "4 of 4",
+          "WK 4/12",
+          "In person",
+        ]),
+      );
+      expect(props().header?.pills[0]?.tone).toBe("success");
+      expect(props().header?.compact).toBe(
+        "Strength Foundations · wk 4/12 · 82.4 kg",
+      );
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("C3.xb: the strip is the compact one on every tab but Overview", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    const on = () =>
+      (props().tabStrip as ReactElement<{ compact: boolean }>).props.compact;
+    expect(on()).toBe(false);
+    fireEvent.press(strip().getByTestId("client-tab-body"));
+    expect(on()).toBe(true);
+    fireEvent.press(strip().getByTestId("client-tab-overview"));
+    expect(on()).toBe(false);
+  });
+
+  it("C3b: 'Check-ins 1' counts the check-ins not reviewed yet", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    const base = {
+      requestId: "rq",
+      formId: "f1",
+      title: "Weekly check-in",
+      trigger: "weekly",
+      periodKey: "2026-W49",
+      sentAt: "2026-12-06T08:00:00.000Z",
+      submittedAt: "2026-12-06T09:00:00.000Z",
+      late: false,
+      answers: {},
+      replyText: null,
+      version: { id: "v1", version: 1, questions: [] },
+    };
+    const storage = adapters.storage as InMemoryStorageAdapter;
+    // The Overview's check-in read has filled the cache.
+    storage.cacheCoachFormResponses("trainer-1", "client-1", [
+      { ...base, id: "r1", reviewedAt: null },
+      { ...base, id: "r2", reviewedAt: "2026-11-30T10:00:00.000Z" },
+    ] as never);
+    api.coachFormResponses["client-1"] = storage.getCachedCoachFormResponses(
+      "trainer-1",
+      "client-1",
+    )!;
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    expect(
+      strip().getByTestId("client-tab-check-ins-count").props.children,
+    ).toBe("1");
+    expect(strip().getByLabelText("Check-ins, 1 to review")).toBeTruthy();
+
+    // A review written to the cache clears the count.
+    storage.cacheCoachFormResponses("trainer-1", "client-1", [
+      { ...base, id: "r1", reviewedAt: "2026-12-07T10:00:00.000Z" },
+      { ...base, id: "r2", reviewedAt: "2026-11-30T10:00:00.000Z" },
+    ] as never);
+    act(() => storage.emitChange("cached_coach_form_responses"));
+    await waitFor(() =>
+      expect(strip().queryByTestId("client-tab-check-ins-count")).toBeNull(),
+    );
   });
 });

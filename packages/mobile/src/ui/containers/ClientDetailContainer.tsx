@@ -62,6 +62,13 @@ import {
 } from "@/ui/containers/coachClients/ClientBodyNotesContainers";
 import { ClientNotesActions } from "@/ui/presenters/coach/ClientNotesTabPresenter";
 import type { CoachNoteEntry } from "@/domain/models/coachClientNotes";
+import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
+import { useCoachFormResponses } from "@/ui/hooks/useCoachForms";
+import {
+  checkInsToReview,
+  clientHeaderView,
+} from "@/domain/services/coachClientHeader.service";
+import { ClientHabitsContainer } from "@/ui/containers/coachClients/ClientHabitsContainer";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -177,6 +184,33 @@ export function ClientDetailContainer() {
   // tell the client's first week (C10n).
   const summary = useWeeklySummaryView(id ?? "", sectionsRefreshKey);
 
+  // PER-189 (C3b): "active 2h ago" and "In person" come from this client's
+  // roster row (cache-first, the Clients tab's read).
+  const roster = useGetTrainerClients();
+  const rosterRow = roster.data?.find((c) => c.id === id) ?? null;
+  // PER-189 (C3b "Check-ins 1"): check-ins this coach hasn't reviewed. Read
+  // from the cache only: the Overview's check-in section (and the Check-ins
+  // tab) fetch it, and a review written to the cache clears the count.
+  const responses = useCoachFormResponses(id ?? "", { enabled: false });
+  const toReview = checkInsToReview(responses.data);
+  const header = useMemo(
+    () =>
+      clientHeaderView({
+        ageYears: detail.data?.client.ageYears ?? null,
+        heightCm: detail.data?.client.heightCm ?? null,
+        trend: trend.data ?? [],
+        fallbackWeightKg: detail.data?.goal?.weight.nowKg ?? null,
+        unit: weightUnit,
+        lastSeenAt: rosterRow?.lastSeenAt,
+        thisWeek: detail.data?.thisWeek ?? null,
+        programme: activeProgramme,
+        delivery: rosterRow?.delivery,
+        sharing: detail.data?.sharing,
+        now: new Date(),
+      }),
+    [detail.data, trend.data, weightUnit, rosterRow, activeProgramme],
+  );
+
   // PER-159: Last 7 days, Latest check-in and Photos on the Overview.
   const overviewSlots = useOverviewSectionSlots({
     clientId: id ?? "",
@@ -191,7 +225,7 @@ export function ClientDetailContainer() {
     if (router.canGoBack()) router.back();
   }, [router]);
 
-  // Remove client (spec 25 coach↔client offboarding AC-4.1). The header kebab
+  // Remove client (spec 25 coach↔client offboarding AC-4.1). The header More
   // is the only item on the menu today, so it goes straight to the
   // destructive confirm rather than an intermediate action-sheet step —
   // mirrors ExerciseListContainer's long-press-delete pattern (this app has
@@ -242,7 +276,7 @@ export function ClientDetailContainer() {
         },
       ],
       // Android tap-outside / hardware-back fires neither button's onPress;
-      // reset the guard here too or the kebab stays dead until remount.
+      // reset the guard here too or the More button stays dead until remount.
       {
         cancelable: true,
         onDismiss: () => {
@@ -475,13 +509,16 @@ export function ClientDetailContainer() {
         // PER-159: Last 7 days, Latest check-in and Photos; PER-190 So far.
         ...overviewSlots,
       }}
+      header={header}
       tabStrip={
         <ClientTabStrip
           active={tab}
+          compact={tab !== "overview"}
+          counts={{ "check-ins": toReview }}
           onChange={(next) => {
-            // Habits already has its own screen (18-habit-setup).
-            if (next === "habits") onManageHabits();
-            else if (next === "messages") onMessage();
+            // Messages opens the conversation (PER-136). PER-189: Habits is
+            // a tab inside the client (C3.5d).
+            if (next === "messages") onMessage();
             else setTab(next);
           }}
         />
@@ -540,6 +577,16 @@ export function ClientDetailContainer() {
             refreshKey={sectionsRefreshKey + tabRefreshKey}
             onEditPrivate={onEditPrivateNote}
             onRefusedChange={setNotesRefused}
+          />
+        ) : tab === "habits" ? (
+          // PER-189 (C3.5d): Habits inside the client; Edit habits and Add
+          // habit open the habit setup screen.
+          <ClientHabitsContainer
+            clientId={id}
+            clientFirst={firstNameOf(clientName)}
+            refreshKey={sectionsRefreshKey + tabRefreshKey}
+            notShared={detail.data?.sharing?.habits === false}
+            onManageHabits={onManageHabits}
           />
         ) : tab === "photos" ? (
           <ClientPhotosContainer
