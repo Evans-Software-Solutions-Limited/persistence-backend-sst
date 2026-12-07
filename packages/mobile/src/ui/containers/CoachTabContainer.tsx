@@ -16,7 +16,10 @@ import {
   type CoachTabCoach,
 } from "@/ui/presenters/CoachTabPresenter";
 import { CoachSharingContainer } from "@/ui/containers/CoachSharingContainer";
-import { CoachFormsSection } from "@/ui/presenters/athleteForms/CoachFormsSection";
+import {
+  CoachFormsDone,
+  CoachFormsToFill,
+} from "@/ui/presenters/athleteForms/CoachFormsSection";
 import { coachInitials } from "@/ui/presenters/coaching/coachingKit";
 import { resourcesFromCoach } from "@/domain/services/coachResources.service";
 import { useMyResources } from "@/ui/hooks/useCoachResources";
@@ -86,6 +89,19 @@ export function coachingSince(since: string | null, now: Date): string {
     : `Coaching you since ${month} ${d.getFullYear()}`;
 }
 
+/**
+ * C2e "Coaching you since August · Lean bulk": the header adds the
+ * programme this coach set, when one is known (PER-180), as the coach's
+ * preview of this screen does (C11s).
+ */
+export function withProgramme(
+  subtitle: string,
+  programmeName: string | null | undefined,
+): string {
+  const name = programmeName?.trim();
+  return name ? `${subtitle} · ${name}` : subtitle;
+}
+
 export function toCoachTabCoach(c: MyCoach, now: Date): CoachTabCoach {
   return {
     id: c.relationshipId,
@@ -114,6 +130,9 @@ export function toCoachTabCoach(c: MyCoach, now: Date): CoachTabCoach {
  *
  * PER-170: "Your plan from <coach>" (`useCoachTabPlan`): that coach's
  * programme with Next (no weekday) and meal plan, refreshed with the tab.
+ *
+ * PER-180: the order of C2e / C10p (see the presenter), and the header
+ * names the programme ("Coaching you since August · Lean bulk").
  */
 export function CoachTabContainer() {
   const router = useRouter();
@@ -183,6 +202,17 @@ export function CoachTabContainer() {
   // PER-170: the selected coach's programme and meal plan.
   const plan = useCoachTabPlan({ coach: selected, online });
   const refreshPlan = plan.refresh;
+  const programmeName = plan.vm.programme?.title;
+  const shown = useMemo(
+    () =>
+      selected
+        ? {
+            ...selected,
+            subtitle: withProgramme(selected.subtitle, programmeName),
+          }
+        : null,
+    [selected, programmeName],
+  );
   useFocusEffect(
     useCallback(() => {
       setFocused(true);
@@ -273,7 +303,7 @@ export function CoachTabContainer() {
   return (
     <CoachTabPresenter
       coaches={coaches}
-      selected={selected}
+      selected={shown}
       isLoading={my.data === null}
       isRefreshing={my.isRefreshing}
       onSelect={(id) => setPicked({ id, param: navKey })}
@@ -298,14 +328,15 @@ export function CoachTabContainer() {
             unread={thread?.unread ?? 0}
             available={thread !== null}
             onOpen={openThread}
+            afterForms={(view?.toFill.length ?? 0) > 0}
+            beforeDone={(view?.done.length ?? 0) > 0}
           />
         ) : null
       }
       forms={
         view ? (
-          <CoachFormsSection
+          <CoachFormsToFill
             toFill={view.toFill}
-            done={view.done}
             offlineNote={
               !online &&
               (view.toFill.length > 0 || view.waitingTitles.length > 0)
@@ -318,6 +349,13 @@ export function CoachTabContainer() {
                 params: { id: requestId },
               } as never)
             }
+          />
+        ) : null
+      }
+      formsDone={
+        view ? (
+          <CoachFormsDone
+            done={view.done}
             onOpenPast={(requestId) =>
               router.push({
                 pathname: "/(app)/forms/past/[id]",

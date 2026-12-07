@@ -302,8 +302,14 @@ const clientList = (coach: string, client: string) =>
 const mine = (athlete: string, query = "") =>
   http("GET", `/users/me/resources${query}`, athlete);
 
-const opened = (athlete: string, assignmentId: string) =>
-  http("POST", `/users/me/resources/${assignmentId}/opened`, athlete);
+const opened = (athlete: string, assignmentId: string, key?: string) =>
+  http(
+    "POST",
+    `/users/me/resources/${assignmentId}/opened`,
+    athlete,
+    undefined,
+    key,
+  );
 
 const end = (trainerId: string, clientId: string) =>
   endCoachClientRelationship({ trainerId, clientId, initiatedBy: "client" });
@@ -311,6 +317,9 @@ const end = (trainerId: string, clientId: string) =>
 beforeAll(async () => {
   pg = await baseDatabase();
   await pg.exec(await read(MIGRATIONS, MIGRATION));
+  await pg.exec(
+    await read(MIGRATIONS, "20261206120000_coach_resource_open_count.sql"),
+  );
   db = drizzle(pg, { schema });
   holder.db = db;
 });
@@ -758,6 +767,7 @@ describe("design I test 5: bulk assign and the opened stamp are idempotent", () 
     expect(forA.json.data.resources[0]).toMatchObject({
       clientId: ATHLETE_A,
       openedAt: null,
+      openCount: 0,
     });
   });
 
@@ -769,12 +779,48 @@ describe("design I test 5: bulk assign and the opened stamp are idempotent", () 
     expect(first.status).toBe(200);
     expect(first.json.data.assignmentId).toBe(mineRow.assignmentId);
     const stamp = first.json.data.openedAt;
+    // PER-191: every open counts ("Opened 3 times"); the stamp stays the first.
+    expect(first.json.data.openCount).toBe(1);
     const second = await opened(ATHLETE_A, mineRow.assignmentId);
     expect(second.json.data.openedAt).toBe(stamp);
+    expect(second.json.data.openCount).toBe(2);
     const tab = await clientList(COACH_C, ATHLETE_A);
     expect(tab.json.data.resources[0].openedAt).toBe(stamp);
+    expect(tab.json.data.resources[0].openCount).toBe(2);
     expect((await mine(ATHLETE_A)).json.data.resources[0].openedAt).toBe(stamp);
     expect((await opened(ATHLETE_A, randomUUID())).status).toBe(404);
+  });
+
+  it("a sync-queue retry of one open (same Idempotency-Key) counts once", async () => {
+    const res = await link(COACH_C);
+    await assign(COACH_C, [res.id], [ATHLETE_A]);
+    const [row] = (await mine(ATHLETE_A)).json.data.resources;
+    const first = await opened(ATHLETE_A, row.assignmentId, "open-1");
+    expect(first.json.data.openCount).toBe(1);
+    // The phone resends the same queue entry after a timeout: not a new open.
+    const retry = await opened(ATHLETE_A, row.assignmentId, "open-1");
+    expect(retry.status).toBe(200);
+    expect(retry.json.data).toEqual(first.json.data);
+    // A later open is a new queue entry with its own key.
+    const next = await opened(ATHLETE_A, row.assignmentId, "open-2");
+    expect(next.json.data.openCount).toBe(2);
+    expect(next.json.data.openedAt).toBe(first.json.data.openedAt);
+    expect(
+      (await opened(ATHLETE_A, row.assignmentId, "open-2")).json.data.openCount,
+    ).toBe(2);
+    // No key (an older client): every call counts, as before.
+    expect(
+      (await opened(ATHLETE_A, row.assignmentId)).json.data.openCount,
+    ).toBe(3);
+    expect(
+      (await opened(ATHLETE_A, row.assignmentId)).json.data.openCount,
+    ).toBe(4);
+    // The key a retry repeats is only honoured for the caller's own rows.
+    expect((await opened(ATHLETE_B, row.assignmentId, "open-2")).status).toBe(
+      404,
+    );
+    const [tab] = (await clientList(COACH_C, ATHLETE_A)).json.data.resources;
+    expect(tab.openCount).toBe(4);
   });
 
   it("removing an assignment hides it; assigning again is a new, unopened one", async () => {

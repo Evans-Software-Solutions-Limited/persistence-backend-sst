@@ -3,13 +3,13 @@ import type { ClientResource, CoachResource } from "../api/types";
 import { openedLabel, resourceMeta, sharedLine } from "../lib/resources";
 import {
   IconCheck,
+  IconChevron,
   IconForm,
   IconImage,
   IconLink,
   IconPlus,
   IconSearch,
   IconUpload,
-  IconX,
 } from "../ui/icons";
 import { Dialog, Notice, OfflineBanner } from "../ui/parts";
 
@@ -103,30 +103,29 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
               Library, or upload a file or a link.
             </p>
           )}
+          {/* C3.7a: a neutral "Opened", an amber "Not opened" and a chevron;
+              the row opens the item, where the coach can remove it. */}
           {p.assigned.map((cr) => (
-            <div key={cr.assignmentId} className="row">
+            <button
+              key={cr.assignmentId}
+              type="button"
+              className="row"
+              disabled={p.busy}
+              onClick={() => p.onAskRemove(cr)}
+            >
               <ResourceIcon resource={cr.resource} />
               <span className="tx">
                 <span className="n">{cr.resource.title}</span>
                 <span className="s">{sharedLine(cr)}</span>
               </span>
               <span
-                className={`pl ${cr.openedAt ? "ok" : "idle"}`}
+                className={`pl ${cr.openedAt ? "res-opened" : "warn"}`}
                 style={{ flex: "none" }}
               >
-                {cr.openedAt && <IconCheck size={14} />}
                 {openedLabel(cr)}
               </span>
-              <button
-                type="button"
-                className="ibtn"
-                aria-label={`Remove ${cr.resource.title} from ${p.clientFirst}`}
-                disabled={p.busy}
-                onClick={() => p.onAskRemove(cr)}
-              >
-                <IconX size={16} />
-              </button>
-            </div>
+              <IconChevron size={16} />
+            </button>
           ))}
         </section>
 
@@ -167,13 +166,17 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
                   <span className="n">{r.title}</span>
                   <span className="s">{resourceMeta(r)}</span>
                 </span>
-                <input
-                  type="checkbox"
-                  className="pick"
-                  checked={on}
-                  disabled={p.busy}
-                  onChange={() => p.onToggle(r.id)}
-                />
+                <span className="pick-wrap">
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    disabled={p.busy}
+                    onChange={() => p.onToggle(r.id)}
+                  />
+                  <span className="pick-box" aria-hidden="true">
+                    <IconCheck size={16} />
+                  </span>
+                </span>
               </label>
             );
           })}
@@ -220,11 +223,15 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
       </div>
       {p.confirmRemove && (
         <Dialog
-          title={`Remove ${p.confirmRemove.resource.title}?`}
+          title={p.confirmRemove.resource.title}
           onClose={p.onCancelRemove}
         >
           <p className="sub">
-            {p.clientFirst} won't see it any more. It stays in your Library.
+            {sharedLine(p.confirmRemove)} · {openedLabel(p.confirmRemove)}
+          </p>
+          <p className="sub">
+            Remove it and {p.clientFirst} won't see it any more. It stays in
+            your Library.
           </p>
           <div
             style={{
@@ -247,7 +254,7 @@ export function ClientResourcesTab(p: ClientResourcesTabProps) {
               disabled={p.busy}
               onClick={p.onConfirmRemove}
             >
-              Remove
+              Remove from {p.clientFirst}
             </button>
           </div>
         </Dialog>

@@ -134,6 +134,27 @@ export function changeText(c: CoachClientChanges["changes"][number]): string {
   }
 }
 
+/**
+ * PER-191 (C3.1c "Wk 4 · Lower B: …"): which week of the client's programme
+ * a coach change fell in, counted from the programme's start (week 1 is its
+ * first 7 days, in the phone's time zone). Null before the start, or with no
+ * programme or a date that won't parse: the change then keeps its date.
+ */
+export function changeWeek(
+  at: string,
+  programmeStart: string | null | undefined,
+): number | null {
+  if (!programmeStart) return null;
+  const when = new Date(at);
+  const start = new Date(`${programmeStart}T00:00:00`);
+  if (Number.isNaN(when.getTime()) || Number.isNaN(start.getTime())) {
+    return null;
+  }
+  const day = new Date(when.getFullYear(), when.getMonth(), when.getDate());
+  const days = Math.round((day.getTime() - start.getTime()) / 86_400_000);
+  return days < 0 ? null : Math.floor(days / 7) + 1;
+}
+
 /** The stat strip's Sessions cell: "4" over this coach's target "/4". */
 export function sessionsCell(week: CoachClientTrainingWeek): {
   value: string;

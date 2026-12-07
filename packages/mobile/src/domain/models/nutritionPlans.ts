@@ -112,6 +112,11 @@ export type PlanFromCoach = {
   addedAt: string | null;
   /** The coach edited the plan since the person last opened it. */
   updatedSinceSeen: boolean;
+  /**
+   * PER-191: when the person first opened this send (the coach sees "not
+   * opened" until then). Absent from an older server, which can't take it.
+   */
+  openedAt?: string | null;
 };
 
 /** `GET /nutrition/meal-plans?since=` → `data`. */

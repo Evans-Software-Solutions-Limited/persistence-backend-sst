@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import QRCode from "react-native-qrcode-svg";
 
 import { IconShare } from "@/ui/components/icons";
 import { Note } from "@/ui/presenters/coachForms/kit";
@@ -17,8 +16,10 @@ import {
 
 /**
  * C11h — Add client · 3 Invite. The personal code just for this client
- * (7 days), its QR, Share invite (the system sheet with the code and link,
- * C7e) and Copy code. Issuing a code needs a connection (C9c offline state).
+ * (7 days), Share invite (the system sheet with the code and link, C7e) and
+ * Copy code. Issuing a code needs a connection (C9c offline state).
+ * PER-194: no QR and no Done, as the canvas draws it; Back and a finished
+ * share move on to the invited client (the container does that).
  */
 export type InviteView =
   | { kind: "code"; code: string; link: string; expires: string }
@@ -38,26 +39,15 @@ export type InviteStepPresenterProps = {
   onCopy: () => void;
   onIssue: () => void;
   onBack: () => void;
-  onDone: () => void;
   declaration: ReactNode;
 };
-
-/** Raw white: a QR's quiet zone must stay light whatever the theme (named
- * per the `*Color` convention the design-system lint rule exempts). */
-const qrBackgroundColor = "#FFFFFF";
-const qrForegroundColor = "#0B0B12";
 
 export function InviteStepPresenter(p: InviteStepPresenterProps) {
   const insets = useSafeAreaInsets();
   const live = p.invite.kind === "code" ? p.invite : null;
   return (
     <View flex={1} paddingTop={insets.top} testID="invite-step">
-      <TopBar
-        backLabel="Back"
-        onBack={p.onBack}
-        right={{ label: "Done", onPress: p.onDone, testID: "invite-done" }}
-        testID="invite"
-      />
+      <TopBar backLabel="Back" onBack={p.onBack} testID="invite" />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
@@ -109,20 +99,6 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
               >
                 {`Just for ${p.clientFirst} · ${live.expires}`}
               </Text>
-              <View
-                padding={12}
-                borderRadius={16}
-                marginTop={6}
-                testID="invite-qr"
-                style={{ backgroundColor: qrBackgroundColor }}
-              >
-                <QRCode
-                  value={live.link}
-                  size={150}
-                  color={qrForegroundColor}
-                  backgroundColor={qrBackgroundColor}
-                />
-              </View>
             </>
           ) : (
             <Text

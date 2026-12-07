@@ -8,6 +8,7 @@ import {
   IconChevronR,
   IconLink,
   IconSearch,
+  IconVideo,
 } from "@/ui/components/icons";
 import type { ResourceKind } from "@/domain/models/coachResources";
 
@@ -27,6 +28,10 @@ export function ResourceGlyph(p: {
   if (p.kind === "link") return <IconLink size={20} color={color} />;
   if (p.mime?.startsWith("image/")) {
     return <ImageGlyph size={20} color={color} />;
+  }
+  // PER-191 (C3.7b): a video file has the camera glyph.
+  if (p.mime?.startsWith("video/")) {
+    return <IconVideo size={20} color={color} />;
   }
   return <FileText size={20} color={color} />;
 }
@@ -114,8 +119,15 @@ export function ResourceRow(p: {
   );
 }
 
-/** C3.7 "Opened" / "Not opened" pill. */
-export function OpenedPill(p: { opened: boolean; testID?: string }) {
+/**
+ * C3.7b's pill, as the canvas draws it (PER-191): a grey "Opened" or
+ * "Opened 3 times", an amber "Not opened".
+ */
+export function OpenedPill(p: {
+  opened: boolean;
+  label?: string;
+  testID?: string;
+}) {
   return (
     <View
       height={22}
@@ -123,21 +135,19 @@ export function OpenedPill(p: { opened: boolean; testID?: string }) {
       borderRadius={9999}
       flexDirection="row"
       alignItems="center"
-      gap={4}
       flexShrink={0}
       backgroundColor={
-        p.opened ? "rgba(52,211,153,0.12)" : "rgba(255,255,255,0.06)"
+        p.opened ? "rgba(255,255,255,0.08)" : "rgba(251,191,36,0.14)"
       }
       testID={p.testID}
     >
-      {p.opened ? <IconCheck size={12} color="#34D399" /> : null}
       <Text
         fontFamily="$body"
         fontWeight="600"
         fontSize={11}
-        color={p.opened ? "#34D399" : "#C2C2CE"}
+        color={p.opened ? "#C2C2CE" : "#FBBF24"}
       >
-        {p.opened ? "Opened" : "Not opened"}
+        {p.label ?? (p.opened ? "Opened" : "Not opened")}
       </Text>
     </View>
   );

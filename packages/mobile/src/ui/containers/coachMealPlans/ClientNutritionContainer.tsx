@@ -10,6 +10,7 @@ import {
   kcalText,
   loggedThisWeek,
   macroLine,
+  planDayNames,
   plannedLine,
   targetSetBy,
 } from "@/domain/services/coachMealPlans.service";
@@ -195,6 +196,11 @@ export function ClientNutritionContainer(p: {
           p.foodNotShared ? notSharedLine(first) : calorieLine(state.calories)
         }
         calorieDays={p.foodNotShared ? null : state.calories}
+        planByDate={
+          !p.foodNotShared && assignments && assignments.length > 0
+            ? planDayNames(assignments)
+            : null
+        }
         online={online}
         offlineLine={
           !online && state.readAt

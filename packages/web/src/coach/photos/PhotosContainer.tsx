@@ -8,12 +8,7 @@ import { LoadError, Loading } from "../ui/parts";
 import { PHOTOS_REFRESH_MS, photosKey, usePhotosApi } from "./api";
 import { denialOf, newestFirst, orderedPair } from "./lib";
 import { PhotosState, PhotosTab } from "./PhotosTab";
-import type {
-  ClientPhotos,
-  CompareMode,
-  PhotoPose,
-  PhotosDenial,
-} from "./types";
+import type { ClientPhotos, PhotoPose, PhotosDenial } from "./types";
 
 /** What the query keeps when the server refuses: why it refused. */
 type PhotosAnswer = ClientPhotos | { denied: PhotosDenial };
@@ -54,8 +49,7 @@ export function PhotosContainer({ client }: { client: RosterClient }) {
     retry: 3,
   });
   const [pose, setPose] = useState<PhotoPose>("front");
-  const [mode, setMode] = useState<CompareMode>("side");
-  const [wipe, setWipe] = useState(50);
+  // The compared pair as [picked before, picked last] (shown oldest first).
   const [picked, setPicked] = useState<[string, string] | null>(null);
 
   const denial = deniedIn(q.data);
@@ -98,7 +92,15 @@ export function PhotosContainer({ client }: { client: RosterClient }) {
 
   const pair = orderedPair(sets, picked);
   const offline = !online || (isCoachApiError(q.error) && q.error.offline);
-  const latestId = sets[0]!.id;
+  // PER-206: pose tabs only (C3.4a), so any two dates come from the sets. A
+  // set already compared changes nothing; another set replaces the one picked
+  // before the last, so the last pick stays (at first, the latest).
+  const pickSet = (id: string) => {
+    if (!pair || pair.some((s) => s.id === id)) return;
+    const last =
+      picked && pair.some((s) => s.id === picked[1]) ? picked[1] : pair[1].id;
+    setPicked([last, id]);
+  };
 
   return (
     <PhotosTab
@@ -106,15 +108,9 @@ export function PhotosContainer({ client }: { client: RosterClient }) {
       sets={sets}
       pair={pair}
       pose={pose}
-      mode={mode}
-      wipe={wipe}
       offlineAsOf={offline ? clockTime(q.dataUpdatedAt) : null}
       onPose={setPose}
-      onMode={setMode}
-      onWipe={setWipe}
-      onPickSet={(id) => setPicked(id === latestId ? null : [id, latestId])}
-      onOlder={(id) => pair && setPicked([id, pair[1].id])}
-      onNewer={(id) => pair && setPicked([pair[0].id, id])}
+      onPickSet={pickSet}
     />
   );
 }

@@ -3277,6 +3277,9 @@ export const nutritionPlanAssignments = pgTable(
       .notNull()
       .defaultNow(),
     clientRequestId: text("client_request_id"),
+    // PER-191 (C3.2b "Sent 2 days ago · not opened"): the client's first
+    // open. 20261206120100_meal_plan_assignment_opened_at.sql.
+    openedAt: timestamp("opened_at", { withTimezone: true }),
   },
   (t) => [
     // ⚠ The partial unique `nutrition_plan_assignments_live_idx`

@@ -169,6 +169,8 @@ export type AssignmentDTO = {
   addedAt: string | null;
   removedAt: string | null;
   updatedAt: string;
+  /** PER-191: when the client first opened this send; null = not opened. */
+  openedAt: string | null;
 };
 
 export type Readable =
@@ -260,6 +262,7 @@ export function assignmentDto(row: NutritionPlanAssignment): AssignmentDTO {
     addedAt: iso(row.addedAt),
     removedAt: iso(row.removedAt),
     updatedAt: row.updatedAt.toISOString(),
+    openedAt: iso(row.openedAt ?? null),
   };
 }
 
@@ -973,6 +976,9 @@ export class NutritionPlanRepository {
         sentAt: r.a.sentAt.toISOString(),
         addedAt: iso(r.a.addedAt),
         updatedSinceSeen: r.plan.revision > r.a.seenRevision,
+        // PER-191: the phone says it opened the plan once (the coach's
+        // "not opened") while this is null.
+        openedAt: iso(r.a.openedAt ?? null),
       })),
       deletedIds,
     };

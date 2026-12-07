@@ -3,6 +3,7 @@ import {
   profiles,
   programAssignments,
   programWorkouts,
+  workoutExercises,
   workoutPrograms,
   workouts,
 } from "@persistence/db";
@@ -43,6 +44,11 @@ export interface ProgramWorkoutEntry {
   position: number;
   name: string;
   estimatedDurationMinutes: number | null;
+  /**
+   * PER-191 (C3.1b "6 exercises · ~50 min"): the workout's exercise count.
+   * Only the coach's programme detail carries it.
+   */
+  exerciseCount?: number;
 }
 
 /**
@@ -466,6 +472,8 @@ export class ProgramRepository {
           position: programWorkouts.position,
           name: workouts.name,
           estimatedDurationMinutes: workouts.estimatedDurationMinutes,
+          // PER-191: the workout's exercise count (C3.1b).
+          exerciseCount: sql<number>`(select count(*) from ${workoutExercises} where ${workoutExercises.workoutId} = ${programWorkouts.workoutId})::int`,
         })
         .from(programWorkouts)
         .innerJoin(workouts, eq(workouts.id, programWorkouts.workoutId))
@@ -524,6 +532,7 @@ export class ProgramRepository {
         position: s.position,
         name: s.name,
         estimatedDurationMinutes: s.estimatedDurationMinutes,
+        exerciseCount: Number(s.exerciseCount ?? 0),
       })),
       assignments: assignments.map((a) => ({
         id: a.id,

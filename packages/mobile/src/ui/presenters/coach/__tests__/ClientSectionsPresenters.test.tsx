@@ -305,6 +305,38 @@ describe("TrainingWeekSection", () => {
     expect(queryByText("PR")).toBeNull();
   });
 
+  it("PER-191: the 6-wk Training cell reads done out of the target", () => {
+    const r = renderWithTheme(
+      <TrainingWeekSection
+        state={ready(WEEK)}
+        clientFirst="Sam"
+        sixWeek={{ done: 22, target: 24 }}
+      />,
+    );
+    const cell = r.getByTestId("week-stats-6wk");
+    expect(r.getByText("6-wk")).toBeTruthy();
+    expect(r.getByText("/24")).toBeTruthy();
+    expect(cell).toBeTruthy();
+    // No target: just the count. Not loaded: no cell.
+    r.rerender(
+      <TrainingWeekSection
+        state={ready(WEEK)}
+        clientFirst="Sam"
+        sixWeek={{ done: 5, target: null }}
+      />,
+    );
+    expect(r.getByTestId("week-stats-6wk")).toBeTruthy();
+    expect(r.queryByText("/24")).toBeNull();
+    r.rerender(
+      <TrainingWeekSection
+        state={ready(WEEK)}
+        clientFirst="Sam"
+        sixWeek={null}
+      />,
+    );
+    expect(r.queryByTestId("week-stats-6wk")).toBeNull();
+  });
+
   it("empty still shows the totals; errors say so", () => {
     const r = renderWithTheme(
       <TrainingWeekSection state={ready(EMPTY_WEEK)} clientFirst="Sam" />,
@@ -378,6 +410,33 @@ describe("CoachChangesSection", () => {
       <CoachChangesSection state={ready(changes)} clientFirst="Sam" />,
     );
     expect(getByText("Mobility programme added")).toBeTruthy();
+    expect(getByText("Lunges → Split squats")).toBeTruthy();
+    expect(getByText("13 Oct")).toBeTruthy();
+  });
+
+  it("PER-191: with a programme, each change reads Wk N and no date", () => {
+    const { getByText, queryByText } = renderWithTheme(
+      <CoachChangesSection
+        state={ready(changes)}
+        clientFirst="Sam"
+        programmeStart="2026-10-01"
+      />,
+    );
+    // 13 Oct is day 12 of the programme (week 2); 27 Oct is day 26 (week 4).
+    expect(getByText("Wk 4 · Mobility programme added")).toBeTruthy();
+    expect(getByText("Wk 2 · Lunges → Split squats")).toBeTruthy();
+    expect(queryByText("13 Oct")).toBeNull();
+  });
+
+  it("PER-191: a change before the programme started keeps its date", () => {
+    const { getByText } = renderWithTheme(
+      <CoachChangesSection
+        state={ready(changes)}
+        clientFirst="Sam"
+        programmeStart="2026-10-20"
+      />,
+    );
+    expect(getByText("Wk 2 · Mobility programme added")).toBeTruthy();
     expect(getByText("Lunges → Split squats")).toBeTruthy();
     expect(getByText("13 Oct")).toBeTruthy();
   });

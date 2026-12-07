@@ -276,6 +276,9 @@ async function assign(planId: string, coach = COACH_A, key?: string) {
 beforeAll(async () => {
   pg = await baseDatabase();
   await pg.exec(await read(MIGRATIONS, MIGRATION));
+  await pg.exec(
+    await read(MIGRATIONS, "20261206120100_meal_plan_assignment_opened_at.sql"),
+  );
   db = drizzle(pg, { schema });
   holder.db = db;
 });
@@ -877,12 +880,52 @@ describe("live edit (Design D test 2)", () => {
       status: "added",
       usedDays: 0,
       loggedThisWeek: 0,
+      // PER-191: the week's plan days are the food log too.
+      mealsThisWeek: { logged: 0, expected: 0 },
+      daysThisWeek: [],
     });
   });
 
   it("lets the client dismiss, and the coach re-send a dismissed plan", async () => {
     const plan = await coachPlan();
     await assign(plan.id);
+    // PER-191: the coach sees "not opened" until the client opens it; the
+    // first open is kept.
+    const coachRow = async () =>
+      (
+        await http(
+          "GET",
+          `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+          COACH_A,
+        )
+      ).json.data.assignments[0];
+    expect((await coachRow()).openedAt).toBeNull();
+    const open = () =>
+      http("POST", `/nutrition/meal-plans/${plan.id}/assignment`, CLIENT_C, {
+        opened: true,
+      });
+    const first = await open();
+    expect(first.status).toBe(200);
+    expect(first.json.data.status).toBe("sent");
+    const stamp = first.json.data.openedAt;
+    expect(stamp).not.toBeNull();
+    expect((await open()).json.data.openedAt).toBe(stamp);
+    expect((await coachRow()).openedAt).toBe(stamp);
+    // The client's own list carries it, so the phone sends it only once.
+    const mine = await http("GET", "/nutrition/meal-plans", CLIENT_C);
+    expect(mine.json.data.fromCoaches[0].openedAt).toBe(stamp);
+    // Only `true` is accepted.
+    expect(
+      (
+        await http(
+          "POST",
+          `/nutrition/meal-plans/${plan.id}/assignment`,
+          CLIENT_C,
+          { opened: false },
+        )
+      ).status,
+    ).toBe(422);
+
     const notNow = await http(
       "POST",
       `/nutrition/meal-plans/${plan.id}/assignment`,
@@ -899,6 +942,8 @@ describe("live edit (Design D test 2)", () => {
     const resent = await assign(plan.id);
     expect(resent.status).toBe(201);
     expect(resent.json.data.status).toBe("sent");
+    // A new send starts unopened.
+    expect(resent.json.data.openedAt).toBeNull();
     expect(push.dispatchExisting).toHaveBeenCalledTimes(2);
     const missing = await http(
       "POST",
@@ -939,6 +984,45 @@ describe("plan meals logged this week (PER-219)", () => {
     expect(res.status).toBe(200);
   }
 
+  it("the Plan column covers the whole oldest day, not a rolling 168 hours (PER-191)", async () => {
+    // Tue 8 Dec 15:00 UTC. The calorie rows run Tue 1 Dec .. Mon 7 Dec.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-08T15:00:00Z"),
+    });
+    try {
+      const plan = await coachPlan();
+      await assign(plan.id);
+      const [breakfast, lunch] = (
+        await http("GET", `/nutrition/meal-plans/${plan.id}`, CLIENT_C)
+      ).json.data.meals;
+      // Breakfast last Tuesday at 08:00: before the rolling cutoff (15:00)
+      // but on the oldest row's day. Lunch on Thursday is inside the
+      // rolling week. Monday 30 Nov is outside both.
+      await logMeal(
+        plan.id,
+        breakfast,
+        new Date("2026-12-01T08:00:00Z"),
+        "d-b",
+      );
+      await logMeal(plan.id, lunch, new Date("2026-12-03T12:00:00Z"), "t-l");
+      await logMeal(plan.id, lunch, new Date("2026-11-30T23:59:00Z"), "o-l");
+      const view = await http(
+        "GET",
+        `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+        COACH_A,
+      );
+      expect(view.status).toBe(200);
+      const [a] = view.json.data.assignments;
+      expect(a.daysThisWeek).toEqual(["2026-12-01", "2026-12-03"]);
+      // The meal counts keep their rolling week: only Thursday's lunch.
+      expect(a.mealsThisWeek).toEqual({ logged: 1, expected: 2 });
+      expect(a.loggedThisWeek).toBe(lunch.items.length);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("counts each plan meal once a day, out of the plan's meals on the days it was used", async () => {
     const plan = await coachPlan();
     await assign(plan.id);
@@ -964,6 +1048,11 @@ describe("plan meals logged this week (PER-219)", () => {
       loggedThisWeek: 8,
       mealsThisWeek: { logged: 3, expected: 4 },
     });
+    // PER-191: the two days in the week the client ate from it, oldest first.
+    const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+    expect(view.json.data.assignments[0].daysThisWeek).toEqual(
+      [...new Set([utcDay(now - 2 * day), utcDay(now - 60_000)])].sort(),
+    );
 
     // Another active coach sees only their own plans, none here.
     const other = await http(
