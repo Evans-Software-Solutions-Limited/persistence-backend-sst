@@ -119,6 +119,62 @@ export function weekdayName(d: Date): string {
   return WEEKDAY[d.getDay()]!;
 }
 
+/** ISO weekday of the local day: 1 = Monday … 7 = Sunday. */
+export function isoWeekday(d: Date): number {
+  return d.getDay() === 0 ? 7 : d.getDay();
+}
+
+/** "Mon", "Mon and Thu", "Mon, Wed and Fri" (ISO weekdays, week order). */
+export function weekdaysLabel(isoDays: readonly number[]): string {
+  const names = [...new Set(isoDays)]
+    .filter((d) => d >= 1 && d <= 7)
+    .sort((a, b) => a - b)
+    .map((d) => WEEKDAY[d % 7]!);
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/** C4c "Weekly · Mon and Thu". */
+export function weeklyLabel(isoDays: readonly number[]): string {
+  return `Weekly · ${weekdaysLabel(isoDays)}`;
+}
+
+/**
+ * The weekdays a session's series falls on, from the live occurrences the
+ * phone holds; just its own day when it doesn't repeat.
+ */
+export function seriesWeekdays(
+  session: CoachSession,
+  sessions: readonly CoachSession[],
+): number[] {
+  const own = isoWeekday(new Date(session.startsAt));
+  if (!session.seriesId) return [own];
+  const days = sessions
+    .filter((s) => s.seriesId === session.seriesId && !s.cancelledAt)
+    .map((s) => isoWeekday(new Date(s.startsAt)));
+  return [...new Set([own, ...days])].sort((a, b) => a - b);
+}
+
+/**
+ * The starts of a repeat as the phone shows it before the server answers:
+ * `count` in all, on the given ISO weekdays (the first's own day always
+ * among them), each at the first one's local time. The server works the
+ * same out in the coach's zone (`weeklyDayStarts`).
+ */
+export function repeatStarts(
+  first: Date,
+  count: number,
+  weekdays: readonly number[] = [],
+): Date[] {
+  const days = new Set([isoWeekday(first), ...weekdays]);
+  const starts = [first];
+  for (let i = 1; starts.length < count && i < 7 * count; i += 1) {
+    const next = addDays(first, i);
+    if (days.has(isoWeekday(next))) starts.push(next);
+  }
+  return starts;
+}
+
 export function sameDay(a: Date, b: Date): boolean {
   return dayKey(a) === dayKey(b);
 }
@@ -380,8 +436,8 @@ export function localSessions(
 ): CoachSession[] {
   const count = input.repeat?.count ?? 1;
   const first = new Date(input.startsAt);
-  return Array.from({ length: count }, (_, i) => {
-    const start = addDays(first, i * 7);
+  const starts = repeatStarts(first, count, input.repeat?.weekdays);
+  return starts.map((start, i) => {
     return {
       id: i === 0 ? localId : `${localId}-${i + 1}`,
       kind: input.kind,

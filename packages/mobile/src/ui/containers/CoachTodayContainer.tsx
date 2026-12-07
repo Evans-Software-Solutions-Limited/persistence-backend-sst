@@ -30,7 +30,6 @@ import {
   type TodayRowVM,
 } from "@/ui/presenters/coachNotifications/CoachTodayPresenter";
 import { coachClientRoutes } from "./coachClients/routes";
-import { coachCalendarRoutes } from "./coachCalendar/routes";
 import {
   coachNotificationRoutes,
   routeForTarget,
@@ -47,8 +46,11 @@ import {
  * one drains the feed reloads, since the server also reads the event.
  */
 export function CoachTodayContainer({
+  onShowCalendar,
   now = () => new Date(),
 }: {
+  /** PER-195 (C4b): Today's Calendar tab. */
+  onShowCalendar(): void;
   now?: () => Date;
 }) {
   const router = useRouter();
@@ -196,10 +198,8 @@ export function CoachTodayContainer({
         router.push(coachNotificationRoutes.notifications() as never)
       }
       onOpenSearch={() => router.push("/(app)/(tabs)/clients" as never)}
-      onOpenNext={() => router.push(coachCalendarRoutes.calendar() as never)}
-      onOpenCalendar={() =>
-        router.push(coachCalendarRoutes.calendar() as never)
-      }
+      onOpenNext={onShowCalendar}
+      onShowCalendar={onShowCalendar}
       onInviteClient={() => router.push(coachClientRoutes.add() as never)}
       onOpenPerson={onOpenPerson}
       onAction={onAction}

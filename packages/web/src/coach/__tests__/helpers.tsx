@@ -443,6 +443,12 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
       .mockResolvedValue([{ resourceId: "res-1", clientIds: [CLIENT_ID] }]),
     // PER-211: Replace file / link.
     updateResource: vi.fn(),
+    // PER-210: the library with client counts. The plans follow whatever
+    // `libraryPlans` returns, so a test overriding that one changes both.
+    libraryPlanList: vi.fn(async () => ({
+      plans: (await (api.libraryPlans as () => Promise<unknown>)()) as unknown,
+      clientCounts: { "plan-train": 3 },
+    })),
     ...over,
   };
   return api;

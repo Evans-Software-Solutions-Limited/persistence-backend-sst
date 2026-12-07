@@ -1,28 +1,25 @@
-import type { ReactNode } from "react";
-import { Pressable, RefreshControl, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRef, type ReactNode } from "react";
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  type GestureResponderEvent,
+} from "react-native";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
-import {
-  IconChevronD,
-  IconChevronL,
-  IconChevronR,
-  IconPlus,
-} from "@/ui/components/icons";
-import {
-  BackButton,
-  Eyebrow,
-  NoteLine,
-  Title,
-} from "@/ui/presenters/coachNotifications/kit";
+import { IconChevronD, IconChevronR, IconPlus } from "@/ui/components/icons";
+import { NoteLine } from "@/ui/presenters/coachNotifications/kit";
+import { TodayTabs } from "@/ui/presenters/coachNotifications/TodayTabs";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { AgendaPillView, type PillKind } from "./calendarKit";
 
 /**
  * <CoachCalendarPresenter> — the coach's calendar on iPhone: canvas C4b, a
- * day agenda under a week strip (PER-144 part 2). Brad, 29 Nov: Calendar is
- * an icon in the coach Today header that opens its own page, so the C4b
- * Queue | Calendar tabs become this page's back link and title.
+ * day agenda under a week strip (PER-144 part 2). PER-195: it is Today's
+ * Calendar tab (Queue | Calendar), with no back link, title or week arrows,
+ * as drawn. Other weeks are a swipe on the week strip away (VoiceOver:
+ * the strip's Next week / Previous week actions); tapping Calendar again
+ * comes back to today.
  *
  * Each row: the time in the kind's colour, a colour bar, who or what, and a
  * Done / Next / Cancelled / Declined pill. Forms due close the day and open
@@ -69,7 +66,7 @@ export type AgendaRowVM =
 export type CoachCalendarPresenterProps = {
   /** "Tue 28 Oct" (the selected day). */
   dayLabel: string;
-  /** "Week 44 · 27 Oct – 2 Nov". */
+  /** "Week 44 · 27 Oct – 2 Nov", for screen readers. */
   weekLabel: string;
   days: CalendarDayVM[];
   rows: AgendaRowVM[];
@@ -82,7 +79,10 @@ export type CoachCalendarPresenterProps = {
   isLoading: boolean;
   loadError: string | null;
   isRefreshing: boolean;
-  onBack(): void;
+  /** PER-195: the Queue tab. */
+  onShowQueue(): void;
+  /** PER-195: Calendar tapped while open: back to today. */
+  onShowToday(): void;
   onPrevWeek(): void;
   onNextWeek(): void;
   onSelectDay(key: string): void;
@@ -95,12 +95,56 @@ export type CoachCalendarPresenterProps = {
   onDismissToast(): void;
 };
 
-function WeekStrip(p: { days: CalendarDayVM[]; onSelect(key: string): void }) {
+/** A horizontal swipe this far (and more across than down) turns the week. */
+export const SWIPE_MIN = 40;
+
+/** -1 previous week, 1 next week, 0 not a swipe. */
+export function swipeWeek(dx: number, dy: number): -1 | 0 | 1 {
+  if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) <= Math.abs(dy)) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
+function WeekStrip(p: {
+  days: CalendarDayVM[];
+  weekLabel: string;
+  onSelect(key: string): void;
+  onPrevWeek(): void;
+  onNextWeek(): void;
+}) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const onTouchStart = (e: GestureResponderEvent) => {
+    start.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+  };
+  const onTouchEnd = (e: GestureResponderEvent) => {
+    const from = start.current;
+    start.current = null;
+    if (!from) return;
+    const turn = swipeWeek(
+      e.nativeEvent.pageX - from.x,
+      e.nativeEvent.pageY - from.y,
+    );
+    if (turn === 1) p.onNextWeek();
+    else if (turn === -1) p.onPrevWeek();
+  };
   return (
     <View
       flexDirection="row"
       paddingVertical={14}
       accessibilityRole="tablist"
+      accessibilityLabel={p.weekLabel}
+      accessibilityActions={[
+        { name: "nextWeek", label: "Next week" },
+        { name: "previousWeek", label: "Previous week" },
+      ]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === "nextWeek") p.onNextWeek();
+        else if (e.nativeEvent.actionName === "previousWeek") p.onPrevWeek();
+      }}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={() => {
+        start.current = null;
+      }}
       testID="calendar-week-strip"
     >
       {p.days.map((d) => (
@@ -301,8 +345,6 @@ function FormsRow(p: {
 }
 
 export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
-  const insets = useSafeAreaInsets();
-
   let body: ReactNode;
   if (p.isLoading) {
     body = (
@@ -359,21 +401,25 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-calendar">
+    <View flex={1} testID="coach-calendar">
       <ScrollView
         testID="calendar-scroll"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 140,
+        }}
         refreshControl={
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
       >
-        <View marginTop={6}>
-          <BackButton label="Today" onPress={p.onBack} testID="calendar-back" />
-        </View>
-        <View marginTop={6}>
-          <Eyebrow color="$accentTrainer">{p.dayLabel}</Eyebrow>
-          <Title>Calendar</Title>
-        </View>
+        <TodayTabs
+          dateLabel={p.dayLabel}
+          active="calendar"
+          onSelect={(view) =>
+            view === "queue" ? p.onShowQueue() : p.onShowToday()
+          }
+        />
         {p.notice ? (
           <NoteLine text={p.notice} testID="calendar-notice" />
         ) : null}
@@ -387,45 +433,16 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
             {p.toast}
           </Note>
         ) : null}
-        <View flexDirection="row" alignItems="center" marginTop={14} gap={4}>
-          <Pressable
-            onPress={p.onPrevWeek}
-            accessibilityRole="button"
-            accessibilityLabel="Previous week"
-            hitSlop={8}
-            testID="calendar-prev-week"
-          >
-            <View padding={6}>
-              <IconChevronL size={18} color="#C2C2CE" />
-            </View>
-          </Pressable>
-          <Text
-            flex={1}
-            textAlign="center"
-            fontFamily="$body"
-            fontWeight="600"
-            fontSize={13}
-            color="$text2"
-            testID="calendar-week-label"
-          >
-            {p.weekLabel}
-          </Text>
-          <Pressable
-            onPress={p.onNextWeek}
-            accessibilityRole="button"
-            accessibilityLabel="Next week"
-            hitSlop={8}
-            testID="calendar-next-week"
-          >
-            <View padding={6}>
-              <IconChevronR size={18} color="#C2C2CE" />
-            </View>
-          </Pressable>
-        </View>
-        <WeekStrip days={p.days} onSelect={p.onSelectDay} />
+        <WeekStrip
+          days={p.days}
+          weekLabel={p.weekLabel}
+          onSelect={p.onSelectDay}
+          onPrevWeek={p.onPrevWeek}
+          onNextWeek={p.onNextWeek}
+        />
         {body}
       </ScrollView>
-      <View position="absolute" right={20} bottom={insets.bottom + 28}>
+      <View position="absolute" right={20} bottom={20}>
         <Pressable
           onPress={p.onSchedule}
           accessibilityRole="button"
