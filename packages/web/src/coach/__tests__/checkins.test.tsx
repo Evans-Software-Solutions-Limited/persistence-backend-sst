@@ -54,9 +54,25 @@ describe("Client → Check-ins (C3.3a)", () => {
     expect(within(cmp).getByText("up from before")).toBeTruthy();
     expect(within(cmp).getByText("down from before")).toBeTruthy();
     expect(within(cmp).getByText("“Work deadline”")).toBeTruthy();
-    expect(
-      (within(cmp).getByLabelText("Compare with") as HTMLSelectElement).value,
-    ).toBe("resp-0");
+    // C3.3a: "vs" sits inside the canvas's own dropdown, not a native select.
+    const compare = within(cmp).getByRole("combobox", { name: "Compare with" });
+    expect(compare.tagName).toBe("BUTTON");
+    expect(compare.getAttribute("aria-haspopup")).toBe("listbox");
+    expect(compare.textContent).toBe("vsSun 15 Nov");
+    expect(cmp.querySelector("select")).toBeNull();
+    // C3.3a icons: a repeating form shows the calendar; a one-off form and
+    // every answered check-in show the clipboard.
+    const iconOf = (name: RegExp) =>
+      screen
+        .getByRole("button", { name })
+        .querySelector("svg")!
+        .innerHTML.includes("M16 2v4")
+        ? "calendar"
+        : "clipboard";
+    expect(iconOf(/^Weekly check-in: set up for Sam/)).toBe("calendar");
+    expect(iconOf(/^Progress review: set up for Sam/)).toBe("clipboard");
+    expect(iconOf(/New · 3 answers/)).toBe("clipboard");
+    expect(iconOf(/Reviewed · you replied/)).toBe("clipboard");
   });
 
   it("compare with any earlier check-in from the dropdown", async () => {
@@ -73,16 +89,30 @@ describe("Client → Check-ins (C3.3a)", () => {
           .mockResolvedValue({ data: [...RESPONSES, third], nextCursor: null }),
       }),
     );
-    const select = (await screen.findByLabelText(
-      "Compare with",
-    )) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.text)).toEqual([
-      "Sun 15 Nov",
-      "Sun 8 Nov",
+    const compare = await screen.findByRole("combobox", {
+      name: "Compare with",
+    });
+    fireEvent.click(compare);
+    const list = screen.getByRole("listbox", { name: "Compare with" });
+    expect(
+      within(list)
+        .getAllByRole("option")
+        .map((o) => [o.textContent, o.getAttribute("aria-selected")]),
+    ).toEqual([
+      ["Sun 15 Nov", "true"],
+      ["Sun 8 Nov", "false"],
     ]);
-    fireEvent.change(select, { target: { value: "resp-old" } });
+    fireEvent.click(within(list).getByRole("option", { name: "Sun 8 Nov" }));
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(compare.textContent).toBe("vsSun 8 Nov");
     expect(screen.getByText("2 / 5")).toBeTruthy();
     expect(screen.getByText("“Calm”")).toBeTruthy();
+    // Keys work too: open, move back up, choose.
+    fireEvent.keyDown(compare, { key: "ArrowDown" });
+    fireEvent.keyDown(compare, { key: "ArrowUp" });
+    fireEvent.keyDown(compare, { key: "Enter" });
+    expect(compare.textContent).toBe("vsSun 15 Nov");
+    expect(screen.getByText("3 / 5")).toBeTruthy();
   });
 
   it("History: showing an older one compares it with the one before it", async () => {

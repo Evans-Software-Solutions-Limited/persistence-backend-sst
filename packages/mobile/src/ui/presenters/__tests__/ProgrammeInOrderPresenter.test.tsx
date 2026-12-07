@@ -2,6 +2,7 @@ import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   ProgrammeInOrderPresenter,
+  nextLine,
   programmeHeading,
 } from "@/ui/presenters/ProgrammeInOrderPresenter";
 import { TrainOverviewPresenter } from "@/ui/presenters/TrainOverviewPresenter";
@@ -69,12 +70,29 @@ describe("ProgrammeInOrderPresenter (C2f)", () => {
     expect(getByTestId("train-programme-heading").props.children).toBe(
       "From Ellie · Lean bulk · week 6 of 12",
     );
-    expect(getByText("Next")).toBeTruthy();
-    expect(getByText("about 55 min")).toBeTruthy();
+    // C2f's day line, with Next in place of "Tomorrow" (PER-184).
+    expect(getByText("Next · about 55 min")).toBeTruthy();
     fireEvent.press(getByTestId("train-programme-start"));
     expect(onStart).toHaveBeenCalledWith("w-0");
     expect(getByText("Start Upper B")).toBeTruthy();
     expect(queryByText(/Tomorrow|Today|Mon|Thu/)).toBeNull();
+  });
+
+  it("adds Next's exercise count once it's read, as C2f's day line does (PER-184)", () => {
+    const { getByTestId } = renderCard({ nextExerciseCount: 7 });
+    expect(getByTestId("train-programme-next-line").props.children).toBe(
+      "Next · 7 exercises · about 55 min",
+    );
+  });
+
+  it("nextLine: one exercise, no minutes, no count", () => {
+    expect(nextLine({ estimatedDurationMinutes: null }, 1)).toBe(
+      "Next · 1 exercise",
+    );
+    expect(nextLine({ estimatedDurationMinutes: 40 }, null)).toBe(
+      "Next · about 40 min",
+    );
+    expect(nextLine({ estimatedDurationMinutes: null }, 0)).toBe("Next");
   });
 
   it("lists the next three in order, then how many more", () => {
@@ -156,6 +174,7 @@ describe("TrainOverviewPresenter with a programme in order (PER-140)", () => {
         todaysTraining={[dated]}
         onStartWorkout={onStartWorkout}
         todayISO="2026-11-30"
+        nextExerciseCount={7}
         coaching={{
           coachName: "Ellie Hart",
           coachRole: "personal_trainer",
@@ -167,6 +186,9 @@ describe("TrainOverviewPresenter with a programme in order (PER-140)", () => {
       />,
     );
     expect(getByTestId("train-programme-order")).toBeTruthy();
+    expect(getByTestId("train-programme-next-line").props.children).toBe(
+      "Next · 7 exercises · about 55 min",
+    );
     expect(queryByTestId("train-active-programme")).toBeNull();
     expect(getByTestId("todays-training-w-old")).toBeTruthy();
     expect(queryByTestId("train-workouts-empty")).toBeNull();

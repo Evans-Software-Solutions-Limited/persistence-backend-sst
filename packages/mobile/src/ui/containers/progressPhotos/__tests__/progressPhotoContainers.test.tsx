@@ -371,7 +371,10 @@ describe("ProgressPhotoViewerContainer (Y3c)", () => {
     await waitFor(() =>
       expect(s.getByText("Front · 25 Oct 2026")).toBeTruthy(),
     );
+    // Delete is in the dropdown (PER-184); it closes under the confirm.
+    fireEvent.press(s.getByTestId("photo-viewer-dropdown"));
     fireEvent.press(s.getByTestId("photo-viewer-delete"));
+    expect(s.queryByTestId("photo-viewer-listbox")).toBeNull();
     expect(alert.mock.calls[0]![0]).toBe("Delete these photos?");
     expect(alert.mock.calls[0]![1]).toBe(
       "The front, side and back photos from 25 Oct will be deleted.",
@@ -387,6 +390,7 @@ describe("ProgressPhotoViewerContainer (Y3c)", () => {
     );
 
     // Deleting the last set closes the viewer.
+    fireEvent.press(s.getByTestId("photo-viewer-dropdown"));
     fireEvent.press(s.getByTestId("photo-viewer-delete"));
     act(() =>
       alert.mock.calls[1]![2]!.find((b) => b.text === "Delete")!.onPress!(),
@@ -422,8 +426,9 @@ describe("ProgressPhotoViewerContainer (Y3c)", () => {
     const { render } = setup();
     const s = render(<ProgressPhotoViewerContainer />);
     expect(s.getByLabelText("No photos")).toBeTruthy();
+    // The empty viewer never opens its dropdown, so there is no Delete.
     fireEvent.press(s.getByTestId("photo-viewer-dropdown"));
-    fireEvent.press(s.getByTestId("photo-viewer-delete"));
+    expect(s.queryByTestId("photo-viewer-delete")).toBeNull();
     fireEvent.press(s.getByTestId("photo-viewer-add"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/progress-photos-add");
     fireEvent.press(s.getByTestId("photo-viewer-close"));

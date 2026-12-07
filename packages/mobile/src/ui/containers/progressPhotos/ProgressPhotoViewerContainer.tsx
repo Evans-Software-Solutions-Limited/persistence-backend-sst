@@ -52,6 +52,9 @@ export function viewerData(
   ];
 }
 
+/** The empty viewer's controls do nothing. */
+const noop = () => undefined;
+
 /**
  * Y3c photo viewer — `/(app)/progress-photo-viewer?setId=&pose=` (PER-137).
  * Landscape only, for this page (Brad, 26 Nov): it turns the screen
@@ -93,6 +96,8 @@ export function ProgressPhotoViewerContainer() {
   const reloadAll = photos.reloadAll;
   const onDelete = useCallback(() => {
     if (!set || !userId) return;
+    // PER-184: Delete sits in the dropdown now; close it under the confirm.
+    setOpen(false);
     Alert.alert(
       "Delete these photos?",
       `The front, side and back photos from ${photoDateLabel(set.takenOn)} will be deleted.`,
@@ -124,11 +129,11 @@ export function ProgressPhotoViewerContainer() {
         open={false}
         dates={[]}
         onClose={() => router.back()}
-        onToggle={() => undefined}
-        onSelectPose={() => undefined}
-        onSelectDate={() => undefined}
+        onToggle={noop}
+        onSelectPose={noop}
+        onSelectDate={noop}
         onAdd={() => router.push("/(app)/progress-photos-add" as never)}
-        onDelete={() => undefined}
+        onDelete={noop}
       />
     );
   }
