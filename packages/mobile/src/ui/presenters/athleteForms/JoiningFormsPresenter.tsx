@@ -140,7 +140,7 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
           {p.headline}
         </Text>
         <Text fontFamily="$body" fontSize={14} lineHeight={20} color="$text2">
-          {`${p.coachFirstName} asks everyone they coach to fill these in first, so they can plan around you.`}
+          {`${p.coachFirstName} asks every new client to fill these in first, to plan around you.`}
         </Text>
         <View
           flexDirection="row"
