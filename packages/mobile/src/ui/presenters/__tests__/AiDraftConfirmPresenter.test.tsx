@@ -34,13 +34,21 @@ const THREE = [
   item({ name: "Broccoli", estimatedGrams: 80, kcal: 34, confidence: 0.61 }),
 ];
 
+// PER-174: Your meals, not the four slots.
+const MEALS = [
+  { key: "m1", label: "Breakfast" },
+  { key: "m4", label: "Meal 4" },
+  { key: "m5", label: "Post-workout" },
+];
+
 function render(over: Partial<AiDraftConfirmProps> = {}) {
   const props: AiDraftConfirmProps = {
     items: THREE,
     onEditGrams: jest.fn(),
     totalKcal: 498,
-    slot: "dinner",
-    onSlotChange: jest.fn(),
+    meals: MEALS,
+    mealKey: "m4",
+    onMealChange: jest.fn(),
     onConfirm: jest.fn(),
     ...over,
   };
@@ -281,19 +289,21 @@ describe("AiDraftConfirmPresenter (N2b, PER-175)", () => {
     expect(v.getByText("glass")).toBeTruthy();
   });
 
-  it("the Meal field opens the four meals and picks one", () => {
+  it("the Meal field lists Your meals and picks one (PER-174)", () => {
     const v = render();
     expect(
       v.getByTestId("ai-draft-confirm-meal-picker-value").props.children,
-    ).toBe("Dinner");
+    ).toBe("Meal 4");
     expect(v.queryByTestId("ai-draft-confirm-meal-picker-options")).toBeNull();
     fireEvent.press(v.getByTestId("ai-draft-confirm-meal-picker"));
+    expect(v.getByText("Post-workout")).toBeTruthy();
+    expect(v.queryByText("Dinner")).toBeNull();
     expect(
-      v.getByTestId("ai-draft-confirm-meal-picker-option-dinner").props
+      v.getByTestId("ai-draft-confirm-meal-picker-option-m4").props
         .accessibilityState.checked,
     ).toBe(true);
-    fireEvent.press(v.getByTestId("ai-draft-confirm-meal-picker-option-lunch"));
-    expect(v.props.onSlotChange).toHaveBeenCalledWith("lunch");
+    fireEvent.press(v.getByTestId("ai-draft-confirm-meal-picker-option-m5"));
+    expect(v.props.onMealChange).toHaveBeenCalledWith("m5");
     expect(v.queryByTestId("ai-draft-confirm-meal-picker-options")).toBeNull();
   });
 

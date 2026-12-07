@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Pressable } from "react-native";
+import { Image } from "expo-image";
 import { Text, View } from "@tamagui/core";
 import Animated, {
   useAnimatedStyle,
@@ -10,9 +11,10 @@ import Animated, {
 import { BottomSheet, Btn, IconBtn } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
-import { IconBack, IconPlus, IconSparkles } from "@/ui/components/icons";
+import { IconBack, IconPlus, IconSparkles, IconX } from "@/ui/components/icons";
 import { foodOwnServing, scaleFoodMacros } from "@/domain/services";
-import type { Food, MealSlot } from "@/domain/models/nutrition";
+import type { AiFoodItem, Food } from "@/domain/models/nutrition";
+import type { MealChoice } from "./MealPickerPresenter";
 import {
   AiDraftConfirmPresenter,
   type AiDraftItem,
@@ -29,6 +31,10 @@ import {
  * per-item log commands. The confirm/added
  * stages delegate to the shared <AiDraftConfirmPresenter> — the same UI the
  * Quick-add free-text ("Or describe it…") flow uses.
+ *
+ * PER-174 (canvas N2b): the photo sits at the top with the AI's labelled
+ * boxes; the "Meal" field picks one of Your meals; no stage says "AI photo
+ * recognition" any more.
  *
  * PER-175 (canvas N2b): the sheet's own header is the gold
  * "SNAP · AI · PREMIUM+" eyebrow — the only gold in the flow — over "We found
@@ -49,6 +55,9 @@ export type SnapStage =
   | "search"
   | "error";
 
+/** The photo as the sheet shows it: a data URI and its size, when known. */
+export type SnapPhotoView = { uri: string; width?: number; height?: number };
+
 /** A draft item in the confirm stage — the AI item + its keep/edit UI state. */
 export type SnapDraftItem = AiDraftItem;
 
@@ -68,8 +77,13 @@ export type SnapAISheetProps = {
   onEditGrams: (index: number, grams: number) => void;
   /** Sum of kept (on: true) items' kcal — container-computed. */
   totalKcal: number;
-  slot: MealSlot;
-  onSlotChange: (slot: MealSlot) => void;
+  /** PER-174: Your meals, the picked one's key, and the pick. */
+  meals: readonly MealChoice[];
+  mealKey: string;
+  onMealChange: (key: string) => void;
+  /** PER-174 (canvas N2b): the photo being read, shown at the top with the
+   * AI's labelled boxes once the plate is read. Null before there is one. */
+  photo: SnapPhotoView | null;
   onConfirm: () => void;
   /** True while the confirm is in flight — disables the Log button. */
   confirming?: boolean;
@@ -138,6 +152,118 @@ function RecognizingOverlay() {
             ]}
           />
         ))}
+      </View>
+    </View>
+  );
+}
+
+/** The tallest the photo is drawn; a portrait photo narrows to fit. */
+const PHOTO_MAX_HEIGHT = 280;
+
+/** A box's position on the photo, as percentages. */
+function boxStyle(box: NonNullable<AiFoodItem["box"]>) {
+  return {
+    left: `${box.x * 100}%`,
+    top: `${box.y * 100}%`,
+    width: `${box.width * 100}%`,
+    height: `${box.height * 100}%`,
+  } as const;
+}
+
+/**
+ * PER-174 (canvas N2b): the photo at the top of the sheet, drawn at its own
+ * shape so the AI's boxes land on the foods, each labelled with its name in
+ * a cyan tag. The ✕ closes the sheet. While the plate is read, the
+ * "Recognizing…" overlay sits on the photo.
+ */
+function SnapPhotoPanel({
+  photo,
+  items,
+  recognizing,
+  onClose,
+}: {
+  photo: SnapPhotoView;
+  items: readonly SnapDraftItem[];
+  recognizing: boolean;
+  onClose: () => void;
+}) {
+  const [frameWidth, setFrameWidth] = useState(0);
+  const aspect =
+    photo.width && photo.height ? photo.width / photo.height : 4 / 3;
+  const width = Math.min(frameWidth, PHOTO_MAX_HEIGHT * aspect);
+  const cyan = toneHex("primary").base;
+  return (
+    <View
+      onLayout={(e) => setFrameWidth(e.nativeEvent.layout.width)}
+      borderRadius={16}
+      overflow="hidden"
+      backgroundColor="$bg"
+      alignItems="center"
+      minHeight={width > 0 ? undefined : PHOTO_MAX_HEIGHT}
+      testID="snap-photo"
+    >
+      {width > 0 ? (
+        <View
+          width={width}
+          height={width / aspect}
+          position="relative"
+          testID="snap-photo-frame"
+        >
+          <Image
+            source={{ uri: photo.uri }}
+            contentFit="fill"
+            style={{ width: "100%", height: "100%" }}
+            accessibilityLabel="Your meal photo"
+          />
+          {recognizing
+            ? null
+            : items.map((item, i) =>
+                item.box && !item.foodId ? (
+                  <View
+                    key={`${item.name}-${i}`}
+                    position="absolute"
+                    borderWidth={2}
+                    borderColor={cyan}
+                    borderRadius={10}
+                    style={boxStyle(item.box)}
+                    testID={`snap-photo-box-${i}`}
+                  >
+                    <View
+                      position="absolute"
+                      bottom="100%"
+                      left={-2}
+                      marginBottom={4}
+                      paddingHorizontal={8}
+                      paddingVertical={2}
+                      borderRadius={6}
+                      backgroundColor={cyan}
+                    >
+                      <Text
+                        fontFamily="$body"
+                        fontWeight="600"
+                        fontSize={11}
+                        lineHeight={15}
+                        color="#042F39"
+                        numberOfLines={1}
+                        testID={`snap-photo-box-${i}-label`}
+                      >
+                        {item.name}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null,
+              )}
+        </View>
+      ) : null}
+      {recognizing ? <RecognizingOverlay /> : null}
+      <View position="absolute" top={12} left={12}>
+        <IconBtn
+          icon={<IconX size={18} />}
+          tone="neutral"
+          onPress={onClose}
+          testID="snap-photo-close"
+          accessibilityLabel="Close"
+        />
       </View>
     </View>
   );
@@ -344,8 +470,10 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
     items,
     onEditGrams,
     totalKcal,
-    slot,
-    onSlotChange,
+    meals,
+    mealKey,
+    onMealChange,
+    photo,
     onConfirm,
     confirming,
     errorMessage,
@@ -355,6 +483,7 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
     testID = "snap-sheet",
   } = props;
   const reviewing = stage === "confirm" || stage === "added";
+  const showPhoto = photo !== null && (reviewing || stage === "recognizing");
 
   return (
     <BottomSheet
@@ -363,13 +492,26 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
       height={86}
       testID={testID}
     >
+      {showPhoto ? (
+        <>
+          <SnapPhotoPanel
+            photo={photo}
+            items={items}
+            recognizing={stage === "recognizing"}
+            onClose={onClose}
+          />
+          <View height={18} />
+        </>
+      ) : null}
       <SnapHeader
         title={
           reviewing
             ? foundTitle(items.filter((i) => !i.foodId).length)
             : stage === "search"
               ? "Add a missing food"
-              : "AI photo recognition"
+              : stage === "recognizing"
+                ? "Finding the foods…"
+                : "Snap your meal"
         }
       />
       <View height={14} />
@@ -380,7 +522,7 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
           onPickFromLibrary={onPickFromLibrary}
         />
       ) : stage === "recognizing" ? (
-        <View gap={14}>
+        showPhoto ? null : (
           <View
             borderRadius={16}
             overflow="hidden"
@@ -391,7 +533,7 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
           >
             <RecognizingOverlay />
           </View>
-        </View>
+        )
       ) : stage === "search" ? (
         <SearchStage
           query={props.query}
@@ -406,8 +548,9 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
           items={items}
           onEditGrams={onEditGrams}
           totalKcal={totalKcal}
-          slot={slot}
-          onSlotChange={onSlotChange}
+          meals={meals}
+          mealKey={mealKey}
+          onMealChange={onMealChange}
           onConfirm={onConfirm}
           added={stage === "added"}
           confirming={confirming}

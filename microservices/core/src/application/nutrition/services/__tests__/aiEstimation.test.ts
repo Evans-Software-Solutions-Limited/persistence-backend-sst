@@ -334,3 +334,113 @@ describe("estimateFromText", () => {
     ).rejects.toThrow(AiUnreadableError);
   });
 });
+
+// PER-174 (canvas N2b): photo items may say where they sit in the photo.
+describe("estimateFromPhoto boxes", () => {
+  const withBox = (box: unknown) => ({
+    ...VALID_ESTIMATE_INPUT,
+    foods: [{ ...VALID_ESTIMATE_INPUT.foods[0], box }],
+  });
+
+  async function photoWith(input: unknown) {
+    const create = vi.fn<MinimalBedrockClient["messages"]["create"]>(async () =>
+      toolUseResponse(input),
+    );
+    const result = await estimateFromPhoto(
+      { imageBase64: "ZmFrZQ==", mediaType: "image/jpeg" },
+      { client: { messages: { create } } },
+    );
+    return { result, params: create.mock.calls[0][0] };
+  }
+
+  it("asks the photo model for a box per item and returns it", async () => {
+    const box = { x: 0.1, y: 0.2, width: 0.3, height: 0.25 };
+    const { result, params } = await photoWith(withBox(box));
+
+    const schema = params.tools[0].input_schema as {
+      properties: { foods: { items: { properties: Record<string, unknown> } } };
+    };
+    expect(schema.properties.foods.items.properties).toHaveProperty("box");
+    const text = params.messages[0].content.find((b) => b.type === "text");
+    expect(text && "text" in text ? text.text : "").toContain("box");
+    expect(result.foods[0].box).toEqual(box);
+  });
+
+  it("keeps a box inside the photo", async () => {
+    const { result } = await photoWith(
+      withBox({ x: -0.2, y: 0.9, width: 0.5, height: 0.4 }),
+    );
+    expect(result.foods[0].box).toEqual({
+      x: 0,
+      y: 0.9,
+      width: 0.5,
+      height: expect.closeTo(0.1, 10),
+    });
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["not an object", "top-left"],
+    ["a non-finite field", { x: 0.1, y: Number.NaN, width: 0.2, height: 0.2 }],
+    ["a missing field", { x: 0.1, y: 0.1, width: 0.2 }],
+    ["empty once clamped", { x: 1, y: 0.1, width: 0.2, height: 0.2 }],
+  ])("drops a box that is %s and keeps the item", async (_label, box) => {
+    const { result } = await photoWith(withBox(box));
+    expect(result.foods).toHaveLength(1);
+    expect(result.foods[0]).not.toHaveProperty("box");
+    expect(result.foods[0].name).toBe("Grilled chicken breast");
+  });
+
+  it("never returns boxes from a text estimate", async () => {
+    const create = vi.fn<MinimalBedrockClient["messages"]["create"]>(async () =>
+      toolUseResponse(withBox({ x: 0.1, y: 0.1, width: 0.2, height: 0.2 })),
+    );
+    const result = await estimateFromText(
+      { description: "chicken" },
+      { client: { messages: { create } } },
+    );
+    const schema = create.mock.calls[0][0].tools[0].input_schema as {
+      properties: { foods: { items: { properties: Record<string, unknown> } } };
+    };
+    expect(schema.properties.foods.items.properties).not.toHaveProperty("box");
+    expect(result.foods[0]).not.toHaveProperty("box");
+  });
+});
+
+describe("estimate shape checks", () => {
+  const item = VALID_ESTIMATE_INPUT.foods[0];
+  it.each([
+    ["notes is not a string", { ...VALID_ESTIMATE_INPUT, notes: 3 }],
+    ["an item is not an object", { ...VALID_ESTIMATE_INPUT, foods: [null] }],
+    [
+      "an item's name is not a string",
+      { ...VALID_ESTIMATE_INPUT, foods: [{ ...item, name: 1 }] },
+    ],
+    [
+      "an item's unit is not a string",
+      { ...VALID_ESTIMATE_INPUT, foods: [{ ...item, unit: null }] },
+    ],
+  ])("rejects the estimate when %s", async (_label, input) => {
+    const client = fakeClient(async () => toolUseResponse(input));
+    await expect(
+      estimateFromPhoto(
+        { imageBase64: "ZmFrZQ==", mediaType: "image/jpeg" },
+        { client },
+      ),
+    ).rejects.toThrow(AiUnreadableError);
+  });
+
+  it("drops a null box and keeps the item", async () => {
+    const client = fakeClient(async () =>
+      toolUseResponse({
+        ...VALID_ESTIMATE_INPUT,
+        foods: [{ ...item, box: null }],
+      }),
+    );
+    const result = await estimateFromPhoto(
+      { imageBase64: "ZmFrZQ==", mediaType: "image/jpeg" },
+      { client },
+    );
+    expect(result.foods[0]).toEqual(item);
+  });
+});

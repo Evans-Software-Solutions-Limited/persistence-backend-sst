@@ -9,11 +9,22 @@ import type { AuthSession } from "@/domain/ports/auth.port";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { localDayISO, previousDayISO } from "@/shared/utils";
-import type { Food, Meal, Recipe } from "@/domain/models/nutrition";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { QuickAddSheetProps } from "@/ui/presenters/QuickAddSheetPresenter";
-import { QuickAddSheetContainer } from "../QuickAddSheetContainer";
+import type {
+  Food,
+  FuelToday,
+  Meal,
+  MealSlot,
+  NutritionEntry,
+  Recipe,
+} from "@/domain/models/nutrition";
+import type { UserMeal } from "@/domain/models/userMeals";
+import {
+  QuickAddSheetContainer,
+  pastDayLabel,
+} from "../QuickAddSheetContainer";
 
 const mockProbe: { last: QuickAddSheetProps | null } = { last: null };
 
@@ -156,6 +167,59 @@ function makeAdapters() {
   };
 }
 
+/** One of Your meals, as `GET /nutrition/user-meals` returns it. */
+function userMeal(
+  id: string,
+  name: string,
+  logSlot: MealSlot,
+  sortOrder: number,
+): UserMeal {
+  return {
+    id,
+    name,
+    logSlot,
+    sortOrder,
+    defaultKey: null,
+    clientRequestId: null,
+    archivedAt: null,
+    updatedAt: "2026-12-01T00:00:00.000Z",
+  };
+}
+
+/** A logged entry for the day cache. */
+function entry(over: Partial<NutritionEntry>): NutritionEntry {
+  return {
+    id: "e",
+    userId: USER,
+    foodId: null,
+    recipeId: null,
+    mealId: null,
+    mealSlot: "breakfast",
+    servings: 1,
+    kcal: 300,
+    proteinG: 10,
+    carbsG: 50,
+    fatG: 5,
+    loggedAt: "2026-12-01T08:00:00.000Z",
+    loggedByUserId: null,
+    aiEstimated: false,
+    aiConfidence: null,
+    customName: null,
+    ...over,
+  };
+}
+
+/** A cached day with these breakfast entries. */
+function dayWith(date: string, breakfast: NutritionEntry[]): FuelToday {
+  return {
+    date,
+    targets: null,
+    consumed: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, waterCups: 0 },
+    remainingKcal: 0,
+    entriesBySlot: { breakfast, lunch: [], snack: [], dinner: [] },
+  };
+}
+
 function Wrapper({
   adapters,
   children,
@@ -255,71 +319,120 @@ describe("QuickAddSheetContainer", () => {
     });
   });
 
-  it("surfaces saved meals and logs one on tap", async () => {
+  it("My Meals lists saved meals; a picked one logs into the drawer's meal (PER-174)", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheMeals(USER, [meal]);
+    (adapters.api as InMemoryApiAdapter).meals = [meal];
     render(
       <Wrapper adapters={adapters}>
         <QuickAddSheetContainer />
       </Wrapper>,
     );
     act(() => useFuelSheets.getState().openQuickAdd("dinner"));
+    act(() => mockProbe.last!.onTab("meals"));
     await waitFor(() =>
-      expect(mockProbe.last?.savedMeals.some((m) => m.id === "m1")).toBe(true),
+      expect(mockProbe.last?.rows).toEqual([
+        {
+          key: "m:m1",
+          name: "Standard breakfast",
+          sub: "My meal · 480 kcal",
+          selected: false,
+        },
+      ]),
     );
+    expect(mockProbe.last?.canAddPicked).toBe(false);
+    expect(mockProbe.last?.addLabel).toBe("Pick what to add");
 
+    act(() => mockProbe.last!.onToggleRow("m:m1"));
+    expect(mockProbe.last?.rows[0]?.selected).toBe(true);
+    expect(mockProbe.last?.addLabel).toBe("Add 1 · 480 kcal");
     await act(async () => {
-      mockProbe.last!.onLogMeal("m1");
+      mockProbe.last!.onAddPicked();
     });
-    expect(
-      storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.dinner
-        .length,
-    ).toBe(1);
+    const dinner = storage.getCachedFuelToday(USER, localDayISO())
+      ?.entriesBySlot.dinner;
+    expect(dinner).toHaveLength(1);
+    expect(dinner?.[0]?.mealId).toBe("m1");
     expect(Haptics.notificationAsync as jest.Mock).toHaveBeenCalled();
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
-  it("surfaces saved recipes per-serving and logs one on tap", async () => {
+  it("a second tap on + unpicks; adding nothing is a no-op", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheMeals(USER, [meal]);
+    (adapters.api as InMemoryApiAdapter).meals = [meal];
+    render(
+      <Wrapper adapters={adapters}>
+        <QuickAddSheetContainer />
+      </Wrapper>,
+    );
+    act(() => useFuelSheets.getState().openQuickAdd("dinner"));
+    act(() => mockProbe.last!.onTab("meals"));
+    await waitFor(() => expect(mockProbe.last?.rows).toHaveLength(1));
+    act(() => mockProbe.last!.onToggleRow("m:m1"));
+    act(() => mockProbe.last!.onToggleRow("m:m1"));
+    expect(mockProbe.last?.rows[0]?.selected).toBe(false);
+    await act(async () => {
+      mockProbe.last!.onAddPicked();
+    });
+    expect(
+      storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.dinner
+        .length ?? 0,
+    ).toBe(0);
+    expect(useFuelSheets.getState().sheet).toBe("quickAdd");
+  });
+
+  it("Recipes lists recipes per serving; a picked one logs one serving", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheRecipes(USER, [buildRecipe({ servings: 2, totalKcal: 420 })]);
+    (adapters.api as InMemoryApiAdapter).recipes = [
+      buildRecipe({ servings: 2, totalKcal: 420 }),
+    ];
     render(
       <Wrapper adapters={adapters}>
         <QuickAddSheetContainer />
       </Wrapper>,
     );
     act(() => useFuelSheets.getState().openQuickAdd("lunch"));
-    // Recipe totals are WHOLE-recipe (420 kcal / 2 servings) — the QuickAdd
-    // row shows PER-SERVING, matching the Recipe library/detail fix.
+    act(() => mockProbe.last!.onTab("recipes"));
+    // Recipe totals are WHOLE-recipe (420 kcal / 2 servings) — the row shows
+    // PER-SERVING, matching the Recipe library/detail fix.
     await waitFor(() =>
-      expect(
-        mockProbe.last?.savedRecipes.find((r) => r.id === "r1")?.kcal,
-      ).toBe(210),
+      expect(mockProbe.last?.rows[0]?.sub).toBe("Recipe · 210 kcal"),
     );
-
+    act(() => mockProbe.last!.onToggleRow("r:r1"));
+    expect(mockProbe.last?.addLabel).toBe("Add 1 · 210 kcal");
     await act(async () => {
-      mockProbe.last!.onLogRecipe("r1");
+      mockProbe.last!.onAddPicked();
     });
-    expect(
-      storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.lunch
-        .length,
-    ).toBe(1);
-    expect(Haptics.notificationAsync as jest.Mock).toHaveBeenCalled();
+    const lunch = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+      .lunch;
+    expect(lunch?.map((e) => [e.recipeId, e.servings])).toEqual([["r1", 1]]);
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
   it("guards a non-positive recipe servings count by treating it as one serving", async () => {
     const { adapters, storage } = makeAdapters();
-    storage.cacheRecipes(USER, [buildRecipe({ servings: 0, totalKcal: 300 })]);
+    storage.cacheRecipes(USER, [
+      buildRecipe({ servings: 0, totalKcal: 300 }),
+      buildRecipe({ id: "r2", name: "No total", totalKcal: null }),
+    ]);
+    (adapters.api as InMemoryApiAdapter).recipes = [
+      buildRecipe({ servings: 0, totalKcal: 300 }),
+      buildRecipe({ id: "r2", name: "No total", totalKcal: null }),
+    ];
     render(
       <Wrapper adapters={adapters}>
         <QuickAddSheetContainer />
       </Wrapper>,
     );
     act(() => useFuelSheets.getState().openQuickAdd("lunch"));
+    act(() => mockProbe.last!.onTab("recipes"));
     await waitFor(() =>
-      expect(
-        mockProbe.last?.savedRecipes.find((r) => r.id === "r1")?.kcal,
-      ).toBe(300),
+      expect(mockProbe.last?.rows.map((r) => r.sub)).toEqual([
+        "Recipe · 300 kcal",
+        "Recipe · 0 kcal",
+      ]),
     );
   });
 
@@ -393,139 +506,70 @@ describe("QuickAddSheetContainer", () => {
     expect(useFuelSheets.getState().sheet).toBe("scan");
   });
 
-  it("re-logs yesterday's entries for the slot", async () => {
+  it("History lists what was logged recently; picks re-log into the drawer's meal (PER-174)", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFoods([food]);
-    const y = new Date(`${localDayISO()}T00:00:00.000Z`);
-    y.setUTCDate(y.getUTCDate() - 1);
-    const yIso = y.toISOString().slice(0, 10);
-    storage.cacheFuelToday(USER, yIso, {
-      date: yIso,
-      targets: null,
-      consumed: { kcal: 300, proteinG: 10, carbsG: 50, fatG: 5, waterCups: 0 },
-      remainingKcal: 0,
-      entriesBySlot: {
-        breakfast: [
-          {
-            id: "y1",
-            userId: USER,
-            foodId: "f1",
-            recipeId: null,
-            mealId: null,
-            mealSlot: "breakfast",
-            servings: 1,
-            kcal: 300,
-            proteinG: 10,
-            carbsG: 50,
-            fatG: 5,
-            loggedAt: `${yIso}T08:00:00.000Z`,
-            loggedByUserId: null,
-            aiEstimated: false,
-            aiConfidence: null,
-            customName: null,
-          },
-        ],
-        lunch: [],
-        snack: [],
-        dinner: [],
-      },
-    });
+    const yIso = previousDayISO(localDayISO());
+    storage.cacheFuelToday(
+      USER,
+      yIso,
+      dayWith(yIso, [
+        entry({ id: "y1", foodId: "f1", loggedAt: `${yIso}T08:00:00.000Z` }),
+        // The same food again: listed once.
+        entry({ id: "y0", foodId: "f1", loggedAt: `${yIso}T07:00:00.000Z` }),
+      ]),
+    );
     render(
       <Wrapper adapters={adapters}>
         <QuickAddSheetContainer />
       </Wrapper>,
     );
-    act(() => useFuelSheets.getState().openQuickAdd("breakfast"));
+    act(() => useFuelSheets.getState().openQuickAdd("lunch"));
     await waitFor(() =>
-      expect(mockProbe.last?.yesterday?.items.length).toBe(1),
+      expect(mockProbe.last?.rows).toEqual([
+        {
+          key: "e:y1",
+          name: "Oatmeal",
+          sub: "100 g · 300 kcal",
+          selected: false,
+        },
+      ]),
     );
+    expect(mockProbe.last?.tab).toBe("all");
 
+    act(() => mockProbe.last!.onToggleRow("e:y1"));
     await act(async () => {
-      mockProbe.last!.onLogYesterday();
+      mockProbe.last!.onAddPicked();
     });
-    expect(
-      storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.breakfast
-        .length,
-    ).toBe(1);
+    const lunch = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+      .lunch;
+    expect(lunch?.map((e) => [e.foodId, e.servings])).toEqual([["f1", 1]]);
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
-  it("resolves yesterday's recipe/meal-referenced entries via the name lookups", async () => {
+  it("names History's recipe and saved-meal rows via the lookups", async () => {
     const { adapters, storage } = makeAdapters();
-    storage.cacheRecipe(USER, {
-      id: "r1",
-      userId: USER,
-      name: "Protein oats",
-      photoUrl: null,
-      servings: 1,
-      instructions: null,
-      source: "manual",
-      sourceUrl: null,
-      totalKcal: 420,
-      totalProteinG: 32,
-      totalCarbsG: 58,
-      totalFatG: 8,
-      ingredients: [],
-    });
-    storage.cacheMeal(USER, meal);
-    const y = new Date(`${localDayISO()}T00:00:00.000Z`);
-    y.setUTCDate(y.getUTCDate() - 1);
-    const yIso = y.toISOString().slice(0, 10);
-    storage.cacheFuelToday(USER, yIso, {
-      date: yIso,
-      targets: null,
-      consumed: {
-        kcal: 900,
-        proteinG: 62,
-        carbsG: 108,
-        fatG: 20,
-        waterCups: 0,
-      },
-      remainingKcal: 0,
-      entriesBySlot: {
-        breakfast: [
-          {
-            id: "y-recipe",
-            userId: USER,
-            foodId: null,
-            recipeId: "r1",
-            mealId: null,
-            mealSlot: "breakfast",
-            servings: 1,
-            kcal: 420,
-            proteinG: 32,
-            carbsG: 58,
-            fatG: 8,
-            loggedAt: `${yIso}T08:00:00.000Z`,
-            loggedByUserId: null,
-            aiEstimated: false,
-            aiConfidence: null,
-            customName: null,
-          },
-          {
-            id: "y-meal",
-            userId: USER,
-            foodId: null,
-            recipeId: null,
-            mealId: "m1",
-            mealSlot: "breakfast",
-            servings: 1,
-            kcal: 480,
-            proteinG: 30,
-            carbsG: 50,
-            fatG: 12,
-            loggedAt: `${yIso}T08:00:00.000Z`,
-            loggedByUserId: null,
-            aiEstimated: false,
-            aiConfidence: null,
-            customName: null,
-          },
-        ],
-        lunch: [],
-        snack: [],
-        dinner: [],
-      },
-    });
+    storage.cacheRecipes(USER, [buildRecipe({ servings: 1 })]);
+    (adapters.api as InMemoryApiAdapter).recipes = [
+      buildRecipe({ servings: 1 }),
+    ];
+    storage.cacheMeals(USER, [meal]);
+    (adapters.api as InMemoryApiAdapter).meals = [meal];
+    const yIso = previousDayISO(localDayISO());
+    storage.cacheFuelToday(
+      USER,
+      yIso,
+      dayWith(yIso, [
+        entry({ id: "y-recipe", recipeId: "r1", kcal: 420 }),
+        entry({ id: "y-meal", mealId: "m1", kcal: 480 }),
+        entry({
+          id: "y-ai",
+          customName: "Banana",
+          aiEstimated: true,
+          kcal: 90,
+        }),
+      ]),
+    );
     render(
       <Wrapper adapters={adapters}>
         <QuickAddSheetContainer />
@@ -533,11 +577,24 @@ describe("QuickAddSheetContainer", () => {
     );
     act(() => useFuelSheets.getState().openQuickAdd("breakfast"));
     await waitFor(() =>
-      expect(mockProbe.last?.yesterday?.items).toEqual([
-        "Protein oats",
-        "Standard breakfast",
+      expect(
+        mockProbe.last?.rows.map((r) => `${r.name} | ${r.sub}`).sort(),
+      ).toEqual([
+        "Banana | AI estimate · 90 kcal",
+        "Protein oats | Recipe · 1 portion · 420 kcal",
+        "Standard breakfast | Saved meal · 480 kcal",
       ]),
     );
+    // A quick entry re-logs its own numbers and name.
+    act(() => mockProbe.last!.onToggleRow("e:y-ai"));
+    await act(async () => {
+      mockProbe.last!.onAddPicked();
+    });
+    const logged = storage.getCachedFuelToday(USER, localDayISO())
+      ?.entriesBySlot.breakfast;
+    expect(logged?.map((e) => [e.customName, e.kcal])).toEqual([
+      ["Banana", 90],
+    ]);
   });
 
   describe("day-aware logging (BRIEF-7 QA-20)", () => {
@@ -586,50 +643,24 @@ describe("QuickAddSheetContainer", () => {
       expect(mockProbe.last?.dayContext).not.toBe("Today");
     });
 
-    it("'same as yesterday' rebases to the day before the ACTIVE day, not real-yesterday", async () => {
+    it("History reads back from the ACTIVE day, and picks land on it", async () => {
       const { adapters, storage } = makeAdapters();
       storage.cacheFoods([food]);
-      // Active day = 2 days ago; the rebase target is 3 days ago — deliberately
-      // NOT real-yesterday, so a stray `localDayISO()`-based read would miss it.
+      // Active day = 2 days ago. An entry 3 days ago is History; one from
+      // real-yesterday (after the active day) is not.
       const activeDay = previousDayISO(previousDayISO(localDayISO()));
       const dayBeforeActive = previousDayISO(activeDay);
-      storage.cacheFuelToday(USER, dayBeforeActive, {
-        date: dayBeforeActive,
-        targets: null,
-        consumed: {
-          kcal: 300,
-          proteinG: 10,
-          carbsG: 50,
-          fatG: 5,
-          waterCups: 0,
-        },
-        remainingKcal: 0,
-        entriesBySlot: {
-          breakfast: [
-            {
-              id: "y1",
-              userId: USER,
-              foodId: "f1",
-              recipeId: null,
-              mealId: null,
-              mealSlot: "breakfast",
-              servings: 1,
-              kcal: 300,
-              proteinG: 10,
-              carbsG: 50,
-              fatG: 5,
-              loggedAt: `${dayBeforeActive}T08:00:00.000Z`,
-              loggedByUserId: null,
-              aiEstimated: false,
-              aiConfidence: null,
-              customName: null,
-            },
-          ],
-          lunch: [],
-          snack: [],
-          dinner: [],
-        },
-      });
+      const yIso = previousDayISO(localDayISO());
+      storage.cacheFuelToday(
+        USER,
+        dayBeforeActive,
+        dayWith(dayBeforeActive, [entry({ id: "old", foodId: "f1" })]),
+      );
+      storage.cacheFuelToday(
+        USER,
+        yIso,
+        dayWith(yIso, [entry({ id: "later", customName: "Later", kcal: 50 })]),
+      );
       render(
         <Wrapper adapters={adapters}>
           <QuickAddSheetContainer />
@@ -638,14 +669,12 @@ describe("QuickAddSheetContainer", () => {
       act(() => useFuelSheets.getState().setDate(activeDay));
       act(() => useFuelSheets.getState().openQuickAdd("breakfast"));
       await waitFor(() =>
-        expect(mockProbe.last?.yesterday?.items.length).toBe(1),
+        expect(mockProbe.last?.rows.map((r) => r.key)).toEqual(["e:old"]),
       );
-
+      act(() => mockProbe.last!.onToggleRow("e:old"));
       await act(async () => {
-        mockProbe.last!.onLogYesterday();
+        mockProbe.last!.onAddPicked();
       });
-      // The re-logged entry lands on the ACTIVE day (loggedAt anchor), not on
-      // `dayBeforeActive` and not on real-today.
       expect(
         storage.getCachedFuelToday(USER, activeDay)?.entriesBySlot.breakfast
           .length,
@@ -675,7 +704,7 @@ describe("QuickAddSheetContainer", () => {
       </Wrapper>,
     );
     act(() => useFuelSheets.getState().openQuickAdd("lunch"));
-    act(() => mockProbe.last!.onManual());
+    act(() => mockProbe.last!.onSearch());
     expect(mockProbe.last?.stage).toBe("search");
     act(() => mockProbe.last!.onSelect(food));
     act(() => mockProbe.last!.onClearSelection());
@@ -683,6 +712,24 @@ describe("QuickAddSheetContainer", () => {
     act(() => mockProbe.last!.onBackToMenu());
     expect(mockProbe.last?.stage).toBe("menu");
     act(() => mockProbe.last!.onSnap());
+  });
+
+  it("Quick log hands off to the Quick log sheet for the same meal (PER-174)", async () => {
+    const { adapters } = makeAdapters();
+    const api = adapters.api as InMemoryApiAdapter;
+    api.userMeals = [userMeal("um-1", "Breakfast", "breakfast", 0)];
+    render(
+      <Wrapper adapters={adapters}>
+        <QuickAddSheetContainer />
+      </Wrapper>,
+    );
+    act(() => useFuelSheets.getState().openQuickAdd("breakfast"));
+    await waitFor(() => expect(mockProbe.last?.mealKey).toBe("um-1"));
+    act(() => mockProbe.last!.onQuickLog());
+    const s = useFuelSheets.getState();
+    expect(s.sheet).toBe("quickLog");
+    expect(s.slot).toBe("breakfast");
+    expect(s.userMealId).toBe("um-1");
   });
 
   it("onSnap routes to the upgrade prompt when the AI gate denies", () => {
@@ -716,7 +763,11 @@ describe("QuickAddSheetContainer", () => {
         <QuickAddSheetContainer />
       </Wrapper>,
     );
+    (adapters.api as InMemoryApiAdapter).userMeals = [
+      userMeal("um-l", "Lunch", "lunch", 1),
+    ];
     act(() => useFuelSheets.getState().openQuickAdd("lunch", "um-l"));
+    await waitFor(() => expect(mockProbe.last?.mealKey).toBe("um-l"));
     await act(async () => {
       mockProbe.last!.onSnap();
     });
@@ -733,8 +784,15 @@ describe("QuickAddSheetContainer", () => {
     expect(mockAiGate.onUpgrade).not.toHaveBeenCalled();
   });
 
-  it("onSnap (PER-165): after switching the slot, the meal is dropped, as for Scan (Inspector Brad, #608)", async () => {
-    const { adapters } = makeAdapters();
+  it("the title picks one of Your meals; Snap, Scan and logs follow it (PER-174)", async () => {
+    const { adapters, storage } = makeAdapters();
+    const api = adapters.api as InMemoryApiAdapter;
+    api.userMeals = [
+      userMeal("um-lunch", "Lunch", "lunch", 1),
+      userMeal("um-4", "Meal 4", "snack", 3),
+    ];
+    storage.cacheMeals(USER, [meal]);
+    (adapters.api as InMemoryApiAdapter).meals = [meal];
     mockAiGate.allowed = true;
     mockedPicker.launchCameraAsync.mockResolvedValue({
       canceled: false,
@@ -747,20 +805,51 @@ describe("QuickAddSheetContainer", () => {
       </Wrapper>,
     );
     act(() => useFuelSheets.getState().openQuickAdd("lunch", "um-lunch"));
-    act(() => mockProbe.last!.onSlotChange("dinner"));
+    await waitFor(() =>
+      expect(mockProbe.last?.meals.map((m) => m.label)).toEqual([
+        "Lunch",
+        "Meal 4",
+      ]),
+    );
+    expect(mockProbe.last?.mealLabel).toBe("Lunch");
+    act(() => mockProbe.last!.onMealChange("um-4"));
+    expect(mockProbe.last?.mealLabel).toBe("Meal 4");
+    expect(mockProbe.last?.mealKey).toBe("um-4");
+
+    // A picked saved meal logs into Meal 4.
+    act(() => mockProbe.last!.onTab("meals"));
+    await waitFor(() => expect(mockProbe.last?.rows).toHaveLength(1));
+    act(() => mockProbe.last!.onToggleRow("m:m1"));
+    await act(async () => {
+      mockProbe.last!.onAddPicked();
+    });
+    const snack = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+      .snack;
+    expect(snack?.map((e) => e.userMealId)).toEqual(["um-4"]);
+
+    // Snap opens aimed at Meal 4.
+    act(() => useFuelSheets.getState().openQuickAdd("lunch", "um-lunch"));
+    act(() => mockProbe.last!.onMealChange("um-4"));
     await act(async () => {
       mockProbe.last!.onSnap();
     });
-    const s = useFuelSheets.getState();
+    let s = useFuelSheets.getState();
     expect(s.sheet).toBe("snap");
-    expect(s.slot).toBe("dinner");
-    expect(s.userMealId).toBeNull();
+    expect(s.slot).toBe("snack");
+    expect(s.userMealId).toBe("um-4");
 
-    // Scan behaves the same way.
+    // Scan too.
     act(() => useFuelSheets.getState().openQuickAdd("lunch", "um-lunch"));
-    act(() => mockProbe.last!.onSlotChange("dinner"));
+    act(() => mockProbe.last!.onMealChange("um-4"));
     act(() => mockProbe.last!.onScan());
-    expect(useFuelSheets.getState().userMealId).toBeNull();
+    s = useFuelSheets.getState();
+    expect(s.sheet).toBe("scan");
+    expect(s.slot).toBe("snack");
+    expect(s.userMealId).toBe("um-4");
+  });
+
+  it("the past-day note names the day (QA-20)", () => {
+    expect(pastDayLabel("2026-07-21")).toBe("Tuesday 21 Jul");
   });
 
   it("onSnap (PER-165): Choose from photo library opens the picker", async () => {

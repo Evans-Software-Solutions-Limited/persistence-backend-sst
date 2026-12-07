@@ -33,8 +33,13 @@ function render(over: Partial<SnapAISheetProps> = {}) {
     items: [item()],
     onEditGrams: jest.fn(),
     totalKcal: 300,
-    slot: "breakfast",
-    onSlotChange: jest.fn(),
+    meals: [
+      { key: "m1", label: "Breakfast" },
+      { key: "m4", label: "Meal 4" },
+    ],
+    mealKey: "m4",
+    onMealChange: jest.fn(),
+    photo: null,
     onConfirm: jest.fn(),
     errorMessage: null,
     onRetry: jest.fn(),
@@ -254,5 +259,112 @@ describe("SnapAISheetPresenter — error stage", () => {
     expect(
       getByTestId("snap-error").findAllByType(Text)[0].props.children,
     ).toBe("The AI service is unavailable.");
+  });
+});
+
+// PER-174 (canvas N2b): the photo with labelled boxes, and Your meals.
+describe("SnapAISheetPresenter — photo and meal (PER-174)", () => {
+  const PHOTO = { uri: "data:image/jpeg;base64,AAA", width: 800, height: 600 };
+  const boxed = [
+    item({
+      name: "Chicken breast",
+      box: { x: 0.1, y: 0.2, width: 0.3, height: 0.25 },
+    }),
+    item({ name: "White rice" }),
+    item({
+      name: "Searched oil",
+      foodId: "food-oil",
+      box: { x: 0.5, y: 0.5, width: 0.2, height: 0.2 },
+    }),
+  ];
+
+  function layout(v: ReturnType<typeof render>, width: number) {
+    fireEvent(v.getByTestId("snap-photo"), "layout", {
+      nativeEvent: { layout: { width, height: 300, x: 0, y: 0 } },
+    });
+  }
+
+  it("draws the photo at its own shape with a labelled box per placed AI food", () => {
+    const v = render({ stage: "confirm", items: boxed, photo: PHOTO });
+    expect(v.queryByTestId("snap-photo-frame")).toBeNull();
+    layout(v, 360);
+    const frame = StyleSheet.flatten(
+      v.getByTestId("snap-photo-frame").props.style,
+    );
+    // 4:3 fits 360 wide under the 280 cap → 360 × 270.
+    expect(frame).toMatchObject({ width: 360, height: 270 });
+    expect(v.getByTestId("snap-photo-box-0-label").props.children).toBe(
+      "Chicken breast",
+    );
+    expect(
+      StyleSheet.flatten(v.getByTestId("snap-photo-box-0").props.style),
+    ).toMatchObject({ left: "10%", top: "20%", width: "30%", height: "25%" });
+    // No box from the AI, or a food added from search: no box drawn.
+    expect(v.queryByTestId("snap-photo-box-1")).toBeNull();
+    expect(v.queryByTestId("snap-photo-box-2")).toBeNull();
+  });
+
+  it("narrows a portrait photo to the height cap; no size reads as 4:3", () => {
+    const tall = render({
+      stage: "confirm",
+      photo: { uri: PHOTO.uri, width: 600, height: 800 },
+    });
+    layout(tall, 360);
+    expect(
+      StyleSheet.flatten(tall.getByTestId("snap-photo-frame").props.style),
+    ).toMatchObject({ width: 210, height: 280 });
+
+    const unknown = render({ stage: "confirm", photo: { uri: PHOTO.uri } });
+    layout(unknown, 300);
+    expect(
+      StyleSheet.flatten(unknown.getByTestId("snap-photo-frame").props.style),
+    ).toMatchObject({ width: 300, height: 225 });
+  });
+
+  it("reads the plate over the photo, with no boxes yet", () => {
+    const v = render({ stage: "recognizing", items: boxed, photo: PHOTO });
+    layout(v, 360);
+    expect(v.getByTestId("snap-recognizing")).toBeTruthy();
+    expect(v.queryByTestId("snap-photo-box-0")).toBeNull();
+    expect(v.getByTestId("snap-title").props.children).toBe(
+      "Finding the foods…",
+    );
+  });
+
+  it("the ✕ on the photo closes the sheet", () => {
+    const v = render({ stage: "confirm", photo: PHOTO });
+    fireEvent.press(v.getByTestId("snap-photo-close"));
+    expect(v.props.onClose).toHaveBeenCalled();
+  });
+
+  it("shows no photo while searching, on errors, or before there is one", () => {
+    expect(
+      render({ stage: "search", photo: PHOTO }).queryByTestId("snap-photo"),
+    ).toBeNull();
+    expect(
+      render({ stage: "error", photo: PHOTO }).queryByTestId("snap-photo"),
+    ).toBeNull();
+    const none = render({ stage: "recognizing" });
+    expect(none.queryByTestId("snap-photo")).toBeNull();
+    expect(none.getByTestId("snap-recognizing")).toBeTruthy();
+  });
+
+  it.each(["permission", "error"] as const)(
+    "never says “AI photo recognition” (%s)",
+    (stage) => {
+      const v = render({ stage });
+      expect(v.queryByText("AI photo recognition")).toBeNull();
+      expect(v.getByTestId("snap-title").props.children).toBe("Snap your meal");
+    },
+  );
+
+  it("the review's Meal field picks one of Your meals", () => {
+    const v = render({ stage: "confirm" });
+    expect(v.getByTestId("snap-confirm-meal-picker-value").props.children).toBe(
+      "Meal 4",
+    );
+    fireEvent.press(v.getByTestId("snap-confirm-meal-picker"));
+    fireEvent.press(v.getByTestId("snap-confirm-meal-picker-option-m1"));
+    expect(v.props.onMealChange).toHaveBeenCalledWith("m1");
   });
 });

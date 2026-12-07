@@ -351,6 +351,10 @@ export type AiFoodItem = {
   fatG: number;
   /** 0..1 — the draft row reads "Likely" at 0.7 or more, else "Check this". */
   confidence: number;
+  /** PER-174 (canvas N2b): where the item sits in the photo, as fractions
+   * (0..1) of its width and height from the top-left. Photo estimates only;
+   * absent when the AI couldn't place it. */
+  box?: { x: number; y: number; width: number; height: number };
 };
 
 /** `POST /nutrition/ai/estimate` and `/nutrition/ai/estimate-text` response. */

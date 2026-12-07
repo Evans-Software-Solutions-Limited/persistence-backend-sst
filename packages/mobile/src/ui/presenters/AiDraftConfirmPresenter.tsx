@@ -3,10 +3,10 @@ import { Pressable, TextInput } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
-import { IconCheck, IconChevronD, IconSearch } from "@/ui/components/icons";
-import { MEAL_SLOTS } from "@/domain/services";
+import { IconChevronD, IconSearch } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
-import type { AiFoodItem, MealSlot } from "@/domain/models/nutrition";
+import type { AiFoodItem } from "@/domain/models/nutrition";
+import { MealPickerPresenter, type MealChoice } from "./MealPickerPresenter";
 
 /**
  * <AiDraftConfirmPresenter> — the shared AI review step used by BOTH the Snap
@@ -15,7 +15,7 @@ import type { AiFoodItem, MealSlot } from "@/domain/models/nutrition";
  * PER-175 (canvas N2b, the source of truth since 2 Dec): simple rows, no
  * summary card, checkboxes or "% sure" pills. Each row is the food name,
  * confidence in words (green "Likely · 92%", amber "Check this · 61%"), a
- * portion chip you type into, and kcal. A "Meal" field picks the slot. The
+ * portion chip you type into, and kcal. A "Meal" field picks one of Your meals (PER-174). The
  * button is cyan, "Log 3 · 498 kcal"; with `onAddMissing` an outline
  * "Add missing" sits beside it and opens food search. "AI estimate" names the
  * source. A portion typed down to 0 drops that food from the log (there is no
@@ -95,8 +95,10 @@ export type AiDraftConfirmProps = {
   onEditGrams: (index: number, grams: number) => void;
   /** Sum of the items that will be logged (on: true) — container-computed. */
   totalKcal: number;
-  slot: MealSlot;
-  onSlotChange: (slot: MealSlot) => void;
+  /** PER-174: Your meals, the picked one's key, and the pick. */
+  meals: readonly MealChoice[];
+  mealKey: string;
+  onMealChange: (key: string) => void;
   onConfirm: () => void;
   /** Shows the outline "Add missing" button, which opens food search. */
   onAddMissing?: () => void;
@@ -190,103 +192,13 @@ function PortionChip({
   );
 }
 
-function MealField({
-  slot,
-  onSlotChange,
-  testID,
-}: {
-  slot: MealSlot;
-  onSlotChange: (slot: MealSlot) => void;
-  testID: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const label = MEAL_SLOTS.find((m) => m.slot === slot)?.label ?? slot;
-  return (
-    <View>
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        paddingVertical={10}
-      >
-        <Text fontFamily="$body" fontWeight="500" fontSize={15} color="$text">
-          Meal
-        </Text>
-        <Pressable
-          onPress={() => setOpen((o) => !o)}
-          testID={testID}
-          accessibilityRole="button"
-          accessibilityLabel={`Meal, ${label}`}
-          accessibilityState={{ expanded: open }}
-        >
-          <View
-            flexDirection="row"
-            alignItems="center"
-            justifyContent="flex-end"
-            gap={6}
-            height={40}
-            minWidth={88}
-            paddingHorizontal={14}
-            borderRadius={12}
-            borderWidth={1}
-            borderColor="rgba(255,255,255,0.08)"
-            backgroundColor="$surface2"
-          >
-            <Text
-              fontFamily="$body"
-              fontWeight="600"
-              fontSize={15}
-              color="$text"
-              testID={`${testID}-value`}
-            >
-              {label}
-            </Text>
-            <IconChevronD size={14} color={color.$text} />
-          </View>
-        </Pressable>
-      </View>
-      {open ? (
-        <View testID={`${testID}-options`}>
-          {MEAL_SLOTS.map((m) => (
-            <Pressable
-              key={m.slot}
-              onPress={() => {
-                onSlotChange(m.slot);
-                setOpen(false);
-              }}
-              testID={`${testID}-option-${m.slot}`}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: m.slot === slot }}
-            >
-              <View
-                flexDirection="row"
-                alignItems="center"
-                justifyContent="space-between"
-                height={44}
-                borderBottomWidth={1}
-                borderColor={HAIRLINE}
-              >
-                <Text fontFamily="$body" fontSize={15} color="$text">
-                  {m.label}
-                </Text>
-                {m.slot === slot ? (
-                  <IconCheck size={16} color={color.$text} />
-                ) : null}
-              </View>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 export function AiDraftConfirmPresenter({
   items,
   onEditGrams,
   totalKcal,
-  slot,
-  onSlotChange,
+  meals,
+  mealKey,
+  onMealChange,
   onConfirm,
   onAddMissing,
   note,
@@ -398,9 +310,10 @@ export function AiDraftConfirmPresenter({
         ))}
       </View>
 
-      <MealField
-        slot={slot}
-        onSlotChange={onSlotChange}
+      <MealPickerPresenter
+        meals={meals}
+        value={mealKey}
+        onChange={onMealChange}
         testID={`${testID}-meal-picker`}
       />
 
