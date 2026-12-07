@@ -1,24 +1,13 @@
-import { ShoppingListContainer } from "@/ui/containers/ShoppingListContainer";
-import { AdaptiveSuiteRouteGuard } from "@/ui/components/subscription/AdaptiveSuiteRouteGuard";
-import { useMealprintGate } from "@/ui/hooks/useMealprintGate";
+import { Redirect } from "expo-router";
 
 /**
- * Fuel → Mealprint shopping list for today's accepted plan (spec-26
- * amendment 2026-08 § B, STORY-006). Pushed from the basket icon in the
- * `PlanToday` header (`PlanTodayContainer`'s `onOpenShoppingList`), carrying
- * `planId` as a route param.
+ * `/(app)/fuel/shopping` — kept for old links only (PER-178).
  *
- * Spec: specs/26-mealprint-meal-planning/AMENDMENT-2026-08-occasions-shopping.md § B
+ * The old "WEEK OF …" shopping list is retired: there is one shopping list
+ * across plans (canvas N23, `/(app)/fuel/plans-shopping`). An old deep link
+ * opens that list instead of a "not found" screen. The old `planId` param is
+ * dropped: the N23 list already holds every added plan.
  */
-export default function ShoppingListScreen() {
-  const gate = useMealprintGate();
-  return (
-    <AdaptiveSuiteRouteGuard
-      allowed={gate.allowed}
-      isResolved={gate.isResolved}
-      fallback="/(app)/(tabs)/fuel"
-    >
-      <ShoppingListContainer />
-    </AdaptiveSuiteRouteGuard>
-  );
+export default function ShoppingRedirect() {
+  return <Redirect href="/(app)/fuel/plans-shopping" />;
 }
