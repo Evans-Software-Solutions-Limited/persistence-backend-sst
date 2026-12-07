@@ -182,6 +182,30 @@ describe("C3.2a helpers", () => {
     });
     expect(planTarget(null, PLANS.target)).toBe(PLANS.target);
     expect(planTarget(undefined, null)).toBeNull();
+    // A protein-only plan (0 kcal) is scored against the client's own kcal,
+    // as What Sam ate does on the server; 0 g protein falls back the same way.
+    const own = {
+      ...TARGETS,
+      dailyKcal: 2200,
+      proteinG: 150,
+      setByUserId: null,
+    };
+    expect(planTarget({ ...TARGETS, dailyKcal: 0 }, own)).toEqual({
+      ...TARGETS,
+      dailyKcal: 2200,
+      setByUserId: null,
+    });
+    expect(planTarget({ ...TARGETS, proteinG: 0 }, own)).toEqual({
+      ...TARGETS,
+      proteinG: 150,
+      setByUserId: null,
+    });
+    // With no target of the client's own, a 0 stays 0 (nothing to score).
+    expect(planTarget({ ...TARGETS, dailyKcal: 0 }, null)).toEqual({
+      ...TARGETS,
+      dailyKcal: 0,
+      setByUserId: null,
+    });
     expect(ownTargetCaption(CLIENT_ID, "coach-1", CLIENT_ID, "Sam")).toBe(
       "Sam’s own target (from their calculator)",
     );

@@ -561,7 +561,17 @@ export function planTarget(
   targets: TargetNumbers | null | undefined,
   own: ClientTarget | null,
 ): ClientTarget | null {
-  return targets ? { ...targets, setByUserId: null } : own;
+  if (!targets) return own;
+  // Mirror the server's week (nutritionWeek.ts): a plan kcal or protein of 0
+  // means "use the client's own", so the wheel and What Sam ate agree (#654).
+  const orOwn = (plan: number, mine: number | undefined) =>
+    plan > 0 ? plan : (mine ?? 0);
+  return {
+    ...targets,
+    dailyKcal: orOwn(targets.dailyKcal, own?.dailyKcal),
+    proteinG: orOwn(targets.proteinG, own?.proteinG),
+    setByUserId: null,
+  };
 }
 
 /**
