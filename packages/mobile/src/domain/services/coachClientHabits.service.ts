@@ -41,11 +41,13 @@ const UNIT: Record<string, string> = {
   h: " h",
   kg: " kg",
   min: " min",
+  g: " g",
+  x: "×",
 };
 
 /** A habit's target as the canvas words it: "Steps 8,000", "Water 3 L". */
 export function habitTitle(h: CoachClientHabit): string {
-  if (h.targetValue == null || h.targetValue <= 1) return h.label;
+  if (h.targetValue == null) return h.label;
   const unit = UNIT[h.unit.toLowerCase()] ?? "";
   return `${h.label} ${h.targetValue.toLocaleString("en-GB")}${unit}`;
 }

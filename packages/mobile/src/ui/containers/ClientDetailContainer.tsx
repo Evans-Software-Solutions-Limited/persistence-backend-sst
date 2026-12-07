@@ -69,6 +69,7 @@ import {
   clientHeaderView,
 } from "@/domain/services/coachClientHeader.service";
 import { ClientHabitsContainer } from "@/ui/containers/coachClients/ClientHabitsContainer";
+import { useClientSettings } from "@/ui/hooks/useCoachClientProfiles";
 
 /** PER-129: placeholder tabs whose feature has its own ticket. */
 const TAB_TICKETS: Partial<Record<ClientTab, string>> = {};
@@ -191,8 +192,14 @@ export function ClientDetailContainer() {
   // PER-189 (C3b "Check-ins 1"): check-ins this coach hasn't reviewed. Read
   // from the cache only: the Overview's check-in section (and the Check-ins
   // tab) fetch it, and a review written to the cache clears the count.
+  // No badge once the coach switches Check-ins off, whatever is cached
+  // (the Overview's settings read fills the settings cache).
   const responses = useCoachFormResponses(id ?? "", { enabled: false });
-  const toReview = checkInsToReview(responses.data);
+  const settings = useClientSettings(id ?? "", { enabled: false });
+  const toReview =
+    settings.data?.features?.checkIns === false
+      ? 0
+      : checkInsToReview(responses.data);
   const header = useMemo(
     () =>
       clientHeaderView({

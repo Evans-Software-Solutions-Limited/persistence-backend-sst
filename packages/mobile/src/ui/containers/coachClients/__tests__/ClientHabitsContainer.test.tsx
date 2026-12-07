@@ -36,8 +36,8 @@ const HABITS: CoachClientHabits = {
       goalId: "creatine",
       category: "supplements",
       label: "Creatine",
-      targetValue: 1,
-      unit: "x",
+      targetValue: null,
+      unit: "",
       period: "daily",
       daysDone: 28,
       days: days("x".repeat(28)),
@@ -126,35 +126,54 @@ describe("ClientHabitsContainer (C3.5d)", () => {
     expect(view.queryByTestId("habits-strip")).toBeNull();
   });
 
-  it("Not shared from the page: no read, the PER-193 line", async () => {
-    const { view, api } = setup({ notShared: true }, HABITS);
+  /** The habit setup screen stays reachable from both buttons. */
+  function expectSetupReachable(
+    view: ReturnType<typeof setup>["view"],
+    onManageHabits: jest.Mock,
+  ) {
+    fireEvent.press(view.getByTestId("habits-edit"));
+    fireEvent.press(view.getByTestId("habits-add"));
+    expect(onManageHabits).toHaveBeenCalledTimes(2);
+  }
+
+  it("Not shared from the page: no read, the PER-193 line, setup still reachable", async () => {
+    const { view, api, onManageHabits } = setup({ notShared: true }, HABITS);
     expect(textOf(view.getByTestId("habits-not-shared"))).toBe(
       "Not shared. Only Sam can change this, from their Coach tab.",
     );
     await act(async () => {});
     expect(api.coachClientHabitsCalls).toEqual([]);
-    expect(view.queryByTestId("habits-add")).toBeNull();
+    expect(view.queryByTestId("habit-row-steps")).toBeNull();
+    expectSetupReachable(view, onManageHabits);
   });
 
-  it("a 403 'Not shared' from the server reads Not shared", async () => {
-    const { view } = setup({}, { status: 403, message: "Not shared" });
+  it("a 403 'Not shared' from the server reads Not shared, setup still reachable", async () => {
+    const { view, onManageHabits } = setup(
+      {},
+      { status: 403, message: "Not shared" },
+    );
     expect(await view.findByTestId("habits-not-shared")).toBeTruthy();
+    expectSetupReachable(view, onManageHabits);
   });
 
-  it("any other 403 (Habits off, coaching ended) is a refusal", async () => {
-    const { view } = setup(
+  it("any other 403 (Habits off, coaching ended) is a refusal, setup still reachable", async () => {
+    const { view, onManageHabits } = setup(
       {},
       { status: 403, message: "Habits are switched off for this client" },
     );
     expect(textOf(await view.findByTestId("habits-refused"))).toBe(
       "You can't see Sam's habits right now.",
     );
-    expect(view.queryByTestId("habits-add")).toBeNull();
+    expectSetupReachable(view, onManageHabits);
   });
 
-  it("a failed read offers Retry, which reads again", async () => {
-    const { view, api } = setup({}, { status: 500, message: "boom" });
+  it("a failed read offers Retry, which reads again; setup still reachable", async () => {
+    const { view, api, onManageHabits } = setup(
+      {},
+      { status: 500, message: "boom" },
+    );
     expect(await view.findByTestId("habits-error")).toBeTruthy();
+    expectSetupReachable(view, onManageHabits);
     api.coachClientHabits["c1"] = HABITS;
     fireEvent.press(view.getByTestId("habits-error-retry"));
     expect(await view.findByTestId("habit-row-steps")).toBeTruthy();

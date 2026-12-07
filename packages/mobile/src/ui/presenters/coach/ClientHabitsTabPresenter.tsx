@@ -10,7 +10,8 @@ import { color } from "@/ui/theme/tokens";
  * like every other tab. Each habit with its last 14 days as squares and
  * "12/14", the strip ("21/28 This week", "12 d Best streak"), then "Edit
  * habits" and "Add habit". Both open the client's habit setup screen
- * (18-habit-setup), where a habit is added by switching it on. Pure: the
+ * (18-habit-setup), where a habit is added by switching it on, and show in
+ * every state but loading (Not shared, refused, failed too). Pure: the
  * container reads and routes.
  */
 
@@ -229,51 +230,67 @@ function Actions(p: { onEdit: () => void; onAdd: () => void }) {
 
 export function ClientHabitsTabPresenter(p: ClientHabitsTabProps) {
   const s = p.state;
+  // The habit setup screen stays reachable whatever the read says: Not
+  // shared, a refusal or a failed read only hide the client's days, and the
+  // setup routes check the coach's relationship, not sharing.
+  const actions = <Actions onEdit={p.onEditHabits} onAdd={p.onAddHabit} />;
   return (
     <View paddingHorizontal={20} paddingTop={8} testID="client-habits-tab">
       {s.kind === "loading" ? (
         <Line text="Loading habits…" testID="habits-loading" />
       ) : s.kind === "notShared" ? (
-        <Line text={notSharedLine(p.clientFirst)} testID="habits-not-shared" />
+        <>
+          <Line
+            text={notSharedLine(p.clientFirst)}
+            testID="habits-not-shared"
+          />
+          {actions}
+        </>
       ) : s.kind === "refused" ? (
-        <Line
-          text={`You can't see ${p.clientFirst}'s habits right now.`}
-          testID="habits-refused"
-        />
+        <>
+          <Line
+            text={`You can't see ${p.clientFirst}'s habits right now.`}
+            testID="habits-refused"
+          />
+          {actions}
+        </>
       ) : s.kind === "error" ? (
-        <View
-          flexDirection="row"
-          alignItems="center"
-          gap={8}
-          paddingVertical={12}
-          testID="habits-error"
-        >
-          <Text flex={1} fontFamily="$body" fontSize={13} color="$text3">
-            {"Couldn't load habits."}
-          </Text>
-          <Pressable
-            onPress={s.onRetry}
-            accessibilityRole="button"
-            hitSlop={12}
-            testID="habits-error-retry"
+        <>
+          <View
+            flexDirection="row"
+            alignItems="center"
+            gap={8}
+            paddingVertical={12}
+            testID="habits-error"
           >
-            <Text
-              fontFamily="$body"
-              fontWeight="600"
-              fontSize={12.5}
-              color="$accentTrainer"
-            >
-              Retry
+            <Text flex={1} fontFamily="$body" fontSize={13} color="$text3">
+              {"Couldn't load habits."}
             </Text>
-          </Pressable>
-        </View>
+            <Pressable
+              onPress={s.onRetry}
+              accessibilityRole="button"
+              hitSlop={12}
+              testID="habits-error-retry"
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={12.5}
+                color="$accentTrainer"
+              >
+                Retry
+              </Text>
+            </Pressable>
+          </View>
+          {actions}
+        </>
       ) : s.view.rows.length === 0 ? (
         <>
           <Line
             text={`No habits set for ${p.clientFirst} yet.`}
             testID="habits-empty"
           />
-          <Actions onEdit={p.onEditHabits} onAdd={p.onAddHabit} />
+          {actions}
         </>
       ) : (
         <>
@@ -281,7 +298,7 @@ export function ClientHabitsTabPresenter(p: ClientHabitsTabProps) {
             <HabitRow key={r.goalId} row={r} />
           ))}
           <Strip view={s.view} />
-          <Actions onEdit={p.onEditHabits} onAdd={p.onAddHabit} />
+          {actions}
         </>
       )}
     </View>

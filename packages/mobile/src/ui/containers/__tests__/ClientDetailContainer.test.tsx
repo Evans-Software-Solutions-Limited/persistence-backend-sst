@@ -1841,4 +1841,74 @@ describe("ClientDetailContainer — header and tab strip (PER-189)", () => {
       expect(strip().queryByTestId("client-tab-check-ins-count")).toBeNull(),
     );
   });
+
+  it("C3b: no Check-ins badge once Check-ins are switched off, cached check-ins or not", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    const storage = adapters.storage as InMemoryStorageAdapter;
+    storage.cacheCoachFormResponses("trainer-1", "client-1", [
+      {
+        id: "r1",
+        requestId: "rq",
+        formId: "f1",
+        title: "Weekly check-in",
+        trigger: "weekly",
+        periodKey: "2026-W49",
+        sentAt: "2026-12-06T08:00:00.000Z",
+        submittedAt: "2026-12-06T09:00:00.000Z",
+        late: false,
+        answers: {},
+        replyText: null,
+        reviewedAt: null,
+        version: { id: "v1", version: 1, questions: [] },
+      },
+    ] as never);
+    const settings = (checkIns: boolean) => ({
+      relationshipId: "rel-1",
+      clientId: "client-1",
+      trackTraining: true,
+      trackCalories: true,
+      sessionsPerWeek: null,
+      features: {
+        messages: true,
+        checkIns,
+        photos: true,
+        habits: true,
+        nutrition: true,
+        resources: true,
+      },
+      alertMode: "default" as const,
+      revision: 1,
+      updatedAt: null,
+    });
+    // The Overview's check-in read returns the same check-in.
+    api.coachFormResponses["client-1"] = storage.getCachedCoachFormResponses(
+      "trainer-1",
+      "client-1",
+    )!;
+    storage.cacheCoachClientSettings("trainer-1", "client-1", settings(true));
+    api.clientSettings["client-1"] = settings(true);
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    expect(
+      strip().getByTestId("client-tab-check-ins-count").props.children,
+    ).toBe("1");
+
+    // The coach switches Check-ins off: the cached check-in stays, the badge goes.
+    api.clientSettings["client-1"] = settings(false);
+    // Writing the settings cache tells its readers.
+    act(() =>
+      storage.cacheCoachClientSettings(
+        "trainer-1",
+        "client-1",
+        settings(false),
+      ),
+    );
+    await waitFor(() =>
+      expect(strip().queryByTestId("client-tab-check-ins-count")).toBeNull(),
+    );
+    expect(
+      storage.getCachedCoachFormResponses("trainer-1", "client-1"),
+    ).toHaveLength(1);
+  });
 });

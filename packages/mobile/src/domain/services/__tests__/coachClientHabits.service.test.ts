@@ -30,12 +30,21 @@ describe("habitTitle (C3.5d)", () => {
     expect(
       habitTitle(habit({ label: "Sleep", targetValue: 7, unit: "h" })),
     ).toBe("Sleep 7 h");
-    expect(
-      habitTitle(habit({ label: "Creatine", targetValue: 1, unit: "x" })),
-    ).toBe("Creatine");
-    expect(habitTitle(habit({ label: "Mood", targetValue: null }))).toBe(
-      "Mood",
+    expect(habitTitle(habit({ label: "Gym", targetValue: 3, unit: "x" }))).toBe(
+      "Gym 3×",
     );
+    expect(
+      habitTitle(habit({ label: "Water", targetValue: 1, unit: "l" })),
+    ).toBe("Water 1 L");
+    expect(
+      habitTitle(habit({ label: "Water", targetValue: 0.5, unit: "l" })),
+    ).toBe("Water 0.5 L");
+    expect(
+      habitTitle(habit({ label: "Protein", targetValue: 150, unit: "g" })),
+    ).toBe("Protein 150 g");
+    expect(
+      habitTitle(habit({ label: "Creatine", targetValue: null, unit: "" })),
+    ).toBe("Creatine");
   });
 });
 
