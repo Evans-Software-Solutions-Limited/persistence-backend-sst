@@ -616,6 +616,34 @@ describe("Inspector Brad leads (#594)", () => {
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
+  it("PER-225: a not_shared refusal says Not shared, not 'any more'", async () => {
+    const training = {
+      review: vi.fn().mockRejectedValue(
+        new CoachApiError(403, {
+          code: "not_shared",
+          area: "workouts",
+          message: "Not shared",
+        }),
+      ),
+    };
+    renderCoach(<ClientPage />, {
+      route: `/coach/clients/${CLIENT_ID}/overview`,
+      path: PATH,
+      api: fakeApi(),
+      training,
+      sections: weekWithWork(),
+    });
+    expect(
+      await screen.findByText(
+        "Not shared. Only Sam can change this, from their Coach tab.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.queryByText("Sam's training isn't shared with you any more."),
+    ).toBeNull();
+    expect(training.review).toHaveBeenCalledTimes(1);
+  });
+
   it("a refusal after a loaded week replaces it", async () => {
     const training = {
       review: vi

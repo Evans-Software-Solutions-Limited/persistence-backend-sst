@@ -132,8 +132,21 @@ export const FEATURE_KEYS = [
   "habits",
   "nutrition",
   "resources",
+  // PER-208 (server) / PER-193: absent from older servers and caches.
+  "trainingPlan",
+  "workoutLogging",
+  "mealPlans",
+  "aiSummary",
 ] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
+/** The PER-208 switches: optional, because older payloads lack them. */
+export type LaterFeatureKey =
+  | "trainingPlan"
+  | "workoutLogging"
+  | "mealPlans"
+  | "aiSummary";
+export type Features = Record<Exclude<FeatureKey, LaterFeatureKey>, boolean> &
+  Partial<Record<LaterFeatureKey, boolean>>;
 export type AlertMode = "default" | "mute" | "everything";
 
 export type ClientSettings = {
@@ -142,7 +155,7 @@ export type ClientSettings = {
   trackTraining: boolean;
   trackCalories: boolean;
   sessionsPerWeek: number | null;
-  features: Record<FeatureKey, boolean>;
+  features: Features;
   alertMode: AlertMode;
   revision: number;
   updatedAt: string | null;

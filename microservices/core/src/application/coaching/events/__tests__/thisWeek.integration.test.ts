@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
 import { PgDialect, getTableConfig, type PgTable } from "drizzle-orm/pg-core";
-import { is, SQL } from "drizzle-orm";
+import { eq, is, sql, SQL } from "drizzle-orm";
 import {
   afterAll,
   beforeAll,
@@ -51,6 +51,7 @@ import { coreErrorHandler } from "../../../../shared/errorHandler";
 import { coachNotificationsRoutes } from "../coachNotificationsHandlers";
 import {
   checkInsThisWeek,
+  clientPrsThisWeek,
   programmesEndingThisWeek,
   sessionsLoggedThisWeek,
   todayStripAndWeek,
@@ -75,6 +76,8 @@ const TABLES = [
   schema.userGoals,
   schema.habitConfigs,
   schema.habitCompletions,
+  // PER-200: Client PRs this week.
+  schema.personalRecords,
 ];
 
 /** Columns, defaults and plain uniques (the other PGlite suites' helper). */
@@ -915,6 +918,185 @@ describe("GET /trainers/me/today", () => {
       daysCounted: 7,
       clients: 1,
     });
+    errors.mockRestore();
+  });
+});
+
+// ─── Client PRs this week (PER-200, K1a) ─────────────────────────────────────
+
+const SQUAT = randomUUID();
+const BENCH = randomUUID();
+
+/**
+ * A record as `recordPRsForSession` writes it: one row per client, exercise
+ * and type, replaced when it is beaten (the same conflict target and set).
+ */
+async function record(
+  userId: string,
+  exerciseId: string,
+  value: number,
+  achievedAt: Date,
+  recordType: "max_weight" | "max_volume" = "max_weight",
+) {
+  await db
+    .insert(schema.personalRecords)
+    .values({
+      userId,
+      exerciseId,
+      recordType,
+      value: value.toFixed(2),
+      achievedAt,
+    })
+    .onConflictDoUpdate({
+      target: [
+        schema.personalRecords.userId,
+        schema.personalRecords.exerciseId,
+        schema.personalRecords.recordType,
+      ],
+      set: {
+        value: sql`excluded.value`,
+        achievedAt: sql`excluded.achieved_at`,
+      },
+      where: sql`${schema.personalRecords.value} < excluded.value`,
+    });
+}
+
+async function sharing(
+  relationshipId: string,
+  trainerId: string,
+  clientId: string,
+  over: { workouts?: boolean; body?: boolean },
+) {
+  await db.insert(schema.coachDataSharingAreas).values({
+    relationshipId,
+    trainerId,
+    clientId,
+    workouts: true,
+    food: true,
+    body: true,
+    habits: true,
+    photos: false,
+    sleep: false,
+    ...over,
+    source: "client_update",
+  });
+}
+
+describe("clientPrsThisWeek", () => {
+  beforeEach(async () => {
+    // The table's unique index, so a beaten record replaces the old row.
+    await pg.exec(
+      "create unique index personal_records_user_exercise_type_idx on personal_records (user_id, exercise_id, record_type);",
+    );
+  });
+
+  it("counts records the coach's active clients set in the last 7 days", async () => {
+    await record(SAM, SQUAT, 140, ago(1));
+    await record(SAM, BENCH, 100, ago(6.5), "max_volume");
+    await record(PRIYA, SQUAT, 80, ago(3));
+    // Not counted: too old, ended, deleted, AI coach, and NEW's record from
+    // before they started with the coach.
+    await record(SAM, BENCH, 90, ago(8));
+    await record(JADE, SQUAT, 60, ago(1));
+    await record(GONE, SQUAT, 60, ago(1));
+    await record(ATHLETE_U, SQUAT, 60, ago(1));
+    await record(NEW, SQUAT, 50, ago(5));
+    await record(NEW, BENCH, 40, ago(1));
+
+    expect(await clientPrsThisWeek(COACH_A, NOW)).toBe(4);
+    // B coaches Sam only.
+    expect(await clientPrsThisWeek(COACH_B, NOW)).toBe(2);
+  });
+
+  it("leaves out a client who doesn't share Workouts and records", async () => {
+    await record(SAM, SQUAT, 140, ago(1));
+    await record(PRIYA, SQUAT, 80, ago(1));
+    await sharing(REL.aPriya, COACH_A, PRIYA, { workouts: false });
+    // Sam shares Workouts with A but not with B.
+    await sharing(REL.aSam, COACH_A, SAM, { body: false });
+    await sharing(REL.bSam, COACH_B, SAM, { workouts: false });
+
+    expect(await clientPrsThisWeek(COACH_A, NOW)).toBe(1);
+    expect(await clientPrsThisWeek(COACH_B, NOW)).toBe(0);
+
+    // Switched back on, Priya's record counts again.
+    await db
+      .update(schema.coachDataSharingAreas)
+      .set({ workouts: true })
+      .where(eq(schema.coachDataSharingAreas.relationshipId, REL.aPriya));
+    expect(await clientPrsThisWeek(COACH_A, NOW)).toBe(2);
+  });
+
+  it("never counts another coach's clients", async () => {
+    const BEN = randomUUID();
+    await db.insert(schema.profiles).values({
+      id: BEN,
+      email: "ben@x.test",
+      role: "user",
+    } as typeof schema.profiles.$inferInsert);
+    await db.insert(schema.ptClientRelationships).values({
+      id: randomUUID(),
+      trainerId: COACH_B,
+      clientId: BEN,
+      status: "active",
+      activatedAt: COACHED_SINCE,
+    } as typeof schema.ptClientRelationships.$inferInsert);
+    await record(BEN, SQUAT, 120, ago(1));
+    await record(BEN, BENCH, 90, ago(2));
+
+    expect(await clientPrsThisWeek(COACH_A, NOW)).toBe(0);
+    expect(await clientPrsThisWeek(COACH_B, NOW)).toBe(2);
+  });
+
+  it("doesn't count a record that was beaten: only the one held now", async () => {
+    // Set on Monday, beaten on Thursday: one record held, counted once.
+    await record(SAM, SQUAT, 130, ago(4));
+    await record(SAM, SQUAT, 135, ago(1));
+    // Set this week, then beaten today: still one.
+    await record(PRIYA, BENCH, 70, ago(5));
+    await record(PRIYA, BENCH, 72.5, ago(0.5));
+    // A lighter lift doesn't replace the record it didn't beat.
+    await record(PRIYA, BENCH, 60, ago(0.2));
+
+    expect(await clientPrsThisWeek(COACH_A, NOW)).toBe(2);
+    const held = await db
+      .select()
+      .from(schema.personalRecords)
+      .where(eq(schema.personalRecords.userId, PRIYA));
+    expect(held).toHaveLength(1);
+    expect(held[0]!.value).toBe("72.50");
+
+    // A record set 10 days ago isn't counted until it is beaten this week.
+    await record(SAM, BENCH, 100, ago(10));
+    expect(await clientPrsThisWeek(COACH_A, NOW)).toBe(2);
+    await record(SAM, BENCH, 105, ago(2));
+    expect(await clientPrsThisWeek(COACH_A, NOW)).toBe(3);
+  });
+
+  it("is on GET /trainers/me/today for the caller only", async () => {
+    const now = new Date();
+    await record(SAM, SQUAT, 140, ago(1, now));
+    await record(PRIYA, SQUAT, 80, ago(1, now));
+    await sharing(REL.bSam, COACH_B, SAM, { workouts: false });
+
+    const a = await http("/trainers/me/today", COACH_A);
+    expect(a.json.data.clientPrsThisWeek).toBe(2);
+    const b = await http("/trainers/me/today", COACH_B);
+    expect(b.json.data.clientPrsThisWeek).toBe(0);
+  });
+
+  it("leaves the count out, and still loads Today, when it can't be read", async () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    await pg.exec("drop table personal_records;");
+
+    const res = await http("/trainers/me/today", COACH_A);
+    expect(res.status).toBe(200);
+    expect("clientPrsThisWeek" in res.json.data).toBe(false);
+    expect(res.json.data.thisWeek).toBeDefined();
+    expect(errors).toHaveBeenCalledWith(
+      "[coach-today] Client PRs this week failed",
+      expect.objectContaining({ trainerId: COACH_A }),
+    );
     errors.mockRestore();
   });
 });

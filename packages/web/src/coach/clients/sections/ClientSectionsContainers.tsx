@@ -8,6 +8,7 @@ import {
   useOnline,
 } from "../../hooks/coachQueries";
 import { firstName } from "../../lib/people";
+import { areaOff, isNotShared } from "../../lib/sharing";
 import { photosKey, usePhotosApi } from "../../photos/api";
 import { denialOf, newestFirst } from "../../photos/lib";
 import { useClientProgrammes } from "../AssignFromClient";
@@ -52,6 +53,10 @@ function stateOf<T, R = T>(
   opts: { off?: boolean; select?: (data: T) => R } = {},
 ): SectionState<R> {
   if (opts.off) return { kind: "off" };
+  // PER-225: the client hasn't shared this area with the coach (PER-212).
+  // Ahead of the cached data: React Query keeps `data` when a refetch fails,
+  // and a revoked area must not keep showing what was read before.
+  if (isNotShared(q.error)) return { kind: "notShared" };
   if (q.data !== undefined)
     return {
       kind: "ready",
@@ -187,17 +192,26 @@ export function ClientOverviewContainer({
     isCoachApiError(habits.error) && habits.error.code === "habits_off";
   const photoDenial = denialOf(photos.error);
 
+  // PER-225: what the client shares with this coach (PER-212), from the
+  // Client Detail read; the adherence report carries the same map.
+  const sharing = detail.data?.sharing ?? adherence.data?.sharing;
+
   const bodyState: SectionState<{
     goal: NonNullable<typeof detail.data>["goal"];
     trend: NonNullable<typeof trend.data>;
   }> =
-    detail.data !== undefined && trend.data !== undefined
-      ? { kind: "ready", data: { goal: detail.data.goal, trend: trend.data } }
-      : detail.data === undefined
-        ? stateOf(detail, online, { select: () => ({ goal: null, trend: [] }) })
-        : stateOf(trend, online, {
-            select: (t) => ({ goal: detail.data!.goal, trend: t }),
-          });
+    // A refused refetch wins over a kept trend (React Query keeps `data`).
+    areaOff(sharing, "body") || isNotShared(trend.error)
+      ? { kind: "notShared" }
+      : detail.data !== undefined && trend.data !== undefined
+        ? { kind: "ready", data: { goal: detail.data.goal, trend: trend.data } }
+        : detail.data === undefined
+          ? stateOf(detail, online, {
+              select: () => ({ goal: null, trend: [] }),
+            })
+          : stateOf(trend, online, {
+              select: (t) => ({ goal: detail.data!.goal, trend: t }),
+            });
 
   return (
     <ClientOverviewView
@@ -233,13 +247,17 @@ export function ClientOverviewContainer({
           <NutritionSection
             nutritionOff={nutritionOff}
             calories={
-              // No `calories` in the report: the coach doesn't track them.
-              caloriesOff ||
-              (adherence.data !== undefined && !adherence.data.calories)
-                ? { kind: "off" }
-                : stateOf(adherence, online, {
-                    select: (r) => r.calories!,
-                  })
+              // PER-225: Food not shared reads "Not shared", ahead of the
+              // tracked check (an unshared area is left out of the report).
+              areaOff(sharing, "food")
+                ? { kind: "notShared" }
+                : // No `calories` in the report: the coach doesn't track them.
+                  caloriesOff ||
+                    (adherence.data !== undefined && !adherence.data.calories)
+                  ? { kind: "off" }
+                  : stateOf(adherence, online, {
+                      select: (r) => r.calories!,
+                    })
             }
             plans={stateOf(mealPlans, online)}
             clientFirst={clientFirst}
@@ -331,7 +349,12 @@ export function ClientTrainingContainer({
         ),
         records: (
           <RecordsSection
-            state={stateOf(detail, online, { select: (d) => d.prs })}
+            state={
+              // PER-225: records are emptied when Workouts isn't shared.
+              areaOff(detail.data?.sharing, "workouts")
+                ? { kind: "notShared" }
+                : stateOf(detail, online, { select: (d) => d.prs })
+            }
             clientFirst={clientFirst}
           />
         ),

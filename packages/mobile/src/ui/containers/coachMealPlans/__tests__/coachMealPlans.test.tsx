@@ -665,6 +665,34 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
     expect(view.queryByTestId("client-nutrition-calories")).toBeNull();
   });
 
+  it("PER-193: Food not shared: the calories say so, the plans still show", async () => {
+    const h = setupCoachForms();
+    seedClient(h);
+    h.api.coachCalorieAdherence.c1 = {
+      daysOnTarget: 1,
+      daysCounted: 2,
+      daysNotLogged: 1,
+      perDay: [
+        { date: "2026-11-23", kcal: 2530, targetKcal: 2500, result: "on" },
+      ],
+    };
+    const view = h.render(
+      <ClientNutritionContainer
+        clientId="c1"
+        clientName="Sam Patel"
+        foodNotShared
+      />,
+    );
+    expect(await view.findByText("In Sam’s plans · used 9 days")).toBeTruthy();
+    expect(
+      view.getByText(
+        "Not shared. Only Sam can change this, from their Coach tab.",
+      ),
+    ).toBeTruthy();
+    expect(view.queryByTestId("client-nutrition-days")).toBeNull();
+    expect(view.queryByText("5 of 7 days on target · 1 not logged")).toBeNull();
+  });
+
   it("no plans and no target", async () => {
     const h = setupCoachForms();
     const view = open(h);

@@ -1,3 +1,4 @@
+import { notSharedLine } from "@/domain/models/coachSharing";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
@@ -42,6 +43,8 @@ export type SectionState<T> =
   | { kind: "off" }
   /** The server refused (coaching ended): nothing saved is shown. */
   | { kind: "refused" }
+  /** PER-193: the client hasn't shared this area with the coach. */
+  | { kind: "notShared" }
   | { kind: "error"; offline: boolean }
   | { kind: "ready"; data: T; offline: boolean; asOf: string | null };
 
@@ -136,6 +139,12 @@ function StateLine<T>(p: {
     return <Line testID={`section-${p.id}-loading`}>Loading…</Line>;
   if (s.kind === "off")
     return <Line testID={`section-${p.id}-off`}>{p.off}</Line>;
+  if (s.kind === "notShared")
+    return (
+      <Line testID={`section-${p.id}-not-shared`}>
+        {notSharedLine(p.clientFirst)}
+      </Line>
+    );
   if (s.kind === "refused")
     return (
       <Line testID={`section-${p.id}-refused`}>

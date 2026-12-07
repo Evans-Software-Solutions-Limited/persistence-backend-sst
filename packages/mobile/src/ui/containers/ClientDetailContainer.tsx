@@ -184,6 +184,7 @@ export function ClientDetailContainer() {
     weightUnit,
     onOpenTab: setTab,
     refreshKey: sectionsRefreshKey,
+    sharing: detail.data?.sharing ?? null,
   });
 
   const onBack = useCallback(() => {
@@ -445,6 +446,7 @@ export function ClientDetailContainer() {
                   clientName={clientName}
                   place="overview"
                   refreshKey={tabRefreshKey}
+                  notShared={detail.data?.sharing?.workouts === false}
                   onOpenTraining={() => setTab("training")}
                 />
               ),
@@ -463,6 +465,7 @@ export function ClientDetailContainer() {
               thisWeek: detail.data ? (
                 <ThisWeekBandPresenter
                   last7Days={detail.data.last7Days}
+                  sharing={detail.data.sharing}
                   offlineLine={thisWeekOffline}
                   onOpenSettings={() => setTab("settings")}
                 />
@@ -500,6 +503,8 @@ export function ClientDetailContainer() {
           <ClientSettingsContainer
             clientId={id}
             clientFirst={firstName(clientName ?? "")}
+            // PER-193 (C3.9b): from this page's Client Detail read.
+            sharing={detail.data?.sharing ?? null}
             refreshKey={tabRefreshKey}
             ending={false}
             onEndCoaching={onRemoveClient}
@@ -509,6 +514,7 @@ export function ClientDetailContainer() {
             key={`${id}-${tabRefreshKey}`}
             clientId={id}
             clientName={clientName}
+            foodNotShared={detail.data?.sharing?.food === false}
           />
         ) : tab === "body" ? (
           // PER-213 (C3.5b): hero weight, line, measurements, Log weight.
@@ -522,6 +528,8 @@ export function ClientDetailContainer() {
             }}
             refreshKey={sectionsRefreshKey + tabRefreshKey}
             onLogWeight={onLogWeight}
+            // PER-193: Weight and body not shared reads "Not shared".
+            notShared={detail.data?.sharing?.body === false}
           />
         ) : tab === "notes" ? (
           // PER-213 (C3.8b): the notes timeline with its chips.
@@ -551,6 +559,7 @@ export function ClientDetailContainer() {
             onRetryRecords={() => void refreshDetail()}
             weightUnit={weightUnit}
             refreshKey={sectionsRefreshKey}
+            sharing={detail.data?.sharing ?? null}
             muscles={
               // PER-142: Worked / Strength · 4 weeks, muscles hit, PRs.
               <ClientMusclesContainer
@@ -558,6 +567,7 @@ export function ClientDetailContainer() {
                 clientName={clientName}
                 place="training"
                 refreshKey={tabRefreshKey}
+                notShared={detail.data?.sharing?.workouts === false}
               />
             }
             programmes={

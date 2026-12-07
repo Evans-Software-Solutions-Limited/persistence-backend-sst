@@ -7,6 +7,7 @@ import {
   channelOptions,
   dayTime,
   describeEvent,
+  checkInFacts,
   describeToday,
   feedPeople,
   filterFeed,
@@ -384,6 +385,80 @@ describe("feed filters and grouping", () => {
   });
 });
 
+describe("check-in facts line (PER-200, K1a)", () => {
+  const full = {
+    weightKg: 82.4,
+    weightChangeKg: 0.4,
+    sessions: { done: 4, target: 4 },
+    scale: { label: "energy", value: 4, max: 5 },
+  };
+
+  it("reads K1a's line from the highlights", () => {
+    expect(checkInFacts(full)).toBe(
+      "82.4 kg (+0.4) · 4 of 4 sessions · energy 4/5",
+    );
+    expect(
+      checkInFacts({
+        weightKg: 80,
+        weightChangeKg: -0.25,
+        sessions: { done: 1, target: null },
+      }),
+    ).toBe("80.0 kg (−0.3) · 1 session");
+    expect(checkInFacts({ weightKg: 80, weightChangeKg: 0 })).toBe(
+      "80.0 kg (±0.0)",
+    );
+    expect(checkInFacts({ sessions: { done: 3, target: null } })).toBe(
+      "3 sessions",
+    );
+    expect(checkInFacts({ scale: { label: "mood", value: 2 } })).toBe(
+      "mood 2/5",
+    );
+  });
+
+  it("shows only the facts the server sent (each follows its area)", () => {
+    // Weight and body not shared: the server sent no weight.
+    expect(checkInFacts({ sessions: full.sessions, scale: full.scale })).toBe(
+      "4 of 4 sessions · energy 4/5",
+    );
+    // Workouts not shared: no sessions.
+    expect(
+      checkInFacts({
+        weightKg: full.weightKg,
+        weightChangeKg: full.weightChangeKg,
+        scale: full.scale,
+      }),
+    ).toBe("82.4 kg (+0.4) · energy 4/5");
+  });
+
+  it("is null with nothing to show", () => {
+    expect(checkInFacts(undefined)).toBeNull();
+    expect(checkInFacts([1])).toBeNull();
+    expect(checkInFacts({})).toBeNull();
+    expect(checkInFacts({ scale: { value: 3 } })).toBeNull();
+  });
+
+  it("the queue row uses it, keeping 'answered late'", () => {
+    expect(
+      describeToday(
+        todayItem({
+          facts: { formTitle: "Weekly check-in", highlights: full },
+        }),
+      ).facts,
+    ).toBe("82.4 kg (+0.4) · 4 of 4 sessions · energy 4/5");
+    expect(
+      describeToday(
+        todayItem({
+          facts: { highlights: { sessions: full.sessions }, late: true },
+        }),
+      ).facts,
+    ).toBe("4 of 4 sessions · answered late");
+    // No highlights: the generic line, as before.
+    expect(describeToday(todayItem({ facts: { highlights: {} } })).facts).toBe(
+      "New answers to review",
+    );
+  });
+});
+
 describe("Today helpers", () => {
   it("describes each queue item with one action", () => {
     expect(describeToday(todayItem())).toEqual({
@@ -554,6 +629,28 @@ describe("Today helpers", () => {
         },
       }).map((c) => c.key),
     ).toEqual(["need"]);
+  });
+
+  it("Client PRs this week is a gold cell, left out when the server sent none (PER-200)", () => {
+    const cells = stripCells(3, 14, todayPayload().strip, 20, 6);
+    expect(cells.map((c) => c.key)).toEqual([
+      "need",
+      "clients",
+      "training",
+      "calories",
+      "prs",
+    ]);
+    expect(cells[4]).toEqual({
+      key: "prs",
+      value: "6",
+      of: null,
+      label: "Client PRs this week",
+      tone: "gold",
+    });
+    expect(stripCells(3, 14, todayPayload().strip, 20, 0)[4]!.value).toBe("0");
+    expect(
+      stripCells(3, 14, todayPayload().strip, 20, null).map((c) => c.key),
+    ).not.toContain("prs");
   });
 
   it("schedule rows: done, next, and the coach's own training", () => {

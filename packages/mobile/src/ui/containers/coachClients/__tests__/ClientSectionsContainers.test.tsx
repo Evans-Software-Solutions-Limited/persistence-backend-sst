@@ -599,3 +599,58 @@ describe("ClientTrainingContainer", () => {
     );
   });
 });
+
+describe("Not shared (PER-193 / PER-212)", () => {
+  const NO_WORKOUTS = {
+    workouts: false,
+    food: true,
+    body: true,
+    habits: true,
+    photos: true,
+    sleep: false,
+  };
+  const LINE = "Not shared. Only Sam can change this, from their Coach tab.";
+
+  it("Training: Last 7 days and Records say Not shared when Workouts is off", async () => {
+    const { adapters, api } = makeAdapters();
+    api.coachTrainingWeeks.set(CLIENT, WEEK);
+    const r = renderIn(
+      adapters,
+      <ClientTrainingContainer
+        clientId={CLIENT}
+        clientName="Sam Patel"
+        activeProgramme={null}
+        prs={[]}
+        prsError={null}
+        onRetryRecords={jest.fn()}
+        weightUnit="kg"
+        sharing={NO_WORKOUTS}
+      />,
+    );
+    expect(
+      await r.findByTestId("section-training-last-7-days-not-shared"),
+    ).toBeTruthy();
+    expect(r.getByTestId("section-training-records-not-shared")).toBeTruthy();
+    expect(r.getAllByText(LINE)).toHaveLength(2);
+    expect(r.queryByText("Wed 21 · Lower A")).toBeNull();
+  });
+
+  it("Overview: Last 7 days says Not shared when Workouts is off", async () => {
+    const { adapters, api } = makeAdapters();
+    api.coachTrainingWeeks.set(CLIENT, WEEK);
+    function NoWorkouts() {
+      const slots = useOverviewSectionSlots({
+        clientId: CLIENT,
+        clientName: "Sam Patel",
+        weightUnit: "kg",
+        onOpenTab: () => {},
+        sharing: NO_WORKOUTS,
+      });
+      return <View>{slots.lastSevenDays as ReactNode}</View>;
+    }
+    const r = renderIn(adapters, <NoWorkouts />);
+    expect(await r.findByTestId("section-last-7-days-not-shared")).toBeTruthy();
+    expect(r.getByText(LINE)).toBeTruthy();
+    expect(r.queryByText("Lower A")).toBeNull();
+  });
+});

@@ -2,33 +2,33 @@ import { useState } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 
-import { IconMinus, IconPlus } from "@/ui/components/icons";
+import { IconBell, IconUser } from "@/ui/components/icons";
 import type {
   AlertMode,
   FeatureKey,
 } from "@/domain/models/coachClientProfiles";
+import { COACH_SHARE_ROWS, sharedCount } from "@/domain/models/coachSharing";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
+import { featureOn } from "@/domain/services/coachClientProfiles.service";
 import type { SettingsFormValues } from "@/ui/forms/clientProfileForms";
 import { ListRow, SegRow, ToggleRow } from "@/ui/presenters/coachForms/kit";
 import { Eyebrow } from "@/ui/presenters/coaching/coachingKit";
-import { ErrorLine, UpdatedElsewhere } from "./kit";
+import { UpdatedElsewhere } from "./kit";
 
 /**
- * C3.9 (iPhone) — client settings: what this client gets (feature
- * switches), what the coach tracks (design B: training sessions against a
- * weekly target, calories), alerts, and End coaching. One column, as the
- * board. Every change saves on its own (offline too).
+ * C3.9b (iPhone) — client settings, as the board: the feature switches,
+ * "What Sam shares with you" (PER-193, read only: the client sets it on
+ * their Coach tab), Alerts and End coaching. One column. Every switch saves
+ * on its own (offline too).
  */
-export const FEATURES: readonly {
-  key: FeatureKey;
-  title: string;
-  sub: string;
-}[] = [
-  { key: "messages", title: "Messages", sub: "Chat with you" },
-  { key: "checkIns", title: "Check-ins", sub: "Weekly and daily forms" },
-  { key: "photos", title: "Progress photos", sub: "Front, side and back" },
-  { key: "habits", title: "Habits", sub: "Steps, water, sleep, custom" },
-  { key: "nutrition", title: "Nutrition", sub: "Meal plans and food logging" },
-  { key: "resources", title: "Resources", sub: "Files and videos you share" },
+export const FEATURES: readonly { key: FeatureKey; title: string }[] = [
+  { key: "messages", title: "Messages" },
+  { key: "checkIns", title: "Check-ins" },
+  { key: "photos", title: "Progress photos" },
+  { key: "habits", title: "Habits" },
+  { key: "trainingPlan", title: "Training plan" },
+  { key: "workoutLogging", title: "Workout logging" },
+  { key: "mealPlans", title: "Meal plans" },
 ];
 
 export const ALERT_OPTIONS: readonly { value: AlertMode; label: string }[] = [
@@ -46,13 +46,14 @@ const ALERT_SHORT: Record<AlertMode, string> = {
 export type ClientSettingsPresenterProps = {
   clientFirst: string;
   values: SettingsFormValues | null;
-  error: string | null;
+  /**
+   * What the client shares with this coach (PER-212), from the page's
+   * Client Detail read; null before it lands or from an older server.
+   */
+  sharing: SharingAreas | null;
   conflict: boolean;
   loadFailed: boolean;
   ending: boolean;
-  onTraining: (on: boolean) => void;
-  onCalories: (on: boolean) => void;
-  onSessions: (n: number) => void;
   onFeature: (key: FeatureKey, on: boolean) => void;
   onAlertMode: (mode: AlertMode) => void;
   onEndCoaching: () => void;
@@ -72,45 +73,9 @@ function Section(p: {
   );
 }
 
-function StepButton(p: {
-  label: string;
-  onPress: () => void;
-  disabled: boolean;
-  kind: "minus" | "plus";
-  testID: string;
-}) {
-  return (
-    <Pressable
-      onPress={p.onPress}
-      disabled={p.disabled}
-      accessibilityRole="button"
-      accessibilityLabel={p.label}
-      accessibilityState={{ disabled: p.disabled }}
-      testID={p.testID}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={9999}
-        borderWidth={1}
-        borderColor="$border2"
-        backgroundColor="$surface"
-        alignItems="center"
-        justifyContent="center"
-        opacity={p.disabled ? 0.4 : 1}
-      >
-        {p.kind === "minus" ? (
-          <IconMinus size={16} color="#F4F4F8" />
-        ) : (
-          <IconPlus size={16} color="#F4F4F8" />
-        )}
-      </View>
-    </Pressable>
-  );
-}
-
 export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
   const [alertsOpen, setAlertsOpen] = useState(false);
+  const [sharesOpen, setSharesOpen] = useState(false);
   if (!p.values) {
     return (
       <View
@@ -127,7 +92,6 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
     );
   }
   const v = p.values;
-  const sessions = v.sessionsPerWeek ?? 3;
   return (
     <View paddingHorizontal={20} testID="client-settings">
       {p.conflict ? (
@@ -136,63 +100,6 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
           testID="settings-conflict"
         />
       ) : null}
-      <Section title={`Tracked for ${p.clientFirst}`} testID="settings-tracked">
-        <ToggleRow
-          label="Training"
-          detail="Sessions done vs your weekly target"
-          value={v.trackTraining}
-          onChange={p.onTraining}
-          testID="settings-training"
-        />
-        {v.trackTraining ? (
-          <View
-            flexDirection="row"
-            alignItems="center"
-            gap={12}
-            paddingVertical={6}
-            testID="settings-sessions"
-          >
-            <Text flex={1} fontFamily="$body" fontSize={13} color="$text2">
-              Sessions a week
-            </Text>
-            <StepButton
-              label="Fewer sessions"
-              kind="minus"
-              disabled={sessions <= 1}
-              onPress={() => p.onSessions(sessions - 1)}
-              testID="settings-sessions-minus"
-            />
-            <Text
-              width={28}
-              textAlign="center"
-              fontFamily="$mono"
-              fontWeight="700"
-              fontSize={17}
-              color="$text"
-              testID="settings-sessions-value"
-            >
-              {sessions}
-            </Text>
-            <StepButton
-              label="More sessions"
-              kind="plus"
-              disabled={sessions >= 14}
-              onPress={() => p.onSessions(sessions + 1)}
-              testID="settings-sessions-plus"
-            />
-          </View>
-        ) : null}
-        <ToggleRow
-          label="Calories"
-          detail="Days within 10% of the target"
-          value={v.trackCalories}
-          onChange={p.onCalories}
-          testID="settings-calories"
-        />
-        {p.error ? (
-          <ErrorLine testID="settings-error">{p.error}</ErrorLine>
-        ) : null}
-      </Section>
       <Section
         title={`Features for ${p.clientFirst}`}
         testID="settings-features"
@@ -201,20 +108,31 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
           <ToggleRow
             key={f.key}
             label={f.title}
-            detail={f.sub}
-            value={v.features[f.key]}
+            value={featureOn(v.features, f.key)}
             onChange={(on) => p.onFeature(f.key, on)}
             testID={`settings-feature-${f.key}`}
           />
         ))}
-        <Text fontFamily="$body" fontSize={12} color="$text3" marginTop={4}>
-          {`Off hides it from ${p.clientFirst}'s app.`}
-        </Text>
       </Section>
       <View marginTop={12}>
+        {p.sharing ? (
+          <>
+            <ListRow
+              title={`What ${p.clientFirst} shares with you`}
+              subtitle={`${sharedCount(p.sharing)} of ${COACH_SHARE_ROWS.length} shared · set by ${p.clientFirst}`}
+              leading={<IconUser size={18} color="#22D3EE" />}
+              onPress={() => setSharesOpen(!sharesOpen)}
+              testID="settings-shares"
+            />
+            {sharesOpen ? (
+              <SharesList clientFirst={p.clientFirst} sharing={p.sharing} />
+            ) : null}
+          </>
+        ) : null}
         <ListRow
           title={`Alerts for ${p.clientFirst}`}
           subtitle={ALERT_SHORT[v.alertMode]}
+          leading={<IconBell size={18} color="#A78BFA" />}
           onPress={() => setAlertsOpen(!alertsOpen)}
           testID="settings-alerts"
         />
@@ -241,6 +159,50 @@ export function ClientSettingsPresenter(p: ClientSettingsPresenterProps) {
           {p.ending ? "Ending…" : `End coaching with ${p.clientFirst}`}
         </Text>
       </Pressable>
+    </View>
+  );
+}
+
+/** The five areas, Shared or Not shared, as C3.9a lists them. Read only. */
+function SharesList(p: { clientFirst: string; sharing: SharingAreas }) {
+  return (
+    <View paddingVertical={6} testID="settings-shares-list">
+      {COACH_SHARE_ROWS.map((row) => {
+        const on = p.sharing[row.area];
+        return (
+          <View
+            key={row.area}
+            flexDirection="row"
+            justifyContent="space-between"
+            gap={12}
+            paddingVertical={8}
+            borderBottomWidth={1}
+            borderBottomColor="$border"
+            testID={`settings-share-${row.area}`}
+          >
+            <Text fontFamily="$body" fontSize={13} color="$text3">
+              {row.label}
+            </Text>
+            <Text
+              fontFamily="$mono"
+              fontWeight="600"
+              fontSize={13}
+              color={on ? "#34D399" : "$text3"}
+            >
+              {on ? "Shared" : "Not shared"}
+            </Text>
+          </View>
+        );
+      })}
+      <Text
+        fontFamily="$body"
+        fontSize={11.5}
+        lineHeight={16}
+        color="$text3"
+        marginTop={6}
+      >
+        {`Only ${p.clientFirst} can change this, from their Coach tab.`}
+      </Text>
     </View>
   );
 }
