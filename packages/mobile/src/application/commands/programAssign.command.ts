@@ -90,38 +90,80 @@ export function pendingProgramAssignTargets(
   const prefix = `${coachId}:${programId}:`;
   return new Set(
     liveProgramAssignEntries(storage, coachId, programId).map((e) =>
-      (e.entityId ?? "").slice(prefix.length),
+      String(e.entityId).slice(prefix.length),
     ),
   );
 }
 
 /**
- * Queue one assignment. Returns false (and queues nothing) when the same
- * programme is already waiting to go to the same person, so a second tap
- * can't stack a duplicate row.
+ * Queue one assignment and return its queue row id. When the same programme
+ * is already waiting to go to the same person, nothing new is queued (a
+ * second tap can't stack a duplicate row) and the waiting row's id is
+ * returned instead.
  */
 export function queueProgramAssignCommand(
   storage: StoragePort,
   coachId: string,
   input: QueueProgramAssignInput,
-): boolean {
-  if (
-    pendingProgramAssignTargets(storage, coachId, input.programId).has(
-      input.target,
-    )
-  ) {
-    return false;
-  }
+): number | null {
+  const entityId = entityIdFor(coachId, input.programId, input.target);
+  const waiting = liveProgramAssignEntries(
+    storage,
+    coachId,
+    input.programId,
+  ).find((e) => e.entityId === entityId);
+  if (waiting) return waiting.id;
+  const before = new Set(rowsFor(storage, entityId).map((e) => e.id));
   const { endpoint, payload } = programAssignRequest(input);
   storage.enqueueMutation({
     entityType: PROGRAM_ASSIGN_ENTITY,
-    entityId: entityIdFor(coachId, input.programId, input.target),
+    entityId,
     operation: "create",
     payload,
     endpoint,
     method: "POST",
   });
-  return true;
+  return rowsFor(storage, entityId).find((e) => !before.has(e.id))?.id ?? null;
+}
+
+function rowsFor(storage: StoragePort, entityId: string): SyncQueueEntry[] {
+  return storage
+    .getUncompletedMutations()
+    .filter(
+      (e) => e.entityType === PROGRAM_ASSIGN_ENTITY && e.entityId === entityId,
+    );
+}
+
+export type ProgramAssignRowState =
+  | { kind: "done" }
+  | { kind: "pending" }
+  | { kind: "failed"; code: string | undefined };
+
+/**
+ * Where one queued assignment stands after a flush: sent and accepted (gone
+ * from the queue), still waiting, or refused for good (with the server's
+ * domain code when its answer had one).
+ */
+export function programAssignRowState(
+  storage: StoragePort,
+  rowId: number,
+): ProgramAssignRowState {
+  const row = storage.getUncompletedMutations().find((e) => e.id === rowId);
+  if (!row) return { kind: "done" };
+  if (isAutoResolvableSyncEntry(row)) return { kind: "pending" };
+  return { kind: "failed", code: refusalCode(row.errorMessage) };
+}
+
+/** The `code` in a stored "HTTP 422: {…}" refusal, when there is one. */
+function refusalCode(message: string | null): string | undefined {
+  const body = /\{.*\}/s.exec(String(message));
+  if (!body) return undefined;
+  try {
+    const code = (JSON.parse(body[0]) as { code?: unknown }).code;
+    return typeof code === "string" ? code : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**

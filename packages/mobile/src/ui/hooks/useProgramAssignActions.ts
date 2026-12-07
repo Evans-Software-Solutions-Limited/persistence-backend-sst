@@ -3,6 +3,7 @@ import { getApiBaseUrl } from "@/adapters/api";
 import {
   ASSIGN_TO_ME,
   pendingProgramAssignTargets,
+  programAssignRowState,
   queueProgramAssignCommand,
 } from "@/application/commands/programAssign.command";
 import { processSyncQueue } from "@/application/commands/sync.command";
@@ -53,7 +54,7 @@ export function useProgramAssignActions() {
   const assignMany = useCallback(
     async (input: AssignManyInput): Promise<ProgramAssignOutcome[]> => {
       const outcomes: ProgramAssignOutcome[] = [];
-      let queuedAny = false;
+      const rowIds = new Map<string, number>();
       for (const target of input.targets) {
         const forMe = target === ASSIGN_TO_ME;
         if (online) {
@@ -85,23 +86,39 @@ export function useProgramAssignActions() {
           outcomes.push({ target, kind: "failed", programCode: undefined });
           continue;
         }
-        queueProgramAssignCommand(storage, coachId, {
+        const rowId = queueProgramAssignCommand(storage, coachId, {
           programId: input.programId,
           target,
           showInPlan: input.showInPlan,
           showInLibrary: input.showInLibrary,
         });
-        queuedAny = true;
+        if (rowId !== null) rowIds.set(target, rowId);
         outcomes.push({ target, kind: "queued" });
       }
-      if (queuedAny) {
-        try {
-          await processSyncQueue(storage, auth, getApiBaseUrl());
-        } catch (err) {
-          console.error("[useProgramAssignActions] queue flush failed:", err);
-        }
+      if (rowIds.size === 0) return outcomes;
+      try {
+        await processSyncQueue(storage, auth, getApiBaseUrl());
+      } catch (err) {
+        console.error("[useProgramAssignActions] queue flush failed:", err);
       }
-      return outcomes;
+      // Report what the immediate flush actually did: a queued row it sent
+      // (or resolved as already live) is assigned; one the server refused
+      // for good is failed; only what is still waiting stays "queued".
+      return outcomes.map((o): ProgramAssignOutcome => {
+        const rowId = rowIds.get(o.target);
+        if (o.kind !== "queued" || rowId === undefined) return o;
+        const state = programAssignRowState(storage, rowId);
+        if (state.kind === "done")
+          return { target: o.target, kind: "assigned" };
+        if (state.kind === "failed") {
+          return {
+            target: o.target,
+            kind: "failed",
+            programCode: state.code as ProgramApiError["programCode"],
+          };
+        }
+        return o;
+      });
     },
     [api, auth, storage, coachId, online],
   );

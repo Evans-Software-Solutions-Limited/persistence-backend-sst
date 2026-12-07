@@ -87,6 +87,56 @@ describe("useProgramAssignActions (PER-196)", () => {
     ]);
   });
 
+  it("reports what the immediate flush did: sent → assigned, refused → failed, unreachable → queued", async () => {
+    const { api, hook } = setup({ signedIn: true, online: true });
+    // Wait for the signed-in coach to land.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    // Every online try gets no answer, so all three are queued…
+    jest.spyOn(api, "assignProgram").mockResolvedValue({
+      ok: false,
+      error: { kind: "api", code: "timeout", message: "slow" },
+    });
+    // …and the queue's own send right after reaches the server.
+    (globalThis as Record<string, unknown>).fetch = jest.fn(
+      async (_url: string, init: RequestInit) => {
+        const { clientId } = JSON.parse(init.body as string) as {
+          clientId: string;
+        };
+        if (clientId === "c-down") throw new TypeError("Network failed");
+        const [status, json] =
+          clientId === "c-empty"
+            ? [422, { code: "PROGRAM_EMPTY", message: "x" }]
+            : clientId === "c-live"
+              ? [409, { code: "already_assigned", message: "x" }]
+              : [201, { data: { id: "a" } }];
+        return {
+          ok: status < 300,
+          status,
+          text: async () => JSON.stringify(json),
+          json: async () => json,
+        };
+      },
+    );
+    let out: Awaited<ReturnType<typeof hook.result.current.assignMany>> = [];
+    await act(async () => {
+      out = await hook.result.current.assignMany(
+        run(["c-ok", "c-live", "c-empty", "c-down"]),
+      );
+    });
+    expect(out).toEqual([
+      { target: "c-ok", kind: "assigned" },
+      // A replay answered already_assigned: the person has it live.
+      { target: "c-live", kind: "assigned" },
+      { target: "c-empty", kind: "failed", programCode: "PROGRAM_EMPTY" },
+      { target: "c-down", kind: "queued" },
+    ]);
+    expect([...hook.result.current.pendingTargets("prog-1")]).toEqual([
+      "c-down",
+    ]);
+  });
+
   it("a queue flush that throws is logged, and the queued outcome still stands", async () => {
     const { storage, hook } = setup({ signedIn: true, online: false });
     await waitFor(() =>

@@ -8,6 +8,7 @@ import {
   liveProgramAssignEntries,
   pendingProgramAssignTargets,
   programAssignRequest,
+  programAssignRowState,
   queueProgramAssignCommand,
 } from "../programAssign.command";
 import { ME } from "@/ui/forms/assignProgramForms";
@@ -72,13 +73,15 @@ describe("programAssign.command (PER-196)", () => {
   });
 
   it("queues each person as its own row with its own Idempotency-Key", () => {
-    expect(queueProgramAssignCommand(storage, COACH, input("c-1"))).toBe(true);
-    expect(queueProgramAssignCommand(storage, COACH, input("c-2"))).toBe(true);
-    expect(queueProgramAssignCommand(storage, COACH, input(ASSIGN_TO_ME))).toBe(
-      true,
-    );
+    const ids = [
+      queueProgramAssignCommand(storage, COACH, input("c-1")),
+      queueProgramAssignCommand(storage, COACH, input("c-2")),
+      queueProgramAssignCommand(storage, COACH, input(ASSIGN_TO_ME)),
+    ];
     const rows = liveProgramAssignEntries(storage, COACH, "prog-1");
     expect(rows).toHaveLength(3);
+    // Each call hands back its own row's id.
+    expect(ids).toEqual(rows.map((r) => r.id));
     expect(rows.map((r) => r.entityId)).toEqual([
       `${COACH}:prog-1:c-1`,
       `${COACH}:prog-1:c-2`,
@@ -98,15 +101,17 @@ describe("programAssign.command (PER-196)", () => {
   });
 
   it("won't stack a second row for the same person and programme", () => {
-    queueProgramAssignCommand(storage, COACH, input("c-1"));
-    expect(queueProgramAssignCommand(storage, COACH, input("c-1"))).toBe(false);
+    const first = queueProgramAssignCommand(storage, COACH, input("c-1"));
+    // The second tap queues nothing and points at the waiting row.
+    expect(queueProgramAssignCommand(storage, COACH, input("c-1"))).toBe(first);
     // A different programme, or another coach, is its own row.
-    expect(
-      queueProgramAssignCommand(storage, COACH, input("c-1", "prog-2")),
-    ).toBe(true);
-    expect(queueProgramAssignCommand(storage, "coach-2", input("c-1"))).toBe(
-      true,
+    const other = queueProgramAssignCommand(
+      storage,
+      COACH,
+      input("c-1", "prog-2"),
     );
+    const coach2 = queueProgramAssignCommand(storage, "coach-2", input("c-1"));
+    expect(new Set([first, other, coach2]).size).toBe(3);
     expect(liveProgramAssignEntries(storage, COACH, "prog-1")).toHaveLength(1);
     expect(liveProgramAssignEntries(storage, COACH, "prog-2")).toHaveLength(1);
   });
@@ -193,5 +198,65 @@ describe("programAssign.command (PER-196)", () => {
     expect([...pendingProgramAssignTargets(storage, COACH, "prog-1")]).toEqual([
       "c-1",
     ]);
+  });
+
+  it("says where a queued row stands: sent, waiting, or refused for good", async () => {
+    const sent = queueProgramAssignCommand(storage, COACH, input("c-ok"))!;
+    const refused = queueProgramAssignCommand(
+      storage,
+      COACH,
+      input("c-empty"),
+    )!;
+    const bare = queueProgramAssignCommand(storage, COACH, input("c-bare"))!;
+    const junk = queueProgramAssignCommand(storage, COACH, input("c-junk"))!;
+    const num = queueProgramAssignCommand(storage, COACH, input("c-num"))!;
+    stubFetch((call) => {
+      const id = (call.body as { clientId?: string }).clientId;
+      if (id === "c-empty") {
+        return { status: 422, json: { code: "PROGRAM_EMPTY", message: "x" } };
+      }
+      if (id === "c-bare") return { status: 404, json: "gone" };
+      if (id === "c-junk") return { status: 400, json: "{oops}" };
+      if (id === "c-num") return { status: 422, json: { code: 5 } };
+      return { status: 201, json: { data: { id: "a" } } };
+    });
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    expect(programAssignRowState(storage, sent)).toEqual({ kind: "done" });
+    expect(programAssignRowState(storage, refused)).toEqual({
+      kind: "failed",
+      code: "PROGRAM_EMPTY",
+    });
+    expect(programAssignRowState(storage, bare)).toEqual({
+      kind: "failed",
+      code: undefined,
+    });
+    expect(programAssignRowState(storage, junk)).toEqual({
+      kind: "failed",
+      code: undefined,
+    });
+    expect(programAssignRowState(storage, num)).toEqual({
+      kind: "failed",
+      code: undefined,
+    });
+    const later = queueProgramAssignCommand(storage, COACH, input("c-new"))!;
+    expect(programAssignRowState(storage, later)).toEqual({ kind: "pending" });
+  });
+
+  it("a refused row left in the queue doesn't stop queuing the same person again", async () => {
+    const old = queueProgramAssignCommand(storage, COACH, input("c-1"))!;
+    stubFetch(() => ({ status: 422, json: { code: "PROGRAM_EMPTY" } }));
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    const again = queueProgramAssignCommand(storage, COACH, input("c-1"))!;
+    expect(again).not.toBe(old);
+    expect(programAssignRowState(storage, again)).toEqual({ kind: "pending" });
+    expect(programAssignRowState(storage, old).kind).toBe("failed");
   });
 });

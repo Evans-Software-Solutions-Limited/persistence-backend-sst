@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Switch } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useForm } from "react-hook-form";
@@ -381,8 +381,13 @@ export function AssignProgramSheet() {
   >({});
   const [waiting, setWaiting] = useState<Set<string>>(() => new Set());
 
+  // Bumped on every open and close, so a run that returns after the sheet
+  // closed (or reopened for something else) can tell it is stale.
+  const session = useRef(0);
+
   // Start each open from its anchor; clear everything on close.
   useEffect(() => {
+    session.current += 1;
     reset(defaults(anchoredProgramId, anchoredClientId));
     setQuery("");
     setFilter("all");
@@ -473,6 +478,7 @@ export function AssignProgramSheet() {
         programCode: "not_your_client",
       }));
       const send = scoped.send;
+      const runSession = session.current;
       const results = await assignMany({
         programId: v.programId,
         targets: send,
@@ -480,6 +486,12 @@ export function AssignProgramSheet() {
         showInLibrary: v.showInLibrary,
       });
       const all = [...refused, ...results];
+      // The sheet closed (or opened for something else) while this ran: its
+      // opener may still refresh, but nothing is written into the sheet.
+      if (session.current !== runSession) {
+        if (all.some((r) => r.kind === "assigned")) onAssigned?.();
+        return;
+      }
       if (all.length > 0 && all.every((r) => r.kind === "assigned")) {
         onAssigned?.();
         closeSheet();
@@ -491,10 +503,12 @@ export function AssignProgramSheet() {
         for (const r of all) next[r.target] = r;
         return next;
       });
-      // Only the refused stay ticked, ready to try again.
+      // Only the server's refusals stay ticked, ready to try again. Anyone
+      // kept back for not being an active client has no row to untick, so
+      // they're unticked here; the summary still names them.
       setValue(
         "targets",
-        all.filter((r) => r.kind === "failed").map((r) => r.target),
+        results.filter((r) => r.kind === "failed").map((r) => r.target),
       );
       if (!clientAnchored) setWaiting(pendingTargets(v.programId));
     },
