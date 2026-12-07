@@ -81,13 +81,31 @@ export function buildLibrary(
     schedules: new Map((schedules ?? []).map((s) => [s.id, s])),
     plans: new Map((plans ?? []).map((p) => [p.id, p])),
     programmes: new Map((programmes ?? []).map((p) => [p.id, p])),
-    resources: new Map((resources ?? []).map((r) => [r.id, r])),
+    // Left out until the library has loaded, so "not loaded" never reads as
+    // "gone from the library".
+    resources: resources && new Map(resources.map((r) => [r.id, r])),
   };
 }
 
 /** A set-up resource's title; "Resource" once it has left the library. */
 export function resourceTitle(lib: Library, id: string | null): string {
   return (id && lib.resources?.get(id)?.title) || "Resource";
+}
+
+/**
+ * The set-up resources the API still accepts: the coach's own, not archived.
+ * The server rejects the whole section for one archived or deleted refId, so
+ * a save sends only these (renumbered). Call only once the library has
+ * loaded.
+ */
+export function liveResourceItems(
+  items: SetupItem[],
+  resources: readonly CoachResource[],
+): SetupItem[] {
+  const live = new Set(resources.filter((r) => !r.archivedAt).map((r) => r.id));
+  return items
+    .filter((i) => i.refId !== null && live.has(i.refId))
+    .map((i, n) => ({ ...i, sortOrder: n }));
 }
 
 export function programmeTitle(lib: Library, id: string | null): string {
@@ -222,7 +240,10 @@ export function overviewSummary(
     case "programme":
       return items.map((i) => programmeTitle(lib, i.refId)).join(" · ");
     case "resource":
-      return items.map((i) => resourceTitle(lib, i.refId)).join(" · ");
+      // Library not loaded yet (or failed): count them rather than guess.
+      return lib.resources
+        ? items.map((i) => resourceTitle(lib, i.refId)).join(" · ")
+        : plural(items.length, "resource", "resources");
     case "welcome_message":
       return `“${truncate(String((items[0].config.text as string | undefined) ?? ""), 48)}”`;
   }

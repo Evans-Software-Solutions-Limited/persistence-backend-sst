@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
+import { QueryClient } from "@tanstack/react-query";
 import type { SetupItem } from "../api/types";
 import { ClientTabs } from "../clients/ClientTabs";
 import { InvitedClientContainer } from "../invited/InvitedClientContainer";
@@ -15,13 +16,21 @@ import {
   buildLibrary,
   checklistSummary,
   overviewSummary,
+  liveResourceItems,
   readyLines,
   resourceTitle,
 } from "../lib/setup";
-import { RESOURCE_SETUP_MAX } from "../setup/SectionEditors";
+import { saveFailureKey, saveFailureMessage } from "../setup/saveFailure";
+import {
+  LIBRARY_FAILED,
+  LIBRARY_LOADING,
+  RESOURCE_SETUP_MAX,
+  RESOURCE_STALE,
+} from "../setup/SectionEditors";
 import { SetupContainer } from "../setup/SetupContainer";
 import {
   LIBRARY,
+  apiError,
   PROFILE_ID,
   currentPath,
   detail,
@@ -72,7 +81,9 @@ describe("set-up lib: the Resources section", () => {
     expect(resourceTitle(lib, "res-2")).toBe("Studio booking page");
     expect(resourceTitle(lib, "gone")).toBe("Resource");
     expect(resourceTitle(lib, null)).toBe("Resource");
-    expect(buildLibrary([], [], []).resources?.size).toBe(0);
+    // Not loaded yet: no map, so nothing reads as "gone".
+    expect(buildLibrary([], [], []).resources).toBeUndefined();
+    expect(buildLibrary([], [], [], [], []).resources?.size).toBe(0);
   });
 
   it("C11b checklist counts them; C11d Overview names them", () => {
@@ -249,7 +260,7 @@ describe("Add client · 2 Set up · Resources (C11b)", () => {
       path: SETUP,
       api,
     });
-    expect(await screen.findByText("No longer in your Library")).toBeTruthy();
+    expect(await screen.findByText(RESOURCE_STALE)).toBeTruthy();
     expect(
       screen.getByRole("button", { name: "Remove Resource" }),
     ).toBeTruthy();
@@ -267,6 +278,13 @@ describe("Add client · 2 Set up · Resources (C11b)", () => {
       pick(`r-${i}`, i),
     );
     const api = fakeApi({
+      resources: vi
+        .fn()
+        .mockResolvedValue(
+          Array.from({ length: RESOURCE_SETUP_MAX + 1 }, (_, i) =>
+            resource({ id: `r-${i}`, title: `Guide ${i}` }),
+          ),
+        ),
       profileDetail: vi
         .fn()
         .mockResolvedValue(detail({ setup: { resource: many } })),
@@ -357,5 +375,344 @@ describe("Invited client (C11d)", () => {
       "Resources",
       "Notes",
     ]);
+  });
+});
+
+// ─── Inspector Brad leads on #656 ────────────────────────────────────────────
+
+const ARCHIVED = resource({
+  id: "res-old",
+  title: "Old plan",
+  archivedAt: "2026-11-01T00:00:00.000Z",
+});
+
+describe("stale resources are never sent (lead 1)", () => {
+  it("liveResourceItems keeps the coach's live resources, renumbered", () => {
+    expect(
+      liveResourceItems(
+        [pick("res-old"), pick("res-1", 1), pick("gone", 2), pick("res-2", 3)],
+        [...LIBRARY, ARCHIVED],
+      ),
+    ).toEqual([pick("res-1", 0), pick("res-2", 1)]);
+    expect(
+      liveResourceItems([{ refId: null, config: {}, sortOrder: 0 }], LIBRARY),
+    ).toEqual([]);
+  });
+
+  it("moving on saves the new pick without the archived and deleted ones", async () => {
+    const api = fakeApi({
+      resources: vi.fn().mockResolvedValue([...LIBRARY, ARCHIVED]),
+      profileDetail: vi.fn().mockResolvedValue(
+        detail({
+          setup: {
+            resource: [pick("res-old"), pick("res-1", 1), pick("gone", 2)],
+          },
+        }),
+      ),
+      replaceSection: vi.fn().mockResolvedValue(detail({ revision: 4 })),
+    });
+    renderCoach(<SetupContainer />, {
+      route: at("resource"),
+      path: SETUP,
+      api,
+    });
+    // Both stale rows say so, and can be removed.
+    expect(await screen.findAllByText(RESOURCE_STALE)).toHaveLength(2);
+    expect(
+      screen.getByRole("button", { name: "Remove Old plan" }),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Add a resource from your Library" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add Studio booking page" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Welcome message/ }));
+    await waitFor(() =>
+      expect(api.replaceSection).toHaveBeenCalledWith(
+        PROFILE_ID,
+        "resource",
+        [pick("res-1", 0), pick("res-2", 1)],
+        3,
+      ),
+    );
+  });
+
+  it("the background save on leaving sends live picks only; a failure shows on the invited page", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const api = fakeApi({
+      resources: vi.fn().mockResolvedValue([...LIBRARY, ARCHIVED]),
+      profileDetail: vi
+        .fn()
+        .mockResolvedValue(detail({ setup: { resource: [pick("res-old")] } })),
+      replaceSection: vi.fn().mockRejectedValue(apiError(500, null)),
+    });
+    const setup = renderCoach(<SetupContainer />, {
+      route: at("resource"),
+      path: SETUP,
+      api,
+      queryClient,
+    });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Add a resource from your Library",
+      }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add Studio booking page" }),
+    );
+    // Leave by the rail: no save of its own, so the unmount saves.
+    setup.unmount();
+    await waitFor(() =>
+      expect(api.replaceSection).toHaveBeenCalledWith(
+        PROFILE_ID,
+        "resource",
+        [pick("res-2", 0)],
+        3,
+      ),
+    );
+    await waitFor(() =>
+      expect(queryClient.getQueryData(saveFailureKey(PROFILE_ID))).toEqual([
+        "resource",
+      ]),
+    );
+    const invited = renderCoach(<InvitedClientContainer />, {
+      route: INVITED,
+      path: "/coach/clients/invited/:profileId",
+      api,
+      queryClient,
+    });
+    expect(
+      await screen.findByText(
+        "Your changes to Resources didn't save when you left set-up. Open it to make the changes again.",
+      ),
+    ).toBeTruthy();
+    // Shown for that visit: leaving clears it.
+    invited.unmount();
+    expect(queryClient.getQueryData(saveFailureKey(PROFILE_ID))).toEqual([]);
+  });
+
+  it("a background save that loses a conflict is recorded too, and shows on set-up", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const changed = detail({
+      revision: 5,
+      setup: { resource: [pick("res-3")] },
+    });
+    const api = fakeApi({
+      replaceSection: vi
+        .fn()
+        .mockRejectedValue(
+          apiError(409, { code: "revision_conflict", current: changed }),
+        ),
+    });
+    const first = renderCoach(<SetupContainer />, {
+      route: at("resource"),
+      path: SETUP,
+      api,
+      queryClient,
+    });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Add a resource from your Library",
+      }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add Studio booking page" }),
+    );
+    first.unmount();
+    await waitFor(() =>
+      expect(queryClient.getQueryData(saveFailureKey(PROFILE_ID))).toEqual([
+        "resource",
+      ]),
+    );
+    renderCoach(<SetupContainer />, {
+      route: at("welcome_message"),
+      path: SETUP,
+      api,
+      queryClient,
+    });
+    expect(
+      await screen.findByText(/Your changes to Resources didn't save/),
+    ).toBeTruthy();
+  });
+
+  it("a retry on the newer revision that fails is recorded", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    // Another section changed: this one is as the draft found it, so the
+    // save is retried once on the new revision, which fails.
+    const moved = detail({ revision: 5 });
+    const replaceSection = vi
+      .fn()
+      .mockRejectedValueOnce(
+        apiError(409, { code: "revision_conflict", current: moved }),
+      )
+      .mockRejectedValueOnce(apiError(0, null, true));
+    const api = fakeApi({ replaceSection });
+    const first = renderCoach(<SetupContainer />, {
+      route: at("resource"),
+      path: SETUP,
+      api,
+      queryClient,
+    });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Add a resource from your Library",
+      }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add Studio booking page" }),
+    );
+    first.unmount();
+    await waitFor(() => expect(replaceSection).toHaveBeenCalledTimes(2));
+    expect(replaceSection.mock.calls[1][3]).toBe(5);
+    await waitFor(() =>
+      expect(queryClient.getQueryData(saveFailureKey(PROFILE_ID))).toEqual([
+        "resource",
+      ]),
+    );
+  });
+
+  it("names several failed sections", () => {
+    expect(
+      saveFailureMessage(["resource", "welcome_message", "meal_plan"]),
+    ).toBe(
+      "Your changes to Resources, Welcome message and Meal plan didn't save when you left set-up. Open them to make the changes again.",
+    );
+  });
+});
+
+describe("library loading and failed (lead 2)", () => {
+  it("while the library loads, saved resources say so, not 'gone'", async () => {
+    const api = fakeApi({
+      resources: vi.fn().mockReturnValue(new Promise(() => {})),
+      profileDetail: vi
+        .fn()
+        .mockResolvedValue(detail({ setup: { resource: [pick("res-1")] } })),
+    });
+    renderCoach(<SetupContainer />, {
+      route: at("resource"),
+      path: SETUP,
+      api,
+    });
+    expect(
+      await screen.findByRole("heading", { name: "Resources" }),
+    ).toBeTruthy();
+    // On the row and in place of the picker.
+    expect(screen.getAllByText(LIBRARY_LOADING)).toHaveLength(2);
+    expect(screen.queryByText(RESOURCE_STALE)).toBeNull();
+    expect(screen.queryByText("No resources in your Library yet.")).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: "Add a resource from your Library",
+      }),
+    ).toBeNull();
+  });
+
+  it("a library that failed to load says so and can be tried again", async () => {
+    const resources = vi
+      .fn()
+      .mockRejectedValueOnce(apiError(500, null))
+      .mockResolvedValue(LIBRARY);
+    const api = fakeApi({
+      resources,
+      profileDetail: vi
+        .fn()
+        .mockResolvedValue(detail({ setup: { resource: [pick("res-1")] } })),
+    });
+    renderCoach(<SetupContainer />, {
+      route: at("resource"),
+      path: SETUP,
+      api,
+    });
+    // On the row and in place of the picker.
+    expect(await screen.findAllByText(LIBRARY_FAILED)).toHaveLength(2);
+    expect(screen.queryByText(RESOURCE_STALE)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByText("PDF · 2.4 MB")).toBeTruthy();
+    expect(resources).toHaveBeenCalledTimes(2);
+  });
+
+  it("a save while the library is loading sends the picks as they are", async () => {
+    const api = fakeApi({
+      resources: vi.fn().mockReturnValue(new Promise(() => {})),
+      profileDetail: vi
+        .fn()
+        .mockResolvedValue(
+          detail({ setup: { resource: [pick("res-1"), pick("res-2", 1)] } }),
+        ),
+      replaceSection: vi.fn().mockResolvedValue(detail({ revision: 4 })),
+    });
+    renderCoach(<SetupContainer />, {
+      route: at("resource"),
+      path: SETUP,
+      api,
+    });
+    const removes = await screen.findAllByRole("button", {
+      name: "Remove Resource",
+    });
+    fireEvent.click(removes[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Welcome message/ }));
+    // Nothing is dropped as "stale" before the library has loaded.
+    await waitFor(() =>
+      expect(api.replaceSection).toHaveBeenCalledWith(
+        PROFILE_ID,
+        "resource",
+        [pick("res-2", 0)],
+        3,
+      ),
+    );
+  });
+
+  it("the invited Overview counts resources until the library loads", async () => {
+    const api = fakeApi({
+      resources: vi.fn().mockReturnValue(new Promise(() => {})),
+      profileDetail: vi
+        .fn()
+        .mockResolvedValue(
+          detail({ setup: { resource: [pick("res-1"), pick("res-2", 1)] } }),
+        ),
+    });
+    renderCoach(<InvitedClientContainer />, {
+      route: INVITED,
+      path: "/coach/clients/invited/:profileId",
+      api,
+    });
+    const row = await screen.findByRole("button", { name: "Open Resources" });
+    expect(within(row).getByText("2 resources")).toBeTruthy();
+    expect(within(row).queryByText(/Resource · Resource/)).toBeNull();
+  });
+});
+
+describe("picker copy once everything is added (lead 3)", () => {
+  it("says every resource is added, not that the Library is empty", async () => {
+    const api = fakeApi({
+      profileDetail: vi.fn().mockResolvedValue(
+        detail({
+          setup: {
+            resource: [pick("res-1"), pick("res-2", 1), pick("res-3", 2)],
+          },
+        }),
+      ),
+    });
+    renderCoach(<SetupContainer />, {
+      route: at("resource"),
+      path: SETUP,
+      api,
+    });
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Add a resource from your Library",
+      }),
+    );
+    expect(
+      await screen.findByText("You've added every resource in your Library."),
+    ).toBeTruthy();
+    expect(screen.queryByText("No resources in your Library yet.")).toBeNull();
   });
 });

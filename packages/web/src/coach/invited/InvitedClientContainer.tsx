@@ -25,6 +25,7 @@ import {
 import { LoadError, Loading } from "../ui/parts";
 import { InvitedClientView } from "./InvitedClient";
 import { useProgrammes } from "../library/queries";
+import { useSaveFailureNotice } from "../setup/saveFailure";
 
 /** The invited client's page (C11d). */
 export function InvitedClientContainer() {
@@ -53,6 +54,8 @@ export function InvitedClientContainer() {
   const [toast, setToast] = useState<string | null>(null);
   const programmes = useProgrammes();
   const resources = useResourceLibrary();
+  // PER-209: a background set-up save that failed after the coach left.
+  const failureNotice = useSaveFailureNotice(profileId);
   const lib = useMemo(
     () =>
       buildLibrary(
@@ -194,7 +197,7 @@ export function InvitedClientContainer() {
         confirmCancel={confirmCancel}
         offlineAsOf={online ? null : clockTime(detailQ.dataUpdatedAt)}
         notice={notice}
-        error={actions.error ?? error}
+        error={actions.error ?? error ?? failureNotice}
         toast={toast}
         onOpen={(s) =>
           navigate(

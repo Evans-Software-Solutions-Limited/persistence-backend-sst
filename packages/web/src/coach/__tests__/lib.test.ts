@@ -336,7 +336,8 @@ describe("set-up summaries", () => {
         lib,
       ),
     ).toBe("“Hello”");
-    expect(overviewSummary("resource", [item()], lib)).toBe("Resource");
+    // No resources library in this one: counted, not named.
+    expect(overviewSummary("resource", [item()], lib)).toBe("1 resource");
     // PER-152: programmes are named from the coach's library.
     expect(overviewSummary("programme", [item()], lib)).toBe("Programme");
     expect(

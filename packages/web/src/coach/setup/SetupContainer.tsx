@@ -12,6 +12,7 @@ import type {
   ClientProfileDetail,
   SetupItem,
   SetupSection,
+  CoachResource,
 } from "../api/types";
 import {
   coachKeys,
@@ -43,6 +44,7 @@ import {
   checklistCount,
   checklistSummary,
   itemsOf,
+  liveResourceItems,
 } from "../lib/setup";
 import { LoadError, Loading } from "../ui/parts";
 import { CopyFromDialog, type CopySource } from "./CopyFromDialog";
@@ -57,6 +59,22 @@ import {
 import { SetupStepView } from "./SetupStep";
 import { ProgrammeEditor, ResourcesEditor } from "./SectionEditors";
 import { useProgrammes } from "../library/queries";
+import { recordSaveFailure, useSaveFailureNotice } from "./saveFailure";
+
+/**
+ * What a save sends: a resource archived or deleted since it was picked is
+ * left out once the library has loaded, as the API rejects the section for
+ * one stale refId (PER-209).
+ */
+function sendable(
+  section: SetupSection,
+  items: SetupItem[],
+  resources: CoachResource[] | undefined,
+): SetupItem[] {
+  return section === "resource" && resources
+    ? liveResourceItems(items, resources)
+    : items;
+}
 
 const NOT_EDITABLE =
   "This client has already accepted or the invite was cancelled, so the set-up can't change here.";
@@ -103,11 +121,17 @@ export function SetupContainer() {
   // own navigation) would lose unsaved edits. "Changes save when you move
   // on", so on unmount every valid unsaved draft is saved in the background,
   // one after another, each on the newest revision while its section is
-  // unchanged. Best effort: a failure leaves the server as it was.
+  // unchanged. A save that fails leaves the server as it was and is recorded
+  // (PER-209), so the next set-up or invited page for this client says so.
   const draftsRef = useRef<Drafts>({});
   useEffect(() => {
     draftsRef.current = drafts;
   }, [drafts]);
+  // PER-209: the resources library, for leaving archived picks out of a save.
+  const resourcesRef = useRef<CoachResource[] | undefined>(undefined);
+  useEffect(() => {
+    resourcesRef.current = resources.data;
+  }, [resources.data]);
   useEffect(
     () => () => {
       const pending = (
@@ -117,15 +141,22 @@ export function SetupContainer() {
       );
       if (pending.length === 0) return;
       const key = coachKeys.clientProfile(profileId);
+      const library = resourcesRef.current;
       void (async () => {
         let latest: ClientProfileDetail | null = null;
+        const failed: SetupSection[] = [];
         for (const [s, dr] of pending) {
           const revision =
             latest && sameItems(dr.base, itemsOf(latest, s))
               ? latest.revision
               : dr.revision;
           const put = (rev: number) =>
-            api.replaceSection(profileId, s, itemsToSave(s, dr.items), rev);
+            api.replaceSection(
+              profileId,
+              s,
+              itemsToSave(s, sendable(s, dr.items, library)),
+              rev,
+            );
           try {
             latest = await put(revision);
           } catch (e) {
@@ -139,18 +170,24 @@ export function SetupContainer() {
               stillEditable(current) &&
               sameItems(dr.base, itemsOf(current, s))
             ) {
-              latest = await put(current.revision).catch(() => current);
-            } else if (current) {
-              latest = current;
+              latest = await put(current.revision).catch(() => {
+                failed.push(s);
+                return current;
+              });
+            } else {
+              failed.push(s);
+              if (current) latest = current;
             }
           }
           if (latest) queryClient.setQueryData(key, latest);
         }
+        recordSaveFailure(queryClient, profileId, failed);
         void queryClient.invalidateQueries({ queryKey: key });
       })();
     },
     [api, profileId, queryClient],
   );
+  const failureNotice = useSaveFailureNotice(profileId);
 
   useEffect(() => {
     if (!toast) return;
@@ -254,7 +291,7 @@ export function SetupContainer() {
         api.replaceSection(
           profileId,
           current,
-          itemsToSave(current, items),
+          itemsToSave(current, sendable(current, items, resources.data)),
           revision,
         );
       let next: ClientProfileDetail;
@@ -390,7 +427,12 @@ export function SetupContainer() {
       break;
     case "resource":
       editor = (
-        <ResourcesEditor {...editorProps} resources={resources.data ?? []} />
+        <ResourcesEditor
+          {...editorProps}
+          resources={resources.data}
+          libraryFailed={resources.isError && !resources.data}
+          onRetry={() => void resources.refetch()}
+        />
       );
       break;
     default:
@@ -442,7 +484,7 @@ export function SetupContainer() {
         count={checklistCount(detail, visible)}
         offlineAsOf={online ? null : clockTime(detailQ.dataUpdatedAt)}
         notice={notice ?? (editable ? null : NOT_EDITABLE)}
-        error={error ?? formError}
+        error={error ?? formError ?? failureNotice}
         toast={toast}
         saving={saving}
         dirty={dirty}

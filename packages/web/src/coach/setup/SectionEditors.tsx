@@ -987,17 +987,40 @@ export function WelcomeEditor({
 /** The API's cap on set-up resources (`resourceSetupSection.ts`). */
 export const RESOURCE_SETUP_MAX = 20;
 
+export const LIBRARY_LOADING = "Loading your Library…";
+export const LIBRARY_FAILED = "Your Library didn't load.";
+export const RESOURCE_STALE = "No longer in your Library, so it won't be sent";
+
+/**
+ * `resources` is undefined until the library loads; `libraryFailed` says it
+ * couldn't. Saved rows then say so instead of "no longer in your Library".
+ * A resource archived or deleted since it was picked stays listed so the
+ * coach can see and remove it; the container leaves it out of the save.
+ */
 export function ResourcesEditor({
   items,
   onChange,
   disabled,
   clientFirst,
   resources,
-}: EditorBase & { resources: CoachResource[] }) {
-  const byId = new Map(resources.map((r) => [r.id, r]));
+  libraryFailed,
+  onRetry,
+}: EditorBase & {
+  resources: CoachResource[] | undefined;
+  libraryFailed: boolean;
+  onRetry: () => void;
+}) {
+  const byId = new Map((resources ?? []).map((r) => [r.id, r]));
+  const live = (resources ?? []).filter((r) => !r.archivedAt);
+  const isLive = (id: string | null) =>
+    !!id && !!byId.get(id) && !byId.get(id)!.archivedAt;
   const chosen = new Set(items.map((i) => i.refId));
-  const available = resources.filter((r) => !chosen.has(r.id) && !r.archivedAt);
-  const full = items.length >= RESOURCE_SETUP_MAX;
+  const available = live.filter((r) => !chosen.has(r.id));
+  const sendable = resources
+    ? items.filter((i) => isLive(i.refId)).length
+    : items.length;
+  const full = sendable >= RESOURCE_SETUP_MAX;
+  const status = libraryFailed ? LIBRARY_FAILED : LIBRARY_LOADING;
   return (
     <>
       <Heading
@@ -1012,15 +1035,22 @@ export function ResourcesEditor({
       {items.map((item, index) => {
         const resource = byId.get(item.refId ?? "");
         const title = resource?.title ?? "Resource";
+        const stale = resources !== undefined && !isLive(item.refId);
         return (
-          <div className="row" key={item.refId ?? index}>
+          <div
+            className="row"
+            key={item.refId ?? index}
+            data-stale={stale ? "true" : undefined}
+          >
             {resource && <ResourceIcon resource={resource} />}
             <span className="tx">
               <span className="n">{title}</span>
-              <span className="s">
-                {resource
-                  ? resourceMeta(resource)
-                  : "No longer in your Library"}
+              <span className={stale ? "s err" : "s"}>
+                {resources === undefined
+                  ? status
+                  : stale
+                    ? RESOURCE_STALE
+                    : resourceMeta(resource!)}
               </span>
             </span>
             <button
@@ -1037,7 +1067,24 @@ export function ResourcesEditor({
           </div>
         );
       })}
-      {full ? (
+      {resources === undefined ? (
+        <p className="hint">
+          {status}
+          {libraryFailed && (
+            <>
+              {" "}
+              <button
+                type="button"
+                className="lk"
+                style={{ minHeight: 0, display: "inline" }}
+                onClick={onRetry}
+              >
+                Try again
+              </button>
+            </>
+          )}
+        </p>
+      ) : full ? (
         <p className="hint">
           You can add up to {RESOURCE_SETUP_MAX} resources here. Share more from{" "}
           {clientFirst}'s Resources tab after they accept.
@@ -1045,7 +1092,11 @@ export function ResourcesEditor({
       ) : (
         <Picker
           label="Add a resource from your Library"
-          empty="No resources in your Library yet."
+          empty={
+            live.length === 0
+              ? "No resources in your Library yet."
+              : "You've added every resource in your Library."
+          }
           count={available.length}
           disabled={disabled}
         >
