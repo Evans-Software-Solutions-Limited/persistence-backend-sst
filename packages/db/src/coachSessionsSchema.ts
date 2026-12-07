@@ -50,6 +50,12 @@ export const coachSessions = pgTable(
       onDelete: "set null",
     }),
     seriesId: uuid("series_id"),
+    /**
+     * PER-195: the IANA zone the session was booked in (the coach's phone,
+     * else their profile). A series edit keeps each occurrence's wall-clock
+     * time in it. NULL = not known (rows from before this column).
+     */
+    timeZone: text("time_zone"),
     notes: text("notes"),
     reminderMinutes: integer("reminder_minutes"),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),

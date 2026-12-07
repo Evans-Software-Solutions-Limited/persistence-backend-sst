@@ -10,7 +10,7 @@ import {
 import { PLAN_MEAL_NAME_MAX, PLAN_NAME_MAX } from "../lib/planForm";
 import { firstName } from "../lib/people";
 import { IconChevron, IconChevronDown, IconPlus, IconTrash } from "../ui/icons";
-import { BackLink, Notice } from "../ui/parts";
+import { BackLink, Dialog, Notice } from "../ui/parts";
 import { PlanWheel, TargetStrip } from "./PlanWheel";
 
 export interface PlanEditorProps {
@@ -45,9 +45,18 @@ export interface PlanEditorProps {
   onAddMeal: () => void;
   onAddTo: (meal: number) => void;
   onSave: () => void;
+  /** PER-210 (C12f pattern): Cancel beside the one Save. */
+  onCancel: () => void;
+  /** S13: Cancel with unsaved edits asks first. */
+  discardAsk: boolean;
+  onKeepEditing: () => void;
+  onDiscard: () => void;
 }
 
-/** C3 Edit a plan: the macro wheel, the meals and their portions. */
+/**
+ * C3 Edit a plan: the macro wheel, the meals and their portions. PER-210:
+ * one Save, in the header beside Cancel, as the web builders have it (C12f).
+ */
 export function PlanEditor(p: PlanEditorProps) {
   const first = p.clientName ? firstName(p.clientName) : null;
   const saveLabel = p.busy
@@ -59,8 +68,8 @@ export function PlanEditor(p: PlanEditorProps) {
   return (
     <>
       <BackLink to={p.backTo} label={p.backLabel} />
-      <header style={{ display: "flex", alignItems: "flex-end", gap: 12 }}>
-        <div style={{ flex: 1 }}>
+      <header className="lib-head">
+        <div>
           <h1 className="h1">{p.isNew ? "New meal plan" : "Edit meal plan"}</h1>
           {first && (
             <span className="sub">
@@ -74,13 +83,16 @@ export function PlanEditor(p: PlanEditorProps) {
             </span>
           )}
         </div>
+        <button type="button" className="btn ghost sm" onClick={p.onCancel}>
+          Cancel
+        </button>
         <button
           type="button"
           className="btn v sm"
           onClick={p.onSave}
           disabled={saveDisabled}
         >
-          Save
+          {saveLabel}
         </button>
       </header>
       {p.offline && (
@@ -275,18 +287,27 @@ export function PlanEditor(p: PlanEditorProps) {
               {p.formError}
             </span>
           )}
+        </div>
+      </div>
+      {p.discardAsk && (
+        <Dialog title="Discard your changes?" onClose={p.onKeepEditing}>
+          <p className="sub" style={{ margin: 0 }}>
+            Your edits to this plan won’t be saved.
+          </p>
           <div className="footer-bar">
             <button
               type="button"
-              className="btn v"
-              onClick={p.onSave}
-              disabled={saveDisabled}
+              className="btn ghost sm"
+              onClick={p.onKeepEditing}
             >
-              {saveLabel}
+              Keep editing
+            </button>
+            <button type="button" className="btn dang sm" onClick={p.onDiscard}>
+              Discard
             </button>
           </div>
-        </div>
-      </div>
+        </Dialog>
+      )}
     </>
   );
 }

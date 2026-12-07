@@ -28,6 +28,7 @@ export function ClientTabs({
   lockedReason,
   hrefFor,
   counts = {},
+  hidden = [],
 }: {
   selected: ClientTab;
   open: readonly ClientTab[];
@@ -36,10 +37,12 @@ export function ClientTabs({
   hrefFor: (tab: ClientTab) => string;
   /** PER-203: a tab's count (K2a "Check-ins 1"); 0 or absent shows none. */
   counts?: Partial<Record<ClientTab, number>>;
+  /** PER-209: tabs left out of the strip (C11d has no Settings). */
+  hidden?: readonly ClientTab[];
 }) {
   return (
     <div className="tabs" role="tablist" aria-label="Client">
-      {TABS.map((tab) => {
+      {TABS.filter((tab) => !hidden.includes(tab)).map((tab) => {
         if (open.includes(tab)) {
           return (
             <Link

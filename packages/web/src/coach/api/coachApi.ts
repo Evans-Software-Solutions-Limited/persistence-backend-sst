@@ -39,6 +39,7 @@ import type {
   CoachSavedMeal,
   FoodResult,
   LibraryPlan,
+  LibraryPlanList,
   PlanAssignment,
   PlanInput,
   RecipeShare,
@@ -767,6 +768,16 @@ export const coachApi = {
         json("PATCH", patch),
       )
     ).data,
+  /**
+   * PER-210 (C5a): the meal-plan library with each plan's client count
+   * (PER-197 `clientCounts`), for the Library's Clients column and pill.
+   */
+  libraryPlanList: async (): Promise<LibraryPlanList> => {
+    const { data } = await coachFetch<Data<LibraryPlanList>>(
+      "/trainers/me/meal-plans",
+    );
+    return { plans: data.plans, clientCounts: data.clientCounts };
+  },
 };
 
 export type CoachApi = typeof coachApi;

@@ -2464,3 +2464,16 @@ input.pick {
 .persistence-coach .chat-week .kv b[data-tone="bad"] {
   color: var(--red);
 }
+/* PER-209 (C11d): the invited client's ready rows. Section icon violet once
+   set, grey when not; a faint chevron on every row. */
+.invited-ready .row > .ic.s18 {
+  width: 18px;
+  height: 18px;
+  color: var(--violet);
+}
+.invited-ready .row[data-empty="true"] > .ic.s18 {
+  color: var(--muted);
+}
+.invited-ready .row > .ic:last-child {
+  color: var(--faint);
+}

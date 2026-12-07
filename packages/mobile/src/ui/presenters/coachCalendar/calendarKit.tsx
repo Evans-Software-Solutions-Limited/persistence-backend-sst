@@ -76,7 +76,6 @@ export function ValueRow(p: {
   label: string;
   value: string;
   onPress?: () => void;
-  expanded?: boolean;
   testID: string;
 }) {
   const inner = (
@@ -84,7 +83,7 @@ export function ValueRow(p: {
       flexDirection="row"
       justifyContent="space-between"
       gap={12}
-      paddingVertical={10}
+      paddingVertical={8}
       borderBottomWidth={1}
       borderBottomColor="$border"
     >
@@ -109,9 +108,6 @@ export function ValueRow(p: {
     <Pressable
       onPress={p.onPress}
       accessibilityRole="button"
-      accessibilityState={
-        p.expanded === undefined ? undefined : { expanded: p.expanded }
-      }
       accessibilityLabel={`${p.label}: ${p.value}`}
       testID={p.testID}
     >

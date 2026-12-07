@@ -15,6 +15,7 @@ import {
 } from "./coachNotificationsKit";
 
 const mockPush = jest.fn();
+const mockShowCalendar = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useFocusEffect: (cb: () => void | (() => void)) => {
@@ -138,7 +139,9 @@ const settle = () => act(async () => {});
 describe("CoachTodayContainer (C2b)", () => {
   it("shows the header, strip, next booking, chips and five rows", async () => {
     const h = setUp();
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     expect(v.getByText("Wed 25 Nov")).toBeTruthy();
     expect(v.getByLabelText("Notifications, 4 unread")).toBeTruthy();
@@ -169,7 +172,9 @@ describe("CoachTodayContainer (C2b)", () => {
 
   it("each action opens its place and marks the item done (queued)", async () => {
     const h = setUp();
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
 
     fireEvent.press(v.getByTestId("coach-today-action-t1"));
@@ -214,7 +219,9 @@ describe("CoachTodayContainer (C2b)", () => {
 
   it("a done mark reloads the feed, so the bell drops the event the server read", async () => {
     const h = setUp();
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     expect(v.getByLabelText("Notifications, 4 unread")).toBeTruthy();
 
@@ -228,7 +235,9 @@ describe("CoachTodayContainer (C2b)", () => {
 
   it("two quick Done taps: the second reload waits for the first, not dropped", async () => {
     const h = setUp();
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     expect(v.getByLabelText("Notifications, 4 unread")).toBeTruthy();
 
@@ -268,7 +277,9 @@ describe("CoachTodayContainer (C2b)", () => {
 
   it("tapping a person opens them; the practice row has no person to open", async () => {
     const h = setUp();
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("coach-today-person-t2"));
     expect(mockPush).toHaveBeenLastCalledWith({
@@ -285,7 +296,9 @@ describe("CoachTodayContainer (C2b)", () => {
 
   it("header icons open Notifications and Add client", async () => {
     const h = setUp();
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("coach-today-notifications"));
     expect(mockPush).toHaveBeenLastCalledWith({
@@ -295,19 +308,18 @@ describe("CoachTodayContainer (C2b)", () => {
     expect(mockPush).toHaveBeenLastCalledWith({
       pathname: "/(app)/coach-clients/add",
     });
-    // PER-144 part 2: Calendar sits beside Notifications.
-    fireEvent.press(v.getByLabelText("Calendar"));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/(app)/coach-calendar",
-    });
+    // PER-195 (C4b): Calendar is a tab now, not a page.
+    mockShowCalendar.mockClear();
+    fireEvent.press(v.getByTestId("today-tabs-calendar"));
+    expect(mockShowCalendar).toHaveBeenCalledTimes(1);
     // PER-186 (C2b): Search opens the client list; the Next row opens the
     // day's schedule.
     fireEvent.press(v.getByLabelText("Search clients"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/(tabs)/clients");
+    const pushes = mockPush.mock.calls.length;
     fireEvent.press(v.getByTestId("coach-today-next"));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/(app)/coach-calendar",
-    });
+    expect(mockShowCalendar).toHaveBeenCalledTimes(2);
+    expect(mockPush.mock.calls.length).toBe(pushes);
     fireEvent(v.getByTestId("coach-today-scroll"), "refresh");
     await settle();
   });
@@ -315,20 +327,26 @@ describe("CoachTodayContainer (C2b)", () => {
   it("Clients shows no cap while the plan is unknown or uncapped", async () => {
     mockSubscription = undefined;
     const h = setUp();
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     expect(v.getByLabelText("2 Clients")).toBeTruthy();
     v.unmount();
 
     mockSubscription = { ...PRO, trainerClientLimit: null };
-    const v2 = setUp().render(<CoachTodayContainer now={() => NOW} />);
+    const v2 = setUp().render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     expect(v2.getByLabelText("2 Clients")).toBeTruthy();
   });
 
   it("chips filter, and fall back to All when theirs empties", async () => {
     const h = setUp();
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("coach-today-chip-messages"));
     expect(v.getByTestId("coach-today-row-t2")).toBeTruthy();
@@ -341,7 +359,9 @@ describe("CoachTodayContainer (C2b)", () => {
 
   it("all clear, no bookings, no unread", async () => {
     const h = harness();
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     expect(v.getByTestId("coach-today-empty")).toBeTruthy();
     expect(v.queryByTestId("coach-today-next")).toBeNull();
@@ -359,7 +379,9 @@ describe("CoachTodayContainer (C2b)", () => {
     });
     h.api.shouldFail = true;
     h.api.failError = { kind: "api", code: "not_found", message: "x" };
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     expect(v.getByTestId("coach-today-notice")).toBeTruthy();
     expect(v.getByTestId("coach-today-row-t1")).toBeTruthy();
@@ -371,7 +393,9 @@ describe("CoachTodayContainer (C2b)", () => {
     const h = harness();
     h.api.shouldFail = true;
     h.api.failError = { kind: "api", code: "not_found", message: "x" };
-    const v = h.render(<CoachTodayContainer now={() => NOW} />);
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
     expect(v.getByTestId("coach-today-loader")).toBeTruthy();
     await settle();
     expect(v.getByText("Couldn't load Today.")).toBeTruthy();
@@ -379,7 +403,9 @@ describe("CoachTodayContainer (C2b)", () => {
     const off = harness({ online: false });
     off.api.shouldFail = true;
     off.api.failError = { kind: "api", code: "not_found", message: "x" };
-    const o = off.render(<CoachTodayContainer />);
+    const o = off.render(
+      <CoachTodayContainer onShowCalendar={mockShowCalendar} />,
+    );
     await settle();
     expect(o.getByText("You're offline. Connect to load Today.")).toBeTruthy();
   });

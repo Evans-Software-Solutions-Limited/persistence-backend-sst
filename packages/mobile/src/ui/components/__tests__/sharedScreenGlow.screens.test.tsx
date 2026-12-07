@@ -154,6 +154,7 @@ describe("coach-mode screens show the violet glow", () => {
           onFilter={noop}
           onShowMore={noop}
           onOpenNotifications={noop}
+          onShowCalendar={noop}
           onInviteClient={noop}
           onOpenPerson={noop}
           onAction={noop}

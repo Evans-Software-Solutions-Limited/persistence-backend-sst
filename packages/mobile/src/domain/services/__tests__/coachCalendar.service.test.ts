@@ -22,6 +22,7 @@ import {
   formsDueForDay,
   isLocalSessionId,
   isoWeek,
+  isoWeekday,
   lengthLabel,
   localSessions,
   longDay,
@@ -31,7 +32,9 @@ import {
   personName,
   rangeCovers,
   reminderLabel,
+  repeatStarts,
   scopeIds,
+  seriesWeekdays,
   sessionTitle,
   startOfDay,
   upcomingSessions,
@@ -39,6 +42,8 @@ import {
   weekStart,
   weekTitle,
   weekdayName,
+  weekdaysLabel,
+  weeklyLabel,
   whenLabel,
 } from "../coachCalendar.service";
 
@@ -399,5 +404,86 @@ describe("the athlete's sessions", () => {
     expect(canAnswer(mine(), now)).toBe(true);
     expect(canAnswer(mine({ cancelledAt: at(27, 1) }), now)).toBe(false);
     expect(canAnswer(mine({ startsAt: at(28, 11) }), now)).toBe(false);
+  });
+});
+
+describe("repeats on several weekdays (PER-195)", () => {
+  it("names weekdays the way C4c writes them", () => {
+    expect(isoWeekday(new Date(2026, 9, 26))).toBe(1); // Mon
+    expect(isoWeekday(new Date(2026, 10, 1))).toBe(7); // Sun
+    expect(weekdaysLabel([])).toBe("");
+    expect(weekdaysLabel([4])).toBe("Thu");
+    expect(weekdaysLabel([4, 1, 4])).toBe("Mon and Thu");
+    expect(weekdaysLabel([5, 1, 3, 9])).toBe("Mon, Wed and Fri");
+    expect(weekdaysLabel([7, 6])).toBe("Sat and Sun");
+    expect(weeklyLabel([1, 4])).toBe("Weekly · Mon and Thu");
+  });
+
+  it("finds the starts on the chosen days, the first's day always in", () => {
+    const thu = new Date(2026, 9, 29, 7); // Thu 29 Oct 07:00
+    expect(repeatStarts(thu, 4, [1, 4]).map(dayKey)).toEqual([
+      "2026-10-29",
+      "2026-11-02",
+      "2026-11-05",
+      "2026-11-09",
+    ]);
+    expect(repeatStarts(thu, 4, [1, 4]).map(clock)).toEqual(
+      Array(4).fill("07:00"),
+    );
+    // No days: once a week, as before.
+    expect(repeatStarts(thu, 3).map(dayKey)).toEqual([
+      "2026-10-29",
+      "2026-11-05",
+      "2026-11-12",
+    ]);
+    expect(repeatStarts(thu, 1, [1, 2, 3])).toEqual([thu]);
+  });
+
+  it("makes a local session per occurrence on each day", () => {
+    const made = localSessions(
+      {
+        kind: "in_person",
+        startsAt: new Date(2026, 9, 29, 7).toISOString(),
+        durationMin: 60,
+        repeat: { frequency: "weekly", count: 3, weekdays: [1, 4] },
+      },
+      "local-abc",
+      { names: {}, workoutName: null, nowIso: at(20, 1) },
+    );
+    expect(made.map((m) => dayKey(new Date(m.startsAt)))).toEqual([
+      "2026-10-29",
+      "2026-11-02",
+      "2026-11-05",
+    ]);
+    expect(made.every((m) => m.seriesId === "local-abc")).toBe(true);
+  });
+
+  it("reads a series' weekdays from the occurrences held", () => {
+    const mon = session({
+      id: "a",
+      seriesId: "S",
+      startsAt: new Date(2026, 9, 26, 7).toISOString(),
+    });
+    const thu = session({
+      id: "b",
+      seriesId: "S",
+      startsAt: new Date(2026, 9, 29, 7).toISOString(),
+    });
+    const gone = session({
+      id: "c",
+      seriesId: "S",
+      startsAt: new Date(2026, 9, 30, 7).toISOString(),
+      cancelledAt: at(25, 1),
+    });
+    const other = session({
+      id: "d",
+      seriesId: "T",
+      startsAt: new Date(2026, 9, 27, 7).toISOString(),
+    });
+    expect(seriesWeekdays(thu, [mon, thu, gone, other])).toEqual([1, 4]);
+    expect(seriesWeekdays(thu, [])).toEqual([4]);
+    expect(seriesWeekdays(session({ startsAt: thu.startsAt }), [mon])).toEqual([
+      4,
+    ]);
   });
 });

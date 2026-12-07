@@ -11,11 +11,18 @@ import {
   OfflineBanner,
   Toast,
 } from "../ui/parts";
+import { SectionIcon } from "./sectionIcons";
 
 /**
  * Invited client (C11d): their client page with only Overview open. Overview
  * lists what's ready (each row opens its section) and the private notes;
  * Resend, Copy link and Cancel invite.
+ *
+ * PER-209: each row has its section's icon (violet once set, grey when not)
+ * and a chevron, with "+ Add" before the chevron on an empty section. The
+ * canvas writes "she" for its sample client; the app never knows a client's
+ * pronouns, so the heading says "they". Settings isn't in the tab strip: an
+ * invited client has nothing to set until they accept.
  */
 export interface ReadyRow {
   section: SetupSection;
@@ -113,6 +120,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
         locked
         lockedReason={`opens when ${p.clientFirst} accepts`}
         hrefFor={() => "#"}
+        hidden={["Settings"]}
       />
       {offline && (
         <OfflineBanner subject={p.clientFirst} asOf={p.offlineAsOf} />
@@ -120,7 +128,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="grid-2">
-        <div>
+        <div className="invited-ready">
           <div
             className="divider"
             style={{
@@ -131,8 +139,8 @@ export function InvitedClientView(p: InvitedClientViewProps) {
               marginTop: 4,
             }}
           >
-            <span className="st" style={{ flex: "none" }}>
-              Ready when {p.clientFirst} accepts
+            <span className="st" style={{ flex: 1 }}>
+              Ready when they accept
             </span>
             <span style={{ fontSize: 12.5, color: "var(--muted)" }}>
               Open any to review or change
@@ -143,6 +151,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
               key={r.section}
               type="button"
               className="row"
+              data-empty={r.empty ? "true" : undefined}
               style={{
                 padding: "12px 0",
                 borderRadius: 0,
@@ -151,21 +160,21 @@ export function InvitedClientView(p: InvitedClientViewProps) {
               aria-label={`Open ${r.title}`}
               onClick={() => p.onOpen(r.section)}
             >
+              <SectionIcon section={r.section} />
               <span className="tx">
                 <span className="n">{r.title}</span>
                 <span className="s">{r.summary}</span>
               </span>
-              {r.empty ? (
+              {r.empty && (
                 <span
                   className="lk"
-                  style={{ minHeight: 0 }}
+                  style={{ minHeight: 0, marginRight: 4 }}
                   aria-hidden="true"
                 >
                   + Add
                 </span>
-              ) : (
-                <IconChevron size={16} />
               )}
+              <IconChevron size={16} />
             </button>
           ))}
         </div>
@@ -180,7 +189,7 @@ export function InvitedClientView(p: InvitedClientViewProps) {
               marginTop: 4,
             }}
           >
-            <span className="st" style={{ flex: "none" }}>
+            <span className="st" style={{ flex: 1 }}>
               Private notes
             </span>
             {p.notesDraft === null && (

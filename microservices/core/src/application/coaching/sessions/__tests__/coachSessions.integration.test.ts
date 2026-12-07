@@ -86,6 +86,8 @@ const A1 = "20261120120000_coaching_relationships_client_profiles.sql";
 const FORMS = "20261120235941_coach_forms.sql";
 const EVENTS = "20261123120117_coach_events_notifications.sql";
 const MIGRATION = "20261125123634_coach_sessions_calendar.sql";
+/** PER-195: the zone a session was booked in. */
+const TIME_ZONE_MIGRATION = "20261207130000_coach_sessions_time_zone.sql";
 
 const dialect = new PgDialect();
 
@@ -313,6 +315,7 @@ async function withRace<T>(
 beforeAll(async () => {
   pg = await baseDatabase();
   await pg.exec(await read(MIGRATIONS, MIGRATION));
+  await pg.exec(await read(MIGRATIONS, TIME_ZONE_MIGRATION));
   db = drizzle(pg, { schema });
   holder.db = db;
 });
@@ -440,6 +443,241 @@ describe("design I test 3: weekly repeats", () => {
       relatedEntityType: "coach_session",
       relatedEntityId: res.data.id,
     });
+  });
+
+  it("repeats on several weekdays in one series (PER-195)", async () => {
+    const res = await book(COACH_A, {
+      // Thu 22 Oct 2026, 07:00 BST; Mondays and Thursdays, 4 sessions.
+      startsAt: "2026-10-22T06:00:00Z",
+      clientIds: [ATHLETE_C],
+      repeat: { frequency: "weekly", count: 4, weekdays: [1, 4] },
+    });
+    expect(res.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-22T06:00:00.000Z",
+      "2026-10-26T07:00:00.000Z",
+      "2026-10-29T07:00:00.000Z",
+      "2026-11-02T07:00:00.000Z",
+    ]);
+    const seriesId = res.data.seriesId;
+    expect(seriesId).toEqual(expect.any(String));
+    expect(res.series.every((s: Json) => s.seriesId === seriesId)).toBe(true);
+    expect(await attendeeRows()).toHaveLength(4);
+    expect(pushesTo(ATHLETE_C)[0]!.input).toMatchObject({
+      message: "In person · Thu 22 Oct, 07:00 · weekly, 4 sessions",
+    });
+  });
+
+  it("lays the days out in the phone's zone, not the profile's (PER-195)", async () => {
+    // A coach in Sydney whose profile still says Europe/London books
+    // Thu 29 Oct 2026, 07:00 AEDT (Wed 20:00 in London), Mon and Thu.
+    const sydney = await book(COACH_A, {
+      startsAt: "2026-10-28T20:00:00Z",
+      clientIds: [ATHLETE_C],
+      repeat: {
+        frequency: "weekly",
+        count: 4,
+        weekdays: [1, 4],
+        timeZone: "Australia/Sydney",
+      },
+    });
+    // Thu 29, Mon 2, Thu 5, Mon 9: 07:00 in Sydney every time.
+    expect(sydney.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-28T20:00:00.000Z",
+      "2026-11-01T20:00:00.000Z",
+      "2026-11-04T20:00:00.000Z",
+      "2026-11-08T20:00:00.000Z",
+    ]);
+
+    // Los Angeles across the end of US summer time (Sun 1 Nov 2026):
+    // Mon 26 Oct 07:00 PDT, still 07:00 on the Mondays and Thursdays after.
+    const la = await book(COACH_A, {
+      startsAt: "2026-10-26T14:00:00Z",
+      clientIds: [ATHLETE_C],
+      repeat: {
+        frequency: "weekly",
+        count: 4,
+        weekdays: [1, 4],
+        timeZone: "America/Los_Angeles",
+      },
+    });
+    expect(la.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-26T14:00:00.000Z",
+      "2026-10-29T14:00:00.000Z",
+      "2026-11-02T15:00:00.000Z",
+      "2026-11-05T15:00:00.000Z",
+    ]);
+  });
+
+  it("moves a series keeping each occurrence's time in the phone's zone (PER-195)", async () => {
+    // Sydney coach, London profile. Thu 07:00 AEDT for three weeks, across
+    // London's clock change (Sun 25 Oct); Sydney stays on AEDT throughout.
+    const { series } = await book(COACH_A, {
+      startsAt: "2026-10-21T20:00:00Z",
+      clientIds: [ATHLETE_C],
+      repeat: { frequency: "weekly", count: 3, timeZone: "Australia/Sydney" },
+    });
+    expect(series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-21T20:00:00.000Z",
+      "2026-10-28T20:00:00.000Z",
+      "2026-11-04T20:00:00.000Z",
+    ]);
+    // 07:00 → 08:00 Sydney for the whole series.
+    const moved = await http(
+      "PATCH",
+      `/trainers/me/sessions/${series[0].id}?scope=series`,
+      COACH_A,
+      {
+        startsAt: "2026-10-21T21:00:00Z",
+        expectedRevision: 1,
+        timeZone: "Australia/Sydney",
+      },
+    );
+    expect(moved.status).toBe(200);
+    // Still 08:00 in Sydney every week. Read in London, the later two
+    // would have landed at 09:00 Sydney (22:00Z).
+    expect(moved.json.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-21T21:00:00.000Z",
+      "2026-10-28T21:00:00.000Z",
+      "2026-11-04T21:00:00.000Z",
+    ]);
+  });
+
+  it("keeps a London series on London time when edited from New York (PER-195)", async () => {
+    // Booked in London: Tue 09:00 for three weeks, across London's clock
+    // change (Sun 25 Oct); New York changes a week later (Sun 1 Nov).
+    const { series } = await book(COACH_A, {
+      startsAt: "2026-10-20T08:00:00Z",
+      clientIds: [ATHLETE_C],
+      repeat: { frequency: "weekly", count: 3, timeZone: "Europe/London" },
+    });
+    expect(series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-20T08:00:00.000Z",
+      "2026-10-27T09:00:00.000Z",
+      "2026-11-03T09:00:00.000Z",
+    ]);
+    expect((await sessionRows()).map((r) => r.timeZone)).toEqual([
+      "Europe/London",
+      "Europe/London",
+      "Europe/London",
+    ]);
+    // The coach is in New York now and moves the series to 10:00 London.
+    const moved = await http(
+      "PATCH",
+      `/trainers/me/sessions/${series[0].id}?scope=series`,
+      COACH_A,
+      {
+        startsAt: "2026-10-20T09:00:00Z",
+        expectedRevision: 1,
+        timeZone: "America/New_York",
+      },
+    );
+    expect(moved.status).toBe(200);
+    // 10:00 London every week. Read in New York the later two would have
+    // stayed at 05:00 EDT/EST, i.e. 09:00 London.
+    expect(moved.json.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-20T09:00:00.000Z",
+      "2026-10-27T10:00:00.000Z",
+      "2026-11-03T10:00:00.000Z",
+    ]);
+  });
+
+  it("falls back to the edit's zone, then the profile, for a series with no stored zone (PER-195)", async () => {
+    // Two Sydney series (Thu 07:00 AEDT, across London's clock change)
+    // booked before the zone was stored.
+    const first = await book(COACH_A, {
+      startsAt: "2026-10-21T20:00:00Z",
+      repeat: { frequency: "weekly", count: 2, timeZone: "Australia/Sydney" },
+    });
+    const second = await book(COACH_A, {
+      startsAt: "2026-10-21T20:00:00Z",
+      repeat: { frequency: "weekly", count: 2, timeZone: "Australia/Sydney" },
+    });
+    await pg.exec("update coach_sessions set time_zone = null");
+    // With the phone's zone: 08:00 Sydney both weeks.
+    const withZone = await http(
+      "PATCH",
+      `/trainers/me/sessions/${first.series[0].id}?scope=series`,
+      COACH_A,
+      { startsAt: "2026-10-21T21:00:00Z", timeZone: "Australia/Sydney" },
+    );
+    expect(withZone.json.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-21T21:00:00.000Z",
+      "2026-10-28T21:00:00.000Z",
+    ]);
+    // Without one: the profile's (London), as before this column.
+    const withoutZone = await http(
+      "PATCH",
+      `/trainers/me/sessions/${second.series[0].id}?scope=series`,
+      COACH_A,
+      { startsAt: "2026-10-21T21:00:00Z" },
+    );
+    expect(withoutZone.json.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-21T21:00:00.000Z",
+      "2026-10-28T22:00:00.000Z",
+    ]);
+  });
+
+  it("ignores a stored zone the server no longer knows", async () => {
+    const { series } = await book(COACH_A, {
+      startsAt: "2026-10-21T20:00:00Z",
+      repeat: { frequency: "weekly", count: 2, timeZone: "Australia/Sydney" },
+    });
+    await pg.exec("update coach_sessions set time_zone = 'Mars/Olympus'");
+    const res = await http(
+      "PATCH",
+      `/trainers/me/sessions/${series[0].id}?scope=series`,
+      COACH_A,
+      { startsAt: "2026-10-21T21:00:00Z", timeZone: "Australia/Sydney" },
+    );
+    expect(res.json.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-21T21:00:00.000Z",
+      "2026-10-28T21:00:00.000Z",
+    ]);
+  });
+
+  it("refuses an edit in a zone that isn't an IANA time zone", async () => {
+    const { series } = await book(COACH_A, {
+      startsAt: "2026-10-21T20:00:00Z",
+      repeat: { frequency: "weekly", count: 2 },
+    });
+    const res = await http(
+      "PATCH",
+      `/trainers/me/sessions/${series[0].id}?scope=series`,
+      COACH_A,
+      { startsAt: "2026-10-21T21:00:00Z", timeZone: "Mars/Olympus" },
+    );
+    expect(res.status).toBe(422);
+    // Nothing moved.
+    const rows = await sessionRows();
+    expect(rows.map((r) => [r.startsAt.toISOString(), r.revision])).toEqual(
+      series.map((s: Json) => [s.startsAt, 1]),
+    );
+  });
+
+  it("refuses a zone that isn't an IANA time zone", async () => {
+    for (const timeZone of ["Mars/Olympus", "not a zone"]) {
+      const res = await http("POST", "/trainers/me/sessions", COACH_A, {
+        kind: "in_person",
+        durationMin: 60,
+        startsAt: FUTURE,
+        repeat: { frequency: "weekly", count: 2, timeZone },
+      });
+      expect(res.status).toBe(422);
+    }
+    expect(await sessionRows()).toHaveLength(0);
+  });
+
+  it("refuses a weekday outside 1–7 or named twice", async () => {
+    for (const weekdays of [[0], [8], [1, 1], []]) {
+      const res = await http("POST", "/trainers/me/sessions", COACH_A, {
+        kind: "in_person",
+        durationMin: 60,
+        startsAt: FUTURE,
+        repeat: { frequency: "weekly", count: 2, weekdays },
+      });
+      expect(res.status).toBe(422);
+    }
+    expect(await sessionRows()).toHaveLength(0);
   });
 
   it("refuses more than 26 occurrences", async () => {
@@ -1762,6 +2000,64 @@ describe("design I test 4: reminders", () => {
 });
 
 // ─── Migration ───────────────────────────────────────────────────────────────
+
+describe(TIME_ZONE_MIGRATION, () => {
+  it("adds time_zone, backfills series from the profile, re-runs and rolls back", async () => {
+    const fresh = await baseDatabase();
+    try {
+      await fresh.exec(await read(MIGRATIONS, MIGRATION));
+      const london = randomUUID();
+      const sydney = randomUUID();
+      await fresh.exec(
+        `insert into profiles (id, timezone) values ('${london}', 'Europe/London'), ('${sydney}', 'Australia/Sydney');
+         insert into coach_sessions (trainer_id, starts_at, duration_min, kind, series_id, notes)
+           values ('${london}', now(), 60, 'video', gen_random_uuid(), 'london series'),
+                  ('${sydney}', now(), 60, 'video', gen_random_uuid(), 'sydney series'),
+                  ('${sydney}', now(), 60, 'video', null, 'single');`,
+      );
+      const sql = await read(MIGRATIONS, TIME_ZONE_MIGRATION);
+      await fresh.exec(sql);
+      const zones = async () =>
+        (
+          await fresh.query<{ notes: string; time_zone: string | null }>(
+            "select notes, time_zone from coach_sessions order by notes",
+          )
+        ).rows;
+      expect(await zones()).toEqual([
+        { notes: "london series", time_zone: "Europe/London" },
+        { notes: "single", time_zone: null },
+        { notes: "sydney series", time_zone: "Australia/Sydney" },
+      ]);
+      // Re-running never overwrites a stored zone.
+      await fresh.exec(
+        "update coach_sessions set time_zone = 'America/New_York' where notes = 'london series'",
+      );
+      await fresh.exec(sql);
+      expect((await zones())[0]).toEqual({
+        notes: "london series",
+        time_zone: "America/New_York",
+      });
+      await expect(
+        fresh.exec(
+          `update coach_sessions set time_zone = '${"x".repeat(65)}' where notes = 'single'`,
+        ),
+      ).rejects.toThrow();
+      await fresh.exec(await read(ROLLBACKS, TIME_ZONE_MIGRATION));
+      const gone = await fresh.query(
+        "select 1 from information_schema.columns where table_name = 'coach_sessions' and column_name = 'time_zone'",
+      );
+      expect(gone.rows).toHaveLength(0);
+      await fresh.exec(sql);
+      expect(await zones()).toEqual([
+        { notes: "london series", time_zone: "Europe/London" },
+        { notes: "single", time_zone: null },
+        { notes: "sydney series", time_zone: "Australia/Sydney" },
+      ]);
+    } finally {
+      await fresh.close();
+    }
+  });
+});
 
 describe(MIGRATION, () => {
   it("applies twice, rolls back and re-applies, with RLS on and the checks enforced", async () => {
