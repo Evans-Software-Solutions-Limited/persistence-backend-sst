@@ -143,3 +143,18 @@ export async function refreshMealPlans(queryClient: QueryClient) {
     }),
   ]);
 }
+
+/**
+ * PER-209: the coach's Resources library, for the set-up's Resources
+ * section and the invited client's Overview. Same cache as the Library and
+ * the client Resources tab.
+ */
+export function useResourceLibrary() {
+  const api = useCoachApi();
+  return useQuery({
+    queryKey: coachKeys.resources,
+    queryFn: () => api.resources(),
+    staleTime: 60_000,
+    networkMode: COACH_NETWORK_MODE,
+  });
+}

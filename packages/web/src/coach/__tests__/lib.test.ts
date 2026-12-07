@@ -290,7 +290,9 @@ describe("set-up summaries", () => {
         "Lena",
       ),
     ).toBe("“Hi Lena, excited to start…”");
-    expect(checklistSummary("resource", [item()], lib, "Lena")).toBe("1 item");
+    expect(checklistSummary("resource", [item()], lib, "Lena")).toBe(
+      "1 resource",
+    );
   });
 
   it("summarises each section on the invited client's Overview", () => {
@@ -334,7 +336,7 @@ describe("set-up summaries", () => {
         lib,
       ),
     ).toBe("“Hello”");
-    expect(overviewSummary("resource", [item()], lib)).toBe("1 item");
+    expect(overviewSummary("resource", [item()], lib)).toBe("Resource");
     // PER-152: programmes are named from the coach's library.
     expect(overviewSummary("programme", [item()], lib)).toBe("Programme");
     expect(

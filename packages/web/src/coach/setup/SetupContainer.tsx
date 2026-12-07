@@ -19,6 +19,7 @@ import {
   useCoachApi,
   useLibrary,
   useOnline,
+  useResourceLibrary,
   useRoster,
 } from "../hooks/coachQueries";
 import {
@@ -54,7 +55,7 @@ import {
   WelcomeEditor,
 } from "./SectionEditors";
 import { SetupStepView } from "./SetupStep";
-import { ProgrammeEditor } from "./SectionEditors";
+import { ProgrammeEditor, ResourcesEditor } from "./SectionEditors";
 import { useProgrammes } from "../library/queries";
 
 const NOT_EDITABLE =
@@ -86,6 +87,7 @@ export function SetupContainer() {
   const library = useLibrary();
   const roster = useRoster();
   const programmes = useProgrammes();
+  const resources = useResourceLibrary();
 
   const [drafts, setDrafts] = useState<Drafts>({});
   const [hidden, setHidden] = useState<SetupSection[]>([]);
@@ -163,8 +165,15 @@ export function SetupContainer() {
         library.schedules,
         library.plans,
         programmes.data,
+        resources.data,
       ),
-    [library.forms, library.schedules, library.plans, programmes.data],
+    [
+      library.forms,
+      library.schedules,
+      library.plans,
+      programmes.data,
+      resources.data,
+    ],
   );
   const preview = usePreview(detailQ.data, lib);
 
@@ -377,6 +386,11 @@ export function SetupContainer() {
     case "programme":
       editor = (
         <ProgrammeEditor {...editorProps} programmes={programmes.data ?? []} />
+      );
+      break;
+    case "resource":
+      editor = (
+        <ResourcesEditor {...editorProps} resources={resources.data ?? []} />
       );
       break;
     default:

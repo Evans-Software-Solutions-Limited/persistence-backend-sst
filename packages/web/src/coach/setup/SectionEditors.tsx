@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import type {
   CoachForm,
+  CoachResource,
   FormSchedule,
   MealPlan,
   RuleOverride,
@@ -34,6 +35,8 @@ import {
   IconPlus,
   IconX,
 } from "../ui/icons";
+import { resourceMeta } from "../lib/resources";
+import { ResourceIcon } from "../resources/ClientResourcesTab";
 
 /**
  * The right-hand pane of the set-up step (C11b and the clickable prototype),
@@ -975,6 +978,104 @@ export function WelcomeEditor({
           + First name
         </button>
       </div>
+    </>
+  );
+}
+
+// ─── Resources (PER-209) ─────────────────────────────────────────────────────
+
+/** The API's cap on set-up resources (`resourceSetupSection.ts`). */
+export const RESOURCE_SETUP_MAX = 20;
+
+export function ResourcesEditor({
+  items,
+  onChange,
+  disabled,
+  clientFirst,
+  resources,
+}: EditorBase & { resources: CoachResource[] }) {
+  const byId = new Map(resources.map((r) => [r.id, r]));
+  const chosen = new Set(items.map((i) => i.refId));
+  const available = resources.filter((r) => !chosen.has(r.id) && !r.archivedAt);
+  const full = items.length >= RESOURCE_SETUP_MAX;
+  return (
+    <>
+      <Heading
+        title="Resources"
+        sub={`Guides, videos and links from your Library, in ${clientFirst}'s Resources when they accept.`}
+      />
+      {items.length === 0 && (
+        <p className="sub" style={{ margin: "4px 0 8px" }}>
+          No resources added. Pick some from your Library, or skip this.
+        </p>
+      )}
+      {items.map((item, index) => {
+        const resource = byId.get(item.refId ?? "");
+        const title = resource?.title ?? "Resource";
+        return (
+          <div className="row" key={item.refId ?? index}>
+            {resource && <ResourceIcon resource={resource} />}
+            <span className="tx">
+              <span className="n">{title}</span>
+              <span className="s">
+                {resource
+                  ? resourceMeta(resource)
+                  : "No longer in your Library"}
+              </span>
+            </span>
+            <button
+              type="button"
+              className="ibtn danger"
+              aria-label={`Remove ${title}`}
+              disabled={disabled}
+              onClick={() =>
+                onChange(renumber(items.filter((_, i) => i !== index)))
+              }
+            >
+              <IconX size={16} />
+            </button>
+          </div>
+        );
+      })}
+      {full ? (
+        <p className="hint">
+          You can add up to {RESOURCE_SETUP_MAX} resources here. Share more from{" "}
+          {clientFirst}'s Resources tab after they accept.
+        </p>
+      ) : (
+        <Picker
+          label="Add a resource from your Library"
+          empty="No resources in your Library yet."
+          count={available.length}
+          disabled={disabled}
+        >
+          {available.map((r) => (
+            <div className="row" role="listitem" key={r.id}>
+              <ResourceIcon resource={r} />
+              <span className="tx">
+                <span className="n">{r.title}</span>
+                <span className="s">{resourceMeta(r)}</span>
+              </span>
+              <button
+                type="button"
+                className="act"
+                aria-label={`Add ${r.title}`}
+                disabled={disabled}
+                onClick={() =>
+                  onChange(
+                    renumber([
+                      ...items,
+                      { refId: r.id, config: {}, sortOrder: items.length },
+                    ]),
+                  )
+                }
+              >
+                Add
+              </button>
+            </div>
+          ))}
+        </Picker>
+      )}
     </>
   );
 }

@@ -9,6 +9,7 @@ import {
   useCoachApi,
   useLibrary,
   useOnline,
+  useResourceLibrary,
 } from "../hooks/coachQueries";
 import { useInviteActions } from "../invite/useInviteActions";
 import { CONFLICT_NOTICE, stillEditable } from "../lib/draft";
@@ -51,6 +52,7 @@ export function InvitedClientContainer() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const programmes = useProgrammes();
+  const resources = useResourceLibrary();
   const lib = useMemo(
     () =>
       buildLibrary(
@@ -58,8 +60,15 @@ export function InvitedClientContainer() {
         library.schedules,
         library.plans,
         programmes.data,
+        resources.data,
       ),
-    [library.forms, library.schedules, library.plans, programmes.data],
+    [
+      library.forms,
+      library.schedules,
+      library.plans,
+      programmes.data,
+      resources.data,
+    ],
   );
 
   useEffect(() => {
