@@ -24,6 +24,7 @@ import {
 } from "./review";
 import type { PrHit, TrainingReview, WorkedRow } from "./types";
 import "./training.css";
+import { NOT_SHARED, onlyTheyCanChange } from "../lib/sharing";
 
 /**
  * PER-142: the client's muscle map on the web (canvas C3a Overview, C3.1a
@@ -48,6 +49,8 @@ export type MusclesState =
   | { kind: "error"; offline: boolean }
   /** The server refused (403 / 404): nothing is shown, kept or not. */
   | { kind: "denied" }
+  /** PER-225: Workouts isn't shared with this coach (403 `not_shared`). */
+  | { kind: "notShared" }
   | { kind: "ready"; review: TrainingReview; offlineAsOf: string | null };
 
 const MAP_HEIGHT: Record<MusclesPlace, number> = {
@@ -70,6 +73,13 @@ export function MusclesView({
   const [tab, setTab] = useState<"worked" | "strength">("worked");
   const body = (() => {
     if (state.kind === "loading") return <p className="hint">Loading…</p>;
+    if (state.kind === "notShared") {
+      return (
+        <p className="hint" role="status">
+          {`${NOT_SHARED}. ${onlyTheyCanChange(clientFirst)}`}
+        </p>
+      );
+    }
     if (state.kind === "denied") {
       return (
         <p className="hint" role="status">

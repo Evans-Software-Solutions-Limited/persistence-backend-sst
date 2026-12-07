@@ -13,6 +13,7 @@ import {
 import {
   coachFormRequests,
   coachFormResponses,
+  personalRecords,
   profiles,
   programAssignments,
   ptClientRelationships,
@@ -196,6 +197,64 @@ export async function programmesEndingThisWeek(
       ),
     );
   return Number(rows[0]!.n);
+}
+
+/**
+ * PER-200 (K1a "Client PRs this week", the gold strip cell): the personal
+ * records the caller's active clients currently hold that were set in the
+ * last 7 days.
+ *
+ * `personal_records` keeps one row per client, exercise and record type: a
+ * record that is beaten is replaced by the new one, so a superseded record
+ * is never counted. Only clients sharing Workouts and records with this
+ * coach count (PER-212, `sharesArea`), and only records set since the
+ * client started with this coach, as for `sessionsLogged`.
+ */
+export async function clientPrsThisWeek(
+  trainerId: string,
+  now: Date,
+): Promise<number> {
+  const since = new Date(now.getTime() - THIS_WEEK_DAYS * DAY_MS);
+  const rows = await getDb()
+    .select({ n: sql<number>`count(*)::int` })
+    .from(personalRecords)
+    .innerJoin(
+      ptClientRelationships,
+      eq(ptClientRelationships.clientId, personalRecords.userId),
+    )
+    .innerJoin(profiles, eq(profiles.id, ptClientRelationships.clientId))
+    .where(
+      and(
+        activeClientOf(trainerId),
+        sharesArea(ptClientRelationships.id, "workouts"),
+        gte(personalRecords.achievedAt, since),
+        lte(personalRecords.achievedAt, now),
+        or(
+          isNull(ptClientRelationships.activatedAt),
+          gte(personalRecords.achievedAt, ptClientRelationships.activatedAt),
+        ),
+      ),
+    );
+  return Number(rows[0]!.n);
+}
+
+/**
+ * The strip's PRs cell, or undefined when the count can't be read: Today
+ * still loads, and the web leaves the cell out.
+ */
+export async function safeClientPrsThisWeek(
+  trainerId: string,
+  now: Date = new Date(),
+): Promise<number | undefined> {
+  try {
+    return await clientPrsThisWeek(trainerId, now);
+  } catch (err) {
+    console.error("[coach-today] Client PRs this week failed", {
+      trainerId,
+      err,
+    });
+    return undefined;
+  }
 }
 
 /** The panel's own reads, or null when any of them fails. */

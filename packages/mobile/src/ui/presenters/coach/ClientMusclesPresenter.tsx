@@ -31,6 +31,7 @@ import {
   type MusclesPlace,
 } from "@/domain/services/coachTrainingReview.service";
 import { MUSCLE_DISPLAY_LABELS } from "@persistence/training-metrics";
+import { notSharedLine } from "@/domain/models/coachSharing";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 
@@ -58,6 +59,8 @@ export type ClientMusclesProps = {
   review: CoachTrainingReview | null;
   /** The server refused: coaching ended, so nothing is shown. */
   denied: boolean;
+  /** PER-225: the client switched Workouts off for this coach (PER-212). */
+  notShared?: boolean;
   /** The last read failed, and why. */
   failed: false | "offline" | "server";
   /** Showing a kept answer while offline: its "as of" time, else null. */
@@ -76,6 +79,11 @@ export function ClientMusclesPresenter(p: ClientMusclesProps) {
   const id = `muscles-${p.place}`;
 
   const body = (() => {
+    if (p.notShared) {
+      return (
+        <Note testID={`${id}-not-shared`}>{notSharedLine(p.clientFirst)}</Note>
+      );
+    }
     if (p.denied) {
       return (
         <Note testID={`${id}-denied`}>
