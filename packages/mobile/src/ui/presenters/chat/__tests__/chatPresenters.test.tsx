@@ -196,20 +196,82 @@ const bubbleBg = (v: ReturnType<typeof renderWithTheme>) =>
   flatStyle(v.getByTestId("chat-bubble-o")).backgroundColor;
 
 describe("ChatThreadPresenter, coach C6d (PER-192)", () => {
-  it("coach: surface2 bubbles from the client and the round icon Send; athlete keeps surface3 and filled Send", () => {
+  it("coach: surface2 bubbles from the client and the round icon Send", () => {
     const coach = renderWithTheme(threadWith());
     expect(bubbleBg(coach)).toBe("#1A1D29");
     expect(coach.getByTestId("chat-send-coach")).toBeTruthy();
     fireEvent.press(coach.getByLabelText("Send"));
     expect(composer.onSend).toHaveBeenCalled();
-    coach.unmount();
+  });
+});
 
-    const athlete = renderWithTheme(threadWith({ role: "athlete" }));
-    expect(bubbleBg(athlete)).toBe("#232735");
-    expect(athlete.queryByTestId("chat-send-coach")).toBeNull();
-    expect(athlete.getByLabelText("Send")).toBeTruthy();
+describe("ChatThreadPresenter, athlete C6d (PER-182)", () => {
+  const athleteThread = () =>
+    renderWithTheme(
+      threadWith({
+        role: "athlete",
+        items: [
+          {
+            message: {
+              id: "o",
+              channelId: "c",
+              userId: "them",
+              text: "Of course. Friday 12:30 works.",
+              createdAt: "2026-11-29T10:00:00.000Z",
+              attachments: [],
+            },
+            status: "sent",
+            outbox: null,
+            read: false,
+          },
+          {
+            message: {
+              id: "m",
+              channelId: "c",
+              userId: "me",
+              text: "Can we swap Thursday to Friday?",
+              createdAt: "2026-11-29T09:58:00.000Z",
+              attachments: [],
+            },
+            status: "sent",
+            outbox: null,
+            read: true,
+          },
+        ],
+      }),
+    );
+
+  it("the coach's bubbles are surface2; the athlete's own stay cyan", () => {
+    const v = athleteThread();
+    expect(bubbleBg(v)).toBe("#1A1D29");
+    expect(flatStyle(v.getByTestId("chat-bubble-m")).backgroundColor).toBe(
+      "#22D3EE",
+    );
   });
 
+  it("Send is the canvas's round icon button and sends", () => {
+    composer.onSend.mockClear();
+    const v = athleteThread();
+    const send = flatStyle(v.getByTestId("chat-send-athlete"));
+    expect(send).toMatchObject({
+      width: 44,
+      height: 44,
+      backgroundColor: "rgba(255,255,255,0.06)",
+    });
+    expect(v.queryByTestId("chat-send-coach")).toBeNull();
+    fireEvent.press(v.getByLabelText("Send"));
+    expect(composer.onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it("has no quick replies or voice-record button; Attach stays", () => {
+    const v = athleteThread();
+    expect(v.queryByTestId("chat-quick-replies")).toBeNull();
+    expect(v.queryByLabelText("Record voice note")).toBeNull();
+    expect(v.getByLabelText("Attach")).toBeTruthy();
+  });
+});
+
+describe("ChatThreadPresenter, C6d shared composer", () => {
   it("shows quick-reply chips in order and runs each one", () => {
     const replies = [
       { label: "Moved it for you", testID: "q0", onPress: jest.fn() },
