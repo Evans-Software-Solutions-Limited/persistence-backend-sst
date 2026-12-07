@@ -183,6 +183,33 @@ it("floats just above the home indicator on a pushed-over (non-tab) screen", asy
   expect(getByTestId("active-workout-overlay").props.style.bottom).toBe(56);
 });
 
+it("floats above the coach tab bar on the client screen (PER-185)", async () => {
+  mockSegments = ["(app)", "clients", "[id]"];
+  const { adapters, storage, auth } = makeAdapters();
+  signIn(auth);
+  storage.cacheActiveSession(USER, makeSession());
+
+  const { getByTestId } = renderOverlay(adapters);
+  await waitFor(() => {
+    expect(getByTestId("active-workout-overlay")).toBeTruthy();
+  });
+  // Same lift as a tab screen: the client screen draws the tab bar.
+  expect(getByTestId("active-workout-overlay").props.style.bottom).toBe(124);
+});
+
+it("sits above the home indicator on a client sub-screen, which has no tab bar (PER-185)", async () => {
+  mockSegments = ["(app)", "clients", "[id]", "photos-compare"];
+  const { adapters, storage, auth } = makeAdapters();
+  signIn(auth);
+  storage.cacheActiveSession(USER, makeSession());
+
+  const { getByTestId } = renderOverlay(adapters);
+  await waitFor(() => {
+    expect(getByTestId("active-workout-overlay")).toBeTruthy();
+  });
+  expect(getByTestId("active-workout-overlay").props.style.bottom).toBe(56);
+});
+
 it("hides on the session screen (expanded surface owns the view)", async () => {
   mockSegments = ["(app)", "session", "index"];
   const { adapters, storage, auth } = makeAdapters();

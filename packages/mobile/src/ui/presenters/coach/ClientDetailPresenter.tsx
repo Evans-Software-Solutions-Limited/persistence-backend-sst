@@ -22,6 +22,7 @@ import type {
   WeightView,
 } from "@/domain/services/coachClientOverview.service";
 import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
+import { coachTabBarHeight } from "@/ui/navigation/coachTabs";
 import {
   NotesRow,
   NutritionRow,
@@ -123,6 +124,12 @@ export type ClientDetailProps = {
    * (C3.8b Notes: "Add note" and "Send brief"), over the scroll.
    */
   tabFooter?: ReactNode;
+  /**
+   * PER-185 (C3b, C3.xb): the coach tab bar, pinned to the bottom on every
+   * tab, loading and error included. The tab footer and the end of the
+   * scroll sit above it.
+   */
+  bottomBar?: ReactNode;
 };
 
 /** The tabs an Overview section links to. */
@@ -183,6 +190,9 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
   const clientFirst =
     (detail?.client.name ?? clientName)?.trim().split(/\s+/)[0] ||
     "Your client";
+  // PER-185: with the tab bar pinned, the footer and the scroll's end clear it.
+  const barHeight = props.bottomBar ? coachTabBarHeight(insets.bottom) : 0;
+  const scrollEnd = props.bottomBar ? barHeight + BAR_SCROLL_GAP : 100;
 
   if (isLoading && detail === null) {
     return (
@@ -193,6 +203,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
         testID="client-detail-loader"
       >
         <PLogoDrawLoader />
+        {props.bottomBar}
       </View>
     );
   }
@@ -200,6 +211,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
     return (
       <View flex={1} testID="client-detail-error-state">
         <ErrorState message="Couldn't load this client." onRetry={onRefresh} />
+        {props.bottomBar}
       </View>
     );
   }
@@ -211,7 +223,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
         testID="client-detail-scroll"
         style={{ flex: 1 }}
         contentContainerStyle={{
-          paddingBottom: props.tabFooter ? 100 + FOOTER_SPACE : 100,
+          paddingBottom: props.tabFooter ? scrollEnd + FOOTER_SPACE : scrollEnd,
         }}
         refreshControl={
           <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
@@ -339,18 +351,30 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
           position="absolute"
           left={20}
           right={20}
-          bottom={insets.bottom + 12}
+          bottom={
+            props.bottomBar ? barHeight + BAR_FOOTER_GAP : insets.bottom + 12
+          }
           testID="client-detail-tab-footer"
         >
           {props.tabFooter}
         </View>
       ) : null}
+      {props.bottomBar}
     </View>
   );
 }
 
 /** Room under the last row for the pinned tab footer (48pt + gaps). */
 const FOOTER_SPACE = 72;
+
+/** PER-185: room between the last row and the top of the tab bar. */
+const BAR_SCROLL_GAP = 32;
+
+/**
+ * PER-185: room between the tab footer and the bar (C3.8b). Clears the
+ * bar's COACH tag, which rides 10pt above its top edge.
+ */
+const BAR_FOOTER_GAP = 24;
 
 // ── ClientHeader ────────────────────────────────────────────────────────────
 

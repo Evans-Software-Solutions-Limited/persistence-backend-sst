@@ -14,10 +14,24 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("@/ui/containers/ClientDetailContainer", () => ({
-  ClientDetailContainer: () => {
+  ClientDetailContainer: ({ bottomBar }: { bottomBar?: unknown }) => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Text: T, View: V } = require("react-native");
+    return (
+      <V>
+        <T testID="client-detail-container">detail</T>
+        {bottomBar}
+      </V>
+    );
+  },
+}));
+
+// PER-185: the coach tab bar the screen hands the container.
+jest.mock("@/ui/containers/CoachStackTabBar", () => ({
+  CoachStackTabBar: () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { Text: T } = require("react-native");
-    return <T testID="client-detail-container">detail</T>;
+    return <T testID="coach-stack-tab-bar">bar</T>;
   },
 }));
 
@@ -37,6 +51,18 @@ describe("ClientDetailScreen coach-mode gate", () => {
     const { getByTestId, queryByTestId } = render(<ClientDetailScreen />);
     expect(getByTestId("client-detail-container")).toBeTruthy();
     expect(queryByTestId("redirect")).toBeNull();
+  });
+
+  it("PER-185: keeps the coach tab bar on the client screen (C3b)", () => {
+    useUserMode.setState({ mode: "coach", isTrainerEligible: true });
+    const { getByTestId } = render(<ClientDetailScreen />);
+    expect(getByTestId("coach-stack-tab-bar")).toBeTruthy();
+  });
+
+  it("PER-185: no tab bar when an athlete is bounced home", () => {
+    useUserMode.setState({ mode: "athlete" });
+    const { queryByTestId } = render(<ClientDetailScreen />);
+    expect(queryByTestId("coach-stack-tab-bar")).toBeNull();
   });
 
   it("redirects home in athlete mode", () => {

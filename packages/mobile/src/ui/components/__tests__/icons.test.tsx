@@ -80,6 +80,8 @@ const EXPECTED_ICON_NAMES = [
   // Vocabulary extension (2026-12-04, PER-186) — coach Today badge, video call.
   "IconClipboardCheck",
   "IconVideo",
+  // Vocabulary extension (2026-12-07, PER-185) — coach Today tab (C2b).
+  "IconInbox",
 ] as const;
 
 describe("icons module", () => {

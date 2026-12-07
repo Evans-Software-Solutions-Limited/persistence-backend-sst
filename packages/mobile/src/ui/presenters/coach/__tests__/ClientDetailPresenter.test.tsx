@@ -522,6 +522,75 @@ describe("ClientDetailPresenter — C3b/C3c Overview order (PER-190)", () => {
   });
 });
 
+describe("ClientDetailPresenter — coach tab bar (C3b, C3.xb, PER-185)", () => {
+  const bar = <Text testID="bar">tab bar</Text>;
+
+  it("pins the bar after the scroll, and the scroll ends clear of it", () => {
+    const { getByTestId, toJSON, UNSAFE_getByType } = render({
+      bottomBar: bar,
+    });
+    expect(getByTestId("bar")).toBeTruthy();
+    // Drawn after the scroll, so it sits over the content behind it.
+    const ids = testIdsInOrder(toJSON());
+    expect(ids.indexOf("bar")).toBeGreaterThan(
+      ids.indexOf("client-detail-scroll"),
+    );
+    // Bar 60 + inset 34 + gap 8 = 102, plus 32 of room.
+    const scroll = UNSAFE_getByType(ScrollView);
+    expect(
+      StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom,
+    ).toBe(134);
+  });
+
+  it("lifts a tab's footer above the bar (C3.8b)", () => {
+    const { getByTestId, UNSAFE_getByType } = render({
+      tabBody: <Text>notes tab</Text>,
+      tabFooter: <Text>notes actions</Text>,
+      bottomBar: bar,
+    });
+    const footer = StyleSheet.flatten(
+      getByTestId("client-detail-tab-footer").props.style,
+    );
+    // Above the 102pt bar, clear of its COACH tag; without it, 34 + 12.
+    expect(footer.bottom).toBe(126);
+    const scroll = UNSAFE_getByType(ScrollView);
+    expect(
+      StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom,
+    ).toBe(206);
+  });
+
+  it("keeps the footer over the home indicator without the bar", () => {
+    const { getByTestId } = render({
+      tabBody: <Text>notes tab</Text>,
+      tabFooter: <Text>notes actions</Text>,
+    });
+    const footer = StyleSheet.flatten(
+      getByTestId("client-detail-tab-footer").props.style,
+    );
+    expect(footer.bottom).toBe(46);
+  });
+
+  it("shows the bar while the client loads", () => {
+    const { getByTestId } = render({
+      detail: null,
+      isLoading: true,
+      bottomBar: bar,
+    });
+    expect(getByTestId("client-detail-loader")).toBeTruthy();
+    expect(getByTestId("bar")).toBeTruthy();
+  });
+
+  it("shows the bar when the client can't load", () => {
+    const { getByTestId } = render({
+      detail: null,
+      error: { kind: "api", code: "server", message: "boom" },
+      bottomBar: bar,
+    });
+    expect(getByTestId("client-detail-error-state")).toBeTruthy();
+    expect(getByTestId("bar")).toBeTruthy();
+  });
+});
+
 describe("ClientDetailPresenter — first week (C10n, PER-190)", () => {
   it("shows This week, the summary and So far; no week sections or rows", () => {
     const { getByText, queryByTestId, getByTestId } = render({

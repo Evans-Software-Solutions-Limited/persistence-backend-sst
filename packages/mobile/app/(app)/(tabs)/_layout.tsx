@@ -19,10 +19,9 @@ import {
   IconChart,
   IconDumbbell,
   IconHome,
-  IconLayers,
   IconMessage,
-  IconUsers,
 } from "../../../src/ui/components/icons";
+import { coachTabsWithUnread } from "../../../src/ui/navigation/coachTabs";
 
 /** The props Expo Router hands the custom `tabBar` render callback. */
 type NavTabBarProps = Parameters<
@@ -83,29 +82,12 @@ export function athleteTabsWithCoach(dueForms: number): TabSpec[] {
   ];
 }
 
-/**
- * PER-129 K shell (canvas C2/C10g): Today · Clients · Library · Messages ·
- * You. Today is the coach home (index); the old Programs tab now lives in
- * Library → Programmes, and its route redirects there.
- */
-export const COACH_TABS: TabSpec[] = [
-  { id: "index", icon: IconHome, label: "Today" },
-  { id: "clients", icon: IconUsers, label: "Clients" },
-  { id: "library", icon: IconLayers, label: "Library" },
-  { id: "messages", icon: IconMessage, label: "Messages" },
-  { id: "you", icon: IconChart, label: "You" },
-];
-
-/**
- * PER-136 (C2): the Messages badge is the number of threads with unread
- * messages, hidden at zero.
- */
-export function coachTabsWithUnread(unreadThreads: number): TabSpec[] {
-  if (unreadThreads <= 0) return COACH_TABS;
-  return COACH_TABS.map((t) =>
-    t.id === "messages" ? { ...t, badge: String(unreadThreads) } : t,
-  );
-}
+// PER-185: the coach tabs (and their icons) live in src/ui/navigation, so the
+// client screens outside the tabs can draw the same bar.
+export {
+  COACH_TABS,
+  coachTabsWithUnread,
+} from "../../../src/ui/navigation/coachTabs";
 
 /**
  * Hidden routes that redirect to a visible tab on their own (the old Programs
