@@ -21,6 +21,7 @@ import {
 import {
   CLIENT_MEAL_PLANS,
   LIBRARY_PLANS,
+  SAVED_MEALS,
   assignment,
   libraryPlan,
 } from "./mealPlanFixtures";
@@ -55,60 +56,229 @@ const openTab = (api = fakeApi(), search = "") =>
     api,
   });
 
-describe("Library → Meal plans (C2)", () => {
-  it("lists plans, recipes and saved meals in their tabs", async () => {
+describe("Library → Meal plans (C5a, PER-210)", () => {
+  const panel = () => screen.getByRole("complementary");
+  const row = (name: string) => screen.getByRole("button", { name });
+
+  it("lists plans in a table with their client counts, the first in the side panel", async () => {
     openLibrary();
-    expect(await screen.findByText("Lean bulk · Training day")).toBeTruthy();
+    const table = await screen.findByRole("table");
     expect(
       screen
-        .getByRole("tab", { name: "Meal plans" })
+        .getByRole("tab", { name: /Meal plans/ })
         .getAttribute("aria-selected"),
     ).toBe("true");
-    expect(screen.getByText("2 meals · 186P 294C 63F")).toBeTruthy();
-    expect(screen.getByText("2,476")).toBeTruthy();
+    // C5a "Meal plans 9": the tab carries the plan count.
+    expect(screen.getByRole("tab", { name: /Meal plans/ }).textContent).toBe(
+      "Meal plans 2",
+    );
+    const heads = within(table)
+      .getAllByRole("columnheader")
+      .map((h) => h.textContent);
+    expect(heads).toEqual([
+      "Name",
+      "Kcal",
+      "Macros",
+      "Clients",
+      "Updated",
+      "Actions",
+    ]);
+    const [, train, rest] = within(table).getAllByRole("row");
+    expect(within(train!).getByText("2,476")).toBeTruthy();
+    expect(within(train!).getByText("186P 294C 63F")).toBeTruthy();
+    expect(within(train!).getByText("3")).toBeTruthy();
+    expect(within(train!).getByText("Edited 20 Nov")).toBeTruthy();
+    // Nobody has the rest-day plan: 0, faint.
+    const restClients = within(rest!).getAllByRole("cell")[3]!;
+    expect(restClients.textContent).toBe("0");
+    expect(restClients.className).toContain("none");
+    // The first plan is picked and open beside the table.
+    expect(train!.getAttribute("aria-selected")).toBe("true");
+    const side = panel();
+    expect(side.getAttribute("aria-label")).toBe("Lean bulk · Training day");
+    expect(within(side).getByText("Meal plan")).toBeTruthy();
     expect(
-      await screen.findByRole("radio", { name: "Recipes · 2" }),
+      within(side).getByText("2 meals · 2,476 kcal · 186P 294C 63F"),
     ).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Recipes · 2" }));
-    expect(screen.getByText("Imported from a link · 6 portions")).toBeTruthy();
-    expect(screen.getByText("612")).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: "Meals · 1" }));
-    expect(screen.getByText("Greek yoghurt and granola")).toBeTruthy();
-    expect(screen.getByText("Saved meal")).toBeTruthy();
+    expect(within(side).getByText("Breakfast")).toBeTruthy();
+    expect(
+      within(side).getByText("Porridge oats · Chicken, rice and greens bowl"),
+    ).toBeTruthy();
+    expect(within(side).getByText("548 kcal")).toBeTruthy();
+    expect(within(side).getByText("With 3 clients")).toBeTruthy();
+    // Picking the other row moves the panel; it has no meals and no clients.
+    fireEvent.click(row("Lean bulk · Rest day"));
+    expect(panel().getAttribute("aria-label")).toBe("Lean bulk · Rest day");
+    expect(within(panel()).getByText("Not sent yet")).toBeTruthy();
+    expect(within(panel()).getByText(/No meals yet/)).toBeTruthy();
+    // A click anywhere on the row picks it too.
+    fireEvent.click(train!);
+    expect(panel().getAttribute("aria-label")).toBe("Lean bulk · Training day");
   });
 
-  it("shows empty libraries and a load error", async () => {
+  it("searches by name, says when nothing matches, and clears", async () => {
+    openLibrary();
+    await screen.findByRole("table");
+    const search = screen.getByPlaceholderText("Search plans");
+    fireEvent.change(search, { target: { value: "  REST " } });
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+    // The panel follows the search: the only row left is shown.
+    expect(panel().getAttribute("aria-label")).toBe("Lean bulk · Rest day");
+    fireEvent.change(search, { target: { value: "zzz" } });
+    expect(screen.getByText("No plans match that search.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+    // The search box names what it searches on each tab.
+    fireEvent.click(screen.getByRole("radio", { name: "Recipes 2" }));
+    fireEvent.change(screen.getByPlaceholderText("Search recipes"), {
+      target: { value: "chilli" },
+    });
+    expect(screen.queryByText("Chicken, rice and greens bowl")).toBeNull();
+    expect(panel().getAttribute("aria-label")).toBe("Turkey chilli with rice");
+    fireEvent.change(screen.getByPlaceholderText("Search recipes"), {
+      target: { value: "zzz" },
+    });
+    expect(screen.getByText("No recipes match that search.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Meals 1" }));
+    expect(screen.getByPlaceholderText("Search meals")).toBeTruthy();
+    expect(screen.getByText("No meals match that search.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(row("Greek yoghurt and granola")).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText("Search meals"), {
+      target: { value: "zzz" },
+    });
+    fireEvent.click(screen.getByRole("radio", { name: "Recipes 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(screen.getAllByRole("row")).toHaveLength(3);
+  });
+
+  it("lists recipes and saved meals in tables with a side panel", async () => {
     openLibrary(
       fakeApi({
-        libraryPlans: vi.fn().mockResolvedValue([]),
-        recipes: vi.fn().mockResolvedValue([]),
-        savedMeals: vi.fn().mockRejectedValue(apiError(500, null)),
+        savedMeals: vi.fn().mockResolvedValue([
+          { ...SAVED_MEALS[0]!, itemCount: 2 },
+          { ...SAVED_MEALS[0]!, id: "meal-old", name: "Old meal" },
+        ]),
       }),
     );
+    fireEvent.click(await screen.findByRole("radio", { name: "Recipes 2" }));
+    let table = screen.getByRole("table");
     expect(
-      await screen.findByText(
-        "No plans yet. Build one, then send it to a client with a note.",
-      ),
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Name", "Source", "Portions", "Kcal", "Actions"]);
+    expect(within(table).getByText("Imported from a link")).toBeTruthy();
+    expect(within(table).getByText("612")).toBeTruthy();
+    expect(within(panel()).getByText("Recipe · 4 portions")).toBeTruthy();
+    expect(within(panel()).getByText("612 kcal · 40P 60C 12F")).toBeTruthy();
+    fireEvent.click(row("Turkey chilli with rice"));
+    expect(
+      within(panel()).getByText("Imported from a link · 6 portions"),
     ).toBeTruthy();
-    fireEvent.click(await screen.findByRole("radio", { name: "Recipes · 0" }));
-    expect(screen.getByText(/No recipes yet/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("radio", { name: /^Meals/ }));
-    expect(await screen.findByText(/No saved meals yet/)).toBeTruthy();
-    cleanup();
-    openLibrary(
-      fakeApi({ libraryPlans: vi.fn().mockRejectedValue(apiError(500, null)) }),
+    // A click on the row, outside its name, picks it too.
+    fireEvent.click(within(table).getAllByRole("row")[1]!);
+    expect(panel().getAttribute("aria-label")).toBe(
+      "Chicken, rice and greens bowl",
     );
+    fireEvent.click(row("Turkey chilli with rice"));
+    fireEvent.click(screen.getByRole("radio", { name: "Meals 2" }));
+    table = screen.getByRole("table");
+    expect(
+      within(table)
+        .getAllByRole("columnheader")
+        .map((h) => h.textContent),
+    ).toEqual(["Name", "Foods", "Kcal", "Macros", "Open"]);
+    const [, yog, old] = within(table).getAllByRole("row");
+    expect(within(yog!).getByText("2")).toBeTruthy();
+    // An older API sends no food count.
+    expect(within(old!).getByText("—")).toBeTruthy();
+    expect(within(panel()).getByText("Saved meal · 2 foods")).toBeTruthy();
+    expect(within(panel()).getByText("214 kcal · 18P 24C 5F")).toBeTruthy();
+    fireEvent.click(old!);
+    // The eyebrow and the subline: no food count from an older API.
+    expect(within(panel()).getAllByText("Saved meal")).toHaveLength(2);
+    fireEvent.click(row("Greek yoghurt and granola"));
+    expect(panel().getAttribute("aria-label")).toBe(
+      "Greek yoghurt and granola",
+    );
+    fireEvent.click(row("Old meal"));
+    // Each tab keeps its own pick.
+    fireEvent.click(screen.getByRole("radio", { name: "Recipes 2" }));
+    expect(panel().getAttribute("aria-label")).toBe("Turkey chilli with rice");
+  });
+
+  it("first load, empty libraries, and a load error with Try again", async () => {
+    let resolve: (v: unknown) => void = () => {};
+    const slow = fakeApi({
+      libraryPlanList: vi.fn(
+        () =>
+          new Promise((r) => {
+            resolve = r;
+          }),
+      ),
+      recipes: vi.fn(() => new Promise(() => {})),
+      savedMeals: vi.fn(() => new Promise(() => {})),
+    });
+    openLibrary(slow);
+    expect(
+      await screen.findByRole("status", { name: "Loading your meal plans" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Meal plans" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Recipes" }));
+    expect(
+      screen.getByRole("status", { name: "Loading your recipes" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: "Meals" }));
+    expect(
+      screen.getByRole("status", { name: "Loading your saved meals" }),
+    ).toBeTruthy();
+    resolve({ plans: [] });
+    cleanup();
+
+    const api = fakeApi({
+      libraryPlans: vi.fn().mockResolvedValue([]),
+      recipes: vi.fn().mockResolvedValue([]),
+      savedMeals: vi.fn().mockRejectedValue(apiError(500, null)),
+    });
+    openLibrary(api);
+    expect(await screen.findByText("No plans yet")).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByText("No plans yet").parentElement!).getByRole(
+        "button",
+        { name: "New plan" },
+      ),
+    );
+    expect(currentPath()).toBe("/coach/library/meal-plans/new");
+    cleanup();
+    openLibrary(api);
+    fireEvent.click(await screen.findByRole("radio", { name: "Recipes 0" }));
+    expect(screen.getByText("No recipes yet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("radio", { name: /^Meals/ }));
+    expect(await screen.findByText("No saved meals yet")).toBeTruthy();
+    cleanup();
+
+    const libraryPlanList = vi
+      .fn()
+      .mockRejectedValueOnce(apiError(500, null))
+      .mockResolvedValueOnce({ plans: LIBRARY_PLANS });
+    openLibrary(fakeApi({ libraryPlanList }));
     expect(
       await screen.findByText("We couldn’t load your meal plans."),
     ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    // An older API without counts: the Clients column reads "—", no pill.
+    expect(await screen.findByRole("table")).toBeTruthy();
+    expect(screen.getAllByText("—")).toHaveLength(2);
+    expect(within(panel()).queryByText(/With \d|Not sent yet/)).toBeNull();
   });
 
-  it("deletes a plan after confirming", async () => {
+  it("deletes a plan from the side panel after confirming", async () => {
     const api = fakeApi();
     openLibrary(api);
     fireEvent.click(
-      await screen.findByRole("button", {
-        name: "Delete Lean bulk · Training day",
+      within(await screen.findByRole("complementary")).getByRole("button", {
+        name: "Delete from Library",
       }),
     );
     const dlg = screen.getByRole("dialog");
@@ -118,45 +288,56 @@ describe("Library → Meal plans (C2)", () => {
       expect(api.archivePlan).toHaveBeenCalledWith("plan-train"),
     );
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // The library refetches with the counts.
+    await waitFor(() => expect(api.libraryPlanList).toHaveBeenCalledTimes(2));
   });
 
-  it("says when a delete fails offline, and Cancel keeps the plan", async () => {
+  it("deletes from a row's More menu; failures say why, and Cancel keeps it", async () => {
     const api = fakeApi({
       archivePlan: vi.fn().mockRejectedValue(apiError(0, null, true)),
     });
     openLibrary(api);
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: "Delete Lean bulk · Rest day",
-      }),
-    );
+    const more = await screen.findByRole("button", {
+      name: "More for Lean bulk · Rest day",
+    });
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("dialog")).toBeNull();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Delete Lean bulk · Rest day" }),
-    );
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+    expect(
+      screen.getByRole("dialog", { name: "Delete Lean bulk · Rest day?" }),
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(
       await screen.findByText(
         "You’re offline. Deleting a plan needs a connection.",
       ),
     ).toBeTruthy();
-    cleanup();
+  });
+
+  it("a delete that fails online says to try again", async () => {
     openLibrary(
       fakeApi({ archivePlan: vi.fn().mockRejectedValue(apiError(500, null)) }),
     );
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "Delete Lean bulk · Rest day",
+        name: "More for Lean bulk · Rest day",
       }),
     );
+    fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(
       await screen.findByText("We couldn’t delete that plan. Try again."),
     ).toBeTruthy();
   });
 
-  it("sends a plan to a chosen client with a note", async () => {
+  it("sends a plan to a chosen client with a note, from the row or the panel", async () => {
     const api = fakeApi({ assignPlan: vi.fn().mockResolvedValue({}) });
     openLibrary(api);
     fireEvent.click(
@@ -164,7 +345,7 @@ describe("Library → Meal plans (C2)", () => {
         name: "Send Lean bulk · Training day to a client",
       }),
     );
-    const dlg = screen.getByRole("dialog");
+    let dlg = screen.getByRole("dialog");
     const send = within(dlg).getByRole("button", { name: "Send" });
     expect((send as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(within(dlg).getByLabelText("Send to"), {
@@ -184,9 +365,14 @@ describe("Library → Meal plans (C2)", () => {
       ),
     );
     expect(await screen.findByText("Sent to Sam")).toBeTruthy();
+    // The send refetches the list, so the client counts are fresh (#659).
+    await waitFor(() => expect(api.libraryPlanList).toHaveBeenCalledTimes(2));
+    fireEvent.click(within(panel()).getByRole("button", { name: "Send" }));
+    dlg = screen.getByRole("dialog");
+    expect(within(dlg).getByText(/Lean bulk · Training day/)).toBeTruthy();
   });
 
-  it("shares a recipe with a client", async () => {
+  it("shares a recipe with a client, from the row or the panel", async () => {
     const api = fakeApi({
       shareRecipe: vi
         .fn()
@@ -194,9 +380,11 @@ describe("Library → Meal plans (C2)", () => {
         .mockResolvedValueOnce({ created: false }),
     });
     openLibrary(api);
-    fireEvent.click(await screen.findByRole("radio", { name: "Recipes · 2" }));
+    fireEvent.click(await screen.findByRole("radio", { name: "Recipes 2" }));
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Share with a client" })[0]!,
+      screen.getByRole("button", {
+        name: "Share Chicken, rice and greens bowl with a client",
+      }),
     );
     let dlg = screen.getByRole("dialog");
     expect(within(dlg).getByText("612 kcal a portion")).toBeTruthy();
@@ -209,7 +397,7 @@ describe("Library → Meal plans (C2)", () => {
     ).toBeTruthy();
     expect(api.shareRecipe).toHaveBeenCalledWith(CLIENT_ID, "rec-bowl");
     fireEvent.click(
-      screen.getAllByRole("button", { name: "Share with a client" })[0]!,
+      within(panel()).getByRole("button", { name: "Share with a client" }),
     );
     dlg = screen.getByRole("dialog");
     fireEvent.change(within(dlg).getByLabelText("Share with"), {
@@ -221,36 +409,192 @@ describe("Library → Meal plans (C2)", () => {
     ).toBeTruthy();
   });
 
-  it("offline: says so and turns off New, Send and Delete", async () => {
+  it("offline: says so and turns off New, Send, Share and Delete", async () => {
     setOnline(false);
     openLibrary();
-    expect(await screen.findByText("Lean bulk · Training day")).toBeTruthy();
+    await screen.findByRole("table");
     expect(screen.getByText(/Offline · showing your library/)).toBeTruthy();
+    const off = (el: HTMLElement) => (el as HTMLButtonElement).disabled;
+    expect(off(screen.getByRole("button", { name: "New plan" }))).toBe(true);
     expect(
-      (screen.getByRole("button", { name: "New plan" }) as HTMLButtonElement)
-        .disabled,
-    ).toBe(true);
-    expect(
-      (
+      off(
         screen.getByRole("button", {
           name: "Send Lean bulk · Training day to a client",
-        }) as HTMLButtonElement
-      ).disabled,
+        }),
+      ),
+    ).toBe(true);
+    expect(off(within(panel()).getByRole("button", { name: "Send" }))).toBe(
+      true,
+    );
+    expect(
+      off(within(panel()).getByRole("button", { name: "Delete from Library" })),
+    ).toBe(true);
+    expect(
+      within(panel()).getByText("Sending and deleting need a connection."),
+    ).toBeTruthy();
+    // Edit still opens: the editor keeps changes until the connection is back.
+    fireEvent.click(
+      screen.getByRole("button", { name: "More for Lean bulk · Rest day" }),
+    );
+    expect(off(screen.getByRole("menuitem", { name: "Delete" }))).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: "Recipes 2" }));
+    expect(
+      off(within(panel()).getByRole("button", { name: "Share with a client" })),
     ).toBe(true);
   });
 
-  it("opens the editor for a new plan or a row", async () => {
+  it("offline with nothing cached: says the plans load when back online", async () => {
+    setOnline(false);
+    openLibrary(
+      fakeApi({
+        libraryPlanList: vi.fn().mockRejectedValue(apiError(0, null, true)),
+      }),
+    );
+    expect(
+      await screen.findByText(
+        "You’re offline. Your meal plans load when you’re back online.",
+      ),
+    ).toBeTruthy();
+    // Nothing was ever loaded, so there is no "showing … as of" banner.
+    expect(screen.queryByText(/Offline · showing/)).toBeNull();
+  });
+
+  it("Send and Share dialogs close without sending", async () => {
+    const api = fakeApi();
+    openLibrary(api);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Send Lean bulk · Training day to a client",
+      }),
+    );
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByRole("radio", { name: "Recipes 2" }));
+    fireEvent.click(
+      within(panel()).getByRole("button", { name: "Share with a client" }),
+    );
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(api.assignPlan).not.toHaveBeenCalled();
+    expect(api.shareRecipe).not.toHaveBeenCalled();
+  });
+
+  it("opens the editor for a new plan, from the panel, or from a row's menu", async () => {
     openLibrary();
     fireEvent.click(await screen.findByRole("button", { name: "New plan" }));
     expect(currentPath()).toBe("/coach/library/meal-plans/new");
     cleanup();
     openLibrary();
     fireEvent.click(
-      await screen.findByRole("button", {
-        name: "Edit Lean bulk · Training day",
+      within(await screen.findByRole("complementary")).getByRole("button", {
+        name: "Edit",
       }),
     );
     expect(currentPath()).toBe("/coach/library/meal-plans/plan-train/edit");
+    cleanup();
+    openLibrary();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "More for Lean bulk · Rest day",
+      }),
+    );
+    fireEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
+    expect(currentPath()).toBe("/coach/library/meal-plans/plan-rest/edit");
+  });
+});
+
+describe("Edit a plan: one Save and Cancel (PER-210)", () => {
+  it("has one Save, in the header beside Cancel", async () => {
+    openEditor("/coach/library/meal-plans/plan-train/edit");
+    await screen.findByLabelText("Plan name");
+    const saves = screen.getAllByRole("button", { name: /^Save/ });
+    expect(saves.map((b) => b.textContent)).toEqual(["Save plan"]);
+    const header = screen.getByRole("heading", { name: "Edit meal plan" })
+      .parentElement!.parentElement!;
+    expect(within(header).getByRole("button", { name: "Save plan" })).toBe(
+      saves[0],
+    );
+    expect(within(header).getByRole("button", { name: "Cancel" })).toBeTruthy();
+    cleanup();
+    openEditor(`/coach/library/meal-plans/plan-train/edit?client=${CLIENT_ID}`);
+    expect(
+      await screen.findByRole("button", { name: "Save changes for Sam" }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Save/ })).toHaveLength(1);
+  });
+
+  it("Cancel with no edits goes back; with edits it asks first", async () => {
+    openEditor("/coach/library/meal-plans/plan-train/edit");
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(currentPath()).toBe("/coach/library/meal-plans");
+    cleanup();
+
+    openEditor(`/coach/library/meal-plans/plan-train/edit?client=${CLIENT_ID}`);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "More Porridge oats" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const dlg = screen.getByRole("dialog", { name: "Discard your changes?" });
+    expect(
+      within(dlg).getByText("Your edits to this plan won’t be saved."),
+    ).toBeTruthy();
+    fireEvent.click(within(dlg).getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByText("80 g × 1.25")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() =>
+      expect(currentPath()).toBe(`/coach/clients/${CLIENT_ID}/nutrition`),
+    );
+  });
+});
+
+describe("Edit a plan: loading and Add to a meal edges (PER-210)", () => {
+  it("a plan that couldn't load online says so, and Try again loads it", async () => {
+    const libraryPlans = vi
+      .fn()
+      .mockRejectedValueOnce(apiError(500, null))
+      .mockResolvedValue(LIBRARY_PLANS);
+    openEditor(
+      "/coach/library/meal-plans/plan-train/edit",
+      fakeApi({ libraryPlans }),
+    );
+    expect(await screen.findByText("We couldn’t load this plan.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByLabelText("Plan name")).toBeTruthy();
+  });
+
+  it("Add to a meal with empty or failed lists, unnamed, then closed", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    openEditor(
+      "/coach/library/meal-plans/new",
+      fakeApi({
+        recipes: vi.fn().mockResolvedValue([]),
+        savedMeals: vi.fn().mockRejectedValue(apiError(500, null)),
+        searchFoods: vi.fn().mockRejectedValue(apiError(500, null)),
+      }),
+    );
+    fireEvent.change(await screen.findByLabelText("Meal name"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add to meal 1" }));
+    const dlg = screen.getByRole("dialog", { name: "Add to Meal 1" });
+    expect(within(dlg).getByText("Meal plan · New plan")).toBeTruthy();
+    fireEvent.change(within(dlg).getByLabelText(/Search foods/), {
+      target: { value: "fish" },
+    });
+    await vi.advanceTimersByTimeAsync(350);
+    expect(await within(dlg).findByText("No foods match.")).toBeTruthy();
+    fireEvent.change(within(dlg).getByLabelText(/Search foods/), {
+      target: { value: "" },
+    });
+    fireEvent.click(within(dlg).getByRole("radio", { name: "Your recipes" }));
+    expect(await within(dlg).findByText("No recipes yet.")).toBeTruthy();
+    fireEvent.click(within(dlg).getByRole("radio", { name: "Saved meals" }));
+    expect(await within(dlg).findByText("No saved meals yet.")).toBeTruthy();
+    fireEvent.keyDown(dlg, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 

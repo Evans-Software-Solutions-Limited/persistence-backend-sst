@@ -97,6 +97,7 @@ export function PlanEditorContainer() {
   }, [baseValues, form]);
 
   const [openMeal, setOpenMeal] = useState(0);
+  const [discardAsk, setDiscardAsk] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -405,6 +406,16 @@ export function PlanEditorContainer() {
           setPicked(new Set());
         }}
         onSave={() => void form.handleSubmit(save)()}
+        onCancel={() => {
+          if (dirty) setDiscardAsk(true);
+          else void navigate(backTo);
+        }}
+        discardAsk={discardAsk}
+        onKeepEditing={() => setDiscardAsk(false)}
+        onDiscard={() => {
+          setDiscardAsk(false);
+          void navigate(backTo);
+        }}
       />
       {addTo !== null && values.meals[addTo] && (
         <AddToMealDialog
