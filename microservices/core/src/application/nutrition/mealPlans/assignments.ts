@@ -268,8 +268,9 @@ export type ClientAssignmentView = AssignmentDTO & {
    */
   mealsThisWeek: PlanMealsThisWeek;
   /**
-   * PER-191 (C3.2b's Plan column): the days in the last 7 the client ate
-   * from this plan, oldest first (UTC days, like `usedDays`).
+   * PER-191 (C3.2b's Plan column): the days the client ate from this plan,
+   * oldest first (UTC days, like `usedDays`), from the whole day
+   * `today - 7` through today.
    */
   daysThisWeek: string[];
 };
@@ -352,6 +353,17 @@ export async function listClientAssignments(
 
   const planIds = rows.map((r) => r.plan.id);
   const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  // PER-191: the Plan column's days are whole (UTC) days, oldest `today - 7`,
+  // like the calorie rows they sit beside. A rolling 168h cutoff would drop
+  // the oldest day's meals logged before this time of day, so the day window
+  // starts at that day's midnight. `mealsThisWeek` keeps the rolling week.
+  const firstDay = new Date(
+    Date.UTC(
+      weekAgo.getUTCFullYear(),
+      weekAgo.getUTCMonth(),
+      weekAgo.getUTCDate(),
+    ),
+  );
   // PER-212: plan usage is the client's food log; with Food and calories not
   // shared it is never read (counts 0, `foodShared: false`).
   const usage =
@@ -381,13 +393,14 @@ export async function listClientAssignments(
             planId: nutritionEntries.sourcePlanId,
             mealSlot: nutritionEntries.mealSlot,
             day: sql<string>`((${nutritionEntries.loggedAt} at time zone 'UTC')::date)::text`,
+            inWeek: sql<boolean>`${nutritionEntries.loggedAt} >= ${weekAgo.toISOString()}`,
           })
           .from(nutritionEntries)
           .where(
             and(
               eq(nutritionEntries.userId, scope.clientId),
               inArray(nutritionEntries.sourcePlanId, planIds),
-              gte(nutritionEntries.loggedAt, weekAgo),
+              gte(nutritionEntries.loggedAt, firstDay),
             ),
           )
       : [];
@@ -414,7 +427,7 @@ export async function listClientAssignments(
       loggedThisWeek: Number(usageByPlan.get(r.plan.id)?.loggedThisWeek ?? 0),
       mealsThisWeek: planMealsThisWeek(
         dtoById.get(r.plan.id)!.meals.map((m) => m.logSlot),
-        weekMeals.filter((w) => w.planId === r.plan.id),
+        weekMeals.filter((w) => w.planId === r.plan.id && w.inWeek),
       ),
       daysThisWeek: planDays(weekMeals.filter((w) => w.planId === r.plan.id)),
     })),

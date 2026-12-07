@@ -41,8 +41,11 @@ export type ClientProgrammesPresenterProps = {
    * programmes start folded, as the canvas draws them.
    */
   hero?: ReactNode;
-  /** PER-191: workouts whose last-7-days session set a record. */
-  recordWorkoutIds?: ReadonlySet<string>;
+  /**
+   * PER-191: this round's programme slots whose completing session (last 7
+   * days) set a record, as `slotKey`s.
+   */
+  recordSlots?: ReadonlySet<string>;
 };
 
 const STATUS_COLOR: Record<WorkoutStatus["tone"], string> = {
@@ -184,12 +187,12 @@ function ProgrammeBlock({
   programme,
   initiallyOpen,
   onStartSession,
-  recordWorkoutIds,
+  recordSlots,
 }: {
   programme: ClientProgramme;
   initiallyOpen: boolean;
   onStartSession: (workoutId: string) => void;
-  recordWorkoutIds?: ReadonlySet<string>;
+  recordSlots?: ReadonlySet<string>;
 }) {
   const [open, setOpen] = useState(initiallyOpen);
   return (
@@ -232,7 +235,7 @@ function ProgrammeBlock({
               key={w.key}
               name={w.name}
               meta={workoutMeta(w)}
-              status={workoutStatus(w, recordWorkoutIds)}
+              status={workoutStatus(w, recordSlots)}
               onStart={() => onStartSession(w.workoutId)}
               testID={`client-programme-workout-${w.key}`}
             />
@@ -253,7 +256,7 @@ export function ClientProgrammesPresenter({
   onSwap,
   onRetry,
   hero,
-  recordWorkoutIds,
+  recordSlots,
 }: ClientProgrammesPresenterProps) {
   return (
     <View gap={16} testID="client-programmes">
@@ -319,7 +322,7 @@ export function ClientProgrammesPresenter({
               programme={p}
               initiallyOpen={i === 0 && !hero}
               onStartSession={onStartSession}
-              recordWorkoutIds={recordWorkoutIds}
+              recordSlots={recordSlots}
             />
           ))
         )}

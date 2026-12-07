@@ -7,7 +7,7 @@ import type { ActiveProgramme } from "@/domain/models/progress";
 import type { CoachClientAssignment } from "@/domain/ports/api.port";
 import {
   clientProgrammes,
-  recordWorkoutIds,
+  recordSlots,
   singleWorkouts,
 } from "@/domain/services/coachClientProgrammes.service";
 import { useCoachClientTrainingWeek } from "@/ui/hooks/useCoachClientSections";
@@ -53,11 +53,12 @@ export function ClientProgrammesContainer({
 }) {
   const { api } = useAdapters();
   const programs = useGetPrograms(true);
-  // PER-191: "Done · record" from the last 7 days' sessions (cached read,
-  // shared with the Training tab's Last 7 days).
+  // PER-191: "Done · record" from the last 7 days' sessions that completed
+  // a programme slot (cached read, shared with the Training tab's Last 7
+  // days).
   const week = useCoachClientTrainingWeek(clientId);
   const records = useMemo(
-    () => recordWorkoutIds(week.data?.sessions ?? []),
+    () => recordSlots(week.data?.sessions ?? []),
     [week.data],
   );
   const refreshPrograms = programs.refresh;
@@ -195,7 +196,7 @@ export function ClientProgrammesContainer({
       onStartSession={onStartSession}
       onSwap={onSwap}
       onRetry={onRetry}
-      recordWorkoutIds={records}
+      recordSlots={records}
     />
   );
 }

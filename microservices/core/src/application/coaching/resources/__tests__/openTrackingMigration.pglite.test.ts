@@ -56,6 +56,12 @@ describe(`migration ${RESOURCES}`, () => {
       `select open_count from coach_resource_assignments where id = 'opened'`,
     );
     expect(again.rows[0]!.open_count).toBe(3);
+    expect(await columns(pg, "coach_resource_assignments")).toEqual([
+      "id",
+      "last_open_key",
+      "open_count",
+      "opened_at",
+    ]);
     await pg.close();
   });
 

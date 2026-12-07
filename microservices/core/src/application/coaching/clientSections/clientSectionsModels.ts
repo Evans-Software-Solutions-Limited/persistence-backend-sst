@@ -42,14 +42,25 @@ export function windowDays(w: LocalWindow): string[] {
  *   started on it and the day's first record (the canvas week strip:
  *   "Tue · Lower A · Squat 142.5").
  * - **sessions**: the workouts, newest first, with length, volume, completed
- *   sets, whether a record was set in it and the workout it ran (PER-191).
+ *   sets, whether a record was set in it, the workout it ran and the
+ *   sequence programme slot of this coach's it completed (PER-191).
  * - **totals** and **prs** for the window; **sessionsTarget** is the
  *   sessions-per-week target THIS coach set (C3.9), or null.
  */
+/** PER-191: a sequence programme slot a session completed. */
+export type ProgrammeSlot = {
+  /** The programme assignment (the client's, from this coach). */
+  assignmentId: string;
+  /** 0-based position in programme order. */
+  sequenceIndex: number;
+};
+
 export function trainingWeekModel(p: {
   window: LocalWindow;
   timezone: string;
   sessions: readonly (TrainingSession & { workoutId?: string | null })[];
+  /** PER-191: the programme slot each session completed, by session id. */
+  programmeSlots?: ReadonlyMap<string, ProgrammeSlot>;
   records: readonly WindowRecord[];
   sessionsTarget: number | null;
   asOf: string;
@@ -92,6 +103,8 @@ export function trainingWeekModel(p: {
         id: s.id,
         // PER-191: the workout it ran, so C3.1b can tag "Done · record".
         workoutId: s.workoutId ?? null,
+        // PER-191: the slot it completed, so the tag lands on that slot only.
+        programmeSlot: p.programmeSlots?.get(s.id) ?? null,
         name: s.name,
         date: dayOf(s.startedAt),
         startedAt: s.startedAt,

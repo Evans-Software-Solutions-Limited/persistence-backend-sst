@@ -23,6 +23,11 @@ export type CoachClientTrainingWeek = {
     id: string;
     /** PER-191: the workout it ran (absent from an older server). */
     workoutId?: string | null;
+    /**
+     * PER-191: the slot of this coach's sequence programme it completed
+     * (absent from an older server, null for none).
+     */
+    programmeSlot?: { assignmentId: string; sequenceIndex: number } | null;
     name: string;
     date: string;
     startedAt: string;

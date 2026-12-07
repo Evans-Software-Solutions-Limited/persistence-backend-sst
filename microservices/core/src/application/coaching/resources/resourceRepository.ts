@@ -855,8 +855,10 @@ export async function listAthleteResources(
 
 /**
  * `POST /users/me/resources/:assignmentId/opened`: stamps `opened_at` the
- * first time; later calls keep the first stamp. Every call adds one to
- * `open_count` (PER-191, "Opened 3 times"). Null when the assignment isn't
+ * first time; later calls keep the first stamp. Every open adds one to
+ * `open_count` (PER-191, "Opened 3 times"); a retry carrying the same
+ * `Idempotency-Key` as the last open counted is that open again, so it
+ * returns the row unchanged. Null when the assignment isn't
  * one the caller can see (including while that coach has the client's
  * Resources switched off, PER-150).
  */
@@ -864,6 +866,7 @@ export async function markOpened(
   clientId: string,
   assignmentId: string,
   now = new Date(),
+  idempotencyKey: string | null = null,
 ): Promise<{
   assignmentId: string;
   openedAt: string;
@@ -893,12 +896,22 @@ export async function markOpened(
       .for("update", { of: coachResourceAssignments });
     const row = rows[0]?.a;
     if (!row) return null;
+    // The sync queue resends an open with the same `Idempotency-Key` after
+    // an ambiguous failure (a timeout after this commit). That retry is the
+    // same open, so it isn't counted again.
+    if (idempotencyKey !== null && row.lastOpenKey === idempotencyKey) {
+      return {
+        assignmentId: row.id,
+        openedAt: (row.openedAt ?? now).toISOString(),
+        openCount: row.openCount,
+      };
+    }
     // The row is locked above, so the count can't lose a concurrent open.
     const openedAt = row.openedAt ?? now;
-    const openCount = (row.openCount ?? 0) + 1;
+    const openCount = row.openCount + 1;
     await tx
       .update(coachResourceAssignments)
-      .set({ openedAt, openCount })
+      .set({ openedAt, openCount, lastOpenKey: idempotencyKey })
       .where(eq(coachResourceAssignments.id, row.id));
     return {
       assignmentId: row.id,

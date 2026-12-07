@@ -19,6 +19,7 @@ const LEAN: ClientProgramme = {
       estimatedDurationMinutes: 50,
       exerciseCount: 6,
       state: "done",
+      slot: "pa-1:20",
     },
     {
       key: "pw-2",
@@ -27,6 +28,7 @@ const LEAN: ClientProgramme = {
       estimatedDurationMinutes: 60,
       exerciseCount: 7,
       state: "done",
+      slot: "pa-1:21",
     },
     {
       key: "pw-3",
@@ -35,6 +37,7 @@ const LEAN: ClientProgramme = {
       estimatedDurationMinutes: 55,
       exerciseCount: 7,
       state: "next",
+      slot: "pa-1:22",
     },
     {
       key: "pw-4",
@@ -43,6 +46,7 @@ const LEAN: ClientProgramme = {
       estimatedDurationMinutes: null,
       exerciseCount: null,
       state: "later",
+      slot: "pa-1:23",
     },
   ],
 };
@@ -61,6 +65,7 @@ const MOBILITY: ClientProgramme = {
       estimatedDurationMinutes: 10,
       exerciseCount: 5,
       state: "next",
+      slot: "pa-2:0",
     },
   ],
 };
@@ -129,7 +134,8 @@ describe("ClientProgrammesPresenter (C3.1b)", () => {
 
   it("PER-191: a done workout whose session set a record reads Done · record in gold", () => {
     const { getByTestId } = renderIt({
-      recordWorkoutIds: new Set(["w-la"]),
+      // Lower A's slot this round; Upper A's record was last round's.
+      recordSlots: new Set(["pa-1:21", "pa-1:16"]),
     });
     const record = getByTestId("client-programme-workout-pw-2-status");
     expect(record.props.children).toBe("Done · record");

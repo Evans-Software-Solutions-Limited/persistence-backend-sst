@@ -18,8 +18,8 @@ import {
  * C11h — Add client · 3 Invite. The personal code just for this client
  * (7 days), Share invite (the system sheet with the code and link, C7e) and
  * Copy code. Issuing a code needs a connection (C9c offline state).
- * PER-194: no QR and no Done, as the canvas draws it; a finished share
- * moves on to the invited client (the container does that).
+ * PER-194: no QR and no Done, as the canvas draws it; Back and a finished
+ * share move on to the invited client (the container does that).
  */
 export type InviteView =
   | { kind: "code"; code: string; link: string; expires: string }

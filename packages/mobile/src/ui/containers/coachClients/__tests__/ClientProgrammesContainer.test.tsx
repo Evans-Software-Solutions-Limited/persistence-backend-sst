@@ -153,6 +153,49 @@ describe("ClientProgrammesContainer (PER-140)", () => {
     expect(getByText("~60 min · Next")).toBeTruthy();
   });
 
+  it("PER-191: Done · record follows the session that completed this round's slot", async () => {
+    const { adapters, api } = setup();
+    const session = (sequenceIndex: number, record: boolean) => ({
+      id: `s-${sequenceIndex}`,
+      workoutId: "w-ua",
+      programmeSlot: { assignmentId: "pa-1", sequenceIndex },
+      name: "Upper A",
+      date: "2026-11-25",
+      startedAt: "2026-11-25T07:00:00.000Z",
+      durationSeconds: 3000,
+      volumeKg: 1000,
+      sets: 10,
+      record,
+    });
+    const week = (sessions: ReturnType<typeof session>[]) => ({
+      timezone: "Europe/London",
+      from: "2026-11-21",
+      to: "2026-11-27",
+      days: [],
+      sessions,
+      totals: { workouts: 0, durationSeconds: 0, volumeKg: 0, sets: 0 },
+      prs: 0,
+      sessionsTarget: null,
+      asOf: "2026-11-27T10:00:00.000Z",
+    });
+    // Next is workout 4, so this round is slots 2 and 3. Upper A's record
+    // was set last round (slot 0); this round's Upper A (slot 2) had none.
+    api.coachTrainingWeeks.set(
+      "c-sam",
+      week([session(2, false), session(0, true)]),
+    );
+    const first = renderIt(adapters);
+    expect(await first.findByText("~50 min · Done")).toBeTruthy();
+    await waitFor(() => expect(api.coachTrainingWeekCalls).toContain("c-sam"));
+    await act(async () => {});
+    expect(first.queryByText("~50 min · Done · record")).toBeNull();
+    first.unmount();
+
+    api.coachTrainingWeeks.set("c-sam", week([session(2, true)]));
+    const second = renderIt(adapters);
+    expect(await second.findByText("~50 min · Done · record")).toBeTruthy();
+  });
+
   it("a programme deleted meanwhile is skipped; other failures show the error", async () => {
     const { adapters, api, details } = setup();
     api.programs = [summary("p-lean", 2), summary("p-gone", 1)];

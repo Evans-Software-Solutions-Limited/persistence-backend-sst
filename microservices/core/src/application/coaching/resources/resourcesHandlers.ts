@@ -407,6 +407,8 @@ export const athleteResourcesHandler = authed()
       const result = await markOpened(
         getUser(ctx).sub,
         ctx.params.assignmentId,
+        new Date(),
+        readIdempotencyKey(ctx.headers),
       );
       if (!result) {
         ctx.set.status = 404;

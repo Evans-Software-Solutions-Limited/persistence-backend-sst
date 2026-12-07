@@ -984,6 +984,45 @@ describe("plan meals logged this week (PER-219)", () => {
     expect(res.status).toBe(200);
   }
 
+  it("the Plan column covers the whole oldest day, not a rolling 168 hours (PER-191)", async () => {
+    // Tue 8 Dec 15:00 UTC. The calorie rows run Tue 1 Dec .. Mon 7 Dec.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-08T15:00:00Z"),
+    });
+    try {
+      const plan = await coachPlan();
+      await assign(plan.id);
+      const [breakfast, lunch] = (
+        await http("GET", `/nutrition/meal-plans/${plan.id}`, CLIENT_C)
+      ).json.data.meals;
+      // Breakfast last Tuesday at 08:00: before the rolling cutoff (15:00)
+      // but on the oldest row's day. Lunch on Thursday is inside the
+      // rolling week. Monday 30 Nov is outside both.
+      await logMeal(
+        plan.id,
+        breakfast,
+        new Date("2026-12-01T08:00:00Z"),
+        "d-b",
+      );
+      await logMeal(plan.id, lunch, new Date("2026-12-03T12:00:00Z"), "t-l");
+      await logMeal(plan.id, lunch, new Date("2026-11-30T23:59:00Z"), "o-l");
+      const view = await http(
+        "GET",
+        `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+        COACH_A,
+      );
+      expect(view.status).toBe(200);
+      const [a] = view.json.data.assignments;
+      expect(a.daysThisWeek).toEqual(["2026-12-01", "2026-12-03"]);
+      // The meal counts keep their rolling week: only Thursday's lunch.
+      expect(a.mealsThisWeek).toEqual({ logged: 1, expected: 2 });
+      expect(a.loggedThisWeek).toBe(lunch.items.length);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("counts each plan meal once a day, out of the plan's meals on the days it was used", async () => {
     const plan = await coachPlan();
     await assign(plan.id);

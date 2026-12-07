@@ -108,11 +108,43 @@ describe("C11h Invite", () => {
         params: { profileId: "p-lena" },
       }),
     );
+  });
+
+  it("PER-194: after Copy code, Back is the way on to the invited client", async () => {
+    const h = open();
+    const view = h.render(<InviteStepContainer />);
+    await waitFor(() => expect(view.getByTestId("invite-code")).toBeTruthy());
+    fireEvent.press(view.getByTestId("invite-copy"));
+    await waitFor(() => expect(view.getByText("Copied")).toBeTruthy());
     fireEvent.press(view.getByTestId("invite-back"));
     expect(mockRouter.replace).toHaveBeenLastCalledWith({
-      pathname: "/(app)/coach-clients/[profileId]/setup",
-      params: { profileId: "p-lena", flow: "add" },
+      pathname: "/(app)/coach-clients/[profileId]",
+      params: { profileId: "p-lena" },
     });
+  });
+
+  it("PER-194: an expired, cancelled or offline invite still has Back on to the client", async () => {
+    const cases: [Parameters<typeof profile>[1], boolean, string][] = [
+      [{ invite: { ...LIVE, status: "expired" } }, true, "expired"],
+      [{ status: "cancelled" }, true, "cancelled"],
+      [{}, false, "offline"],
+    ];
+    for (const [extra, online, label] of cases) {
+      mockRouter.replace.mockClear();
+      const h = open(extra, online);
+      const view = h.render(<InviteStepContainer />);
+      await act(async () => {});
+      expect(view.queryByTestId("invite-code")).toBeNull();
+      fireEvent.press(view.getByTestId("invite-back"));
+      expect([label, mockRouter.replace.mock.calls.at(-1)?.[0]]).toEqual([
+        label,
+        {
+          pathname: "/(app)/coach-clients/[profileId]",
+          params: { profileId: "p-lena" },
+        },
+      ]);
+      view.unmount();
+    }
   });
 
   it("never voids a live code: a code made elsewhere is shown, not reissued", async () => {
