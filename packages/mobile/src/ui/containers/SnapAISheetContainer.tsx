@@ -3,6 +3,7 @@ import { useFuelSheets, type SnapPhoto } from "@/state/fuel-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
+import { useMealChoice } from "@/ui/hooks/useMealChoice";
 import {
   draftItemsFromEstimate,
   useAiDraftItems,
@@ -17,8 +18,18 @@ import {
 import type { Food, MealSlot } from "@/domain/models/nutrition";
 import {
   SnapAISheetPresenter,
+  type SnapPhotoView,
   type SnapStage,
 } from "@/ui/presenters/SnapAISheetPresenter";
+
+/** The photo as the sheet draws it (PER-174). */
+function photoView(photo: SnapPhoto): SnapPhotoView {
+  return {
+    uri: `data:${photo.mediaType};base64,${photo.base64}`,
+    width: photo.width,
+    height: photo.height,
+  };
+}
 
 /**
  * <SnapAISheetContainer> — root-mounted M9.5 Tier B AI photo recognition
@@ -75,7 +86,10 @@ export function SnapAISheetContainer() {
   const draft = useAiDraftItems();
 
   const [stage, setStage] = useState<SnapStage>("recognizing");
-  const [slot, setSlot] = useState<MealSlot>(slotFromStore);
+  // PER-174: the draft logs into one of Your meals.
+  const choice = useMealChoice(visible);
+  const slot = choice.meal.logSlot;
+  const [photo, setPhoto] = useState<SnapPhotoView | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // "Add missing" search (PER-175).
   const [query, setQuery] = useState("");
@@ -93,6 +107,7 @@ export function SnapAISheetContainer() {
     async (photo: SnapPhoto, mealType: MealSlot) => {
       const requestId = ++requestIdRef.current;
       lastPhotoRef.current = photo;
+      setPhoto(photoView(photo));
       setStage("recognizing");
       const result = await api.estimateFromPhoto({
         imageBase64: photo.base64,
@@ -128,8 +143,8 @@ export function SnapAISheetContainer() {
     if (!visible) return;
     setItems([]);
     setQuery("");
-    setSlot(slotFromStore);
     setErrorMessage(null);
+    setPhoto(null);
     lastPhotoRef.current = null;
     if (snapStart?.kind === "photo") {
       void runEstimate(snapStart.photo, slotFromStore);
@@ -156,6 +171,7 @@ export function SnapAISheetContainer() {
       // Any other outcome replaces what the sheet shows: drop pending calls.
       requestIdRef.current += 1;
       lastPhotoRef.current = null;
+      setPhoto(null);
       if (result.status === "cameraDenied") {
         setStage("permission");
         return;
@@ -222,15 +238,16 @@ export function SnapAISheetContainer() {
   const onCloseSearch = useCallback(() => setStage("confirm"), []);
 
   const { confirm } = draft;
+  const { target } = choice;
   const onConfirm = useCallback(async () => {
-    const count = await confirm(slot);
+    const count = await confirm(target);
     if (count === 0) return;
     notifyMutated();
     setStage("added");
     setTimeout(() => {
       close();
     }, 900);
-  }, [confirm, slot, notifyMutated, close]);
+  }, [confirm, target, notifyMutated, close]);
 
   return (
     <SnapAISheetPresenter
@@ -247,8 +264,10 @@ export function SnapAISheetContainer() {
       items={draft.items}
       onEditGrams={draft.onEditGrams}
       totalKcal={draft.totalKcal}
-      slot={slot}
-      onSlotChange={setSlot}
+      meals={choice.meals}
+      mealKey={choice.meal.id}
+      onMealChange={choice.setMealKey}
+      photo={photo}
       onConfirm={() => void onConfirm()}
       confirming={draft.confirming}
       errorMessage={errorMessage}

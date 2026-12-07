@@ -2,13 +2,17 @@ import { useRef, type ReactNode } from "react";
 import { RefreshControl, ScrollView, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { Avatar, IconBtn, Pill } from "@/ui/components/foundation";
 import {
-  IconBack,
   IconCalendar,
+  IconChevronD,
+  IconChevronL,
   IconMessage,
-  IconMore_v,
 } from "@/ui/components/icons";
+import {
+  clientHeaderView,
+  type ClientHeaderView,
+  type HeaderPill,
+} from "@/domain/services/coachClientHeader.service";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import type { ApiError } from "@/shared/errors";
 import type { ClientDetail } from "@/domain/models/clientDetail";
@@ -87,7 +91,13 @@ export type ClientDetailProps = {
   /** Plan line with no programme → the assign-programme sheet. */
   onAssignProgramme: () => void;
   /**
-   * The header "More" kebab → the destructive Remove-client confirm (spec 25
+   * PER-189: the header's meta line, compact line and pills (C3b, C3.xb),
+   * worked out by the container. Without it the header reads them from
+   * `detail` and `activeProgramme` alone.
+   */
+  header?: ClientHeaderView;
+  /**
+   * The header "More" chevron → the destructive Remove-client confirm (spec 25
    * coach↔client offboarding AC-4.1). The container owns the confirm dialog
    * and mutation; this is a single tap-through since there is only one
    * action on the menu today.
@@ -210,7 +220,24 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
         <ClientHeader
           detail={detail}
           fallbackName={clientName}
-          activeProgramme={activeProgramme}
+          view={
+            props.header ??
+            clientHeaderView({
+              ageYears: detail?.client.ageYears ?? null,
+              heightCm: detail?.client.heightCm ?? null,
+              trend: [],
+              fallbackWeightKg: detail?.goal?.weight.nowKg ?? null,
+              unit: "kg",
+              lastSeenAt: null,
+              thisWeek: detail?.thisWeek ?? null,
+              programme: activeProgramme,
+              delivery: null,
+              sharing: detail?.sharing,
+              now: new Date(),
+            })
+          }
+          // PER-189: the compact header on every tab but Overview.
+          compact={!!props.tabBody}
           onBack={onBack}
           onRemoveClient={onRemoveClient}
           onMessage={props.onMessage}
@@ -326,10 +353,101 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
 const FOOTER_SPACE = 72;
 
 // ── ClientHeader ────────────────────────────────────────────────────────────
+
+/** PER-189: the canvas' 44pt round header button (`.ibtn`). */
+function HeaderBtn(p: {
+  icon: ReactNode;
+  label: string;
+  testID: string;
+  onPress?: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={p.label}
+      testID={p.testID}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      <View
+        width={44}
+        height={44}
+        borderRadius={9999}
+        backgroundColor="rgba(255,255,255,0.06)"
+        borderWidth={1}
+        borderColor="rgba(255,255,255,0.08)"
+        alignItems="center"
+        justifyContent="center"
+      >
+        {p.icon}
+      </View>
+    </Pressable>
+  );
+}
+
+/** PER-189: the canvas' client avatar: violet tint, 2pt violet ring. */
+function ClientAvatar(p: { initials: string; size: number }) {
+  return (
+    <View
+      width={p.size}
+      height={p.size}
+      borderRadius={9999}
+      backgroundColor="rgba(167,139,250,0.16)"
+      borderWidth={2}
+      borderColor="$accentTrainer"
+      alignItems="center"
+      justifyContent="center"
+      flexShrink={0}
+      testID="client-detail-avatar"
+    >
+      <Text
+        fontFamily="$body"
+        fontWeight="700"
+        fontSize={p.size >= 60 ? 19 : 13}
+        color="$accentTrainerBright"
+      >
+        {p.initials}
+      </Text>
+    </View>
+  );
+}
+
+const PILL_TONE: Record<HeaderPill["tone"], { bg: string; fg: string }> = {
+  success: { bg: "rgba(52,211,153,0.12)", fg: "#34D399" },
+  neutral: { bg: "rgba(255,255,255,0.06)", fg: "#C2C2CE" },
+  trainer: { bg: "rgba(167,139,250,0.14)", fg: "#C4B5FD" },
+  info: { bg: "rgba(96,165,250,0.12)", fg: "#93C5FD" },
+};
+
+function HeaderPillView({ pill }: { pill: HeaderPill }) {
+  const t = PILL_TONE[pill.tone];
+  return (
+    <View
+      height={22}
+      paddingHorizontal={8}
+      borderRadius={9999}
+      backgroundColor={t.bg}
+      justifyContent="center"
+      testID={`client-detail-pill-${pill.key}`}
+    >
+      <Text fontFamily="$body" fontWeight="600" fontSize={11} color={t.fg}>
+        {pill.text}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * PER-189: the header. Overview (C3b): back, Schedule, Message and More
+ * (a chevron-down: Remove client), then a 60pt avatar, the name, the meta
+ * line and the pills. Every other tab (C3.1b–C3.9b): back and Message, then
+ * one compact line (40pt avatar, name, "Lean bulk · wk 6/12 · 82.4 kg").
+ */
 function ClientHeader({
   detail,
   fallbackName,
-  activeProgramme,
+  view,
+  compact,
   onBack,
   onRemoveClient,
   onMessage,
@@ -337,7 +455,8 @@ function ClientHeader({
 }: {
   detail: ClientDetail | null;
   fallbackName: string | null;
-  activeProgramme: ActiveProgramme | null;
+  view: ClientHeaderView;
+  compact: boolean;
   onBack: () => void;
   onRemoveClient: () => void;
   onMessage?: () => void;
@@ -354,30 +473,16 @@ function ClientHeader({
     detail?.client.initials?.trim() ||
     (fallbackName ? initialsOf(fallbackName) : "") ||
     "?";
-  const age = detail?.client.ageYears ?? null;
-  const heightCm = detail?.client.heightCm ?? null;
-  const programmeLabel = activeProgramme?.name ?? null;
-
-  // Age · height · programme — hide null segments (design.md § client header).
-  const metaParts: string[] = [];
-  if (age != null) metaParts.push(`Age ${age}`);
-  if (heightCm != null) metaParts.push(`${heightCm} cm`);
-  if (programmeLabel) metaParts.push(programmeLabel);
-  const meta = metaParts.join(" · ");
-
-  const missed = missedCount(detail);
-  const week = activeProgramme?.week ?? null;
-  const totalWeeks = activeProgramme?.totalWeeks ?? null;
+  const first = name.split(/\s+/)[0];
 
   return (
-    <View>
+    <View testID={compact ? "client-header-compact" : "client-header-full"}>
       <View
         flexDirection="row"
         alignItems="center"
         justifyContent="space-between"
-        paddingHorizontal={16}
-        paddingTop={8}
-        paddingBottom={12}
+        paddingHorizontal={10}
+        height={52}
       >
         <Pressable
           onPress={onBack}
@@ -386,85 +491,124 @@ function ClientHeader({
           testID="client-detail-back"
           style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
-          <View flexDirection="row" alignItems="center" gap={4} padding={6}>
-            <IconBack size={18} color="#C2C2CE" />
-            <Text fontFamily="$body" fontSize={13.5} color="$text2">
+          <View flexDirection="row" alignItems="center" gap={2} minHeight={44}>
+            <IconChevronL size={16} color="#C2C2CE" />
+            <Text
+              fontFamily="$body"
+              fontWeight="500"
+              fontSize={14}
+              color="$text2"
+            >
               Clients
             </Text>
           </View>
         </Pressable>
         <View flexDirection="row" gap={6}>
-          {onSchedule ? (
-            <IconBtn
-              icon={<IconCalendar size={17} />}
-              tone="ghost"
-              accessibilityLabel="Schedule a session"
+          {!compact && onSchedule ? (
+            <HeaderBtn
+              icon={<IconCalendar size={16} color="#F4F4F8" />}
+              label="Schedule a session"
               testID="client-detail-schedule"
               onPress={onSchedule}
             />
           ) : null}
-          <IconBtn
-            icon={<IconMessage size={17} />}
-            tone="ghost"
-            accessibilityLabel="Message client"
+          <HeaderBtn
+            icon={<IconMessage size={16} color="#F4F4F8" />}
+            label={`Message ${first}`}
             testID="client-detail-message"
             onPress={onMessage}
           />
-          <IconBtn
-            icon={<IconMore_v size={17} />}
-            tone="ghost"
-            accessibilityLabel="More"
-            testID="client-detail-more"
-            onPress={onRemoveClient}
-          />
+          {!compact ? (
+            <HeaderBtn
+              icon={<IconChevronD size={16} color="#F4F4F8" />}
+              label="More: remove client"
+              testID="client-detail-more"
+              onPress={onRemoveClient}
+            />
+          ) : null}
         </View>
       </View>
 
-      <View
-        flexDirection="row"
-        gap={14}
-        alignItems="center"
-        paddingHorizontal={20}
-        paddingBottom={14}
-      >
-        <Avatar initials={initials} size={64} tone="trainer" />
-        <View flex={1}>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={22}
-            letterSpacing={-0.5}
-            color="$text"
-            numberOfLines={1}
-            testID="client-detail-name"
-          >
-            {name}
-          </Text>
-          {meta ? (
+      {compact ? (
+        <View
+          flexDirection="row"
+          gap={12}
+          alignItems="center"
+          paddingHorizontal={20}
+        >
+          <ClientAvatar initials={initials} size={40} />
+          <View flex={1}>
             <Text
-              fontFamily="$body"
-              fontSize={12}
-              color="$text3"
-              marginTop={2}
-              testID="client-detail-meta"
+              fontFamily="$display"
+              fontWeight="800"
+              fontSize={19}
+              lineHeight={24}
+              color="$text"
+              numberOfLines={1}
+              testID="client-detail-name"
             >
-              {meta}
+              {name}
             </Text>
-          ) : null}
-          <View flexDirection="row" gap={6} marginTop={8}>
-            {missed != null && missed > 0 ? (
-              <Pill tone="ember" size="xs" testID="client-detail-missed-pill">
-                {`${missed} missed`}
-              </Pill>
-            ) : null}
-            {week != null && totalWeeks != null ? (
-              <Pill tone="trainer" size="xs" testID="client-detail-week-pill">
-                {`WK ${week}/${totalWeeks}`}
-              </Pill>
+            {view.compact ? (
+              <Text
+                fontFamily="$body"
+                fontSize={12}
+                color="$text3"
+                numberOfLines={1}
+                testID="client-detail-compact-line"
+              >
+                {view.compact}
+              </Text>
             ) : null}
           </View>
         </View>
-      </View>
+      ) : (
+        <View
+          flexDirection="row"
+          gap={14}
+          alignItems="center"
+          paddingHorizontal={20}
+        >
+          <ClientAvatar initials={initials} size={60} />
+          <View flex={1}>
+            <Text
+              fontFamily="$display"
+              fontWeight="800"
+              fontSize={24}
+              lineHeight={30}
+              letterSpacing={-0.5}
+              color="$text"
+              numberOfLines={1}
+              testID="client-detail-name"
+            >
+              {name}
+            </Text>
+            {view.meta ? (
+              <Text
+                fontFamily="$body"
+                fontSize={12}
+                color="$text3"
+                testID="client-detail-meta"
+              >
+                {view.meta}
+              </Text>
+            ) : null}
+            {view.pills.length > 0 ? (
+              <View
+                flexDirection="row"
+                flexWrap="wrap"
+                gap={6}
+                marginTop={7}
+                testID="client-detail-pills"
+              >
+                {view.pills.map((pill) => (
+                  <HeaderPillView key={pill.key} pill={pill} />
+                ))}
+              </View>
+            ) : null}
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -475,12 +619,4 @@ export function initialsOf(name: string): string {
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
-/** Missed = planned − completed this week, when both are known and positive. */
-function missedCount(detail: ClientDetail | null): number | null {
-  const tw = detail?.thisWeek;
-  if (!tw || tw.workoutsPlanned == null) return null;
-  const missed = tw.workoutsPlanned - tw.workoutsCompleted;
-  return missed > 0 ? missed : 0;
 }

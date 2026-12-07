@@ -37,7 +37,14 @@ export type FuelSheet =
   | null;
 
 /** A downscaled Snap photo, ready for `estimateFromPhoto`. */
-export type SnapPhoto = { base64: string; mediaType: "image/jpeg" };
+export type SnapPhoto = {
+  base64: string;
+  mediaType: "image/jpeg";
+  /** PER-174: the downscaled photo's size, so the Snap sheet can show it
+   * at its own shape with the AI's boxes on it. */
+  width?: number;
+  height?: number;
+};
 
 /**
  * PER-165: how the Snap sheet opens. The camera or library runs BEFORE the

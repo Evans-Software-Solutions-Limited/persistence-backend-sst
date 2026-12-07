@@ -76,6 +76,7 @@ import {
   COACH_SESSION_ENTITY,
   isSettledAnswerRefusal,
 } from "./coachCalendar.command";
+import { isSettledProgramAssignRefusal } from "./programAssign.command";
 
 /** A non-OK HTTP response from a sync POST/PUT/DELETE, carrying the status so
  * the drain can classify permanent vs transient failures. */
@@ -1609,6 +1610,22 @@ export async function processSyncQueue(
       if (
         err instanceof SyncHttpError &&
         isSettledAnswerRefusal(entry, err.status)
+      ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
+      // PER-196: a queued programme assign answered 409 `already_assigned`
+      // (often our own earlier attempt, saved before its response was lost).
+      // The person has the programme live, as asked, so it's resolved.
+      if (
+        err instanceof SyncHttpError &&
+        isSettledProgramAssignRefusal(
+          entry,
+          err.status,
+          message.slice(message.indexOf(": ") + 2),
+        )
       ) {
         storage.markMutationCompleted(entry.id);
         succeeded++;

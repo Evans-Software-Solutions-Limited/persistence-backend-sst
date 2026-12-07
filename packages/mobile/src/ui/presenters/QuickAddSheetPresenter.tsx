@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Pressable, TextInput } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { Text, View } from "@tamagui/core";
@@ -7,45 +8,46 @@ import {
   Card,
   IconBtn,
   Pill,
-  Stat,
 } from "@/ui/components/foundation";
 import { SearchBar } from "@/ui/components/composite";
 import { toneHex } from "@/ui/components/foundation/tones";
 import {
   IconBack,
   IconBarcode,
-  IconBook,
+  IconCalendar,
   IconCamera,
-  IconChevronR,
-  IconClipboard,
-  IconEdit,
+  IconCheck,
+  IconChevronD,
   IconLock,
   IconPlus,
   IconSearch,
   IconSparkles,
-  IconSwap,
 } from "@/ui/components/icons";
-import type { Food, MealSlot } from "@/domain/models/nutrition";
+import type { Food } from "@/domain/models/nutrition";
 import { foodOwnServing, scaleFoodMacros } from "@/domain/services";
+import { color } from "@/ui/theme/tokens";
 import {
   AiDraftConfirmPresenter,
   type AiDraftItem,
 } from "./AiDraftConfirmPresenter";
-import { MealPickerPresenter } from "./MealPickerPresenter";
+import {
+  MealOptions,
+  MealPickerPresenter,
+  type MealChoice,
+} from "./MealPickerPresenter";
 import { PortionStepperPresenter } from "./PortionStepperPresenter";
 
 /**
- * <QuickAddSheetPresenter> — the per-meal Quick-add MENU (fuel-sheets.jsx
- * QuickAddSheet): "From yesterday" + saved meals + action tiles (Scan / Snap /
- * Search / Manual) + the M9.5 STORY-012 "Or describe it…" free-text AI CTA.
- * The Search tile switches the sheet to a food-search stage (the prototype
- * stubs search; we make it functional with the design-system <SearchBar>).
- * The "Or describe it…" CTA switches to a `describe` stage (a text input +
- * submit) then a `describeConfirm` stage that reuses the SAME
- * <AiDraftConfirmPresenter> the Snap sheet's confirm stage uses — the two
- * M9.5 Tier B entry points share one draft-review implementation rather than
- * duplicating it. Built from design-system components — <Card>, <Btn>,
- * <IconBtn>, <Pill>, <Stat>, <SearchBar>, <Segmented> (via <MealPicker>).
+ * <QuickAddSheetPresenter> — the Search drawer. PER-174 (canvas N30, "the
+ * add-food screen you already know"): the meal's name at the top picks one of
+ * Your meals; then "Search for a food", the All · My Meals · Recipes tabs, the
+ * Barcode scan · Add photo · Quick log tiles, and the list (History on All).
+ * Rows are ticked with their + and logged together from the button at the
+ * bottom ("Add 2 · 750 kcal"). On a past day a cyan note says where the food
+ * goes. The search field switches the sheet to a food-search stage; "Or
+ * describe it…" (the M9.5 STORY-012 free-text AI flow) switches to a
+ * `describe` stage, then a `describeConfirm` stage that reuses the SAME
+ * <AiDraftConfirmPresenter> the Snap sheet uses.
  *
  * Implements: specs/milestones/M9-nutrition/FRONTEND_BRIEF.md § <QuickAddSheet>
  *             specs/13-nutrition-tracking/design.md § Revised 2026-07-03 › Mobile flow
@@ -54,40 +56,49 @@ import { PortionStepperPresenter } from "./PortionStepperPresenter";
 
 const intl = (n: number) => Math.round(n).toLocaleString("en-US");
 
-export type QuickAddYesterday = { items: string[]; kcal: number };
-export type QuickAddMeal = { id: string; name: string; kcal: number };
-/** A saved recipe row for the menu stage's "Recipes" list — `kcal` is
- * PER-SERVING (the container divides the recipe's whole-recipe total by its
- * servings count, guarded), matching the Recipe library/detail per-serving
- * fix. */
-export type QuickAddRecipe = { id: string; name: string; kcal: number };
 export type QuickAddStage = "menu" | "search" | "describe" | "describeConfirm";
+export type QuickAddTab = "all" | "meals" | "recipes";
+
+/** One row of the menu's list: something to tick and log. */
+export type QuickAddRowVM = {
+  key: string;
+  name: string;
+  /** "1 pot · 344 kcal", "My meal · 520 kcal". */
+  sub: string;
+  selected: boolean;
+};
 
 export type QuickAddSheetProps = {
   visible: boolean;
   onClose: () => void;
+  /** The meal the drawer logs into (its name is the title). */
   mealLabel: string;
-  /** "TUESDAY · JUL 21" — set ONLY when logging onto a day other than today
-   * (BRIEF-7 QA-20 day-context), so a past-day Quick add doesn't read as a
-   * blind add to today. Undefined/omitted on today — the eyebrow stays
-   * "QUICK ADD" unchanged, matching the pre-day-nav copy. */
+  /** PER-174: Your meals, the picked one's key, and the pick. */
+  meals: readonly MealChoice[];
+  mealKey: string;
+  onMealChange: (key: string) => void;
+  /** "Tue 21 Jul" — set ONLY when logging onto a day other than today
+   * (BRIEF-7 QA-20 day-context), so a past-day add doesn't read as a blind
+   * add to today. */
   dayContext?: string;
   stage: QuickAddStage;
   aiLocked: boolean;
-  /** True when offline — Snap AND "Or describe it…" are disabled (both are
-   * online-only AI calls that never queue). */
+  /** True when offline — Add photo AND "Or describe it…" are disabled (both
+   * are online-only AI calls that never queue). */
   aiOffline: boolean;
-  // Menu data
-  yesterday: QuickAddYesterday | null;
-  savedMeals: readonly QuickAddMeal[];
-  savedRecipes: readonly QuickAddRecipe[];
-  onLogYesterday: () => void;
-  onLogMeal: (id: string) => void;
-  onLogRecipe: (id: string) => void;
+  // Menu
+  tab: QuickAddTab;
+  onTab: (tab: QuickAddTab) => void;
+  rows: readonly QuickAddRowVM[];
+  onToggleRow: (key: string) => void;
+  /** "Add 2 · 750 kcal", or "Pick what to add". */
+  addLabel: string;
+  canAddPicked: boolean;
+  onAddPicked: () => void;
   onScan: () => void;
   onSnap: () => void;
   onSearch: () => void;
-  onManual: () => void;
+  onQuickLog: () => void;
   onDescribe: () => void;
   // Search stage
   query: string;
@@ -99,8 +110,6 @@ export type QuickAddSheetProps = {
   onClearSelection: () => void;
   servings: number;
   onServingsChange: (n: number) => void;
-  slot: MealSlot;
-  onSlotChange: (slot: MealSlot) => void;
   onAdd: () => void;
   onBackToMenu: () => void;
   // Describe (free-text AI) stage
@@ -120,23 +129,78 @@ export type QuickAddSheetProps = {
   testID?: string;
 };
 
-function SectionLabel({ children }: { children: string }) {
+const PRIMARY = toneHex("primary").base;
+const GOLD = toneHex("gold").base;
+
+const TABS: { key: QuickAddTab; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "meals", label: "My Meals" },
+  { key: "recipes", label: "Recipes" },
+];
+
+const EMPTY: Record<QuickAddTab, string> = {
+  all: "Foods you log show up here.",
+  meals: "No saved meals yet.",
+  recipes: "No recipes yet.",
+};
+
+/** The meal's name at the top; tapping it lists Your meals (N30). */
+function MealTitle({
+  mealLabel,
+  meals,
+  mealKey,
+  onMealChange,
+}: Pick<
+  QuickAddSheetProps,
+  "mealLabel" | "meals" | "mealKey" | "onMealChange"
+>) {
+  const [open, setOpen] = useState(false);
   return (
-    <Text
-      fontFamily="$display"
-      fontSize={10.5}
-      fontWeight="600"
-      letterSpacing={1.5}
-      textTransform="uppercase"
-      color="$text3"
-      marginBottom={8}
-    >
-      {children}
-    </Text>
+    <View>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        testID="quick-add-meal-title"
+        accessibilityRole="button"
+        accessibilityLabel={`Adding to ${mealLabel}. Change meal`}
+        accessibilityState={{ expanded: open }}
+      >
+        <View
+          flexDirection="row"
+          alignItems="center"
+          justifyContent="center"
+          gap={6}
+          height={40}
+        >
+          <Text
+            fontFamily="$display"
+            fontWeight="700"
+            fontSize={19}
+            lineHeight={24}
+            color="$text"
+            numberOfLines={1}
+            testID="quick-add-meal-title-value"
+          >
+            {mealLabel}
+          </Text>
+          <IconChevronD size={16} color={color.$text2} />
+        </View>
+      </Pressable>
+      {open ? (
+        <MealOptions
+          meals={meals}
+          value={mealKey}
+          onPick={(key) => {
+            onMealChange(key);
+            setOpen(false);
+          }}
+          testID="quick-add-meal-title"
+        />
+      ) : null}
+    </View>
   );
 }
 
-function ActionTile({
+function Tile({
   icon,
   label,
   onPress,
@@ -169,29 +233,28 @@ function ActionTile({
       })}
     >
       <View
-        backgroundColor="$surface2"
-        borderColor="$border"
+        height={76}
+        borderRadius={16}
         borderWidth={1}
-        borderRadius={12}
-        padding={14}
-        gap={10}
+        borderColor="$border"
+        backgroundColor="$surface"
+        alignItems="center"
+        justifyContent="center"
+        gap={8}
         position="relative"
       >
-        <View
-          width={36}
-          height={36}
-          borderRadius={10}
-          alignItems="center"
-          justifyContent="center"
-          backgroundColor={locked ? "$goldDim" : "$primaryDim"}
+        {icon}
+        <Text
+          fontFamily="$body"
+          fontSize={13}
+          fontWeight="600"
+          color="$text"
+          numberOfLines={1}
         >
-          {icon}
-        </View>
-        <Text fontFamily="$body" fontSize={12.5} fontWeight="500" color="$text">
           {label}
         </Text>
         {locked ? (
-          <View position="absolute" top={8} right={8} testID={`${testID}-ai`}>
+          <View position="absolute" top={6} right={6} testID={`${testID}-ai`}>
             <Pill tone={disabled ? "neutral" : "gold"} size="xs">
               {disabled ? <IconLock size={9} /> : "AI"}
             </Pill>
@@ -202,302 +265,257 @@ function ActionTile({
   );
 }
 
+function ListRow({
+  row,
+  onToggle,
+}: {
+  row: QuickAddRowVM;
+  onToggle: (key: string) => void;
+}) {
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={12}
+      paddingVertical={12}
+      borderBottomWidth={1}
+      borderColor="$border"
+      testID={`quick-add-row-${row.key}`}
+    >
+      <View flex={1} minWidth={0} gap={2}>
+        <Text
+          fontFamily="$body"
+          fontSize={15}
+          fontWeight="500"
+          color="$text"
+          numberOfLines={1}
+        >
+          {row.name}
+        </Text>
+        <Text fontFamily="$body" fontSize={12} color="$text3" numberOfLines={1}>
+          {row.sub}
+        </Text>
+      </View>
+      <Pressable
+        onPress={() => onToggle(row.key)}
+        testID={`quick-add-row-${row.key}-add`}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: row.selected }}
+        accessibilityLabel={`${row.selected ? "Remove" : "Add"} ${row.name}`}
+        hitSlop={6}
+      >
+        <View
+          width={32}
+          height={32}
+          borderRadius={9999}
+          alignItems="center"
+          justifyContent="center"
+          borderWidth={1}
+          borderColor={row.selected ? PRIMARY : "$border2"}
+          backgroundColor={row.selected ? PRIMARY : "$surface2"}
+        >
+          {row.selected ? (
+            <IconCheck size={16} color="#042F39" />
+          ) : (
+            <IconPlus size={16} color={PRIMARY} />
+          )}
+        </View>
+      </Pressable>
+    </View>
+  );
+}
+
 function MenuStage(props: QuickAddSheetProps) {
   const {
+    dayContext,
     aiLocked,
     aiOffline,
-    yesterday,
-    savedMeals,
-    savedRecipes,
-    onLogYesterday,
-    onLogMeal,
-    onLogRecipe,
+    tab,
+    onTab,
+    rows,
+    onToggleRow,
     onScan,
     onSnap,
     onSearch,
-    onManual,
+    onQuickLog,
     onDescribe,
   } = props;
-  const primary = toneHex("primary").base;
-  const gold = toneHex("gold").base;
   const snapLocked = aiLocked || aiOffline;
 
   return (
     <View gap={14}>
-      {yesterday && yesterday.items.length > 0 ? (
-        <View>
-          <SectionLabel>From yesterday</SectionLabel>
-          <Pressable
-            onPress={onLogYesterday}
-            testID="quick-add-yesterday"
-            accessibilityRole="button"
-          >
-            <View
-              flexDirection="row"
-              alignItems="center"
-              gap={12}
-              backgroundColor="$surface2"
-              borderColor="$border"
-              borderWidth={1}
-              borderRadius={14}
-              padding={14}
+      <Pressable
+        onPress={onSearch}
+        testID="quick-add-search-field"
+        accessibilityRole="search"
+        accessibilityLabel="Search for a food"
+      >
+        <View
+          flexDirection="row"
+          alignItems="center"
+          gap={10}
+          height={48}
+          paddingHorizontal={16}
+          borderRadius={9999}
+          borderWidth={1}
+          borderColor="rgba(255,255,255,0.08)"
+          backgroundColor="$surface"
+        >
+          <IconSearch size={18} color="#8A8A98" />
+          <Text fontFamily="$body" fontSize={15} color="$text3">
+            Search for a food
+          </Text>
+        </View>
+      </Pressable>
+
+      <View
+        flexDirection="row"
+        gap={20}
+        borderBottomWidth={1}
+        borderColor="$border"
+        accessibilityRole="tablist"
+      >
+        {TABS.map((t) => {
+          const on = t.key === tab;
+          return (
+            <Pressable
+              key={t.key}
+              onPress={() => onTab(t.key)}
+              testID={`quick-add-tab-${t.key}`}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
             >
               <View
-                width={38}
-                height={38}
-                borderRadius={10}
-                alignItems="center"
-                justifyContent="center"
-                backgroundColor="$primaryDim"
+                paddingBottom={10}
+                borderBottomWidth={2}
+                borderColor={on ? "$text" : "transparent"}
+                marginBottom={-1}
               >
-                <IconSwap size={18} color={primary} />
-              </View>
-              <View flex={1}>
-                <Text
-                  fontFamily="$display"
-                  fontWeight="700"
-                  fontSize={14}
-                  color="$text"
-                >
-                  Same as yesterday
-                </Text>
                 <Text
                   fontFamily="$body"
-                  fontSize={11.5}
-                  color="$text3"
-                  numberOfLines={1}
+                  fontSize={15}
+                  fontWeight="600"
+                  color={on ? "$text" : "$text3"}
                 >
-                  {yesterday.items.join(" · ")}
+                  {t.label}
                 </Text>
               </View>
-              <Stat
-                value={intl(yesterday.kcal)}
-                unit="kcal"
-                tone="gold"
-                size="md"
-                align="center"
-              />
-            </View>
-          </Pressable>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View flexDirection="row" gap={8}>
+        <Tile
+          testID="quick-add-tile-scan"
+          icon={<IconBarcode size={20} color={PRIMARY} />}
+          label="Barcode scan"
+          onPress={onScan}
+        />
+        <Tile
+          testID="quick-add-tile-snap"
+          icon={<IconCamera size={20} color={snapLocked ? GOLD : PRIMARY} />}
+          label="Add photo"
+          onPress={onSnap}
+          locked={snapLocked}
+          disabled={aiOffline}
+          accessibilityLabel={
+            aiOffline ? "Add photo — Snap needs a connection" : undefined
+          }
+        />
+        <Tile
+          testID="quick-add-tile-quick-log"
+          icon={<IconPlus size={20} color={PRIMARY} />}
+          label="Quick log"
+          onPress={onQuickLog}
+        />
+      </View>
+
+      {dayContext ? (
+        <View
+          flexDirection="row"
+          alignItems="center"
+          gap={6}
+          paddingVertical={10}
+          paddingHorizontal={12}
+          borderRadius={12}
+          backgroundColor="rgba(34,211,238,0.06)"
+          testID="quick-add-day-note"
+        >
+          <IconCalendar size={14} color={PRIMARY} />
+          <Text
+            flex={1}
+            fontFamily="$body"
+            fontSize={12.5}
+            lineHeight={18}
+            fontWeight="500"
+            color="$primary"
+          >
+            {`Adding to ${dayContext}, not today's log`}
+          </Text>
         </View>
       ) : null}
 
-      {savedMeals.length > 0 ? (
-        <View>
-          <SectionLabel>Saved meals</SectionLabel>
-          <Card pad={0} radius={14}>
-            {savedMeals.map((m, i) => (
-              <Pressable
-                key={m.id}
-                onPress={() => onLogMeal(m.id)}
-                testID={`quick-add-meal-${m.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={m.name}
-              >
-                <View
-                  flexDirection="row"
-                  alignItems="center"
-                  gap={12}
-                  paddingVertical={12}
-                  paddingHorizontal={14}
-                  borderTopWidth={i ? 1 : 0}
-                  borderColor="$border"
-                >
-                  <View
-                    width={32}
-                    height={32}
-                    borderRadius={8}
-                    alignItems="center"
-                    justifyContent="center"
-                    backgroundColor="$goldDim"
-                  >
-                    <IconClipboard size={14} color={gold} />
-                  </View>
-                  <View flex={1}>
-                    <Text
-                      fontFamily="$display"
-                      fontWeight="700"
-                      fontSize={14}
-                      color="$text"
-                      numberOfLines={1}
-                    >
-                      {m.name}
-                    </Text>
-                    <Text
-                      fontFamily="$mono"
-                      fontSize={11}
-                      color="$text3"
-                      fontVariant={["tabular-nums"]}
-                    >
-                      {intl(m.kcal)} kcal
-                    </Text>
-                  </View>
-                  <IconChevronR size={14} color="#8A8A98" />
-                </View>
-              </Pressable>
-            ))}
-          </Card>
-        </View>
-      ) : null}
-
-      {savedRecipes.length > 0 ? (
-        <View>
-          <SectionLabel>Recipes</SectionLabel>
-          <Card pad={0} radius={14}>
-            {savedRecipes.map((r, i) => (
-              <Pressable
-                key={r.id}
-                onPress={() => onLogRecipe(r.id)}
-                testID={`quick-add-recipe-${r.id}`}
-                accessibilityRole="button"
-                accessibilityLabel={r.name}
-              >
-                <View
-                  flexDirection="row"
-                  alignItems="center"
-                  gap={12}
-                  paddingVertical={12}
-                  paddingHorizontal={14}
-                  borderTopWidth={i ? 1 : 0}
-                  borderColor="$border"
-                >
-                  <View
-                    width={32}
-                    height={32}
-                    borderRadius={8}
-                    alignItems="center"
-                    justifyContent="center"
-                    backgroundColor="$primaryDim"
-                  >
-                    <IconBook size={14} color={primary} />
-                  </View>
-                  <View flex={1}>
-                    <Text
-                      fontFamily="$display"
-                      fontWeight="700"
-                      fontSize={14}
-                      color="$text"
-                      numberOfLines={1}
-                    >
-                      {r.name}
-                    </Text>
-                    <Text
-                      fontFamily="$mono"
-                      fontSize={11}
-                      color="$text3"
-                      fontVariant={["tabular-nums"]}
-                    >
-                      {intl(r.kcal)} kcal / serving
-                    </Text>
-                  </View>
-                  <IconChevronR size={14} color="#8A8A98" />
-                </View>
-              </Pressable>
-            ))}
-          </Card>
-        </View>
+      {!aiLocked ? (
+        <Pressable
+          onPress={aiOffline ? undefined : onDescribe}
+          disabled={aiOffline}
+          testID="quick-add-describe-cta"
+          accessibilityRole="button"
+          accessibilityState={{ disabled: aiOffline }}
+          accessibilityLabel={
+            aiOffline
+              ? "Or describe it… — needs a connection"
+              : "Or describe it…"
+          }
+          style={({ pressed }) => ({
+            opacity: aiOffline ? 0.5 : pressed ? 0.7 : 1,
+          })}
+        >
+          <View flexDirection="row" alignItems="center" gap={8}>
+            <IconSparkles size={14} color={PRIMARY} />
+            <Text
+              fontFamily="$body"
+              fontSize={13}
+              fontWeight="500"
+              color="$primary"
+            >
+              Or describe it…
+            </Text>
+          </View>
+        </Pressable>
       ) : null}
 
       <View>
-        <SectionLabel>Or log something new</SectionLabel>
-        <View flexDirection="row" gap={8} marginBottom={8}>
-          <ActionTile
-            testID="quick-add-tile-scan"
-            icon={<IconBarcode size={20} color={primary} />}
-            label="Scan barcode"
-            onPress={onScan}
-          />
-          <ActionTile
-            testID="quick-add-tile-snap"
-            icon={<IconCamera size={20} color={snapLocked ? gold : primary} />}
-            label="AI snap photo"
-            onPress={onSnap}
-            locked={snapLocked}
-            disabled={aiOffline}
-            accessibilityLabel={
-              aiOffline
-                ? "AI snap photo — Snap needs a connection, try Quick Add instead"
-                : undefined
-            }
-          />
-        </View>
-        <View flexDirection="row" gap={8}>
-          <ActionTile
-            testID="quick-add-tile-search"
-            icon={<IconSearch size={20} color={primary} />}
-            label="Search foods"
-            onPress={onSearch}
-          />
-          <ActionTile
-            testID="quick-add-tile-manual"
-            icon={<IconEdit size={18} color={primary} />}
-            label="Manual entry"
-            onPress={onManual}
-          />
-        </View>
-      </View>
-
-      {!aiLocked ? (
-        <View>
-          <SectionLabel>Or describe it in words</SectionLabel>
-          <Pressable
-            onPress={aiOffline ? undefined : onDescribe}
-            disabled={aiOffline}
-            testID="quick-add-describe-cta"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: aiOffline }}
-            accessibilityLabel={
-              aiOffline
-                ? "Or describe it… — Snap needs a connection, try Quick Add instead"
-                : "Or describe it…"
-            }
-            style={({ pressed }) => ({
-              opacity: aiOffline ? 0.5 : pressed ? 0.7 : 1,
-            })}
+        {tab === "all" ? (
+          <Text
+            fontFamily="$body"
+            fontSize={11}
+            fontWeight="600"
+            letterSpacing={2}
+            textTransform="uppercase"
+            color="$text3"
+            marginBottom={2}
           >
-            <View
-              flexDirection="row"
-              alignItems="center"
-              gap={12}
-              backgroundColor="$surface2"
-              borderColor="$goldDim"
-              borderWidth={1}
-              borderRadius={14}
-              padding={14}
-            >
-              <View
-                width={38}
-                height={38}
-                borderRadius={10}
-                alignItems="center"
-                justifyContent="center"
-                backgroundColor="$goldDim"
-              >
-                <IconSparkles size={18} color={gold} />
-              </View>
-              <View flex={1}>
-                <Text
-                  fontFamily="$display"
-                  fontWeight="700"
-                  fontSize={14}
-                  color="$text"
-                >
-                  Or describe it…
-                </Text>
-                <Text
-                  fontFamily="$body"
-                  fontSize={11.5}
-                  color="$text3"
-                  numberOfLines={1}
-                >
-                  &ldquo;Two eggs, toast, and a coffee&rdquo; — AI estimates the
-                  macros
-                </Text>
-              </View>
-            </View>
-          </Pressable>
-        </View>
-      ) : null}
+            History
+          </Text>
+        ) : null}
+        {rows.length === 0 ? (
+          <Text
+            fontFamily="$body"
+            fontSize={13}
+            color="$text3"
+            paddingVertical={12}
+            testID="quick-add-list-empty"
+          >
+            {EMPTY[tab]}
+          </Text>
+        ) : (
+          rows.map((row) => (
+            <ListRow key={row.key} row={row} onToggle={onToggleRow} />
+          ))
+        )}
+      </View>
     </View>
   );
 }
@@ -580,8 +598,9 @@ function SearchStage(props: QuickAddSheetProps) {
     onClearSelection,
     servings,
     onServingsChange,
-    slot,
-    onSlotChange,
+    meals,
+    mealKey,
+    onMealChange,
     onAdd,
     onBackToMenu,
   } = props;
@@ -645,8 +664,9 @@ function SearchStage(props: QuickAddSheetProps) {
         </Card>
 
         <MealPickerPresenter
-          value={slot}
-          onChange={onSlotChange}
+          meals={meals}
+          value={mealKey}
+          onChange={onMealChange}
           testID="quick-add-meal-picker"
         />
 
@@ -676,7 +696,7 @@ function SearchStage(props: QuickAddSheetProps) {
         />
         <View flex={1}>
           <SearchBar
-            placeholder="Search foods…"
+            placeholder="Search for a food"
             value={query}
             onChangeText={onQueryChange}
             testID="quick-add-search"
@@ -821,8 +841,9 @@ function DescribeConfirmStage(props: QuickAddSheetProps) {
     describeItems,
     onEditDescribeGrams,
     describeTotalKcal,
-    slot,
-    onSlotChange,
+    meals,
+    mealKey,
+    onMealChange,
     describeAdded,
     describeConfirming,
     onConfirmDescribe,
@@ -832,8 +853,9 @@ function DescribeConfirmStage(props: QuickAddSheetProps) {
       items={describeItems}
       onEditGrams={onEditDescribeGrams}
       totalKcal={describeTotalKcal}
-      slot={slot}
-      onSlotChange={onSlotChange}
+      meals={meals}
+      mealKey={mealKey}
+      onMealChange={onMealChange}
       onConfirm={onConfirmDescribe}
       added={describeAdded}
       confirming={describeConfirming}
@@ -847,21 +869,46 @@ export function QuickAddSheetPresenter(props: QuickAddSheetProps) {
   const {
     visible,
     onClose,
-    mealLabel,
-    dayContext,
     stage,
+    canAddPicked,
+    addLabel,
+    onAddPicked,
     testID = "quick-add-sheet",
   } = props;
+  // PER-174 (N30): no eyebrow; the meal's name is the title and picks the meal.
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
-      title={`Add to ${mealLabel}`}
-      eyebrow={dayContext ? `QUICK ADD · ${dayContext}` : "QUICK ADD"}
       accent="primary"
       height="tall"
       testID={testID}
+      footer={
+        stage === "menu" ? (
+          <Btn
+            variant="filled"
+            tone="primary"
+            size="lg"
+            full
+            onPress={onAddPicked}
+            disabled={!canAddPicked}
+            testID="quick-add-add-picked"
+          >
+            {addLabel}
+          </Btn>
+        ) : undefined
+      }
     >
+      {stage === "menu" ? (
+        <View marginBottom={12}>
+          <MealTitle
+            mealLabel={props.mealLabel}
+            meals={props.meals}
+            mealKey={props.mealKey}
+            onMealChange={props.onMealChange}
+          />
+        </View>
+      ) : null}
       {stage === "search" ? (
         <SearchStage {...props} />
       ) : stage === "describe" ? (
