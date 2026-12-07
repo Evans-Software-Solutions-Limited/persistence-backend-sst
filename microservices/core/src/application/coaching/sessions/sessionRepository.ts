@@ -27,7 +27,11 @@ import { randomUUID } from "node:crypto";
 import { getDb } from "@persistence/db/client";
 import type { DbOrTx } from "../../repositories/personalRecordsRepository";
 import { safeTimeZone } from "../scheduler/zonedTime";
-import { localDayBounds, shiftLikeLocal, weeklyStarts } from "./sessionTimes";
+import {
+  localDayBounds,
+  shiftLikeLocal,
+  weeklyDayStarts,
+} from "./sessionTimes";
 
 /**
  * Coach sessions (PER-123, BE-I2, design I C4): the coach's bookings, their
@@ -337,12 +341,14 @@ export async function createSessions(
   attendees: AttendeeRef[],
   repeatCount: number,
   clientRequestId: string | null,
+  /** PER-195: ISO weekdays of a repeat on several days ("Mon and Thu"). */
+  repeatWeekdays: readonly number[] = [],
 ): Promise<CreateResult> {
   return getDb().transaction(async (tx) => {
     const tz = await trainerTimeZone(tx, trainerId);
     const starts =
       repeatCount > 1
-        ? weeklyStarts(fields.startsAt, repeatCount, tz)
+        ? weeklyDayStarts(fields.startsAt, repeatCount, repeatWeekdays, tz)
         : [fields.startsAt];
     const seriesId = repeatCount > 1 ? randomUUID() : null;
     const now = new Date();

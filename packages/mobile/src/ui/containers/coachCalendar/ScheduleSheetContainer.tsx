@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type UseFormSetError } from "react-hook-form";
 import type {
   CoachSession,
@@ -31,6 +31,7 @@ import {
   toPatch,
   type ScheduleValues,
 } from "@/ui/forms/scheduleSessionForms";
+import { useClientProgrammeWorkouts } from "@/ui/hooks/useClientProgrammeWorkouts";
 import { useCoachSessionActions } from "@/ui/hooks/useCoachCalendar";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useWorkouts } from "@/ui/hooks/useWorkouts";
@@ -61,6 +62,7 @@ const FIELDS = [
   "videoUrl",
   "workoutId",
   "repeatWeeks",
+  "repeatDays",
   "reminderMinutes",
   "notes",
 ] as const satisfies readonly (keyof ScheduleValues)[];
@@ -151,16 +153,40 @@ export function ScheduleSheetContainer({
       ? CLIENT_KINDS
       : ALL_KINDS;
 
+  // PER-195 (C4c "Upper B · from Lean bulk"): one client's live
+  // programme comes first, in programme order, then the coach's library.
+  const booked = editing ? bookedAttendees(editing) : [];
+  const oneClient =
+    fixedClient?.id ??
+    (editing
+      ? booked.length === 1
+        ? booked[0]!.clientId
+        : null
+      : values.clientIds.length === 1
+        ? values.clientIds[0]!
+        : null);
+  const programme = useClientProgrammeWorkouts(oneClient);
   const workouts = useMemo<SessionWorkoutOption[]>(() => {
-    const mine = workoutsState.mine.workouts.map((w) => ({
-      id: w.id,
-      name: w.name,
-    }));
+    const fromPlan = programme.options;
+    const planIds = new Set(fromPlan.map((w) => w.id));
+    const mine = workoutsState.mine.workouts
+      .filter((w) => !planIds.has(w.id))
+      .map((w) => ({ id: w.id, name: w.name }));
+    const all = [...fromPlan, ...mine];
     const linked = editing?.workout;
-    return linked && !mine.some((w) => w.id === linked.id)
-      ? [linked, ...mine]
-      : mine;
-  }, [workoutsState.mine.workouts, editing]);
+    return linked && !all.some((w) => w.id === linked.id)
+      ? [linked, ...all]
+      : all;
+  }, [programme.options, workoutsState.mine.workouts, editing]);
+
+  // A new session with one client starts on their Next, as C4c draws it,
+  // until the coach picks a workout themselves.
+  const pickedWorkout = useRef(false);
+  const next = programme.nextWorkoutId;
+  useEffect(() => {
+    if (!isNew || !next || pickedWorkout.current) return;
+    if (form.getValues("workoutId") === "") form.setValue("workoutId", next);
+  }, [form, isNew, next]);
 
   const names = useMemo(() => {
     const out: Record<string, string> = {};
@@ -169,7 +195,6 @@ export function ScheduleSheetContainer({
     return out;
   }, [clients, fixedClient]);
 
-  const booked = editing ? bookedAttendees(editing) : [];
   const title = editing
     ? "Edit session"
     : fixedClient
@@ -186,6 +211,7 @@ export function ScheduleSheetContainer({
   const submit = form.handleSubmit(async (v) => {
     setBusy(true);
     setError(null);
+    // The plain name: "from Lean bulk" is only how the sheet offers it.
     const workoutName =
       workouts.find((w) => w.id === v.workoutId)?.name ?? null;
     try {
@@ -243,7 +269,12 @@ export function ScheduleSheetContainer({
       mode={target.mode}
       values={values}
       errors={errors}
-      onChange={(next) => applyValues(form, next)}
+      onChange={(changed) => {
+        if (changed.workoutId !== values.workoutId) {
+          pickedWorkout.current = true;
+        }
+        applyValues(form, changed);
+      }}
       kinds={kinds}
       clients={isNew && !fixedClient ? (clients ?? []) : null}
       withNames={

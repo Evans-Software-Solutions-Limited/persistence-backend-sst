@@ -7,13 +7,17 @@ import {
   latestDay,
   nextHour,
   normaliseTime,
+  repeatCount,
+  repeatWeekdays,
   scheduleResolver,
   scheduleRules,
   sessionValues,
   startsAtOf,
   suggestedStart,
+  timeOptions,
   toNewSession,
   toPatch,
+  weekOptions,
   withCurrent,
   type ScheduleValues,
 } from "../scheduleSessionForms";
@@ -168,5 +172,62 @@ describe("the C4c schedule form", () => {
     expect(withCurrent([15, 30], 30)).toEqual([15, 30]);
     expect(withCurrent([15, 30], 20)).toEqual([15, 20, 30]);
     expect(withCurrent([15, 30], Number.NaN)).toEqual([15, 30]);
+  });
+});
+
+describe("PER-195: picked times and weekday repeats", () => {
+  it("offers every 15 minutes, plus a time off the grid", () => {
+    const all = timeOptions("07:00");
+    expect(all).toHaveLength(96);
+    expect(all[0]).toBe("00:00");
+    expect(all[29]).toBe("07:15");
+    expect(all.at(-1)).toBe("23:45");
+    const odd = timeOptions("7:10");
+    expect(odd).toHaveLength(97);
+    expect(odd[29]).toBe("07:10");
+    expect(timeOptions("nope")).toHaveLength(96);
+  });
+
+  it("counts a repeat's sessions as weeks times days", () => {
+    // 10 Jan 2030 is a Thursday.
+    const thu = base({ repeatWeeks: 4, repeatDays: [1] });
+    expect(repeatWeekdays(thu)).toEqual([1, 4]);
+    expect(repeatCount(thu)).toBe(8);
+    expect(repeatCount(base({ repeatWeeks: 1, repeatDays: [1] }))).toBe(1);
+    expect(repeatCount(base({ repeatWeeks: 4 }))).toBe(4);
+    expect(repeatWeekdays(base({ date: "bad", repeatDays: [3, 1] }))).toEqual([
+      1, 3,
+    ]);
+    expect(repeatCount(base({ date: "bad", repeatWeeks: 3 }))).toBe(3);
+  });
+
+  it("offers only the weeks that keep a series to 26 sessions", () => {
+    expect(weekOptions(1)).toEqual([1, 2, 4, 6, 8, 12, 26]);
+    expect(weekOptions(2)).toEqual([1, 2, 4, 6, 8, 12]);
+    expect(weekOptions(7)).toEqual([1, 2]);
+    expect(weekOptions(0)).toEqual([1, 2, 4, 6, 8, 12, 26]);
+  });
+
+  it("sends the weekdays only for a repeat on more than one day", () => {
+    expect(
+      toNewSession(base({ repeatWeeks: 4, repeatDays: [1] })).repeat,
+    ).toEqual({ frequency: "weekly", count: 8, weekdays: [1, 4] });
+    expect(
+      toNewSession(base({ repeatWeeks: 4, repeatDays: [4] })).repeat,
+    ).toEqual({ frequency: "weekly", count: 4 });
+    expect(toNewSession(base({ repeatDays: [1] })).repeat).toBeUndefined();
+  });
+
+  it("refuses a new series of more than 26 sessions", async () => {
+    const big = base({ repeatWeeks: 26, repeatDays: [1] });
+    expect(
+      scheduleRules(big, { isNew: true, now: new Date(2029, 0, 1) }),
+    ).toEqual({
+      repeatWeeks: "A series can have up to 26 sessions.",
+    });
+    expect(scheduleRules(big, { isNew: false })).toEqual({});
+    expect((await resolve(big)).repeatWeeks?.message).toBe(
+      "A series can have up to 26 sessions.",
+    );
   });
 });

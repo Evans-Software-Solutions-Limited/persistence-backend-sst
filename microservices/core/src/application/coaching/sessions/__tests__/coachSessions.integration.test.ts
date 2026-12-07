@@ -442,6 +442,41 @@ describe("design I test 3: weekly repeats", () => {
     });
   });
 
+  it("repeats on several weekdays in one series (PER-195)", async () => {
+    const res = await book(COACH_A, {
+      // Thu 22 Oct 2026, 07:00 BST; Mondays and Thursdays, 4 sessions.
+      startsAt: "2026-10-22T06:00:00Z",
+      clientIds: [ATHLETE_C],
+      repeat: { frequency: "weekly", count: 4, weekdays: [1, 4] },
+    });
+    expect(res.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-22T06:00:00.000Z",
+      "2026-10-26T07:00:00.000Z",
+      "2026-10-29T07:00:00.000Z",
+      "2026-11-02T07:00:00.000Z",
+    ]);
+    const seriesId = res.data.seriesId;
+    expect(seriesId).toEqual(expect.any(String));
+    expect(res.series.every((s: Json) => s.seriesId === seriesId)).toBe(true);
+    expect(await attendeeRows()).toHaveLength(4);
+    expect(pushesTo(ATHLETE_C)[0]!.input).toMatchObject({
+      message: "In person · Thu 22 Oct, 07:00 · weekly, 4 sessions",
+    });
+  });
+
+  it("refuses a weekday outside 1–7 or named twice", async () => {
+    for (const weekdays of [[0], [8], [1, 1], []]) {
+      const res = await http("POST", "/trainers/me/sessions", COACH_A, {
+        kind: "in_person",
+        durationMin: 60,
+        startsAt: FUTURE,
+        repeat: { frequency: "weekly", count: 2, weekdays },
+      });
+      expect(res.status).toBe(422);
+    }
+    expect(await sessionRows()).toHaveLength(0);
+  });
+
   it("refuses more than 26 occurrences", async () => {
     const res = await http("POST", "/trainers/me/sessions", COACH_A, {
       kind: "in_person",

@@ -10,6 +10,7 @@ import {
   addDays,
   clock,
   dayKey,
+  isoWeekday,
   parseDay,
 } from "@/domain/services/coachCalendar.service";
 
@@ -34,6 +35,8 @@ export const LENGTH_OPTIONS = [15, 30, 45, 60, 75, 90, 120, 180];
 export const REMINDER_OPTIONS = [0, 15, 30, 60, 120, 1440];
 /** 1 = doesn't repeat. */
 export const REPEAT_OPTIONS = [1, 2, 4, 6, 8, 12, MAX_OCCURRENCES];
+/** PER-195: the sheet's times, every 15 minutes (phones have no time field). */
+export const TIME_STEP_MIN = 15;
 
 export interface ScheduleValues {
   kind: SessionKind;
@@ -45,6 +48,11 @@ export interface ScheduleValues {
   videoUrl: string;
   workoutId: string;
   repeatWeeks: number;
+  /**
+   * PER-195 (C4c "Weekly · Mon and Thu"): the ISO weekdays (1 = Monday …
+   * 7 = Sunday) a repeat falls on besides the date's own day.
+   */
+  repeatDays: number[];
   reminderMinutes: number;
   notes: string;
 }
@@ -90,6 +98,9 @@ export const scheduleSchema = Type.Object({
   ),
   workoutId: Type.String(),
   repeatWeeks: Type.Integer({ minimum: 1, maximum: MAX_OCCURRENCES }),
+  repeatDays: Type.Array(Type.Integer({ minimum: 1, maximum: 7 }), {
+    maxItems: 7,
+  }),
   reminderMinutes: Type.Integer({ minimum: 0, maximum: 10080 }),
   notes: Type.String({
     maxLength: NOTES_MAX,
@@ -148,8 +159,54 @@ export function scheduleRules(
   if (isNew && start && start.getTime() < now.getTime()) {
     out.time = "Pick a time that hasn't passed.";
   }
+  if (isNew && repeatCount(v) > MAX_OCCURRENCES) {
+    out.repeatWeeks = `A series can have up to ${MAX_OCCURRENCES} sessions.`;
+  }
   return out;
 }
+
+/**
+ * The ISO weekdays a repeat falls on: the chosen ones and the date's own
+ * day, in week order.
+ */
+export function repeatWeekdays(
+  v: Pick<ScheduleValues, "date" | "repeatDays">,
+): number[] {
+  const day = parseDay(v.date);
+  const days = new Set(v.repeatDays);
+  if (day) days.add(isoWeekday(day));
+  return [...days].sort((a, b) => a - b);
+}
+
+/** Sessions a repeat books in all: its weeks times its days. */
+export function repeatCount(
+  v: Pick<ScheduleValues, "date" | "repeatDays" | "repeatWeeks">,
+): number {
+  return v.repeatWeeks <= 1
+    ? 1
+    : v.repeatWeeks * Math.max(1, repeatWeekdays(v).length);
+}
+
+/** The weeks a repeat on `days` weekdays can run for (26 sessions at most). */
+export function weekOptions(days: number): number[] {
+  return REPEAT_OPTIONS.filter(
+    (n) => n === 1 || n * Math.max(1, days) <= MAX_OCCURRENCES,
+  );
+}
+
+/** The sheet's times: every 15 minutes, plus the current one off the grid. */
+export function timeOptions(current: string): string[] {
+  const out: string[] = [];
+  for (let m = 0; m < 24 * 60; m += TIME_STEP_MIN) {
+    out.push(`${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`);
+  }
+  const now = normaliseTime(current);
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(now) && !out.includes(now)
+    ? [...out, now].sort()
+    : out;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
 export function scheduleResolver(
   isNew: boolean,
@@ -223,6 +280,7 @@ export function blankValues({
     videoUrl: "",
     workoutId: "",
     repeatWeeks: 1,
+    repeatDays: [],
     reminderMinutes: kind === "own_training" ? 0 : 120,
     notes: "",
   };
@@ -243,6 +301,7 @@ export function sessionValues(s: CoachSession): ScheduleValues {
     videoUrl: s.videoUrl ?? "",
     workoutId: s.workout?.id ?? "",
     repeatWeeks: 1,
+    repeatDays: [],
     reminderMinutes: s.reminderMinutes ?? 0,
     notes: s.notes ?? "",
   };
@@ -251,6 +310,7 @@ export function sessionValues(s: CoachSession): ScheduleValues {
 export function toNewSession(v: ScheduleValues): NewCoachSession {
   const start = startsAtOf(v)!;
   const p = prepare(v);
+  const weekdays = repeatWeekdays(v);
   return {
     kind: v.kind,
     startsAt: start.toISOString(),
@@ -265,7 +325,14 @@ export function toNewSession(v: ScheduleValues): NewCoachSession {
         : v.reminderMinutes,
     clientIds: v.kind === "own_training" ? [] : v.clientIds,
     ...(v.repeatWeeks > 1
-      ? { repeat: { frequency: "weekly" as const, count: v.repeatWeeks } }
+      ? {
+          repeat: {
+            frequency: "weekly" as const,
+            count: repeatCount(v),
+            // One day is the plain weekly repeat the server always took.
+            ...(weekdays.length > 1 ? { weekdays } : {}),
+          },
+        }
       : {}),
   };
 }

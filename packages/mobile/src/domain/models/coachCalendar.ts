@@ -104,7 +104,12 @@ export type NewCoachSession = {
   notes?: string | null;
   reminderMinutes?: number | null;
   clientIds?: string[];
-  repeat?: { frequency: "weekly"; count: number };
+  /**
+   * `count` sessions in all. PER-195: `weekdays` (ISO, 1 = Monday … 7 =
+   * Sunday) repeats on several days ("Weekly · Mon and Thu"); the start's
+   * own day is always one of them.
+   */
+  repeat?: { frequency: "weekly"; count: number; weekdays?: number[] };
 };
 
 /** `PATCH /trainers/me/sessions/:id` body. */
@@ -147,5 +152,8 @@ export type MyCoachSessions = {
 
 export type SessionAnswer = "accepted" | "declined";
 
-/** A workout the coach made, for the sheet's "Workout" row. */
-export type SessionWorkoutOption = { id: string; name: string };
+/**
+ * A workout the coach made, for the sheet's "Workout" row. PER-195: `from`
+ * names the client's programme it comes from ("Upper B · from Lean bulk").
+ */
+export type SessionWorkoutOption = { id: string; name: string; from?: string };

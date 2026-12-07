@@ -294,6 +294,7 @@ export const coachSessionsHandler = trainerOnly()
         checked.attendees ?? [],
         body.repeat?.count ?? 1,
         key,
+        body.repeat?.weekdays ?? [],
       );
       if (result.created) {
         const first = result.sessions[0]!;
@@ -320,6 +321,16 @@ export const coachSessionsHandler = trainerOnly()
           t.Object({
             frequency: t.Literal("weekly"),
             count: t.Integer({ minimum: 1, maximum: MAX_OCCURRENCES }),
+            // PER-195: ISO weekdays (1 = Monday … 7 = Sunday) in the coach's
+            // zone for a repeat on several days; `count` is still the
+            // number of sessions in all. The start's own day is always in.
+            weekdays: t.Optional(
+              t.Array(t.Integer({ minimum: 1, maximum: 7 }), {
+                minItems: 1,
+                maxItems: 7,
+                uniqueItems: true,
+              }),
+            ),
           }),
         ),
       }),

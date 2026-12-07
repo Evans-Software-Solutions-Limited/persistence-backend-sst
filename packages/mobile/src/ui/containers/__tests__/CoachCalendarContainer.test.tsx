@@ -1,4 +1,4 @@
-import { act, fireEvent } from "@testing-library/react-native";
+import { act, fireEvent, within } from "@testing-library/react-native";
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import {
   COACH_SESSION_ENTITY,
@@ -10,11 +10,15 @@ import {
   formDue,
   session,
 } from "@/domain/services/__tests__/coachCalendarFixtures";
-import { CoachCalendarContainer } from "@/ui/containers/CoachCalendarContainer";
+import {
+  CoachCalendarContainer,
+  sessionRows,
+} from "@/ui/containers/CoachCalendarContainer";
 import { ME, harness } from "./coachNotificationsKit";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
+const mockShowQueue = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   useFocusEffect: (cb: () => void | (() => void)) => {
@@ -93,22 +97,28 @@ const settle = () => act(async () => {});
 beforeEach(() => {
   mockPush.mockReset();
   mockBack.mockReset();
+  mockShowQueue.mockReset();
   mockSync.mockClear();
 });
 
 describe("CoachCalendarContainer (C4b)", () => {
   it("reads the week ± 2 weeks and shows the day agenda", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     expect(h.api.getCoachCalendarCalls[0]).toEqual({
       from: new Date(2026, 9, 12).toISOString(),
       to: new Date(2026, 10, 16).toISOString(),
     });
     expect(v.getAllByText("Wed 28 Oct").length).toBeGreaterThan(0);
-    expect(v.getByTestId("calendar-week-label").props.children).toMatch(
-      /26 Oct – 1 Nov/,
-    );
+    // PER-195 (C4b): no week label or arrows; the strip names the week.
+    expect(v.queryByTestId("calendar-week-label")).toBeNull();
+    expect(v.queryByTestId("calendar-next-week")).toBeNull();
+    expect(
+      v.getByTestId("calendar-week-strip").props.accessibilityLabel,
+    ).toMatch(/26 Oct – 1 Nov/);
     expect(v.getByLabelText("Wed 28 Oct, 3 sessions")).toBeTruthy();
     expect(v.getByText("Done")).toBeTruthy();
     expect(v.getByText("Next")).toBeTruthy();
@@ -127,30 +137,68 @@ describe("CoachCalendarContainer (C4b)", () => {
     fireEvent.press(v.getByTestId("calendar-forms-forms|2026-10-28|f1"));
     expect(v.queryByTestId("calendar-forms-client-c-tom")).toBeNull();
 
-    fireEvent.press(v.getByTestId("calendar-back"));
-    expect(mockBack).toHaveBeenCalled();
+    // PER-195 (C4b): Queue | Calendar tabs, not a back link.
+    expect(v.queryByTestId("calendar-back")).toBeNull();
+    fireEvent.press(v.getByTestId("today-tabs-queue"));
+    expect(mockShowQueue).toHaveBeenCalledTimes(1);
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it("moves between days and weeks, reading again past the cache", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("calendar-day-2026-10-30"));
     expect(v.getByTestId("calendar-empty")).toBeTruthy();
     expect(
       v.getByText("Tap + to schedule a session on Fri 30 Oct."),
     ).toBeTruthy();
-    fireEvent.press(v.getByTestId("calendar-next-week"));
+    // PER-195: a swipe left on the strip is next week.
+    const strip = () => v.getByTestId("calendar-week-strip");
+    const swipe = (dx: number, dy = 0) => {
+      fireEvent(strip(), "touchStart", {
+        nativeEvent: { pageX: 200, pageY: 100 },
+      });
+      fireEvent(strip(), "touchEnd", {
+        nativeEvent: { pageX: 200 + dx, pageY: 100 + dy },
+      });
+    };
+    swipe(-80);
     await settle();
     expect(h.api.getCoachCalendarCalls).toHaveLength(1);
-    fireEvent.press(v.getByTestId("calendar-next-week"));
+    expect(v.getByLabelText("Fri 6 Nov, 0 sessions")).toBeTruthy();
+    // VoiceOver's Next week action does the same.
+    fireEvent(strip(), "accessibilityAction", {
+      nativeEvent: { actionName: "nextWeek" },
+    });
     await settle();
     expect(h.api.getCoachCalendarCalls).toHaveLength(2);
     expect(h.api.getCoachCalendarCalls[1]!.from).toBe(
       new Date(2026, 9, 26).toISOString(),
     );
-    fireEvent.press(v.getByTestId("calendar-prev-week"));
+    // A tap, a mostly-down drag or a cancelled touch doesn't turn the week.
+    swipe(5);
+    swipe(60, 120);
+    fireEvent(strip(), "touchStart", { nativeEvent: { pageX: 0, pageY: 0 } });
+    fireEvent(strip(), "touchCancel");
+    fireEvent(strip(), "touchEnd", { nativeEvent: { pageX: -300, pageY: 0 } });
+    fireEvent(strip(), "accessibilityAction", {
+      nativeEvent: { actionName: "activate" },
+    });
+    expect(v.getByLabelText("Fri 13 Nov, 0 sessions")).toBeTruthy();
+    fireEvent(strip(), "accessibilityAction", {
+      nativeEvent: { actionName: "previousWeek" },
+    });
+    swipe(90);
     await settle();
+    expect(v.getByLabelText("Fri 30 Oct, 0 sessions")).toBeTruthy();
+    swipe(-90);
+    // Tapping Calendar again comes back to today.
+    fireEvent.press(v.getByTestId("today-tabs-calendar"));
+    expect(v.getByText("Daily check-ins")).toBeTruthy();
+    expect(mockShowQueue).not.toHaveBeenCalled();
     fireEvent(v.getByTestId("calendar-scroll"), "refresh");
     await settle();
     expect(h.api.getCoachCalendarCalls.length).toBeGreaterThan(2);
@@ -158,7 +206,9 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("opens a session and cancels it", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("calendar-row-next"));
     expect(v.getByTestId("session-sheet")).toBeTruthy();
@@ -183,10 +233,13 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("cancels this and later on a repeating session, and says when it fails", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("calendar-row-rep"));
-    expect(v.getByText("Weekly on Wed")).toBeTruthy();
+    // PER-195: the series' weekdays, as C4c writes them.
+    expect(v.getByText("Weekly · Wed and Thu")).toBeTruthy();
     expect(v.getByText("Upper B")).toBeTruthy();
     fireEvent.press(v.getByTestId("session-cancel"));
     h.api.cancelCoachSessionResults.push(
@@ -216,7 +269,9 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("shows a finished session without Edit or Cancel", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("calendar-row-s1"));
     expect(v.queryByTestId("session-edit")).toBeNull();
@@ -226,7 +281,9 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("edits a session, sending only what changed", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("calendar-row-next"));
     fireEvent.press(v.getByTestId("session-edit"));
@@ -249,7 +306,9 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("an edit with no change just closes; a repeating one asks for scope", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("calendar-row-rep"));
     fireEvent.press(v.getByTestId("session-edit"));
@@ -263,21 +322,23 @@ describe("CoachCalendarContainer (C4b)", () => {
     fireEvent.press(v.getByTestId("calendar-row-rep"));
     fireEvent.press(v.getByTestId("session-edit"));
     fireEvent.press(v.getByTestId("schedule-scope-series"));
-    fireEvent.changeText(v.getByTestId("schedule-notes"), "Bring a towel");
+    fireEvent.changeText(v.getByTestId("schedule-where"), "Studio B");
     await act(async () => {
       fireEvent.press(v.getByTestId("schedule-submit"));
     });
     expect(h.api.updateCoachSessionCalls[0]).toMatchObject({
       id: "rep",
       scope: "series",
-      patch: { notes: "Bring a towel" },
+      patch: { location: "Studio B" },
     });
     expect(v.getByText("2 sessions updated")).toBeTruthy();
   });
 
   it("a 409 on edit shows the latest copy and says so", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("calendar-row-next"));
     fireEvent.press(v.getByTestId("session-edit"));
@@ -291,7 +352,7 @@ describe("CoachCalendarContainer (C4b)", () => {
         current: session({ id: "next", startsAt: at(28, 12, 30), revision: 5 }),
       }),
     );
-    fireEvent.changeText(v.getByTestId("schedule-notes"), "x");
+    fireEvent.changeText(v.getByTestId("schedule-video"), "https://x.example");
     await act(async () => {
       fireEvent.press(v.getByTestId("schedule-submit"));
     });
@@ -305,7 +366,9 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("schedules from the calendar with a client picker", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("calendar-schedule"));
     await settle();
@@ -322,11 +385,14 @@ describe("CoachCalendarContainer (C4b)", () => {
     expect(v.getByText("Sam gets")).toBeTruthy();
     fireEvent.changeText(v.getByTestId("schedule-where"), "Studio B");
     fireEvent.press(v.getByTestId("schedule-repeat"));
-    fireEvent.press(v.getByTestId("schedule-repeat-options-4"));
+    fireEvent.press(v.getByTestId("schedule-repeat-options-mode-weekly"));
+    fireEvent.press(v.getByTestId("schedule-repeat-options-weeks-4"));
+    fireEvent.press(v.getByTestId("schedule-repeat-options-done"));
+    expect(v.getByText("Weekly · Wed")).toBeTruthy();
     fireEvent.press(v.getByTestId("schedule-reminder"));
     fireEvent.press(v.getByTestId("schedule-reminder-options-1440"));
     fireEvent.press(v.getByTestId("schedule-workout"));
-    fireEvent.press(v.getByTestId("schedule-workout-options-"));
+    fireEvent.press(v.getByTestId("schedule-workout-options-none"));
     await act(async () => {
       fireEvent.press(v.getByTestId("schedule-submit"));
     });
@@ -345,7 +411,9 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("books your own training and a video call", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("calendar-schedule"));
     fireEvent.press(v.getByTestId("schedule-who-c-sam"));
@@ -366,7 +434,8 @@ describe("CoachCalendarContainer (C4b)", () => {
     fireEvent.press(v.getByTestId("schedule-kind-video"));
     fireEvent.press(v.getByTestId("schedule-who-c-tom"));
     fireEvent.changeText(v.getByTestId("schedule-video"), "http://nope");
-    fireEvent.changeText(v.getByTestId("schedule-time"), "9:00");
+    fireEvent.press(v.getByTestId("schedule-time"));
+    fireEvent.press(v.getByTestId("schedule-time-options-09:00"));
     await act(async () => {
       fireEvent.press(v.getByTestId("schedule-submit"));
     });
@@ -378,7 +447,9 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("puts the server's 422 and 404 on fields, other refusals in words", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     fireEvent.press(v.getByTestId("calendar-schedule"));
     fireEvent.press(v.getByTestId("schedule-who-c-sam"));
@@ -444,7 +515,9 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("offline: books on the phone, then a waiting booking can only be dropped", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     await act(async () => h.netInfo.setConnected(false));
     expect(
@@ -482,13 +555,18 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("offline: edits and cancels are queued", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     await act(async () => h.netInfo.setConnected(false));
     fireEvent.press(v.getByTestId("calendar-row-next"));
     fireEvent.press(v.getByTestId("session-edit"));
     await settle();
-    fireEvent.changeText(v.getByTestId("schedule-notes"), "offline note");
+    fireEvent.changeText(
+      v.getByTestId("schedule-video"),
+      "https://off.example",
+    );
     await act(async () => {
       fireEvent.press(v.getByTestId("schedule-submit"));
     });
@@ -511,7 +589,9 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("a booking being sent can't change yet", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     await act(async () => h.netInfo.setConnected(false));
     fireEvent.press(v.getByTestId("calendar-schedule"));
@@ -539,7 +619,9 @@ describe("CoachCalendarContainer (C4b)", () => {
       fail({ kind: "api", code: "server", message: "x" }),
       fail({ kind: "api", code: "server", message: "x" }),
     );
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await act(async () => {
       await new Promise((r) => setTimeout(r, 6000));
     });
@@ -561,7 +643,9 @@ describe("CoachCalendarContainer (C4b)", () => {
       conflict: true,
     });
     h.api.getCoachCalendarResults.push(new Promise(() => {}) as never);
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     expect(v.getByTestId("calendar-conflict")).toBeTruthy();
     fireEvent.press(v.getByTestId("calendar-conflict-dismiss"));
@@ -570,7 +654,9 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("online: an edit or cancel of a session with a queued write queues behind it", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     const next = h.storage
       .getCachedCoachCalendar(ME)!
@@ -613,14 +699,19 @@ describe("CoachCalendarContainer (C4b)", () => {
 
   it("online: an edit that gets no answer is queued as maybe sent", async () => {
     const h = setUp();
-    const v = h.render(<CoachCalendarContainer now={now} />);
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
     await settle();
     h.api.updateCoachSessionResults.push(
       fail({ kind: "api", code: "timeout", message: "slow" }),
     );
     fireEvent.press(v.getByTestId("calendar-row-next"));
     fireEvent.press(v.getByTestId("session-edit"));
-    fireEvent.changeText(v.getByTestId("schedule-notes"), "first");
+    fireEvent.changeText(
+      v.getByTestId("schedule-video"),
+      "https://first.example",
+    );
     await act(async () => {
       fireEvent.press(v.getByTestId("schedule-submit"));
     });
@@ -630,8 +721,135 @@ describe("CoachCalendarContainer (C4b)", () => {
       .filter((e) => e.entityType === COACH_SESSION_ENTITY);
     expect(row!.dispatchCount).toBe(1);
     expect(JSON.parse(row!.payload)).toEqual({
-      notes: "first",
+      videoUrl: "https://first.example",
       expectedRevision: 1,
     });
+  });
+
+  it("repeats on several weekdays, up to 26 sessions (PER-195)", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-schedule"));
+    fireEvent.press(v.getByTestId("schedule-who-c-sam"));
+    expect(v.getByText("Doesn't repeat")).toBeTruthy();
+    fireEvent.press(v.getByTestId("schedule-repeat"));
+    fireEvent.press(v.getByTestId("schedule-repeat-options-mode-weekly"));
+    // Wednesday is the date's own day: always on.
+    expect(
+      v.getByTestId("schedule-repeat-options-day-3").props.accessibilityState,
+    ).toMatchObject({ checked: true, disabled: true });
+    fireEvent.press(v.getByTestId("schedule-repeat-options-day-5"));
+    fireEvent.press(v.getByTestId("schedule-repeat-options-weeks-4"));
+    expect(v.getByText("Weekly · Wed and Fri")).toBeTruthy();
+    // Every day: 7 a week leaves 2 weeks (14 sessions) under 26.
+    for (const d of [1, 2, 4, 6, 7]) {
+      fireEvent.press(v.getByTestId(`schedule-repeat-options-day-${d}`));
+    }
+    expect(v.queryByTestId("schedule-repeat-options-weeks-4")).toBeNull();
+    expect(
+      v.getByTestId("schedule-repeat-options-weeks-2").props.accessibilityState,
+    ).toMatchObject({ selected: true });
+    for (const d of [1, 2, 4, 6, 7]) {
+      fireEvent.press(v.getByTestId(`schedule-repeat-options-day-${d}`));
+    }
+    fireEvent.press(v.getByTestId("schedule-repeat-options-weeks-4"));
+    fireEvent.press(v.getByTestId("schedule-repeat-options-backdrop"));
+    await act(async () => {
+      fireEvent.press(v.getByTestId("schedule-submit"));
+    });
+    expect(h.api.createCoachSessionCalls[0]!.input.repeat).toEqual({
+      frequency: "weekly",
+      count: 8,
+      weekdays: [3, 5],
+    });
+    expect(v.getByText("8 sessions scheduled")).toBeTruthy();
+  });
+
+  it("offers the client's programme first, on their Next (PER-195)", async () => {
+    const h = setUp();
+    h.api.workouts = [
+      { id: "w-lib", name: "Mobility", createdBy: "test-user" },
+      { id: "w-up", name: "Upper B", createdBy: "test-user" },
+    ] as never;
+    h.api.clientActiveProgrammes["c-sam"] = {
+      assignmentId: "a1",
+      programId: "p1",
+      name: "Lean bulk",
+      week: 6,
+      totalWeeks: 12,
+      endDate: null,
+      startDate: "2026-09-21",
+      scheduleMode: "sequence",
+    };
+    h.api.programDetail = {
+      id: "p1",
+      name: "Lean bulk",
+      workouts: [
+        { id: "e2", workoutId: "w-up", position: 1, name: "Upper B" },
+        { id: "e1", workoutId: "w-lo", position: 0, name: "Lower A" },
+        { id: "e3", workoutId: "w-up", position: 2, name: "Upper B" },
+      ],
+      assignments: [
+        {
+          id: "a1",
+          clientId: "c-sam",
+          next: {
+            workoutId: "w-up",
+            workoutName: "Upper B",
+            number: 2,
+            of: 48,
+          },
+        },
+      ],
+    } as never;
+    const v = h.render(
+      <CoachCalendarContainer now={now} onShowQueue={mockShowQueue} />,
+    );
+    await settle();
+    fireEvent.press(v.getByTestId("calendar-schedule"));
+    expect(v.getByTestId("schedule-workout").props.accessibilityLabel).toBe(
+      "Workout: None",
+    );
+    fireEvent.press(v.getByTestId("schedule-who-c-sam"));
+    await settle();
+    expect(h.api.getClientActiveProgrammeCalls).toContain("c-sam");
+    // C4c: "Upper B · from Lean bulk", no dates.
+    expect(v.getByText("Upper B · from Lean bulk")).toBeTruthy();
+    fireEvent.press(v.getByTestId("schedule-workout"));
+    const labels = within(v.getByTestId("schedule-workout-options-list"))
+      .getAllByRole("radio")
+      .map((n) => n.props.accessibilityLabel as string);
+    expect(labels).toEqual([
+      "None",
+      "Lower A · from Lean bulk",
+      "Upper B · from Lean bulk",
+      "Mobility",
+    ]);
+    fireEvent.press(v.getByTestId("schedule-workout-options-w-lo"));
+    expect(v.getByText("Lower A · from Lean bulk")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(v.getByTestId("schedule-submit"));
+    });
+    expect(h.api.createCoachSessionCalls[0]!.input.workoutId).toBe("w-lo");
+  });
+});
+
+describe("sessionRows", () => {
+  it("names a series' days, and leaves the reminder off your own training", () => {
+    const own = session({
+      kind: "own_training",
+      seriesId: "S9",
+      reminderMinutes: null,
+      attendees: [],
+    });
+    const rows = sessionRows(own);
+    expect(rows.find((r) => r.label === "Repeats")?.value).toBe("Weekly · Wed");
+    expect(rows.some((r) => r.label === "Reminder")).toBe(false);
+    const quiet = sessionRows(session({ reminderMinutes: null }));
+    expect(quiet.find((r) => r.label === "Reminder")?.value).toBe("None");
+    expect(quiet.some((r) => r.label === "Repeats")).toBe(false);
   });
 });

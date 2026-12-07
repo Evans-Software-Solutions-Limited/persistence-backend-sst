@@ -1,0 +1,68 @@
+import { act, fireEvent, render } from "@testing-library/react-native";
+import { CoachTodayTabsContainer } from "@/ui/containers/CoachTodayTabsContainer";
+
+/**
+ * PER-195 (canvas C4b): Today has Queue | Calendar tabs. The two tab bodies
+ * have their own tests (CoachTodayContainer, CoachCalendarContainer); here
+ * they are stand-ins that show which one is open and press their tab.
+ */
+
+let mockParams: { view?: string } = {};
+jest.mock("expo-router", () => ({
+  useLocalSearchParams: () => mockParams,
+}));
+
+jest.mock("@/ui/containers/CoachTodayContainer", () => ({
+  CoachTodayContainer: (p: { onShowCalendar(): void }) => {
+    const { Pressable, Text } = jest.requireActual("react-native");
+    return (
+      <Pressable testID="queue-body" onPress={p.onShowCalendar}>
+        <Text>Queue body</Text>
+      </Pressable>
+    );
+  },
+}));
+jest.mock("@/ui/containers/CoachCalendarContainer", () => ({
+  CoachCalendarContainer: (p: { onShowQueue(): void; now?: () => Date }) => {
+    const { Pressable, Text } = jest.requireActual("react-native");
+    return (
+      <Pressable testID="calendar-body" onPress={p.onShowQueue}>
+        <Text>{p.now ? "Calendar body (clock)" : "Calendar body"}</Text>
+      </Pressable>
+    );
+  },
+}));
+
+beforeEach(() => {
+  mockParams = {};
+});
+
+describe("CoachTodayTabsContainer", () => {
+  it("opens on Queue and switches between the tabs", () => {
+    const v = render(<CoachTodayTabsContainer />);
+    expect(v.getByTestId("queue-body")).toBeTruthy();
+    fireEvent.press(v.getByTestId("queue-body"));
+    expect(v.getByText("Calendar body")).toBeTruthy();
+    fireEvent.press(v.getByTestId("calendar-body"));
+    expect(v.getByTestId("queue-body")).toBeTruthy();
+  });
+
+  it("opens on Calendar from the old /coach-calendar link, and later links switch it", () => {
+    mockParams = { view: "calendar" };
+    const now = () => new Date(2026, 9, 28);
+    const v = render(<CoachTodayTabsContainer now={now} />);
+    expect(v.getByText("Calendar body (clock)")).toBeTruthy();
+    mockParams = { view: "queue" };
+    v.rerender(<CoachTodayTabsContainer now={now} />);
+    expect(v.getByTestId("queue-body")).toBeTruthy();
+    mockParams = { view: "calendar" };
+    act(() => v.rerender(<CoachTodayTabsContainer now={now} />));
+    expect(v.getByTestId("calendar-body")).toBeTruthy();
+  });
+
+  it("ignores a view it doesn't know", () => {
+    mockParams = { view: "month" };
+    const v = render(<CoachTodayTabsContainer />);
+    expect(v.getByTestId("queue-body")).toBeTruthy();
+  });
+});

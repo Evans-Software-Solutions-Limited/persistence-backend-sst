@@ -22,7 +22,8 @@ import type {
   TodayFilterId,
   TodayTone,
 } from "@/domain/services/coachNotifications.service";
-import { Chip, Eyebrow, HeaderIcon, Initials, NoteLine } from "./kit";
+import { Chip, HeaderIcon, Initials, NoteLine } from "./kit";
+import { TodayTabs } from "./TodayTabs";
 
 /**
  * <CoachTodayPresenter> — the coach's Today on iPhone (canvas C2b,
@@ -37,8 +38,9 @@ import { Chip, Eyebrow, HeaderIcon, Initials, NoteLine } from "./kit";
  * strip's styling, never one blended cell (Brad, 3 Dec).
  *
  * Header icons: the bell stays (C10k: "Bell on Today") with its unread
- * count; Calendar (PER-144 part 2) stays until Today has the C4b Queue |
- * Calendar tabs (PER-195).
+ * count. PER-195 (C4b): the "Today" title is now the Queue | Calendar tabs
+ * (`TodayTabs`), so the Calendar header icon is gone; the icons sit on the
+ * tabs' line.
  *
  * Pure. Top safe-area inset is owned by the tab route.
  */
@@ -83,8 +85,8 @@ export type CoachTodayPresenterProps = {
   onOpenSearch?: () => void;
   /** PER-186: the Next row opens today's schedule. */
   onOpenNext?: () => void;
-  /** PER-144 part 2: the Calendar icon opens the C4b calendar page. */
-  onOpenCalendar?: () => void;
+  /** PER-195 (C4b): the Calendar tab. */
+  onShowCalendar(): void;
   onInviteClient(): void;
   onOpenPerson(eventId: string): void;
   onAction(eventId: string): void;
@@ -348,62 +350,46 @@ function NextRow(p: { next: NextSession; onPress?: () => void }) {
 
 export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
   const header = (
-    <View flexDirection="row" alignItems="flex-end" gap={8}>
-      <View flex={1}>
-        <Eyebrow color="$accentTrainer">{p.dateLabel}</Eyebrow>
-        <Text
-          fontFamily="$display"
-          fontWeight="800"
-          fontSize={30}
-          lineHeight={36}
-          letterSpacing={-0.8}
-          color="$text"
-          marginTop={2}
-          accessibilityRole="header"
-        >
-          Today
-        </Text>
-      </View>
-      {p.onOpenSearch ? (
-        <HeaderIcon
-          label="Search clients"
-          onPress={p.onOpenSearch}
-          testID="coach-today-search"
-        >
-          <IconSearch size={18} color="#F4F4F8" />
-        </HeaderIcon>
-      ) : null}
-      {/* PER-144 part 2: Calendar, before Notifications (Brad, 29 Nov). */}
-      {p.onOpenCalendar ? (
-        <HeaderIcon
-          label="Calendar"
-          onPress={p.onOpenCalendar}
-          testID="coach-today-calendar"
-        >
-          <IconCalendar size={18} color="#F4F4F8" />
-        </HeaderIcon>
-      ) : null}
-      <HeaderIcon
-        label={
-          p.unreadCount > 0
-            ? `Notifications, ${p.unreadCount} unread`
-            : "Notifications"
-        }
-        onPress={p.onOpenNotifications}
-        badge={p.unreadCount}
-        testID="coach-today-notifications"
-      >
-        <IconBell size={18} color="#F4F4F8" />
-      </HeaderIcon>
-      <HeaderIcon
-        label="Invite client"
-        tone="trainer"
-        onPress={p.onInviteClient}
-        testID="coach-today-invite"
-      >
-        <IconPlus size={18} color="#C4B5FD" />
-      </HeaderIcon>
-    </View>
+    <TodayTabs
+      dateLabel={p.dateLabel}
+      active="queue"
+      onSelect={(view) => {
+        if (view === "calendar") p.onShowCalendar();
+      }}
+      trailing={
+        <>
+          {p.onOpenSearch ? (
+            <HeaderIcon
+              label="Search clients"
+              onPress={p.onOpenSearch}
+              testID="coach-today-search"
+            >
+              <IconSearch size={18} color="#F4F4F8" />
+            </HeaderIcon>
+          ) : null}
+          <HeaderIcon
+            label={
+              p.unreadCount > 0
+                ? `Notifications, ${p.unreadCount} unread`
+                : "Notifications"
+            }
+            onPress={p.onOpenNotifications}
+            badge={p.unreadCount}
+            testID="coach-today-notifications"
+          >
+            <IconBell size={18} color="#F4F4F8" />
+          </HeaderIcon>
+          <HeaderIcon
+            label="Invite client"
+            tone="trainer"
+            onPress={p.onInviteClient}
+            testID="coach-today-invite"
+          >
+            <IconPlus size={18} color="#C4B5FD" />
+          </HeaderIcon>
+        </>
+      }
+    />
   );
 
   let body: ReactNode;
