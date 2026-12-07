@@ -21,6 +21,7 @@ import {
   trainerActionsAudit,
   trainerClientNotes,
   userGoals,
+  workoutAssignments,
   workoutPrograms,
   workouts,
   workoutSessions,
@@ -33,6 +34,7 @@ import type {
   HabitCompletionRow,
   HabitConfigRow,
   PrivateNoteRow,
+  ProgrammeSlot,
   SessionNoteRow,
 } from "./clientSectionsModels";
 
@@ -126,6 +128,52 @@ export class ClientSectionsRepository {
       );
     // The range filter already drops sessions with no completedAt.
     return rows.map((r) => r.completedAt as Date);
+  }
+
+  /**
+   * PER-191 (C3.1b "Done · record"): which of THIS coach's sequence
+   * programme slots each session completed, keyed by session id. Only the
+   * client's own occurrences of a programme this coach assigned them; a
+   * session that completed none is absent.
+   */
+  async programmeSlots(
+    trainerId: string,
+    clientId: string,
+    sessionIds: readonly string[],
+  ): Promise<Map<string, ProgrammeSlot>> {
+    if (sessionIds.length === 0) return new Map();
+    const rows = await getDb()
+      .select({
+        sessionId: workoutAssignments.completedSessionId,
+        assignmentId: workoutAssignments.programAssignmentId,
+        sequenceIndex: workoutAssignments.sequenceIndex,
+      })
+      .from(workoutAssignments)
+      .innerJoin(
+        programAssignments,
+        eq(programAssignments.id, workoutAssignments.programAssignmentId),
+      )
+      .where(
+        and(
+          eq(workoutAssignments.clientId, clientId),
+          eq(programAssignments.clientId, clientId),
+          eq(programAssignments.assignedBy, trainerId),
+          inArray(workoutAssignments.completedSessionId, [...sessionIds]),
+          isNotNull(workoutAssignments.sequenceIndex),
+        ),
+      )
+      .orderBy(asc(workoutAssignments.sequenceIndex));
+    const out = new Map<string, ProgrammeSlot>();
+    for (const r of rows) {
+      // Filtered on the join and IS NOT NULL above; the first slot wins.
+      if (!out.has(r.sessionId!)) {
+        out.set(r.sessionId!, {
+          assignmentId: r.assignmentId!,
+          sequenceIndex: r.sequenceIndex!,
+        });
+      }
+    }
+    return out;
   }
 
   /**

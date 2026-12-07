@@ -394,6 +394,9 @@ beforeAll(async () => {
     await read(MIGRATIONS, "20261123230832_progress_photos_private_media.sql"),
   );
   await pg.exec(await read(MIGRATIONS, "20261125101829_coach_resources.sql"));
+  await pg.exec(
+    await read(MIGRATIONS, "20261206120000_coach_resource_open_count.sql"),
+  );
   db = drizzle(pg, { schema });
   holder.db = db;
 });

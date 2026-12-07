@@ -48,15 +48,32 @@ export function plannedLine(plan: NutritionPlan): string {
 }
 
 /**
- * PER-155 (Brad, 29 Nov): a plan with the client reads "Assigned", never
- * when it was sent or whether it was opened.
+ * PER-155: the plan editor's "Assigned" line (C1b). The client's Nutrition
+ * tab now says when it was sent and whether it was opened (PER-191).
  */
 export const ASSIGNED = "Assigned";
 
+/**
+ * PER-191 (C3.2b, the canvas over PER-155's "Assigned"): "Sent today",
+ * "Sent yesterday", "Sent 2 days ago", in the phone's days.
+ */
+export function sentAgo(sentAt: string, now: Date = new Date()): string {
+  const sent = new Date(sentAt);
+  if (Number.isNaN(sent.getTime())) return "Sent";
+  const day = (d: Date) =>
+    new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.max(0, Math.round((day(now) - day(sent)) / 86_400_000));
+  if (days === 0) return "Sent today";
+  if (days === 1) return "Sent yesterday";
+  return `Sent ${days} days ago`;
+}
+
 /** What the client has done with a plan; `tone` picks the pill. */
 export function assignmentStatus(
-  a: Pick<CoachPlanAssignment, "status" | "usedDays">,
+  a: Pick<CoachPlanAssignment, "status" | "usedDays"> &
+    Partial<Pick<CoachPlanAssignment, "sentAt" | "openedAt">>,
   clientFirst: string,
+  now: Date = new Date(),
 ): { text: string; tone: "done" | "waiting" | "paused" } {
   if (a.status === "added") {
     return {
@@ -70,8 +87,32 @@ export function assignmentStatus(
   if (a.status === "dismissed") {
     return { text: `${clientFirst} chose Not now`, tone: "paused" };
   }
-  // Sent, not yet added or dismissed: no sent time, no opened wording.
-  return { text: ASSIGNED, tone: "waiting" };
+  // Sent, not yet added or dismissed: "Sent 2 days ago · not opened". An
+  // older server sends no `openedAt`, so the row says only when.
+  const sent = a.sentAt ? sentAgo(a.sentAt, now) : "Sent";
+  if (a.openedAt === undefined) return { text: sent, tone: "waiting" };
+  return {
+    text: `${sent} · ${a.openedAt ? "opened" : "not opened"}`,
+    tone: "waiting",
+  };
+}
+
+/**
+ * PER-191 (C3.2b's Plan column): each day's plan name, from the days the
+ * client ate from each plan this week. Two plans on one day read
+ * "Training day, Rest day". Null when no plan says (an older server).
+ */
+export function planDayNames(
+  list: readonly Pick<CoachPlanAssignment, "plan" | "daysThisWeek">[],
+): Record<string, string> | null {
+  if (!list.some((a) => Array.isArray(a.daysThisWeek))) return null;
+  const out: Record<string, string> = {};
+  for (const a of list) {
+    for (const d of a.daysThisWeek ?? []) {
+      out[d] = out[d] ? `${out[d]}, ${a.plan.name}` : a.plan.name;
+    }
+  }
+  return out;
 }
 
 export function loggedThisWeek(list: readonly CoachPlanAssignment[]): number {

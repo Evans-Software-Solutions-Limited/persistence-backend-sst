@@ -72,6 +72,7 @@ describe("coachResources.service (PER-143)", () => {
     expect(typeLabel(resource())).toBe("PDF");
     expect(typeLabel(resource({ mime: "image/png" }))).toBe("Image");
     expect(typeLabel(resource({ mime: null }))).toBe("File");
+    expect(typeLabel(resource({ mime: "video/mp4" }))).toBe("Video");
     expect(typeLabel(LINK)).toBe("Link");
     expect(formatBytes(2_516_582)).toBe("2.4 MB");
     expect(formatBytes(30 * 1024 * 1024)).toBe("30 MB");
@@ -94,6 +95,9 @@ describe("coachResources.service (PER-143)", () => {
     expect(sharedLine(cr)).toBe("PDF · shared 20 Oct");
     expect(openedLabel(cr)).toBe("Not opened");
     expect(openedLabel({ openedAt: "x" })).toBe("Opened");
+    expect(openedLabel({ openedAt: "x", openCount: 1 })).toBe("Opened");
+    expect(openedLabel({ openedAt: "x", openCount: 3 })).toBe("Opened 3 times");
+    expect(openedLabel({ openedAt: null, openCount: 3 })).toBe("Not opened");
   });
 
   it("searches and picks what the client doesn't have", () => {

@@ -94,6 +94,25 @@ describe("SSTApiAdapter coach meal plans (PER-135)", () => {
     expect((await api.getCoachClientCalorieAdherence("c1")).ok).toBe(false);
   });
 
+  it("PER-191: reads the 6-week Training cell from the 42-day window", async () => {
+    const m = reply({
+      data: { training: { done: 22, target: 24, label: "x" }, windowDays: 42 },
+    });
+    const six = await api.getCoachClientSixWeekTraining("c/1");
+    expect(six.ok && six.value).toEqual({ done: 22, target: 24 });
+    expect(call(m).url).toContain(
+      "/trainers/me/clients/c%2F1/adherence?window=42d",
+    );
+    reply({ data: { training: { done: 3 } } });
+    const noTarget = await api.getCoachClientSixWeekTraining("c1");
+    expect(noTarget.ok && noTarget.value).toEqual({ done: 3, target: null });
+    reply({ data: { windowDays: 42 } });
+    const none = await api.getCoachClientSixWeekTraining("c1");
+    expect(none.ok && none.value).toBeNull();
+    reply({ error: "nope" }, 500);
+    expect((await api.getCoachClientSixWeekTraining("c1")).ok).toBe(false);
+  });
+
   it("sends, changes the note, removes and shares", async () => {
     let m = reply({ data: {} }, 201);
     expect((await api.assignCoachMealPlan("c1", "p1", "Hi", "k1")).ok).toBe(

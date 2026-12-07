@@ -28,7 +28,8 @@ import { coachClientRoutes } from "./routes";
  * C11h — Add client · 3 Invite. Issues the client's personal code on
  * arrival when there isn't one, deciding from a fresh read (issuing always
  * expires the live code, so a code made on another device must not be
- * voided). Online only; offline shows the C9c state and waits.
+ * voided). Online only; offline shows the C9c state and waits. Back and
+ * a finished share both move on to the invited client.
  */
 export function InviteStepContainer() {
   const router = useRouter();
@@ -100,24 +101,35 @@ export function InviteStepContainer() {
       copied={copied}
       onShare={() => {
         if (!live) return;
-        // A share error (not a cancel) rejects; nothing to show for it.
+        // PER-194: with no Done on C11h, a finished share moves on to the
+        // invited client. A cancel stays here; a share error (not a
+        // cancel) rejects, with nothing to show for it.
         Share.share({
           message: inviteShareMessage({
             clientFirst,
             code: live.code,
             link: live.link,
           }),
-        }).catch(() => {});
+        })
+          .then((r) => {
+            if (r.action === Share.sharedAction) {
+              router.replace(
+                coachClientRoutes.invited(resolveProfileId(rawId)),
+              );
+            }
+          })
+          .catch(() => {});
       }}
       onCopy={() => {
         if (!live) return;
         void Clipboard.setStringAsync(live.code).then(() => setCopied(true));
       }}
       onIssue={() => void issue(rawId)}
+      // PER-194: C11h has no Done, so its header Back is the way on, to the
+      // invited client (C11i), whatever the invite shows (a copied code, an
+      // expired or cancelled invite, offline). The set-up stays editable
+      // there.
       onBack={() =>
-        router.replace(coachClientRoutes.setup(resolveProfileId(rawId), "add"))
-      }
-      onDone={() =>
         router.replace(coachClientRoutes.invited(resolveProfileId(rawId)))
       }
       declaration={

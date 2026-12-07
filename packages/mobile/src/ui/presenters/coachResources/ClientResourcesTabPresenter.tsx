@@ -3,7 +3,10 @@ import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { IconPlus } from "@/ui/components/icons";
 import type { ClientResource } from "@/domain/models/coachResources";
-import { sharedLine } from "@/domain/services/coachResources.service";
+import {
+  openedLabel,
+  sharedLine,
+} from "@/domain/services/coachResources.service";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { OpenedPill, ResourceRow } from "./resourceKit";
 
@@ -76,10 +79,16 @@ export function ClientResourcesTabPresenter(
               mime={row.resource.mime}
               title={row.resource.title}
               subtitle={sharedLine(row)}
-              right={<OpenedPill opened={!!row.openedAt} />}
+              right={
+                <OpenedPill
+                  opened={!!row.openedAt}
+                  label={openedLabel(row)}
+                  testID={`client-resource-${row.assignmentId}-opened`}
+                />
+              }
               chevron
               onPress={() => p.onRow(row)}
-              accessibilityLabel={`${row.resource.title}, ${row.openedAt ? "opened" : "not opened"}`}
+              accessibilityLabel={`${row.resource.title}, ${openedLabel(row).toLowerCase()}`}
               testID={`client-resource-${row.assignmentId}`}
             />
           ))

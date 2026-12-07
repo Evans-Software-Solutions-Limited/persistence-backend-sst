@@ -13,7 +13,7 @@
  *  - A rolling window, never a Monday-to-Sunday week.
  *  - Training: every completed workout the athlete logged today and the
  *    previous 6 days (27 for 28d), in the athlete's time zone, against the
- *    coach's sessions-per-week target (x4 for 28d). Every logged workout
+ *    coach's sessions-per-week target (x4 for 28d, x6 for 42d). Every logged workout
  *    counts, not just this coach's.
  *  - Calories: days within ±10% of that day's own target over the last 7 (or
  *    28) COMPLETED days. Today never counts. An unlogged day is a miss and is
@@ -24,7 +24,8 @@
 /** A calendar day in the athlete's time zone, `YYYY-MM-DD`. */
 export type LocalDate = string;
 
-export type AdherenceWindowDays = 7 | 28;
+/** PER-191: 42 days is C3.1c's "6-wk" Training cell. */
+export type AdherenceWindowDays = 7 | 28 | 42;
 
 export interface AdherenceSettings {
   trackTraining: boolean;

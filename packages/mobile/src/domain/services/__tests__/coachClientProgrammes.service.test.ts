@@ -8,10 +8,14 @@ import {
   clientAssignment,
   clientProgrammes,
   programmeLine,
+  recordSlots,
+  roundStart,
   singleWorkoutMeta,
   singleWorkouts,
   workoutMeta,
   workoutStates,
+  slotKey,
+  workoutStatus,
 } from "@/domain/services/coachClientProgrammes.service";
 
 const assignment = (
@@ -53,6 +57,7 @@ const detail = (
       position: 3,
       name: "Lower B",
       estimatedDurationMinutes: 55,
+      exerciseCount: 6,
     },
     {
       id: "pw-1",
@@ -87,17 +92,72 @@ describe("clientProgrammes", () => {
       programmeId: "p-lean",
       assignmentId: "pa-1",
       name: "Lean bulk",
-      line: "Week 6 of 12 · 4 a week · workout 23 of 48",
+      line: "Week 6 of 12 · 4 a week · 4 workouts",
       sequence: true,
       nextWorkoutId: "w-ub",
     });
+    // PER-191: each workout carries its exercise count (null from an older API).
+    expect(p!.workouts.map((w) => w.exerciseCount)).toEqual([
+      null,
+      null,
+      null,
+      6,
+    ]);
     expect(p!.workouts.map((w) => [w.name, w.state])).toEqual([
       ["Upper A", "done"],
       ["Lower A", "done"],
       ["Upper B", "next"],
       ["Lower B", "later"],
     ]);
-    expect(p!.line).not.toMatch(/Mon|Tue|Wed|Thu|Fri|Sat|Sun|starts/);
+    expect(p!.line).not.toMatch(/Mon|Tue|Wed|Thu|Fri|Sat|Sun|starts|ends/);
+    // PER-191: Next is workout 23 (index 22), so this round is 20..23.
+    expect(p!.workouts.map((w) => w.slot)).toEqual([
+      "pa-1:20",
+      "pa-1:21",
+      "pa-1:22",
+      "pa-1:23",
+    ]);
+  });
+
+  it("PER-191: the round's slots, for Next's round or a finished programme's last", () => {
+    const d = detail([]);
+    expect(roundStart(d, 4, assignment())).toBe(20);
+    // Next is the first of a round: that round starts at Next.
+    expect(
+      roundStart(
+        d,
+        4,
+        assignment({
+          next: {
+            workoutId: "w-ua",
+            workoutName: "Upper A",
+            number: 5,
+            of: 48,
+          },
+        }),
+      ),
+    ).toBe(4);
+    // Every workout done: 12 weeks × 4 = 48, the last round is 44..47.
+    expect(roundStart(d, 4, assignment({ next: null }))).toBe(44);
+    // A 3-workout cycle on 4 a week: 48 workouts, last round starts at 45.
+    expect(roundStart(d, 3, assignment({ next: null }))).toBe(45);
+    // No round to name: ongoing and all done, nothing to do, dated, empty.
+    expect(
+      roundStart(
+        detail([], { durationWeeks: null }),
+        4,
+        assignment({ next: null }),
+      ),
+    ).toBeNull();
+    expect(
+      roundStart(
+        detail([], { durationWeeks: 0 }),
+        4,
+        assignment({ next: null }),
+      ),
+    ).toBeNull();
+    expect(roundStart(d, 4, assignment({ scheduleMode: "dated" }))).toBeNull();
+    expect(roundStart(d, 0, assignment())).toBeNull();
   });
 
   it("skips programmes the client isn't live on, and other clients", () => {
@@ -129,6 +189,7 @@ describe("clientProgrammes", () => {
     expect(p!.line).toBe("Week 9 of 12 · 4 a week · 4 workouts");
     expect(p!.sequence).toBe(false);
     expect(p!.workouts.every((w) => w.state === null)).toBe(true);
+    expect(p!.workouts.every((w) => w.slot === null)).toBe(true);
   });
 
   it("an ongoing programme has no 'of'", () => {
@@ -137,14 +198,14 @@ describe("clientProgrammes", () => {
       next: { workoutId: "w-ua", workoutName: "Upper A", number: 9, of: null },
     });
     expect(programmeLine(detail([a], { durationWeeks: null }), a)).toBe(
-      "Week 3 · 4 a week · workout 9",
+      "Week 3 · 4 a week · 4 workouts",
     );
   });
 
   it("every workout done reads so, and marks the round done", () => {
     const a = assignment({ next: null, nextAssignmentId: null });
     expect(programmeLine(detail([a]), a)).toBe(
-      "Week 6 of 12 · 4 a week · all workouts done",
+      "Week 6 of 12 · 4 a week · 4 workouts",
     );
     expect(workoutStates(4, a)).toEqual(["done", "done", "done", "done"]);
   });
@@ -205,19 +266,68 @@ describe("single workouts and copy", () => {
     );
   });
 
-  it("workoutMeta and assignedLine", () => {
+  it("workoutMeta, workoutStatus and assignedLine (PER-191, C3.1b)", () => {
     const w = {
       key: "k",
       workoutId: "w",
       name: "Upper A",
       estimatedDurationMinutes: 50,
+      exerciseCount: 6,
       state: "done" as const,
+      slot: slotKey("pa-1", 20),
     };
-    expect(workoutMeta(w)).toBe("about 50 min · Done");
-    expect(workoutMeta({ ...w, state: "next" })).toBe("about 50 min · Next");
+    expect(workoutMeta(w)).toBe("6 exercises · ~50 min");
+    expect(workoutMeta({ ...w, exerciseCount: 1 })).toBe(
+      "1 exercise · ~50 min",
+    );
     expect(
-      workoutMeta({ ...w, state: "later", estimatedDurationMinutes: null }),
+      workoutMeta({
+        ...w,
+        exerciseCount: null,
+        estimatedDurationMinutes: null,
+      }),
     ).toBe("");
+    expect(workoutStatus(w)).toEqual({ text: "Done", tone: "done" });
+    expect(workoutStatus(w, new Set(["pa-1:20"]))).toEqual({
+      text: "Done · record",
+      tone: "record",
+    });
+    // A record in the previous round's slot (same workout) is not this one.
+    expect(workoutStatus(w, new Set(["pa-1:16"]))).toEqual({
+      text: "Done",
+      tone: "done",
+    });
+    // Nor is the same slot number on another assignment.
+    expect(workoutStatus(w, new Set(["pa-2:20"]))).toEqual({
+      text: "Done",
+      tone: "done",
+    });
+    expect(workoutStatus({ ...w, slot: null }, new Set(["pa-1:20"]))).toEqual({
+      text: "Done",
+      tone: "done",
+    });
+    expect(
+      workoutStatus({ ...w, state: "next" }, new Set(["pa-1:20"])),
+    ).toEqual({
+      text: "Next",
+      tone: "next",
+    });
+    expect(workoutStatus({ ...w, state: "later" })).toBeNull();
+    expect(workoutStatus({ ...w, state: null })).toBeNull();
+    expect(
+      recordSlots([
+        {
+          programmeSlot: { assignmentId: "pa-1", sequenceIndex: 20 },
+          record: true,
+        },
+        {
+          programmeSlot: { assignmentId: "pa-1", sequenceIndex: 21 },
+          record: false,
+        },
+        { programmeSlot: null, record: true },
+        { record: true },
+      ]),
+    ).toEqual(new Set(["pa-1:20"]));
     expect(assignedLine(2, 1)).toBe("Assigned · 2 programmes, 1 workout");
     expect(assignedLine(1, 0)).toBe("Assigned · 1 programme, 0 workouts");
   });

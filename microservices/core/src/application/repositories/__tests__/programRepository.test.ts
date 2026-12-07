@@ -165,6 +165,7 @@ describe("ProgramRepository", () => {
               position: 0,
               name: "Push",
               estimatedDurationMinutes: 45,
+              exerciseCount: 6,
             },
             {
               id: "pw-2",
@@ -172,6 +173,7 @@ describe("ProgramRepository", () => {
               position: 1,
               name: "Pull",
               estimatedDurationMinutes: null,
+              exerciseCount: null,
             },
           ],
           [
@@ -204,6 +206,8 @@ describe("ProgramRepository", () => {
       // Only the live (started) assignment counts as active.
       expect(out!.activeClientCount).toBe(1);
       expect(out!.workouts.map((w) => w.workoutId)).toEqual(["w-a", "w-b"]);
+      // PER-191: each workout's exercise count; none reads 0.
+      expect(out!.workouts.map((w) => w.exerciseCount)).toEqual([6, 0]);
       expect(out!.assignments[0]).toMatchObject({
         clientInitials: "EC",
         currentWeek: 2,

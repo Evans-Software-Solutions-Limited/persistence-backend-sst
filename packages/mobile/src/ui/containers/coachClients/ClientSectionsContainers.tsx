@@ -13,6 +13,7 @@ import type { ApiError } from "@/shared/errors";
 import type { WeightUnit } from "@/shared/utils/units";
 import type { CachedResourceState } from "@/ui/hooks/useCachedResource";
 import { useCoachClientPhotos } from "@/ui/hooks/useCoachClientPhotos";
+import { useCoachClientSixWeek } from "@/ui/hooks/useCoachClientSixWeek";
 import { useClientSettings } from "@/ui/hooks/useCoachClientProfiles";
 import {
   useCoachClientChanges,
@@ -258,6 +259,8 @@ export function ClientTrainingContainer(p: {
   const workoutsOff = p.sharing?.workouts === false;
   const week = useCoachClientTrainingWeek(p.clientId);
   const changes = useCoachClientChanges(p.clientId);
+  // PER-191: the 6-week Training cell (re-read on each refresh bump).
+  const sixWeek = useCoachClientSixWeek(p.clientId, p.refreshKey);
   // Records come from the page's Client Detail read, which refreshes itself.
   useRefreshOnKey(p.refreshKey, [
     () => week.refresh({ silent: true }),
@@ -278,6 +281,7 @@ export function ClientTrainingContainer(p: {
             clientFirst={clientFirst}
             weightUnit={p.weightUnit}
             onRetry={() => void week.refresh()}
+            sixWeek={sixWeek}
           />
         ),
         records: (
@@ -295,6 +299,7 @@ export function ClientTrainingContainer(p: {
           <CoachChangesSection
             state={sectionState(changes, online, { asOf: (c) => c.asOf })}
             clientFirst={clientFirst}
+            programmeStart={p.activeProgramme?.startDate ?? null}
             onRetry={() => void changes.refresh()}
           />
         ),
