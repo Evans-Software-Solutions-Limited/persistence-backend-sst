@@ -336,9 +336,14 @@ function ExerciseCard(
       p.onMoveExercise(index, index + 1);
     }
   }
+  // The grip is the handle: the card is draggable only while it is held, so
+  // the reps inputs inside keep normal mouse selection (Inspector Brad, #651).
+  const [held, setHeld] = useState(false);
   const dragProps = {
-    draggable: true,
+    draggable: held,
     onDragStart: (e: DragEvent) => {
+      // A text drag from an input bubbles here too; only the grip moves cards.
+      if (!held) return;
       drag.setDragging(index);
       e.dataTransfer.effectAllowed = "move";
     },
@@ -347,6 +352,7 @@ function ExerciseCard(
       drag.setOver(index);
     },
     onDragEnd: () => {
+      setHeld(false);
       drag.setDragging(null);
       drag.setOver(null);
     },
@@ -376,6 +382,9 @@ function ExerciseCard(
           className="lib-grip"
           aria-label={`Move ${ex.name}, exercise ${index + 1} of ${p.count}. Drag, or use the arrow keys.`}
           onKeyDown={onGripKey}
+          onPointerDown={() => setHeld(true)}
+          onPointerUp={() => setHeld(false)}
+          onPointerCancel={() => setHeld(false)}
         >
           <IconGrip size={16} />
         </button>

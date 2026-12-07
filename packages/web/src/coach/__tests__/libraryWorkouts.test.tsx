@@ -401,6 +401,20 @@ describe("C12f Workout builder with the C5 set editor", () => {
       ...document.querySelectorAll<HTMLElement>(".lib-xcard"),
     ];
     const dataTransfer = { effectAllowed: "" };
+    // Only the grip drags: the card isn't draggable until it is held, and a
+    // drag that starts in the set editor (say, selecting reps) moves nothing.
+    expect(cards()[0]!.getAttribute("draggable")).toBe("false");
+    const reps = screen.getByLabelText("Reps, set 1");
+    fireEvent.dragStart(reps, { dataTransfer });
+    expect(cards()[0]!.getAttribute("data-dragging")).toBeNull();
+    fireEvent.pointerDown(grip("Bench press"));
+    expect(cards()[0]!.getAttribute("draggable")).toBe("true");
+    fireEvent.pointerUp(grip("Bench press"));
+    expect(cards()[0]!.getAttribute("draggable")).toBe("false");
+    fireEvent.pointerDown(grip("Bench press"));
+    fireEvent.pointerCancel(grip("Bench press"));
+    expect(cards()[0]!.getAttribute("draggable")).toBe("false");
+    fireEvent.pointerDown(grip("Lateral raise"));
     fireEvent.dragStart(cards()[3]!, { dataTransfer });
     expect(cards()[3]!.getAttribute("data-dragging")).toBe("true");
     fireEvent.dragOver(cards()[0]!, { dataTransfer });
@@ -414,10 +428,14 @@ describe("C12f Workout builder with the C5 set editor", () => {
     ]);
     expect(cards()[0]!.getAttribute("data-over")).toBeNull();
     // Dropping on itself, or ending a drag, changes nothing.
+    fireEvent.pointerDown(grip("Bench press"));
     fireEvent.dragStart(cards()[1]!, { dataTransfer });
     fireEvent.drop(cards()[1]!, { dataTransfer });
+    fireEvent.pointerDown(grip("Bench press"));
     fireEvent.dragStart(cards()[1]!, { dataTransfer });
     fireEvent.dragEnd(cards()[1]!, { dataTransfer });
+    // The drag ended: the card lets go of draggable.
+    expect(cards()[1]!.getAttribute("draggable")).toBe("false");
     expect(names()[1]).toBe("Bench press");
     expect(cards()[1]!.getAttribute("data-dragging")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Save workout" }));

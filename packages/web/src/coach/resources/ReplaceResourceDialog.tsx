@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { applyServerErrors } from "@/lib/form";
+import { newIdempotencyKey } from "../api/coachApi";
 import type { CoachResource } from "../api/types";
 import {
   LINK_SERVER_FIELDS,
@@ -21,7 +22,8 @@ import { Dialog, Notice } from "../ui/parts";
  * under the same resource, so every client who has it gets the new file and
  * its shares and opens stay. For a link, the same dialog changes the link.
  * react-hook-form with the Upload and Add link resolvers; the server's 422s
- * land on the fields and a 409 (changed elsewhere) shows in the banner.
+ * land on the fields; a 409 (changed elsewhere) shows in the banner and the
+ * container loads the latest revision, so trying again works.
  * `onReplaceFile` / `onReplaceLink` throw on failure.
  */
 export function ReplaceResourceDialog({
@@ -33,7 +35,7 @@ export function ReplaceResourceDialog({
 }: {
   resource: CoachResource;
   offline: boolean;
-  onReplaceFile: (values: UploadFormValues) => Promise<void>;
+  onReplaceFile: (values: UploadFormValues, uploadKey: string) => Promise<void>;
   onReplaceLink: (values: LinkFormValues) => Promise<void>;
   onClose: () => void;
 }) {
@@ -52,7 +54,7 @@ export function ReplaceResourceDialog({
 function bannerFor(e: unknown, fallback: string): string {
   const code = (e as { code?: unknown } | null)?.code;
   if (code === "revision_conflict") {
-    return "This resource was changed somewhere else. Close this and try again.";
+    return "This resource was changed somewhere else. We loaded the latest version: try again to replace it.";
   }
   return resourceError(e, null, fallback);
 }
@@ -65,10 +67,13 @@ function ReplaceFile({
 }: {
   resource: CoachResource;
   offline: boolean;
-  onSave: (values: UploadFormValues) => Promise<void>;
+  onSave: (values: UploadFormValues, uploadKey: string) => Promise<void>;
   onClose: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
+  // One upload key per chosen file, kept across retries; a new file gets a
+  // new one (as UploadDialog does, #580).
+  const [uploadKey, setUploadKey] = useState(newIdempotencyKey);
   const form = useForm<UploadFormValues>({
     resolver: uploadResolver,
     defaultValues: { title: resource.title, file: null },
@@ -77,7 +82,7 @@ function ReplaceFile({
   const submit = form.handleSubmit(async (values) => {
     setError(null);
     try {
-      await onSave(values);
+      await onSave(values, uploadKey);
     } catch (e) {
       if (applyServerErrors(e, form.setError, UPLOAD_SERVER_FIELDS)) return;
       setError(bannerFor(e, "We couldn't replace that file."));
@@ -111,11 +116,12 @@ function ReplaceFile({
             accept={RESOURCE_FILE_ACCEPT}
             style={{ paddingTop: 10 }}
             aria-invalid={!!errors.file}
-            onChange={(e) =>
+            onChange={(e) => {
+              setUploadKey(newIdempotencyKey());
               form.setValue("file", e.target.files?.[0] ?? null, {
                 shouldValidate: true,
-              })
-            }
+              });
+            }}
           />
           <span className="hint">PDF, JPEG or PNG, up to 25 MB.</span>
           {errors.file?.message && (

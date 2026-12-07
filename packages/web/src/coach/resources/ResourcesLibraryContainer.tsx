@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { newIdempotencyKey } from "../api/coachApi";
+import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import type { CoachResource } from "../api/types";
 import {
   COACH_NETWORK_MODE,
@@ -61,6 +61,8 @@ export function ResourcesLibraryContainer() {
   const [shareQuery, setShareQuery] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [shareError, setShareError] = useState<string | null>(null);
+  // Replace file: the media each upload key made, by key.
+  const uploadedMedia = useRef(new Map<string, string>());
 
   const library = useMemo(() => libraryQ.data ?? [], [libraryQ.data]);
   const rows = useMemo(
@@ -163,31 +165,68 @@ export function ResourcesLibraryContainer() {
     setNotice(`Replaced ${resource.title}.`);
   }
 
-  async function replaceFile(target: CoachResource, values: UploadFormValues) {
+  /**
+   * Save a replacement. On a 409 the server sends the resource as it is now:
+   * cache it, so the dialog's next try sends the current revision (Inspector
+   * Brad, #651). Without one, refetch the library. Then rethrow for the
+   * dialog's banner.
+   */
+  async function saveReplacement(
+    target: CoachResource,
+    patch: { title: string; url?: string; mediaId?: string },
+  ) {
+    try {
+      replaced(
+        await api.updateResource(target.id, {
+          ...patch,
+          expectedRevision: target.revision,
+        }),
+      );
+    } catch (e) {
+      if (isCoachApiError(e) && e.code === "revision_conflict") {
+        const current = e.body?.current as CoachResource | undefined;
+        if (current?.id === target.id) {
+          queryClient.setQueryData<CoachResource[]>(
+            coachKeys.resources,
+            (old) => old?.map((r) => (r.id === current.id ? current : r)),
+          );
+        } else {
+          await queryClient.invalidateQueries({
+            queryKey: coachKeys.resources,
+          });
+        }
+      }
+      throw e;
+    }
+  }
+
+  async function replaceFile(
+    target: CoachResource,
+    values: UploadFormValues,
+    uploadKey: string,
+  ) {
     const file = values.file!;
-    const media = await api.createResourceUpload(
-      file.type,
-      file.size,
-      newIdempotencyKey(),
-    );
-    if (media.upload) await api.putUpload(media.upload, file);
-    replaced(
-      await api.updateResource(target.id, {
-        title: values.title.trim(),
-        mediaId: media.mediaId,
-        expectedRevision: target.revision,
-      }),
-    );
+    // One upload per chosen file: a retry after the PATCH failed reuses it
+    // instead of uploading again (Inspector Brad, #651).
+    let mediaId = uploadedMedia.current.get(uploadKey);
+    if (!mediaId) {
+      const media = await api.createResourceUpload(
+        file.type,
+        file.size,
+        uploadKey,
+      );
+      if (media.upload) await api.putUpload(media.upload, file);
+      mediaId = media.mediaId;
+      uploadedMedia.current.set(uploadKey, mediaId);
+    }
+    await saveReplacement(target, { title: values.title.trim(), mediaId });
   }
 
   async function replaceLink(target: CoachResource, values: LinkFormValues) {
-    replaced(
-      await api.updateResource(target.id, {
-        title: values.title.trim(),
-        url: values.url.trim(),
-        expectedRevision: target.revision,
-      }),
-    );
+    await saveReplacement(target, {
+      title: values.title.trim(),
+      url: values.url.trim(),
+    });
   }
 
   async function remove() {
@@ -268,7 +307,9 @@ export function ResourcesLibraryContainer() {
         <ReplaceResourceDialog
           resource={selected}
           offline={!online}
-          onReplaceFile={(values) => replaceFile(selected, values)}
+          onReplaceFile={(values, uploadKey) =>
+            replaceFile(selected, values, uploadKey)
+          }
           onReplaceLink={(values) => replaceLink(selected, values)}
           onClose={() => setDialog(null)}
         />

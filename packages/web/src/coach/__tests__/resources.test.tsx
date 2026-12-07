@@ -1085,7 +1085,11 @@ describe("Library → Resources: Shared with (PER-155)", () => {
       updateResource: vi
         .fn()
         .mockRejectedValueOnce(
-          apiError(409, { code: "revision_conflict", message: "Stale" }),
+          apiError(409, {
+            code: "revision_conflict",
+            message: "Stale",
+            current: resource({ revision: 3 }),
+          }),
         )
         .mockRejectedValueOnce(
           apiError(422, {
@@ -1097,7 +1101,7 @@ describe("Library → Resources: Shared with (PER-155)", () => {
           resource({
             title: "Shopping list v2",
             mediaId: "media-new",
-            revision: 2,
+            revision: 4,
           }),
         ),
     });
@@ -1128,15 +1132,20 @@ describe("Library → Resources: Shared with (PER-155)", () => {
     fireEvent.change(within(dialog).getByLabelText("Name"), {
       target: { value: "Shopping list v2" },
     });
-    // 409: changed somewhere else.
+    // 409: changed somewhere else. The latest revision is loaded.
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Replace file" }),
     );
     expect(
       await within(dialog).findByText(
-        "This resource was changed somewhere else. Close this and try again.",
+        "This resource was changed somewhere else. We loaded the latest version: try again to replace it.",
       ),
     ).toBeTruthy();
+    expect(api.updateResource).toHaveBeenLastCalledWith("res-1", {
+      title: "Shopping list v2",
+      mediaId: "media-new",
+      expectedRevision: 1,
+    });
     // 422 on the name lands on the field.
     fireEvent.click(
       within(dialog).getByRole("button", { name: "Replace file" }),
@@ -1149,15 +1158,84 @@ describe("Library → Resources: Shared with (PER-155)", () => {
     );
     expect(await screen.findByText("Replaced Shopping list v2.")).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
+    // Three tries, one upload: the retries reuse the uploaded file.
+    expect(api.updateResource).toHaveBeenCalledTimes(3);
+    expect(api.createResourceUpload).toHaveBeenCalledTimes(1);
+    expect(api.putUpload).toHaveBeenCalledTimes(1);
     expect(api.putUpload).toHaveBeenCalledWith(upload, file);
+    // The retries after the 409 send the server's revision.
     expect(api.updateResource).toHaveBeenLastCalledWith("res-1", {
       title: "Shopping list v2",
       mediaId: "media-new",
-      expectedRevision: 1,
+      expectedRevision: 3,
     });
     expect(
       screen.getByRole("region", { name: "Shopping list v2" }),
     ).toBeTruthy();
+  });
+
+  it("C5b Replace file: a 409 without the current resource refetches; a new file uploads again", async () => {
+    const api = fakeApi({
+      resources: vi
+        .fn()
+        .mockResolvedValueOnce(LIBRARY)
+        .mockResolvedValue([resource({ revision: 5 }), ...LIBRARY.slice(1)]),
+      createResourceUpload: vi
+        .fn()
+        .mockResolvedValueOnce({
+          mediaId: "media-a",
+          contentType: "application/pdf",
+          bytes: 1200,
+          status: "pending",
+          upload: null,
+        })
+        .mockResolvedValue({
+          mediaId: "media-b",
+          contentType: "application/pdf",
+          bytes: 1200,
+          status: "pending",
+          upload: null,
+        }),
+      updateResource: vi
+        .fn()
+        .mockRejectedValueOnce(apiError(409, { code: "revision_conflict" }))
+        .mockResolvedValue(resource({ revision: 6 })),
+    });
+    openLibrary(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Replace file" }),
+    );
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("New file"), {
+      target: { files: [pdf("a.pdf")] },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    );
+    expect(
+      await within(dialog).findByText(/changed somewhere else/),
+    ).toBeTruthy();
+    // The library is read again for the current revision.
+    await waitFor(() => expect(api.resources).toHaveBeenCalledTimes(2));
+    // A different file is a different upload, with its own key.
+    fireEvent.change(within(dialog).getByLabelText("New file"), {
+      target: { files: [pdf("b.pdf")] },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    );
+    expect(
+      await screen.findByText("Replaced Shopping list · lean bulk."),
+    ).toBeTruthy();
+    expect(api.createResourceUpload).toHaveBeenCalledTimes(2);
+    const [k1, k2] = api.createResourceUpload.mock.calls.map((c) => c[2]);
+    expect(k1).not.toBe(k2);
+    expect(api.putUpload).not.toHaveBeenCalled();
+    expect(api.updateResource).toHaveBeenLastCalledWith("res-1", {
+      title: "Shopping list · lean bulk",
+      mediaId: "media-b",
+      expectedRevision: 5,
+    });
   });
 
   it("C5b Replace file: other failures show a banner; offline can't upload", async () => {
