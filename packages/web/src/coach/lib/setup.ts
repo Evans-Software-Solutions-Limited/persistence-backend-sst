@@ -1,6 +1,7 @@
 import type {
   ClientProfileDetail,
   CoachForm,
+  CoachResource,
   FormSchedule,
   Invite,
   MealPlan,
@@ -19,10 +20,10 @@ import { effectiveRule, ruleDetail, ruleSummary } from "./schedule";
  */
 
 /**
- * Sections with a web editor, in the canvas order. Programme has one since
- * PER-152. Resources (PER-122) has no web editor yet, so it is not listed.
- * A section that still answers 422 `section_unavailable` is hidden at run
- * time too.
+ * Sections with a web editor, in the canvas order (C11b "6 of 7"). Programme
+ * has one since PER-152; Resources since PER-209, picking from the coach's
+ * Resources library (PER-143). A section that still answers 422
+ * `section_unavailable` is hidden at run time too.
  */
 export const WEB_SECTIONS: readonly SetupSection[] = [
   "starter_form",
@@ -30,6 +31,7 @@ export const WEB_SECTIONS: readonly SetupSection[] = [
   "programme",
   "nutrition_target",
   "meal_plan",
+  "resource",
   "welcome_message",
 ];
 
@@ -50,6 +52,8 @@ export interface Library {
   plans: Map<string, MealPlan>;
   /** PER-152: the coach's programmes, for the Programme section. */
   programmes?: Map<string, SetupProgramme>;
+  /** PER-209: the coach's resources, for the Resources section. */
+  resources?: Map<string, CoachResource>;
 }
 
 /** What the set-up step shows of a programme. */
@@ -70,13 +74,71 @@ export function buildLibrary(
   schedules: FormSchedule[] | undefined,
   plans: MealPlan[] | undefined,
   programmes?: SetupProgramme[],
+  resources?: CoachResource[],
 ): Library {
   return {
     forms: new Map((forms ?? []).map((f) => [f.id, f])),
     schedules: new Map((schedules ?? []).map((s) => [s.id, s])),
     plans: new Map((plans ?? []).map((p) => [p.id, p])),
     programmes: new Map((programmes ?? []).map((p) => [p.id, p])),
+    // Left out until the library has loaded, so "not loaded" never reads as
+    // "gone from the library".
+    resources: resources && new Map(resources.map((r) => [r.id, r])),
   };
+}
+
+/** A set-up resource's title; "Resource" once it has left the library. */
+export function resourceTitle(lib: Library, id: string | null): string {
+  return (id && lib.resources?.get(id)?.title) || "Resource";
+}
+
+/**
+ * The set-up resources the API still accepts: the coach's own, not archived.
+ * The server rejects the whole section for one archived or deleted refId, so
+ * a save sends only these (renumbered). Call only once the library has
+ * loaded.
+ */
+export function liveResourceItems(
+  items: SetupItem[],
+  resources: readonly CoachResource[],
+): SetupItem[] {
+  const live = new Set(resources.filter((r) => !r.archivedAt).map((r) => r.id));
+  return items
+    .filter((i) => i.refId !== null && live.has(i.refId))
+    .map((i, n) => ({ ...i, sortOrder: n }));
+}
+
+/**
+ * The set-up resources that will reach the client: once the library has
+ * loaded, an item no longer in it (archived or deleted) is left out, as the
+ * save and `materialise` leave it out. Before then, all of them.
+ */
+export function sendableResources(
+  items: SetupItem[],
+  lib: Library,
+): SetupItem[] {
+  const library = lib.resources;
+  return library
+    ? items.filter(
+        (i) =>
+          i.refId !== null &&
+          !!library.get(i.refId) &&
+          !library.get(i.refId)?.archivedAt,
+      )
+    : items;
+}
+
+/**
+ * A section's items that count as set: for Resources, only the picks that
+ * will reach the client (`sendableResources`), so a row of stale picks reads
+ * as not added everywhere (tick, count, Overview "+ Add").
+ */
+export function setItems(
+  section: SetupSection,
+  items: SetupItem[],
+  lib: Library,
+): SetupItem[] {
+  return section === "resource" ? sendableResources(items, lib) : items;
 }
 
 export function programmeTitle(lib: Library, id: string | null): string {
@@ -172,10 +234,12 @@ export function checklistSummary(
       return items.length === 1
         ? programmeTitle(lib, items[0].refId)
         : plural(items.length, "programme", "programmes");
+    case "resource": {
+      const live = sendableResources(items, lib).length;
+      return live > 0 ? plural(live, "resource", "resources") : "Not added";
+    }
     case "welcome_message":
       return `“${truncate(String((items[0].config.text as string | undefined) ?? ""), 25)}”`;
-    default:
-      return plural(items.length, "item", "items");
   }
 }
 
@@ -210,10 +274,15 @@ export function overviewSummary(
         .join(" · ");
     case "programme":
       return items.map((i) => programmeTitle(lib, i.refId)).join(" · ");
+    case "resource":
+      // Library not loaded yet (or failed): count them rather than guess.
+      return lib.resources
+        ? sendableResources(items, lib)
+            .map((i) => resourceTitle(lib, i.refId))
+            .join(" · ") || "Not added"
+        : plural(items.length, "resource", "resources");
     case "welcome_message":
       return `“${truncate(String((items[0].config.text as string | undefined) ?? ""), 48)}”`;
-    default:
-      return plural(items.length, "item", "items");
   }
 }
 
@@ -232,9 +301,12 @@ export function overviewTitle(
 export function checklistCount(
   detail: Pick<ClientProfileDetail, "setup">,
   sections: readonly SetupSection[],
+  lib: Library = emptyLibrary(),
 ): { done: number; total: number } {
   return {
-    done: sections.filter((s) => (detail.setup[s] ?? []).length > 0).length,
+    done: sections.filter(
+      (s) => setItems(s, detail.setup[s] ?? [], lib).length > 0,
+    ).length,
     total: sections.length,
   };
 }
@@ -338,6 +410,11 @@ export function readyLines(
           ? `daily ${r.timeLocal}`
           : "once";
     lines.push(`${title}, ${when}`);
+  }
+  // C11c ends the list with "2 resources".
+  const resources = sendableResources(itemsOf(detail, "resource"), lib).length;
+  if (resources > 0) {
+    lines.push(plural(resources, "resource", "resources"));
   }
   return lines;
 }

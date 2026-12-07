@@ -9,6 +9,7 @@ import {
   useCoachApi,
   useLibrary,
   useOnline,
+  useResourceLibrary,
 } from "../hooks/coachQueries";
 import { useInviteActions } from "../invite/useInviteActions";
 import { CONFLICT_NOTICE, stillEditable } from "../lib/draft";
@@ -20,10 +21,12 @@ import {
   itemsOf,
   overviewSummary,
   overviewTitle,
+  setItems,
 } from "../lib/setup";
 import { LoadError, Loading } from "../ui/parts";
 import { InvitedClientView } from "./InvitedClient";
 import { useProgrammes } from "../library/queries";
+import { useSaveFailureNotice } from "../setup/saveFailure";
 
 /** The invited client's page (C11d). */
 export function InvitedClientContainer() {
@@ -51,6 +54,9 @@ export function InvitedClientContainer() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const programmes = useProgrammes();
+  const resources = useResourceLibrary();
+  // PER-209: a background set-up save that failed after the coach left.
+  const failureNotice = useSaveFailureNotice(profileId);
   const lib = useMemo(
     () =>
       buildLibrary(
@@ -58,8 +64,15 @@ export function InvitedClientContainer() {
         library.schedules,
         library.plans,
         programmes.data,
+        resources.data,
       ),
-    [library.forms, library.schedules, library.plans, programmes.data],
+    [
+      library.forms,
+      library.schedules,
+      library.plans,
+      programmes.data,
+      resources.data,
+    ],
   );
 
   useEffect(() => {
@@ -173,7 +186,7 @@ export function InvitedClientContainer() {
             section: s,
             title: overviewTitle(s, items, lib),
             summary: overviewSummary(s, items, lib),
-            empty: items.length === 0,
+            empty: setItems(s, items, lib).length === 0,
           };
         })}
         notes={detail.privateNotes}
@@ -185,7 +198,7 @@ export function InvitedClientContainer() {
         confirmCancel={confirmCancel}
         offlineAsOf={online ? null : clockTime(detailQ.dataUpdatedAt)}
         notice={notice}
-        error={actions.error ?? error}
+        error={actions.error ?? error ?? failureNotice}
         toast={toast}
         onOpen={(s) =>
           navigate(
