@@ -238,6 +238,7 @@ import type {
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes";
+import type { CoachClientHabits } from "@/domain/models/coachClientHabits";
 
 /**
  * Port for remote SST API operations.
@@ -2275,6 +2276,18 @@ export interface ApiPort extends ReferralsPort {
   getCoachClientSixWeekTraining(
     clientId: string,
   ): Promise<Result<{ done: number; target: number | null } | null, ApiError>>;
+
+  // -- PER-189: coach iPhone client Habits tab --
+
+  /**
+   * `GET /trainers/me/clients/:clientId/habits-week?days=28` (PER-218's
+   * route): each habit and the days it was done in the last 28. 403 with
+   * "Not shared" when the client doesn't share Habits and steps, or
+   * `habits_off` when the coach switched Habits off for this client.
+   */
+  getCoachClientHabits(
+    clientId: string,
+  ): Promise<Result<CoachClientHabits, ApiError>>;
 }
 
 /** Body for `PATCH …/program-assignments/:id/workouts` (PER-214). */

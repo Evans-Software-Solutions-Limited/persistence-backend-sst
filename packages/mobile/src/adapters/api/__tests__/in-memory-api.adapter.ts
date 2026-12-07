@@ -310,6 +310,7 @@ import type {
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { CoachPractice } from "@/domain/models/coachPractice";
 import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes";
+import type { CoachClientHabits } from "@/domain/models/coachClientHabits";
 
 /**
  * In-memory API adapter for testing.
@@ -5456,5 +5457,29 @@ export class InMemoryApiAdapter implements ApiPort {
     const v = this.coachSixWeekTraining[clientId];
     if (v && "kind" in v) return fail(v);
     return ok(v ?? null);
+  }
+
+  // -- PER-189: coach iPhone client Habits tab --
+
+  /** Keyed by client id; absent reads as no habits. */
+  public coachClientHabits: Record<string, CoachClientHabits | ApiError> = {};
+  public coachClientHabitsCalls: string[] = [];
+
+  async getCoachClientHabits(
+    clientId: string,
+  ): Promise<Result<CoachClientHabits, ApiError>> {
+    this.coachClientHabitsCalls.push(clientId);
+    const v = this.coachClientHabits[clientId];
+    if (v && "kind" in v) return fail(v);
+    return ok(
+      v
+        ? (JSON.parse(JSON.stringify(v)) as CoachClientHabits)
+        : {
+            from: "2026-11-09",
+            to: "2026-12-06",
+            habits: [],
+            asOf: "2026-12-07T10:00:00.000Z",
+          },
+    );
   }
 }
