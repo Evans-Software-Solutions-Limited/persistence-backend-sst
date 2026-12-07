@@ -78,6 +78,8 @@ export function MealPlansLibraryContainer() {
   function done(message: string) {
     setSendId(null);
     setShareId(null);
+    // A send changes who has the plan: refetch the list's client counts.
+    void queryClient.invalidateQueries({ queryKey: coachKeys.libraryPlans });
     setToast(message);
     window.setTimeout(() => setToast(null), 2500);
   }

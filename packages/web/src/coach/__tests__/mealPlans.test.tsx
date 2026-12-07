@@ -365,6 +365,8 @@ describe("Library → Meal plans (C5a, PER-210)", () => {
       ),
     );
     expect(await screen.findByText("Sent to Sam")).toBeTruthy();
+    // The send refetches the list, so the client counts are fresh (#659).
+    await waitFor(() => expect(api.libraryPlanList).toHaveBeenCalledTimes(2));
     fireEvent.click(within(panel()).getByRole("button", { name: "Send" }));
     dlg = screen.getByRole("dialog");
     expect(within(dlg).getByText(/Lean bulk · Training day/)).toBeTruthy();
