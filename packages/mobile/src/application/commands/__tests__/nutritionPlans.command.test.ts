@@ -529,6 +529,44 @@ describe("a Free user receives a coach plan", () => {
     ]);
   });
 
+  it("PER-191: the first open tells the coach once, folded with seen", async () => {
+    storage.cacheNutritionPlans(USER, {
+      ...emptyPlansCache(),
+      fromCoaches: [
+        fromCoach(coachPlan(), { updatedSinceSeen: true, openedAt: null }),
+      ],
+    });
+    markCoachPlanSeenCommand(deps(), "coach-p");
+    markCoachPlanSeenCommand(deps(), "coach-p");
+    const c = readPlansCache(storage, USER).fromCoaches[0]!;
+    expect(c.openedAt).toBe("2026-11-23T09:00:00.000Z");
+    expect(c.updatedSinceSeen).toBe(false);
+    await drainLater();
+    expect(server.assignments).toEqual([
+      { planId: "coach-p", seenRevision: 4, opened: true },
+    ]);
+  });
+
+  it("PER-191: opened alone when nothing changed; never to an older server", async () => {
+    storage.cacheNutritionPlans(USER, {
+      ...emptyPlansCache(),
+      fromCoaches: [fromCoach(coachPlan(), { openedAt: null })],
+    });
+    markCoachPlanSeenCommand(deps(), "coach-p");
+    await drainLater();
+    expect(server.assignments).toEqual([{ planId: "coach-p", opened: true }]);
+
+    // An older server sends no openedAt: nothing to send when not updated.
+    server.assignments = [];
+    storage.cacheNutritionPlans(USER, {
+      ...emptyPlansCache(),
+      fromCoaches: [fromCoach(coachPlan())],
+    });
+    markCoachPlanSeenCommand(deps(), "coach-p");
+    await drainLater();
+    expect(server.assignments).toEqual([]);
+  });
+
   it("Not now dismisses; seen is a no-op when nothing changed", () => {
     answerCoachPlanCommand(deps(), "coach-p", false);
     markCoachPlanSeenCommand(deps(), "coach-p");

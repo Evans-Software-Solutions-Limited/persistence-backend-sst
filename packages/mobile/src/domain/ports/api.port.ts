@@ -2264,6 +2264,17 @@ export interface ApiPort extends ReferralsPort {
    * this local month. 403 for a non-coach.
    */
   getCoachPractice(): Promise<Result<CoachPractice, ApiError>>;
+
+  // -- PER-191: coach iPhone client tabs --
+
+  /**
+   * `GET /trainers/me/clients/:clientId/adherence?window=42d` → `training`:
+   * C3.1c's "6-wk" cell, done out of this coach's target. Null when Training
+   * isn't tracked or isn't shared.
+   */
+  getCoachClientSixWeekTraining(
+    clientId: string,
+  ): Promise<Result<{ done: number; target: number | null } | null, ApiError>>;
 }
 
 /** Body for `PATCH …/program-assignments/:id/workouts` (PER-214). */

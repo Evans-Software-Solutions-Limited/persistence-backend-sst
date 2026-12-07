@@ -580,4 +580,131 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
     });
     expect(getRelationships.mock.calls.length).toBe(reads + 1);
   });
+
+  it("reads Next's exercise count for C2f's day line, and only for Next (PER-184)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    const api = adapters.api as InMemoryApiAdapter;
+    const workout = (id: string, exercises: number) => ({
+      id,
+      name: id,
+      description: null,
+      createdBy: "coach-a",
+      visibility: "private" as const,
+      estimatedDurationMinutes: 55,
+      showInOwnerLibrary: true,
+      exercises: Array.from({ length: exercises }, (_, i) => ({
+        id: `${id}-we-${i}`,
+        exerciseId: `ex-${i}`,
+        sortOrder: i,
+        supersetGroup: null,
+        targetSets: 3,
+        targetRepsMin: 8,
+        targetRepsMax: 8,
+        targetDurationSeconds: null,
+        restSeconds: 90,
+        notes: null,
+        exercise: null,
+      })),
+      createdAt: "",
+      updatedAt: "",
+    });
+    api.workouts = [workout("w-cnt-a", 7), workout("w-cnt-b", 4)];
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-cnt-a", "Upper A"),
+      seqRow(1, "w-cnt-b", "Lower A"),
+    ]);
+    const getWorkout = jest.spyOn(api, "getWorkout");
+
+    renderContainer(adapters);
+    await waitFor(() => expect(props().nextExerciseCount).toBe(7), SETTLE);
+    expect(getWorkout).toHaveBeenCalledWith("w-cnt-a");
+    expect(getWorkout).not.toHaveBeenCalledWith("w-cnt-b");
+
+    // Next moves on (finished on this phone): the new Next's count is read.
+    act(() => {
+      storage.saveTrainingLogEntry(USER, finished("local-cnt", "w-cnt-a"));
+      storage.emitChange("training_log");
+    });
+    await waitFor(
+      () => expect(props().inOrder?.[0]?.name).toBe("Lower A"),
+      SETTLE,
+    );
+    await waitFor(() => expect(props().nextExerciseCount).toBe(4), SETTLE);
+  });
+
+  it("reads Next's count again when a refresh re-reads the rows and the coach edited it in place (PER-184)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    const api = adapters.api as InMemoryApiAdapter;
+    const workout = (exercises: number) => ({
+      id: "w-edit",
+      name: "Upper A",
+      description: null,
+      createdBy: "coach-a",
+      visibility: "private" as const,
+      estimatedDurationMinutes: 55,
+      showInOwnerLibrary: true,
+      exercises: Array.from({ length: exercises }, (_, i) => ({
+        id: `w-edit-we-${i}`,
+        exerciseId: `ex-${i}`,
+        sortOrder: i,
+        supersetGroup: null,
+        targetSets: 3,
+        targetRepsMin: 8,
+        targetRepsMax: 8,
+        targetDurationSeconds: null,
+        restSeconds: 90,
+        notes: null,
+        exercise: null,
+      })),
+      createdAt: "",
+      updatedAt: "",
+    });
+    api.workouts = [workout(7)];
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-edit", "Upper A"),
+    ]);
+
+    renderContainer(adapters);
+    await waitFor(() => expect(props().nextExerciseCount).toBe(7), SETTLE);
+
+    // Quick edit adds an exercise to the same workout (same id); the server's
+    // next read of the rows is a fresh response.
+    api.workouts = [workout(8)];
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-edit", "Upper A"),
+    ]);
+    await act(async () => {
+      props().onRefresh();
+    });
+    await waitFor(() => expect(props().nextExerciseCount).toBe(8), SETTLE);
+
+    // Refresh on focus re-reads it too.
+    api.workouts = [workout(6)];
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-edit", "Upper A"),
+    ]);
+    await act(async () => {
+      mockFocusCallback?.();
+    });
+    await waitFor(() => expect(props().nextExerciseCount).toBe(6), SETTLE);
+  });
+
+  it("leaves the count out when Next's workout can't be read", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheHome(USER, homePayload());
+    const api = adapters.api as InMemoryApiAdapter;
+    api.clientRelationships = sequenceRelationship([
+      seqRow(0, "w-missing", "Upper A"),
+    ]);
+    const getWorkout = jest.spyOn(api, "getWorkout");
+    renderContainer(adapters);
+    await waitFor(
+      () => expect(getWorkout).toHaveBeenCalledWith("w-missing"),
+      SETTLE,
+    );
+    await act(async () => {});
+    expect(props().nextExerciseCount).toBeNull();
+  });
 });

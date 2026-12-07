@@ -10,6 +10,7 @@ import type {
 } from "@/domain/models/coachClientSections";
 import {
   changeText,
+  changeWeek,
   clockTime,
   dayLabel,
   dayMonth,
@@ -181,9 +182,14 @@ function StateLine<T>(p: {
 }
 
 /** A stat strip cell: "18.6 t" over "Volume". */
-function Stat(p: { value: string; of?: string | null; label: string }) {
+function Stat(p: {
+  value: string;
+  of?: string | null;
+  label: string;
+  testID?: string;
+}) {
   return (
-    <View flex={1} gap={2}>
+    <View flex={1} gap={2} testID={p.testID}>
       <Text fontFamily="$mono" fontWeight="700" fontSize={18} color="$text">
         {p.value}
         {p.of != null ? (
@@ -237,7 +243,18 @@ function WeekStrip(p: {
   );
 }
 
-function StatStrip(p: { week: CoachClientTrainingWeek; withPrs: boolean }) {
+/**
+ * PER-191 (C3.1c "6-wk"): Training over the last 6 weeks, done out of this
+ * coach's target. Training only, never blended with another area (Brad,
+ * 3 Dec), so it reads x/y like Sessions, not the canvas's percentage.
+ */
+export type SixWeekTraining = { done: number; target: number | null };
+
+function StatStrip(p: {
+  week: CoachClientTrainingWeek;
+  withPrs: boolean;
+  sixWeek?: SixWeekTraining | null;
+}) {
   const sessions = sessionsCell(p.week);
   return (
     <View
@@ -255,6 +272,14 @@ function StatStrip(p: { week: CoachClientTrainingWeek; withPrs: boolean }) {
         <Stat
           value={String(p.week.prs)}
           label={p.week.prs === 1 ? "PR" : "PRs"}
+        />
+      ) : null}
+      {p.sixWeek ? (
+        <Stat
+          value={String(p.sixWeek.done)}
+          of={p.sixWeek.target != null ? String(p.sixWeek.target) : null}
+          label="6-wk"
+          testID="week-stats-6wk"
         />
       ) : null}
     </View>
@@ -475,6 +500,8 @@ export function TrainingWeekSection(
   p: Common & {
     state: SectionState<CoachClientTrainingWeek>;
     weightUnit?: WeightUnit;
+    /** PER-191: the 6-week Training cell, when it has loaded. */
+    sixWeek?: SixWeekTraining | null;
   },
 ) {
   const s = p.state;
@@ -528,7 +555,7 @@ export function TrainingWeekSection(
               ))}
             </>
           )}
-          <StatStrip week={s.data} withPrs={false} />
+          <StatStrip week={s.data} withPrs={false} sixWeek={p.sixWeek} />
         </>
       ) : null}
     </SectionShell>
@@ -589,9 +616,17 @@ export function RecordsSection(
   );
 }
 
-/** Training · Coach changes (C3.1c): what this coach changed. */
+/**
+ * Training · Coach changes (C3.1c): what this coach changed. PER-191: each
+ * reads "Wk 4 · Upper A → Upper B", the week of the client's programme it
+ * fell in; with no programme (or before it started) it keeps its date.
+ */
 export function CoachChangesSection(
-  p: Common & { state: SectionState<CoachClientChanges> },
+  p: Common & {
+    state: SectionState<CoachClientChanges>;
+    /** The live programme's start date (`YYYY-MM-DD`), or null. */
+    programmeStart?: string | null;
+  },
 ) {
   const s = p.state;
   return (
@@ -609,21 +644,30 @@ export function CoachChangesSection(
             {`You haven't changed ${p.clientFirst}'s training yet.`}
           </Line>
         ) : (
-          s.data.changes.map((c, i) => (
-            <View
-              key={`${c.at}-${i}`}
-              flexDirection="row"
-              alignItems="center"
-              gap={8}
-            >
-              <Text flex={1} fontFamily="$body" fontSize={14} color="$text">
-                {changeText(c)}
-              </Text>
-              <Text fontFamily="$body" fontSize={12} color="$text3">
-                {dayMonth(c.at)}
-              </Text>
-            </View>
-          ))
+          s.data.changes.map((c, i) => {
+            const week = changeWeek(c.at, p.programmeStart);
+            return (
+              <View
+                key={`${c.at}-${i}`}
+                flexDirection="row"
+                alignItems="center"
+                gap={8}
+                testID={`coach-change-${i}`}
+              >
+                <Text flex={1} fontFamily="$body" fontSize={14} color="$text">
+                  {week != null ? (
+                    <Text color="$text3">{`Wk ${week} · `}</Text>
+                  ) : null}
+                  {changeText(c)}
+                </Text>
+                {week == null ? (
+                  <Text fontFamily="$body" fontSize={12} color="$text3">
+                    {dayMonth(c.at)}
+                  </Text>
+                ) : null}
+              </View>
+            );
+          })
         )
       ) : null}
     </SectionShell>

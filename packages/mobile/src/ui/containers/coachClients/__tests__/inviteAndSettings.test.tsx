@@ -77,30 +77,74 @@ describe("C11h Invite", () => {
     await waitFor(() => expect(view.getByTestId("invite-code")).toBeTruthy());
     expect(view.getByTestId("invite-code").props.children).toBe("LN4Q81");
     expect(view.getByText("Just for Lena · expires in 7 days")).toBeTruthy();
-    expect(view.getByTestId("invite-qr")).toBeTruthy();
+    // PER-194 (C11h): no QR and no Done.
+    expect(view.queryByTestId("invite-qr")).toBeNull();
+    expect(view.queryByTestId("invite-done")).toBeNull();
     expect(
       h.api.coachClientCalls.filter((c) => c.startsWith("issue:")),
     ).toHaveLength(1);
 
-    fireEvent.press(view.getByTestId("invite-share"));
-    expect(share).toHaveBeenCalledWith({
-      message:
-        "Hi Lena, join me on Persistence: use code LN4Q81 or tap https://persistence.app/invite/LN4Q81",
-    });
     fireEvent.press(view.getByTestId("invite-copy"));
     await waitFor(() => expect(view.getByText("Copied")).toBeTruthy());
     expect(Clipboard.setStringAsync).toHaveBeenCalledWith("LN4Q81");
+    expect(mockRouter.replace).not.toHaveBeenCalled();
 
-    fireEvent.press(view.getByTestId("invite-done"));
-    expect(mockRouter.replace).toHaveBeenCalledWith({
+    // A cancelled share stays on C11h.
+    share.mockResolvedValueOnce({ action: "dismissedAction" });
+    fireEvent.press(view.getByTestId("invite-share"));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+
+    // A finished share moves on to the invited client (PER-194: no Done).
+    fireEvent.press(view.getByTestId("invite-share"));
+    expect(share).toHaveBeenLastCalledWith({
+      message:
+        "Hi Lena, join me on Persistence: use code LN4Q81 or tap https://persistence.app/invite/LN4Q81",
+    });
+    await waitFor(() =>
+      expect(mockRouter.replace).toHaveBeenCalledWith({
+        pathname: "/(app)/coach-clients/[profileId]",
+        params: { profileId: "p-lena" },
+      }),
+    );
+  });
+
+  it("PER-194: after Copy code, Back is the way on to the invited client", async () => {
+    const h = open();
+    const view = h.render(<InviteStepContainer />);
+    await waitFor(() => expect(view.getByTestId("invite-code")).toBeTruthy());
+    fireEvent.press(view.getByTestId("invite-copy"));
+    await waitFor(() => expect(view.getByText("Copied")).toBeTruthy());
+    fireEvent.press(view.getByTestId("invite-back"));
+    expect(mockRouter.replace).toHaveBeenLastCalledWith({
       pathname: "/(app)/coach-clients/[profileId]",
       params: { profileId: "p-lena" },
     });
-    fireEvent.press(view.getByTestId("invite-back"));
-    expect(mockRouter.replace).toHaveBeenLastCalledWith({
-      pathname: "/(app)/coach-clients/[profileId]/setup",
-      params: { profileId: "p-lena", flow: "add" },
-    });
+  });
+
+  it("PER-194: an expired, cancelled or offline invite still has Back on to the client", async () => {
+    const cases: [Parameters<typeof profile>[1], boolean, string][] = [
+      [{ invite: { ...LIVE, status: "expired" } }, true, "expired"],
+      [{ status: "cancelled" }, true, "cancelled"],
+      [{}, false, "offline"],
+    ];
+    for (const [extra, online, label] of cases) {
+      mockRouter.replace.mockClear();
+      const h = open(extra, online);
+      const view = h.render(<InviteStepContainer />);
+      await act(async () => {});
+      expect(view.queryByTestId("invite-code")).toBeNull();
+      fireEvent.press(view.getByTestId("invite-back"));
+      expect([label, mockRouter.replace.mock.calls.at(-1)?.[0]]).toEqual([
+        label,
+        {
+          pathname: "/(app)/coach-clients/[profileId]",
+          params: { profileId: "p-lena" },
+        },
+      ]);
+      view.unmount();
+    }
   });
 
   it("never voids a live code: a code made elsewhere is shown, not reissued", async () => {
@@ -299,7 +343,7 @@ describe("C11i invited client", () => {
     return h;
   }
 
-  it("only Overview is open; what's ready, notes, and each row opens its page", async () => {
+  it("only Overview is open; what's ready, and each row opens its page", async () => {
     const h = open({ privateNotes: "Left knee" });
     const view = h.render(<InvitedClientContainer />);
     expect(view.getByText("Lena Ortiz")).toBeTruthy();
@@ -317,7 +361,11 @@ describe("C11i invited client", () => {
     expect(view.getByText("Weekly check-in")).toBeTruthy();
     expect(view.getByText("Sun 09:00 · 2 reminders")).toBeTruthy();
     expect(view.getByText("Ready to send")).toBeTruthy();
-    expect(view.getByText("Left knee")).toBeTruthy();
+    // PER-194 (C11i): no notes row and no add link under the rows; the
+    // name tap still opens the details (with the notes).
+    expect(view.queryByText("Left knee")).toBeNull();
+    expect(view.queryByTestId("invited-notes")).toBeNull();
+    expect(view.queryByTestId("invited-add-more")).toBeNull();
     expect(view.getByTestId("invited-invite-line").props.children).toBe(
       "Code LN4Q8T · expires in 7 days",
     );
@@ -327,12 +375,7 @@ describe("C11i invited client", () => {
       pathname: "/(app)/coach-clients/[profileId]/section",
       params: { profileId: "p-lena", section: "programme" },
     });
-    fireEvent.press(view.getByTestId("invited-add-more"));
-    expect(mockRouter.push).toHaveBeenLastCalledWith({
-      pathname: "/(app)/coach-clients/[profileId]/setup",
-      params: { profileId: "p-lena", flow: "edit" },
-    });
-    fireEvent.press(view.getByTestId("invited-notes"));
+    fireEvent.press(view.getByTestId("invited-details"));
     expect(mockRouter.push).toHaveBeenLastCalledWith({
       pathname: "/(app)/coach-clients/[profileId]/who",
       params: { profileId: "p-lena", flow: "edit" },
@@ -471,6 +514,12 @@ describe("C11i invited client", () => {
     const h = open({ setup: {}, invite: { ...LIVE, status: "expired" } });
     const v1 = h.render(<InvitedClientContainer />);
     expect(v1.getByTestId("invited-empty")).toBeTruthy();
+    // PER-194: with nothing set up, the add link is the way in.
+    fireEvent.press(v1.getByTestId("invited-add-more"));
+    expect(mockRouter.push).toHaveBeenLastCalledWith({
+      pathname: "/(app)/coach-clients/[profileId]/setup",
+      params: { profileId: "p-lena", flow: "edit" },
+    });
     expect(
       v1.getByText("The code has expired. Resend to send a new one."),
     ).toBeTruthy();

@@ -46,5 +46,3 @@ export interface ClientPhotos {
 
 /** Why the server won't show this coach the photos (403s). */
 export type PhotosDenial = "photos_off" | "not_shared" | "ended";
-
-export type CompareMode = "side" | "wipe";

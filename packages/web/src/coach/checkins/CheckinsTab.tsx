@@ -8,9 +8,13 @@ import {
   statusPill,
   clientRule,
 } from "../lib/forms";
+import { Dropdown } from "../notifications/Dropdown";
+import "../notifications/notifications.css";
 import {
+  IconCalendarForm,
   IconCheck,
   IconChevron,
+  IconClipboardCheck,
   IconClock,
   IconForm,
   IconX,
@@ -69,6 +73,10 @@ const selectedRow = {
   borderBottomColor: "transparent",
 } as const;
 
+/** A repeating form (weekly, daily) shows the calendar (C3.3a). */
+const repeats = (trigger: string | undefined) =>
+  trigger === "weekly" || trigger === "daily";
+
 export function CheckinsTab(p: CheckinsTabProps) {
   return (
     <>
@@ -120,7 +128,11 @@ export function CheckinsTab(p: CheckinsTabProps) {
                 style={on ? selectedRow : undefined}
                 onClick={() => p.onOpenForm(e.form.id)}
               >
-                <IconForm size={20} />
+                {repeats(rule?.trigger) ? (
+                  <IconCalendarForm size={20} />
+                ) : (
+                  <IconClipboardCheck size={20} />
+                )}
                 <span className="tx">
                   <span className="n">{e.form.title}</span>
                   <span className="s">{entryLine(rule, e.lastSentAt)}</span>
@@ -147,7 +159,7 @@ export function CheckinsTab(p: CheckinsTabProps) {
                 aria-current={p.shown?.id === r.id ? "true" : undefined}
                 onClick={() => p.onShow(r.id)}
               >
-                <IconForm size={20} />
+                <IconClipboardCheck size={20} />
                 <span className="tx">
                   <span className="n">{responseTitle(r)}</span>
                   <span className="s">{responseLine(r)}</span>
@@ -204,22 +216,19 @@ function Comparison(p: CheckinsTabProps) {
             : ""}
         </span>
         {p.earlier.length > 0 ? (
-          <label style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ color: "var(--muted)", fontWeight: 500 }}>vs</span>
-            <select
-              className="fld"
-              aria-label="Compare with"
-              style={{ height: 40, fontSize: 12.5 }}
-              value={p.compareWith?.id ?? ""}
-              onChange={(e) => p.onCompare(e.target.value)}
-            >
-              {p.earlier.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {shortDate(x.submittedAt)}
-                </option>
-              ))}
-            </select>
-          </label>
+          // C3.3a: "vs" sits inside the canvas's own dropdown.
+          <Dropdown
+            id="checkin-compare"
+            className="ck-dd"
+            label="Compare with"
+            leading={<span className="ck-dd-vs">vs</span>}
+            value={p.compareWith?.id ?? ""}
+            options={p.earlier.map((x) => ({
+              value: x.id,
+              label: shortDate(x.submittedAt),
+            }))}
+            onChange={p.onCompare}
+          />
         ) : (
           <span style={{ font: "500 12.5px var(--font)" }}>No earlier one</span>
         )}

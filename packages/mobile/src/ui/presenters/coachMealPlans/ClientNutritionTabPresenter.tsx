@@ -1,6 +1,8 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 
+import { IconApple } from "@/ui/components/icons";
+
 import {
   EyebrowHead,
   LinkButton,
@@ -44,9 +46,18 @@ export type ClientNutritionTabProps = {
    * per-day list (C3.2b) takes the place of the one-line calories section.
    */
   calorieDays?: CoachCalorieAdherence | null;
+  /** PER-191: each day's plan for the 7-day list's Plan column. */
+  planByDate?: Record<string, string> | null;
 };
 
-/** C3.2b iPhone · Nutrition: the client's target, their plans, adherence. */
+/**
+ * C3.2b iPhone · Nutrition: the client's plans, their target, adherence.
+ * PER-191 follows the canvas's order and cards: each plan is a card with
+ * its status ("Sent 2 days ago · not opened", "In Sam's plans · used 9
+ * days"), the client's target sits in the dashed card after the plans, and
+ * the 7-day list has a Plan column. Plans have no target of their own yet,
+ * so the dashed card keeps the title "Target" (not "Days without a plan").
+ */
 export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
   return (
     <View paddingHorizontal={20} paddingTop={12} testID="client-nutrition-tab">
@@ -60,30 +71,6 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
       ) : null}
 
       <View marginTop={12}>
-        <EyebrowHead title="Target" />
-        {p.target ? (
-          <View gap={2} testID="client-nutrition-target">
-            <Text fontFamily="$mono" fontSize={14} color="$text">
-              {p.target}
-            </Text>
-            <Text fontFamily="$body" fontSize={12} color="$text3">
-              {p.targetBy} · plans are measured against it
-            </Text>
-          </View>
-        ) : (
-          <Text
-            fontFamily="$body"
-            fontSize={12.5}
-            color="$text3"
-            testID="client-nutrition-no-target"
-          >
-            {p.clientFirst} has no calorie target yet. Plans show what’s planned
-            until there is one.
-          </Text>
-        )}
-      </View>
-
-      <View marginTop={18}>
         <EyebrowHead
           title={`Meal plans${p.rows ? ` · ${p.rows.length}` : ""}`}
           onAdd={p.online ? p.onAdd : undefined}
@@ -109,11 +96,15 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
             <View
               key={r.assignmentId}
               flexDirection="row"
-              alignItems="center"
-              gap={8}
-              paddingVertical={12}
-              borderBottomWidth={1}
-              borderBottomColor="$border"
+              alignItems="flex-start"
+              gap={10}
+              marginTop={10}
+              padding={14}
+              borderRadius={14}
+              borderWidth={1}
+              borderColor="$border"
+              backgroundColor="rgba(255,255,255,0.02)"
+              testID={`client-plan-card-${r.assignmentId}`}
             >
               <Pressable
                 style={{ flex: 1 }}
@@ -123,20 +114,28 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
                 testID={`client-plan-${r.assignmentId}`}
               >
                 <View gap={4}>
-                  <Text
-                    fontFamily="$body"
-                    fontWeight="500"
-                    fontSize={15}
-                    color="$text"
-                    numberOfLines={1}
-                  >
-                    {r.name}
-                  </Text>
+                  <View flexDirection="row" alignItems="center" gap={8}>
+                    <IconApple size={16} color="#A78BFA" />
+                    <Text
+                      flex={1}
+                      fontFamily="$body"
+                      fontWeight="700"
+                      fontSize={15}
+                      color="$text"
+                      numberOfLines={1}
+                    >
+                      {r.name}
+                    </Text>
+                  </View>
                   <Text fontFamily="$body" fontSize={12} color="$text3">
                     {r.planned}
                   </Text>
-                  <View flexDirection="row">
-                    <StatusPill tone={r.tone} text={r.status} />
+                  <View flexDirection="row" marginTop={4}>
+                    <StatusPill
+                      tone={r.tone}
+                      text={r.status}
+                      testID={`client-plan-status-${r.assignmentId}`}
+                    />
                   </View>
                 </View>
               </Pressable>
@@ -174,8 +173,46 @@ export function ClientNutritionTabPresenter(p: ClientNutritionTabProps) {
         </LinkButton>
       </View>
 
+      <View
+        marginTop={14}
+        padding={14}
+        borderRadius={14}
+        borderWidth={1}
+        borderStyle="dashed"
+        borderColor="rgba(45,212,191,0.35)"
+        gap={4}
+        testID="client-nutrition-target-card"
+      >
+        <Text fontFamily="$body" fontWeight="700" fontSize={15} color="$text">
+          Target
+        </Text>
+        {p.target ? (
+          <View gap={2} testID="client-nutrition-target">
+            <Text fontFamily="$mono" fontSize={14} color="$text">
+              {p.target}
+            </Text>
+            <Text fontFamily="$body" fontSize={12} color="$text3">
+              {p.targetBy} · plans are measured against it
+            </Text>
+          </View>
+        ) : (
+          <Text
+            fontFamily="$body"
+            fontSize={12.5}
+            color="$text3"
+            testID="client-nutrition-no-target"
+          >
+            {p.clientFirst} has no calorie target yet. Plans show what’s planned
+            until there is one.
+          </Text>
+        )}
+      </View>
+
       {p.calorieDays?.perDay?.length ? (
-        <CalorieDaysPresenter calories={p.calorieDays} />
+        <CalorieDaysPresenter
+          calories={p.calorieDays}
+          planByDate={p.planByDate}
+        />
       ) : p.calories ? (
         <View marginTop={12} testID="client-nutrition-calories">
           <EyebrowHead title="Calories · last 7 days" />

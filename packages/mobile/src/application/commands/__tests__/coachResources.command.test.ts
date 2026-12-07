@@ -326,7 +326,7 @@ describe("coachResources.command (PER-143)", () => {
       endpoint: "/users/me/resources/a1/opened",
       method: "POST",
     });
-    // Already opened: nothing more.
+    // Opened again while the first POST waits: still one queued.
     markOpenedCommand(deps, "a1");
     expect(storage.getUncompletedMutations()).toHaveLength(1);
     // A row reset by a read while the stamp is still queued isn't queued twice.
@@ -350,6 +350,23 @@ describe("coachResources.command (PER-143)", () => {
     entries.forEach((e) => storage.markMutationCompleted(e.id));
     const plain = [athlete()];
     expect(reconcileMyResources(storage, COACH, plain)).toBe(plain);
+  });
+
+  it("PER-191: a later open of an opened row is sent too, keeping the first time", () => {
+    const { storage, deps } = setup();
+    storage.cacheMyResources(COACH, [
+      athlete({ openedAt: "2026-11-01T00:00:00Z" }),
+    ]);
+    markOpenedCommand(deps, "a1");
+    expect(storage.getCachedMyResources(COACH)![0]!.openedAt).toBe(
+      "2026-11-01T00:00:00Z",
+    );
+    const first = storage.getUncompletedMutations();
+    expect(first).toHaveLength(1);
+    expect(first[0]!.endpoint).toBe("/users/me/resources/a1/opened");
+    first.forEach((e) => storage.markMutationCompleted(e.id));
+    markOpenedCommand(deps, "a1");
+    expect(storage.getUncompletedMutations()).toHaveLength(1);
   });
 
   it("reconcile of a stamp with no cached time uses now", () => {

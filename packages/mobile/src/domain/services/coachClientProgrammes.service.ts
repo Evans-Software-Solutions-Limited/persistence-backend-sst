@@ -7,10 +7,12 @@ import type { CoachClientAssignment } from "@/domain/ports/api.port";
 /**
  * C3.1 Programmes on iPhone (PER-140): the client's programmes from this
  * coach, each listing its workouts in programme order with Next, and the
- * single workouts. No weekdays or start dates (product rule, 17–18 Nov):
- * "Week 6 of 12 · 4 a week · workout 22 of 48", and each workout reads
- * Done, Next or nothing. A dated (1.2.0) assignment keeps its calendar week
- * and shows no Next.
+ * single workouts. No weekdays or dates (Brad, 3 Dec: there are no dates on
+ * assigned programme work): PER-191 follows C3.1b's
+ * "Week 6 of 12 · 4 a week · 4 workouts" without its "ends 7 Dec", and each
+ * workout reads "6 exercises · ~50 min" with Done (or "Done · record"), Next
+ * or nothing, without the canvas's days and times. A dated (1.2.0)
+ * assignment keeps its calendar week and shows no Next.
  *
  * Built from existing reads only: the coach's programme list, each live
  * programme's detail (its workouts and its clients, with `next` for a
@@ -27,15 +29,23 @@ export type ClientProgrammeWorkout = {
   workoutId: string;
   name: string;
   estimatedDurationMinutes: number | null;
+  /** PER-191: exercises in the workout; null from an older API. */
+  exerciseCount: number | null;
   /** Only for a sequence programme; null for a dated one. */
   state: ProgrammeWorkoutState | null;
+  /**
+   * PER-191: this round's slot, `assignmentId:sequenceIndex` (see
+   * `slotKey`), matched to the session that completed it for
+   * "Done · record". Null for a dated programme.
+   */
+  slot: string | null;
 };
 
 export type ClientProgramme = {
   programmeId: string;
   assignmentId: string;
   name: string;
-  /** "Week 6 of 12 · 4 a week · workout 22 of 48". */
+  /** "Week 6 of 12 · 4 a week · 4 workouts". */
   line: string;
   sequence: boolean;
   /** Next's workout, or null (dated, or every workout done). */
@@ -58,32 +68,23 @@ export function clientAssignment(
   );
 }
 
-/** The programme's summary line, with no dates. */
+/**
+ * The programme's summary line (C3.1b), with no dates: "Week 6 of 12 ·
+ * 4 a week · 4 workouts" (the canvas's "ends 7 Dec" is left out).
+ */
 export function programmeLine(
   detail: Pick<ProgramDetail, "daysPerWeek" | "durationWeeks" | "workouts">,
   a: ProgramAssignmentEntry,
 ): string {
-  const sequence = a.scheduleMode === "sequence";
   const w = a.weekOfProgramme ?? {
     week: a.currentWeek,
     of: detail.durationWeeks,
   };
-  const parts = [
+  return [
     w.of === null ? `Week ${w.week}` : `Week ${w.week} of ${w.of}`,
     `${detail.daysPerWeek} a week`,
-  ];
-  if (sequence && a.next) {
-    parts.push(
-      a.next.of === null
-        ? `workout ${a.next.number}`
-        : `workout ${a.next.number} of ${a.next.of}`,
-    );
-  } else if (sequence) {
-    parts.push("all workouts done");
-  } else {
-    parts.push(plural(detail.workouts.length, "workout", "workouts"));
-  }
-  return parts.join(" · ");
+    plural(detail.workouts.length, "workout", "workouts"),
+  ].join(" · ");
 }
 
 /**
@@ -103,6 +104,31 @@ export function workoutStates(
   );
 }
 
+/** A sequence programme slot's key: the assignment and its 0-based position. */
+export function slotKey(assignmentId: string, sequenceIndex: number): string {
+  return `${assignmentId}:${sequenceIndex}`;
+}
+
+/**
+ * The sequence index of the current round's first workout. The round is
+ * Next's; with every workout done it's the last round of a finite
+ * programme. Null for a dated assignment or when there's no round to name.
+ */
+export function roundStart(
+  detail: Pick<ProgramDetail, "daysPerWeek" | "durationWeeks">,
+  cycleLength: number,
+  a: ProgramAssignmentEntry,
+): number | null {
+  if (a.scheduleMode !== "sequence" || cycleLength < 1) return null;
+  const last = a.next
+    ? a.next.number - 1
+    : detail.durationWeeks !== null
+      ? detail.durationWeeks * detail.daysPerWeek - 1
+      : null;
+  if (last === null || last < 0) return null;
+  return last - (last % cycleLength);
+}
+
 /** The client's programmes, in the order the coach's list gives them. */
 export function clientProgrammes(
   details: readonly ProgramDetail[],
@@ -114,6 +140,7 @@ export function clientProgrammes(
     if (!a) continue;
     const ordered = [...d.workouts].sort((x, y) => x.position - y.position);
     const states = workoutStates(ordered.length, a);
+    const start = roundStart(d, ordered.length, a);
     out.push({
       programmeId: d.id,
       assignmentId: a.id,
@@ -126,7 +153,9 @@ export function clientProgrammes(
         workoutId: w.workoutId,
         name: w.name,
         estimatedDurationMinutes: w.estimatedDurationMinutes,
+        exerciseCount: w.exerciseCount ?? null,
         state: states ? states[i]! : null,
+        slot: start === null ? null : slotKey(a.id, start + i),
       })),
     });
   }
@@ -140,14 +169,59 @@ export function singleWorkouts(
   return open.filter((a) => !a.isProgrammeOccurrence);
 }
 
-/** "about 50 min · Next" for a programme workout. */
-export function workoutMeta(w: ClientProgrammeWorkout): string {
+/** C3.1b's grey part: "6 exercises · ~50 min". */
+export function workoutMeta(
+  w: Pick<ClientProgrammeWorkout, "exerciseCount" | "estimatedDurationMinutes">,
+): string {
   return [
-    w.estimatedDurationMinutes ? `about ${w.estimatedDurationMinutes} min` : "",
-    w.state === "done" ? "Done" : w.state === "next" ? "Next" : "",
+    w.exerciseCount ? plural(w.exerciseCount, "exercise", "exercises") : "",
+    w.estimatedDurationMinutes ? `~${w.estimatedDurationMinutes} min` : "",
   ]
     .filter(Boolean)
     .join(" · ");
+}
+
+export type WorkoutStatus = {
+  /** "Done", "Done · record" or "Next". */
+  text: string;
+  /** The canvas colour: green Done, gold record, violet Next. */
+  tone: "done" | "record" | "next";
+};
+
+/**
+ * C3.1b's coloured part, with no day or time: Done (gold "Done · record"
+ * when the session that completed this round's slot set a record), Next,
+ * or nothing.
+ */
+export function workoutStatus(
+  w: Pick<ClientProgrammeWorkout, "state" | "slot">,
+  recordSlots: ReadonlySet<string> = new Set(),
+): WorkoutStatus | null {
+  if (w.state === "next") return { text: "Next", tone: "next" };
+  if (w.state !== "done") return null;
+  return w.slot !== null && recordSlots.has(w.slot)
+    ? { text: "Done · record", tone: "record" }
+    : { text: "Done", tone: "done" };
+}
+
+/**
+ * The programme slots whose completing session in the last 7 days set a
+ * record (the training week's sessions, PER-159; `programmeSlot` from
+ * PER-191), as `slotKey`s. A session that completed no slot tags nothing.
+ */
+export function recordSlots(
+  sessions: readonly {
+    programmeSlot?: { assignmentId: string; sequenceIndex: number } | null;
+    record: boolean;
+  }[],
+): Set<string> {
+  return new Set(
+    sessions.flatMap((s) =>
+      s.record && s.programmeSlot
+        ? [slotKey(s.programmeSlot.assignmentId, s.programmeSlot.sequenceIndex)]
+        : [],
+    ),
+  );
 }
 
 /**

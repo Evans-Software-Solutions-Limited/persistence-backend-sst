@@ -34,7 +34,12 @@ import { useNewResourceFlow } from "./useNewResourceFlow";
  * says who has it ("Shared with"), cached for offline, names from the
  * cached client list.
  */
-export function CoachResourcesLibraryContainer() {
+export function CoachResourcesLibraryContainer({
+  initialQuery = "",
+}: {
+  /** PER-198: opened from a Library search result, already searched. */
+  initialQuery?: string;
+} = {}) {
   const online = useOnlineStatus();
   const library = useCoachResourceLibrary();
   const clientsQ = useGetTrainerClients();
@@ -57,7 +62,7 @@ export function CoachResourcesLibraryContainer() {
   const reload = library.reload;
   const actions = useCoachResourceActions({ online, onLocalWrite: reload });
   const [filter, setFilter] = useState<ResourceFilter>("all");
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(initialQuery);
   const [notice, setNotice] = useState<string | null>(null);
   const [sharing, setSharing] = useState<CoachResource | null>(null);
   const [shareQuery, setShareQuery] = useState("");
