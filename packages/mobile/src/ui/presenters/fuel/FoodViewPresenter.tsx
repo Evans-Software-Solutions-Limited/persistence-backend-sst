@@ -250,7 +250,15 @@ const RING_SIZE = 84;
 const RING_R = 40;
 const RING_C = 2 * Math.PI * RING_R;
 
-function MacroRing({ macros, testID }: { macros: FoodMacros; testID: string }) {
+/** The 84px calorie ring with Carbs / Fat / Protein grams and shares.
+ * Shared with Quick log (PER-176, canvas N2e / N2d). */
+export function MacroRing({
+  macros,
+  testID,
+}: {
+  macros: FoodMacros;
+  testID: string;
+}) {
   const segs = ringSegments(macros.carbsG, macros.fatG, macros.proteinG, 1);
   const shares = macroShares(macros.carbsG, macros.fatG, macros.proteinG);
   const ringLabel = shares
