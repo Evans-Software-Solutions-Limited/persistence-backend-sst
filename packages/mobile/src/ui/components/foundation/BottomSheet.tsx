@@ -49,6 +49,13 @@ import { useReportSheetPresence } from "./SheetPresence";
  * content — leaving both would open a dead band above the footer.
  */
 
+/**
+ * PER-185: the longest a close may keep the sheet "present" (see
+ * `useReportSheetPresence` below) if gorhom never reports the closed index.
+ * Well past gorhom's own close animation.
+ */
+export const CLOSE_SETTLE_MAX_MS = 1000;
+
 export type BottomSheetAccent =
   | "primary"
   | "gold"
@@ -242,17 +249,33 @@ export function BottomSheet({
   // the closed sheet at `index = -1`; `onAnimate` clears `mounted` only after
   // the close settles, dropping the machinery from the tree (PR #83 review).
   const [mounted, setMounted] = useState(visible);
+
   // PER-185: tell a hosting screen (the coach client screen) a sheet is open,
-  // so it can stand its pinned tab bar down instead of painting over the sheet.
-  useReportSheetPresence(visible);
+  // so it can stand its pinned tab bar down instead of painting over it. The
+  // sheet is still on screen while it slides down after `visible` drops, so
+  // it stays "present" until gorhom reports the closed index (-1).
+  //
+  // `atClosed` tracks whether gorhom already sits at -1. A pan-down close
+  // settles at -1 while `visible` is still true, and only then does the
+  // parent drop `visible`; no second -1 follows, so that close must not wait
+  // for one. `closing` has a fallback timer in case gorhom never reports.
+  const atClosed = useRef(true);
+  const [closing, setClosing] = useState(false);
+  useReportSheetPresence(visible || closing);
 
   useEffect(() => {
     if (visible) {
       setMounted(true);
+      atClosed.current = false;
+      setClosing(false);
       ref.current?.expand();
-    } else {
-      ref.current?.close();
+      return;
     }
+    ref.current?.close();
+    if (atClosed.current) return;
+    setClosing(true);
+    const fallback = setTimeout(() => setClosing(false), CLOSE_SETTLE_MAX_MS);
+    return () => clearTimeout(fallback);
   }, [visible]);
 
   const renderBackdrop = useCallback(
@@ -273,7 +296,10 @@ export function BottomSheet({
   // start of the transition; we wait for the change handler below.
   const handleChange = useCallback(
     (index: number) => {
-      if (index === -1 && !visible) {
+      atClosed.current = index === -1;
+      if (index !== -1) return;
+      setClosing(false);
+      if (!visible) {
         setMounted(false);
       }
     },

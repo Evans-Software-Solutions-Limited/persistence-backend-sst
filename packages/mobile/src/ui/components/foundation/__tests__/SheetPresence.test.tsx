@@ -1,6 +1,8 @@
 import { act, render } from "@testing-library/react-native";
 import { Text } from "react-native";
 
+import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { BottomSheet, CLOSE_SETTLE_MAX_MS } from "../BottomSheet";
 import {
   SheetPresenceContext,
   useReportSheetPresence,
@@ -26,7 +28,7 @@ function Host({ sheets }: { sheets: boolean[] }) {
   );
 }
 
-const state = (r: ReturnType<typeof render>) =>
+const state = (r: Pick<ReturnType<typeof render>, "getByTestId">) =>
   r.getByTestId("state").props.children;
 
 it("is closed with no sheets, or only hidden ones", () => {
@@ -80,4 +82,113 @@ it("counts a sheet once even if its close runs twice", () => {
 
 it("does nothing outside a host", () => {
   expect(() => render(<Sheet visible />)).not.toThrow();
+});
+
+/**
+ * PER-185 round 3: a real <BottomSheet> stays present through its close
+ * animation, until gorhom reports the closed index (-1).
+ */
+describe("<BottomSheet> presence through the close animation", () => {
+  function SheetHost({
+    visible,
+    show = true,
+  }: {
+    visible: boolean;
+    show?: boolean;
+  }) {
+    const host = useSheetPresenceHost();
+    return (
+      <SheetPresenceContext.Provider value={host.register}>
+        <Text testID="state">{host.anyOpen ? "open" : "closed"}</Text>
+        {show ? (
+          <BottomSheet visible={visible} onClose={() => {}} title="Sheet">
+            <Text>body</Text>
+          </BottomSheet>
+        ) : null}
+      </SheetPresenceContext.Provider>
+    );
+  }
+
+  /** gorhom settling on an index (the mock surfaces `onChange`). */
+  const settle = (
+    r: Pick<ReturnType<typeof render>, "getByTestId">,
+    index: number,
+  ) =>
+    act(() => {
+      r.getByTestId("gorhom-bottom-sheet").props.onChange(index);
+    });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("stays present after visible drops, until the sheet settles closed", () => {
+    const r = renderWithTheme(<SheetHost visible />);
+    settle(r, 0);
+    expect(state(r)).toBe("open");
+
+    r.rerender(<SheetHost visible={false} />);
+    // Still sliding down: the bar must not come back over it yet.
+    expect(state(r)).toBe("open");
+
+    settle(r, -1);
+    expect(state(r)).toBe("closed");
+  });
+
+  it("a pan-down close (settles at -1, then visible drops) frees the bar", () => {
+    const r = renderWithTheme(<SheetHost visible />);
+    settle(r, 0);
+    settle(r, -1);
+    // The parent hasn't dropped `visible` yet.
+    expect(state(r)).toBe("open");
+
+    r.rerender(<SheetHost visible={false} />);
+    // No second -1 follows a pan-down, so it must not wait for one.
+    expect(state(r)).toBe("closed");
+  });
+
+  it("a sheet that unmounts mid-close doesn't leave the bar hidden", () => {
+    const r = renderWithTheme(<SheetHost visible />);
+    settle(r, 0);
+    r.rerender(<SheetHost visible={false} />);
+    expect(state(r)).toBe("open");
+
+    r.rerender(<SheetHost visible={false} show={false} />);
+    expect(state(r)).toBe("closed");
+  });
+
+  it("frees the bar after a fallback if gorhom never reports the close", () => {
+    jest.useFakeTimers();
+    const r = renderWithTheme(<SheetHost visible />);
+    r.rerender(<SheetHost visible={false} />);
+    expect(state(r)).toBe("open");
+
+    act(() => {
+      jest.advanceTimersByTime(CLOSE_SETTLE_MAX_MS - 1);
+    });
+    expect(state(r)).toBe("open");
+    act(() => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(state(r)).toBe("closed");
+  });
+
+  it("reopening mid-close keeps it present, and the next close waits again", () => {
+    const r = renderWithTheme(<SheetHost visible />);
+    settle(r, 0);
+    r.rerender(<SheetHost visible={false} />);
+    r.rerender(<SheetHost visible />);
+    settle(r, 0);
+    expect(state(r)).toBe("open");
+
+    r.rerender(<SheetHost visible={false} />);
+    expect(state(r)).toBe("open");
+    settle(r, -1);
+    expect(state(r)).toBe("closed");
+  });
+
+  it("a sheet that starts hidden is never present", () => {
+    const r = renderWithTheme(<SheetHost visible={false} />);
+    expect(state(r)).toBe("closed");
+  });
 });

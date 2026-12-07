@@ -268,6 +268,9 @@ jest.mock("@gorhom/bottom-sheet", () => {
           // Loadout's scan sheet: every exit from the sheet silently reset the
           // flow, and the whole suite stayed green.
           onClose: props.onClose,
+          // Surface `onChange` so a test can report the index gorhom settles
+          // on (-1 once a close finishes; PER-185 sheet presence).
+          onChange: props.onChange,
         },
         backdrop,
         props.children as React.ReactNode,

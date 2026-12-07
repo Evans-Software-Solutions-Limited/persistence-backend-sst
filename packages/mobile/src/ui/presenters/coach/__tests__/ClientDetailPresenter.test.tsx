@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react-native";
+import { act, fireEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
@@ -693,6 +693,12 @@ describe("ClientDetailPresenter — tab sheets over the tab bar (PER-185)", () =
       expect(queryByTestId("bar")).toBeNull();
 
       fireEvent.press(getByTestId("close-sheet"));
+      // Round 3: still hidden while the sheet slides down…
+      expect(queryByTestId("bar")).toBeNull();
+      // …and back once gorhom settles closed (the mock surfaces onChange).
+      act(() => {
+        getByTestId("gorhom-bottom-sheet").props.onChange(-1);
+      });
       fireEvent.press(getByTestId("bar"));
       expect(onBar).toHaveBeenCalledTimes(1);
     },
