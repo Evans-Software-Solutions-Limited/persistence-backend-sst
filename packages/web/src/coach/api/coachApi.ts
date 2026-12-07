@@ -5,6 +5,7 @@ import {
   loadSession,
   refreshStored,
 } from "./coachAuth";
+import type { PlanTargets } from "../nutrition/nutritionTypes";
 import type {
   AcceptPreview,
   ClientProfile,
@@ -660,6 +661,33 @@ export const coachApi = {
     await coachFetch<null>(
       `/trainers/me/clients/${encodeURIComponent(clientId)}/meal-plans/${encodeURIComponent(assignmentId)}`,
       json("DELETE"),
+    );
+  },
+
+  /** PER-205 (C3.2a Edit targets): null clears them (the client's own target). */
+  setPlanTargets: async (
+    clientId: string,
+    assignmentId: string,
+    targets: PlanTargets | null,
+  ) =>
+    (
+      await coachFetch<Data<{ targets: PlanTargets | null }>>(
+        `/trainers/me/clients/${encodeURIComponent(clientId)}/meal-plans/${encodeURIComponent(assignmentId)}/targets`,
+        json("PUT", { targets }),
+      )
+    ).data.targets,
+
+  /**
+   * PER-205 ("Days without a plan" Edit): the client's own target, through
+   * the coach target route. `waterCups` is the client's current value, kept.
+   */
+  setClientTarget: async (
+    clientId: string,
+    target: PlanTargets & { waterCups: number },
+  ) => {
+    await coachFetch<unknown>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/nutrition/target`,
+      json("PUT", target),
     );
   },
 

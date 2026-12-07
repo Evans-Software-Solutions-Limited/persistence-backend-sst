@@ -44,7 +44,16 @@ export type AiFoodItem = {
   carbsG: number;
   fatG: number;
   confidence: number; // 0..1
+  /**
+   * PER-174 (canvas N2b): where the item sits in the photo, as fractions
+   * (0..1) of the image's width and height from its top-left corner. Photo
+   * estimates only, and optional: the model may leave it out, and a box that
+   * doesn't parse is dropped rather than failing the estimate.
+   */
+  box?: AiFoodBox;
 };
+
+export type AiFoodBox = { x: number; y: number; width: number; height: number };
 
 export type AiEstimate = {
   foods: AiFoodItem[];
@@ -80,19 +89,43 @@ const AI_FOOD_ITEM_SCHEMA = {
   ],
 };
 
-const AI_ESTIMATE_SCHEMA = {
+// PER-174: photo items may also say where they sit in the photo.
+const AI_FOOD_BOX_SCHEMA = {
   type: "object",
   properties: {
-    foods: { type: "array", items: AI_FOOD_ITEM_SCHEMA },
-    overallConfidence: { type: "number", minimum: 0, maximum: 1 },
-    notes: { type: "string" },
+    x: { type: "number", minimum: 0, maximum: 1 },
+    y: { type: "number", minimum: 0, maximum: 1 },
+    width: { type: "number", minimum: 0, maximum: 1 },
+    height: { type: "number", minimum: 0, maximum: 1 },
   },
-  required: ["foods", "overallConfidence", "notes"],
+  required: ["x", "y", "width", "height"],
+};
+
+const AI_PHOTO_FOOD_ITEM_SCHEMA = {
+  ...AI_FOOD_ITEM_SCHEMA,
+  properties: { ...AI_FOOD_ITEM_SCHEMA.properties, box: AI_FOOD_BOX_SCHEMA },
+};
+
+function estimateSchema(itemSchema: object) {
+  return {
+    type: "object",
+    properties: {
+      foods: { type: "array", items: itemSchema },
+      overallConfidence: { type: "number", minimum: 0, maximum: 1 },
+      notes: { type: "string" },
+    },
+    required: ["foods", "overallConfidence", "notes"],
+  };
+}
+
+const REPORT_PHOTO_ESTIMATE_TOOL = {
+  name: TOOL_NAME,
+  input_schema: estimateSchema(AI_PHOTO_FOOD_ITEM_SCHEMA),
 };
 
 const REPORT_ESTIMATE_TOOL = {
   name: TOOL_NAME,
-  input_schema: AI_ESTIMATE_SCHEMA,
+  input_schema: estimateSchema(AI_FOOD_ITEM_SCHEMA),
 };
 
 // ─── Prompts ─────────────────────────────────────────────────────────────
@@ -106,6 +139,7 @@ For each item:
 - Infer added cooking fats (oil, butter) from visual cues such as shine, pooling, or frying residue, and fold their calories into the relevant item.
 - Do NOT invent items that are not visible in the photo.
 - Set each item's confidence (0–1) to reflect your combined certainty about BOTH what the food is AND how big the portion is.
+- Set each item's box to where it sits in the photo: x and y are its top-left corner, width and height its size, all as fractions (0–1) of the photo's width and height. Leave box out if you can't place the item.
 
 Set overallConfidence (0-1) to your combined confidence across all identified items. Use notes for anything the user should know (e.g. "couldn't see under the sauce", "assumed a standard slice size").
 
@@ -155,11 +189,11 @@ export async function estimateFromPhoto(
     model: PHOTO_MODEL_ID,
     max_tokens: MAX_TOKENS,
     messages: [{ role: "user", content }],
-    tools: [REPORT_ESTIMATE_TOOL],
+    tools: [REPORT_PHOTO_ESTIMATE_TOOL],
     tool_choice: { type: "tool", name: TOOL_NAME },
   });
 
-  return parseEstimateResponse(response);
+  return parseEstimateResponse(response, { boxes: true });
 }
 
 export async function estimateFromText(
@@ -193,10 +227,13 @@ export async function estimateFromText(
  * roughly matches `AiEstimate`, and return it. Missing block, a refusal
  * stop_reason, or a shape mismatch all raise `AiUnreadableError`.
  */
-function parseEstimateResponse(response: MessagesCreateResponse): AiEstimate {
+function parseEstimateResponse(
+  response: MessagesCreateResponse,
+  opts: { boxes?: boolean } = {},
+): AiEstimate {
   const rawInput = findToolUse(response, TOOL_NAME);
 
-  const estimate = validateEstimateShape(rawInput);
+  const estimate = validateEstimateShape(rawInput, opts.boxes === true);
   if (!estimate) {
     throw new AiUnreadableError(
       "ai_response_shape_invalid: report_estimate input did not match AiEstimate",
@@ -206,7 +243,10 @@ function parseEstimateResponse(response: MessagesCreateResponse): AiEstimate {
   return estimate;
 }
 
-function validateEstimateShape(input: unknown): AiEstimate | null {
+function validateEstimateShape(
+  input: unknown,
+  boxes: boolean,
+): AiEstimate | null {
   if (typeof input !== "object" || input === null) return null;
   const obj = input as Record<string, unknown>;
 
@@ -218,7 +258,8 @@ function validateEstimateShape(input: unknown): AiEstimate | null {
   for (const rawItem of obj.foods) {
     const item = validateFoodItemShape(rawItem);
     if (!item) return null;
-    foods.push(item);
+    const box = boxes ? validateBoxShape(rawItem) : null;
+    foods.push(box ? { ...item, box } : item);
   }
 
   return {
@@ -259,4 +300,23 @@ function validateFoodItemShape(input: unknown): AiFoodItem | null {
     fatG: clampNonNegative(obj.fatG as number),
     confidence: clamp01(obj.confidence as number),
   };
+}
+
+/**
+ * PER-174: an item's box, kept inside the photo. Optional, so anything that
+ * doesn't parse (missing, non-finite, empty once clamped) is dropped instead of
+ * failing the estimate.
+ */
+function validateBoxShape(item: unknown): AiFoodBox | null {
+  const raw = (item as Record<string, unknown>).box;
+  if (typeof raw !== "object" || raw === null) return null;
+  const b = raw as Record<string, unknown>;
+  const fields = ["x", "y", "width", "height"] as const;
+  if (!fields.every((f) => Number.isFinite(b[f]))) return null;
+  const x = clamp01(b.x as number);
+  const y = clamp01(b.y as number);
+  const width = Math.min(clampNonNegative(b.width as number), 1 - x);
+  const height = Math.min(clampNonNegative(b.height as number), 1 - y);
+  if (width <= 0 || height <= 0) return null;
+  return { x, y, width, height };
 }

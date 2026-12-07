@@ -1,49 +1,70 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Switch } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useForm } from "react-hook-form";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
-import { Avatar } from "@/ui/components/foundation/Avatar";
 import { toneHex } from "@/ui/components/foundation/tones";
+import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { IconCheck } from "@/ui/components/icons";
+import { Chip } from "@/ui/presenters/coachNotifications/kit";
 import { useAssignProgramSheet } from "@/state/assign-program-sheet";
 import { useUserMode } from "@/state/user-mode";
 import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
 import { useGetPrograms } from "@/ui/hooks/useGetPrograms";
-import { useAdapters } from "@/ui/hooks/useAdapters";
+import {
+  useProgramAssignActions,
+  type ProgramAssignOutcome,
+} from "@/ui/hooks/useProgramAssignActions";
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import type { ProgramSummary } from "@/domain/models/program";
 import { firstName } from "@/domain/services/coachClientProfiles.service";
+import { avatarTone } from "@/domain/services/chat.service";
 import {
   ME,
+  assignButtonLabel,
+  assignClientLine,
+  assignFilterCounts,
   assignProgramAccepts,
   assignProgramResolver,
+  assignSummary,
+  filterAssignClients,
+  scopeAssignTargets,
   startsInOrderLine,
+  type AssignClientFilter,
   type AssignProgramValues,
 } from "@/ui/forms/assignProgramForms";
 
 /** Concrete track colour for the visibility Switches (RN consumer, not Tamagui). */
 const SWITCH_ON = toneHex("trainer").base;
 
+/** C2d row line for an assignment waiting in the offline queue. */
+export const WAITING_LINE = "Waiting to send · assigns when you're back online";
+
 /**
  * <AssignProgramSheet> — root-mounted coach assign flow (specs/19-programs
  * STORY-003 + T-19.3.5, canvas C2d). Driven by `useAssignProgramSheet`,
  * which opens it in one of two modes:
- *  - **program-anchored** (`openSheet(programId)`, Programs editor): programme
- *    fixed → pick **Me** (listed first, PER-140) or an active CLIENT.
+ *  - **program-anchored** (`openSheet(programId)`, Programs editor): the
+ *    programme is fixed. PER-196 (C2d): the coach ticks **several** people at
+ *    once, "Me" first, then their ACTIVE clients, with search and filter
+ *    chips, and the button names them ("Assign to you and Tom").
  *  - **client-anchored** (`openForClient(clientId)`, Client Detail): client
  *    fixed → pick a PROGRAMME.
  *
  * PER-140 (Brad, 29 Nov): there's no start date. Every assignment runs in
- * programme order with Next (`sequence` mode, PER-112): the client call sends
- * no `startDate`, and "Me" uses `POST /users/me/program-assignments`. The two
- * visibility toggles stay. The form is react-hook-form + TypeBox.
+ * programme order with Next (`sequence` mode, PER-112). C2d's "Starts" row
+ * and its "Ending soon" chip are left out for the same reason (no dates on
+ * assigned programme work, Brad 3 Dec). The two visibility toggles stay. The
+ * form is react-hook-form + TypeBox.
  *
- * Assign is a DIRECT online call — coach writes aren't queued (the server
- * creates the workouts in one tx). Domain failures map from
- * `ProgramApiError.programCode` to friendly copy. Mounted at root
- * (feedback_sheets_mount_at_root) so it overlays the tab bar.
+ * PER-196: each person is its own assignment through the existing
+ * single-assign routes (`useProgramAssignActions`), so the server checks
+ * every client against the coach's active relationships. A partial result is
+ * shown per person: assigned, waiting to send (queued offline with its own
+ * Idempotency-Key) or refused with the reason. Only the refused stay ticked,
+ * ready to try again. Mounted at root (feedback_sheets_mount_at_root) so it
+ * overlays the tab bar.
  */
 
 /** Map an assign failure code to friendly copy. Exported for unit testing. */
@@ -86,26 +107,20 @@ function SectionLabel({ children }: { children: string }) {
   );
 }
 
-/** A selectable row (Me, client or programme) in the picker. */
+/** A selectable programme row (client-anchored mode). */
 function PickerRow({
   title,
   subtitle,
   selected,
   onPress,
-  avatarInitials,
-  tone = "trainer",
   testID,
 }: {
   title: string;
   subtitle?: string;
   selected: boolean;
   onPress: () => void;
-  avatarInitials?: string;
-  /** C2d: "Me" is cyan (primary); clients are violet (trainer). */
-  tone?: "trainer" | "primary";
   testID?: string;
 }) {
-  const accent = tone === "primary" ? "$primary" : "$accentTrainer";
   return (
     <Pressable
       onPress={onPress}
@@ -121,18 +136,9 @@ function PickerRow({
         padding={12}
         borderRadius={12}
         borderWidth={1}
-        borderColor={selected ? accent : "$border"}
-        backgroundColor={
-          selected
-            ? tone === "primary"
-              ? "$primaryDim"
-              : "$accentTrainerDim"
-            : "$surface2"
-        }
+        borderColor={selected ? "$accentTrainer" : "$border"}
+        backgroundColor={selected ? "$accentTrainerDim" : "$surface2"}
       >
-        {avatarInitials ? (
-          <Avatar initials={avatarInitials} size={36} tone={tone} />
-        ) : null}
         <View flex={1} minWidth={0}>
           <Text
             fontFamily="$display"
@@ -149,7 +155,147 @@ function PickerRow({
             </Text>
           ) : null}
         </View>
-        {selected ? <IconCheck size={16} color={toneHex(tone).base} /> : null}
+        {selected ? (
+          <IconCheck size={16} color={toneHex("trainer").base} />
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+type LineTone = "muted" | "success" | "error";
+
+/**
+ * A C2d check row: avatar, name (+ "You" pill for Me), one line, and a
+ * square tick box — cyan for Me, violet for a client.
+ */
+function CheckRow({
+  me = false,
+  id,
+  name,
+  initials,
+  line,
+  lineTone,
+  checked,
+  locked,
+  onPress,
+}: {
+  me?: boolean;
+  id: string;
+  name: string;
+  initials: string;
+  line: string;
+  lineTone: LineTone;
+  checked: boolean;
+  /** Assigned or waiting to send: shown ticked, can't be ticked again. */
+  locked: boolean;
+  onPress: () => void;
+}) {
+  const tone = avatarTone(id);
+  const on = checked || locked;
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={locked}
+      accessibilityRole="checkbox"
+      accessibilityLabel={me ? "Me" : name}
+      accessibilityHint={line}
+      accessibilityState={{ checked: on, disabled: locked }}
+      testID={`assign-client-${id}`}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      <View
+        flexDirection="row"
+        alignItems="center"
+        gap={12}
+        paddingVertical={12}
+        borderBottomWidth={1}
+        borderColor="$border"
+        opacity={locked ? 0.6 : 1}
+      >
+        <View
+          width={40}
+          height={40}
+          borderRadius={9999}
+          alignItems="center"
+          justifyContent="center"
+          borderWidth={me ? 2 : 0}
+          borderColor="$primary"
+          backgroundColor={me ? "$primaryDim" : tone.bg}
+        >
+          <Text
+            fontFamily="$body"
+            fontWeight="700"
+            fontSize={13}
+            color={me ? "$primaryBright" : tone.fg}
+          >
+            {initials}
+          </Text>
+        </View>
+        <View flex={1} minWidth={0} gap={2}>
+          <View flexDirection="row" alignItems="center" gap={4}>
+            <Text
+              fontFamily="$body"
+              fontWeight="500"
+              fontSize={15}
+              lineHeight={20}
+              color="$text"
+              numberOfLines={1}
+              flexShrink={1}
+            >
+              {name}
+            </Text>
+            {me ? (
+              <View
+                height={20}
+                paddingHorizontal={8}
+                borderRadius={9999}
+                justifyContent="center"
+                backgroundColor="$primaryDim"
+              >
+                <Text
+                  fontFamily="$body"
+                  fontWeight="600"
+                  fontSize={11}
+                  color="$primaryBright"
+                >
+                  You
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={16}
+            color={
+              lineTone === "error"
+                ? "$error"
+                : lineTone === "success"
+                  ? "$success"
+                  : "$text3"
+            }
+            testID={`assign-line-${id}`}
+          >
+            {line}
+          </Text>
+        </View>
+        <View
+          width={24}
+          height={24}
+          borderRadius={7}
+          alignItems="center"
+          justifyContent="center"
+          borderWidth={on ? 0 : 1.5}
+          borderColor="$text4"
+          backgroundColor={
+            on ? (me ? "$primary" : "$accentTrainer") : "transparent"
+          }
+        >
+          {on ? (
+            <IconCheck size={16} color={me ? "#042F39" : "#1E1B4B"} />
+          ) : null}
+        </View>
       </View>
     </Pressable>
   );
@@ -161,11 +307,34 @@ function defaults(
   clientId: string | null,
 ): AssignProgramValues {
   return {
-    target: clientId ?? "",
+    targets: clientId ? [clientId] : [],
     programId: programId ?? "",
     showInPlan: true,
     showInLibrary: true,
   };
+}
+
+/** A row's line: its result after a run, else waiting, else who they are. */
+function rowLine(
+  base: string,
+  outcome: ProgramAssignOutcome | undefined,
+  waiting: boolean,
+  forMe: boolean,
+): { line: string; tone: LineTone; locked: boolean } {
+  if (outcome?.kind === "assigned") {
+    return { line: "Assigned", tone: "success", locked: true };
+  }
+  if (outcome?.kind === "queued" || waiting) {
+    return { line: WAITING_LINE, tone: "muted", locked: true };
+  }
+  if (outcome?.kind === "failed") {
+    return {
+      line: assignErrorCopy(outcome.programCode, forMe),
+      tone: "error",
+      locked: false,
+    };
+  }
+  return { line: base, tone: "muted", locked: false };
 }
 
 export function AssignProgramSheet() {
@@ -175,7 +344,7 @@ export function AssignProgramSheet() {
   const onAssigned = useAssignProgramSheet((s) => s.onAssigned);
   const closeSheet = useAssignProgramSheet((s) => s.closeSheet);
 
-  const { api } = useAdapters();
+  const { assignMany, pendingTargets } = useProgramAssignActions();
   // Root-mounted (feedback_sheets_mount_at_root) and coach-only: gate on
   // `open` AND trainer eligibility. Without the eligibility check, EVERY
   // athlete's cold launch fired `/trainers/me/clients` + `/trainers/me/
@@ -187,7 +356,7 @@ export function AssignProgramSheet() {
   const clientsState = useGetTrainerClients(fetchEnabled);
   const programsState = useGetPrograms(fetchEnabled);
 
-  // client-anchored ⇒ pick a programme; otherwise ⇒ pick Me or a client.
+  // client-anchored ⇒ pick a programme; otherwise ⇒ pick Me and/or clients.
   const clientAnchored = anchoredClientId !== null;
 
   const activeClients = useMemo(
@@ -205,60 +374,212 @@ export function AssignProgramSheet() {
   });
   const values = form.watch();
   const { reset, setValue } = form;
-  const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<AssignClientFilter>("all");
+  const [outcomes, setOutcomes] = useState<
+    Record<string, ProgramAssignOutcome>
+  >({});
+  const [waiting, setWaiting] = useState<Set<string>>(() => new Set());
+
+  // Bumped on every open and close, so a run that returns after the sheet
+  // closed (or reopened for something else) can tell it is stale.
+  const session = useRef(0);
 
   // Start each open from its anchor; clear everything on close.
   useEffect(() => {
+    session.current += 1;
     reset(defaults(anchoredProgramId, anchoredClientId));
-    setError(null);
+    setQuery("");
+    setFilter("all");
+    setOutcomes({});
   }, [open, anchoredProgramId, anchoredClientId, reset]);
+
+  // Who this programme is still waiting to be sent to (offline queue). Kept
+  // apart from the reset above: the signed-in user resolves after the sheet
+  // opens, and that must not wipe what the coach has ticked.
+  useEffect(() => {
+    setWaiting(
+      open && anchoredProgramId
+        ? pendingTargets(anchoredProgramId)
+        : new Set<string>(),
+    );
+  }, [open, anchoredProgramId, pendingTargets]);
 
   const submitting = form.formState.isSubmitting;
   const canAssign = assignProgramAccepts(values) && !submitting;
+  const ran = Object.keys(outcomes).length > 0;
+  // After a run with nothing left to try again, the button just closes.
+  const finished = ran && values.targets.length === 0;
 
-  const targetClient = activeClients.find((c) => c.id === values.target);
-  const who =
-    values.target === ME
-      ? ME
-      : targetClient
-        ? firstName(targetClient.name)
-        : null;
+  const clientById = useMemo(
+    () => new Map(activeClients.map((c) => [c.id, c])),
+    [activeClients],
+  );
+  const nameOf = useCallback(
+    (id: string) => {
+      const c = clientById.get(id);
+      return c ? firstName(c.name) : "your client";
+    },
+    [clientById],
+  );
+
+  const programmeName = programmes.find(
+    (p) => p.id === anchoredProgramId,
+  )?.name;
+  const title =
+    !clientAnchored && programmeName
+      ? `Assign ${programmeName}`
+      : "Assign programme";
+
+  const counts = assignFilterCounts(activeClients);
+  const shownClients = filterAssignClients(activeClients, query, filter);
+  const onlyTarget = values.targets.length === 1 ? values.targets[0]! : null;
+  const onlyClient = onlyTarget ? clientById.get(onlyTarget) : undefined;
+  const whoLine =
+    onlyTarget === ME ? ME : onlyClient ? firstName(onlyClient.name) : null;
+
+  const toggle = useCallback(
+    (target: string) => {
+      const current = form.getValues("targets");
+      setValue(
+        "targets",
+        current.includes(target)
+          ? current.filter((t) => t !== target)
+          : [...current, target],
+        { shouldValidate: true },
+      );
+    },
+    [form, setValue],
+  );
+
+  const pickProgramme = useCallback(
+    (programId: string) => {
+      // A different programme is a new session: a run still going for the
+      // old one must not write its result under this one.
+      if (form.getValues("programId") !== programId) session.current += 1;
+      setValue("programId", programId, { shouldValidate: true });
+      // A new programme for the fixed client starts a fresh attempt.
+      if (anchoredClientId) {
+        setValue("targets", [anchoredClientId], { shouldValidate: true });
+        setOutcomes({});
+      }
+    },
+    [form, setValue, anchoredClientId],
+  );
 
   const submit = useCallback(
     async (v: AssignProgramValues) => {
-      setError(null);
-      const forMe = v.target === ME;
-      const result = forMe
-        ? await api.assignProgramToMe({
-            programId: v.programId,
-            showInPlan: v.showInPlan,
-            showInLibrary: v.showInLibrary,
-          })
-        : await api.assignProgram(v.programId, {
-            clientId: v.target,
-            showInPlan: v.showInPlan,
-            showInLibrary: v.showInLibrary,
-          });
-      if (result.ok) {
+      // Scope: only the coach's own ACTIVE clients (and Me). Anyone ticked
+      // who isn't active any more is refused here, never sent. The server
+      // checks each one again.
+      const scoped = clientAnchored
+        ? { send: v.targets, refused: [] }
+        : scopeAssignTargets(v.targets, (id) => clientById.has(id));
+      const refused: ProgramAssignOutcome[] = scoped.refused.map((t) => ({
+        target: t,
+        kind: "failed",
+        programCode: "not_your_client",
+      }));
+      const send = scoped.send;
+      const runSession = session.current;
+      const results = await assignMany({
+        programId: v.programId,
+        targets: send,
+        showInPlan: v.showInPlan,
+        showInLibrary: v.showInLibrary,
+      });
+      const all = [...refused, ...results];
+      // The sheet closed (or opened for something else) while this ran: its
+      // opener may still refresh, but nothing is written into the sheet.
+      if (session.current !== runSession) {
+        if (all.some((r) => r.kind === "assigned")) onAssigned?.();
+        return;
+      }
+      if (all.length > 0 && all.every((r) => r.kind === "assigned")) {
         onAssigned?.();
         closeSheet();
         return;
       }
-      setError(assignErrorCopy(result.error.programCode, forMe));
+      if (all.some((r) => r.kind === "assigned")) onAssigned?.();
+      setOutcomes((prev) => {
+        const next = { ...prev };
+        for (const r of all) next[r.target] = r;
+        return next;
+      });
+      // Only the server's refusals stay ticked, ready to try again. Anyone
+      // kept back for not being an active client has no row to untick, so
+      // they're unticked here; the summary still names them.
+      setValue(
+        "targets",
+        results.filter((r) => r.kind === "failed").map((r) => r.target),
+      );
+      if (!clientAnchored) setWaiting(pendingTargets(v.programId));
     },
-    [api, onAssigned, closeSheet],
+    [
+      assignMany,
+      clientAnchored,
+      clientById,
+      closeSheet,
+      onAssigned,
+      pendingTargets,
+      setValue,
+    ],
   );
+
+  const summary = ran ? assignSummary(Object.values(outcomes), nameOf) : "";
+  const anchoredOutcome = anchoredClientId
+    ? outcomes[anchoredClientId]
+    : undefined;
+  const anchoredError =
+    anchoredOutcome?.kind === "failed"
+      ? assignErrorCopy(anchoredOutcome.programCode)
+      : null;
+
+  const buttonLabel = submitting
+    ? "Assigning…"
+    : finished
+      ? "Done"
+      : clientAnchored
+        ? "Assign programme"
+        : assignButtonLabel(values.targets, nameOf);
 
   return (
     <BottomSheet
       visible={open}
       onClose={closeSheet}
-      title="Assign programme"
+      title={title}
       accent="trainer"
-      height="default"
+      height="tall"
+      footer={
+        <View gap={10}>
+          {summary ? (
+            <Text
+              fontFamily="$body"
+              fontSize={13}
+              lineHeight={18}
+              color="$text2"
+              testID="assign-summary"
+            >
+              {summary}
+            </Text>
+          ) : null}
+          <Btn
+            variant="filled"
+            tone="trainer"
+            size="lg"
+            full
+            disabled={finished ? false : !canAssign}
+            onPress={() =>
+              finished ? closeSheet() : void form.handleSubmit(submit)()
+            }
+            testID="assign-submit"
+          >
+            {buttonLabel}
+          </Btn>
+        </View>
+      }
     >
       <View gap={16} testID="assign-program-sheet">
-        {/* Picker — programme (client-anchored) or Me / client (program-anchored). */}
         {clientAnchored ? (
           <View gap={8}>
             <SectionLabel>Programme</SectionLabel>
@@ -277,44 +598,109 @@ export function AssignProgramSheet() {
                       : `Ongoing · ${p.daysPerWeek} days/wk`
                   }
                   selected={p.id === values.programId}
-                  onPress={() =>
-                    setValue("programId", p.id, { shouldValidate: true })
-                  }
+                  onPress={() => pickProgramme(p.id)}
                   testID={`assign-program-${p.id}`}
                 />
               ))
             )}
           </View>
         ) : (
-          <View gap={8}>
-            <SectionLabel>Assign to</SectionLabel>
-            {/* C2d: "Me" always first, in cyan; clients follow in violet. */}
-            <PickerRow
-              title="Me"
-              subtitle="Your own training · in athlete mode"
-              avatarInitials="ME"
-              tone="primary"
-              selected={values.target === ME}
-              onPress={() => setValue("target", ME, { shouldValidate: true })}
-              testID="assign-client-me"
-            />
+          <View gap={4}>
+            <Text
+              fontFamily="$body"
+              fontSize={13}
+              lineHeight={18}
+              color="$text3"
+            >
+              Pick yourself, clients, or both.
+            </Text>
+            <View marginTop={8} marginBottom={2}>
+              <SearchBar
+                placeholder={`Search ${counts.all} clients`}
+                value={query}
+                onChangeText={setQuery}
+                testID="assign-search"
+              />
+            </View>
+            <View flexDirection="row" gap={8} marginVertical={4}>
+              <Chip
+                label="All"
+                count={counts.all}
+                on={filter === "all"}
+                onPress={() => setFilter("all")}
+                testID="assign-filter-all"
+              />
+              <Chip
+                label="No programme"
+                count={counts.noProgramme}
+                on={filter === "noProgramme"}
+                onPress={() => setFilter("noProgramme")}
+                testID="assign-filter-noProgramme"
+              />
+            </View>
+            {/* C2d: "Me" always first, in cyan; clients follow. */}
+            {(() => {
+              const r = rowLine(
+                "Your own training · in athlete mode",
+                outcomes[ME],
+                waiting.has(ME),
+                true,
+              );
+              return (
+                <CheckRow
+                  me
+                  id={ME}
+                  name="Me"
+                  initials="ME"
+                  line={r.line}
+                  lineTone={r.tone}
+                  locked={r.locked}
+                  checked={values.targets.includes(ME)}
+                  onPress={() => toggle(ME)}
+                />
+              );
+            })()}
             {activeClients.length === 0 ? (
-              <Text fontFamily="$body" fontSize={13} color="$text3">
+              <Text
+                fontFamily="$body"
+                fontSize={13}
+                color="$text3"
+                paddingVertical={12}
+              >
                 No active clients yet — invite one from the Clients tab.
               </Text>
+            ) : shownClients.length === 0 ? (
+              <Text
+                fontFamily="$body"
+                fontSize={13}
+                color="$text3"
+                paddingVertical={12}
+                testID="assign-no-match"
+              >
+                No clients match.
+              </Text>
             ) : (
-              activeClients.map((c: TrainerClient) => (
-                <PickerRow
-                  key={c.id}
-                  title={c.name}
-                  avatarInitials={c.initials}
-                  selected={c.id === values.target}
-                  onPress={() =>
-                    setValue("target", c.id, { shouldValidate: true })
-                  }
-                  testID={`assign-client-${c.id}`}
-                />
-              ))
+              shownClients.map((c: TrainerClient) => {
+                const r = rowLine(
+                  assignClientLine(c),
+                  outcomes[c.id],
+                  waiting.has(c.id),
+                  false,
+                );
+                return (
+                  <CheckRow
+                    key={c.id}
+                    id={c.id}
+                    name={c.name}
+                    initials={c.initials}
+                    line={r.line}
+                    lineTone={r.tone}
+                    locked={r.locked}
+                    checked={values.targets.includes(c.id)}
+                    onPress={() => toggle(c.id)}
+                  />
+                );
+              })
             )}
           </View>
         )}
@@ -340,29 +726,19 @@ export function AssignProgramSheet() {
           color="$text3"
           testID="assign-in-order"
         >
-          {startsInOrderLine(who)}
+          {startsInOrderLine(whoLine)}
         </Text>
 
-        {error ? (
+        {anchoredError ? (
           <Text
             fontFamily="$body"
             fontSize={13}
             color="$error"
             testID="assign-error"
           >
-            {error}
+            {anchoredError}
           </Text>
         ) : null}
-
-        <Btn
-          variant="filled"
-          tone="trainer"
-          disabled={!canAssign}
-          onPress={() => void form.handleSubmit(submit)()}
-          testID="assign-submit"
-        >
-          {submitting ? "Assigning…" : "Assign programme"}
-        </Btn>
       </View>
     </BottomSheet>
   );

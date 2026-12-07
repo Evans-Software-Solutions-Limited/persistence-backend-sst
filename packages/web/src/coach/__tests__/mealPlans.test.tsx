@@ -973,20 +973,27 @@ describe("Client → Nutrition (C3.2)", () => {
         .getByRole("tab", { name: "Nutrition" })
         .getAttribute("aria-selected"),
     ).toBe("true");
-    expect(screen.getByText("2,500 kcal")).toBeTruthy();
-    expect(await screen.findByText(/Set by you/)).toBeTruthy();
+    // PER-205 (C3.2a): the client's own target is the Days without a plan card.
+    const own = screen.getByRole("region", { name: "Days without a plan" });
+    expect(within(own).getByText("2,500 kcal · 180P 300C 70F")).toBeTruthy();
+    expect(
+      await within(own).findByText("Sam’s own target · set by you"),
+    ).toBeTruthy();
     expect(screen.getByText("In Sam’s plans · used 9 days")).toBeTruthy();
-    // PER-155: Assigned, with no sent time and no opened / not opened.
-    expect(screen.getByText("Assigned")).toBeTruthy();
+    // PER-205 (reverses PER-155 here): when it was sent. An older server
+    // without open tracking says nothing about opening it.
+    expect(screen.getByText("Sent 2 days ago")).toBeTruthy();
+    expect(screen.queryByText("Assigned")).toBeNull();
     expect(screen.queryByText(/opened/i)).toBeNull();
-    expect(screen.queryByText(/Sent \w+ ago|days ago|Sent today/)).toBeNull();
-    expect(screen.getByText("Plan meals logged this week: 19")).toBeTruthy();
+    expect(
+      screen.getAllByText(/No targets of its own · Sam’s own/).length,
+    ).toBe(2);
     expect(
       await screen.findByText("5 of 7 days on target · 1 not logged"),
     ).toBeTruthy();
     // The first plan is open beside the list.
     const panel = screen.getByRole("complementary", { name: "Meal plan" });
-    expect(within(panel).getByText("Against Sam’s target")).toBeTruthy();
+    expect(within(panel).getByText("Against Sam’s own target")).toBeTruthy();
     expect(within(panel).getByText("Meals · 2")).toBeTruthy();
     expect(
       within(panel).getByText("Porridge oats · Chicken, rice and greens bowl"),
@@ -1015,7 +1022,7 @@ describe("Client → Nutrition (C3.2)", () => {
     ).toBeTruthy();
     expect(screen.getByText(/Sam has no calorie target yet/)).toBeTruthy();
     expect(screen.getByText("Pick a plan to see its meals.")).toBeTruthy();
-    expect(screen.queryByText(/Plan meals logged/)).toBeNull();
+    expect(screen.queryByText(/Plan meals/)).toBeNull();
   });
 
   it("removes a plan from the client after confirming", async () => {
