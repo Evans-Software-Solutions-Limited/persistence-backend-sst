@@ -302,8 +302,14 @@ const clientList = (coach: string, client: string) =>
 const mine = (athlete: string, query = "") =>
   http("GET", `/users/me/resources${query}`, athlete);
 
-const opened = (athlete: string, assignmentId: string) =>
-  http("POST", `/users/me/resources/${assignmentId}/opened`, athlete);
+const opened = (athlete: string, assignmentId: string, key?: string) =>
+  http(
+    "POST",
+    `/users/me/resources/${assignmentId}/opened`,
+    athlete,
+    undefined,
+    key,
+  );
 
 const end = (trainerId: string, clientId: string) =>
   endCoachClientRelationship({ trainerId, clientId, initiatedBy: "client" });
@@ -311,6 +317,9 @@ const end = (trainerId: string, clientId: string) =>
 beforeAll(async () => {
   pg = await baseDatabase();
   await pg.exec(await read(MIGRATIONS, MIGRATION));
+  await pg.exec(
+    await read(MIGRATIONS, "20261206120000_coach_resource_open_count.sql"),
+  );
   db = drizzle(pg, { schema });
   holder.db = db;
 });
@@ -758,6 +767,7 @@ describe("design I test 5: bulk assign and the opened stamp are idempotent", () 
     expect(forA.json.data.resources[0]).toMatchObject({
       clientId: ATHLETE_A,
       openedAt: null,
+      openCount: 0,
     });
   });
 
@@ -769,12 +779,48 @@ describe("design I test 5: bulk assign and the opened stamp are idempotent", () 
     expect(first.status).toBe(200);
     expect(first.json.data.assignmentId).toBe(mineRow.assignmentId);
     const stamp = first.json.data.openedAt;
+    // PER-191: every open counts ("Opened 3 times"); the stamp stays the first.
+    expect(first.json.data.openCount).toBe(1);
     const second = await opened(ATHLETE_A, mineRow.assignmentId);
     expect(second.json.data.openedAt).toBe(stamp);
+    expect(second.json.data.openCount).toBe(2);
     const tab = await clientList(COACH_C, ATHLETE_A);
     expect(tab.json.data.resources[0].openedAt).toBe(stamp);
+    expect(tab.json.data.resources[0].openCount).toBe(2);
     expect((await mine(ATHLETE_A)).json.data.resources[0].openedAt).toBe(stamp);
     expect((await opened(ATHLETE_A, randomUUID())).status).toBe(404);
+  });
+
+  it("a sync-queue retry of one open (same Idempotency-Key) counts once", async () => {
+    const res = await link(COACH_C);
+    await assign(COACH_C, [res.id], [ATHLETE_A]);
+    const [row] = (await mine(ATHLETE_A)).json.data.resources;
+    const first = await opened(ATHLETE_A, row.assignmentId, "open-1");
+    expect(first.json.data.openCount).toBe(1);
+    // The phone resends the same queue entry after a timeout: not a new open.
+    const retry = await opened(ATHLETE_A, row.assignmentId, "open-1");
+    expect(retry.status).toBe(200);
+    expect(retry.json.data).toEqual(first.json.data);
+    // A later open is a new queue entry with its own key.
+    const next = await opened(ATHLETE_A, row.assignmentId, "open-2");
+    expect(next.json.data.openCount).toBe(2);
+    expect(next.json.data.openedAt).toBe(first.json.data.openedAt);
+    expect(
+      (await opened(ATHLETE_A, row.assignmentId, "open-2")).json.data.openCount,
+    ).toBe(2);
+    // No key (an older client): every call counts, as before.
+    expect(
+      (await opened(ATHLETE_A, row.assignmentId)).json.data.openCount,
+    ).toBe(3);
+    expect(
+      (await opened(ATHLETE_A, row.assignmentId)).json.data.openCount,
+    ).toBe(4);
+    // The key a retry repeats is only honoured for the caller's own rows.
+    expect((await opened(ATHLETE_B, row.assignmentId, "open-2")).status).toBe(
+      404,
+    );
+    const [tab] = (await clientList(COACH_C, ATHLETE_A)).json.data.resources;
+    expect(tab.openCount).toBe(4);
   });
 
   it("removing an assignment hides it; assigning again is a new, unopened one", async () => {
@@ -1570,7 +1616,7 @@ describe("PER-155: GET /trainers/me/resources/shared-with", () => {
       [ATHLETE_A, ATHLETE_B].sort(),
     );
     expect((await sharedWith(COACH_E)).json.data.sharedWith).toEqual([
-      { resourceId: fromE.id, clientIds: [ATHLETE_A] },
+      { resourceId: fromE.id, clientIds: [ATHLETE_A], openedClientIds: [] },
     ]);
     // A coach with no clients sees nothing, even with C's and E's rows there.
     expect((await sharedWith(COACH_D)).json.data.sharedWith).toEqual([]);
@@ -1593,7 +1639,7 @@ describe("PER-155: GET /trainers/me/resources/shared-with", () => {
       ),
     ).toEqual([fromC.id]);
     expect((await sharedWith(COACH_E)).json.data.sharedWith).toEqual([
-      { resourceId: fromE.id, clientIds: [ATHLETE_A] },
+      { resourceId: fromE.id, clientIds: [ATHLETE_A], openedClientIds: [] },
     ]);
   });
 
@@ -1614,7 +1660,7 @@ describe("PER-155: GET /trainers/me/resources/shared-with", () => {
     // Deleted from the library.
     await http("DELETE", `/trainers/me/resources/${archived.id}`, COACH_C);
     expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([
-      { resourceId: kept.id, clientIds: [ATHLETE_A] },
+      { resourceId: kept.id, clientIds: [ATHLETE_A], openedClientIds: [] },
     ]);
 
     // A relationship that's no longer active, even with the row left live.
@@ -1628,7 +1674,7 @@ describe("PER-155: GET /trainers/me/resources/shared-with", () => {
       .set({ status: "active" })
       .where(eq(schema.ptClientRelationships.clientId, ATHLETE_A));
     expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([
-      { resourceId: kept.id, clientIds: [ATHLETE_A] },
+      { resourceId: kept.id, clientIds: [ATHLETE_A], openedClientIds: [] },
     ]);
 
     // A deleted client account.
@@ -1644,7 +1690,66 @@ describe("PER-155: GET /trainers/me/resources/shared-with", () => {
     await assign(COACH_C, [res.id], [ATHLETE_A, ATHLETE_B]);
     expect((await end(COACH_C, ATHLETE_A)).ok).toBe(true);
     expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([
-      { resourceId: res.id, clientIds: [ATHLETE_B] },
+      { resourceId: res.id, clientIds: [ATHLETE_B], openedClientIds: [] },
+    ]);
+  });
+
+  it("PER-211: says which clients have opened each resource, per coach", async () => {
+    const guide = await link(COACH_C, "Guide");
+    const fromE = await link(COACH_E, "E's link");
+    await assign(COACH_C, [guide.id], [ATHLETE_A]);
+    await assign(COACH_C, [guide.id], [ATHLETE_B]);
+    await assign(COACH_E, [fromE.id], [ATHLETE_A]);
+
+    // Nobody has opened anything yet.
+    expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([
+      {
+        resourceId: guide.id,
+        clientIds: [ATHLETE_B, ATHLETE_A],
+        openedClientIds: [],
+      },
+    ]);
+
+    // Alex opens both coaches' resources; opening again changes nothing.
+    const rows = (await mine(ATHLETE_A)).json.data.resources as Json[];
+    for (const row of rows) {
+      expect((await opened(ATHLETE_A, row.assignmentId)).status).toBe(200);
+    }
+    const cRow = rows.find((r) => r.resourceId === guide.id)!;
+    expect((await opened(ATHLETE_A, cRow.assignmentId)).status).toBe(200);
+
+    expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([
+      {
+        resourceId: guide.id,
+        clientIds: [ATHLETE_B, ATHLETE_A],
+        openedClientIds: [ATHLETE_A],
+      },
+    ]);
+    // Coach E sees Alex's open of E's own resource only.
+    expect((await sharedWith(COACH_E)).json.data.sharedWith).toEqual([
+      {
+        resourceId: fromE.id,
+        clientIds: [ATHLETE_A],
+        openedClientIds: [ATHLETE_A],
+      },
+    ]);
+
+    // Removed from Alex's tab, then shared again: a fresh, unopened share.
+    const tabRow = (
+      await clientList(COACH_C, ATHLETE_A)
+    ).json.data.resources.find((r: Json) => r.resource.id === guide.id);
+    await http(
+      "DELETE",
+      `/trainers/me/clients/${ATHLETE_A}/resources/${tabRow.assignmentId}`,
+      COACH_C,
+    );
+    await assign(COACH_C, [guide.id], [ATHLETE_A]);
+    expect((await sharedWith(COACH_C)).json.data.sharedWith).toEqual([
+      {
+        resourceId: guide.id,
+        clientIds: [ATHLETE_A, ATHLETE_B],
+        openedClientIds: [],
+      },
     ]);
   });
 

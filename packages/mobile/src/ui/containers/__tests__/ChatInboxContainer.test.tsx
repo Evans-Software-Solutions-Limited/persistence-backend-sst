@@ -97,6 +97,47 @@ describe("ChatInboxContainer (C6c)", () => {
     expect(mockPush).toHaveBeenCalledWith("/(app)/chat/coach-rel-1");
   });
 
+  it("New message (+) lists active clients by name and opens the chosen thread (PER-192)", async () => {
+    const h = chatHarness({
+      channels: [
+        ...TWO,
+        channel({
+          relationshipId: "rel-3",
+          channelId: "coach-rel-3",
+          state: "frozen",
+          otherParty: { id: "client-3", name: "Alex Moore", avatarUrl: null },
+        }),
+      ],
+    });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(v.queryByText("New message")).toBeNull();
+    fireEvent.press(v.getByLabelText("New message"));
+    expect(v.getByText("New message")).toBeTruthy();
+    // Alphabetical, and the ended coaching (Alex) isn't offered.
+    expect(
+      v
+        .getAllByLabelText(/^Message /)
+        .map((n) => n.props.accessibilityLabel as string),
+    ).toEqual(["Message Priya Shah", "Message Sam Patel"]);
+    fireEvent.press(v.getByTestId("chat-new-message-close"));
+    expect(v.queryByTestId("chat-new-message")).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
+
+    fireEvent.press(v.getByTestId("chat-inbox-new"));
+    fireEvent.press(v.getByTestId("chat-new-message-coach-rel-2"));
+    expect(mockPush).toHaveBeenCalledWith("/(app)/chat/coach-rel-2");
+    expect(v.queryByTestId("chat-new-message")).toBeNull();
+  });
+
+  it("New message with no clients says so", async () => {
+    const h = chatHarness({ channels: [] });
+    const v = h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    fireEvent.press(v.getByTestId("chat-inbox-new"));
+    expect(v.getByTestId("chat-new-message-empty")).toBeTruthy();
+  });
+
   it("offline: shows the cached threads and says so", async () => {
     const h = chatHarness({ online: false });
     h.storage.cacheChatThreads(ME, [

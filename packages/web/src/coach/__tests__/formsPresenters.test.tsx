@@ -15,7 +15,7 @@ import {
   SendDialog,
   type FormsLibraryProps,
 } from "../forms/FormsLibrary";
-import { defaultRule, groupLibrary } from "../lib/forms";
+import { GROUP_TITLES, defaultRule, groupLibrary } from "../lib/forms";
 import { FORMS, ROSTER } from "./helpers";
 
 afterEach(cleanup);
@@ -95,6 +95,38 @@ describe("FormsLibrary edges", () => {
     expect(screen.getByText(/Not sent to anyone yet/)).toBeTruthy();
     // Not sent yet group shows, and Templates is loading when opened.
     expect(screen.getByRole("region", { name: "Not sent yet" })).toBeTruthy();
+  });
+
+  it("C10a: each group's rows carry its own icon; the hint and + Add sit right (PER-211)", () => {
+    lib({});
+    const iconOf = (group: string) =>
+      document.querySelector(`[data-icon="${group}"] svg`)?.innerHTML ?? null;
+    const icons = [...document.querySelectorAll<HTMLElement>("[data-icon]")];
+    expect(icons.length).toBeGreaterThan(0);
+    // Every row's icon matches the group it sits in.
+    for (const el of icons) {
+      const region = el.closest("section")!;
+      const group = el.getAttribute("data-icon")!;
+      expect(region.getAttribute("aria-label")).toBeTruthy();
+      expect(el.querySelector("svg")).toBeTruthy();
+      expect(iconOf(group)).toBe(el.querySelector("svg")!.innerHTML);
+    }
+    const shown = [...new Set(icons.map((el) => el.dataset.icon!))];
+    expect(shown.length).toBeGreaterThan(1);
+    // Different triggers draw different icons.
+    expect(new Set(shown.map(iconOf)).size).toBe(shown.length);
+    // A spacer pushes the hint and the add link to the right.
+    for (const title of Object.values(GROUP_TITLES)) {
+      const region = screen.queryByRole("region", { name: title });
+      if (!region) continue;
+      const head = region.querySelector<HTMLElement>(":scope > .grp")!;
+      const kids = [...head.children] as HTMLElement[];
+      expect(kids[0]!.className).toBe("st");
+      expect(kids[1]!.getAttribute("style")).toMatch(/flex(-grow)?: 1/);
+      if (kids.length > 2) {
+        expect(kids[kids.length - 1]!.textContent).toMatch(/^\+ Add/);
+      }
+    }
   });
 
   it("everyone done (one late), a daily rule's line, templates loading", () => {

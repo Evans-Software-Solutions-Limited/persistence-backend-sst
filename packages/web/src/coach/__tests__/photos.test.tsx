@@ -127,12 +127,12 @@ describe("Client → Photos (C3.4a)", () => {
     // The compared sets are marked.
     expect(
       screen
-        .getByRole("button", { name: "26 Oct: compare with the latest" })
+        .getByRole("button", { name: "26 Oct: compare" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
     expect(
       screen
-        .getByRole("button", { name: "15 Sep: compare with the latest" })
+        .getByRole("button", { name: "15 Sep: compare" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
     const cmp = screen.getByRole("region", { name: "Compare" });
@@ -157,62 +157,78 @@ describe("Client → Photos (C3.4a)", () => {
     );
   });
 
-  it("shows the Earlier and Later date pickers as soon as it opens (PER-158)", async () => {
+  it("has pose tabs only: no date pickers and no compare-view select (PER-206)", async () => {
     open(async () => CANVAS);
     await screen.findByText("6 sets · every 1–2 weeks");
-    // No click first: both pickers are there, on the first and latest dates.
-    const earlier = screen.getByLabelText("Earlier date") as HTMLSelectElement;
-    const later = screen.getByLabelText("Later date") as HTMLSelectElement;
-    expect(earlier.selectedOptions[0]?.textContent).toBe("15 Sep");
-    expect(later.selectedOptions[0]?.textContent).toBe("26 Oct");
+    const cmp = screen.getByRole("region", { name: "Compare" });
+    expect(within(cmp).queryByRole("combobox")).toBeNull();
+    expect(screen.queryByLabelText("Earlier date")).toBeNull();
+    expect(screen.queryByLabelText("Later date")).toBeNull();
+    expect(screen.queryByLabelText("Compare view")).toBeNull();
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(
+      within(cmp)
+        .getAllByRole("tab")
+        .map((tab) => tab.textContent),
+    ).toEqual(["Front", "Side", "Back"]);
   });
 
-  it("switches pose, picks any two dates, and wipes between them", async () => {
+  it("switches pose and compares any two dates picked from the sets", async () => {
     open(async () => CANVAS);
     await screen.findByText("6 sets · every 1–2 weeks");
     fireEvent.click(screen.getByRole("tab", { name: "Side" }));
     expect(screen.getByRole("img", { name: "Side · 15 Sep" })).toBeTruthy();
+    const pressed = () =>
+      screen
+        .getAllByRole("button", { pressed: true })
+        .map((b) => b.getAttribute("aria-label"));
 
-    // A set compares with the latest.
-    fireEvent.click(
-      screen.getByRole("button", { name: "19 Oct: compare with the latest" }),
-    );
+    // First pick: it compares with the latest.
+    fireEvent.click(screen.getByRole("button", { name: "19 Oct: compare" }));
     expect(screen.getByRole("img", { name: "Side · 19 Oct" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Side · 26 Oct" })).toBeTruthy();
     expect(strip()).toBe("82.0→82.4Weight kg–→14.5Body fat %1wkApart");
 
-    // Any two dates from the dropdowns, each without the other's date.
-    const earlier = screen.getByLabelText("Earlier date") as HTMLSelectElement;
-    expect(
-      within(earlier).queryByRole("option", { name: "26 Oct" }),
-    ).toBeNull();
-    fireEvent.change(earlier, { target: { value: "s28" } });
-    fireEvent.change(screen.getByLabelText("Later date"), {
-      target: { value: "s12" },
-    });
+    // Next pick: it replaces the latest and keeps 19 Oct, older first.
+    fireEvent.click(screen.getByRole("button", { name: "28 Sep: compare" }));
     expect(screen.getByRole("img", { name: "Side · 28 Sep" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Side · 12 Oct" })).toBeTruthy();
-    expect(strip()).toBe("–→–Weight kg–→–Body fat %2wkApart");
+    expect(screen.getByRole("img", { name: "Side · 19 Oct" })).toBeTruthy();
+    expect(screen.queryByRole("img", { name: "Side · 26 Oct" })).toBeNull();
+    expect(pressed()).toEqual(["19 Oct: compare", "28 Sep: compare"]);
+    expect(strip()).toBe("–→82.0Weight kg–→–Body fat %3wkApart");
 
-    // The latest itself goes back to first vs latest.
-    fireEvent.click(
-      screen.getByRole("button", { name: "26 Oct: compare with the latest" }),
-    );
-    expect(screen.getByRole("img", { name: "Side · 15 Sep" })).toBeTruthy();
+    // A set already compared changes nothing.
+    fireEvent.click(screen.getByRole("button", { name: "19 Oct: compare" }));
+    expect(pressed()).toEqual(["19 Oct: compare", "28 Sep: compare"]);
 
-    // Wipe: the earlier photo is clipped at the slider.
-    fireEvent.change(screen.getByLabelText("Compare view"), {
-      target: { value: "wipe" },
-    });
-    const slider = screen.getByLabelText("Wipe between 15 Sep and 26 Oct");
-    fireEvent.change(slider, { target: { value: "30" } });
-    const olderTile = screen.getByRole("img", { name: "Side · 15 Sep" });
-    expect((olderTile.parentElement as HTMLElement).style.clipPath).toBe(
-      "inset(0 70% 0 0)",
-    );
-    fireEvent.change(screen.getByLabelText("Compare view"), {
-      target: { value: "side" },
-    });
-    expect(screen.queryByLabelText(/Wipe between/)).toBeNull();
+    // The latest swaps in for 19 Oct, the one picked before the last.
+    fireEvent.click(screen.getByRole("button", { name: "26 Oct: compare" }));
+    expect(pressed()).toEqual(["26 Oct: compare", "28 Sep: compare"]);
+    expect(strip()).toBe("–→82.4Weight kg–→14.5Body fat %4wkApart");
+  });
+
+  it("falls back to the first and latest when a refresh drops a compared set", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let sets = CANVAS.sets;
+    const { photos } = open(async () => ({ ...CANVAS, sets }));
+    await screen.findByText("6 sets · every 1–2 weeks");
+    fireEvent.click(screen.getByRole("button", { name: "19 Oct: compare" }));
+    fireEvent.click(screen.getByRole("button", { name: "12 Oct: compare" }));
+    // The client deletes 12 Oct, the last pick: the default pair shows.
+    sets = CANVAS.sets.filter((s) => s.id !== "s12");
+    photos.clientPhotos.mockClear();
+    await vi.advanceTimersByTimeAsync(PHOTOS_REFRESH_MS);
+    await waitFor(() => expect(photos.clientPhotos).toHaveBeenCalled());
+    await screen.findByText("5 sets · every 1–2 weeks");
+    expect(screen.getByRole("img", { name: "Front · 15 Sep" })).toBeTruthy();
+    // A new pick pairs with the newer of the shown pair.
+    fireEvent.click(screen.getByRole("button", { name: "5 Oct: compare" }));
+    expect(screen.getByRole("img", { name: "Front · 5 Oct" })).toBeTruthy();
+    expect(
+      within(screen.getByRole("region", { name: "Compare" })).getByRole("img", {
+        name: "Front · 26 Oct",
+      }),
+    ).toBeTruthy();
   });
 
   it("with one set shows it and says compare needs two dates", async () => {

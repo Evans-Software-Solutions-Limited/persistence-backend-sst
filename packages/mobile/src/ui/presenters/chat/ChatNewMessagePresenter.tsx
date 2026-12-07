@@ -1,0 +1,119 @@
+import { Modal, Pressable, ScrollView } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Text, View } from "@tamagui/core";
+
+import { IconX } from "@/ui/components/icons";
+import type { NewMessageTarget } from "@/domain/services/chat.service";
+import { ChatAvatar } from "./ChatInboxPresenter";
+
+/**
+ * PER-192: the C6c "New message" (+) sheet. One row per client the coach
+ * can write to; tapping a row opens that client's thread.
+ */
+export type ChatNewMessagePresenterProps = {
+  visible: boolean;
+  targets: readonly NewMessageTarget[];
+  onPick(channelId: string): void;
+  onClose(): void;
+};
+
+export function ChatNewMessagePresenter(p: ChatNewMessagePresenterProps) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal
+      visible={p.visible}
+      animationType="slide"
+      transparent
+      onRequestClose={p.onClose}
+    >
+      <View
+        flex={1}
+        backgroundColor="rgba(5,6,10,0.62)"
+        justifyContent="flex-end"
+      >
+        <View
+          maxHeight="80%"
+          backgroundColor="$surface"
+          borderTopLeftRadius={28}
+          borderTopRightRadius={28}
+          paddingTop={14}
+          paddingHorizontal={20}
+          paddingBottom={insets.bottom + 16}
+          testID="chat-new-message"
+        >
+          <View flexDirection="row" alignItems="center" marginBottom={8}>
+            <Text
+              flex={1}
+              fontFamily="$display"
+              fontWeight="700"
+              fontSize={20}
+              color="$text"
+              accessibilityRole="header"
+            >
+              New message
+            </Text>
+            <Pressable
+              onPress={p.onClose}
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+              hitSlop={8}
+              testID="chat-new-message-close"
+            >
+              <IconX size={18} color="#C2C2CE" />
+            </Pressable>
+          </View>
+          <ScrollView>
+            {p.targets.length === 0 ? (
+              <Text
+                marginTop={8}
+                fontFamily="$body"
+                fontSize={13.5}
+                lineHeight={19}
+                color="$text3"
+                testID="chat-new-message-empty"
+              >
+                No clients to message yet. Each client you coach gets a thread
+                here.
+              </Text>
+            ) : (
+              p.targets.map((t) => (
+                <Pressable
+                  key={t.channelId}
+                  onPress={() => p.onPick(t.channelId)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Message ${t.name}`}
+                  testID={`chat-new-message-${t.channelId}`}
+                >
+                  <View
+                    flexDirection="row"
+                    alignItems="center"
+                    gap={10}
+                    paddingVertical={10}
+                    borderBottomWidth={1}
+                    borderBottomColor="$border"
+                  >
+                    <ChatAvatar
+                      initials={t.initials}
+                      size={40}
+                      toneId={t.otherPartyId}
+                    />
+                    <Text
+                      flex={1}
+                      numberOfLines={1}
+                      fontFamily="$body"
+                      fontWeight="600"
+                      fontSize={14}
+                      color="$text"
+                    >
+                      {t.name}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))
+            )}
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}

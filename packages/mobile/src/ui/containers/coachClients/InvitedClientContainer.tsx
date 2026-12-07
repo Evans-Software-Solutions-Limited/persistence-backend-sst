@@ -120,7 +120,6 @@ export function InvitedClientContainer() {
       clientFirst={firstName(detail.displayName)}
       rows={rows}
       canAddMore={count.done < count.total}
-      notes={detail.privateNotes}
       inviteLine={inviteLine(detail.invite, detail.status)}
       cancelled={cancelled}
       offline={!online}

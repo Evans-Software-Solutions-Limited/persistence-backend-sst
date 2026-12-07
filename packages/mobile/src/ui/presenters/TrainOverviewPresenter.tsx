@@ -59,6 +59,8 @@ export type TrainOverviewPresenterProps = {
     visibleBriefs: import("@/domain/models/clientRelationship").AthleteCoachingAssignment["visibleBriefs"];
     assignmentLoaded: boolean;
   } | null;
+  /** PER-184: Next's exercise count for C2f's day line, once read. */
+  nextExerciseCount?: number | null;
 };
 
 export function TrainOverviewPresenter({
@@ -73,6 +75,7 @@ export function TrainOverviewPresenter({
   onOpenProgramme,
   todayISO,
   coaching = null,
+  nextExerciseCount = null,
 }: TrainOverviewPresenterProps) {
   const sequence = isSequenceProgramme(activeProgramme);
   const showOrder = sequence || inOrder.length > 0;
@@ -114,6 +117,7 @@ export function TrainOverviewPresenter({
             onStart={onStartWorkout ?? onOpenWorkout}
             onOpenWorkout={onOpenWorkout}
             onOpenProgramme={sequence ? onOpenProgramme : undefined}
+            nextExerciseCount={nextExerciseCount}
           />
         ) : null}
 

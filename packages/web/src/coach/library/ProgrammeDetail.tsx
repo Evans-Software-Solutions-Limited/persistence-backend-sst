@@ -1,10 +1,19 @@
 import { useState } from "react";
-import { IconChevronDown, IconCopy, IconPlus } from "../ui/icons";
+import {
+  IconChevronDown,
+  IconCopy,
+  IconDumbbell,
+  IconPencil,
+  IconRepeat,
+  IconUserPlus,
+  IconX,
+} from "../ui/icons";
 import { Avatar, BackLink, Dialog, Notice, OfflineBanner } from "../ui/parts";
 import {
   cycleLine,
   isLive,
   progressLine,
+  progressShare,
   REMOVE_NOTE,
   totalWorkouts,
   workoutLine,
@@ -66,6 +75,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
           onClick={p.onEdit}
           disabled={offline}
         >
+          <IconPencil size={16} />
           Edit
         </button>
         <button
@@ -74,7 +84,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
           onClick={p.onAssign}
           disabled={offline}
         >
-          <IconPlus size={16} />
+          <IconUserPlus size={16} />
           Assign
         </button>
       </header>
@@ -116,12 +126,17 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
       </div>
       <div className="lib-split">
         <section aria-labelledby="order-h">
-          <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-            <h2 className="h2" id="order-h" style={{ flex: 1 }}>
+          <div className="lib-head-row">
+            <h2 className="st" id="order-h">
               Workouts in order
             </h2>
             {!offline && (
-              <button type="button" className="lk" onClick={p.onEdit}>
+              <button
+                type="button"
+                className="lk"
+                style={{ minHeight: 0 }}
+                onClick={p.onEdit}
+              >
                 Edit order
               </button>
             )}
@@ -139,43 +154,41 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
             const w = p.workouts.get(entry.workoutId);
             const expanded = open === entry.id;
             return (
-              <div key={entry.id}>
-                <div className="row">
+              <div key={entry.id} className="lib-wrow">
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => setOpen(expanded ? null : entry.id)}
+                >
                   <span className="lib-num">{i + 1}</span>
-                  <button
-                    type="button"
-                    className="tx lk quiet"
-                    aria-expanded={expanded}
-                    onClick={() => setOpen(expanded ? null : entry.id)}
-                  >
+                  <span className="tx">
                     <span className="n">{entry.name}</span>
-                    <span className="s">
+                    <span className="hint">
                       {workoutLine(
                         w ? w.exercises.length : null,
                         entry.estimatedDurationMinutes,
                       )}
                     </span>
-                  </button>
+                  </span>
                   <span
+                    className="lib-chevron"
                     aria-hidden="true"
-                    style={{
-                      display: "inline-flex",
-                      transform: expanded ? "rotate(180deg)" : undefined,
-                    }}
+                    data-open={expanded}
                   >
                     <IconChevronDown size={16} />
                   </span>
-                </div>
+                </button>
                 {expanded && (
-                  <div className="lib-sub">
+                  <div style={{ padding: "0 0 12px 40px" }}>
                     {w ? (
                       [...w.exercises]
                         .sort((a, b) => a.sortOrder - b.sortOrder)
                         .map((ex) => (
-                          <p key={ex.id}>
+                          <div key={ex.id} className="lib-ex">
+                            <IconDumbbell size={16} />
                             <span>{ex.exercise?.name ?? "Exercise"}</span>
-                            <span>{exerciseLine(ex)}</span>
-                          </p>
+                            <span className="mono">{exerciseLine(ex)}</span>
+                          </div>
                         ))
                     ) : (
                       <span className="hint">
@@ -186,6 +199,7 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
                       <button
                         type="button"
                         className="lk"
+                        style={{ minHeight: 36 }}
                         onClick={() => p.onOpenWorkout(entry.workoutId)}
                       >
                         Open {entry.name}
@@ -197,43 +211,38 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
             );
           })}
           {ordered.length > 0 && (
-            <p className="hint">{cycleLine(prog, ordered.length)}</p>
+            <p className="lib-cycle">
+              <IconRepeat size={16} />
+              {cycleLine(prog, ordered.length)}
+            </p>
           )}
         </section>
-        <section className="lib-side" aria-labelledby="on-h">
-          <div style={{ display: "flex", alignItems: "baseline", gap: 12 }}>
-            <h2 className="h2" id="on-h" style={{ flex: 1 }}>
-              Clients on it
-            </h2>
-            {!offline && (
-              <button type="button" className="lk" onClick={p.onAssign}>
-                Assign
-              </button>
-            )}
-          </div>
-          <span className="hint">Where each client is up to.</span>
-          {live.length === 0 ? (
-            <p className="hint">No one is on this programme yet.</p>
-          ) : (
-            live.map((a) => (
-              <div key={a.id} className="row">
-                <Avatar initials={a.clientInitials} seed={a.clientName} />
-                <span className="tx">
-                  <span className="n">{a.clientName || "Client"}</span>
-                  <span className="s">{progressLine(a)}</span>
-                </span>
+        <section className="lib-side flat" aria-labelledby="on-h">
+          <div>
+            <div className="lib-head-row">
+              <h2 className="st" id="on-h">
+                Clients on it
+              </h2>
+              {!offline && (
                 <button
                   type="button"
-                  className="lk danger"
-                  onClick={() => p.onAskRemove(a.id)}
-                  disabled={offline}
-                  aria-label={`Remove ${a.clientName || "client"} from this programme`}
+                  className="lk"
+                  style={{ minHeight: 0 }}
+                  onClick={p.onAssign}
                 >
-                  Remove
+                  Assign
                 </button>
-              </div>
-            ))
-          )}
+              )}
+            </div>
+            <span className="hint">Where each client is up to.</span>
+          </div>
+          <div>
+            {live.length === 0 ? (
+              <p className="hint">No one is on this programme yet.</p>
+            ) : (
+              live.map((a) => <ClientRow key={a.id} {...p} a={a} />)
+            )}
+          </div>
           <span className="hint">{REMOVE_NOTE}</span>
         </section>
       </div>
@@ -265,5 +274,53 @@ export function ProgrammeDetail(p: ProgrammeDetailProps) {
         </Dialog>
       )}
     </>
+  );
+}
+
+/** C12b: Next pill, "Lower A · workout 22 of 48", a bar, round × on hover. */
+function ClientRow(p: ProgrammeDetailProps & { a: ProgramAssignmentEntry }) {
+  const { a } = p;
+  const name = a.clientName || "Client";
+  const next = a.next ?? null;
+  const share = next ? progressShare(next) : null;
+  return (
+    <div className="row lib-client">
+      <Avatar initials={a.clientInitials} seed={a.clientName} />
+      <span className="tx">
+        <span className="n">{name}</span>
+        <span className="s">
+          {next ? (
+            <>
+              <span className="lib-nextpl">Next</span>
+              {` ${next.workoutName} · workout `}
+              <span className="mono">{next.number}</span>
+              {next.of !== null && (
+                <>
+                  {" of "}
+                  <span className="mono">{next.of}</span>
+                </>
+              )}
+            </>
+          ) : (
+            progressLine(a)
+          )}
+        </span>
+        {share !== null && (
+          <span className="lib-bar" aria-hidden="true">
+            <span style={{ width: `${Math.round(share * 100)}%` }} />
+          </span>
+        )}
+      </span>
+      <button
+        type="button"
+        className="lib-round"
+        onClick={() => p.onAskRemove(a.id)}
+        disabled={p.offlineAsOf !== null}
+        aria-label={`Remove ${a.clientName || "client"} from this programme`}
+        title="Remove"
+      >
+        <IconX size={16} />
+      </button>
+    </div>
   );
 }

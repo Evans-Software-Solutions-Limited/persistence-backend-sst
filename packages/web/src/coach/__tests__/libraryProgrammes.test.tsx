@@ -25,6 +25,7 @@ import {
   WORKOUTS,
   assignment,
   detail,
+  exercise,
   fakeLibraryApi,
   summary,
   workout,
@@ -90,6 +91,13 @@ function openBuilder(library: FakeLibraryApi, id?: string) {
   });
 }
 
+/** A client row's subline, by its whole text (the Next pill is its own span). */
+function subline(text: string): HTMLElement {
+  return screen.getByText(
+    (_, el) => !!el && el.classList.contains("s") && el.textContent === text,
+  );
+}
+
 beforeEach(() => setOnline(true));
 afterEach(() => {
   cleanup();
@@ -102,26 +110,66 @@ describe("C12a Library → Programmes", () => {
       fakeLibraryApi({ programmes: vi.fn().mockResolvedValue(PROGRAMMES) }),
     );
     expect(await screen.findByText("Lean bulk · Upper / Lower")).toBeTruthy();
-    const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
-    expect(tabs).toEqual([
-      "Workouts",
-      "Programmes",
-      "Meal plans",
-      "Forms",
-      "Resources",
-    ]);
+    // C12a: Workouts and Programmes carry their counts once loaded.
+    await waitFor(() =>
+      expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
+        "Workouts 0",
+        "Programmes 2",
+        "Meal plans",
+        "Forms",
+        "Resources",
+      ]),
+    );
     expect(
       screen
-        .getByRole("tab", { name: "Programmes" })
+        .getByRole("tab", { name: /^Programmes\s*2$/ })
         .getAttribute("aria-selected"),
     ).toBe("true");
-    expect(screen.getByText("12 wk · 4 a week")).toBeTruthy();
+    expect(screen.getByText("12 wk · 4 a week").className).toBe("lib-len");
     expect(screen.getByRole("radio", { name: "Active 1" })).toBeTruthy();
     // Drafts: no one on it.
     fireEvent.click(screen.getByRole("radio", { name: "Drafts 1" }));
     expect(screen.getByText("Hypertrophy PPL")).toBeTruthy();
     expect(screen.getByText("Ongoing · 3 a week")).toBeTruthy();
     expect(screen.queryByText("Lean bulk · Upper / Lower")).toBeNull();
+  });
+
+  it("C12a rows: a chevron, round Assign / Duplicate / More, violet clients, the hint below", async () => {
+    openList(
+      fakeLibraryApi({
+        programmes: vi.fn().mockResolvedValue(PROGRAMMES),
+        workouts: vi.fn().mockResolvedValue(WORKOUTS),
+      }),
+    );
+    const name = await screen.findByText("Lean bulk · Upper / Lower");
+    const row = name.closest("tr")!;
+    expect(row.querySelector(".lib-chev svg")).toBeTruthy();
+    for (const label of [
+      "Assign Lean bulk · Upper / Lower",
+      "Duplicate Lean bulk · Upper / Lower",
+      "More for Lean bulk · Upper / Lower",
+    ]) {
+      const b = within(row).getByRole("button", { name: label });
+      expect(b.className).toBe("lib-round");
+      expect(b.querySelector("svg")).toBeTruthy();
+    }
+    const cells = row.querySelectorAll("td");
+    expect(cells[3]!.className).toBe("mono lib-on");
+    expect(cells[3]!.textContent).toBe("2");
+    expect(
+      screen.getByText(
+        "Open a programme to see its workouts in order and who is on it. Hover a row for Assign and Duplicate.",
+      ),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("tab", {
+        name: new RegExp(`^Workouts\\s*${WORKOUTS.length}$`),
+      }),
+    ).toBeTruthy();
+    // Drafts have no one on them: the count is quiet.
+    fireEvent.click(screen.getByRole("radio", { name: "Drafts 1" }));
+    const draft = screen.getByText("Hypertrophy PPL").closest("tr")!;
+    expect(draft.querySelectorAll("td")[3]!.className).toBe("mono lib-on none");
   });
 
   it("S1: no programmes yet", async () => {
@@ -153,6 +201,17 @@ describe("C12a Library → Programmes", () => {
     fireEvent.click(await screen.findByRole("radio", { name: "Drafts 0" }));
     fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
     expect(screen.getByText("Lean bulk · Upper / Lower")).toBeTruthy();
+  });
+
+  it("S3: an empty Active filter clears to Drafts", async () => {
+    openList(
+      fakeLibraryApi({
+        programmes: vi.fn().mockResolvedValue([PROGRAMMES[1]!]),
+      }),
+    );
+    expect(await screen.findByRole("radio", { name: "Active 0" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(await screen.findByText("Hypertrophy PPL")).toBeTruthy();
   });
 
   it("S4 loading, then S5 couldn't load with Try again", async () => {
@@ -560,8 +619,29 @@ describe("C12b Programme detail", () => {
     expect(
       screen.getByText("Repeats as a cycle · 24 rounds · 48 workouts in all"),
     ).toBeTruthy();
-    expect(screen.getByText("Next Lower A · workout 22 of 48")).toBeTruthy();
-    expect(screen.getByText("Next Upper A · workout 9 of 48")).toBeTruthy();
+    // C12b: a Next pill, where they're up to, and a bar of the share done.
+    const sam = subline("Next Lower A · workout 22 of 48");
+    expect(within(sam).getByText("Next").className).toBe("lib-nextpl");
+    const samRow = sam.closest<HTMLElement>(".lib-client")!;
+    expect(
+      samRow.querySelector<HTMLElement>(".lib-bar > span")!.style.width,
+    ).toBe("44%");
+    const priya = subline("Next Upper A · workout 9 of 48");
+    expect(
+      priya
+        .closest(".lib-client")!
+        .querySelector<HTMLElement>(".lib-bar > span")!.style.width,
+    ).toBe("17%");
+    // Remove is a round × (shown on hover), not red text.
+    const remove = within(samRow).getByRole("button", {
+      name: "Remove Sam Patel from this programme",
+    });
+    expect(remove.className).toBe("lib-round");
+    expect(remove.textContent).toBe("");
+    // Section heads are the canvas's 15px .st, not page-size headings.
+    expect(
+      screen.getByRole("heading", { name: "Workouts in order" }).className,
+    ).toBe("st");
     // A client who left the programme isn't listed.
     expect(screen.queryByText("Old Client")).toBeNull();
     // The first workout opens to its exercises with reps per set.
@@ -629,11 +709,43 @@ describe("C12b Programme detail", () => {
         ),
       }),
     );
-    expect(
-      await screen.findByText("Next Mobility reset · workout 11"),
-    ).toBeTruthy();
+    await waitFor(() => subline("Next Mobility reset · workout 11"));
+    // Ongoing: no "of N", so no bar.
+    expect(document.querySelector(".lib-bar")).toBeNull();
     expect(screen.getByText("Ongoing")).toBeTruthy();
     expect(screen.queryByText("Workouts in all")).toBeNull();
+  });
+
+  it("a client with no name or next workout, and an exercise with no name (PER-211)", async () => {
+    openDetail(
+      fakeLibraryApi({
+        programme: vi.fn().mockResolvedValue(
+          detail({
+            assignments: [assignment({ clientName: "", next: undefined })],
+          }),
+        ),
+        workouts: vi
+          .fn()
+          .mockResolvedValue([
+            workout({ exercises: [exercise({ exercise: null })] }),
+            ...WORKOUTS.slice(1),
+          ]),
+      }),
+    );
+    // The first workout opens: an exercise the API can't name still shows.
+    expect(await screen.findByText("Exercise")).toBeTruthy();
+    const remove = screen.getByRole("button", {
+      name: "Remove client from this programme",
+    });
+    const row = remove.closest<HTMLElement>(".lib-client")!;
+    expect(within(row).getByText("Client")).toBeTruthy();
+    // No next workout: no Next pill and no bar.
+    expect(row.querySelector(".lib-nextpl")).toBeNull();
+    expect(row.querySelector(".lib-bar")).toBeNull();
+    fireEvent.click(remove);
+    expect(
+      screen.getByRole("dialog", { name: "Remove this client?" }),
+    ).toBeTruthy();
   });
 
   it("an empty programme and no one on it", async () => {

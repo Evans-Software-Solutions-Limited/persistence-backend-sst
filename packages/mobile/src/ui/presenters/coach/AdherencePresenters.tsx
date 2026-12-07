@@ -219,8 +219,14 @@ export function ThisWeekBandPresenter(p: {
 /** "7 days · 6 on target", then one row per day: day, kcal, vs target. */
 export function CalorieDaysPresenter(p: {
   calories: Pick<CalorieAdherence, "daysOnTarget" | "daysCounted" | "perDay">;
+  /**
+   * PER-191 (C3.2b): each day's plan, keyed `YYYY-MM-DD`. With it the list
+   * gains a Plan column ("Training day" in violet, "No plan" in grey).
+   */
+  planByDate?: Record<string, string> | null;
 }) {
   const rows = dayRows(p.calories.perDay ?? []);
+  const plans = p.planByDate ?? null;
   return (
     <View marginTop={12} testID="client-nutrition-days">
       <EyebrowHead title={daysHeading(p.calories)} />
@@ -249,8 +255,21 @@ export function CalorieDaysPresenter(p: {
             >
               {r.day}
             </Text>
+            {plans ? (
+              <Text
+                flex={1}
+                fontFamily="$body"
+                fontSize={13}
+                color={plans[r.date] ? "$accentTrainerBright" : "$text3"}
+                numberOfLines={1}
+                testID={`client-nutrition-day-${r.date}-plan`}
+              >
+                {plans[r.date] ?? "No plan"}
+              </Text>
+            ) : null}
             <Text
-              flex={1}
+              flex={plans ? undefined : 1}
+              minWidth={plans ? 64 : undefined}
               textAlign="right"
               fontFamily="$mono"
               fontWeight="600"
@@ -261,7 +280,7 @@ export function CalorieDaysPresenter(p: {
               {r.kcal}
             </Text>
             <Text
-              width={110}
+              width={plans ? 72 : 110}
               textAlign="right"
               fontFamily="$mono"
               fontSize={12.5}

@@ -168,6 +168,7 @@ function seedClient(h: ReturnType<typeof setupCoachForms>) {
         sentAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
         usedDays: 0,
         loggedThisWeek: 7,
+        openedAt: null,
       }),
     ],
     target: TARGET,
@@ -625,10 +626,11 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
     expect(
       view.getByText("Set by you · plans are measured against it"),
     ).toBeTruthy();
-    // PER-155: Assigned, with no sent time and no opened / not opened.
-    expect(view.getByText("Assigned")).toBeTruthy();
-    expect(view.queryByText(/opened/i)).toBeNull();
-    expect(view.queryByText(/Sent \w+ ago|days ago|Sent today/)).toBeNull();
+    // PER-191 (C3.2b): a sent plan says when, and that it isn't opened.
+    expect(view.getByText("Sent 2 days ago · not opened")).toBeTruthy();
+    expect(view.queryByText("Assigned")).toBeNull();
+    // The target sits in its own card after the plans.
+    expect(view.getByTestId("client-nutrition-target-card")).toBeTruthy();
     expect(view.getByText("Plan meals logged this week: 19")).toBeTruthy();
     expect(view.getByText("5 of 7 days on target · 1 not logged")).toBeTruthy();
     // PER-127: no days from the server keeps the one-line section.
@@ -663,6 +665,37 @@ describe("Client → Nutrition (C3.2b, iPhone)", () => {
     expect(await view.findByText("7 days · 1 on target")).toBeTruthy();
     expect(view.getByText("+30")).toBeTruthy();
     expect(view.queryByTestId("client-nutrition-calories")).toBeNull();
+    // An older server sends no plan days: no Plan column.
+    expect(
+      view.queryByTestId("client-nutrition-day-2026-11-23-plan"),
+    ).toBeNull();
+  });
+
+  it("PER-191: the per-day list has a Plan column from the days each plan was eaten from", async () => {
+    const h = setupCoachForms();
+    seedClient(h);
+    const [train, rest] = h.api.coachClientMealPlans.c1!.assignments;
+    train!.daysThisWeek = ["2026-11-23"];
+    rest!.daysThisWeek = [];
+    h.api.coachCalorieAdherence.c1 = {
+      daysOnTarget: 1,
+      daysCounted: 2,
+      daysNotLogged: 0,
+      perDay: [
+        { date: "2026-11-23", kcal: 2480, targetKcal: 2500, result: "on" },
+        { date: "2026-11-24", kcal: 1650, targetKcal: 2500, result: "under" },
+      ],
+    };
+    const view = open(h);
+    expect(
+      await view.findByTestId("client-nutrition-day-2026-11-23-plan"),
+    ).toBeTruthy();
+    expect(
+      view.getByTestId("client-nutrition-day-2026-11-23-plan").props.children,
+    ).toBe("Lean bulk · Training day");
+    expect(
+      view.getByTestId("client-nutrition-day-2026-11-24-plan").props.children,
+    ).toBe("No plan");
   });
 
   it("PER-193: Food not shared: the calories say so, the plans still show", async () => {

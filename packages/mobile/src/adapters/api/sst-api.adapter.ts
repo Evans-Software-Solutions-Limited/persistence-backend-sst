@@ -4148,6 +4148,21 @@ export class SSTApiAdapter implements ApiPort {
   async getCoachPractice(): Promise<Result<CoachPractice, ApiError>> {
     return this.requestEnvelope<CoachPractice>("/trainers/me/practice");
   }
+
+  // -- PER-191: coach iPhone client tabs --
+
+  async getCoachClientSixWeekTraining(
+    clientId: string,
+  ): Promise<Result<{ done: number; target: number | null } | null, ApiError>> {
+    const result = await this.requestEnvelope<{
+      training?: { done: number; target: number | null };
+    }>(`/trainers/me/clients/${encodeURIComponent(clientId)}/adherence`, {
+      params: { window: "42d" },
+    });
+    if (!result.ok) return result;
+    const t = result.value.training;
+    return ok(t ? { done: t.done, target: t.target ?? null } : null);
+  }
 }
 
 /** PER-153: a device call gives up after this, so sign-out never hangs. */

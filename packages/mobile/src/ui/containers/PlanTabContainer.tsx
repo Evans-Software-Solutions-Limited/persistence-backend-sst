@@ -175,15 +175,19 @@ export function PlanTabContainer({
   }, [autoOpen, sheetOpen, fuelSheetOpen, cache, autoShown, openCoachPlan]);
 
   // Opening a coach plan clears its "updated" marker on the server; the
-  // marker stays on screen for this visit.
+  // marker stays on screen for this visit. PER-191: the first open also
+  // tells the coach it was opened.
   const shownUpdated = useRef(new Set<string>());
   const coachRef = ref?.kind === "coach" ? ref : null;
   const isUpdated = coachRef?.fromCoach.updatedSinceSeen ?? false;
+  const notOpened = coachRef?.fromCoach.openedAt === null;
   if (coachRef && isUpdated) shownUpdated.current.add(coachRef.plan.id);
   const markSeen = plans.markSeen;
   useEffect(() => {
-    if (active && coachRef && isUpdated) void markSeen(coachRef.plan.id);
-  }, [active, coachRef, isUpdated, markSeen]);
+    if (active && coachRef && (isUpdated || notOpened)) {
+      void markSeen(coachRef.plan.id);
+    }
+  }, [active, coachRef, isUpdated, notOpened, markSeen]);
 
   // Once its plan leaves the screen a notice is done; coming back doesn't
   // show it again (Inspector Brad, #554).

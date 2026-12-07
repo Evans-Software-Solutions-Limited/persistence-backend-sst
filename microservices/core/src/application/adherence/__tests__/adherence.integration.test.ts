@@ -519,6 +519,20 @@ describe("GET /trainers/me/clients/:clientId/adherence", () => {
     expect(audit.rows).toEqual([{ data_category: "client_adherence" }]);
   });
 
+  // PER-191: C3.1c's "6-wk" Training cell reads the 42-day window.
+  it("returns 42 days with the target scaled six times", async () => {
+    const res = await http(
+      "GET",
+      `/trainers/me/clients/${ATHLETE_C}/adherence?window=42d`,
+      COACH_A,
+    );
+    expect(res.status).toBe(200);
+    expect(res.json.data.windowDays).toBe(42);
+    expect(res.json.data).not.toHaveProperty("week");
+    expect(res.json.data.training).toMatchObject({ target: 24, done: 4 });
+    expect(res.json.data.calories.perDay).toHaveLength(42);
+  });
+
   it("rejects an unknown window and an unauthenticated caller", async () => {
     const bad = await http(
       "GET",

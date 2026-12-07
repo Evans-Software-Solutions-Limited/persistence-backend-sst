@@ -1,7 +1,18 @@
-import type { ReactNode } from "react";
-import { IconChevronDown, IconPlus, IconUp, IconX } from "../ui/icons";
+import {
+  useState,
+  type DragEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import {
+  IconChevronDown,
+  IconGrip,
+  IconPlus,
+  IconUp,
+  IconX,
+} from "../ui/icons";
 import { BackLink, Dialog, Notice, Toggle } from "../ui/parts";
-import { usageLine, type WorkoutUse } from "./programmes";
+import { clientsLabel, type WorkoutUse } from "./programmes";
 import type { WorkoutVisibility } from "./types";
 import {
   MAX_REPS,
@@ -17,6 +28,7 @@ import {
   stepReps,
   stepRest,
   supersetLetters,
+  supersetRuns,
   type BuilderExercise,
   type WorkoutValues,
 } from "./workoutBuilder";
@@ -43,7 +55,8 @@ export interface WorkoutBuilderProps {
   onToggle: (key: string) => void;
   onExercise: (index: number, next: BuilderExercise) => void;
   onRemoveExercise: (index: number) => void;
-  onMoveExercise: (index: number, by: -1 | 1) => void;
+  /** Reorder (C12f): the arrows, the grip's arrow keys, and drag and drop. */
+  onMoveExercise: (from: number, to: number) => void;
   onAddExercise: () => void;
   onCancel: () => void;
   onSave: () => void;
@@ -62,6 +75,9 @@ const VISIBILITY: [WorkoutVisibility, string, string][] = [
 export function WorkoutBuilder(p: WorkoutBuilderProps) {
   const v = p.values;
   const letters = supersetLetters(v.exercises);
+  const [reorder, setReorder] = useState(false);
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
   const options =
     v.visibility === "public"
       ? [
@@ -69,6 +85,28 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
           ["public", "Public", "Anyone"] as [WorkoutVisibility, string, string],
         ]
       : VISIBILITY;
+  const drag = { dragging, over, setDragging, setOver };
+  const card = (i: number) => {
+    const ex = v.exercises[i]!;
+    return (
+      <ExerciseCard
+        {...p}
+        key={ex.key}
+        ex={ex}
+        index={i}
+        count={v.exercises.length}
+        letter={
+          ex.supersetGroup === null
+            ? null
+            : (letters.get(ex.supersetGroup) ?? null)
+        }
+        open={p.openKey === ex.key}
+        error={p.errors.byExercise[i] ?? null}
+        reorder={reorder}
+        drag={drag}
+      />
+    );
+  };
   return (
     <>
       {"to" in p.back ? (
@@ -84,9 +122,6 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
       )}
       <header className="lib-head">
         <div>
-          <p className="eb" style={{ margin: 0 }}>
-            Workouts
-          </p>
           <h1 className="h1">{p.isNew ? "Create workout" : "Edit workout"}</h1>
         </div>
         <button type="button" className="btn ghost sm" onClick={p.onCancel}>
@@ -109,40 +144,46 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
       {p.notice && <Notice tone="info">{p.notice}</Notice>}
       {p.error && <Notice tone="error">{p.error}</Notice>}
       <div className="lib-split">
-        <section aria-labelledby="ex-h">
-          <h2 className="h2" id="ex-h">
-            Exercises · {v.exercises.length}
-          </h2>
+        <section aria-labelledby="ex-h" className="lib-list">
+          <div className="lib-list-head">
+            <h2 className="eb" id="ex-h">
+              Exercises · {v.exercises.length}
+            </h2>
+            {v.exercises.length > 1 && (
+              <button
+                type="button"
+                className="lk"
+                style={{ minHeight: 32 }}
+                aria-pressed={reorder}
+                onClick={() => setReorder(!reorder)}
+              >
+                {reorder ? "Done" : "Reorder"}
+              </button>
+            )}
+          </div>
           {v.exercises.length === 0 && (
             <p className="hint">No exercises added</p>
           )}
-          {v.exercises.map((ex, i) => (
-            <ExerciseCard
-              {...p}
-              key={ex.key}
-              ex={ex}
-              index={i}
-              count={v.exercises.length}
-              letter={
-                ex.supersetGroup === null
-                  ? null
-                  : (letters.get(ex.supersetGroup) ?? null)
-              }
-              open={p.openKey === ex.key}
-              error={p.errors.byExercise[i] ?? null}
-            />
-          ))}
+          {supersetRuns(v.exercises).map((run) =>
+            run.grouped ? (
+              <div
+                key={v.exercises[run.start]!.key}
+                className="lib-ssgroup"
+                role="group"
+                aria-label={`Superset ${letters.get(v.exercises[run.start]!.supersetGroup!) ?? ""}`}
+              >
+                {run.indexes.map(card)}
+              </div>
+            ) : (
+              card(run.start)
+            ),
+          )}
           {p.errors.exercises && (
             <span className="err" role="alert">
               {p.errors.exercises}
             </span>
           )}
-          <button
-            type="button"
-            className="lk"
-            style={{ marginTop: 10 }}
-            onClick={p.onAddExercise}
-          >
+          <button type="button" className="lib-dash" onClick={p.onAddExercise}>
             <IconPlus size={16} />
             Add exercise
           </button>
@@ -208,8 +249,10 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
             />
           </div>
           <div>
-            <h3 className="fl">How sets work</h3>
-            <p className="hint" style={{ margin: 0 }}>
+            <h3 className="st" style={{ margin: 0 }}>
+              How sets work
+            </h3>
+            <p className="hint" style={{ margin: "4px 0 0" }}>
               Each set has its own reps. Weight is never prescribed: clients log
               it, and see last time’s weights as a hint. 1–{MAX_SETS} sets, 1–
               {MAX_REPS} reps.
@@ -217,18 +260,21 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
           </div>
           {p.uses.length > 0 && (
             <div>
-              <h3 className="fl">In programmes</h3>
+              <h3 className="st" style={{ margin: 0 }}>
+                In programmes
+              </h3>
               {p.uses.map((u) => (
-                <div key={u.programmeId} className="row">
+                <div
+                  key={u.programmeId}
+                  className="row"
+                  style={{ padding: "9px 0" }}
+                >
                   <span className="tx">
                     <span className="n">{u.name}</span>
-                    <span className="s">{usageLine(u)}</span>
                   </span>
+                  <span className="mono hint">{clientsLabel(u.clients)}</span>
                 </div>
               ))}
-              <p className="hint" style={{ margin: 0 }}>
-                Changes apply to each client's next workout onward.
-              </p>
             </div>
           )}
         </aside>
@@ -257,6 +303,13 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
   );
 }
 
+interface DragState {
+  dragging: number | null;
+  over: number | null;
+  setDragging: (i: number | null) => void;
+  setOver: (i: number | null) => void;
+}
+
 function ExerciseCard(
   p: WorkoutBuilderProps & {
     ex: BuilderExercise;
@@ -265,126 +318,193 @@ function ExerciseCard(
     letter: string | null;
     open: boolean;
     error: string | null;
+    reorder: boolean;
+    drag: DragState;
   },
 ) {
-  const { ex, index } = p;
+  const { ex, index, drag } = p;
   const change = (next: BuilderExercise) => p.onExercise(index, next);
   const reps = repsOf(ex);
+  const closedLine = `${setsLine(ex)} · Rest ${restLabel(ex.restSeconds)}`;
+
+  function onGripKey(e: KeyboardEvent) {
+    if (e.key === "ArrowUp" && index > 0) {
+      e.preventDefault();
+      p.onMoveExercise(index, index - 1);
+    } else if (e.key === "ArrowDown" && index < p.count - 1) {
+      e.preventDefault();
+      p.onMoveExercise(index, index + 1);
+    }
+  }
+  // The grip is the handle: the card is draggable only while it is held, so
+  // the reps inputs inside keep normal mouse selection (Inspector Brad, #651).
+  const [held, setHeld] = useState(false);
+  const dragProps = {
+    draggable: held,
+    onDragStart: (e: DragEvent) => {
+      // A text drag from an input bubbles here too; only the grip moves cards.
+      if (!held) return;
+      drag.setDragging(index);
+      e.dataTransfer.effectAllowed = "move";
+    },
+    onDragOver: (e: DragEvent) => {
+      e.preventDefault();
+      drag.setOver(index);
+    },
+    onDragEnd: () => {
+      setHeld(false);
+      drag.setDragging(null);
+      drag.setOver(null);
+    },
+    onDrop: (e: DragEvent) => {
+      e.preventDefault();
+      if (drag.dragging !== null && drag.dragging !== index) {
+        p.onMoveExercise(drag.dragging, index);
+      }
+      drag.setDragging(null);
+      drag.setOver(null);
+    },
+  };
+
   return (
-    <div className="lib-card">
+    <div
+      className="lib-xcard"
+      data-open={p.open || undefined}
+      data-dragging={drag.dragging === index || undefined}
+      data-over={
+        drag.over === index && drag.dragging !== index ? true : undefined
+      }
+      {...dragProps}
+    >
       <div className="lib-card-head">
+        <button
+          type="button"
+          className="lib-grip"
+          aria-label={`Move ${ex.name}, exercise ${index + 1} of ${p.count}. Drag, or use the arrow keys.`}
+          onKeyDown={onGripKey}
+          onPointerDown={() => {
+            setHeld(true);
+            // Let go wherever the pointer is released, not only on the grip
+            // (a mouse has no implicit capture), #651.
+            window.addEventListener("pointerup", () => setHeld(false), {
+              once: true,
+            });
+          }}
+          onPointerCancel={() => setHeld(false)}
+        >
+          <IconGrip size={16} />
+        </button>
         <button
           type="button"
           className="tx"
           aria-expanded={p.open}
           onClick={() => p.onToggle(ex.key)}
         >
-          <span className="n" style={{ font: "600 15px/20px var(--font)" }}>
-            {ex.name}
-            {p.letter && <span className="lib-ss">SUPERSET {p.letter}</span>}
+          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <b>{ex.name}</b>
+            {p.letter && <span className="lib-sspl">SUPERSET {p.letter}</span>}
           </span>
-          <span
-            className="s"
-            style={{ font: "400 12px/16px var(--font)", color: "var(--muted)" }}
-          >
-            {p.open
-              ? ex.detail
-              : `${setsLine(ex)} · Rest ${restLabel(ex.restSeconds)}`}
+          <span className={p.open ? "hint" : "hint mono"}>
+            {p.open ? ex.detail || closedLine : closedLine}
           </span>
         </button>
+        {p.reorder && (
+          <>
+            <button
+              type="button"
+              className="lib-round"
+              aria-label={`Move ${ex.name} up`}
+              disabled={index === 0}
+              onClick={() => p.onMoveExercise(index, index - 1)}
+            >
+              <IconUp size={16} />
+            </button>
+            <button
+              type="button"
+              className="lib-round"
+              aria-label={`Move ${ex.name} down`}
+              disabled={index === p.count - 1}
+              onClick={() => p.onMoveExercise(index, index + 1)}
+            >
+              <span
+                style={{ display: "inline-flex", transform: "rotate(180deg)" }}
+              >
+                <IconUp size={16} />
+              </span>
+            </button>
+          </>
+        )}
+        <span className="lib-chevron" aria-hidden="true" data-open={p.open}>
+          <IconChevronDown size={16} />
+        </span>
         <button
           type="button"
-          className="ibtn"
-          aria-label={`Move ${ex.name} up`}
-          disabled={index === 0}
-          onClick={() => p.onMoveExercise(index, -1)}
-        >
-          <IconUp size={16} />
-        </button>
-        <button
-          type="button"
-          className="ibtn"
-          aria-label={`Move ${ex.name} down`}
-          disabled={index === p.count - 1}
-          onClick={() => p.onMoveExercise(index, 1)}
-        >
-          <span style={{ display: "inline-flex", transform: "rotate(180deg)" }}>
-            <IconUp size={16} />
-          </span>
-        </button>
-        <button
-          type="button"
-          className="ibtn danger"
+          className="lib-round"
           aria-label={`Remove ${ex.name}`}
           onClick={() => p.onRemoveExercise(index)}
         >
           <IconX size={16} />
         </button>
-        <span
-          aria-hidden="true"
-          style={{
-            display: "inline-flex",
-            transform: p.open ? "rotate(180deg)" : undefined,
-          }}
-        >
-          <IconChevronDown size={16} />
-        </span>
       </div>
       {p.open && (
-        <div role="group" aria-label={`Sets for ${ex.name}`}>
+        <div
+          role="group"
+          aria-label={`Sets for ${ex.name}`}
+          style={{ marginTop: 8 }}
+        >
           {reps.map((r, si) => (
-            <div key={si} className="lib-set">
-              <span>Set {si + 1}</span>
-              <span className="fl" style={{ margin: 0 }} aria-hidden="true">
+            <div key={si} className="lib-setrow">
+              <span className="mono">Set {si + 1}</span>
+              <span className="hint" aria-hidden="true">
                 Reps
               </span>
-              <div className="lib-stepper">
-                <button
-                  type="button"
-                  className="ibtn"
-                  aria-label={`Fewer reps, set ${si + 1}`}
-                  disabled={r <= 1}
-                  onClick={() => change(stepReps(ex, si, -1))}
-                >
-                  −
-                </button>
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={MAX_REPS}
-                  aria-label={`Reps, set ${si + 1}`}
-                  aria-invalid={r < 1 || r > MAX_REPS || undefined}
-                  value={r}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-                      e.preventDefault();
-                      change(stepReps(ex, si, e.key === "ArrowUp" ? 1 : -1));
-                    }
-                  }}
-                  onChange={(e) =>
-                    change(setReps(ex, si, e.target.valueAsNumber, true))
+              <button
+                type="button"
+                className="lib-sbtn"
+                aria-label={`Fewer reps, set ${si + 1}`}
+                disabled={r <= 1}
+                onClick={() => change(stepReps(ex, si, -1))}
+              >
+                −
+              </button>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_REPS}
+                aria-label={`Reps, set ${si + 1}`}
+                aria-invalid={r < 1 || r > MAX_REPS || undefined}
+                value={r}
+                onKeyDown={(e) => {
+                  if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                    e.preventDefault();
+                    change(stepReps(ex, si, e.key === "ArrowUp" ? 1 : -1));
                   }
-                />
+                }}
+                onChange={(e) =>
+                  change(setReps(ex, si, e.target.valueAsNumber, true))
+                }
+              />
+              <button
+                type="button"
+                className="lib-sbtn"
+                aria-label={`More reps, set ${si + 1}`}
+                disabled={r >= MAX_REPS}
+                onClick={() => change(stepReps(ex, si, 1))}
+              >
+                +
+              </button>
+              {reps.length > 1 ? (
                 <button
                   type="button"
-                  className="ibtn"
-                  aria-label={`More reps, set ${si + 1}`}
-                  disabled={r >= MAX_REPS}
-                  onClick={() => change(stepReps(ex, si, 1))}
-                >
-                  +
-                </button>
-              </div>
-              {reps.length > 1 && (
-                <button
-                  type="button"
-                  className="ibtn"
+                  className="lib-sbtn bare"
                   aria-label={`Remove set ${si + 1}`}
                   onClick={() => change(removeSet(ex, si))}
                 >
                   <IconX size={14} />
                 </button>
+              ) : (
+                <span />
               )}
             </div>
           ))}
@@ -393,10 +513,10 @@ function ExerciseCard(
               {p.error}
             </span>
           )}
-          <div className="lib-set-tools">
+          <div className="lib-tools">
             <button
               type="button"
-              className="lk"
+              className="chip"
               disabled={reps.length >= MAX_SETS}
               onClick={() => change(addSet(ex))}
             >
@@ -405,39 +525,43 @@ function ExerciseCard(
             </button>
             <button
               type="button"
-              className="lk quiet"
+              className="chip"
               onClick={() => change(sameRepsForAll(ex))}
             >
               Same reps for all
             </button>
             <span style={{ flex: 1 }} />
-            <span className="fl" style={{ margin: 0 }} id={`rest-${ex.key}`}>
+            <span
+              className="hint"
+              style={{ marginRight: 4 }}
+              id={`rest-${ex.key}`}
+            >
               Rest
             </span>
-            <div
-              className="lib-stepper"
+            <span
               role="group"
               aria-labelledby={`rest-${ex.key}`}
+              style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
             >
               <button
                 type="button"
-                className="ibtn"
+                className="lib-sbtn"
                 aria-label="Less rest"
                 disabled={ex.restSeconds !== null && ex.restSeconds <= 0}
                 onClick={() => change(stepRest(ex, -REST_STEP))}
               >
                 −
               </button>
-              <span className="val">{restLabel(ex.restSeconds)}</span>
+              <span className="lib-rest">{restLabel(ex.restSeconds)}</span>
               <button
                 type="button"
-                className="ibtn"
+                className="lib-sbtn"
                 aria-label="More rest"
                 onClick={() => change(stepRest(ex, REST_STEP))}
               >
                 +
               </button>
-            </div>
+            </span>
           </div>
         </div>
       )}

@@ -1,7 +1,12 @@
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import type { DoneRow } from "@/domain/services/athleteForms.service";
-import { CoachFormsSection } from "../CoachFormsSection";
+import {
+  CoachFormsDone,
+  CoachFormsSection,
+  CoachFormsToFill,
+  doneTitle,
+} from "../CoachFormsSection";
 
 const done = (r: Partial<DoneRow> & Pick<DoneRow, "requestId">): DoneRow => ({
   title: "Weekly check-in · last Sunday",
@@ -49,7 +54,7 @@ describe("CoachFormsSection (C10p / C10r)", () => {
     expect(onOpen).toHaveBeenCalledWith("b");
   });
 
-  it("done and missed: waiting, sent and no longer needed; the offline note", () => {
+  it("done: waiting, sent and no longer needed, titled Done (C10p); the offline note", () => {
     const utils = renderWithTheme(
       <CoachFormsSection
         toFill={[]}
@@ -78,7 +83,9 @@ describe("CoachFormsSection (C10p / C10r)", () => {
       />,
     );
     expect(utils.queryByTestId("coach-forms-to-fill")).toBeNull();
-    expect(utils.getByText("Done and missed")).toBeTruthy();
+    // PER-180: nothing was missed, so the title is C10p's "Done".
+    expect(utils.getByText("Done")).toBeTruthy();
+    expect(utils.queryByText("Done and missed")).toBeNull();
     expect(utils.getAllByText("Waiting")).toHaveLength(1);
     expect(utils.getByText("Sent 07:58")).toBeTruthy();
     expect(utils.getByText("This check-in is no longer needed")).toBeTruthy();
@@ -117,11 +124,58 @@ describe("CoachFormsSection (C10p / C10r)", () => {
       />,
     );
     expect(utils.getByText("Sent Sun 10:14 · Ellie replied")).toBeTruthy();
+    // PER-180: a missed form makes it C10r's "Done and missed".
+    expect(utils.getByText("Done and missed")).toBeTruthy();
     expect(utils.getByText("Missed. The next one replaced it.")).toBeTruthy();
     expect(utils.getByText("Paused by Ellie")).toBeTruthy();
     fireEvent.press(utils.getByTestId("coach-form-open-r"));
     expect(onOpenPast).toHaveBeenCalledWith("r");
     expect(utils.queryByTestId("coach-form-open-m")).toBeNull();
     expect(utils.queryByTestId("coach-form-open-paused:f1")).toBeNull();
+  });
+
+  it("PER-180: the title is Done until a form was missed; paused alone stays Done", () => {
+    expect(doneTitle([done({ requestId: "s" })])).toBe("Done");
+    expect(doneTitle([done({ requestId: "p", paused: true })])).toBe("Done");
+    expect(
+      doneTitle([
+        done({ requestId: "s" }),
+        done({ requestId: "m", missed: true }),
+      ]),
+    ).toBe("Done and missed");
+  });
+
+  it("PER-180: the two parts render on their own, and nothing when empty", () => {
+    const onOpen = jest.fn();
+    const onOpenPast = jest.fn();
+    const empty = renderWithTheme(
+      <>
+        <CoachFormsToFill toFill={[]} offlineNote={null} onOpen={onOpen} />
+        <CoachFormsDone done={[]} onOpenPast={onOpenPast} />
+      </>,
+    );
+    expect(empty.queryByTestId("coach-forms")).toBeNull();
+    expect(empty.queryByTestId("coach-forms-done")).toBeNull();
+
+    const offlineOnly = renderWithTheme(
+      <CoachFormsToFill
+        toFill={[]}
+        offlineNote="You’re offline."
+        onOpen={onOpen}
+      />,
+    );
+    expect(offlineOnly.getByTestId("coach-forms-offline")).toBeTruthy();
+    expect(offlineOnly.queryByTestId("coach-forms-to-fill")).toBeNull();
+
+    const doneOnly = renderWithTheme(
+      <CoachFormsDone
+        done={[done({ requestId: "r", opens: true })]}
+        onOpenPast={onOpenPast}
+      />,
+    );
+    expect(doneOnly.queryByText("To fill in")).toBeNull();
+    expect(doneOnly.getByText("Done")).toBeTruthy();
+    fireEvent.press(doneOnly.getByTestId("coach-form-open-r"));
+    expect(onOpenPast).toHaveBeenCalledWith("r");
   });
 });

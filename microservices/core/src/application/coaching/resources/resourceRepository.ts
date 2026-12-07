@@ -72,6 +72,8 @@ export interface ClientResourceDTO {
   resource: ResourceDTO;
   assignedAt: string;
   openedAt: string | null;
+  /** PER-191 (C3.7b "Opened 3 times"): how many times the client opened it. */
+  openCount: number;
 }
 
 /** One resource in the athlete's Coach tab. */
@@ -119,6 +121,7 @@ function clientResourceDto(
     resource: resourceDto(r),
     assignedAt: a.assignedAt.toISOString(),
     openedAt: iso(a.openedAt),
+    openCount: a.openCount ?? 0,
   };
 }
 
@@ -852,15 +855,23 @@ export async function listAthleteResources(
 
 /**
  * `POST /users/me/resources/:assignmentId/opened`: stamps `opened_at` the
- * first time; later calls keep the first stamp. Null when the assignment
- * isn't one the caller can see (including while that coach has the client's
+ * first time; later calls keep the first stamp. Every open adds one to
+ * `open_count` (PER-191, "Opened 3 times"); a retry carrying the same
+ * `Idempotency-Key` as the last open counted is that open again, so it
+ * returns the row unchanged. Null when the assignment isn't
+ * one the caller can see (including while that coach has the client's
  * Resources switched off, PER-150).
  */
 export async function markOpened(
   clientId: string,
   assignmentId: string,
   now = new Date(),
-): Promise<{ assignmentId: string; openedAt: string } | null> {
+  idempotencyKey: string | null = null,
+): Promise<{
+  assignmentId: string;
+  openedAt: string;
+  openCount: number;
+} | null> {
   return getDb().transaction(async (tx) => {
     const rows = await tx
       .select({ a: coachResourceAssignments })
@@ -885,19 +896,28 @@ export async function markOpened(
       .for("update", { of: coachResourceAssignments });
     const row = rows[0]?.a;
     if (!row) return null;
-    if (row.openedAt) {
-      return { assignmentId: row.id, openedAt: row.openedAt.toISOString() };
+    // The sync queue resends an open with the same `Idempotency-Key` after
+    // an ambiguous failure (a timeout after this commit). That retry is the
+    // same open, so it isn't counted again.
+    if (idempotencyKey !== null && row.lastOpenKey === idempotencyKey) {
+      return {
+        assignmentId: row.id,
+        openedAt: (row.openedAt ?? now).toISOString(),
+        openCount: row.openCount,
+      };
     }
+    // The row is locked above, so the count can't lose a concurrent open.
+    const openedAt = row.openedAt ?? now;
+    const openCount = row.openCount + 1;
     await tx
       .update(coachResourceAssignments)
-      .set({ openedAt: now })
-      .where(
-        and(
-          eq(coachResourceAssignments.id, row.id),
-          isNull(coachResourceAssignments.openedAt),
-        ),
-      );
-    return { assignmentId: row.id, openedAt: now.toISOString() };
+      .set({ openedAt, openCount, lastOpenKey: idempotencyKey })
+      .where(eq(coachResourceAssignments.id, row.id));
+    return {
+      assignmentId: row.id,
+      openedAt: openedAt.toISOString(),
+      openCount,
+    };
   });
 }
 
@@ -908,15 +928,21 @@ export interface ResourceSharesDTO {
   resourceId: string;
   /** Newest assignment first. */
   clientIds: string[];
+  /**
+   * PER-211 (C5b "Opens", "Opened", "Not opened"): which of `clientIds` have
+   * opened it, in the same order. The athlete's first open is stamped once
+   * per assignment, so this counts clients, not opens.
+   */
+  openedClientIds: string[];
 }
 
 /**
  * `GET /trainers/me/resources/shared-with` (PER-155): for each of the
- * caller's live resources, the clients who currently have it. Only this
- * coach's own live assignments of their own resources, on an ACTIVE
- * relationship between the caller and that client, whose client account
- * isn't deleted. Resources nobody has are absent. Read-only and additive;
- * no open counts (Brad, 29 Nov).
+ * caller's live resources, the clients who currently have it, and (PER-211)
+ * which of them have opened it. Only this coach's own live assignments of
+ * their own resources, on an ACTIVE relationship between the caller and
+ * that client, whose client account isn't deleted. Resources nobody has
+ * are absent. Read-only and additive.
  */
 export async function listResourceShares(
   trainerId: string,
@@ -925,6 +951,7 @@ export async function listResourceShares(
     .select({
       resourceId: coachResourceAssignments.resourceId,
       clientId: coachResourceAssignments.clientId,
+      openedAt: coachResourceAssignments.openedAt,
     })
     .from(coachResourceAssignments)
     .innerJoin(
@@ -952,15 +979,24 @@ export async function listResourceShares(
       desc(coachResourceAssignments.assignedAt),
       asc(coachResourceAssignments.id),
     );
-  const byResource = new Map<string, string[]>();
+  const byResource = new Map<
+    string,
+    { clientIds: string[]; openedClientIds: string[] }
+  >();
   for (const row of rows) {
-    const ids = byResource.get(row.resourceId) ?? [];
+    const entry = byResource.get(row.resourceId) ?? {
+      clientIds: [],
+      openedClientIds: [],
+    };
     // One live assignment per relationship, so a client is listed once.
-    if (!ids.includes(row.clientId)) ids.push(row.clientId);
-    byResource.set(row.resourceId, ids);
+    if (!entry.clientIds.includes(row.clientId)) {
+      entry.clientIds.push(row.clientId);
+      if (row.openedAt) entry.openedClientIds.push(row.clientId);
+    }
+    byResource.set(row.resourceId, entry);
   }
-  return [...byResource].map(([resourceId, clientIds]) => ({
+  return [...byResource].map(([resourceId, entry]) => ({
     resourceId,
-    clientIds,
+    ...entry,
   }));
 }

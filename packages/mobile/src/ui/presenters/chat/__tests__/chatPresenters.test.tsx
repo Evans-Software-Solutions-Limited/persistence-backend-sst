@@ -1,8 +1,10 @@
 import { fireEvent } from "@testing-library/react-native";
+import { StyleSheet, TextInput } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { ChatLinkPickerPresenter } from "../ChatLinkPickerPresenter";
 import { ChatThreadPresenter } from "../ChatThreadPresenter";
 import { ChatInboxPresenter } from "../ChatInboxPresenter";
+import { ChatNewMessagePresenter } from "../ChatNewMessagePresenter";
 
 const composer = {
   text: "",
@@ -110,6 +112,7 @@ describe("ChatThreadPresenter", () => {
 });
 
 describe("ChatInboxPresenter", () => {
+  const onNewMessage = jest.fn();
   it("labels unread and waiting rows", () => {
     const v = renderWithTheme(
       <ChatInboxPresenter
@@ -137,9 +140,158 @@ describe("ChatInboxPresenter", () => {
         onFilter={jest.fn()}
         onOpen={jest.fn()}
         onRefresh={jest.fn()}
+        onNewMessage={onNewMessage}
       />,
     );
     expect(v.getByText("Waiting to send")).toBeTruthy();
     expect(v.getByLabelText("Sam Patel, 2 unread. You: hi")).toBeTruthy();
+    // C6c: the + starts a new message.
+    fireEvent.press(v.getByLabelText("New message"));
+    expect(onNewMessage).toHaveBeenCalledTimes(1);
+  });
+});
+
+const flatStyle = (node: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
+
+function threadWith(
+  over: Partial<Parameters<typeof ChatThreadPresenter>[0]> = {},
+) {
+  return (
+    <ChatThreadPresenter
+      backLabel="Messages"
+      onBack={jest.fn()}
+      action={null}
+      role="coach"
+      myId="me"
+      items={[
+        {
+          message: {
+            id: "o",
+            channelId: "c",
+            userId: "them",
+            text: "Hi Ellie, quick one.",
+            createdAt: "2026-11-29T10:00:00.000Z",
+            attachments: [],
+          },
+          status: "sent",
+          outbox: null,
+          read: false,
+        },
+      ]}
+      isLoading={false}
+      connectionNote={null}
+      readOnlyNote={null}
+      composer={composer}
+      onRetry={jest.fn()}
+      onDiscard={jest.fn()}
+      onOpenLink={jest.fn()}
+      {...over}
+    />
+  );
+}
+
+/** The client's bubble background. */
+const bubbleBg = (v: ReturnType<typeof renderWithTheme>) =>
+  flatStyle(v.getByTestId("chat-bubble-o")).backgroundColor;
+
+describe("ChatThreadPresenter, coach C6d (PER-192)", () => {
+  it("coach: surface2 bubbles from the client and the round icon Send; athlete keeps surface3 and filled Send", () => {
+    const coach = renderWithTheme(threadWith());
+    expect(bubbleBg(coach)).toBe("#1A1D29");
+    expect(coach.getByTestId("chat-send-coach")).toBeTruthy();
+    fireEvent.press(coach.getByLabelText("Send"));
+    expect(composer.onSend).toHaveBeenCalled();
+    coach.unmount();
+
+    const athlete = renderWithTheme(threadWith({ role: "athlete" }));
+    expect(bubbleBg(athlete)).toBe("#232735");
+    expect(athlete.queryByTestId("chat-send-coach")).toBeNull();
+    expect(athlete.getByLabelText("Send")).toBeTruthy();
+  });
+
+  it("shows quick-reply chips in order and runs each one", () => {
+    const replies = [
+      { label: "Moved it for you", testID: "q0", onPress: jest.fn() },
+      { label: "Send a workout", testID: "q1", onPress: jest.fn() },
+    ];
+    const v = renderWithTheme(threadWith({ quickReplies: replies }));
+    expect(v.getByTestId("chat-quick-replies")).toBeTruthy();
+    fireEvent.press(v.getByText("Send a workout"));
+    expect(replies[1]!.onPress).toHaveBeenCalledTimes(1);
+    expect(replies[0]!.onPress).not.toHaveBeenCalled();
+    v.unmount();
+
+    // None given, or a read-only thread: no row.
+    const none = renderWithTheme(threadWith({ quickReplies: [] }));
+    expect(none.queryByTestId("chat-quick-replies")).toBeNull();
+    none.unmount();
+    const ro = renderWithTheme(
+      threadWith({ quickReplies: replies, readOnlyNote: "Read only" }),
+    );
+    expect(ro.queryByTestId("chat-quick-replies")).toBeNull();
+  });
+
+  it("a new focus token focuses the message box", () => {
+    const v = renderWithTheme(threadWith());
+    const input = v.UNSAFE_getByType(TextInput).instance as {
+      focus: jest.Mock;
+    };
+    input.focus.mockClear();
+    v.rerender(threadWith({ composer: { ...composer, focusToken: 0 } }));
+    expect(input.focus).not.toHaveBeenCalled();
+    v.rerender(threadWith({ composer: { ...composer, focusToken: 1 } }));
+    expect(input.focus).toHaveBeenCalledTimes(1);
+  });
+
+  it("the link picker takes a title", () => {
+    const v = renderWithTheme(
+      <ChatLinkPickerPresenter
+        visible
+        title="Send a workout"
+        sections={[{ kind: "workout", title: "Workouts", items: [] }]}
+        onPick={jest.fn()}
+        onClose={jest.fn()}
+      />,
+    );
+    expect(v.getByText("Send a workout")).toBeTruthy();
+    expect(v.queryByText("Add a link")).toBeNull();
+  });
+});
+
+describe("ChatNewMessagePresenter", () => {
+  it("lists clients with their tint and picks one; empty says so", () => {
+    const onPick = jest.fn();
+    const onClose = jest.fn();
+    const v = renderWithTheme(
+      <ChatNewMessagePresenter
+        visible
+        targets={[
+          {
+            channelId: "c1",
+            otherPartyId: "client-1",
+            name: "Priya Shah",
+            initials: "PS",
+          },
+        ]}
+        onPick={onPick}
+        onClose={onClose}
+      />,
+    );
+    fireEvent.press(v.getByLabelText("Message Priya Shah"));
+    expect(onPick).toHaveBeenCalledWith("c1");
+    fireEvent.press(v.getByLabelText("Close"));
+    expect(onClose).toHaveBeenCalled();
+    v.unmount();
+
+    const empty = renderWithTheme(
+      <ChatNewMessagePresenter
+        visible
+        targets={[]}
+        onPick={onPick}
+        onClose={onClose}
+      />,
+    );
+    expect(empty.getByTestId("chat-new-message-empty")).toBeTruthy();
   });
 });

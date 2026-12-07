@@ -28,6 +28,16 @@ export type CoachPlanAssignment = {
   usedDays: number;
   /** Plan meals (entries) logged from this plan in the last 7 days. */
   loggedThisWeek: number;
+  /**
+   * PER-191: when the client first opened this send; null = not opened.
+   * Absent from an older server (the row then says only when it was sent).
+   */
+  openedAt?: string | null;
+  /**
+   * PER-191 (C3.2b's Plan column): the days in the last 7 the client ate
+   * from this plan (`YYYY-MM-DD`, UTC days). Absent from an older server.
+   */
+  daysThisWeek?: string[];
 };
 
 /** The client's own calorie and macro target; a plan has none of its own. */

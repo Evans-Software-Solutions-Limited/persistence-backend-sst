@@ -1,20 +1,29 @@
 import type { ReactNode } from "react";
-import { Pressable, ScrollView } from "react-native";
+import { Pressable, ScrollView, TextInput } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { IconPlus } from "@/ui/components/icons";
+import { IconPlus, IconSearch } from "@/ui/components/icons";
 
 /**
  * PER-129 K shell — the coach Library tab (canvas C10g header). "Library"
  * label, the segment's name as the title, the segment tabs, then the body.
  * The + beside the title is New form on Forms and New workout on Workouts
- * (PER-215, canvas C5c's header +).
+ * (PER-215, canvas C5c's header +), New programme on Programmes and New
+ * exercise on Exercises (PER-198).
+ *
+ * PER-198 (canvas C5c): the Library uses these tabs only. Programmes and
+ * Exercises are their own tabs (the old embedded hub, with its own title and
+ * Programmes / Workouts / Exercises control, is gone). C5c's library-wide
+ * search sits between the title and the tabs.
  */
+
+export const LIBRARY_SEARCH_PLACEHOLDER = "Search programmes, workouts, forms…";
 
 export const LIBRARY_SEGMENTS = [
   "workouts",
   "programmes",
+  "exercises",
   "meals",
   "resources",
   "forms",
@@ -24,6 +33,7 @@ export type LibrarySegment = (typeof LIBRARY_SEGMENTS)[number];
 export const LIBRARY_SEGMENT_LABELS: Record<LibrarySegment, string> = {
   workouts: "Workouts",
   programmes: "Programmes",
+  exercises: "Exercises",
   meals: "Meals",
   resources: "Resources",
   forms: "Forms",
@@ -40,6 +50,11 @@ export type CoachLibraryPresenterProps = {
   onSegment: (segment: LibrarySegment) => void;
   onNewForm: () => void;
   onNewWorkout: () => void;
+  onNewProgramme: () => void;
+  onNewExercise: () => void;
+  /** The library-wide search (PER-198). */
+  query: string;
+  onQuery: (query: string) => void;
   children: ReactNode;
 };
 
@@ -77,12 +92,25 @@ export function CoachLibraryPresenter(p: CoachLibraryPresenterProps) {
               onPress={p.onNewWorkout}
               testID="coach-library-new-workout"
             />
+          ) : p.segment === "programmes" ? (
+            <NewButton
+              label="New programme"
+              onPress={p.onNewProgramme}
+              testID="coach-library-new-programme"
+            />
+          ) : p.segment === "exercises" ? (
+            <NewButton
+              label="New exercise"
+              onPress={p.onNewExercise}
+              testID="coach-library-new-exercise"
+            />
           ) : null}
         </View>
+        <LibrarySearchField value={p.query} onChangeText={p.onQuery} />
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ flexGrow: 0, marginTop: 12 }}
+          style={{ flexGrow: 0, marginTop: 10 }}
           contentContainerStyle={{
             gap: 2,
             borderBottomWidth: 1,
@@ -125,6 +153,51 @@ export function CoachLibraryPresenter(p: CoachLibraryPresenterProps) {
         </ScrollView>
       </View>
       <View flex={1}>{p.children}</View>
+    </View>
+  );
+}
+
+/**
+ * C5c's search field: 44pt, 12 radius, `#12141d` fill, hairline border,
+ * a 16pt search icon and the grey placeholder.
+ */
+function LibrarySearchField(p: {
+  value: string;
+  onChangeText: (v: string) => void;
+}) {
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={10}
+      height={44}
+      marginTop={12}
+      paddingHorizontal={14}
+      borderRadius={12}
+      backgroundColor="$surface"
+      borderWidth={1}
+      borderColor="rgba(255,255,255,0.08)"
+    >
+      <IconSearch size={16} color="#8A8A98" />
+      <TextInput
+        value={p.value}
+        onChangeText={p.onChangeText}
+        placeholder={LIBRARY_SEARCH_PLACEHOLDER}
+        placeholderTextColor="#8A8A98"
+        accessibilityLabel="Search the library"
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        clearButtonMode="while-editing"
+        testID="coach-library-search"
+        style={{
+          flex: 1,
+          height: 44,
+          color: "#F4F4F8",
+          fontFamily: "Geist",
+          fontSize: 14,
+        }}
+      />
     </View>
   );
 }
