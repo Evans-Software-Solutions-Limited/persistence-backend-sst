@@ -6,8 +6,8 @@ import type { LibrarySegment } from "@/ui/presenters/coachForms/CoachLibraryPres
  * PER-129 K shell: the coach Library tab's segment (Workouts · Programmes ·
  * Exercises (PER-198) ·
  * Meals · Resources · Forms). Kept for the session so leaving the tab and
- * coming back lands where the coach was; Forms first (C10g). Not persisted:
- * nothing about it is account-specific.
+ * coming back lands where the coach was; Forms first (C10g). Not persisted,
+ * and reset on sign-out (the search text is the coach's own).
  *
  * PER-198: the library-wide search's query lives here too, so that every
  * way of picking a segment leaves the search: a tab press, the `?segment=`
@@ -30,6 +30,12 @@ export type CoachLibraryTabState = {
   setQuery: (query: string) => void;
   /** A resource result: Resources, already searched for that resource. */
   openResource: (title: string) => void;
+  /**
+   * Back to a fresh Library: sign-out and account deletion call this from
+   * `useAuth`'s `clearLocalState`, so one coach's search text or resource
+   * title never shows up for the next account on this phone.
+   */
+  reset: () => void;
 };
 
 export const useCoachLibraryTab = create<CoachLibraryTabState>((set) => ({
@@ -41,4 +47,5 @@ export const useCoachLibraryTab = create<CoachLibraryTabState>((set) => ({
     set(query.trim() === "" ? { query } : { query, resourcesQuery: "" }),
   openResource: (title) =>
     set({ segment: "resources", query: "", resourcesQuery: title }),
+  reset: () => set({ segment: "forms", query: "", resourcesQuery: "" }),
 }));

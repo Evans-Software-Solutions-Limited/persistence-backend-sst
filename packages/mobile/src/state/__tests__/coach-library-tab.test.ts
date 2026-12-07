@@ -50,4 +50,16 @@ describe("useCoachLibraryTab (PER-198 search state)", () => {
     s.setSegment("resources");
     expect(useCoachLibraryTab.getState().resourcesQuery).toBe("");
   });
+
+  it("reset goes back to a fresh Library: Forms, no search, no resource title", () => {
+    const s = useCoachLibraryTab.getState();
+    s.openResource("Mobility guide");
+    s.setQuery("Smith");
+    useCoachLibraryTab.getState().reset();
+    expect(useCoachLibraryTab.getState()).toMatchObject({
+      segment: "forms",
+      query: "",
+      resourcesQuery: "",
+    });
+  });
 });
