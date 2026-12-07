@@ -221,23 +221,93 @@ describe("ClientDetailPresenter — loader / error", () => {
 });
 
 describe("ClientDetailPresenter — header", () => {
-  it("renders name, meta (age · height · programme), and pills", () => {
-    const { getByTestId, getByText } = render();
+  it("C3b: meta '32 · 178 cm', the Training pill and WK, from the page alone", () => {
+    const { getByTestId, getByText, queryByTestId } = render();
     expect(getByText("Marcus Reid")).toBeTruthy();
-    expect(getByText("Age 32 · 178 cm · Hypertrophy 8wk")).toBeTruthy();
-    expect(getByTestId("client-detail-week-pill")).toBeTruthy();
-    // 5 planned − 4 completed = 1 missed.
-    expect(getByTestId("client-detail-missed-pill")).toBeTruthy();
+    expect(getByTestId("client-header-full")).toBeTruthy();
+    // No trend or roster row here: the goal's "now" weight is the weight.
+    expect(getByTestId("client-detail-meta").props.children).toBe(
+      "32 · 178 cm · 78.2 kg",
+    );
+    // Training this week only: 4 of 5 planned, not yet met (grey).
+    expect(getByTestId("client-detail-pill-training")).toBeTruthy();
+    expect(getByText("4 of 5")).toBeTruthy();
+    expect(getByText("WK 2/8")).toBeTruthy();
+    expect(queryByTestId("client-detail-pill-delivery")).toBeNull();
+    // The old "N missed" pill is gone.
+    expect(queryByTestId("client-detail-missed-pill")).toBeNull();
   });
 
-  it("hides null meta segments", () => {
-    const detail = fullDetail();
-    detail.client.ageYears = null;
-    detail.client.heightCm = null;
-    const { getByTestId } = render({ detail });
+  it("C3b: the container's header view is shown as given", () => {
+    const { getByTestId, getByText } = render({
+      header: {
+        meta: "27 · 181 cm · 82.4 kg · active 2h ago",
+        compact: "Lean bulk · wk 6/12 · 82.4 kg",
+        pills: [
+          { key: "training", text: "4 of 4", tone: "success" },
+          { key: "week", text: "WK 6/12", tone: "trainer" },
+          { key: "delivery", text: "In person", tone: "info" },
+        ],
+      },
+    });
+    expect(getByTestId("client-detail-meta").props.children).toBe(
+      "27 · 181 cm · 82.4 kg · active 2h ago",
+    );
+    expect(getByText("4 of 4")).toBeTruthy();
+    expect(getByText("In person")).toBeTruthy();
     expect(
-      (getByTestId("client-detail-meta").children as string[]).join(""),
-    ).toBe("Hypertrophy 8wk");
+      StyleSheet.flatten(getByTestId("client-detail-pill-training").props.style)
+        .backgroundColor,
+    ).toBe("rgba(52,211,153,0.12)");
+  });
+
+  it("C3b: Schedule, Message and a chevron-down More on Overview", () => {
+    const onMessage = jest.fn();
+    const onSchedule = jest.fn();
+    const { getByTestId, getByLabelText, props } = render({
+      onMessage,
+      onSchedule,
+    });
+    expect(getByLabelText("More: remove client")).toBeTruthy();
+    expect(getByLabelText("Message Marcus")).toBeTruthy();
+    fireEvent.press(getByTestId("client-detail-message"));
+    fireEvent.press(getByTestId("client-detail-schedule"));
+    fireEvent.press(getByTestId("client-detail-more"));
+    expect(onMessage).toHaveBeenCalledTimes(1);
+    expect(onSchedule).toHaveBeenCalledTimes(1);
+    expect(props.onRemoveClient).toHaveBeenCalledTimes(1);
+  });
+
+  it("C3.xb: another tab shows the compact header with Message only", () => {
+    const onSchedule = jest.fn();
+    const { getByTestId, queryByTestId } = render({
+      onSchedule,
+      tabBody: <Text>Training body</Text>,
+      header: {
+        meta: "27 · 181 cm",
+        compact: "Lean bulk · wk 6/12 · 82.4 kg",
+        pills: [{ key: "week", text: "WK 6/12", tone: "trainer" }],
+      },
+    });
+    expect(getByTestId("client-header-compact")).toBeTruthy();
+    expect(getByTestId("client-detail-compact-line").props.children).toBe(
+      "Lean bulk · wk 6/12 · 82.4 kg",
+    );
+    expect(getByTestId("client-detail-message")).toBeTruthy();
+    expect(queryByTestId("client-detail-schedule")).toBeNull();
+    expect(queryByTestId("client-detail-more")).toBeNull();
+    expect(queryByTestId("client-detail-meta")).toBeNull();
+    expect(queryByTestId("client-detail-pills")).toBeNull();
+  });
+
+  it("C3.xb: an empty compact line and an empty meta are left out", () => {
+    const empty = { meta: "", compact: "", pills: [] };
+    const compact = render({ tabBody: <Text>x</Text>, header: empty });
+    expect(compact.queryByTestId("client-detail-compact-line")).toBeNull();
+    compact.unmount();
+    const full = render({ header: empty });
+    expect(full.queryByTestId("client-detail-meta")).toBeNull();
+    expect(full.queryByTestId("client-detail-pills")).toBeNull();
   });
 
   it("fires onBack and onRemoveClient", () => {
@@ -256,26 +326,7 @@ describe("ClientDetailPresenter — header", () => {
     expect(render().queryByTestId("client-detail-schedule")).toBeNull();
   });
 
-  it("hides the week pill when totalWeeks is null", () => {
-    const { queryByTestId } = render({
-      activeProgramme: { ...PROGRAMME, totalWeeks: null },
-    });
-    expect(queryByTestId("client-detail-week-pill")).toBeNull();
-  });
-
-  it("hides the missed pill at 0 missed and with no plan", () => {
-    const done = fullDetail({
-      thisWeek: {
-        workoutsCompleted: 5,
-        workoutsPlanned: 5,
-        volumeKg: 14200,
-        prs: 1,
-        checkIns: 6,
-      },
-    });
-    expect(
-      render({ detail: done }).queryByTestId("client-detail-missed-pill"),
-    ).toBeNull();
+  it("hides the WK pill when totalWeeks is null, and Training with no plan", () => {
     const noPlan = fullDetail({
       thisWeek: {
         workoutsCompleted: 2,
@@ -285,9 +336,12 @@ describe("ClientDetailPresenter — header", () => {
         checkIns: null,
       },
     });
-    const r = render({ detail: noPlan, activeProgramme: null });
-    expect(r.queryByTestId("client-detail-missed-pill")).toBeNull();
-    expect(r.queryByTestId("client-detail-week-pill")).toBeNull();
+    const r = render({
+      detail: noPlan,
+      activeProgramme: { ...PROGRAMME, totalWeeks: null },
+    });
+    expect(r.queryByTestId("client-detail-pill-week")).toBeNull();
+    expect(r.queryByTestId("client-detail-pill-training")).toBeNull();
   });
 
   it("falls back to the roster name, then 'New client'", () => {

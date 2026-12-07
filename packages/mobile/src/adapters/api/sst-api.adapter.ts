@@ -342,6 +342,7 @@ import type {
 } from "@/domain/models/coachClientSections";
 import type { CoachWeeklySummary } from "@/domain/models/coachWeeklySummary";
 import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes";
+import type { CoachClientHabits } from "@/domain/models/coachClientHabits";
 
 type ApiSuccessResponse<T> = { data: T };
 type ApiErrorResponse = { error: string };
@@ -4162,6 +4163,17 @@ export class SSTApiAdapter implements ApiPort {
     if (!result.ok) return result;
     const t = result.value.training;
     return ok(t ? { done: t.done, target: t.target ?? null } : null);
+  }
+
+  // -- PER-189: coach iPhone client Habits tab --
+
+  async getCoachClientHabits(
+    clientId: string,
+  ): Promise<Result<CoachClientHabits, ApiError>> {
+    return this.requestEnvelope<CoachClientHabits>(
+      `/trainers/me/clients/${encodeURIComponent(clientId)}/habits-week`,
+      { params: { days: "28" } },
+    );
   }
 }
 
