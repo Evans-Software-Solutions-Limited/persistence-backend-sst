@@ -1,0 +1,208 @@
+/*
+ * PER-205: client → Nutrition (canvas C3.2a). Plan cards, Days without a
+ * plan, the opened plan's targets and meals, and What Sam ate. Values from
+ * the board. Scoped under .nut-grid so other screens are untouched.
+ */
+.nut-grid .st {
+  font: 600 11px/14px var(--font);
+  letter-spacing: 2.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.nut-grid .grp {
+  justify-content: space-between;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.nut-grid .lk.teal {
+  color: var(--cyan);
+}
+.nut-cards {
+  display: grid;
+  gap: 10px;
+}
+.nut-card {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 12px 12px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.02);
+  color: var(--ink);
+  text-align: left;
+  font: 400 13px var(--font);
+  cursor: pointer;
+}
+button.nut-card:hover {
+  border-color: rgba(167, 139, 250, 0.35);
+}
+.nut-card[aria-current="true"] {
+  border-color: rgba(167, 139, 250, 0.7);
+  background: rgba(167, 139, 250, 0.08);
+}
+.nut-card-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  color: var(--violet-soft);
+}
+.nut-card-h b {
+  flex: 1;
+  min-width: 0;
+  font: 600 14.5px/20px var(--font);
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nut-card-h > svg:last-child {
+  color: var(--faint);
+}
+.nut-card-t {
+  font-size: 13px;
+  color: var(--ink);
+}
+.nut-card .s {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.nut-card .pl {
+  margin-top: 4px;
+}
+.nut-own {
+  cursor: default;
+  border: 1px dashed rgba(34, 211, 238, 0.35);
+  background: transparent;
+}
+.nut-meals {
+  display: grid;
+}
+.nut-meal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.nut-meal .tx {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.nut-meal .eb {
+  font-size: 10.5px;
+  letter-spacing: 1.6px;
+}
+.nut-meal .n {
+  font: 500 14.5px/20px var(--font);
+  color: var(--ink);
+}
+.nut-meal .mono {
+  font-weight: 600;
+}
+.wheel-macro {
+  display: grid;
+  gap: 2px;
+}
+.wheel-macro > span:first-child {
+  font: 600 10.5px/14px var(--font);
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+}
+.wheel-macro b {
+  font-size: 16px;
+  color: var(--ink);
+}
+.wheel-macro small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.persistence-coach table.ate th.ate-plan,
+.persistence-coach table.ate td.ate-plan {
+  text-align: left;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.persistence-coach table.ate td.ate-plan[data-plan="yes"] {
+  color: var(--violet-soft);
+}
+.persistence-coach table.ate td.ate-plan[data-plan="no"] {
+  color: var(--muted);
+}
+.persistence-coach table.ate td.ate-kcal {
+  font-weight: 600;
+  color: var(--ink);
+}
+.persistence-coach table.ate tr[data-result="on"] td.ate-vs {
+  color: var(--green);
+}
+.persistence-coach table.ate tr[data-result="over"] td.ate-vs,
+.persistence-coach table.ate tr[data-result="under"] td.ate-vs {
+  color: #fbbf24;
+}
+.ate-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line-2);
+}
+.ate-strip > div {
+  display: grid;
+  gap: 2px;
+  padding: 0 12px;
+  border-left: 1px solid var(--line-2);
+}
+.ate-strip > div:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+.ate-strip b {
+  font-size: 18px;
+  color: var(--ink);
+}
+.ate-strip b small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.ate-strip b.ate-ok {
+  color: var(--green);
+}
+.ate-strip b.ate-warn {
+  color: #fbbf24;
+}
+.ate-strip span {
+  font: 600 10.5px/14px var(--font);
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.targets-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.targets-form > div:first-child {
+  grid-column: 1 / -1;
+}
+.targets-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* C3.2a: the column headings read as eyebrows (FOLLOWED · KCAL · VS TARGET). */
+.persistence-coach .nut-grid table.ate thead th {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
