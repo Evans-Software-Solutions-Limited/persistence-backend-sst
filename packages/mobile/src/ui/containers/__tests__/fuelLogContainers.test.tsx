@@ -1014,6 +1014,149 @@ describe("QuickLogSheetContainer: the ring and the label camera (PER-176, N2e / 
     cancel.mockRestore();
   });
 
+  /** Read LABEL into the form, then log once the second attempt is set up. */
+  async function loggedAfterSecondAttempt(
+    second: (api: InMemoryApiAdapter) => Promise<void>,
+  ) {
+    const ctx = await open();
+    ctx.api.aiEstimate = LABEL;
+    await act(async () => probe.quick!.onCamera());
+    expect(probe.quick!.labelLine.tone).toBe("accent");
+    await second(ctx.api);
+    await act(async () => probe.quick!.onLog());
+    await waitFor(() =>
+      expect(
+        ctx.storage.getCachedFuelToday(USER, TODAY)?.entriesBySlot.snack,
+      ).toHaveLength(1),
+    );
+    return ctx.storage.getCachedFuelToday(USER, TODAY)!.entriesBySlot.snack[0]!;
+  }
+
+  it("keeps an AI-filled entry an AI estimate when a second read fails (Inspector Brad, #662)", async () => {
+    const choice = pick(0);
+    const e = await loggedAfterSecondAttempt(async (api) => {
+      api.nextAiEstimateError = { status: 503, message: "down" };
+      await act(async () => probe.quick!.onCamera());
+      expect(probe.quick!.labelLine.tone).toBe("warning");
+      // The form still holds the first read's numbers.
+      expect(probe.quick!.values.kcal).toBe("334");
+    });
+    expect(e).toMatchObject({
+      kcal: 334,
+      aiEstimated: true,
+      aiConfidence: 0.88,
+    });
+    choice.mockRestore();
+  });
+
+  it("keeps it an AI estimate when the camera is refused on the second try", async () => {
+    const choice = pick(0);
+    const e = await loggedAfterSecondAttempt(async () => {
+      (
+        ImagePicker.requestCameraPermissionsAsync as jest.Mock
+      ).mockResolvedValueOnce({ granted: false });
+      await act(async () => probe.quick!.onCamera());
+      expect(probe.quick!.labelLine.text).toBe(
+        "Camera access is off. Allow it in Settings, or type the numbers in.",
+      );
+    });
+    expect(e).toMatchObject({ aiEstimated: true, aiConfidence: 0.88 });
+    choice.mockRestore();
+  });
+
+  it("keeps it an AI estimate when logged while a second read is still reading", async () => {
+    const choice = pick(0);
+    let release: () => void = () => {};
+    const e = await loggedAfterSecondAttempt(async (api) => {
+      release = holdEstimate(api);
+      act(() => {
+        void probe.quick!.onCamera();
+      });
+      await waitFor(() =>
+        expect(probe.quick!.labelLine.text).toBe("Reading the label…"),
+      );
+    });
+    expect(e).toMatchObject({
+      kcal: 334,
+      aiEstimated: true,
+      aiConfidence: 0.88,
+    });
+    await act(async () => release());
+    choice.mockRestore();
+  });
+
+  it("closed mid-read and reopened, the camera starts a new read; the old one is dropped (Inspector Brad, #662)", async () => {
+    const choice = pick(0);
+    const { api } = await open();
+    const releaseOld = holdEstimate(api);
+    let pendingOld: Promise<void> = Promise.resolve();
+    act(() => {
+      pendingOld = Promise.resolve(probe.quick!.onCamera());
+    });
+    await waitFor(() =>
+      expect(probe.quick!.labelLine.text).toBe("Reading the label…"),
+    );
+    act(() => probe.quick!.onClose());
+    act(() => useFuelSheets.getState().openQuickLog("snack", "um-pre"));
+    await waitFor(() => expect(probe.quick?.visible).toBe(true));
+    expect(probe.quick!.cameraDisabled).toBe(false);
+
+    // A new read starts at once, with the old one still in flight.
+    const releaseNew = holdEstimate(api);
+    let pendingNew: Promise<void> = Promise.resolve();
+    act(() => {
+      pendingNew = Promise.resolve(probe.quick!.onCamera());
+    });
+    await waitFor(() =>
+      expect(probe.quick!.labelLine.text).toBe("Reading the label…"),
+    );
+    expect(choice).toHaveBeenCalledTimes(2);
+
+    // The old read settles first and is dropped; the new one is still busy.
+    api.aiEstimate = { foods: [], overallConfidence: 0, notes: null };
+    await act(async () => {
+      releaseOld();
+      await pendingOld;
+    });
+    expect(probe.quick!.labelLine.text).toBe("Reading the label…");
+    expect(probe.quick!.values.kcal).toBe("");
+    // A tap during the new read starts nothing.
+    await act(async () => probe.quick!.onCamera());
+    expect(choice).toHaveBeenCalledTimes(2);
+
+    api.aiEstimate = LABEL;
+    await act(async () => {
+      releaseNew();
+      await pendingNew;
+    });
+    expect(probe.quick!.labelLine.text).toBe(
+      "Read from your photo · check the numbers",
+    );
+    expect(probe.quick!.values.kcal).toBe("334");
+    expect(api.estimateFromPhotoCalls).toHaveLength(2);
+    choice.mockRestore();
+  });
+
+  it("an open clears the AI flag, so typed numbers after a reopen are logged as typed", async () => {
+    const choice = pick(0);
+    const { api, storage } = await open();
+    api.aiEstimate = LABEL;
+    await act(async () => probe.quick!.onCamera());
+    act(() => probe.quick!.onClose());
+    act(() => useFuelSheets.getState().openQuickLog("snack", "um-pre"));
+    await waitFor(() => expect(probe.quick!.values.kcal).toBe(""));
+    act(() => probe.quick!.onChange("kcal", "120"));
+    await act(async () => probe.quick!.onLog());
+    await waitFor(() =>
+      expect(
+        storage.getCachedFuelToday(USER, TODAY)?.entriesBySlot.snack,
+      ).toHaveLength(1),
+    );
+    const [e] = storage.getCachedFuelToday(USER, TODAY)!.entriesBySlot.snack;
+    expect(e!.aiEstimated).toBeFalsy();
+    choice.mockRestore();
+  });
+
   it("upsells without AI access and does nothing offline", async () => {
     const choice = jest.spyOn(ActionSheetIOS, "showActionSheetWithOptions");
     mockAiGate.allowed = false;

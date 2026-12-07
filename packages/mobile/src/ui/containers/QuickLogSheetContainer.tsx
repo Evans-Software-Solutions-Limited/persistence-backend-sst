@@ -46,7 +46,7 @@ export const QUICK_LOG_PHOTO_UNREADABLE =
 type LabelState =
   | { kind: "idle" }
   | { kind: "reading" }
-  | { kind: "read"; confidence: number }
+  | { kind: "read" }
   | { kind: "error"; message: string };
 
 function labelLine(state: LabelState): QuickLogLabelLine {
@@ -100,18 +100,27 @@ export function QuickLogSheetContainer() {
   const values = form.watch();
   const [label, setLabel] = useState<LabelState>({ kind: "idle" });
   const [amountLabel, setAmountLabel] = useState<string | null>(null);
+  // The confidence of the label read that last filled the form; null when
+  // the numbers were typed. Kept apart from `label` so a later attempt that
+  // fails or is still reading doesn't log AI numbers as typed (Inspector
+  // Brad, #662). Cleared only on open.
+  const [aiConfidence, setAiConfidence] = useState<number | null>(null);
   // The current open / photo; a later open or photo makes older ones stale.
   const requestIdRef = useRef(0);
-  // One photo at a time: a second tap while the choice, camera or read is
-  // open is ignored (it must not make the first one stale).
-  const cameraBusyRef = useRef(false);
+  // The request id of the photo in progress, or null. One photo at a time: a
+  // second tap while the choice, camera or read is open is ignored (it must
+  // not make the first one stale). Keyed to the request so an open clears
+  // it, and a stale attempt settling later can't clear a newer one's.
+  const cameraBusyRef = useRef<number | null>(null);
 
   useEffect(() => {
     requestIdRef.current += 1;
+    cameraBusyRef.current = null;
     if (!visible) return;
     form.reset(EMPTY);
     setLabel({ kind: "idle" });
     setAmountLabel(null);
+    setAiConfidence(null);
     // Only on open: later list changes must not reset a half-typed form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
@@ -122,61 +131,65 @@ export function QuickLogSheetContainer() {
     if (visible) close();
   }, [visible, close]);
 
-  const readLabel = useCallback(async () => {
-    const requestId = ++requestIdRef.current;
-    const shot = await capture();
-    if (requestId !== requestIdRef.current || !shot) return;
-    if (shot.kind !== "photo") {
-      setLabel({
-        kind: "error",
-        message:
-          shot.kind === "cameraDenied"
-            ? QUICK_LOG_CAMERA_DENIED
-            : shot.kind === "cameraUnavailable"
-              ? SNAP_CAMERA_UNAVAILABLE
-              : QUICK_LOG_PHOTO_UNREADABLE,
+  const readLabel = useCallback(
+    async (requestId: number) => {
+      const shot = await capture();
+      if (requestId !== requestIdRef.current || !shot) return;
+      if (shot.kind !== "photo") {
+        setLabel({
+          kind: "error",
+          message:
+            shot.kind === "cameraDenied"
+              ? QUICK_LOG_CAMERA_DENIED
+              : shot.kind === "cameraUnavailable"
+                ? SNAP_CAMERA_UNAVAILABLE
+                : QUICK_LOG_PHOTO_UNREADABLE,
+        });
+        return;
+      }
+      setLabel({ kind: "reading" });
+      const result = await api.estimateFromPhoto({
+        imageBase64: shot.photo.base64,
+        mediaType: shot.photo.mediaType,
+        mealType: meal.logSlot,
       });
-      return;
-    }
-    setLabel({ kind: "reading" });
-    const result = await api.estimateFromPhoto({
-      imageBase64: shot.photo.base64,
-      mediaType: shot.photo.mediaType,
-      mealType: meal.logSlot,
-    });
-    if (requestId !== requestIdRef.current) return;
-    if (!result.ok) {
-      setLabel({
-        kind: "error",
-        message:
-          result.error.status === 429
-            ? QUICK_LOG_LABEL_LIMIT
-            : QUICK_LOG_LABEL_FAILED,
-      });
-      return;
-    }
-    const filled = quickLogFromLabel(result.value);
-    if (!filled) {
-      setLabel({ kind: "error", message: QUICK_LOG_LABEL_NONE });
-      return;
-    }
-    form.reset(filled.values);
-    setAmountLabel(filled.amountLabel);
-    setLabel({ kind: "read", confidence: filled.confidence });
-  }, [capture, api, meal.logSlot, form]);
+      if (requestId !== requestIdRef.current) return;
+      if (!result.ok) {
+        setLabel({
+          kind: "error",
+          message:
+            result.error.status === 429
+              ? QUICK_LOG_LABEL_LIMIT
+              : QUICK_LOG_LABEL_FAILED,
+        });
+        return;
+      }
+      const filled = quickLogFromLabel(result.value);
+      if (!filled) {
+        setLabel({ kind: "error", message: QUICK_LOG_LABEL_NONE });
+        return;
+      }
+      form.reset(filled.values);
+      setAmountLabel(filled.amountLabel);
+      setAiConfidence(filled.confidence);
+      setLabel({ kind: "read" });
+    },
+    [capture, api, meal.logSlot, form],
+  );
 
   const onCamera = useCallback(async () => {
     // AI calls are online-only and never queue.
-    if (!online || cameraBusyRef.current) return;
+    if (!online || cameraBusyRef.current !== null) return;
     if (!aiGate.allowed) {
       aiGate.gateProps.onUpgrade();
       return;
     }
-    cameraBusyRef.current = true;
+    const requestId = ++requestIdRef.current;
+    cameraBusyRef.current = requestId;
     try {
-      await readLabel();
+      await readLabel(requestId);
     } finally {
-      cameraBusyRef.current = false;
+      if (cameraBusyRef.current === requestId) cameraBusyRef.current = null;
     }
   }, [online, aiGate, readLabel]);
 
@@ -191,14 +204,20 @@ export function QuickLogSheetContainer() {
       carbsG: draft.carbsG,
       fatG: draft.fatG,
       ...(draft.name ? { customName: draft.name } : {}),
-      ...(label.kind === "read"
-        ? { aiEstimated: true, aiConfidence: label.confidence }
-        : {}),
+      ...(aiConfidence !== null ? { aiEstimated: true, aiConfidence } : {}),
       loggedAt: loggedAtNoonUtc(date),
     });
     notifyMutated();
     close();
-  }, [draft, choice.target, label, logEntry, date, notifyMutated, close]);
+  }, [
+    draft,
+    choice.target,
+    aiConfidence,
+    logEntry,
+    date,
+    notifyMutated,
+    close,
+  ]);
 
   return (
     <QuickLogSheetPresenter
