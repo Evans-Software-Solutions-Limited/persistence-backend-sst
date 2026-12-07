@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as Haptics from "expo-haptics";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
@@ -121,6 +121,8 @@ export function QuickAddSheetContainer() {
   const [tab, setTab] = useState<QuickAddTab>("all");
   const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
   const [adding, setAdding] = useState(false);
+  // Read synchronously, so a second tap before the re-render can't log twice.
+  const addingRef = useRef(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Food | null>(null);
   const [servings, setServings] = useState(1);
@@ -258,25 +260,21 @@ export function QuickAddSheetContainer() {
 
   const onAddPicked = useCallback(async () => {
     const keys = [...picked].filter((k) => picks.has(k));
-    if (keys.length === 0 || adding) return;
+    if (keys.length === 0 || addingRef.current) return;
+    addingRef.current = true;
     setAdding(true);
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await logEntries.mutate(
-      keys.map((k) => picks.get(k)!.input(target, loggedAt)),
-    );
-    notifyMutated();
-    setAdding(false);
-    close();
-  }, [
-    picked,
-    picks,
-    adding,
-    logEntries,
-    target,
-    loggedAt,
-    notifyMutated,
-    close,
-  ]);
+    try {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      await logEntries.mutate(
+        keys.map((k) => picks.get(k)!.input(target, loggedAt)),
+      );
+      notifyMutated();
+      close();
+    } finally {
+      addingRef.current = false;
+      setAdding(false);
+    }
+  }, [picked, picks, logEntries, target, loggedAt, notifyMutated, close]);
 
   const onAdd = useCallback(async () => {
     if (!selected) return;

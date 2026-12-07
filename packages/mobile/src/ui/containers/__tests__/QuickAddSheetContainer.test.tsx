@@ -357,6 +357,31 @@ describe("QuickAddSheetContainer", () => {
     expect(useFuelSheets.getState().sheet).toBeNull();
   });
 
+  it("a double tap on Add in the same tick logs the batch once (PER-174)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheMeals(USER, [meal]);
+    (adapters.api as InMemoryApiAdapter).meals = [meal];
+    render(
+      <Wrapper adapters={adapters}>
+        <QuickAddSheetContainer />
+      </Wrapper>,
+    );
+    act(() => useFuelSheets.getState().openQuickAdd("dinner"));
+    act(() => mockProbe.last!.onTab("meals"));
+    await waitFor(() => expect(mockProbe.last?.rows).toHaveLength(1));
+    act(() => mockProbe.last!.onToggleRow("m:m1"));
+    // Both presses read the same render's handler, before any re-render.
+    const press = mockProbe.last!.onAddPicked;
+    await act(async () => {
+      void press();
+      void press();
+    });
+    expect(
+      storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot.dinner,
+    ).toHaveLength(1);
+    expect(useFuelSheets.getState().sheet).toBeNull();
+  });
+
   it("a second tap on + unpicks; adding nothing is a no-op", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheMeals(USER, [meal]);

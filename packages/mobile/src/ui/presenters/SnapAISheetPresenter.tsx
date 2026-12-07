@@ -170,6 +170,40 @@ function boxStyle(box: NonNullable<AiFoodItem["box"]>) {
   } as const;
 }
 
+/** A label tag's height (15 line + 2×2 padding) plus its 4px gap. */
+const TAG_SPACE = 24;
+/** The ✕ sits 12px in and is 36px square; tags keep clear of it. */
+const CLOSE_ZONE = 52;
+
+export type LabelPlacement = "above" | "below" | "inside";
+
+/**
+ * Where a box's name tag goes on a `frameWidth` × `frameHeight` photo. The
+ * tag sits above the box (canvas N2b). Near the top edge, or where it would
+ * sit under the ✕, it goes below the box, or inside the box's top edge when
+ * there's no room below either.
+ */
+export function labelPlacement(
+  box: NonNullable<AiFoodItem["box"]>,
+  frameWidth: number,
+  frameHeight: number,
+): LabelPlacement {
+  const left = box.x * frameWidth;
+  const top = box.y * frameHeight;
+  const bottom = (box.y + box.height) * frameHeight;
+  const underClose = (tagTop: number) =>
+    left < CLOSE_ZONE && tagTop < CLOSE_ZONE;
+  if (top >= TAG_SPACE && !underClose(top - TAG_SPACE)) return "above";
+  if (frameHeight - bottom >= TAG_SPACE && !underClose(bottom)) return "below";
+  return "inside";
+}
+
+const TAG_POSITION = {
+  above: { bottom: "100%", left: -2, marginBottom: 4 },
+  below: { top: "100%", left: -2, marginTop: 4 },
+  inside: { top: 4, left: 4 },
+} as const;
+
 /**
  * PER-174 (canvas N2b): the photo at the top of the sheet, drawn at its own
  * shape so the AI's boxes land on the foods, each labelled with its name in
@@ -230,13 +264,16 @@ function SnapPhotoPanel({
                   >
                     <View
                       position="absolute"
-                      bottom="100%"
-                      left={-2}
-                      marginBottom={4}
+                      style={
+                        TAG_POSITION[
+                          labelPlacement(item.box, width, width / aspect)
+                        ]
+                      }
                       paddingHorizontal={8}
                       paddingVertical={2}
                       borderRadius={6}
                       backgroundColor={cyan}
+                      testID={`snap-photo-box-${i}-tag`}
                     >
                       <Text
                         fontFamily="$body"

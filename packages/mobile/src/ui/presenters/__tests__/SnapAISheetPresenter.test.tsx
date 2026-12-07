@@ -3,6 +3,7 @@ import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import type { Food } from "@/domain/models/nutrition";
 import {
+  labelPlacement,
   SnapAISheetPresenter,
   type SnapAISheetProps,
   type SnapDraftItem,
@@ -335,6 +336,52 @@ describe("SnapAISheetPresenter — photo and meal (PER-174)", () => {
     const v = render({ stage: "confirm", photo: PHOTO });
     fireEvent.press(v.getByTestId("snap-photo-close"));
     expect(v.props.onClose).toHaveBeenCalled();
+  });
+
+  it("tags sit above a box, and move below or inside when there's no room", () => {
+    const v = render({
+      stage: "confirm",
+      photo: PHOTO,
+      items: [
+        item({ name: "Mid", box: { x: 0.5, y: 0.5, width: 0.2, height: 0.2 } }),
+        item({ name: "Top", box: { x: 0.5, y: 0, width: 0.2, height: 0.3 } }),
+        item({ name: "Full", box: { x: 0.4, y: 0, width: 0.6, height: 1 } }),
+      ],
+    });
+    layout(v, 360); // 360 × 270
+    const tag = (i: number) =>
+      StyleSheet.flatten(v.getByTestId(`snap-photo-box-${i}-tag`).props.style);
+    expect(tag(0)).toMatchObject({ bottom: "100%", marginBottom: 4 });
+    // At the top edge: below the box.
+    expect(tag(1)).toMatchObject({ top: "100%", marginTop: 4 });
+    expect(tag(1).bottom).toBeUndefined();
+    // Fills the photo top to bottom: inside its top edge.
+    expect(tag(2)).toMatchObject({ top: 4, left: 4 });
+    expect(v.getByTestId("snap-photo-box-2-label").props.children).toBe("Full");
+  });
+
+  it("labelPlacement keeps the tag on the photo and clear of the ✕", () => {
+    const box = (x: number, y: number, width: number, height: number) => ({
+      x,
+      y,
+      width,
+      height,
+    });
+    // 360 × 270 photo; a tag needs 24px.
+    expect(labelPlacement(box(0.5, 0.5, 0.2, 0.2), 360, 270)).toBe("above");
+    expect(labelPlacement(box(0.5, 24 / 270, 0.2, 0.2), 360, 270)).toBe(
+      "above",
+    );
+    expect(labelPlacement(box(0.5, 0.05, 0.2, 0.2), 360, 270)).toBe("below");
+    expect(labelPlacement(box(0.5, 0, 0.5, 1), 360, 270)).toBe("inside");
+    // Room above, but the tag would sit under the ✕ in the top-left corner.
+    expect(labelPlacement(box(0.05, 0.15, 0.3, 0.3), 360, 270)).toBe("below");
+    // Under the ✕ above, and no room below: inside.
+    expect(labelPlacement(box(0.05, 0.15, 0.3, 0.85), 360, 270)).toBe("inside");
+    // Room below only under the ✕ (a short box tucked in the corner): inside.
+    expect(labelPlacement(box(0, 0, 0.2, 0.05), 360, 270)).toBe("inside");
+    // Clear of the ✕ horizontally: above is fine even near the top.
+    expect(labelPlacement(box(0.5, 0.15, 0.3, 0.3), 360, 270)).toBe("above");
   });
 
   it("shows no photo while searching, on errors, or before there is one", () => {
