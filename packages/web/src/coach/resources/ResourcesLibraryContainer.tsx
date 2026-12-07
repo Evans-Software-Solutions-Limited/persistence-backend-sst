@@ -61,6 +61,8 @@ export function ResourcesLibraryContainer() {
   const [shareQuery, setShareQuery] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [shareError, setShareError] = useState<string | null>(null);
+  // Replace: the resource the dialog was opened for, by id.
+  const [replaceId, setReplaceId] = useState<string | null>(null);
   // Replace file: the media each upload key made, by key.
   const uploadedMedia = useRef(new Map<string, string>());
 
@@ -70,6 +72,11 @@ export function ResourcesLibraryContainer() {
     [library, query, filter],
   );
   const selected = library.find((r) => r.id === selectedId) ?? rows[0] ?? null;
+  // The Replace dialog's resource: pinned, found in the whole library (not
+  // the filtered rows), and never a fallback to another resource.
+  const replaceTarget = replaceId
+    ? (library.find((r) => r.id === replaceId) ?? null)
+    : null;
   const clients = useMemo(
     () => (roster.data?.data ?? []).filter((c) => c.status === "active"),
     [roster.data],
@@ -194,6 +201,17 @@ export function ResourcesLibraryContainer() {
           await queryClient.invalidateQueries({
             queryKey: coachKeys.resources,
           });
+          const fresh = queryClient.getQueryData<CoachResource[]>(
+            coachKeys.resources,
+          );
+          if (!fresh?.some((r) => r.id === target.id)) {
+            // Gone elsewhere: close rather than replace something else.
+            setDialog(null);
+            setError(
+              `${target.title} was deleted somewhere else, so nothing was replaced.`,
+            );
+            return;
+          }
         }
       }
       throw e;
@@ -301,16 +319,22 @@ export function ResourcesLibraryContainer() {
         onCancelDelete={() => setConfirmDelete(false)}
         onConfirmDelete={() => void remove()}
         opened={opened}
-        onReplace={() => setDialog("replace")}
+        onReplace={() => {
+          // Pin the resource by id: a refresh (say, after a 409) can change
+          // the filtered rows, and the dialog must never retarget (#651).
+          setSelectedId(selected!.id);
+          setReplaceId(selected!.id);
+          setDialog("replace");
+        }}
       />
-      {dialog === "replace" && selected && (
+      {dialog === "replace" && replaceTarget && (
         <ReplaceResourceDialog
-          resource={selected}
+          resource={replaceTarget}
           offline={!online}
           onReplaceFile={(values, uploadKey) =>
-            replaceFile(selected, values, uploadKey)
+            replaceFile(replaceTarget, values, uploadKey)
           }
-          onReplaceLink={(values) => replaceLink(selected, values)}
+          onReplaceLink={(values) => replaceLink(replaceTarget, values)}
           onClose={() => setDialog(null)}
         />
       )}

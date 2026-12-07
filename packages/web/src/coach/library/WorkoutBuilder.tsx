@@ -382,8 +382,14 @@ function ExerciseCard(
           className="lib-grip"
           aria-label={`Move ${ex.name}, exercise ${index + 1} of ${p.count}. Drag, or use the arrow keys.`}
           onKeyDown={onGripKey}
-          onPointerDown={() => setHeld(true)}
-          onPointerUp={() => setHeld(false)}
+          onPointerDown={() => {
+            setHeld(true);
+            // Let go wherever the pointer is released, not only on the grip
+            // (a mouse has no implicit capture), #651.
+            window.addEventListener("pointerup", () => setHeld(false), {
+              once: true,
+            });
+          }}
           onPointerCancel={() => setHeld(false)}
         >
           <IconGrip size={16} />

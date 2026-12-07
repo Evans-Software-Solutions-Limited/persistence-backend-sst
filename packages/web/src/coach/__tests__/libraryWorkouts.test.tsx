@@ -411,6 +411,14 @@ describe("C12f Workout builder with the C5 set editor", () => {
     expect(cards()[0]!.getAttribute("draggable")).toBe("true");
     fireEvent.pointerUp(grip("Bench press"));
     expect(cards()[0]!.getAttribute("draggable")).toBe("false");
+    // Released off the grip (moved away, or a context menu): it still lets
+    // go, so a later drag in a reps box can't move the card.
+    fireEvent.pointerDown(grip("Bench press"));
+    expect(cards()[0]!.getAttribute("draggable")).toBe("true");
+    fireEvent.pointerUp(document.body);
+    expect(cards()[0]!.getAttribute("draggable")).toBe("false");
+    fireEvent.dragStart(reps, { dataTransfer });
+    expect(cards()[0]!.getAttribute("data-dragging")).toBeNull();
     fireEvent.pointerDown(grip("Bench press"));
     fireEvent.pointerCancel(grip("Bench press"));
     expect(cards()[0]!.getAttribute("draggable")).toBe("false");

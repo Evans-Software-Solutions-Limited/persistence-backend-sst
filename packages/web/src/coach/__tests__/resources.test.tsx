@@ -1238,6 +1238,133 @@ describe("Library → Resources: Shared with (PER-155)", () => {
     });
   });
 
+  it("C5b Replace: a 409 that renames the resource out of the search never retargets the dialog (#651)", async () => {
+    const media = {
+      mediaId: "media-new",
+      contentType: "application/pdf",
+      bytes: 1200,
+      status: "pending",
+      upload: null,
+    };
+    const api = fakeApi({
+      createResourceUpload: vi.fn().mockResolvedValue(media),
+      updateResource: vi
+        .fn()
+        .mockRejectedValueOnce(
+          apiError(409, {
+            code: "revision_conflict",
+            current: resource({ title: "Grocery plan", revision: 2 }),
+          }),
+        )
+        .mockResolvedValue(resource({ title: "Grocery plan", revision: 3 })),
+    });
+    openLibrary(api);
+    // A search that matches two resources; no row is clicked, so the first
+    // match (the shopping list) is selected for you.
+    fireEvent.change(await screen.findByPlaceholderText("Search resources"), {
+      target: { value: "st" },
+    });
+    expect(
+      screen.getByRole("region", { name: "Shopping list · lean bulk" }),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Replace file" }));
+    const dialog = screen.getByRole("dialog", {
+      name: "Replace Shopping list · lean bulk",
+    });
+    fireEvent.change(within(dialog).getByLabelText("New file"), {
+      target: { files: [pdf()] },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    );
+    // The 409 renames it to "Grocery plan", which the search no longer shows.
+    expect(
+      await within(dialog).findByText(/changed somewhere else/),
+    ).toBeTruthy();
+    // Still the same dialog, for the same resource under its new name.
+    expect(screen.getByRole("dialog", { name: "Replace Grocery plan" })).toBe(
+      dialog,
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    );
+    expect(await screen.findByText(/^Replaced /)).toBeTruthy();
+    // Both tries went to the shopping list, never to Studio booking page.
+    expect(api.updateResource.mock.calls.map((c) => c[0])).toEqual([
+      "res-1",
+      "res-1",
+    ]);
+    expect(api.updateResource).toHaveBeenLastCalledWith(
+      "res-1",
+      expect.objectContaining({ expectedRevision: 2 }),
+    );
+  });
+
+  it("C5b Replace: a resource deleted elsewhere closes the dialog and replaces nothing (#651)", async () => {
+    const api = fakeApi({
+      resources: vi
+        .fn()
+        .mockResolvedValueOnce(LIBRARY)
+        .mockResolvedValue(LIBRARY.slice(1)),
+      updateResource: vi
+        .fn()
+        .mockRejectedValue(apiError(409, { code: "revision_conflict" })),
+    });
+    openLibrary(api);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Studio booking page/ }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Replace link" }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Link"), {
+      target: { value: "https://www.studio.example/new" },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace link" }),
+    );
+    // The refetched library dropped a different resource; this one is still
+    // there, so the dialog stays and says why.
+    expect(
+      await within(dialog).findByText(/changed somewhere else/),
+    ).toBeTruthy();
+    cleanup();
+    // Now the one the coach is replacing is the one that's gone.
+    const gone = fakeApi({
+      resources: vi
+        .fn()
+        .mockResolvedValueOnce(LIBRARY)
+        .mockResolvedValue(LIBRARY.slice(1)),
+      updateResource: vi
+        .fn()
+        .mockRejectedValue(apiError(409, { code: "revision_conflict" })),
+    });
+    openLibrary(gone);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Replace file" }),
+    );
+    const d2 = screen.getByRole("dialog", {
+      name: "Replace Shopping list · lean bulk",
+    });
+    fireEvent.change(within(d2).getByLabelText("New file"), {
+      target: { files: [pdf()] },
+    });
+    gone.createResourceUpload.mockResolvedValue({
+      mediaId: "m",
+      contentType: "application/pdf",
+      bytes: 1200,
+      status: "pending",
+      upload: null,
+    });
+    fireEvent.click(within(d2).getByRole("button", { name: "Replace file" }));
+    expect(
+      await screen.findByText(
+        "Shopping list · lean bulk was deleted somewhere else, so nothing was replaced.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(gone.updateResource).toHaveBeenCalledTimes(1);
+  });
+
   it("C5b Replace file: other failures show a banner; offline can't upload", async () => {
     const api = fakeApi({
       createResourceUpload: vi
