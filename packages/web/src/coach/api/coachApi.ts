@@ -719,6 +719,26 @@ export const coachApi = {
         "/trainers/me/resources/shared-with",
       )
     ).data.sharedWith,
+  /**
+   * PER-211 (C5b Replace file): change a resource's file (a finished upload's
+   * `mediaId`), link or name. `expectedRevision` makes an edit made
+   * elsewhere answer 409 `revision_conflict` instead of being overwritten.
+   */
+  updateResource: async (
+    id: string,
+    patch: {
+      title?: string;
+      url?: string;
+      mediaId?: string;
+      expectedRevision?: number;
+    },
+  ) =>
+    (
+      await coachFetch<Data<CoachResource>>(
+        `/trainers/me/resources/${encodeURIComponent(id)}`,
+        json("PATCH", patch),
+      )
+    ).data,
 };
 
 export type CoachApi = typeof coachApi;

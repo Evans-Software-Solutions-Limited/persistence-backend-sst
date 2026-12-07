@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { newIdempotencyKey } from "../api/coachApi";
+import { isCoachApiError, newIdempotencyKey } from "../api/coachApi";
 import type { CoachResource } from "../api/types";
 import {
   COACH_NETWORK_MODE,
@@ -14,9 +14,12 @@ import {
   countByKind,
   filterLibrary,
   resourceError,
+  type LinkFormValues,
   type ResourceFilter,
+  type UploadFormValues,
 } from "../lib/resources";
 import { LoadError, Loading } from "../ui/parts";
+import { ReplaceResourceDialog } from "./ReplaceResourceDialog";
 import { LinkDialog, UploadDialog } from "./ResourceForms";
 import { ResourcesLibrary, ShareDialog } from "./ResourcesLibrary";
 import { useNewResource } from "./useNewResource";
@@ -51,13 +54,17 @@ export function ResourcesLibraryContainer() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<"upload" | "link" | "share" | null>(
-    null,
-  );
+  const [dialog, setDialog] = useState<
+    "upload" | "link" | "share" | "replace" | null
+  >(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [shareQuery, setShareQuery] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [shareError, setShareError] = useState<string | null>(null);
+  // Replace: the resource the dialog was opened for, by id.
+  const [replaceId, setReplaceId] = useState<string | null>(null);
+  // Replace file: the media each upload key made, by key.
+  const uploadedMedia = useRef(new Map<string, string>());
 
   const library = useMemo(() => libraryQ.data ?? [], [libraryQ.data]);
   const rows = useMemo(
@@ -65,6 +72,11 @@ export function ResourcesLibraryContainer() {
     [library, query, filter],
   );
   const selected = library.find((r) => r.id === selectedId) ?? rows[0] ?? null;
+  // The Replace dialog's resource: pinned, found in the whole library (not
+  // the filtered rows), and never a fallback to another resource.
+  const replaceTarget = replaceId
+    ? (library.find((r) => r.id === replaceId) ?? null)
+    : null;
   const clients = useMemo(
     () => (roster.data?.data ?? []).filter((c) => c.status === "active"),
     [roster.data],
@@ -78,6 +90,16 @@ export function ResourcesLibraryContainer() {
         : null,
     [sharesQ.data],
   );
+  // PER-211: who opened each one; null when the API doesn't say (pre-PER-211).
+  const opened = useMemo(() => {
+    if (!sharesQ.data) return null;
+    const out: Record<string, readonly string[]> = {};
+    for (const s of sharesQ.data) {
+      if (!s.openedClientIds) return null;
+      out[s.resourceId] = s.openedClientIds;
+    }
+    return out;
+  }, [sharesQ.data]);
   const names = useMemo(
     () => new Map((roster.data?.data ?? []).map((c) => [c.id, c.name])),
     [roster.data],
@@ -134,6 +156,92 @@ export function ResourcesLibraryContainer() {
     return clients
       .filter((c) => ids.includes(c.id))
       .map((c) => c.name.split(/\s+/)[0]!);
+  }
+
+  /** The saved resource replaces the old one in the cached library. */
+  function replaced(resource: CoachResource) {
+    queryClient.setQueryData<CoachResource[]>(coachKeys.resources, (old) =>
+      old?.map((r) => (r.id === resource.id ? resource : r)),
+    );
+    // Clients' tabs show the resource's file and name.
+    void queryClient.invalidateQueries({
+      queryKey: ["coach", "client-resources"],
+    });
+    setDialog(null);
+    setError(null);
+    setNotice(`Replaced ${resource.title}.`);
+  }
+
+  /**
+   * Save a replacement. On a 409 the server sends the resource as it is now:
+   * cache it, so the dialog's next try sends the current revision (Inspector
+   * Brad, #651), then rethrow for the dialog's banner. A 404 means it was
+   * deleted elsewhere: drop it and close.
+   */
+  async function saveReplacement(
+    target: CoachResource,
+    patch: { title: string; url?: string; mediaId?: string },
+  ) {
+    try {
+      replaced(
+        await api.updateResource(target.id, {
+          ...patch,
+          expectedRevision: target.revision,
+        }),
+      );
+    } catch (e) {
+      if (isCoachApiError(e) && e.code === "resource_not_found") {
+        // Deleted elsewhere (404): drop it from the library and close,
+        // rather than replace anything else (#651).
+        queryClient.setQueryData<CoachResource[]>(coachKeys.resources, (old) =>
+          old?.filter((r) => r.id !== target.id),
+        );
+        setDialog(null);
+        // An earlier "Replaced …" notice would contradict this (#651).
+        setNotice(null);
+        setError(
+          `${target.title} was deleted somewhere else, so nothing was replaced.`,
+        );
+        return;
+      }
+      if (isCoachApiError(e) && e.code === "revision_conflict") {
+        // The server sends the resource as it is now (`current`).
+        const current = e.body!.current as CoachResource;
+        queryClient.setQueryData<CoachResource[]>(coachKeys.resources, (old) =>
+          old?.map((r) => (r.id === current.id ? current : r)),
+        );
+      }
+      throw e;
+    }
+  }
+
+  async function replaceFile(
+    target: CoachResource,
+    values: UploadFormValues,
+    uploadKey: string,
+  ) {
+    const file = values.file!;
+    // One upload per chosen file: a retry after the PATCH failed reuses it
+    // instead of uploading again (Inspector Brad, #651).
+    let mediaId = uploadedMedia.current.get(uploadKey);
+    if (!mediaId) {
+      const media = await api.createResourceUpload(
+        file.type,
+        file.size,
+        uploadKey,
+      );
+      if (media.upload) await api.putUpload(media.upload, file);
+      mediaId = media.mediaId;
+      uploadedMedia.current.set(uploadKey, mediaId);
+    }
+    await saveReplacement(target, { title: values.title.trim(), mediaId });
+  }
+
+  async function replaceLink(target: CoachResource, values: LinkFormValues) {
+    await saveReplacement(target, {
+      title: values.title.trim(),
+      url: values.url.trim(),
+    });
   }
 
   async function remove() {
@@ -207,7 +315,26 @@ export function ResourcesLibraryContainer() {
         onAskDelete={() => setConfirmDelete(true)}
         onCancelDelete={() => setConfirmDelete(false)}
         onConfirmDelete={() => void remove()}
+        opened={opened}
+        onReplace={() => {
+          // Pin the resource by id: a refresh (say, after a 409) can change
+          // the filtered rows, and the dialog must never retarget (#651).
+          setSelectedId(selected!.id);
+          setReplaceId(selected!.id);
+          setDialog("replace");
+        }}
       />
+      {dialog === "replace" && replaceTarget && (
+        <ReplaceResourceDialog
+          resource={replaceTarget}
+          offline={!online}
+          onReplaceFile={(values, uploadKey) =>
+            replaceFile(replaceTarget, values, uploadKey)
+          }
+          onReplaceLink={(values) => replaceLink(replaceTarget, values)}
+          onClose={() => setDialog(null)}
+        />
+      )}
       {dialog === "link" && (
         <LinkDialog
           onClose={() => setDialog(null)}

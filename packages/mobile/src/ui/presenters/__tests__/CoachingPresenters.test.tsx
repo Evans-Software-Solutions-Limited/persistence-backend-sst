@@ -1,3 +1,4 @@
+import { StyleSheet, View as RNView } from "react-native";
 import { fireEvent, renderWithTheme } from "../../../../__tests__/test-utils";
 import { coachInitials } from "../coaching/coachingKit";
 import { CoachTabPresenter } from "../CoachTabPresenter";
@@ -274,5 +275,161 @@ describe("CoachTabPresenter", () => {
     );
     expect(none.queryByTestId("coach-tab-plan")).toBeNull();
     expect(none.queryByText(/In development/)).toBeNull();
+  });
+});
+
+describe("CoachTabPresenter — PER-180 (C2e / C10p)", () => {
+  const ELLIE = {
+    id: "rel-ellie",
+    trainerId: "t-ellie",
+    name: "Ellie Hart",
+    firstName: "Ellie",
+    initials: "EH",
+    subtitle: "Coaching you since August · Lean bulk",
+  };
+  const props = {
+    coaches: [ELLIE],
+    selected: ELLIE,
+    isLoading: false,
+    isRefreshing: false,
+    onSelect: jest.fn(),
+    onRefresh: jest.fn(),
+  };
+
+  /** Every testID in render order (depth first). */
+  function testIdsInOrder(node: unknown): string[] {
+    const out: string[] = [];
+    const walk = (n: unknown): void => {
+      if (!n || typeof n !== "object") return;
+      if (Array.isArray(n)) {
+        n.forEach(walk);
+        return;
+      }
+      const el = n as { props?: { testID?: string }; children?: unknown };
+      if (el.props?.testID) out.push(el.props.testID);
+      walk(el.children);
+    };
+    walk(node);
+    return out;
+  }
+
+  const flat = (style: unknown): Record<string, unknown> =>
+    (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
+
+  it("orders the tab as the canvas: header, To fill in, message, Done, then sessions, plan, resources, sharing", () => {
+    const ORDER = [
+      "coach-tab-header",
+      "slot-to-fill",
+      "slot-message",
+      "slot-done",
+      "slot-sessions",
+      "coach-tab-plan",
+      "coach-tab-resources",
+      "slot-sharing",
+    ];
+    const utils = renderWithTheme(
+      <CoachTabPresenter
+        {...props}
+        forms={<RNView testID="slot-to-fill" />}
+        messages={<RNView testID="slot-message" />}
+        formsDone={<RNView testID="slot-done" />}
+        sessions={<RNView testID="slot-sessions" />}
+        plan={{ programme: null, mealPlan: null, note: "Nothing yet." }}
+        resources={[]}
+        onOpenResource={jest.fn()}
+        sharing={<RNView testID="slot-sharing" />}
+      />,
+    );
+    const order = testIdsInOrder(utils.toJSON()).filter((id) =>
+      ORDER.includes(id),
+    );
+    expect(order).toEqual(ORDER);
+  });
+
+  it("shows the header subtitle it is given, programme included", () => {
+    const utils = renderWithTheme(<CoachTabPresenter {...props} />);
+    expect(
+      utils.getByText("Coaching you since August · Lean bulk"),
+    ).toBeTruthy();
+  });
+
+  it("the Message button is C2e's neutral .ibtn, not violet", () => {
+    const onMessage = jest.fn();
+    const utils = renderWithTheme(
+      <CoachTabPresenter {...props} onMessage={onMessage} />,
+    );
+    const style = flat(
+      utils.getByTestId("coach-tab-message-button").props.style,
+    );
+    expect(style.backgroundColor).toBe("rgba(255,255,255,0.06)");
+    expect(style.borderColor ?? style.borderTopColor).toBe(
+      "rgba(255,255,255,0.08)",
+    );
+    fireEvent.press(utils.getByLabelText("Message Ellie"));
+    expect(onMessage).toHaveBeenCalledTimes(1);
+    const hidden = renderWithTheme(
+      <CoachTabPresenter {...props} onMessage={null} />,
+    );
+    expect(hidden.queryByTestId("coach-tab-message")).toBeNull();
+  });
+
+  it("Resources: the eyebrow takes the row and the count sits at the right", () => {
+    const utils = renderWithTheme(
+      <CoachTabPresenter
+        {...props}
+        resources={[
+          {
+            assignmentId: "a1",
+            resourceId: "r1",
+            kind: "link",
+            title: "Squat depth: what I look for",
+            url: "https://example.com/squat",
+            urlExpiresAt: null,
+            mime: null,
+            bytes: null,
+            coach: { id: "t-ellie", name: "Ellie Hart", avatarUrl: null },
+            assignedAt: "2026-11-01T00:00:00Z",
+            openedAt: null,
+          },
+        ]}
+        onOpenResource={jest.fn()}
+      />,
+    );
+    expect(utils.getByTestId("coach-tab-resources-count")).toBeTruthy();
+    // The eyebrow sits in a growing wrapper, so the count goes to the edge.
+    const wrapper = utils.getByTestId("coach-tab-resources-eyebrow");
+    const style = flat(wrapper.props.style);
+    expect(style.flexGrow ?? style.flex).toBe(1);
+  });
+
+  it("Resources with no open handler: a tap does nothing, and no count while empty", () => {
+    const utils = renderWithTheme(
+      <CoachTabPresenter
+        {...props}
+        resources={[
+          {
+            assignmentId: "a1",
+            resourceId: "r1",
+            kind: "link",
+            title: "Squat depth",
+            url: "https://example.com/squat",
+            urlExpiresAt: null,
+            mime: null,
+            bytes: null,
+            coach: { id: "t-ellie", name: "Ellie Hart", avatarUrl: null },
+            assignedAt: "2026-11-01T00:00:00Z",
+            openedAt: null,
+          },
+        ]}
+      />,
+    );
+    expect(() =>
+      fireEvent.press(utils.getByTestId("coach-tab-resource-a1")),
+    ).not.toThrow();
+    const empty = renderWithTheme(
+      <CoachTabPresenter {...props} resources={[]} />,
+    );
+    expect(empty.queryByTestId("coach-tab-resources-count")).toBeNull();
+    expect(empty.getByTestId("coach-tab-resources-empty")).toBeTruthy();
   });
 });
