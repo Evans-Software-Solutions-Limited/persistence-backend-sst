@@ -1,4 +1,4 @@
-import { and, eq, desc, inArray } from "drizzle-orm";
+import { and, count, eq, desc, inArray } from "drizzle-orm";
 import {
   foods,
   meals,
@@ -58,6 +58,11 @@ export type MealDTO = {
   totalCarbsG: number;
   totalFatG: number;
   items: MealItemDTO[];
+  /**
+   * PER-197: how many foods and recipes the meal has. Set on every read; the
+   * list (`GET /meals`) sends no items, so this is how it says "4 foods".
+   */
+  itemCount: number;
 };
 
 export type CreateMealInput = {
@@ -80,7 +85,11 @@ function toItemDTO(row: MealItem): MealItemDTO {
   };
 }
 
-function toMealDTO(row: Meal, items: MealItem[]): MealDTO {
+function toMealDTO(
+  row: Meal,
+  items: MealItem[],
+  itemCount: number = items.length,
+): MealDTO {
   return {
     id: row.id,
     userId: row.userId,
@@ -94,6 +103,7 @@ function toMealDTO(row: Meal, items: MealItem[]): MealDTO {
       .slice()
       .sort((a, b) => a.sortOrder - b.sortOrder)
       .map(toItemDTO),
+    itemCount,
   };
 }
 
@@ -107,7 +117,24 @@ export class MealRepository {
       .from(meals)
       .where(and(eq(meals.userId, userId), mealNutritionDataIsUsable(meals.id)))
       .orderBy(desc(meals.createdAt));
-    return rows.map((r) => toMealDTO(r, []));
+    if (rows.length === 0) return [];
+    // PER-197: one grouped count, only over the caller's own meals.
+    const counts = await db
+      .select({ mealId: mealItems.mealId, n: count(mealItems.id) })
+      .from(mealItems)
+      .innerJoin(meals, eq(meals.id, mealItems.mealId))
+      .where(
+        and(
+          eq(meals.userId, userId),
+          inArray(
+            mealItems.mealId,
+            rows.map((r) => r.id),
+          ),
+        ),
+      )
+      .groupBy(mealItems.mealId);
+    const byMeal = new Map(counts.map((c) => [c.mealId, Number(c.n)]));
+    return rows.map((r) => toMealDTO(r, [], byMeal.get(r.id) ?? 0));
   }
 
   async getById(id: string, userId: string): Promise<MealDTO | null> {

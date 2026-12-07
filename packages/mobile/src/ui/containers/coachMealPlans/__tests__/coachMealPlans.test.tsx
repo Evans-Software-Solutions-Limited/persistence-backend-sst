@@ -197,7 +197,9 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     ).toEqual({ selected: true });
     expect(view.getByText(RECIPE.name)).toBeTruthy();
     fireEvent.press(view.getByText("Meals · 1"));
-    expect(view.getByText("Saved meal · 0 foods")).toBeTruthy();
+    // The list sent no items and no count: no made-up "0 foods".
+    expect(view.getByText("Saved meal")).toBeTruthy();
+    expect(view.queryByText(/0 foods/)).toBeNull();
     // A saved meal row has no tap.
     fireEvent.press(view.getByTestId(`coach-meals-row-${MEAL.id}`));
     expect(mockRouter.push).not.toHaveBeenCalled();
@@ -296,7 +298,13 @@ describe("Library → Nutrition (C1, iPhone)", () => {
       },
       { ...RECIPE, id: "r-odd", name: "Odd", servings: 0, totalKcal: null },
     ];
-    mockMeals = [{ ...MEAL, items: [{}] }];
+    mockMeals = [
+      // A cached detail left the items; no count from the list.
+      { ...MEAL, items: [{}] },
+      // PER-197: the list's itemCount wins over the (empty) list items.
+      { ...MEAL, id: "m-four", name: "Bagel", items: [], itemCount: 4 },
+      { ...MEAL, id: "m-none", name: "Empty", items: [], itemCount: 0 },
+    ];
     mockPlans.isLoading = true;
     mockPlans.cache = { ...mockPlans.cache, mine: [] };
     const view = h.render(<CoachMealPlansLibraryContainer />);
@@ -307,8 +315,10 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     expect(view.getByText("652")).toBeTruthy();
     expect(view.getByText("Recipe · 0 portions")).toBeTruthy();
     expect(view.getByText("0")).toBeTruthy();
-    fireEvent.press(view.getByText("Meals · 1"));
+    fireEvent.press(view.getByText("Meals · 3"));
     expect(view.getByText("Saved meal · 1 food")).toBeTruthy();
+    expect(view.getByText("Saved meal · 4 foods")).toBeTruthy();
+    expect(view.getByText("Saved meal · 0 foods")).toBeTruthy();
     view.unmount();
     mockMeals = null as unknown as unknown[];
     const v2 = h.render(<CoachMealPlansLibraryContainer />);

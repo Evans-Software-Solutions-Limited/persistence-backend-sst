@@ -6,6 +6,7 @@ import {
   kcalText,
   librarySubline,
 } from "@/domain/services/coachMealPlans.service";
+import type { Meal } from "@/domain/models/nutrition";
 import { visibleMyPlans } from "@/domain/services/nutritionPlans.service";
 import { useGetMeals } from "@/ui/hooks/useGetMeals";
 import { useGetRecipes } from "@/ui/hooks/useGetRecipes";
@@ -27,9 +28,17 @@ import { CoachRecipeShareContainer } from "./CoachRecipeShareContainer";
 const portionKcal = (total: number | null, servings: number) =>
   kcalText((total ?? 0) / (servings > 0 ? servings : 1));
 
-/** "Saved meal · 4 foods" (canvas C1). */
-const mealSubline = (items: number) =>
-  `Saved meal · ${items} ${items === 1 ? "food" : "foods"}`;
+/**
+ * "Saved meal · 4 foods" (canvas C1). The list's `itemCount`, else the items
+ * a cached detail read left; plain "Saved meal" when neither is known (an
+ * older server's list sends no items and no count).
+ */
+export function mealSubline(meal: Pick<Meal, "items" | "itemCount">): string {
+  const n =
+    meal.itemCount ?? (meal.items.length > 0 ? meal.items.length : null);
+  if (n === null) return "Saved meal";
+  return `Saved meal · ${n} ${n === 1 ? "food" : "foods"}`;
+}
 
 /**
  * C1 Library · Nutrition (iPhone, PER-135 / PER-197). The coach's plans are
@@ -96,7 +105,7 @@ export function CoachMealPlansLibraryContainer() {
             ? meals.data.map((m) => ({
                 id: m.id,
                 title: m.name,
-                subtitle: mealSubline(m.items.length),
+                subtitle: mealSubline(m),
                 kcal: kcalText(m.totalKcal),
               }))
             : null
