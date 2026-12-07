@@ -255,26 +255,25 @@ export function BottomSheet({
   // sheet is still on screen while it slides down after `visible` drops, so
   // it stays "present" until gorhom reports the closed index (-1).
   //
-  // `atClosed` tracks whether gorhom already sits at -1. A pan-down close
-  // settles at -1 while `visible` is still true, and only then does the
-  // parent drop `visible`; no second -1 follows, so that close must not wait
-  // for one. `closing` has a fallback timer in case gorhom never reports.
-  const atClosed = useRef(true);
-  const [closing, setClosing] = useState(false);
-  useReportSheetPresence(visible || closing);
+  // `settled` means gorhom sits at -1. It goes false when the sheet opens and
+  // true on onChange(-1) (or the fallback timer). Presence is derived during
+  // render, so it holds in the very commit where `visible` drops: no frame
+  // where the host thinks nothing is open. A pan-down close settles at -1
+  // while `visible` is still true, so the later `visible` drop frees the bar
+  // at once.
+  const [settled, setSettled] = useState(!visible);
+  useReportSheetPresence(visible || !settled);
 
   useEffect(() => {
     if (visible) {
       setMounted(true);
-      atClosed.current = false;
-      setClosing(false);
+      setSettled(false);
       ref.current?.expand();
       return;
     }
     ref.current?.close();
-    if (atClosed.current) return;
-    setClosing(true);
-    const fallback = setTimeout(() => setClosing(false), CLOSE_SETTLE_MAX_MS);
+    // Fallback in case gorhom never reports the close. Harmless once settled.
+    const fallback = setTimeout(() => setSettled(true), CLOSE_SETTLE_MAX_MS);
     return () => clearTimeout(fallback);
   }, [visible]);
 
@@ -296,9 +295,8 @@ export function BottomSheet({
   // start of the transition; we wait for the change handler below.
   const handleChange = useCallback(
     (index: number) => {
-      atClosed.current = index === -1;
       if (index !== -1) return;
-      setClosing(false);
+      setSettled(true);
       if (!visible) {
         setMounted(false);
       }

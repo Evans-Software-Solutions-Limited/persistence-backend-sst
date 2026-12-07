@@ -1,5 +1,6 @@
-import { act, render } from "@testing-library/react-native";
-import { Text } from "react-native";
+import { act, fireEvent, render } from "@testing-library/react-native";
+import { useEffect, useState } from "react";
+import { Pressable, Text } from "react-native";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { BottomSheet, CLOSE_SETTLE_MAX_MS } from "../BottomSheet";
@@ -190,5 +191,55 @@ describe("<BottomSheet> presence through the close animation", () => {
   it("a sheet that starts hidden is never present", () => {
     const r = renderWithTheme(<SheetHost visible={false} />);
     expect(state(r)).toBe("closed");
+  });
+
+  /**
+   * PER-185 round 4: presence is derived during render, so it never dips in
+   * the commit where `visible` drops. The host records `anyOpen` on every
+   * render and counts every mount of the pinned bar, so a one-frame flash of
+   * the bar (presence false for a single commit) is caught.
+   */
+  it("a button-driven close never commits the bar before the sheet settles", () => {
+    const renders: boolean[] = [];
+    let barMounts = 0;
+    function Bar() {
+      useEffect(() => {
+        barMounts += 1;
+      }, []);
+      return <Text testID="bar">bar</Text>;
+    }
+    function Screen() {
+      const host = useSheetPresenceHost();
+      const [open, setOpen] = useState(false);
+      renders.push(host.anyOpen);
+      return (
+        <SheetPresenceContext.Provider value={host.register}>
+          <Pressable testID="open" onPress={() => setOpen(true)} />
+          <BottomSheet visible={open} onClose={() => setOpen(false)}>
+            <Pressable testID="cancel" onPress={() => setOpen(false)} />
+          </BottomSheet>
+          {host.anyOpen ? null : <Bar />}
+        </SheetPresenceContext.Provider>
+      );
+    }
+
+    const r = renderWithTheme(<Screen />);
+    expect(barMounts).toBe(1);
+    fireEvent.press(r.getByTestId("open"));
+    settle(r, 0);
+    expect(r.queryByTestId("bar")).toBeNull();
+
+    renders.length = 0;
+    fireEvent.press(r.getByTestId("cancel"));
+    // Every render from the Cancel tap on keeps the bar down…
+    expect(renders.length).toBeGreaterThan(0);
+    expect(renders.every((open) => open)).toBe(true);
+    expect(barMounts).toBe(1);
+    expect(r.queryByTestId("bar")).toBeNull();
+
+    // …until gorhom settles closed: one new mount, no flash before it.
+    settle(r, -1);
+    expect(r.getByTestId("bar")).toBeTruthy();
+    expect(barMounts).toBe(2);
   });
 });
