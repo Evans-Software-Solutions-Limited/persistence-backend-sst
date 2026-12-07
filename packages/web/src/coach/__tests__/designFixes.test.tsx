@@ -255,15 +255,6 @@ describe("PER-169 · neutral secondary buttons, violet primaries", () => {
 });
 
 describe("PER-169 · list rows are left-aligned", () => {
-  const expectLeft = (row: HTMLElement) => {
-    expect(row.className).toBe("tx lk quiet");
-    expect(row.getAttribute("style")).toBeNull();
-    expect(css(row).flexDirection).toBe("column");
-    // .lk centres its children; inside a row they start on the left.
-    expect(css(row).alignItems).toBe("flex-start");
-    expect(declared(row, "text-align")).toBe("left");
-  };
-
   it("meal-plan library rows", async () => {
     renderCoach(<MealPlansLibraryContainer />, {
       route: "/coach/library/meal-plans",
