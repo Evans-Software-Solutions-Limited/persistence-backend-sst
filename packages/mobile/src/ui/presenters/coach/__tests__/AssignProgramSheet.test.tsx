@@ -6,7 +6,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { TamaguiProvider } from "@tamagui/core";
+import { TamaguiProvider, Text } from "@tamagui/core";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
 import config from "../../../../../tamagui.config";
@@ -22,6 +22,7 @@ import { useAssignProgramSheet } from "@/state/assign-program-sheet";
 import { useUserMode } from "@/state/user-mode";
 import {
   AssignProgramSheet,
+  WAITING_LINE,
   assignErrorCopy,
 } from "@/ui/presenters/coach/AssignProgramSheet";
 import { makeTrainerClients } from "@/ui/presenters/coach/__tests__/trainerClients.fixture";
@@ -91,8 +92,16 @@ function Wrapper({
   );
 }
 
+const okFetch = async () => ({
+  ok: true,
+  status: 200,
+  headers: { get: () => null },
+  json: async () => ({ data: [] }),
+});
+
 beforeEach(() => {
   mockFetch.mockClear();
+  mockFetch.mockImplementation(okFetch);
   useAssignProgramSheet.setState({
     open: false,
     programId: null,
@@ -194,7 +203,7 @@ describe("AssignProgramSheet", () => {
       expect(screen.getByTestId("assign-client-c-priya")).toBeTruthy(),
     );
     const rows = screen
-      .getAllByRole("button")
+      .getAllByRole("checkbox")
       .map((b) => b.props.testID as string | undefined)
       .filter((id) => id?.startsWith("assign-client-"));
     expect(rows[0]).toBe("assign-client-me");
@@ -330,9 +339,10 @@ describe("AssignProgramSheet", () => {
     });
 
     await waitFor(() =>
-      expect(screen.getByTestId("assign-error")).toBeTruthy(),
+      expect(screen.getByTestId("assign-line-c-priya").props.children).toBe(
+        "This client already has this programme active.",
+      ),
     );
-    expect(screen.getByText(/already has this programme/i)).toBeTruthy();
     expect(useAssignProgramSheet.getState().open).toBe(true);
   });
 
@@ -409,7 +419,7 @@ describe("AssignProgramSheet", () => {
     );
     expect(
       screen.getByTestId("assign-client-c-priya").props.accessibilityState,
-    ).toMatchObject({ selected: false });
+    ).toMatchObject({ checked: false });
   });
 
   // -- client-anchored mode (openForClient, from Client Detail) --
@@ -590,6 +600,309 @@ describe("AssignProgramSheet", () => {
       });
       expect(api.getTrainerClientsCalls).toBe(clientsAfterOpen);
       expect(api.listProgramsCalls).toBe(programsAfterOpen);
+    });
+  });
+
+  // -- PER-196 (C2d): several people at once, with search and filters --
+
+  describe("several at once (PER-196)", () => {
+    const PROG_1 = {
+      id: "program-1",
+      name: "Strength block",
+      description: null,
+      durationWeeks: 8,
+      daysPerWeek: 4,
+      workoutCount: 24,
+      activeClientCount: 0,
+      createdAt: null,
+      updatedAt: null,
+    };
+
+    function renderOpen(adapters: Adapters, onAssigned?: () => void): void {
+      render(
+        <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+          <AssignProgramSheet />
+        </Wrapper>,
+      );
+      act(() => {
+        useAssignProgramSheet.getState().openSheet("program-1", onAssigned);
+      });
+    }
+
+    const press = (id: string) => fireEvent.press(screen.getByTestId(id));
+    const label = () =>
+      screen.getByTestId("assign-submit").findByType(Text).props.children;
+    const line = (id: string) =>
+      screen.getByTestId(`assign-line-${id}`).props.children as string;
+    const checked = (id: string) =>
+      screen.getByTestId(`assign-client-${id}`).props.accessibilityState;
+
+    it("titles the sheet with the programme and names who it goes to", async () => {
+      const { adapters, api } = makeAdapters();
+      api.trainerClients = makeTrainerClients();
+      api.programs = [PROG_1];
+      renderOpen(adapters);
+      await waitFor(() =>
+        expect(screen.getByText("Assign Strength block")).toBeTruthy(),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-client-c-tom")).toBeTruthy(),
+      );
+      expect(screen.getByText("Pick yourself, clients, or both.")).toBeTruthy();
+      expect(line("me")).toBe("Your own training · in athlete mode");
+      expect(line("c-tom")).toBe("No programme");
+      expect(label()).toBe("Assign programme");
+      press("assign-client-me");
+      press("assign-client-c-tom");
+      await waitFor(() => expect(label()).toBe("Assign to you and Tom"));
+      expect(checked("me")).toMatchObject({ checked: true });
+      expect(checked("c-tom")).toMatchObject({ checked: true });
+      // Ticking again unticks.
+      press("assign-client-c-tom");
+      await waitFor(() => expect(label()).toBe("Assign to you"));
+      expect(checked("c-tom")).toMatchObject({ checked: false });
+      // Several people: the in-order line speaks of "they".
+      press("assign-client-c-priya");
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-in-order").props.children).toMatch(
+          /^They start at workout 1/,
+        ),
+      );
+      // No dates anywhere: no "Starts" row, no "Ending soon" chip.
+      expect(screen.queryByText(/^Starts$/)).toBeNull();
+      expect(screen.queryByText(/Ending soon/)).toBeNull();
+    });
+
+    it("searches clients and filters to those with no programme, keeping what's ticked", async () => {
+      const { adapters, api } = makeAdapters();
+      api.trainerClients = makeTrainerClients([
+        { programLabel: "Lean bulk · Wk 6 / 12" },
+      ]);
+      renderOpen(adapters);
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-client-c-tom")).toBeTruthy(),
+      );
+      // 5 active clients in the fixture (the pending one isn't counted).
+      expect(screen.getByTestId("assign-search-input").props.placeholder).toBe(
+        "Search 5 clients",
+      );
+      expect(line("c-tom")).toBe("On Lean bulk · Wk 6 / 12");
+      expect(
+        screen.getByTestId("assign-filter-all").props.accessibilityLabel,
+      ).toBe("All, 5");
+      expect(
+        screen.getByTestId("assign-filter-noProgramme").props
+          .accessibilityLabel,
+      ).toBe("No programme, 4");
+
+      press("assign-client-c-tom");
+      press("assign-filter-noProgramme");
+      await waitFor(() =>
+        expect(screen.queryByTestId("assign-client-c-tom")).toBeNull(),
+      );
+      // Me is always listed first, whatever the filter.
+      expect(screen.getByTestId("assign-client-me")).toBeTruthy();
+      expect(screen.getByTestId("assign-client-c-priya")).toBeTruthy();
+      // Tom stays ticked while hidden.
+      expect(label()).toBe("Assign to Tom");
+
+      press("assign-filter-all");
+      fireEvent.changeText(screen.getByTestId("assign-search-input"), "pri");
+      await waitFor(() =>
+        expect(screen.queryByTestId("assign-client-c-tom")).toBeNull(),
+      );
+      expect(screen.getByTestId("assign-client-c-priya")).toBeTruthy();
+      fireEvent.changeText(screen.getByTestId("assign-search-input"), "zzz");
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-no-match")).toBeTruthy(),
+      );
+      fireEvent.changeText(screen.getByTestId("assign-search-input"), "");
+      await waitFor(() =>
+        expect(checked("c-tom")).toMatchObject({ checked: true }),
+      );
+    });
+
+    it("assigns to Me and each client in turn, then closes", async () => {
+      const { adapters, api } = makeAdapters();
+      api.trainerClients = makeTrainerClients();
+      const onAssigned = jest.fn();
+      renderOpen(adapters, onAssigned);
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-client-c-priya")).toBeTruthy(),
+      );
+      press("assign-client-c-priya");
+      press("assign-client-me");
+      press("assign-client-c-tom");
+      await waitFor(() => expect(label()).toBe("Assign to you, Priya and Tom"));
+      await act(async () => press("assign-submit"));
+      await waitFor(() => expect(onAssigned).toHaveBeenCalledTimes(1));
+      // Ticking order is sending order.
+      expect(api.assignProgramToMeCalls).toEqual([
+        { programId: "program-1", showInPlan: true, showInLibrary: true },
+      ]);
+      expect(api.assignProgramCalls.map((c) => c.input.clientId)).toEqual([
+        "c-priya",
+        "c-tom",
+      ]);
+      for (const c of api.assignProgramCalls) {
+        expect(c.input).not.toHaveProperty("startDate");
+      }
+      expect(useAssignProgramSheet.getState().open).toBe(false);
+    });
+
+    it("reports a partial failure per client and keeps only the refused ticked", async () => {
+      const { adapters, api } = makeAdapters();
+      api.trainerClients = makeTrainerClients();
+      const real = api.assignProgram.bind(api);
+      const spy = jest
+        .spyOn(api, "assignProgram")
+        .mockImplementation(async (programId, input) => {
+          if (input.clientId === "c-tom" && spy.mock.calls.length === 1) {
+            return {
+              ok: false,
+              error: {
+                kind: "api",
+                code: "server",
+                message: "live",
+                status: 409,
+                programCode: "already_assigned",
+              },
+            };
+          }
+          return real(programId, input);
+        });
+      const onAssigned = jest.fn();
+      renderOpen(adapters, onAssigned);
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-client-c-priya")).toBeTruthy(),
+      );
+      press("assign-client-c-tom");
+      press("assign-client-c-priya");
+      await act(async () => press("assign-submit"));
+
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-summary").props.children).toBe(
+          "Assigned to Priya. Couldn't assign to Tom.",
+        ),
+      );
+      // Priya's was saved (the opener refreshes); the sheet stays open.
+      expect(onAssigned).toHaveBeenCalledTimes(1);
+      expect(useAssignProgramSheet.getState().open).toBe(true);
+      expect(line("c-priya")).toBe("Assigned");
+      expect(checked("c-priya")).toMatchObject({
+        checked: true,
+        disabled: true,
+      });
+      expect(line("c-tom")).toBe(
+        "This client already has this programme active.",
+      );
+      expect(checked("c-tom")).toMatchObject({ checked: true });
+      expect(label()).toBe("Assign to Tom");
+      // Priya can't be sent twice.
+      press("assign-client-c-priya");
+      expect(label()).toBe("Assign to Tom");
+
+      // Try again: only Tom is sent, and with nothing left the sheet closes.
+      await act(async () => press("assign-submit"));
+      await waitFor(() =>
+        expect(useAssignProgramSheet.getState().open).toBe(false),
+      );
+      expect(spy.mock.calls.map(([, i]) => i.clientId)).toEqual([
+        "c-tom",
+        "c-priya",
+        "c-tom",
+      ]);
+      expect(onAssigned).toHaveBeenCalledTimes(2);
+    });
+
+    it("offline: queues each person as its own row and says they're waiting", async () => {
+      const { adapters, api } = makeAdapters();
+      (adapters.netInfo as InMemoryNetInfoAdapter).setConnected(false);
+      api.trainerClients = makeTrainerClients();
+      const onAssigned = jest.fn();
+      renderOpen(adapters, onAssigned);
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-client-c-priya")).toBeTruthy(),
+      );
+      // Let the connection probe land.
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      press("assign-client-me");
+      press("assign-client-c-priya");
+      // Truly offline: the queue's own send can't get through either.
+      mockFetch.mockImplementation(async () => {
+        throw new TypeError("Network request failed");
+      });
+      await act(async () => press("assign-submit"));
+
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-summary").props.children).toBe(
+          "Waiting to send to you and Priya: it assigns when you're back online.",
+        ),
+      );
+      expect(api.assignProgramCalls).toHaveLength(0);
+      expect(api.assignProgramToMeCalls).toHaveLength(0);
+      expect(onAssigned).not.toHaveBeenCalled();
+      const rows = adapters.storage
+        .getUncompletedMutations()
+        .filter((e) => e.entityType === "coach_program_assign");
+      expect(rows.map((r) => r.endpoint)).toEqual([
+        "/users/me/program-assignments",
+        "/trainers/me/programs/program-1/assign",
+      ]);
+      expect(new Set(rows.map((r) => r.idempotencyKey)).size).toBe(2);
+      expect(line("me")).toBe(WAITING_LINE);
+      expect(line("c-priya")).toBe(WAITING_LINE);
+      expect(checked("c-priya")).toMatchObject({ disabled: true });
+      expect(label()).toBe("Done");
+
+      // Reopened later, the queued ones still say they're waiting.
+      act(() => {
+        useAssignProgramSheet.getState().closeSheet();
+      });
+      act(() => {
+        useAssignProgramSheet.getState().openSheet("program-1");
+      });
+      await waitFor(() => expect(line("c-priya")).toBe(WAITING_LINE));
+      expect(line("c-tom")).toBe("No programme");
+      expect(screen.queryByTestId("assign-summary")).toBeNull();
+    });
+
+    it("queues a client whose request got no answer, alongside the others", async () => {
+      const { adapters, api } = makeAdapters();
+      api.trainerClients = makeTrainerClients();
+      const real = api.assignProgram.bind(api);
+      jest
+        .spyOn(api, "assignProgram")
+        .mockImplementation(async (programId, input) =>
+          input.clientId === "c-tom"
+            ? {
+                ok: false,
+                error: { kind: "api", code: "timeout", message: "slow" },
+              }
+            : real(programId, input),
+        );
+      renderOpen(adapters);
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-client-c-priya")).toBeTruthy(),
+      );
+      press("assign-client-c-tom");
+      press("assign-client-c-priya");
+      mockFetch.mockImplementation(async () => {
+        throw new TypeError("Network request failed");
+      });
+      await act(async () => press("assign-submit"));
+      await waitFor(() =>
+        expect(screen.getByTestId("assign-summary").props.children).toBe(
+          "Assigned to Priya. Waiting to send to Tom: it assigns when you're back online.",
+        ),
+      );
+      expect(
+        adapters.storage
+          .getUncompletedMutations()
+          .map((e) => e.entityId?.split(":").slice(1).join(":")),
+      ).toContain("program-1:c-tom");
     });
   });
 });
