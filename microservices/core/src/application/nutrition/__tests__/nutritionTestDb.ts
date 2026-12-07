@@ -51,6 +51,13 @@ export async function applyMealPlansMigration(pg: PGlite): Promise<void> {
     migrationSql("migrations", "20260804120000_mealprint_plans.sql"),
   );
   await pg.exec(migrationSql("migrations", MEAL_PLANS_MIGRATION));
+  // PER-191: the coach's "not opened" on a sent plan.
+  await pg.exec(
+    migrationSql(
+      "migrations",
+      "20261206120100_meal_plan_assignment_opened_at.sql",
+    ),
+  );
 }
 
 /**

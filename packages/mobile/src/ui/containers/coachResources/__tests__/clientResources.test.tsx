@@ -124,6 +124,27 @@ describe("Client → Resources on iPhone (C3.7b/c)", () => {
     expect(view.getByText("Not opened")).toBeTruthy();
   });
 
+  it("PER-191: shows how often it was opened, and a video reads Video", async () => {
+    const h = setupCoachForms();
+    const video = res({
+      id: "r4",
+      title: "Squat walkthrough",
+      mime: "video/mp4",
+    });
+    h.api.coachResources = [...LIB.map((r) => ({ ...r })), video];
+    h.api.coachClientResources.set(CLIENT, [
+      row(LIB[0]!, { openedAt: "2026-10-21T08:00:00.000Z", openCount: 3 }),
+      row(video),
+    ]);
+    const view = h.render(
+      <ClientResourcesContainer clientId={CLIENT} clientName="Sam Patel" />,
+    );
+    await waitFor(() => expect(view.getByText("Opened 3 times")).toBeTruthy());
+    expect(view.getByText("Video · shared 20 Oct")).toBeTruthy();
+    expect(view.getByTestId("client-resource-as-r4-opened")).toBeTruthy();
+    expect(view.getByLabelText("Shopping list, opened 3 times")).toBeTruthy();
+  });
+
   it("empty: says nothing is shared yet", async () => {
     const h = setupCoachForms();
     const view = h.render(

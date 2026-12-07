@@ -276,6 +276,9 @@ async function assign(planId: string, coach = COACH_A, key?: string) {
 beforeAll(async () => {
   pg = await baseDatabase();
   await pg.exec(await read(MIGRATIONS, MIGRATION));
+  await pg.exec(
+    await read(MIGRATIONS, "20261206120100_meal_plan_assignment_opened_at.sql"),
+  );
   db = drizzle(pg, { schema });
   holder.db = db;
 });
@@ -877,12 +880,52 @@ describe("live edit (Design D test 2)", () => {
       status: "added",
       usedDays: 0,
       loggedThisWeek: 0,
+      // PER-191: the week's plan days are the food log too.
+      mealsThisWeek: { logged: 0, expected: 0 },
+      daysThisWeek: [],
     });
   });
 
   it("lets the client dismiss, and the coach re-send a dismissed plan", async () => {
     const plan = await coachPlan();
     await assign(plan.id);
+    // PER-191: the coach sees "not opened" until the client opens it; the
+    // first open is kept.
+    const coachRow = async () =>
+      (
+        await http(
+          "GET",
+          `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+          COACH_A,
+        )
+      ).json.data.assignments[0];
+    expect((await coachRow()).openedAt).toBeNull();
+    const open = () =>
+      http("POST", `/nutrition/meal-plans/${plan.id}/assignment`, CLIENT_C, {
+        opened: true,
+      });
+    const first = await open();
+    expect(first.status).toBe(200);
+    expect(first.json.data.status).toBe("sent");
+    const stamp = first.json.data.openedAt;
+    expect(stamp).not.toBeNull();
+    expect((await open()).json.data.openedAt).toBe(stamp);
+    expect((await coachRow()).openedAt).toBe(stamp);
+    // The client's own list carries it, so the phone sends it only once.
+    const mine = await http("GET", "/nutrition/meal-plans", CLIENT_C);
+    expect(mine.json.data.fromCoaches[0].openedAt).toBe(stamp);
+    // Only `true` is accepted.
+    expect(
+      (
+        await http(
+          "POST",
+          `/nutrition/meal-plans/${plan.id}/assignment`,
+          CLIENT_C,
+          { opened: false },
+        )
+      ).status,
+    ).toBe(422);
+
     const notNow = await http(
       "POST",
       `/nutrition/meal-plans/${plan.id}/assignment`,
@@ -899,6 +942,8 @@ describe("live edit (Design D test 2)", () => {
     const resent = await assign(plan.id);
     expect(resent.status).toBe(201);
     expect(resent.json.data.status).toBe("sent");
+    // A new send starts unopened.
+    expect(resent.json.data.openedAt).toBeNull();
     expect(push.dispatchExisting).toHaveBeenCalledTimes(2);
     const missing = await http(
       "POST",
@@ -939,6 +984,45 @@ describe("plan meals logged this week (PER-219)", () => {
     expect(res.status).toBe(200);
   }
 
+  it("the Plan column covers the whole oldest day, not a rolling 168 hours (PER-191)", async () => {
+    // Tue 8 Dec 15:00 UTC. The calorie rows run Tue 1 Dec .. Mon 7 Dec.
+    vi.useFakeTimers({
+      toFake: ["Date"],
+      now: new Date("2026-12-08T15:00:00Z"),
+    });
+    try {
+      const plan = await coachPlan();
+      await assign(plan.id);
+      const [breakfast, lunch] = (
+        await http("GET", `/nutrition/meal-plans/${plan.id}`, CLIENT_C)
+      ).json.data.meals;
+      // Breakfast last Tuesday at 08:00: before the rolling cutoff (15:00)
+      // but on the oldest row's day. Lunch on Thursday is inside the
+      // rolling week. Monday 30 Nov is outside both.
+      await logMeal(
+        plan.id,
+        breakfast,
+        new Date("2026-12-01T08:00:00Z"),
+        "d-b",
+      );
+      await logMeal(plan.id, lunch, new Date("2026-12-03T12:00:00Z"), "t-l");
+      await logMeal(plan.id, lunch, new Date("2026-11-30T23:59:00Z"), "o-l");
+      const view = await http(
+        "GET",
+        `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+        COACH_A,
+      );
+      expect(view.status).toBe(200);
+      const [a] = view.json.data.assignments;
+      expect(a.daysThisWeek).toEqual(["2026-12-01", "2026-12-03"]);
+      // The meal counts keep their rolling week: only Thursday's lunch.
+      expect(a.mealsThisWeek).toEqual({ logged: 1, expected: 2 });
+      expect(a.loggedThisWeek).toBe(lunch.items.length);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("counts each plan meal once a day, out of the plan's meals on the days it was used", async () => {
     const plan = await coachPlan();
     await assign(plan.id);
@@ -964,6 +1048,11 @@ describe("plan meals logged this week (PER-219)", () => {
       loggedThisWeek: 8,
       mealsThisWeek: { logged: 3, expected: 4 },
     });
+    // PER-191: the two days in the week the client ate from it, oldest first.
+    const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+    expect(view.json.data.assignments[0].daysThisWeek).toEqual(
+      [...new Set([utcDay(now - 2 * day), utcDay(now - 60_000)])].sort(),
+    );
 
     // Another active coach sees only their own plans, none here.
     const other = await http(
@@ -1455,6 +1544,148 @@ describe("lists, archive and shopping list", () => {
     expect(list.json.data.aisles.flatMap((a: Json) => a.items)).toEqual([
       expect.objectContaining({ name: "Oats", quantity: "200g" }),
     ]);
+  });
+});
+
+describe("client counts per plan (PER-197, canvas C1)", () => {
+  async function counts(actor: string) {
+    const list = await http("GET", "/nutrition/meal-plans", actor);
+    expect(list.status).toBe(200);
+    return list.json.data.clientCounts as Record<string, number>;
+  }
+
+  async function libraryCounts(actor: string) {
+    const list = await http("GET", "/trainers/me/meal-plans", actor);
+    expect(list.status).toBe(200);
+    return list.json.data.clientCounts as Record<string, number>;
+  }
+
+  async function assignTo(clientId: string, planId: string, coach = COACH_A) {
+    const res = await http(
+      "POST",
+      `/trainers/me/clients/${clientId}/meal-plans`,
+      coach,
+      { planId, note: null },
+    );
+    expect([200, 201]).toContain(res.status);
+    return res.json.data as Json;
+  }
+
+  async function addDeeToCoachA() {
+    const rel = await pg.query<{ id: string }>(`
+      insert into pt_client_relationships (id, trainer_id, client_id, status, is_ai_trainer)
+      values (gen_random_uuid(), '${COACH_A}', '${ATHLETE_D}', 'active', false)
+      returning id`);
+    return rel.rows[0].id;
+  }
+
+  it("counts distinct active clients per plan on both list reads, in full on a delta", async () => {
+    const p1 = await coachPlan();
+    const p2 = await coachPlan(COACH_A, { name: "Rest day", meals: [] });
+    const unsent = await coachPlan(COACH_A, { name: "Unsent", meals: [] });
+    await addDeeToCoachA();
+    await assignTo(CLIENT_C, p1.id);
+    await assignTo(ATHLETE_D, p1.id);
+    // Sending the same plan again to the same client adds no one.
+    await assignTo(CLIENT_C, p1.id);
+    await assignTo(CLIENT_C, p2.id);
+
+    expect(await counts(COACH_A)).toEqual({ [p1.id]: 2, [p2.id]: 1 });
+    expect(await libraryCounts(COACH_A)).toEqual({ [p1.id]: 2, [p2.id]: 1 });
+    expect(await counts(COACH_A)).not.toHaveProperty(unsent.id);
+    // A `?since=` read that returns no plans still carries every count.
+    const later = new Date(Date.now() + 60_000).toISOString();
+    const delta = await http(
+      "GET",
+      `/nutrition/meal-plans?since=${encodeURIComponent(later)}`,
+      COACH_A,
+    );
+    expect(delta.json.data.mine).toEqual([]);
+    expect(delta.json.data.clientCounts).toEqual({ [p1.id]: 2, [p2.id]: 1 });
+    // A client's own read has no coach counts.
+    expect(await counts(CLIENT_C)).toEqual({});
+  });
+
+  it("never counts another coach's assignments, even for the same client", async () => {
+    const mine = await coachPlan(COACH_A);
+    const theirs = await coachPlan(COACH_B, { name: "Marco's", meals: [] });
+    await assignTo(CLIENT_C, mine.id, COACH_A);
+    await assignTo(CLIENT_C, theirs.id, COACH_B);
+    // Coach B can't send coach A's plan through the API.
+    const refused = await http(
+      "POST",
+      `/trainers/me/clients/${CLIENT_C}/meal-plans`,
+      COACH_B,
+      { planId: mine.id, note: null },
+    );
+    expect(refused.status).toBe(404);
+    // A stray row naming coach B on coach A's plan counts for neither coach.
+    await pg.exec(`
+      insert into nutrition_plan_assignments (plan_id, trainer_id, client_id, relationship_id, status)
+      values ('${mine.id}', '${COACH_B}', '${ATHLETE_D}', '${REL_BC}', 'sent')`);
+
+    expect(await counts(COACH_A)).toEqual({ [mine.id]: 1 });
+    expect(await counts(COACH_B)).toEqual({ [theirs.id]: 1 });
+    expect(await libraryCounts(COACH_B)).toEqual({ [theirs.id]: 1 });
+  });
+
+  it("drops dismissed, removed, ended, deleted-client and archived plans", async () => {
+    const p1 = await coachPlan();
+    const p2 = await coachPlan(COACH_A, { name: "Rest day", meals: [] });
+    const relAD = await addDeeToCoachA();
+    await assignTo(CLIENT_C, p1.id);
+    const toDee = await assignTo(ATHLETE_D, p1.id);
+    await assignTo(CLIENT_C, p2.id);
+    expect(await counts(COACH_A)).toEqual({ [p1.id]: 2, [p2.id]: 1 });
+
+    // "Added" still counts; "Not now" doesn't.
+    const added = await http(
+      "POST",
+      `/nutrition/meal-plans/${p1.id}/assignment`,
+      CLIENT_C,
+      { status: "added" },
+    );
+    expect(added.status).toBe(200);
+    expect(await counts(COACH_A)).toEqual({ [p1.id]: 2, [p2.id]: 1 });
+    const dismissed = await http(
+      "POST",
+      `/nutrition/meal-plans/${p1.id}/assignment`,
+      CLIENT_C,
+      { status: "dismissed" },
+    );
+    expect(dismissed.status).toBe(200);
+    expect(await counts(COACH_A)).toEqual({ [p1.id]: 1, [p2.id]: 1 });
+
+    // The coach takes it back from Dee.
+    const removed = await http(
+      "DELETE",
+      `/trainers/me/clients/${ATHLETE_D}/meal-plans/${toDee.id}`,
+      COACH_A,
+    );
+    expect(removed.status).toBe(204);
+    expect(await counts(COACH_A)).toEqual({ [p2.id]: 1 });
+
+    // Coaching ends, or the client's account is deleted.
+    await assignTo(ATHLETE_D, p2.id);
+    expect(await counts(COACH_A)).toEqual({ [p2.id]: 2 });
+    await pg.exec(
+      `update pt_client_relationships set status = 'terminated' where id = '${relAD}'`,
+    );
+    expect(await counts(COACH_A)).toEqual({ [p2.id]: 1 });
+    await pg.exec(
+      `update profiles set deleted_at = now() where id = '${CLIENT_C}'`,
+    );
+    expect(await counts(COACH_A)).toEqual({});
+    await pg.exec(
+      `update profiles set deleted_at = null where id = '${CLIENT_C}'`,
+    );
+    expect(await counts(COACH_A)).toEqual({ [p2.id]: 1 });
+
+    // An archived plan leaves the map.
+    await pg.exec(
+      `update nutrition_plans set archived_at = now() where id = '${p2.id}'`,
+    );
+    expect(await counts(COACH_A)).toEqual({});
   });
 });
 

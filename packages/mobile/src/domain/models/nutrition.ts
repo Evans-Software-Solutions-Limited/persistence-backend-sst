@@ -156,6 +156,11 @@ export type Meal = {
   totalCarbsG: number;
   totalFatG: number;
   items: MealItem[];
+  /**
+   * PER-197: how many foods the meal has. `GET /meals` sends no items, so
+   * this is the count; absent from older servers.
+   */
+  itemCount?: number;
 };
 
 /** Per-day macro sum the Fuel ring + macro lines render. */

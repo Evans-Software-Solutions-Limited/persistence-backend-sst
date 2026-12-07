@@ -57,11 +57,13 @@ export interface TargetHistoryRow {
   effectiveAt: Date;
 }
 
-export type AdherenceWindow = "7d" | "28d";
+/** PER-191: "42d" is the coach's 6-week Training cell (C3.1c). */
+export type AdherenceWindow = "7d" | "28d" | "42d";
 
 export const WINDOW_DAYS: Record<AdherenceWindow, AdherenceWindowDays> = {
   "7d": 7,
   "28d": 28,
+  "42d": 42,
 };
 
 const DAY_MS = 86_400_000;
