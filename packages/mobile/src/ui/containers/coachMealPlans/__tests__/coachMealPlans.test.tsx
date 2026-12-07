@@ -4,7 +4,7 @@
  * In-memory adapters for the API; the plans hook (PER-133 cache and queue)
  * is mocked so each test controls the library and sees what gets saved.
  */
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import type { CoachPlanAssignment } from "@/domain/models/coachMealPlans";
 import type {
   NutritionPlan,
@@ -63,6 +63,7 @@ const mockPlans = {
   save: jest.fn(async (p: NutritionPlan) => p),
   remove: jest.fn(async () => {}),
   clearConflict: jest.fn(),
+  refresh: jest.fn(async () => true),
 };
 jest.mock("@/ui/hooks/useNutritionPlans", () => ({
   useNutritionPlans: () => mockPlans,
@@ -147,6 +148,7 @@ beforeEach(() => {
   mockPlans.save.mockClear();
   mockPlans.remove.mockClear();
   mockPlans.clearConflict.mockClear();
+  mockPlans.refresh.mockClear();
   mockRecipes = [RECIPE];
   mockMeals = [MEAL];
   usePlanDraft.getState().clear();
@@ -179,16 +181,29 @@ function seedClient(h: ReturnType<typeof setupCoachForms>) {
   };
 }
 
-describe("Library → Meals (C2, iPhone)", () => {
-  it("lists plans, recipes and meals; New plan opens the editor", () => {
+describe("Library → Nutrition (C1, iPhone)", () => {
+  it("lists plans, recipes and meals as filter pills; New plan opens the editor", () => {
     const h = setupCoachForms();
     const view = h.render(<CoachMealPlansLibraryContainer />);
     expect(view.getByText("Lean bulk · Training day")).toBeTruthy();
     expect(view.getByText("Plans · 2")).toBeTruthy();
+    // PER-197: pills, no "Show" control.
+    expect(view.queryByLabelText("Show")).toBeNull();
+    expect(
+      view.getByTestId("coach-meals-tabs-plans").props.accessibilityState,
+    ).toEqual({ selected: true });
     fireEvent.press(view.getByText("Recipes · 1"));
+    expect(
+      view.getByTestId("coach-meals-tabs-recipes").props.accessibilityState,
+    ).toEqual({ selected: true });
     expect(view.getByText(RECIPE.name)).toBeTruthy();
     fireEvent.press(view.getByText("Meals · 1"));
+    // The list sent no items and no count: no made-up "0 foods".
     expect(view.getByText("Saved meal")).toBeTruthy();
+    expect(view.queryByText(/0 foods/)).toBeNull();
+    // A saved meal row has no tap.
+    fireEvent.press(view.getByTestId(`coach-meals-row-${MEAL.id}`));
+    expect(mockRouter.push).not.toHaveBeenCalled();
     fireEvent.press(view.getByText("Plans · 2"));
     fireEvent.press(view.getByTestId("coach-meals-new"));
     expect(mockRouter.push).toHaveBeenCalledWith(
@@ -196,21 +211,64 @@ describe("Library → Meals (C2, iPhone)", () => {
     );
   });
 
-  it("a plan's menu: edit, delete (queued) and send to a chosen client", async () => {
+  it("PER-197: each plan shows With N clients or Not sent yet", () => {
+    const h = setupCoachForms();
+    mockPlans.cache = {
+      ...mockPlans.cache,
+      mine: [TRAIN, REST, plan("plan-cut", "Cut · 1,900")],
+      clientCounts: { "plan-train": 3, "plan-cut": 1 },
+    };
+    const view = h.render(<CoachMealPlansLibraryContainer />);
+    const pill = (id: string) =>
+      view.getByTestId(`coach-meals-row-${id}-clients`);
+    expect(within(pill("plan-train")).getByText("With 3 clients")).toBeTruthy();
+    expect(within(pill("plan-cut")).getByText("With 1 client")).toBeTruthy();
+    expect(within(pill("plan-rest")).getByText("Not sent yet")).toBeTruthy();
+    expect(
+      view.getByLabelText(/^Lean bulk · Training day, .*With 3 clients$/),
+    ).toBeTruthy();
+    // Recipes have no client pill.
+    fireEvent.press(view.getByText("Recipes · 1"));
+    expect(
+      view.queryByTestId(`coach-meals-row-${RECIPE.id}-clients`),
+    ).toBeNull();
+  });
+
+  it("PER-197: Import a recipe from a link opens the recipe import, on Recipes only", () => {
+    const h = setupCoachForms();
+    const view = h.render(<CoachMealPlansLibraryContainer />);
+    expect(view.queryByTestId("coach-meals-import")).toBeNull();
+    fireEvent.press(view.getByText("Recipes · 1"));
+    fireEvent.press(view.getByText("Import a recipe from a link"));
+    expect(mockRouter.push).toHaveBeenCalledWith("/(app)/fuel/recipe-import");
+    fireEvent.press(view.getByText("Meals · 1"));
+    expect(view.queryByTestId("coach-meals-import")).toBeNull();
+  });
+
+  it("PER-197: a tap opens the editor; a long press offers Send and Delete (queued)", async () => {
     const h = setupCoachForms();
     const view = h.render(<CoachMealPlansLibraryContainer />);
     fireEvent.press(view.getByTestId("coach-meals-row-plan-train"));
-    fireEvent.press(view.getByTestId("plan-action-edit"));
     expect(mockRouter.push).toHaveBeenCalledWith(
       "/(app)/coach-meal-plans/edit?id=plan-train",
     );
-    fireEvent.press(view.getByTestId("coach-meals-row-plan-rest"));
+    expect(view.queryByTestId("plan-action-send")).toBeNull();
+    // The menu has no Edit: the tap is Edit.
+    fireEvent(view.getByTestId("coach-meals-row-plan-rest"), "longPress");
+    expect(view.queryByTestId("plan-action-edit")).toBeNull();
     fireEvent.press(view.getByTestId("plan-action-delete"));
     expect(view.getByText("Delete Lean bulk · Rest day?")).toBeTruthy();
     fireEvent.press(view.getByTestId("plan-confirm"));
     expect(mockPlans.remove).toHaveBeenCalledWith("plan-rest");
 
-    fireEvent.press(view.getByTestId("coach-meals-row-plan-train"));
+    // VoiceOver reaches the same menu through the row's action.
+    fireEvent(
+      view.getByTestId("coach-meals-row-plan-train"),
+      "accessibilityAction",
+      {
+        nativeEvent: { actionName: "longpress" },
+      },
+    );
     fireEvent.press(view.getByTestId("plan-action-send"));
     expect(view.getByText("Choose a client")).toBeTruthy();
     fireEvent.press(view.getByTestId("send-plan-client"));
@@ -224,6 +282,96 @@ describe("Library → Meals (C2, iPhone)", () => {
       ),
     );
     expect(await view.findByText("Sent to Sam")).toBeTruthy();
+    // The library re-reads the plans so "With N clients" moves.
+    expect(mockPlans.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("row lines: imported and one-portion recipes, one-food meals, loading", () => {
+    const h = setupCoachForms();
+    mockRecipes = [
+      {
+        ...RECIPE,
+        id: "r-link",
+        name: "Turkey chilli",
+        sourceUrl: "https://example.com/chilli",
+        servings: 1,
+        totalKcal: 652.4,
+      },
+      { ...RECIPE, id: "r-odd", name: "Odd", servings: 0, totalKcal: null },
+    ];
+    mockMeals = [
+      // A cached detail left the items; no count from the list.
+      { ...MEAL, items: [{}] },
+      // PER-197: the list's itemCount wins over the (empty) list items.
+      { ...MEAL, id: "m-four", name: "Bagel", items: [], itemCount: 4 },
+      { ...MEAL, id: "m-none", name: "Empty", items: [], itemCount: 0 },
+    ];
+    mockPlans.isLoading = true;
+    mockPlans.cache = { ...mockPlans.cache, mine: [] };
+    const view = h.render(<CoachMealPlansLibraryContainer />);
+    expect(view.getByText("Loading…")).toBeTruthy();
+    expect(view.getByText("Plans")).toBeTruthy();
+    fireEvent.press(view.getByText("Recipes · 2"));
+    expect(view.getByText("Imported from a link · 1 portion")).toBeTruthy();
+    expect(view.getByText("652")).toBeTruthy();
+    expect(view.getByText("Recipe · 0 portions")).toBeTruthy();
+    expect(view.getByText("0")).toBeTruthy();
+    fireEvent.press(view.getByText("Meals · 3"));
+    expect(view.getByText("Saved meal · 1 food")).toBeTruthy();
+    expect(view.getByText("Saved meal · 4 foods")).toBeTruthy();
+    expect(view.getByText("Saved meal · 0 foods")).toBeTruthy();
+    view.unmount();
+    mockMeals = null as unknown as unknown[];
+    const v2 = h.render(<CoachMealPlansLibraryContainer />);
+    fireEvent.press(v2.getByText("Meals"));
+    expect(v2.getByText("Loading…")).toBeTruthy();
+  });
+
+  it("every sheet closes without acting; the toast dismisses", async () => {
+    const h = setupCoachForms();
+    const view = h.render(<CoachMealPlansLibraryContainer />);
+    const close = (testID: string) =>
+      act(() => {
+        view
+          .UNSAFE_getAllByProps({ testID })
+          .find((n) => typeof n.props.onClose === "function")!
+          .props.onClose();
+      });
+    const open = (testID: string) =>
+      view
+        .UNSAFE_getAllByProps({ testID })
+        .find((n) => typeof n.props.onClose === "function")!.props.visible;
+
+    fireEvent(view.getByTestId("coach-meals-row-plan-train"), "longPress");
+    expect(open("plan-actions-sheet")).toBe(true);
+    close("plan-actions-sheet");
+    expect(open("plan-actions-sheet")).toBe(false);
+
+    fireEvent(view.getByTestId("coach-meals-row-plan-rest"), "longPress");
+    fireEvent.press(view.getByTestId("plan-action-delete"));
+    expect(open("plan-confirm-sheet")).toBe(true);
+    close("plan-confirm-sheet");
+    expect(open("plan-confirm-sheet")).toBe(false);
+    expect(mockPlans.remove).not.toHaveBeenCalled();
+
+    fireEvent(view.getByTestId("coach-meals-row-plan-train"), "longPress");
+    fireEvent.press(view.getByTestId("plan-action-send"));
+    expect(view.getByTestId("send-plan-submit")).toBeTruthy();
+    close("send-plan-sheet");
+    expect(view.queryByTestId("send-plan-submit")).toBeNull();
+
+    fireEvent.press(view.getByText("Recipes · 1"));
+    fireEvent.press(view.getByTestId(`coach-meals-row-${RECIPE.id}`));
+    expect(view.getByTestId("plan-pick-c1")).toBeTruthy();
+    close("share-recipe-sheet");
+    expect(view.queryByTestId("plan-pick-c1")).toBeNull();
+    expect(h.api.coachMealPlanCalls).toEqual([]);
+
+    fireEvent.press(view.getByTestId(`coach-meals-row-${RECIPE.id}`));
+    fireEvent.press(view.getByTestId("plan-pick-c1"));
+    await view.findByTestId("coach-meals-toast");
+    fireEvent.press(view.getByTestId("coach-meals-toast-dismiss"));
+    expect(view.queryByTestId("coach-meals-toast")).toBeNull();
   });
 
   it("shares a recipe with a client; again says they have it", async () => {
@@ -267,7 +415,7 @@ describe("#577 review fixes (iPhone)", () => {
       { kind: "api", code: "server", status: 500, message: "x" },
     );
     const view = h.render(<CoachMealPlansLibraryContainer />);
-    fireEvent.press(view.getByTestId("coach-meals-row-plan-train"));
+    fireEvent(view.getByTestId("coach-meals-row-plan-train"), "longPress");
     fireEvent.press(view.getByTestId("plan-action-send"));
     const choose = (id: string) => {
       fireEvent.press(view.getByTestId("send-plan-client"));

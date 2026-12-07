@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "expo-router";
 import { useGetHome } from "@/ui/hooks/useGetHome";
 import { useGetHabitConfig } from "@/ui/hooks/useGetHabitConfig";
@@ -128,6 +128,34 @@ export function TrainOverviewContainer() {
     [rows, finished, readAt],
   );
 
+  // PER-184 (C2f): Next's exercise count for its day line. It is its own
+  // read of Next's workout; the line shows without it meanwhile or offline.
+  // Read again with every new read of the rows (pull-to-refresh, refresh on
+  // focus): Coach Quick edit (PER-214) changes the workout in place, so its
+  // id alone doesn't say the count is stale.
+  const nextWorkoutId = order.inOrder[0]?.workoutId ?? null;
+  const [exerciseCount, setExerciseCount] = useState<{
+    workoutId: string;
+    count: number;
+  } | null>(null);
+  useEffect(() => {
+    if (!nextWorkoutId) return;
+    let alive = true;
+    void api.getWorkout(nextWorkoutId).then((r) => {
+      if (alive && r.ok) {
+        setExerciseCount({
+          workoutId: nextWorkoutId,
+          count: r.value.exercises.length,
+        });
+      }
+    });
+    return () => {
+      alive = false;
+    };
+    // `rows` changes with every new read of the programme's rows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, nextWorkoutId, rows]);
+
   // A read sent while a finished workout's POST was in flight can't say
   // whether Next already moved: read again, once per such read (#598).
   const unsettled = isUnsettledRead(finished, readAt);
@@ -190,6 +218,11 @@ export function TrainOverviewContainer() {
       onRefresh={onRefresh}
       onOpenWorkout={onOpenWorkout}
       onOpenProgramme={onOpenProgramme}
+      nextExerciseCount={
+        exerciseCount && exerciseCount.workoutId === nextWorkoutId
+          ? exerciseCount.count
+          : null
+      }
     />
   );
 }

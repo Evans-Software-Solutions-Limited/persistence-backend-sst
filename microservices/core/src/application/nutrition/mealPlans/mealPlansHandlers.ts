@@ -38,7 +38,8 @@ import { clientUpdateAssignment } from "./assignments";
  * answers with the first plan); PUT takes `expectedRevision` (stale → 409
  * `revision_conflict` with the current plan; absent → last write wins);
  * DELETE archives and is idempotent; lists take `?since=` and return
- * `deletedIds` and `asOf`.
+ * `deletedIds` and `asOf`, plus (PER-197) `clientCounts`: plan id → how many
+ * active clients have the caller's plan now, always in full.
  */
 
 const logSlot = t.Union([
@@ -253,12 +254,16 @@ export const nutritionMealPlansHandlers = authed()
       const asOf = listAsOf();
       const mine = await repo().listMine(userId, since);
       const coaches = await repo().listFromCoaches(userId, since);
+      // PER-197: always the full map, even on a `?since=` read — a send or
+      // removal doesn't touch the plan row, so a delta of `mine` can't carry it.
+      const clientCounts = await repo().clientCounts(userId);
       return {
         data: {
           mine: mine.plans,
           fromCoaches: coaches.fromCoaches,
           deletedIds: [...new Set([...mine.deletedIds, ...coaches.deletedIds])],
           asOf,
+          clientCounts,
         },
       };
     },
@@ -411,7 +416,15 @@ export const trainerMealPlanLibraryHandlers = authed()
       }
       const asOf = listAsOf();
       const mine = await repo().listMine(userId, since);
-      return { data: { plans: mine.plans, deletedIds: mine.deletedIds, asOf } };
+      const clientCounts = await repo().clientCounts(userId);
+      return {
+        data: {
+          plans: mine.plans,
+          deletedIds: mine.deletedIds,
+          asOf,
+          clientCounts,
+        },
+      };
     },
     { query: sinceQuery },
   )

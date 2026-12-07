@@ -20,7 +20,8 @@ import type { ProgramSummary } from "@/domain/models/program";
  *
  * BODY-ONLY: the outer screen chrome (top safe-area inset, large HeaderBar
  * with the `N ACTIVE · N DRAFTS` eyebrow + trailing "+") is now owned by
- * `<CoachLibraryHubContainer>` (the Programs-tab hub) — this presenter no
+ * the coach Library tab (`<CoachLibraryPresenter>`, PER-198; the old
+ * Programs-tab hub is gone) — this presenter no
  * longer renders it. The `N ACTIVE · N DRAFTS` count line is dropped with the
  * HeaderBar (low value; the Active/Drafts segmented already labels the
  * split) — see design.md § B.2 for the call.

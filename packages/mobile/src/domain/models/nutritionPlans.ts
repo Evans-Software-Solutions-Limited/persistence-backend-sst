@@ -125,6 +125,11 @@ export type NutritionPlansResponse = {
   fromCoaches: PlanFromCoach[];
   deletedIds: string[];
   asOf: string;
+  /**
+   * PER-197: plan id → how many active clients have this coach's plan now.
+   * Always in full, even on a `?since=` read. Absent from older servers.
+   */
+  clientCounts?: Record<string, number>;
 };
 
 /** The phone's copy of the person's plans (one row per user). */
@@ -156,6 +161,8 @@ export type NutritionPlansCache = {
    * past a revision made on another device (Inspector Brad, #554).
    */
   ownRevisions?: Record<string, number[]>;
+  /** PER-197: the last read's `clientCounts` (the coach library's "With N clients"). */
+  clientCounts?: Record<string, number>;
 };
 
 /** One body for `POST` / `PUT /nutrition/meal-plans`. */

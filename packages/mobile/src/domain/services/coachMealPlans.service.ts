@@ -29,6 +29,19 @@ export function librarySubline(plan: NutritionPlan): string {
   return `${plural(plan.meals.length, "meal", "meals")} · ${macroLine(plan.totals)}`;
 }
 
+/**
+ * PER-197 (canvas C1): the library row's pill. "With 3 clients" (violet) for
+ * a plan clients have now, "Not sent yet" (grey) for one nobody has.
+ */
+export function clientsPill(count: number | undefined): {
+  text: string;
+  sent: boolean;
+} {
+  const n = count ?? 0;
+  if (n <= 0) return { text: "Not sent yet", sent: false };
+  return { text: `With ${plural(n, "client", "clients")}`, sent: true };
+}
+
 /** C3.2b row: "5 meals · 2,476 planned". */
 export function plannedLine(plan: NutritionPlan): string {
   return `${plural(plan.meals.length, "meal", "meals")} · ${kcalText(plan.totals.kcal)} planned`;

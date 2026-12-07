@@ -2,6 +2,7 @@ import {
   asNutritionTarget,
   assignmentStatus,
   calorieLine,
+  clientsPill,
   ASSIGNED,
   firstName,
   kcalText,
@@ -147,5 +148,15 @@ describe("coach meal plans copy (PER-135)", () => {
         "c",
       ),
     ).toMatchObject({ userId: "c", dailyKcal: 2500, fatG: 70 });
+  });
+
+  it("PER-197: the library row's client pill", () => {
+    expect(clientsPill(3)).toEqual({ text: "With 3 clients", sent: true });
+    expect(clientsPill(1)).toEqual({ text: "With 1 client", sent: true });
+    expect(clientsPill(0)).toEqual({ text: "Not sent yet", sent: false });
+    expect(clientsPill(undefined)).toEqual({
+      text: "Not sent yet",
+      sent: false,
+    });
   });
 });
