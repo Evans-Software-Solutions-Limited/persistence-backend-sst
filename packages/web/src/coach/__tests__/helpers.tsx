@@ -418,6 +418,9 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
     assignPlan: vi.fn(),
     patchAssignmentNote: vi.fn(),
     removeAssignment: vi.fn().mockResolvedValue(undefined),
+    // PER-205: Edit targets and Days without a plan.
+    setPlanTargets: vi.fn().mockResolvedValue(null),
+    setClientTarget: vi.fn().mockResolvedValue(undefined),
     shareRecipe: vi.fn(),
     recipes: vi.fn().mockResolvedValue(RECIPES),
     savedMeals: vi.fn().mockResolvedValue(SAVED_MEALS),

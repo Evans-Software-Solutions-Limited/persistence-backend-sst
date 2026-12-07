@@ -4259,3 +4259,5 @@ export * from "./aiSummaryCacheSchema";
 export * from "./mealprintCacheSchema";
 // PER-212: what each athlete lets each coach see, per area (canvas C11j).
 export * from "./coachDataSharingAreasSchema";
+// PER-205: per-plan targets on a coach's plan sent to a client (canvas C3.2a).
+export * from "./mealPlanTargetsSchema";

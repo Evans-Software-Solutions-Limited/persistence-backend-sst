@@ -1881,3 +1881,12 @@ describe("save a Mealprint day as a list plan (PER-119, Design D test 5)", () =>
     expect(manual.json.data.source).toBe("manual");
   });
 });
+
+// PER-205: the coach's client meal-plans read adds per-plan targets
+// (`nutrition_plan_assignment_targets`). Registered after the first
+// `beforeAll`, so it runs once the database exists.
+beforeAll(async () => {
+  await pg.exec(
+    await read(MIGRATIONS, "20261207120000_meal_plan_assignment_targets.sql"),
+  );
+});

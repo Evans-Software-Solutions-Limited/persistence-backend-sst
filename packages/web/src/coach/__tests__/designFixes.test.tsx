@@ -134,7 +134,8 @@ describe("PER-168 · Nutrition tab plan detail sits in the page", () => {
     ]);
     const [plans, , ate] = [...grid.children] as HTMLElement[];
     expect(within(plans!).getByText("Lean bulk · Rest day")).toBeTruthy();
-    expect(within(panel).getByText("Against Sam’s target")).toBeTruthy();
+    // PER-205: a plan without targets of its own uses the client's own.
+    expect(within(panel).getByText("Against Sam’s own target")).toBeTruthy();
     expect(
       within(ate!).getByText("5 of 7 days on target · 1 not logged"),
     ).toBeTruthy();
@@ -281,9 +282,13 @@ describe("PER-169 · list rows are left-aligned", () => {
     openNutrition();
     await screen.findByText("In Sam’s plans · used 9 days");
     const plans = document.querySelector(".nut-plans") as HTMLElement;
-    const rows = plans.querySelectorAll<HTMLElement>(".row > button.tx");
+    // PER-205 (C3.2a): the plans are bordered cards.
+    const rows = plans.querySelectorAll<HTMLElement>("button.nut-card");
     expect(rows.length).toBe(2);
-    rows.forEach(expectLeft);
+    rows.forEach((r) => expect(r.getAttribute("style")).toBeNull());
+    expect(
+      readFileSync(join(__dirname, "../nutrition/nutrition.css"), "utf8"),
+    ).toMatch(/\.nut-card \{[^}]*text-align: left;/);
   });
 
   it("Programme detail workouts", async () => {

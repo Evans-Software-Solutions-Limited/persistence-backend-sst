@@ -4,6 +4,8 @@
  * Deliberately not `eden.ts`: `treaty<CoreApi>` is at the TS2589 ceiling.
  */
 
+import type { NutritionWeek, PlanTargets } from "../nutrition/nutritionTypes";
+
 // ─── Profile (GET /profile — profiles/get/profilesGetHandler.ts) ────────────
 
 export type ProfileRole =
@@ -557,6 +559,17 @@ export interface ClientPlanAssignment extends PlanAssignment {
    * eaten from. Absent from an older server.
    */
   mealsThisWeek?: { logged: number; expected: number };
+  /**
+   * PER-205 (C3.2a "Targets for this plan"): the coach's targets for this
+   * plan for this client; null when none (the plan is measured against the
+   * client's own target). Absent from an older server.
+   */
+  targets?: PlanTargets | null;
+  /**
+   * PER-191 (#649): when the client first opened this send; null = not
+   * opened. Absent from a server without open tracking.
+   */
+  openedAt?: string | null;
 }
 
 export interface ClientTarget {
@@ -565,12 +578,22 @@ export interface ClientTarget {
   carbsG: number;
   fatG: number;
   setByUserId: string | null;
+  /** PER-205: kept on an edit from the Nutrition tab. Absent from an older server. */
+  waterCups?: number;
 }
 
 export interface ClientMealPlans {
   assignments: ClientPlanAssignment[];
   target: ClientTarget | null;
   asOf: string;
+  /** PER-212: false when the client doesn't share Food and calories. */
+  foodShared?: boolean;
+  /**
+   * PER-205: "What Sam ate · 7 days", each day against the plan followed
+   * that day or the client's own target. Absent when Food isn't shared,
+   * calories aren't tracked, or from an older server.
+   */
+  week?: NutritionWeek;
 }
 
 /** `GET /foods?query=` (macros per serving). */
