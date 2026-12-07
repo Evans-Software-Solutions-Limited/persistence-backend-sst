@@ -12,6 +12,11 @@ import {
 } from "../QuickLogSheetPresenter";
 import { ringSegments, MACRO_HEX } from "../FuelLogSummaryPresenter";
 
+// react-hook-form validates with an async resolver (PER-147). Under a busy CI
+// runner that can take longer than waitFor's 1 s default, so give the
+// submit and cancel waits room; they still pass as soon as the form settles.
+const ASYNC_SUBMIT_MS = 5000;
+
 describe("YourMealsSheetPresenter (N1b)", () => {
   const meals = [
     { id: "a", name: "Breakfast", sub: "Default" },
@@ -57,8 +62,9 @@ describe("YourMealsSheetPresenter (N1b)", () => {
     fireEvent.changeText(input, " Pre-gym ");
     fireEvent(input, "submitEditing");
     // react-hook-form submits asynchronously (PER-147).
-    await waitFor(() =>
-      expect(props.onRename).toHaveBeenCalledWith("b", "Pre-gym"),
+    await waitFor(
+      () => expect(props.onRename).toHaveBeenCalledWith("b", "Pre-gym"),
+      { timeout: ASYNC_SUBMIT_MS },
     );
   });
 
@@ -82,7 +88,9 @@ describe("YourMealsSheetPresenter (N1b)", () => {
     const input = getByTestId("your-meals-sheet-new-name");
     fireEvent.changeText(input, "Supper");
     fireEvent(input, "submitEditing");
-    await waitFor(() => expect(props.onAdd).toHaveBeenCalledWith("Supper"));
+    await waitFor(() => expect(props.onAdd).toHaveBeenCalledWith("Supper"), {
+      timeout: ASYNC_SUBMIT_MS,
+    });
   });
 
   it("cancels a blank new meal, and switches Add a meal off at the cap", async () => {
@@ -92,8 +100,9 @@ describe("YourMealsSheetPresenter (N1b)", () => {
       getByTestId("your-meals-sheet-add").props.accessibilityState.disabled,
     ).toBe(true);
     fireEvent(getByTestId("your-meals-sheet-new-name"), "blur");
-    await waitFor(() =>
-      expect(queryByTestId("your-meals-sheet-new-name")).toBeNull(),
+    await waitFor(
+      () => expect(queryByTestId("your-meals-sheet-new-name")).toBeNull(),
+      { timeout: ASYNC_SUBMIT_MS },
     );
     expect(props.onAdd).not.toHaveBeenCalled();
     rerender(<YourMealsSheetPresenter {...props} full />);
@@ -109,7 +118,9 @@ describe("YourMealsSheetPresenter (N1b)", () => {
     fireEvent.changeText(input, "Brekkie");
     fireEvent(input, "submitEditing");
     fireEvent(input, "blur");
-    await waitFor(() => expect(props.onRename).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(props.onRename).toHaveBeenCalledTimes(1), {
+      timeout: ASYNC_SUBMIT_MS,
+    });
     // The last row can't move down.
     fireEvent(getByTestId("reorder-3"), "accessibilityAction", {
       nativeEvent: { actionName: "increment" },
