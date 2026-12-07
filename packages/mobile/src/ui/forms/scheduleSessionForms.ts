@@ -354,10 +354,15 @@ export function toNewSession(
   };
 }
 
-/** Only what changed is sent, so a series edit moves just those fields. */
+/**
+ * Only what changed is sent, so a series edit moves just those fields. A
+ * move carries the phone's zone, so the server shifts a series' later
+ * occurrences keeping their local time where the coach is (PER-195).
+ */
 export function toPatch(
   before: CoachSession,
   v: ScheduleValues,
+  timeZone: string | undefined = deviceTimeZone(),
 ): CoachSessionPatch {
   const next = toNewSession({ ...v, repeatWeeks: 1 });
   const was = toNewSession({ ...sessionValues(before), repeatWeeks: 1 });
@@ -375,6 +380,7 @@ export function toPatch(
   for (const k of keys) {
     if (next[k] !== was[k]) (patch as Record<string, unknown>)[k] = next[k];
   }
+  if (patch.startsAt !== undefined && timeZone) patch.timeZone = timeZone;
   return patch;
 }
 

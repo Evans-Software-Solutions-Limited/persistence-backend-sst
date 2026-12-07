@@ -126,6 +126,31 @@ describe("the C4c schedule form", () => {
     ).toMatchObject({ clientIds: [], reminderMinutes: null });
   });
 
+  it("sends the phone's zone with a move, and only with a move (PER-195)", () => {
+    const s = session({ revision: 2 });
+    const same = sessionValues(s);
+    // A move: the server shifts a series' later sessions in this zone.
+    const moved = toPatch(s, { ...same, time: "08:15" }, "Australia/Sydney");
+    expect(moved).toMatchObject({
+      expectedRevision: 2,
+      startsAt: expect.any(String),
+      timeZone: "Australia/Sydney",
+    });
+    // By default the phone's own zone.
+    expect(toPatch(s, { ...same, time: "08:15" }).timeZone).toBe(
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+    );
+    // No move: no zone, and an unchanged form still sends nothing.
+    expect(
+      toPatch(s, { ...same, durationMin: 45 }, "Australia/Sydney"),
+    ).not.toHaveProperty("timeZone");
+    expect(isEmptyPatch(toPatch(s, same, "Australia/Sydney"))).toBe(true);
+    // A phone that can't say sends the move alone.
+    expect(toPatch(s, { ...same, time: "08:15" }, "")).not.toHaveProperty(
+      "timeZone",
+    );
+  });
+
   it("sends only what changed on Edit", () => {
     const s = session({
       revision: 4,

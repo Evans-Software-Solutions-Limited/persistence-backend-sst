@@ -505,6 +505,59 @@ describe("design I test 3: weekly repeats", () => {
     ]);
   });
 
+  it("moves a series keeping each occurrence's time in the phone's zone (PER-195)", async () => {
+    // Sydney coach, London profile. Thu 07:00 AEDT for three weeks, across
+    // London's clock change (Sun 25 Oct); Sydney stays on AEDT throughout.
+    const { series } = await book(COACH_A, {
+      startsAt: "2026-10-21T20:00:00Z",
+      clientIds: [ATHLETE_C],
+      repeat: { frequency: "weekly", count: 3, timeZone: "Australia/Sydney" },
+    });
+    expect(series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-21T20:00:00.000Z",
+      "2026-10-28T20:00:00.000Z",
+      "2026-11-04T20:00:00.000Z",
+    ]);
+    // 07:00 → 08:00 Sydney for the whole series.
+    const moved = await http(
+      "PATCH",
+      `/trainers/me/sessions/${series[0].id}?scope=series`,
+      COACH_A,
+      {
+        startsAt: "2026-10-21T21:00:00Z",
+        expectedRevision: 1,
+        timeZone: "Australia/Sydney",
+      },
+    );
+    expect(moved.status).toBe(200);
+    // Still 08:00 in Sydney every week. Read in London, the later two
+    // would have landed at 09:00 Sydney (22:00Z).
+    expect(moved.json.series.map((s: Json) => s.startsAt)).toEqual([
+      "2026-10-21T21:00:00.000Z",
+      "2026-10-28T21:00:00.000Z",
+      "2026-11-04T21:00:00.000Z",
+    ]);
+  });
+
+  it("refuses an edit in a zone that isn't an IANA time zone", async () => {
+    const { series } = await book(COACH_A, {
+      startsAt: "2026-10-21T20:00:00Z",
+      repeat: { frequency: "weekly", count: 2 },
+    });
+    const res = await http(
+      "PATCH",
+      `/trainers/me/sessions/${series[0].id}?scope=series`,
+      COACH_A,
+      { startsAt: "2026-10-21T21:00:00Z", timeZone: "Mars/Olympus" },
+    );
+    expect(res.status).toBe(422);
+    // Nothing moved.
+    const rows = await sessionRows();
+    expect(rows.map((r) => [r.startsAt.toISOString(), r.revision])).toEqual(
+      series.map((s: Json) => [s.startsAt, 1]),
+    );
+  });
+
   it("refuses a zone that isn't an IANA time zone", async () => {
     for (const timeZone of ["Mars/Olympus", "not a zone"]) {
       const res = await http("POST", "/trainers/me/sessions", COACH_A, {

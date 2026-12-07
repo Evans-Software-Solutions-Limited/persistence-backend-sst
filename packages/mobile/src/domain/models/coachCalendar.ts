@@ -120,6 +120,8 @@ export type NewCoachSession = {
 
 /** `PATCH /trainers/me/sessions/:id` body. */
 export type CoachSessionPatch = Partial<Omit<NewCoachSession, "repeat">> & {
+  /** PER-195: the phone's IANA zone, sent with a move. */
+  timeZone?: string;
   expectedRevision?: number;
 };
 

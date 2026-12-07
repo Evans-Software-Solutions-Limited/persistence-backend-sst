@@ -135,6 +135,13 @@ function invalid(set: { status?: number | string }, message: string) {
   return { code: "invalid_session", message };
 }
 
+/** PER-195: a zone the phone sent must be one the server knows. */
+function unknownZone(zone: string | null): boolean {
+  return zone !== null && safeTimeZone(zone) !== zone;
+}
+
+const TIME_ZONE_INVALID = "timeZone must be an IANA time zone";
+
 /** Each client must be the caller's active client. */
 async function resolveAttendees(
   trainerId: string,
@@ -276,8 +283,8 @@ export const coachSessionsHandler = trainerOnly()
         return invalid(ctx.set, OWN_TRAINING);
       }
       const repeatZone = body.repeat?.timeZone ?? null;
-      if (repeatZone !== null && safeTimeZone(repeatZone) !== repeatZone) {
-        return invalid(ctx.set, "repeat.timeZone must be an IANA time zone");
+      if (unknownZone(repeatZone)) {
+        return invalid(ctx.set, `repeat.${TIME_ZONE_INVALID}`);
       }
       const checked = await checkFields(trainerId, ctx.set, {
         ...body,
@@ -351,6 +358,8 @@ export const coachSessionsHandler = trainerOnly()
     async (ctx) => {
       const trainerId = getUser(ctx).sub;
       const body = ctx.body;
+      const zone = body.timeZone ?? null;
+      if (unknownZone(zone)) return invalid(ctx.set, TIME_ZONE_INVALID);
       const patch: SessionPatch = {};
       if (body.kind !== undefined) patch.kind = body.kind;
       if (body.startsAt !== undefined) {
@@ -377,6 +386,7 @@ export const coachSessionsHandler = trainerOnly()
         ctx.query.scope ?? "this",
         patch,
         body.expectedRevision,
+        zone,
       );
       if (!result.ok) {
         switch (result.reason) {
@@ -414,6 +424,9 @@ export const coachSessionsHandler = trainerOnly()
         durationMin: t.Optional(t.Integer({ minimum: 5, maximum: 720 })),
         ...sessionFields,
         expectedRevision: t.Optional(t.Integer({ minimum: 1 })),
+        // PER-195: the zone the coach edits in (their phone's), as on
+        // create, so a series move keeps each occurrence's local time.
+        timeZone: t.Optional(t.String({ minLength: 1, maxLength: 64 })),
       }),
     },
   )

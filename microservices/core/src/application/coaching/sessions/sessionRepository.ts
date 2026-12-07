@@ -477,6 +477,12 @@ export async function patchSessions(
   scope: SessionScope,
   patch: SessionPatch,
   expectedRevision: number | undefined,
+  /**
+   * PER-195: the IANA zone the coach edits in (their phone's), the zone a
+   * series is created in. A series move keeps each occurrence's wall-clock
+   * time there. Null falls back to the profile zone.
+   */
+  timeZone: string | null = null,
 ): Promise<PatchResult> {
   return getDb().transaction(async (tx): Promise<PatchResult> => {
     const session = await lockOwn(tx, trainerId, sessionId);
@@ -515,7 +521,7 @@ export async function patchSessions(
         return { ok: false, reason: "own_training_attendees" };
     }
 
-    const tz = await trainerTimeZone(tx, trainerId);
+    const tz = timeZone ?? (await trainerTimeZone(tx, trainerId));
     const now = new Date();
     const moves =
       (patch.startsAt !== undefined &&
