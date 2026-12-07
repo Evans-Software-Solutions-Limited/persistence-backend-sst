@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   HABIT_CATEGORY_AREAS,
   LEGACY_SHARING_AREAS,
+  coachSleepSharingEnabled,
+  gateSleep,
   habitCategoryShared,
   inviteAreas,
   notSharedBody,
@@ -22,10 +24,23 @@ const ALL_OFF: SharingAreas = {
   sleep: false,
 };
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 describe("inviteAreas", () => {
-  it("stores the athlete's choice as an invite choice", () => {
+  it("stores the athlete's choice as an invite choice (Sleep flag on)", () => {
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
     const chosen = { ...ALL_OFF, photos: true, sleep: true };
     expect(inviteAreas(chosen)).toEqual({ areas: chosen, source: "invite" });
+  });
+
+  it("PER-212 PR B: stores Sleep as off while its release flag is off", () => {
+    const chosen = { ...ALL_OFF, photos: true, sleep: true };
+    expect(inviteAreas(chosen)).toEqual({
+      areas: { ...chosen, sleep: false },
+      source: "invite",
+    });
   });
 
   it("gives an older build (no areas) the legacy set: photos and sleep off", () => {
@@ -136,5 +151,25 @@ describe("maskRosterRow", () => {
   it("leaves a sharing or pending client's row alone", () => {
     expect(maskRosterRow(row, LEGACY_SHARING_AREAS)).toBe(row);
     expect(maskRosterRow(row, undefined)).toBe(row);
+  });
+});
+
+describe("PER-212 PR B: the Sleep release flag", () => {
+  it('is off unless COACH_SLEEP_SHARING_ENABLED is exactly "true"', () => {
+    expect(coachSleepSharingEnabled()).toBe(false);
+    for (const value of ["", "false", "1", "TRUE", "on"]) {
+      vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", value);
+      expect(coachSleepSharingEnabled()).toBe(false);
+    }
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    expect(coachSleepSharingEnabled()).toBe(true);
+  });
+
+  it("gateSleep forces only Sleep off while the flag is off, without changing its input", () => {
+    const all = { ...ALL_OFF, workouts: true, photos: true, sleep: true };
+    expect(gateSleep(all)).toEqual({ ...all, sleep: false });
+    expect(all.sleep).toBe(true);
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    expect(gateSleep(all)).toEqual(all);
   });
 });

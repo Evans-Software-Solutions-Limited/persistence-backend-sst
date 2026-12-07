@@ -14,6 +14,7 @@ import {
 import { recordDataSharingConsent } from "../../relationships/recordDataSharingConsent";
 import { CONSENT_VERSION } from "../../relationships/consent";
 import {
+  gateSleep,
   pickAreas,
   sharingAreasBody,
   sharingForRelationship,
@@ -125,7 +126,8 @@ export const clientSharingHandlers = new Elysia()
     "/clients/me/relationships/:relationshipId/sharing",
     async (ctx) => {
       const { sub: clientId } = getUser(ctx);
-      const areas = pickAreas(ctx.body.areas as SharingAreas);
+      // PER-212 PR B: Sleep is stored as off while its release flag is off.
+      const areas = gateSleep(pickAreas(ctx.body.areas as SharingAreas));
       const result = await getDb().transaction(async (tx) => {
         const rel = await ownRelationship(
           tx,

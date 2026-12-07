@@ -31,9 +31,12 @@ import type { DbOrTx } from "../repositories/personalRecordsRepository";
  *  - `body` — Weight and body: measurements, body trend, goal weights.
  *  - `habits` — Habits and steps: goals, habits and steps.
  *  - `photos` — Progress photos (replaces the PER-121 prompt for new invites).
- *  - `sleep` — Sleep and heart data: the raw sleep and heart data from
- *    Health only. No coach read of it exists yet (PER-212 PR B). The sleep
- *    HABIT is a habit, under Habits and steps (Brad, 5 Dec).
+ *  - `sleep` — Sleep and heart data: the athlete's sleep nights and resting
+ *    heart rate (`GET /trainers/me/clients/:clientId/sleep`, PER-212 PR B).
+ *    The sleep HABIT is a habit, under Habits and steps (Brad, 5 Dec).
+ *    Held off by `coachSleepSharingEnabled()` until Brad signs off the DPIA,
+ *    legal drafts and consent copy: while off, Sleep reads as not shared
+ *    everywhere and is never stored as on.
  *
  * An area that is off reads as "Not shared": single-area routes answer 403
  * `not_shared`, aggregates and rollups leave the area out and carry the
@@ -118,7 +121,7 @@ export async function sharingForRelationships(
     .select(areaColumns)
     .from(coachDataSharingAreas)
     .where(inArray(coachDataSharingAreas.relationshipId, ids));
-  for (const r of rows) out.set(r.relationshipId, pickAreas(r));
+  for (const r of rows) out.set(r.relationshipId, gateSleep(pickAreas(r)));
   for (const id of ids) {
     if (!out.has(id)) out.set(id, { ...LEGACY_SHARING_AREAS });
   }
@@ -230,7 +233,9 @@ export function inviteAreas(
   chosen: SharingAreas | undefined,
   isAiTrainer = false,
 ): { areas: SharingAreas; source: CoachSharingSource } {
-  const areas = chosen ? pickAreas(chosen) : { ...LEGACY_SHARING_AREAS };
+  const areas = gateSleep(
+    chosen ? pickAreas(chosen) : { ...LEGACY_SHARING_AREAS },
+  );
   if (isAiTrainer) areas.photos = false;
   return { areas, source: chosen ? "invite" : "legacy" };
 }
@@ -299,6 +304,8 @@ export async function unsharedHabitGoalIds(
  * `sharingForRelationships`.
  */
 export function sharesArea(relationshipId: AnyColumn, area: SharingArea): SQL {
+  // PER-212 PR B: Sleep is never shared while its release flag is off.
+  if (area === "sleep" && !coachSleepSharingEnabled()) return sql`false`;
   const a = coachDataSharingAreas;
   const legacy = LEGACY_SHARING_AREAS[area];
   const rows = getDb()
@@ -325,4 +332,22 @@ export async function lockRelationshipShared(
     .from(ptClientRelationships)
     .where(eq(ptClientRelationships.id, relationshipId))
     .for("share");
+}
+
+/**
+ * PER-212 PR B: the release flag for the Sleep and heart data area. Off
+ * unless the core API's environment sets `COACH_SLEEP_SHARING_ENABLED=true`,
+ * which must wait for Brad's sign-off of the DPIA, the legal drafts and the
+ * consent copy (specs/28-coach-data-sharing-consent/).
+ *
+ * While off, Sleep reads as not shared on every relationship (reads and
+ * `sharesArea`), and every write stores it as off, whatever an app sends.
+ */
+export function coachSleepSharingEnabled(): boolean {
+  return process.env.COACH_SLEEP_SHARING_ENABLED === "true";
+}
+
+/** The areas with Sleep forced off while its release flag is off. */
+export function gateSleep(areas: SharingAreas): SharingAreas {
+  return coachSleepSharingEnabled() ? areas : { ...areas, sleep: false };
 }
