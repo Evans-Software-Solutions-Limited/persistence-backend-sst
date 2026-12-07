@@ -29,6 +29,8 @@ import { clientSectionsRoutes } from "./coaching/clientSections/clientSectionsHa
 import { practiceHandler } from "./coaching/practice/practiceHandlers";
 // PER-214 — Quick edit applied to the rest of one client's programme.
 import { trainersClientProgrammeWorkoutSwapHandler } from "./trainers/clients/trainersClientProgrammeWorkoutSwapHandler";
+// PER-212 PR B — the coach read of Sleep and heart data (held off by its flag).
+import { coachSleepHandler } from "./coaching/sleep/coachSleepHandlers";
 
 export const coachingRoutes = new Elysia()
   .use(clientProfilesHandler)
@@ -44,4 +46,5 @@ export const coachingRoutes = new Elysia()
   .use(chatRoutes)
   .use(clientSectionsRoutes)
   .use(practiceHandler)
-  .use(trainersClientProgrammeWorkoutSwapHandler);
+  .use(trainersClientProgrammeWorkoutSwapHandler)
+  .use(coachSleepHandler);
