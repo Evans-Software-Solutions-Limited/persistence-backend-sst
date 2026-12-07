@@ -1,5 +1,12 @@
 import { LibraryTabs } from "../forms/FormsLibrary";
-import { IconCopy, IconPlus, IconSearch } from "../ui/icons";
+import {
+  IconCopy,
+  IconDumbbell,
+  IconEyeOff,
+  IconPencil,
+  IconPlus,
+  IconSearch,
+} from "../ui/icons";
 import { LoadError, Notice, OfflineBanner } from "../ui/parts";
 import { editedLabel, usageLine, type WorkoutUse } from "./programmes";
 import type { CoachWorkout } from "./types";
@@ -25,8 +32,9 @@ export interface WorkoutsLibraryProps {
   onSelect: (id: string) => void;
   onEdit: (id: string) => void;
   onDuplicate: (id: string) => void;
-  onAssign: (id: string) => void;
   onOpenProgramme: (id: string) => void;
+  /** C12e tab count: every programme (null while loading). */
+  programmeCount?: number | null;
 }
 
 /** C12e Library → Workouts, with S2 and the shared list states. */
@@ -34,7 +42,13 @@ export function WorkoutsLibrary(p: WorkoutsLibraryProps) {
   const offline = p.offlineAsOf !== null;
   return (
     <>
-      <LibraryTabs current="workouts" />
+      <LibraryTabs
+        current="workouts"
+        counts={{
+          workouts: p.all ? p.all.length : null,
+          programmes: p.programmeCount ?? null,
+        }}
+      />
       <header className="lib-head">
         <div>
           <h1 className="h1">Workouts</h1>
@@ -148,16 +162,27 @@ function Body(p: WorkoutsLibraryProps) {
                         p.onSelect(w.id);
                       }}
                     >
-                      {w.name}
-                      {!w.showInOwnerLibrary && (
-                        <span className="lib-tag">Hidden from my workouts</span>
-                      )}
+                      <span className="lib-name-row">
+                        {w.name}
+                        {!w.showInOwnerLibrary && (
+                          <span className="lib-hidden">
+                            <IconEyeOff size={14} />
+                            Hidden from my workouts
+                          </span>
+                        )}
+                      </span>
                     </button>
                   </td>
                   <td className="mono">{w.exercises.length}</td>
                   <td className="mono">{setCount(w)}</td>
-                  <td className="mono">{p.programmeCounts.get(w.id) ?? 0}</td>
-                  <td>{editedLabel(w.updatedAt ?? w.createdAt)}</td>
+                  <td
+                    className={`mono lib-on${p.programmeCounts.get(w.id) ? "" : " none"}`}
+                  >
+                    {p.programmeCounts.get(w.id) ?? 0}
+                  </td>
+                  <td className="lib-upd">
+                    {editedLabel(w.updatedAt ?? w.createdAt)}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -182,17 +207,20 @@ function Preview(p: WorkoutsLibraryProps & { workout: CoachWorkout }) {
         {[...w.exercises]
           .sort((a, b) => a.sortOrder - b.sortOrder)
           .map((ex) => (
-            <div key={ex.id} className="row">
+            <div key={ex.id} className="lib-prev-ex">
+              <IconDumbbell size={16} />
               <span className="tx">
                 <span className="n">{ex.exercise?.name ?? "Exercise"}</span>
+                <span className="hint">{exerciseLine(ex)}</span>
               </span>
-              <span className="mono sub">{exerciseLine(ex)}</span>
             </div>
           ))}
       </div>
       {p.selectedUses.length > 0 && (
         <div>
-          <h3 className="fl">In programmes</h3>
+          <h3 className="st" style={{ margin: 0 }}>
+            In programmes
+          </h3>
           {p.selectedUses.map((u) => (
             <button
               key={u.programmeId}
@@ -208,7 +236,7 @@ function Preview(p: WorkoutsLibraryProps & { workout: CoachWorkout }) {
           ))}
         </div>
       )}
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div className="lib-half">
         <button
           type="button"
           className="btn ghost sm"
@@ -220,19 +248,12 @@ function Preview(p: WorkoutsLibraryProps & { workout: CoachWorkout }) {
         </button>
         <button
           type="button"
-          className="btn ghost sm"
+          className="btn v sm"
           onClick={() => p.onEdit(w.id)}
           disabled={offline}
         >
+          <IconPencil size={16} />
           Edit
-        </button>
-        <button
-          type="button"
-          className="btn v sm"
-          onClick={() => p.onAssign(w.id)}
-          disabled={offline}
-        >
-          Assign to a client
         </button>
       </div>
     </aside>

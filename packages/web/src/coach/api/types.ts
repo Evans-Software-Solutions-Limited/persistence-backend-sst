@@ -760,4 +760,9 @@ export interface ResourceShares {
   resourceId: string;
   /** Newest assignment first. */
   clientIds: string[];
+  /**
+   * PER-211 (C5b Opens): which of `clientIds` have opened it. Absent from an
+   * API older than PER-211.
+   */
+  openedClientIds?: string[];
 }
