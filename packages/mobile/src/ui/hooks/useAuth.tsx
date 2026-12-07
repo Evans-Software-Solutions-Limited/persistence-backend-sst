@@ -4,6 +4,7 @@ import { fail, type AuthError, type Result } from "@/shared/errors";
 import { useUserMode } from "@/state/user-mode";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useCoachLibrarySegment } from "@/ui/hooks/useCoachLibrarySegment";
+import { useCoachLibraryTab } from "@/state/coach-library-tab";
 import { usePendingInvite } from "@/state/pending-invite";
 import { usePendingTogetherJoin } from "@/state/pending-together-join";
 import { useTogetherSettings } from "@/state/together-settings";
@@ -244,6 +245,7 @@ export function useAuth(): AuthState {
     useUserMode.getState().reset();
     useTrainSegment.getState().reset();
     useCoachLibrarySegment.getState().reset();
+    useCoachLibraryTab.getState().reset();
     usePendingInvite.getState().reset();
     usePendingTogetherJoin.getState().reset();
     useTogetherSettings.getState().reset();
