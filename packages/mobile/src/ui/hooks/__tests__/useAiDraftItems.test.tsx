@@ -185,7 +185,7 @@ describe("useAiDraftItems — portions without grams (lead 2)", () => {
     expect(result.current.totalKcal).toBe(200);
     let count = 0;
     await act(async () => {
-      count = await result.current.confirm("lunch");
+      count = await result.current.confirm({ mealSlot: "lunch" });
     });
     expect(count).toBe(2);
     const lunch = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
@@ -301,7 +301,7 @@ describe("useAiDraftItems", () => {
     act(() => result.current.setItems(draftItemsFromEstimate(estimate)));
 
     await act(async () => {
-      await result.current.confirm("lunch");
+      await result.current.confirm({ mealSlot: "lunch" });
     });
     expect(
       storage.getCachedFuelToday(USER, pastDay)?.entriesBySlot.lunch.length,
@@ -373,7 +373,7 @@ describe("useAiDraftItems", () => {
     act(() => result.current.onEditGrams(0, 1.25));
     expect(result.current.items[0]?.quantity).toBe(0.625);
     await act(async () => {
-      await result.current.confirm("snack");
+      await result.current.confirm({ mealSlot: "snack" });
     });
     const snack = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
       .snack;
@@ -407,7 +407,7 @@ describe("useAiDraftItems", () => {
       on: true,
     });
     await act(async () => {
-      await result.current.confirm("snack");
+      await result.current.confirm({ mealSlot: "snack" });
     });
     const logged = storage.getCachedFuelToday(USER, localDayISO())
       ?.entriesBySlot.snack?.[0];
@@ -426,7 +426,7 @@ describe("useAiDraftItems", () => {
     expect(result.current.items[0]?.estimatedGrams).toBe(0.6);
     expect(result.current.items[0]?.quantity).toBeCloseTo(0.006, 10);
     await act(async () => {
-      await result.current.confirm("snack");
+      await result.current.confirm({ mealSlot: "snack" });
     });
     const logged = storage.getCachedFuelToday(USER, localDayISO())
       ?.entriesBySlot.snack?.[0];
@@ -468,7 +468,7 @@ describe("useAiDraftItems", () => {
 
     let count = 0;
     await act(async () => {
-      count = await result.current.confirm("dinner");
+      count = await result.current.confirm({ mealSlot: "dinner" });
     });
     expect(count).toBe(2);
     const dinner = storage.getCachedFuelToday(USER, localDayISO())
@@ -504,7 +504,7 @@ describe("useAiDraftItems", () => {
 
     let count = 0;
     await act(async () => {
-      count = await result.current.confirm("lunch");
+      count = await result.current.confirm({ mealSlot: "lunch" });
     });
     expect(count).toBe(2); // both foods found
     const lunch = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
@@ -547,7 +547,7 @@ describe("useAiDraftItems", () => {
 
     let count = -1;
     await act(async () => {
-      count = await result.current.confirm("lunch");
+      count = await result.current.confirm({ mealSlot: "lunch" });
     });
     expect(count).toBe(0);
     expect(
@@ -569,7 +569,7 @@ describe("useAiDraftItems", () => {
 
     let count = 0;
     await act(async () => {
-      count = await result.current.confirm("dinner");
+      count = await result.current.confirm({ mealSlot: "dinner" });
     });
     expect(count).toBe(2);
     await waitFor(() =>
@@ -592,8 +592,8 @@ describe("useAiDraftItems", () => {
     await act(async () => {
       // Fire both taps before either resolves — the second must be
       // rejected synchronously by the in-flight ref guard.
-      const p1 = result.current.confirm("lunch");
-      const p2 = result.current.confirm("lunch");
+      const p1 = result.current.confirm({ mealSlot: "lunch" });
+      const p2 = result.current.confirm({ mealSlot: "lunch" });
       [first, second] = await Promise.all([p1, p2]);
     });
     expect(first).toBe(2);
@@ -614,7 +614,7 @@ describe("useAiDraftItems", () => {
 
     let pending: Promise<number> | null = null;
     act(() => {
-      pending = result.current.confirm("lunch");
+      pending = result.current.confirm({ mealSlot: "lunch" });
     });
     expect(result.current.confirming).toBe(true);
     await act(async () => {
@@ -655,5 +655,30 @@ describe("useAiDraftItems", () => {
     // Final edit returned to the original 180g — kcal must be exactly the
     // original, not a drifted product of intermediate roundings.
     expect(result.current.items[0]?.kcal).toBe(originalKcal);
+  });
+});
+
+// PER-174: the draft logs into one of Your meals, not just a slot.
+describe("useAiDraftItems — Your meals", () => {
+  it("confirm logs every kept item, AI or searched, into the meal's id", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFoods([OIL]);
+    const { result } = renderHook(() => useAiDraftItems(), {
+      wrapper: wrapper(adapters),
+    });
+    act(() =>
+      result.current.setItems(draftItemsFromEstimate(estimate).slice(0, 1)),
+    );
+    act(() => result.current.addFood(OIL));
+    await act(async () => {
+      await result.current.confirm({
+        mealSlot: "snack",
+        userMealId: "meal-4",
+      });
+    });
+    const snack = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+      .snack;
+    expect(snack).toHaveLength(2);
+    expect(snack?.map((e) => e.userMealId)).toEqual(["meal-4", "meal-4"]);
   });
 });

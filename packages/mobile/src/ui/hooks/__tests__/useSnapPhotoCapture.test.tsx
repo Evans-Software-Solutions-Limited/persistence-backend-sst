@@ -370,3 +370,24 @@ describe("useSnapPhotoCapture().start — one tap to the camera or library", () 
     expect(sheet).toHaveBeenCalledTimes(2);
   });
 });
+
+// PER-174: the Snap sheet draws the photo at its own shape.
+describe("captureSnapPhoto — photo size (PER-174)", () => {
+  it("keeps the downscaled photo's width and height", async () => {
+    manipulate.mockResolvedValue({
+      uri: "file://small.jpg",
+      base64: "B64",
+      width: 810,
+      height: 1080,
+    });
+    await expect(captureSnapPhoto("camera")).resolves.toEqual({
+      status: "photo",
+      photo: {
+        base64: "B64",
+        mediaType: "image/jpeg",
+        width: 810,
+        height: 1080,
+      },
+    });
+  });
+});

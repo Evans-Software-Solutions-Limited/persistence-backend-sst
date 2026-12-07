@@ -3,6 +3,8 @@ import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import type { Food } from "@/domain/models/nutrition";
 import {
+  labelPlacement,
+  tagPosition,
   SnapAISheetPresenter,
   type SnapAISheetProps,
   type SnapDraftItem,
@@ -33,8 +35,13 @@ function render(over: Partial<SnapAISheetProps> = {}) {
     items: [item()],
     onEditGrams: jest.fn(),
     totalKcal: 300,
-    slot: "breakfast",
-    onSlotChange: jest.fn(),
+    meals: [
+      { key: "m1", label: "Breakfast" },
+      { key: "m4", label: "Meal 4" },
+    ],
+    mealKey: "m4",
+    onMealChange: jest.fn(),
+    photo: null,
     onConfirm: jest.fn(),
     errorMessage: null,
     onRetry: jest.fn(),
@@ -254,5 +261,194 @@ describe("SnapAISheetPresenter — error stage", () => {
     expect(
       getByTestId("snap-error").findAllByType(Text)[0].props.children,
     ).toBe("The AI service is unavailable.");
+  });
+});
+
+// PER-174 (canvas N2b): the photo with labelled boxes, and Your meals.
+describe("SnapAISheetPresenter — photo and meal (PER-174)", () => {
+  const PHOTO = { uri: "data:image/jpeg;base64,AAA", width: 800, height: 600 };
+  const boxed = [
+    item({
+      name: "Chicken breast",
+      box: { x: 0.1, y: 0.2, width: 0.3, height: 0.25 },
+    }),
+    item({ name: "White rice" }),
+    item({
+      name: "Searched oil",
+      foodId: "food-oil",
+      box: { x: 0.5, y: 0.5, width: 0.2, height: 0.2 },
+    }),
+  ];
+
+  function layout(v: ReturnType<typeof render>, width: number) {
+    fireEvent(v.getByTestId("snap-photo"), "layout", {
+      nativeEvent: { layout: { width, height: 300, x: 0, y: 0 } },
+    });
+  }
+
+  it("draws the photo at its own shape with a labelled box per placed AI food", () => {
+    const v = render({ stage: "confirm", items: boxed, photo: PHOTO });
+    expect(v.queryByTestId("snap-photo-frame")).toBeNull();
+    layout(v, 360);
+    const frame = StyleSheet.flatten(
+      v.getByTestId("snap-photo-frame").props.style,
+    );
+    // 4:3 fits 360 wide under the 280 cap → 360 × 270.
+    expect(frame).toMatchObject({ width: 360, height: 270 });
+    expect(v.getByTestId("snap-photo-box-0-label").props.children).toBe(
+      "Chicken breast",
+    );
+    expect(
+      StyleSheet.flatten(v.getByTestId("snap-photo-box-0").props.style),
+    ).toMatchObject({ left: "10%", top: "20%", width: "30%", height: "25%" });
+    // No box from the AI, or a food added from search: no box drawn.
+    expect(v.queryByTestId("snap-photo-box-1")).toBeNull();
+    expect(v.queryByTestId("snap-photo-box-2")).toBeNull();
+  });
+
+  it("narrows a portrait photo to the height cap; no size reads as 4:3", () => {
+    const tall = render({
+      stage: "confirm",
+      photo: { uri: PHOTO.uri, width: 600, height: 800 },
+    });
+    layout(tall, 360);
+    expect(
+      StyleSheet.flatten(tall.getByTestId("snap-photo-frame").props.style),
+    ).toMatchObject({ width: 210, height: 280 });
+
+    const unknown = render({ stage: "confirm", photo: { uri: PHOTO.uri } });
+    layout(unknown, 300);
+    expect(
+      StyleSheet.flatten(unknown.getByTestId("snap-photo-frame").props.style),
+    ).toMatchObject({ width: 300, height: 225 });
+  });
+
+  it("reads the plate over the photo, with no boxes yet", () => {
+    const v = render({ stage: "recognizing", items: boxed, photo: PHOTO });
+    layout(v, 360);
+    expect(v.getByTestId("snap-recognizing")).toBeTruthy();
+    expect(v.queryByTestId("snap-photo-box-0")).toBeNull();
+    expect(v.getByTestId("snap-title").props.children).toBe(
+      "Finding the foods…",
+    );
+  });
+
+  it("the ✕ on the photo closes the sheet", () => {
+    const v = render({ stage: "confirm", photo: PHOTO });
+    fireEvent.press(v.getByTestId("snap-photo-close"));
+    expect(v.props.onClose).toHaveBeenCalled();
+  });
+
+  it("tags sit above a box, and move below or inside when there's no room", () => {
+    const v = render({
+      stage: "confirm",
+      photo: PHOTO,
+      items: [
+        item({ name: "Mid", box: { x: 0.5, y: 0.5, width: 0.2, height: 0.2 } }),
+        item({ name: "Top", box: { x: 0.5, y: 0, width: 0.2, height: 0.3 } }),
+        item({ name: "Full", box: { x: 0.4, y: 0, width: 0.6, height: 1 } }),
+      ],
+    });
+    layout(v, 360); // 360 × 270
+    const tag = (i: number) =>
+      StyleSheet.flatten(v.getByTestId(`snap-photo-box-${i}-tag`).props.style);
+    expect(tag(0)).toMatchObject({ bottom: "100%", marginBottom: 4 });
+    // At the top edge: below the box.
+    expect(tag(1)).toMatchObject({ top: "100%", marginTop: 4 });
+    expect(tag(1).bottom).toBeUndefined();
+    // Fills the photo top to bottom: inside its top edge.
+    expect(tag(2)).toMatchObject({ top: 4, left: 4 });
+    expect(v.getByTestId("snap-photo-box-2-label").props.children).toBe("Full");
+  });
+
+  it("labelPlacement keeps the tag on the photo and clear of the ✕", () => {
+    const box = (x: number, y: number, width: number, height: number) => ({
+      x,
+      y,
+      width,
+      height,
+    });
+    // 360 × 270 photo; a tag needs 24px.
+    expect(labelPlacement(box(0.5, 0.5, 0.2, 0.2), 360, 270)).toBe("above");
+    expect(labelPlacement(box(0.5, 24 / 270, 0.2, 0.2), 360, 270)).toBe(
+      "above",
+    );
+    expect(labelPlacement(box(0.5, 0.05, 0.2, 0.2), 360, 270)).toBe("below");
+    expect(labelPlacement(box(0.5, 0, 0.5, 1), 360, 270)).toBe("inside");
+    // Room above, but the tag would sit under the ✕ in the top-left corner.
+    expect(labelPlacement(box(0.05, 0.15, 0.3, 0.3), 360, 270)).toBe("below");
+    // Under the ✕ above, and no room below: inside.
+    expect(labelPlacement(box(0.05, 0.15, 0.3, 0.85), 360, 270)).toBe("inside");
+    // Room below only under the ✕ (a short box tucked in the corner): inside.
+    expect(labelPlacement(box(0, 0, 0.2, 0.05), 360, 270)).toBe("inside");
+    // Clear of the ✕ horizontally: above is fine even near the top.
+    expect(labelPlacement(box(0.5, 0.15, 0.3, 0.3), 360, 270)).toBe("above");
+  });
+
+  it("an inside tag in a whole-plate box is pushed past the ✕ (#655)", () => {
+    const plate = { x: 0.05, y: 0.05, width: 0.9, height: 0.9 };
+    // 350 × 262: no room above or below, so the tag goes inside, and the
+    // box starts at (17.5, 13.1), under the ✕: the tag starts at x 52.
+    expect(labelPlacement(plate, 350, 262)).toBe("inside");
+    expect(tagPosition(plate, 350, 262)).toEqual({ top: 4, left: 52 - 17.5 });
+    // Rendered: the Snap's single whole-plate box.
+    const v = render({
+      stage: "confirm",
+      photo: PHOTO,
+      items: [item({ name: "Plate", box: plate })],
+    });
+    layout(v, 360); // 360 × 270, box at (18, 13.5)
+    expect(
+      StyleSheet.flatten(v.getByTestId("snap-photo-box-0-tag").props.style),
+    ).toMatchObject({ top: 4, left: 52 - 18 });
+    // A box clear of the ✕ keeps its tag at the inside corner.
+    const right = { x: 0.5, y: 0, width: 0.5, height: 1 };
+    expect(tagPosition(right, 360, 270)).toEqual({ top: 4, left: 4 });
+    // Starting low enough that the inside tag is below the ✕: unchanged.
+    const low = { x: 0, y: 0.2, width: 0.3, height: 0.8 };
+    expect(tagPosition(low, 360, 270)).toEqual({ top: 4, left: 4 });
+    // Above and below placements are passed through.
+    expect(
+      tagPosition({ x: 0.5, y: 0.5, width: 0.2, height: 0.2 }, 360, 270),
+    ).toMatchObject({ bottom: "100%" });
+  });
+
+  it("measures the ✕ against the panel when a narrow photo is centred", () => {
+    const box = { x: 0.05, y: 0.15, width: 0.3, height: 0.3 };
+    // At the panel's left edge the tag would sit under the ✕, so it goes below.
+    expect(labelPlacement(box, 200, 270)).toBe("below");
+    // The same box on a portrait photo centred 80px in is clear of the ✕.
+    expect(labelPlacement(box, 200, 270, 80)).toBe("above");
+  });
+
+  it("shows no photo while searching, on errors, or before there is one", () => {
+    expect(
+      render({ stage: "search", photo: PHOTO }).queryByTestId("snap-photo"),
+    ).toBeNull();
+    expect(
+      render({ stage: "error", photo: PHOTO }).queryByTestId("snap-photo"),
+    ).toBeNull();
+    const none = render({ stage: "recognizing" });
+    expect(none.queryByTestId("snap-photo")).toBeNull();
+    expect(none.getByTestId("snap-recognizing")).toBeTruthy();
+  });
+
+  it.each(["permission", "error"] as const)(
+    "never says “AI photo recognition” (%s)",
+    (stage) => {
+      const v = render({ stage });
+      expect(v.queryByText("AI photo recognition")).toBeNull();
+      expect(v.getByTestId("snap-title").props.children).toBe("Snap your meal");
+    },
+  );
+
+  it("the review's Meal field picks one of Your meals", () => {
+    const v = render({ stage: "confirm" });
+    expect(v.getByTestId("snap-confirm-meal-picker-value").props.children).toBe(
+      "Meal 4",
+    );
+    fireEvent.press(v.getByTestId("snap-confirm-meal-picker"));
+    fireEvent.press(v.getByTestId("snap-confirm-meal-picker-option-m1"));
+    expect(v.props.onMealChange).toHaveBeenCalledWith("m1");
   });
 });

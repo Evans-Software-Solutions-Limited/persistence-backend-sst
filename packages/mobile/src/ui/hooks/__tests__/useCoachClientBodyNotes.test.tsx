@@ -4,6 +4,8 @@ import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import {
+  useCoachClientBodyTrend,
+  useCoachClientHabits,
   useCoachClientMeasurements,
   useCoachClientNotesTimeline,
 } from "@/ui/hooks/useCoachClientBodyNotes";
@@ -84,5 +86,32 @@ describe("useCoachClientNotesTimeline", () => {
     });
     expect(result.current.data).toEqual(newer);
     expect(getCoachClientNotesTimeline).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("useCoachClientBodyTrend", () => {
+  it("reads 90 days of the client's weigh-ins", async () => {
+    const points = [{ date: "2026-12-06", weightKg: 82.4, bodyFat: null }];
+    const getClientBodyTrend = jest.fn(async () => ok(points));
+    const { result } = renderHook(() => useCoachClientBodyTrend("c1", 0), {
+      wrapper: wrap({ getClientBodyTrend }),
+    });
+    await waitFor(() => expect(result.current.data).toEqual(points));
+    expect(getClientBodyTrend).toHaveBeenCalledWith("c1", "90d");
+  });
+});
+
+describe("useCoachClientHabits (PER-189)", () => {
+  it("reads the client's habits, and again when the key changes", async () => {
+    const habits = { from: "a", to: "b", habits: [], asOf: "c" };
+    const getCoachClientHabits = jest.fn(async () => ok(habits));
+    const { result, rerender } = renderHook(
+      ({ k }: { k: number }) => useCoachClientHabits("c1", k),
+      { wrapper: wrap({ getCoachClientHabits }), initialProps: { k: 0 } },
+    );
+    await waitFor(() => expect(result.current.data).toEqual(habits));
+    expect(getCoachClientHabits).toHaveBeenCalledWith("c1");
+    rerender({ k: 1 });
+    await waitFor(() => expect(getCoachClientHabits).toHaveBeenCalledTimes(2));
   });
 });

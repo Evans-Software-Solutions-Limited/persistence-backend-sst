@@ -4,6 +4,7 @@ import type { CoachClientNotesTimeline } from "@/domain/models/coachClientNotes"
 import type { BodyTrendPoint } from "@/domain/models/progress";
 import type { ApiError, Result } from "@/shared/errors";
 import { useAdapters } from "./useAdapters";
+import type { CoachClientHabits } from "@/domain/models/coachClientHabits";
 
 /** How many measurements the Body tab reads (its "Start" is the oldest). */
 export const BODY_MEASUREMENTS_READ = 100;
@@ -104,5 +105,18 @@ export function useCoachClientNotesTimeline(
 ): ClientReadState<CoachClientNotesTimeline> {
   return useClientRead(clientId, refreshKey, (api, id) =>
     api.getCoachClientNotesTimeline(id),
+  );
+}
+
+/**
+ * PER-189 (C3.5d): the client's habits over the last 28 days
+ * (`GET /trainers/me/clients/:clientId/habits-week?days=28`).
+ */
+export function useCoachClientHabits(
+  clientId: string,
+  refreshKey: number,
+): ClientReadState<CoachClientHabits> {
+  return useClientRead(clientId, refreshKey, (api, id) =>
+    api.getCoachClientHabits(id),
   );
 }
