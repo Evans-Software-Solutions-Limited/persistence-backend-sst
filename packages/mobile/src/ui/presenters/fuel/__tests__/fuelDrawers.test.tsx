@@ -36,12 +36,18 @@ describe("YourMealsSheetPresenter (N1b)", () => {
     };
   };
 
-  it("lists meals with Default / Added by you and no stale plan subtitle", () => {
-    const { getByText, queryByText } = render();
+  it("shows the canvas title, close button and subtitle, then each meal with Default / Added by you (PER-176)", () => {
+    const { getByText, getByTestId, queryByText, props } = render();
+    expect(getByText("Your meals")).toBeTruthy();
+    expect(getByTestId("your-meals-sheet-subtitle").props.children).toBe(
+      "Days on a plan use the plan's meals. These are your meals for every other day.",
+    );
     expect(getByText("Breakfast")).toBeTruthy();
     expect(getByText("Pre-workout")).toBeTruthy();
     expect(getByText("Added by you")).toBeTruthy();
-    expect(queryByText(/Days on a plan/)).toBeNull();
+    expect(queryByText(/Connect to the internet/)).toBeNull();
+    fireEvent.press(getByTestId("your-meals-sheet-close"));
+    expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
   it("renames a meal inline", async () => {
@@ -79,6 +85,38 @@ describe("YourMealsSheetPresenter (N1b)", () => {
     await waitFor(() => expect(props.onAdd).toHaveBeenCalledWith("Supper"));
   });
 
+  it("cancels a blank new meal, and switches Add a meal off at the cap", async () => {
+    const { getByTestId, queryByTestId, props, rerender } = render();
+    fireEvent.press(getByTestId("your-meals-sheet-add"));
+    expect(
+      getByTestId("your-meals-sheet-add").props.accessibilityState.disabled,
+    ).toBe(true);
+    fireEvent(getByTestId("your-meals-sheet-new-name"), "blur");
+    await waitFor(() =>
+      expect(queryByTestId("your-meals-sheet-new-name")).toBeNull(),
+    );
+    expect(props.onAdd).not.toHaveBeenCalled();
+    rerender(<YourMealsSheetPresenter {...props} full />);
+    expect(
+      getByTestId("your-meals-sheet-add").props.accessibilityState.disabled,
+    ).toBe(true);
+  });
+
+  it("saves a rename once when Return is followed by blur, and ignores a move past the end", async () => {
+    const { getByTestId, props } = render();
+    fireEvent.press(getByTestId("your-meal-rename-a"));
+    const input = getByTestId("your-meal-rename-input-a");
+    fireEvent.changeText(input, "Brekkie");
+    fireEvent(input, "submitEditing");
+    fireEvent(input, "blur");
+    await waitFor(() => expect(props.onRename).toHaveBeenCalledTimes(1));
+    // The last row can't move down.
+    fireEvent(getByTestId("reorder-3"), "accessibilityAction", {
+      nativeEvent: { actionName: "increment" },
+    });
+    expect(props.onReorder).not.toHaveBeenCalled();
+  });
+
   it("reorders by drag and by Move up / Move down", () => {
     const { getByTestId, props } = render();
     act(() => {
@@ -92,10 +130,21 @@ describe("YourMealsSheetPresenter (N1b)", () => {
     expect(props.onReorder).toHaveBeenLastCalledWith(["b", "a", "c"]);
   });
 
-  it("is read-only with a note until the list has been fetched", () => {
-    const { getByTestId, queryByTestId, props } = render({ editable: false });
-    expect(getByTestId("your-meals-sheet-offline")).toBeTruthy();
-    expect(queryByTestId("your-meal-rename-a")).toBeNull();
+  it("is read-only, with no offline line, until the list has been fetched (PER-176)", () => {
+    const { getByTestId, queryByTestId, queryByText, props } = render({
+      editable: false,
+    });
+    expect(queryByTestId("your-meals-sheet-offline")).toBeNull();
+    expect(queryByText(/Connect to the internet/)).toBeNull();
+    // Rename shows, as on the canvas, but is switched off.
+    const rename = getByTestId("your-meal-rename-a");
+    expect(rename.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(rename);
+    expect(queryByTestId("your-meal-rename-input-a")).toBeNull();
+    const add = getByTestId("your-meals-sheet-add");
+    expect(add.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(add);
+    expect(queryByTestId("your-meals-sheet-new-name")).toBeNull();
     act(() => {
       reorderableTestApi.dragStart("a");
       reorderableTestApi.drop("a", 2, { a: 2, b: 0, c: 1 });
@@ -160,7 +209,7 @@ describe("MealOptionsSheetPresenter", () => {
   });
 });
 
-describe("QuickLogSheetPresenter (N2e)", () => {
+describe("QuickLogSheetPresenter (N2e / N2d)", () => {
   const base: QuickLogSheetProps = {
     visible: true,
     onClose: jest.fn(),
@@ -175,26 +224,42 @@ describe("QuickLogSheetPresenter (N2e)", () => {
     warning: null,
     kcalLabel: "",
     mealLabel: "Lunch",
+    ring: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
     canLog: false,
     onLog: jest.fn(),
+    labelLine: { text: "Or tap the camera to read a label", tone: "muted" },
+    amountLabel: null,
+    onCamera: jest.fn(),
+    cameraDisabled: false,
   };
 
-  it("types into each field and picks a meal", () => {
-    const { getByTestId } = renderWithTheme(
+  it("types into each field and picks a meal from the Meal field row", () => {
+    const { getByTestId, queryByTestId } = renderWithTheme(
       <QuickLogSheetPresenter {...base} />,
     );
     fireEvent.changeText(getByTestId("quick-log-sheet-kcal"), "450");
     fireEvent.changeText(getByTestId("quick-log-sheet-name"), "Burrito");
+    fireEvent.changeText(getByTestId("quick-log-sheet-protein"), "35");
     expect(base.onChange).toHaveBeenCalledWith("kcal", "450");
     expect(base.onChange).toHaveBeenCalledWith("name", "Burrito");
-    fireEvent.press(getByTestId("quick-log-sheet-meal-a"));
+    expect(base.onChange).toHaveBeenCalledWith("protein", "35");
+    // No chips: the "Meal" row shows the meal, and opens Your meals.
+    expect(queryByTestId("quick-log-sheet-meal-a")).toBeNull();
+    expect(getByTestId("quick-log-sheet-meal-value").props.children).toBe(
+      "Lunch",
+    );
+    fireEvent.press(getByTestId("quick-log-sheet-meal"));
+    fireEvent.press(getByTestId("quick-log-sheet-meal-option-a"));
     expect(base.onSelectMeal).toHaveBeenCalledWith("a");
     expect(
       getByTestId("quick-log-sheet-log").props.accessibilityState.disabled,
     ).toBe(true);
+    expect(
+      getByTestId("quick-log-sheet-confirm").props.accessibilityState.disabled,
+    ).toBe(true);
   });
 
-  it("names the calories and meal on the button and shows the warning", () => {
+  it("names the calories and meal on the button, logs from it or the tick, and shows the warning", () => {
     const onLog = jest.fn();
     const { getByText, getByTestId } = renderWithTheme(
       <QuickLogSheetPresenter
@@ -208,7 +273,85 @@ describe("QuickLogSheetPresenter (N2e)", () => {
     expect(getByText("Log 450 kcal to Lunch")).toBeTruthy();
     expect(getByTestId("quick-log-sheet-warning")).toBeTruthy();
     fireEvent.press(getByTestId("quick-log-sheet-log"));
-    expect(onLog).toHaveBeenCalled();
+    fireEvent.press(getByTestId("quick-log-sheet-confirm"));
+    expect(onLog).toHaveBeenCalledTimes(2);
+  });
+
+  it("says Log to the meal until calories are typed", () => {
+    const { getByText } = renderWithTheme(<QuickLogSheetPresenter {...base} />);
+    expect(getByText("Log to Lunch")).toBeTruthy();
+  });
+
+  it("draws the 84px ring with the calories and C/F/P shares", () => {
+    const { getByTestId } = renderWithTheme(
+      <QuickLogSheetPresenter
+        {...base}
+        ring={{ kcal: 450, proteinG: 35, carbsG: 40, fatG: 15 }}
+      />,
+    );
+    const ring = getByTestId("quick-log-sheet-macros-ring");
+    expect(ring.props.accessibilityLabel).toBe(
+      "450 kcal: carbs 37 percent, fat 31 percent, protein 32 percent",
+    );
+    expect(getByTestId("quick-log-sheet-macros-kcal").props.children).toBe(
+      "450",
+    );
+    expect(getByTestId("quick-log-sheet-macros-carbs").props.children[0]).toBe(
+      "40",
+    );
+  });
+
+  it("the camera reads a label; the line and Amount row show what it read", () => {
+    const onCamera = jest.fn();
+    const { getByTestId, queryByTestId, rerender } = renderWithTheme(
+      <QuickLogSheetPresenter {...base} onCamera={onCamera} />,
+    );
+    expect(getByTestId("quick-log-sheet-label-line").props.children).toBe(
+      "Or tap the camera to read a label",
+    );
+    expect(queryByTestId("quick-log-sheet-amount")).toBeNull();
+    fireEvent.press(getByTestId("quick-log-sheet-camera"));
+    expect(onCamera).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <QuickLogSheetPresenter
+        {...base}
+        onCamera={onCamera}
+        labelLine={{
+          text: "Read from your photo · check the numbers",
+          tone: "accent",
+        }}
+        amountLabel="1 pack (240 g)"
+      />,
+    );
+    expect(getByTestId("quick-log-sheet-label-line").props.children).toBe(
+      "Read from your photo · check the numbers",
+    );
+    expect(getByTestId("quick-log-sheet-amount").props.children).toBe(
+      "1 pack (240 g)",
+    );
+  });
+
+  it("switches the camera off while reading or offline, and shows errors as a warning line", () => {
+    const onCamera = jest.fn();
+    const { getByTestId } = renderWithTheme(
+      <QuickLogSheetPresenter
+        {...base}
+        onCamera={onCamera}
+        cameraDisabled
+        labelLine={{
+          text: "Couldn't read this label. Type the numbers in.",
+          tone: "warning",
+        }}
+      />,
+    );
+    const camera = getByTestId("quick-log-sheet-camera");
+    expect(camera.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(camera);
+    expect(onCamera).not.toHaveBeenCalled();
+    expect(getByTestId("quick-log-sheet-label-line").props.children).toBe(
+      "Couldn't read this label. Type the numbers in.",
+    );
   });
 });
 
