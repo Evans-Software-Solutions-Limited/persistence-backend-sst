@@ -2,7 +2,7 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconCheck } from "@/ui/components/icons";
 import {
-  SHARING_AREA_ROWS,
+  sharingAreaRows,
   type SharingArea,
   type SharingAreas,
 } from "@/domain/models/sharingAreas";
@@ -12,17 +12,20 @@ import {
  * tickable row per area, label left, the violet `.box` right. Used on the
  * invite (C11j) and, with the same rows, on the Coach tab (Brad, 5 Dec).
  *
- * Pure: the caller owns the values and the toggle.
+ * Pure: the caller owns the values and the toggle. Sleep and heart data is
+ * left out until its release flag is on (PER-212 PR B, `SLEEP_AREA_ENABLED`).
  */
 export function SharingAreaRows(p: {
   areas: SharingAreas;
   onToggle(area: SharingArea): void;
   disabled?: boolean;
   testIDPrefix: string;
+  /** Show the Sleep and heart data row; defaults to its release flag. */
+  showSleep?: boolean;
 }) {
   return (
     <View testID={`${p.testIDPrefix}-areas`}>
-      {SHARING_AREA_ROWS.map((row) => {
+      {sharingAreaRows(p.showSleep).map((row) => {
         const checked = p.areas[row.area];
         return (
           <Pressable
