@@ -25,6 +25,11 @@ import { getDb } from "@persistence/db/client";
 import { hhmm } from "../forms/scheduleRepository";
 import { loadCoachPrefs } from "./coachEvents";
 import { emailAvailable, publicPayload } from "./coachEmail";
+import { gateHighlights } from "../forms/checkInHighlights";
+import {
+  sharingForRelationships,
+  type SharingAreas,
+} from "../../relationships/sharingAreas";
 import {
   CHANNELS,
   COACH_EVENT_KINDS,
@@ -130,7 +135,20 @@ export interface CoachEventDTO {
   actionable: boolean;
 }
 
-function dto(row: Row): CoachEventDTO {
+/**
+ * PER-200: the areas each row's relationship shares now, for the rows whose
+ * payload carries check-in highlights (the only facts that need it).
+ */
+async function highlightSharing(
+  rows: Row[],
+): Promise<Map<string, SharingAreas>> {
+  const ids = rows
+    .filter((r) => r.event.relationshipId && "highlights" in r.event.payload)
+    .map((r) => r.event.relationshipId!);
+  return sharingForRelationships(getDb(), ids);
+}
+
+function dto(row: Row, sharing: Map<string, SharingAreas>): CoachEventDTO {
   const e = row.event;
   return {
     id: e.id,
@@ -141,7 +159,11 @@ function dto(row: Row): CoachEventDTO {
     relationshipId: e.relationshipId,
     entityType: e.entityType,
     entityId: e.entityId,
-    payload: publicPayload(e.payload),
+    // Check-in highlights follow what the client shares now (PER-200).
+    payload: gateHighlights(
+      publicPayload(e.payload),
+      (e.relationshipId && sharing.get(e.relationshipId)) || null,
+    ),
     occurredAt: e.occurredAt.toISOString(),
     readAt: e.readAt ? e.readAt.toISOString() : null,
     actionedAt: e.actionedAt ? e.actionedAt.toISOString() : null,
@@ -213,6 +235,7 @@ export async function listFeed(
     .limit(q.limit + 1)) as Row[];
   const page = rows.slice(0, q.limit);
   const last = page[page.length - 1];
+  const sharing = await highlightSharing(page);
   const unread = await getDb()
     .select({ n: count() })
     .from(coachEvents)
@@ -223,7 +246,7 @@ export async function listFeed(
     .leftJoin(clientProfile, eq(clientProfile.id, coachEvents.clientId))
     .where(and(visible(trainerId), isNull(coachEvents.readAt)));
   const out: FeedPage = {
-    data: page.map(dto),
+    data: page.map((r) => dto(r, sharing)),
     nextCursor: rows.length > q.limit && last ? encodeCursor(last.event) : null,
     unreadCount: Number(unread[0]?.n ?? 0),
   };
@@ -317,6 +340,7 @@ export async function todayQueue(trainerId: string): Promise<{
     .leftJoin(clientProfile, eq(clientProfile.id, coachEvents.clientId))
     .where(filter)
     .groupBy(coachEvents.kind);
+  const sharing = await highlightSharing(rows);
   const byKind: Record<string, number> = {};
   let total = 0;
   for (const g of grouped) {
@@ -325,7 +349,7 @@ export async function todayQueue(trainerId: string): Promise<{
   }
   return {
     queue: rows.map((r) => {
-      const d = dto(r);
+      const d = dto(r, sharing);
       return {
         eventId: d.id,
         kind: d.kind,

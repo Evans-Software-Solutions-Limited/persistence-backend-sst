@@ -20,7 +20,7 @@ import {
 } from "./feedRepository";
 import { isCoachEventKind, type CoachEventKind } from "./kinds";
 import { todaySchedule } from "../sessions/sessionRepository";
-import { todayStripAndWeek } from "./thisWeek";
+import { safeClientPrsThisWeek, todayStripAndWeek } from "./thisWeek";
 
 /**
  * PER-117 (BE-C2, design C D4): the coach's notifications feed, read marks,
@@ -129,10 +129,11 @@ export const coachNotificationsRoutes = trainerOnly()
   .get("/trainers/me/today", async (ctx) => {
     const trainerId = getUser(ctx).sub;
     const asOf = listAsOf();
-    const [today, week, schedule] = await Promise.all([
+    const [today, week, schedule, clientPrs] = await Promise.all([
       todayQueue(trainerId),
       todayStripAndWeek(trainerId),
       todaySchedule(trainerId),
+      safeClientPrsThisWeek(trainerId),
     ]);
     return {
       data: {
@@ -144,6 +145,9 @@ export const coachNotificationsRoutes = trainerOnly()
         strip: week.strip,
         // PER-223 (K1a): the This week panel under Schedule.
         thisWeek: week.thisWeek,
+        // PER-200 (K1a): records clients set in the last 7 days. Absent when
+        // it can't be read (the web leaves the cell out).
+        ...(clientPrs === undefined ? {} : { clientPrsThisWeek: clientPrs }),
       },
       asOf,
     };
