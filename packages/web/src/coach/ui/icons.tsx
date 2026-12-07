@@ -199,10 +199,52 @@ export const IconCalendarForm = (p: P) => (
     <path d="M16 2v4M8 2v4M3 10h18M14 14l-4 4M10 14l4 4" />
   </Svg>
 );
+// PER-211: Library icons, as drawn on C12a/b/e/f and C10a.
+export const IconUserPlus = (p: P) => (
+  <Svg {...p}>
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M19 8v6M22 11h-6" />
+  </Svg>
+);
+export const IconRepeat = (p: P) => (
+  <Svg {...p}>
+    <path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14" />
+    <path d="m7 22-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" />
+  </Svg>
+);
 export const IconClipboardCheck = (p: P) => (
   <Svg {...p}>
     <rect x="8" y="2" width="8" height="4" rx="1" />
     <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
     <path d="m9 14 2 2 4-4" />
+  </Svg>
+);
+export const IconMore = (p: P) => (
+  <Svg {...p}>
+    <circle cx="5" cy="12" r="1" />
+    <circle cx="12" cy="12" r="1" />
+    <circle cx="19" cy="12" r="1" />
+  </Svg>
+);
+export const IconEyeOff = (p: P) => (
+  <Svg {...p}>
+    <path d="M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49" />
+    <path d="M14.08 14.16a3 3 0 0 1-4.24-4.24" />
+    <path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14" />
+    <path d="m2 2 20 20" />
+  </Svg>
+);
+export const IconDumbbell = (p: P) => (
+  <Svg {...p}>
+    <path d="M14.4 14.4 9.6 9.6" />
+    <path d="M18.66 21.49a2 2 0 1 1-2.83-2.83l-1.77 1.77a2 2 0 1 1-2.83-2.83l6.36-6.36a2 2 0 1 1 2.83 2.83l-1.77 1.77a2 2 0 1 1 2.83 2.83z" />
+    <path d="m21.5 21.5-1.4-1.4M3.9 3.9 2.5 2.5" />
+    <path d="M6.4 12.77a2 2 0 1 1-2.83-2.83l1.77-1.77a2 2 0 1 1-2.83-2.83l2.83-2.83a2 2 0 1 1 2.83 2.83l1.77-1.77a2 2 0 1 1 2.83 2.83z" />
+  </Svg>
+);
+export const IconPencil = (p: P) => (
+  <Svg {...p}>
+    <path d="M21.17 6.81a1 1 0 0 0-3.98-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z" />
   </Svg>
 );

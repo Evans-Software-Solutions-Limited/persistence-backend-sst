@@ -20,7 +20,9 @@ import {
   CoachTabContainer,
   coachingSince,
   latestFromCoach,
+  withProgramme,
 } from "@/ui/containers/CoachTabContainer";
+import { StyleSheet } from "react-native";
 import { notifyChatChanged } from "@/application/commands/chat.command";
 import type { ClientTrainerRelationship } from "@/domain/models/clientRelationship";
 import {
@@ -1443,5 +1445,160 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
         "Ellie",
       ),
     ).toBe("Couldn't save. Please try again.");
+  });
+});
+
+// -- PER-180: the Coach tab matches C2e / C10p ---------------------------------
+
+describe("withProgramme", () => {
+  it("adds the programme after a dot; nothing to add leaves it as it is", () => {
+    expect(withProgramme("Coaching you since August", "Lean bulk")).toBe(
+      "Coaching you since August · Lean bulk",
+    );
+    expect(withProgramme("Your coach from today", "  Lean bulk ")).toBe(
+      "Your coach from today · Lean bulk",
+    );
+    expect(withProgramme("Coaching you since August", null)).toBe(
+      "Coaching you since August",
+    );
+    expect(withProgramme("Coaching you since August", undefined)).toBe(
+      "Coaching you since August",
+    );
+    expect(withProgramme("Coaching you since August", "   ")).toBe(
+      "Coaching you since August",
+    );
+  });
+});
+
+describe("Coach tab order and header (PER-180, C2e / C10p)", () => {
+  beforeEach(() => {
+    delete mockParams.coachId;
+    delete mockParams.nav;
+    mockPush.mockReset();
+  });
+
+  const day = (n: number) =>
+    new Date(Date.now() - n * 86_400_000).toISOString();
+  const SENT_ONLY: AthleteFormHistory = {
+    items: [
+      {
+        requestId: "done-1",
+        formId: "f1",
+        title: "Weekly check-in",
+        coach: { id: "t-rel-ellie", name: "Ellie Hart" },
+        trigger: "weekly",
+        periodKey: "2026-W47",
+        sentAt: day(3),
+        dueAt: day(2),
+        status: "completed",
+        replaced: false,
+        response: {
+          id: "resp-1",
+          submittedAt: day(3),
+          late: false,
+          answers: {},
+          reviewedAt: day(2),
+          replyText: "Great week.",
+          version: { id: "v", version: 1, questions: [] },
+        },
+      },
+    ],
+    paused: [],
+    nextCursor: null,
+    asOf: day(0),
+  };
+
+  function withLatestMessage(storage: InMemoryStorageAdapter) {
+    seedThread(storage, "t-rel-ellie", {
+      unread: 1,
+      lastMessage: {
+        id: "m",
+        channelId: "coach-t-rel-ellie",
+        userId: "t-rel-ellie",
+        text: "Great week. Squat looked strong.",
+        createdAt: new Date().toISOString(),
+        attachments: [],
+      },
+    });
+  }
+
+  /** Every testID in render order (depth first). */
+  function testIdsInOrder(node: unknown): string[] {
+    const out: string[] = [];
+    const walk = (n: unknown): void => {
+      if (!n || typeof n !== "object") return;
+      if (Array.isArray(n)) {
+        n.forEach(walk);
+        return;
+      }
+      const el = n as { props?: { testID?: string }; children?: unknown };
+      if (el.props?.testID) out.push(el.props.testID);
+      walk(el.children);
+    };
+    walk(node);
+    return out;
+  }
+
+  const flat = (style: unknown): Record<string, unknown> =>
+    (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
+
+  it("the header names the coach's programme (C2e)", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      relationships: [relationship(ELLIE, LEAN_BULK)],
+    });
+    await act(async () => {});
+    expect(
+      utils.getByText("Coaching you since August · Lean bulk · Upper / Lower"),
+    ).toBeTruthy();
+  });
+
+  it("C10p: To fill in, then the latest message, then Done (not Done and missed)", async () => {
+    const utils = setup({
+      server: [ELLIE],
+      requests: [formRequest("a")],
+      history: SENT_ONLY,
+    });
+    withLatestMessage(utils.storage);
+    await act(async () => notifyChatChanged());
+    const order = testIdsInOrder(utils.toJSON()).filter((id) =>
+      [
+        "coach-tab-header",
+        "coach-forms-to-fill",
+        "coach-tab-messages",
+        "coach-forms-done",
+        "coach-tab-plan",
+      ].includes(id),
+    );
+    expect(order).toEqual([
+      "coach-tab-header",
+      "coach-forms-to-fill",
+      "coach-tab-messages",
+      "coach-forms-done",
+      "coach-tab-plan",
+    ]);
+    expect(utils.getByText("Done")).toBeTruthy();
+    expect(utils.queryByText("Done and missed")).toBeNull();
+    // The message continues the forms list, and Done's rule closes it.
+    const row = flat(utils.getByTestId("coach-tab-messages-row").props.style);
+    expect(row.borderTopWidth ?? 0).toBe(0);
+    expect(row.borderBottomWidth ?? 0).toBe(0);
+    // The chevron still opens the past response.
+    fireEvent.press(utils.getByTestId("coach-form-open-done-1"));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/(app)/forms/past/[id]",
+      params: { id: "done-1" },
+    });
+  });
+
+  it("C2e: nothing to fill in, the message sits under the header with its own rule", async () => {
+    const utils = setup({ server: [ELLIE] });
+    withLatestMessage(utils.storage);
+    await act(async () => notifyChatChanged());
+    expect(utils.queryByTestId("coach-forms-to-fill")).toBeNull();
+    expect(utils.queryByTestId("coach-forms-done")).toBeNull();
+    const row = flat(utils.getByTestId("coach-tab-messages-row").props.style);
+    expect(row.borderTopWidth).toBe(1);
+    expect(row.borderBottomWidth).toBe(1);
   });
 });

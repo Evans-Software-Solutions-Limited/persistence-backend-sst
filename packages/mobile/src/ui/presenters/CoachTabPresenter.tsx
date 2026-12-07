@@ -26,14 +26,17 @@ import type {
  * there are two or more (Brad, 23 Nov — one coach looks exactly like C2e).
  * Tapping a chip shows that coach.
  *
- * Due forms lead the tab (C10p, PER-130), passed in as `forms`. Messages
- * (PER-136): the Message button beside the coach's name and the latest
- * message, passed in as `messages`. Upcoming sessions (PER-144) follow the
- * forms, passed in as `sessions`. "Your plan from <coach>" (PER-170) comes
- * next: the programme row (PER-140) opens Train, the meal-plan row (PER-133)
- * opens Fuel's plan. Resources (PER-143) follows, as on C2e. Last, PER-212:
- * "<coach> can see", the C11j rows, where the athlete changes what this
- * coach sees (passed in as `sharing`; no canvas frame, Brad's default 5 Dec).
+ * Order (PER-180, C2e and C10p): header → "To fill in" (`forms`, PER-130)
+ * → the latest message (`messages`, PER-136) → "Done" (`formsDone`,
+ * PER-154) → "Your plan from <coach>" (PER-170: the programme row opens
+ * Train, the meal-plan row opens Fuel's plan) → Resources (PER-143).
+ *
+ * Two sections have no canvas frame and follow the canvas ones: upcoming
+ * sessions (`sessions`, PER-144) straight after "Done", so a session a push
+ * opens is near the top; and last, PER-212's "<coach> can see" (`sharing`),
+ * where the athlete changes what this coach sees (Brad's default, 5 Dec).
+ *
+ * The Message button beside the coach's name is C2e's neutral `.ibtn`.
  */
 
 export type CoachTabCoach = {
@@ -57,7 +60,7 @@ export type CoachTabPresenterProps = {
   isRefreshing: boolean;
   onSelect(id: string): void;
   onRefresh(): void;
-  /** C10p/r: the selected coach's forms (to fill in, done), PER-130. */
+  /** C10p/r: the selected coach's forms to fill in (PER-130). */
   forms?: ReactNode;
   /** PER-143: the selected coach's resources (null while none is cached). */
   resources?: AthleteResource[] | null;
@@ -74,6 +77,8 @@ export type CoachTabPresenterProps = {
   onOpenMealPlan?(): void;
   /** PER-212: "<coach> can see", the C11j rows; absent hides it. */
   sharing?: ReactNode;
+  /** PER-180: C10p "Done" / C10r "Done and missed", after the message. */
+  formsDone?: ReactNode;
 };
 
 export function CoachTabPresenter(p: CoachTabPresenterProps) {
@@ -163,10 +168,11 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
                 height={44}
                 borderRadius={9999}
                 borderWidth={1}
-                borderColor="$accentTrainer"
-                backgroundColor="$accentTrainerDim"
+                borderColor="rgba(255,255,255,0.08)"
+                backgroundColor="rgba(255,255,255,0.06)"
                 alignItems="center"
                 justifyContent="center"
+                testID="coach-tab-message-button"
               >
                 <IconMessage size={18} color="#C4B5FD" />
               </View>
@@ -176,9 +182,11 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
 
         {p.forms}
 
-        {p.sessions}
-
         {p.messages}
+
+        {p.formsDone}
+
+        {p.sessions}
 
         {p.plan ? (
           <CoachTabPlanSection

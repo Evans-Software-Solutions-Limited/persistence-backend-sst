@@ -6,7 +6,6 @@ import { useOnline } from "../hooks/coachQueries";
 import { clockTime } from "../lib/people";
 import { Toast } from "../ui/parts";
 import { useLibraryApi } from "./api";
-import { AssignWorkoutContainer } from "./AssignWorkoutContainer";
 import { programmesUsing } from "./programmes";
 import {
   refreshWorkouts,
@@ -29,7 +28,6 @@ export function WorkoutsLibraryContainer() {
   const programmes = useProgrammes();
   const details = useProgrammeDetails((programmes.data ?? []).map((p) => p.id));
   const [query, setQuery] = useState("");
-  const [assignId, setAssignId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -80,8 +78,6 @@ export function WorkoutsLibraryContainer() {
     }
   }
 
-  const assigning = all?.find((w) => w.id === assignId) ?? null;
-
   return (
     <>
       <WorkoutsLibrary
@@ -112,22 +108,11 @@ export function WorkoutsLibraryContainer() {
         onSelect={(id) => setSearch({ workout: id })}
         onEdit={(id) => void navigate(`/coach/library/workouts/${id}/edit`)}
         onDuplicate={(id) => void duplicate(id)}
-        onAssign={setAssignId}
         onOpenProgramme={(id) =>
           void navigate(`/coach/library/programmes/${id}`)
         }
+        programmeCount={programmes.data ? programmes.data.length : null}
       />
-      {assigning && (
-        <AssignWorkoutContainer
-          workoutId={assigning.id}
-          workoutName={assigning.name}
-          onDone={(message) => {
-            setAssignId(null);
-            show(message);
-          }}
-          onClose={() => setAssignId(null)}
-        />
-      )}
       {toast && <Toast text={toast} />}
     </>
   );

@@ -192,3 +192,20 @@ export function whoIsOn(assignments: ProgramAssignmentEntry[]): string {
   const rest = live.length - 1;
   return `${first} and ${plural(rest, "other", "others")} are on this programme.`;
 }
+
+/**
+ * C12b progress bar: the share done, as the workouts before Next out of the
+ * programme's total (workout 22 of 48 → 21/48). Null when it never ends.
+ */
+export function progressShare(next: {
+  number: number;
+  of: number | null;
+}): number | null {
+  if (next.of === null || next.of <= 0) return null;
+  return Math.min(1, Math.max(0, (next.number - 1) / next.of));
+}
+
+/** C12f "In programmes": "5 clients". */
+export function clientsLabel(n: number): string {
+  return plural(n, "client", "clients");
+}
