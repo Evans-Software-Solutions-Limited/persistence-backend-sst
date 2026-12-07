@@ -1631,3 +1631,64 @@ describe("ClientDetailContainer — tabs and fallbacks (PER-190)", () => {
     api.shouldFail = false;
   });
 });
+
+describe("ClientDetailContainer — what the client shares (PER-193)", () => {
+  const SHARING = {
+    workouts: false,
+    food: false,
+    body: false,
+    habits: true,
+    photos: true,
+    sleep: false,
+  };
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockCaptured.props = null;
+    mockParams.id = "client-1";
+    mockParams.name = "Jordan";
+    delete mockParams.tab;
+  });
+
+  const strip = () => renderWithTheme(<>{props().tabStrip}</>);
+  type Body = ReactElement<Record<string, unknown>>;
+  const body = () => props().tabBody as Body;
+
+  it("hands the detail's sharing to Settings, the band and each tab", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail({ sharing: SHARING });
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail?.sharing).toEqual(SHARING));
+
+    const band = props().overviewSlots?.thisWeek as Body;
+    expect(band.props.sharing).toEqual(SHARING);
+
+    fireEvent.press(strip().getByTestId("client-tab-settings"));
+    expect(body().type).toBe(ClientSettingsContainer);
+    expect(body().props.sharing).toEqual(SHARING);
+
+    fireEvent.press(strip().getByTestId("client-tab-body"));
+    expect(body().type).toBe(ClientBodyContainer);
+    expect(body().props.notShared).toBe(true);
+
+    fireEvent.press(strip().getByTestId("client-tab-nutrition"));
+    expect(body().type).toBe(ClientNutritionContainer);
+    expect(body().props.foodNotShared).toBe(true);
+
+    fireEvent.press(strip().getByTestId("client-tab-training"));
+    expect(body().type).toBe(ClientTrainingContainer);
+    expect(body().props.sharing).toEqual(SHARING);
+  });
+
+  it("an older server without sharing: nothing reads Not shared", async () => {
+    const { adapters, api } = makeAdapters();
+    api.clientDetails["client-1"] = fullDetail();
+    renderWith(adapters);
+    await waitFor(() => expect(props().detail).not.toBeNull());
+    fireEvent.press(strip().getByTestId("client-tab-settings"));
+    expect(body().props.sharing).toBeNull();
+    fireEvent.press(strip().getByTestId("client-tab-body"));
+    expect(body().props.notShared).toBe(false);
+    fireEvent.press(strip().getByTestId("client-tab-nutrition"));
+    expect(body().props.foodNotShared).toBe(false);
+  });
+});

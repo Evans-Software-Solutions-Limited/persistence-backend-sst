@@ -29,6 +29,7 @@ import {
 import { applyServerErrors, applyValues, firstMessage } from "@/lib/form";
 import { ScheduleFromClient } from "../calendar/ScheduleFromClient";
 import { ClientSettingsView } from "../settings/ClientSettings";
+import { SharesWithYou } from "../settings/SharesWithYou";
 import { CheckinsContainer } from "../checkins/CheckinsContainer";
 import { ClientResourcesContainer } from "../resources/ClientResourcesContainer";
 import { NutritionTabContainer } from "../nutrition/NutritionTabContainer";
@@ -384,6 +385,15 @@ function ClientSettingsPage({ client }: { client: RosterClient }) {
           confirmEnd={confirmEnd}
           ending={ending}
           details={details}
+          sharesSlot={
+            // PER-225 (C3.9a): from the Client Detail read above.
+            detail.data?.sharing ? (
+              <SharesWithYou
+                clientFirst={clientFirst}
+                sharing={detail.data.sharing}
+              />
+            ) : undefined
+          }
           onTrackTraining={(on) =>
             void change(trainingPatch(settingsQ.data!, on))
           }

@@ -261,6 +261,64 @@ function openTraining(sections = fakeSectionsApi()) {
 }
 
 describe("Overview sections (C3)", () => {
+  it("PER-225: a revoked area stops showing what was kept (round 2)", async () => {
+    const refused = (area: string) =>
+      apiError(403, { code: "not_shared", area, message: "Not shared" });
+    const sections = fakeSectionsApi({
+      trainingWeek: vi
+        .fn()
+        .mockResolvedValueOnce(WEEK)
+        .mockRejectedValue(refused("workouts")),
+      clientDetail: vi.fn().mockResolvedValue(DETAIL),
+      bodyTrend: vi
+        .fn()
+        .mockResolvedValueOnce([
+          { date: "2026-10-25", weightKg: 82.4, bodyFat: 14.5 },
+        ])
+        .mockRejectedValue(refused("body")),
+      habitsWeek: vi
+        .fn()
+        .mockResolvedValueOnce(HABITS)
+        .mockRejectedValue(refused("habits")),
+    });
+    const { container, queryClient } = openOverview({ sections });
+    await waitFor(() =>
+      expect(
+        within(section(container, "last-7-days")).getByText(
+          "Wed: Lower A, a record",
+        ),
+      ).toBeTruthy(),
+    );
+    await waitFor(() =>
+      expect(within(section(container, "body")).getByText("82.4")).toBeTruthy(),
+    );
+    await waitFor(() =>
+      expect(
+        within(section(container, "habits")).getByText("Steps 8,000"),
+      ).toBeTruthy(),
+    );
+
+    // Sam switches Workouts, Weight and Habits off; the next reads refuse.
+    await queryClient.refetchQueries();
+    const LINE = "Not shared. Only Sam can change this, from their Coach tab.";
+    await waitFor(() =>
+      expect(
+        within(section(container, "last-7-days")).getByText(LINE),
+      ).toBeTruthy(),
+    );
+    expect(
+      within(section(container, "last-7-days")).queryByText(
+        "Wed: Lower A, a record",
+      ),
+    ).toBeNull();
+    expect(within(section(container, "body")).getByText(LINE)).toBeTruthy();
+    expect(within(section(container, "body")).queryByText("82.4")).toBeNull();
+    expect(within(section(container, "habits")).getByText(LINE)).toBeTruthy();
+    expect(
+      within(section(container, "habits")).queryByText("Steps 8,000"),
+    ).toBeNull();
+  });
+
   it("fills Training, Body, Habits, notes, check-in and photos", async () => {
     // jsdom has no object URLs; the tiles only need to render.
     const fetchSpy = vi

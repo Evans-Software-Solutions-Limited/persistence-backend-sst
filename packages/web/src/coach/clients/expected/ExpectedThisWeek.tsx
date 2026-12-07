@@ -51,7 +51,12 @@ export function ExpectedThisWeekView({
 }) {
   // Most clients have something expected, but not all: while loading, draw
   // nothing rather than a heading that may then disappear.
-  if (state.kind === "loading" || state.kind === "off") return null;
+  if (
+    state.kind === "loading" ||
+    state.kind === "off" ||
+    state.kind === "notShared"
+  )
+    return null;
   if (state.kind === "error") {
     const line: ReactNode = stateLine(state, {
       what: "week",

@@ -12,6 +12,7 @@ import type {
 import type { CoachSession } from "../calendar/types";
 import { KIND_LABEL, clock, longDay, weekdayName } from "../calendar/lib";
 import { kcalText } from "./mealPlans";
+import { NOT_SHARED } from "./sharing";
 
 /**
  * PER-127: display helpers for per-area adherence. Every number comes from
@@ -237,6 +238,20 @@ function caloriesCell(
   };
 }
 
+/**
+ * PER-225: an area the client hasn't shared (PER-212). The server leaves it
+ * out of the report; the cell says so instead of disappearing.
+ */
+function notSharedCell(key: "training" | "calories", area: string): BandCell {
+  return {
+    key,
+    area,
+    value: "–",
+    status: { text: NOT_SHARED, tone: "idle" },
+    sub: "Set on their Coach tab",
+  };
+}
+
 function checkInCell(c: WeekCheckIn | null, now: number): BandCell {
   const area = "Weekly check-in";
   if (!c) {
@@ -328,11 +343,15 @@ export function bandCells(r: ClientAdherence, now: number): BandCell[] {
   const w = r.week;
   const out: BandCell[] = [];
   if (r.training) out.push(trainingCell(r.training, w?.nextWorkout));
+  else if (r.sharing?.workouts === false)
+    out.push(notSharedCell("training", "Training"));
   if (w) {
     out.push(checkInCell(w.checkIn, now));
     out.push(formsCell(w.forms, now));
   }
   if (r.calories) out.push(caloriesCell(r.calories, w?.caloriesOnTrack));
+  else if (r.sharing?.food === false)
+    out.push(notSharedCell("calories", "Calories"));
   if (w?.messages) out.push(messagesCell(w.messages, now));
   return out;
 }
