@@ -11,9 +11,11 @@ import { QueryClient } from "@tanstack/react-query";
 import type { SetupItem } from "../api/types";
 import { ClientTabs } from "../clients/ClientTabs";
 import { InvitedClientContainer } from "../invited/InvitedClientContainer";
+import { InviteContainer } from "../invite/InviteContainer";
 import {
   WEB_SECTIONS,
   buildLibrary,
+  checklistCount,
   checklistSummary,
   overviewSummary,
   liveResourceItems,
@@ -755,5 +757,112 @@ describe("the Overview and invite step leave out stale resources (#656 round 3)"
     expect(
       readyLines(detail({ setup: { resource: stale } }), notLoaded),
     ).toEqual(["3 resources"]);
+  });
+});
+
+// ─── Inspector Brad round 4 ──────────────────────────────────────────────────
+
+describe("invite step leaves out stale resources (round 4, lead 1)", () => {
+  const INVITE = `/coach/clients/invited/${PROFILE_ID}/invite`;
+  const renderInvite = (resource: SetupItem[]) => {
+    const api = fakeApi({
+      resources: vi.fn().mockResolvedValue([...LIBRARY, ARCHIVED]),
+      profileDetail: vi.fn().mockResolvedValue(
+        detail({
+          setup: {
+            welcome_message: [
+              { refId: null, config: { text: "Hi" }, sortOrder: 0 },
+            ],
+            resource,
+          },
+        }),
+      ),
+    });
+    renderCoach(<InviteContainer />, {
+      route: INVITE,
+      path: "/coach/clients/invited/:profileId/invite",
+      api,
+    });
+    return api;
+  };
+
+  it("one live pick and one archived pick read as 1 resource", async () => {
+    const api = renderInvite([pick("res-1"), pick("res-old", 1)]);
+    expect(await screen.findByText("Your welcome message")).toBeTruthy();
+    await waitFor(() => expect(api.resources).toHaveBeenCalled());
+    expect(await screen.findByText("1 resource")).toBeTruthy();
+    expect(screen.queryByText("2 resources")).toBeNull();
+  });
+
+  it("only archived or deleted picks give no resource line", async () => {
+    const api = renderInvite([pick("res-old"), pick("gone", 1)]);
+    expect(await screen.findByText("Your welcome message")).toBeTruthy();
+    await waitFor(() => expect(api.resources).toHaveBeenCalled());
+    // Once the library has loaded, the count goes.
+    await waitFor(() =>
+      expect(screen.queryByText(/\d+ resources?$/)).toBeNull(),
+    );
+  });
+});
+
+describe("an all-stale Resources row reads as not added (round 4, lead 2)", () => {
+  const stale = () =>
+    fakeApi({
+      resources: vi.fn().mockResolvedValue([...LIBRARY, ARCHIVED]),
+      profileDetail: vi.fn().mockResolvedValue(
+        detail({
+          setup: {
+            starter_form: [pick("f-goals")],
+            resource: [pick("res-old"), pick("gone", 1)],
+          },
+        }),
+      ),
+    });
+
+  it("set-up: no tick and not counted", async () => {
+    renderCoach(<SetupContainer />, { route: at(), path: SETUP, api: stale() });
+    const nav = await screen.findByRole("navigation", {
+      name: "Set up checklist",
+    });
+    const row = await within(nav).findByRole("button", { name: /Resources/ });
+    await waitFor(() =>
+      expect(within(row).getByLabelText("Not added")).toBeTruthy(),
+    );
+    expect(within(row).queryByLabelText("Added")).toBeNull();
+    expect(within(row).getByText("Not added")).toBeTruthy();
+    expect(within(nav).getByText("1 of 7")).toBeTruthy();
+  });
+
+  it("invited Overview: + Add on the Resources row", async () => {
+    renderCoach(<InvitedClientContainer />, {
+      route: INVITED,
+      path: "/coach/clients/invited/:profileId",
+      api: stale(),
+    });
+    const row = await screen.findByRole("button", { name: "Open Resources" });
+    await waitFor(() => expect(row.getAttribute("data-empty")).toBe("true"));
+    expect(within(row).getByText("+ Add")).toBeTruthy();
+    expect(within(row).getByText("Not added")).toBeTruthy();
+  });
+
+  it("checklistCount counts only live resources once the library has loaded", () => {
+    const d = detail({
+      setup: {
+        starter_form: [pick("f-goals")],
+        resource: [pick("res-old")],
+      },
+    });
+    const sections = ["starter_form", "resource"] as const;
+    expect(checklistCount(d, sections)).toEqual({ done: 2, total: 2 });
+    expect(
+      checklistCount(d, sections, buildLibrary([], [], [], [], [ARCHIVED])),
+    ).toEqual({ done: 1, total: 2 });
+    expect(
+      checklistCount(
+        detail({ setup: { resource: [pick("res-1")] } }),
+        sections,
+        buildLibrary([], [], [], [], LIBRARY),
+      ),
+    ).toEqual({ done: 1, total: 2 });
   });
 });

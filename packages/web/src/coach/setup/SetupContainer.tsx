@@ -45,6 +45,7 @@ import {
   checklistSummary,
   itemsOf,
   liveResourceItems,
+  setItems,
 } from "../lib/setup";
 import { LoadError, Loading } from "../ui/parts";
 import { CopyFromDialog, type CopySource } from "./CopyFromDialog";
@@ -477,11 +478,11 @@ export function SetupContainer() {
             section: s,
             title: SECTION_TITLE[s],
             summary: checklistSummary(s, list, lib, detail.displayName),
-            done: list.length > 0,
+            done: setItems(s, list, lib).length > 0,
           };
         })}
         current={current}
-        count={checklistCount(detail, visible)}
+        count={checklistCount(detail, visible, lib)}
         offlineAsOf={online ? null : clockTime(detailQ.dataUpdatedAt)}
         notice={notice ?? (editable ? null : NOT_EDITABLE)}
         error={error ?? formError ?? failureNotice}

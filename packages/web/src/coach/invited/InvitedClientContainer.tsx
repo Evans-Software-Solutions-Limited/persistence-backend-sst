@@ -21,6 +21,7 @@ import {
   itemsOf,
   overviewSummary,
   overviewTitle,
+  setItems,
 } from "../lib/setup";
 import { LoadError, Loading } from "../ui/parts";
 import { InvitedClientView } from "./InvitedClient";
@@ -185,7 +186,7 @@ export function InvitedClientContainer() {
             section: s,
             title: overviewTitle(s, items, lib),
             summary: overviewSummary(s, items, lib),
-            empty: items.length === 0,
+            empty: setItems(s, items, lib).length === 0,
           };
         })}
         notes={detail.privateNotes}

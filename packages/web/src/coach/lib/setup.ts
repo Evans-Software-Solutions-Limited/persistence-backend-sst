@@ -113,7 +113,10 @@ export function liveResourceItems(
  * loaded, an item no longer in it (archived or deleted) is left out, as the
  * save and `materialise` leave it out. Before then, all of them.
  */
-function sendableResources(items: SetupItem[], lib: Library): SetupItem[] {
+export function sendableResources(
+  items: SetupItem[],
+  lib: Library,
+): SetupItem[] {
   const library = lib.resources;
   return library
     ? items.filter(
@@ -123,6 +126,19 @@ function sendableResources(items: SetupItem[], lib: Library): SetupItem[] {
           !library.get(i.refId)?.archivedAt,
       )
     : items;
+}
+
+/**
+ * A section's items that count as set: for Resources, only the picks that
+ * will reach the client (`sendableResources`), so a row of stale picks reads
+ * as not added everywhere (tick, count, Overview "+ Add").
+ */
+export function setItems(
+  section: SetupSection,
+  items: SetupItem[],
+  lib: Library,
+): SetupItem[] {
+  return section === "resource" ? sendableResources(items, lib) : items;
 }
 
 export function programmeTitle(lib: Library, id: string | null): string {
@@ -285,9 +301,12 @@ export function overviewTitle(
 export function checklistCount(
   detail: Pick<ClientProfileDetail, "setup">,
   sections: readonly SetupSection[],
+  lib: Library = emptyLibrary(),
 ): { done: number; total: number } {
   return {
-    done: sections.filter((s) => (detail.setup[s] ?? []).length > 0).length,
+    done: sections.filter(
+      (s) => setItems(s, detail.setup[s] ?? [], lib).length > 0,
+    ).length,
     total: sections.length,
   };
 }
