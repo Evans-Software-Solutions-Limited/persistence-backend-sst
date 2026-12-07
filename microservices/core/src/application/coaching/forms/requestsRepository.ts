@@ -35,6 +35,8 @@ import { LATE_WINDOW_MS, effectiveTrigger, generateOnce } from "./generators";
 import { deliverCoachEvents, recordCoachEvent } from "../events/coachEvents";
 import { validateAnswers, type FieldError, type Question } from "./questions";
 import { syncFormWeightToBody } from "./formBodySync";
+import { checkInHighlights } from "./checkInHighlights";
+import { sharingForRelationship } from "../../relationships/sharingAreas";
 import { safeEvaluateStreaks } from "../../streaks/evaluate";
 import {
   attachPhotoAnswers,
@@ -394,16 +396,29 @@ export async function submitResponse(
     );
     // PER-117 (design C D4): the coach hears about it. Recurring check-ins
     // are `check_in_completed`; every other form is `form_completed`.
+    const isCheckIn =
+      request.trigger === "weekly" || request.trigger === "daily";
+    // PER-200 (K1a): a check-in's facts line, each fact only when its area
+    // is shared with this coach (read again on every Today read).
+    const highlights = isCheckIn
+      ? await checkInHighlights(tx, {
+          clientId,
+          relationshipId: request.relationshipId,
+          questions: version[0]!.questions as Question[],
+          answers: checked.value,
+          prefilled,
+          weighedIn,
+          sharing: await sharingForRelationship(tx, request.relationshipId),
+          now,
+        })
+      : null;
     pendingEvent = await recordCoachEvent(
       tx,
       {
         trainerId: request.trainerId,
         clientId,
         relationshipId: request.relationshipId,
-        kind:
-          request.trigger === "weekly" || request.trigger === "daily"
-            ? "check_in_completed"
-            : "form_completed",
+        kind: isCheckIn ? "check_in_completed" : "form_completed",
         entityType: "coach_form_response",
         entityId: response!.id,
         payload: {
@@ -413,6 +428,7 @@ export async function submitResponse(
           formTitle: response!.title,
           trigger: request.trigger,
           late,
+          ...(highlights ? { highlights } : {}),
         },
         occurredAt: now,
         dedupeKey: `form_completed:${request.id}`,

@@ -28,6 +28,7 @@ import {
   fakeNotificationsApi,
   feedPage,
   notificationSettings,
+  todayItem,
   todayPayload,
 } from "./notificationsFixtures";
 
@@ -1431,6 +1432,76 @@ describe("Today matches K1a (PER-200)", () => {
     expect(
       within(rows[1]!).getByRole("button", { name: /Mark done: Tom Reid/ }),
     ).toBeTruthy();
+  });
+});
+
+describe("Today PR 2: Client PRs and the facts line (PER-200)", () => {
+  const renderWith = (payload = todayPayload()) =>
+    renderCoach(<TodayContainer now={() => NOW} />, {
+      route: "/coach/today",
+      path: "/coach/*",
+      api: fakeApi({ roster: vi.fn().mockResolvedValue(ROSTER) }),
+      notifications: fakeNotificationsApi({
+        today: vi.fn().mockResolvedValue(payload),
+      }),
+    });
+
+  const withHighlights = (highlights: Record<string, unknown>) =>
+    todayPayload({
+      queue: [
+        todayItem({
+          facts: { formTitle: "Weekly check-in", late: false, highlights },
+        }),
+      ],
+      counts: { total: 1, byKind: { check_in_completed: 1 } },
+    });
+
+  it("shows Client PRs this week as the last strip cell, in gold", async () => {
+    renderWith(todayPayload({ clientPrsThisWeek: 6 }));
+    const cell = (await screen.findByText("Client PRs this week"))
+      .parentElement!;
+    expect(cell.className).toBe("nt-gold");
+    expect(cell.querySelector("b")!.textContent).toBe("6");
+    const strip = cell.parentElement!;
+    expect(strip.lastElementChild).toBe(cell);
+    expect(strip.style.gridTemplateColumns).toBe("repeat(5, minmax(0, 1fr))");
+  });
+
+  it("leaves the cell out when the server sent no count", async () => {
+    renderWith();
+    await screen.findByText("Need you");
+    expect(screen.queryByText("Client PRs this week")).toBeNull();
+  });
+
+  it("the check-in row shows weight, sessions and energy when all are shared", async () => {
+    renderWith(
+      withHighlights({
+        weightKg: 82.4,
+        weightChangeKg: 0.4,
+        sessions: { done: 4, target: 4 },
+        scale: { label: "energy", value: 4, max: 5 },
+      }),
+    );
+    expect(
+      await screen.findByText("82.4 kg (+0.4) · 4 of 4 sessions · energy 4/5"),
+    ).toBeTruthy();
+    expect(screen.queryByText("New answers to review")).toBeNull();
+  });
+
+  it("without Weight or Workouts shared, the row shows only what's left", async () => {
+    // The server leaves weight and sessions out when they aren't shared.
+    renderWith(
+      withHighlights({ scale: { label: "energy", value: 4, max: 5 } }),
+    );
+    expect(await screen.findByText("energy 4/5")).toBeTruthy();
+    expect(screen.queryByText(/kg/)).toBeNull();
+    expect(screen.queryByText(/of \d+ sessions/)).toBeNull();
+    // Review still opens the full check-in answers.
+    expect(
+      screen
+        .getByRole("link", { name: /^Review Sam Patel/ })
+        .getAttribute("href"),
+    ).toBe(`/coach/clients/${SAM.id}/check-ins`);
   });
 });
 
