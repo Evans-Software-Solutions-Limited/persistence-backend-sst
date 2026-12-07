@@ -363,6 +363,7 @@ export async function createSessions(
       ...fields,
       startsAt,
       seriesId,
+      timeZone: tz,
       clientRequestId: i === 0 ? clientRequestId : null,
       createdAt: now,
       updatedAt: now,
@@ -433,6 +434,11 @@ async function targetsFor(
     .for("update");
 }
 
+/** A stored booking zone, if it is one the server still knows. */
+function storedZone(zone: string | null): string | null {
+  return zone !== null && safeTimeZone(zone) === zone ? zone : null;
+}
+
 async function lockOwn(
   tx: DbOrTx,
   trainerId: string,
@@ -478,9 +484,9 @@ export async function patchSessions(
   patch: SessionPatch,
   expectedRevision: number | undefined,
   /**
-   * PER-195: the IANA zone the coach edits in (their phone's), the zone a
-   * series is created in. A series move keeps each occurrence's wall-clock
-   * time there. Null falls back to the profile zone.
+   * PER-195: the IANA zone the coach edits in (their phone's). Used for a
+   * series move only when the session has no stored booking zone (rows from
+   * before it was stored); then the profile zone.
    */
   timeZone: string | null = null,
 ): Promise<PatchResult> {
@@ -521,7 +527,13 @@ export async function patchSessions(
         return { ok: false, reason: "own_training_attendees" };
     }
 
-    const tz = timeZone ?? (await trainerTimeZone(tx, trainerId));
+    // A series keeps its wall-clock time in the zone it was booked in, even
+    // if the coach has travelled since: stored zone, then the request's,
+    // then the profile's.
+    const tz =
+      storedZone(session.timeZone) ??
+      timeZone ??
+      (await trainerTimeZone(tx, trainerId));
     const now = new Date();
     const moves =
       (patch.startsAt !== undefined &&
