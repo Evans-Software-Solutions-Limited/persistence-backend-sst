@@ -1230,7 +1230,9 @@ describe("PER-212: photo sharing is the Progress photos area", () => {
     expect(await areas(COACH_C)).toMatchObject({
       photos: true,
       food: false,
-      sleep: true,
+      // PER-212 PR B: Sleep is held off by its release flag, so the rewrite
+      // stores it as off.
+      sleep: false,
       source: "client_update",
     });
     // A coach with no row (an older accept) gets the legacy set plus photos.

@@ -4,7 +4,10 @@ import { CoachTabPresenter } from "../CoachTabPresenter";
 import {
   NOTHING_SHARED,
   SHARING_AREA_ROWS,
+  SLEEP_AREA_ENABLED,
+  sharingAreaRows,
 } from "@/domain/models/sharingAreas";
+import { SharingAreaRows } from "../coaching/SharingAreaRows";
 import {
   InvitePreviewPresenter,
   type InvitePreviewPresenterProps,
@@ -43,37 +46,70 @@ function previewProps(
 }
 
 describe("InvitePreviewPresenter (C11j)", () => {
-  it("lists the six areas as tickable rows, none ticked to start (PER-212)", () => {
-    const { getByText, getAllByTestId, queryAllByTestId, getByTestId } =
-      renderWithTheme(<InvitePreviewPresenter {...previewProps()} />);
-    for (const row of SHARING_AREA_ROWS) {
+  it("lists the areas as tickable rows, none ticked to start; Sleep hidden until sign-off (PER-212)", () => {
+    const {
+      getByText,
+      getAllByTestId,
+      queryAllByTestId,
+      getByTestId,
+      queryByTestId,
+      queryByText,
+    } = renderWithTheme(<InvitePreviewPresenter {...previewProps()} />);
+    for (const row of sharingAreaRows()) {
       expect(getByText(row.label)).toBeTruthy();
       expect(
         getByTestId(`invite-preview-area-${row.area}`).props.accessibilityState
           ?.checked,
       ).toBe(false);
     }
-    // Six area boxes plus the "I agree" box, all unticked.
-    expect(getAllByTestId("checkbox-off")).toHaveLength(7);
+    // PR B: Sleep and heart data waits for Brad's sign-off.
+    expect(SLEEP_AREA_ENABLED).toBe(false);
+    expect(queryByTestId("invite-preview-area-sleep")).toBeNull();
+    expect(queryByText("Sleep and heart data")).toBeNull();
+    // Five area boxes plus the "I agree" box, all unticked.
+    expect(getAllByTestId("checkbox-off")).toHaveLength(6);
     expect(queryAllByTestId("checkbox-on")).toHaveLength(0);
     expect(getByText("Accept and start")).toBeTruthy();
     expect(getByText("Not now")).toBeTruthy();
   });
 
-  it("raises an area toggle and shows the ticked areas, sleep included", () => {
+  it("raises an area toggle and shows the ticked areas", () => {
     const props = previewProps({
-      areas: { ...NOTHING_SHARED, sleep: true, food: true },
+      areas: { ...NOTHING_SHARED, photos: true, food: true },
     });
     const { getByTestId, getAllByTestId } = renderWithTheme(
       <InvitePreviewPresenter {...props} />,
     );
-    fireEvent.press(getByTestId("invite-preview-area-sleep"));
-    expect(props.onToggleArea).toHaveBeenCalledWith("sleep");
+    fireEvent.press(getByTestId("invite-preview-area-photos"));
+    expect(props.onToggleArea).toHaveBeenCalledWith("photos");
     expect(
-      getByTestId("invite-preview-area-sleep").props.accessibilityState
+      getByTestId("invite-preview-area-photos").props.accessibilityState
         ?.checked,
     ).toBe(true);
     expect(getAllByTestId("checkbox-on")).toHaveLength(2);
+  });
+
+  it("SharingAreaRows shows all six rows, Sleep included, once Sleep is released", () => {
+    const onToggle = jest.fn();
+    const { getByTestId } = renderWithTheme(
+      <SharingAreaRows
+        areas={{ ...NOTHING_SHARED, sleep: true }}
+        onToggle={onToggle}
+        testIDPrefix="rows"
+        showSleep
+      />,
+    );
+    for (const row of SHARING_AREA_ROWS) {
+      expect(getByTestId(`rows-area-${row.area}`)).toBeTruthy();
+    }
+    expect(SHARING_AREA_ROWS).toHaveLength(6);
+    expect(sharingAreaRows(true)).toHaveLength(6);
+    expect(sharingAreaRows(false).map((r) => r.area)).not.toContain("sleep");
+    fireEvent.press(getByTestId("rows-area-sleep"));
+    expect(onToggle).toHaveBeenCalledWith("sleep");
+    expect(
+      getByTestId("rows-area-sleep").props.accessibilityState?.checked,
+    ).toBe(true);
   });
 
   it("while accepting, the area rows are locked", () => {

@@ -289,7 +289,9 @@ describe("AcceptInviteContainer", () => {
       await previewCode(utils, "ELLIE1");
       // PER-212: the athlete ticks what Ellie may see; nothing starts ticked.
       fireEvent.press(utils.getByTestId("invite-preview-area-workouts"));
-      fireEvent.press(utils.getByTestId("invite-preview-area-sleep"));
+      fireEvent.press(utils.getByTestId("invite-preview-area-habits"));
+      // PR B: Sleep and heart data is hidden until Brad's sign-off.
+      expect(utils.queryByTestId("invite-preview-area-sleep")).toBeNull();
       fireEvent.press(utils.getByTestId("invite-preview-area-food"));
       fireEvent.press(utils.getByTestId("invite-preview-area-food"));
       fireEvent.press(utils.getByTestId("invite-preview-agree"));
@@ -306,9 +308,9 @@ describe("AcceptInviteContainer", () => {
             workouts: true,
             food: false,
             body: false,
-            habits: false,
+            habits: true,
             photos: false,
-            sleep: true,
+            sleep: false,
           },
         },
       ]);
