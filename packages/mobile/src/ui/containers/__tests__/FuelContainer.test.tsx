@@ -1,4 +1,3 @@
-import { Alert } from "react-native";
 import { act, render, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import * as Haptics from "expo-haptics";
@@ -10,6 +9,7 @@ import type { Adapters } from "@/shared/types";
 import { addDaysISO, localDayISO, previousDayISO } from "@/shared/utils";
 import { useAddRecipeMenu } from "@/state/add-recipe-menu";
 import { useFuelSheets } from "@/state/fuel-sheets";
+import { usePlanSheets } from "@/state/plan-sheets";
 import type {
   Food,
   FuelToday,
@@ -57,28 +57,7 @@ jest.mock("@/ui/hooks/useNutritionAiGate", () => ({
     gateProps: { onUpgrade: jest.fn() },
   }),
 }));
-// Same reason as the AI gate above: `useMealprintEntry` composes
-// `useMealprintGate`, which pulls react-query. Its own four-state resolution,
-// stalled timer and first-run decision are covered in
-// `src/ui/hooks/__tests__/useMealprintHooks.test.tsx`; the assertion here is only
-// that the hook's values reach the presenter.
-const mockMealprintEntry = {
-  state: "unlocked" as const,
-  needsSetup: false,
-  planProgress: null as null | { loggedCount: number; totalCount: number },
-  onPress: jest.fn(),
-  onPlanMyDay: jest.fn(),
-  onEditPreferences: jest.fn(),
-  onUpgrade: jest.fn(),
-  onRetry: jest.fn(),
-};
-const mockUseMealprintEntryCalls: unknown[] = [];
-jest.mock("@/ui/hooks/useMealprintEntry", () => ({
-  useMealprintEntry: (activePlan: unknown) => {
-    mockUseMealprintEntryCalls.push(activePlan);
-    return mockMealprintEntry;
-  },
-}));
+// `useMealprintGate` pulls react-query; the Log's quick actions read it.
 const mockMealprintGate = {
   allowed: true,
   isResolved: true,
@@ -211,8 +190,6 @@ describe("FuelContainer", () => {
   beforeEach(() => {
     mockProbe.last = null;
     mockPush.mockClear();
-    mockUseMealprintEntryCalls.length = 0;
-    mockMealprintEntry.planProgress = null;
     mockMealprintGate.allowed = true;
     mockMealprintGate.isResolved = true;
     jest.clearAllMocks();
@@ -382,78 +359,54 @@ describe("FuelContainer", () => {
     expect(mockPush).not.toHaveBeenCalledWith("/(app)/fuel/recipes");
   });
 
-  it("spec-26 Phase 2 — renders a planned-but-unlogged meal as a ghost row in its mapped slot", async () => {
+  it("opens the section another screen asks for, once (PER-134; the retired /fuel/plan-today redirect)", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFuelToday(USER, localDayISO(), makeFuel());
-    const activePlan = {
-      id: "plan-1",
-      userId: USER,
-      status: "active" as const,
-      planDate: localDayISO(),
-      groupId: null,
-      mealsPerDay: 1,
-      effortLevel: "balanced" as const,
-      targetKcal: 2200,
-      targetProteinG: 160,
-      targetCarbsG: 220,
-      targetFatG: 70,
-      source: "ai",
-      createdByUserId: null,
-      createdAt: null,
-      acceptedAt: null,
-      meals: [
-        {
-          id: "meal-1",
-          sortOrder: 0,
-          label: "Chicken & rice bowl",
-          logSlot: "dinner" as const,
-          recipeId: null,
-          mealId: null,
-          items: null,
-          kcal: 640,
-          proteinG: 45,
-          carbsG: 60,
-          fatG: 15,
-          aiReason: null,
-          state: "planned" as const,
-          loggedEntryId: null,
-        },
-      ],
-    };
-    storage.cacheMealPlan(USER, activePlan);
-    // The hook's automatic background refresh re-fetches from the API and
-    // would otherwise overwrite the seeded cache with "no plan" — seed the
-    // fake's server-truth too so the refetch agrees.
-    (adapters.api as InMemoryApiAdapter).activePlanByDate.set(
-      localDayISO(),
-      activePlan,
-    );
     render(
       <Wrapper adapters={adapters}>
         <FuelContainer />
       </Wrapper>,
     );
     await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
-    const dinner = mockProbe.last!.slots.find((s) => s.slot === "dinner")!;
-    expect(dinner.ghostRows).toHaveLength(1);
-    // Only the slot's default meal carries the planned rows.
-    expect(
-      mockProbe.last!.slots.filter((s) => (s.ghostRows?.length ?? 0) > 0),
-    ).toHaveLength(1);
-    expect(dinner.ghostRows![0]).toMatchObject({
-      planId: "plan-1",
-      planMealId: "meal-1",
-      label: "Chicken & rice bowl",
-      kcal: 640,
+    expect(mockProbe.last!.section).toBe("log");
+    act(() => usePlanSheets.getState().showFuelSection("plan"));
+    await waitFor(() => expect(mockProbe.last!.section).toBe("plan"));
+    // The request is consumed, so a later visit isn't forced back to Plan.
+    expect(usePlanSheets.getState().fuelSection).toBeNull();
+    act(() => mockProbe.last!.onSection("log"));
+    expect(mockProbe.last!.section).toBe("log");
+  });
+
+  it("fires the goal-hit haptic when a log moves the day into the target band", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
+    render(
+      <Wrapper adapters={adapters}>
+        <FuelContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+    expect(Haptics.notificationAsync as jest.Mock).not.toHaveBeenCalled();
+    // A sheet logs food that lands every macro on target.
+    storage.cacheFuelToday(USER, localDayISO(), {
+      ...makeFuel(),
+      consumed: {
+        kcal: 2000,
+        proteinG: 150,
+        carbsG: 200,
+        fatG: 60,
+        waterCups: 4,
+      },
+      remainingKcal: 0,
     });
-    // The card passed to useMealprintEntry is the container's own fetched
-    // active plan, not a second independent read.
-    await waitFor(() =>
-      expect(mockUseMealprintEntryCalls.some((p) => p !== null)).toBe(true),
+    act(() => useFuelSheets.getState().notifyMutated());
+    await waitFor(() => expect(mockProbe.last?.consumedKcal).toBe(2000));
+    expect(Haptics.notificationAsync as jest.Mock).toHaveBeenCalledWith(
+      Haptics.NotificationFeedbackType.Success,
     );
   });
 
-  it("onLogGhost logs the plan meal and it stops appearing as a ghost row", async () => {
+  it("a cached Mealprint day plan adds no planned rows or plan actions to the Log (PER-178)", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFuelToday(USER, localDayISO(), makeFuel());
     const plan = {
@@ -496,256 +449,28 @@ describe("FuelContainer", () => {
       localDayISO(),
       plan,
     );
-    (adapters.api as InMemoryApiAdapter).plans.set("plan-1", plan);
-    render(
-      <Wrapper adapters={adapters}>
-        <FuelContainer />
-      </Wrapper>,
-    );
-    await waitFor(() =>
-      expect(
-        mockProbe.last?.slots.find((s) => s.slot === "dinner")?.ghostRows,
-      ).toHaveLength(1),
-    );
-
-    await act(async () => {
-      mockProbe.last!.onLogGhost!("plan-1", "meal-1", "dinner");
-      await Promise.resolve();
-    });
-
-    await waitFor(() =>
-      expect(
-        storage.getCachedActiveMealPlan(USER, localDayISO())!.meals[0]!.state,
-      ).toBe("logged"),
-    );
-  });
-
-  // amendment 2026-08-fuel-plan-surfacing § B — Edit/Clear from Fuel itself.
-  function fixtureActivePlan() {
-    return {
-      id: "plan-1",
-      userId: USER,
-      status: "active" as const,
-      planDate: localDayISO(),
-      groupId: null,
-      mealsPerDay: 1,
-      effortLevel: "balanced" as const,
-      targetKcal: 2200,
-      targetProteinG: 160,
-      targetCarbsG: 220,
-      targetFatG: 70,
-      source: "ai",
-      createdByUserId: null,
-      createdAt: null,
-      acceptedAt: null,
-      meals: [
-        {
-          id: "meal-1",
-          sortOrder: 0,
-          label: "Chicken & rice bowl",
-          logSlot: "dinner" as const,
-          recipeId: null,
-          mealId: null,
-          items: null,
-          kcal: 640,
-          proteinG: 45,
-          carbsG: 60,
-          fatG: 15,
-          aiReason: null,
-          state: "planned" as const,
-          loggedEntryId: null,
-        },
-      ],
-    };
-  }
-
-  it("hides cached Mealprint rows and actions after entitlement loss", async () => {
-    mockMealprintGate.allowed = false;
-    const { adapters, storage } = makeAdapters();
-    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
-    storage.cacheMealPlan(USER, fixtureActivePlan());
-
+    const getActivePlan = jest.spyOn(adapters.api, "getActivePlan");
     render(
       <Wrapper adapters={adapters}>
         <FuelContainer />
       </Wrapper>,
     );
     await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
-
-    expect(
-      mockProbe.last?.slots.find((s) => s.slot === "dinner")?.ghostRows,
-    ).toHaveLength(0);
-    expect(mockUseMealprintEntryCalls.at(-1)).toBeNull();
-  });
-
-  it("onEditPlan pushes the plan-today route", async () => {
-    const { adapters, storage } = makeAdapters();
-    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
-    const plan = fixtureActivePlan();
-    storage.cacheMealPlan(USER, plan);
-    (adapters.api as InMemoryApiAdapter).activePlanByDate.set(
-      localDayISO(),
-      plan,
-    );
-    render(
-      <Wrapper adapters={adapters}>
-        <FuelContainer />
-      </Wrapper>,
-    );
-    await waitFor(() =>
-      expect(
-        mockProbe.last?.slots.find((s) => s.slot === "dinner")?.ghostRows,
-      ).toHaveLength(1),
-    );
-
-    act(() => mockProbe.last!.onEditPlan());
-
-    expect(mockPush).toHaveBeenCalledWith("/(app)/fuel/plan-today");
-  });
-
-  it("onClearPlan deletes the active plan, clears its cache, and the ghost rows disappear", async () => {
-    const { adapters, storage } = makeAdapters();
-    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
-    const plan = fixtureActivePlan();
-    storage.cacheMealPlan(USER, plan);
-    (adapters.api as InMemoryApiAdapter).activePlanByDate.set(
-      localDayISO(),
-      plan,
-    );
-    (adapters.api as InMemoryApiAdapter).plans.set("plan-1", plan);
-    const deleteSpy = jest.spyOn(adapters.api, "deletePlan");
-
-    render(
-      <Wrapper adapters={adapters}>
-        <FuelContainer />
-      </Wrapper>,
-    );
-    await waitFor(() =>
-      expect(
-        mockProbe.last?.slots.find((s) => s.slot === "dinner")?.ghostRows,
-      ).toHaveLength(1),
-    );
-
-    await act(async () => {
-      mockProbe.last!.onClearPlan();
-      await Promise.resolve();
-    });
-
-    expect(deleteSpy).toHaveBeenCalledWith("plan-1");
-    await waitFor(() =>
-      expect(storage.getCachedActiveMealPlan(USER, localDayISO())).toBeNull(),
-    );
-    // ⚠ Revert-verifying: fails unless clearing the plan reloads
-    // `activePlan`, which is what makes the ghost row disappear.
-    await waitFor(() =>
-      expect(
-        mockProbe.last?.slots.find((s) => s.slot === "dinner")?.ghostRows,
-      ).toHaveLength(0),
-    );
-    // Logged entries are untouched — only the plan disappeared.
-    expect(
-      mockProbe.last?.slots.find((s) => s.slot === "breakfast")?.rows,
-    ).toHaveLength(1);
-  });
-
-  it("surfaces an error and keeps the plan + ghost rows when clearing FAILS (no false success)", async () => {
-    const { adapters, storage } = makeAdapters();
-    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
-    const plan = fixtureActivePlan();
-    storage.cacheMealPlan(USER, plan);
-    (adapters.api as InMemoryApiAdapter).activePlanByDate.set(
-      localDayISO(),
-      plan,
-    );
-    (adapters.api as InMemoryApiAdapter).plans.set("plan-1", plan);
-    const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
-    jest.spyOn(adapters.api, "deletePlan").mockResolvedValue({
-      ok: false,
-      error: { message: "network" },
-    } as Awaited<ReturnType<InMemoryApiAdapter["deletePlan"]>>);
-
-    render(
-      <Wrapper adapters={adapters}>
-        <FuelContainer />
-      </Wrapper>,
-    );
-    await waitFor(() =>
-      expect(
-        mockProbe.last?.slots.find((s) => s.slot === "dinner")?.ghostRows,
-      ).toHaveLength(1),
-    );
-
-    await act(async () => {
-      mockProbe.last!.onClearPlan();
-      await Promise.resolve();
-    });
-
-    // ⚠ Revert-verifying: if the Result is ignored, the cache is cleared and the
-    // ghost row collapses — a false success. The guard keeps both intact and
-    // surfaces the failure instead.
-    expect(alertSpy).toHaveBeenCalled();
-    expect(storage.getCachedActiveMealPlan(USER, localDayISO())).not.toBeNull();
-    expect(
-      mockProbe.last?.slots.find((s) => s.slot === "dinner")?.ghostRows,
-    ).toHaveLength(1);
-    alertSpy.mockRestore();
-  });
-
-  it("onClearPlan is a no-op when there is no active plan", async () => {
-    const { adapters, storage } = makeAdapters();
-    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
-    const deleteSpy = jest.spyOn(adapters.api, "deletePlan");
-    render(
-      <Wrapper adapters={adapters}>
-        <FuelContainer />
-      </Wrapper>,
-    );
-    await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
-
-    await act(async () => {
-      mockProbe.last!.onClearPlan();
-      await Promise.resolve();
-    });
-
-    expect(deleteSpy).not.toHaveBeenCalled();
-  });
-
-  it("a second onClearPlan call while the first is in flight is a no-op", async () => {
-    const { adapters, storage } = makeAdapters();
-    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
-    const plan = fixtureActivePlan();
-    storage.cacheMealPlan(USER, plan);
-    (adapters.api as InMemoryApiAdapter).activePlanByDate.set(
-      localDayISO(),
-      plan,
-    );
-    (adapters.api as InMemoryApiAdapter).plans.set("plan-1", plan);
-    let resolveDelete!: (
-      r: Awaited<ReturnType<InMemoryApiAdapter["deletePlan"]>>,
-    ) => void;
-    const deleteSpy = jest
-      .spyOn(adapters.api, "deletePlan")
-      .mockReturnValue(new Promise((r) => (resolveDelete = r)));
-
-    render(
-      <Wrapper adapters={adapters}>
-        <FuelContainer />
-      </Wrapper>,
-    );
-    await waitFor(() =>
-      expect(
-        mockProbe.last?.slots.find((s) => s.slot === "dinner")?.ghostRows,
-      ).toHaveLength(1),
-    );
-
-    act(() => mockProbe.last!.onClearPlan());
-    act(() => mockProbe.last!.onClearPlan());
-    expect(deleteSpy).toHaveBeenCalledTimes(1);
-
-    await act(async () => {
-      resolveDelete({ ok: true, value: { deleted: true } });
-      await Promise.resolve();
-    });
+    const props = mockProbe.last! as unknown as Record<string, unknown>;
+    // The old Today's plan surfacing is gone: no planned-row data on any
+    // meal, no Edit / Clear handlers, no planned-row "Log it".
+    for (const slot of mockProbe.last!.slots) {
+      expect(slot).not.toHaveProperty("ghostRows");
+    }
+    expect(props).not.toHaveProperty("mealprintPlanProgress");
+    expect(props).not.toHaveProperty("onEditPlan");
+    expect(props).not.toHaveProperty("onClearPlan");
+    expect(props).not.toHaveProperty("onLogGhost");
+    // The Log no longer reads the day plan at all.
+    expect(getActivePlan).not.toHaveBeenCalled();
+    // Dinner shows only what was logged, never the planned meal.
+    const dinner = mockProbe.last!.slots.find((s) => s.slot === "dinner")!;
+    expect(dinner.rows.map((r) => r.name)).not.toContain("Chicken & rice bowl");
   });
 
   it("does not fire the goal-hit haptic on cold start into an already-in-band day", async () => {

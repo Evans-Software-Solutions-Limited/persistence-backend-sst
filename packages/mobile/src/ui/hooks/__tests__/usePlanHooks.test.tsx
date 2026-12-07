@@ -1,4 +1,4 @@
-import { act, render, waitFor } from "@testing-library/react-native";
+import { act, render } from "@testing-library/react-native";
 import React from "react";
 import { Text } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -9,10 +9,6 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { usePlanGenerate } from "@/ui/hooks/usePlanGenerate";
 import { usePlanSwap } from "@/ui/hooks/usePlanSwap";
 import { usePlanAccept } from "@/ui/hooks/usePlanAccept";
-import { useReplacePlanMeal } from "@/ui/hooks/useReplacePlanMeal";
-import { useLogPlanMeal } from "@/ui/hooks/useLogPlanMeal";
-import { useGetActiveMealPlan } from "@/ui/hooks/useGetActiveMealPlan";
-import * as syncCommand from "@/application/commands/sync.command";
 import type {
   MealPlan,
   PlanAcceptInput,
@@ -20,9 +16,7 @@ import type {
 } from "@/domain/models/mealprint";
 
 /** Same harness shape as `useMealprintHooks.test.tsx` — no react-query needed
- * for these hooks (none of them use `useCachedResource` except
- * `useGetActiveMealPlan`, which doesn't need it either — no TanStack query
- * client dependency in this port). */
+ * for these hooks (none of them use `useCachedResource`). */
 function makeAdapters(
   api: InMemoryApiAdapter,
   storage = new InMemoryStorageAdapter(),
@@ -103,45 +97,6 @@ function planGenerateResult(
     totals: { kcal: 600, proteinG: 45, carbsG: 60, fatG: 15 },
     withinTolerance: false,
     labelCheckRequired: true,
-    ...over,
-  };
-}
-
-function mealPlanFixture(over: Partial<MealPlan> = {}): MealPlan {
-  return {
-    id: "plan-1",
-    userId: "user-1",
-    status: "active",
-    planDate: "2026-08-05",
-    groupId: null,
-    mealsPerDay: 1,
-    effortLevel: "balanced",
-    targetKcal: 2200,
-    targetProteinG: 160,
-    targetCarbsG: 220,
-    targetFatG: 70,
-    source: "ai",
-    createdByUserId: null,
-    createdAt: null,
-    acceptedAt: null,
-    meals: [
-      {
-        id: "meal-1",
-        sortOrder: 0,
-        label: "Chicken & rice bowl",
-        logSlot: "dinner",
-        recipeId: null,
-        mealId: null,
-        items: null,
-        kcal: 600,
-        proteinG: 45,
-        carbsG: 60,
-        fatG: 15,
-        aiReason: null,
-        state: "planned",
-        loggedEntryId: null,
-      },
-    ],
     ...over,
   };
 }
@@ -511,235 +466,5 @@ describe("usePlanAccept", () => {
     expect(latest().failure).not.toBeNull();
     act(() => latest().reset());
     expect(latest().failure).toBeNull();
-  });
-});
-
-describe("useReplacePlanMeal", () => {
-  it("replaces the meal and writes the returned plan through to the cache", async () => {
-    const api = new InMemoryApiAdapter();
-    const storage = new InMemoryStorageAdapter();
-    api.plans.set("plan-1", mealPlanFixture());
-    const { latest } = harness(api, useReplacePlanMeal, storage);
-    let plan: MealPlan | null = null;
-    await act(async () => {
-      plan = await latest().replace("plan-1", "meal-1", {
-        label: "Salmon bowl",
-        logSlot: "dinner",
-        items: [{ foodId: "food-2", servings: 1 }],
-      });
-    });
-    expect(plan).not.toBeNull();
-    expect(storage.getCachedActiveMealPlan("user-1", "2026-08-05")).toEqual(
-      plan,
-    );
-  });
-
-  it("surfaces a failure with its plan error code, and reset() clears it", async () => {
-    const api = new InMemoryApiAdapter();
-    api.nextReplacePlanMealError = {
-      kind: "api",
-      code: "server",
-      message: "not_found",
-      status: 404,
-      planErrorCode: "not_found",
-    };
-    const { latest } = harness(api, useReplacePlanMeal);
-    let plan: MealPlan | null = null;
-    await act(async () => {
-      plan = await latest().replace("plan-1", "meal-1", {
-        label: "x",
-        logSlot: "dinner",
-      });
-    });
-    expect(plan).toBeNull();
-    expect(latest().failure?.code).toBe("not_found");
-
-    act(() => latest().reset());
-    expect(latest().failure).toBeNull();
-  });
-
-  it("returns null when signed out or already in flight", async () => {
-    const api = new InMemoryApiAdapter();
-    let resolve!: (
-      r: Awaited<ReturnType<InMemoryApiAdapter["replacePlanMeal"]>>,
-    ) => void;
-    jest
-      .spyOn(api, "replacePlanMeal")
-      .mockReturnValue(new Promise((r) => (resolve = r)));
-    const { latest } = harness(api, useReplacePlanMeal);
-    let firstPromise!: Promise<MealPlan | null>;
-    act(() => {
-      firstPromise = latest().replace("plan-1", "meal-1", {
-        label: "x",
-        logSlot: "dinner",
-      });
-    });
-    let second: MealPlan | null = null;
-    await act(async () => {
-      second = await latest().replace("plan-1", "meal-1", {
-        label: "x",
-        logSlot: "dinner",
-      });
-    });
-    expect(second).toBeNull();
-    resolve({ ok: true, value: mealPlanFixture() });
-    await act(async () => {
-      await firstPromise;
-    });
-  });
-});
-
-describe("useLogPlanMeal", () => {
-  // ⚠ `processSyncQueue` dispatches via raw `fetch`, not through the `api`
-  // adapter — so this asserts what the HOOK is responsible for (the
-  // optimistic command ran and its result is returned), not that a real
-  // network flush succeeded in a jest/node environment with no fetch mock.
-  // `mealPlan.command.test.ts` covers the command's own cache effects
-  // directly and in more depth.
-  it("returns the optimistic entry and applies the command's cache writes", async () => {
-    const api = new InMemoryApiAdapter();
-    const storage = new InMemoryStorageAdapter();
-    const plan = mealPlanFixture();
-    storage.cacheMealPlan("user-1", plan);
-    const { latest } = harness(api, useLogPlanMeal, storage);
-
-    let entry: Awaited<
-      ReturnType<ReturnType<typeof useLogPlanMeal>["mutate"]>
-    > = null;
-    await act(async () => {
-      entry = await latest().mutate({ plan, meal: plan.meals[0]! });
-    });
-
-    expect(entry).not.toBeNull();
-    expect(
-      storage.getCachedActiveMealPlan("user-1", "2026-08-05")!.meals[0]!.state,
-    ).toBe("logged");
-    expect(storage.getPendingMutations().length).toBeGreaterThanOrEqual(0);
-  });
-
-  it("is idempotent: mutating an already-logged meal returns null and touches nothing", async () => {
-    const api = new InMemoryApiAdapter();
-    const storage = new InMemoryStorageAdapter();
-    const logged = mealPlanFixture({
-      meals: [
-        {
-          ...mealPlanFixture().meals[0]!,
-          state: "logged",
-          loggedEntryId: "entry-9",
-        },
-      ],
-    });
-    storage.cacheMealPlan("user-1", logged);
-    const { latest } = harness(api, useLogPlanMeal, storage);
-
-    let entry: Awaited<
-      ReturnType<ReturnType<typeof useLogPlanMeal>["mutate"]>
-    > = null;
-    await act(async () => {
-      entry = await latest().mutate({ plan: logged, meal: logged.meals[0]! });
-    });
-    expect(entry).toBeNull();
-  });
-
-  it("still returns the optimistic entry when the queue flush rejects", async () => {
-    // Mirrors `useLogEntry`: the optimistic write already happened, so a
-    // failed flush is logged and swallowed rather than losing the caller's
-    // result — the sync worker retries the queue entry later.
-    const spy = jest
-      .spyOn(syncCommand, "processSyncQueue")
-      .mockRejectedValue(new Error("network down"));
-    const consoleSpy = jest.spyOn(console, "error").mockImplementation();
-    try {
-      const api = new InMemoryApiAdapter();
-      const storage = new InMemoryStorageAdapter();
-      const plan = mealPlanFixture();
-      storage.cacheMealPlan("user-1", plan);
-      const { latest } = harness(api, useLogPlanMeal, storage);
-
-      let entry: Awaited<
-        ReturnType<ReturnType<typeof useLogPlanMeal>["mutate"]>
-      > = null;
-      await act(async () => {
-        entry = await latest().mutate({ plan, meal: plan.meals[0]! });
-      });
-      expect(entry).not.toBeNull();
-      expect(consoleSpy).toHaveBeenCalled();
-    } finally {
-      spy.mockRestore();
-      consoleSpy.mockRestore();
-    }
-  });
-
-  it("returns null and mutates nothing when signed out", async () => {
-    const api = new InMemoryApiAdapter();
-    const storage = new InMemoryStorageAdapter();
-    const signedOutAdapters: Adapters = {
-      ...makeAdapters(api, storage),
-      auth: {
-        getSession: jest.fn(async () => ({ ok: true, value: null })),
-        onAuthStateChange: jest.fn((cb: (s: AuthSession | null) => void) => {
-          cb(null);
-          return () => {};
-        }),
-        getAccessToken: jest.fn(async () => null),
-      } as unknown as Adapters["auth"],
-    };
-    const seen: ReturnType<typeof useLogPlanMeal>[] = [];
-    function Probe() {
-      seen.push(useLogPlanMeal());
-      return <Text>probe</Text>;
-    }
-    render(
-      <AdapterProvider adapters={signedOutAdapters}>
-        <Probe />
-      </AdapterProvider>,
-    );
-    const plan = mealPlanFixture();
-    let entry: Awaited<
-      ReturnType<ReturnType<typeof useLogPlanMeal>["mutate"]>
-    > = null;
-    await act(async () => {
-      entry = await seen[seen.length - 1]!.mutate({
-        plan,
-        meal: plan.meals[0]!,
-      });
-    });
-    expect(entry).toBeNull();
-    expect(storage.getPendingMutations()).toHaveLength(0);
-  });
-});
-
-describe("useGetActiveMealPlan", () => {
-  it("reads the cache synchronously and fetches in the background", async () => {
-    const api = new InMemoryApiAdapter();
-    const remote = mealPlanFixture();
-    api.activePlanByDate.set("2026-08-05", remote);
-    const { latest } = harness(api, () => useGetActiveMealPlan("2026-08-05"));
-    await waitFor(() => expect(latest().data).toEqual(remote));
-  });
-
-  it("caches an explicit null (no plan that day) rather than leaving a stale row", async () => {
-    const api = new InMemoryApiAdapter();
-    const storage = new InMemoryStorageAdapter();
-    storage.cacheMealPlan(
-      "user-1",
-      mealPlanFixture({ planDate: "2026-08-05" }),
-    );
-    api.activePlanByDate.set("2026-08-05", null);
-    const { latest } = harness(
-      api,
-      () => useGetActiveMealPlan("2026-08-05"),
-      storage,
-    );
-    await waitFor(() => expect(latest().data).toBeNull());
-    expect(storage.getCachedActiveMealPlan("user-1", "2026-08-05")).toBeNull();
-  });
-
-  it("does not fetch when disabled", async () => {
-    const api = new InMemoryApiAdapter();
-    const spy = jest.spyOn(api, "getActivePlan");
-    harness(api, () => useGetActiveMealPlan("2026-08-05", false));
-    await Promise.resolve();
-    expect(spy).not.toHaveBeenCalled();
   });
 });
