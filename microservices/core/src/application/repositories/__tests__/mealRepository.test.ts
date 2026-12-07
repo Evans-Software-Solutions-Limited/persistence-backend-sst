@@ -182,17 +182,41 @@ describe("MealRepository", () => {
     });
   });
 
-  it("list maps rows without items", async () => {
+  it("list maps rows without items, with each meal's itemCount", async () => {
     (getDb as any).mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        from: () => ({
-          where: () => ({ orderBy: () => Promise.resolve([mealRow]) }),
+      select: vi
+        .fn()
+        .mockReturnValueOnce({
+          from: () => ({
+            where: () => ({
+              orderBy: () =>
+                Promise.resolve([mealRow, { ...mealRow, id: "m2" }]),
+            }),
+          }),
+        })
+        .mockReturnValueOnce({
+          from: () => ({
+            innerJoin: () => ({
+              where: () => ({
+                groupBy: () => Promise.resolve([{ mealId: "m1", n: "3" }]),
+              }),
+            }),
+          }),
         }),
-      }),
     });
     const out = await new MealRepository().list("u1");
     expect(out[0].items).toEqual([]);
     expect(out[0].totalProteinG).toBe(40);
+    expect(out.map((m) => m.itemCount)).toEqual([3, 0]);
+  });
+
+  it("list with no meals skips the count", async () => {
+    const select = vi.fn().mockReturnValueOnce({
+      from: () => ({ where: () => ({ orderBy: () => Promise.resolve([]) }) }),
+    });
+    (getDb as any).mockReturnValue({ select });
+    expect(await new MealRepository().list("u1")).toEqual([]);
+    expect(select).toHaveBeenCalledTimes(1);
   });
 
   it("create inserts meal + items in a tx and returns the hydrated meal", async () => {

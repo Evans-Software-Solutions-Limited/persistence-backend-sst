@@ -607,6 +607,49 @@ describe("reading the cache", () => {
     ).toBe("t");
   });
 
+  it("PER-197: keeps the latest clientCounts in full; an older server keeps the last", () => {
+    const full = mergePlansResponse(
+      null,
+      {
+        mine: [a, b],
+        fromCoaches: [],
+        deletedIds: [],
+        asOf: "t1",
+        clientCounts: { a: 2 },
+      },
+      false,
+    );
+    expect(full.clientCounts).toEqual({ a: 2 });
+    // A delta with no plans still replaces every count.
+    const delta = mergePlansResponse(
+      full,
+      {
+        mine: [],
+        fromCoaches: [],
+        deletedIds: [],
+        asOf: "t2",
+        clientCounts: { b: 1 },
+      },
+      true,
+    );
+    expect(delta.clientCounts).toEqual({ b: 1 });
+    expect(delta.mine.map((p) => p.id)).toEqual(["a", "b"]);
+    // No counts from the server: the cached ones stay.
+    const older = mergePlansResponse(
+      delta,
+      { mine: [], fromCoaches: [], deletedIds: [], asOf: "t3" },
+      false,
+    );
+    expect(older.clientCounts).toEqual({ b: 1 });
+    expect(
+      mergePlansResponse(
+        null,
+        { mine: [], fromCoaches: [], deletedIds: [], asOf: "t" },
+        false,
+      ),
+    ).not.toHaveProperty("clientCounts");
+  });
+
   it("a plan deleted on another device stays gone even with an edit queued (Inspector Brad #554)", () => {
     const local: NutritionPlansCache = { ...emptyPlansCache(), mine: [a, b] };
     const server = mergePlansResponse(
