@@ -1201,12 +1201,8 @@ describe("Library → Resources: Shared with (PER-155)", () => {
     ).toBeTruthy();
   });
 
-  it("C5b Replace file: a 409 without the current resource refetches; a new file uploads again", async () => {
+  it("C5b Replace file: a new file after a 409 uploads again, with its own key", async () => {
     const api = fakeApi({
-      resources: vi
-        .fn()
-        .mockResolvedValueOnce(LIBRARY)
-        .mockResolvedValue([resource({ revision: 5 }), ...LIBRARY.slice(1)]),
       createResourceUpload: vi
         .fn()
         .mockResolvedValueOnce({
@@ -1225,7 +1221,13 @@ describe("Library → Resources: Shared with (PER-155)", () => {
         }),
       updateResource: vi
         .fn()
-        .mockRejectedValueOnce(apiError(409, { code: "revision_conflict" }))
+        .mockRejectedValueOnce(
+          apiError(409, {
+            code: "revision_conflict",
+            message: "This resource was updated elsewhere",
+            current: resource({ revision: 5 }),
+          }),
+        )
         .mockResolvedValue(resource({ revision: 6 })),
     });
     openLibrary(api);
@@ -1242,8 +1244,6 @@ describe("Library → Resources: Shared with (PER-155)", () => {
     expect(
       await within(dialog).findByText(/changed somewhere else/),
     ).toBeTruthy();
-    // The library is read again for the current revision.
-    await waitFor(() => expect(api.resources).toHaveBeenCalledTimes(2));
     // A different file is a different upload, with its own key.
     fireEvent.change(within(dialog).getByLabelText("New file"), {
       target: { files: [pdf("b.pdf")] },
@@ -1327,69 +1327,47 @@ describe("Library → Resources: Shared with (PER-155)", () => {
     );
   });
 
-  it("C5b Replace: a resource deleted elsewhere closes the dialog and replaces nothing (#651)", async () => {
+  it("C5b Replace: a resource deleted elsewhere (404) closes the dialog and replaces nothing (#651)", async () => {
     const api = fakeApi({
-      resources: vi
-        .fn()
-        .mockResolvedValueOnce(LIBRARY)
-        .mockResolvedValue(LIBRARY.slice(1)),
-      updateResource: vi
-        .fn()
-        .mockRejectedValue(apiError(409, { code: "revision_conflict" })),
+      createResourceUpload: vi.fn().mockResolvedValue({
+        mediaId: "m",
+        contentType: "application/pdf",
+        bytes: 1200,
+        status: "pending",
+        upload: null,
+      }),
+      updateResource: vi.fn().mockRejectedValue(
+        apiError(404, {
+          code: "resource_not_found",
+          message: "That resource wasn't found",
+        }),
+      ),
     });
     openLibrary(api);
     fireEvent.click(
-      await screen.findByRole("button", { name: /Studio booking page/ }),
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Replace link" }));
-    const dialog = screen.getByRole("dialog");
-    fireEvent.change(within(dialog).getByLabelText("Link"), {
-      target: { value: "https://www.studio.example/new" },
-    });
-    fireEvent.click(
-      within(dialog).getByRole("button", { name: "Replace link" }),
-    );
-    // The refetched library dropped a different resource; this one is still
-    // there, so the dialog stays and says why.
-    expect(
-      await within(dialog).findByText(/changed somewhere else/),
-    ).toBeTruthy();
-    cleanup();
-    // Now the one the coach is replacing is the one that's gone.
-    const gone = fakeApi({
-      resources: vi
-        .fn()
-        .mockResolvedValueOnce(LIBRARY)
-        .mockResolvedValue(LIBRARY.slice(1)),
-      updateResource: vi
-        .fn()
-        .mockRejectedValue(apiError(409, { code: "revision_conflict" })),
-    });
-    openLibrary(gone);
-    fireEvent.click(
       await screen.findByRole("button", { name: "Replace file" }),
     );
-    const d2 = screen.getByRole("dialog", {
+    const dialog = screen.getByRole("dialog", {
       name: "Replace Shopping list · lean bulk",
     });
-    fireEvent.change(within(d2).getByLabelText("New file"), {
+    fireEvent.change(within(dialog).getByLabelText("New file"), {
       target: { files: [pdf()] },
     });
-    gone.createResourceUpload.mockResolvedValue({
-      mediaId: "m",
-      contentType: "application/pdf",
-      bytes: 1200,
-      status: "pending",
-      upload: null,
-    });
-    fireEvent.click(within(d2).getByRole("button", { name: "Replace file" }));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Replace file" }),
+    );
     expect(
       await screen.findByText(
         "Shopping list · lean bulk was deleted somewhere else, so nothing was replaced.",
       ),
     ).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(gone.updateResource).toHaveBeenCalledTimes(1);
+    // Gone from the library; the next resource is shown instead.
+    expect(
+      screen.queryByRole("button", { name: /Shopping list · lean bulk/ }),
+    ).toBeNull();
+    expect(screen.getByRole("button", { name: /All\s*2/ })).toBeTruthy();
+    expect(api.updateResource).toHaveBeenCalledTimes(1);
   });
 
   it("C5b Replace file: other failures show a banner; offline can't upload", async () => {

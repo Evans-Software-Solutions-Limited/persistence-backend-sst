@@ -175,8 +175,8 @@ export function ResourcesLibraryContainer() {
   /**
    * Save a replacement. On a 409 the server sends the resource as it is now:
    * cache it, so the dialog's next try sends the current revision (Inspector
-   * Brad, #651). Without one, refetch the library. Then rethrow for the
-   * dialog's banner.
+   * Brad, #651), then rethrow for the dialog's banner. A 404 means it was
+   * deleted elsewhere: drop it and close.
    */
   async function saveReplacement(
     target: CoachResource,
@@ -190,29 +190,24 @@ export function ResourcesLibraryContainer() {
         }),
       );
     } catch (e) {
+      if (isCoachApiError(e) && e.code === "resource_not_found") {
+        // Deleted elsewhere (404): drop it from the library and close,
+        // rather than replace anything else (#651).
+        queryClient.setQueryData<CoachResource[]>(coachKeys.resources, (old) =>
+          old?.filter((r) => r.id !== target.id),
+        );
+        setDialog(null);
+        setError(
+          `${target.title} was deleted somewhere else, so nothing was replaced.`,
+        );
+        return;
+      }
       if (isCoachApiError(e) && e.code === "revision_conflict") {
-        const current = e.body?.current as CoachResource | undefined;
-        if (current?.id === target.id) {
-          queryClient.setQueryData<CoachResource[]>(
-            coachKeys.resources,
-            (old) => old?.map((r) => (r.id === current.id ? current : r)),
-          );
-        } else {
-          await queryClient.invalidateQueries({
-            queryKey: coachKeys.resources,
-          });
-          const fresh = queryClient.getQueryData<CoachResource[]>(
-            coachKeys.resources,
-          );
-          if (!fresh?.some((r) => r.id === target.id)) {
-            // Gone elsewhere: close rather than replace something else.
-            setDialog(null);
-            setError(
-              `${target.title} was deleted somewhere else, so nothing was replaced.`,
-            );
-            return;
-          }
-        }
+        // The server sends the resource as it is now (`current`).
+        const current = e.body!.current as CoachResource;
+        queryClient.setQueryData<CoachResource[]>(coachKeys.resources, (old) =>
+          old?.map((r) => (r.id === current.id ? current : r)),
+        );
       }
       throw e;
     }
