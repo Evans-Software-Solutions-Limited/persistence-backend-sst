@@ -101,6 +101,12 @@ describe("JoiningFormsContainer (C10q)", () => {
     await act(async () => {});
     expect(utils.getByText("From Ellie · before you start")).toBeTruthy();
     expect(utils.getByText("Two forms to get started")).toBeTruthy();
+    // C10q's line, worded so it needs no pronoun for the coach (Brad, 7 Dec).
+    expect(
+      utils.getByText(
+        "Ellie asks every new client to fill these in first, to plan around you.",
+      ),
+    ).toBeTruthy();
     expect(utils.getByText("23")).toBeTruthy();
     expect(utils.getByText("New client: goals and health")).toBeTruthy();
     expect(utils.getByText("14 questions · about 7 min")).toBeTruthy();
