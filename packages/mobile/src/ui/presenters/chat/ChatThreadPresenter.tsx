@@ -11,7 +11,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
 import {
-  IconArrowUp,
   IconChevronL,
   IconClipboard,
   IconDumbbell,
@@ -36,10 +35,12 @@ import {
  * to send"; a refused one says why and offers Retry or Delete. A thread
  * whose coaching ended is read-only (C9d).
  *
- * Coach (PER-192, C6d): the other person's bubbles are surface2, a row of
- * quick replies sits above the composer, and the right-hand button is the
- * canvas's round icon button. The athlete keeps surface3 bubbles and the
- * filled Send until PER-182.
+ * C6d (PER-192 coach, PER-182 athlete): the other person's bubbles are
+ * surface2, the composer's divider is inset 16px, and Send is the canvas's
+ * round icon button, its glyph in the viewer's accent (violet for the
+ * coach, cyan for the athlete). The coach also gets a row of quick replies
+ * above the composer. The canvas draws no athlete thread, so the athlete's
+ * own bubbles stay in the athlete accent (cyan).
  */
 export type ChatThreadPresenterProps = {
   backLabel: string;
@@ -170,7 +171,7 @@ function Bubble(p: {
   }
   const ownBg = p.role === "coach" ? "$accentTrainer" : "$primary";
   const ownInk = p.role === "coach" ? "$accentTrainerInk" : "$primaryInk";
-  const otherBg = p.role === "coach" ? "$surface2" : "$surface3";
+  const otherBg = "$surface2";
   const failed = p.item.status === "failed";
   return (
     <View
@@ -495,9 +496,8 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
               </ScrollView>
             ) : null}
             <View
-              // C6d: the coach's divider is inset 16px like the chips.
-              marginHorizontal={p.role === "coach" ? 16 : 0}
-              paddingHorizontal={p.role === "coach" ? 0 : 16}
+              // C6d: the divider is inset 16px like the chips.
+              marginHorizontal={16}
               paddingTop={10}
               borderTopWidth={1}
               borderTopColor="$border2"
@@ -584,32 +584,22 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                   accessibilityLabel="Send"
                   testID="chat-send"
                 >
-                  {p.role === "coach" ? (
-                    <View
-                      width={44}
-                      height={44}
-                      borderRadius={9999}
-                      backgroundColor="rgba(255,255,255,0.06)"
-                      borderWidth={1}
-                      borderColor="$border2"
-                      alignItems="center"
-                      justifyContent="center"
-                      testID="chat-send-coach"
-                    >
-                      <IconMessage size={18} color="#C4B5FD" />
-                    </View>
-                  ) : (
-                    <View
-                      width={44}
-                      height={44}
-                      borderRadius={9999}
-                      backgroundColor="$primary"
-                      alignItems="center"
-                      justifyContent="center"
-                    >
-                      <IconArrowUp size={18} color="#042F39" />
-                    </View>
-                  )}
+                  <View
+                    width={44}
+                    height={44}
+                    borderRadius={9999}
+                    backgroundColor="rgba(255,255,255,0.06)"
+                    borderWidth={1}
+                    borderColor="$border2"
+                    alignItems="center"
+                    justifyContent="center"
+                    testID={`chat-send-${p.role}`}
+                  >
+                    <IconMessage
+                      size={18}
+                      color={p.role === "coach" ? "#C4B5FD" : "#67E8F9"}
+                    />
+                  </View>
                 </Pressable>
               </View>
             </View>

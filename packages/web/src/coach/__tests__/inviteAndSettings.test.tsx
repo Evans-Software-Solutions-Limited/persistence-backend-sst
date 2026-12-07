@@ -231,7 +231,9 @@ describe("Invited client (C11d)", () => {
       await screen.findByRole("heading", { name: "Lena Ortiz" }),
     ).toBeTruthy();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(11);
+    // PER-209 (C11d): no Settings tab for an invited client.
+    expect(tabs).toHaveLength(10);
+    expect(screen.queryByRole("tab", { name: /^Settings/ })).toBeNull();
     expect(tabs[0].getAttribute("aria-selected")).toBe("true");
     expect(
       tabs.slice(1).every((t) => t.getAttribute("aria-disabled") === "true"),

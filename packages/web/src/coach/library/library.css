@@ -672,3 +672,75 @@
 .persistence-coach .kv b.res-warn {
   color: #fbbf24;
 }
+
+/* ─── PER-210: Library → Meal plans (C5a side panel, C12a table) ────────── */
+.persistence-coach .mp-side {
+  gap: 8px;
+}
+.persistence-coach .mp-side .eb.mp-eb {
+  color: var(--violet);
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+.persistence-coach .mp-side .h2.mp-title {
+  font-size: 24px;
+  line-height: 30px;
+  margin: 0;
+}
+.persistence-coach .mp-side .eb.mp-sec {
+  margin-top: 12px;
+  font-size: 10.5px;
+  letter-spacing: 1.7px;
+}
+.persistence-coach .mp-meals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.persistence-coach .mp-meals li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-3);
+}
+.persistence-coach .mp-meals .tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.persistence-coach .mp-meals .tx b {
+  font: 600 14px/18px var(--font);
+}
+.persistence-coach .mp-meals .tx span {
+  font: 400 12px/16px var(--font);
+  color: var(--muted);
+}
+.persistence-coach .mp-meals .mono {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+.persistence-coach .mp-actions {
+  min-width: 80px;
+}
+/* The seg sits at its own width, as C12a's Active · Drafts does. */
+.persistence-coach .mp-segs {
+  display: flex;
+}
+/* Numbers, macros and dates stay on one line in the narrower C5a table. */
+.persistence-coach .mp-table td:not(:first-child) {
+  white-space: nowrap;
+}
+.persistence-coach .mp-chev-cell {
+  width: 24px;
+  text-align: right;
+}
+.persistence-coach .mp-del {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

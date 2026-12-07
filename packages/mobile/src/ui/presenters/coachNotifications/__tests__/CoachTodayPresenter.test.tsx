@@ -67,6 +67,7 @@ function props(
     onFilter: noop,
     onShowMore: noop,
     onOpenNotifications: noop,
+    onShowCalendar: noop,
     onInviteClient: noop,
     onOpenPerson: noop,
     onAction: noop,
@@ -113,16 +114,14 @@ describe("CoachTodayPresenter (C2b, PER-186)", () => {
     expect(number.fontSize).toBe(20);
   });
 
-  it("header: 44px round Search, Calendar, bell and invite", () => {
+  it("header: 44px round Search, bell and invite; no Calendar icon (PER-195)", () => {
     const onOpenSearch = jest.fn();
     const v = renderWithTheme(
-      <CoachTodayPresenter
-        {...props({ onOpenSearch, onOpenCalendar: noop, unreadCount: 3 })}
-      />,
+      <CoachTodayPresenter {...props({ onOpenSearch, unreadCount: 3 })} />,
     );
     fireEvent.press(v.getByLabelText("Search clients"));
     expect(onOpenSearch).toHaveBeenCalled();
-    expect(v.getByLabelText("Calendar")).toBeTruthy();
+    expect(v.queryByTestId("coach-today-calendar")).toBeNull();
     expect(v.getByLabelText("Notifications, 3 unread")).toBeTruthy();
     const circle = viewStyle(v.getByTestId("coach-today-search-circle"));
     expect(circle.width).toBe(44);
@@ -170,5 +169,36 @@ describe("CoachTodayPresenter (C2b, PER-186)", () => {
     expect(v.getByTestId("coach-today-next")).toBeTruthy();
     expect(v.queryByLabelText(/^Next 17:00/)).toBeNull();
     expect(v.getByText(/Upper A · Your training/)).toBeTruthy();
+  });
+});
+
+describe("CoachTodayPresenter — C4b Queue | Calendar tabs (PER-195)", () => {
+  it("shows Queue open and Calendar beside it, in place of a Today title", () => {
+    const onShowCalendar = jest.fn();
+    const v = renderWithTheme(
+      <CoachTodayPresenter {...props({ onShowCalendar })} />,
+    );
+    expect(v.queryByText("Today")).toBeNull();
+    expect(v.getByTestId("today-tabs-date").props.children).toBe("Wed 28 Oct");
+    const queue = v.getByTestId("today-tabs-queue");
+    expect(queue.props.accessibilityState).toEqual({ selected: true });
+    expect(
+      v.getByTestId("today-tabs-calendar").props.accessibilityState,
+    ).toEqual({ selected: false });
+    // Tabs, not pills: 24pt open, 18pt not.
+    expect(textStyle(v.getByText("Queue")).fontSize).toBe(24);
+    expect(textStyle(v.getByText("Calendar")).fontSize).toBe(18);
+    fireEvent.press(queue);
+    expect(onShowCalendar).not.toHaveBeenCalled();
+    fireEvent.press(v.getByTestId("today-tabs-calendar"));
+    expect(onShowCalendar).toHaveBeenCalledTimes(1);
+  });
+
+  it("the date eyebrow is the canvas grey, not violet", () => {
+    const v = renderWithTheme(<CoachTodayPresenter {...props()} />);
+    const date = textStyle(v.getByTestId("today-tabs-date"));
+    expect(date.letterSpacing).toBe(2.6);
+    expect(date.fontSize).toBe(11);
+    expect(date.textTransform).toBe("uppercase");
   });
 });

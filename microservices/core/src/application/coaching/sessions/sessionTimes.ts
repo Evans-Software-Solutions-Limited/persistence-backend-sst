@@ -1,5 +1,6 @@
 import {
   addDays,
+  isoWeekday,
   localDateIn,
   localMinutesIn,
   safeTimeZone,
@@ -38,6 +39,34 @@ export function weeklyStarts(start: Date, count: number, tz: string): Date[] {
   const starts = [start];
   for (let i = 1; i < count; i += 1) {
     starts.push(zonedInstant(addDays(date, 7 * i), time, zone));
+  }
+  return starts;
+}
+
+/**
+ * PER-195 (C4c "Weekly · Mon and Thu"): the starts of a weekly repeat on
+ * several weekdays. `count` occurrences in all, on the ISO weekdays given
+ * (1 = Monday … 7 = Sunday) in the coach's zone, each at the first one's
+ * local time. The first is `start` itself, so its own weekday is always in
+ * the series. With no weekdays this is `weeklyStarts`.
+ */
+export function weeklyDayStarts(
+  start: Date,
+  count: number,
+  weekdays: readonly number[],
+  tz: string,
+): Date[] {
+  const zone = safeTimeZone(tz);
+  const date = localDateIn(start, zone);
+  const time = localHhmm(start, zone);
+  const first = isoWeekday(date);
+  const days = new Set([first, ...weekdays]);
+  const starts = [start];
+  for (let i = 1; starts.length < count && i < 7 * count; i += 1) {
+    const weekday = ((first - 1 + i) % 7) + 1;
+    if (days.has(weekday)) {
+      starts.push(zonedInstant(addDays(date, i), time, zone));
+    }
   }
   return starts;
 }
