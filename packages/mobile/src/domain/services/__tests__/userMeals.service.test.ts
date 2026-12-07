@@ -18,6 +18,8 @@ import {
   logTargetForUserMeal,
   mealMacroLine,
   quickLogDraft,
+  quickLogFromLabel,
+  QUICK_LOG_NAME_MAX,
   recentEntries,
   relogInput,
   renameUserMeal,
@@ -643,5 +645,89 @@ describe("Log rows and empty meals (PER-172, N1 / N5)", () => {
     expect(FIRST_DAY_NOTE).toBe(
       "Scan, snap or search to log your first food. Tomorrow you can copy from today.",
     );
+  });
+});
+
+describe("quickLogFromLabel (PER-176, canvas N2d)", () => {
+  const food = (over: Record<string, unknown> = {}) => ({
+    name: "Chicken tikka pieces",
+    quantity: 1,
+    unit: "pack",
+    estimatedGrams: 240,
+    kcal: 334.4,
+    proteinG: 69,
+    carbsG: 2,
+    fatG: 5.04,
+    ...over,
+  });
+
+  it("fills one item's name, amount and numbers", () => {
+    expect(
+      quickLogFromLabel({ foods: [food()], overallConfidence: 0.9 }),
+    ).toEqual({
+      values: {
+        name: "Chicken tikka pieces",
+        kcal: "334",
+        protein: "69",
+        carbs: "2",
+        fat: "5",
+      },
+      amountLabel: "1 pack (240 g)",
+      confidence: 0.9,
+    });
+  });
+
+  it("writes a weighed amount as grams or ml, and a count without grams on its own", () => {
+    const amount = (over: Record<string, unknown>) =>
+      quickLogFromLabel({ foods: [food(over)], overallConfidence: 1 })!
+        .amountLabel;
+    expect(amount({ quantity: 330, unit: "ML", estimatedGrams: 330 })).toBe(
+      "330 ml",
+    );
+    expect(amount({ quantity: 100, unit: "g" })).toBe("100 g");
+    expect(amount({ quantity: 0, unit: " ", estimatedGrams: 52.6 })).toBe(
+      "53 g",
+    );
+    expect(amount({ quantity: 1.25, unit: "bar", estimatedGrams: 0 })).toBe(
+      "1.3 bar",
+    );
+  });
+
+  it("adds several items together under their joined names, with the total weight", () => {
+    const out = quickLogFromLabel({
+      foods: [
+        food({ name: "Rice", kcal: 200, proteinG: 4, carbsG: 44, fatG: 0.4 }),
+        food({ name: " ", kcal: 100, proteinG: 1, carbsG: 1, fatG: -3 }),
+        food({ name: "Curry", estimatedGrams: 160, kcal: 250.6 }),
+      ],
+      overallConfidence: 1.4,
+    })!;
+    expect(out.values).toEqual({
+      name: "Rice, Curry",
+      kcal: "551",
+      protein: "74",
+      carbs: "47",
+      fat: "5.4",
+    });
+    expect(out.amountLabel).toBe("640 g");
+    expect(out.confidence).toBe(1);
+  });
+
+  it("has no amount when several items have no weight, and caps the name", () => {
+    const long = "x".repeat(60);
+    const out = quickLogFromLabel({
+      foods: [
+        food({ name: long, estimatedGrams: 0 }),
+        food({ name: long, estimatedGrams: 0 }),
+      ],
+      overallConfidence: -1,
+    })!;
+    expect(out.amountLabel).toBeNull();
+    expect(out.values.name).toHaveLength(QUICK_LOG_NAME_MAX);
+    expect(out.confidence).toBe(0);
+  });
+
+  it("is null when nothing was found", () => {
+    expect(quickLogFromLabel({ foods: [], overallConfidence: 0.5 })).toBeNull();
   });
 });
