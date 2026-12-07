@@ -8,6 +8,7 @@ import {
   threadNotice,
 } from "@/ui/containers/ChatThreadContainer";
 import { useChatStatus } from "@/ui/hooks/useChatSession";
+import { ChatLinkPickerPresenter } from "@/ui/presenters/chat/ChatLinkPickerPresenter";
 import { channel, chatHarness, ME, message } from "./chatTestKit";
 
 const mockPush = jest.fn();
@@ -331,6 +332,41 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     fireEvent.press(again.v.getByTestId("chat-link-picker-close"));
     fireEvent.press(again.v.getByTestId("chat-quick-workout"));
     expect(again.v.getByTestId("chat-link-pick-workout-w1")).toBeTruthy();
+    alert.mockRestore();
+  });
+
+  it("the Send a workout sheet keeps its title and sections while it closes; Attach reopens it for every kind", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { v } = await open();
+    const picker = () => v.UNSAFE_getByType(ChatLinkPickerPresenter).props;
+    const kinds = () =>
+      (picker().sections as { kind: string }[]).map((s) => s.kind);
+
+    fireEvent.press(v.getByTestId("chat-quick-workout"));
+    expect(picker().visible).toBe(true);
+    fireEvent.press(v.getByTestId("chat-link-pick-workout-w1"));
+    // Closing (the slide-out): still "Send a workout", still workouts only.
+    expect(picker().visible).toBe(false);
+    expect(picker().title).toBe("Send a workout");
+    expect(kinds()).toEqual(["workout"]);
+
+    // Closing with the cross keeps the mode too.
+    fireEvent.press(v.getByTestId("chat-quick-workout"));
+    fireEvent.press(v.getByTestId("chat-link-picker-close"));
+    expect(picker().visible).toBe(false);
+    expect(picker().title).toBe("Send a workout");
+    expect(kinds()).toEqual(["workout"]);
+
+    // Attach opens it as "Add a link" with every kind, and keeps that on close.
+    fireEvent.press(v.getByTestId("chat-attach"));
+    await act(async () => alert.mock.calls[0]![2]![1]!.onPress!());
+    expect(picker().visible).toBe(true);
+    expect(picker().title).toBeUndefined();
+    expect(kinds()).toEqual(["workout", "meal_plan", "form"]);
+    fireEvent.press(v.getByTestId("chat-link-picker-close"));
+    expect(picker().visible).toBe(false);
+    expect(picker().title).toBeUndefined();
+    expect(kinds()).toEqual(["workout", "meal_plan", "form"]);
     alert.mockRestore();
   });
 

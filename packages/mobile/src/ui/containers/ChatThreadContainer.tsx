@@ -118,8 +118,17 @@ export function ChatThreadContainer() {
   }>();
   const role = useUserMode((s) => (s.mode === "coach" ? "coach" : "athlete"));
   const chat = useChatThread(params.channelId ?? "");
-  /** The link picker: every kind (Attach), or workouts only (quick reply). */
-  const [picking, setPicking] = useState<"all" | "workout" | null>(null);
+  /**
+   * The link picker: every kind (Attach), or workouts only (quick reply).
+   * The mode only changes when the sheet opens, so a closing sheet keeps its
+   * title and sections while it slides away.
+   */
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [pickerMode, setPickerMode] = useState<"all" | "workout">("all");
+  const openPicker = (mode: "all" | "workout") => {
+    setPickerMode(mode);
+    setPickerOpen(true);
+  };
   const [focusToken, setFocusToken] = useState(0);
   const sections = useLinkSections(role === "coach");
 
@@ -188,7 +197,7 @@ export function ChatThreadContainer() {
       { text: "Photo", onPress: () => void addPhoto() },
       {
         text: "Workout, meal plan or form",
-        onPress: () => setPicking("all"),
+        onPress: () => openPicker("all"),
       },
       { text: "Cancel", style: "cancel" },
     ]);
@@ -212,7 +221,7 @@ export function ChatThreadContainer() {
           {
             label: "Send a workout",
             testID: "chat-quick-workout",
-            onPress: () => setPicking("workout"),
+            onPress: () => openPicker("workout"),
           },
         ]
       : [];
@@ -262,17 +271,17 @@ export function ChatThreadContainer() {
         quickReplies={quickReplies}
       />
       <ChatLinkPickerPresenter
-        visible={picking !== null}
-        title={picking === "workout" ? "Send a workout" : undefined}
+        visible={pickerOpen}
+        title={pickerMode === "workout" ? "Send a workout" : undefined}
         sections={
-          picking === "workout"
+          pickerMode === "workout"
             ? sections.filter((s) => s.kind === "workout")
             : sections
         }
-        onClose={() => setPicking(null)}
+        onClose={() => setPickerOpen(false)}
         onPick={(link) => {
           form.setValue("link", link);
-          setPicking(null);
+          setPickerOpen(false);
         }}
       />
     </>
