@@ -4,6 +4,7 @@ import { renderWithTheme } from "../../../../__tests__/test-utils";
 import type { Food } from "@/domain/models/nutrition";
 import {
   labelPlacement,
+  tagPosition,
   SnapAISheetPresenter,
   type SnapAISheetProps,
   type SnapDraftItem,
@@ -382,6 +383,42 @@ describe("SnapAISheetPresenter — photo and meal (PER-174)", () => {
     expect(labelPlacement(box(0, 0, 0.2, 0.05), 360, 270)).toBe("inside");
     // Clear of the ✕ horizontally: above is fine even near the top.
     expect(labelPlacement(box(0.5, 0.15, 0.3, 0.3), 360, 270)).toBe("above");
+  });
+
+  it("an inside tag in a whole-plate box is pushed past the ✕ (#655)", () => {
+    const plate = { x: 0.05, y: 0.05, width: 0.9, height: 0.9 };
+    // 350 × 262: no room above or below, so the tag goes inside, and the
+    // box starts at (17.5, 13.1), under the ✕: the tag starts at x 52.
+    expect(labelPlacement(plate, 350, 262)).toBe("inside");
+    expect(tagPosition(plate, 350, 262)).toEqual({ top: 4, left: 52 - 17.5 });
+    // Rendered: the Snap's single whole-plate box.
+    const v = render({
+      stage: "confirm",
+      photo: PHOTO,
+      items: [item({ name: "Plate", box: plate })],
+    });
+    layout(v, 360); // 360 × 270, box at (18, 13.5)
+    expect(
+      StyleSheet.flatten(v.getByTestId("snap-photo-box-0-tag").props.style),
+    ).toMatchObject({ top: 4, left: 52 - 18 });
+    // A box clear of the ✕ keeps its tag at the inside corner.
+    const right = { x: 0.5, y: 0, width: 0.5, height: 1 };
+    expect(tagPosition(right, 360, 270)).toEqual({ top: 4, left: 4 });
+    // Starting low enough that the inside tag is below the ✕: unchanged.
+    const low = { x: 0, y: 0.2, width: 0.3, height: 0.8 };
+    expect(tagPosition(low, 360, 270)).toEqual({ top: 4, left: 4 });
+    // Above and below placements are passed through.
+    expect(
+      tagPosition({ x: 0.5, y: 0.5, width: 0.2, height: 0.2 }, 360, 270),
+    ).toMatchObject({ bottom: "100%" });
+  });
+
+  it("measures the ✕ against the panel when a narrow photo is centred", () => {
+    const box = { x: 0.05, y: 0.15, width: 0.3, height: 0.3 };
+    // At the panel's left edge the tag would sit under the ✕, so it goes below.
+    expect(labelPlacement(box, 200, 270)).toBe("below");
+    // The same box on a portrait photo centred 80px in is clear of the ✕.
+    expect(labelPlacement(box, 200, 270, 80)).toBe("above");
   });
 
   it("shows no photo while searching, on errors, or before there is one", () => {

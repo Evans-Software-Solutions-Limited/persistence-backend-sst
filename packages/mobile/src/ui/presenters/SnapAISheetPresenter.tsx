@@ -187,8 +187,11 @@ export function labelPlacement(
   box: NonNullable<AiFoodItem["box"]>,
   frameWidth: number,
   frameHeight: number,
+  frameLeft = 0,
 ): LabelPlacement {
-  const left = box.x * frameWidth;
+  // The ✕ is placed in the panel, and a narrow photo is centred in it, so
+  // the box's left edge is measured in the panel too.
+  const left = frameLeft + box.x * frameWidth;
   const top = box.y * frameHeight;
   const bottom = (box.y + box.height) * frameHeight;
   const underClose = (tagTop: number) =>
@@ -203,6 +206,27 @@ const TAG_POSITION = {
   below: { top: "100%", left: -2, marginTop: 4 },
   inside: { top: 4, left: 4 },
 } as const;
+
+/**
+ * The tag's position inside its box. An "inside" tag in a box that starts
+ * under the ✕ (a whole-plate Snap) is pushed right, past the ✕.
+ */
+export function tagPosition(
+  box: NonNullable<AiFoodItem["box"]>,
+  frameWidth: number,
+  frameHeight: number,
+  frameLeft = 0,
+) {
+  const placement = labelPlacement(box, frameWidth, frameHeight, frameLeft);
+  if (placement !== "inside") return TAG_POSITION[placement];
+  const { top, left } = TAG_POSITION.inside;
+  const boxLeft = frameLeft + box.x * frameWidth;
+  const boxTop = box.y * frameHeight;
+  if (boxTop + top >= CLOSE_ZONE || boxLeft + left >= CLOSE_ZONE) {
+    return TAG_POSITION.inside;
+  }
+  return { top, left: CLOSE_ZONE - boxLeft };
+}
 
 /**
  * PER-174 (canvas N2b): the photo at the top of the sheet, drawn at its own
@@ -264,11 +288,12 @@ function SnapPhotoPanel({
                   >
                     <View
                       position="absolute"
-                      style={
-                        TAG_POSITION[
-                          labelPlacement(item.box, width, width / aspect)
-                        ]
-                      }
+                      style={tagPosition(
+                        item.box,
+                        width,
+                        width / aspect,
+                        (frameWidth - width) / 2,
+                      )}
                       paddingHorizontal={8}
                       paddingVertical={2}
                       borderRadius={6}
