@@ -9,12 +9,19 @@ import {
 } from "@/domain/services";
 import { loggedAtNoonUtc } from "@/shared/utils";
 import { useFuelSheets } from "@/state/fuel-sheets";
-import type { AiEstimate, Food, MealSlot } from "@/domain/models/nutrition";
+import type {
+  AiEstimate,
+  Food,
+  LogEntryInput,
+} from "@/domain/models/nutrition";
 import {
   roundPortion,
   type AiDraftItem,
 } from "@/ui/presenters/AiDraftConfirmPresenter";
 import { useLogEntry } from "./useLogEntry";
+
+/** Where a confirmed draft logs: a meal's slot, plus its id when it has one. */
+export type MealTarget = Pick<LogEntryInput, "mealSlot" | "userMealId">;
 
 /**
  * Shared draft-item state + confirm logic for the M9.5 Tier B AI estimate
@@ -152,10 +159,11 @@ export type UseAiDraftItems = {
   /** True while a confirm is in flight — thread into the Add button's
    * `disabled` so a double-tap can't log the draft twice. */
   confirming: boolean;
-  /** Logs one entry per kept item into `slot`, then resolves. Returns the
-   * number of entries created (0 when nothing is kept, or when a confirm
-   * is already in flight — both no-ops for the caller). */
-  confirm: (slot: MealSlot) => Promise<number>;
+  /** Logs one entry per kept item into `target` (PER-174: one of Your
+   * meals — its slot, plus its id), then resolves. Returns the number of
+   * entries created (0 when nothing is kept, or when a confirm is already
+   * in flight — both no-ops for the caller). */
+  confirm: (target: MealTarget) => Promise<number>;
 };
 
 export function useAiDraftItems(): UseAiDraftItems {
@@ -198,7 +206,7 @@ export function useAiDraftItems(): UseAiDraftItems {
   }, []);
 
   const confirm = useCallback(
-    async (slot: MealSlot) => {
+    async (target: MealTarget) => {
       if (confirmingRef.current) return 0;
       const kept = items.filter((i) => i.on);
       if (kept.length === 0) return 0;
@@ -215,14 +223,14 @@ export function useAiDraftItems(): UseAiDraftItems {
             // the macros from it, as for any searched food.
             await logEntry.mutate({
               foodId: item.foodId,
-              mealSlot: slot,
+              ...target,
               servings: item.quantity,
               loggedAt,
             });
             continue;
           }
           await logEntry.mutate({
-            mealSlot: slot,
+            ...target,
             servings: 1,
             kcal: item.kcal,
             proteinG: item.proteinG,

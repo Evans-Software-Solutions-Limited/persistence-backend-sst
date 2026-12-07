@@ -1,21 +1,50 @@
-import type { CalorieAdherence } from "../api/types";
-import { dayRows } from "../lib/adherence";
-import { calorieLine } from "../lib/mealPlans";
+import type { CalorieAdherence, ClientPlanAssignment } from "../api/types";
+import { calorieFigure, dayRows } from "../lib/adherence";
+import type { NutritionWeek } from "./nutritionTypes";
 
 /**
- * PER-127 (C3.2a): "What Sam ate · 7 days". One row per day of the server's
- * calorie window (yesterday back 6, PER-114), each against the target in
- * force that day. Nothing is recalculated here.
+ * PER-127 / PER-205 (C3.2a): "What Sam ate · 7 days". One row per day of the
+ * server's window (yesterday back 6, PER-114): the plan followed that day,
+ * the kcal and the difference from that day's target, coloured by the
+ * server's verdict (green within 10%, amber outside). Under it, a strip of
+ * separate figures, never blended: days on target, days protein was hit and
+ * plan meals logged. Nothing is recalculated here.
+ *
+ * `week` (PER-205) measures each day against the plan followed that day or
+ * the client's own target. An older server sends only `calories` (each day
+ * against the client's own target): no Followed column, no protein figure.
  */
 export function WhatTheyAte({
   clientFirst,
+  week,
   calories,
+  assignments = [],
+  planMeals = null,
 }: {
   clientFirst: string;
-  calories: CalorieAdherence;
+  week?: NutritionWeek | null;
+  calories?: CalorieAdherence | null;
+  assignments?: Pick<ClientPlanAssignment, "id" | "plan">[];
+  planMeals?: { logged: number; expected: number } | null;
 }) {
-  const rows = dayRows(calories.perDay ?? []);
-  const summary = calorieLine(calories);
+  const days = week?.days ?? calories?.perDay ?? [];
+  const rows = dayRows(days);
+  const planName = new Map(assignments.map((a) => [a.id, a.plan.name]));
+  const followed = week
+    ? week.days.map((d) =>
+        d.followedAssignmentId
+          ? (planName.get(d.followedAssignmentId) ?? "A plan")
+          : null,
+      )
+    : null;
+  const onTarget = week
+    ? calorieFigure({
+        daysOnTarget: week.daysOnTarget,
+        daysCounted: week.daysCounted,
+      })
+    : calories
+      ? calorieFigure(calories)
+      : "–";
   return (
     <section aria-labelledby="ate-h" className="sec-block">
       <h2 id="ate-h" className="st" style={{ margin: 0 }}>
@@ -28,25 +57,82 @@ export function WhatTheyAte({
               <th scope="col">
                 <span className="sr-only">Day</span>
               </th>
+              {followed && (
+                <th scope="col" className="ate-plan">
+                  Followed
+                </th>
+              )}
               <th scope="col">kcal</th>
               <th scope="col">vs target</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {rows.map((r, i) => (
               <tr key={r.date} data-result={r.result}>
                 <th scope="row">{r.day}</th>
-                <td className="mono">{r.kcal}</td>
-                <td className="mono">{r.vs}</td>
+                {followed && (
+                  <td
+                    className="ate-plan"
+                    data-plan={followed[i] ? "yes" : "no"}
+                  >
+                    {followed[i] ?? "No plan"}
+                  </td>
+                )}
+                <td className="mono ate-kcal">{r.kcal}</td>
+                <td className="mono ate-vs">{r.vs}</td>
               </tr>
             ))}
           </tbody>
         </table>
       )}
-      <p style={{ margin: "8px 0 0" }}>{summary ?? "No days counted yet."}</p>
-      <p className="hint" style={{ margin: "6px 0 0" }}>
-        Each day is measured against {clientFirst}’s target that day.
+      <div className="ate-strip" aria-label="This week">
+        <div>
+          <b className="mono ate-ok">{figure(onTarget)}</b>
+          <span>On target</span>
+        </div>
+        {week && (
+          <div>
+            <b className="mono">
+              {figure(
+                calorieFigure({
+                  daysOnTarget: week.proteinHitDays,
+                  daysCounted: week.proteinCounted,
+                }),
+              )}
+            </b>
+            <span>Protein hit</span>
+          </div>
+        )}
+        {planMeals && (
+          <div>
+            <b className="mono ate-warn">
+              {figure(
+                planMeals.expected === 0
+                  ? "–"
+                  : `${planMeals.logged}/${planMeals.expected}`,
+              )}
+            </b>
+            <span>Plan meals</span>
+          </div>
+        )}
+      </div>
+      <p className="hint" style={{ margin: "8px 0 0" }}>
+        {week
+          ? `Each day is measured against the plan ${clientFirst} followed that day, or their own target.`
+          : `Each day is measured against ${clientFirst}’s target that day.`}
       </p>
     </section>
+  );
+}
+
+/** "6/7" with the "/7" quieter, as the canvas sets it. */
+function figure(value: string) {
+  const at = value.indexOf("/");
+  if (at < 0) return value;
+  return (
+    <>
+      {value.slice(0, at)}
+      <small>{value.slice(at)}</small>
+    </>
   );
 }
