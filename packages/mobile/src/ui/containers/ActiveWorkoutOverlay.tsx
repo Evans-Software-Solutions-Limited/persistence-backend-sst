@@ -46,6 +46,7 @@ import {
 } from "@/ui/presenters/ActiveWorkoutBarPresenter";
 import { EndConfirmDialogPresenter } from "@/ui/presenters/EndConfirmDialogPresenter";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
+import { showsCoachTabBar } from "@/ui/navigation/coachTabs";
 
 // Tab-bar geometry contract — kept in lockstep with `14-navigation`'s
 // `app/(app)/(tabs)/_layout.tsx` (`TAB_BAR_CONTENT_HEIGHT` 60 +
@@ -82,7 +83,9 @@ export function ActiveWorkoutOverlay() {
   const segments = useSegments() as readonly string[];
   const onSessionScreen = segments.some((s) => s === "session");
   const inAuth = segments.includes("(auth)");
-  const inTabs = segments.includes("(tabs)");
+  // PER-185: the client screen draws the coach tab bar on its stack route,
+  // so the bar floats above it there too.
+  const inTabs = segments.includes("(tabs)") || showsCoachTabBar(segments);
   /**
    * The workout detail, create and edit screens hide the bar entirely.
    *

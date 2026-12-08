@@ -20,6 +20,7 @@ import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
 import { useReducedMotionGate } from "@/ui/hooks/useReducedMotionGate";
 import { toneHex, toneTokens } from "./tones";
+import { useReportSheetPresence } from "./SheetPresence";
 
 /**
  * <BottomSheet> — slide-up modal for inline flows (Scan, Snap, Quick add,
@@ -47,6 +48,13 @@ import { toneHex, toneTokens } from "./tones";
  * the scroll view. It also takes over the bottom safe-area inset from the scroll
  * content — leaving both would open a dead band above the footer.
  */
+
+/**
+ * PER-185: the longest a close may keep the sheet "present" (see
+ * `useReportSheetPresence` below) if gorhom never reports the closed index.
+ * Well past gorhom's own close animation.
+ */
+export const CLOSE_SETTLE_MAX_MS = 1000;
 
 export type BottomSheetAccent =
   | "primary"
@@ -242,13 +250,31 @@ export function BottomSheet({
   // the close settles, dropping the machinery from the tree (PR #83 review).
   const [mounted, setMounted] = useState(visible);
 
+  // PER-185: tell a hosting screen (the coach client screen) a sheet is open,
+  // so it can stand its pinned tab bar down instead of painting over it. The
+  // sheet is still on screen while it slides down after `visible` drops, so
+  // it stays "present" until gorhom reports the closed index (-1).
+  //
+  // `settled` means gorhom sits at -1. It goes false when the sheet opens and
+  // true on onChange(-1) (or the fallback timer). Presence is derived during
+  // render, so it holds in the very commit where `visible` drops: no frame
+  // where the host thinks nothing is open. A pan-down close settles at -1
+  // while `visible` is still true, so the later `visible` drop frees the bar
+  // at once.
+  const [settled, setSettled] = useState(!visible);
+  useReportSheetPresence(visible || !settled);
+
   useEffect(() => {
     if (visible) {
       setMounted(true);
+      setSettled(false);
       ref.current?.expand();
-    } else {
-      ref.current?.close();
+      return;
     }
+    ref.current?.close();
+    // Fallback in case gorhom never reports the close. Harmless once settled.
+    const fallback = setTimeout(() => setSettled(true), CLOSE_SETTLE_MAX_MS);
+    return () => clearTimeout(fallback);
   }, [visible]);
 
   const renderBackdrop = useCallback(
@@ -269,7 +295,9 @@ export function BottomSheet({
   // start of the transition; we wait for the change handler below.
   const handleChange = useCallback(
     (index: number) => {
-      if (index === -1 && !visible) {
+      if (index !== -1) return;
+      setSettled(true);
+      if (!visible) {
         setMounted(false);
       }
     },

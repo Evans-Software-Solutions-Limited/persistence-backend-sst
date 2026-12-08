@@ -178,6 +178,9 @@ export {
 // PER-194 (canvas C11i): the invited client's "Weekly check-in" row.
 export { Repeat as IconRepeat } from "lucide-react-native";
 
+// PER-185 (canvas C2b): the coach tab bar's Today tab is an inbox tray.
+export { Inbox as IconInbox } from "lucide-react-native";
+
 // ────────────────────────────────────────────────────────────
 // Defaults (STORY-008 AC 8.4 + 8.5)
 // ────────────────────────────────────────────────────────────

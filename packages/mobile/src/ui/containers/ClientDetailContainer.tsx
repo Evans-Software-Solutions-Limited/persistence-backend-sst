@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Alert } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useGetClientBodyTrend } from "@/ui/hooks/useGetClientBodyTrend";
@@ -88,7 +95,12 @@ export function clockOf(iso: string): string {
  * "2 plans", PER-190) and the AI weekly summary into the single-scroll
  * presenter, refreshing them on re-focus and after a sheet's save.
  */
-export function ClientDetailContainer() {
+export function ClientDetailContainer({
+  bottomBar,
+}: {
+  /** PER-185: the coach tab bar, drawn under any sheet this screen opens. */
+  bottomBar?: ReactNode;
+} = {}) {
   const router = useRouter();
   const {
     id,
@@ -666,6 +678,7 @@ export function ClientDetailContainer() {
         )
       }
       onSchedule={id ? () => setScheduling(true) : undefined}
+      bottomBar={bottomBar}
       tabFooter={
         tab === "notes" && id && !notesRefused ? (
           <ClientNotesActions
