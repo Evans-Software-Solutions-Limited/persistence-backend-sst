@@ -2035,6 +2035,63 @@ describe("on_join for every way a relationship becomes active (Brad, 21 Nov)", (
     });
     expect(await requestsFor(ATHLETE_F)).toHaveLength(1);
   });
+
+  it("PER-239 PR 2: an email invite accept with no areas stores every area off, Sleep included, and logs that", async () => {
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    try {
+      const [rel] = await db
+        .insert(schema.ptClientRelationships)
+        .values({
+          trainerId: COACH_A,
+          clientId: ATHLETE_F,
+          status: "pending",
+          initiatedBy: "trainer",
+        })
+        .returning();
+      const res = await http(
+        "POST",
+        `/clients/me/relationships/${rel!.id}/respond`,
+        ATHLETE_F,
+        // The v2 copy, so Sleep would be allowed if the app had ticked it.
+        { action: "accept", consent: true, consentVersion: "v2-2026-12" },
+      );
+      expect(res.status).toBe(200);
+      const NONE = {
+        workouts: false,
+        food: false,
+        body: false,
+        habits: false,
+        photos: false,
+        sleep: false,
+      };
+      const [stored] = await db
+        .select()
+        .from(schema.coachDataSharingAreas)
+        .where(eq(schema.coachDataSharingAreas.relationshipId, rel!.id));
+      expect(stored).toMatchObject({
+        trainerId: COACH_A,
+        clientId: ATHLETE_F,
+        ...NONE,
+        source: "invite",
+      });
+      const [log] = await db
+        .select()
+        .from(schema.dataSharingConsents)
+        .where(
+          and(
+            eq(schema.dataSharingConsents.trainerId, COACH_A),
+            eq(schema.dataSharingConsents.clientId, ATHLETE_F),
+          ),
+        );
+      expect(log).toMatchObject({
+        action: "grant",
+        consentVersion: "v2-2026-12",
+        areas: NONE,
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe("Inspector Brad sweep 1 (PR #543)", () => {

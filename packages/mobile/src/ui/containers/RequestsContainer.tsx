@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "expo-router";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { CONSENT_VERSION } from "@/domain/models/consent";
+import { NOTHING_SHARED } from "@/domain/models/sharingAreas";
 import { RequestsPresenter } from "@/ui/presenters/RequestsPresenter";
 
 /**
@@ -23,6 +24,11 @@ import { RequestsPresenter } from "@/ui/presenters/RequestsPresenter";
  * confirming the sheet's affirmative, never-pre-ticked checkbox calls
  * `respond(id, "accept", true, CONSENT_VERSION)`. Dismissing the sheet
  * without ticking leaves the request untouched (still pending).
+ *
+ * PER-239 PR 2: an email invite stores every area off, Sleep included (Brad,
+ * 8 Dec 2026, to match the signed-off notice "Every area starts switched
+ * off"). The accept sends `NOTHING_SHARED`; the athlete turns areas on from
+ * their Coach tab. The server stores the same when no areas arrive.
  */
 export function RequestsContainer() {
   const router = useRouter();
@@ -67,7 +73,9 @@ export function RequestsContainer() {
     if (consentTarget === null) return;
     setIsConfirming(true);
     try {
-      await respond(consentTarget, "accept", true, CONSENT_VERSION);
+      await respond(consentTarget, "accept", true, CONSENT_VERSION, {
+        ...NOTHING_SHARED,
+      });
     } finally {
       setIsConfirming(false);
       setConsentTarget(null);

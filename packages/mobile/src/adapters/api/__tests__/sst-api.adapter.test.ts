@@ -2586,6 +2586,46 @@ describe("SSTApiAdapter Trainer invite-code / QR (Coach Mode Phase 8)", () => {
       });
     });
 
+    it("PER-239 PR 2: sends the areas on accept when given (the email invite sends every area off)", async () => {
+      const fetchMock = installFetchMock(async () => {
+        return new Response(
+          JSON.stringify({
+            data: {
+              relationshipId: "rel-1",
+              trainerId: "trainer-1",
+              status: "active",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      });
+
+      const adapter = new SSTApiAdapter();
+      const none = {
+        workouts: false,
+        food: false,
+        body: false,
+        habits: false,
+        photos: false,
+        sleep: false,
+      };
+      const result = await adapter.respondToRelationship(
+        "rel-1",
+        "accept",
+        true,
+        "v2-2026-12",
+        none,
+      );
+      expect(result.ok).toBe(true);
+      const body = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
+      expect(body).toEqual({
+        action: "accept",
+        consent: true,
+        consentVersion: "v2-2026-12",
+        areas: none,
+      });
+    });
+
     it("omits consent/consentVersion from the POST body when declining", async () => {
       const fetchMock = installFetchMock(async () => {
         return new Response(

@@ -178,6 +178,14 @@ export const coreRoute = coreAPI.route("$default", {
     // before the personal-invite route issues a code. Bumping it asks every
     // coach again. Empty = the default in coaching/declaration.ts.
     COACH_DECLARATION_VERSION: process.env.COACH_DECLARATION_VERSION ?? "",
+    // PER-239 PR 2 (DPIA addendum section 7, step 7; signed off by Brad,
+    // 8 Dec 2026): coaches may read an athlete's Sleep and heart data area
+    // when the athlete ticks it under the v2 consent copy. Only the exact
+    // value "true" turns it on (`coachSleepSharingEnabled` in core
+    // relationships/sharingAreas.ts). Not a secret. Every stage: the deploy
+    // applies the PR 1 reset migration (20261208120000_sleep_area_reset) as
+    // its first step, before this code runs.
+    COACH_SLEEP_SHARING_ENABLED: "true",
     DATABASE_URL: databaseUrl.value,
     SUPABASE_URL: supabaseUrl,
     // Supabase service-role key — server-side only. Used exclusively by

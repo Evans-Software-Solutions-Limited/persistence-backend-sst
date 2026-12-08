@@ -1362,10 +1362,36 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     expect(utils.getByText("Ellie can see")).toBeTruthy();
     expect(checked(utils, "workouts")).toBe(true);
     expect(checked(utils, "body")).toBe(false);
-    // PER-212 PR B: Sleep and heart data is hidden until Brad's sign-off.
-    expect(utils.queryByTestId("coach-tab-sharing-area-sleep")).toBeNull();
-    expect(utils.getByText("Ellie sees only what's ticked.")).toBeTruthy();
+    // PER-239 PR 2: Sleep and heart data is shown, unticked here, with no
+    // help line until it is ticked.
+    expect(checked(utils, "sleep")).toBe(false);
+    expect(utils.queryByTestId("coach-tab-sharing-sleep-help")).toBeNull();
+    expect(utils.getByTestId("coach-tab-sharing-note").props.children).toBe(
+      "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time on your Coach tab.",
+    );
     expect(utils.queryByTestId("coach-tab-sharing-save")).toBeNull();
+  });
+
+  it("ticking Sleep shows its help line and saves sleep on (PER-239 PR 2)", async () => {
+    const utils = setup({ server: [ellie] });
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-sleep"));
+    expect(checked(utils, "sleep")).toBe(true);
+    expect(
+      utils.getByTestId("coach-tab-sharing-sleep-help").props.children,
+    ).toBe(
+      "Ellie sees how long you slept each night, and your resting heart rate, for the last four weeks.",
+    );
+    await act(async () => {
+      fireEvent.press(utils.getByTestId("coach-tab-sharing-save"));
+    });
+    expect(utils.api.coachSharingCalls).toEqual([
+      {
+        relationshipId: "rel-ellie",
+        areas: { ...SHARES, sleep: true },
+        consentVersion: "v2-2026-12",
+      },
+    ]);
   });
 
   it("a change shows Save; saving sends all six areas and refreshes the coach list", async () => {

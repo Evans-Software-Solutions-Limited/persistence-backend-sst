@@ -72,6 +72,20 @@ export const LEGACY_SHARING_AREAS: Readonly<SharingAreas> = Object.freeze({
   sleep: false,
 });
 
+/**
+ * PER-239 PR 2: every area off. An email invite accept that sends no choice
+ * stores this (Brad, 8 Dec 2026), to match the signed-off privacy notice:
+ * "Every area starts switched off."
+ */
+export const NO_SHARING_AREAS: Readonly<SharingAreas> = Object.freeze({
+  workouts: false,
+  food: false,
+  body: false,
+  habits: false,
+  photos: false,
+  sleep: false,
+});
+
 /** The request body shape for a full choice: every area, explicitly. */
 export const sharingAreasBody = t.Object({
   workouts: t.Boolean(),
@@ -246,6 +260,25 @@ export function inviteAreas(
   );
   if (isAiTrainer) areas.photos = false;
   return { areas, source: chosen ? "invite" : "legacy" };
+}
+
+/**
+ * PER-239 PR 2: the areas an email invite accept (a coach-initiated pending
+ * request, accepted from Requests) records. The athlete's choice when the
+ * app sends one; otherwise every area off, Sleep included, never the legacy
+ * set (Brad, 8 Dec 2026: "Every area starts switched off"). The athlete
+ * turns areas on from their Coach tab.
+ */
+export function emailInviteAreas(
+  chosen: SharingAreas | undefined,
+  consentVersion: string | undefined,
+  isAiTrainer = false,
+): { areas: SharingAreas; source: CoachSharingSource } {
+  return inviteAreas(
+    chosen ?? { ...NO_SHARING_AREAS },
+    consentVersion,
+    isAiTrainer,
+  );
 }
 
 /**

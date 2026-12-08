@@ -47,14 +47,13 @@ function previewProps(
 }
 
 describe("InvitePreviewPresenter (C11j)", () => {
-  it("lists the areas as tickable rows, none ticked to start; Sleep hidden until sign-off (PER-212)", () => {
+  it("lists all six areas as tickable rows, Sleep included, none ticked to start (PER-239 PR 2)", () => {
     const {
       getByText,
       getAllByTestId,
       queryAllByTestId,
       getByTestId,
       queryByTestId,
-      queryByText,
     } = renderWithTheme(<InvitePreviewPresenter {...previewProps()} />);
     for (const row of sharingAreaRows()) {
       expect(getByText(row.label)).toBeTruthy();
@@ -63,12 +62,18 @@ describe("InvitePreviewPresenter (C11j)", () => {
           ?.checked,
       ).toBe(false);
     }
-    // PR B: Sleep and heart data waits for Brad's sign-off.
-    expect(SLEEP_AREA_ENABLED).toBe(false);
-    expect(queryByTestId("invite-preview-area-sleep")).toBeNull();
-    expect(queryByText("Sleep and heart data")).toBeNull();
-    // Five area boxes plus the "I agree" box, all unticked.
-    expect(getAllByTestId("checkbox-off")).toHaveLength(6);
+    // PER-239 PR 2: Sleep and heart data is released, unticked to start, and
+    // its help line shows only once ticked.
+    expect(SLEEP_AREA_ENABLED).toBe(true);
+    expect(sharingAreaRows()).toHaveLength(6);
+    expect(getByText("Sleep and heart data")).toBeTruthy();
+    expect(queryByTestId("invite-preview-sleep-help")).toBeNull();
+    // The signed-off line under the rows.
+    expect(getByTestId("invite-preview-areas-note").props.children).toBe(
+      "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time on your Coach tab.",
+    );
+    // Six area boxes plus the "I agree" box, all unticked.
+    expect(getAllByTestId("checkbox-off")).toHaveLength(7);
     expect(queryAllByTestId("checkbox-on")).toHaveLength(0);
     expect(getByText("Accept and start")).toBeTruthy();
     expect(getByText("Not now")).toBeTruthy();
@@ -97,6 +102,7 @@ describe("InvitePreviewPresenter (C11j)", () => {
         areas={{ ...NOTHING_SHARED, sleep: true }}
         onToggle={onToggle}
         testIDPrefix="rows"
+        coachFirstName="Ellie"
         showSleep
       />,
     );
@@ -111,6 +117,34 @@ describe("InvitePreviewPresenter (C11j)", () => {
     expect(
       getByTestId("rows-area-sleep").props.accessibilityState?.checked,
     ).toBe(true);
+    // PER-239 PR 2: the ticked Sleep row names the coach in its help line.
+    expect(getByTestId("rows-sleep-help").props.children).toBe(
+      "Ellie sees how long you slept each night, and your resting heart rate, for the last four weeks.",
+    );
+  });
+
+  it("SharingAreaRows hides the Sleep help line when Sleep is unticked, and the row when released off", () => {
+    const { queryByTestId, rerender } = renderWithTheme(
+      <SharingAreaRows
+        areas={{ ...NOTHING_SHARED }}
+        onToggle={jest.fn()}
+        testIDPrefix="rows"
+        coachFirstName="Ellie"
+      />,
+    );
+    expect(queryByTestId("rows-area-sleep")).toBeTruthy();
+    expect(queryByTestId("rows-sleep-help")).toBeNull();
+    rerender(
+      <SharingAreaRows
+        areas={{ ...NOTHING_SHARED, sleep: true }}
+        onToggle={jest.fn()}
+        testIDPrefix="rows"
+        coachFirstName="Ellie"
+        showSleep={false}
+      />,
+    );
+    expect(queryByTestId("rows-area-sleep")).toBeNull();
+    expect(queryByTestId("rows-sleep-help")).toBeNull();
   });
 
   it("while accepting, the area rows are locked", () => {

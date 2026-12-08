@@ -150,11 +150,20 @@ describe("RequestsContainer", () => {
         await props().onConsentConfirm();
       });
 
+      // PER-239 PR 2: the email invite stores every area off, Sleep included.
       expect(mockRespond).toHaveBeenCalledWith(
         "rel-1",
         "accept",
         true,
         "v2-2026-12",
+        {
+          workouts: false,
+          food: false,
+          body: false,
+          habits: false,
+          photos: false,
+          sleep: false,
+        },
       );
       expect(props().consentVisible).toBe(false);
     });

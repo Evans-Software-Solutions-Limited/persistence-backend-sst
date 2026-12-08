@@ -5,7 +5,11 @@ import { Btn } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { IconChevronL } from "@/ui/components/icons";
-import type { SharingArea, SharingAreas } from "@/domain/models/sharingAreas";
+import {
+  sharingAreasNote,
+  type SharingArea,
+  type SharingAreas,
+} from "@/domain/models/sharingAreas";
 import { CoachAvatar, WarnNote } from "./coaching/coachingKit";
 import { CheckBox, SharingAreaRows } from "./coaching/SharingAreaRows";
 
@@ -142,7 +146,19 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
           onToggle={p.onToggleArea}
           disabled={p.isSubmitting}
           testIDPrefix="invite-preview"
+          coachFirstName={p.coachFirstName}
         />
+        {/* PER-239 PR 2: the signed-off line under the rows. */}
+        <Text
+          marginTop={8}
+          fontFamily="$body"
+          fontSize={12.5}
+          lineHeight={18}
+          color="$text3"
+          testID="invite-preview-areas-note"
+        >
+          {sharingAreasNote(p.coachFirstName)}
+        </Text>
 
         <Pressable
           onPress={p.onToggleAgree}

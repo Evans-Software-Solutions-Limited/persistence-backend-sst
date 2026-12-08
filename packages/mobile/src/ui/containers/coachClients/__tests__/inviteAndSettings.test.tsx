@@ -735,6 +735,28 @@ describe("C3.9b client settings", () => {
     expect(view.queryByTestId("settings-shares-list")).toBeNull();
   });
 
+  it("PER-239 PR 2: Sleep and heart data reads Shared once Sam shares it", () => {
+    const { view } = open(null, true, {
+      sharing: { ...CANVAS_SHARING, sleep: true },
+    });
+    const row = view.getByTestId("settings-shares");
+    expect(within(row).getByText("5 of 5 shared · set by Sam")).toBeTruthy();
+    fireEvent.press(row);
+    expect(
+      within(view.getByTestId("settings-share-sleep")).getByText(
+        "Sleep and heart data",
+      ),
+    ).toBeTruthy();
+    expect(
+      within(view.getByTestId("settings-share-sleep")).getByText("Shared"),
+    ).toBeTruthy();
+    expect(
+      within(view.getByTestId("settings-share-sleep")).queryByText(
+        "Not shared",
+      ),
+    ).toBeNull();
+  });
+
   it("PER-193: counts what is shared, and hides the row before sharing is known", () => {
     const some = open(null, true, {
       sharing: { ...CANVAS_SHARING, workouts: false, photos: false },

@@ -173,7 +173,9 @@ async function relate(
 
 async function areas(
   rel: Rel,
-  values: Partial<Record<"workouts" | "food" | "body" | "photos", boolean>>,
+  values: Partial<
+    Record<"workouts" | "food" | "body" | "photos" | "sleep", boolean>
+  >,
 ) {
   await db.insert(schema.coachDataSharingAreas).values({
     relationshipId: rel.id,
@@ -184,7 +186,7 @@ async function areas(
     body: values.body ?? true,
     habits: true,
     photos: values.photos ?? false,
-    sleep: false,
+    sleep: values.sleep ?? false,
     source: "client_update",
   } as typeof schema.coachDataSharingAreas.$inferInsert);
 }
@@ -276,6 +278,22 @@ describe("GET /trainers/me/clients/:clientId · sharing (PER-225 / PER-193)", ()
     expect(plain.json.data).toBeUndefined();
 
     expect((await get(ATHLETE, null)).status).toBe(401);
+  });
+
+  it("PER-239 PR 2: Sleep reads as shared only when ticked and the release flag is on", async () => {
+    const relA = await relate(COACH_A, ATHLETE);
+    const relB = await relate(COACH_B, ATHLETE);
+    await areas(relA, { sleep: true });
+    await areas(relB, { sleep: false });
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    try {
+      expect((await get(ATHLETE, COACH_A)).json.data.sharing.sleep).toBe(true);
+      expect((await get(ATHLETE, COACH_B)).json.data.sharing.sleep).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    // With the flag off, a stored tick still reads as Not shared.
+    expect((await get(ATHLETE, COACH_A)).json.data.sharing.sleep).toBe(false);
   });
 
   it("a relationship with no areas row reads as the legacy set", async () => {

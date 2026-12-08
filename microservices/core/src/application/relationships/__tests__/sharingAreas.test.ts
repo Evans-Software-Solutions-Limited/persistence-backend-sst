@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   HABIT_CATEGORY_AREAS,
   LEGACY_SHARING_AREAS,
+  NO_SHARING_AREAS,
   coachSleepSharingEnabled,
+  emailInviteAreas,
   compareConsentVersions,
   consentAllowsSleep,
   shouldStampConsentVersion,
@@ -86,6 +88,48 @@ describe("inviteAreas", () => {
       inviteAreas({ ...ALL_OFF, photos: true }, "v2-2026-12", true).areas
         .photos,
     ).toBe(false);
+  });
+});
+
+describe("emailInviteAreas (PER-239 PR 2)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("stores every area off, Sleep included, when the app sends no choice", () => {
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    expect(NO_SHARING_AREAS).toEqual(ALL_OFF);
+    for (const version of ["v1-2026-07", "v2-2026-12", undefined]) {
+      expect(emailInviteAreas(undefined, version)).toEqual({
+        areas: ALL_OFF,
+        source: "invite",
+      });
+      expect(emailInviteAreas(undefined, version, true).areas).toEqual(ALL_OFF);
+    }
+  });
+
+  it("never hands out the shared all-off object", () => {
+    const a = emailInviteAreas(undefined, "v2-2026-12").areas;
+    a.food = true;
+    expect(NO_SHARING_AREAS.food).toBe(false);
+    expect(emailInviteAreas(undefined, "v2-2026-12").areas.food).toBe(false);
+  });
+
+  it("keeps an explicit choice, gated as on any invite", () => {
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    const chosen = { ...ALL_OFF, food: true, photos: true, sleep: true };
+    expect(emailInviteAreas(chosen, "v2-2026-12")).toEqual({
+      areas: chosen,
+      source: "invite",
+    });
+    expect(emailInviteAreas(chosen, "v1-2026-07").areas).toEqual({
+      ...chosen,
+      sleep: false,
+    });
+    expect(emailInviteAreas(chosen, "v2-2026-12", true).areas).toEqual({
+      ...chosen,
+      photos: false,
+    });
   });
 });
 
