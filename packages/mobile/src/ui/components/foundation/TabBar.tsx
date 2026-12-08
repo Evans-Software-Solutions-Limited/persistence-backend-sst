@@ -174,7 +174,9 @@ function TabBtn({
             top={6}
             right="50%"
             marginRight={-22}
-            backgroundColor="$ember"
+            // Unread counts are red in both modes (Brad, 8 Dec 2026), not the
+            // canvas's orange or violet: red reads as "unread" everywhere.
+            backgroundColor="$error"
             borderRadius={4}
             paddingVertical={1}
             paddingHorizontal={5}
