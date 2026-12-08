@@ -1,5 +1,34 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-08 — Client-profile retention sweep fails every night on postgres.js (Sentry PERSISTENCE-BACKEND-A; branch `fix/client-profile-purge-date-param`)
+
+Core only. No migration, endpoint or mobile change.
+
+- **Symptom:** the `coach-client-profiles-retention` sweep in
+  `accountPurgeCron` failed every night at 05:00 UTC on staging since
+  PER-108 (#540, 20 Nov): `The "string" argument must be of type string …
+  Received an instance of Date`. Neither phase ran, so never-accepted
+  profiles kept their contact details past the 90-day promise and
+  tombstones were never hard-deleted. The cron isolates sweeps, so the
+  others still ran.
+- **Root cause:** `purgeUnaccepted` compared a raw ``sql`GREATEST(...)` ``
+  with the `cutoff` Date. Against a raw `sql` expression Drizzle binds the
+  value as-is (no column encoder), and postgres.js with `prepare: false`
+  cannot send a Date for an untyped parameter. PGlite accepts one, so the
+  integration tests passed.
+- **Fix:** bind `cutoff.toISOString()`. New test in
+  `coaching.integration.test.ts` logs the params Drizzle binds for the sweep
+  and asserts none is a Date (red without the fix, green with it). A grep of
+  core found no other Date bound against raw SQL (the rest are strings or
+  numbers).
+- **Not checked:** whether production runs this sweep; Sentry only showed
+  the staging Lambda. Backend events have `environment: unknown`.
+- **Gates:** prettier, lint, core `test:unit` (486 files, 7336 tests,
+  coverage above thresholds) pass. Root `typecheck`/`build` fail locally only
+  in `packages/web` on `main` too: macOS's case-insensitive filesystem
+  clashes `WorkoutBuilder.tsx` with `workoutBuilder.ts` and
+  `MealPlansLibrary.tsx` with `mealPlansLibrary.ts` (Linux CI is unaffected).
+
 ### 2026-12-04 — Athlete You, History and Recap match Y1/Y2/Y4 ([PER-183](https://linear.app/evans-software-solutions/issue/PER-183); branch `claude/per-183-you-history-recap`)
 
 Mobile only (`packages/mobile`). No backend, endpoint, SQL migration, native

@@ -2240,6 +2240,24 @@ describe("retention purge", () => {
     expect(left.sort()).toEqual([accepted.id, fresh.id].sort());
   });
 
+  it("binds no Date as a raw query parameter, which postgres.js cannot send", async () => {
+    // Sentry PERSISTENCE-BACKEND-A: every nightly sweep threw on staging since
+    // PER-108 because the cutoff reached postgres.js as a Date. PGlite accepts
+    // one, so the tests above passed; check what Drizzle actually binds.
+    const params: unknown[] = [];
+    holder.db = drizzle(pg, {
+      schema,
+      logger: { logQuery: (_query: string, p: unknown[]) => params.push(...p) },
+    });
+    try {
+      await new ClientProfileRepository().purgeUnaccepted(new Date());
+    } finally {
+      holder.db = db;
+    }
+    expect(params.length).toBeGreaterThan(0);
+    expect(params.filter((p) => p instanceof Date)).toEqual([]);
+  });
+
   it("stamps a tombstone with when it was written, not when the sweep started", async () => {
     const repo = new ClientProfileRepository();
     const profile = await newProfile(COACH_A);
