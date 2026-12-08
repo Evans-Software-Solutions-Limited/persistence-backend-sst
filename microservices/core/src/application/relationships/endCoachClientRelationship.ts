@@ -93,6 +93,13 @@ export async function endCoachClientRelationship({
     // return the (now-null) new value, so the append-only withdrawal record
     // would otherwise be stamped with the current CONSENT_VERSION constant
     // rather than the version the client granted (wrong once the constant bumps).
+    //
+    // PER-239 round 3 (Inspector Brad #670): FOR UPDATE, so this read waits
+    // behind a Coach-tab sharing save in flight (it holds the same row FOR
+    // UPDATE and may re-stamp consent_version) and then reads its stamp. A
+    // plain read could see v1 while the save commits v2, logging a v2 grant
+    // followed by a v1 withdraw. Both transactions lock this relationship row
+    // first, so the order can't deadlock.
     const current = await tx
       .select({ consentVersion: ptClientRelationships.consentVersion })
       .from(ptClientRelationships)
@@ -104,7 +111,8 @@ export async function endCoachClientRelationship({
           eq(ptClientRelationships.isAiTrainer, false),
         ),
       )
-      .limit(1);
+      .limit(1)
+      .for("update");
     const withdrawnConsentVersion =
       current[0]?.consentVersion ?? CONSENT_VERSION;
 
