@@ -25,6 +25,12 @@ import { PRIVACY_POLICY_URL } from "@/domain/models/consent";
  * `onConfirm` is only reachable once the checkbox is ticked (the button is
  * disabled otherwise) — the caller does not need to re-check `checked`
  * itself.
+ *
+ * PER-239: copy from the consent-copy and privacy-notice drafts signed off
+ * by Brad on 8 Dec 2026 (specs/28-coach-data-sharing-consent/drafts/). This
+ * sheet sends no areas, so the server stores the legacy set (Sleep off);
+ * the old "is never shared" line is replaced by the approved Sleep line, and
+ * steps are named under goals and habits (they are in Habits and steps).
  */
 
 export type DataSharingConsentSheetProps = {
@@ -76,12 +82,12 @@ export function DataSharingConsentSheet({
           To coach you, your coach will be able to see the fitness and health
           data you record in Persistence: your body measurements (like weight
           and body fat), your workout sessions and personal records, your
-          nutrition totals, and your goals and habits.
+          nutrition totals, and your goals, your habits and your daily steps.
         </Text>
 
         <Text fontFamily="$body" fontSize={13} color="$text3" lineHeight={18}>
-          Your raw Apple Health or Health Connect data — sleep, heart rate,
-          steps — is never shared. Only the coaching metrics above.
+          Sleep and heart data is not shared unless you turn it on later from
+          your Coach tab.
         </Text>
 
         <Text fontFamily="$body" fontSize={13} color="$text3" lineHeight={18}>

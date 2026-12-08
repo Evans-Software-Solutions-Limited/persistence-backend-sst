@@ -4132,6 +4132,7 @@ export class SSTApiAdapter implements ApiPort {
   async updateCoachSharing(
     relationshipId: string,
     areas: SharingAreas,
+    consentVersion: string,
   ): Promise<
     Result<{ relationshipId: string; areas: SharingAreas }, ApiError>
   > {
@@ -4140,7 +4141,7 @@ export class SSTApiAdapter implements ApiPort {
       areas: SharingAreas;
     }>(
       `/clients/me/relationships/${encodeURIComponent(relationshipId)}/sharing`,
-      { method: "PUT", body: { areas } },
+      { method: "PUT", body: { areas, consentVersion } },
     );
   }
 

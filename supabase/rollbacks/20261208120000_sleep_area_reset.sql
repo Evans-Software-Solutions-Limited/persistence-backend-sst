@@ -1,0 +1,24 @@
+-- Rollback note for 20261208120000_sleep_area_reset.sql (PER-239, DPIA
+-- addendum section 7, step 2).
+--
+-- There is deliberately NO data rollback, and this file runs nothing.
+--
+-- The migration cleared Sleep ticks that were agreed under the v1-2026-07
+-- copy, which said sleep and heart rate are "never shared". Those ticks are
+-- not valid consent for the coach read of sleep and heart data, so setting
+-- sleep = true again would recreate an Art. 9 gap. Athletes who want their
+-- coach to see sleep and heart data tick it again under the v2 copy.
+--
+-- Rolling back the core deploy does not need this undone: every earlier core
+-- build reads sleep = false as "not shared".
+--
+-- For an audit, the reset relationships are the ones with a consent row
+-- written by the migration:
+--
+--   SELECT trainer_id, client_id, created_at, areas
+--   FROM data_sharing_consents
+--   WHERE source = 'sleep_area_reset';
+--
+-- Those consent rows are part of the append-only accountability log
+-- (spec 28) and must not be deleted.
+SELECT 1;

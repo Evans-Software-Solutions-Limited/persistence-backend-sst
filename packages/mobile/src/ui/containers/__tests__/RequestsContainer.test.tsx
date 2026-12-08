@@ -154,7 +154,7 @@ describe("RequestsContainer", () => {
         "rel-1",
         "accept",
         true,
-        "v1-2026-07",
+        "v2-2026-12",
       );
       expect(props().consentVisible).toBe(false);
     });

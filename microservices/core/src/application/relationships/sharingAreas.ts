@@ -17,6 +17,7 @@ import {
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import type { DbOrTx } from "../repositories/personalRecordsRepository";
+import { SLEEP_CONSENT_VERSION } from "./consent";
 
 /**
  * PER-212 (canvas C11j): what an athlete lets ONE coach see, per area.
@@ -36,7 +37,10 @@ import type { DbOrTx } from "../repositories/personalRecordsRepository";
  *    The sleep HABIT is a habit, under Habits and steps (Brad, 5 Dec).
  *    Held off by `coachSleepSharingEnabled()` until Brad signs off the DPIA,
  *    legal drafts and consent copy: while off, Sleep reads as not shared
- *    everywhere and is never stored as on.
+ *    everywhere and is never stored as on. PER-239: even with the flag on,
+ *    Sleep is stored as on only from a request whose `consentVersion` is
+ *    `v2-2026-12` or later (`consentAllowsSleep`), because app builds before
+ *    that showed the v1 copy, which said sleep is never shared.
  *
  * An area that is off reads as "Not shared": single-area routes answer 403
  * `not_shared`, aggregates and rollups leave the area out and carry the
@@ -228,13 +232,17 @@ export async function clearSharingAreas(
 /**
  * The areas an invite accept records: the athlete's choice, or (from an app
  * build that sends none) the legacy set. AI coaches never get photos.
+ * PER-239: Sleep is stored as on only when the request's consent version
+ * covers it (`gateSleepForConsent`).
  */
 export function inviteAreas(
   chosen: SharingAreas | undefined,
+  consentVersion: string | undefined,
   isAiTrainer = false,
 ): { areas: SharingAreas; source: CoachSharingSource } {
-  const areas = gateSleep(
+  const areas = gateSleepForConsent(
     chosen ? pickAreas(chosen) : { ...LEGACY_SHARING_AREAS },
+    consentVersion,
   );
   if (isAiTrainer) areas.photos = false;
   return { areas, source: chosen ? "invite" : "legacy" };
@@ -350,4 +358,75 @@ export function coachSleepSharingEnabled(): boolean {
 /** The areas with Sleep forced off while its release flag is off. */
 export function gateSleep(areas: SharingAreas): SharingAreas {
   return coachSleepSharingEnabled() ? areas : { ...areas, sleep: false };
+}
+
+/** `vN-YYYY-MM`, the shape of every coach-sharing consent version. */
+const CONSENT_VERSION_PATTERN = /^v(\d+)-(\d{4})-(\d{2})$/;
+
+function consentVersionParts(version: string): [number, number, number] | null {
+  const m = CONSENT_VERSION_PATTERN.exec(version);
+  return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+}
+
+/**
+ * PER-239 (DPIA addendum section 7, step 3): does this request's consent
+ * version cover Sleep and heart data? True only for `v2-2026-12` or a later
+ * version (compared by number, then year, then month). A missing, older or
+ * unrecognised version is false: app builds before v2 showed the v1 copy,
+ * which said sleep and heart rate are never shared.
+ */
+export function consentAllowsSleep(
+  consentVersion: string | undefined,
+): boolean {
+  const order = compareConsentVersions(consentVersion, SLEEP_CONSENT_VERSION);
+  return order !== null && order >= 0;
+}
+
+/**
+ * PER-239: orders two consent versions by number, then year, then month.
+ * Negative when `a` is older, 0 when equal, positive when newer; null when
+ * either is missing or not `vN-YYYY-MM`.
+ */
+export function compareConsentVersions(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): number | null {
+  const x = a ? consentVersionParts(a) : null;
+  const y = b ? consentVersionParts(b) : null;
+  if (!x || !y) return null;
+  for (let i = 0; i < 3; i++) {
+    if (x[i]! !== y[i]!) return x[i]! - y[i]!;
+  }
+  return 0;
+}
+
+/**
+ * PER-239 round 2: should a sharing save that sent `sent` re-stamp the
+ * relationship's current consent version (`stored`)? Only when `sent` is a
+ * valid version and at least as new as `stored` (a stored value that is
+ * missing or not a version is replaced). Never a downgrade, and never from a
+ * save that sent no version.
+ */
+export function shouldStampConsentVersion(
+  sent: string | undefined,
+  stored: string | null,
+): boolean {
+  if (compareConsentVersions(sent, sent) === null) return false;
+  const order = compareConsentVersions(sent, stored);
+  return order === null || order >= 0;
+}
+
+/**
+ * The areas a write stores: Sleep off while its release flag is off, and off
+ * unless the request's consent version covers it. The other areas are kept
+ * as sent.
+ */
+export function gateSleepForConsent(
+  areas: SharingAreas,
+  consentVersion: string | undefined,
+): SharingAreas {
+  const gated = gateSleep(areas);
+  return consentAllowsSleep(consentVersion)
+    ? gated
+    : { ...gated, sleep: false };
 }

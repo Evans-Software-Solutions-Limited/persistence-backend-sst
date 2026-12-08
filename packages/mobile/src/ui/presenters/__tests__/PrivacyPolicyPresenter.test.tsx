@@ -17,7 +17,7 @@ describe("PrivacyPolicyPresenter", () => {
       <PrivacyPolicyPresenter onBack={jest.fn()} />,
     );
     expect(getByText("Privacy Policy")).toBeTruthy();
-    expect(getByText("Last Updated: 4 September 2026")).toBeTruthy();
+    expect(getByText("Last Updated: 8 December 2026")).toBeTruthy();
   });
 
   it("renders all fourteen section titles verbatim", () => {
@@ -112,7 +112,38 @@ describe("PrivacyPolicyPresenter", () => {
     expect(
       getByText(/data read from Apple\s+Health or Health Connect/),
     ).toBeTruthy();
-    expect(getByText(/raw\s+Apple Health or Health Connect data/)).toBeTruthy();
+  });
+
+  it("PER-239: coach sharing is chosen per area, and Sleep and heart data is one optional area", () => {
+    const { getByText, queryByText } = renderWithTheme(
+      <PrivacyPolicyPresenter onBack={jest.fn()} />,
+    );
+    // The old fixed list said sleep, heart rate and steps are never shared.
+    expect(queryByText(/never shared/)).toBeNull();
+    expect(
+      getByText(/You choose separately for each coach, one area at a time:/),
+    ).toBeTruthy();
+    for (const area of [
+      "Workouts and records:",
+      "Food and calories:",
+      "Weight and body:",
+      "Habits and steps:",
+      "Progress photos:",
+      "Sleep and heart data:",
+    ]) {
+      expect(getByText(new RegExp(`^• ${area}`))).toBeTruthy();
+    }
+    expect(
+      getByText(/your goals, your habits and your daily steps\./),
+    ).toBeTruthy();
+    expect(
+      getByText(/your resting heart rate, for up to\s+the last four weeks\./),
+    ).toBeTruthy();
+    expect(getByText(/Every area starts switched off\./)).toBeTruthy();
+    expect(getByText(/the change applies straight away/)).toBeTruthy();
+    expect(
+      getByText(/We also keep a record of when a coach viewed your\s+data,/),
+    ).toBeTruthy();
   });
 
   it("names all four legal bases with their Article references", () => {
@@ -209,7 +240,7 @@ describe("PrivacyPolicyPresenter", () => {
     const { getByText } = renderWithTheme(
       <PrivacyPolicyPresenter onBack={jest.fn()} />,
     );
-    expect(getByText("Last Updated: 4 September 2026")).toBeTruthy();
+    expect(getByText("Last Updated: 8 December 2026")).toBeTruthy();
     expect(
       getByText(/Administrative access grants and contributions/),
     ).toBeTruthy();

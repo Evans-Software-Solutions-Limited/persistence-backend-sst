@@ -103,8 +103,39 @@ describe("Privacy", () => {
     expect(
       screen.getByText(/data read\s+from Apple Health or Health Connect/),
     ).toBeTruthy();
+  });
+
+  it("PER-239: coach sharing is chosen per area, and Sleep and heart data is one optional area", () => {
+    renderPage(<Privacy />);
+    // The old fixed list said sleep, heart rate and steps are never shared.
+    expect(screen.queryByText(/never shared/)).toBeNull();
     expect(
-      screen.getByText(/raw Apple Health or\s+Health Connect data/),
+      screen.getByText(/You choose separately for each coach, one area at a/),
+    ).toBeTruthy();
+    for (const area of [
+      "Workouts and records:",
+      "Food and calories:",
+      "Weight and body:",
+      "Habits and steps:",
+      "Progress photos:",
+      "Sleep and heart data:",
+    ]) {
+      expect(screen.getByText(area)).toBeTruthy();
+    }
+    expect(
+      screen.getByText(/your goals, your habits and your\s+daily steps\./),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        /your resting heart\s+rate, for up to the last four weeks\./,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Every area starts switched off\./)).toBeTruthy();
+    expect(screen.getByText(/the change applies straight away/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        /We also keep a record of when a coach viewed your data,/,
+      ),
     ).toBeTruthy();
   });
 
@@ -204,7 +235,7 @@ describe("Privacy", () => {
 
   it("discloses grant and optional-contribution retention", () => {
     renderPage(<Privacy />);
-    expect(screen.getByText("Last updated: 4 September 2026")).toBeTruthy();
+    expect(screen.getByText("Last updated: 8 December 2026")).toBeTruthy();
     expect(
       screen.getByText(/Administrative access grants and contributions/),
     ).toBeTruthy();

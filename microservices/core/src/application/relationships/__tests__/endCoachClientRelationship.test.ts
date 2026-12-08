@@ -116,6 +116,48 @@ describe("endCoachClientRelationship", () => {
     vi.clearAllMocks();
   });
 
+  it("PER-239 round 3: reads the consent stamp FOR UPDATE, inside the transaction, before the soft-end", async () => {
+    // A Coach-tab sharing save holds the same row FOR UPDATE and may
+    // re-stamp consent_version; the read must wait for it (no v2 grant
+    // followed by a v1 withdraw).
+    const { ex } = txDb([
+      [{ consentVersion: "v2-2026-12" }],
+      [{ id: "rel-1" }],
+      [],
+      [],
+      [],
+    ]);
+    (getDb as any).mockReturnValue(ex);
+
+    const { endCoachClientRelationship } =
+      await import("../endCoachClientRelationship");
+    await endCoachClientRelationship({
+      trainerId: "trainer-1",
+      clientId: "client-1",
+      initiatedBy: "client",
+    });
+
+    expect(ex.transaction).toHaveBeenCalledTimes(1);
+    // The only row lock taken in the teardown is this one, and it is FOR UPDATE.
+    expect(ex.for).toHaveBeenCalledTimes(1);
+    expect(ex.for).toHaveBeenCalledWith("update");
+    // It is the first statement: the lock is taken before the soft-end UPDATE.
+    expect(ex.for.mock.invocationCallOrder[0]).toBeLessThan(
+      ex.update.mock.invocationCallOrder[0],
+    );
+    expect(ex.select.mock.invocationCallOrder[0]).toBeLessThan(
+      ex.for.mock.invocationCallOrder[0],
+    );
+    // And the withdraw row records the stamp that read returned.
+    expect(recordConsent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "withdraw",
+        consentVersion: "v2-2026-12",
+        source: "leave_coach",
+      }),
+    );
+  });
+
   it("happy path (initiatedBy 'trainer'): soft-ends, deletes both assignment kinds, audits once, returns counts", async () => {
     const { ex, capture } = txDb([
       // 0. pre-update SELECT of the stamped consent_version — deliberately a

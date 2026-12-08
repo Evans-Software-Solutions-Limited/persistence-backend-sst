@@ -1,7 +1,8 @@
-# DRAFT: privacy-notice wording, sharing data with your coach (PER-212)
+# Privacy-notice wording, sharing data with your coach (PER-212)
 
-**Status: DRAFT. Needs Brad's sign-off. Not legal advice. Do not publish until
-signed off.**
+**Signed off by Brad, 8 Dec 2026.** Every point marked for confirmation was signed off as
+written; each is marked below with the option chosen. Not legal advice. The
+"release with Sleep and heart data" section is published under PER-239.
 **Date:** 6 Dec 2026 · **Replaces:** the "Sharing data with your coach" section
 of the privacy page (`packages/web/src/pages/Privacy.tsx`) and the matching
 in-app privacy policy. Draft text from `../LEGAL_GUIDANCE.md` § 4.
@@ -19,6 +20,10 @@ Health Connect data (sleep, heart rate, steps) is never shared. After PER-212:
 The wording below is for the release that turns on Sleep and heart data. If
 Brad wants the per-area wording live before Sleep is released, use the
 **interim** version in the second section.
+
+Chosen (8 Dec 2026): the release section, published in the PER-239 release
+PR together with the reset, the server gate and the v2 consent version. The
+interim section is not used.
 
 ---
 
@@ -81,7 +86,9 @@ Brad wants the per-area wording live before Sleep is released, use the
   refuses Sleep from app versions that showed the old copy (step 3). Together,
   these make the "Every area starts switched off" and "only with your explicit
   consent" lines above true for every athlete from release day on. Optional sentence, if Brad wants
-  to tell athletes _[confirm]_ Brad:
+  to tell athletes _(confirmed by Brad, 8 Dec 2026)_: optional, so not added to the
+  privacy notice in this release (the consent-copy draft's proposal is that
+  athletes are not told):
 
   > If you ticked Sleep and heart data before this update, we have switched
   > it off. Tick it again on your Coach tab if you want your coach to see it.
@@ -90,8 +97,8 @@ Brad wants the per-area wording live before Sleep is released, use the
   from Apple Health or Health Connect with consent. No change is needed unless
   a server sync of Health app sleep or heart data is added (see the DPIA
   addendum, risk S6).
-- **App Store privacy labels** _[confirm]_: whether "Health & Fitness, linked to
+- **App Store privacy labels** _(confirmed by Brad, 8 Dec 2026)_ as a release check: whether "Health & Fitness, linked to
   the user, shared with third parties" needs updating, now that a coach can
   receive sleep and heart data.
-- **Coach terms** _[confirm]_: coaches must keep client health data
+- **Coach terms** _(confirmed by Brad, 8 Dec 2026)_: coaches must keep client health data
   confidential and use it only for coaching that client.

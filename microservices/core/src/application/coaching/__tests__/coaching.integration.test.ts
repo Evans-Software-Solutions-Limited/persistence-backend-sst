@@ -117,6 +117,7 @@ import { coachingRoutes } from "../../coachingRoutes";
 import { trainersAcceptInviteCodeHandler } from "../../trainers/invite-codes/trainersAcceptInviteCodeHandler";
 import { trainersInviteCodeCreateHandler } from "../../trainers/invite-codes/trainersInviteCodeCreateHandler";
 import { trainersClientsListHandler } from "../../trainers/clients/trainersClientsListHandler";
+import { clientSharingHandlers } from "../../trainers/relationships/clientSharingHandlers";
 import { endCoachClientRelationship } from "../../relationships/endCoachClientRelationship";
 import { resolveCoachScope } from "../../relationships/resolveCoachScope";
 import { resetRateLimits } from "../../leads/rateLimit";
@@ -269,7 +270,9 @@ const app = new Elysia()
   .use(coachingRoutes)
   .use(trainersAcceptInviteCodeHandler)
   .use(trainersInviteCodeCreateHandler)
-  .use(trainersClientsListHandler);
+  .use(trainersClientsListHandler)
+  // PER-239 round 2: the Coach-tab sharing PUT re-stamps the consent version.
+  .use(clientSharingHandlers);
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
@@ -2482,7 +2485,8 @@ describe("PER-212: the athlete's per-area choice on accept", () => {
     const res = await http("POST", "/trainers/accept-invite-code", ATHLETE_E, {
       code,
       consent: true,
-      consentVersion: "v1-2026-07",
+      // PER-239: Sleep is stored only with the v2 consent copy.
+      consentVersion: "v2-2026-12",
       areas: CHOSEN,
     });
     expect(res.status).toBe(201);
@@ -2497,6 +2501,7 @@ describe("PER-212: the athlete's per-area choice on accept", () => {
       .from(schema.dataSharingConsents)
       .where(eq(schema.dataSharingConsents.clientId, ATHLETE_E));
     expect(log!.areas).toEqual(CHOSEN);
+    expect(log!.consentVersion).toBe("v2-2026-12");
 
     const coaching = await http("GET", "/users/me/coaching", ATHLETE_E);
     expect(coaching.json.data.coaches[0]).toMatchObject({
@@ -2511,7 +2516,7 @@ describe("PER-212: the athlete's per-area choice on accept", () => {
     const res = await http("POST", "/trainers/accept-invite-code", ATHLETE_E, {
       code: created.json.data.code,
       consent: true,
-      consentVersion: "v1-2026-07",
+      consentVersion: "v2-2026-12",
       areas: { ...CHOSEN, workouts: false },
     });
     expect(res.status).toBe(201);
@@ -2520,6 +2525,190 @@ describe("PER-212: the athlete's per-area choice on accept", () => {
       ...CHOSEN,
       workouts: false,
       source: "invite",
+    });
+  });
+
+  it("PER-239: a personal code from a v1 build with Sleep ticked stores and logs Sleep off, even with the flag on", async () => {
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    const { code } = await readyCode();
+    const res = await http("POST", "/trainers/accept-invite-code", ATHLETE_E, {
+      code,
+      consent: true,
+      consentVersion: "v1-2026-07",
+      areas: CHOSEN,
+    });
+    expect(res.status).toBe(201);
+    expect(await areasOf(COACH_A, ATHLETE_E)).toMatchObject({
+      ...CHOSEN,
+      sleep: false,
+      source: "invite",
+    });
+    const logs = await db
+      .select()
+      .from(schema.dataSharingConsents)
+      .where(eq(schema.dataSharingConsents.clientId, ATHLETE_E));
+    expect(logs).toHaveLength(1);
+    expect(logs[0]).toMatchObject({
+      source: "personal_invite_redeem",
+      consentVersion: "v1-2026-07",
+      areas: { ...CHOSEN, sleep: false },
+    });
+    const coaching = await http("GET", "/users/me/coaching", ATHLETE_E);
+    expect(coaching.json.data.coaches[0].sharing).toEqual({
+      ...CHOSEN,
+      sleep: false,
+    });
+  });
+
+  it("PER-239: a general code from a v1 build, or with an unrecognised version, stores and logs Sleep off, even with the flag on", async () => {
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    for (const [coach, version] of [
+      [COACH_D, "v1-2026-07"],
+      [COACH_A, "latest"],
+    ] as const) {
+      const created = await http("POST", "/trainers/me/invite-codes", coach);
+      const res = await http(
+        "POST",
+        "/trainers/accept-invite-code",
+        ATHLETE_E,
+        {
+          code: created.json.data.code,
+          consent: true,
+          consentVersion: version,
+          areas: CHOSEN,
+        },
+      );
+      expect(res.status).toBe(201);
+      expect(await areasOf(coach, ATHLETE_E)).toMatchObject({
+        ...CHOSEN,
+        sleep: false,
+        source: "invite",
+      });
+      const [log] = await db
+        .select()
+        .from(schema.dataSharingConsents)
+        .where(
+          and(
+            eq(schema.dataSharingConsents.clientId, ATHLETE_E),
+            eq(schema.dataSharingConsents.trainerId, coach),
+          ),
+        );
+      expect(log).toMatchObject({
+        source: "invite_code_redeem",
+        consentVersion: version,
+        areas: { ...CHOSEN, sleep: false },
+      });
+    }
+  });
+
+  describe("PER-239 round 2: the Coach-tab PUT keeps the relationship's consent stamp current", () => {
+    /** Athlete E accepts coach A's personal code under the v1 copy. */
+    const acceptUnderV1 = async () => {
+      const { code } = await readyCode();
+      const res = await http(
+        "POST",
+        "/trainers/accept-invite-code",
+        ATHLETE_E,
+        {
+          code,
+          consent: true,
+          consentVersion: "v1-2026-07",
+          areas: { ...CHOSEN, sleep: false },
+        },
+      );
+      expect(res.status).toBe(201);
+      const rel = (await relationship(COACH_A, ATHLETE_E))!;
+      expect(rel.consentVersion).toBe("v1-2026-07");
+      return rel;
+    };
+    const put = (relationshipId: string, body: Record<string, unknown>) =>
+      http(
+        "PUT",
+        `/clients/me/relationships/${relationshipId}/sharing`,
+        ATHLETE_E,
+        { areas: { ...CHOSEN, sleep: false }, ...body },
+      );
+    const withdrawRows = async () =>
+      db
+        .select()
+        .from(schema.dataSharingConsents)
+        .where(
+          and(
+            eq(schema.dataSharingConsents.clientId, ATHLETE_E),
+            eq(schema.dataSharingConsents.action, "withdraw"),
+          ),
+        );
+
+    it("a v2 PUT stamps the relationship, and ending coaching then logs the withdrawal under v2", async () => {
+      const rel = await acceptUnderV1();
+      const res = await put(rel.id, {
+        areas: CHOSEN,
+        consentVersion: "v2-2026-12",
+      });
+      expect(res.status).toBe(200);
+      const stamped = (await relationship(COACH_A, ATHLETE_E))!;
+      expect(stamped.consentVersion).toBe("v2-2026-12");
+      expect(stamped.consentGivenAt!.getTime()).toBeGreaterThanOrEqual(
+        rel.consentGivenAt!.getTime(),
+      );
+
+      const ended = await endCoachClientRelationship({
+        trainerId: COACH_A,
+        clientId: ATHLETE_E,
+        initiatedBy: "client",
+      });
+      expect(ended.ok).toBe(true);
+      const withdrawn = await withdrawRows();
+      expect(withdrawn).toHaveLength(1);
+      expect(withdrawn[0]).toMatchObject({
+        trainerId: COACH_A,
+        source: "leave_coach",
+        consentVersion: "v2-2026-12",
+      });
+    });
+
+    it("a PUT with no version, an older version or a malformed one leaves the stamp alone", async () => {
+      const rel = await acceptUnderV1();
+      for (const body of [
+        {},
+        { consentVersion: "" },
+        { consentVersion: "v1-2025-01" },
+        { consentVersion: "latest" },
+      ]) {
+        expect((await put(rel.id, body)).status).toBe(200);
+        const after = (await relationship(COACH_A, ATHLETE_E))!;
+        expect(after.consentVersion).toBe("v1-2026-07");
+        expect(after.consentGivenAt).toEqual(rel.consentGivenAt);
+      }
+      await endCoachClientRelationship({
+        trainerId: COACH_A,
+        clientId: ATHLETE_E,
+        initiatedBy: "client",
+      });
+      expect((await withdrawRows())[0]!.consentVersion).toBe("v1-2026-07");
+    });
+
+    it("never downgrades: a v1 PUT after a v2 one keeps v2", async () => {
+      const rel = await acceptUnderV1();
+      await put(rel.id, { consentVersion: "v2-2026-12" });
+      await put(rel.id, { consentVersion: "v1-2026-07" });
+      expect((await relationship(COACH_A, ATHLETE_E))!.consentVersion).toBe(
+        "v2-2026-12",
+      );
+    });
+
+    it("keeps the ownership check: another athlete's v2 PUT 404s and leaves the stamp alone", async () => {
+      const rel = await acceptUnderV1();
+      const res = await http(
+        "PUT",
+        `/clients/me/relationships/${rel.id}/sharing`,
+        ATHLETE_F,
+        { areas: CHOSEN, consentVersion: "v2-2026-12" },
+      );
+      expect(res.status).toBe(404);
+      expect((await relationship(COACH_A, ATHLETE_E))!.consentVersion).toBe(
+        "v1-2026-07",
+      );
     });
   });
 

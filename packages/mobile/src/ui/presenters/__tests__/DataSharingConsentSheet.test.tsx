@@ -36,14 +36,24 @@ describe("DataSharingConsentSheet", () => {
   });
 
   it("renders the required copy blocks and the confirm label", () => {
-    const { getByText } = renderWithTheme(
+    const { getByText, queryByText } = renderWithTheme(
       <DataSharingConsentSheet {...baseProps()} />,
     );
     expect(getByText("Share your data with your coach")).toBeTruthy();
     expect(
       getByText(/your body measurements \(like weight and body fat\)/),
     ).toBeTruthy();
-    expect(getByText(/sleep, heart rate, steps/)).toBeTruthy();
+    // PER-239: the approved Sleep line replaces "is never shared", and
+    // steps are named under goals and habits (Habits and steps).
+    expect(
+      getByText(
+        "Sleep and heart data is not shared unless you turn it on later from your Coach tab.",
+      ),
+    ).toBeTruthy();
+    expect(
+      getByText(/your goals, your habits and your daily steps\./),
+    ).toBeTruthy();
+    expect(queryByText(/never shared/)).toBeNull();
     expect(getByText(/leaving your coach/)).toBeTruthy();
     expect(
       getByText("I agree to share the data above with my coach."),

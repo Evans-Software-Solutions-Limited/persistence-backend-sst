@@ -57,6 +57,7 @@ import type { DbOrTx } from "../../repositories/personalRecordsRepository";
 const MIGRATIONS = "../../../../../../supabase/migrations/";
 const ROLLBACKS = "../../../../../../supabase/rollbacks/";
 const MIGRATION = "20261205160000_coach_data_sharing_areas.sql";
+const RESET = "20261208120000_sleep_area_reset.sql";
 const read = (dir: string, file: string) =>
   readFile(new URL(`${dir}${file}`, import.meta.url), "utf8");
 
@@ -290,6 +291,163 @@ describe("migration 20261205160000_coach_data_sharing_areas", () => {
   });
 });
 
+describe("migration 20261208120000_sleep_area_reset (PER-239)", () => {
+  beforeEach(async () => {
+    pg = await baseDatabase();
+    db = drizzle(pg, { schema });
+    holder.db = db;
+    await pg.exec(await read(MIGRATIONS, MIGRATION));
+    await seedProfiles();
+  });
+
+  const consentRows = async () =>
+    (
+      await pg.query<{
+        trainer_id: string;
+        client_id: string;
+        action: string;
+        consent_version: string;
+        source: string;
+        areas: Record<string, boolean> | null;
+      }>(
+        "select trainer_id, client_id, action, consent_version, source, areas from data_sharing_consents",
+      )
+    ).rows;
+
+  const setAreas = async (
+    relationshipId: string,
+    trainerId: string,
+    areas: SharingAreas,
+    source = "invite",
+  ) =>
+    pg.query(
+      `insert into coach_data_sharing_areas
+         (relationship_id, trainer_id, client_id, workouts, food, body, habits, photos, sleep, source, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, '2026-12-05T10:00:00Z')
+       on conflict (relationship_id) do update set
+         workouts = excluded.workouts, food = excluded.food, body = excluded.body,
+         habits = excluded.habits, photos = excluded.photos, sleep = excluded.sleep,
+         source = excluded.source, updated_at = excluded.updated_at`,
+      [
+        relationshipId,
+        trainerId,
+        ATHLETE,
+        areas.workouts,
+        areas.food,
+        areas.body,
+        areas.habits,
+        areas.photos,
+        areas.sleep,
+        source,
+      ],
+    );
+
+  const updatedAt = async (relationshipId: string) =>
+    (
+      await pg.query<{ updated_at: Date }>(
+        "select updated_at from coach_data_sharing_areas where relationship_id = $1",
+        [relationshipId],
+      )
+    ).rows[0]!.updated_at.toISOString();
+
+  it("clears every stored Sleep tick and appends one v1 sleep_area_reset grant per changed relationship, with the areas after the change", async () => {
+    const ticked = await relationship(COACH, ATHLETE);
+    const tickedToo = await relationship(COACH_2, ATHLETE);
+    const unticked = await relationship(OTHER, ATHLETE);
+    await setAreas(ticked, COACH, { ...ALL_OFF, workouts: true, sleep: true });
+    await setAreas(tickedToo, COACH_2, ALL_ON, "client_update");
+    await setAreas(unticked, OTHER, { ...ALL_ON, sleep: false });
+
+    await pg.exec(await read(MIGRATIONS, RESET));
+
+    expect(await areasRow(ticked)).toEqual({
+      ...ALL_OFF,
+      workouts: true,
+      source: "invite",
+    });
+    expect(await areasRow(tickedToo)).toEqual({
+      ...ALL_ON,
+      sleep: false,
+      source: "client_update",
+    });
+    expect(await areasRow(unticked)).toEqual({
+      ...ALL_ON,
+      sleep: false,
+      source: "invite",
+    });
+    // updated_at moves only on the rows it changed.
+    expect(await updatedAt(ticked)).not.toBe("2026-12-05T10:00:00.000Z");
+    expect(await updatedAt(tickedToo)).not.toBe("2026-12-05T10:00:00.000Z");
+    expect(await updatedAt(unticked)).toBe("2026-12-05T10:00:00.000Z");
+
+    const rows = await consentRows();
+    expect(rows).toHaveLength(2);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        {
+          trainer_id: COACH,
+          client_id: ATHLETE,
+          action: "grant",
+          consent_version: "v1-2026-07",
+          source: "sleep_area_reset",
+          areas: { ...ALL_OFF, workouts: true },
+        },
+        {
+          trainer_id: COACH_2,
+          client_id: ATHLETE,
+          action: "grant",
+          consent_version: "v1-2026-07",
+          source: "sleep_area_reset",
+          areas: { ...ALL_ON, sleep: false },
+        },
+      ]),
+    );
+    // The logged areas match what the server reads back for the row.
+    expect(await sharingForRelationship(tx(), ticked)).toEqual(
+      rows.find((r) => r.trainer_id === COACH)!.areas,
+    );
+  });
+
+  it("is idempotent: a second run changes nothing and writes no rows", async () => {
+    const ticked = await relationship(COACH, ATHLETE);
+    await setAreas(ticked, COACH, ALL_ON);
+    const sql = await read(MIGRATIONS, RESET);
+    await pg.exec(sql);
+    const afterFirst = await updatedAt(ticked);
+    expect(await consentRows()).toHaveLength(1);
+
+    await pg.exec(sql);
+    expect(await updatedAt(ticked)).toBe(afterFirst);
+    expect(await areasRow(ticked)).toMatchObject({ sleep: false });
+    expect(await consentRows()).toHaveLength(1);
+  });
+
+  it("does nothing on a database with no Sleep ticks", async () => {
+    const rel = await relationship(COACH, ATHLETE);
+    const legacy = await relationship(COACH_2, ATHLETE);
+    await setAreas(rel, COACH, { ...ALL_ON, sleep: false });
+    await pg.exec(await read(MIGRATIONS, RESET));
+    expect(await areasRow(rel)).toEqual({
+      ...ALL_ON,
+      sleep: false,
+      source: "invite",
+    });
+    expect(await updatedAt(rel)).toBe("2026-12-05T10:00:00.000Z");
+    // A relationship with no row (legacy) gets none.
+    expect(await areasRow(legacy)).toBeNull();
+    expect(await consentRows()).toEqual([]);
+  });
+
+  it("its rollback note runs nothing that restores a tick", async () => {
+    const rel = await relationship(COACH, ATHLETE);
+    await setAreas(rel, COACH, ALL_ON);
+    await pg.exec(await read(MIGRATIONS, RESET));
+    await pg.exec(await read(ROLLBACKS, RESET));
+    expect(await areasRow(rel)).toMatchObject({ sleep: false });
+    expect(await consentRows()).toHaveLength(1);
+  });
+});
+
 describe("sharing helpers and the Coach-tab endpoint", () => {
   beforeAll(async () => {
     pg = await baseDatabase();
@@ -442,6 +600,7 @@ describe("sharing helpers and the Coach-tab endpoint", () => {
     const put = () =>
       http("PUT", `/clients/me/relationships/${rel}/sharing`, ATHLETE, {
         areas: ALL_ON,
+        consentVersion: "v2-2026-12",
       });
     const off = await put();
     expect(off.status).toBe(200);
@@ -467,6 +626,134 @@ describe("sharing helpers and the Coach-tab endpoint", () => {
       .from(schema.dataSharingConsents)
       .where(eq(schema.dataSharingConsents.clientId, ATHLETE));
     expect(logs.map((l) => l.areas?.sleep).sort()).toEqual([false, true]);
+  });
+
+  describe("PER-239: the Coach-tab PUT gates Sleep on the app's consent version", () => {
+    const logsFor = async () =>
+      db
+        .select()
+        .from(schema.dataSharingConsents)
+        .where(eq(schema.dataSharingConsents.clientId, ATHLETE));
+
+    it("a v1 version with Sleep ticked stores and logs Sleep off, saves the other areas as sent, and logs v1", async () => {
+      vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+      try {
+        const rel = await relationship(COACH, ATHLETE);
+        const sent = { ...ALL_ON, food: false };
+        const res = await http(
+          "PUT",
+          `/clients/me/relationships/${rel}/sharing`,
+          ATHLETE,
+          { areas: sent, consentVersion: "v1-2026-07" },
+        );
+        expect(res.status).toBe(200);
+        expect(res.json.data.areas).toEqual({ ...sent, sleep: false });
+        expect(await areasRow(rel)).toEqual({
+          ...sent,
+          sleep: false,
+          source: "client_update",
+        });
+        const logs = await logsFor();
+        expect(logs).toHaveLength(1);
+        expect(logs[0]).toMatchObject({
+          action: "grant",
+          source: "sharing_areas_update",
+          consentVersion: "v1-2026-07",
+          areas: { ...sent, sleep: false },
+        });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it("a missing version (an older build) stores and logs Sleep off, and logs the v1 copy it showed", async () => {
+      vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+      try {
+        const rel = await relationship(COACH, ATHLETE);
+        for (const body of [
+          { areas: ALL_ON },
+          { areas: ALL_ON, consentVersion: "" },
+        ]) {
+          const res = await http(
+            "PUT",
+            `/clients/me/relationships/${rel}/sharing`,
+            ATHLETE,
+            body,
+          );
+          expect(res.status).toBe(200);
+          expect(res.json.data.areas).toEqual({ ...ALL_ON, sleep: false });
+        }
+        expect(await areasRow(rel)).toMatchObject({ sleep: false });
+        const logs = await logsFor();
+        expect(logs.map((l) => l.consentVersion)).toEqual([
+          "v1-2026-07",
+          "v1-2026-07",
+        ]);
+        expect(logs.every((l) => l.areas?.sleep === false)).toBe(true);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it("v2 stores and logs Sleep on (with the read flag on), and logs the client's version, not the server constant", async () => {
+      vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+      try {
+        const rel = await relationship(COACH, ATHLETE);
+        const res = await http(
+          "PUT",
+          `/clients/me/relationships/${rel}/sharing`,
+          ATHLETE,
+          { areas: ALL_ON, consentVersion: "v2-2027-03" },
+        );
+        expect(res.status).toBe(200);
+        expect(res.json.data.areas).toEqual(ALL_ON);
+        expect(await areasRow(rel)).toEqual({
+          ...ALL_ON,
+          source: "client_update",
+        });
+        const [log] = await logsFor();
+        expect(log).toMatchObject({
+          consentVersion: "v2-2027-03",
+          areas: ALL_ON,
+        });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
+    it("v2 still stores Sleep off while the read flag is off", async () => {
+      const rel = await relationship(COACH, ATHLETE);
+      const res = await http(
+        "PUT",
+        `/clients/me/relationships/${rel}/sharing`,
+        ATHLETE,
+        { areas: ALL_ON, consentVersion: "v2-2026-12" },
+      );
+      expect(res.json.data.areas).toEqual({ ...ALL_ON, sleep: false });
+      const [log] = await logsFor();
+      expect(log).toMatchObject({
+        consentVersion: "v2-2026-12",
+        areas: { ...ALL_ON, sleep: false },
+      });
+    });
+
+    it("keeps the ownership check: another user's PUT with v2 404s and writes nothing", async () => {
+      vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+      try {
+        const rel = await relationship(COACH, ATHLETE);
+        const res = await http(
+          "PUT",
+          `/clients/me/relationships/${rel}/sharing`,
+          OTHER,
+          { areas: ALL_ON, consentVersion: "v2-2026-12" },
+        );
+        expect(res.status).toBe(404);
+        expect(await areasRow(rel)).toBeNull();
+        expect(await db.select().from(schema.dataSharingConsents)).toEqual([]);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
   });
 
   it("unsharedHabitGoalIds hides every habit without Habits, else those needing an unshared area", async () => {
@@ -566,6 +853,8 @@ describe("sharing helpers and the Coach-tab endpoint", () => {
       trainerId: COACH,
       action: "grant",
       source: "sharing_areas_update",
+      // PER-239: no version sent (an older build) logs the v1 copy.
+      consentVersion: "v1-2026-07",
       areas,
     });
   });

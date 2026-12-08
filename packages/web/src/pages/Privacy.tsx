@@ -50,7 +50,7 @@ export function Privacy() {
       <section className="legal">
         <span className="kicker c-accent legal-kicker">Legal</span>
         <h1>Privacy Policy</h1>
-        <p className="legal-updated">Last updated: 4 September 2026</p>
+        <p className="legal-updated">Last updated: 8 December 2026</p>
 
         <p>
           Persistence ("we", "us", "our") is a fitness-tracking application
@@ -289,22 +289,60 @@ export function Privacy() {
           </li>
         </ul>
 
+        {/* PER-239: the privacy-notice wording signed off by Brad on 8 Dec
+            2026 (specs/28-coach-data-sharing-consent/drafts/), the version
+            for the release with Sleep and heart data. */}
         <h2>Sharing data with your coach</h2>
         <p>
-          If you connect with a coach or trainer inside the app, you will be
-          asked to give explicit consent before any of your data is shared. With
-          your consent, your coach can see: your body measurements (including
-          weight and body fat), your workout sessions and personal records, your
-          nutrition totals, and your goals and habits. Your raw Apple Health or
-          Health Connect data (such as sleep, heart rate, and steps) is never
-          shared with your coach.
+          If you connect with a coach or trainer in the app, you choose what
+          they can see before anything is shared, and you give your explicit
+          consent. You choose separately for each coach, one area at a time:
+        </p>
+        <ul>
+          <li>
+            <strong>Workouts and records:</strong> your workout sessions and
+            personal records.
+          </li>
+          <li>
+            <strong>Food and calories:</strong> your food log, calories and
+            macros, and the plan meals you log.
+          </li>
+          <li>
+            <strong>Weight and body:</strong> your body measurements, including
+            weight and body fat.
+          </li>
+          <li>
+            <strong>Habits and steps:</strong> your goals, your habits and your
+            daily steps.
+          </li>
+          <li>
+            <strong>Progress photos:</strong> the progress photos you take in
+            the app.
+          </li>
+          <li>
+            <strong>Sleep and heart data:</strong> your sleep (how long you
+            slept each night and its stages, where known) and your resting heart
+            rate, for up to the last four weeks.
+          </li>
+        </ul>
+        <p>
+          Every area starts switched off. Sleep, heart rate, body and other
+          health information is special-category (health) data under UK data
+          protection law. We share it with a coach only with your explicit
+          consent, and only with the coaches you choose.
         </p>
         <p>
-          You can withdraw this consent at any time by removing your coach in
-          the app, which immediately stops all further sharing. We keep a record
-          of when you gave and withdrew consent, and a record of when a coach
-          accessed your data, so we can answer any request you make about who
-          has seen your information.
+          You can change what a coach sees at any time from your Coach tab, and
+          the change applies straight away. You can withdraw all consent by
+          ending coaching with that coach, which immediately stops all further
+          sharing. If you later start coaching with them again, you choose
+          again.
+        </p>
+        <p>
+          We keep a record of what you agreed to share, and when you changed or
+          withdrew it. We also keep a record of when a coach viewed your data,
+          for 12 months, so we can answer any request about who has seen your
+          information.
         </p>
 
         <h2>Third-party services</h2>
