@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import {
   bodyMeasurements,
   dailyActivityData,
@@ -8,6 +8,7 @@ import {
   habitConfigs,
   muscleGroups,
   nutritionEntries,
+  nutritionTargetHistory,
   nutritionTargets,
   personalRecords,
   profiles,
@@ -21,6 +22,11 @@ import {
   muscleKeyFromCatalogueName,
   type TrainingSession,
 } from "@persistence/training-metrics";
+import {
+  resolveDayTargets,
+  type DayTarget,
+  type LocalWindow,
+} from "./trainingReadModels";
 
 /**
  * Bounded reads behind the You page, History, Recap and the coach's
@@ -443,21 +449,84 @@ export class TrainingReadRepository {
   }
 
   /**
-   * The calorie target a day is judged against. Until BE-B1 (PER-114)
-   * ships `nutrition_target_history`, this is the CURRENT target for every
-   * day, and the response says so (`targetSource: "current"`). Once the
-   * history exists, look up the latest row with `effective_at` ≤ the end of
-   * the day in the owner's time zone (design B), taking the day as a
-   * second argument, and answer `"history"`.
+   * The calorie target each local day in the window is judged against
+   * (PER-240, design B): the latest `nutrition_target_history` row whose
+   * `effective_at` falls on or before that day in the owner's time zone.
+   * A day before any history takes the earliest known target; with no
+   * history at all, every day takes the current `nutrition_targets` row
+   * (`source: "current"`). Every query filters by `userId`.
    */
-  async targetForDay(
+  async targetsForDays(
     userId: string,
-  ): Promise<{ dailyKcal: number | null; source: "current" }> {
-    const rows = await getDb()
-      .select({ dailyKcal: nutritionTargets.dailyKcal })
-      .from(nutritionTargets)
-      .where(eq(nutritionTargets.userId, userId))
-      .limit(1);
-    return { dailyKcal: num(rows[0]?.dailyKcal), source: "current" };
+    tz: string,
+    window: LocalWindow,
+  ): Promise<Map<string, DayTarget>> {
+    const db = getDb();
+    const effectiveDay = sql<unknown>`(${nutritionTargetHistory.effectiveAt} AT TIME ZONE ${tz})::date`;
+    const columns = {
+      day: effectiveDay,
+      dailyKcal: nutritionTargetHistory.dailyKcal,
+    };
+    const [before, within, first] = await Promise.all([
+      // The row in force when the window opens.
+      db
+        .select(columns)
+        .from(nutritionTargetHistory)
+        .where(
+          and(
+            eq(nutritionTargetHistory.userId, userId),
+            sql`${effectiveDay} < ${window.from}::date`,
+          ),
+        )
+        .orderBy(
+          desc(nutritionTargetHistory.effectiveAt),
+          desc(nutritionTargetHistory.createdAt),
+        )
+        .limit(1),
+      // Changes inside the window, oldest first.
+      db
+        .select(columns)
+        .from(nutritionTargetHistory)
+        .where(
+          and(
+            eq(nutritionTargetHistory.userId, userId),
+            sql`${effectiveDay} BETWEEN ${window.from}::date AND ${window.to}::date`,
+          ),
+        )
+        .orderBy(
+          asc(nutritionTargetHistory.effectiveAt),
+          asc(nutritionTargetHistory.createdAt),
+        ),
+      // The earliest known target, for days before any history.
+      db
+        .select(columns)
+        .from(nutritionTargetHistory)
+        .where(eq(nutritionTargetHistory.userId, userId))
+        .orderBy(
+          asc(nutritionTargetHistory.effectiveAt),
+          asc(nutritionTargetHistory.createdAt),
+        )
+        .limit(1),
+    ]);
+    const point = (r: { day: unknown; dailyKcal: string }) => ({
+      day: isoDay(r.day),
+      dailyKcal: Number(r.dailyKcal),
+    });
+    let current: number | null = null;
+    if (first.length === 0) {
+      const rows = await db
+        .select({ dailyKcal: nutritionTargets.dailyKcal })
+        .from(nutritionTargets)
+        .where(eq(nutritionTargets.userId, userId))
+        .limit(1);
+      current = num(rows[0]?.dailyKcal);
+    }
+    return resolveDayTargets({
+      window,
+      before: before[0] ? point(before[0]) : null,
+      within: within.map(point),
+      earliest: first[0] ? point(first[0]) : null,
+      current,
+    });
   }
 }

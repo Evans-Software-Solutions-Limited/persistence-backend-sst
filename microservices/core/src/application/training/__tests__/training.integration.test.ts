@@ -66,6 +66,7 @@ const TABLES = [
   schema.personalRecords,
   schema.nutritionEntries,
   schema.nutritionTargets,
+  schema.nutritionTargetHistory,
   schema.waterLog,
   schema.dailyActivityData,
   schema.bodyMeasurements,
@@ -710,6 +711,182 @@ describe("GET /users/me/history", () => {
     });
     const october = await get("/users/me/history?month=2026-10", ATHLETE_A);
     expect(october.json.data.loggedDays).toEqual([]);
+  });
+});
+
+describe("History calories against the target set that day (PER-240)", () => {
+  /** A row as the `nutrition_targets` trigger writes it. */
+  async function targetChange(
+    userId: string,
+    dailyKcal: number,
+    effectiveAt: string,
+  ) {
+    await db.insert(schema.nutritionTargetHistory).values({
+      userId,
+      dailyKcal: String(dailyKcal),
+      proteinG: "150",
+      carbsG: "200",
+      fatG: "70",
+      effectiveAt: new Date(effectiveAt),
+    });
+  }
+
+  async function eat(userId: string, kcal: number, loggedAt: string) {
+    await db.insert(schema.nutritionEntries).values({
+      userId,
+      mealSlot: "lunch",
+      servings: "1",
+      kcal: String(kcal),
+      proteinG: "50",
+      carbsG: "100",
+      fatG: "30",
+      loggedAt: new Date(loggedAt),
+    });
+  }
+
+  /** A: 1800 from 1 Nov, raised to 2400 on 19 Nov (today's target). */
+  async function seedA() {
+    await db.insert(schema.nutritionTargets).values({
+      userId: ATHLETE_A,
+      dailyKcal: "2400",
+      proteinG: "150",
+      carbsG: "200",
+      fatG: "70",
+    });
+    await targetChange(ATHLETE_A, 1800, "2026-11-01T12:00:00Z");
+    await targetChange(ATHLETE_A, 2400, "2026-11-19T10:00:00Z");
+    await eat(ATHLETE_A, 1900, "2026-11-18T12:00:00Z");
+    await eat(ATHLETE_A, 1900, "2026-11-20T12:00:00Z");
+  }
+
+  it("judges a day before and a day after a change against its own target", async () => {
+    await seedA();
+    const before = await get("/users/me/history?date=2026-11-18", ATHLETE_A);
+    expect(before.json.data.calories).toEqual({
+      kcal: 1900,
+      targetKcal: 1800,
+      result: "on",
+      targetSource: "history",
+    });
+    const after = await get("/users/me/history?date=2026-11-20", ATHLETE_A);
+    expect(after.json.data.calories).toEqual({
+      kcal: 1900,
+      targetKcal: 2400,
+      result: "under",
+      targetSource: "history",
+    });
+  });
+
+  it("sends every day's target with the month, additively", async () => {
+    await seedA();
+    const res = await get("/users/me/history?month=2026-11", ATHLETE_A);
+    const d = res.json.data;
+    // The fields the phone already reads are unchanged.
+    expect(d.loggedDays).toEqual(["2026-11-16", "2026-11-18", "2026-11-20"]);
+    // Up to today (22 Nov in London) only: later days aren't known yet.
+    expect(d.targets).toHaveLength(22);
+    expect(d.targets.at(-1).date).toBe("2026-11-22");
+    const target = (date: string) =>
+      d.targets.find((t: Json) => t.date === date);
+    expect(target("2026-11-01")).toEqual({
+      date: "2026-11-01",
+      targetKcal: 1800,
+      targetSource: "history",
+    });
+    expect(target("2026-11-18").targetKcal).toBe(1800);
+    expect(target("2026-11-19").targetKcal).toBe(2400);
+    expect(target("2026-11-22").targetKcal).toBe(2400);
+    expect(target("2026-11-23")).toBeUndefined();
+    expect(target("2026-11-30")).toBeUndefined();
+  });
+
+  it("gives a day before any history the earliest known target", async () => {
+    await seedA();
+    await eat(ATHLETE_A, 2500, "2026-10-15T12:00:00Z");
+    const day = await get("/users/me/history?date=2026-10-15", ATHLETE_A);
+    expect(day.json.data.calories).toEqual({
+      kcal: 2500,
+      targetKcal: 1800,
+      result: "over",
+      targetSource: "history",
+    });
+    const october = await get("/users/me/history?month=2026-10", ATHLETE_A);
+    expect(
+      new Set(october.json.data.targets.map((t: Json) => t.targetKcal)),
+    ).toEqual(new Set([1800]));
+  });
+
+  it("uses the current target when there is no history at all", async () => {
+    await db.insert(schema.nutritionTargets).values({
+      userId: ATHLETE_B,
+      dailyKcal: "2100",
+      proteinG: "150",
+      carbsG: "200",
+      fatG: "70",
+    });
+    await eat(ATHLETE_B, 2000, "2026-11-12T12:00:00Z");
+    const day = await get("/users/me/history?date=2026-11-12", ATHLETE_B);
+    expect(day.json.data.calories).toMatchObject({
+      targetKcal: 2100,
+      result: "on",
+      targetSource: "current",
+    });
+    const month = await get("/users/me/history?month=2026-11", ATHLETE_B);
+    expect(month.json.data.targets[0]).toEqual({
+      date: "2026-11-01",
+      targetKcal: 2100,
+      targetSource: "current",
+    });
+  });
+
+  it("buckets a change into the owner's local day", async () => {
+    await db
+      .update(schema.profiles)
+      .set({ timezone: "America/New_York" })
+      .where(eq(schema.profiles.id, ATHLETE_A));
+    await targetChange(ATHLETE_A, 1800, "2026-11-01T12:00:00Z");
+    // 02:00 UTC on the 19th is still the 18th in New York.
+    await targetChange(ATHLETE_A, 2400, "2026-11-19T02:00:00Z");
+    const month = await get("/users/me/history?month=2026-11", ATHLETE_A);
+    const target = (date: string) =>
+      month.json.data.targets.find((t: Json) => t.date === date).targetKcal;
+    expect(target("2026-11-17")).toBe(1800);
+    expect(target("2026-11-18")).toBe(2400);
+  });
+
+  it("two users: each is judged only against their own targets", async () => {
+    await seedA();
+    await targetChange(ATHLETE_B, 3000, "2026-11-10T09:00:00Z");
+    await targetChange(ATHLETE_B, 3200, "2026-11-19T09:00:00Z");
+    await eat(ATHLETE_B, 1900, "2026-11-18T12:00:00Z");
+
+    const dayA = await get("/users/me/history?date=2026-11-18", ATHLETE_A);
+    const dayB = await get("/users/me/history?date=2026-11-18", ATHLETE_B);
+    expect(dayA.json.data.calories.targetKcal).toBe(1800);
+    expect(dayB.json.data.calories).toMatchObject({
+      kcal: 1900,
+      targetKcal: 3000,
+      result: "under",
+    });
+
+    // B's first change is on the 10th: earlier days take it, never A's.
+    const monthB = await get("/users/me/history?month=2026-11", ATHLETE_B);
+    const kcalB = new Set(
+      monthB.json.data.targets.map((t: Json) => t.targetKcal),
+    );
+    expect(kcalB).toEqual(new Set([3000, 3200]));
+    const monthA = await get("/users/me/history?month=2026-11", ATHLETE_A);
+    const kcalA = new Set(
+      monthA.json.data.targets.map((t: Json) => t.targetKcal),
+    );
+    expect(kcalA).toEqual(new Set([1800, 2400]));
+
+    // A user with no targets anywhere sees none of anyone else's.
+    const nameless = await get("/users/me/history?date=2026-11-18", NAMELESS);
+    expect(nameless.json.data.calories).toMatchObject({
+      targetKcal: null,
+      targetSource: "current",
+    });
   });
 });
 

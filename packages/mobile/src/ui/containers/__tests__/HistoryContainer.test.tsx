@@ -19,7 +19,9 @@ import { remoteDayFixture } from "@/application/queries/__tests__/youRemoteFixtu
 import type { RemoteHistoryDay } from "@/domain/models/trainingReads";
 import {
   HistoryContainer,
+  dayTargetFor,
   remoteDayExtras,
+  withDayTarget,
   dayExtras,
   extrasLogged,
   historyDayView,
@@ -213,6 +215,57 @@ describe("remoteDayExtras (BE-H1)", () => {
     expect(e.fuel?.targets).toBeNull();
     expect(e.fuel?.consumed).toMatchObject({ kcal: 0, waterCups: 3 });
     expect(e.fuel?.remainingKcal).toBe(0);
+  });
+});
+
+describe("withDayTarget / dayTargetFor (PER-240)", () => {
+  const extras = (f: FuelToday | null): DayExtras => ({ ...noExtras, fuel: f });
+
+  it("judges the day against the target in force that day", () => {
+    const e = withDayTarget(extras(fuel(1900, 0, 2500)), 1800);
+    expect(e.fuel?.targets?.dailyKcal).toBe(1800);
+    expect(e.fuel?.remainingKcal).toBe(-100);
+    expect(e.fuel?.consumed.kcal).toBe(1900);
+  });
+
+  it("adds a target to a Fuel day cached without one, or clears it", () => {
+    const added = withDayTarget(extras(fuel(1900, 0, null)), 2000);
+    expect(added.fuel?.targets).toMatchObject({ dailyKcal: 2000 });
+    expect(added.fuel?.remainingKcal).toBe(100);
+    const cleared = withDayTarget(extras(fuel(1900, 0, 2500)), null);
+    expect(cleared.fuel?.targets).toBeNull();
+    expect(cleared.fuel?.remainingKcal).toBe(0);
+  });
+
+  it("leaves the day alone with no answer from target history, or no food", () => {
+    const e = extras(fuel(1900, 0, 2500));
+    expect(withDayTarget(e, undefined)).toBe(e);
+    expect(withDayTarget(noExtras, 1800)).toBe(noExtras);
+  });
+
+  it("picks the month's history, then the server's day, for past days only", () => {
+    const month = { "2026-11-18": 1800, "2026-11-20": 2400 };
+    const historyDay: RemoteHistoryDay = {
+      ...remoteDayFixture,
+      calories: { ...remoteDayFixture.calories, targetSource: "history" },
+    };
+    // A day before and a day after a change each take their own.
+    expect(dayTargetFor("2026-11-18", "2026-11-22", month, null)).toBe(1800);
+    expect(dayTargetFor("2026-11-20", "2026-11-22", month, null)).toBe(2400);
+    // Today is judged against the current target the Fuel cache holds.
+    expect(
+      dayTargetFor("2026-11-22", "2026-11-22", { "2026-11-22": 1 }, null),
+    ).toBeUndefined();
+    // No month answer: the server's History day, when it judged by history.
+    expect(dayTargetFor("2026-09-14", "2026-11-22", null, historyDay)).toBe(
+      2000,
+    );
+    expect(
+      dayTargetFor("2026-09-14", "2026-11-22", {}, remoteDayFixture),
+    ).toBeUndefined();
+    expect(
+      dayTargetFor("2026-09-14", "2026-11-22", null, null),
+    ).toBeUndefined();
   });
 });
 
@@ -522,6 +575,135 @@ describe("HistoryContainer", () => {
     act(() => mockProbe.last!.onSelectDay(key));
     await waitFor(() => expect(remote.historyDay).toHaveBeenCalledWith(key));
     expect(mockProbe.last!.day.status).toBe("Nothing logged");
+  });
+
+  it("judges a day before and a day after a target change against its own target (PER-240)", async () => {
+    const { storage, adapters } = makeAdapters();
+    const before = dayKey(new Date(Date.now() - 3 * 86_400_000));
+    const after = dayKey(new Date(Date.now() - 86_400_000));
+    const todayKey = dayKey(new Date());
+    // Cached Fuel days carry the target current when they were fetched.
+    storage.cacheFuelToday("user-1", before, fuel(1900, 0, 2400));
+    storage.cacheFuelToday("user-1", after, fuel(1900, 0, 2400));
+    storage.cacheFuelToday("user-1", todayKey, fuel(1900, 0, 2400));
+    const remote: YouRemoteSource = {
+      historyMonth: jest.fn(async () => ({ status: "unavailable" as const })),
+      historyTargets: jest.fn(async () => ({
+        status: "ok" as const,
+        data: { [before]: 1800, [after]: 2400, [todayKey]: 1000 },
+      })),
+      recap: jest.fn(),
+      lastSevenDays: jest.fn(),
+    };
+    render(
+      <AdapterProvider adapters={adapters}>
+        <HistoryContainer remote={remote} />
+      </AdapterProvider>,
+    );
+    const calories = () =>
+      mockProbe.last!.day.values.find((v) => v.label === "Calories")!.value;
+    await waitFor(() => expect(remote.historyTargets).toHaveBeenCalled());
+    // Today: the current target.
+    expect(calories()).toBe("1,900 / 2,400");
+    act(() => mockProbe.last!.onSelectDay(before));
+    await waitFor(() => expect(calories()).toBe("1,900 / 1,800"));
+    expect(remote.historyTargets).toHaveBeenCalledWith(before.slice(0, 7));
+    act(() => mockProbe.last!.onSelectDay(after));
+    await waitFor(() => expect(calories()).toBe("1,900 / 2,400"));
+  });
+
+  it("keeps each day's target offline from the last online visit (PER-240)", async () => {
+    const { api, storage, adapters } = makeAdapters();
+    const key = dayKey(new Date(Date.now() - 86_400_000));
+    const month = key.slice(0, 7);
+    storage.cacheFuelToday("user-1", key, fuel(1900, 0, 2500));
+    api.historyMonths.set(month, {
+      month,
+      timezone: "Europe/London",
+      from: `${month}-01`,
+      to: `${month}-28`,
+      loggedDays: [key],
+      days: [],
+      targets: [{ date: key, targetKcal: 1800, targetSource: "history" }],
+      asOf: new Date().toISOString(),
+    });
+    const calories = () =>
+      mockProbe.last!.day.values.find((v) => v.label === "Calories")!.value;
+    const visit = async (expected: string) => {
+      const view = render(
+        <AdapterProvider adapters={adapters}>
+          <HistoryContainer />
+        </AdapterProvider>,
+      );
+      await waitFor(() => expect(mockProbe.last).not.toBeNull());
+      act(() => mockProbe.last!.onSelectDay(key));
+      await waitFor(() => expect(calories()).toBe(expected));
+      view.unmount();
+    };
+    // Online: the server's target history.
+    await visit("1,900 / 1,800");
+    // Offline: the answer kept from that visit, no error, no blank day.
+    api.shouldFail = true;
+    mockProbe.last = null;
+    await visit("1,900 / 1,800");
+    expect(mockProbe.last!.day.status).toBe("Rest day");
+    // Offline with nothing kept: the cached Fuel day, as before PER-240.
+    const fresh = makeAdapters();
+    fresh.api.shouldFail = true;
+    fresh.storage.cacheFuelToday("user-1", key, fuel(1900, 0, 2500));
+    mockProbe.last = null;
+    const view = render(
+      <AdapterProvider adapters={fresh.adapters}>
+        <HistoryContainer />
+      </AdapterProvider>,
+    );
+    await waitFor(() => expect(mockProbe.last).not.toBeNull());
+    act(() => mockProbe.last!.onSelectDay(key));
+    await waitFor(() => expect(calories()).toBe("1,900 / 2,500"));
+    view.unmount();
+  });
+
+  it("falls back to the Fuel day's target for days on or after a kept answer's day (Inspector Brad, round 2)", async () => {
+    // 1 Dec: History kept every December day at 2000 (the target then).
+    // 3 Dec: the target became 2400; food logged on 3–4 Dec holds it.
+    // 6 Dec, offline: 4 Dec is judged against 2400, not the kept guess.
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 6, 12, 0),
+      advanceTimers: true,
+    });
+    try {
+      const { api, storage, adapters } = makeAdapters();
+      storage.cacheYouRemote("user-1", "month:2026-12", {
+        month: "2026-12",
+        timezone: "Europe/London",
+        from: "2026-12-01",
+        to: "2026-12-31",
+        loggedDays: [],
+        days: [],
+        targets: Array.from({ length: 31 }, (_, i) => ({
+          date: `2026-12-${String(i + 1).padStart(2, "0")}`,
+          targetKcal: 2000,
+          targetSource: "history",
+        })),
+        asOf: new Date(2026, 11, 1, 9, 0).toISOString(),
+      });
+      storage.cacheFuelToday("user-1", "2026-12-04", fuel(1900, 0, 2400));
+      api.shouldFail = true;
+      render(
+        <AdapterProvider adapters={adapters}>
+          <HistoryContainer />
+        </AdapterProvider>,
+      );
+      await waitFor(() => expect(mockProbe.last).not.toBeNull());
+      act(() => mockProbe.last!.onSelectDay("2026-12-04"));
+      await waitFor(() =>
+        expect(
+          mockProbe.last!.day.values.find((v) => v.label === "Calories")!.value,
+        ).toBe("1,900 / 2,400"),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("fills a month from BE-H1 once the seam returns data", async () => {

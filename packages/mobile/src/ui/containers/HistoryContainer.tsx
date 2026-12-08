@@ -92,10 +92,9 @@ export function dayExtras(
 
 /**
  * A server History day's extras (BE-H1), for a day before this phone's
- * log. The phone's own cache wins where it has the day (a cached Fuel day
- * carries that day's own target); the server fills the rest. Its calorie
- * target is today's until target history ships (PER-114), as the response
- * says (`calories.targetSource`).
+ * log. The phone's own cache wins where it has the day; the server fills
+ * the rest. The day's calorie target is settled afterwards by
+ * `withDayTarget` (PER-240).
  */
 export function remoteDayExtras(
   d: RemoteHistoryDay,
@@ -144,6 +143,65 @@ export function remoteDayExtras(
     habits,
     sleepHours: local.sleepHours ?? d.sleepHours,
   };
+}
+
+/**
+ * The day's extras judged against `targetKcal`, the calorie target in force
+ * that day (PER-240). A cached Fuel day carries whatever target was current
+ * when it was fetched, so target history replaces it. `undefined` (no
+ * answer from target history, online or kept) leaves the extras as they
+ * are; so does a day with no food logged.
+ */
+export function withDayTarget(
+  extras: DayExtras,
+  targetKcal: number | null | undefined,
+): DayExtras {
+  const fuel = extras.fuel;
+  if (targetKcal === undefined || !fuel) return extras;
+  return {
+    ...extras,
+    fuel: {
+      ...fuel,
+      targets:
+        targetKcal == null
+          ? null
+          : fuel.targets
+            ? { ...fuel.targets, dailyKcal: targetKcal }
+            : {
+                userId: "",
+                dailyKcal: targetKcal,
+                proteinG: 0,
+                carbsG: 0,
+                fatG: 0,
+                waterCups: 0,
+                preset: null,
+                setByUserId: null,
+                setByName: null,
+                updatedAt: null,
+              },
+      remainingKcal: targetKcal == null ? 0 : targetKcal - fuel.consumed.kcal,
+    },
+  };
+}
+
+/**
+ * Which target a selected day is judged against (PER-240). Today: the
+ * current target the Fuel cache holds (it is the one in force today).
+ * Earlier days: the month's target history, else the server's History day
+ * when it judged by history, else `undefined` (keep the cached Fuel day's).
+ */
+export function dayTargetFor(
+  key: string,
+  todayKey: string,
+  monthTargets: Readonly<Record<string, number | null>> | null | undefined,
+  server: RemoteHistoryDay | null,
+): number | null | undefined {
+  if (key >= todayKey) return undefined;
+  if (monthTargets && Object.hasOwn(monthTargets, key))
+    return monthTargets[key];
+  if (server?.calories.targetSource === "history")
+    return server.calories.targetKcal;
+  return undefined;
 }
 
 /** True when the day has anything logged besides workouts. */
@@ -268,7 +326,9 @@ export function historyDayView(
  * the body trend, steps from Health, habits from cached completions. Months
  * and days before this phone's log go through the BE-H1 seam (`youRemote`,
  * PER-113), whose answers are kept for offline; with neither the server
- * nor a kept answer, the page says what the phone covers.
+ * nor a kept answer, the page says what the phone covers. A past day's
+ * calories are judged against the target in force that day, from the
+ * month's target history (PER-240), kept for offline the same way.
  */
 export function HistoryContainer({
   remote: remoteProp,
@@ -395,6 +455,31 @@ export function HistoryContainer({
   const remoteForDay =
     dayPartial && remoteDay?.key === selected ? remoteDay.data : null;
 
+  // PER-240: the selected day's month of target history (it can sit in a
+  // month other than the grid's after paging). Kept for offline by the seam.
+  const targetMonth = selected.slice(0, 7);
+  const [monthTargets, setMonthTargets] = useState<{
+    month: string;
+    targets: Readonly<Record<string, number | null>> | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!remote.historyTargets) return;
+    let alive = true;
+    void remote.historyTargets(targetMonth).then((r) => {
+      if (alive)
+        setMonthTargets({
+          month: targetMonth,
+          targets: r.status === "ok" ? r.data : null,
+        });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [remote, targetMonth]);
+  const targetsForDay =
+    monthTargets?.month === targetMonth ? monthTargets.targets : null;
+  const todayKey = dayKey(today);
+
   const day = useMemo(() => {
     const local = historyDay(
       selected,
@@ -412,12 +497,25 @@ export function HistoryContainer({
       )
         ? remoteForDay
         : null;
+    const extras = server ? remoteDayExtras(server, localExtras) : localExtras;
     return historyDayView(
       server ? remoteHistoryDayModel(selected, server) : local,
-      server ? remoteDayExtras(server, localExtras) : localExtras,
+      withDayTarget(
+        extras,
+        dayTargetFor(selected, todayKey, targetsForDay, server),
+      ),
       { gender, unit },
     );
-  }, [selected, log, extrasFor, gender, unit, remoteForDay]);
+  }, [
+    selected,
+    log,
+    extrasFor,
+    gender,
+    unit,
+    remoteForDay,
+    targetsForDay,
+    todayKey,
+  ]);
 
   const isCurrentMonth =
     month.y === today.getFullYear() && month.m === today.getMonth();

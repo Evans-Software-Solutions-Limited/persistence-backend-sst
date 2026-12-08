@@ -176,6 +176,8 @@ export function historyMonthModel(p: {
   timezone: string;
   sessions: readonly TrainingSession[];
   logs: ReadonlyMap<string, DayLog>;
+  /** Each day's calorie target (PER-240). */
+  targets: ReadonlyMap<string, DayTarget>;
   asOf: string;
 }) {
   const workouts = new Map<string, number>();
@@ -201,6 +203,7 @@ export function historyMonthModel(p: {
       },
     ];
   });
+  const today = localDateISO(new Date(p.asOf), p.timezone);
   return {
     month: p.month,
     timezone: p.timezone,
@@ -208,6 +211,18 @@ export function historyMonthModel(p: {
     to: p.window.to,
     loggedDays: days.map((d) => d.date),
     days,
+    // Additive (PER-240): every day's calorie target from target history,
+    // so the phone judges a day it holds itself against that day's target
+    // and keeps the answer for offline. Days up to today (the owner's time
+    // zone) only: a later day's target isn't known yet, and a kept guess
+    // would outlive a change made before that day.
+    targets: [...p.targets]
+      .filter(([date]) => date <= today)
+      .map(([date, t]) => ({
+        date,
+        targetKcal: t.dailyKcal,
+        targetSource: t.source,
+      })),
     asOf: p.asOf,
   };
 }
@@ -223,6 +238,46 @@ export function calorieResult(
   return kcal > target ? "over" : "under";
 }
 
+/** The calorie target a day is judged against, and where it came from. */
+export type DayTarget = {
+  dailyKcal: number | null;
+  source: "current" | "history";
+};
+
+type HistoryPoint = { day: string; dailyKcal: number };
+
+/**
+ * Each local day's calorie target from target history (PER-240). A day
+ * takes the latest change made on or before it; a day before any history
+ * takes the earliest known target; with no history at all every day takes
+ * the current target (`source: "current"`).
+ *
+ * `before` is the latest change before the window, `within` the changes
+ * inside it (oldest first), `earliest` the first change ever.
+ */
+export function resolveDayTargets(p: {
+  window: LocalWindow;
+  before: HistoryPoint | null;
+  within: readonly HistoryPoint[];
+  earliest: HistoryPoint | null;
+  current: number | null;
+}): Map<string, DayTarget> {
+  const out = new Map<string, DayTarget>();
+  const fallback: DayTarget = p.earliest
+    ? { dailyKcal: p.earliest.dailyKcal, source: "history" }
+    : { dailyKcal: p.current, source: "current" };
+  let inForce: DayTarget | null = p.before
+    ? { dailyKcal: p.before.dailyKcal, source: "history" }
+    : null;
+  let next = 0;
+  for (let d = p.window.from; d <= p.window.to; d = addDaysISO(d, 1)) {
+    for (; next < p.within.length && p.within[next]!.day <= d; next += 1)
+      inForce = { dailyKcal: p.within[next]!.dailyKcal, source: "history" };
+    out.set(d, inForce ?? fallback);
+  }
+  return out;
+}
+
 /** `GET /users/me/history?date=` — one day's breakdown (Y2). */
 export function historyDayModel(p: {
   date: string;
@@ -230,7 +285,7 @@ export function historyDayModel(p: {
   sessions: readonly TrainingSession[];
   records: readonly WindowRecord[];
   log: DayLog | undefined;
-  target: { dailyKcal: number | null; source: "current" | "history" };
+  target: DayTarget;
   asOf: string;
 }) {
   const kcal = p.log && p.log.kcal > 0 ? p.log.kcal : null;
@@ -275,9 +330,8 @@ export function historyDayModel(p: {
       kcal,
       targetKcal: p.target.dailyKcal,
       result: calorieResult(kcal, p.target.dailyKcal),
-      // "current": judged against today's target, because target history
-      // (BE-B1, PER-114) isn't built yet. Becomes "history" — the target in
-      // force that day — once it is.
+      // "history": the target in force that day (PER-240). "current" only
+      // when the owner has no target history at all.
       targetSource: p.target.source,
     },
     steps: p.log?.steps ?? null,
