@@ -2252,10 +2252,14 @@ export interface ApiPort extends ReferralsPort {
    * `PUT /clients/me/relationships/:relationshipId/sharing`: replace what
    * the athlete lets this coach see (every area). 404 when the relationship
    * isn't the caller's active or pending one with a human coach.
+   * PER-239: `consentVersion` is the consent copy the app shows
+   * (`CONSENT_VERSION`); the server logs it and stores Sleep only from
+   * `v2-2026-12` or later.
    */
   updateCoachSharing(
     relationshipId: string,
     areas: SharingAreas,
+    consentVersion: string,
   ): Promise<Result<{ relationshipId: string; areas: SharingAreas }, ApiError>>;
 
   // -- PER-216: coach iPhone You --

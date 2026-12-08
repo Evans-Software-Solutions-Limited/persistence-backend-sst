@@ -1184,7 +1184,10 @@ export const dataSharingConsents = pgTable(
       .references(() => profiles.id, { onDelete: "cascade" }),
     action: text("action").notNull(),
     consentVersion: text("consent_version").notNull(),
-    // 'invite_accept' | 'invite_code_redeem' | 'leave_coach' | 'coach_removed'
+    // 'invite_accept' | 'invite_code_redeem' | 'personal_invite_redeem' |
+    // 'photo_sharing_prompt' | 'sharing_areas_update' | 'sleep_area_reset'
+    // (PER-239, migration 20261208120000) | 'leave_coach' | 'coach_removed'.
+    // ConsentSource in core relationships/consent.ts; no CHECK constraint.
     source: text("source").notNull(),
     // PER-212: the per-area choice this event recorded ({workouts, food,
     // body, habits, photos, sleep}); null on rows from before areas existed

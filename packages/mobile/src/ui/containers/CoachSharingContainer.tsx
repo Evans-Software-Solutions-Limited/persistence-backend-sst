@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import type { SharingArea, SharingAreas } from "@/domain/models/sharingAreas";
+import { CONSENT_VERSION } from "@/domain/models/consent";
 import type { ApiError } from "@/shared/errors";
 import {
   coachSharingResolver,
@@ -16,7 +17,9 @@ import { CoachSharingSection } from "@/ui/presenters/coaching/CoachSharingSectio
  * sharing (`GET /users/me/coaching`), saved with
  * `PUT /clients/me/relationships/:id/sharing`. A save refreshes the coach
  * list so every screen reads the new choice; switching to another coach
- * resets the rows to theirs.
+ * resets the rows to theirs. PER-239: every save sends `CONSENT_VERSION`,
+ * the consent copy this build shows; the server logs it and stores Sleep
+ * only from `v2-2026-12` or later.
  */
 export function CoachSharingContainer(p: {
   relationshipId: string;
@@ -60,6 +63,7 @@ export function CoachSharingContainer(p: {
       const result = await api.updateCoachSharing(
         p.relationshipId,
         values.areas,
+        CONSENT_VERSION,
       );
       setIsSaving(false);
       if (result.ok) {

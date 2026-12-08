@@ -3242,7 +3242,7 @@ describe("SSTApiAdapter.updateCoachSharing (PER-212)", () => {
     sleep: true,
   };
 
-  it("PUTs all six areas to the relationship and unwraps the envelope", async () => {
+  it("PUTs all six areas and the consent version to the relationship and unwraps the envelope", async () => {
     const fetchMock = installFetchMock(
       async () =>
         new Response(
@@ -3250,7 +3250,11 @@ describe("SSTApiAdapter.updateCoachSharing (PER-212)", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         ),
     );
-    const result = await new SSTApiAdapter().updateCoachSharing("rel 1", AREAS);
+    const result = await new SSTApiAdapter().updateCoachSharing(
+      "rel 1",
+      AREAS,
+      "v2-2026-12",
+    );
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value).toEqual({ relationshipId: "rel 1", areas: AREAS });
@@ -3260,6 +3264,7 @@ describe("SSTApiAdapter.updateCoachSharing (PER-212)", () => {
     expect(fetchMock.mock.calls[0][1]?.method).toBe("PUT");
     expect(JSON.parse(fetchMock.mock.calls[0][1]?.body as string)).toEqual({
       areas: AREAS,
+      consentVersion: "v2-2026-12",
     });
   });
 
@@ -3271,7 +3276,11 @@ describe("SSTApiAdapter.updateCoachSharing (PER-212)", () => {
           headers: { "Content-Type": "application/json" },
         }),
     );
-    const result = await new SSTApiAdapter().updateCoachSharing("rel-1", AREAS);
+    const result = await new SSTApiAdapter().updateCoachSharing(
+      "rel-1",
+      AREAS,
+      "v2-2026-12",
+    );
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error.status).toBe(404);

@@ -303,7 +303,7 @@ describe("AcceptInviteContainer", () => {
       expect(utils.api.acceptInviteCodeConsentCalls).toEqual([
         {
           consent: true,
-          consentVersion: "v1-2026-07",
+          consentVersion: "v2-2026-12",
           areas: {
             workouts: true,
             food: false,

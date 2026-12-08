@@ -67,7 +67,7 @@ export function PrivacyPolicyPresenter({
       />
 
       <ScrollView style={styles.content} testID="privacy-policy-scroll">
-        <Text style={styles.lastUpdated}>Last Updated: 4 September 2026</Text>
+        <Text style={styles.lastUpdated}>Last Updated: 8 December 2026</Text>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>1. Who we are</Text>
@@ -305,21 +305,54 @@ export function PrivacyPolicyPresenter({
           <Text style={styles.sectionTitle}>
             7. Sharing data with your coach
           </Text>
+          {/* PER-239: the privacy-notice wording signed off by Brad on 8 Dec
+              2026 (specs/28-coach-data-sharing-consent/drafts/), the version
+              for the release with Sleep and heart data. */}
           <Text style={styles.bodyText}>
-            If you connect with a coach or trainer inside the app, you will be
-            asked to give explicit consent before any of your data is shared.
-            With your consent, your coach can see: your body measurements
-            (including weight and body fat), your workout sessions and personal
-            records, your nutrition totals, and your goals and habits. Your raw
-            Apple Health or Health Connect data (such as sleep, heart rate and
-            steps) is never shared with your coach.
+            If you connect with a coach or trainer in the app, you choose what
+            they can see before anything is shared, and you give your explicit
+            consent. You choose separately for each coach, one area at a time:
+          </Text>
+          <Text style={styles.listItem}>
+            • Workouts and records: your workout sessions and personal records.
+          </Text>
+          <Text style={styles.listItem}>
+            • Food and calories: your food log, calories and macros, and the
+            plan meals you log.
+          </Text>
+          <Text style={styles.listItem}>
+            • Weight and body: your body measurements, including weight and body
+            fat.
+          </Text>
+          <Text style={styles.listItem}>
+            • Habits and steps: your goals, your habits and your daily steps.
+          </Text>
+          <Text style={styles.listItem}>
+            • Progress photos: the progress photos you take in the app.
+          </Text>
+          <Text style={styles.listItem}>
+            • Sleep and heart data: your sleep (how long you slept each night
+            and its stages, where known) and your resting heart rate, for up to
+            the last four weeks.
           </Text>
           <Text style={styles.bodyText}>
-            You can withdraw this consent at any time by removing your coach in
-            the app, which immediately stops all further sharing. We keep a
-            record of when you gave and withdrew consent, and a record of when a
-            coach accessed your data, so we can answer any request you make
-            about who has seen your information.
+            Every area starts switched off. Sleep, heart rate, body and other
+            health information is special-category (health) data under UK data
+            protection law. We share it with a coach only with your explicit
+            consent, and only with the coaches you choose.
+          </Text>
+          <Text style={styles.bodyText}>
+            You can change what a coach sees at any time from your Coach tab,
+            and the change applies straight away. You can withdraw all consent
+            by ending coaching with that coach, which immediately stops all
+            further sharing. If you later start coaching with them again, you
+            choose again.
+          </Text>
+          <Text style={styles.bodyText}>
+            We keep a record of what you agreed to share, and when you changed
+            or withdrew it. We also keep a record of when a coach viewed your
+            data, for 12 months, so we can answer any request about who has seen
+            your information.
           </Text>
         </View>
 

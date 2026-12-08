@@ -1383,6 +1383,8 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
       {
         relationshipId: "rel-ellie",
         areas: { ...SHARES, body: true, food: false },
+        // PER-239: the save carries the v2 consent copy's version.
+        consentVersion: "v2-2026-12",
       },
     ]);
     expect(utils.api.getMyCoachingCalls).toBeGreaterThan(before);

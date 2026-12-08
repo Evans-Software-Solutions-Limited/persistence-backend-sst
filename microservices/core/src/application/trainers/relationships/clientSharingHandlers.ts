@@ -12,9 +12,9 @@ import {
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
 import { recordDataSharingConsent } from "../../relationships/recordDataSharingConsent";
-import { CONSENT_VERSION } from "../../relationships/consent";
+import { LEGACY_CONSENT_VERSION } from "../../relationships/consent";
 import {
-  gateSleep,
+  gateSleepForConsent,
   pickAreas,
   sharingAreasBody,
   sharingForRelationship,
@@ -31,8 +31,16 @@ import { kindsForArea } from "../../coaching/events/kinds";
  *
  *  - `GET /clients/me/relationships/:relationshipId/sharing` → `{ data:
  *    { relationshipId, areas } }`.
- *  - `PUT /clients/me/relationships/:relationshipId/sharing` `{ areas }` →
- *    the same shape. Every area must be sent (no partial update).
+ *  - `PUT /clients/me/relationships/:relationshipId/sharing` `{ areas,
+ *    consentVersion? }` → the same shape. Every area must be sent (no
+ *    partial update).
+ *
+ * PER-239 (DPIA addendum section 7, step 3): the PUT carries the consent
+ * version of the copy the app showed, and the consent log row records that
+ * version, not the server's constant. Sleep is stored as on only when it is
+ * `v2-2026-12` or later; with a missing or older version Sleep stays off and
+ * the other areas are saved as sent. A build that sends no version (before
+ * v2) is logged as `v1-2026-07`, the copy it showed.
  *
  * Only the caller's own active relationship with a human coach, or a pending
  * one the client sent (404 otherwise: never reveals another person's
@@ -127,7 +135,12 @@ export const clientSharingHandlers = new Elysia()
     async (ctx) => {
       const { sub: clientId } = getUser(ctx);
       // PER-212 PR B: Sleep is stored as off while its release flag is off.
-      const areas = gateSleep(pickAreas(ctx.body.areas as SharingAreas));
+      // PER-239: and unless the app's consent version covers it.
+      const consentVersion = ctx.body.consentVersion || LEGACY_CONSENT_VERSION;
+      const areas = gateSleepForConsent(
+        pickAreas(ctx.body.areas as SharingAreas),
+        ctx.body.consentVersion,
+      );
       const result = await getDb().transaction(async (tx) => {
         const rel = await ownRelationship(
           tx,
@@ -148,7 +161,7 @@ export const clientSharingHandlers = new Elysia()
           trainerId: rel.trainerId,
           clientId,
           action: "grant",
-          consentVersion: CONSENT_VERSION,
+          consentVersion,
           source: "sharing_areas_update",
           areas,
           tx,
@@ -189,6 +202,10 @@ export const clientSharingHandlers = new Elysia()
     },
     {
       params: t.Object({ relationshipId: t.String({ minLength: 1 }) }),
-      body: t.Object({ areas: sharingAreasBody }),
+      body: t.Object({
+        areas: sharingAreasBody,
+        // PER-239: optional so older builds (which send none) still save.
+        consentVersion: t.Optional(t.String({ maxLength: 64 })),
+      }),
     },
   );

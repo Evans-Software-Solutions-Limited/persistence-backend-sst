@@ -313,7 +313,8 @@ export async function acceptPersonalCode(
     relationshipId = inserted[0]!.id;
   }
 
-  const sharing = inviteAreas(chosenAreas);
+  // PER-239: Sleep is stored only with consent version v2 or later.
+  const sharing = inviteAreas(chosenAreas, consentVersion);
   await writeSharingAreas(tx, {
     relationshipId,
     trainerId,

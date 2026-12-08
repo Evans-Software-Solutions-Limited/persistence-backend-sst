@@ -3,13 +3,20 @@ import {
   HABIT_CATEGORY_AREAS,
   LEGACY_SHARING_AREAS,
   coachSleepSharingEnabled,
+  consentAllowsSleep,
   gateSleep,
+  gateSleepForConsent,
   habitCategoryShared,
   inviteAreas,
   notSharedBody,
   pickAreas,
   type SharingAreas,
 } from "../sharingAreas";
+import {
+  CONSENT_VERSION,
+  LEGACY_CONSENT_VERSION,
+  SLEEP_CONSENT_VERSION,
+} from "../consent";
 import { EVENT_AREAS, kindsForArea } from "../../coaching/events/kinds";
 import { maskRosterRow } from "../../trainers/clients/trainersClientsListHandler";
 
@@ -29,22 +36,36 @@ afterEach(() => {
 });
 
 describe("inviteAreas", () => {
-  it("stores the athlete's choice as an invite choice (Sleep flag on)", () => {
+  it("stores the athlete's choice as an invite choice (Sleep flag on, v2 consent)", () => {
     vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
     const chosen = { ...ALL_OFF, photos: true, sleep: true };
-    expect(inviteAreas(chosen)).toEqual({ areas: chosen, source: "invite" });
+    expect(inviteAreas(chosen, "v2-2026-12")).toEqual({
+      areas: chosen,
+      source: "invite",
+    });
+  });
+
+  it("PER-239: stores Sleep as off from a v1 or missing consent version, even with the flag on", () => {
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    const chosen = { ...ALL_OFF, photos: true, sleep: true };
+    for (const version of ["v1-2026-07", undefined, ""]) {
+      expect(inviteAreas(chosen, version)).toEqual({
+        areas: { ...chosen, sleep: false },
+        source: "invite",
+      });
+    }
   });
 
   it("PER-212 PR B: stores Sleep as off while its release flag is off", () => {
     const chosen = { ...ALL_OFF, photos: true, sleep: true };
-    expect(inviteAreas(chosen)).toEqual({
+    expect(inviteAreas(chosen, "v2-2026-12")).toEqual({
       areas: { ...chosen, sleep: false },
       source: "invite",
     });
   });
 
   it("gives an older build (no areas) the legacy set: photos and sleep off", () => {
-    expect(inviteAreas(undefined)).toEqual({
+    expect(inviteAreas(undefined, "v1-2026-07")).toEqual({
       areas: { ...LEGACY_SHARING_AREAS },
       source: "legacy",
     });
@@ -59,9 +80,10 @@ describe("inviteAreas", () => {
   });
 
   it("never gives an AI coach photos", () => {
-    expect(inviteAreas({ ...ALL_OFF, photos: true }, true).areas.photos).toBe(
-      false,
-    );
+    expect(
+      inviteAreas({ ...ALL_OFF, photos: true }, "v2-2026-12", true).areas
+        .photos,
+    ).toBe(false);
   });
 });
 
@@ -171,5 +193,69 @@ describe("PER-212 PR B: the Sleep release flag", () => {
     expect(all.sleep).toBe(true);
     vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
     expect(gateSleep(all)).toEqual(all);
+  });
+});
+
+describe("PER-239: the consent-version gate on Sleep", () => {
+  it("the current version is v2-2026-12, which is the first that covers Sleep", () => {
+    expect(CONSENT_VERSION).toBe("v2-2026-12");
+    expect(SLEEP_CONSENT_VERSION).toBe("v2-2026-12");
+    expect(LEGACY_CONSENT_VERSION).toBe("v1-2026-07");
+  });
+
+  it("allows Sleep only from v2-2026-12 or a later version, comparing the version itself", () => {
+    for (const later of [
+      "v2-2026-12",
+      "v2-2027-01",
+      "v2-2030-06",
+      "v3-2026-01",
+      "v10-2025-01",
+    ]) {
+      expect(consentAllowsSleep(later)).toBe(true);
+    }
+    for (const earlier of [
+      "v1-2026-07",
+      "v2-2026-11",
+      "v2-2025-12",
+      "v1-2027-12",
+      "v0-2030-01",
+    ]) {
+      expect(consentAllowsSleep(earlier)).toBe(false);
+    }
+  });
+
+  it("refuses Sleep for a missing or unrecognised version", () => {
+    for (const bad of [
+      undefined,
+      "",
+      "v2",
+      "2026-12",
+      "V2-2026-12",
+      "v2-2026-12-extra",
+      "v2-26-12",
+      "photos-v1",
+    ]) {
+      expect(consentAllowsSleep(bad)).toBe(false);
+    }
+  });
+
+  it("gateSleepForConsent keeps the other areas as sent and never mutates its input", () => {
+    const all = { ...ALL_OFF, workouts: true, habits: true, sleep: true };
+    // Flag off: Sleep off whatever the version.
+    expect(gateSleepForConsent(all, "v2-2026-12")).toEqual({
+      ...all,
+      sleep: false,
+    });
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    expect(gateSleepForConsent(all, "v2-2026-12")).toEqual(all);
+    expect(gateSleepForConsent(all, "v1-2026-07")).toEqual({
+      ...all,
+      sleep: false,
+    });
+    expect(gateSleepForConsent(all, undefined)).toEqual({
+      ...all,
+      sleep: false,
+    });
+    expect(all.sleep).toBe(true);
   });
 });

@@ -8,8 +8,13 @@
 
 /**
  * The current consent copy/scope version, sent as `consentVersion` on every
- * accept (`POST /clients/me/relationships/:id/respond`) and invite-code
- * redeem (`POST /trainers/accept-invite-code`) call.
+ * accept (`POST /clients/me/relationships/:id/respond`), invite-code redeem
+ * (`POST /trainers/accept-invite-code`) and Coach-tab sharing save
+ * (`PUT /clients/me/relationships/:id/sharing`, PER-239) call.
+ *
+ * PER-239: `v2-2026-12` is the copy that names Sleep and heart data as an
+ * area (signed off by Brad on 8 Dec 2026). The server stores Sleep only from
+ * requests that carry this version or later.
  *
  * keep in sync with backend CONSENT_VERSION
  * (microservices/core/src/application/relationships/consent.ts) — this is a
@@ -17,7 +22,7 @@
  * together whenever the consent copy or the scope of shared data categories
  * changes.
  */
-export const CONSENT_VERSION = "v1-2026-07";
+export const CONSENT_VERSION = "v2-2026-12";
 
 /**
  * The privacy policy the consent step links out to

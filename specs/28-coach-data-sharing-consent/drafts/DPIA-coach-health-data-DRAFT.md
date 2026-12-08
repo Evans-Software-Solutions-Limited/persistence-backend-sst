@@ -1,14 +1,17 @@
-# DRAFT: DPIA addendum, coaches reading athletes' health data per area (PER-212)
+# DPIA addendum, coaches reading athletes' health data per area (PER-212)
 
-**Status: DRAFT. Needs Brad's sign-off. Not legal advice.**
+**Signed off by Brad, 8 Dec 2026.** Every point marked for confirmation was signed off as
+written; each is marked below with the option chosen. Not legal advice.
+Released under PER-239.
 **Controller:** Evans Software Solutions Limited
 **App:** Persistence (iOS app, coach web)
-**Prepared by:** Claude (build agent) for Brad Evans · **Date:** 6 Dec 2026 · **Version:** draft 2 (addendum to `../DPIA.md`, draft 1)
+**Prepared by:** Claude (build agent) for Brad Evans · **Date:** 6 Dec 2026 · **Version:** 2, signed off 8 Dec 2026 (addendum to `../DPIA.md`, draft 1)
 **Covers:** PER-212 PR A (#636, merged 6 Dec 2026) and PR B (the coach read of Sleep and heart data).
 
 > This addendum updates the coach-sharing parts of `../DPIA.md`. Where the two
-> disagree, this draft describes the system as built after PER-212. Anything
-> marked _[confirm]_ is Brad's decision. Once signed, fold it into `../DPIA.md`
+> disagree, this addendum describes the system as built after PER-212. Points
+> that were marked for Brad's decision are now marked confirmed (Brad, 8 Dec
+> 2026). Fold it into `../DPIA.md`
 > and keep a signed copy in the business records.
 
 ## 1. What changed and why this needs a fresh DPIA
@@ -44,7 +47,7 @@ change needs this DPIA to be reviewed before the processing starts.
 | Sleep nights: date, total minutes, deep, light, REM and awake minutes, start and end time, source | Today only the athlete's **manual** sleep quick-log reaches the server (`POST /health/sleep`). Apple Health and Health Connect sleep stays on the phone. | `sleep_data`                             |
 | Resting heart rate per day (bpm)                                                                  | **Nothing writes this today.** The column exists for a future health sync.                                                                               | `daily_activity_data.resting_heart_rate` |
 
-_[confirm]_ If a later release syncs Apple Health or Health Connect sleep or
+_(confirmed by Brad, 8 Dec 2026)_ If a later release syncs Apple Health or Health Connect sleep or
 heart data to the server, that is a further change in scope, and this DPIA must
 be reviewed again before it ships.
 
@@ -101,7 +104,7 @@ hold it off, and both are off by default:
 ## 3. Necessity and proportionality
 
 - **Lawful basis (Art. 6):** Art. 6(1)(b), performance of the contract. The
-  athlete chose a coaching service. _[confirm]_
+  athlete chose a coaching service. _(confirmed by Brad, 8 Dec 2026)_
 - **Art. 9 condition:** Art. 9(2)(a), **explicit consent**:
   - **specific:** a separate row for this area, for this named coach;
   - **informed:** the consent copy says what is shared and with whom (see
@@ -113,7 +116,7 @@ hold it off, and both are off by default:
     end coaching.
 - **Necessity:** sleep and recovery affect training load and progress, and a
   coach adjusts the programme for them. The area is optional, starts off, and is
-  never needed to use coaching. _[confirm this reasoning]_
+  never needed to use coaching. _(reasoning confirmed by Brad, 8 Dec 2026)_
 - **Data minimisation:**
   - The read covers at most 28 days, not the full history.
   - It returns one night per date, plus a daily resting heart rate.
@@ -133,7 +136,7 @@ hold it off, and both are off by default:
 
 - Athletes are told through the consent copy and the privacy notice (drafts in
   this folder).
-- _[confirm]_ Ask a fixed-fee privacy professional to review this addendum, the
+- _(confirmed by Brad, 8 Dec 2026)_ Ask a fixed-fee privacy professional to review this addendum, the
   privacy-notice wording and the Sleep consent copy before release. This is the
   same one-hour review recommended in `../LEGAL_GUIDANCE.md`.
 
@@ -143,24 +146,25 @@ hold it off, and both are off by default:
 | --- | ----------------------------------------------------------------------------------------------- | ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
 | S1  | A coach reads sleep or heart data without valid consent                                         | Low        | High     | Area off by default; separate unticked row plus the "I agree" tick; server check plus SQL mask; release flag off until sign-off; Sleep ticks stored under the v1 copy reset by a reviewed migration before the flag flips (section 7, step 2); Sleep stored only from requests carrying consent version v2 or later, on every write path (step 3); tests for shared and not shared | Low                       |
 | S2  | One coach of several sees data the athlete gave only another coach                              | Low        | High     | The choice is per relationship; every query joins the caller's own active relationship; two-coach test                                                                                                                                                                                                                                                                             | Low                       |
-| S3  | Consent copy or privacy notice still says sleep and heart rate are "never shared" after release | Medium     | Medium   | Release checklist (section 7): new copy, new consent version and privacy notice ship together with the flag                                                                                                                                                                                                                                                                        | Low once done _[confirm]_ |
+| S3  | Consent copy or privacy notice still says sleep and heart rate are "never shared" after release | Medium     | Medium   | Release checklist (section 7): new copy, new consent version and privacy notice ship together with the flag                                                                                                                                                                                                                                                                        | Low once done (confirmed) |
 | S4  | Withdrawal is not immediate                                                                     | Low        | Medium   | Unticking takes effect on the next read (no cache); ending coaching deletes the choice                                                                                                                                                                                                                                                                                             | Low                       |
-| S5  | Sensitive inference (for example a sleep disorder or illness) by the coach                      | Low        | Medium   | Only summary nights and resting heart rate; 28-day window; coaches bound by our coach terms _[confirm the coach terms cover onward use and confidentiality]_                                                                                                                                                                                                                       | Low                       |
-| S6  | The scope grows quietly (for example a HealthKit sync starts writing to these tables)           | Medium     | High     | This DPIA records that only manual sleep reaches the server today; any sync requires a DPIA review first _[confirm as a release rule]_                                                                                                                                                                                                                                             | Low with the rule         |
-| S7  | Apple HealthKit rules (App Review 5.1.3) on sharing Health data with third parties              | Low        | High     | Today no HealthKit data reaches the server. If it later does, it is shared only with a coach the user chose, for a health or fitness purpose, with consent. _[confirm against the current guideline before any HealthKit sync]_                                                                                                                                                    | Low                       |
+| S5  | Sensitive inference (for example a sleep disorder or illness) by the coach                      | Low        | Medium   | Only summary nights and resting heart rate; 28-day window; coaches bound by our coach terms (confirmed by Brad, 8 Dec 2026: the coach terms must cover onward use and confidentiality)                                                                                                                                                                                             | Low                       |
+| S6  | The scope grows quietly (for example a HealthKit sync starts writing to these tables)           | Medium     | High     | This DPIA records that only manual sleep reaches the server today; any sync requires a DPIA review first (confirmed as a release rule, Brad, 8 Dec 2026)                                                                                                                                                                                                                           | Low with the rule         |
+| S7  | Apple HealthKit rules (App Review 5.1.3) on sharing Health data with third parties              | Low        | High     | Today no HealthKit data reaches the server. If it later does, it is shared only with a coach the user chose, for a health or fitness purpose, with consent. (Confirmed, Brad, 8 Dec 2026: check against the current guideline before any HealthKit sync.)                                                                                                                          | Low                       |
 | S8  | Accountability: we cannot show who saw what                                                     | Low        | Medium   | Read-audit row on every sleep read (`sleep_heart`)                                                                                                                                                                                                                                                                                                                                 | Low                       |
 
 ## 6. Outcome
 
-- Residual risk after mitigations: **Low** _[confirm]_.
+- Residual risk after mitigations: **Low** _(confirmed by Brad, 8 Dec 2026)_.
 - Prior consultation with the ICO: not needed if every risk is Low (Art. 36).
-- Approved to proceed: **[Brad Evans]**, date _[fill in]_.
+- Approved to proceed: **Brad Evans**, 8 Dec 2026.
 
 ## 7. Release checklist (all at once, after sign-off)
 
 1. Brad signs this addendum, the privacy-notice wording and the Sleep consent copy.
+   **Done, 8 Dec 2026.**
 2. **Required, before the flag is turned on: reset every stored Sleep tick**
-   _[confirm]_ Brad.
+   _(confirmed by Brad, 8 Dec 2026)_.
    - Why: PR A showed a live Sleep row, so some relationships hold
      `coach_data_sharing_areas.sleep = true`, ticked under the `v1-2026-07`
      copy. That copy said sleep and heart rate are "never shared", so these
@@ -187,7 +191,8 @@ hold it off, and both are off by default:
      against any database. The release PR also adds `sleep_area_reset` to the
      server's `ConsentSource` type.
 3. **Required, in the release PR: refuse Sleep from apps that showed the v1
-   copy** _[confirm]_ Brad.
+   copy** _(confirmed by Brad, 8 Dec 2026)_: the consent-version gate below, not the
+   minimum-app-version alternative.
    - Why: app builds from #636 still show a live Sleep row under the v1 copy.
      Once the flag is on, the server would accept their Sleep ticks:
      - invite accept, code redeem and personal code
@@ -205,15 +210,15 @@ hold it off, and both are off by default:
        an older one, keeps Sleep off. The other areas are saved as sent;
      - tests for each path: a v1 or missing version with Sleep ticked stores
        and logs Sleep off; v2 stores and logs it on.
-   - Alternative (option for Brad): a minimum-app-version gate. The server
+   - Not chosen (Brad, 8 Dec 2026): a minimum-app-version gate. The server
      refuses area writes, or forces Sleep off, from builds older than the
      first build with the v2 copy. This is simpler to explain but depends on a
      reliable app-version header on these calls. It also blocks old builds from
      changing their other areas, unless it only forces Sleep off.
    - Today's code is safe without this: the release flag forces Sleep off on
      every write while it is off. The gap opens only when the flag flips.
-4. Bump `CONSENT_VERSION` on the server and in the app together. The proposed
-   value is `v2-2026-12`. See the consent-copy draft for which athletes are
+4. Bump `CONSENT_VERSION` on the server and in the app together. The value
+   is `v2-2026-12` _(confirmed by Brad, 8 Dec 2026)_. See the consent-copy draft for which athletes are
    asked again.
 5. Update the privacy page (`packages/web/src/pages/Privacy.tsx`) and the
    in-app privacy policy with the approved wording.
@@ -232,7 +237,9 @@ hold it off, and both are off by default:
   consent sheet still say steps are "never shared". Today a coach sees the
   steps habit and its daily completions. This is outside PR B's scope, but the
   privacy-notice draft in this folder words steps under Habits and steps, so
-  that the steps wording can be corrected at the same release. _[confirm]_
+  that the steps wording can be corrected at the same release. _(confirmed by Brad, 8 Dec 2026)_:
+  steps are worded under Habits and steps, as the privacy-notice draft words them.
 - **Manual sleep.** The athlete's manual sleep quick-log is covered by the Sleep
   and heart data area, not only Health app data. This draft treats all sleep
-  nights as health data, which is the more protective reading. _[confirm]_
+  nights as health data, which is the more protective reading. _(confirmed by Brad, 8 Dec 2026)_:
+  manual sleep counts as health data.

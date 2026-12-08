@@ -5407,11 +5407,22 @@ export class InMemoryApiAdapter implements ApiPort {
 
   // -- PER-212: what the athlete lets each coach see --
 
-  public coachSharingCalls: { relationshipId: string; areas: SharingAreas }[] =
-    [];
+  public coachSharingCalls: {
+    relationshipId: string;
+    areas: SharingAreas;
+    consentVersion: string;
+  }[] = [];
   public coachSharingFailures: ApiError[] = [];
-  async updateCoachSharing(relationshipId: string, areas: SharingAreas) {
-    this.coachSharingCalls.push({ relationshipId, areas: { ...areas } });
+  async updateCoachSharing(
+    relationshipId: string,
+    areas: SharingAreas,
+    consentVersion: string,
+  ) {
+    this.coachSharingCalls.push({
+      relationshipId,
+      areas: { ...areas },
+      consentVersion,
+    });
     const failure = this.coachSharingFailures.shift();
     if (failure) return fail(failure);
     // The server's coach list now carries the new choice.

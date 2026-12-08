@@ -263,6 +263,76 @@ describe("trainersRespondToRequestHandler", () => {
     }
   });
 
+  it("PER-239: with the Sleep flag on, stores and logs Sleep only from consent version v2 or later", async () => {
+    const chosen = {
+      workouts: true,
+      food: false,
+      body: true,
+      habits: false,
+      photos: false,
+      sleep: true,
+    };
+    vi.stubEnv("COACH_SLEEP_SHARING_ENABLED", "true");
+    try {
+      for (const [consentVersion, sleep] of [
+        ["v1-2026-07", false],
+        ["v2-2026-11", false],
+        ["not-a-version", false],
+        ["v2-2026-12", true],
+        ["v3-2027-01", true],
+      ] as const) {
+        writeAreas.mockClear();
+        recordConsent.mockClear();
+        evaluateActiveSeat.mockResolvedValueOnce({ allowed: true } as any);
+        (getDb as any).mockReturnValue(
+          txDb([
+            [{ id: "rel-1", trainerId: "trainer-1" }],
+            [{ id: "trainer-1" }],
+            [
+              {
+                id: "rel-1",
+                trainerId: "trainer-1",
+                status: "active",
+                isAiTrainer: false,
+              },
+            ],
+          ]),
+        );
+        const { trainersRespondToRequestHandler } =
+          await import("../trainersRespondToRequestHandler");
+        const res = await trainersRespondToRequestHandler.handle(
+          post("rel-1", {
+            action: "accept",
+            consent: true,
+            consentVersion,
+            areas: chosen,
+          }),
+        );
+        expect(res.status).toBe(200);
+        // The other areas are stored as sent; only Sleep follows the version.
+        expect(writeAreas).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({
+            relationshipId: "rel-1",
+            clientId: "client-id",
+            areas: { ...chosen, sleep },
+            source: "invite",
+          }),
+        );
+        expect(recordConsent).toHaveBeenCalledWith(
+          expect.objectContaining({
+            clientId: "client-id",
+            consentVersion,
+            source: "invite_accept",
+            areas: { ...chosen, sleep },
+          }),
+        );
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("400 consent_required when accepting without consent — nothing activated", async () => {
     (getDb as any).mockReturnValue(txDb([]));
     const { trainersRespondToRequestHandler } =

@@ -334,7 +334,8 @@ export const trainersAcceptInviteCodeHandler = new Elysia()
           }
 
           // PER-212: the athlete's per-area choice, same tx as the stamp.
-          const sharing = inviteAreas(areas);
+          // PER-239: Sleep is stored only with consent version v2 or later.
+          const sharing = inviteAreas(areas, consentVersion);
           await writeSharingAreas(tx, {
             relationshipId,
             trainerId,
