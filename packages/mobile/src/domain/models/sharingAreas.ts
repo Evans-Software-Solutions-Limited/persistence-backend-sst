@@ -44,13 +44,30 @@ export const NOTHING_SHARED: Readonly<SharingAreas> = Object.freeze({
 });
 
 /**
- * PER-212 PR B: the Sleep and heart data row stays hidden until Brad signs
- * off the DPIA, the legal drafts and the consent copy
- * (specs/28-coach-data-sharing-consent/). The server holds Sleep off too
- * (`COACH_SLEEP_SHARING_ENABLED`), so an app that still sends it stores off.
- * Turn both on together, after sign-off.
+ * PER-212 PR B / PER-239 PR 2: the Sleep and heart data row. Brad signed off
+ * the DPIA, the legal drafts and the consent copy on 8 Dec 2026
+ * (specs/28-coach-data-sharing-consent/drafts/), so it is shown, together
+ * with the server's `COACH_SLEEP_SHARING_ENABLED`. The server stores Sleep
+ * only from requests carrying consent version `v2-2026-12` or later.
  */
-export const SLEEP_AREA_ENABLED = false;
+export const SLEEP_AREA_ENABLED = true;
+
+/**
+ * PER-239 PR 2: the help line under the Sleep and heart data row, shown when
+ * the row is ticked (consent-copy draft, signed off 8 Dec 2026). Uses the
+ * coach's first name; no pronouns.
+ */
+export function sleepAreaHelpLine(coachFirstName: string): string {
+  return `${coachFirstName} sees how long you slept each night, and your resting heart rate, for the last four weeks.`;
+}
+
+/**
+ * PER-239 PR 2: the line under the area rows, on the invite (C11j) and the
+ * Coach tab (consent-copy draft, signed off 8 Dec 2026).
+ */
+export function sharingAreasNote(coachFirstName: string): string {
+  return `${coachFirstName} sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time on your Coach tab.`;
+}
 
 /** The rows the athlete is shown: Sleep only once its flag is on. */
 export function sharingAreaRows(

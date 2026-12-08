@@ -6,6 +6,7 @@ import type {
   RelationshipResponseAction,
 } from "@/domain/models/clientRelationship";
 import type { ApiError, Result } from "@/shared/errors";
+import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { useAuth } from "./useAuth";
 import { noteReadSent } from "@/domain/services/programmeOrder.service";
 
@@ -34,6 +35,7 @@ export type ClientRelationshipsState = {
     action: RelationshipResponseAction,
     consent?: boolean,
     consentVersion?: string,
+    areas?: SharingAreas,
   ) => Promise<Result<unknown, ApiError>>;
   /** relationshipIds with an in-flight respond() call (for per-row busy UI). */
   pendingIds: ReadonlySet<string>;
@@ -136,6 +138,7 @@ export function useClientRelationships(
       action: RelationshipResponseAction,
       consent?: boolean,
       consentVersion?: string,
+      areas?: SharingAreas,
     ) => {
       setPendingIds((prev) => new Set(prev).add(relationshipId));
       const result = await api.respondToRelationship(
@@ -143,6 +146,7 @@ export function useClientRelationships(
         action,
         consent,
         consentVersion,
+        areas,
       );
       if (result.ok) {
         requestRevisionRef.current += 1;

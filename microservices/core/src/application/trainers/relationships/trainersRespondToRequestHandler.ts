@@ -14,7 +14,7 @@ import {
 } from "../seats/trainerSeats";
 import { recordDataSharingConsent } from "../../relationships/recordDataSharingConsent";
 import {
-  inviteAreas,
+  emailInviteAreas,
   sharingAreasBody,
   writeSharingAreas,
   type SharingAreas,
@@ -245,7 +245,8 @@ export const trainersRespondToRequestHandler = new Elysia()
 
           // PER-212: the athlete's per-area choice, same tx as the stamp.
           // PER-239: Sleep is stored only with consent version v2 or later.
-          const sharing = inviteAreas(
+          // PER-239 PR 2: with no choice sent, every area off (Brad).
+          const sharing = emailInviteAreas(
             areas,
             consentVersion,
             row.isAiTrainer === true,
@@ -318,7 +319,8 @@ export const trainersRespondToRequestHandler = new Elysia()
         // generic 422 schema-validation error.
         consent: t.Optional(t.Boolean()),
         consentVersion: t.Optional(t.String()),
-        // PER-212: optional so older builds keep working (legacy set).
+        // PER-212: optional so older builds keep working. PER-239 PR 2: with
+        // none sent, every area is stored off (`emailInviteAreas`).
         areas: t.Optional(sharingAreasBody),
       }),
     },

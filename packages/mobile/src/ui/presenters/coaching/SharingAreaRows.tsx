@@ -3,6 +3,7 @@ import { Text, View } from "@tamagui/core";
 import { IconCheck } from "@/ui/components/icons";
 import {
   sharingAreaRows,
+  sleepAreaHelpLine,
   type SharingArea,
   type SharingAreas,
 } from "@/domain/models/sharingAreas";
@@ -13,13 +14,17 @@ import {
  * invite (C11j) and, with the same rows, on the Coach tab (Brad, 5 Dec).
  *
  * Pure: the caller owns the values and the toggle. Sleep and heart data is
- * left out until its release flag is on (PER-212 PR B, `SLEEP_AREA_ENABLED`).
+ * left out while its release flag is off (PER-212 PR B, `SLEEP_AREA_ENABLED`).
+ * PER-239 PR 2: a ticked Sleep row shows the signed-off help line under its
+ * label, naming the coach.
  */
 export function SharingAreaRows(p: {
   areas: SharingAreas;
   onToggle(area: SharingArea): void;
   disabled?: boolean;
   testIDPrefix: string;
+  /** The coach's first name, for the Sleep row's help line. */
+  coachFirstName: string;
   /** Show the Sleep and heart data row; defaults to its release flag. */
   showSleep?: boolean;
 }) {
@@ -46,16 +51,29 @@ export function SharingAreaRows(p: {
               borderBottomWidth={1}
               borderBottomColor="$border"
             >
-              <Text
-                flex={1}
-                fontFamily="$body"
-                fontWeight="500"
-                fontSize={14}
-                lineHeight={20}
-                color="$text"
-              >
-                {row.label}
-              </Text>
+              <View flex={1}>
+                <Text
+                  fontFamily="$body"
+                  fontWeight="500"
+                  fontSize={14}
+                  lineHeight={20}
+                  color="$text"
+                >
+                  {row.label}
+                </Text>
+                {row.area === "sleep" && checked ? (
+                  <Text
+                    marginTop={2}
+                    fontFamily="$body"
+                    fontSize={12.5}
+                    lineHeight={18}
+                    color="$text3"
+                    testID={`${p.testIDPrefix}-sleep-help`}
+                  >
+                    {sleepAreaHelpLine(p.coachFirstName)}
+                  </Text>
+                ) : null}
+              </View>
               <CheckBox checked={checked} />
             </View>
           </Pressable>

@@ -1,6 +1,10 @@
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
-import type { SharingArea, SharingAreas } from "@/domain/models/sharingAreas";
+import {
+  sharingAreasNote,
+  type SharingArea,
+  type SharingAreas,
+} from "@/domain/models/sharingAreas";
 import { Eyebrow, WarnNote } from "./coachingKit";
 import { SharingAreaRows } from "./SharingAreaRows";
 
@@ -33,6 +37,7 @@ export function CoachSharingSection(p: {
           onToggle={p.onToggle}
           disabled={p.isSaving}
           testIDPrefix="coach-tab-sharing"
+          coachFirstName={p.firstName}
         />
       </View>
       {p.isOffline ? (
@@ -68,7 +73,7 @@ export function CoachSharingSection(p: {
           color="$text3"
           testID="coach-tab-sharing-note"
         >
-          {`${p.firstName} sees only what's ticked.`}
+          {sharingAreasNote(p.firstName)}
         </Text>
       )}
     </View>

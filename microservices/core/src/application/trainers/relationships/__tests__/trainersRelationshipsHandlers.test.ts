@@ -193,21 +193,27 @@ describe("trainersRespondToRequestHandler", () => {
         source: "invite_accept",
       }),
     );
-    // PER-212: an older build sends no areas → the legacy set.
+    // PER-239 PR 2: an email invite accept sends no areas → every area off
+    // (Brad, 8 Dec 2026: "Every area starts switched off"), never the legacy
+    // set, and the consent log carries the same.
+    const NONE = {
+      workouts: false,
+      food: false,
+      body: false,
+      habits: false,
+      photos: false,
+      sleep: false,
+    };
     expect(writeAreas).toHaveBeenCalledWith(expect.anything(), {
       relationshipId: "rel-1",
       trainerId: "trainer-1",
       clientId: "client-id",
-      areas: {
-        workouts: true,
-        food: true,
-        body: true,
-        habits: true,
-        photos: false,
-        sleep: false,
-      },
-      source: "legacy",
+      areas: NONE,
+      source: "invite",
     });
+    expect(recordConsent).toHaveBeenCalledWith(
+      expect.objectContaining({ areas: NONE }),
+    );
   });
 
   it("PER-212: stores the athlete's chosen areas, and never photos for an AI coach", async () => {

@@ -6,6 +6,7 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import type { ClientTrainerRelationship } from "@/domain/models/clientRelationship";
 import type { AuthSession } from "@/domain/ports/auth.port";
+import { NOTHING_SHARED } from "@/domain/models/sharingAreas";
 
 function rel(
   over: Partial<ClientTrainerRelationship> = {},
@@ -142,6 +143,7 @@ describe("useClientRelationships", () => {
       "accept",
       undefined,
       undefined,
+      undefined,
     );
     expect(result.current.data).toHaveLength(0);
     expect(result.current.pendingIds.has("rel-1")).toBe(false);
@@ -158,14 +160,18 @@ describe("useClientRelationships", () => {
     await waitFor(() => expect(result.current.data).toHaveLength(1));
 
     await act(async () => {
-      await result.current.respond("rel-1", "accept", true, "v1-2026-07");
+      await result.current.respond("rel-1", "accept", true, "v2-2026-12", {
+        ...NOTHING_SHARED,
+      });
     });
 
+    // PER-239 PR 2: the areas reach the adapter too.
     expect(api.respondToRelationship).toHaveBeenCalledWith(
       "rel-1",
       "accept",
       true,
-      "v1-2026-07",
+      "v2-2026-12",
+      NOTHING_SHARED,
     );
   });
 

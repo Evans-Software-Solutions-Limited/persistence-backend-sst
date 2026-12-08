@@ -2719,6 +2719,7 @@ export class InMemoryApiAdapter implements ApiPort {
     action: RelationshipResponseAction;
     consent?: boolean;
     consentVersion?: string;
+    areas?: SharingAreas;
   }[] = [];
 
   async getClientRelationships(
@@ -2735,12 +2736,14 @@ export class InMemoryApiAdapter implements ApiPort {
     action: RelationshipResponseAction,
     consent?: boolean,
     consentVersion?: string,
+    areas?: SharingAreas,
   ): Promise<Result<RelationshipResponseResult, ApiError>> {
     this.respondToRelationshipCalls.push({
       relationshipId,
       action,
       consent,
       consentVersion,
+      ...(areas ? { areas } : {}),
     });
     const result = this.mayFail<RelationshipResponseResult>({
       relationshipId,

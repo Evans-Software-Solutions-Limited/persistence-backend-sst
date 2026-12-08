@@ -2637,17 +2637,24 @@ export class SSTApiAdapter implements ApiPort {
     action: RelationshipResponseAction,
     consent?: boolean,
     consentVersion?: string,
+    areas?: SharingAreas,
   ): Promise<Result<RelationshipResponseResult, ApiError>> {
     // 28-coach-data-sharing-consent: consent/consentVersion only matter (and
     // are only sent) on "accept" — the backend 400s consent_required if
-    // they're missing there; "decline" needs neither.
+    // they're missing there; "decline" needs neither. PER-239 PR 2: the
+    // areas ride along on accept when given.
     return this.requestEnvelope<RelationshipResponseResult>(
       `/clients/me/relationships/${relationshipId}/respond`,
       {
         method: "POST",
         body:
           action === "accept"
-            ? { action, consent, consentVersion }
+            ? {
+                action,
+                consent,
+                consentVersion,
+                ...(areas ? { areas: { ...areas } } : {}),
+              }
             : { action },
       },
     );

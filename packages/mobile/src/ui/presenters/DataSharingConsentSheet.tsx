@@ -27,10 +27,14 @@ import { PRIVACY_POLICY_URL } from "@/domain/models/consent";
  * itself.
  *
  * PER-239: copy from the consent-copy and privacy-notice drafts signed off
- * by Brad on 8 Dec 2026 (specs/28-coach-data-sharing-consent/drafts/). This
- * sheet sends no areas, so the server stores the legacy set (Sleep off);
- * the old "is never shared" line is replaced by the approved Sleep line, and
+ * by Brad on 8 Dec 2026 (specs/28-coach-data-sharing-consent/drafts/). The
+ * old "is never shared" line is replaced by the approved Sleep line, and
  * steps are named under goals and habits (they are in Habits and steps).
+ *
+ * PER-239 PR 2: the accept behind this sheet (RequestsContainer) now stores
+ * every area off (Brad, 8 Dec 2026). The copy above is unchanged: it is the
+ * signed-off wording, and new wording needs Brad's sign-off (flagged on the
+ * PR).
  */
 
 export type DataSharingConsentSheetProps = {

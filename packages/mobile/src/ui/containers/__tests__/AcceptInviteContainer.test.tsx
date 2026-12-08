@@ -290,8 +290,11 @@ describe("AcceptInviteContainer", () => {
       // PER-212: the athlete ticks what Ellie may see; nothing starts ticked.
       fireEvent.press(utils.getByTestId("invite-preview-area-workouts"));
       fireEvent.press(utils.getByTestId("invite-preview-area-habits"));
-      // PR B: Sleep and heart data is hidden until Brad's sign-off.
-      expect(utils.queryByTestId("invite-preview-area-sleep")).toBeNull();
+      // PER-239 PR 2: Sleep and heart data is shown and starts unticked.
+      expect(
+        utils.getByTestId("invite-preview-area-sleep").props.accessibilityState
+          ?.checked,
+      ).toBe(false);
       fireEvent.press(utils.getByTestId("invite-preview-area-food"));
       fireEvent.press(utils.getByTestId("invite-preview-area-food"));
       fireEvent.press(utils.getByTestId("invite-preview-agree"));

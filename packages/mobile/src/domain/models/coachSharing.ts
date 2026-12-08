@@ -5,7 +5,8 @@ import type { SharingArea, SharingAreas } from "@/domain/models/sharingAreas";
  * rows, in the board's order. Five areas: Habits and steps isn't on the
  * board. Listed here rather than derived from the athlete's rows in
  * `sharingAreas.ts` (PER-212 owns that file), so the Sleep row stays on the
- * coach's list even while the athlete's invite hides it.
+ * coach's list whatever the athlete's release flag says. PER-239 PR 2: Sleep
+ * reads Shared once the athlete ticks it under the v2 consent copy.
  */
 export const COACH_SHARE_ROWS: readonly {
   area: SharingArea;

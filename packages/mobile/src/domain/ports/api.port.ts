@@ -1534,12 +1534,17 @@ export interface ApiPort extends ReferralsPort {
    * shared). Callers MUST route accept through
    * `<DataSharingConsentSheet>`'s affirmative checkbox before calling this
    * with `action: "accept"` — see `RequestsContainer`.
+   *
+   * PER-239 PR 2: `areas` is the per-area choice stored on accept. The email
+   * invite sends every area off (`NOTHING_SHARED`, Brad 8 Dec 2026), and the
+   * athlete turns areas on from their Coach tab.
    */
   respondToRelationship(
     relationshipId: string,
     action: RelationshipResponseAction,
     consent?: boolean,
     consentVersion?: string,
+    areas?: SharingAreas,
   ): Promise<Result<RelationshipResponseResult, ApiError>>;
 
   /**
