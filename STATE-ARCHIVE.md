@@ -1916,6 +1916,8 @@ PER-138 and PER-122.
 
 ---
 
+## Archived before 2026-12-08
+
 ### 2026-11-23 — BE-G1a: different reps for each set ([PER-111](https://linear.app/evans-software-solutions/issue/PER-111); branch `bradleysimmsevans/per-111-be-g1a-backend-different-reps-for`)
 
 PR #552 (open, no auto-merge). Backend only: design G part 1. No mobile,
