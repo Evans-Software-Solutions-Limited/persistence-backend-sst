@@ -3,7 +3,9 @@ import {
   HABIT_CATEGORY_AREAS,
   LEGACY_SHARING_AREAS,
   coachSleepSharingEnabled,
+  compareConsentVersions,
   consentAllowsSleep,
+  shouldStampConsentVersion,
   gateSleep,
   gateSleepForConsent,
   habitCategoryShared,
@@ -257,5 +259,35 @@ describe("PER-239: the consent-version gate on Sleep", () => {
       sleep: false,
     });
     expect(all.sleep).toBe(true);
+  });
+});
+
+describe("PER-239 round 2: comparing and stamping consent versions", () => {
+  it("orders versions by number, then year, then month; null when either is not a version", () => {
+    expect(compareConsentVersions("v2-2026-12", "v2-2026-12")).toBe(0);
+    expect(compareConsentVersions("v2-2026-12", "v1-2026-07")).toBeGreaterThan(
+      0,
+    );
+    expect(compareConsentVersions("v1-2026-07", "v2-2026-12")).toBeLessThan(0);
+    expect(compareConsentVersions("v2-2027-01", "v2-2026-12")).toBeGreaterThan(
+      0,
+    );
+    expect(compareConsentVersions("v2-2026-11", "v2-2026-12")).toBeLessThan(0);
+    expect(compareConsentVersions(undefined, "v2-2026-12")).toBeNull();
+    expect(compareConsentVersions("v2-2026-12", null)).toBeNull();
+    expect(compareConsentVersions("latest", "v2-2026-12")).toBeNull();
+  });
+
+  it("stamps only a valid version at least as new as the stored one", () => {
+    expect(shouldStampConsentVersion("v2-2026-12", "v1-2026-07")).toBe(true);
+    expect(shouldStampConsentVersion("v2-2026-12", "v2-2026-12")).toBe(true);
+    // A stored value that is missing or not a version is replaced.
+    expect(shouldStampConsentVersion("v2-2026-12", null)).toBe(true);
+    expect(shouldStampConsentVersion("v2-2026-12", "photos-v1")).toBe(true);
+    // Never a downgrade, and never from a missing or malformed version.
+    expect(shouldStampConsentVersion("v1-2026-07", "v2-2026-12")).toBe(false);
+    expect(shouldStampConsentVersion(undefined, "v1-2026-07")).toBe(false);
+    expect(shouldStampConsentVersion("", null)).toBe(false);
+    expect(shouldStampConsentVersion("latest", "v1-2026-07")).toBe(false);
   });
 });

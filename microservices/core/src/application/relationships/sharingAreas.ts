@@ -378,14 +378,42 @@ function consentVersionParts(version: string): [number, number, number] | null {
 export function consentAllowsSleep(
   consentVersion: string | undefined,
 ): boolean {
-  if (!consentVersion) return false;
-  const got = consentVersionParts(consentVersion);
-  const min = consentVersionParts(SLEEP_CONSENT_VERSION)!;
-  if (!got) return false;
+  const order = compareConsentVersions(consentVersion, SLEEP_CONSENT_VERSION);
+  return order !== null && order >= 0;
+}
+
+/**
+ * PER-239: orders two consent versions by number, then year, then month.
+ * Negative when `a` is older, 0 when equal, positive when newer; null when
+ * either is missing or not `vN-YYYY-MM`.
+ */
+export function compareConsentVersions(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): number | null {
+  const x = a ? consentVersionParts(a) : null;
+  const y = b ? consentVersionParts(b) : null;
+  if (!x || !y) return null;
   for (let i = 0; i < 3; i++) {
-    if (got[i]! !== min[i]!) return got[i]! > min[i]!;
+    if (x[i]! !== y[i]!) return x[i]! - y[i]!;
   }
-  return true;
+  return 0;
+}
+
+/**
+ * PER-239 round 2: should a sharing save that sent `sent` re-stamp the
+ * relationship's current consent version (`stored`)? Only when `sent` is a
+ * valid version and at least as new as `stored` (a stored value that is
+ * missing or not a version is replaced). Never a downgrade, and never from a
+ * save that sent no version.
+ */
+export function shouldStampConsentVersion(
+  sent: string | undefined,
+  stored: string | null,
+): boolean {
+  if (compareConsentVersions(sent, sent) === null) return false;
+  const order = compareConsentVersions(sent, stored);
+  return order === null || order >= 0;
 }
 
 /**

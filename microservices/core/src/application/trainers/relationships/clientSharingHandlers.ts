@@ -16,6 +16,7 @@ import { LEGACY_CONSENT_VERSION } from "../../relationships/consent";
 import {
   gateSleepForConsent,
   pickAreas,
+  shouldStampConsentVersion,
   sharingAreasBody,
   sharingForRelationship,
   writeSharingAreas,
@@ -41,6 +42,13 @@ import { kindsForArea } from "../../coaching/events/kinds";
  * `v2-2026-12` or later; with a missing or older version Sleep stays off and
  * the other areas are saved as sent. A build that sends no version (before
  * v2) is logged as `v1-2026-07`, the copy it showed.
+ *
+ * PER-239 round 2 (Inspector Brad #670): a valid sent version that is at
+ * least as new as the relationship's `consent_version` also re-stamps
+ * `consent_version` / `consent_given_at` on the relationship row, in the same
+ * transaction, so the withdraw row written when coaching ends
+ * (`endCoachClientRelationship`) names the copy the athlete last agreed to.
+ * No version, an older one or a malformed one leaves the stamp alone.
  *
  * Only the caller's own active relationship with a human coach, or a pending
  * one the client sent (404 otherwise: never reveals another person's
@@ -71,11 +79,16 @@ async function ownRelationship(
   relationshipId: string,
   clientId: string,
   lock = false,
-): Promise<{ id: string; trainerId: string } | null> {
+): Promise<{
+  id: string;
+  trainerId: string;
+  consentVersion: string | null;
+} | null> {
   const query = db
     .select({
       id: ptClientRelationships.id,
       trainerId: ptClientRelationships.trainerId,
+      consentVersion: ptClientRelationships.consentVersion,
     })
     .from(ptClientRelationships)
     .where(
@@ -149,6 +162,22 @@ export const clientSharingHandlers = new Elysia()
           true,
         );
         if (!rel) return null;
+        if (
+          shouldStampConsentVersion(ctx.body.consentVersion, rel.consentVersion)
+        ) {
+          await tx
+            .update(ptClientRelationships)
+            .set({
+              consentVersion: ctx.body.consentVersion,
+              consentGivenAt: new Date(),
+            })
+            .where(
+              and(
+                eq(ptClientRelationships.id, rel.id),
+                eq(ptClientRelationships.clientId, clientId),
+              ),
+            );
+        }
         const before = await sharingForRelationship(tx, rel.id);
         await writeSharingAreas(tx, {
           relationshipId: rel.id,
