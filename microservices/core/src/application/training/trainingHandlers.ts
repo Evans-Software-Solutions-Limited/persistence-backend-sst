@@ -103,9 +103,10 @@ export const historyHandler = authed().get(
         ctx.set.status = 400;
         return bad("invalid_window", "month must be YYYY-MM");
       }
-      const [sessions, logs] = await Promise.all([
+      const [sessions, logs, targets] = await Promise.all([
         r.sessions(userId, tz, window.from, window.to),
         r.dayLogs(userId, tz, window.from, window.to),
+        r.targetsForDays(userId, tz, window),
       ]);
       return {
         data: historyMonthModel({
@@ -114,6 +115,7 @@ export const historyHandler = authed().get(
           timezone: tz,
           sessions,
           logs,
+          targets,
           asOf,
         }),
       };
@@ -124,11 +126,11 @@ export const historyHandler = authed().get(
       ctx.set.status = 400;
       return bad("invalid_window", "date must be a real YYYY-MM-DD day");
     }
-    const [sessions, records, logs, target] = await Promise.all([
+    const [sessions, records, logs, targets] = await Promise.all([
       r.sessions(userId, tz, day, day),
       r.records(userId, tz, day, day),
       r.dayLogs(userId, tz, day, day),
-      r.targetForDay(userId),
+      r.targetsForDays(userId, tz, { from: day, to: day }),
     ]);
     return {
       data: historyDayModel({
@@ -137,7 +139,7 @@ export const historyHandler = authed().get(
         sessions,
         records,
         log: logs.get(day),
-        target,
+        target: targets.get(day)!,
         asOf,
       }),
     };

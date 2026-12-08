@@ -7,6 +7,7 @@ import {
   parseDays,
   parseMonth,
   recapWindows,
+  resolveDayTargets,
   trainingReviewModel,
 } from "../trainingReadModels";
 import { isoDay, type WindowRecord } from "../trainingReadRepository";
@@ -130,10 +131,108 @@ describe("historyMonthModel", () => {
           },
         ],
       ]),
+      targets: new Map([
+        ["2026-11-01", { dailyKcal: 2000, source: "history" as const }],
+      ]),
       asOf: "x",
     });
     expect(m.loggedDays).toEqual(["2026-11-03"]);
     expect(m.days[0]).toMatchObject({ food: true, workouts: 0 });
+    expect(m.targets).toEqual([
+      { date: "2026-11-01", targetKcal: 2000, targetSource: "history" },
+    ]);
+  });
+});
+
+describe("resolveDayTargets (PER-240)", () => {
+  const window = { from: "2026-11-09", to: "2026-11-12" };
+  const kcal = (m: Map<string, { dailyKcal: number | null }>) =>
+    [...m].map(([d, t]) => [d, t.dailyKcal]);
+
+  it("judges the days before and after a change against their own target", () => {
+    const m = resolveDayTargets({
+      window,
+      before: { day: "2026-11-01", dailyKcal: 2000 },
+      within: [{ day: "2026-11-11", dailyKcal: 2400 }],
+      earliest: { day: "2026-11-01", dailyKcal: 2000 },
+      current: 2400,
+    });
+    expect(kcal(m)).toEqual([
+      ["2026-11-09", 2000],
+      ["2026-11-10", 2000],
+      ["2026-11-11", 2400],
+      ["2026-11-12", 2400],
+    ]);
+    expect(m.get("2026-11-09")!.source).toBe("history");
+  });
+
+  it("takes the day's last change when there are two that day", () => {
+    const m = resolveDayTargets({
+      window: { from: "2026-11-10", to: "2026-11-10" },
+      before: null,
+      within: [
+        { day: "2026-11-10", dailyKcal: 1800 },
+        { day: "2026-11-10", dailyKcal: 2100 },
+      ],
+      earliest: { day: "2026-11-10", dailyKcal: 1800 },
+      current: 2100,
+    });
+    expect(m.get("2026-11-10")).toEqual({
+      dailyKcal: 2100,
+      source: "history",
+    });
+  });
+
+  it("gives a day before any history the earliest known target", () => {
+    const m = resolveDayTargets({
+      window,
+      before: null,
+      within: [{ day: "2026-11-11", dailyKcal: 2400 }],
+      earliest: { day: "2026-11-11", dailyKcal: 2400 },
+      current: 2600,
+    });
+    expect(kcal(m)).toEqual([
+      ["2026-11-09", 2400],
+      ["2026-11-10", 2400],
+      ["2026-11-11", 2400],
+      ["2026-11-12", 2400],
+    ]);
+    // History that starts after the window: still the earliest known.
+    const later = resolveDayTargets({
+      window,
+      before: null,
+      within: [],
+      earliest: { day: "2026-12-01", dailyKcal: 1900 },
+      current: 2600,
+    });
+    expect(later.get("2026-11-12")).toEqual({
+      dailyKcal: 1900,
+      source: "history",
+    });
+  });
+
+  it("uses the current target when there is no history at all", () => {
+    const m = resolveDayTargets({
+      window,
+      before: null,
+      within: [],
+      earliest: null,
+      current: 2200,
+    });
+    expect([...m.values()]).toEqual(
+      Array(4).fill({ dailyKcal: 2200, source: "current" }),
+    );
+    const none = resolveDayTargets({
+      window: { from: "2026-11-09", to: "2026-11-09" },
+      before: null,
+      within: [],
+      earliest: null,
+      current: null,
+    });
+    expect(none.get("2026-11-09")).toEqual({
+      dailyKcal: null,
+      source: "current",
+    });
   });
 });
 

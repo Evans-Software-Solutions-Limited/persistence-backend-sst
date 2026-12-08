@@ -77,6 +77,15 @@ export type RemoteHistoryMonth = {
     weight: boolean;
     habits: boolean;
   }[];
+  /**
+   * Every day's calorie target, from target history (PER-240). Absent in
+   * answers kept before it, and from an older server.
+   */
+  targets?: {
+    date: string;
+    targetKcal: number | null;
+    targetSource: "current" | "history";
+  }[];
   asOf: string;
 };
 
@@ -121,7 +130,10 @@ export type RemoteHistoryDay = {
     kcal: number | null;
     targetKcal: number | null;
     result: "on" | "over" | "under" | "notLogged" | "noTarget";
-    /** "current" until target history (PER-114) exists, then "history". */
+    /**
+     * "history": the target in force that day (PER-240). "current" when the
+     * athlete has no target history, or in an answer kept before PER-240.
+     */
     targetSource: "current" | "history";
   };
   steps: number | null;

@@ -188,6 +188,70 @@ describe("createYouRemoteSource", () => {
     });
   });
 
+  it("reads a month's day targets, kept for offline (PER-240)", async () => {
+    const { api, storage, source } = setup();
+    const month = {
+      month: "2026-09",
+      timezone: "Europe/London",
+      from: "2026-09-01",
+      to: "2026-09-30",
+      loggedDays: ["2026-09-14"],
+      days: [],
+      targets: [
+        {
+          date: "2026-09-14",
+          targetKcal: 1800,
+          targetSource: "history" as const,
+        },
+        {
+          date: "2026-09-15",
+          targetKcal: 2400,
+          targetSource: "history" as const,
+        },
+      ],
+      asOf: "x",
+    };
+    api.historyMonths.set("2026-09", month);
+    const spy = jest.spyOn(api, "getHistoryMonth");
+    // Logged days and targets asked together share one request.
+    const [days, targets] = await Promise.all([
+      source.historyMonth("2026-09"),
+      source.historyTargets!("2026-09"),
+    ]);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(days).toEqual({ status: "ok", data: ["2026-09-14"] });
+    expect(targets).toEqual({
+      status: "ok",
+      data: { "2026-09-14": 1800, "2026-09-15": 2400 },
+    });
+    expect(storage.getCachedYouRemote("u1", "month:2026-09")?.payload).toEqual(
+      month,
+    );
+    // Offline: the kept answer still carries each day's target.
+    api.shouldFail = true;
+    await expect(source.historyTargets!("2026-09")).resolves.toEqual(targets);
+    // Nothing kept for that month: unavailable.
+    await expect(source.historyTargets!("2026-08")).resolves.toEqual({
+      status: "unavailable",
+    });
+  });
+
+  it("treats a month kept before PER-240 (no targets) as unavailable", async () => {
+    const { api, storage, source } = setup();
+    storage.cacheYouRemote("u1", "month:2026-09", {
+      month: "2026-09",
+      loggedDays: [],
+      days: [],
+    });
+    api.shouldFail = true;
+    await expect(source.historyTargets!("2026-09")).resolves.toEqual({
+      status: "unavailable",
+    });
+    await expect(
+      youRemoteUnavailable.historyTargets!("2026-09"),
+    ).resolves.toEqual({ status: "unavailable" });
+  });
+
   it("survives an API call that throws", async () => {
     const storage = new InMemoryStorageAdapter();
     const api = {
