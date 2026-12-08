@@ -209,7 +209,7 @@ describe("createYouRemoteSource", () => {
           targetSource: "history" as const,
         },
       ],
-      asOf: "x",
+      asOf: "2026-11-21T10:00:00.000Z",
     };
     api.historyMonths.set("2026-09", month);
     const spy = jest.spyOn(api, "getHistoryMonth");
@@ -233,6 +233,29 @@ describe("createYouRemoteSource", () => {
     // Nothing kept for that month: unavailable.
     await expect(source.historyTargets!("2026-08")).resolves.toEqual({
       status: "unavailable",
+    });
+  });
+
+  it("drops kept targets dated on or after the answer's own day (Inspector Brad, round 2)", async () => {
+    const { api, storage, source } = setup();
+    // Kept on 1 Dec: every December day at 2000, as an answer that guessed
+    // the days still to come would hold.
+    storage.cacheYouRemote("u1", "month:2026-12", {
+      month: "2026-12",
+      timezone: "Europe/London",
+      from: "2026-12-01",
+      to: "2026-12-31",
+      loggedDays: [],
+      days: [],
+      targets: ["2026-11-30", "2026-12-01", "2026-12-03", "2026-12-04"].map(
+        (date) => ({ date, targetKcal: 2000, targetSource: "history" }),
+      ),
+      asOf: new Date(2026, 11, 1, 9, 0).toISOString(),
+    });
+    api.shouldFail = true;
+    await expect(source.historyTargets!("2026-12")).resolves.toEqual({
+      status: "ok",
+      data: { "2026-11-30": 2000 },
     });
   });
 

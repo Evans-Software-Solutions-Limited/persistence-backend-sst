@@ -625,7 +625,7 @@ describe("HistoryContainer", () => {
       loggedDays: [key],
       days: [],
       targets: [{ date: key, targetKcal: 1800, targetSource: "history" }],
-      asOf: "x",
+      asOf: new Date().toISOString(),
     });
     const calories = () =>
       mockProbe.last!.day.values.find((v) => v.label === "Calories")!.value;
@@ -661,6 +661,49 @@ describe("HistoryContainer", () => {
     act(() => mockProbe.last!.onSelectDay(key));
     await waitFor(() => expect(calories()).toBe("1,900 / 2,500"));
     view.unmount();
+  });
+
+  it("falls back to the Fuel day's target for days on or after a kept answer's day (Inspector Brad, round 2)", async () => {
+    // 1 Dec: History kept every December day at 2000 (the target then).
+    // 3 Dec: the target became 2400; food logged on 3–4 Dec holds it.
+    // 6 Dec, offline: 4 Dec is judged against 2400, not the kept guess.
+    jest.useFakeTimers({
+      now: new Date(2026, 11, 6, 12, 0),
+      advanceTimers: true,
+    });
+    try {
+      const { api, storage, adapters } = makeAdapters();
+      storage.cacheYouRemote("user-1", "month:2026-12", {
+        month: "2026-12",
+        timezone: "Europe/London",
+        from: "2026-12-01",
+        to: "2026-12-31",
+        loggedDays: [],
+        days: [],
+        targets: Array.from({ length: 31 }, (_, i) => ({
+          date: `2026-12-${String(i + 1).padStart(2, "0")}`,
+          targetKcal: 2000,
+          targetSource: "history",
+        })),
+        asOf: new Date(2026, 11, 1, 9, 0).toISOString(),
+      });
+      storage.cacheFuelToday("user-1", "2026-12-04", fuel(1900, 0, 2400));
+      api.shouldFail = true;
+      render(
+        <AdapterProvider adapters={adapters}>
+          <HistoryContainer />
+        </AdapterProvider>,
+      );
+      await waitFor(() => expect(mockProbe.last).not.toBeNull());
+      act(() => mockProbe.last!.onSelectDay("2026-12-04"));
+      await waitFor(() =>
+        expect(
+          mockProbe.last!.day.values.find((v) => v.label === "Calories")!.value,
+        ).toBe("1,900 / 2,400"),
+      );
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("fills a month from BE-H1 once the seam returns data", async () => {

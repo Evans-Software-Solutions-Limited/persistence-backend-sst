@@ -134,13 +134,33 @@ describe("historyMonthModel", () => {
       targets: new Map([
         ["2026-11-01", { dailyKcal: 2000, source: "history" as const }],
       ]),
-      asOf: "x",
+      asOf: "2026-11-21T10:00:00.000Z",
     });
     expect(m.loggedDays).toEqual(["2026-11-03"]);
     expect(m.days[0]).toMatchObject({ food: true, workouts: 0 });
     expect(m.targets).toEqual([
       { date: "2026-11-01", targetKcal: 2000, targetSource: "history" },
     ]);
+  });
+
+  it("sends targets only for days up to today in the owner's time zone (PER-240)", () => {
+    const t = { dailyKcal: 2000, source: "history" as const };
+    const m = historyMonthModel({
+      month: "2026-12",
+      window: { from: "2026-12-01", to: "2026-12-31" },
+      timezone: "Pacific/Auckland",
+      sessions: [],
+      logs: new Map(),
+      targets: new Map([
+        ["2026-12-01", t],
+        ["2026-12-02", t],
+        ["2026-12-03", t],
+        ["2026-12-04", t],
+      ]),
+      // 12:00 UTC on 1 Dec is already 2 Dec in Auckland.
+      asOf: "2026-12-01T12:00:00.000Z",
+    });
+    expect(m.targets.map((x) => x.date)).toEqual(["2026-12-01", "2026-12-02"]);
   });
 });
 

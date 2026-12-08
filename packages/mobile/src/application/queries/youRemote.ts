@@ -290,10 +290,17 @@ export function createYouRemoteSource(
       // An answer kept before PER-240 has no targets: nothing to judge by.
       if (r.status !== "ok" || !r.data.targets)
         return { status: "unavailable" };
+      // Only days before the answer's own day: a later day's target wasn't
+      // known when it was fetched (an older server sent a guess), and the
+      // target could change before that day. Those days keep the cached
+      // Fuel day's target.
+      const asOfDay = dayKey(r.data.asOf);
       return {
         status: "ok",
         data: Object.fromEntries(
-          r.data.targets.map((t) => [t.date, t.targetKcal]),
+          r.data.targets
+            .filter((t) => t.date < asOfDay)
+            .map((t) => [t.date, t.targetKcal]),
         ),
       };
     },

@@ -783,7 +783,9 @@ describe("History calories against the target set that day (PER-240)", () => {
     const d = res.json.data;
     // The fields the phone already reads are unchanged.
     expect(d.loggedDays).toEqual(["2026-11-16", "2026-11-18", "2026-11-20"]);
-    expect(d.targets).toHaveLength(30);
+    // Up to today (22 Nov in London) only: later days aren't known yet.
+    expect(d.targets).toHaveLength(22);
+    expect(d.targets.at(-1).date).toBe("2026-11-22");
     const target = (date: string) =>
       d.targets.find((t: Json) => t.date === date);
     expect(target("2026-11-01")).toEqual({
@@ -793,7 +795,9 @@ describe("History calories against the target set that day (PER-240)", () => {
     });
     expect(target("2026-11-18").targetKcal).toBe(1800);
     expect(target("2026-11-19").targetKcal).toBe(2400);
-    expect(target("2026-11-30").targetKcal).toBe(2400);
+    expect(target("2026-11-22").targetKcal).toBe(2400);
+    expect(target("2026-11-23")).toBeUndefined();
+    expect(target("2026-11-30")).toBeUndefined();
   });
 
   it("gives a day before any history the earliest known target", async () => {

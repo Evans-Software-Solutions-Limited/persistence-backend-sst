@@ -203,6 +203,7 @@ export function historyMonthModel(p: {
       },
     ];
   });
+  const today = localDateISO(new Date(p.asOf), p.timezone);
   return {
     month: p.month,
     timezone: p.timezone,
@@ -212,12 +213,16 @@ export function historyMonthModel(p: {
     days,
     // Additive (PER-240): every day's calorie target from target history,
     // so the phone judges a day it holds itself against that day's target
-    // and keeps the answer for offline.
-    targets: [...p.targets].map(([date, t]) => ({
-      date,
-      targetKcal: t.dailyKcal,
-      targetSource: t.source,
-    })),
+    // and keeps the answer for offline. Days up to today (the owner's time
+    // zone) only: a later day's target isn't known yet, and a kept guess
+    // would outlive a change made before that day.
+    targets: [...p.targets]
+      .filter(([date]) => date <= today)
+      .map(([date, t]) => ({
+        date,
+        targetKcal: t.dailyKcal,
+        targetSource: t.source,
+      })),
     asOf: p.asOf,
   };
 }
