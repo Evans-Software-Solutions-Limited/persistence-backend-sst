@@ -7,6 +7,7 @@
  * months, the 3-month Recap and a new phone ask the server:
  *
  *   GET /users/me/history?month=YYYY-MM | ?date=YYYY-MM-DD
+ *     (the month also carries each day's calorie target, PER-240)
  *   GET /users/me/recap?period=week|month|3months
  *   GET /users/me/muscle-volume?days=7
  *
@@ -48,6 +49,15 @@ export type YouRemoteResult<T> =
 export interface YouRemoteSource {
   /** Day keys with anything logged in a month (`YYYY-MM`). */
   historyMonth(month: string): Promise<YouRemoteResult<readonly string[]>>;
+  /**
+   * Each day's calorie target in a month (`YYYY-MM`), from target history
+   * (PER-240), keyed by `YYYY-MM-DD`. Asked for every month History shows
+   * a day of, since the phone's own Fuel cache can't say what the target
+   * was on an earlier day.
+   */
+  historyTargets?(
+    month: string,
+  ): Promise<YouRemoteResult<Readonly<Record<string, number | null>>>>;
   /** One History day (`YYYY-MM-DD`) the phone's log doesn't reach. */
   historyDay?(date: string): Promise<YouRemoteResult<RemoteHistoryDay>>;
   /** A recap the phone can't build on its own. */
@@ -59,6 +69,7 @@ export interface YouRemoteSource {
 /** No server to ask (signed out): every gap stays a gap. */
 export const youRemoteUnavailable: YouRemoteSource = {
   historyMonth: async () => ({ status: "unavailable" }),
+  historyTargets: async () => ({ status: "unavailable" }),
   historyDay: async () => ({ status: "unavailable" }),
   recap: async () => ({ status: "unavailable" }),
   lastSevenDays: async () => ({ status: "unavailable" }),
@@ -238,7 +249,21 @@ export function createYouRemoteSource(
   userId: string,
   now: () => Date = () => new Date(),
 ): YouRemoteSource {
-  async function read<T>(
+  // One request per key at a time: History asks for a month's logged days
+  // and its targets together, and both come from the same answer.
+  const inFlight = new Map<string, Promise<YouRemoteResult<unknown>>>();
+  function read<T>(
+    key: string,
+    call: () => Promise<Result<T, ApiError>>,
+  ): Promise<YouRemoteResult<T>> {
+    const pending = inFlight.get(key);
+    if (pending) return pending as Promise<YouRemoteResult<T>>;
+    const p = fetchAndKeep(key, call).finally(() => inFlight.delete(key));
+    inFlight.set(key, p);
+    return p;
+  }
+
+  async function fetchAndKeep<T>(
     key: string,
     call: () => Promise<Result<T, ApiError>>,
   ): Promise<YouRemoteResult<T>> {
@@ -259,6 +284,25 @@ export function createYouRemoteSource(
     async historyMonth(month) {
       const r = await read(`month:${month}`, () => api.getHistoryMonth(month));
       return r.status === "ok" ? { status: "ok", data: r.data.loggedDays } : r;
+    },
+    async historyTargets(month) {
+      const r = await read(`month:${month}`, () => api.getHistoryMonth(month));
+      // An answer kept before PER-240 has no targets: nothing to judge by.
+      if (r.status !== "ok" || !r.data.targets)
+        return { status: "unavailable" };
+      // Only days before the answer's own day: a later day's target wasn't
+      // known when it was fetched (an older server sent a guess), and the
+      // target could change before that day. Those days keep the cached
+      // Fuel day's target.
+      const asOfDay = dayKey(r.data.asOf);
+      return {
+        status: "ok",
+        data: Object.fromEntries(
+          r.data.targets
+            .filter((t) => t.date < asOfDay)
+            .map((t) => [t.date, t.targetKcal]),
+        ),
+      };
     },
     async historyDay(date) {
       const r = await read(`day:${date}`, () => api.getHistoryDay(date));
