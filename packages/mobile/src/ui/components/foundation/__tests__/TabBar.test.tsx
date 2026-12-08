@@ -1,4 +1,5 @@
 import { fireEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import * as Reanimated from "react-native-reanimated";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
@@ -89,6 +90,24 @@ describe("TabBar", () => {
     expect(getByTestId("tabbar-tab-clients-badge")).toBeTruthy();
     expect(getByText("3")).toBeTruthy();
   });
+
+  it.each(["athlete", "coach"] as const)(
+    "draws the unread badge in red in %s mode",
+    (mode) => {
+      const { getByTestId } = renderWithTheme(
+        <TabBar
+          tabs={COACH_TABS}
+          active="home"
+          mode={mode}
+          onChange={() => undefined}
+        />,
+      );
+      const style = StyleSheet.flatten(
+        getByTestId("tabbar-tab-clients-badge").props.style,
+      );
+      expect(style.backgroundColor).toBe("#F87171");
+    },
+  );
 
   it("enforces a 44pt minimum tab touch target", () => {
     const { getByTestId } = renderWithTheme(
