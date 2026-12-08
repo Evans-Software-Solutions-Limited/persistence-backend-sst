@@ -934,9 +934,13 @@ export class ClientProfileRepository {
         and(
           neverAccepted,
           isNull(coachClientProfiles.deletedAt),
+          // An ISO string, not the Date: compared with a raw `sql` expression
+          // rather than a column, Drizzle binds the value as-is, and postgres.js
+          // (prepare: false) cannot send a Date for an untyped parameter.
+          // PGlite can, so only the test below on the bound params catches it.
           lt(
             sql`GREATEST(${coachClientProfiles.createdAt}, ${coachClientProfiles.cancelledAt}, ${lastCodeExpiry})`,
-            cutoff,
+            cutoff.toISOString(),
           ),
         ),
       )
