@@ -14,3 +14,11 @@ describe("webConnectSrcOrigins", () => {
     );
   });
 });
+
+describe("webConnectSrcOrigins: coach chat", () => {
+  it("allows Stream's REST API and websocket (PER-136)", () => {
+    const origins = webConnectSrcOrigins("https://project-ref.supabase.co");
+    expect(origins).toContain("https://chat.stream-io-api.com");
+    expect(origins).toContain("wss://chat.stream-io-api.com");
+  });
+});

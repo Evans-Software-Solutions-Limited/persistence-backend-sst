@@ -13,10 +13,28 @@ import {
 } from "@/domain/services/chat.service";
 import { fail, ok, type Result } from "@/shared/errors";
 
+/**
+ * `connectUser` doesn't throw an HTTP error: Stream refusing the socket
+ * (a bad token, a wrong API key) comes back as an Error whose message is JSON
+ * carrying `StatusCode`, or with `StatusCode` set on the error itself. Read
+ * it so a refusal isn't mistaken for having no connection.
+ */
+function wsStatusCode(e: { StatusCode?: unknown; message?: unknown }) {
+  if (typeof e.StatusCode === "number") return e.StatusCode;
+  if (typeof e.message !== "string" || !e.message.startsWith("{")) return null;
+  try {
+    const parsed = JSON.parse(e.message) as { StatusCode?: unknown };
+    return typeof parsed.StatusCode === "number" ? parsed.StatusCode : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A thrown Stream / axios error as our `ChatError`. */
 export function toChatError(err: unknown): ChatError {
   const e = (err ?? {}) as {
     status?: unknown;
+    StatusCode?: unknown;
     code?: unknown;
     message?: unknown;
     response?: { status?: unknown };
@@ -26,7 +44,7 @@ export function toChatError(err: unknown): ChatError {
       ? e.status
       : typeof e.response?.status === "number"
         ? e.response.status
-        : null;
+        : wsStatusCode(e);
   return {
     kind: "chat",
     status,

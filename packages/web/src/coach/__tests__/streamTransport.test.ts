@@ -318,4 +318,33 @@ describe("helpers", () => {
       message: "x",
     });
   });
+
+  it("toFailure reads Stream's websocket refusals, so they aren't 'offline'", () => {
+    // connectUser rejects with the refusal serialised into the message.
+    const refused = new Error(
+      JSON.stringify({
+        code: 2,
+        StatusCode: 401,
+        message: "token signature is invalid",
+        isWSFailure: false,
+      }),
+    );
+    expect(toFailure(refused).status).toBe(401);
+    // Or with StatusCode set on the error itself.
+    expect(
+      toFailure(Object.assign(new Error("WS failed"), { StatusCode: 403 }))
+        .status,
+    ).toBe(403);
+    // The socket never opened (no network, or blocked): still no status.
+    const neverOpened = new Error(
+      JSON.stringify({
+        code: "",
+        StatusCode: "",
+        message: "initial WS connection could not be established",
+        isWSFailure: true,
+      }),
+    );
+    expect(toFailure(neverOpened).status).toBeNull();
+    expect(toFailure(new Error("{not json")).status).toBeNull();
+  });
 });

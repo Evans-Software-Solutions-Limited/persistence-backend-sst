@@ -56,10 +56,28 @@ export class ChatTransportError extends Error implements ChatFailure {
 
 const notConnected = () => new ChatTransportError(null, "Chat isn't connected");
 
+/**
+ * `connectUser` doesn't throw an HTTP error: Stream refusing the socket
+ * (a bad token, a wrong API key) comes back as an Error whose message is JSON
+ * carrying `StatusCode`, or with `StatusCode` set on the error itself. Read
+ * it so a refusal isn't mistaken for having no connection.
+ */
+function wsStatusCode(e: { StatusCode?: unknown; message?: unknown }) {
+  if (typeof e.StatusCode === "number") return e.StatusCode;
+  if (typeof e.message !== "string" || !e.message.startsWith("{")) return null;
+  try {
+    const parsed = JSON.parse(e.message) as { StatusCode?: unknown };
+    return typeof parsed.StatusCode === "number" ? parsed.StatusCode : null;
+  } catch {
+    return null;
+  }
+}
+
 export function toFailure(err: unknown): ChatTransportError {
   if (err instanceof ChatTransportError) return err;
   const e = (err ?? {}) as {
     status?: unknown;
+    StatusCode?: unknown;
     message?: unknown;
     response?: { status?: unknown };
   };
@@ -68,7 +86,7 @@ export function toFailure(err: unknown): ChatTransportError {
       ? e.status
       : typeof e.response?.status === "number"
         ? e.response.status
-        : null;
+        : wsStatusCode(e);
   return new ChatTransportError(
     status,
     typeof e.message === "string" ? e.message : "Chat request failed",
