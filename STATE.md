@@ -1,5 +1,16 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-09 — Together refused a valid credential on a phone whose clock lags the server (Sentry PERSISTENCE-MOBILE-B; branch `claude/wonderful-wright-f4odyu`)
+
+Mobile only. No backend, migration or UI change.
+
+- **Symptom:** on staging build 1.3.0 (13), an Android tester with an admin Premium+ grant saw "We couldn't verify your Together access". Sentry: `POST /together/offline/devices` → 200, then `together.lobby: failure {code: "expired"}` on every retry. The grant was fine (an earlier event, before the grant, was a 403 `paid-required`).
+- **Cause:** `fresh()` in `adapters/together/security/identity.ts` required `issuedAt <= now` with no margin. `issuedAt` is the server's clock and `now` the phone's, so a phone running behind the server by more than the round trip refused a credential issued a moment ago (`CREDENTIAL_EXPIRED` → `expired`). `validateFriend` had the same comparison. Resyncing the phone's time doesn't reliably clear it.
+- **Fix:** `CLOCK_SKEW_MS` (5 min, matching the server's ±5 min registration window in `offlineRepository.ts`) on the issue time only, in `fresh()` and `validateFriend`; `localLobby`'s verification cache uses the same margin for `validFrom`. Expiry checks are unchanged (exact on the phone's clock). The server's own `fresh()` compares only server-clock times and is unchanged.
+- **Tests:** the three tests that pinned "issued 1 ms in the future is refused" now pin "beyond the margin is refused" and add "within the margin is accepted" (security, provisioning, hotPath).
+- **Checks:** prettier, typecheck, lint (0 errors), mobile Together suites 32/897.
+- **Workaround until the build ships:** set the phone's clock 1–2 minutes ahead (under ~4 min).
+
 ### 2026-12-09 — Coach web chat stuck on "You're offline" (no ticket; branch `claude/wonderful-wright-f4odyu`)
 
 Web and infra only. No migration, no core or mobile change.

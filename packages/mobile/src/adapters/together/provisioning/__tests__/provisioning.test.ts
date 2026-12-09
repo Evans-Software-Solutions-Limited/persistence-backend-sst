@@ -10,6 +10,7 @@ import { ProvisioningCache } from "../cache";
 import { device, randomUuid } from "../device";
 import { validateTrust, validateFriend } from "../validation";
 import {
+  CLOCK_SKEW_MS,
   publicKeyPem,
   signPayload,
   requestHash,
@@ -472,12 +473,28 @@ it("validates trust structure and canonical keys", () => {
     { ...friend(), signature: "x" },
     friend(B, server, "missing"),
     friend(B, server, "v1", now),
-    signPayload({ ...friend().payload, issuedAt: now + 1 }, server),
+    signPayload(
+      { ...friend().payload, issuedAt: now + CLOCK_SKEW_MS + 1 },
+      server,
+    ),
     signPayload({ ...friend().payload, expiresAt: now + 86400001 }, server),
   ])
     expect(() =>
       validateFriend(proof, { v1: publicKeyPem(server) }, A, B, now),
     ).toThrow();
+  // A friendship proof issued just ahead of this phone's clock is accepted.
+  expect(() =>
+    validateFriend(
+      signPayload(
+        { ...friend().payload, issuedAt: now + CLOCK_SKEW_MS },
+        server,
+      ),
+      { v1: publicKeyPem(server) },
+      A,
+      B,
+      now,
+    ),
+  ).not.toThrow();
 });
 it("validates scoped secret records and shares concurrent creation", async () => {
   const random = (n: number) => new Uint8Array(randomBytes(n));

@@ -1,5 +1,6 @@
 import { TogetherLocalStore, type HostPin } from "./localStore";
 import {
+  CLOCK_SKEW_MS,
   requestHash,
   signPayload,
   publicKeyPem,
@@ -318,10 +319,13 @@ export class TogetherLocalLobby {
       let validFrom = Number.NEGATIVE_INFINITY;
       let validUntil = Number.POSITIVE_INFINITY;
       for (const m of members) {
+        // Same clock-skew margin as `fresh()`, so a cached verification is
+        // reused exactly where a fresh one would pass.
         validFrom = Math.max(
           validFrom,
-          m.credential.payload.issuedAt,
-          m.friendship?.payload.issuedAt ?? Number.NEGATIVE_INFINITY,
+          m.credential.payload.issuedAt - CLOCK_SKEW_MS,
+          (m.friendship?.payload.issuedAt ?? Number.NEGATIVE_INFINITY) -
+            CLOCK_SKEW_MS,
         );
         validUntil = Math.min(
           validUntil,

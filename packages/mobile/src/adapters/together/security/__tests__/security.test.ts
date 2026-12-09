@@ -2,6 +2,7 @@
 import { randomBytes, createPublicKey, verify } from "node:crypto";
 import vector from "./offline-wire-vector.json";
 import {
+  CLOCK_SKEW_MS,
   publicKeyPem,
   signPayload,
   verifySignature,
@@ -144,7 +145,7 @@ describe("portable offline identity", () => {
       { kind: "wrong" },
       { userId: "wrong" },
       { issuedAt: -1 },
-      { issuedAt: now + 1 },
+      { issuedAt: now + CLOCK_SKEW_MS + 1 },
       { expiresAt: now },
       { expiresAt: now + 86400001 },
       { extra: true },
@@ -162,6 +163,19 @@ describe("portable offline identity", () => {
         ),
       ).toThrow();
     expect(() => verifyCredential(c, {}, now)).toThrow();
+    // PERSISTENCE-MOBILE-B: a phone clock behind the issuer's still accepts a
+    // credential issued "in its future", up to the skew margin.
+    const ahead = signPayload(
+      {
+        ...c.payload,
+        issuedAt: now + CLOCK_SKEW_MS,
+        expiresAt: now + CLOCK_SKEW_MS + 60_000,
+      },
+      authority,
+    ) as Signed<Credential>;
+    expect(verifyCredential(ahead, trusted, now).issuedAt).toBe(
+      now + CLOCK_SKEW_MS,
+    );
     expect(() =>
       verifyCredential(
         { ...c, extra: true } as Signed<Credential>,

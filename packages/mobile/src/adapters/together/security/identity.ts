@@ -47,6 +47,16 @@ export function requestHash(payload: unknown): string {
 }
 
 export const OFFLINE_CREDENTIAL_TTL_MS = 24 * 60 * 60 * 1000;
+/**
+ * How far this phone's clock may run behind the clock that stamped a payload.
+ * `issuedAt` comes from the server (or another phone) and `now` from this
+ * phone, so a credential issued a moment ago reads as issued in the future
+ * whenever this clock is behind by more than the round trip. With no margin
+ * a valid credential was refused as expired (Sentry PERSISTENCE-MOBILE-B).
+ * Matches the server's ±5 minute window for registration timestamps. Only
+ * the issue time gets it: expiry stays exact on this phone's clock.
+ */
+export const CLOCK_SKEW_MS = 5 * 60 * 1000;
 export function signatureBytes(payload: unknown) {
   return new TextEncoder().encode(
     `persistence-together-signature-v1:${requestHash(payload)}`,
@@ -104,7 +114,7 @@ function fresh(payload: { issuedAt: number; expiresAt: number }, now: number) {
   requireTogether(
     Number.isSafeInteger(payload.issuedAt) &&
       Number.isSafeInteger(payload.expiresAt) &&
-      payload.issuedAt <= now &&
+      payload.issuedAt <= now + CLOCK_SKEW_MS &&
       payload.expiresAt > now &&
       payload.expiresAt > payload.issuedAt &&
       payload.expiresAt - payload.issuedAt <= OFFLINE_CREDENTIAL_TTL_MS,

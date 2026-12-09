@@ -8,6 +8,7 @@ import { TogetherSharedSession } from "../sharedSession";
 import * as identity from "../security/identity";
 import { nobleCryptoBackend } from "../security/cryptoBackend";
 import {
+  CLOCK_SKEW_MS,
   signPayload,
   publicKeyPem,
   type Credential,
@@ -215,7 +216,11 @@ describe("D16 F1 — lobby.member verifies once per revision, denied set and val
     now = time + 1000;
     expect(() => lobby.member(guest.credential)).toThrow("CREDENTIAL_EXPIRED");
     expect(verifySpy).toHaveBeenCalledTimes(4);
-    now = time - 11;
+    // Issued at time - 10: within the skew margin a lagging clock still
+    // accepts it; beyond the margin it is refused.
+    now = time - 10 - CLOCK_SKEW_MS;
+    lobby.member(guest.credential);
+    now = time - 11 - CLOCK_SKEW_MS;
     expect(() => lobby.member(guest.credential)).toThrow("CREDENTIAL_EXPIRED");
     now = time;
     lobby.member(guest.credential);
