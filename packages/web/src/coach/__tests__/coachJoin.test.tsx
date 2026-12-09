@@ -289,6 +289,44 @@ describe("questions and plans", () => {
     expect(auth.signOut).toHaveBeenCalled();
   });
 
+  it("frees the Pay button when Back restores the page from the cache", async () => {
+    checkout.start.mockResolvedValue("https://checkout.stripe.test/cs_1");
+    open();
+    await answer("1–5 clients", "Yes");
+    fireEvent.click(
+      screen.getByRole("button", { name: /Continue to payment/ }),
+    );
+    const busy = await screen.findByRole("button", {
+      name: "Opening secure payment…",
+    });
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+    // A normal pageshow (not from the cache) changes nothing.
+    act(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: false }),
+      );
+    });
+    expect(
+      screen.getByRole("button", { name: "Opening secure payment…" }),
+    ).toBeTruthy();
+    act(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true }),
+      );
+    });
+    const pay = await screen.findByRole("button", {
+      name: /Continue to payment/,
+    });
+    expect((pay as HTMLButtonElement).disabled).toBe(false);
+    // A fresh attempt id, so the next press makes a new Session.
+    fireEvent.click(pay);
+    await vi.waitFor(() => expect(checkout.start).toHaveBeenCalledTimes(2));
+    const ids = checkout.start.mock.calls.map(
+      (c) => (c[0] as { attemptId: string }).attemptId,
+    );
+    expect(ids[0]).not.toBe(ids[1]);
+  });
+
   it("still lets them pay when prices cannot load", async () => {
     pricing.mockRejectedValue(new Error("down"));
     open();
@@ -382,6 +420,11 @@ describe("return page", () => {
       await vi.advanceTimersByTimeAsync(SLOW_AFTER_MS + POLL_MS);
     });
     expect(await screen.findByText(/taking longer than usual/)).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "contact support" })
+        .getAttribute("href"),
+    ).toMatch(/^mailto:/);
   });
 
   it.each([

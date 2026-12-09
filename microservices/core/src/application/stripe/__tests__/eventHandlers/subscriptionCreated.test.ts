@@ -140,6 +140,50 @@ describe("handleSubscriptionCreated", () => {
     warnSpy.mockRestore();
   });
 
+  it("raises a critical alert when a paid web coach checkout loses the slot", async () => {
+    insertMock.mockRejectedValueOnce(
+      Object.assign(new Error("duplicate key value"), { code: "23505" }),
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(
+      handleSubscriptionCreated(
+        buildEvent({
+          metadata: {
+            supabase_user_id: "user-1",
+            tier_name: "coach",
+            billing_cycle: "yearly",
+            channel: "coach_web",
+          },
+        } as Partial<Stripe.Subscription>),
+      ),
+    ).resolves.toBeUndefined();
+
+    const line = String(errorSpy.mock.calls[0]?.[0]);
+    expect(line).toContain("[stripe:alert]");
+    expect(JSON.parse(line.replace("[stripe:alert] ", ""))).toEqual({
+      kind: "coach_checkout_row_dropped",
+      severity: "critical",
+      subscriptionId: "sub_new",
+      userId: "user-1",
+      tierName: "coach",
+      eventId: "evt_test",
+    });
+    vi.restoreAllMocks();
+  });
+
+  it("does not alert for a collision on another rail", async () => {
+    insertMock.mockRejectedValueOnce(
+      Object.assign(new Error("duplicate key value"), { code: "23505" }),
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    await handleSubscriptionCreated(buildEvent());
+    expect(errorSpy).not.toHaveBeenCalled();
+    vi.restoreAllMocks();
+  });
+
   it("matches the constraint name in the error message when the code is buried in a cause chain", async () => {
     // postgres-js / Drizzle sometimes wrap the SQLSTATE inside a `cause`
     // chain rather than exposing it on the outer error. We fall back to

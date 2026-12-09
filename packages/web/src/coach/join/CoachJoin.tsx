@@ -492,6 +492,18 @@ export function CoachJoin() {
   // One per Pay press, so a double click makes one Stripe Session.
   const attempt = useRef<string | null>(null);
 
+  // Back from Stripe Checkout restores this page from the back/forward cache
+  // as it was when it left: `busy` still true and the Pay button disabled.
+  useEffect(() => {
+    const restored = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      attempt.current = null;
+      setBusy(false);
+    };
+    window.addEventListener("pageshow", restored);
+    return () => window.removeEventListener("pageshow", restored);
+  }, []);
+
   const pricingQuery = useQuery({
     queryKey: ["public-subscription-tier-pricing"],
     queryFn: fetchLiveTierPricing,

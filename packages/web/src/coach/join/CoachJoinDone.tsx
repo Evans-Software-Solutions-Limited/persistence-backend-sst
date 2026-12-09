@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { SUPPORT_MAILTO } from "@/marketing/config";
 import "../coach.css";
 import { isCoachApiError } from "../api/coachApi";
 import { coachCheckoutStatus } from "../api/coachCheckout";
@@ -42,7 +43,12 @@ export function JoinDoneView({ state }: { state: JoinDoneState }) {
         {state === "slow" && (
           <Notice tone="info">
             Your payment went through. Setting up your workspace is taking
-            longer than usual; this page will open it as soon as it's ready.
+            longer than usual; this page will open it as soon as it's ready. If
+            it hasn't opened in a few minutes,{" "}
+            <a className="lk" href={SUPPORT_MAILTO}>
+              contact support
+            </a>
+            .
           </Notice>
         )}
         {state === "expired" && (
