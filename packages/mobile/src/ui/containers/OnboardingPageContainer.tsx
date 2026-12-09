@@ -229,10 +229,17 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     !!state &&
     state.skippedPages.includes(page) &&
     !state.completedPages.includes(page);
-  const fromAnswers =
+  // "The plan with every feature" is only said of the top plan for the path.
+  // A tap saved before Skip can still lower the recommendation, and that plan
+  // did come from what the user chose.
+  const skippedQuestions =
     state?.path === "coach"
-      ? !wasSkipped("role")
-      : !(wasSkipped("nutrition") && wasSkipped("train"));
+      ? wasSkipped("role")
+      : wasSkipped("nutrition") && wasSkipped("train");
+  const topTier = state?.path === "coach" ? "coach_pro" : "premium_plus";
+  const fromAnswers = !(
+    skippedQuestions && recommendation?.tierName === topTier
+  );
 
   if (
     onboarding.isLoading ||

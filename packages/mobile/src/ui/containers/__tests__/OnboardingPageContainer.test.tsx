@@ -368,12 +368,34 @@ describe("OnboardingPageContainer recommendation", () => {
     // A coach's answers are on the role page.
     mockStateOverrides = {
       path: "coach",
+      coachClientBand: "16_30",
       skippedPages: ["role"],
       completedPages: [],
     };
     view.rerender(<OnboardingPageContainer page="recommendation" />);
     expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
       false,
+    );
+    // "The plan with every feature" is never said of a lower plan: a tap
+    // saved before Skip still chose it.
+    mockStateOverrides = {
+      path: "coach",
+      coachClientBand: "1_5",
+      skippedPages: ["role"],
+      completedPages: [],
+    };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      true,
+    );
+    mockStateOverrides = {
+      intentKeys: ["nutrition_barcode", "training_three_workouts"],
+      skippedPages: ["nutrition", "train"],
+      completedPages: [],
+    };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      true,
     );
     // Skipped, then gone back and answered: that page counts as answered.
     mockStateOverrides = {
