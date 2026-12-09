@@ -259,6 +259,73 @@ export async function sendPasswordReset(
   }
 }
 
+/** GoTrue codes meaning the email already has an account. */
+const EMAIL_TAKEN = new Set(["user_already_exists", "email_exists"]);
+
+/**
+ * What creating an account came to. `confirm`: GoTrue sent a confirmation
+ * email (its link comes back to `redirectTo` signed in). `mayAlreadyExist`
+ * is GoTrue's anti-enumeration answer for an address that already has an
+ * account, as the app reads it (no identities on the returned user).
+ */
+export type CoachSignUpResult =
+  | { kind: "signedIn"; session: CoachSession }
+  | { kind: "confirm"; mayAlreadyExist: boolean };
+
+/**
+ * Create an account with email and password (the app's `signUp`), for the
+ * web coach sign-up. Sent by hand like the calls above.
+ */
+export async function signUpWithPassword(
+  email: string,
+  password: string,
+  redirectTo: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<CoachSignUpResult> {
+  const cfg = supabaseConfig();
+  if (!cfg) throw new CoachAuthError(NOT_SET_UP, null);
+  const res = await fetchImpl(
+    `${cfg.url}/auth/v1/signup?redirect_to=${encodeURIComponent(redirectTo)}`,
+    {
+      method: "POST",
+      headers: { apikey: cfg.anonKey, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    },
+  );
+  if (!res.ok) {
+    const { code, message } = await goTrueError(res);
+    const field =
+      code && BAD_NEW_PASSWORD.has(code)
+        ? "password"
+        : code && (BAD_EMAIL.has(code) || EMAIL_TAKEN.has(code))
+          ? "email"
+          : null;
+    throw new CoachAuthError(
+      message ?? `Sign up failed (${res.status})`,
+      field,
+      code,
+    );
+  }
+  const body = (await res.json()) as {
+    access_token?: unknown;
+    refresh_token?: unknown;
+    identities?: unknown;
+    user?: { identities?: unknown };
+  };
+  if (typeof body.access_token === "string") {
+    const session = sessionFromTokens(
+      body.access_token,
+      typeof body.refresh_token === "string" ? body.refresh_token : null,
+    );
+    if (session) return { kind: "signedIn", session };
+  }
+  const identities = body.identities ?? body.user?.identities;
+  return {
+    kind: "confirm",
+    mayAlreadyExist: Array.isArray(identities) && identities.length === 0,
+  };
+}
+
 /** Set a new password on the signed-in account (the app's `updateUser`). */
 export async function updatePassword(
   accessToken: string,

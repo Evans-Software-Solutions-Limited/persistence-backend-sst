@@ -128,6 +128,17 @@ describe("handleCheckoutSessionCompleted", () => {
     });
   });
 
+  it("leaves a web coach checkout to the subscription webhook", async () => {
+    await handleCheckoutSessionCompleted(
+      event("checkout.session.completed", {
+        metadata: { channel: "coach_web", supabase_user_id: "user-1" },
+      }),
+    );
+    expect(checkoutMocks.claimForCompletion).not.toHaveBeenCalled();
+    expect(grantMock).not.toHaveBeenCalled();
+    expect(auditMock).not.toHaveBeenCalled();
+  });
+
   it("records an unmatched paid reservation for review rather than losing it silently", async () => {
     checkoutMocks.claimForCompletion.mockResolvedValue(null);
     await handleCheckoutSessionCompleted(

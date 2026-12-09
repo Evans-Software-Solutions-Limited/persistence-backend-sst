@@ -1,5 +1,19 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-09 — Coach sign-up and checkout on web (no Linear ticket; branch `claude/elegant-gauss-8vdber`)
+
+Core, web and `@persistence/subscription-catalog`. No migration, no mobile change.
+
+- **Decisions (Brad, 9 Dec):** web checkout, pay first, no trial, app prices. Flow: account → client band + "train with the app yourself?" → recommended coach plan first, monthly/yearly → Stripe Checkout → `/coach/you/setup`. A live store subscriber is refused.
+- **Shared rule:** `recommendCoachTier(band, trainsSelf)` in `packages/subscription-catalog/src/coachRecommendation.ts` (16_30 → coach_pro, 6_15 → coach, 1_5 → individual_trainer only when they don't train themselves, else start_up_coach_plus). Web uses it. Mobile still has its own `coachTier`; PR #672 rewrites it and should call this instead.
+- **Core:** `POST /coach-checkout` and `GET /coach-checkout/:sessionId/status` (`application/coachCheckout/`), mounted in `loadoutRoutes`. Authenticated, email-verified, rate-limited per IP (10/min) and per account (5/min). Tier and Price come from `subscription_tiers` (active `is_trainer_tier` row, `stripe_price_id_monthly|yearly`); the Price is retrieved from Stripe and must be active, in the tier's currency, at the cadence's interval and exactly `price_monthly|price_yearly`, else 503 `plan_unavailable`. Refusals: `store_subscription`, `already_coach`, `active_subscription` (409), `account_ineligible`, `email_not_verified` (403). Session metadata `channel: coach_web`.
+- **Access:** no new webhook code. `customer.subscription.created` already writes `user_subscriptions` for any catalogue tier from `subscription_data.metadata`, and `update_subscription_limits_trigger` sets `role = personal_trainer` for an `is_trainer_tier` row, the same path an in-app (RevenueCat) coach purchase takes. `checkout.session.completed` now returns early for `coach_web` (it fell through the founding path as a no-op before). Status `accessReady` = `hasActiveCoachSubscription`.
+- **Web:** `/coach/join` (`coach/join/CoachJoin.tsx`, `joinLib.ts`) and `/coach/join/done` (`CoachJoinDone.tsx`, polls every 2 s, opens setup). Sign-up is `signUpWithPassword` in `coachAuth.ts` (GoTrue `/signup`, app rules: 6+ chars, confirm). Email confirmation and sign-in come back via `?next=join` (`afterSignIn` in `lib/coachPlans.ts`, only that value is honoured). Links from coach sign-in, the pricing Coaches tab, the `from=coach` note and the FAQ. Prices from `/subscription-tiers` (`lib/tierPricing.ts`, shared with Pricing).
+- **Copy:** `COACH_SUBSCRIPTION_REQUIRED_MESSAGE` now says only what is missing (the app may show it and must not point at a web purchase). Setup checklist "Choose a coach plan" left as is; replacement proposed to Brad.
+- **Tests:** core handler (refusals, rate limits, status), Price verification, PGlite integration with the production trigger functions (webhook grant → role → workspace access, replay idempotent, eligibility); web sign-up, questions → recommendation, payment, refusals, callback, return page.
+- **Gates:** prettier, typecheck, lint, build pass; core `test:unit` 489 files / 7429 tests with coverage; web 149 files / 2927 tests (three unrelated web tests timed out once under the parallel turbo run and pass alone).
+- **Not verified:** any call to real Stripe or GoTrue. Whether the four coach tiers have `stripe_price_id_*` set at app prices in staging/prod (no migration sets them; checkout answers `plan_unavailable` until they do). Not rendered in a browser.
+
 ### 2026-12-08 — Client-profile retention sweep fails every night on postgres.js (Sentry PERSISTENCE-BACKEND-A; branch `fix/client-profile-purge-date-param`)
 
 Core only. No migration, endpoint or mobile change.
