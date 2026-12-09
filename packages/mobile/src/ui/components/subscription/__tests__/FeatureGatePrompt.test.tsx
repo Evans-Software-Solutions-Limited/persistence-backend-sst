@@ -26,7 +26,7 @@ describe("FeatureGatePrompt", () => {
     render(
       <FeatureGatePrompt
         feature="create_workout"
-        featureDisplayName="Custom workouts beyond your monthly limit"
+        featureDisplayName="More custom workouts than your plan allows"
         currentTier="premium"
         upgradeTo="premium"
         upgradePriceMonthly={14.99}

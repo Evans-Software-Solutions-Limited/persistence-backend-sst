@@ -63,7 +63,6 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
   const isWaitingOnSubscription = isSubscriptionUnknown && isOnline;
   const isEntitled =
     subscription.data !== undefined && subscription.data.tierName !== "free";
-  const [showOthers, setShowOthers] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const viewedRef = useRef<OnboardingPage | null>(null);
   const navigationInFlightRef = useRef(false);
@@ -203,14 +202,40 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
     return recommendOnboardingPlan({
       path: state.path ?? "athlete",
       coachClientBand: state.coachClientBand,
+      coachTrainsSelf: state.coachTrainsSelf ?? null,
       intentKeys: state.intentKeys,
       currentTier: subscription.data?.tierName ?? "free",
     });
   }, [state, subscription.data?.tierName]);
 
+  // A coach has no use for the athlete question pages. One restored onto them
+  // (a journey saved before the coach path left them out, or a switch to Coach
+  // after answering) is moved on to the plan page.
+  const offCoachPath =
+    state?.path === "coach" &&
+    state.status === "in_progress" &&
+    (state.currentPage === "nutrition" || state.currentPage === "train");
+  const offPathPage = offCoachPath ? state.currentPage : null;
+  const skipPage = onboarding.skipPage;
+  useEffect(() => {
+    if (offPathPage) void skipPage(offPathPage);
+  }, [offPathPage, skipPage]);
+
+  // The plan page says "based on your answers" only when there were some. An
+  // athlete who skipped both question pages is shown the same plan under an
+  // honest heading. A coach's answers are on the role page.
+  const fromAnswers =
+    state?.path === "coach"
+      ? !state.skippedPages.includes("role")
+      : !(
+          (state?.skippedPages.includes("nutrition") ?? false) &&
+          (state?.skippedPages.includes("train") ?? false)
+        );
+
   if (
     onboarding.isLoading ||
     isWaitingOnSubscription ||
+    offCoachPath ||
     !state ||
     !recommendation
   ) {
@@ -242,21 +267,33 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
   }
 
   if (page === "role") {
+    // Choosing Coach seeds both answers (1–5 clients, trains too) so the page
+    // is never stuck on a disabled Continue; each stays one tap to change.
     const changePath = (path: OnboardingPath) => {
       void onboarding.setPath(
         path,
         path === "coach" ? (state.coachClientBand ?? "1_5") : null,
+        path === "coach" ? (state.coachTrainsSelf ?? true) : null,
       );
     };
     const changeBand = (band: CoachClientBand) => {
-      void onboarding.setPath("coach", band);
+      void onboarding.setPath("coach", band, state.coachTrainsSelf ?? true);
+    };
+    const changeTrainsSelf = (trainsSelf: boolean) => {
+      void onboarding.setPath(
+        "coach",
+        state.coachClientBand ?? "1_5",
+        trainsSelf,
+      );
     };
     return (
       <OnboardingRolePresenter
         path={state.path}
         band={state.coachClientBand}
+        trainsSelf={state.coachTrainsSelf ?? null}
         onPathChange={changePath}
         onBandChange={changeBand}
+        onTrainsSelfChange={changeTrainsSelf}
         onBack={() => void back()}
         onContinue={() => void complete()}
         onSkip={() => void skip()}
@@ -341,8 +378,7 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
       onboardingRecommendation={{
         recommendedTier: recommendation.tierName,
         reasons: recommendation.reasons,
-        showOtherPlans: showOthers,
-        onToggleOtherPlans: () => setShowOthers((visible) => !visible),
+        fromAnswers,
         onPlanSelected: (tier) =>
           onboarding.track("onboarding_plan_selected", {
             selectedTier: tier,

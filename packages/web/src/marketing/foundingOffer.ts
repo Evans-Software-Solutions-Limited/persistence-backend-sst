@@ -102,7 +102,7 @@ export const FOUNDING_PLANS: FoundingPlan[] = [
     priceMinor: 5000,
     tierLabel: "Premium+",
     termLabel: "Six months",
-    blurb: "Everything in Premium, plus the adaptive suite",
+    blurb: "Everything in Premium, plus every AI feature",
     featured: true,
   },
   {
@@ -111,7 +111,7 @@ export const FOUNDING_PLANS: FoundingPlan[] = [
     priceMinor: 10000,
     tierLabel: "Premium+",
     termLabel: "One year",
-    blurb: "Everything in Premium, plus the adaptive suite",
+    blurb: "Everything in Premium, plus every AI feature",
   },
 ];
 

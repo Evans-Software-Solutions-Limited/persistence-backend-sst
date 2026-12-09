@@ -38,8 +38,11 @@ export type SubscriptionRailScreen = "persona" | "plans" | "manage";
 export interface OnboardingRecommendationMode {
   recommendedTier: SubscriptionTierName;
   reasons: readonly string[];
-  showOtherPlans: boolean;
-  onToggleOtherPlans: () => void;
+  /**
+   * False when the user skipped the questions the recommendation is drawn
+   * from, so the page does not claim to be "based on your answers".
+   */
+  fromAnswers: boolean;
   onContinueFree: () => void;
   onSkip: () => void;
 }
@@ -412,6 +415,34 @@ function PaidCta({
   );
 }
 
+/**
+ * One line of what a plan gives, for a compact card. "Everything in X" says
+ * nothing on its own, so it is left out unless it is all the plan lists.
+ */
+export function compactFeatureLine(tier: CatalogTier): string {
+  const own = tier.features.filter(
+    (feature) => !feature.startsWith("Everything in"),
+  );
+  return (own.length > 0 ? own : tier.features).join(" · ");
+}
+
+/**
+ * Plans for the onboarding plan page: the recommended one first, then the
+ * rest. Athlete plans run from the fullest down so Free comes last; coach
+ * plans keep their order by client capacity.
+ */
+export function orderPlansForRecommendation(
+  tiers: readonly CatalogTier[],
+  recommendedTier: string,
+  trainer: boolean,
+): CatalogTier[] {
+  const rest = tiers.filter((tier) => tier.id !== recommendedTier);
+  return [
+    ...tiers.filter((tier) => tier.id === recommendedTier),
+    ...(trainer ? rest : rest.reverse()),
+  ];
+}
+
 function TierCard({
   tier,
   pricing,
@@ -427,6 +458,7 @@ function TierCard({
   showTrial,
   payUpFrontOffer,
   isOnboardingRecommendation = false,
+  compact = false,
 }: {
   tier: CatalogTier;
   pricing: TierPricing;
@@ -442,6 +474,11 @@ function TierCard({
   showTrial: boolean;
   payUpFrontOffer: PayUpFrontIntroOffer | null;
   isOnboardingRecommendation?: boolean;
+  /**
+   * The onboarding plan page shows every plan: the recommended one in full,
+   * the rest compact (name, price, one line of benefits, button).
+   */
+  compact?: boolean;
 }) {
   const saving = annualSaving(pricing);
   const equivalent = monthlyEquivalent(pricing);
@@ -451,8 +488,10 @@ function TierCard({
     <View
       style={[
         styles.tierCard,
-        tier.highlight && styles.tierCardHighlight,
+        tier.highlight && !compact && styles.tierCardHighlight,
         trainer && styles.tierCardTrainer,
+        compact && styles.tierCardCompact,
+        isOnboardingRecommendation && styles.tierCardRecommended,
         isCurrent && styles.tierCardCurrent,
       ]}
       testID={
@@ -461,7 +500,7 @@ function TierCard({
           : `subscription-card-${tier.id}`
       }
     >
-      {tier.highlight && !isOnboardingRecommendation && (
+      {tier.highlight && !isOnboardingRecommendation && !compact && (
         <View style={styles.recommendedPill}>
           <Ionicons name="sparkles" size={10} color={color.$goldInk} />
           <Text style={styles.recommendedText}>LOADOUT + MEALPRINT</Text>
@@ -510,7 +549,7 @@ function TierCard({
         </View>
       </View>
 
-      {tier.clients !== null && (
+      {tier.clients !== null && !compact && (
         <View style={styles.clientRow}>
           <View style={styles.clientBar}>
             <View
@@ -530,19 +569,30 @@ function TierCard({
         </View>
       )}
 
-      <SuiteLine included={tier.suite} />
-      <View style={styles.features}>
-        {tier.features.map((feature) => (
-          <View key={feature} style={styles.featureRow}>
-            <Ionicons
-              name="checkmark"
-              size={15}
-              color={trainer ? color.$accentTrainer : color.$primary}
-            />
-            <Text style={styles.featureText}>{feature}</Text>
+      {compact ? (
+        <Text
+          style={styles.compactFeatures}
+          testID={`subscription-card-${tier.id}-compact-features`}
+        >
+          {compactFeatureLine(tier)}
+        </Text>
+      ) : (
+        <>
+          <SuiteLine included={tier.suite} />
+          <View style={styles.features}>
+            {tier.features.map((feature) => (
+              <View key={feature} style={styles.featureRow}>
+                <Ionicons
+                  name="checkmark"
+                  size={15}
+                  color={trainer ? color.$accentTrainer : color.$primary}
+                />
+                <Text style={styles.featureText}>{feature}</Text>
+              </View>
+            ))}
           </View>
-        ))}
-      </View>
+        </>
+      )}
 
       {payUpFrontOffer ? (
         <View
@@ -602,11 +652,16 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
     props.billingCycle === "yearly" ? "annual" : "monthly";
   const allTiers = tiersFor(trainer ? "coach" : "consumer");
   const recommendation = props.onboardingRecommendation;
-  const tiers = recommendation?.showOtherPlans
-    ? allTiers
-    : recommendation
-      ? allTiers.filter((tier) => tier.id === recommendation.recommendedTier)
-      : allTiers;
+  const tiers = recommendation
+    ? orderPlansForRecommendation(
+        allTiers,
+        recommendation.recommendedTier,
+        trainer,
+      )
+    : allTiers;
+  // Athletes end the list on the Free card, which carries "Continue with
+  // Free". Coach plans have no Free card, so the link below stands in for it.
+  const hasFreeCard = tiers.some((tier) => tier.id === "free");
   const hasProvisional = tiers.some((tier) =>
     cadence === "annual" ? tier.provisionalAnnual : tier.provisionalMonthly,
   );
@@ -639,12 +694,20 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
 
         {recommendation && (
           <View style={styles.onboardingRecommendationIntro}>
-            <Text style={styles.eyebrow}>BASED ON YOUR ANSWERS</Text>
+            <Text style={styles.eyebrow}>
+              {recommendation.fromAnswers
+                ? "BASED ON YOUR ANSWERS"
+                : "OUR MOST COMPLETE PLAN"}
+            </Text>
             <Text style={styles.onboardingRecommendationTitle}>
-              Your recommended plan
+              {recommendation.fromAnswers
+                ? "Your recommended plan"
+                : "Start with everything"}
             </Text>
             <Text style={styles.onboardingRecommendationBody}>
-              This is the lowest plan that covers the capabilities you selected.
+              {recommendation.fromAnswers
+                ? "Here is what it gives you. Every other plan is below it."
+                : "You skipped the questions, so this is the plan with every feature. Every other plan is below it."}
             </Text>
             {recommendation.reasons.slice(0, 3).map((reason) => (
               <Text key={reason} style={styles.onboardingRecommendationReason}>
@@ -764,37 +827,25 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
               isOnboardingRecommendation={
                 recommendation?.recommendedTier === tier.id
               }
+              compact={
+                recommendation !== undefined &&
+                recommendation.recommendedTier !== tier.id
+              }
             />
           ))}
         </View>
 
         {props.referralCodeEntry}
 
-        {recommendation && (
-          <>
-            <TouchableOpacity
-              style={styles.onboardingOtherPlans}
-              onPress={recommendation.onToggleOtherPlans}
-              testID="onboarding-show-other-plans"
-              accessibilityRole="button"
-            >
-              <Text style={styles.onboardingOtherPlansText}>
-                {recommendation.showOtherPlans
-                  ? "Hide other plans"
-                  : "Show other plans"}
-              </Text>
-            </TouchableOpacity>
-            {recommendation.recommendedTier !== "free" && (
-              <TouchableOpacity
-                style={styles.continueFree}
-                onPress={recommendation.onContinueFree}
-                testID="onboarding-continue-free"
-                accessibilityRole="button"
-              >
-                <Text style={styles.continueFreeText}>Continue with Free</Text>
-              </TouchableOpacity>
-            )}
-          </>
+        {recommendation && !hasFreeCard && (
+          <TouchableOpacity
+            style={styles.continueFree}
+            onPress={recommendation.onContinueFree}
+            testID="onboarding-continue-free"
+            accessibilityRole="button"
+          >
+            <Text style={styles.continueFreeText}>Continue with Free</Text>
+          </TouchableOpacity>
         )}
 
         {hasProvisional && (
@@ -1258,6 +1309,14 @@ const styles = StyleSheet.create({
     borderColor: color.$border2,
     borderRadius: 18,
     backgroundColor: color.$surface,
+  },
+  tierCardCompact: { paddingVertical: 14 },
+  tierCardRecommended: { borderColor: color.$primary, borderWidth: 2 },
+  compactFeatures: {
+    color: color.$text2,
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: 8,
   },
   tierCardHighlight: {
     borderColor: color.$goldDim,

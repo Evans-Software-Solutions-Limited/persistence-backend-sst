@@ -1,5 +1,24 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-09 — Onboarding sells the plans; entry copy follows the PER-103 tiers (branch `fix/tier-copy-entry-onboarding`, no ticket yet)
+
+Decisions are Brad's, taken in session on 8 Dec 2026. Nothing committed yet.
+
+- **Recommendation rules** (`onboardingRecommendation.ts`):
+  - Athletes are never recommended Free. Premium is the floor; "Continue with Free" stays on the plan page.
+  - New answer `nutrition_meal_plans` (build your own meal plans, PER-133) is the Premium rung on the nutrition page.
+  - Coach plan = client band + new `coachTrainsSelf`. Only 1–5 forks: trains too (or unanswered) gives Start Up Coach +, clients only gives Start Up Coach. The athlete answers no longer affect a coach.
+  - Reasons lead with the answers the plan is needed for, then what the plan adds; a Free-level answer is never a reason.
+- **Coach path** skips `nutrition` and `train` (`onboardingPagesFor`). A coach restored onto either page is moved to the plan page. The role page asks "Will you train with the app yourself?".
+- **Question pages:** each option carries three benefit bullets for its plan.
+- **Plan page:** every plan shows, recommended one first and in full, the rest compact; the "Show other plans" toggle is gone. A journey with both question pages skipped is headed "Our most complete plan", not "Based on your answers".
+- **Backend:** migration `20261208130000_onboarding_meal_plans_coach_trains_self.sql` adds `onboarding_states.coach_trains_self` and widens the answer check. The PUT body takes `coachTrainsSelf` as optional so older app builds still save. **Deploy the backend and migration before the app build that sends either value.**
+- **Catalogue:** Premium gains "Build your own meal plans", so the in-app cards and web pricing show it. The store listings are one line behind until Brad updates them.
+- **Copy fixes from the audit:** purchase success screen follows the catalogue (Free no longer reads "Subscription Activated!" with unlimited workouts); the gate label drops "monthly limit"; web pricing table gains Unlimited workouts, meal plans, Train Together and AI rows; Home labels Snap AI as Premium+; founding Premium+ blurb.
+- **Checks:** core onboarding and analytics tests (98), catalogue tests, web page tests (144), mobile jest on 39 onboarding, subscription and paywall suites, typecheck on core, db, catalogue and mobile, prettier on changed files.
+- **Known failures, not from this change:** `SubscriptionSelectionContainer.test.tsx` fails 16 tests with and without it; web typecheck fails locally on file-name casing clashes in `src/coach/`.
+- **Not done:** full suites, build, and any run on a device or simulator. The welcome screen still says five steps for a coach, whose path is now shorter.
+
 ### 2026-12-08 — Client-profile retention sweep fails every night on postgres.js (Sentry PERSISTENCE-BACKEND-A; branch `fix/client-profile-purge-date-param`)
 
 Core only. No migration, endpoint or mobile change.

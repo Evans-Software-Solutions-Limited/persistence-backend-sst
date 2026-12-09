@@ -13,6 +13,7 @@ export const ONBOARDING_PAGES = [
 ] as const;
 export const ONBOARDING_INTENT_KEYS = [
   "nutrition_barcode",
+  "nutrition_meal_plans",
   "nutrition_photo_estimate",
   "nutrition_mealprint",
   "training_three_workouts",
@@ -32,10 +33,19 @@ export type OnboardingStateInput = {
   status: OnboardingStatus;
   path: "athlete" | "coach" | null;
   coachClientBand: "1_5" | "6_15" | "16_30" | null;
+  /**
+   * Whether a coach will also train themselves in the app. Optional on input:
+   * app builds from before 8 Dec 2026 do not send it.
+   */
+  coachTrainsSelf?: boolean | null;
   intentKeys: OnboardingIntentKey[];
 };
 
-export type OnboardingStateDTO = OnboardingStateInput & {
+export type OnboardingStateDTO = Omit<
+  OnboardingStateInput,
+  "coachTrainsSelf"
+> & {
+  coachTrainsSelf: boolean | null;
   userId: string;
   completedAt: string | null;
   dismissedAt: string | null;
@@ -57,6 +67,7 @@ function mapRow(row: typeof onboardingStates.$inferSelect): OnboardingStateDTO {
     status: row.status as OnboardingStatus,
     path: row.path as "athlete" | "coach" | null,
     coachClientBand: row.coachClientBand as "1_5" | "6_15" | "16_30" | null,
+    coachTrainsSelf: row.coachTrainsSelf ?? null,
     intentKeys: row.intentKeys as OnboardingIntentKey[],
     completedAt: iso(row.completedAt),
     dismissedAt: iso(row.dismissedAt),
@@ -93,6 +104,8 @@ export class OnboardingStateRepository {
       status: input.status,
       path: input.path,
       coachClientBand: input.path === "coach" ? input.coachClientBand : null,
+      coachTrainsSelf:
+        input.path === "coach" ? (input.coachTrainsSelf ?? null) : null,
       intentKeys: [...new Set(input.intentKeys)],
       completedAt: input.status === "completed" ? terminalAt : null,
       dismissedAt: input.status === "dismissed" ? terminalAt : null,

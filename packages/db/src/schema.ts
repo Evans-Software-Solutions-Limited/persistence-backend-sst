@@ -501,6 +501,7 @@ export const onboardingStates = pgTable(
     status: text("status").notNull().default("in_progress"),
     path: text("path"),
     coachClientBand: text("coach_client_band"),
+    coachTrainsSelf: boolean("coach_trains_self"),
     intentKeys: text("intent_keys").array().notNull().default([]),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     dismissedAt: timestamp("dismissed_at", { withTimezone: true }),
@@ -536,7 +537,7 @@ export const onboardingStates = pgTable(
     ),
     check(
       "onboarding_states_intent_keys_check",
-      sql`${t.intentKeys} <@ ARRAY['nutrition_barcode', 'nutrition_photo_estimate', 'nutrition_mealprint', 'training_three_workouts', 'training_unlimited_workouts', 'training_loadout']::text[]`,
+      sql`${t.intentKeys} <@ ARRAY['nutrition_barcode', 'nutrition_meal_plans', 'nutrition_photo_estimate', 'nutrition_mealprint', 'training_three_workouts', 'training_unlimited_workouts', 'training_loadout']::text[]`,
     ),
   ],
 );

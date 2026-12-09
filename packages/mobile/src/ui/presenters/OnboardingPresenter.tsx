@@ -23,6 +23,8 @@ type IntentOption = {
   tier: string;
   title: string;
   body: string;
+  /** What the option's plan gives, so each answer sells its whole plan. */
+  bullets: readonly string[];
 };
 
 export const NUTRITION_ONBOARDING_OPTIONS: readonly IntentOption[] = [
@@ -30,19 +32,45 @@ export const NUTRITION_ONBOARDING_OPTIONS: readonly IntentOption[] = [
     intent: "nutrition_barcode",
     tier: "Free",
     title: "Calories and barcodes",
-    body: "Set a calorie goal, track what you eat, and scan barcodes.",
+    body: "Track what you eat against a calorie goal.",
+    bullets: [
+      "Calorie and macro tracking",
+      "Barcode scanner",
+      "Follow a meal plan your coach sends",
+    ],
+  },
+  {
+    intent: "nutrition_meal_plans",
+    tier: "Premium",
+    title: "Build your own meal plans",
+    body: "Plan your meals ahead, your way. Includes everything in Free.",
+    bullets: [
+      "Create and edit your own meal plans",
+      "Unlimited workouts",
+      "Train Together: a live session with a partner",
+    ],
   },
   {
     intent: "nutrition_photo_estimate",
     tier: "Premium+",
     title: "Log from a photo",
-    body: "Photo calorie estimation you review before it saves. Includes everything in Premium.",
+    body: "Snap a meal and review the estimate before it saves. Includes everything in Premium.",
+    bullets: [
+      "AI food logging from a photo or a description",
+      "AI recipe import",
+      "Mealprint and Loadout included",
+    ],
   },
   {
     intent: "nutrition_mealprint",
     tier: "Premium+",
     title: "Mealprint meal suggestions",
-    body: "Mealprint suggests meals around your calorie targets and preferences. Includes everything in Premium.",
+    body: "AI meal plans around your calorie targets and preferences. Includes everything in Premium.",
+    bullets: [
+      "AI meal plans and smart swaps",
+      "AI food logging and recipe import",
+      "Loadout included",
+    ],
   },
 ];
 
@@ -52,18 +80,33 @@ export const TRAINING_ONBOARDING_OPTIONS: readonly IntentOption[] = [
     tier: "Free",
     title: "Up to 3 custom workouts",
     body: "Build and log up to three of your own workouts.",
+    bullets: [
+      "Log every set",
+      "3 custom workouts",
+      "Streaks and personal records",
+    ],
   },
   {
     intent: "training_unlimited_workouts",
     tier: "Premium",
     title: "Unlimited workouts",
     body: "No cap on the workouts you build. Includes everything in Free.",
+    bullets: [
+      "As many custom workouts as you like",
+      "Train Together: a live session with a partner",
+      "Build your own meal plans",
+    ],
   },
   {
     intent: "training_loadout",
     tier: "Premium+",
     title: "Loadout equipment-aware training",
-    body: "Set up your gym once and Loadout adapts workouts to the equipment you have.",
+    body: "Set up your gym once and Loadout adapts workouts to the equipment you have. Includes everything in Premium.",
+    bullets: [
+      "Workouts adapted to your equipment",
+      "Every AI nutrition feature, with Mealprint",
+      "Unlimited workouts and Train Together",
+    ],
   },
 ];
 
@@ -253,16 +296,20 @@ export function OnboardingWelcomePresenter({
 export function OnboardingRolePresenter({
   path,
   band,
+  trainsSelf,
   onPathChange,
   onBandChange,
+  onTrainsSelfChange,
   onBack,
   onContinue,
   onSkip,
 }: {
   path: OnboardingPath | null;
   band: CoachClientBand | null;
+  trainsSelf: boolean | null;
   onPathChange: (path: OnboardingPath) => void;
   onBandChange: (band: CoachClientBand) => void;
+  onTrainsSelfChange: (trainsSelf: boolean) => void;
   onBack: () => void;
   onContinue: () => void;
   onSkip: () => void;
@@ -423,9 +470,61 @@ export function OnboardingRolePresenter({
                 );
               })}
             </View>
+            <Text
+              fontFamily="$display"
+              fontSize={11}
+              fontWeight="700"
+              letterSpacing={1.4}
+              textTransform="uppercase"
+              color="$accentTrainer"
+              marginTop={16}
+              marginBottom={10}
+            >
+              Will you train with the app yourself?
+            </Text>
+            <View flexDirection="row" gap={8} accessibilityRole="radiogroup">
+              {(
+                [
+                  [true, "Yes, me too"],
+                  [false, "Just my clients"],
+                ] as const
+              ).map(([value, label]) => {
+                const selected = value === trainsSelf;
+                return (
+                  <Pressable
+                    key={label}
+                    onPress={() => onTrainsSelfChange(value)}
+                    accessibilityRole="radio"
+                    accessibilityLabel={label}
+                    accessibilityState={{ checked: selected }}
+                    testID={`onboarding-trains-self-${value ? "yes" : "no"}`}
+                    style={{ flex: 1 }}
+                  >
+                    <View
+                      minHeight={44}
+                      borderRadius={12}
+                      borderWidth={1}
+                      borderColor={selected ? "$accentTrainer" : "$border"}
+                      backgroundColor={
+                        selected ? "$accentTrainerDim" : "$surface2"
+                      }
+                      alignItems="center"
+                      justifyContent="center"
+                    >
+                      <Text
+                        color={selected ? "$accentTrainer" : "$text2"}
+                        fontWeight="700"
+                      >
+                        {label}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
             <Text fontSize={11.5} lineHeight={17} color="$text3" marginTop={10}>
-              This only sets which coaching plan we recommend. It never grants
-              permissions.
+              These two answers set which coaching plan we recommend. They never
+              grant permissions.
             </Text>
           </View>
         ) : null}
@@ -436,7 +535,9 @@ export function OnboardingRolePresenter({
           tone={path === "coach" ? "trainer" : "primary"}
           size="lg"
           full
-          disabled={!path || (path === "coach" && !band)}
+          disabled={
+            !path || (path === "coach" && (!band || trainsSelf === null))
+          }
           onPress={onContinue}
           testID="onboarding-role-continue"
         >
@@ -472,7 +573,7 @@ export function OnboardingIntentPresenter({
       <HeaderBar
         large
         titleNumberOfLines={nutrition ? 2 : 1}
-        eyebrow={nutrition ? "Step 4 of 5" : "Step 5 of 5"}
+        eyebrow="Step 4 of 5"
         title={nutrition ? "Let's set up your nutrition" : "Train"}
         sub={
           nutrition
@@ -588,6 +689,37 @@ export function OnboardingIntentPresenter({
                   >
                     {option.body}
                   </Text>
+                  <View marginTop={8} gap={4}>
+                    {option.bullets.map((bullet) => (
+                      <View
+                        key={bullet}
+                        flexDirection="row"
+                        alignItems="flex-start"
+                        gap={6}
+                      >
+                        <View marginTop={2}>
+                          <IconCheck
+                            size={13}
+                            color={
+                              option.tier === "Premium+"
+                                ? "#FACC15"
+                                : option.tier === "Premium"
+                                  ? "#22D3EE"
+                                  : "#8B93A1"
+                            }
+                          />
+                        </View>
+                        <Text
+                          flex={1}
+                          fontSize={12}
+                          lineHeight={17}
+                          color="$text2"
+                        >
+                          {bullet}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
                 </View>
               </View>
             </Pressable>
@@ -599,8 +731,8 @@ export function OnboardingIntentPresenter({
           color="$text3"
           paddingHorizontal={4}
         >
-          Pick the most you want — everything below it is included. This records
-          preference only; it does not unlock a feature.
+          Pick the most you want — everything below it is included. This sets
+          the plan we recommend; it does not unlock a feature.
         </Text>
       </ScrollView>
       <StickyActions>

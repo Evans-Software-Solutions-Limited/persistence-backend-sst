@@ -56,6 +56,7 @@ export const onboardingRoutes = new Elysia()
           t.Literal("16_30"),
           t.Null(),
         ]),
+        coachTrainsSelf: t.Optional(t.Union([t.Boolean(), t.Null()])),
         intentKeys: t.Array(intentKey, {
           maxItems: ONBOARDING_INTENT_KEYS.length,
         }),

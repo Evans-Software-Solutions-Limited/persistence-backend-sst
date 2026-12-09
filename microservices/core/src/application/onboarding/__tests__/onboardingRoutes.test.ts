@@ -89,4 +89,52 @@ describe("onboardingRoutes", () => {
     expect(res.status).toBe(200);
     expect(repository.put).toHaveBeenCalledWith("user-a", body);
   });
+
+  const put = async (body: Record<string, unknown>) => {
+    const { onboardingRoutes } = await import("../onboardingRoutes");
+    return onboardingRoutes.handle(
+      new Request("http://localhost/users/me/onboarding", {
+        method: "PUT",
+        headers: {
+          authorization: "Bearer token",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(body),
+      }),
+    );
+  };
+  const coachBody = {
+    version: 1,
+    currentPage: "role",
+    completedPages: [],
+    skippedPages: [],
+    status: "in_progress",
+    path: "coach",
+    coachClientBand: "1_5",
+    intentKeys: ["nutrition_meal_plans"],
+  };
+
+  it("accepts the meal-plans answer and a coach's self-training answer", async () => {
+    repository.put.mockResolvedValue({ status: "in_progress" });
+    const body = { ...coachBody, coachTrainsSelf: true };
+    const res = await put(body);
+    expect(res.status).toBe(200);
+    expect(repository.put).toHaveBeenCalledWith("user-a", body);
+  });
+
+  it("still accepts a body without the self-training answer (older app builds)", async () => {
+    repository.put.mockResolvedValue({ status: "in_progress" });
+    expect((await put(coachBody)).status).toBe(200);
+  });
+
+  it("rejects an unknown answer key and a non-boolean self-training answer", async () => {
+    expect(
+      (await put({ ...coachBody, intentKeys: ["nutrition_everything"] }))
+        .status,
+    ).toBe(422);
+    expect((await put({ ...coachBody, coachTrainsSelf: "yes" })).status).toBe(
+      422,
+    );
+    expect(repository.put).not.toHaveBeenCalled();
+  });
 });

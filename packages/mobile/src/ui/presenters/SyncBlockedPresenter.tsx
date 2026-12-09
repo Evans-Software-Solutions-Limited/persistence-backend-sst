@@ -36,7 +36,7 @@ import { color } from "@/ui/theme/tokens";
  */
 
 const FEATURE_DISPLAY_NAMES: Record<EntitlementFeature, string> = {
-  create_workout: "Custom workouts beyond your monthly limit",
+  create_workout: "More custom workouts than your plan allows",
   ai_workout: "AI Workouts",
   ai_access: "AI photo & text food logging",
   gym_buddy: "Gym Buddy access",

@@ -143,10 +143,12 @@ describe("onboarding choices", () => {
     expect(onSkip).toHaveBeenCalledTimes(1);
   });
 
-  it("requires a role and a client band only when coaching", () => {
+  it("requires a role, and both coach answers only when coaching", () => {
     const handlers = {
+      trainsSelf: null,
       onPathChange: jest.fn(),
       onBandChange: jest.fn(),
+      onTrainsSelfChange: jest.fn(),
       onContinue: jest.fn(),
       onBack: jest.fn(),
       onSkip: jest.fn(),
@@ -185,6 +187,29 @@ describe("onboarding choices", () => {
       screen.getByTestId("onboarding-band-6_15").props.accessibilityState
         .checked,
     ).toBe(true);
+    // A band alone is not enough: the self-training answer is needed too.
+    expect(
+      screen.getByTestId("onboarding-role-continue").props.accessibilityState
+        .disabled,
+    ).toBe(true);
+    fireEvent.press(screen.getByTestId("onboarding-trains-self-no"));
+    expect(handlers.onTrainsSelfChange).toHaveBeenCalledWith(false);
+    screen.rerender(
+      <OnboardingRolePresenter
+        path="coach"
+        band="6_15"
+        {...handlers}
+        trainsSelf={false}
+      />,
+    );
+    expect(
+      screen.getByTestId("onboarding-trains-self-no").props.accessibilityState
+        .checked,
+    ).toBe(true);
+    expect(
+      screen.getByTestId("onboarding-trains-self-yes").props.accessibilityState
+        .checked,
+    ).toBe(false);
     fireEvent.press(screen.getByTestId("onboarding-role-continue"));
     fireEvent.press(screen.getByLabelText("Back"));
     fireEvent.press(screen.getByText("Skip"));

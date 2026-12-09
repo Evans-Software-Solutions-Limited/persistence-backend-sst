@@ -303,6 +303,27 @@ const MATRIX_ROWS: readonly {
     label: "Workout and nutrition tracking",
     value: () => true,
   },
+  // Every paid plan lifts the Free cap of 3 custom workouts, lets you build
+  // your own meal plans (PER-133) and opens Train Together (server:
+  // `togetherEligibility`).
+  {
+    label: "Unlimited workouts",
+    value: (tier) => tier.id !== "free",
+  },
+  {
+    label: "Build your own meal plans",
+    value: (tier) => tier.id !== "free",
+  },
+  {
+    label: "Train Together",
+    value: (tier) => tier.id !== "free",
+  },
+  // PER-103: Premium has no AI. Premium+ and every coach plan carry
+  // `ai_access`, including Start Up Coach, which has no adaptive suite.
+  {
+    label: "AI food logging and recipe import",
+    value: (tier) => tier.id === "premium_plus" || tier.audience === "coach",
+  },
   {
     label: "Loadout + Mealprint",
     value: (tier) => tier.suite,

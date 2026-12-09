@@ -196,8 +196,7 @@ describe("SubscriptionSelectionContainer referrals", () => {
   ) => ({
     recommendedTier: "premium" as const,
     reasons: ["It matches your goals"],
-    showOtherPlans: false,
-    onToggleOtherPlans: jest.fn(),
+    fromAnswers: true,
     onPlanSelected: jest.fn(),
     onContinueFree: overrides.onContinueFree ?? jest.fn(),
     onSkip: overrides.onSkip ?? jest.fn(),

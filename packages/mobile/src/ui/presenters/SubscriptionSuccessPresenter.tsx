@@ -21,6 +21,10 @@ export interface SubscriptionBenefit {
 }
 
 export interface SubscriptionSuccessPresenterProps {
+  /** Defaults to the paid-plan title. Free passes its own. */
+  title?: string;
+  /** Heading over the benefits list. */
+  benefitsHeading?: string;
   successMessage: string;
   benefits: SubscriptionBenefit[];
   /** Trainer tiers surface a second CTA. */
@@ -33,6 +37,8 @@ export function SubscriptionSuccessPresenter(
   props: SubscriptionSuccessPresenterProps,
 ) {
   const {
+    title = "Subscription Activated!",
+    benefitsHeading = "What you now have access to:",
     successMessage,
     benefits,
     isTrainerTier,
@@ -50,12 +56,12 @@ export function SubscriptionSuccessPresenter(
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.messageSection}>
-          <Text style={styles.title}>Subscription Activated!</Text>
+          <Text style={styles.title}>{title}</Text>
           <Text style={styles.message}>{successMessage}</Text>
         </View>
 
         <View style={styles.benefitsSection}>
-          <Text style={styles.sectionTitle}>What you now have access to:</Text>
+          <Text style={styles.sectionTitle}>{benefitsHeading}</Text>
           <View style={styles.benefitsContainer}>
             {benefits.map((benefit, index) => (
               <View key={index} style={styles.benefitItem}>

@@ -11,7 +11,7 @@ import {
 
 import {
   DEFAULT_ATHLETE_ONBOARDING_INTENTS,
-  ONBOARDING_PAGES,
+  onboardingPagesFor,
   type CoachClientBand,
   type OnboardingAnalyticsEventName,
   type OnboardingIntentKey,
@@ -34,6 +34,7 @@ function makeInitialState(userId: string): OnboardingState {
     status: "in_progress",
     path: "athlete",
     coachClientBand: null,
+    coachTrainsSelf: null,
     intentKeys: [...DEFAULT_ATHLETE_ONBOARDING_INTENTS],
     completedAt: null,
     dismissedAt: null,
@@ -96,6 +97,7 @@ export type OnboardingContextValue = {
   setPath: (
     path: OnboardingPath,
     band?: CoachClientBand | null,
+    trainsSelf?: boolean | null,
   ) => Promise<void>;
   setIntentChoice: (
     group: "nutrition" | "training",
@@ -435,9 +437,14 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     [api],
   );
 
+  // Path-aware: a coach's journey leaves out the athlete question pages.
   const nextPage = (page: OnboardingPage): OnboardingPage | null => {
-    const index = ONBOARDING_PAGES.indexOf(page);
-    return ONBOARDING_PAGES[index + 1] ?? null;
+    const pages = onboardingPagesFor(stateRef.current?.path ?? null);
+    const index = pages.indexOf(page);
+    // Off this path (a coach restored onto an athlete question page): the
+    // plan page is next, never the start.
+    if (index === -1) return pages[pages.length - 1];
+    return pages[index + 1] ?? null;
   };
 
   const completePage = useCallback(
@@ -474,8 +481,12 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
 
   const goBack = useCallback(async () => {
     const current = stateRef.current?.currentPage ?? "welcome";
-    const index = ONBOARDING_PAGES.indexOf(current);
-    const previous = ONBOARDING_PAGES[Math.max(0, index - 1)];
+    const pages = onboardingPagesFor(stateRef.current?.path ?? null);
+    // A page that is not on this path (a coach restored onto `train`, say)
+    // goes back to the last page that is.
+    const index = pages.indexOf(current);
+    const previous =
+      index === -1 ? pages[pages.length - 2] : pages[Math.max(0, index - 1)];
     await persist((value) => ({ ...value, currentPage: previous }));
     return previous;
   }, [persist]);
@@ -499,11 +510,16 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   }, [persist, track]);
 
   const setPath = useCallback(
-    async (path: OnboardingPath, band: CoachClientBand | null = null) => {
+    async (
+      path: OnboardingPath,
+      band: CoachClientBand | null = null,
+      trainsSelf: boolean | null = null,
+    ) => {
       await persist((current) => ({
         ...current,
         path,
         coachClientBand: path === "coach" ? band : null,
+        coachTrainsSelf: path === "coach" ? trainsSelf : null,
       }));
     },
     [persist],
