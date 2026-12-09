@@ -7,11 +7,13 @@ import {
   within,
 } from "@testing-library/react-native";
 import {
+  compactFeatureLine,
+  orderPlansForRecommendation,
   IOSPurchaseFlowPresenter,
   Price,
   type IOSPurchaseFlowPresenterProps,
 } from "@/ui/presenters/IOSPurchaseFlowPresenter";
-import { catalogTier } from "@persistence/subscription-catalog";
+import { catalogTier, tiersFor } from "@persistence/subscription-catalog";
 
 function defaultProps(): IOSPurchaseFlowPresenterProps {
   return {
@@ -106,18 +108,17 @@ describe("IOSPurchaseFlowPresenter", () => {
     expect(screen.getByTestId("native-referral-entry")).toBeTruthy();
   });
 
-  it("uses the existing live-price plan surface for a locked onboarding recommendation", () => {
-    const onToggleOtherPlans = jest.fn();
+  it("shows every plan in onboarding: the recommended one in full, the rest compact", () => {
     const onContinueFree = jest.fn();
     const onSkip = jest.fn();
+    const props = defaultProps();
     render(
       <IOSPurchaseFlowPresenter
-        {...defaultProps()}
+        {...props}
         onboardingRecommendation={{
           recommendedTier: "premium_plus",
           reasons: ["Mealprint matches your nutrition goal"],
-          showOtherPlans: false,
-          onToggleOtherPlans,
+          fromAnswers: true,
           onContinueFree,
           onSkip,
         }}
@@ -128,13 +129,77 @@ describe("IOSPurchaseFlowPresenter", () => {
     expect(screen.getByText("RECOMMENDED FOR YOU")).toBeTruthy();
     expect(screen.getByText(/Mealprint matches/)).toBeTruthy();
     expect(screen.queryByTestId("role-toggle-user")).toBeNull();
-    expect(screen.queryByTestId("subscription-card-premium")).toBeNull();
-    fireEvent.press(screen.getByTestId("onboarding-show-other-plans"));
-    fireEvent.press(screen.getByTestId("onboarding-continue-free"));
+    expect(screen.getByText("BASED ON YOUR ANSWERS")).toBeTruthy();
+    // Premium and Free are both on the page without a tap, as compact cards.
+    expect(screen.queryByTestId("onboarding-show-other-plans")).toBeNull();
+    expect(
+      screen.getByTestId("subscription-card-premium-compact-features").props
+        .children,
+    ).toBe(
+      "Unlimited workouts · Build your own meal plans · Train Together with your partners",
+    );
+    expect(
+      screen.getByTestId("subscription-card-free-compact-features"),
+    ).toBeTruthy();
+    expect(
+      screen.queryByTestId("subscription-card-premium_plus-compact-features"),
+    ).toBeNull();
+    // The Free card carries the way out, so there is no second link.
+    expect(screen.queryByTestId("onboarding-continue-free")).toBeNull();
+    fireEvent.press(screen.getByTestId("subscription-card-free-continue"));
     fireEvent.press(screen.getByTestId("onboarding-recommendation-skip"));
-    expect(onToggleOtherPlans).toHaveBeenCalledTimes(1);
-    expect(onContinueFree).toHaveBeenCalledTimes(1);
+    expect(props.onContinueFree).toHaveBeenCalledTimes(1);
     expect(onSkip).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not claim answers when the questions were skipped", () => {
+    render(
+      <IOSPurchaseFlowPresenter
+        {...defaultProps()}
+        onboardingRecommendation={{
+          recommendedTier: "premium_plus",
+          reasons: ["Loadout equipment-aware training"],
+          fromAnswers: false,
+          onContinueFree: jest.fn(),
+          onSkip: jest.fn(),
+        }}
+      />,
+    );
+    expect(screen.queryByText("BASED ON YOUR ANSWERS")).toBeNull();
+    expect(screen.getByText("OUR MOST COMPLETE PLAN")).toBeTruthy();
+    expect(screen.getByText("Start with everything")).toBeTruthy();
+  });
+
+  it("lists every coach plan for a coach, with Continue with Free below", () => {
+    const onContinueFree = jest.fn();
+    render(
+      <IOSPurchaseFlowPresenter
+        {...defaultProps()}
+        selectedRole="trainer"
+        onboardingRecommendation={{
+          recommendedTier: "coach",
+          reasons: ["Room for up to 15 active clients"],
+          fromAnswers: true,
+          onContinueFree,
+          onSkip: jest.fn(),
+        }}
+      />,
+    );
+    for (const tier of [
+      "individual_trainer",
+      "start_up_coach_plus",
+      "coach_pro",
+    ]) {
+      expect(
+        screen.getByTestId(`subscription-card-${tier}-compact-features`),
+      ).toBeTruthy();
+    }
+    expect(
+      screen.queryByTestId("subscription-card-coach-compact-features"),
+    ).toBeNull();
+    // No Free card among coach plans, so the link is the way out.
+    fireEvent.press(screen.getByTestId("onboarding-continue-free"));
+    expect(onContinueFree).toHaveBeenCalledTimes(1);
   });
 
   it("uses exact onboarding free CTA copy when Free is recommended", () => {
@@ -144,8 +209,7 @@ describe("IOSPurchaseFlowPresenter", () => {
         onboardingRecommendation={{
           recommendedTier: "free",
           reasons: ["Free covers your selected tools"],
-          showOtherPlans: false,
-          onToggleOtherPlans: jest.fn(),
+          fromAnswers: true,
           onContinueFree: jest.fn(),
           onSkip: jest.fn(),
         }}
@@ -556,5 +620,41 @@ describe("IOSPurchaseFlowPresenter", () => {
     );
     expect(screen.getByText("US$17.50")).toBeTruthy();
     expect(screen.queryByText("£17.50")).toBeNull();
+  });
+});
+
+describe("onboarding plan list helpers", () => {
+  it("puts the recommended athlete plan first and Free last", () => {
+    const ids = (recommended: string) =>
+      orderPlansForRecommendation(tiersFor("consumer"), recommended, false).map(
+        (tier) => tier.id,
+      );
+    expect(ids("premium_plus")).toEqual(["premium_plus", "premium", "free"]);
+    expect(ids("premium")).toEqual(["premium", "premium_plus", "free"]);
+  });
+
+  it("keeps coach plans in capacity order after the recommended one", () => {
+    expect(
+      orderPlansForRecommendation(tiersFor("coach"), "coach", true).map(
+        (tier) => tier.id,
+      ),
+    ).toEqual([
+      "coach",
+      "individual_trainer",
+      "start_up_coach_plus",
+      "coach_pro",
+    ]);
+  });
+
+  it("drops 'Everything in' from a compact line unless nothing else is listed", () => {
+    expect(compactFeatureLine(catalogTier("premium"))).not.toMatch(
+      /Everything in/,
+    );
+    expect(
+      compactFeatureLine({
+        ...catalogTier("premium"),
+        features: ["Everything in Free"],
+      }),
+    ).toBe("Everything in Free");
   });
 });

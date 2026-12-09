@@ -81,8 +81,7 @@ function defaultProps(): SubscriptionSelectionPresenterProps {
 }
 
 describe("SubscriptionSelectionPresenter — render states", () => {
-  it("locks and highlights the recommended onboarding ladder", () => {
-    const onToggleOtherPlans = jest.fn();
+  it("shows every plan in onboarding with the recommended one highlighted", () => {
     const onContinueFree = jest.fn();
     const onSkip = jest.fn();
     render(
@@ -92,8 +91,7 @@ describe("SubscriptionSelectionPresenter — render states", () => {
         onboardingRecommendation={{
           recommendedTier: "premium_plus",
           reasons: ["Adaptive tools match your choices"],
-          showOtherPlans: false,
-          onToggleOtherPlans,
+          fromAnswers: true,
           onContinueFree,
           onSkip,
         }}
@@ -103,12 +101,11 @@ describe("SubscriptionSelectionPresenter — render states", () => {
     expect(screen.getByText("RECOMMENDED FOR YOU")).toBeTruthy();
     expect(screen.getByText(/Adaptive tools match/)).toBeTruthy();
     expect(screen.queryByTestId("role-toggle-user")).toBeNull();
-    expect(screen.queryByTestId("subscription-card-premium")).toBeNull();
+    expect(screen.getByTestId("subscription-card-premium")).toBeTruthy();
     expect(screen.getByTestId("subscription-card-premium_plus")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("onboarding-show-other-plans"));
+    expect(screen.queryByTestId("onboarding-show-other-plans")).toBeNull();
     fireEvent.press(screen.getByTestId("onboarding-continue-free"));
     fireEvent.press(screen.getByTestId("onboarding-recommendation-skip"));
-    expect(onToggleOtherPlans).toHaveBeenCalledTimes(1);
     expect(onContinueFree).toHaveBeenCalledTimes(1);
     expect(onSkip).toHaveBeenCalledTimes(1);
   });

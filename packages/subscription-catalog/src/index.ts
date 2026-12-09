@@ -74,6 +74,7 @@ export const SUBSCRIPTION_CATALOG = [
     features: [
       "Everything in Free",
       "Unlimited workouts",
+      "Build your own meal plans",
       "Train Together with your partners",
     ],
   },

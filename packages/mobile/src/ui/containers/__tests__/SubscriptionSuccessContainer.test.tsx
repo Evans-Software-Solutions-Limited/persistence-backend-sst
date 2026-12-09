@@ -26,6 +26,7 @@ import {
   SubscriptionSuccessContainer,
   getSubscriptionBenefits,
   getSuccessMessage,
+  getSuccessTitle,
 } from "@/ui/containers/SubscriptionSuccessContainer";
 
 const mockReplace = jest.fn();
@@ -132,11 +133,11 @@ describe("SubscriptionSuccessContainer", () => {
     // resolves — wait for the premium copy to appear.
     await waitFor(() =>
       expect(
-        screen.getByText(/premium subscription is now active/),
+        screen.getByText(/Premium subscription is now active/),
       ).toBeTruthy(),
     );
     expect(screen.getByText("Subscription Activated!")).toBeTruthy();
-    expect(screen.getByText("Unlimited Workouts")).toBeTruthy();
+    expect(screen.getByText("Unlimited workouts")).toBeTruthy();
     fireEvent.press(screen.getByTestId("success-go-home"));
     expect(mockReplace).toHaveBeenCalledWith("/(app)/(tabs)");
   });
@@ -204,7 +205,7 @@ describe("SubscriptionSuccessContainer", () => {
         <SubscriptionSuccessContainer />
       </Wrapper>,
     );
-    expect(screen.getByText(/trainer subscription is now active/)).toBeTruthy();
+    expect(screen.getByText(/coach subscription is now active/)).toBeTruthy();
     expect(screen.getByTestId("success-manage-clients")).toBeTruthy();
   });
 
@@ -222,16 +223,31 @@ describe("SubscriptionSuccessContainer", () => {
       );
       await waitFor(() =>
         expect(
-          screen.getByText(/premium subscription is now active/),
+          screen.getByText(/Premium subscription is now active/),
         ).toBeTruthy(),
       );
       expect(screen.queryByTestId("success-manage-clients")).toBeNull();
     },
   );
 
+  it("shows the Free copy, not an activation, after Continue free", async () => {
+    mockSearchParams = { tier: "free" };
+    const { adapters } = makeAdapters(null);
+    render(
+      <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
+        <SubscriptionSuccessContainer />
+      </Wrapper>,
+    );
+    await waitFor(() =>
+      expect(screen.getByText("You're on Free")).toBeTruthy(),
+    );
+    expect(screen.queryByText("Subscription Activated!")).toBeNull();
+    expect(screen.queryByText("Unlimited workouts")).toBeNull();
+    expect(screen.getByText("What's included:")).toBeTruthy();
+  });
+
   it("falls back to generic messaging when no subscription is loaded yet", async () => {
-    // Post tier-simplification: defensive fallback is 'free' (basic
-    // no longer exists). The free message is the generic copy.
+    // With no route param and no subscription read, the tier is unknown.
     const { adapters } = makeAdapters(null);
     render(
       <Wrapper adapters={adapters} queryClient={makeQueryClient()}>
@@ -246,8 +262,56 @@ describe("SubscriptionSuccessContainer", () => {
 });
 
 describe("getSubscriptionBenefits", () => {
-  it("returns base benefit for premium", () => {
-    expect(getSubscriptionBenefits("premium")).toHaveLength(1);
+  const titles = (tier: SubscriptionTierName | null) =>
+    getSubscriptionBenefits(tier).map((b) => b.title);
+
+  it("lists workouts, meal plans and Train Together for Premium, and no AI", () => {
+    expect(titles("premium")).toEqual([
+      "Unlimited workouts",
+      "Your own meal plans",
+      "Train Together",
+    ]);
+  });
+
+  it("lists every AI feature for Premium+", () => {
+    expect(titles("premium_plus")).toEqual([
+      "Unlimited workouts",
+      "Your own meal plans",
+      "Train Together",
+      "AI food logging",
+      "AI recipe import",
+      "Mealprint",
+      "Loadout",
+    ]);
+  });
+
+  it("never claims unlimited workouts on Free", () => {
+    const benefits = getSubscriptionBenefits("free");
+    expect(benefits.map((b) => b.title)).not.toContain("Unlimited workouts");
+    expect(benefits[0].description).toMatch(/up to 3 custom workouts/);
+  });
+
+  it("gives the adaptive suite to every coach tier except Start Up Coach", () => {
+    expect(titles("individual_trainer")).not.toContain("Mealprint");
+    expect(titles("individual_trainer")).not.toContain("Loadout");
+    for (const tier of ["start_up_coach_plus", "coach", "coach_pro"] as const) {
+      expect(titles(tier)).toEqual(
+        expect.arrayContaining(["Mealprint", "Loadout"]),
+      );
+    }
+  });
+
+  it("states each coach tier's client capacity", () => {
+    const capacity = (tier: SubscriptionTierName) =>
+      getSubscriptionBenefits(tier).find((b) => b.title === "Client management")
+        ?.description;
+    expect(capacity("individual_trainer")).toMatch(/up to 5 clients/);
+    expect(capacity("coach")).toMatch(/up to 15 clients/);
+    expect(capacity("coach_pro")).toMatch(/up to 30 clients/);
+  });
+
+  it("keeps to unlimited workouts when the tier is unknown", () => {
+    expect(titles(null)).toEqual(["Unlimited workouts"]);
   });
 
   it("adds Client Management for any coach-ladder tier", () => {
@@ -259,7 +323,7 @@ describe("getSubscriptionBenefits", () => {
     ];
     for (const tier of tiers) {
       const benefits = getSubscriptionBenefits(tier);
-      expect(benefits.some((b) => b.title === "Client Management")).toBe(true);
+      expect(benefits.some((b) => b.title === "Client management")).toBe(true);
     }
   });
 
@@ -270,18 +334,31 @@ describe("getSubscriptionBenefits", () => {
 });
 
 describe("getSuccessMessage", () => {
-  it("returns trainer-specific copy for trainer tiers", () => {
+  it("returns coach copy for every coach tier", () => {
     expect(getSuccessMessage("individual_trainer")).toMatch(
-      /trainer subscription is now active/,
+      /coach subscription is now active/,
     );
-    expect(getSuccessMessage("coach")).toMatch(/trainer subscription/);
+    expect(getSuccessMessage("coach")).toMatch(/coach subscription/);
   });
 
-  it("returns premium copy for premium", () => {
-    expect(getSuccessMessage("premium")).toMatch(/premium subscription/);
+  it("returns Premium copy without AI claims", () => {
+    const message = getSuccessMessage("premium");
+    expect(message).toMatch(/Premium subscription is now active/);
+    expect(message).not.toMatch(/\bAI\b|recommendation/);
   });
 
-  it("returns generic fallback for free", () => {
-    expect(getSuccessMessage("free")).toMatch(/subscription is now active/);
+  it("names the AI features for Premium+", () => {
+    expect(getSuccessMessage("premium_plus")).toMatch(/every AI feature/);
+  });
+
+  it("does not call Free a subscription", () => {
+    expect(getSuccessMessage("free")).toMatch(/Free plan/);
+    expect(getSuccessMessage("free")).not.toMatch(/subscription/);
+    expect(getSuccessTitle("free")).toBe("You're on Free");
+  });
+
+  it("stays generic when the tier is unknown", () => {
+    expect(getSuccessMessage(null)).toBe("Your subscription is now active.");
+    expect(getSuccessTitle(null)).toBe("Subscription Activated!");
   });
 });

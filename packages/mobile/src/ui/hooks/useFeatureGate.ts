@@ -86,7 +86,7 @@ function isExpiresAtInFuture(expiresAt: string | null): boolean {
  * here so the prompt and any future analytics emitter see the same string.
  */
 const FEATURE_DISPLAY_NAMES: Record<EntitlementFeature, string> = {
-  create_workout: "Custom workouts beyond your monthly limit",
+  create_workout: "More custom workouts than your plan allows",
   ai_workout: "AI Workouts",
   ai_access: "AI photo & text food logging",
   gym_buddy: "Gym Buddy access",

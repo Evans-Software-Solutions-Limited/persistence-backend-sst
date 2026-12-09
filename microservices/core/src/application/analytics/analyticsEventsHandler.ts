@@ -21,6 +21,7 @@ const SAFE_PROPERTY_VALUES = {
   ]),
   intentKey: new Set([
     "nutrition_barcode",
+    "nutrition_meal_plans",
     "nutrition_photo_estimate",
     "nutrition_mealprint",
     "training_three_workouts",

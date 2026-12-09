@@ -1,9 +1,12 @@
-import type { OnboardingIntentKey } from "@/domain/models/onboarding";
 import { recommendOnboardingPlan } from "../onboardingRecommendation";
 
 describe("recommendOnboardingPlan", () => {
   it.each([
-    ["nutrition_barcode", "training_three_workouts", "free"],
+    // Premium is the floor: Free-level answers are recommended the step up.
+    ["nutrition_barcode", "training_three_workouts", "premium"],
+    // PER-133: your own meal plans need Premium.
+    ["nutrition_meal_plans", "training_three_workouts", "premium"],
+    ["nutrition_meal_plans", "training_loadout", "premium_plus"],
     // PER-103: photo logging is AI, which only Premium+ carries.
     ["nutrition_photo_estimate", "training_three_workouts", "premium_plus"],
     ["nutrition_barcode", "training_unlimited_workouts", "premium"],
@@ -23,23 +26,93 @@ describe("recommendOnboardingPlan", () => {
   );
 
   it.each([
-    ["1_5", [], "individual_trainer"],
-    ["1_5", ["nutrition_mealprint"], "start_up_coach_plus"],
-    ["1_5", ["training_loadout"], "start_up_coach_plus"],
-    ["6_15", [], "coach"],
-    ["16_30", [], "coach_pro"],
+    ["1_5", false, "individual_trainer"],
+    ["1_5", true, "start_up_coach_plus"],
+    // Unanswered recommends the fuller plan.
+    ["1_5", null, "start_up_coach_plus"],
+    ["6_15", false, "coach"],
+    ["6_15", true, "coach"],
+    ["16_30", false, "coach_pro"],
+    ["16_30", true, "coach_pro"],
   ] as const)(
-    "maps coach band %s and intent %j to %s",
-    (band, intentKeys, expected) => {
+    "maps coach band %s, trains self %s to %s",
+    (band, trainsSelf, expected) => {
       expect(
         recommendOnboardingPlan({
           path: "coach",
           coachClientBand: band,
-          intentKeys: intentKeys as readonly OnboardingIntentKey[],
+          coachTrainsSelf: trainsSelf,
+          intentKeys: [],
         }).tierName,
       ).toBe(expected);
     },
   );
+
+  it("ignores the athlete answers on the coach path", () => {
+    expect(
+      recommendOnboardingPlan({
+        path: "coach",
+        coachClientBand: "1_5",
+        coachTrainsSelf: false,
+        intentKeys: ["nutrition_mealprint", "training_loadout"],
+      }).tierName,
+    ).toBe("individual_trainer");
+  });
+
+  it("leads with the picked Premium+ answers, then what else the plan adds", () => {
+    expect(
+      recommendOnboardingPlan({
+        path: "athlete",
+        coachClientBand: null,
+        intentKeys: ["nutrition_barcode", "training_loadout"],
+      }).reasons,
+    ).toEqual([
+      "Loadout equipment-aware training",
+      "Log meals from a photo or a description",
+      "Mealprint AI meal plans and smart swaps",
+    ]);
+  });
+
+  it("never justifies a paid plan with a Free-level answer", () => {
+    const { tierName, reasons } = recommendOnboardingPlan({
+      path: "athlete",
+      coachClientBand: null,
+      intentKeys: ["nutrition_barcode", "training_three_workouts"],
+    });
+    expect(tierName).toBe("premium");
+    expect(reasons).toEqual([
+      "Unlimited workouts",
+      "Build your own meal plans",
+      "Train Together with your partners",
+    ]);
+  });
+
+  it("gives a coach capacity, the suite's purpose and client summaries", () => {
+    expect(
+      recommendOnboardingPlan({
+        path: "coach",
+        coachClientBand: "1_5",
+        coachTrainsSelf: true,
+        intentKeys: [],
+      }).reasons,
+    ).toEqual([
+      "Room for up to 5 active clients",
+      "Loadout and Mealprint for your own training",
+      "AI weekly summaries of each client",
+    ]);
+    expect(
+      recommendOnboardingPlan({
+        path: "coach",
+        coachClientBand: "16_30",
+        coachTrainsSelf: false,
+        intentKeys: [],
+      }).reasons,
+    ).toEqual([
+      "Room for up to 30 active clients",
+      "Loadout and Mealprint included",
+      "AI weekly summaries of each client",
+    ]);
+  });
 
   it("does not recommend repurchasing or downgrading a covering paid tier", () => {
     const result = recommendOnboardingPlan({
@@ -108,7 +181,7 @@ describe("recommendOnboardingPlan", () => {
       currentTier: "premium",
     });
     expect(result.tierName).toBe("premium_plus");
-    expect(result.reasons).toContain("Mealprint meal planning");
+    expect(result.reasons[0]).toBe("Mealprint AI meal plans and smart swaps");
   });
 
   it("keeps an unavailable computed coach tier so existing store fallback can render", () => {
@@ -116,13 +189,18 @@ describe("recommendOnboardingPlan", () => {
       recommendOnboardingPlan({
         path: "coach",
         coachClientBand: null,
+        coachTrainsSelf: false,
         intentKeys: [],
         catalogue: [],
         currentTier: null,
       }),
     ).toEqual({
       tierName: "individual_trainer",
-      reasons: ["Support for up to 5 active clients"],
+      reasons: [
+        "Room for up to 5 active clients",
+        "Programme builder and client management",
+        "AI weekly summaries of each client",
+      ],
     });
   });
 
@@ -131,8 +209,11 @@ describe("recommendOnboardingPlan", () => {
       path: "athlete",
       coachClientBand: null,
       intentKeys: [],
-      currentTier: "free",
+      currentTier: "premium",
     });
-    expect(result).toEqual({ tierName: "free", reasons: [] });
+    expect(result.tierName).toBe("premium");
+    expect(result.reasons).not.toContain(
+      "Your current plan already covers these choices",
+    );
   });
 });
