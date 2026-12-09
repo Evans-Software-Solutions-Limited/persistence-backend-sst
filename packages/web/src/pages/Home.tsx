@@ -226,7 +226,7 @@ export function Home() {
                   </li>
                   <li>
                     <CheckIcon />
-                    Snap AI nutrition logging
+                    Snap AI nutrition logging (Premium+)
                   </li>
                 </ul>
               </div>
@@ -699,7 +699,7 @@ export function Home() {
               </li>
               <li>
                 <CheckIcon />
-                Snap AI nutrition logging
+                Snap AI nutrition logging (Premium+)
               </li>
               <li>
                 <CheckIcon />

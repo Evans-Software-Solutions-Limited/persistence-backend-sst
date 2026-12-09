@@ -114,6 +114,25 @@ describe("Pricing", () => {
     expect(within(premium).getByText("Unlimited workouts")).toBeDefined();
   });
 
+  it("tells Free, Premium and Premium+ apart in the comparison table", () => {
+    renderPage(<Pricing />);
+    const row = (label: RegExp) => screen.getByRole("row", { name: label });
+    // Columns: Free, Premium, Premium+, then the four coach plans.
+    for (const label of [
+      /^Unlimited workouts/,
+      /^Build your own meal plans/,
+      /^Train Together/,
+    ]) {
+      expect(within(row(label)).getAllByLabelText("Not included")).toHaveLength(
+        1,
+      );
+      expect(within(row(label)).getAllByLabelText("Included")).toHaveLength(6);
+    }
+    const ai = row(/^AI food logging and recipe import/);
+    expect(within(ai).getAllByLabelText("Not included")).toHaveLength(2);
+    expect(within(ai).getAllByLabelText("Included")).toHaveLength(5);
+  });
+
   it("renders the coach entry fork and makes the suite explicit on every card", () => {
     renderPage(<Pricing />);
     fireEvent.click(screen.getByRole("tab", { name: "Coaches" }));

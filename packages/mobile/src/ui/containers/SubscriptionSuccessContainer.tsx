@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo } from "react";
+import { SUBSCRIPTION_CATALOG } from "@persistence/subscription-catalog";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { SubscriptionTierName } from "@/domain/models/subscription";
 import { useUserMode } from "@/state/user-mode";
@@ -11,8 +12,9 @@ import {
 import { useOptionalOnboarding } from "@/ui/state/OnboardingProvider";
 
 /**
- * Post-payment Success container. Ported 1:1 from legacy
- * `persistence-mobile/app/(auth)/success.tsx` lines 51–107.
+ * Post-payment Success container. Ported from legacy
+ * `persistence-mobile/app/(auth)/success.tsx` lines 51–107; the copy now
+ * follows the subscription catalogue instead of the legacy tiers.
  *
  * Spec: specs/11-payments-subscriptions/design.md § UI structure
  * Satisfies: requirements.md AC 2.6, 6.5
@@ -22,40 +24,113 @@ import { useOptionalOnboarding } from "@/ui/state/OnboardingProvider";
  * tab on trainer tiers).
  */
 
-/** Tier-specific benefits, ported from legacy `getSubscriptionBenefits`. */
+const UNLIMITED_WORKOUTS: SubscriptionBenefit = {
+  icon: "checkmark-circle",
+  title: "Unlimited workouts",
+  description: "Build and log as many workouts as you like",
+};
+
+const TRAIN_TOGETHER: SubscriptionBenefit = {
+  icon: "people-circle",
+  title: "Train Together",
+  description: "Share a live session with your training partners",
+};
+
+const OWN_MEAL_PLANS: SubscriptionBenefit = {
+  icon: "calendar",
+  title: "Your own meal plans",
+  description: "Create and edit meal plans of your own",
+};
+
+const ADAPTIVE_SUITE: SubscriptionBenefit[] = [
+  {
+    icon: "restaurant",
+    title: "Mealprint",
+    description: "AI meal plans and smart swaps around your targets",
+  },
+  {
+    icon: "barbell",
+    title: "Loadout",
+    description: "Workouts adapted to the equipment you have",
+  },
+];
+
+/**
+ * What the screen lists for each tier. It follows the subscription catalogue
+ * (PER-103: Premium has no AI, Premium+ carries all of it) and never lists
+ * something the tier does not carry. `null` is a paid tier we could not name.
+ */
 export function getSubscriptionBenefits(
-  tier: SubscriptionTierName,
+  tier: SubscriptionTierName | null,
 ): SubscriptionBenefit[] {
-  const benefits: SubscriptionBenefit[] = [
-    {
-      icon: "checkmark-circle",
-      title: "Unlimited Workouts",
-      description: "Create and track unlimited workouts",
-    },
-  ];
+  if (tier === null) return [UNLIMITED_WORKOUTS];
+  const catalogue = SUBSCRIPTION_CATALOG.find((entry) => entry.id === tier);
 
-  if (isTrainerTierName(tier)) {
-    benefits.push({
-      icon: "people",
-      title: "Client Management",
-      description: "Manage multiple clients and their progress",
-    });
+  if (tier === "free") {
+    return [
+      {
+        icon: "checkmark-circle",
+        title: "Workout and set logging",
+        description: "Log every set and build up to 3 custom workouts",
+      },
+      {
+        icon: "nutrition",
+        title: "Nutrition tracking",
+        description: "Track calories and scan barcodes",
+      },
+      {
+        icon: "trophy",
+        title: "Streaks and PRs",
+        description: "Follow your streaks, personal records and progress",
+      },
+    ];
   }
 
-  // Post tier-simplification: all surviving trainer tiers carry the
-  // former Pro entitlements (AI Buddy etc.). Was `_pro` suffix-checked.
   if (isTrainerTierName(tier)) {
-    // Analytics and Gym Buddy both dropped from this copy 2026-07-25
-    // (Brad): neither exists. The AI weekly client summary does, so that
-    // is what this benefit now describes.
-    benefits.push({
-      icon: "sparkles",
-      title: "AI client insights",
-      description: "AI weekly summaries of each client's training and habits",
-    });
+    const clients = catalogue?.clients ?? null;
+    return [
+      UNLIMITED_WORKOUTS,
+      TRAIN_TOGETHER,
+      {
+        icon: "people",
+        title: "Client management",
+        description:
+          clients === null
+            ? "Manage your clients and build programmes for them"
+            : `Manage up to ${clients} clients and build programmes for them`,
+      },
+      // Analytics and Gym Buddy both dropped from this copy 2026-07-25
+      // (Brad): neither exists. The AI weekly client summary does, and every
+      // coach tier carries `ai_access`.
+      {
+        icon: "sparkles",
+        title: "AI client insights",
+        description: "AI weekly summaries of each client's training and habits",
+      },
+      ...(catalogue?.suite ? ADAPTIVE_SUITE : []),
+    ];
   }
 
-  return benefits;
+  if (tier === "premium_plus") {
+    return [
+      UNLIMITED_WORKOUTS,
+      OWN_MEAL_PLANS,
+      TRAIN_TOGETHER,
+      {
+        icon: "camera",
+        title: "AI food logging",
+        description: "Log a meal from a photo or a description",
+      },
+      {
+        icon: "link",
+        title: "AI recipe import",
+        description: "Import a recipe and get its nutrition estimated",
+      },
+      ...ADAPTIVE_SUITE,
+    ];
+  }
+
+  return [UNLIMITED_WORKOUTS, OWN_MEAL_PLANS, TRAIN_TOGETHER];
 }
 
 /**
@@ -93,15 +168,26 @@ function parseTierParam(raw: string | undefined): SubscriptionTierName | null {
     : null;
 }
 
-/** Tier-specific success-alert message, ported from legacy `getSuccessMessage`. */
-export function getSuccessMessage(tier: SubscriptionTierName): string {
+/** Screen title. Free is not a subscription, so it must not say "activated". */
+export function getSuccessTitle(tier: SubscriptionTierName | null): string {
+  return tier === "free" ? "You're on Free" : "Subscription Activated!";
+}
+
+/** Tier-specific success message. */
+export function getSuccessMessage(tier: SubscriptionTierName | null): string {
+  if (tier === null) {
+    return "Your subscription is now active.";
+  }
+  if (tier === "free") {
+    return "You're all set on the Free plan. You can upgrade any time from Settings.";
+  }
   if (isTrainerTierName(tier)) {
-    return "Your trainer subscription is now active! You can start managing clients and building your fitness business.";
+    return "Your coach subscription is now active. You can start adding clients and building their programmes.";
   }
-  if (tier === "premium" || tier === "premium_plus") {
-    return "Your premium subscription is now active! Enjoy advanced features and personalized workout recommendations.";
+  if (tier === "premium_plus") {
+    return "Your Premium+ subscription is now active, with every AI feature included.";
   }
-  return "Your subscription is now active! Enjoy all the premium features available to you.";
+  return "Your Premium subscription is now active. Build as many workouts as you like and train with your partners.";
 }
 
 export function SubscriptionSuccessContainer() {
@@ -119,10 +205,10 @@ export function SubscriptionSuccessContainer() {
   // and would otherwise show the stale (free) tier + hide the trainer CTA.
   // Prefer the param when present; fall back to the query for the Stripe path
   // (which writes the subscription row synchronously, so its read is fresh).
-  // Post tier-simplification: 'free' is the safe defensive fallback.
+  // With neither, the tier is unknown (null) and the copy stays generic.
   const purchasedTier = parseTierParam(params.tier);
-  const tierName: SubscriptionTierName =
-    purchasedTier ?? subQuery.data?.tierName ?? "free";
+  const tierName: SubscriptionTierName | null =
+    purchasedTier ?? subQuery.data?.tierName ?? null;
   const isTrainerTier =
     purchasedTier !== null
       ? isTrainerTierName(purchasedTier)
@@ -130,6 +216,7 @@ export function SubscriptionSuccessContainer() {
 
   const successMessage = useMemo(() => getSuccessMessage(tierName), [tierName]);
   const benefits = useMemo(() => getSubscriptionBenefits(tierName), [tierName]);
+  const title = getSuccessTitle(tierName);
 
   // A confirmed purchase (or explicit Continue Free) is terminal even if the
   // app is killed on this success screen. Persist immediately; AuthGate keeps
@@ -163,6 +250,12 @@ export function SubscriptionSuccessContainer() {
 
   return (
     <SubscriptionSuccessPresenter
+      title={title}
+      benefitsHeading={
+        tierName === "free"
+          ? "What's included:"
+          : "What you now have access to:"
+      }
       successMessage={successMessage}
       benefits={benefits}
       isTrainerTier={isTrainerTier}

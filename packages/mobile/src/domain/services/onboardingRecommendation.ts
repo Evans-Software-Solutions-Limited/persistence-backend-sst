@@ -21,6 +21,8 @@ const COACH_RANK: Partial<Record<SubscriptionTierName, number>> = {
 
 const INTENT_TIER: Record<OnboardingIntentKey, SubscriptionTierName> = {
   nutrition_barcode: "free",
+  // PER-133: making your own meal plans needs Premium.
+  nutrition_meal_plans: "premium",
   // PER-103: photo logging is AI, and AI is Premium+ only.
   nutrition_photo_estimate: "premium_plus",
   nutrition_mealprint: "premium_plus",
@@ -30,18 +32,45 @@ const INTENT_TIER: Record<OnboardingIntentKey, SubscriptionTierName> = {
 };
 
 const INTENT_REASON: Record<OnboardingIntentKey, string> = {
-  nutrition_barcode: "Barcode nutrition logging",
-  nutrition_photo_estimate: "Photo nutrition estimates",
-  nutrition_mealprint: "Mealprint meal planning",
+  nutrition_barcode: "Calorie tracking and barcode scanning",
+  nutrition_meal_plans: "Build your own meal plans",
+  nutrition_photo_estimate: "Log meals from a photo or a description",
+  nutrition_mealprint: "Mealprint AI meal plans and smart swaps",
   training_three_workouts: "Up to three custom workouts",
   training_unlimited_workouts: "Unlimited workouts",
   training_loadout: "Loadout equipment-aware training",
 };
 
+/**
+ * What each athlete plan adds over the one below it, in the order it should be
+ * sold. A recommendation's reasons lead with the answers the user gave and are
+ * topped up from here, so the plan is never justified by a Free-level answer
+ * and Premium always gets to name Train Together.
+ */
+const TIER_ADDS: Partial<Record<SubscriptionTierName, readonly string[]>> = {
+  premium: [
+    "Unlimited workouts",
+    "Build your own meal plans",
+    "Train Together with your partners",
+  ],
+  premium_plus: [
+    "Log meals from a photo or a description",
+    "Mealprint AI meal plans and smart swaps",
+    "Loadout equipment-aware training",
+    "AI recipe import",
+    "Everything in Premium",
+  ],
+};
+
+/** Reasons shown on the plan page; the page has room for three. */
+const MAX_REASONS = 3;
+
 function highestConsumerTier(
   intents: readonly OnboardingIntentKey[],
 ): SubscriptionTierName {
-  let selected: SubscriptionTierName = "free";
+  // Premium is the floor (Brad, 8 Dec 2026): Free-level answers are recommended
+  // the step up, with "Continue with Free" still one tap away on the page.
+  let selected: SubscriptionTierName = "premium";
   for (const intent of intents) {
     const candidate = INTENT_TIER[intent];
     if ((CONSUMER_RANK[candidate] ?? -1) > (CONSUMER_RANK[selected] ?? -1)) {
@@ -51,17 +80,20 @@ function highestConsumerTier(
   return selected;
 }
 
+/**
+ * Client band first, then whether the coach trains themselves. Only the 1–5
+ * band has a choice to make: Start Up Coach has no adaptive suite and Start Up
+ * Coach + adds it, so a coach who also trains in the app gets the suite. An
+ * unanswered question recommends the fuller plan. Coach and Coach Pro carry the
+ * suite anyway.
+ */
 function coachTier(
   band: CoachClientBand | null,
-  intents: readonly OnboardingIntentKey[],
+  trainsSelf: boolean | null,
 ): SubscriptionTierName {
   if (band === "16_30") return "coach_pro";
   if (band === "6_15") return "coach";
-  const wantsAdaptiveSuite = intents.some(
-    (intent) =>
-      intent === "nutrition_mealprint" || intent === "training_loadout",
-  );
-  return wantsAdaptiveSuite ? "start_up_coach_plus" : "individual_trainer";
+  return trainsSelf === false ? "individual_trainer" : "start_up_coach_plus";
 }
 
 function preserveCoveredCurrentTier(
@@ -107,36 +139,67 @@ function resolveLiveTier(
   return next ?? (path === "athlete" ? "free" : minimumTier);
 }
 
+function athleteReasons(
+  tierName: SubscriptionTierName,
+  intentKeys: readonly OnboardingIntentKey[],
+): string[] {
+  // Lead with the answers this plan is needed for, then what else it adds.
+  const picked = intentKeys
+    .filter((intent) => INTENT_TIER[intent] === tierName)
+    .map((intent) => INTENT_REASON[intent]);
+  const adds = TIER_ADDS[tierName] ?? [];
+  return [...new Set([...picked, ...adds])].slice(0, MAX_REASONS);
+}
+
+function coachReasons(
+  tierName: SubscriptionTierName,
+  band: CoachClientBand | null,
+  trainsSelf: boolean | null,
+): string[] {
+  const capacity =
+    band === "16_30"
+      ? "Room for up to 30 active clients"
+      : band === "6_15"
+        ? "Room for up to 15 active clients"
+        : "Room for up to 5 active clients";
+  const hasSuite = tierName !== "individual_trainer";
+  return [
+    capacity,
+    hasSuite
+      ? trainsSelf === false
+        ? "Loadout and Mealprint included"
+        : "Loadout and Mealprint for your own training"
+      : "Programme builder and client management",
+    "AI weekly summaries of each client",
+  ];
+}
+
 export function recommendOnboardingPlan({
   path,
   coachClientBand,
+  coachTrainsSelf = null,
   intentKeys,
   catalogue,
   currentTier,
 }: {
   path: OnboardingPath;
   coachClientBand: CoachClientBand | null;
+  coachTrainsSelf?: boolean | null;
   intentKeys: readonly OnboardingIntentKey[];
   catalogue?: readonly { tierName: SubscriptionTierName }[];
   currentTier?: SubscriptionTierName | null;
 }): OnboardingRecommendation {
   const requiredTier =
     path === "coach"
-      ? coachTier(coachClientBand, intentKeys)
+      ? coachTier(coachClientBand, coachTrainsSelf)
       : highestConsumerTier(intentKeys);
   const minimumTier = resolveLiveTier(requiredTier, path, catalogue);
   const tierName = preserveCoveredCurrentTier(minimumTier, currentTier, path);
 
-  const reasons = intentKeys.map((intent) => INTENT_REASON[intent]);
-  if (path === "coach") {
-    reasons.unshift(
-      coachClientBand === "16_30"
-        ? "Support for up to 30 active clients"
-        : coachClientBand === "6_15"
-          ? "Support for up to 15 active clients"
-          : "Support for up to 5 active clients",
-    );
-  }
+  const reasons =
+    path === "coach"
+      ? coachReasons(tierName, coachClientBand, coachTrainsSelf)
+      : athleteReasons(tierName, intentKeys);
   if (tierName === currentTier && tierName !== minimumTier) {
     reasons.unshift("Your current plan already covers these choices");
   }

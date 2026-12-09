@@ -29,3 +29,35 @@ describe("onboarding states migration", () => {
     expect(migration).not.toMatch(/CREATE POLICY/);
   });
 });
+
+describe("onboarding meal-plans answer and coach self-training migration", () => {
+  const followUp = readFileSync(
+    resolve(
+      import.meta.dirname,
+      "../../../../../../supabase/migrations/20261208130000_onboarding_meal_plans_coach_trains_self.sql",
+    ),
+    "utf8",
+  );
+
+  it("can be re-run: the column and the dropped check are both guarded", () => {
+    expect(followUp).toContain(
+      "ADD COLUMN IF NOT EXISTS coach_trains_self boolean",
+    );
+    expect(followUp).toContain(
+      "DROP CONSTRAINT IF EXISTS onboarding_states_intent_keys_check",
+    );
+  });
+
+  it("widens the answer list without dropping any existing answer", () => {
+    const list = (sql: string) =>
+      /intent_keys <@ ARRAY\[([^\]]+)\]/
+        .exec(sql)![1]
+        .split(",")
+        .map((key) => key.trim().replace(/'/g, ""));
+    const before = list(migration);
+    const after = list(followUp);
+    for (const key of before) expect(after).toContain(key);
+    expect(after).toContain("nutrition_meal_plans");
+    expect(after).toHaveLength(before.length + 1);
+  });
+});

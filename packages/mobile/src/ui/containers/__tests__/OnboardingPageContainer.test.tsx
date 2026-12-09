@@ -4,7 +4,10 @@ import { Alert, BackHandler } from "react-native";
 import { TamaguiProvider } from "@tamagui/core";
 
 import tamaguiConfig from "../../../../tamagui.config";
-import type { OnboardingPage } from "@/domain/models/onboarding";
+import type {
+  OnboardingPage,
+  OnboardingState,
+} from "@/domain/models/onboarding";
 import type { SubscriptionSelectionContainerProps } from "@/ui/containers/SubscriptionSelectionContainer";
 import { OnboardingPageContainer } from "@/ui/containers/OnboardingPageContainer";
 
@@ -43,6 +46,7 @@ let mockOfflinePlansProps: {
   onBack: () => void;
 } | null = null;
 let mockCurrentPage: OnboardingPage = "recommendation";
+let mockStateOverrides: Partial<OnboardingState> = {};
 let mockIsFocused = true;
 const mockRefetch = jest.fn();
 let mockSubscriptionData:
@@ -158,6 +162,7 @@ jest.mock("@/ui/state/OnboardingProvider", () => ({
       completedAt: null,
       dismissedAt: null,
       updatedAt: "2026-09-01T12:00:00.000Z",
+      ...mockStateOverrides,
     },
     isLoading: false,
     goBack: mockGoBack,
@@ -214,6 +219,7 @@ describe("OnboardingPageContainer recommendation", () => {
     mockConfirmationProps = null;
     mockOfflinePlansProps = null;
     mockCurrentPage = "recommendation";
+    mockStateOverrides = {};
     mockIsFocused = true;
     mockSkipPage.mockResolvedValue(null);
     mockDismissJourney.mockResolvedValue(undefined);
@@ -262,9 +268,10 @@ describe("OnboardingPageContainer recommendation", () => {
     mockCurrentPage = "role";
     const screen = renderWithTamagui(<OnboardingPageContainer page="role" />);
     fireEvent.press(screen.getByTestId("onboarding-role-coach"));
-    expect(mockSetPath).toHaveBeenCalledWith("coach", "1_5");
+    // Choosing Coach seeds both answers: 1–5 clients, trains too.
+    expect(mockSetPath).toHaveBeenCalledWith("coach", "1_5", true);
     fireEvent.press(screen.getByTestId("onboarding-role-athlete"));
-    expect(mockSetPath).toHaveBeenCalledWith("athlete", null);
+    expect(mockSetPath).toHaveBeenCalledWith("athlete", null, null);
     await act(async () => {
       fireEvent.press(screen.getByTestId("onboarding-role-continue"));
     });
@@ -302,14 +309,116 @@ describe("OnboardingPageContainer recommendation", () => {
     },
   );
 
-  it("allows showing other plans and finishing on Free", async () => {
+  it("keeps each coach answer when the other changes", () => {
+    mockCurrentPage = "role";
+    mockStateOverrides = {
+      path: "coach",
+      coachClientBand: "6_15",
+      coachTrainsSelf: true,
+    };
+    const screen = renderWithTamagui(<OnboardingPageContainer page="role" />);
+    fireEvent.press(screen.getByTestId("onboarding-trains-self-no"));
+    expect(mockSetPath).toHaveBeenCalledWith("coach", "6_15", false);
+    fireEvent.press(screen.getByTestId("onboarding-band-16_30"));
+    expect(mockSetPath).toHaveBeenCalledWith("coach", "16_30", true);
+  });
+
+  it("recommends a coach plan from the band and the self-training answer", () => {
+    mockStateOverrides = {
+      path: "coach",
+      coachClientBand: "1_5",
+      coachTrainsSelf: false,
+    };
     render(<OnboardingPageContainer page="recommendation" />);
-    await act(async () => {
-      mockSubscriptionProps?.onboardingRecommendation?.onToggleOtherPlans?.();
-    });
     expect(
-      mockSubscriptionProps?.onboardingRecommendation?.showOtherPlans,
-    ).toBe(true);
+      mockSubscriptionProps?.onboardingRecommendation?.recommendedTier,
+    ).toBe("individual_trainer");
+  });
+
+  it.each(["nutrition", "train"] as const)(
+    "moves a coach restored onto the athlete %s page on to the plan",
+    (page) => {
+      mockCurrentPage = page;
+      mockStateOverrides = { path: "coach", coachClientBand: "1_5" };
+      render(<OnboardingPageContainer page={page} />);
+      expect(mockSkipPage).toHaveBeenCalledWith(page);
+      expect(mockIntentProps).toBeNull();
+    },
+  );
+
+  it("says the plan is based on answers only when some were given", () => {
+    const view = render(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      true,
+    );
+    // One skipped page still leaves an answer.
+    mockStateOverrides = { skippedPages: ["nutrition"] };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      true,
+    );
+    mockStateOverrides = {
+      skippedPages: ["nutrition", "train"],
+      completedPages: [],
+    };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      false,
+    );
+    // A coach's answers are on the role page.
+    mockStateOverrides = {
+      path: "coach",
+      coachClientBand: "16_30",
+      skippedPages: ["role"],
+      completedPages: [],
+    };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      false,
+    );
+    // "The plan with every feature" is never said of a lower plan: a tap
+    // saved before Skip still chose it.
+    mockStateOverrides = {
+      path: "coach",
+      coachClientBand: "1_5",
+      skippedPages: ["role"],
+      completedPages: [],
+    };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      true,
+    );
+    mockStateOverrides = {
+      intentKeys: ["nutrition_barcode", "training_three_workouts"],
+      skippedPages: ["nutrition", "train"],
+      completedPages: [],
+    };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      true,
+    );
+    // Skipped, then gone back and answered: that page counts as answered.
+    mockStateOverrides = {
+      skippedPages: ["nutrition", "train"],
+      completedPages: ["train"],
+    };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      true,
+    );
+    mockStateOverrides = {
+      path: "coach",
+      skippedPages: ["role"],
+      completedPages: ["role"],
+    };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      true,
+    );
+  });
+
+  it("finishes on Free from the plan page", async () => {
+    render(<OnboardingPageContainer page="recommendation" />);
     await act(async () => {
       mockSubscriptionProps?.onboardingRecommendation?.onContinueFree?.();
     });

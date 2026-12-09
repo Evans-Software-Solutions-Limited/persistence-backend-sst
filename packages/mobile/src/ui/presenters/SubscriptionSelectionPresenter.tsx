@@ -140,13 +140,19 @@ export function SubscriptionSelectionPresenter(
           a.priceMonthly - b.priceMonthly ||
           a.tierName.localeCompare(b.tierName),
       );
-    const visibleConsumerTiers =
-      onboardingRecommendation && !onboardingRecommendation.showOtherPlans
-        ? consumerTiers.filter(
+    // Onboarding shows every plan, the recommended one first.
+    const visibleConsumerTiers = onboardingRecommendation
+      ? [
+          ...consumerTiers.filter(
             (tier) =>
               tier.tierName === onboardingRecommendation.recommendedTier,
-          )
-        : consumerTiers;
+          ),
+          ...consumerTiers.filter(
+            (tier) =>
+              tier.tierName !== onboardingRecommendation.recommendedTier,
+          ),
+        ]
+      : consumerTiers;
     const cards: React.ReactElement[] = [];
 
     for (const tier of visibleConsumerTiers) {
@@ -192,12 +198,16 @@ export function SubscriptionSelectionPresenter(
     ];
     const cards: React.ReactElement[] = [];
 
-    const visibleBaseNames =
-      onboardingRecommendation && !onboardingRecommendation.showOtherPlans
-        ? baseNames.filter(
+    const visibleBaseNames = onboardingRecommendation
+      ? [
+          ...baseNames.filter(
             (tier) => tier === onboardingRecommendation.recommendedTier,
-          )
-        : baseNames;
+          ),
+          ...baseNames.filter(
+            (tier) => tier !== onboardingRecommendation.recommendedTier,
+          ),
+        ]
+      : baseNames;
     for (const baseName of visibleBaseNames) {
       const tier = subscriptionTiers.find((t) => t.tierName === baseName);
       if (tier) {
@@ -320,12 +330,19 @@ export function SubscriptionSelectionPresenter(
           {onboardingRecommendation && (
             <View style={styles.onboardingRecommendationIntro}>
               <Text style={styles.onboardingEyebrow}>
-                BASED ON YOUR ANSWERS
+                {onboardingRecommendation.fromAnswers
+                  ? "BASED ON YOUR ANSWERS"
+                  : "OUR MOST COMPLETE PLAN"}
               </Text>
-              <Text style={styles.onboardingTitle}>Your recommended plan</Text>
+              <Text style={styles.onboardingTitle}>
+                {onboardingRecommendation.fromAnswers
+                  ? "Your recommended plan"
+                  : "Start with everything"}
+              </Text>
               <Text style={styles.onboardingBody}>
-                This is the lowest plan that covers the capabilities you
-                selected.
+                {onboardingRecommendation.fromAnswers
+                  ? "Here is what it gives you. Every other plan is below it."
+                  : "You skipped the questions, so this is the plan with every feature. Every other plan is below it."}
               </Text>
               {onboardingRecommendation.reasons.slice(0, 3).map((reason) => (
                 <Text key={reason} style={styles.onboardingReason}>
@@ -375,17 +392,6 @@ export function SubscriptionSelectionPresenter(
 
           {onboardingRecommendation && (
             <>
-              <TouchableOpacity
-                style={styles.onboardingTextButton}
-                onPress={onboardingRecommendation.onToggleOtherPlans}
-                testID="onboarding-show-other-plans"
-              >
-                <Text style={styles.onboardingTextButtonLabel}>
-                  {onboardingRecommendation.showOtherPlans
-                    ? "Hide other plans"
-                    : "Show other plans"}
-                </Text>
-              </TouchableOpacity>
               <TouchableOpacity
                 style={styles.onboardingFreeButton}
                 onPress={onboardingRecommendation.onContinueFree}

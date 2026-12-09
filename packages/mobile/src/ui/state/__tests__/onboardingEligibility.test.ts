@@ -10,6 +10,7 @@ const state = (status: OnboardingState["status"]): OnboardingState => ({
   status,
   path: "athlete",
   coachClientBand: null,
+  coachTrainsSelf: null,
   intentKeys: [],
   completedAt: status === "completed" ? "2026-09-01T10:00:00Z" : null,
   dismissedAt: status === "dismissed" ? "2026-09-01T10:00:00Z" : null,
