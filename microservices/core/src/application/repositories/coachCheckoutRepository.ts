@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   profiles,
   subscriptionTiers,
@@ -7,7 +7,7 @@ import {
 import { getDb } from "@persistence/db/client";
 import { hasActiveCoachSubscription } from "../entitlement/coachSubscriptionGuard";
 import {
-  liveSubscriptionFilter,
+  LIVE_SUBSCRIPTION_STATUSES,
   SubscriptionRepository,
 } from "./subscriptionRepository";
 
@@ -29,9 +29,9 @@ export type CoachCheckoutRefusal =
   /** Already on an active coach plan. */
   | "already_coach"
   /**
-   * Another live paid plan (a web subscription, founding or voucher grant).
-   * Its row would hold the one-live-row index, so the new coach row could not
-   * be written and the coach would pay for access the API never grants.
+   * Another row holds the one-live-row index slot (a web subscription, a live
+   * grant, or a Stripe row whose renewal is late), so the new coach row could
+   * not be written and the coach would pay for access the API never grants.
    */
   | "active_subscription";
 
@@ -46,11 +46,33 @@ export interface CoachTierRow {
   stripePriceIdYearly: string | null;
 }
 
+/**
+ * Prepaid grants that never renew: a founding / admin grant and a business
+ * voucher. Once their `expires_at` has passed they give no access, but
+ * nothing moves them off a live `payment_status`, so they keep holding the
+ * one-live-row index slot.
+ */
+const PREPAID_GRANT_SOURCES = ["administrative_grant", "business_voucher"];
+
 export class CoachCheckoutRepository {
   /**
-   * May this account start a coach subscription? Checked in the order a buyer
-   * can act on: the store subscription first (change plan in the app), then
-   * an existing coach plan, then any other live plan.
+   * May this account start a coach subscription?
+   *
+   * Judged on the `user_subscriptions_active_unique` predicate itself (a
+   * live `payment_status`, whatever its `expires_at` or tier), because that
+   * index is what decides whether `customer.subscription.created` can write
+   * the coach row. A row it would collide with is a refusal BEFORE Stripe
+   * takes payment; otherwise the coach is billed and never let in.
+   *
+   * First, lapsed prepaid grants are moved to `expired` (as
+   * `SubscriptionRepository.expireLapsedBusinessVouchers` does for vouchers):
+   * they already give no access, so this changes nothing the account has and
+   * lets a lapsed founding member buy. A lapsed Stripe or store row is NOT
+   * touched: its renewal may only be late, and marking it terminal would
+   * block that renewal. It is refused instead.
+   *
+   * Then, in the order a buyer can act on: a store subscription (change plan
+   * in the app), an existing coach plan, any other row in the slot.
    */
   async eligibility(accountId: string): Promise<CoachCheckoutRefusal | null> {
     const db = getDb();
@@ -62,24 +84,49 @@ export class CoachCheckoutRepository {
     if (!profile || profile.deletedAt || profile.role === "admin") {
       return "account_ineligible";
     }
-    if (
-      await new SubscriptionRepository().findLiveStoreSubscription(accountId)
-    ) {
+
+    const subscriptions = new SubscriptionRepository();
+    const holding = await subscriptions.withUserSubscriptionLock(
+      accountId,
+      async (transaction) => {
+        await transaction
+          .update(userSubscriptions)
+          .set({ paymentStatus: "expired", updatedAt: new Date() })
+          .where(
+            and(
+              eq(userSubscriptions.userId, accountId),
+              inArray(userSubscriptions.paymentStatus, [
+                ...LIVE_SUBSCRIPTION_STATUSES,
+              ]),
+              sql`${userSubscriptions.expiresAt} <= NOW()`,
+              inArray(
+                sql<string>`${userSubscriptions.metadata}->>'source'`,
+                PREPAID_GRANT_SOURCES,
+              ),
+            ),
+          );
+        return transaction
+          .select({
+            externalSubscriptionId: userSubscriptions.externalSubscriptionId,
+          })
+          .from(userSubscriptions)
+          .where(
+            and(
+              eq(userSubscriptions.userId, accountId),
+              // Exactly the active-unique index predicate.
+              inArray(userSubscriptions.paymentStatus, [
+                ...LIVE_SUBSCRIPTION_STATUSES,
+              ]),
+            ),
+          );
+      },
+    );
+
+    if (holding.some((row) => row.externalSubscriptionId?.startsWith("rc_"))) {
       return "store_subscription";
     }
     if (await hasActiveCoachSubscription(accountId)) return "already_coach";
-    const [live] = await db
-      .select({ id: userSubscriptions.id })
-      .from(userSubscriptions)
-      .where(
-        and(
-          eq(userSubscriptions.userId, accountId),
-          liveSubscriptionFilter(),
-          sql`${userSubscriptions.tierName} <> 'free'`,
-        ),
-      )
-      .limit(1);
-    return live ? "active_subscription" : null;
+    return holding.length > 0 ? "active_subscription" : null;
   }
 
   /**

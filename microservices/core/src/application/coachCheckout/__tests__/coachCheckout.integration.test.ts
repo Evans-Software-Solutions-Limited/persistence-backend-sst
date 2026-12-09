@@ -201,10 +201,20 @@ describe("CoachCheckoutRepository.eligibility", () => {
     status: string,
     external: string,
     expires = "now() + interval '20 days'",
+    source: string | null = null,
   ) =>
     pg.exec(`INSERT INTO user_subscriptions
-      (user_id, tier_name, payment_status, expires_at, external_subscription_id)
-      VALUES ('${COACH}', '${tier}', '${status}', ${expires}, '${external}')`);
+      (user_id, tier_name, payment_status, expires_at, external_subscription_id, metadata)
+      VALUES ('${COACH}', '${tier}', '${status}', ${expires}, '${external}',
+        ${source ? `'{"source":"${source}"}'` : "NULL"})`);
+  const status = async (external: string) =>
+    (
+      await pg.query<{ payment_status: string }>(
+        "SELECT payment_status FROM user_subscriptions WHERE external_subscription_id = $1",
+        [external],
+      )
+    ).rows[0]?.payment_status;
+  const LAPSED = "now() - interval '1 day'";
 
   it("lets an ordinary account buy", async () => {
     expect(await repo.eligibility(COACH)).toBeNull();
@@ -237,6 +247,56 @@ describe("CoachCheckoutRepository.eligibility", () => {
   it("refuses another live paid plan", async () => {
     await insert("premium", "active", "sub_premium");
     expect(await repo.eligibility(COACH)).toBe("active_subscription");
+  });
+
+  it.each(["administrative_grant", "business_voucher"])(
+    "releases a lapsed %s still marked live, then lets them buy and be granted",
+    async (source) => {
+      await insert("premium", "active", "founding_1", LAPSED, source);
+      expect(await repo.eligibility(COACH)).toBeNull();
+      expect(await status("founding_1")).toBe("expired");
+      // The slot is free: the webhook can now write the coach row.
+      await handleSubscriptionCreated(coachSubscriptionCreated());
+      expect(await role(COACH)).toBe("personal_trainer");
+      expect(await hasActiveCoachSubscription(COACH)).toBe(true);
+    },
+  );
+
+  it("never touches a grant that is still running", async () => {
+    await insert(
+      "premium",
+      "active",
+      "founding_2",
+      undefined,
+      "administrative_grant",
+    );
+    expect(await repo.eligibility(COACH)).toBe("active_subscription");
+    expect(await status("founding_2")).toBe("active");
+  });
+
+  it("refuses a lapsed Stripe row (its renewal may be late) and leaves it alone", async () => {
+    await insert("premium", "active", "sub_late", LAPSED);
+    expect(await repo.eligibility(COACH)).toBe("active_subscription");
+    expect(await status("sub_late")).toBe("active");
+  });
+
+  it("refuses a lapsed store row as a store subscription", async () => {
+    await insert("premium", "active", `rc_${COACH}`, LAPSED, "revenuecat");
+    expect(await repo.eligibility(COACH)).toBe("store_subscription");
+    expect(await status(`rc_${COACH}`)).toBe("active");
+  });
+
+  it("refuses a live free row, which would also hold the slot", async () => {
+    await insert("free", "active", "free_1", "NULL");
+    expect(await repo.eligibility(COACH)).toBe("active_subscription");
+  });
+
+  it("only releases this account's rows", async () => {
+    await pg.exec(`INSERT INTO user_subscriptions
+      (user_id, tier_name, payment_status, expires_at, external_subscription_id, metadata)
+      VALUES ('${OTHER}', 'premium', 'active', ${LAPSED}, 'founding_other', '{"source":"administrative_grant"}')`);
+    expect(await repo.eligibility(COACH)).toBeNull();
+    expect(await status("founding_other")).toBe("active");
   });
 
   it("lets a lapsed plan buy again", async () => {
