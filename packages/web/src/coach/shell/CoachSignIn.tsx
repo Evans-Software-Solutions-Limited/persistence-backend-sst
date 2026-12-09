@@ -3,6 +3,7 @@ import { Type } from "@sinclair/typebox";
 import { useForm, type Resolver } from "react-hook-form";
 import { Link, useLocation, useNavigate } from "react-router";
 import { messageAt, schemaResolver, trimmed } from "@/lib/form";
+import { COACH_JOIN_PATH, afterSignIn } from "@/lib/coachPlans";
 import "../coach.css";
 import {
   CoachAuthError,
@@ -139,6 +140,12 @@ export function CoachSignInView({
           >
             {state === "sending" ? "Sending…" : "Email me a sign-in link"}
           </button>
+          <p className="sub" style={{ textAlign: "center" }}>
+            New to coaching on Persistence?{" "}
+            <Link className="lk" to={COACH_JOIN_PATH}>
+              Get a coach plan
+            </Link>
+          </p>
         </>
       )}
     </AuthPage>
@@ -178,6 +185,9 @@ const linkResolver = schemaResolver<SignInValues>(
 
 export function CoachSignIn() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const next = afterSignIn(location.search);
+  const joining = next === COACH_JOIN_PATH;
   // Which button submitted: the form checks the password only for Sign in.
   const mode = useRef<"password" | "link">("password");
   const resolver = useMemo<Resolver<SignInValues>>(
@@ -217,7 +227,7 @@ export function CoachSignIn() {
         values.password,
       );
       saveSession(session);
-      void navigate("/coach/today", { replace: true });
+      void navigate(next, { replace: true });
     } catch (e) {
       refused(e, "Sign in failed");
     }
@@ -229,7 +239,7 @@ export function CoachSignIn() {
     try {
       await sendMagicLink(
         values.email.trim(),
-        `${window.location.origin}/coach/callback`,
+        `${window.location.origin}/coach/callback${joining ? "?next=join" : ""}`,
       );
       setState("sent");
     } catch (e) {
@@ -275,10 +285,11 @@ export function CoachCallback() {
   useEffect(() => {
     if (!parsed.session) return;
     saveSession(parsed.session);
-    void navigate(parsed.recovery ? "/coach/reset-password" : "/coach/today", {
-      replace: true,
-    });
-  }, [parsed, navigate]);
+    void navigate(
+      parsed.recovery ? "/coach/reset-password" : afterSignIn(location.search),
+      { replace: true },
+    );
+  }, [parsed, navigate, location.search]);
   return (
     <div className="persistence-coach">
       <main

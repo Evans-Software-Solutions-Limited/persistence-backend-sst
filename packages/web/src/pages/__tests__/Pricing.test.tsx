@@ -162,13 +162,36 @@ describe("Pricing", () => {
     expect(screen.getByTestId("pricing-tier-individual_trainer")).toBeDefined();
     // Only someone sent from /coach gets the explanation.
     expect(screen.queryByText(/coach platform needs a coach plan/i)).toBeNull();
+    // Everyone on the Coaches tab can start the web coach sign-up.
+    expect(
+      screen
+        .getByRole("link", { name: "Get a coach plan on the web" })
+        .getAttribute("href"),
+    ).toBe("/coach/join");
+  });
+
+  it("says coach plans can be bought on the website", () => {
+    renderPage(<Pricing />);
+    const faq = screen
+      .getByText("Where do I buy an individual or coach plan?")
+      .closest(".faq-item") as HTMLElement;
+    expect(faq.textContent).toContain("Coach plans can be bought in the app");
+    expect(
+      within(faq)
+        .getByRole("link", { name: "on the website" })
+        .getAttribute("href"),
+    ).toBe("/coach/join");
   });
 
   it("explains the coach plan to someone sent from the coach platform", () => {
     renderPage(<Pricing />, { route: "/pricing?for=coaches&from=coach" });
     const note = screen.getByRole("status");
     expect(note.textContent).toContain("The coach platform needs a coach plan");
-    expect(note.textContent).toContain("App Store or Google Play");
+    expect(
+      within(note)
+        .getByRole("link", { name: "Choose one here" })
+        .getAttribute("href"),
+    ).toBe("/coach/join");
     expect(
       within(note)
         .getByRole("link", { name: "sign in again" })

@@ -44,8 +44,14 @@ import {
 
 export const COACH_SUBSCRIPTION_REQUIRED = "coach_subscription_required";
 
+/**
+ * Says what is missing, not where to buy it: coach plans are sold both in the
+ * app and on the website (Brad, 9 Dec 2026), and the app may show this text,
+ * where it must not point at a web purchase (App Store Guideline 3.1.3). Each
+ * client adds its own way to get a plan.
+ */
 export const COACH_SUBSCRIPTION_REQUIRED_MESSAGE =
-  "The coach platform needs an active coach plan. Get one in the Persistence app.";
+  "The coach platform needs an active coach plan.";
 
 /**
  * Coach routes that predate the `/trainers/me` prefix. Matched on the route

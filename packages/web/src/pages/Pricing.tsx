@@ -26,7 +26,8 @@ import { downloadSectionPath } from "@/marketing/campaign";
 import { TEAMS_MAILTO } from "@/marketing/config";
 import { useReveal } from "@/marketing/hooks";
 import { useSeo } from "@/marketing/seo";
-import { COACH_SIGN_IN_PATH } from "@/lib/coachPlans";
+import { COACH_JOIN_PATH, COACH_SIGN_IN_PATH } from "@/lib/coachPlans";
+import { fetchLiveTierPricing } from "@/lib/tierPricing";
 
 const AUDIENCE_TABS: readonly {
   id: SubscriptionAudience;
@@ -263,38 +264,6 @@ function PlanCard({
   );
 }
 
-type TierPriceWire = {
-  tierName: string;
-  priceMonthly: number;
-  priceYearly: number | null;
-};
-
-async function fetchLiveTierPricing(): Promise<
-  Readonly<Record<string, TierPricing>>
-> {
-  const baseUrl = (import.meta.env.VITE_CORE_API_URL ?? "").replace(/\/$/, "");
-  const response = await fetch(`${baseUrl}/subscription-tiers`);
-  if (!response.ok) throw new Error("Unable to load live subscription prices");
-  const body = (await response.json()) as { data?: TierPriceWire[] };
-  const pricing: Record<string, TierPricing> = {};
-  for (const tier of body.data ?? []) {
-    if (
-      typeof tier.tierName !== "string" ||
-      !Number.isFinite(tier.priceMonthly) ||
-      (tier.priceYearly !== null && !Number.isFinite(tier.priceYearly))
-    ) {
-      continue;
-    }
-    pricing[tier.tierName] = {
-      monthly: tier.priceMonthly,
-      annual: tier.priceYearly,
-      monthlySource: "api",
-      annualSource: "api",
-    };
-  }
-  return pricing;
-}
-
 const MATRIX_ROWS: readonly {
   label: string;
   value: (tier: CatalogTier) => string | boolean;
@@ -478,9 +447,21 @@ export function Pricing() {
               <div className="catalog-note coach-access-note" role="status">
                 <IconInfoCircle size={18} />
                 <span>
-                  <b>The coach platform needs a coach plan.</b> Get one in the
-                  Persistence app from the App Store or Google Play, then{" "}
+                  <b>The coach platform needs a coach plan.</b>{" "}
+                  <a href={COACH_JOIN_PATH}>Choose one here</a> and pay by card,
+                  or get one in the Persistence app and then{" "}
                   <a href={COACH_SIGN_IN_PATH}>sign in again</a>.
+                </span>
+              </div>
+            )}
+
+            {audience === "coach" && !fromCoachPlatform && (
+              <div className="catalog-note coach-join-note">
+                <IconInfoCircle size={18} />
+                <span>
+                  <b>Coach from your computer.</b>{" "}
+                  <a href={COACH_JOIN_PATH}>Get a coach plan on the web</a> and
+                  pay by card, or buy one in the Persistence app.
                 </span>
               </div>
             )}
@@ -557,8 +538,9 @@ export function Pricing() {
               <div className="faq-item">
                 <h4>Where do I buy an individual or coach plan?</h4>
                 <p>
-                  Purchase individual and coach plans securely in the
-                  Persistence app through the App Store or Google Play.
+                  Individual plans are bought in the Persistence app through the
+                  App Store or Google Play. Coach plans can be bought in the app
+                  too, or <a href={COACH_JOIN_PATH}>on the website</a> by card.
                 </p>
               </div>
               <div className="faq-item">

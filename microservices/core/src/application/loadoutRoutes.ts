@@ -38,6 +38,7 @@ import { aiEquipmentScanHandler } from "./loadout/scan/aiEquipmentScanHandler";
 import { leadsRoutes } from "./leads/leadsRoutes";
 import { foundingCheckoutHandler } from "./founding/checkout/foundingCheckoutHandler";
 import { blcCheckoutHandler } from "./blc/blcCheckoutHandler";
+import { coachCheckoutHandler } from "./coachCheckout/coachCheckoutHandler";
 // `GET /sessions/recent-sets` — the server source for the mobile "Previous"
 // hint cache (fresh-install hydration). Unrelated to loadout, but nested here
 // for the SAME reason as `leadsRoutes` above: the api.ts root `.use()` chain is
@@ -79,6 +80,9 @@ export const loadoutRoutes = new Elysia()
   // Blue Light Card web subscription checkout. Same TS2589 reason, same
   // absolute-path argument as the founding handler above.
   .use(blcCheckoutHandler)
+  // Web coach plan checkout (Brad, 9 Dec 2026). Same TS2589 reason; absolute
+  // `/coach-checkout` paths, a prefix no other route uses.
+  .use(coachCheckoutHandler)
   // Recent-sets hydration (see the import comment for why this lives here).
   .use(sessionsRecentSetsHandler)
   .use(experiencePolishRoutes);

@@ -320,3 +320,13 @@ export function ctaFor(
     ? { label: `Choose ${tier.name}`, enabled: true, kind: "iap" }
     : { label: "Coming soon", enabled: false, kind: "soon" };
 }
+
+export {
+  COACH_CLIENT_BANDS,
+  COACH_TIER_IDS,
+  isCoachClientBand,
+  isCoachTierId,
+  recommendCoachTier,
+  type CoachClientBand,
+  type CoachTierId,
+} from "./coachRecommendation";

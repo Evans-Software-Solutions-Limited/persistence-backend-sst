@@ -4,6 +4,8 @@ import { SubscriptionRepository } from "../../repositories/subscriptionRepositor
 // outbound new-sub insert path shares one implementation. Behaviour here is
 // unchanged.
 import { isUniqueViolation } from "../pgErrors";
+import { emitStripeAlert } from "../alerts";
+import { COACH_CHECKOUT_CHANNEL } from "../../coachCheckout/coachCheckoutOffer";
 import {
   mapStripeStatusToPaymentStatus,
   readCurrentPeriodEnd,
@@ -95,6 +97,20 @@ export async function handleSubscriptionCreated(
       console.warn(
         `[stripe:subscription.created] external_subscription_id=${subscription.id} collides with the active-unique constraint for user=${userId} — skipping insert, existing row is canonical (Inspector Brad PR #69 high-severity find)`,
       );
+      // A web coach checkout is checked for this collision when its Session
+      // is created, but another live row can land in the hour the Session is
+      // open (a second tab, a store purchase, a grant). The coach has paid and
+      // gets no access, so ops must hear about it now — refund or move them by
+      // hand. This is the one place that knows: `checkout.session.completed`
+      // can arrive before this event, so it cannot tell "late" from "dropped".
+      if (subscription.metadata?.channel === COACH_CHECKOUT_CHANNEL) {
+        emitStripeAlert("coach_checkout_row_dropped", "critical", {
+          subscriptionId: subscription.id,
+          userId,
+          tierName,
+          eventId: event.id,
+        });
+      }
       return;
     }
     throw err;

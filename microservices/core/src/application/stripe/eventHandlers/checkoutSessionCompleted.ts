@@ -9,6 +9,7 @@ import { FoundingGrantRepository } from "../../repositories/foundingGrantReposit
 import { FoundingGrantService } from "../../founding/foundingGrantService";
 import { FOUNDING_WEB_ACTOR_ID } from "../../founding/foundingOffer";
 import { RESEND_NOTIFICATION_TO, sendEmail } from "../../leads/resendClient";
+import { COACH_CHECKOUT_CHANNEL } from "../../coachCheckout/coachCheckoutOffer";
 import {
   handleBlcCheckoutCompleted,
   isBlcCheckoutSession,
@@ -54,6 +55,11 @@ export async function handleCheckoutSessionCompleted(
     await handleBlcCheckoutCompleted(session);
     return;
   }
+
+  // The web coach checkout is a subscription too: access is written by
+  // `customer.subscription.created` from the subscription's metadata, and the
+  // Session has nothing else to settle. Never a founding purchase.
+  if (session.metadata?.channel === COACH_CHECKOUT_CHANNEL) return;
 
   // Async payment methods complete later via `checkout.session.async_payment_
   // succeeded`; an unpaid completion is not a purchase.
