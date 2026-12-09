@@ -239,6 +239,12 @@ describe("onboarding choices", () => {
         />,
       );
       expect(screen.getByText(/does not unlock a feature/)).toBeTruthy();
+      // Nutrition is the fourth step and training the fifth.
+      expect(
+        screen.getByText(kind === "nutrition" ? "Step 4 of 5" : "Step 5 of 5", {
+          exact: false,
+        }),
+      ).toBeTruthy();
       fireEvent.press(
         screen.getByTestId(`onboarding-intent-${options[2].intent}`),
       );

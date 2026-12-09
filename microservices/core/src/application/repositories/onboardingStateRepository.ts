@@ -112,12 +112,19 @@ export class OnboardingStateRepository {
       updatedAt: now,
     };
 
+    // An app build from before this field existed leaves it out. For a coach
+    // that means "leave the stored answer alone", not "clear it".
+    const keepStoredTrainsSelf =
+      input.path === "coach" && input.coachTrainsSelf === undefined;
+
     await getDb()
       .insert(onboardingStates)
       .values({ userId, ...values })
       .onConflictDoUpdate({
         target: onboardingStates.userId,
-        set: values,
+        set: keepStoredTrainsSelf
+          ? (({ coachTrainsSelf: _kept, ...rest }) => rest)(values)
+          : values,
         // A completed/dismissed row is immutable through this progress route.
         // Keeping this condition in SQL makes concurrent stale PUTs safe.
         setWhere: sql`${onboardingStates.status} = 'in_progress'`,

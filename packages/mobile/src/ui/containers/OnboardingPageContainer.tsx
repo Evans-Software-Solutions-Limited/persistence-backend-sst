@@ -224,13 +224,15 @@ export function OnboardingPageContainer({ page }: { page: OnboardingPage }) {
   // The plan page says "based on your answers" only when there were some. An
   // athlete who skipped both question pages is shown the same plan under an
   // honest heading. A coach's answers are on the role page.
+  // A page skipped and later answered counts as answered.
+  const wasSkipped = (page: OnboardingPage): boolean =>
+    !!state &&
+    state.skippedPages.includes(page) &&
+    !state.completedPages.includes(page);
   const fromAnswers =
     state?.path === "coach"
-      ? !state.skippedPages.includes("role")
-      : !(
-          (state?.skippedPages.includes("nutrition") ?? false) &&
-          (state?.skippedPages.includes("train") ?? false)
-        );
+      ? !wasSkipped("role")
+      : !(wasSkipped("nutrition") && wasSkipped("train"));
 
   if (
     onboarding.isLoading ||

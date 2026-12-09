@@ -573,7 +573,7 @@ export function OnboardingIntentPresenter({
       <HeaderBar
         large
         titleNumberOfLines={nutrition ? 2 : 1}
-        eyebrow="Step 4 of 5"
+        eyebrow={nutrition ? "Step 4 of 5" : "Step 5 of 5"}
         title={nutrition ? "Let's set up your nutrition" : "Train"}
         sub={
           nutrition

@@ -2,6 +2,8 @@
 
 ### 2026-12-09 — Onboarding sells the plans; entry copy follows the PER-103 tiers (branch `fix/tier-copy-entry-onboarding`, no ticket yet)
 
+**Review fixes (Inspector Brad, 3 leads on #672):** a page skipped then answered now counts as answered on the plan page (`fromAnswers` checks `completedPages`); the train page is "Step 5 of 5" again; a coach PUT that omits `coachTrainsSelf` (older app build) leaves the stored answer alone instead of clearing it. Tests added for each.
+
 Decisions are Brad's, taken in session on 8 Dec 2026. Nothing committed yet.
 
 - **Recommendation rules** (`onboardingRecommendation.ts`):

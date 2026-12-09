@@ -357,16 +357,41 @@ describe("OnboardingPageContainer recommendation", () => {
     expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
       true,
     );
-    mockStateOverrides = { skippedPages: ["nutrition", "train"] };
+    mockStateOverrides = {
+      skippedPages: ["nutrition", "train"],
+      completedPages: [],
+    };
     view.rerender(<OnboardingPageContainer page="recommendation" />);
     expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
       false,
     );
     // A coach's answers are on the role page.
-    mockStateOverrides = { path: "coach", skippedPages: ["role"] };
+    mockStateOverrides = {
+      path: "coach",
+      skippedPages: ["role"],
+      completedPages: [],
+    };
     view.rerender(<OnboardingPageContainer page="recommendation" />);
     expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
       false,
+    );
+    // Skipped, then gone back and answered: that page counts as answered.
+    mockStateOverrides = {
+      skippedPages: ["nutrition", "train"],
+      completedPages: ["train"],
+    };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      true,
+    );
+    mockStateOverrides = {
+      path: "coach",
+      skippedPages: ["role"],
+      completedPages: ["role"],
+    };
+    view.rerender(<OnboardingPageContainer page="recommendation" />);
+    expect(mockSubscriptionProps?.onboardingRecommendation?.fromAnswers).toBe(
+      true,
     );
   });
 

@@ -213,6 +213,41 @@ describe("OnboardingStateRepository", () => {
     expect(written.intentKeys).toEqual(["nutrition_meal_plans"]);
     // A row read back without the column set maps to null, never undefined.
     expect(out.coachTrainsSelf).toBeNull();
+    // An existing row keeps its stored answer: the update leaves the column out.
+    const conflict = (onConflictDoUpdate as any).mock.calls[0][0] as any;
+    expect("coachTrainsSelf" in conflict.set).toBe(false);
+    expect(conflict.set.coachClientBand).toBe("1_5");
+  });
+
+  it("overwrites the stored self-training answer when one is sent, and clears it off the coach path", async () => {
+    const put = async (input: Record<string, unknown>) => {
+      const onConflictDoUpdate = vi.fn(async () => undefined);
+      (getDb as any).mockReturnValue({
+        ...selectDb([{ ...persisted("in_progress"), path: "coach" }]),
+        insert: vi.fn(() => ({
+          values: vi.fn(() => ({ onConflictDoUpdate })),
+        })),
+      });
+      await new OnboardingStateRepository().put(USER_A, {
+        version: 1,
+        currentPage: "role",
+        completedPages: [],
+        skippedPages: [],
+        status: "in_progress",
+        coachClientBand: null,
+        intentKeys: [],
+        ...input,
+      } as any);
+      return ((onConflictDoUpdate as any).mock.calls[0][0] as any).set;
+    };
+    expect(
+      (await put({ path: "coach", coachTrainsSelf: false })).coachTrainsSelf,
+    ).toBe(false);
+    expect(
+      (await put({ path: "coach", coachTrainsSelf: null })).coachTrainsSelf,
+    ).toBeNull();
+    // An athlete from an older build: the coach answer is cleared.
+    expect((await put({ path: "athlete" })).coachTrainsSelf).toBeNull();
   });
 
   it("fails loudly if an upsert cannot be re-read", async () => {
