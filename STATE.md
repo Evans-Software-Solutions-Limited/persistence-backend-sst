@@ -1,5 +1,15 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-09 — Coach web chat stuck on "You're offline" (no ticket; branch `claude/wonderful-wright-f4odyu`)
+
+Web and infra only. No migration, no core or mobile change.
+
+- **Symptom (Brad, release review):** `POST /chat/token` returns 200 but Messages shows "You're offline. Messages send when you're back online."
+- **Cause:** the CloudFront CSP `connect-src` (`infra/web.ts` + `webConnectSrcOrigins`) never listed Stream, so the browser blocked `stream-chat`'s socket to `wss://chat.stream-io-api.com`. `connectUser` failed with no status and `ChatProvider` reads a status-less failure as offline.
+- **Fixes:** `webConnectSrcOrigins` adds `https://chat.stream-io-api.com` and `wss://chat.stream-io-api.com` (host from `stream-chat@9.55.0`'s default baseURL; no `location` option is set). `infra/web.ts` also adds the private media bucket's regional origin (`https://<CoachPrivateMedia>.s3.<region>.amazonaws.com`), because the coach web PUTs resource files there with presigned links and the CSP blocked those the same way. `toFailure` now reads Stream's `StatusCode` (on the error or JSON in its message), so a refused socket (bad token, wrong key) shows as an error, not offline.
+- **Checks:** prettier, typecheck, lint, web build, web `test:unit` (150 files / 2935 tests, coverage on).
+- **Not verified:** a deployed stage. Confirm on staging after deploy: Messages connects; a resource upload succeeds; DevTools console shows no CSP violations on `/coach`.
+
 ### 2026-12-09 — Coach sign-up and checkout on web (no Linear ticket; branch `claude/elegant-gauss-8vdber`)
 
 Core, web and `@persistence/subscription-catalog`. No migration, no mobile change.

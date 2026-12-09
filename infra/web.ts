@@ -1,6 +1,7 @@
 import { coreAPI } from "./api";
 import { marketingEdge } from "./web-edge";
 import { webDomain, hostedZoneId, supabaseUrl } from "./domains";
+import { coachPrivateMediaBucket } from "./storage";
 import { EDGE_REDIRECT_PREFIX } from "../packages/web/src/marketing/edgeRedirect";
 import { buildEdgeFunctionSource } from "../packages/web/src/marketing/edgeRedirectSource";
 import { webConnectSrcOrigins } from "../packages/web/src/security/webContentSecurityPolicy";
@@ -13,6 +14,11 @@ const region = aws.getRegionOutput().name;
 // this is `""` there, both for the CSP token and the build var below.
 const marketingEdgeOrigin = marketingEdge ? marketingEdge.url : "";
 const webConnectSrc = webConnectSrcOrigins(supabaseUrl).join(" ");
+// The coach web PUTs resource files straight to the private media bucket with
+// a presigned link (infra/storage.ts). The SDK signs virtual-hosted regional
+// URLs, so this is the exact origin; without it the browser blocks the PUT
+// and the upload reads as "offline".
+const privateMediaOrigin = $interpolate`https://${coachPrivateMediaBucket.name}.s3.${region}.amazonaws.com`;
 
 // Security response headers for the static site. A CloudFront
 // ResponseHeadersPolicy is the AWS-native way to attach these — no per-request
@@ -61,7 +67,7 @@ const securityHeaders = new aws.cloudfront.ResponseHeadersPolicy(
         // `${marketingEdgeOrigin}` adds the marketing-edge CloudFront origin to
         // connect-src on named stages (the website POSTs /leads + /store-click
         // there); it is `""` on dev, leaving connect-src as it was.
-        contentSecurityPolicy: $interpolate`default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; frame-src https://challenges.cloudflare.com https://tbs.tradedoubler.com; script-src 'self' https://connect.facebook.net https://challenges.cloudflare.com https://svht.tradedoubler.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src ${webConnectSrc} ${coreAPI.url} ${marketingEdgeOrigin}; form-action 'self'; upgrade-insecure-requests`,
+        contentSecurityPolicy: $interpolate`default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; frame-src https://challenges.cloudflare.com https://tbs.tradedoubler.com; script-src 'self' https://connect.facebook.net https://challenges.cloudflare.com https://svht.tradedoubler.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src ${webConnectSrc} ${coreAPI.url} ${privateMediaOrigin} ${marketingEdgeOrigin}; form-action 'self'; upgrade-insecure-requests`,
       },
     },
     customHeadersConfig: {
