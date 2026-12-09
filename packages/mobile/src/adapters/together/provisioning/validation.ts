@@ -1,6 +1,7 @@
 import { decode64 } from "../security/encoding";
 import { integer, object, signed, uuid } from "../security/schema";
 import {
+  CLOCK_SKEW_MS,
   OFFLINE_CREDENTIAL_TTL_MS,
   verifySignature,
 } from "../security/identity";
@@ -70,7 +71,7 @@ export function validateFriend(
   const p = proof.payload;
   if (
     !Object.hasOwn(keys, p.keyId) ||
-    p.issuedAt > now ||
+    p.issuedAt > now + CLOCK_SKEW_MS ||
     p.expiresAt <= now ||
     p.expiresAt - p.issuedAt > OFFLINE_CREDENTIAL_TTL_MS
   )
