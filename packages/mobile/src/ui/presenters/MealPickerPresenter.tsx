@@ -63,7 +63,10 @@ export function dropdownPosition(
   }
   const left = Math.max(
     SCREEN_MARGIN,
-    Math.min(anchor.x + anchor.width - width, window.width - width - SCREEN_MARGIN),
+    Math.min(
+      anchor.x + anchor.width - width,
+      window.width - width - SCREEN_MARGIN,
+    ),
   );
   const below = anchor.y + anchor.height + MENU_GAP;
   const roomBelow = window.height - below - SCREEN_MARGIN;

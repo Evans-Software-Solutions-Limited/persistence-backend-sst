@@ -338,17 +338,14 @@ export function BottomSheet({
   // Once the close animation settles on the closed index (-1), drop the sheet
   // from the tree to keep it light. gorhom fires onAnimate(from, to) at the
   // start of the transition; we wait for the change handler below.
-  const handleChange = useCallback(
-    (index: number) => {
-      if (index !== -1) return;
-      settledRef.current = true;
-      setSettled(true);
-      if (!visibleRef.current) {
-        setMounted(false);
-      }
-    },
-    [],
-  );
+  const handleChange = useCallback((index: number) => {
+    if (index !== -1) return;
+    settledRef.current = true;
+    setSettled(true);
+    if (!visibleRef.current) {
+      setMounted(false);
+    }
+  }, []);
 
   // Never been opened → render nothing (no flash, light tree).
   if (!mounted) {
