@@ -70,28 +70,59 @@ describe("ExerciseDetailPresenter", () => {
     expect(props.onClose).toHaveBeenCalled();
   });
 
-  it("renders optional media without an empty placeholder", () => {
+  it("shows the photo inline when the exercise has one", () => {
     const withPhoto = setup({
       exercise: { ...exercise, thumbnailUrl: "https://x/y.png" },
     });
-    expect(withPhoto.queryByTestId("exercise-detail-photo")).toBeTruthy();
-    expect(
-      withPhoto.queryByTestId("exercise-detail-photo-placeholder"),
-    ).toBeNull();
+    expect(withPhoto.getByTestId("exercise-detail-photo")).toBeTruthy();
+    expect(withPhoto.queryByTestId("exercise-detail-media-empty")).toBeNull();
+    expect(withPhoto.queryByTestId("exercise-detail-video")).toBeNull();
+  });
 
-    const noPhoto = setup();
+  it("shows a quiet empty state when there is no demonstration", () => {
+    const noMedia = setup();
+    expect(noMedia.getByTestId("exercise-detail-media-empty")).toBeTruthy();
     expect(
-      noPhoto.queryByTestId("exercise-detail-photo-placeholder"),
-    ).toBeNull();
-    expect(noPhoto.queryByTestId("exercise-detail-photo")).toBeNull();
+      noMedia.getByText("No demonstration for this exercise yet."),
+    ).toBeTruthy();
+    expect(noMedia.queryByTestId("exercise-detail-photo")).toBeNull();
+    expect(noMedia.queryByTestId("exercise-detail-video")).toBeNull();
+  });
+
+  it("plays a GIF stored as the video inline rather than as a link", () => {
+    const { getByTestId, queryByTestId } = setup({
+      exercise: { ...exercise, videoUrl: "https://cdn.test/demo.gif" },
+    });
+    expect(getByTestId("exercise-detail-photo").props.source).toEqual({
+      uri: "https://cdn.test/demo.gif",
+    });
+    expect(queryByTestId("exercise-detail-video")).toBeNull();
   });
 
   it("opens the exercise demonstration when a video is available", () => {
     const onOpenVideo = jest.fn();
-    const { getByTestId } = setup({
+    const { getByTestId, getByText, queryByTestId } = setup({
       exercise: { ...exercise, videoUrl: "https://example.com/demo" },
       onOpenVideo,
     });
+    expect(getByText("Watch demonstration")).toBeTruthy();
+    expect(queryByTestId("exercise-detail-media-empty")).toBeNull();
+    fireEvent.press(getByTestId("exercise-detail-video"));
+    expect(onOpenVideo).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts a play badge over the photo when there is also a video", () => {
+    const onOpenVideo = jest.fn();
+    const { getByTestId, queryByText } = setup({
+      exercise: {
+        ...exercise,
+        thumbnailUrl: "https://x/y.png",
+        videoUrl: "https://example.com/demo",
+      },
+      onOpenVideo,
+    });
+    expect(getByTestId("exercise-detail-photo")).toBeTruthy();
+    expect(queryByText("Watch demonstration")).toBeNull();
     fireEvent.press(getByTestId("exercise-detail-video"));
     expect(onOpenVideo).toHaveBeenCalledTimes(1);
   });

@@ -1,7 +1,11 @@
 import { Text, View } from "@tamagui/core";
+import { Image } from "expo-image";
 import { memo } from "react";
 import { Pressable } from "react-native";
 
+import { exerciseMedia } from "@/domain/services/exerciseMedia.service";
+import { IconPlay } from "@/ui/components/icons";
+import { color } from "@/ui/theme/tokens";
 import type { Exercise, ExerciseDifficulty } from "@/domain/models/exercise";
 import { Pill } from "@/ui/components/foundation/Pill";
 import type { PillTone } from "@/ui/components/foundation/tones";
@@ -14,7 +18,10 @@ import type { PillTone } from "@/ui/components/foundation/tones";
  * `$surface2` card with a fixed 3pt `$primary` left-border (the prototype's
  * border is always primary — NOT muscle-derived, which also sidesteps the
  * UUID-vs-enum issue). Header = name + difficulty pill; body = description;
- * footer = primary-muscle pill + neutral equipment pills. Muscle/equipment
+ * footer = primary-muscle pill + neutral equipment pills. An exercise with a
+ * demonstration image (photo or GIF) shows it as a 56pt thumbnail on the
+ * left; with only a video, a small play tile marks that a demo exists.
+ * Muscle/equipment
  * text reads the adapter-resolved `*Labels` (the raw groups are DB UUIDs).
  *
  * This is the LIBRARY card — distinct from the root `@/ui/components/
@@ -65,6 +72,7 @@ function ExerciseCardBase({
     .filter((e) => e.length > 0)
     .slice(0, 2);
   const hasTags = Boolean(muscle) || equipment.length > 0;
+  const media = exerciseMedia(exercise);
 
   return (
     <Pressable
@@ -83,59 +91,88 @@ function ExerciseCardBase({
         borderLeftColor="$primary"
         borderRadius={14}
         padding={14}
+        flexDirection="row"
+        gap={12}
       >
-        <View
-          flexDirection="row"
-          justifyContent="space-between"
-          alignItems="flex-start"
-          gap={8}
-        >
-          <Text
-            flex={1}
-            fontFamily="$display"
-            fontWeight="700"
-            fontSize={15}
-            color="$text"
-            numberOfLines={1}
-            testID={testID ? `${testID}-name` : undefined}
+        {media.imageUrl ? (
+          <Image
+            source={{ uri: media.imageUrl }}
+            style={{ width: 56, height: 56, borderRadius: 10 }}
+            contentFit="cover"
+            transition={150}
+            cachePolicy="memory-disk"
+            // A GIF would animate every row of a 2000-row list.
+            autoplay={false}
+            accessible={false}
+            testID={testID ? `${testID}-thumbnail` : undefined}
+          />
+        ) : media.videoUrl ? (
+          <View
+            width={56}
+            height={56}
+            borderRadius={10}
+            backgroundColor="$surface3"
+            alignItems="center"
+            justifyContent="center"
+            testID={testID ? `${testID}-video` : undefined}
           >
-            {exercise.name}
-          </Text>
-          <Pill tone={DIFFICULTY_TONE[exercise.difficulty]} size="xs">
-            {difficultyLabel(exercise.difficulty)}
-          </Pill>
-        </View>
-
-        {exercise.description ? (
-          <Text
-            fontFamily="$body"
-            fontSize={12}
-            lineHeight={17}
-            color="$text3"
-            numberOfLines={2}
-            marginTop={6}
-          >
-            {exercise.description}
-          </Text>
-        ) : null}
-
-        {hasTags ? (
-          <View flexDirection="row" gap={6} marginTop={8} flexWrap="wrap">
-            {/* Muscle + equipment tags stay neutral/subtle — the difficulty
-                pill is the card's single colour accent (mirrors the subtle
-                single-accent treatment on the Workouts rows). */}
-            {muscle ? (
-              <Pill tone="neutral" size="xs">
-                {muscle}
-              </Pill>
-            ) : null}
-            {equipment.map((e, i) => (
-              <Pill key={`${i}-${e}`} tone="neutral" size="xs">
-                {e}
-              </Pill>
-            ))}
+            <IconPlay size={18} color={color.$text2} />
           </View>
         ) : null}
+        <View flex={1}>
+          <View
+            flexDirection="row"
+            justifyContent="space-between"
+            alignItems="flex-start"
+            gap={8}
+          >
+            <Text
+              flex={1}
+              fontFamily="$display"
+              fontWeight="700"
+              fontSize={15}
+              color="$text"
+              numberOfLines={1}
+              testID={testID ? `${testID}-name` : undefined}
+            >
+              {exercise.name}
+            </Text>
+            <Pill tone={DIFFICULTY_TONE[exercise.difficulty]} size="xs">
+              {difficultyLabel(exercise.difficulty)}
+            </Pill>
+          </View>
+
+          {exercise.description ? (
+            <Text
+              fontFamily="$body"
+              fontSize={12}
+              lineHeight={17}
+              color="$text3"
+              numberOfLines={2}
+              marginTop={6}
+            >
+              {exercise.description}
+            </Text>
+          ) : null}
+
+          {hasTags ? (
+            <View flexDirection="row" gap={6} marginTop={8} flexWrap="wrap">
+              {/* Muscle + equipment tags stay neutral/subtle — the difficulty
+                pill is the card's single colour accent (mirrors the subtle
+                single-accent treatment on the Workouts rows). */}
+              {muscle ? (
+                <Pill tone="neutral" size="xs">
+                  {muscle}
+                </Pill>
+              ) : null}
+              {equipment.map((e, i) => (
+                <Pill key={`${i}-${e}`} tone="neutral" size="xs">
+                  {e}
+                </Pill>
+              ))}
+            </View>
+          ) : null}
+        </View>
       </View>
     </Pressable>
   );

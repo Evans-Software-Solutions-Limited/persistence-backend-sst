@@ -21,14 +21,31 @@ const perSetExercise = {
   target_sets: 3,
   target_reps_min: 8,
   target_reps_max: 10,
-  set_reps: [10, 8, 8],
+  set_reps: [
+    { min: 10, max: 10 },
+    { min: 8, max: 8 },
+    { min: 8, max: 8 },
+  ],
+};
+
+/** 8–10 / 10–12 / 12 per set. */
+const rangedExercise = {
+  ...baseExercise,
+  target_sets: 3,
+  target_reps_min: 8,
+  target_reps_max: 12,
+  set_reps: [
+    { min: 8, max: 10 },
+    { min: 10, max: 12 },
+    { min: 12, max: 12 },
+  ],
 };
 
 describe("ExerciseConfigCard", () => {
-  it("renders the name, index and each set's reps stepper (C5f)", () => {
+  it("renders the name, index and each set's rep range fields", () => {
     const { getByText, getByTestId, getByLabelText } = renderWithTheme(
       <ExerciseConfigCard
-        exercise={perSetExercise}
+        exercise={rangedExercise}
         index={0}
         onRemove={jest.fn()}
         onConfigChange={jest.fn()}
@@ -38,38 +55,76 @@ describe("ExerciseConfigCard", () => {
     expect(getByText("Bench Press")).toBeTruthy();
     expect(getByText("Set 1")).toBeTruthy();
     expect(getByText("Set 3")).toBeTruthy();
-    expect(getByTestId("set-0-reps").props.children).toBe("10");
-    expect(getByTestId("set-1-reps").props.children).toBe("8");
-    expect(getByTestId("set-2-reps").props.children).toBe("8");
-    expect(getByLabelText("Fewer reps, set 1")).toBeTruthy();
-    expect(getByLabelText("More reps, set 3")).toBeTruthy();
+    expect(getByTestId("set-0-min").props.value).toBe("8");
+    expect(getByTestId("set-0-max").props.value).toBe("10");
+    expect(getByTestId("set-1-min").props.value).toBe("10");
+    expect(getByTestId("set-1-max").props.value).toBe("12");
+    // An exact number shows in both fields.
+    expect(getByTestId("set-2-min").props.value).toBe("12");
+    expect(getByTestId("set-2-max").props.value).toBe("12");
+    expect(getByLabelText("Set 1 reps, from")).toBeTruthy();
+    expect(getByLabelText("Set 3 reps, up to")).toBeTruthy();
     expect(getByTestId("rest-value").props.children).toBe("1:30");
     expect(getByText("Add set")).toBeTruthy();
     expect(getByText("Same reps for all")).toBeTruthy();
   });
 
   it("shows an old range on every set until a set's reps change", () => {
-    const onSetReps = jest.fn();
+    const onSetRange = jest.fn();
     const { getByTestId } = renderWithTheme(
       <ExerciseConfigCard
         exercise={baseExercise}
         index={0}
         onRemove={jest.fn()}
         onConfigChange={jest.fn()}
-        onSetReps={onSetReps}
+        onSetRange={onSetRange}
       />,
     );
-    expect(getByTestId("set-0-reps").props.children).toBe("8–12");
-    expect(getByTestId("set-2-reps").props.children).toBe("8–12");
-    // Steps from the top of the range.
-    fireEvent.press(getByTestId("set-1-dec"));
-    expect(onSetReps).toHaveBeenCalledWith(1, 11);
-    fireEvent.press(getByTestId("set-0-inc"));
-    expect(onSetReps).toHaveBeenCalledWith(0, 13);
+    expect(getByTestId("set-0-min").props.value).toBe("8");
+    expect(getByTestId("set-0-max").props.value).toBe("12");
+    expect(getByTestId("set-2-max").props.value).toBe("12");
+    fireEvent.changeText(getByTestId("set-1-max"), "10");
+    expect(onSetRange).toHaveBeenCalledWith(1, { max: 10 });
   });
 
-  it("wires the reps steppers, Add set, remove set and Same reps for all", () => {
-    const onSetReps = jest.fn();
+  it("commits typed bottoms and tops; an emptied field commits on blur", () => {
+    const onSetRange = jest.fn();
+    const { getByTestId } = renderWithTheme(
+      <ExerciseConfigCard
+        exercise={perSetExercise}
+        index={0}
+        onRemove={jest.fn()}
+        onConfigChange={jest.fn()}
+        onSetRange={onSetRange}
+      />,
+    );
+    fireEvent.changeText(getByTestId("set-0-min"), "8");
+    expect(onSetRange).toHaveBeenLastCalledWith(0, { min: 8 });
+    fireEvent.changeText(getByTestId("set-0-max"), "12");
+    expect(onSetRange).toHaveBeenLastCalledWith(0, { max: 12 });
+
+    // Clearing a field while typing commits nothing yet…
+    onSetRange.mockClear();
+    fireEvent.changeText(getByTestId("set-1-max"), "");
+    fireEvent.changeText(getByTestId("set-1-min"), "");
+    expect(onSetRange).not.toHaveBeenCalled();
+    // …and on blur an empty top makes the set exact, an empty bottom is 0
+    // (Save flags it).
+    fireEvent(getByTestId("set-1-max"), "blur");
+    expect(onSetRange).toHaveBeenCalledWith(1, { max: null });
+    fireEvent(getByTestId("set-1-min"), "blur");
+    expect(onSetRange).toHaveBeenCalledWith(1, { min: 0 });
+    // A filled field's blur commits nothing extra.
+    onSetRange.mockClear();
+    fireEvent(getByTestId("set-2-min"), "blur");
+    fireEvent(getByTestId("set-2-max"), "blur");
+    expect(onSetRange).not.toHaveBeenCalled();
+    // Non-numeric text reads as 0.
+    fireEvent.changeText(getByTestId("set-2-min"), "x");
+    expect(onSetRange).toHaveBeenLastCalledWith(2, { min: 0 });
+  });
+
+  it("wires Add set, remove set and Same reps for all", () => {
     const onAddSet = jest.fn();
     const onRemoveSet = jest.fn();
     const onSameRepsForAll = jest.fn();
@@ -79,16 +134,11 @@ describe("ExerciseConfigCard", () => {
         index={0}
         onRemove={jest.fn()}
         onConfigChange={jest.fn()}
-        onSetReps={onSetReps}
         onAddSet={onAddSet}
         onRemoveSet={onRemoveSet}
         onSameRepsForAll={onSameRepsForAll}
       />,
     );
-    fireEvent.press(getByTestId("set-0-inc"));
-    expect(onSetReps).toHaveBeenCalledWith(0, 11);
-    fireEvent.press(getByTestId("set-2-dec"));
-    expect(onSetReps).toHaveBeenCalledWith(2, 7);
     fireEvent.press(getByTestId("add-set"));
     expect(onAddSet).toHaveBeenCalledTimes(1);
     fireEvent.press(getByTestId("set-1-remove"));
@@ -97,30 +147,18 @@ describe("ExerciseConfigCard", () => {
     expect(onSameRepsForAll).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps reps within 1–100 and sets within 1–20", () => {
-    const { getByTestId, queryByTestId } = renderWithTheme(
+  it("keeps sets within 1–20", () => {
+    const { queryByTestId } = renderWithTheme(
       <ExerciseConfigCard
-        exercise={{
-          ...perSetExercise,
-          set_reps: [1, 100],
-          target_reps_min: 1,
-          target_reps_max: 100,
-          target_sets: 2,
-        }}
+        exercise={perSetExercise}
         index={0}
         onRemove={jest.fn()}
         onConfigChange={jest.fn()}
       />,
     );
-    expect(getByTestId("set-0-dec").props.accessibilityState).toMatchObject({
-      disabled: true,
-    });
-    expect(getByTestId("set-1-inc").props.accessibilityState).toMatchObject({
-      disabled: true,
-    });
     expect(queryByTestId("set-0-remove")).toBeTruthy();
 
-    const twenty = Array.from({ length: 20 }, () => 5);
+    const twenty = Array.from({ length: 20 }, () => ({ min: 5, max: 5 }));
     const full = renderWithTheme(
       <ExerciseConfigCard
         exercise={{ ...perSetExercise, set_reps: twenty, target_sets: 20 }}
@@ -137,7 +175,11 @@ describe("ExerciseConfigCard", () => {
   it("offers no remove on a single set, and no Same reps for all", () => {
     const { queryByTestId, getByTestId } = renderWithTheme(
       <ExerciseConfigCard
-        exercise={{ ...perSetExercise, set_reps: [10], target_sets: 1 }}
+        exercise={{
+          ...perSetExercise,
+          set_reps: [{ min: 10, max: 10 }],
+          target_sets: 1,
+        }}
         index={0}
         onRemove={jest.fn()}
         onConfigChange={jest.fn()}
@@ -190,6 +232,19 @@ describe("ExerciseConfigCard", () => {
         />,
       );
     expect(getByTestId("set-summary").props.children).toBe("3 sets · 10, 8, 8");
+    rerender(
+      <ExerciseConfigCard
+        exercise={rangedExercise}
+        index={0}
+        onRemove={jest.fn()}
+        onConfigChange={jest.fn()}
+        expanded={false}
+        onToggleExpanded={onToggle}
+      />,
+    );
+    expect(getByTestId("set-summary").props.children).toBe(
+      "3 sets · 8–10, 10–12, 12",
+    );
     expect(queryByTestId("set-row-0")).toBeNull();
     fireEvent.press(getByLabelText("Expand Bench Press"));
     fireEvent.press(getByTestId("exercise-header"));
@@ -254,9 +309,7 @@ describe("ExerciseConfigCard", () => {
     expect(onAddSet).not.toHaveBeenCalled();
     expect(onConfigChange).not.toHaveBeenCalled();
     // Each member still sets its own reps per set.
-    expect(getByTestId("set-0-inc").props.accessibilityState).toMatchObject({
-      disabled: false,
-    });
+    expect(getByTestId("set-0-min").props.editable).not.toBe(false);
   });
 
   it("formats rest as m:ss", () => {

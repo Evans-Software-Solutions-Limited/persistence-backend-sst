@@ -18,6 +18,8 @@ export const WORKOUT_NAME_REQUIRED = "Workout name is required";
 export const WORKOUT_EXERCISES_REQUIRED = "Please add at least one exercise";
 export const SETS_OUT_OF_RANGE = `Use 1 to ${MAX_SETS} sets.`;
 export const REPS_OUT_OF_RANGE = `Reps must be between 1 and ${MAX_REPS}.`;
+export const REP_RANGE_INVERTED =
+  "A rep range's first number can't be above its second.";
 
 export const workoutSchema = Type.Object({
   name: Type.String({ minLength: 1, errorMessage: WORKOUT_NAME_REQUIRED }),
@@ -37,17 +39,28 @@ export const workoutSchema = Type.Object({
           errorMessage: REPS_OUT_OF_RANGE,
         }),
       ),
+      /** True when some set's range runs backwards ("10–8"). */
+      inverted: Type.Literal(false, { errorMessage: REP_RANGE_INVERTED }),
     }),
     { minItems: 1, errorMessage: WORKOUT_EXERCISES_REQUIRED },
   ),
 });
 
-/** What Save checks: the trimmed name and each exercise's per-set reps. */
+/**
+ * What Save checks: the trimmed name and each exercise's per-set reps —
+ * every bottom and top within 1–100, and no top below its bottom.
+ */
 export function prepareWorkout(v: WorkoutValues) {
   return {
     name: v.name.trim(),
     exercises: v.exercises.map((ex) =>
-      ex.reps ? { sets: ex.reps.length, reps: ex.reps } : { reps: [] },
+      ex.reps
+        ? {
+            sets: ex.reps.length,
+            reps: ex.reps.flatMap((r) => [r.min, r.max]),
+            inverted: ex.reps.some((r) => r.max < r.min),
+          }
+        : { reps: [], inverted: false },
     ),
   };
 }

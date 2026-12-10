@@ -75,6 +75,19 @@ const migrationSql = (dir: "migrations" | "rollbacks") =>
   );
 const FORWARD = migrationSql("migrations");
 const ROLLBACK = migrationSql("rollbacks");
+// Rep ranges per set: the nullable top of each set's range.
+const RANGES_MIGRATION =
+  "20261210140500_workout_exercise_set_target_ranges.sql";
+const rangesSql = (dir: "migrations" | "rollbacks") =>
+  readFileSync(
+    new URL(
+      `../../../../../../supabase/${dir}/${RANGES_MIGRATION}`,
+      import.meta.url,
+    ),
+    "utf8",
+  );
+const RANGES_FORWARD = rangesSql("migrations");
+const RANGES_ROLLBACK = rangesSql("rollbacks");
 
 const TABLES = [
   schema.profiles,
@@ -229,6 +242,7 @@ beforeAll(async () => {
   pg = await PGlite.create();
   for (const table of TABLES) await pg.exec(ddl(table));
   await pg.exec(FORWARD);
+  await pg.exec(RANGES_FORWARD);
   db = drizzle(pg, { schema });
   holder.db = db;
 });
@@ -282,6 +296,7 @@ describe("migration 9, set-targets part", () => {
     expect(await oldColumns(workout.id)).toEqual(before);
 
     await pg.exec(FORWARD);
+    await pg.exec(RANGES_FORWARD);
     expect(await oldColumns(workout.id)).toEqual(before);
     // Reads of an existing workout are exactly today's: no setTargets key.
     const read = await call("GET", `/workouts/${workout.id}`, USER_A);
@@ -689,5 +704,189 @@ describe("Loadout variations copy the parent's set targets", () => {
       }),
     ).toBeNull();
     expect(await storedTargets(variation.id)).toHaveLength(3);
+  });
+});
+
+describe("rep ranges per set", () => {
+  /** 8–10 / 10–12 / 12 (an exact last set), as a range-aware phone sends it. */
+  const ranged = [
+    { reps: 8, repsMax: 10 },
+    { reps: 10, repsMax: 12 },
+    { reps: 12, repsMax: 12 },
+  ];
+  const rangedOut = [
+    { reps: 8, repsMax: 10 },
+    { reps: 10, repsMax: 12 },
+    { reps: 12 },
+  ];
+
+  async function storedRanges(workoutId: string) {
+    const res = await pg.query<{
+      target_reps: number;
+      target_reps_max: number | null;
+    }>(
+      `select st.target_reps, st.target_reps_max
+         from workout_exercise_set_targets st
+         join workout_exercises we on we.id = st.workout_exercise_id
+        where we.workout_id = $1
+        order by we.sort_order, st.set_number`,
+      [workoutId],
+    );
+    return res.rows;
+  }
+
+  async function createRanged(actor = USER_A) {
+    const res = await call("POST", "/workouts", actor, {
+      name: "Ranged",
+      exercises: [{ exerciseId: BENCH, sortOrder: 0, setTargets: ranged }],
+    });
+    expect(res.status).toBe(201);
+    return res.json.data;
+  }
+
+  it("migration: applies twice, rolls back and forward, and existing rows read as single values", async () => {
+    const w = await createPerSetWorkout();
+    await pg.exec(RANGES_FORWARD);
+    await pg.exec(RANGES_FORWARD);
+    expect((await storedRanges(w.id)).map((r) => r.target_reps_max)).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    await pg.exec(RANGES_ROLLBACK);
+    await pg.exec(RANGES_ROLLBACK);
+    const col = await pg.query(
+      `select 1 from information_schema.columns
+        where table_name = 'workout_exercise_set_targets' and column_name = 'target_reps_max'`,
+    );
+    expect(col.rows).toEqual([]);
+    expect(await storedTargets(w.id)).toHaveLength(3);
+    await pg.exec(RANGES_FORWARD);
+    const read = await call("GET", `/workouts/${w.id}`, USER_A);
+    expect(read.json.data.exercises[0].setTargets).toEqual(reps(10, 8, 8));
+  });
+
+  it("the CHECK refuses a top at or below the bottom, and above 100", async () => {
+    await createPerSetWorkout();
+    const update = (max: number) =>
+      pg.query(
+        `update workout_exercise_set_targets set target_reps_max = $1
+          where target_reps = 10`,
+        [max],
+      );
+    await expect(update(10)).rejects.toThrow(/target_reps_max_check/);
+    await expect(update(9)).rejects.toThrow(/target_reps_max_check/);
+    await expect(update(101)).rejects.toThrow(/target_reps_max_check/);
+    await expect(update(12)).resolves.toBeDefined();
+  });
+
+  it("stores and returns each set's range; the old columns span lowest bottom to highest top", async () => {
+    const w = await createRanged();
+    expect(w.exercises[0]).toMatchObject({
+      targetSets: 3,
+      targetRepsMin: 8,
+      targetRepsMax: 12,
+    });
+    expect(w.exercises[0].setTargets).toEqual(rangedOut);
+    expect(await storedRanges(w.id)).toEqual([
+      { target_reps: 8, target_reps_max: 10 },
+      { target_reps: 10, target_reps_max: 12 },
+      { target_reps: 12, target_reps_max: null },
+    ]);
+    const detail = await call("GET", `/workouts/${w.id}`, USER_A);
+    expect(detail.json.data.exercises[0].setTargets).toEqual(rangedOut);
+    const list = await call("GET", "/workouts?type=mine", USER_A);
+    expect(list.json.data[0].exercises[0].setTargets).toEqual(rangedOut);
+    // A stranger still can't read it.
+    expect((await call("GET", `/workouts/${w.id}`, USER_B)).status).toBe(404);
+  });
+
+  it.each([
+    ["a top below the bottom", [{ reps: 10, repsMax: 8 }]],
+    ["a top above 100", [{ reps: 10, repsMax: 101 }]],
+    ["a fractional top", [{ reps: 10, repsMax: 10.5 }]],
+  ])("rejects %s", async (_label, setTargets) => {
+    const res = await call("POST", "/workouts", USER_A, {
+      name: "Bad",
+      exercises: [{ exerciseId: BENCH, sortOrder: 0, setTargets }],
+    });
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+    expect((await pg.query(`select 1 from workouts`)).rows).toEqual([]);
+  });
+
+  it("a range-aware update can narrow a range back to one value", async () => {
+    const w = await createRanged();
+    const res = await call("PATCH", `/workouts/${w.id}`, USER_A, {
+      exercises: [
+        {
+          exerciseId: BENCH,
+          sortOrder: 0,
+          setTargets: [
+            { reps: 8, repsMax: 8 },
+            { reps: 10, repsMax: 12 },
+            { reps: 12, repsMax: 12 },
+          ],
+        },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(res.json.data.exercises[0].setTargets).toEqual([
+      { reps: 8 },
+      { reps: 10, repsMax: 12 },
+      { reps: 12 },
+    ]);
+  });
+
+  it("an older build re-sending the unchanged bottoms ({reps} only) keeps the ranges", async () => {
+    const w = await createRanged();
+    const res = await call("PATCH", `/workouts/${w.id}`, USER_A, {
+      name: "Renamed on an older build",
+      exercises: [
+        { exerciseId: BENCH, sortOrder: 0, setTargets: reps(8, 10, 12) },
+      ],
+    });
+    expect(res.status).toBe(200);
+    expect(res.json.data.exercises[0].setTargets).toEqual(rangedOut);
+    // The old columns hold the derived range, not the sent bottoms.
+    expect(res.json.data.exercises[0]).toMatchObject({
+      targetRepsMin: 8,
+      targetRepsMax: 12,
+    });
+  });
+
+  it("an older build that changed a set's reps replaces the list as sent", async () => {
+    const w = await createRanged();
+    const res = await call("PATCH", `/workouts/${w.id}`, USER_A, {
+      exercises: [
+        { exerciseId: BENCH, sortOrder: 0, setTargets: reps(8, 9, 12) },
+      ],
+    });
+    expect(res.json.data.exercises[0].setTargets).toEqual(reps(8, 9, 12));
+    expect(res.json.data.exercises[0].targetRepsMax).toBe(12);
+  });
+
+  it("a 1.2.0 edit sending the derived values keeps the ranges", async () => {
+    const w = await createRanged();
+    const res = await call("PATCH", `/workouts/${w.id}`, USER_A, {
+      exercises: [exercise120(BENCH, 0, 3, 8, 12)],
+    });
+    expect(res.json.data.exercises[0].setTargets).toEqual(rangedOut);
+  });
+
+  it("a Loadout variation carries the parent's ranges", async () => {
+    const w = await createRanged();
+    const repo = new WorkoutRepository();
+    const variation = await repo.createVariation(USER_A, w.id, {
+      name: "Upper · Hotel",
+      sourceEquipmentTypeIds: [randomUUID()],
+      exercises: [
+        {
+          ...exercise120(PRESS, 0, 3, 8, 12),
+          substitutedFromExerciseId: BENCH,
+        },
+      ],
+    });
+    expect(variation.exercises[0].setTargets).toEqual(rangedOut);
   });
 });

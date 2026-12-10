@@ -12,12 +12,19 @@ import {
 } from "@/ui/components/ExerciseFilterBar";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { ExerciseCard } from "@/ui/components/exercises/ExerciseCard";
+import { Btn } from "@/ui/components/foundation/Btn";
+import { IconPlus } from "@/ui/components/icons";
 import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
 
 /**
  * Pure presenter for the Train > Exercises segment — the headerless body
- * under <TrainHubContainer> (the hub owns the eyebrow/title + the Create
- * action + the Segmented switcher).
+ * under <TrainHubContainer> (the hub owns the eyebrow/title + the Segmented
+ * switcher).
+ *
+ * Create: a full-width primary "Create Exercise" button opens the body, like
+ * "Create Workout" (Workouts) and "New gym" (Gyms), with the same 8pt top
+ * inset. It used to be a small soft "Create" in the hub header, so the
+ * Exercises tab was the only one without the primary create button.
  *
  * Layout source: ~/Downloads/handoff/design-source/prototype-hubs.jsx:95–146
  * (`TrainExercisesContent`): <SearchBar> + a leading filter <IconBtn> +
@@ -160,7 +167,20 @@ export function ExerciseListPresenter({
 
   return (
     <View flex={1} testID="exercise-list-screen">
-      <View paddingHorizontal={16} paddingBottom={12}>
+      {/* One 12pt rhythm: create → search → chips → list (no stacked
+          paddings, which left a tall gap above the chips). */}
+      <View paddingHorizontal={16} paddingTop={8} paddingBottom={12} gap={12}>
+        <Btn
+          full
+          variant="filled"
+          tone="primary"
+          size="lg"
+          icon={<IconPlus size={16} />}
+          onPress={onCreateExercise}
+          testID="create-exercise-cta"
+        >
+          Create Exercise
+        </Btn>
         <SearchBar
           testID="exercise-search"
           placeholder="Search exercises"

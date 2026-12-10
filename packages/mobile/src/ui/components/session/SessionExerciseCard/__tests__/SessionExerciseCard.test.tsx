@@ -72,11 +72,25 @@ describe("SessionExerciseCard", () => {
         targetSets={3}
         targetRepsMin={8}
         targetRepsMax={10}
-        targetSetReps={[10, 8, 8]}
+        targetSetReps={["10", "8", "8"]}
         {...baseHandlers}
       />,
     );
     expect(getByText("3 sets · 10, 8, 8 reps")).toBeTruthy();
+    // Per-set rep ranges show as ranges during the workout.
+    rerender(
+      <SessionExerciseCard
+        exercise={buildExercise()}
+        previousSetsBySetNumber={{}}
+        restSeconds={60}
+        targetSets={3}
+        targetRepsMin={8}
+        targetRepsMax={12}
+        targetSetReps={["8–10", "10–12", "12"]}
+        {...baseHandlers}
+      />,
+    );
+    expect(getByText("3 sets · 8–10, 10–12, 12 reps")).toBeTruthy();
     // Without per-set targets the range caption is unchanged.
     rerender(
       <SessionExerciseCard

@@ -29,6 +29,7 @@ import {
   type WorkoutSaveErrors,
 } from "@/ui/forms/workoutForms";
 import type {
+  SetRangePatch,
   WorkoutFormExercise,
   WorkoutFormState,
 } from "@/ui/hooks/useWorkoutForm";
@@ -116,10 +117,11 @@ const VISIBILITY_ICON: Record<
  * wire it still renders the cards.
  */
 export type WorkoutSetEditorProps = {
-  readonly onSetReps?: (
+  /** A set's reps or rep range changed (see `ExerciseConfigCard`). */
+  readonly onSetRange?: (
     exerciseId: string,
     setIndex: number,
-    reps: number,
+    patch: SetRangePatch,
   ) => void;
   readonly onAddSet?: (exerciseId: string) => void;
   readonly onRemoveSet?: (exerciseId: string, setIndex: number) => void;
@@ -207,7 +209,7 @@ export function WorkoutFormBody({
   backTestID,
   saveLabel,
   ownerToggleSub,
-  onSetReps,
+  onSetRange,
   onAddSet,
   onRemoveSet,
   onSameRepsForAll,
@@ -332,8 +334,8 @@ export function WorkoutFormBody({
                   supersetLeadExercise={supersetExercises[0]}
                   expanded={isExpanded(exercise.id)}
                   onToggleExpanded={() => toggleExpanded(exercise.id)}
-                  onSetReps={(setIndex, reps) =>
-                    onSetReps?.(exercise.id, setIndex, reps)
+                  onSetRange={(setIndex, patch) =>
+                    onSetRange?.(exercise.id, setIndex, patch)
                   }
                   onAddSet={() => onAddSet?.(exercise.id)}
                   onRemoveSet={(setIndex) =>

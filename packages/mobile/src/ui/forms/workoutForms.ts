@@ -21,6 +21,8 @@ export const WORKOUT_NAME_REQUIRED = "Workout name is required";
 export const WORKOUT_EXERCISES_REQUIRED = "Please add at least one exercise";
 export const SETS_OUT_OF_RANGE = `Use 1 to ${maxSets} sets.`;
 export const REPS_OUT_OF_RANGE = `Reps go from 1 to ${maxReps}.`;
+export const REP_RANGE_INVERTED =
+  "A rep range's first number can't be above its second.";
 
 export const workoutSaveSchema = Type.Object({
   name: Type.String({ minLength: 1, errorMessage: WORKOUT_NAME_REQUIRED }),
@@ -34,6 +36,7 @@ export const workoutSaveSchema = Type.Object({
           errorMessage: SETS_OUT_OF_RANGE,
         }),
       ),
+      /** Every bottom and top, each 1–100. */
       reps: Type.Array(
         Type.Integer({
           minimum: 1,
@@ -41,6 +44,8 @@ export const workoutSaveSchema = Type.Object({
           errorMessage: REPS_OUT_OF_RANGE,
         }),
       ),
+      /** True when some set's range runs backwards ("10–8"). */
+      inverted: Type.Literal(false, { errorMessage: REP_RANGE_INVERTED }),
     }),
     { minItems: 1, errorMessage: WORKOUT_EXERCISES_REQUIRED },
   ),
@@ -48,10 +53,13 @@ export const workoutSaveSchema = Type.Object({
 
 export type WorkoutSavePrepared = {
   name: string;
-  exercises: { sets?: number; reps: number[] }[];
+  exercises: { sets?: number; reps: number[]; inverted: boolean }[];
 };
 
-/** What Save checks: the trimmed name and each exercise's per-set reps. */
+/**
+ * What Save checks: the trimmed name and each exercise's per-set reps —
+ * every set's bottom and top within 1–100, and no top below its bottom.
+ */
 export function prepareWorkoutSave(
   _values: unknown,
   context?: unknown,
@@ -61,8 +69,12 @@ export function prepareWorkoutSave(
     name: state.name.trim(),
     exercises: state.exercises.map((ex) =>
       ex.set_reps
-        ? { sets: ex.set_reps.length, reps: ex.set_reps }
-        : { reps: [] },
+        ? {
+            sets: ex.set_reps.length,
+            reps: ex.set_reps.flatMap((r) => [r.min, r.max]),
+            inverted: ex.set_reps.some((r) => r.max < r.min),
+          }
+        : { reps: [], inverted: false },
     ),
   };
 }

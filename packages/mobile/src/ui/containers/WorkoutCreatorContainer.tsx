@@ -19,6 +19,7 @@ import {
   type WorkoutFormState,
 } from "@/ui/hooks/useWorkoutForm";
 import { WorkoutCreatorPresenter } from "@/ui/presenters/WorkoutCreatorPresenter";
+import { toSetTargets } from "@/domain/services/setTargets.service";
 
 /**
  * Creator container — owns form state via `useWorkoutForm`, opens the
@@ -265,7 +266,7 @@ export function WorkoutCreatorContainer() {
       onAddSuperset={onAddSuperset}
       onRemoveExercise={form.removeExercise}
       onExerciseConfigChange={form.setExerciseField}
-      onSetReps={form.setSetReps}
+      onSetRange={form.setSetRange}
       onAddSet={form.addSet}
       onRemoveSet={form.removeSet}
       onSameRepsForAll={form.sameRepsForAll}
@@ -297,9 +298,7 @@ function toCreateWorkoutInput(state: WorkoutFormState): CreateWorkoutInput {
       targetRepsMax: ex.target_reps_max,
       restSeconds: ex.rest_seconds,
       // Per-set reps (PER-139); the old columns above are derived from them.
-      ...(ex.set_reps
-        ? { setTargets: ex.set_reps.map((reps) => ({ reps })) }
-        : {}),
+      ...(ex.set_reps ? { setTargets: toSetTargets(ex.set_reps) } : {}),
     })),
   };
 }

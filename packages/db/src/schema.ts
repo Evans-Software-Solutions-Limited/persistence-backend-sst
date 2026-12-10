@@ -910,8 +910,12 @@ export const workoutExerciseSetTargets = pgTable(
       .references(() => workoutExercises.id, { onDelete: "cascade" }),
     // 1–20 (CHECK in the migration).
     setNumber: smallint("set_number").notNull(),
-    // 1–100 (CHECK in the migration).
+    // 1–100 (CHECK in the migration). The exact reps, or the bottom of a range.
     targetReps: smallint("target_reps").notNull(),
+    // Top of the set's rep range ("8–10"); null = a single value. Above
+    // target_reps and at most 100 (CHECK). Migration
+    // 20261210120000_workout_exercise_set_target_ranges.sql.
+    targetRepsMax: smallint("target_reps_max"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

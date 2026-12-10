@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react-native";
 import {
   EMPTY_FORM_STATE,
+  applyRangePatch,
   sameSetReps,
   useWorkoutForm,
   type WorkoutFormState,
@@ -236,44 +237,103 @@ describe("useWorkoutForm", () => {
       ],
     };
 
+    /** Exact reps as ranges: ex(10, 8) = 10, then 8. */
+    const ex = (...reps: number[]) => reps.map((n) => ({ min: n, max: n }));
+
     it("a new exercise starts as 3 sets of 10, with the derived range", () => {
       const { result } = renderHook(() =>
         useWorkoutForm(EMPTY_FORM_STATE, generateId()),
       );
       act(() => result.current.addExercises([{ id: "a", name: "A" }]));
       expect(result.current.state.exercises[0]).toMatchObject({
-        set_reps: [10, 10, 10],
+        set_reps: ex(10, 10, 10),
         target_sets: 3,
         target_reps_min: 10,
         target_reps_max: 10,
       });
     });
 
-    it("setSetReps changes one set, clamps to 1–100 and re-derives the range", () => {
+    it("setSetRange changes one set's exact reps and re-derives the range", () => {
       const { result } = renderHook(() =>
         useWorkoutForm(EMPTY_FORM_STATE, generateId()),
       );
       act(() => result.current.addExercises([{ id: "a", name: "A" }]));
       const id = result.current.state.exercises[0].id;
-      act(() => result.current.setSetReps(id, 1, 8));
-      act(() => result.current.setSetReps(id, 2, 8));
+      act(() => result.current.setSetRange(id, 1, { min: 8 }));
+      act(() => result.current.setSetRange(id, 2, { min: 8 }));
       expect(result.current.state.exercises[0]).toMatchObject({
-        set_reps: [10, 8, 8],
+        set_reps: ex(10, 8, 8),
         target_reps_min: 8,
         target_reps_max: 10,
       });
-      act(() => result.current.setSetReps(id, 0, 500));
-      expect(result.current.state.exercises[0].set_reps?.[0]).toBe(100);
-      act(() => result.current.setSetReps(id, 0, 0));
-      expect(result.current.state.exercises[0].set_reps?.[0]).toBe(1);
       // Out of range index: nothing changes.
       const before = result.current.state;
-      act(() => result.current.setSetReps(id, 9, 5));
+      act(() => result.current.setSetRange(id, 9, { min: 5 }));
       expect(result.current.state.exercises).toEqual(before.exercises);
       expect(result.current.isDirty).toBe(true);
     });
 
-    it("an old range stays as saved until a set's reps change", () => {
+    it("a set takes a rep range; the old columns span lowest bottom to highest top", () => {
+      const { result } = renderHook(() =>
+        useWorkoutForm(EMPTY_FORM_STATE, generateId()),
+      );
+      act(() => result.current.addExercises([{ id: "a", name: "A" }]));
+      const id = result.current.state.exercises[0].id;
+      act(() => result.current.setSetRange(id, 0, { min: 8, max: 10 }));
+      act(() => result.current.setSetRange(id, 1, { max: 12 }));
+      act(() => result.current.setSetRange(id, 2, { min: 12, max: 15 }));
+      expect(result.current.state.exercises[0]).toMatchObject({
+        set_reps: [
+          { min: 8, max: 10 },
+          { min: 10, max: 12 },
+          { min: 12, max: 15 },
+        ],
+        target_sets: 3,
+        target_reps_min: 8,
+        target_reps_max: 15,
+      });
+      // Changing a range's bottom leaves its top; clearing the top makes it
+      // exact again.
+      act(() => result.current.setSetRange(id, 0, { min: 9 }));
+      expect(result.current.state.exercises[0].set_reps?.[0]).toEqual({
+        min: 9,
+        max: 10,
+      });
+      act(() => result.current.setSetRange(id, 0, { max: null }));
+      expect(result.current.state.exercises[0].set_reps?.[0]).toEqual({
+        min: 9,
+        max: 9,
+      });
+    });
+
+    it("keeps typed values raw (whole, not negative) so Save can flag them", () => {
+      expect(applyRangePatch({ min: 8, max: 10 }, { min: 0 })).toEqual({
+        min: 0,
+        max: 10,
+      });
+      expect(applyRangePatch({ min: 8, max: 10 }, { max: 500 })).toEqual({
+        min: 8,
+        max: 500,
+      });
+      expect(applyRangePatch({ min: 8, max: 10 }, { max: 6 })).toEqual({
+        min: 8,
+        max: 6,
+      });
+      expect(applyRangePatch({ min: 8, max: 8 }, { min: -3 })).toEqual({
+        min: 0,
+        max: 0,
+      });
+      expect(applyRangePatch({ min: 8, max: 8 }, { min: 7.6 })).toEqual({
+        min: 8,
+        max: 8,
+      });
+      expect(applyRangePatch({ min: 8, max: 8 }, { min: Number.NaN })).toEqual({
+        min: 0,
+        max: 0,
+      });
+    });
+
+    it("an old range stays as saved until a set changes, then each set carries the range", () => {
       const { result } = renderHook(() => useWorkoutForm(legacy, generateId()));
       act(() => result.current.addSet("x"));
       expect(result.current.state.exercises[0]).toMatchObject({
@@ -287,24 +347,32 @@ describe("useWorkoutForm", () => {
         set_reps: null,
         target_sets: 3,
       });
-      // Changing a set's reps turns it into per-set reps from the top (12).
-      act(() => result.current.setSetReps("x", 1, 11));
+      // Changing one set keeps 8–12 on the others (the restored range UX).
+      act(() => result.current.setSetRange("x", 1, { max: 10 }));
       expect(result.current.state.exercises[0]).toMatchObject({
-        set_reps: [12, 11, 12],
+        set_reps: [
+          { min: 8, max: 12 },
+          { min: 8, max: 10 },
+          { min: 8, max: 12 },
+        ],
         target_sets: 3,
-        target_reps_min: 11,
+        target_reps_min: 8,
         target_reps_max: 12,
       });
     });
 
-    it("Same reps for all uses set 1 (an old range from its top)", () => {
+    it("Same reps for all copies set 1's reps or range", () => {
       const { result } = renderHook(() => useWorkoutForm(legacy, generateId()));
       act(() => result.current.sameRepsForAll("x"));
-      expect(result.current.state.exercises[0].set_reps).toEqual([12, 12, 12]);
-      act(() => result.current.setSetReps("x", 0, 6));
+      expect(result.current.state.exercises[0].set_reps).toEqual([
+        { min: 8, max: 12 },
+        { min: 8, max: 12 },
+        { min: 8, max: 12 },
+      ]);
+      act(() => result.current.setSetRange("x", 0, { min: 6, max: 6 }));
       act(() => result.current.sameRepsForAll("x"));
       expect(result.current.state.exercises[0]).toMatchObject({
-        set_reps: [6, 6, 6],
+        set_reps: ex(6, 6, 6),
         target_reps_min: 6,
         target_reps_max: 6,
       });
@@ -316,10 +384,12 @@ describe("useWorkoutForm", () => {
       );
       act(() => result.current.addExercises([{ id: "a", name: "A" }]));
       const id = result.current.state.exercises[0].id;
-      act(() => result.current.setSetReps(id, 2, 6));
+      act(() => result.current.setSetRange(id, 2, { min: 6, max: 8 }));
       act(() => result.current.addSet(id));
       expect(result.current.state.exercises[0].set_reps).toEqual([
-        10, 10, 6, 6,
+        ...ex(10, 10),
+        { min: 6, max: 8 },
+        { min: 6, max: 8 },
       ]);
       for (let i = 0; i < 30; i += 1) act(() => result.current.addSet(id));
       expect(result.current.state.exercises[0].target_sets).toBe(20);
@@ -332,15 +402,15 @@ describe("useWorkoutForm", () => {
       );
       act(() => result.current.addExercises([{ id: "a", name: "A" }]));
       const id = result.current.state.exercises[0].id;
-      act(() => result.current.setSetReps(id, 0, 12));
+      act(() => result.current.setSetRange(id, 0, { min: 12 }));
       act(() => result.current.removeSet(id, 0));
-      expect(result.current.state.exercises[0].set_reps).toEqual([10, 10]);
+      expect(result.current.state.exercises[0].set_reps).toEqual(ex(10, 10));
       act(() => result.current.removeSet(id, 5)); // past the end: the last
       act(() => result.current.removeSet(id, 0));
-      expect(result.current.state.exercises[0].set_reps).toEqual([10]);
+      expect(result.current.state.exercises[0].set_reps).toEqual(ex(10));
       expect(result.current.state.exercises[0].target_sets).toBe(1);
       act(() => result.current.removeSet("missing", 0));
-      expect(result.current.state.exercises[0].set_reps).toEqual([10]);
+      expect(result.current.state.exercises[0].set_reps).toEqual(ex(10));
     });
 
     it("adding or removing a set applies to the whole superset; reps stay per member", () => {
@@ -354,30 +424,35 @@ describe("useWorkoutForm", () => {
         ]),
       );
       const [lead, peer] = result.current.state.exercises;
-      act(() => result.current.setSetReps(peer!.id, 0, 15));
+      act(() => result.current.setSetRange(peer!.id, 0, { min: 15 }));
       act(() => result.current.addSet(lead!.id));
       expect(result.current.state.exercises[0].set_reps).toHaveLength(4);
-      expect(result.current.state.exercises[1].set_reps).toEqual([
-        15, 10, 10, 10,
-      ]);
+      expect(result.current.state.exercises[1].set_reps).toEqual(
+        ex(15, 10, 10, 10),
+      );
       act(() => result.current.removeSet(lead!.id, 0));
-      expect(result.current.state.exercises[1].set_reps).toEqual([10, 10, 10]);
+      expect(result.current.state.exercises[1].set_reps).toEqual(
+        ex(10, 10, 10),
+      );
       // target_sets through setExerciseField keeps lists the same length.
       act(() => result.current.setExerciseField(lead!.id, "target_sets", 2));
-      expect(result.current.state.exercises[0].set_reps).toEqual([10, 10]);
-      expect(result.current.state.exercises[1].set_reps).toEqual([10, 10]);
+      expect(result.current.state.exercises[0].set_reps).toEqual(ex(10, 10));
+      expect(result.current.state.exercises[1].set_reps).toEqual(ex(10, 10));
     });
 
-    it("isDirty sees per-set reps changes; sameSetReps compares lists", () => {
+    it("isDirty sees per-set reps changes; sameSetReps compares ranges", () => {
       const { result } = renderHook(() => useWorkoutForm(legacy, generateId()));
       expect(result.current.isDirty).toBe(false);
-      act(() => result.current.setSetReps("x", 0, 12));
+      act(() => result.current.setSetRange("x", 0, { min: 12 }));
       expect(result.current.isDirty).toBe(true);
       expect(sameSetReps(null, null)).toBe(true);
-      expect(sameSetReps([1, 2], [1, 2])).toBe(true);
-      expect(sameSetReps([1, 2], [1, 3])).toBe(false);
-      expect(sameSetReps([1], null)).toBe(false);
-      expect(sameSetReps([1], [1, 1])).toBe(false);
+      expect(sameSetReps(ex(1, 2), ex(1, 2))).toBe(true);
+      expect(sameSetReps(ex(1, 2), ex(1, 3))).toBe(false);
+      expect(sameSetReps([{ min: 1, max: 2 }], [{ min: 1, max: 3 }])).toBe(
+        false,
+      );
+      expect(sameSetReps(ex(1), null)).toBe(false);
+      expect(sameSetReps(ex(1), ex(1, 1))).toBe(false);
     });
   });
 });

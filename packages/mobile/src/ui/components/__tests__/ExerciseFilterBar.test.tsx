@@ -18,11 +18,26 @@ function makeProps(
 }
 
 describe("ExerciseFilterBar", () => {
-  it("renders the leading filter-modal trigger", () => {
+  it("renders the leading filter-modal trigger as a chip, like the quick filters", () => {
+    const { getByTestId, getByLabelText } = renderWithTheme(
+      <ExerciseFilterBar {...makeProps()} />,
+    );
+    const trigger = getByTestId("filter-modal-trigger");
+    const chip = getByTestId("quick-filter-all");
+    expect(getByLabelText("Open advanced filters")).toBe(trigger);
+    // Same pill as its neighbours: a button with a selected state, 32pt tall.
+    expect(trigger.props.accessibilityRole).toBe(chip.props.accessibilityRole);
+    expect(trigger.props.accessibilityState).toHaveProperty("selected");
+  });
+
+  it("only takes the rail's own height (no flex growth above the list)", () => {
     const { getByTestId } = renderWithTheme(
       <ExerciseFilterBar {...makeProps()} />,
     );
-    expect(getByTestId("filter-modal-trigger")).toBeTruthy();
+    const style = [getByTestId("filter-bar").props.style].flat(5);
+    expect(style).toEqual(
+      expect.arrayContaining([expect.objectContaining({ flexGrow: 0 })]),
+    );
   });
 
   it("tints the trigger active only when advanced filters are set", () => {

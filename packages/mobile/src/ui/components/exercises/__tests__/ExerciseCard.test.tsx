@@ -125,4 +125,42 @@ describe("ExerciseCard (library)", () => {
     expect(queryByText("Chest")).toBeNull();
     expect(queryByText("Barbell")).toBeNull();
   });
+  it("shows a thumbnail when the exercise has a photo", () => {
+    const { getByTestId, queryByTestId } = renderWithTheme(
+      <ExerciseCard
+        exercise={buildExercise({ thumbnailUrl: "https://cdn.test/b.jpg" })}
+        onPress={jest.fn()}
+        testID="card"
+      />,
+    );
+    expect(getByTestId("card-thumbnail").props.source).toEqual({
+      uri: "https://cdn.test/b.jpg",
+    });
+    expect(queryByTestId("card-video")).toBeNull();
+  });
+
+  it("shows a play tile when the exercise only has a video", () => {
+    const { getByTestId, queryByTestId } = renderWithTheme(
+      <ExerciseCard
+        exercise={buildExercise({ videoUrl: "https://v.test/a.mp4" })}
+        onPress={jest.fn()}
+        testID="card"
+      />,
+    );
+    expect(getByTestId("card-video")).toBeTruthy();
+    expect(queryByTestId("card-thumbnail")).toBeNull();
+  });
+
+  it("shows no media tile when the exercise has no media", () => {
+    const { queryByTestId, getByText } = renderWithTheme(
+      <ExerciseCard
+        exercise={buildExercise()}
+        onPress={jest.fn()}
+        testID="card"
+      />,
+    );
+    expect(getByText("Bench Press")).toBeTruthy();
+    expect(queryByTestId("card-thumbnail")).toBeNull();
+    expect(queryByTestId("card-video")).toBeNull();
+  });
 });

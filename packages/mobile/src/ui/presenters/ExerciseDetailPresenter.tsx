@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import type { ReactNode } from "react";
-import { ScrollView } from "react-native";
+import { Pressable, ScrollView } from "react-native";
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -22,7 +22,12 @@ import {
   IconBack,
   IconDumbbell,
   IconEdit,
+  IconPlay,
 } from "@/ui/components/icons";
+import {
+  exerciseMedia,
+  type ExerciseMedia,
+} from "@/domain/services/exerciseMedia.service";
 import { color } from "@/ui/theme/tokens";
 import type { ApiError } from "@/shared/errors";
 import type { PersonalRecord } from "@/domain/models/record";
@@ -41,7 +46,9 @@ import { weightInUnit, type WeightUnit } from "@/shared/utils";
  * scope because the detail endpoint carries neither.
  *
  * Header: Back (leading) + an Edit button shown only to the owner (AC 7.3).
- * Body: photo (if any), name + level pill, then description / primary muscles /
+ * Body: the demonstration (photo or GIF inline; a video opens externally, as
+ * the app has no in-app player; a quiet "No demonstration yet" when the
+ * exercise has no media), name + level pill, then description / primary muscles /
  * secondary muscles / equipment / instructions sections — each rendered only
  * when it has content. Muscle/equipment text reads the adapter-resolved
  * `*Labels` (the raw arrays are DB UUIDs), matching <ExerciseCard>.
@@ -180,30 +187,11 @@ export function ExerciseDetailPresenter({
           showsVerticalScrollIndicator={false}
           testID="exercise-detail-scroll"
         >
-          {/* Media is optional. Do not render an empty "coming soon" panel for
-              the system catalogue; instructions remain the useful content. */}
-          {exercise.thumbnailUrl ? (
-            <Image
-              source={{ uri: exercise.thumbnailUrl }}
-              style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 14 }}
-              contentFit="cover"
-              transition={200}
-              cachePolicy="memory-disk"
-              testID="exercise-detail-photo"
-            />
-          ) : null}
-
-          {exercise.videoUrl ? (
-            <Btn
-              variant="outline"
-              tone="primary"
-              size="md"
-              onPress={onOpenVideo}
-              testID="exercise-detail-video"
-            >
-              Watch demonstration
-            </Btn>
-          ) : null}
+          <Demonstration
+            media={exerciseMedia(exercise)}
+            name={exercise.name}
+            onOpenVideo={onOpenVideo}
+          />
 
           {performanceSummary?.estimatedOneRepMax ? (
             <EstimatedOneRepMaxBanner
@@ -363,6 +351,109 @@ function EstimatedOneRepMaxBanner({
         </View>
       </View>
     </Card>
+  );
+}
+
+/**
+ * The exercise demonstration. A photo or GIF shows inline (GIFs animate in
+ * expo-image); with a video as well, the image carries a play badge and
+ * opens the video. A video alone gets a 16:9 play panel. No media: one quiet
+ * line, so the screen doesn't look broken and the instructions stay first.
+ */
+function Demonstration({
+  media,
+  name,
+  onOpenVideo,
+}: {
+  media: ExerciseMedia;
+  name: string;
+  onOpenVideo: () => void;
+}) {
+  const { imageUrl, videoUrl } = media;
+  if (!imageUrl && !videoUrl) {
+    return (
+      <View
+        flexDirection="row"
+        alignItems="center"
+        gap={10}
+        paddingVertical={10}
+        paddingHorizontal={12}
+        borderRadius={12}
+        borderWidth={1}
+        borderColor="$border"
+        backgroundColor="$surface2"
+        testID="exercise-detail-media-empty"
+      >
+        <IconDumbbell size={16} color={color.$text3} />
+        <Text fontFamily="$body" fontSize={13} color="$text3" flex={1}>
+          No demonstration for this exercise yet.
+        </Text>
+      </View>
+    );
+  }
+  const image = imageUrl ? (
+    <Image
+      source={{ uri: imageUrl }}
+      style={{ width: "100%", aspectRatio: 16 / 9, borderRadius: 14 }}
+      contentFit="cover"
+      transition={200}
+      cachePolicy="memory-disk"
+      accessibilityLabel={`${name} demonstration`}
+      testID="exercise-detail-photo"
+    />
+  ) : null;
+  if (!videoUrl) return image;
+  return (
+    <Pressable
+      onPress={onOpenVideo}
+      accessibilityRole="button"
+      accessibilityLabel={`Watch ${name} demonstration`}
+      testID="exercise-detail-video"
+      style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+    >
+      <View
+        width="100%"
+        aspectRatio={16 / 9}
+        borderRadius={14}
+        overflow="hidden"
+        backgroundColor="$surface2"
+        borderWidth={imageUrl ? 0 : 1}
+        borderColor="$border"
+        alignItems="center"
+        justifyContent="center"
+      >
+        {image ? (
+          <View position="absolute" top={0} left={0} right={0} bottom={0}>
+            {image}
+          </View>
+        ) : null}
+        <View
+          width={52}
+          height={52}
+          borderRadius={9999}
+          backgroundColor="$primary"
+          alignItems="center"
+          justifyContent="center"
+        >
+          <IconPlay
+            size={22}
+            color={color.$primaryInk}
+            fill={color.$primaryInk}
+          />
+        </View>
+        {imageUrl ? null : (
+          <Text
+            fontFamily="$display"
+            fontWeight="600"
+            fontSize={13}
+            color="$text2"
+            marginTop={10}
+          >
+            Watch demonstration
+          </Text>
+        )}
+      </View>
+    </Pressable>
   );
 }
 
