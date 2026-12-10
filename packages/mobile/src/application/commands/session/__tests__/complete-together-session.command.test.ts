@@ -1,4 +1,7 @@
-import { completeTogetherSession } from "../complete-together-session.command";
+import {
+  completeTogetherSession,
+  FINALIZE_POLLS,
+} from "../complete-together-session.command";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { WorkoutSession } from "@/domain/models/session";
 import type { TogetherWorkoutPort } from "@/domain/ports/togetherWorkout.port";
@@ -374,4 +377,45 @@ it("ignores sharing belonging to a different session", async () => {
     { ...input, mode: "save_own" },
   );
   expect(getSnapshot).not.toHaveBeenCalled();
+});
+it("waits for an Online guest's finish to be recorded after the host ended the session for themselves", async () => {
+  // Host chose "End just for me": sharing is off and the guest is still
+  // active. Finish leaves the guest's row `finalizing` until the server's job
+  // records it; that used to fail the save and leave only Discard.
+  const h = setup("cloud");
+  h.snapshot.sharingActive = false;
+  h.snapshot.hostId = "host";
+  let refreshes = 0;
+  h.cloudFinish.mockImplementation(async () => {
+    h.snapshot.participants[0].status = "finalizing";
+  });
+  const refresh = jest.fn(async () => {
+    if (++refreshes === 2) {
+      h.deps.storage.cacheActiveSession("u", { ...h.own, status: "completed" });
+      h.snapshot.participants[0].status = "saved";
+    }
+  });
+  Object.assign(h.deps.cloud, { refresh });
+  const wait = jest.fn(async () => {});
+  const saved = await completeTogetherSession({ ...h.deps, wait }, input);
+  expect(saved.status).toBe("completed");
+  expect(h.cloudFinish).toHaveBeenCalledTimes(1);
+  expect(refresh).toHaveBeenCalledTimes(2);
+  expect(wait).toHaveBeenCalledTimes(2);
+  expect(h.deps.storage.getPendingMutations()).toEqual([
+    expect.objectContaining({ endpoint: "/sessions/history" }),
+  ]);
+});
+it("gives up on a result still finalizing after the bounded wait, keeping the workout", async () => {
+  const h = setup("cloud");
+  h.cloudFinish.mockImplementation(async () => {
+    h.snapshot.participants[0].status = "finalizing";
+  });
+  const refresh = jest.fn(async () => {});
+  Object.assign(h.deps.cloud, { refresh });
+  await expect(
+    completeTogetherSession({ ...h.deps, wait: async () => {} }, input),
+  ).rejects.toThrow("result-not-confirmed");
+  expect(refresh).toHaveBeenCalledTimes(FINALIZE_POLLS);
+  expect(h.deps.storage.getActiveSession("u")).not.toBeNull();
 });

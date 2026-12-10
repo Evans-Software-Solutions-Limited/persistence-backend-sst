@@ -3,6 +3,15 @@ import type { StoragePort } from "@/domain/ports/storage.port";
 import type { TogetherWorkoutPort } from "@/domain/ports/togetherWorkout.port";
 import type { TogetherCloudPort } from "@/domain/ports/togetherCloud.port";
 
+/**
+ * After Finish the server records an Online result in a background job, so the
+ * athlete's row reads `finalizing` for a moment. Treating that as unconfirmed
+ * failed the save for whoever finished last (a guest after the host ended the
+ * session for themselves), leaving only Discard. Poll a bounded number of
+ * times for the recorded result instead.
+ */
+export const FINALIZE_POLL_MS = 1_000;
+export const FINALIZE_POLLS = 15;
 /** Rating Submit is explicit acceptance of the athlete's complete supported own draft. */
 export async function completeTogetherSession(
   deps: {
@@ -18,6 +27,8 @@ export async function completeTogetherSession(
     userId: string;
     localSessionId: string;
     isCurrent: () => boolean;
+    /** Test seam for the finalizing poll's delay. */
+    wait?: (ms: number) => Promise<void>;
   },
   input: { rating: number; notes: string; mode?: string },
 ) {
@@ -58,9 +69,25 @@ export async function completeTogetherSession(
       else await cloud.finish(candidate.token);
     }
     guard();
-    const result = cloud
-      .getSnapshot()
-      .snapshot?.participants.find((p) => p.userId === deps.userId);
+    const read = () =>
+      cloud
+        .getSnapshot()
+        .snapshot?.participants.find((p) => p.userId === deps.userId);
+    let result = read();
+    const wait =
+      deps.wait ??
+      ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
+    for (
+      let attempt = 0;
+      result?.status === "finalizing" && attempt < FINALIZE_POLLS;
+      attempt++
+    ) {
+      await wait(FINALIZE_POLL_MS);
+      guard();
+      await cloud.refresh();
+      guard();
+      result = read();
+    }
     if (result?.status !== "saved" && result?.status !== "finished_empty")
       throw new Error("result-not-confirmed");
     historyId = result.historyId;

@@ -441,6 +441,19 @@ describe("explicit owner-reviewed Together results", () => {
       repo.completeOffline(a, f.executionId, k, body),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
+  it("saves a Nearby result finished on a phone a little ahead of the server, as finishing now", async () => {
+    // The guest's save failed outright when its phone ran a few seconds fast.
+    const f = await offline();
+    const before = Date.now();
+    const saved = await repo.completeOffline(a, f.executionId, key(), {
+      expectedRevision: 1,
+      completedAt: new Date(before + 30_000).toISOString(),
+    });
+    expect(saved.status).toBe("saved");
+    const [history] = await db.select().from(schema.workoutSessions);
+    expect(history.completedAt!.getTime()).toBeGreaterThanOrEqual(before);
+    expect(history.completedAt!.getTime()).toBeLessThanOrEqual(Date.now());
+  });
   it("rejects unavailable exercises and invalid times while preserving the recoverable candidate", async () => {
     const f = await offline();
     await expect(

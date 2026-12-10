@@ -356,6 +356,41 @@ it("requests camera only deliberately, deduplicates scans and closes it in backg
   expect(props(r).scanner).toBeUndefined();
   listener.mockRestore();
 });
+it("opens the camera after Android's permission dialog backgrounds the app", async () => {
+  // The system dialog sends the app to "background"; that used to cancel
+  // the scan being granted, so the camera never opened.
+  setup();
+  const listener = jest.spyOn(AppState, "addEventListener");
+  let resolve!: (v: { granted: boolean }) => void;
+  mockRequestPermission.mockImplementationOnce(
+    () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  );
+  const r = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(r).loading).toBe(false));
+  act(() => props(r).onScan());
+  const onChange = listener.mock.calls.at(-1)![1];
+  act(() => onChange("background"));
+  await act(async () => resolve({ granted: true }));
+  act(() => onChange("active"));
+  expect(props(r).scanner).toBeTruthy();
+  // Once open, a real trip to the background still closes it.
+  act(() => onChange("background"));
+  expect(props(r).scanner).toBeUndefined();
+  listener.mockRestore();
+});
+it("closes the scanner sheet when it is dismissed", async () => {
+  setup();
+  mockPermission = { granted: true };
+  const r = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(r).loading).toBe(false));
+  await act(async () => props(r).onScan());
+  expect(props(r).scanner).toBeTruthy();
+  act(() => props(r).onCancelScan!());
+  expect(props(r).scanner).toBeUndefined();
+});
 it("rejects late permission results after switching tabs or unmounting", async () => {
   setup();
   let resolve!: (v: { granted: boolean }) => void;
@@ -675,8 +710,11 @@ it("opens the code sheet with the code prepared when arriving from the hub's My 
     );
     const r = renderWithTheme(<TogetherPartnersContainer />);
     await waitFor(() =>
-      expect(r.getByText("ABCDEFGHIJKLMNOPQRSTUVWXYZ012345")).toBeTruthy(),
+      expect(props(r).ownCode?.code).toBe("ABCDEFGHIJKLMNOPQRSTUVWXYZ012345"),
     );
+    expect(props(r).codeVisible).toBe(true);
+    // The QR and Copy/Share carry it; the raw code is not printed.
+    expect(r.queryByText("ABCDEFGHIJKLMNOPQRSTUVWXYZ012345")).toBeNull();
     expect(mockApi!.personCode).toHaveBeenCalledTimes(1);
   } finally {
     mockParams = {};

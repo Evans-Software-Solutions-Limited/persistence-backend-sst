@@ -35,7 +35,9 @@ export interface TogetherPartnersPresenterProps {
   onShowCode(): void;
   code: string;
   ownCode: { code: string; expiresAt: string } | null;
+  /** The camera, shown in its own sheet while scanning. */
   scanner?: React.ReactNode;
+  onCancelScan?(): void;
   qr?: React.ReactNode;
   onCode(value: string): void;
   onResolve(): void;
@@ -414,7 +416,6 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                   Scan QR
                 </Btn>
               </View>
-              {p.scanner}
               {p.results.map((person) => (
                 <Card key={person.userId}>
                   <View gap={10}>
@@ -432,6 +433,16 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
           )}
         </View>
       </ScrollView>
+      <BottomSheet
+        testID="together-partner-scan-sheet"
+        visible={!!p.scanner}
+        onClose={() => p.onCancelScan?.()}
+        title="Scan partner QR"
+        height="default"
+        scrollable={false}
+      >
+        {p.scanner}
+      </BottomSheet>
       <BottomSheet
         testID="together-partner-code-sheet"
         visible={p.codeVisible}
@@ -487,16 +498,6 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
           {p.ownCode && (
             <>
               {p.qr}
-              <Text
-                fontFamily="$body"
-                selectable
-                color="$primary"
-                textAlign="center"
-                fontSize={16}
-                letterSpacing={1}
-              >
-                {p.ownCode.code}
-              </Text>
               <Copy>
                 Expires {new Date(p.ownCode.expiresAt).toLocaleDateString()}.
               </Copy>

@@ -16,6 +16,7 @@ import {
 import type { WorkoutSession } from "../../domain/models/session";
 import type { TogetherJournalDatabase } from "../storage/togetherJournal";
 import {
+  cloudTime,
   mergeCloudExecution,
   cloudProjection,
   cloudOperations,
@@ -878,7 +879,9 @@ export class TogetherCloudController implements TogetherCloudPort {
             this.options.randomUUID(),
             {
               ...copy(target),
-              ...(personalDraft ? { startedAt: personalDraft.startedAt } : {}),
+              ...(personalDraft
+                ? { startedAt: cloudTime(personalDraft.startedAt) }
+                : {}),
             },
           ],
         },

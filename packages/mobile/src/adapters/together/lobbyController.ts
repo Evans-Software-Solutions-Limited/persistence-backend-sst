@@ -60,10 +60,10 @@ export interface TogetherLobbyControllerOptions {
   native: TogetherLanNative | null;
   nearby?: TogetherLanNative | null;
   /**
-   * Transport the "Nearby" button starts with. Composition passes "lan" on
-   * iOS, where the LAN module runs peer-to-peer Wi-Fi with no router and the
-   * Nearby SDK is left with BLE GATT only (PER-64). Defaults to
-   * Nearby when its module is present, LAN otherwise.
+   * Transport the "Nearby" button starts with. Defaults to Nearby when its
+   * module is present, LAN otherwise. Composition passes no default: its
+   * "nearby" runs the LAN module and Google Nearby together on every phone
+   * (`dualTransport`), so iPhones and Android phones find each other.
    */
   defaultTransport?: TogetherTransport;
   /** Composition supplies an environment-specific database; rows are account-scoped. */

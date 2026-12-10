@@ -10,13 +10,13 @@
  * Share (top right on the canvas) needs a native build and lands later.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import Carousel, {
   type ICarouselInstance,
 } from "react-native-reanimated-carousel";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Text, View } from "@tamagui/core";
+import { Text, View, type TamaguiElement } from "@tamagui/core";
 import type {
   MuscleShare,
   SummaryPage,
@@ -85,6 +85,11 @@ export type SessionSummaryPresenterProps = {
   title?: string;
   /** Shares the page on screen; the text comes from `summaryShareText`. */
   onShare(text: string): void;
+  /**
+   * The page area, for the container to capture as the shared image
+   * (PER-99). Its solid `$bg` matches the screen, so the picture is opaque.
+   */
+  shareTarget?: Ref<TamaguiElement>;
 };
 
 const PAGE_TITLE: Record<SummaryPage, string> = {
@@ -219,6 +224,9 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
         </RoundButton>
       </View>
       <View
+        ref={p.shareTarget}
+        collapsable={false}
+        backgroundColor="$bg"
         flex={1}
         onLayout={(e) => {
           const { width, height } = e.nativeEvent.layout;

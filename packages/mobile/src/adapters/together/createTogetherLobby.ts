@@ -13,7 +13,11 @@ export function createTogetherLobby(
   environment: string,
   enabled = false,
   recovery?: TogetherRecoveryApi,
-  /** `Platform.OS`; iOS starts on the LAN module's peer-to-peer Wi-Fi (PER-64). */
+  /**
+   * `Platform.OS`. Every phone's Nearby runs the LAN module and Google Nearby
+   * together, so iPhones and Android phones find each other; iOS prefers the
+   * LAN module's peer-to-peer Wi-Fi (PER-64), Android prefers Nearby.
+   */
   platform?: string,
   /** The cached exercise library; a host shares its own custom ones (PER-60). */
   exercises?: () => readonly Exercise[],
@@ -57,15 +61,38 @@ export function createTogetherLobby(
       `together-lobby-${requestHash(environment)}.db`,
     );
     try {
+      const lan =
+        togetherLan && withNativeDiagnostics(togetherLan, togetherLog, "lan");
+      let nearby =
+        togetherNearby &&
+        withNativeDiagnostics(togetherNearby, togetherLog, "nearby");
+      if (nearby && platform === "android") {
+        const { withNearbyPermissionPrompt, requestNearbyPermissions } =
+          require("./nearbyPermissions") as typeof import("./nearbyPermissions");
+        nearby = withNearbyPermissionPrompt(nearby, () =>
+          requestNearbyPermissions(),
+        );
+      }
+      // One "Nearby" for every phone: both transports advertise and search,
+      // so an iPhone and an Android phone find each other on whichever they
+      // share. Before this, iOS ran LAN only and Android Nearby only.
+      if (nearby && lan) {
+        const { dualTransport } =
+          require("./dualTransport") as typeof import("./dualTransport");
+        const named = {
+          lan: { name: "lan", native: lan },
+          nearby: { name: "nearby", native: nearby },
+        };
+        nearby =
+          platform === "ios"
+            ? dualTransport(named.lan, named.nearby)
+            : dualTransport(named.nearby, named.lan);
+      }
       const controller = new TogetherLobbyController({
         enabled: true,
         provisioning,
-        native:
-          togetherLan && withNativeDiagnostics(togetherLan, togetherLog, "lan"),
-        nearby:
-          togetherNearby &&
-          withNativeDiagnostics(togetherNearby, togetherLog, "nearby"),
-        defaultTransport: platform === "ios" ? "lan" : undefined,
+        native: lan,
+        nearby,
         database: db,
         diagnostics: togetherLog,
         report,

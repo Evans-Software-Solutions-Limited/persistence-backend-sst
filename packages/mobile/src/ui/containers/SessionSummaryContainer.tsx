@@ -24,7 +24,8 @@ import { hydrateTogetherCompletionSummary } from "@/adapters/together/hydrateCom
  *       Legacy reference: persistence-mobile/components/workouts/WorkoutSummaryScreen/WorkoutSummaryScreen.tsx
  */
 
-import { Share } from "react-native";
+import type { TamaguiElement } from "@tamagui/core";
+import { shareViewImage } from "@/adapters/share/shareImage";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { calculateSummary } from "@/domain/services/sessionService";
@@ -232,10 +233,15 @@ export function SessionSummaryContainer() {
     router.dismissAll();
   }, [userId, storage]);
 
-  // Text through the system share sheet; an image of the page needs
-  // react-native-view-shot + expo-sharing, a native build (PER-99).
+  // A picture of the page on screen through the system share sheet
+  // (react-native-view-shot + expo-sharing, PER-99); the page's text when
+  // there is no page to capture (Workout details) or the capture fails.
+  const pagesRef = useRef<TamaguiElement>(null);
   const share = (message: string) => {
-    void Share.share({ message }).catch(() => {});
+    void shareViewImage(
+      view === "details" ? null : pagesRef.current,
+      message,
+    ).catch(() => {});
   };
 
   if (!snapshot || snapshot.userId !== userId || !model) {
@@ -268,6 +274,7 @@ export function SessionSummaryContainer() {
       onContinue={onContinue}
       onClose={onContinue}
       onShare={share}
+      shareTarget={pagesRef}
     />
   );
 }
