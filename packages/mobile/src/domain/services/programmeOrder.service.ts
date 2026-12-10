@@ -60,7 +60,9 @@ export function isNewerThanRead(
   if (!done.workoutId || !done.completedAt) return false;
   if (done.id.startsWith("local-")) return true;
   if (!readAt) return false;
-  if (done.syncedAt && Date.parse(done.syncedAt) > Date.parse(readAt))
+  // `>=`: a read sent in the same millisecond as the sync may have reached
+  // the server first, so it can't be known to include the workout.
+  if (done.syncedAt && Date.parse(done.syncedAt) >= Date.parse(readAt))
     return true;
   return Date.parse(done.completedAt) > Date.parse(readAt);
 }

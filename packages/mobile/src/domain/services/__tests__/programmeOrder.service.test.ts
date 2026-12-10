@@ -209,6 +209,17 @@ describe("sync time (Inspector Brad, #598)", () => {
     expect(isNewerThanRead(synced, "2026-11-30T10:35:00.000Z")).toBe(false);
   });
 
+  it("a read sent in the same millisecond as the sync can't be known to include it", () => {
+    // Millisecond clocks tie on a fast phone (and a fast CI runner): the
+    // read may have reached the server first, so the workout still counts
+    // until a later read settles it.
+    const synced = {
+      ...done("srv-tie", "A", "2026-11-30T10:00:00.000Z"),
+      syncedAt: "2026-11-30T10:31:00.000Z",
+    };
+    expect(isNewerThanRead(synced, "2026-11-30T10:31:00.000Z")).toBe(true);
+  });
+
   it("a read sent before the sync but answered after it doesn't include the workout", () => {
     // Finished 10:00 offline. Refresh sent 10:30; the session reached the
     // server and was renamed 10:31; the refresh's answer arrived 10:32.
