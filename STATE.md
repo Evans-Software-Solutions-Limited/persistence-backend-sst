@@ -2,7 +2,7 @@
 
 ### 2026-12-10 — Staging audit fixes (9 Dec test session; no Linear ticket yet; branch `claude/kind-goodall-q79giu`)
 
-Core, web, mobile, db and `@persistence/subscription-catalog`. Three migrations. Design work Brad asked only to scope is in `docs/design-briefs/2026-12-train-navigation-scope.md` (Train tab structure, quick start in the tab bar, training partners, onboarding role step, session-today cues, workout share card).
+Core, web, mobile, db and `@persistence/subscription-catalog`. Three migrations. Design work Brad asked only to scope goes to Linear as a Claude Design brief, not the repo (Train tab structure, quick start in the tab bar, training partners, onboarding role step, session-today cues, workout share card).
 
 **Deploy order:** apply `supabase/migrations/20261210120000_coach_invite_notification_type.sql`, `20261210120100_coach_message_notification_type.sql` and `20261210140500_workout_exercise_set_target_ranges.sql` (rollback in `supabase/rollbacks/`), then core, then web, then the app build. Until the enum migrations run, the invite notice and the athlete chat row fail and are caught; invites and messages still work.
 
