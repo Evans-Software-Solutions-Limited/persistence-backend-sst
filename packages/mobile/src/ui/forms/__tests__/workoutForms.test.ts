@@ -1,5 +1,6 @@
 import {
   REPS_OUT_OF_RANGE,
+  REP_RANGE_INVERTED,
   SETS_OUT_OF_RANGE,
   WORKOUT_EXERCISES_REQUIRED,
   WORKOUT_NAME_REQUIRED,
@@ -13,6 +14,9 @@ import type {
   WorkoutFormState,
 } from "@/ui/hooks/useWorkoutForm";
 
+/** Exact reps as ranges: ex(10, 8) = 10, then 8. */
+const ex = (...reps: number[]) => reps.map((n) => ({ min: n, max: n }));
+
 const exercise = (
   overrides: Partial<WorkoutFormExercise> = {},
 ): WorkoutFormExercise => ({
@@ -25,7 +29,7 @@ const exercise = (
   target_reps_max: 10,
   rest_seconds: 60,
   superset_group: null,
-  set_reps: [10, 8, 8],
+  set_reps: ex(10, 8, 8),
   ...overrides,
 });
 
@@ -63,7 +67,10 @@ describe("workout Save form (PER-139)", () => {
       ),
     ).toEqual({
       name: "Push",
-      exercises: [{ sets: 3, reps: [10, 8, 8] }, { reps: [] }],
+      exercises: [
+        { sets: 3, reps: [10, 10, 8, 8, 8, 8], inverted: false },
+        { reps: [], inverted: false },
+      ],
     });
   });
 
@@ -89,14 +96,15 @@ describe("workout Save form (PER-139)", () => {
   });
 
   it("refuses more than 20 sets, and reps outside 1–100, per exercise", () => {
-    const tooMany = Array.from({ length: 21 }, () => 5);
+    const tooMany = ex(...Array.from({ length: 21 }, () => 5));
     const errors = workoutSaveErrors(
       state({
         exercises: [
           exercise({ set_reps: tooMany }),
           exercise(),
-          exercise({ set_reps: [10, 101] }),
-          exercise({ set_reps: [0] }),
+          exercise({ set_reps: ex(10, 101) }),
+          exercise({ set_reps: ex(0) }),
+          exercise({ set_reps: [{ min: 8, max: 101 }] }),
         ],
       }),
     );
@@ -104,6 +112,32 @@ describe("workout Save form (PER-139)", () => {
       0: SETS_OUT_OF_RANGE,
       2: REPS_OUT_OF_RANGE,
       3: REPS_OUT_OF_RANGE,
+      4: REPS_OUT_OF_RANGE,
     });
+  });
+
+  it("accepts per-set rep ranges and refuses one that runs backwards", async () => {
+    const ranged = state({
+      exercises: [
+        exercise({
+          set_reps: [
+            { min: 8, max: 10 },
+            { min: 10, max: 12 },
+            { min: 12, max: 12 },
+          ],
+        }),
+      ],
+    });
+    expect(workoutSaveAccepts(ranged)).toBe(true);
+
+    const backwards = state({
+      exercises: [exercise(), exercise({ set_reps: [{ min: 10, max: 8 }] })],
+    });
+    expect(workoutSaveAccepts(backwards)).toBe(false);
+    expect(workoutSaveErrors(backwards).byExercise).toEqual({
+      1: REP_RANGE_INVERTED,
+    });
+    const { errors } = await resolve(backwards);
+    expect(Object.keys(errors)).not.toHaveLength(0);
   });
 });

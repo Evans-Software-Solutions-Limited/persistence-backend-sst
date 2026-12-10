@@ -2,7 +2,7 @@ import { Text, View } from "@tamagui/core";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 
-import { IconBtn, Pill } from "@/ui/components/foundation";
+import { IconBtn, Pill, RepRange } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import {
   IconChevronD,
@@ -15,23 +15,25 @@ import {
 } from "@/ui/components/icons";
 import {
   MAX_SETS,
-  MAX_SET_REPS,
   prescriptionSummary,
-  rangeLabel,
+  type SetRepRange,
 } from "@/domain/services/setTargets.service";
+import type { SetRangePatch } from "@/ui/hooks/useWorkoutForm";
 
 /**
  * <ExerciseConfigCard> — one exercise in Create / Edit workout, with the
  * shared set editor (PER-139, canvas C5f; the same editor the coach uses
  * through `?ctx=coach`).
  *
- * Expanded: Set 1, 2, 3… each with its own reps stepper (− 10 +), then Add
- * set, "Same reps for all" and Rest. Collapsed: "3 sets · 12, 10, 10". The
- * prescription has no weight; last time's weights show as a hint only.
+ * Expanded: Set 1, 2, 3… each with its own rep range, `[8] – [10]` (the
+ * pre-PER-139 `RepRange` fields, now per set; the same number in both is an
+ * exact target), then Add set, "Same reps for all" and Rest. Collapsed:
+ * "3 sets · 8–10, 10–12, 12". The prescription has no weight; last time's
+ * weights show as a hint only.
  *
  * An exercise saved with only the old range (`set_reps` null) shows its
  * range on every set ("8–12") and is left exactly as saved until a set's
- * reps change, which turns it into per-set reps (the reducer's job).
+ * reps change, which turns it into per-set ranges (the reducer's job).
  *
  * Supersets: the set count and rest are shared, so a member after the lead
  * shows the lead's rest, can't add or remove sets, and reads "Inherited from
@@ -61,7 +63,12 @@ interface ExerciseConfigCardProps {
   /** Expanded shows the set editor; collapsed shows the summary line. */
   readonly expanded?: boolean;
   readonly onToggleExpanded?: () => void;
-  readonly onSetReps?: (setIndex: number, reps: number) => void;
+  /**
+   * A set's bottom (`min`) or top (`max`) changed. Typed values arrive as
+   * numbers (an emptied bottom as 0, so Save can flag it); an emptied top
+   * arrives as `max: null`, which makes the set an exact number again.
+   */
+  readonly onSetRange?: (setIndex: number, patch: SetRangePatch) => void;
   readonly onAddSet?: () => void;
   readonly onRemoveSet?: (setIndex: number) => void;
   readonly onSameRepsForAll?: () => void;
@@ -93,7 +100,7 @@ export default function ExerciseConfigCard({
   supersetLeadExercise,
   expanded = true,
   onToggleExpanded,
-  onSetReps,
+  onSetRange,
   onAddSet,
   onRemoveSet,
   onSameRepsForAll,
@@ -106,26 +113,35 @@ export default function ExerciseConfigCard({
     (exercise.superset_group !== undefined && exercise.superset_group !== null);
   const shouldDisableSharedFields = isInSuperset && !isSupersetStart;
 
-  const setReps: number[] | null = Array.isArray(exercise.set_reps)
+  const setRanges: SetRepRange[] | null = Array.isArray(exercise.set_reps)
     ? exercise.set_reps
     : null;
-  const setCount = setReps
-    ? setReps.length
+  const setCount = setRanges
+    ? setRanges.length
     : Math.max(1, Number(exercise.target_sets) || 1);
   const restVal: number = shouldDisableSharedFields
     ? (supersetLeadExercise?.rest_seconds ?? exercise.rest_seconds)
     : exercise.rest_seconds;
   const summary = prescriptionSummary({
-    setReps,
+    setRanges,
     targetSets: setCount,
     targetRepsMin: exercise.target_reps_min,
     targetRepsMax: exercise.target_reps_max,
   });
   const name: string = exercise.exercise_name;
 
-  /** The value a set's stepper moves from (an old range steps from its top). */
-  const repsAt = (i: number): number =>
-    setReps?.[i] ?? (Number(exercise.target_reps_max) || 0);
+  /** A set's range (an old range shows on every set). */
+  const rangeAt = (i: number): SetRepRange =>
+    setRanges?.[i] ?? {
+      min: Number(exercise.target_reps_min) || 0,
+      max: Number(exercise.target_reps_max) || 0,
+    };
+  const toNumber = (text: string): number | null => {
+    const trimmed = text.trim();
+    if (trimmed === "") return null;
+    const n = Number.parseInt(trimmed, 10);
+    return Number.isFinite(n) ? n : 0;
+  };
 
   return (
     <View>
@@ -277,7 +293,7 @@ export default function ExerciseConfigCard({
             ) : null}
 
             {Array.from({ length: setCount }, (_, i) => {
-              const value = repsAt(i);
+              const range = rangeAt(i);
               return (
                 <View
                   key={i}
@@ -308,40 +324,38 @@ export default function ExerciseConfigCard({
                   >
                     Reps
                   </Text>
-                  <IconBtn
-                    icon={<IconMinus size={12} strokeWidth={2.5} />}
-                    tone="neutral"
-                    size={30}
-                    disabled={value <= 1}
-                    onPress={() => onSetReps?.(i, value - 1)}
-                    accessibilityLabel={`Fewer reps, set ${i + 1}`}
-                    testID={`set-${i}-dec`}
-                  />
-                  <Text
-                    fontFamily="$mono"
-                    fontWeight="700"
-                    fontSize={15}
-                    color="$text"
-                    minWidth={40}
-                    textAlign="center"
-                    testID={`set-${i}-reps`}
-                  >
-                    {setReps
-                      ? String(setReps[i])
-                      : rangeLabel(
-                          exercise.target_reps_min,
-                          exercise.target_reps_max,
-                        )}
-                  </Text>
-                  <IconBtn
-                    icon={<IconPlus size={12} strokeWidth={2.5} />}
-                    tone="neutral"
-                    size={30}
-                    disabled={value >= MAX_SET_REPS}
-                    onPress={() => onSetReps?.(i, value + 1)}
-                    accessibilityLabel={`More reps, set ${i + 1}`}
-                    testID={`set-${i}-inc`}
-                  />
+                  <View width={112}>
+                    <RepRange
+                      label={null}
+                      min={range.min}
+                      max={range.max}
+                      // Typing commits each number as it lands; an emptied
+                      // field commits on blur (bottom → 0 for Save to flag,
+                      // top → exact number).
+                      onMin={(text) => {
+                        const n = toNumber(text);
+                        if (n !== null) onSetRange?.(i, { min: n });
+                      }}
+                      onMax={(text) => {
+                        const n = toNumber(text);
+                        if (n !== null) onSetRange?.(i, { max: n });
+                      }}
+                      onMinBlur={(text) => {
+                        if (toNumber(text) === null) {
+                          onSetRange?.(i, { min: 0 });
+                        }
+                      }}
+                      onMaxBlur={(text) => {
+                        if (toNumber(text) === null) {
+                          onSetRange?.(i, { max: null });
+                        }
+                      }}
+                      minTestID={`set-${i}-min`}
+                      maxTestID={`set-${i}-max`}
+                      minAccessibilityLabel={`Set ${i + 1} reps, from`}
+                      maxAccessibilityLabel={`Set ${i + 1} reps, up to`}
+                    />
+                  </View>
                   {setCount > 1 && !shouldDisableSharedFields ? (
                     <IconBtn
                       icon={<IconX size={12} strokeWidth={2.5} />}

@@ -325,10 +325,62 @@ describe("edit bodies", () => {
       targetDurationSeconds: null,
       restSeconds: 150,
       notes: null,
-      setTargets: [{ reps: 8 }, { reps: 6 }, { reps: 6 }, { reps: 5 }],
+      // `repsMax` always sent, so the server knows ranges are understood.
+      setTargets: [
+        { reps: 8, repsMax: 8 },
+        { reps: 6, repsMax: 6 },
+        { reps: 6, repsMax: 6 },
+        { reps: 5, repsMax: 5 },
+      ],
     });
     expect(toExerciseInput(we({ setTargets: undefined }))).not.toHaveProperty(
       "setTargets",
+    );
+    // A per-set range rides along unchanged.
+    expect(
+      toExerciseInput(we({ setTargets: [{ reps: 8, repsMax: 10 }] }))
+        .setTargets,
+    ).toEqual([{ reps: 8, repsMax: 10 }]);
+  });
+
+  it("an edit keeps the range on each set whose reps the coach left alone", () => {
+    const ranged = {
+      exercises: [
+        we({
+          setTargets: [
+            { reps: 8, repsMax: 10 },
+            { reps: 8, repsMax: 10 },
+            { reps: 6 },
+          ],
+        }),
+      ],
+    };
+    const out = editedExercises(ranged, {
+      index: 0,
+      exerciseId: "ex-bench",
+      reps: [8, 7, 6, 6],
+    });
+    expect(out[0]).toMatchObject({
+      targetSets: 4,
+      targetRepsMin: 6,
+      targetRepsMax: 10,
+      setTargets: [
+        { reps: 8, repsMax: 10 },
+        { reps: 7, repsMax: 7 },
+        { reps: 6, repsMax: 6 },
+        { reps: 6, repsMax: 6 },
+      ],
+    });
+    // A swap to another exercise starts from exact reps.
+    expect(
+      editedExercises(ranged, {
+        index: 0,
+        exerciseId: "ex-db-bench",
+        reps: [8],
+      })[0]!.setTargets,
+    ).toEqual([{ reps: 8, repsMax: 8 }]);
+    expect(setsLine(ranged.exercises[0]!)).toBe(
+      "3 sets · 8–10, 8–10, 6 reps · 2:30 rest",
     );
   });
 
@@ -347,7 +399,11 @@ describe("edit bodies", () => {
       targetRepsMax: 10,
       restSeconds: 150,
       targetDurationSeconds: null,
-      setTargets: [{ reps: 10 }, { reps: 8 }, { reps: 8 }],
+      setTargets: [
+        { reps: 10, repsMax: 10 },
+        { reps: 8, repsMax: 8 },
+        { reps: 8, repsMax: 8 },
+      ],
     });
     expect(out[1]).toEqual(toExerciseInput(workout.exercises[0]!));
   });
@@ -369,7 +425,10 @@ describe("edit bodies", () => {
       targetSets: 2,
       targetRepsMin: 12,
       targetRepsMax: 12,
-      setTargets: [{ reps: 12 }, { reps: 12 }],
+      setTargets: [
+        { reps: 12, repsMax: 12 },
+        { reps: 12, repsMax: 12 },
+      ],
     });
     expect(
       editedExercises(

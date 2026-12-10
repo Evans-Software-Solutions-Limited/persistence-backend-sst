@@ -20,6 +20,23 @@ describe("RepRange", () => {
     expect(getByTestId("reps-max-input").props.value).toBe("12");
   });
 
+  it("hides the eyebrow for a per-set row and names the fields for screen readers", () => {
+    const { queryByText, getByLabelText } = renderWithTheme(
+      <RepRange
+        min={8}
+        max={10}
+        onMin={jest.fn()}
+        onMax={jest.fn()}
+        label={null}
+        minAccessibilityLabel="Set 1 reps, from"
+        maxAccessibilityLabel="Set 1 reps, up to"
+      />,
+    );
+    expect(queryByText("Rep range")).toBeNull();
+    expect(getByLabelText("Set 1 reps, from").props.value).toBe("8");
+    expect(getByLabelText("Set 1 reps, up to").props.value).toBe("10");
+  });
+
   it("fires onMin/onMax on keystroke and onMinBlur/onMaxBlur with the buffered text", () => {
     const onMin = jest.fn();
     const onMax = jest.fn();

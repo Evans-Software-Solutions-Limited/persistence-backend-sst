@@ -24,6 +24,14 @@ export type RepRangeProps = {
   onMaxBlur?: (text: string) => void;
   minTestID?: string;
   maxTestID?: string;
+  /**
+   * The eyebrow above the fields. Default "Rep range"; `null` hides it (the
+   * set editor's per-set rows, where the row already says "Set 1").
+   */
+  label?: string | null;
+  /** Screen-reader names for the fields (default "Min reps" / "Max reps"). */
+  minAccessibilityLabel?: string;
+  maxAccessibilityLabel?: string;
 };
 
 export function RepRange({
@@ -35,6 +43,9 @@ export function RepRange({
   onMaxBlur,
   minTestID,
   maxTestID,
+  label = "Rep range",
+  minAccessibilityLabel = "Min reps",
+  maxAccessibilityLabel = "Max reps",
 }: RepRangeProps) {
   const [minBuffer, setMinBuffer] = useState(String(min));
   const [maxBuffer, setMaxBuffer] = useState(String(max));
@@ -60,18 +71,20 @@ export function RepRange({
 
   return (
     <View flex={1.4}>
-      <Text
-        fontFamily="$display"
-        fontSize={8.5}
-        fontWeight="600"
-        letterSpacing={1.7}
-        textTransform="uppercase"
-        color="$text3"
-        textAlign="center"
-        marginBottom={5}
-      >
-        Rep range
-      </Text>
+      {label === null ? null : (
+        <Text
+          fontFamily="$display"
+          fontSize={8.5}
+          fontWeight="600"
+          letterSpacing={1.7}
+          textTransform="uppercase"
+          color="$text3"
+          textAlign="center"
+          marginBottom={5}
+        >
+          {label}
+        </Text>
+      )}
       <View
         flexDirection="row"
         alignItems="center"
@@ -93,7 +106,7 @@ export function RepRange({
           onBlur={() => onMinBlur?.(minBuffer)}
           inputMode="numeric"
           testID={minTestID}
-          accessibilityLabel="Min reps"
+          accessibilityLabel={minAccessibilityLabel}
           style={repInputStyle}
         />
         <Text fontFamily="$mono" fontSize={13} color="$text4">
@@ -108,7 +121,7 @@ export function RepRange({
           onBlur={() => onMaxBlur?.(maxBuffer)}
           inputMode="numeric"
           testID={maxTestID}
-          accessibilityLabel="Max reps"
+          accessibilityLabel={maxAccessibilityLabel}
           style={repInputStyle}
         />
       </View>

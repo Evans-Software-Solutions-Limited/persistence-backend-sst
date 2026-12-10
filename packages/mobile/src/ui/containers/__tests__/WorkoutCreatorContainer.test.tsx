@@ -184,7 +184,7 @@ describe("WorkoutCreatorContainer", () => {
     expect(alertSpy.mock.calls[0][0]).toBe("Discard Changes");
   });
 
-  it("set editor (PER-139): 10/8/8 is queued as setTargets with the derived range", async () => {
+  it("set editor: 10 / 8 / 8–10 is queued as setTargets with the derived range", async () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
     storage.cacheExercises([buildExercise({ id: "ex-1", name: "Bench" })]);
@@ -203,17 +203,21 @@ describe("WorkoutCreatorContainer", () => {
     await waitFor(() => expect(getByText("Bench")).toBeTruthy());
 
     // A new exercise starts open with 3 sets of 10.
-    expect(getByTestId("set-0-reps").props.children).toBe("10");
-    fireEvent.press(getByTestId("set-1-dec"));
-    fireEvent.press(getByTestId("set-1-dec"));
-    fireEvent.press(getByTestId("set-2-dec"));
-    fireEvent.press(getByTestId("set-2-dec"));
-    expect(getByTestId("set-1-reps").props.children).toBe("8");
-    expect(getByTestId("set-2-reps").props.children).toBe("8");
+    expect(getByTestId("set-0-min").props.value).toBe("10");
+    expect(getByTestId("set-0-max").props.value).toBe("10");
+    // Set 2 exact 8 (the top follows the bottom); set 3 a range 8–10.
+    fireEvent.changeText(getByTestId("set-1-min"), "8");
+    fireEvent.changeText(getByTestId("set-2-min"), "8");
+    fireEvent.changeText(getByTestId("set-2-max"), "10");
+    expect(getByTestId("set-1-max").props.value).toBe("8");
+    expect(getByTestId("set-2-min").props.value).toBe("8");
+    expect(getByTestId("set-2-max").props.value).toBe("10");
 
-    // Collapsed, it reads "3 sets · 10, 8, 8".
+    // Collapsed, it reads "3 sets · 10, 8, 8–10".
     fireEvent.press(getByTestId("toggle-button"));
-    expect(getByTestId("set-summary").props.children).toBe("3 sets · 10, 8, 8");
+    expect(getByTestId("set-summary").props.children).toBe(
+      "3 sets · 10, 8, 8–10",
+    );
 
     fireEvent.press(getByTestId("save-workout-button"));
     await waitFor(() => expect(mockRouterBack).toHaveBeenCalledTimes(1));
@@ -223,17 +227,23 @@ describe("WorkoutCreatorContainer", () => {
       exercises: Record<string, unknown>[];
     };
     expect(payload.exercises[0]).toMatchObject({
-      setTargets: [{ reps: 10 }, { reps: 8 }, { reps: 8 }],
+      // `repsMax` always sent, so the server knows ranges are understood.
+      setTargets: [
+        { reps: 10, repsMax: 10 },
+        { reps: 8, repsMax: 8 },
+        { reps: 8, repsMax: 10 },
+      ],
       targetSets: 3,
       targetRepsMin: 8,
       targetRepsMax: 10,
     });
-    // The optimistic cached workout carries them too (offline display).
+    // The optimistic cached workout carries them too (offline display), in
+    // the server's read shape.
     const cached = storage.getCachedWorkoutsList("user-1", "mine");
     expect(cached?.workouts[0].exercises[0].setTargets).toEqual([
       { reps: 10 },
       { reps: 8 },
-      { reps: 8 },
+      { reps: 8, repsMax: 10 },
     ]);
   }, 30_000);
 
@@ -255,14 +265,14 @@ describe("WorkoutCreatorContainer", () => {
     });
     await waitFor(() => expect(getByText("Bench")).toBeTruthy());
 
-    fireEvent.press(getByTestId("set-0-inc"));
-    fireEvent.press(getByTestId("set-0-inc")); // 12, 10, 10
-    fireEvent.press(getByTestId("add-set")); // 12, 10, 10, 10
-    expect(getByTestId("set-3-reps").props.children).toBe("10");
-    fireEvent.press(getByTestId("set-1-remove")); // 12, 10, 10
+    fireEvent.changeText(getByTestId("set-0-max"), "12"); // 10–12, 10, 10
+    fireEvent.press(getByTestId("add-set")); // 10–12, 10, 10, 10
+    expect(getByTestId("set-3-min").props.value).toBe("10");
+    fireEvent.press(getByTestId("set-1-remove")); // 10–12, 10, 10
     expect(queryByTestId("set-row-3")).toBeNull();
-    fireEvent.press(getByTestId("same-reps")); // 12, 12, 12
-    expect(getByTestId("set-2-reps").props.children).toBe("12");
+    fireEvent.press(getByTestId("same-reps")); // 10–12 ×3
+    expect(getByTestId("set-2-min").props.value).toBe("10");
+    expect(getByTestId("set-2-max").props.value).toBe("12");
     fireEvent.press(getByTestId("rest-inc"));
     expect(getByTestId("rest-value").props.children).toBe("1:15");
 
@@ -273,9 +283,13 @@ describe("WorkoutCreatorContainer", () => {
       (JSON.parse(queued!.payload) as { exercises: Record<string, unknown>[] })
         .exercises[0],
     ).toMatchObject({
-      setTargets: [{ reps: 12 }, { reps: 12 }, { reps: 12 }],
+      setTargets: [
+        { reps: 10, repsMax: 12 },
+        { reps: 10, repsMax: 12 },
+        { reps: 10, repsMax: 12 },
+      ],
       targetSets: 3,
-      targetRepsMin: 12,
+      targetRepsMin: 10,
       targetRepsMax: 12,
       restSeconds: 75,
     });

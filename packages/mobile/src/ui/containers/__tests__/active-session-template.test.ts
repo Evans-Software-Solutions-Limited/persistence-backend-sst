@@ -115,7 +115,7 @@ describe("buildTemplateMap", () => {
           targetDurationSeconds: null,
           restSeconds: 75,
           notes: null,
-          setTargets: [{ reps: 10 }, { reps: 8 }, { reps: 8 }],
+          setTargets: [{ reps: 10 }, { reps: 8, repsMax: 10 }, { reps: 8 }],
           exercise: null,
         },
       ],
@@ -125,7 +125,8 @@ describe("buildTemplateMap", () => {
       workout,
       defaultRestSeconds: 90,
     });
-    expect(result["se-1"]?.targetSetReps).toEqual([10, 8, 8]);
+    // One label a set; a range reads "8–10".
+    expect(result["se-1"]?.targetSetReps).toEqual(["10", "8–10", "8"]);
   });
 
   it("coerces null targetSets / null restSeconds → undefined / defaultRestSeconds", () => {

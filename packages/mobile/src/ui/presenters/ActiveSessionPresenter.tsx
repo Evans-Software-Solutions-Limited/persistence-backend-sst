@@ -72,8 +72,8 @@ export type SessionExerciseTemplate = {
   targetSets?: number;
   targetRepsMin?: number;
   targetRepsMax?: number;
-  /** Reps per set from the workout (PER-139): `[10, 8, 8]`. */
-  targetSetReps?: number[];
+  /** Reps per set from the workout (PER-139), as labels: `["8–10", "10", "10"]`. */
+  targetSetReps?: readonly string[];
   targetDurationSeconds?: number;
   restSeconds: number;
 };

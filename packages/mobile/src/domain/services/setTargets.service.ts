@@ -2,10 +2,11 @@
  * Reps per set (PER-139, design G part 1) — pure helpers shared by the set
  * editor, the workout page and the active workout.
  *
- * A workout exercise either carries `setTargets` (10 / 8 / 8) or only the
- * old prescription (`targetSets` × `targetRepsMin`–`targetRepsMax`). Every
- * reader falls back to the old prescription when `setTargets` is missing, so
- * existing workouts look exactly as they did.
+ * A workout exercise either carries `setTargets` (10 / 8 / 8, or per-set
+ * ranges 8–10 / 10–12 / 12) or only the old prescription (`targetSets` ×
+ * `targetRepsMin`–`targetRepsMax`). Every reader falls back to the old
+ * prescription when `setTargets` is missing, so existing workouts look
+ * exactly as they did.
  */
 
 import { SET_TARGET_LIMITS } from "@persistence/form-limits";
@@ -25,13 +26,56 @@ export const MAX_SET_REPS = SET_TARGET_LIMITS.maxReps;
 export const DEFAULT_SET_COUNT = 3;
 export const DEFAULT_SET_REPS = 10;
 
-/** The per-set reps, or null when the exercise only has the old range. */
-export function setRepsOf(ex: {
+/**
+ * One set's reps as the editors hold them: `min === max` is an exact number
+ * ("10"), otherwise a range ("8–10").
+ */
+export type SetRepRange = { min: number; max: number };
+
+/** A wire set target as a range (`repsMax` missing = exact reps). */
+export function rangeOfTarget(target: SetTarget): SetRepRange {
+  const max =
+    target.repsMax != null && target.repsMax > target.reps
+      ? target.repsMax
+      : target.reps;
+  return { min: target.reps, max };
+}
+
+/**
+ * The wire shape for a list of per-set ranges. `repsMax` is ALWAYS sent
+ * (equal to `reps` for an exact number): that is how the server tells this
+ * build from one before ranges, which sends `{reps}` only.
+ */
+export function toSetTargets(ranges: readonly SetRepRange[]): SetTarget[] {
+  return ranges.map((r) => ({ reps: r.min, repsMax: r.max }));
+}
+
+/**
+ * A copy for the local cache, in the server's read shape: `repsMax` only
+ * when it is above `reps`.
+ */
+export function cloneSetTargets(targets: readonly SetTarget[]): SetTarget[] {
+  return targets.map((t) => {
+    const r = rangeOfTarget(t);
+    return r.max > r.min ? { reps: r.min, repsMax: r.max } : { reps: r.min };
+  });
+}
+
+/** The per-set ranges, or null when the exercise only has the old range. */
+export function setRangesOf(ex: {
   setTargets?: readonly SetTarget[] | null;
-}): number[] | null {
+}): SetRepRange[] | null {
   const list = ex.setTargets;
   if (!Array.isArray(list) || list.length === 0) return null;
-  return list.map((s) => s.reps);
+  return list.map(rangeOfTarget);
+}
+
+/** "8–10" / "10" for each set, or null when the exercise has no per-set targets. */
+export function setTargetLabels(ex: {
+  setTargets?: readonly SetTarget[] | null;
+}): string[] | null {
+  const ranges = setRangesOf(ex);
+  return ranges ? ranges.map((r) => rangeLabel(r.min, r.max)) : null;
 }
 
 export type DerivedPrescription = {
@@ -41,16 +85,17 @@ export type DerivedPrescription = {
 };
 
 /**
- * The old columns' values for a list of per-set reps (count, lowest,
- * highest) — what the server writes too, so 1.2.0 phones read "3 × 8–10".
+ * The old columns' values for a list of per-set ranges (count, lowest
+ * bottom, highest top) — what the server writes too, so 1.2.0 phones read
+ * "3 × 8–12".
  */
-export function deriveFromSetReps(
-  reps: readonly number[],
+export function deriveFromSetRanges(
+  ranges: readonly SetRepRange[],
 ): DerivedPrescription {
   return {
-    targetSets: reps.length,
-    targetRepsMin: Math.min(...reps),
-    targetRepsMax: Math.max(...reps),
+    targetSets: ranges.length,
+    targetRepsMin: Math.min(...ranges.map((r) => r.min)),
+    targetRepsMax: Math.max(...ranges.map((r) => r.max)),
   };
 }
 
@@ -64,23 +109,26 @@ export function setCountLabel(count: number): string {
   return `${count} ${count === 1 ? "set" : "sets"}`;
 }
 
-/** "8–12" or "10" — the old range as a reps value. */
+/** "8–12" or "10" — a range as a reps value. */
 export function rangeLabel(min: number, max: number): string {
   return min === max ? `${min}` : `${min}–${max}`;
 }
 
 /**
- * The collapsed exercise line (canvas C5f): "3 sets · 12, 10, 10". An
- * exercise with only the old range reads "3 sets · 8–12 reps".
+ * The collapsed exercise line (canvas C5f): "3 sets · 12, 10, 10", or with
+ * ranges "3 sets · 8–10, 10–12, 12". An exercise with only the old range
+ * reads "3 sets · 8–12 reps".
  */
 export function prescriptionSummary(p: {
-  setReps: readonly number[] | null;
+  setRanges: readonly SetRepRange[] | null;
   targetSets: number;
   targetRepsMin: number;
   targetRepsMax: number;
 }): string {
-  if (p.setReps && p.setReps.length > 0) {
-    return `${setCountLabel(p.setReps.length)} · ${p.setReps.join(", ")}`;
+  if (p.setRanges && p.setRanges.length > 0) {
+    return `${setCountLabel(p.setRanges.length)} · ${p.setRanges
+      .map((r) => rangeLabel(r.min, r.max))
+      .join(", ")}`;
   }
   return `${setCountLabel(p.targetSets)} · ${rangeLabel(
     p.targetRepsMin,
@@ -112,16 +160,16 @@ export function setTargetsAfterUpdate(
     if (ex.setTargets === null) return undefined;
     if (ex.setTargets !== undefined) {
       return ex.setTargets.length > 0
-        ? ex.setTargets.map((s) => ({ reps: s.reps }))
+        ? cloneSetTargets(ex.setTargets)
         : undefined;
     }
     const candidate = queues.get(`${ex.exerciseId}:${ex.sortOrder}`)?.shift();
     if (!candidate) return undefined;
-    const derived = deriveFromSetReps(candidate.map((s) => s.reps));
+    const derived = deriveFromSetRanges(candidate.map(rangeOfTarget));
     return ex.targetSets === derived.targetSets &&
       ex.targetRepsMin === derived.targetRepsMin &&
       ex.targetRepsMax === derived.targetRepsMax
-      ? candidate.map((s) => ({ reps: s.reps }))
+      ? cloneSetTargets(candidate)
       : undefined;
   });
 }

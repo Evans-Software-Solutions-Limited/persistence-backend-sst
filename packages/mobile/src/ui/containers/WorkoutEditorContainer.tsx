@@ -11,7 +11,10 @@ import type {
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useLastTimeHints } from "@/ui/hooks/useLastTimeHints";
-import { setRepsOf } from "@/domain/services/setTargets.service";
+import {
+  setRangesOf,
+  toSetTargets,
+} from "@/domain/services/setTargets.service";
 import {
   workoutSaveErrors,
   workoutSaveResolver,
@@ -245,7 +248,7 @@ export function WorkoutEditorContainer() {
       onAddSuperset={onAddSuperset}
       onRemoveExercise={form.removeExercise}
       onExerciseConfigChange={form.setExerciseField}
-      onSetReps={form.setSetReps}
+      onSetRange={form.setSetRange}
       onAddSet={form.addSet}
       onRemoveSet={form.removeSet}
       onSameRepsForAll={form.sameRepsForAll}
@@ -283,7 +286,7 @@ function toFormExercise(ex: WorkoutExercise): WorkoutFormExercise {
     rest_seconds: ex.restSeconds ?? 60,
     superset_group: ex.supersetGroup,
     // Per-set reps (PER-139). None = the old range, left exactly as saved.
-    set_reps: setRepsOf(ex),
+    set_reps: setRangesOf(ex),
   };
 }
 
@@ -347,9 +350,7 @@ function toUpdateWorkoutInput(
             // Per-set reps (PER-139). An exercise still on the old range is
             // sent without `setTargets`, so the server's keep-the-stored-rows
             // rule applies, as for a 1.2.0 phone.
-            ...(ex.set_reps
-              ? { setTargets: ex.set_reps.map((reps) => ({ reps })) }
-              : {}),
+            ...(ex.set_reps ? { setTargets: toSetTargets(ex.set_reps) } : {}),
           })),
         }
       : {}),

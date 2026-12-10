@@ -1,11 +1,19 @@
 import type { ProgramDetail } from "@/domain/models/program";
 import type {
   CreateWorkoutInput,
+  SetTarget,
   Workout,
   WorkoutExercise,
   WorkoutExerciseInput,
 } from "@/domain/models/workout";
 import { clientAssignment } from "@/domain/services/coachClientProgrammes.service";
+import {
+  deriveFromSetRanges,
+  rangeOfTarget,
+  setRangesOf,
+  setTargetLabels,
+  toSetTargets,
+} from "@/domain/services/setTargets.service";
 
 /**
  * PER-214 (canvas K3b, C5d, C5e): the coach's Next session hero on the
@@ -171,7 +179,8 @@ export function setsLine(
   ) {
     what = `${we.targetRepsMin}–${we.targetRepsMax} reps`;
   } else {
-    what = `${reps.join(", ")} reps`;
+    // Per-set ranges read "8–10, 10–12, 12 reps".
+    what = `${(setTargetLabels(we) ?? reps.map(String)).join(", ")} reps`;
   }
   const rest = we.restSeconds ? ` · ${restLabel(we.restSeconds)} rest` : "";
   return `${sets} · ${what}${rest}`;
@@ -205,10 +214,33 @@ export function toExerciseInput(we: WorkoutExercise): WorkoutExerciseInput {
     targetDurationSeconds: we.targetDurationSeconds,
     restSeconds: we.restSeconds,
     notes: we.notes,
+    // Ranges ("8–10") ride along unchanged (`repsMax` always sent).
     ...(we.setTargets && we.setTargets.length > 0
-      ? { setTargets: we.setTargets.map((s) => ({ reps: s.reps })) }
+      ? { setTargets: toSetTargets(we.setTargets.map(rangeOfTarget)) }
       : {}),
   };
+}
+
+/**
+ * The edited exercise's per-set targets. Quick edit steps exact reps; a set
+ * whose reps the coach left alone keeps its range ("8–10" stays 8–10 when
+ * only another set or the rest changed), as long as it is still the same
+ * exercise.
+ */
+function editedSetTargets(
+  original: WorkoutExercise | undefined,
+  edit: ExerciseEdit,
+): SetTarget[] {
+  const kept =
+    original && original.exerciseId === edit.exerciseId
+      ? (setRangesOf(original) ?? [])
+      : [];
+  return toSetTargets(
+    edit.reps.map((reps, i) => {
+      const before = kept[i];
+      return before && before.min === reps ? before : { min: reps, max: reps };
+    }),
+  );
 }
 
 /** One Quick edit change: an exercise's reps per set, or its swap. */
@@ -230,11 +262,13 @@ export function editedExercises(
   const ordered = [...workout.exercises].sort(
     (a, b) => a.sortOrder - b.sortOrder,
   );
+  const setTargets = editedSetTargets(
+    edit.index === null ? undefined : ordered[edit.index],
+    edit,
+  );
   const prescribed = {
-    targetSets: edit.reps.length,
-    targetRepsMin: Math.min(...edit.reps),
-    targetRepsMax: Math.max(...edit.reps),
-    setTargets: edit.reps.map((reps) => ({ reps })),
+    ...deriveFromSetRanges(setTargets.map(rangeOfTarget)),
+    setTargets,
   };
   const out = ordered.map((we, i) =>
     i === edit.index

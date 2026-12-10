@@ -6,14 +6,18 @@ import {
   MAX_SETS,
   MAX_SET_REPS,
   clampReps,
-  deriveFromSetReps,
+  cloneSetTargets,
+  deriveFromSetRanges,
   lastTimeHint,
   latestSessionSets,
   prescriptionSummary,
   rangeLabel,
+  rangeOfTarget,
   setCountLabel,
-  setRepsOf,
+  setRangesOf,
+  setTargetLabels,
   setTargetsAfterUpdate,
+  toSetTargets,
 } from "@/domain/services/setTargets.service";
 
 const cachedExercise = (
@@ -51,21 +55,74 @@ describe("setTargets.service (PER-139)", () => {
     expect(MAX_SET_REPS).toBe(100);
   });
 
-  it("setRepsOf reads per-set reps, or null for the old range", () => {
-    expect(setRepsOf({ setTargets: [{ reps: 10 }, { reps: 8 }] })).toEqual([
-      10, 8,
+  it("setRangesOf reads per-set reps and ranges, or null for the old range", () => {
+    expect(
+      setRangesOf({ setTargets: [{ reps: 10 }, { reps: 8, repsMax: 10 }] }),
+    ).toEqual([
+      { min: 10, max: 10 },
+      { min: 8, max: 10 },
     ]);
-    expect(setRepsOf({ setTargets: [] })).toBeNull();
-    expect(setRepsOf({ setTargets: null })).toBeNull();
-    expect(setRepsOf({})).toBeNull();
+    expect(setRangesOf({ setTargets: [] })).toBeNull();
+    expect(setRangesOf({ setTargets: null })).toBeNull();
+    expect(setRangesOf({})).toBeNull();
   });
 
-  it("derives the old columns: count, lowest, highest", () => {
-    expect(deriveFromSetReps([10, 8, 8])).toEqual({
-      targetSets: 3,
-      targetRepsMin: 8,
-      targetRepsMax: 10,
+  it("rangeOfTarget ignores a missing, null or non-increasing top", () => {
+    expect(rangeOfTarget({ reps: 8 })).toEqual({ min: 8, max: 8 });
+    expect(rangeOfTarget({ reps: 8, repsMax: null })).toEqual({
+      min: 8,
+      max: 8,
     });
+    expect(rangeOfTarget({ reps: 8, repsMax: 6 })).toEqual({ min: 8, max: 8 });
+    expect(rangeOfTarget({ reps: 8, repsMax: 12 })).toEqual({
+      min: 8,
+      max: 12,
+    });
+  });
+
+  it("labels each set: exact reps or a range", () => {
+    expect(
+      setTargetLabels({
+        setTargets: [{ reps: 8, repsMax: 10 }, { reps: 12 }],
+      }),
+    ).toEqual(["8–10", "12"]);
+    expect(setTargetLabels({})).toBeNull();
+  });
+
+  it("sends repsMax on every set; the cache copy keeps it only for a real range", () => {
+    expect(
+      toSetTargets([
+        { min: 8, max: 10 },
+        { min: 12, max: 12 },
+      ]),
+    ).toEqual([
+      { reps: 8, repsMax: 10 },
+      { reps: 12, repsMax: 12 },
+    ]);
+    expect(
+      cloneSetTargets([
+        { reps: 8, repsMax: 10 },
+        { reps: 12, repsMax: 12 },
+        { reps: 6 },
+      ]),
+    ).toEqual([{ reps: 8, repsMax: 10 }, { reps: 12 }, { reps: 6 }]);
+  });
+
+  it("derives the old columns: count, lowest bottom, highest top", () => {
+    expect(
+      deriveFromSetRanges([
+        { min: 10, max: 10 },
+        { min: 8, max: 8 },
+        { min: 8, max: 8 },
+      ]),
+    ).toEqual({ targetSets: 3, targetRepsMin: 8, targetRepsMax: 10 });
+    expect(
+      deriveFromSetRanges([
+        { min: 8, max: 10 },
+        { min: 10, max: 12 },
+        { min: 12, max: 15 },
+      ]),
+    ).toEqual({ targetSets: 3, targetRepsMin: 8, targetRepsMax: 15 });
   });
 
   it("clamps reps to 1–100", () => {
@@ -81,7 +138,11 @@ describe("setTargets.service (PER-139)", () => {
     expect(rangeLabel(10, 10)).toBe("10");
     expect(
       prescriptionSummary({
-        setReps: [12, 10, 10],
+        setRanges: [
+          { min: 12, max: 12 },
+          { min: 10, max: 10 },
+          { min: 10, max: 10 },
+        ],
         targetSets: 3,
         targetRepsMin: 10,
         targetRepsMax: 12,
@@ -89,7 +150,19 @@ describe("setTargets.service (PER-139)", () => {
     ).toBe("3 sets · 12, 10, 10");
     expect(
       prescriptionSummary({
-        setReps: null,
+        setRanges: [
+          { min: 8, max: 10 },
+          { min: 10, max: 12 },
+          { min: 12, max: 12 },
+        ],
+        targetSets: 3,
+        targetRepsMin: 8,
+        targetRepsMax: 12,
+      }),
+    ).toBe("3 sets · 8–10, 10–12, 12");
+    expect(
+      prescriptionSummary({
+        setRanges: null,
         targetSets: 3,
         targetRepsMin: 8,
         targetRepsMax: 12,
@@ -115,6 +188,37 @@ describe("setTargets.service (PER-139)", () => {
       expect(setTargetsAfterUpdate([input()], [cachedExercise()])).toEqual([
         [{ reps: 10 }, { reps: 8 }, { reps: 8 }],
       ]);
+    });
+
+    it("keeps per-set ranges: a sent list as sent, a kept list matched on its derived range", () => {
+      const ranged = cachedExercise({
+        targetRepsMin: 8,
+        targetRepsMax: 12,
+        setTargets: [
+          { reps: 8, repsMax: 10 },
+          { reps: 10, repsMax: 12 },
+          { reps: 12 },
+        ],
+      });
+      expect(
+        setTargetsAfterUpdate(
+          [input({ targetRepsMin: 8, targetRepsMax: 12 })],
+          [ranged],
+        ),
+      ).toEqual([ranged.setTargets]);
+      expect(
+        setTargetsAfterUpdate(
+          [
+            input({
+              setTargets: [
+                { reps: 6, repsMax: 8 },
+                { reps: 6, repsMax: 6 },
+              ],
+            }),
+          ],
+          [ranged],
+        ),
+      ).toEqual([[{ reps: 6, repsMax: 8 }, { reps: 6 }]]);
     });
 
     it("not sent: drops them when the range changed or the position moved", () => {
