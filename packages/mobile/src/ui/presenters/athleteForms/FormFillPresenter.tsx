@@ -1,4 +1,5 @@
-import { Pressable } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, type ScrollView } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
@@ -19,38 +20,45 @@ import type { FilledRow } from "@/domain/services/formPrefill.service";
 import { QuestionInput } from "./QuestionInput";
 
 /**
- * PER-130 — canvas C4f: filling in a form from the Coach tab, one question
- * per screen. "‹ Coach" and "Saved" on top, a progress bar, "Weekly
- * check-in · 7 of 12", the question, its answer, then Back / Next (Send on
- * the last one). Also the 409 state: "This check-in is no longer needed".
+ * PER-130 — canvas C4f: filling in a form from the Coach tab. The whole
+ * form is one scrolling page, so questions can be answered in any order
+ * (Brad, Dec 2026; was one question per screen). "‹ Coach" and "Saved" on
+ * top, a progress bar and "Weekly check-in · 3 of 8 answered", "Filled for
+ * you", every question with its answer, then Send pinned at the bottom.
+ * Also the 409 state: "This check-in is no longer needed".
  */
+
+export type FormFillQuestion = {
+  question: Question;
+  value: AnswerValue;
+  error: string | null;
+  /** "Filled for you · from Train" while a filled-in answer is unchanged. */
+  prefillNote: string | null;
+};
 
 export type FormFillPresenterProps = {
   state: "loading" | "form" | "closed" | "waiting" | "missing";
   formTitle: string;
-  step: number;
-  total: number;
-  question: Question | null;
-  value: AnswerValue;
-  error: string | null;
+  questions: readonly FormFillQuestion[];
+  /** How many questions have an answer ("3 of 8 answered"). */
+  answered: number;
   /** "Saved" once the draft is on the phone. */
   saved: boolean;
-  isLast: boolean;
-  nextDisabled: boolean;
   busy: boolean;
   banner: string | null;
-  /** PER-154 C4f "Filled for you": filled-in answers on other screens. */
+  /** PER-154 C4f "Filled for you": filled-in answers; a tap scrolls to one. */
   filled: readonly FilledRow[];
-  /** "Filled for you · from Train" on a filled-in question's own screen. */
-  prefillNote: string | null;
-  onOpenFilled(index: number): void;
-  onChange(value: AnswerValue): void;
+  /** Scroll to this question (the first with an error); a new object asks again. */
+  scrollTo: { index: number } | null;
+  onChange(index: number, value: AnswerValue): void;
   /** A pose for a progress-photos question; none for a plain photo. */
-  onAddPhoto(pose?: ProgressPhotoPose): void;
-  onBack(): void;
-  onNext(): void;
+  onAddPhoto(index: number, pose?: ProgressPhotoPose): void;
+  onSend(): void;
   onClose(): void;
 };
+
+/** Space kept above a question scrolled to. */
+const SCROLL_MARGIN = 16;
 
 function TopBar(p: { saved: boolean; onClose(): void }) {
   return (
@@ -82,7 +90,7 @@ function TopBar(p: { saved: boolean; onClose(): void }) {
  * C4f "Filled for you": an eyebrow, then one hairline key/value row per
  * filled-in answer, from Train or Body. The prompt sits on the left in
  * grey; the answer and its source ("4 sessions · from Train") on the right
- * in Geist Mono 600, cyan. No card (PER-181). Tapping a row opens that
+ * in Geist Mono 600, cyan. No card (PER-181). Tapping a row scrolls to that
  * question to change it.
  */
 function FilledForYou(p: {
@@ -148,6 +156,76 @@ function FilledForYou(p: {
   );
 }
 
+/** One question: its prompt, help, answer, and any note or error under it. */
+function QuestionBlock(p: {
+  index: number;
+  item: FormFillQuestion;
+  onChange(index: number, value: AnswerValue): void;
+  onAddPhoto(index: number, pose?: ProgressPhotoPose): void;
+  onLayout(index: number, y: number): void;
+}) {
+  const { index, item } = p;
+  return (
+    <View
+      marginTop={28}
+      onLayout={(e) => p.onLayout(index, e.nativeEvent.layout.y)}
+      testID={`form-fill-q${index}`}
+    >
+      <Text
+        fontFamily="$display"
+        fontWeight="800"
+        fontSize={20}
+        lineHeight={26}
+        letterSpacing={-0.4}
+        color="$text"
+        marginBottom={4}
+        accessibilityRole="header"
+      >
+        {item.question.prompt}
+      </Text>
+      {item.question.help ? (
+        <Text fontFamily="$body" fontSize={13.5} lineHeight={19} color="$text2">
+          {item.question.help}
+        </Text>
+      ) : null}
+      <View marginTop={14}>
+        <QuestionInput
+          question={item.question}
+          value={item.value}
+          onChange={(v) => p.onChange(index, v)}
+          onAddPhoto={(pose) => p.onAddPhoto(index, pose)}
+          testID={`form-fill-answer-${index}`}
+        />
+      </View>
+      {item.prefillNote ? (
+        <Text
+          fontFamily="$body"
+          fontSize={12.5}
+          lineHeight={17}
+          color="$text3"
+          marginTop={8}
+          testID={`form-fill-prefill-note-${index}`}
+        >
+          {item.prefillNote}
+        </Text>
+      ) : null}
+      {item.error ? (
+        <Text
+          fontFamily="$body"
+          fontSize={12.5}
+          lineHeight={17}
+          color="$error"
+          marginTop={8}
+          accessibilityRole="alert"
+          testID={`form-fill-error-${index}`}
+        >
+          {item.error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function Message(p: { title: string; onClose(): void; testID: string }) {
   return (
     <View
@@ -175,10 +253,122 @@ function Message(p: { title: string; onClose(): void; testID: string }) {
   );
 }
 
+function FormPage(p: FormFillPresenterProps) {
+  const insets = useSafeAreaInsets();
+  const total = p.questions.length;
+  const progress = total > 0 ? p.answered / total : 0;
+  const footerPad = Math.max(insets.bottom, 12) + 22;
+  const [footerHeight, setFooterHeight] = useState(8 + 52 + footerPad);
+
+  // Scrolling to a question: its top in the scroll's content, once laid
+  // out. A scroll asked for before then waits for that question's layout.
+  const scrollRef = useRef<ScrollView>(null);
+  const tops = useRef(new Map<number, number>());
+  const pending = useRef<number | null>(null);
+  const scrollToQuestion = useCallback((index: number) => {
+    const y = tops.current.get(index);
+    if (y === undefined) {
+      pending.current = index;
+      return;
+    }
+    pending.current = null;
+    scrollRef.current?.scrollTo({
+      y: Math.max(y - SCROLL_MARGIN, 0),
+      animated: true,
+    });
+  }, []);
+  const onQuestionLayout = useCallback(
+    (index: number, y: number) => {
+      tops.current.set(index, y);
+      if (pending.current === index) scrollToQuestion(index);
+    },
+    [scrollToQuestion],
+  );
+  useEffect(() => {
+    if (p.scrollTo) scrollToQuestion(p.scrollTo.index);
+  }, [p.scrollTo, scrollToQuestion]);
+
+  return (
+    <KeyboardAvoider style={{ flex: 1 }}>
+      <KeyboardAwareScroll
+        ref={scrollRef}
+        bottomOffset={clearFooter(footerHeight)}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+        testID="form-fill"
+      >
+        <View
+          height={4}
+          borderRadius={9999}
+          backgroundColor="$surface3"
+          marginBottom={18}
+          accessibilityRole="progressbar"
+          accessibilityValue={{ min: 0, max: total, now: p.answered }}
+        >
+          <View
+            height={4}
+            borderRadius={9999}
+            backgroundColor="$accentTrainer"
+            width={`${Math.round(progress * 100)}%`}
+            testID="form-fill-progress"
+          />
+        </View>
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={11}
+          lineHeight={14}
+          letterSpacing={2.6}
+          textTransform="uppercase"
+          color="$accentTrainer"
+          testID="form-fill-eyebrow"
+        >
+          {`${p.formTitle} · ${p.answered} of ${total} answered`}
+        </Text>
+        {p.filled.length > 0 ? (
+          <FilledForYou rows={p.filled} onOpen={scrollToQuestion} />
+        ) : null}
+        {p.questions.map((item, index) => (
+          <QuestionBlock
+            key={item.question.id}
+            index={index}
+            item={item}
+            onChange={p.onChange}
+            onAddPhoto={p.onAddPhoto}
+            onLayout={onQuestionLayout}
+          />
+        ))}
+      </KeyboardAwareScroll>
+      <View
+        paddingHorizontal={20}
+        paddingTop={8}
+        paddingBottom={footerPad}
+        onLayout={(e) => setFooterHeight(e.nativeEvent.layout.height)}
+      >
+        {p.banner ? (
+          <View marginBottom={10}>
+            <Note testID="form-fill-banner">{p.banner}</Note>
+          </View>
+        ) : null}
+        <Btn
+          variant="filled"
+          tone="trainer"
+          size="lg"
+          full
+          onPress={p.onSend}
+          disabled={p.busy}
+          accessibilityState={{ disabled: p.busy, busy: p.busy }}
+          testID="form-fill-send"
+        >
+          {p.busy ? "Sending…" : "Send"}
+        </Btn>
+      </View>
+    </KeyboardAvoider>
+  );
+}
+
 export function FormFillPresenter(p: FormFillPresenterProps) {
   const insets = useSafeAreaInsets();
-  const progress = p.total > 0 ? (p.step + 1) / p.total : 0;
-
   return (
     <View flex={1} paddingTop={insets.top}>
       <TopBar saved={p.state === "form" && p.saved} onClose={p.onClose} />
@@ -196,165 +386,14 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
           onClose={p.onClose}
           testID="form-fill-closed"
         />
-      ) : p.state === "missing" || !p.question ? (
+      ) : p.state === "missing" || p.questions.length === 0 ? (
         <Message
           title={NO_LONGER_NEEDED}
           onClose={p.onClose}
           testID="form-fill-missing"
         />
       ) : (
-        <KeyboardAvoider style={{ flex: 1 }}>
-          <KeyboardAwareScroll
-            bottomOffset={clearFooter(82 + Math.max(insets.bottom, 12))}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
-            keyboardShouldPersistTaps="handled"
-            testID="form-fill"
-          >
-            <View
-              height={4}
-              borderRadius={9999}
-              backgroundColor="$surface3"
-              marginBottom={18}
-              accessibilityRole="progressbar"
-              accessibilityValue={{ min: 0, max: p.total, now: p.step + 1 }}
-            >
-              <View
-                height={4}
-                borderRadius={9999}
-                backgroundColor="$accentTrainer"
-                width={`${Math.round(progress * 100)}%`}
-                testID="form-fill-progress"
-              />
-            </View>
-            <Text
-              fontFamily="$body"
-              fontWeight="600"
-              fontSize={11}
-              lineHeight={14}
-              letterSpacing={2.6}
-              textTransform="uppercase"
-              color="$accentTrainer"
-              testID="form-fill-eyebrow"
-            >
-              {`${p.formTitle} · ${p.step + 1} of ${p.total}`}
-            </Text>
-            <Text
-              fontFamily="$display"
-              fontWeight="800"
-              fontSize={26}
-              lineHeight={32}
-              letterSpacing={-0.6}
-              color="$text"
-              marginTop={8}
-              marginBottom={4}
-              accessibilityRole="header"
-            >
-              {p.question.prompt}
-            </Text>
-            {p.question.help ? (
-              <Text
-                fontFamily="$body"
-                fontSize={13.5}
-                lineHeight={19}
-                color="$text2"
-              >
-                {p.question.help}
-              </Text>
-            ) : null}
-            <View marginTop={18}>
-              <QuestionInput
-                question={p.question}
-                value={p.value}
-                onChange={p.onChange}
-                onAddPhoto={p.onAddPhoto}
-                testID="form-fill-answer"
-              />
-            </View>
-            {p.prefillNote ? (
-              <Text
-                fontFamily="$body"
-                fontSize={12.5}
-                lineHeight={17}
-                color="$text3"
-                marginTop={8}
-                testID="form-fill-prefill-note"
-              >
-                {p.prefillNote}
-              </Text>
-            ) : null}
-            {p.error ? (
-              <Text
-                fontFamily="$body"
-                fontSize={12.5}
-                lineHeight={17}
-                color="$error"
-                marginTop={8}
-                accessibilityRole="alert"
-                testID="form-fill-error"
-              >
-                {p.error}
-              </Text>
-            ) : null}
-            {p.banner ? (
-              <Note testID="form-fill-banner">{p.banner}</Note>
-            ) : null}
-            {p.filled.length > 0 ? (
-              <FilledForYou rows={p.filled} onOpen={p.onOpenFilled} />
-            ) : null}
-          </KeyboardAwareScroll>
-          <View
-            flexDirection="row"
-            gap={8}
-            paddingHorizontal={20}
-            paddingTop={8}
-            paddingBottom={Math.max(insets.bottom, 12) + 22}
-          >
-            <Pressable
-              onPress={p.onBack}
-              disabled={p.busy}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: p.busy }}
-              style={{ flex: 4 }}
-              testID="form-fill-back"
-            >
-              <View
-                height={52}
-                borderRadius={14}
-                borderWidth={1}
-                borderColor="$border3"
-                alignItems="center"
-                justifyContent="center"
-                opacity={p.busy ? 0.5 : 1}
-              >
-                <Text
-                  fontFamily="$body"
-                  fontWeight="600"
-                  fontSize={15}
-                  color="$text"
-                >
-                  Back
-                </Text>
-              </View>
-            </Pressable>
-            <View flex={6}>
-              <Btn
-                variant="filled"
-                tone="trainer"
-                size="lg"
-                full
-                onPress={p.onNext}
-                disabled={p.nextDisabled || p.busy}
-                accessibilityState={{
-                  disabled: p.nextDisabled || p.busy,
-                  busy: p.busy,
-                }}
-                testID="form-fill-next"
-              >
-                {p.isLast ? (p.busy ? "Sending…" : "Send") : "Next"}
-              </Btn>
-            </View>
-          </View>
-        </KeyboardAvoider>
+        <FormPage {...p} />
       )}
     </View>
   );
