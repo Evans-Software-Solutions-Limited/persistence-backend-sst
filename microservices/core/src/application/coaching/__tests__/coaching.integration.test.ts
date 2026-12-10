@@ -3028,6 +3028,40 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     warn.mockRestore();
   });
 
+  it("emails and notifies side by side, so a registered address adds no time of its own", async () => {
+    await db
+      .update(schema.profiles)
+      .set({ email: "lena.park@example.com" })
+      .where(eq(schema.profiles.id, ATHLETE_E));
+    const profile = await invitedWithEmail("lena.park@example.com");
+    const { code, link, expiresAt } = await invite(COACH_A, profile.id);
+    push.createAndDispatch.mockClear();
+    let releaseEmail!: () => void;
+    const emailHeld = new Promise<void>((r) => (releaseEmail = r));
+    const noticed = new Promise<void>((resolve) =>
+      push.createAndDispatch.mockImplementationOnce(async () => {
+        resolve();
+        return {};
+      }),
+    );
+    const delivered = deliverClientInvite(
+      COACH_A,
+      profile.id,
+      { code, link, expiresAt },
+      {
+        mailer: (() => emailHeld) as unknown as DeliveryDeps["mailer"],
+        dispatcher: {
+          createAndDispatch: push.createAndDispatch,
+        } as unknown as DeliveryDeps["dispatcher"],
+      },
+    );
+    // The notice goes out while the email is still sending.
+    await noticed;
+    releaseEmail();
+    await delivered;
+    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
+  });
+
   it("skips a deleted account", async () => {
     await db
       .update(schema.profiles)

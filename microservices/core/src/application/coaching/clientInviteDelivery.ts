@@ -172,35 +172,44 @@ export async function deliverClientInvite(
   if (!target?.email) return;
   const { email, clientFirst, coachName, codeId } = target;
 
-  try {
-    await deps.mailer({
-      to: email,
-      ...buildClientInviteEmail({
-        coachName,
-        clientFirst,
-        code: invite.code,
-        link: invite.link,
-        expiresAt: new Date(invite.expiresAt),
-      }),
-      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-      idempotencyKey: `client-invite/${codeId}`,
-    });
-  } catch (err) {
-    report("email", profileId, err);
-  }
-
-  try {
-    const athleteId = await existingAccount(email, trainerId);
-    if (!athleteId) return;
-    if (await alreadyNotified(athleteId, codeId)) return;
-    await deps.dispatcher.createAndDispatch(athleteId, {
-      ...inviteNotification(coachName, invite.code, invite.link),
-      relatedEntityType: "trainer_invite_code",
-      relatedEntityId: codeId,
-    });
-  } catch (err) {
-    report("notification", profileId, err);
-  }
+  // The email and the account notice run side by side, so the response
+  // waits for the slower of the two, not both in turn: the account path is
+  // extra work only for a registered address, and its time would otherwise
+  // add on top of the email's and show the coach that the address has an
+  // account.
+  const sendEmail_ = async () => {
+    try {
+      await deps.mailer({
+        to: email,
+        ...buildClientInviteEmail({
+          coachName,
+          clientFirst,
+          code: invite.code,
+          link: invite.link,
+          expiresAt: new Date(invite.expiresAt),
+        }),
+        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+        idempotencyKey: `client-invite/${codeId}`,
+      });
+    } catch (err) {
+      report("email", profileId, err);
+    }
+  };
+  const notice = async () => {
+    try {
+      const athleteId = await existingAccount(email, trainerId);
+      if (!athleteId) return;
+      if (await alreadyNotified(athleteId, codeId)) return;
+      await deps.dispatcher.createAndDispatch(athleteId, {
+        ...inviteNotification(coachName, invite.code, invite.link),
+        relatedEntityType: "trainer_invite_code",
+        relatedEntityId: codeId,
+      });
+    } catch (err) {
+      report("notification", profileId, err);
+    }
+  };
+  await Promise.all([sendEmail_(), notice()]);
 }
 
 async function loadTarget(trainerId: string, profileId: string, code: string) {
