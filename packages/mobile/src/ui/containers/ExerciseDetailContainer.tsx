@@ -9,6 +9,7 @@ import { useExercisePerformanceSummary } from "@/ui/hooks/useExercisePerformance
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useGetPRHistory } from "@/ui/hooks/useGetPRHistory";
+import { exerciseMedia } from "@/domain/services/exerciseMedia.service";
 
 /**
  * <ExerciseDetailContainer> — wires the `/(app)/exercises/[id]` route to the
@@ -58,12 +59,16 @@ export function ExerciseDetailContainer() {
   const onRetry = useCallback(() => {
     void refresh();
   }, [refresh]);
+  // No in-app video player is installed, so a video demonstration opens in
+  // the system handler. (A GIF or still in `videoUrl` shows inline instead —
+  // see `exerciseMedia`.)
+  const videoUrl = exercise ? exerciseMedia(exercise).videoUrl : null;
   const onOpenVideo = useCallback(() => {
-    if (!exercise?.videoUrl) return;
-    void Linking.openURL(exercise.videoUrl).catch(() => {
+    if (!videoUrl) return;
+    void Linking.openURL(videoUrl).catch(() => {
       Alert.alert("Couldn't open video", "Please try again later.");
     });
-  }, [exercise?.videoUrl]);
+  }, [videoUrl]);
 
   return (
     <ExerciseDetailPresenter
