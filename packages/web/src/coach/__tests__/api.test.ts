@@ -775,6 +775,51 @@ describe("coach API client", () => {
     expect(body(6)).toEqual({ note: null });
   });
 
+  it("recipes and saved meals in the coach's own library: method, path, body", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit) => {
+        calls.push({ url, init });
+        return res(200, { data: "ok" });
+      }),
+    );
+    const recipe = {
+      name: "Oat bake",
+      servings: 4,
+      ingredients: [{ foodId: "f1", quantity: 80, unit: "g", sortOrder: 0 }],
+    };
+    const meal = {
+      name: "Lunch",
+      items: [{ foodId: "f1", servings: 1, sortOrder: 0 }],
+    };
+    expect(await coachApi.recipe("r/1")).toBe("ok");
+    expect(await coachApi.createRecipe(recipe)).toBe("ok");
+    expect(await coachApi.updateRecipe("r/1", { servings: 2 })).toBe("ok");
+    expect(await coachApi.savedMeal("m/1")).toBe("ok");
+    expect(await coachApi.createSavedMeal(meal)).toBe("ok");
+    expect(await coachApi.renameSavedMeal("m/1", "Tea")).toBe("ok");
+    expect(
+      calls.map(
+        (c) =>
+          `${c.init?.method ?? "GET"} ${c.url.replace("https://api.test", "")}`,
+      ),
+    ).toEqual([
+      "GET /recipes/r%2F1",
+      "POST /recipes",
+      "PUT /recipes/r%2F1",
+      "GET /meals/m%2F1",
+      "POST /meals",
+      "PUT /meals/m%2F1",
+    ]);
+    const body = (i: number) =>
+      JSON.parse(String(calls[i]!.init.body as string));
+    expect(body(1)).toEqual(recipe);
+    expect(body(2)).toEqual({ servings: 2 });
+    expect(body(4)).toEqual(meal);
+    expect(body(5)).toEqual({ name: "Tea" });
+  });
+
   it("PER-127 body trend: the client's last 7 days of weigh-ins", async () => {
     const calls: string[] = [];
     vi.stubGlobal(

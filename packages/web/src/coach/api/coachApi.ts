@@ -36,8 +36,13 @@ import type {
   ClientAdherence,
   ClientMealPlans,
   CoachRecipe,
+  CoachRecipeDetail,
   CoachSavedMeal,
+  CoachSavedMealDetail,
   FoodResult,
+  RecipeInput,
+  RecipePatch,
+  SavedMealInput,
   LibraryPlan,
   LibraryPlanList,
   PlanAssignment,
@@ -703,6 +708,49 @@ export const coachApi = {
 
   savedMeals: async () =>
     (await coachFetch<Data<CoachSavedMeal[]>>("/meals")).data,
+
+  /** The coach's own recipe with its ingredients (404 when not theirs). */
+  recipe: async (id: string) =>
+    (
+      await coachFetch<Data<CoachRecipeDetail>>(
+        `/recipes/${encodeURIComponent(id)}`,
+      )
+    ).data,
+
+  /** A recipe in the coach's own library; the API works out its totals. */
+  createRecipe: async (input: RecipeInput) =>
+    (await coachFetch<Data<CoachRecipe>>("/recipes", json("POST", input))).data,
+
+  /** Name, portions and method only: the API keeps the ingredients. */
+  updateRecipe: async (id: string, patch: RecipePatch) =>
+    (
+      await coachFetch<Data<CoachRecipe>>(
+        `/recipes/${encodeURIComponent(id)}`,
+        json("PUT", patch),
+      )
+    ).data,
+
+  /** The coach's own saved meal with each food or recipe in it. */
+  savedMeal: async (id: string) =>
+    (
+      await coachFetch<Data<CoachSavedMealDetail>>(
+        `/meals/${encodeURIComponent(id)}`,
+      )
+    ).data,
+
+  /** A saved meal in the coach's own library; the API works out its totals. */
+  createSavedMeal: async (input: SavedMealInput) =>
+    (await coachFetch<Data<CoachSavedMeal>>("/meals", json("POST", input)))
+      .data,
+
+  /** Rename a saved meal (the API keeps its foods). */
+  renameSavedMeal: async (id: string, name: string) =>
+    (
+      await coachFetch<Data<CoachSavedMeal>>(
+        `/meals/${encodeURIComponent(id)}`,
+        json("PUT", { name }),
+      )
+    ).data,
 
   searchFoods: async (query: string) =>
     (

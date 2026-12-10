@@ -224,6 +224,28 @@ export function editorValues(plan: LibraryPlan): PlanEditorValues {
   };
 }
 
+// ─── Plan meal names → the client's log slot ─────────────────────────────────
+
+const SLOT_WORDS: [RegExp, LogSlot][] = [
+  [/\b(breakfast|brekkie|brunch|morning)\b/, "breakfast"],
+  [/\b(lunch|lunchtime|midday)\b/, "lunch"],
+  [/\b(dinner|supper|evening)\b/, "dinner"],
+  [/\b(snacks?|pre-?workout|post-?workout)\b/, "snack"],
+];
+
+/**
+ * The slot a plan meal logs into on the client's phone. The phone files a
+ * plan meal under the client's meal with the same name, else under the
+ * default meal for its slot, so "Breakfast · oats" has to carry the
+ * breakfast slot even when it's the third meal in the plan. A name that
+ * names no slot keeps the one it has.
+ */
+export function logSlotForName(name: string, fallback: LogSlot): LogSlot {
+  const n = name.trim().toLowerCase();
+  for (const [re, slot] of SLOT_WORDS) if (re.test(n)) return slot;
+  return fallback;
+}
+
 /** The four old slots, cycled for new meals so 1.2.0 phones still group them. */
 const SLOTS: LogSlot[] = ["breakfast", "lunch", "dinner", "snack"];
 
@@ -294,7 +316,7 @@ export function toPlanInput(values: PlanEditorValues): PlanInput {
     name: values.name.trim(),
     meals: values.meals.map((m, mi) => ({
       name: m.name.trim(),
-      logSlot: m.logSlot,
+      logSlot: logSlotForName(m.name, m.logSlot),
       sortOrder: mi,
       items: m.items.map((i, ii) => {
         const base = { servings: i.servings, sortOrder: ii };
