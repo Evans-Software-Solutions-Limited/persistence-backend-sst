@@ -3,6 +3,7 @@ import { readLocalFile } from "../localFile";
 import {
   MAX_UPLOAD_BYTES,
   UPLOAD_MAX_ATTEMPTS,
+  UploadImageStepError,
   UploadImageTooLargeError,
   compressImageForUpload,
   type UploadImageDeps,
@@ -271,5 +272,72 @@ describe("compressImageForUpload", () => {
     );
     expect(readLocalFile).toHaveBeenCalledWith("file:///default.jpg");
     expect(out.bytes).toBe(42);
+  });
+
+  it("an Android { uri, size } read is measured and kept as the upload file", async () => {
+    const ref = { uri: "file:///cache/ImageManipulator/a.jpg", size: 300_000 };
+    const out = await compressImageForUpload(
+      { uri: "file:///cache/ImagePicker/a.jpg", width: 4000, height: 3000 },
+      { maxEdge: 1600, quality: 0.8 },
+      {
+        manipulate: async () => ({ uri: ref.uri, width: 1600, height: 1200 }),
+        read: async () => ref,
+      },
+    );
+    expect(out.bytes).toBe(300_000);
+    expect(out.blob).toBe(ref);
+  });
+});
+
+describe("compressImageForUpload: a failure names its step (Android debugging)", () => {
+  const ok = { uri: "file:///out.jpg", width: 100, height: 100 };
+
+  it("encode: the manipulator couldn't decode the picked photo", async () => {
+    const err = await compressImageForUpload(
+      { uri: "content://media/1", width: 100, height: 100 },
+      { maxEdge: 1600, quality: 0.8 },
+      {
+        manipulate: async () => {
+          throw new Error("Loading bitmap failed");
+        },
+        read: async () => ({ size: 1 }) as Blob,
+      },
+    ).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(UploadImageStepError);
+    expect((err as UploadImageStepError).step).toBe("encode");
+    expect((err as Error).message).toBe(
+      "encode failed (content): Loading bitmap failed",
+    );
+    expect((err as UploadImageStepError).cause).toBeInstanceOf(Error);
+  });
+
+  it("probe: the no-size encode failed", async () => {
+    await expect(
+      compressImageForUpload(
+        { uri: "/no/scheme.jpg" },
+        { maxEdge: 1600, quality: 0.8 },
+        {
+          manipulate: async () => {
+            throw "native";
+          },
+          read: async () => ({ size: 1 }) as Blob,
+        },
+      ),
+    ).rejects.toThrow("probe failed (path): native");
+  });
+
+  it("read: the encoded file couldn't be read", async () => {
+    await expect(
+      compressImageForUpload(
+        { uri: "file:///in.jpg", width: 100, height: 100 },
+        { maxEdge: 1600, quality: 0.8 },
+        {
+          manipulate: async () => ok,
+          read: async () => {
+            throw new TypeError("Network request failed");
+          },
+        },
+      ),
+    ).rejects.toThrow("read failed (file): Network request failed");
   });
 });

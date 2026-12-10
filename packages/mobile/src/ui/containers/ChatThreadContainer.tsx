@@ -177,9 +177,13 @@ export function ChatThreadContainer() {
       });
       form.setValue("imageUri", jpeg.uri, { shouldValidate: false });
     } catch (err) {
+      // The message names the failing step (`probe`/`encode`/`read`, see
+      // UploadImageStepError); the picked photo's URI and size say what the
+      // picker handed over (e.g. a huge camera original).
       console.warn(
         "[ChatThread] photo failed:",
         err instanceof Error ? err.message : err,
+        { uri: photo.uri, width: photo.width, height: photo.height },
       );
       Alert.alert(
         "Something went wrong",

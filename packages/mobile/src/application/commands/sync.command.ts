@@ -1,3 +1,4 @@
+import type { UploadFile } from "@/domain/models/uploadFile";
 import type { AuthPort } from "@/domain/ports/auth.port";
 import type {
   DeferKind,
@@ -2014,7 +2015,7 @@ async function drainNutritionEntryBatch(
 
 export type ProgressPhotoUploadDeps = {
   /** Reads a photo kept on the phone. Tests inject a fake. */
-  readFile?: (uri: string) => Promise<Blob>;
+  readFile?: (uri: string) => Promise<UploadFile>;
   now?: () => number;
 };
 
@@ -2153,14 +2154,14 @@ async function uploadPendingPhotoSet(
   api: ApiPort,
   userId: string,
   id: string,
-  readFile: (uri: string) => Promise<Blob>,
+  readFile: (uri: string) => Promise<UploadFile>,
   now: () => number,
 ): Promise<UploadOutcome> {
   let row = storage.getPendingProgressPhotoSet(id);
   if (!row) return null;
 
   // Read every file first: one that's gone can never upload.
-  const files = new Map<string, Blob>();
+  const files = new Map<string, UploadFile>();
   for (const photo of row.photos) {
     try {
       files.set(photo.pose, await readFile(photo.uri));

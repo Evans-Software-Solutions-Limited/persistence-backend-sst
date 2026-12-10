@@ -132,7 +132,7 @@ describe("useResourceImagePicker (PER-143, PER-163)", () => {
     await expect(result.current.pick()).resolves.toBeNull();
     expect(warn).toHaveBeenLastCalledWith(
       "[useResourceImagePicker] photo failed:",
-      "Photo file unreadable (404)",
+      "read failed (file): Photo file unreadable (404)",
     );
     expect(alert).toHaveBeenLastCalledWith(
       "Something went wrong",
@@ -148,12 +148,12 @@ describe("useResourceImagePicker (PER-143, PER-163)", () => {
       "Photo is still 5000000 bytes after compression",
     );
 
-    // A non-Error rejection is logged as-is.
+    // A non-Error manipulator rejection is logged with its step.
     manipulate.mockRejectedValueOnce("native");
     await expect(result.current.pick()).resolves.toBeNull();
     expect(warn).toHaveBeenLastCalledWith(
       "[useResourceImagePicker] photo failed:",
-      "native",
+      "encode failed (file): native",
     );
     expect(alert).toHaveBeenCalledTimes(6); // 3 source sheets + 3 alerts
   });

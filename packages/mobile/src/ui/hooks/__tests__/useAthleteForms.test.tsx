@@ -185,6 +185,7 @@ describe("useAthleteForms", () => {
       });
     (globalThis as Record<string, unknown>).fetch = jest.fn(
       async (uri: string) => ({
+        ok: true,
         blob: async () => ({
           size: uri === "file://small.jpg" ? 500 : 900_000,
         }),
@@ -217,6 +218,7 @@ describe("useAthleteForms", () => {
       height: 1334,
     });
     (globalThis as Record<string, unknown>).fetch = jest.fn(async () => ({
+      ok: true,
       blob: async () => ({ size: 120_000 }),
     }));
     await expect(readFormPhoto("file://shot.png")).resolves.toEqual({
@@ -229,10 +231,12 @@ describe("useAthleteForms", () => {
 
   it("readFormPhoto: a JPEG blob, and an empty file is an error", async () => {
     (globalThis as Record<string, unknown>).fetch = jest.fn(async () => ({
+      ok: true,
       blob: async () => ({ size: 10 }),
     }));
     await expect(readFormPhoto("file://a.heic")).resolves.toEqual({ size: 10 });
     (globalThis as Record<string, unknown>).fetch = jest.fn(async () => ({
+      ok: true,
       blob: async () => ({ size: 0 }),
     }));
     await expect(readFormPhoto("file://a.heic")).rejects.toThrow("empty");
