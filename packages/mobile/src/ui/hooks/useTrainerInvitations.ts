@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApiError, Result } from "@/shared/errors";
-import type { InviteApiError } from "@/domain/ports/api.port";
-import type {
-  InviteClientRequest,
-  InviteClientResult,
-  TrainerInvitation,
-} from "@/domain/models/trainerInvitation";
+import type { TrainerInvitation } from "@/domain/models/trainerInvitation";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 
 /**
  * Pending-invitation list (10-trainer-features). Online read from
- * `GET /trainers/me/invitations`; no SQLite cache (the Coach You slice only
- * needs it to refetch after an invite send + drive the AddClient flow). Fetches
+ * `GET /trainers/me/invitations`; no SQLite cache. Fetches
  * once on mount per signed-in user; `refresh()` refetches on demand.
  */
 export function useGetInvitations(): {
@@ -62,36 +56,6 @@ export function useGetInvitations(): {
   }, [userId, refresh]);
 
   return { data, isLoading, error, refresh };
-}
-
-/**
- * Invite-client mutation (10-trainer-features). Online POST to
- * `/trainers/me/invitations`. On a domain failure the returned
- * `InviteApiError` carries `inviteCode` (self_invite | no_slots | exists) so
- * the sheet can map to the legacy copy. Mirrors `useUseFreezeToken`.
- */
-export function useInviteClient(): {
-  mutate: (
-    req: InviteClientRequest,
-  ) => Promise<Result<InviteClientResult, InviteApiError>>;
-  isPending: boolean;
-} {
-  const { api } = useAdapters();
-  const [isPending, setIsPending] = useState(false);
-
-  const mutate = useCallback(
-    async (req: InviteClientRequest) => {
-      setIsPending(true);
-      try {
-        return await api.inviteClient(req);
-      } finally {
-        setIsPending(false);
-      }
-    },
-    [api],
-  );
-
-  return { mutate, isPending };
 }
 
 /**

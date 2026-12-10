@@ -13,9 +13,8 @@ import { useAdapters } from "./useAdapters";
 
 /**
  * Trainer invite-code mutations (Coach Mode Phase 8 — 10-trainer-
- * features). Mirrors `useInviteClient`'s `mutate`/`isPending` shape —
- * these are the reusable-code counterparts of the per-email invite flow
- * in `useTrainerInvitations.ts`.
+ * features). Same `mutate`/`isPending` shape as `useCancelInvitation` in
+ * `useTrainerInvitations.ts`.
  */
 
 /**
@@ -81,8 +80,7 @@ export function useAcceptInviteCode(): {
  * invalidate directly. On a successful accept the roster has changed (a
  * pending client became active), so the caller should hold its own
  * `useGetTrainerClients()` instance and call `.refresh()` after a
- * successful `mutate()` — the same pattern the other coach mutations use
- * for `refreshInvitations()` after a successful `inviteClient`.
+ * successful `mutate()` — the same pattern the other coach mutations use.
  */
 export function useRespondToClientRequest(): {
   mutate: (

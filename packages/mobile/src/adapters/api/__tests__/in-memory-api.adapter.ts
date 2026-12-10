@@ -97,7 +97,6 @@ import type {
   DeleteHabitCompletionInput,
   HabitConfigEntry,
   ConfigureHabitInput,
-  InviteApiError,
   ProgramApiError,
   WorkoutAssignmentRow,
   CoachClientAssignment,
@@ -187,12 +186,7 @@ import type {
   RelationshipResponseResult,
   RespondToClientRequestResult,
 } from "@/domain/models/clientRelationship";
-import type {
-  InviteClientRequest,
-  InviteClientResult,
-  InviteErrorCode,
-  TrainerInvitation,
-} from "@/domain/models/trainerInvitation";
+import type { TrainerInvitation } from "@/domain/models/trainerInvitation";
 import type {
   AcceptInviteCodeApiError,
   AcceptInviteCodeErrorCode,
@@ -2000,24 +1994,6 @@ export class InMemoryApiAdapter implements ApiPort {
   // -- Trainers / Coach You (10-trainer-features) --
   public coachOverview: CoachOverview | null = null;
   public invitations: TrainerInvitation[] = [];
-  /** Captures every inviteClient request for assertions. */
-  public inviteClientCalls: InviteClientRequest[] = [];
-  /**
-   * Next response from `inviteClient`. Defaults to a happy-path
-   * relationship_created; tests swap to invitation_created or set
-   * `nextInviteError` to force a domain failure.
-   */
-  public nextInviteResult: InviteClientResult = {
-    success: true,
-    action: "relationship_created",
-    relationshipId: "rel-1",
-    clientId: "client-1",
-    clientName: "Test Client",
-    message: "Training request sent to Test Client",
-  };
-  /** When set, `inviteClient` returns this domain error instead of success. */
-  public nextInviteError: { code: InviteErrorCode; message: string } | null =
-    null;
   public cancelInvitationCalls: string[] = [];
   /** Count of `getCoachOverview` calls (refresh-path assertions). */
   public getCoachOverviewCalls = 0;
@@ -2064,31 +2040,6 @@ export class InMemoryApiAdapter implements ApiPort {
   async getInvitations(): Promise<Result<TrainerInvitation[], ApiError>> {
     this.getInvitationsCalls += 1;
     return this.mayFail<TrainerInvitation[]>([...this.invitations]);
-  }
-
-  async inviteClient(
-    req: InviteClientRequest,
-  ): Promise<Result<InviteClientResult, InviteApiError>> {
-    this.inviteClientCalls.push(req);
-    if (this.shouldFail) {
-      return fail<InviteApiError>(this.failError as InviteApiError);
-    }
-    if (this.nextInviteError !== null) {
-      const status =
-        this.nextInviteError.code === "self_invite"
-          ? 400
-          : this.nextInviteError.code === "no_slots"
-            ? 403
-            : 409;
-      return fail<InviteApiError>({
-        kind: "api",
-        code: "server",
-        message: this.nextInviteError.message,
-        status,
-        inviteCode: this.nextInviteError.code,
-      });
-    }
-    return ok(this.nextInviteResult);
   }
 
   async cancelInvitation(

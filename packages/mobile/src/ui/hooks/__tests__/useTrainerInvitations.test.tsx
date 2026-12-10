@@ -3,11 +3,7 @@ import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
-import type {
-  InviteClientResult,
-  TrainerInvitation,
-} from "@/domain/models/trainerInvitation";
-import type { InviteApiError } from "@/domain/ports/api.port";
+import type { TrainerInvitation } from "@/domain/models/trainerInvitation";
 import type { ApiError, Result } from "@/shared/errors";
 import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
@@ -15,7 +11,6 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import {
   useCancelInvitation,
   useGetInvitations,
-  useInviteClient,
 } from "@/ui/hooks/useTrainerInvitations";
 
 function makeAdapters(api: InMemoryApiAdapter): Adapters {
@@ -140,35 +135,6 @@ describe("useGetInvitations", () => {
     rerender({});
     // Same signed-in user → the fetched-for guard short-circuits the effect.
     expect(api.getInvitationsCalls).toBe(before);
-  });
-});
-
-describe("useInviteClient", () => {
-  it("invokes the adapter and returns success", async () => {
-    const api = new InMemoryApiAdapter();
-    const { result } = renderHook(() => useInviteClient(), {
-      wrapper: wrap(makeAdapters(api)),
-    });
-    let res: Result<InviteClientResult, InviteApiError> | undefined;
-    await act(async () => {
-      res = await result.current.mutate({ clientEmail: "a@b.com" });
-    });
-    expect(res?.ok).toBe(true);
-    expect(api.inviteClientCalls[0].clientEmail).toBe("a@b.com");
-  });
-
-  it("propagates a domain error with its code", async () => {
-    const api = new InMemoryApiAdapter();
-    api.nextInviteError = { code: "no_slots", message: "full" };
-    const { result } = renderHook(() => useInviteClient(), {
-      wrapper: wrap(makeAdapters(api)),
-    });
-    let res: Result<InviteClientResult, InviteApiError> | undefined;
-    await act(async () => {
-      res = await result.current.mutate({ clientEmail: "a@b.com" });
-    });
-    expect(res?.ok).toBe(false);
-    if (res && !res.ok) expect(res.error.inviteCode).toBe("no_slots");
   });
 });
 

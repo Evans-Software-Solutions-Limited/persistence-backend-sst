@@ -129,12 +129,7 @@ import type {
   RelationshipResponseResult,
   RespondToClientRequestResult,
 } from "@/domain/models/clientRelationship";
-import type {
-  InviteClientRequest,
-  InviteClientResult,
-  InviteErrorCode,
-  TrainerInvitation,
-} from "@/domain/models/trainerInvitation";
+import type { TrainerInvitation } from "@/domain/models/trainerInvitation";
 import type {
   AcceptInviteCodeApiError,
   AcceptInviteCodeResult,
@@ -967,7 +962,7 @@ export interface ApiPort extends ReferralsPort {
    * (`POST /trainers/me/clients/:clientId/goals`, Phase 3). The goal is written
    * for the CLIENT with `assigned_by_user_id = trainerId`. Domain failures
    * arrive as a flat `{ code, message }` body — the adapter surfaces `code` on
-   * `GoalApiError.goalCode` (mirrors `InviteApiError`). 403 `not_assigner` is
+   * `GoalApiError.goalCode`. 403 `not_assigner` is
    * only possible on the edit path, not here.
    */
   /**
@@ -1076,18 +1071,6 @@ export interface ApiPort extends ReferralsPort {
   getInvitations(): Promise<Result<TrainerInvitation[], ApiError>>;
 
   /**
-   * Invite a client by email (`POST /trainers/me/invitations`). On success
-   * returns the `InviteClientResult` (action discriminates relationship vs
-   * email-invitation). On a domain failure the backend returns
-   * `{ code, message }` with code ∈ self_invite (400) | no_slots (403) |
-   * exists (409); the adapter surfaces that code on `InviteApiError.inviteCode`
-   * so the sheet can map it to the legacy copy without string-matching.
-   */
-  inviteClient(
-    req: InviteClientRequest,
-  ): Promise<Result<InviteClientResult, InviteApiError>>;
-
-  /**
    * Cancel a pending invitation (`DELETE /trainers/me/invitations/:id`),
    * ownership-scoped. 404 when not found / not pending / not owned.
    */
@@ -1095,14 +1078,12 @@ export interface ApiPort extends ReferralsPort {
 
   // -- Trainer invite-code / QR (Coach Mode Phase 8 — 10-trainer-features) --
   //
-  // Mint/redeem/respond for the reusable-code flow (distinct from the
-  // per-email `inviteClient` invitation above). `{ data }` envelopes on
+  // Mint/redeem/respond for the reusable-code flow. `{ data }` envelopes on
   // success; the 402 client-seat-cap denial (mint, and accept-at-cap on
   // `respondToClientRelationship`) surfaces through the generic
-  // `ApiError.code === "entitlement_denied"` path (same as `inviteClient`'s
-  // 402), NOT a bespoke domain code — containers reuse the existing
-  // entitlement handling (`useFeatureGate` / `AddClientSheetContainer`'s
-  // 402 branch).
+  // `ApiError.code === "entitlement_denied"` path, NOT a bespoke domain
+  // code — containers reuse the existing entitlement handling
+  // (`useFeatureGate`).
 
   /**
    * Mint (or re-fetch a still-live) invite code for the current trainer
@@ -1119,7 +1100,7 @@ export interface ApiPort extends ReferralsPort {
    * pending relationship the trainer then accepts/declines via
    * `respondToClientRelationship`. Domain failures arrive as a flat
    * `{ code, message }` body — the adapter surfaces `code` on
-   * `AcceptInviteCodeApiError.acceptCode` (mirrors `InviteApiError`):
+   * `AcceptInviteCodeApiError.acceptCode` (mirrors `GoalApiError`):
    * invalid_code (404) | self_invite (400) | exists (409) |
    * code_already_used (409) | coach_client_limit_reached (409) |
    * consent_required (400).
@@ -1612,7 +1593,7 @@ export interface ApiPort extends ReferralsPort {
   // server-side (403 non-trainer). camelCase wire == domain shape (no
   // snake_case mapping for programs). Domain-coded failures (409/422/403)
   // arrive as a flat `{ code, message }` body — the adapter surfaces `code`
-  // on `ProgramApiError.programCode`, mirroring `InviteApiError`.
+  // on `ProgramApiError.programCode`, mirroring `GoalApiError`.
 
   /**
    * List the trainer's programmes (`GET /trainers/me/programs`). Single
@@ -2529,15 +2510,6 @@ export type WorkoutAssignmentRow = {
   status: string;
   createdAt: string;
   updatedAt: string;
-};
-
-/**
- * `ApiError` extended with the structured invite-domain `code` the backend
- * returns on the invite error body. `inviteCode` is undefined for transport /
- * auth errors that don't carry a domain code.
- */
-export type InviteApiError = ApiError & {
-  inviteCode?: InviteErrorCode;
 };
 
 /**
