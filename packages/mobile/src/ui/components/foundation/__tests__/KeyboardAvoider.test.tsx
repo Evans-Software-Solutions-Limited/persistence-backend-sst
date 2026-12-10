@@ -19,22 +19,19 @@ describe("KeyboardAvoider", () => {
     }
   };
 
-  it.each(["ios", "android"] as const)(
-    "pads for the keyboard on %s",
-    (os) => {
-      withOS(os, () => {
-        const v = renderWithTheme(
-          <KeyboardAvoider style={{ flex: 1 }} testID="kav">
-            <Text>child</Text>
-          </KeyboardAvoider>,
-        );
-        const kav = v.UNSAFE_getByType(KeyboardAvoidingView);
-        expect(kav.props.behavior).toBe("padding");
-        expect(kav.props.style).toEqual({ flex: 1 });
-        expect(v.getByText("child")).toBeTruthy();
-      });
-    },
-  );
+  it.each(["ios", "android"] as const)("pads for the keyboard on %s", (os) => {
+    withOS(os, () => {
+      const v = renderWithTheme(
+        <KeyboardAvoider style={{ flex: 1 }} testID="kav">
+          <Text>child</Text>
+        </KeyboardAvoider>,
+      );
+      const kav = v.UNSAFE_getByType(KeyboardAvoidingView);
+      expect(kav.props.behavior).toBe("padding");
+      expect(kav.props.style).toEqual({ flex: 1 });
+      expect(v.getByText("child")).toBeTruthy();
+    });
+  });
 
   it("lets a screen choose another behavior", () => {
     const v = renderWithTheme(
