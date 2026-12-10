@@ -1,4 +1,4 @@
-# Design brief: Train navigation and quick start (scope only)
+# Design brief: Train navigation, quick start and audit design items (scope only)
 
 **Status:** scoping. Not for implementation until Claude Design returns reviewed
 designs and Brad approves them.
@@ -64,6 +64,25 @@ Spec of record: `specs/14-navigation/` (design.md § TabsLayout, § TrainHubCont
    QR + share/copy only.
 4. **Consistency rules** for setup lists: one primary Create placement, and the
    same filter/search pattern for Workouts, Exercises and Gyms.
+5. **Onboarding: coaching others vs training yourself.** In the session, picking
+   "Coach others" still walked the tester through athlete pages, and the choice
+   felt like it belonged at the very start. #672 added "Will you train with the
+   app yourself?" on the role page and skips the nutrition and train pages for
+   coaches. Design should settle where that choice lives (first step, or a
+   switch on the role page), whether "me and others" is a third option, how the
+   rest of the journey branches for each answer, and the welcome screen's step
+   count for the shorter coach path (it still says five steps).
+6. **A session today, on both Today screens.**
+   - Coach: "Needs you" / Today should say there is a session with a client
+     today, not only list it under a tab. Tester: "the Needs you should
+     probably say that there's gonna be a session in there today."
+   - Athlete: the bug fix makes a booked session appear on Home with the
+     existing session card, and the notification opens it. Design should
+     decide whether it needs a stronger "Today with your coach" treatment.
+7. **Workout share image.** Finishing a workout now shares an image instead of
+   text (bug fix). Design the share card itself: layout, what it shows (time,
+   volume, PRs, muscles worked), branding, and the Together variant (both
+   names).
 
 ## Constraints
 
@@ -82,10 +101,14 @@ Spec of record: `specs/14-navigation/` (design.md § TabsLayout, § TrainHubCont
 - Screens: tab bar with the start action (athlete; coach shown unchanged), start
   sheet (idle, with assigned session, with session in progress), the new Train
   tab (with and without a coach), the setup area, and the partner add/scan flow.
+- Onboarding role step (both answers), and the coach journey after it.
+- Coach Today with a session due; athlete Home with a session booked.
+- Workout share card (solo and Together).
 - A short route map, old → new, including deep-link redirects.
 - Open questions for Brad.
 
 ## Out of scope
 
-Fuel and Coach tab structure; coach-mode navigation; new features in Together
+Fuel and Coach tab structure; coach-mode navigation beyond the Today session
+cue in item 6; new features in Together
 itself (transport and sync fixes are handled by the bug work).
