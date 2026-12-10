@@ -798,7 +798,7 @@ describe("coach API client", () => {
     expect(await coachApi.updateRecipe("r/1", { servings: 2 })).toBe("ok");
     expect(await coachApi.savedMeal("m/1")).toBe("ok");
     expect(await coachApi.createSavedMeal(meal)).toBe("ok");
-    expect(await coachApi.renameSavedMeal("m/1", "Tea")).toBe("ok");
+    expect(await coachApi.updateSavedMeal("m/1", { name: "Tea" })).toBe("ok");
     expect(
       calls.map(
         (c) =>

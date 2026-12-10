@@ -2,6 +2,8 @@ import { Type } from "@sinclair/typebox";
 import { schemaResolver, type ServerFieldMap } from "@/lib/form";
 import type {
   CoachRecipe,
+  CoachRecipeDetail,
+  CoachSavedMealDetail,
   FoodResult,
   Macros,
   RecipeInput,
@@ -24,6 +26,9 @@ import { PORTION_MAX, newKey, recipePortion } from "./mealPlans";
  * recipe ingredient is an amount of a food in that food's own unit ("120 g");
  * a saved-meal item is a number of servings of a food or a portions of a
  * recipe. The API works out the totals; the form shows the same sums live.
+ *
+ * Editing uses the same form and rules as creating: the whole list is sent
+ * (`PUT /recipes/:id`, `PUT /meals/:id`) and replaces the stored one.
  */
 
 export const RECIPE_PORTIONS_MAX = 100;
@@ -37,12 +42,17 @@ export const QUANTITY_MESSAGE = "Enter an amount more than 0.";
 export const SERVINGS_MESSAGE = `Enter more than 0 and up to ${PORTION_MAX}.`;
 export const SOURCE_CHANGED_MESSAGE =
   "One of these foods is no longer available. Remove it and try again.";
+export const UNAVAILABLE_NAME = "Food no longer available";
 
 /** One food in the builder, with what one of its servings holds. */
 export interface PickedFood {
   key: string;
-  kind: "food" | "recipe";
-  /** The food's or recipe's id. */
+  /**
+   * `custom`: a free-text ingredient from a recipe made on the phone (no
+   * food, adds nothing to the totals). Kept as it is when editing.
+   */
+  kind: "food" | "recipe" | "custom";
+  /** The food's or recipe's id ("" for a free-text ingredient). */
   id: string;
   name: string;
   /** Recipe: the food's unit ("g"). Saved meal: "serving" / "portion". */
@@ -109,6 +119,85 @@ export function mealItemFromRecipe(r: CoachRecipe): PickedFood {
   };
 }
 
+const NO_MACROS: Macros = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+
+/**
+ * A stored recipe ingredient, for editing: its food at the stored amount and
+ * unit. A food that is gone keeps its id (saving then names it, so the coach
+ * can remove it); a free-text one stays free text.
+ */
+export function ingredientFromDetail(
+  ing: CoachRecipeDetail["ingredients"][number],
+): PickedFood {
+  const base = {
+    key: newKey("ing"),
+    unit: ing.unit,
+    amount: amountText(ing.quantity),
+  };
+  if (!ing.foodId) {
+    return {
+      ...base,
+      kind: "custom",
+      id: "",
+      name: ing.customName ?? "Ingredient",
+      per: 1,
+      macros: NO_MACROS,
+    };
+  }
+  if (!ing.food) {
+    return {
+      ...base,
+      kind: "food",
+      id: ing.foodId,
+      name: UNAVAILABLE_NAME,
+      per: 1,
+      macros: NO_MACROS,
+    };
+  }
+  return {
+    ...ingredientFromFood(ing.food),
+    ...base,
+  };
+}
+
+/**
+ * A stored saved-meal item, for editing, at its stored servings. An item
+ * whose food or recipe was deleted (no id left) adds nothing and is dropped;
+ * one whose source can't be read keeps its id, so saving names it.
+ */
+export function mealItemFromDetail(
+  item: CoachSavedMealDetail["items"][number],
+): PickedFood | null {
+  const amount = amountText(item.servings);
+  if (item.food) return { ...mealItemFromFood(item.food), amount };
+  if (item.recipe) {
+    return {
+      ...mealItemFromRecipe({
+        ...item.recipe,
+        photoUrl: null,
+        source: "manual",
+        sourceUrl: null,
+        totalProteinG: item.recipe.totalProteinG ?? null,
+        totalCarbsG: item.recipe.totalCarbsG ?? null,
+        totalFatG: item.recipe.totalFatG ?? null,
+      }),
+      amount,
+    };
+  }
+  const id = item.foodId ?? item.recipeId;
+  if (!id) return null;
+  return {
+    key: newKey("item"),
+    kind: item.foodId ? "food" : "recipe",
+    id,
+    name: UNAVAILABLE_NAME,
+    unit: item.foodId ? "× serving" : "× portion",
+    per: 1,
+    macros: NO_MACROS,
+    amount,
+  };
+}
+
 /** What the typed amount holds; 0 while the amount isn't a number. */
 export function pickedMacros(p: PickedFood): Macros {
   const n = parseAmount(p.amount);
@@ -161,9 +250,6 @@ export const newRecipeSchema = Type.Object({
   }),
 });
 
-/** Editing: the API changes the name, portions and method, not the foods. */
-export const editRecipeSchema = Type.Object(recipeFields);
-
 const prepareRecipe = (v: RecipeFormValues) => ({
   name: v.name.trim(),
   portions: parseAmount(v.portions),
@@ -180,11 +266,6 @@ export const newRecipeResolver = schemaResolver<RecipeFormValues>(
   { prepare: prepareRecipe },
 );
 
-export const editRecipeResolver = schemaResolver<RecipeFormValues>(
-  editRecipeSchema,
-  { prepare: prepareRecipe },
-);
-
 const mealName = Type.String({ minLength: 1, errorMessage: MEAL_NAME_MESSAGE });
 
 export const newSavedMealSchema = Type.Object({
@@ -195,8 +276,6 @@ export const newSavedMealSchema = Type.Object({
     errorMessage: INGREDIENTS_MESSAGE,
   }),
 });
-
-export const renameSavedMealSchema = Type.Object({ name: mealName });
 
 const prepareMeal = (v: SavedMealFormValues) => ({
   name: v.name.trim(),
@@ -212,11 +291,6 @@ export const newSavedMealResolver = schemaResolver<SavedMealFormValues>(
   { prepare: prepareMeal },
 );
 
-export const renameSavedMealResolver = schemaResolver<SavedMealFormValues>(
-  renameSavedMealSchema,
-  { prepare: prepareMeal },
-);
-
 // ─── To the API ──────────────────────────────────────────────────────────────
 
 export function toRecipeInput(v: RecipeFormValues): RecipeInput {
@@ -226,12 +300,20 @@ export function toRecipeInput(v: RecipeFormValues): RecipeInput {
     servings: parseAmount(v.portions) ?? 1,
     ...(instructions ? { instructions } : {}),
     ingredients: v.ingredients.map((i, n) => ({
-      foodId: i.id,
+      ...(i.kind === "custom" ? { customName: i.name } : { foodId: i.id }),
       quantity: parseAmount(i.amount) ?? 0,
       unit: i.unit,
       sortOrder: n,
     })),
   };
+}
+
+/**
+ * `PUT /recipes/:id`: the whole form, as on create. `instructions` is always
+ * sent so clearing the method clears it.
+ */
+export function toRecipeUpdate(v: RecipeFormValues): RecipeInput {
+  return { ...toRecipeInput(v), instructions: v.instructions.trim() };
 }
 
 export function toSavedMealInput(v: SavedMealFormValues): SavedMealInput {
