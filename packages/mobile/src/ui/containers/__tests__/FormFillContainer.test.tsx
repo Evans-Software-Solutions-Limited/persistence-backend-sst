@@ -406,7 +406,12 @@ describe("FormFillContainer (C4f)", () => {
   });
 
   it("a form closed on the server, or gone, says it's no longer needed", async () => {
-    const closed = setup({ locals: [localState({ closed: true })] });
+    // Recent: a closed form older than two weeks is pruned on load.
+    const closed = setup({
+      locals: [
+        localState({ closed: true, updatedAt: new Date().toISOString() }),
+      ],
+    });
     await act(async () => {});
     expect(closed.getByTestId("form-fill-closed")).toBeTruthy();
     closed.unmount();
