@@ -34,7 +34,6 @@ vi.mock("../../../repositories/trainerRepository", async (original) => ({
   TrainerRepository: vi.fn().mockImplementation(function () {
     return mocks;
   }),
-  InviteError: class InviteError extends Error {},
 }));
 
 const invitedSummaries = vi.fn(async () => [
