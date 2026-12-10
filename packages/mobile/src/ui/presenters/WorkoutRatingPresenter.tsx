@@ -23,15 +23,15 @@ import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import React, { useState } from "react";
 import {
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color } from "@/ui/theme/tokens";
 import { SemiCircleSlider } from "@/ui/components/workouts/SemiCircleSlider";
 
@@ -78,8 +78,18 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
     props.onSubmit(rating, notes.trim());
   };
 
+  // iOS presents this route as a page sheet, already below the status bar.
+  // Android presents a "modal" full screen and edge to edge, so the header
+  // (Back and a Together athlete's Discard) sat under the status bar.
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.container} testID="workout-rating-screen">
+    <View
+      style={[
+        styles.container,
+        Platform.OS === "android" && { paddingTop: insets.top },
+      ]}
+      testID="workout-rating-screen"
+    >
       {/* "← Back" text-only back button (legacy parity — the chevron-
           icon variant V2 shipped before this phase didn't match the
           rest of the legacy back-button language). */}
@@ -104,133 +114,125 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
         )}
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      {/* PER-68: this route is an iOS page-sheet modal, so the sheet sits
+            below the top of the window. The keyboard-aware scroll measures the
+            focused notes field in WINDOW coordinates, so it scrolls it clear
+            of the keyboard here as on any screen (a keyboard-avoiding view
+            measures its frame relative to its parent and under-padded). */}
+      <KeyboardAwareScroll
         style={styles.flex}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        testID="workout-rating-scroll"
       >
-        {/* PER-68: this route is an iOS page-sheet modal, so the sheet sits
-            below the top of the window — and KeyboardAvoidingView measures
-            its own frame relative to its parent, not the window. It
-            under-padded by the sheet's offset and nothing scrolled the
-            notes field into view, so the keyboard covered what was typed.
-            The scroller's own keyboard insets are computed in window
-            coordinates and keep the focused input visible (the pattern the
-            active session and workout form already use). */}
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled"
-          automaticallyAdjustKeyboardInsets
-          testID="workout-rating-scroll"
-        >
-          <Text style={styles.congrats}>Save your workout</Text>
-          <Text style={styles.subtitle}>Review your effort before saving.</Text>
+        <Text style={styles.congrats}>Save your workout</Text>
+        <Text style={styles.subtitle}>Review your effort before saving.</Text>
 
-          {!!props.group?.length && (
-            <View
-              testID="together-group-rating"
-              style={{ alignSelf: "stretch", gap: 10, marginBottom: 20 }}
-            >
-              <Text
-                style={{ color: color.$text, fontSize: 17, fontWeight: "600" }}
-              >
-                Finishing together
-              </Text>
-              {props.group.map((member) => (
-                <View
-                  key={member.id}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: 10,
-                  }}
-                >
-                  <TogetherAthleteAvatar
-                    name={member.name}
-                    selected={member.own}
-                  />
-                  <Text style={{ color: color.$text, flex: 1 }}>
-                    {member.name}
-                  </Text>
-                  <Text style={{ color: color.$text2, fontSize: 12 }}>
-                    {member.own ? "Your rating below" : "Rates on their phone"}
-                  </Text>
-                </View>
-              ))}
-              <Text style={{ color: color.$text2, fontSize: 12 }}>
-                Everyone rates and saves their own workout.
-              </Text>
-            </View>
-          )}
-          <Text style={styles.question}>How difficult was that?</Text>
-
+        {!!props.group?.length && (
           <View
-            style={styles.sliderContainer}
-            onStartShouldSetResponder={() => {
-              Keyboard.dismiss();
-              return false;
-            }}
+            testID="together-group-rating"
+            style={{ alignSelf: "stretch", gap: 10, marginBottom: 20 }}
           >
-            <SemiCircleSlider
-              minValue={MIN_RATING}
-              maxValue={MAX_RATING}
-              value={rating}
-              onValueChange={(value) => {
-                Keyboard.dismiss();
-                setRating(value);
-              }}
-              activeColor={accent}
-              renderLabel={(val) => (
-                <View style={styles.ratingDisplay}>
-                  <Text style={[styles.ratingValue, { color: accent }]}>
-                    {val}
-                  </Text>
-                  <Text style={styles.ratingMax}>/ {MAX_RATING}</Text>
-                </View>
-              )}
-            />
-          </View>
-
-          <View style={styles.difficultyContainer}>
             <Text
-              style={[styles.difficultyMessage, { color: accent }]}
-              testID="workout-rating-message"
+              style={{ color: color.$text, fontSize: 17, fontWeight: "600" }}
             >
-              {message}
+              Finishing together
+            </Text>
+            {props.group.map((member) => (
+              <View
+                key={member.id}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 10,
+                }}
+              >
+                <TogetherAthleteAvatar
+                  name={member.name}
+                  selected={member.own}
+                />
+                <Text style={{ color: color.$text, flex: 1 }}>
+                  {member.name}
+                </Text>
+                <Text style={{ color: color.$text2, fontSize: 12 }}>
+                  {member.own ? "Your rating below" : "Rates on their phone"}
+                </Text>
+              </View>
+            ))}
+            <Text style={{ color: color.$text2, fontSize: 12 }}>
+              Everyone rates and saves their own workout.
             </Text>
           </View>
+        )}
+        <Text style={styles.question}>How difficult was that?</Text>
 
-          <View style={styles.notesContainer}>
-            <Text style={styles.notesLabel}>Workout Notes (Optional)</Text>
-            <TextInput
-              style={styles.notesInput}
-              placeholder="Add any notes about your workout..."
-              placeholderTextColor={color.$text4}
-              value={notes}
-              onChangeText={setNotes}
-              multiline
-              numberOfLines={6}
-              textAlignVertical="top"
-              editable={!props.isLoading}
-              testID="workout-rating-notes"
-            />
-          </View>
+        <View
+          style={styles.sliderContainer}
+          onStartShouldSetResponder={() => {
+            Keyboard.dismiss();
+            return false;
+          }}
+        >
+          <SemiCircleSlider
+            minValue={MIN_RATING}
+            maxValue={MAX_RATING}
+            value={rating}
+            onValueChange={(value) => {
+              Keyboard.dismiss();
+              setRating(value);
+            }}
+            activeColor={accent}
+            renderLabel={(val) => (
+              <View style={styles.ratingDisplay}>
+                <Text style={[styles.ratingValue, { color: accent }]}>
+                  {val}
+                </Text>
+                <Text style={styles.ratingMax}>/ {MAX_RATING}</Text>
+              </View>
+            )}
+          />
+        </View>
 
-          <TouchableOpacity
-            style={[
-              styles.submitButton,
-              { backgroundColor: accent },
-              props.isLoading && styles.submitButtonDisabled,
-            ]}
-            onPress={handleSubmit}
-            disabled={props.isLoading}
-            testID="workout-rating-submit"
+        <View style={styles.difficultyContainer}>
+          <Text
+            style={[styles.difficultyMessage, { color: accent }]}
+            testID="workout-rating-message"
           >
-            <Text style={styles.submitLabel}>
-              {props.isLoading ? "Submitting..." : "Submit Workout"}
-            </Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </KeyboardAvoidingView>
+            {message}
+          </Text>
+        </View>
+
+        <View style={styles.notesContainer}>
+          <Text style={styles.notesLabel}>Workout Notes (Optional)</Text>
+          <TextInput
+            style={styles.notesInput}
+            placeholder="Add any notes about your workout..."
+            placeholderTextColor={color.$text4}
+            value={notes}
+            onChangeText={setNotes}
+            multiline
+            numberOfLines={6}
+            textAlignVertical="top"
+            editable={!props.isLoading}
+            testID="workout-rating-notes"
+          />
+        </View>
+
+        <TouchableOpacity
+          style={[
+            styles.submitButton,
+            { backgroundColor: accent },
+            props.isLoading && styles.submitButtonDisabled,
+          ]}
+          onPress={handleSubmit}
+          disabled={props.isLoading}
+          testID="workout-rating-submit"
+        >
+          <Text style={styles.submitLabel}>
+            {props.isLoading ? "Submitting..." : "Submit Workout"}
+          </Text>
+        </TouchableOpacity>
+      </KeyboardAwareScroll>
     </View>
   );
 }

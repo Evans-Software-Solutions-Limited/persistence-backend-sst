@@ -33,6 +33,36 @@ export function requireTogether(
 ): asserts condition {
   if (!condition) throw new TogetherError(code, status);
 }
+/**
+ * How far a phone's clock may run ahead of this server's. A start or finish
+ * time stamped by the phone a moment ago reads as in the future whenever the
+ * phone is ahead by more than the round trip; with no margin, Android phones
+ * running a few seconds fast could not start an Online session or save a
+ * Nearby result (INVALID_SCHEMA). Matches the ±5 minute registration window
+ * and the phone's own `CLOCK_SKEW_MS` (PR #675).
+ */
+export const TOGETHER_CLOCK_SKEW_MS = 5 * 60 * 1000;
+/**
+ * A phone-stamped time (ms) as this server records it: anything up to the
+ * skew margin ahead of now is taken as now, never later than `now` and never
+ * earlier than `floor`. Returns null when it is invalid or beyond the margin.
+ */
+export function clientTime(
+  value: number,
+  now = Date.now(),
+  floor = Number.NEGATIVE_INFINITY,
+): number | null {
+  if (!Number.isFinite(value) || value > now + TOGETHER_CLOCK_SKEW_MS)
+    return null;
+  return value > now ? Math.max(now, floor) : value;
+}
+/** `clientTime` for an optional ISO string; undefined stays undefined. */
+export function clientIsoTime(value: string | undefined, now = Date.now()) {
+  if (value === undefined) return undefined;
+  const time = clientTime(Date.parse(value), now);
+  requireTogether(time !== null, "INVALID_SCHEMA", 400);
+  return new Date(time);
+}
 export function togetherEnabled() {
   return process.env.TOGETHER_ENABLED === "true";
 }

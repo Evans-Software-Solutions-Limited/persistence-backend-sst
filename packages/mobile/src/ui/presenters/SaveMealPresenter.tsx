@@ -1,4 +1,6 @@
-import { Pressable, ScrollView, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Btn, HeaderBar } from "@/ui/components/foundation";
@@ -79,7 +81,7 @@ export function SaveMealPresenter({
         }
         testID="save-meal-header"
       />
-      <ScrollView
+      <KeyboardAwareScroll
         contentContainerStyle={{
           paddingHorizontal: 16,
           paddingBottom: 140,
@@ -202,7 +204,7 @@ export function SaveMealPresenter({
             </View>
           )}
         </View>
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

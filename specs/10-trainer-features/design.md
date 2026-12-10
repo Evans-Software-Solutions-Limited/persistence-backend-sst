@@ -798,6 +798,10 @@ When trainer taps "Log session for client" on Client Detail → Workouts tab:
 
 Backend shipped in #136; this is the two-sided mobile wiring.
 
+> **Retired (Dec 2026):** the AddClient sheet and its email-invite form are deleted, and
+> `POST /trainers/me/invitations` returns 410 Gone (see `tasks.md` § Invite flows). Coaches
+> invite through the client-profile flow on web.
+
 **Coach side — inside `<AddClientSheetPresenter>`:**
 
 - The sheet gains a second path beside the email-invite form. "Share a code" calls

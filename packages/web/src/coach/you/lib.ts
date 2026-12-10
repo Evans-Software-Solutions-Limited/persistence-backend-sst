@@ -328,7 +328,7 @@ export const SETUP_STEP_COPY: Record<
   },
   inviteCode: {
     title: "Make an invite code",
-    hint: "A QR code or link that brings a client to you.",
+    hint: "A code or link that brings a client to you.",
     to: "/coach/clients/new",
     action: "Make a code",
   },

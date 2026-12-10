@@ -1,0 +1,24 @@
+-- Coach invite notice — extend notification_type for the in-app + push
+-- notification an athlete gets when a coach invites the email address their
+-- account uses (POST /trainers/me/client-profiles/:id/invite).
+--
+--   coach_invite — sent to the existing account whose email matches the
+--     invited profile's contact email. `data.deepLink` is the accept-invite
+--     link with the code (`persistencemobile://accept-invite?code=…`), so a
+--     tap opens the redeem screen with the code filled in. Best-effort and
+--     post-commit: a failure never fails the invite, and the coach's response
+--     never says whether the address has an account.
+--
+-- Per specs/_shared/cross-cuts.md § 5 each producer sequences its own ADD
+-- VALUE before it emits. Without this migration the INSERT fails with
+-- `invalid input value for enum notification_type` (the invite still
+-- succeeds; the notification is just lost).
+--
+-- Standalone file: Postgres forbids using a new enum value in the
+-- transaction that adds it (precedent:
+-- 20260728120000_subscription_transferred_notification_type.sql).
+--
+-- Idempotent: ADD VALUE IF NOT EXISTS is a no-op on re-run. Append-only —
+-- forward/back safe (a rollback leaves one unused enum value, harmless).
+
+ALTER TYPE notification_type ADD VALUE IF NOT EXISTS 'coach_invite';

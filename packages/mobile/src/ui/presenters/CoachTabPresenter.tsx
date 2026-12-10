@@ -10,6 +10,7 @@ import {
   IconMessage,
 } from "@/ui/components/icons";
 import { CoachAvatar, Eyebrow } from "./coaching/coachingKit";
+import { coachLabel, coachMention } from "@/domain/models/myCoaching";
 import type { AthleteResource } from "@/domain/models/coachResources";
 import { CoachTabResources } from "./coachResources/CoachTabResources";
 import type {
@@ -160,7 +161,7 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
             <Pressable
               onPress={p.onMessage}
               accessibilityRole="button"
-              accessibilityLabel={`Message ${coach.firstName}`}
+              accessibilityLabel={`Message ${coachMention(coach.firstName)}`}
               testID="coach-tab-message"
             >
               <View
@@ -190,7 +191,7 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
 
         {p.plan ? (
           <CoachTabPlanSection
-            firstName={coach.firstName}
+            firstName={coachMention(coach.firstName)}
             plan={p.plan}
             onOpenProgramme={p.onOpenProgramme}
             onOpenMealPlan={p.onOpenMealPlan}
@@ -199,7 +200,7 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
 
         {p.resources !== undefined && (
           <CoachTabResources
-            firstName={coach.firstName}
+            firstName={coachMention(coach.firstName)}
             rows={p.resources}
             onOpen={p.onOpenResource ?? (() => {})}
           />
@@ -263,7 +264,7 @@ function CoachChip(p: {
           fontSize={13}
           color={p.selected ? "$text" : "$text2"}
         >
-          {p.coach.firstName}
+          {coachLabel(p.coach.firstName)}
         </Text>
       </View>
     </Pressable>

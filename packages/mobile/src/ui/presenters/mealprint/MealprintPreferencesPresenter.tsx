@@ -47,13 +47,13 @@
  *       specs/26-mealprint-meal-planning/design.md § 4
  */
 
+import { Pressable, ScrollView } from "react-native";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  TextInput,
-} from "react-native";
+  clearFooter,
+  KeyboardAwareScroll,
+} from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
@@ -336,11 +336,9 @@ export function MealprintPreferencesPresenter({
           the screen whose whole purpose is to commit. Before the CTA was pinned
           it was the last scroll row, which the keyboard could be scrolled past;
           pinning it is what created the need for this. */}
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView
+      <KeyboardAvoider style={{ flex: 1 }}>
+        <KeyboardAwareScroll
+          bottomOffset={isWizard ? clearFooter(76 + insets.bottom) : undefined}
           style={{ flex: 1 }}
           contentContainerStyle={{
             paddingHorizontal: 16,
@@ -541,7 +539,7 @@ export function MealprintPreferencesPresenter({
               ))}
             </View>
           </Section>
-        </ScrollView>
+        </KeyboardAwareScroll>
 
         {/* ⚠ PINNED, not the last row of the scroll. This form is seven sections
             long and grows further with each conditional caveat, so a CTA at the
@@ -588,7 +586,7 @@ export function MealprintPreferencesPresenter({
             </View>
           </View>
         ) : null}
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </View>
   );
 }

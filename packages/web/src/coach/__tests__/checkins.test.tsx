@@ -6,7 +6,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import { ClientPage } from "../clients/ClientPage";
+import { notificationKeys } from "../notifications/queries";
 import {
   CLIENT_FORMS,
   CLIENT_ID,
@@ -196,6 +198,36 @@ describe("Client → Check-ins (C3.3a)", () => {
       ),
     );
     expect(await within(cmp).findByText("Great work")).toBeTruthy();
+  });
+
+  it("reviewing refreshes Today and the feed, so it leaves Needs you", async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    queryClient.setQueryData(notificationKeys.today, { queue: [] });
+    queryClient.setQueryData(notificationKeys.feed, { data: [] });
+    const reviewResponse = vi
+      .fn()
+      .mockResolvedValue(response({ reviewedAt: "2026-11-23T08:00:00Z" }));
+    renderCoach(<ClientPage />, {
+      route: ROUTE,
+      path: PATH,
+      api: fakeApi({ reviewResponse }),
+      queryClient,
+    });
+    const cmp = await screen.findByRole("region", { name: "Weekly check-in" });
+    expect(
+      queryClient.getQueryState(notificationKeys.today)!.isInvalidated,
+    ).toBe(false);
+    fireEvent.click(within(cmp).getByRole("button", { name: "Mark reviewed" }));
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState(notificationKeys.today)!.isInvalidated,
+      ).toBe(true),
+    );
+    expect(
+      queryClient.getQueryState(notificationKeys.feed)!.isInvalidated,
+    ).toBe(true);
   });
 
   it("offline: the reply stays and it says why; Cancel closes the reply box", async () => {

@@ -2,14 +2,13 @@ import { Text, View } from "@tamagui/core";
 import React, { useEffect, useState } from "react";
 import {
   AccessibilityInfo,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   Switch,
-  TextInput,
   View as RNView,
 } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import {
   COMPACT_REORDER_ROW_HEIGHT,
   CompactReorderRow,
@@ -29,6 +28,7 @@ import {
   type WorkoutSaveErrors,
 } from "@/ui/forms/workoutForms";
 import type {
+  SetRangePatch,
   WorkoutFormExercise,
   WorkoutFormState,
 } from "@/ui/hooks/useWorkoutForm";
@@ -116,10 +116,11 @@ const VISIBILITY_ICON: Record<
  * wire it still renders the cards.
  */
 export type WorkoutSetEditorProps = {
-  readonly onSetReps?: (
+  /** A set's reps or rep range changed (see `ExerciseConfigCard`). */
+  readonly onSetRange?: (
     exerciseId: string,
     setIndex: number,
-    reps: number,
+    patch: SetRangePatch,
   ) => void;
   readonly onAddSet?: (exerciseId: string) => void;
   readonly onRemoveSet?: (exerciseId: string, setIndex: number) => void;
@@ -207,7 +208,7 @@ export function WorkoutFormBody({
   backTestID,
   saveLabel,
   ownerToggleSub,
-  onSetReps,
+  onSetRange,
   onAddSet,
   onRemoveSet,
   onSameRepsForAll,
@@ -332,8 +333,8 @@ export function WorkoutFormBody({
                   supersetLeadExercise={supersetExercises[0]}
                   expanded={isExpanded(exercise.id)}
                   onToggleExpanded={() => toggleExpanded(exercise.id)}
-                  onSetReps={(setIndex, reps) =>
-                    onSetReps?.(exercise.id, setIndex, reps)
+                  onSetRange={(setIndex, patch) =>
+                    onSetRange?.(exercise.id, setIndex, patch)
                   }
                   onAddSet={() => onAddSet?.(exercise.id)}
                   onRemoveSet={(setIndex) =>
@@ -631,10 +632,7 @@ export function WorkoutFormBody({
             }
           />
 
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-          >
+          <KeyboardAvoider style={{ flex: 1 }}>
             {showReorder ? (
               <RNView
                 style={{ flex: 1, paddingHorizontal: 16 }}
@@ -668,13 +666,12 @@ export function WorkoutFormBody({
                 />
               </RNView>
             ) : (
-              <ScrollView
+              <KeyboardAwareScroll
                 testID="workout-form-scroll"
                 style={{ flex: 1, paddingHorizontal: 16 }}
                 contentContainerStyle={{ paddingBottom: 24 }}
                 keyboardDismissMode="on-drag"
                 keyboardShouldPersistTaps="handled"
-                automaticallyAdjustKeyboardInsets
               >
                 {formHeader}
                 {rows.map((row) => (
@@ -687,9 +684,9 @@ export function WorkoutFormBody({
                 ))}
                 {exercises.length === 0 ? emptyExercises : null}
                 {formFooter}
-              </ScrollView>
+              </KeyboardAwareScroll>
             )}
-          </KeyboardAvoidingView>
+          </KeyboardAvoider>
 
           <View
             flexDirection="row"

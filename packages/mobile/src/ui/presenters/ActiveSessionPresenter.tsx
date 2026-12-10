@@ -25,15 +25,15 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActiveSupersetRow } from "@/ui/components/session/ActiveSupersetRow";
 import { RestTimerDisplay } from "@/ui/components/session/RestTimerDisplay";
@@ -72,8 +72,8 @@ export type SessionExerciseTemplate = {
   targetSets?: number;
   targetRepsMin?: number;
   targetRepsMax?: number;
-  /** Reps per set from the workout (PER-139): `[10, 8, 8]`. */
-  targetSetReps?: number[];
+  /** Reps per set from the workout (PER-139), as labels: `["8–10", "10", "10"]`. */
+  targetSetReps?: readonly string[];
   targetDurationSeconds?: number;
   restSeconds: number;
 };
@@ -440,18 +440,14 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           explicit KeyboardAvoidingView wrapper the keyboard slides over
           the active weight/reps field and the user can't see what they're
           typing. Same pattern as WorkoutCreator/Editor. */}
-      <KeyboardAvoidingView
-        style={styles.keyboardAvoider}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoider style={styles.keyboardAvoider}>
         {props.partnerView ? (
-          <ScrollView
+          <KeyboardAwareScroll
             testID="active-session-partner-list"
             style={styles.scroll}
             contentContainerStyle={styles.partnerContent}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
           >
             <SessionHeader
               startedAt={props.startedAt}
@@ -461,7 +457,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             />
             {props.togetherRow}
             {props.partnerView}
-          </ScrollView>
+          </KeyboardAwareScroll>
         ) : showReorder ? (
           <View style={styles.reorderMode} testID="active-session-reorder">
             <ReorderModeBar onDone={() => setIsReordering(false)} />
@@ -496,13 +492,12 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             />
           </View>
         ) : (
-          <ScrollView
+          <KeyboardAwareScroll
             testID="active-session-list"
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
           >
             <>
               <SessionHeader
@@ -657,9 +652,9 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                 </TouchableOpacity>
               </View>
             )}
-          </ScrollView>
+          </KeyboardAwareScroll>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
 
       {/* Sticky Finish CTA — floats above the content per the prototype
           (`active-workout.jsx:110–112`). Discard moved to the header "End"

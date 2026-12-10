@@ -3,7 +3,6 @@ import { ActiveWorkoutOverlay } from "../../src/ui/containers/ActiveWorkoutOverl
 import { WeighInSheetContainer } from "@/ui/containers/WeighInSheetContainer";
 import { WaterLogSheetContainer } from "@/ui/containers/WaterLogSheetContainer";
 import { SleepLogSheetContainer } from "@/ui/containers/SleepLogSheetContainer";
-import { AddClientSheetContainer } from "../../src/ui/containers/AddClientSheetContainer";
 import { AddRecipeMenuContainer } from "../../src/ui/containers/AddRecipeMenuContainer";
 import { AssignGoalSheet } from "../../src/ui/presenters/coach/AssignGoalSheet";
 import { CoachNoteSheet } from "../../src/ui/presenters/coach/CoachNoteSheet";
@@ -338,6 +337,12 @@ export default function AppLayout() {
         />
         <Stack.Screen name="fuel/meal/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="fuel/save-meal" options={{ headerShown: false }} />
+        {/* Edit recipe / Edit meal: own <HeaderBar>, native header off. */}
+        <Stack.Screen
+          name="fuel/recipe-edit"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen name="fuel/meal-edit" options={{ headerShown: false }} />
         {/* PER-132: Add to a meal is a full page with its own header. */}
         <Stack.Screen
           name="fuel/add-to-meal"
@@ -418,15 +423,6 @@ export default function AppLayout() {
         Spec: specs/05-active-session/design.md § <ActiveWorkoutBarPresenter>
       */}
       <ActiveWorkoutOverlay />
-      {/*
-        AddClientSheetContainer — the coach invite-client bottom sheet
-        (10-trainer-features). Root-mounted (sibling of the Stack) so it
-        overlays the tab bar; its <BottomSheet> reads useAddClientSheet().open
-        to drive the slide animation. The Coach You "Invite" button opens it.
-
-        Spec: feedback_sheets_mount_at_root
-      */}
-      <AddClientSheetContainer />
       {/*
         Home's three quick-log sheets (Weigh in, Water, Sleep). Root-mounted
         (siblings of the Stack) so they overlay the tab bar; each reads

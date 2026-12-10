@@ -1,11 +1,7 @@
 import { useEffect, useRef } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  TextInput,
-} from "react-native";
+import { Pressable, ScrollView } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
@@ -15,8 +11,8 @@ import {
   IconClipboard,
   IconDumbbell,
   IconApple,
-  IconMessage,
   IconPlus,
+  IconSend,
   IconWifiOff,
   IconX,
 } from "@/ui/components/icons";
@@ -307,13 +303,23 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
   const scroll = useRef<ScrollView>(null);
   const input = useRef<TextInput>(null);
   const c = p.composer;
+  // Nothing to send: no text, photo or link waiting in the composer.
+  const canSend =
+    c.text.trim().length > 0 || c.imageUri !== null || c.link !== null;
   useEffect(() => {
     if (c.focusToken) input.current?.focus();
   }, [c.focusToken]);
   return (
-    <KeyboardAvoidingView
+    // The composer must sit right on the keyboard on both platforms. The
+    // avoider pads the screen by the part of it the keyboard covers; the
+    // negative offset lets the composer's bottom safe-area pad slide under
+    // the keyboard (it is only there to clear the home indicator / nav bar,
+    // which the keyboard already covers), so the input lands 10pt above it
+    // instead of a home-indicator's height above it.
+    <KeyboardAvoider
       style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={-insets.bottom}
+      testID="chat-thread-keyboard"
     >
       <View flex={1} paddingTop={insets.top} testID="chat-thread">
         <View
@@ -406,6 +412,10 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
           onContentSizeChange={() =>
             scroll.current?.scrollToEnd({ animated: false })
           }
+          // The viewport shrinks as the keyboard rises (and as the composer
+          // grows); keep the newest message in view instead of leaving it
+          // under the composer, like every chat app does.
+          onLayout={() => scroll.current?.scrollToEnd({ animated: false })}
           testID="chat-thread-messages"
         >
           {p.items.length === 0 ? (
@@ -580,8 +590,10 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                 </View>
                 <Pressable
                   onPress={c.onSend}
+                  disabled={!canSend}
                   accessibilityRole="button"
                   accessibilityLabel="Send"
+                  accessibilityState={{ disabled: !canSend }}
                   testID="chat-send"
                 >
                   <View
@@ -593,9 +605,10 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                     borderColor="$border2"
                     alignItems="center"
                     justifyContent="center"
+                    opacity={canSend ? 1 : 0.4}
                     testID={`chat-send-${p.role}`}
                   >
-                    <IconMessage
+                    <IconSend
                       size={18}
                       color={p.role === "coach" ? "#C4B5FD" : "#67E8F9"}
                     />
@@ -606,6 +619,6 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
           </View>
         )}
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }

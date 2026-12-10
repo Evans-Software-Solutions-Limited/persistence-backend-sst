@@ -208,19 +208,30 @@ export function findPlan(
 }
 
 /**
+ * A coach plan the athlete follows. A plan a coach assigns is followed as
+ * soon as it arrives (Brad, Dec 2026: "it should just appear" — no "Add to
+ * my plans" step), so "sent" counts as well as "added". Only "Not now"
+ * (dismissed) and removed plans are not followed.
+ */
+export function isFollowedCoachPlan(c: PlanFromCoach): boolean {
+  return c.status === "added" || c.status === "sent";
+}
+
+/**
  * The plan the Plan tab opens on when nothing is picked: the first coach plan
- * the person added, then their own newest plan, then any coach plan still
- * waiting for an answer.
+ * the person added, then any coach plan just assigned, then their own newest
+ * plan.
  */
 export function defaultPlanId(cache: NutritionPlansCache): string | null {
   const coach = visibleCoachPlans(cache);
   const added = coach.find((c) => c.status === "added");
   if (added) return added.plan.id;
+  const assigned = coach.find((c) => c.status === "sent");
+  if (assigned) return assigned.plan.id;
   const mine = [...visibleMyPlans(cache)].sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
   )[0];
-  if (mine) return mine.id;
-  return coach.find((c) => c.status === "sent")?.plan.id ?? null;
+  return mine?.id ?? null;
 }
 
 /** Coach plans sent and not yet answered: they open the C6 sheet. */
@@ -784,7 +795,7 @@ export function planMealsFromDay(
       meals.find((m) => m.id === e.userMealId) ??
       meals.find((m) => m.id === defaultUserMealIdForSlot(meals, e.mealSlot)) ??
       null;
-    const name = um?.name ?? slotName(e.mealSlot);
+    const name = um?.name ?? mealSlotLabel(e.mealSlot);
     const logSlot = um?.logSlot ?? e.mealSlot;
     const k = name.toLowerCase();
     if (!groups.has(k)) {
@@ -840,11 +851,17 @@ export function planMealsFromDay(
   });
 }
 
-function slotName(slot: MealSlot): string {
+/** "Breakfast", "Lunch", "Dinner", "Snack". */
+export function mealSlotLabel(slot: MealSlot): string {
   return slot === "snack" ? "Snack" : slot[0].toUpperCase() + slot.slice(1);
 }
 
 // -- Adding to today ---------------------------------------------------------------
+
+/** Your meals a plan meal can be logged into (real ones, in order). */
+export function loggableUserMeals(userMeals: readonly UserMeal[]): UserMeal[] {
+  return activeUserMeals(userMeals).filter((m) => !isSyntheticUserMealId(m.id));
+}
 
 /**
  * Which of Your meals a plan meal lands in: the meal with the same name, else
@@ -854,9 +871,7 @@ export function userMealForPlanMeal(
   planMeal: PlanMeal,
   userMeals: readonly UserMeal[],
 ): UserMeal | null {
-  const meals = activeUserMeals(userMeals).filter(
-    (m) => !isSyntheticUserMealId(m.id),
-  );
+  const meals = loggableUserMeals(userMeals);
   const byName = meals.find(
     (m) => m.name.trim().toLowerCase() === planMeal.name.trim().toLowerCase(),
   );
@@ -879,9 +894,20 @@ export function logInputsForPlanMeal(
   planMeal: PlanMeal,
   userMeals: readonly UserMeal[],
   loggedAt: string,
+  /** The meal the person picked to log it into; else the matched one. */
+  targetUserMealId?: string,
 ): LogEntryInput[] {
-  const um = userMealForPlanMeal(planMeal, userMeals);
-  const slot = um?.logSlot ?? planMeal.logSlot;
+  // A pick among the placeholder meals shown before Your meals loads sets
+  // the slot only (there is no meal to reference yet).
+  const picked = targetUserMealId
+    ? activeUserMeals(userMeals).find((m) => m.id === targetUserMealId)
+    : undefined;
+  const um = picked
+    ? isSyntheticUserMealId(picked.id)
+      ? null
+      : picked
+    : userMealForPlanMeal(planMeal, userMeals);
+  const slot = picked?.logSlot ?? um?.logSlot ?? planMeal.logSlot;
   const source =
     isServerId(plan.id) && isServerId(planMeal.id)
       ? { sourcePlanId: plan.id, sourcePlanMealId: planMeal.id }
@@ -914,6 +940,17 @@ export function logInputsForPlanMeal(
       fatG: hint.fatG,
     };
   });
+}
+
+/** "80 g", "80 g × 1.5", "1 portion", "2 servings": an item's portion. */
+export function planItemAmount(item: PlanItem): string {
+  const n = Math.round(item.servings * 100) / 100;
+  if (item.food) {
+    const base = `${item.food.servingSize} ${item.food.servingUnit}`;
+    return n === 1 ? base : `${base} × ${n}`;
+  }
+  if (item.recipe) return n === 1 ? "1 portion" : `${n} portions`;
+  return n === 1 ? "1 serving" : `${n} servings`;
 }
 
 /** Every meal of the plan, in order (Add the whole plan to today). */

@@ -61,9 +61,9 @@ import {
   sameRepsForAll,
   sameWorkout,
   setCount,
-  setReps,
+  setRepsBound,
   setsLine,
-  stepReps,
+  stepRepsBound,
   stepRest,
   supersetLetters,
   supersetRuns,
@@ -74,6 +74,7 @@ import {
 } from "../library/workoutBuilder";
 import {
   REPS_OUT_OF_RANGE,
+  REP_RANGE_INVERTED,
   SETS_OUT_OF_RANGE,
   WORKOUT_EXERCISES_REQUIRED,
   WORKOUT_NAME_REQUIRED,
@@ -330,11 +331,14 @@ describe("programme form (S8)", () => {
   });
 });
 
+/** Exact reps as ranges: x(8, 6) = 8, then 6. */
+const x = (...reps: number[]) => reps.map((n) => ({ min: n, max: n }));
+
 describe("set editor rules (C5 on the web, PER-139's rules)", () => {
   const bench = fromExercise(exercise());
 
   it("reads per-set reps and old ranges", () => {
-    expect(bench.reps).toEqual([8, 6, 6, 6]);
+    expect(bench.reps).toEqual(x(8, 6, 6, 6));
     expect(bench.detail).toBe("Strength");
     const old = fromExercise(
       exercise({
@@ -352,8 +356,15 @@ describe("set editor rules (C5 on the web, PER-139's rules)", () => {
     expect(old.restSeconds).toBeNull();
     expect(old.key).toMatch(/^ex-/);
     expect(setsLine(old)).toBe("3 sets · 8–12 reps");
-    expect(repsOf(old)).toEqual([12, 12, 12]);
-    expect(repsOf({ ...old, targetSets: 0, targetRepsMax: 0 })).toEqual([10]);
+    // An old range carries onto every set once edited.
+    expect(repsOf(old)).toEqual([
+      { min: 8, max: 12 },
+      { min: 8, max: 12 },
+      { min: 8, max: 12 },
+    ]);
+    expect(
+      repsOf({ ...old, targetSets: 0, targetRepsMin: 0, targetRepsMax: 0 }),
+    ).toEqual(x(10));
     expect(fromExercise(exercise({ targetSets: null })).targetSets).toBeNull();
   });
 
@@ -393,8 +404,8 @@ describe("set editor rules (C5 on the web, PER-139's rules)", () => {
     ).toBe(false);
     // The editor starts from the defaults once it's touched.
     const b = fromExercise(timed);
-    expect(repsOf(b)).toEqual([10, 10, 10]);
-    expect(addSet(b).reps).toEqual([10, 10, 10, 10]);
+    expect(repsOf(b)).toEqual(x(10, 10, 10));
+    expect(addSet(b).reps).toEqual(x(10, 10, 10, 10));
     expect(stepRest(b, 15).restSeconds).toBe(105);
     expect(stepRest(b, -15).restSeconds).toBe(75);
     expect(restLabel(b.restSeconds)).toBe("—");
@@ -402,28 +413,63 @@ describe("set editor rules (C5 on the web, PER-139's rules)", () => {
   });
 
   it("edits sets: type, step, add, remove, same for all, rest", () => {
-    expect(setReps(bench, 1, 10).reps).toEqual([8, 10, 6, 6]);
-    expect(setReps(bench, 1, 400).reps).toEqual([8, 100, 6, 6]);
-    expect(setReps(bench, 1, 0, true).reps).toEqual([8, 0, 6, 6]);
-    expect(setReps(bench, 1, Number.NaN, true).reps).toEqual([8, 0, 6, 6]);
-    expect(setReps(bench, 9, 5)).toBe(bench);
-    expect(stepReps(bench, 0, 1).reps).toEqual([9, 6, 6, 6]);
-    expect(stepReps(bench, 9, 1)).toBe(bench);
-    expect(stepReps({ ...bench, reps: [1] }, 0, -1).reps).toEqual([1]);
+    // An exact number's bottom moves its top along.
+    expect(setRepsBound(bench, 1, "min", 10).reps).toEqual(x(8, 10, 6, 6));
+    expect(setRepsBound(bench, 1, "min", 400).reps).toEqual(x(8, 100, 6, 6));
+    expect(setRepsBound(bench, 1, "min", 0, true).reps).toEqual(x(8, 0, 6, 6));
+    expect(setRepsBound(bench, 1, "min", Number.NaN, true).reps).toEqual(
+      x(8, 0, 6, 6),
+    );
+    expect(setRepsBound(bench, 9, "min", 5)).toBe(bench);
+    // A top makes a range; the old columns span lowest bottom to top.
+    const ranged = setRepsBound(bench, 1, "max", 10, true);
+    expect(ranged.reps?.[1]).toEqual({ min: 6, max: 10 });
+    expect(ranged.targetRepsMin).toBe(6);
+    expect(ranged.targetRepsMax).toBe(10);
+    // A range's bottom leaves its top; an emptied top makes it exact.
+    expect(setRepsBound(ranged, 1, "min", 7, true).reps?.[1]).toEqual({
+      min: 7,
+      max: 10,
+    });
+    expect(setRepsBound(ranged, 1, "max", Number.NaN, true).reps?.[1]).toEqual({
+      min: 6,
+      max: 6,
+    });
+    // A backwards range is kept as typed (Save refuses it).
+    expect(setRepsBound(ranged, 1, "max", 4, true).reps?.[1]).toEqual({
+      min: 6,
+      max: 4,
+    });
+    expect(stepRepsBound(bench, 0, "min", 1).reps).toEqual(x(9, 6, 6, 6));
+    expect(stepRepsBound(ranged, 1, "max", 1).reps?.[1]).toEqual({
+      min: 6,
+      max: 11,
+    });
+    expect(stepRepsBound(bench, 9, "min", 1)).toBe(bench);
+    expect(stepRepsBound({ ...bench, reps: x(1) }, 0, "min", -1).reps).toEqual(
+      x(1),
+    );
     expect(clampReps(Number.NaN)).toBe(1);
-    const added = addSet(bench);
-    expect(added.reps).toEqual([8, 6, 6, 6, 6]);
+    const added = addSet(ranged);
+    expect(added.reps).toEqual([...x(8), { min: 6, max: 10 }, ...x(6, 6, 6)]);
     expect(added.targetSets).toBe(5);
-    const full = { ...bench, reps: Array.from({ length: 20 }, () => 5) };
+    const full = { ...bench, reps: x(...Array.from({ length: 20 }, () => 5)) };
     expect(addSet(full)).toBe(full);
     expect(addSet({ ...bench, reps: null, targetSets: 0 }).reps).toEqual([
-      8, 8,
+      { min: 6, max: 8 },
+      { min: 6, max: 8 },
     ]);
-    expect(removeSet(bench, 0).reps).toEqual([6, 6, 6]);
-    expect(removeSet(bench, 9).reps).toEqual([8, 6, 6]);
-    expect(removeSet({ ...bench, reps: [5] }, 0).reps).toEqual([5]);
+    expect(removeSet(bench, 0).reps).toEqual(x(6, 6, 6));
+    expect(removeSet(bench, 9).reps).toEqual(x(8, 6, 6));
+    expect(removeSet({ ...bench, reps: x(5) }, 0).reps).toEqual(x(5));
+    expect(sameRepsForAll(setRepsBound(bench, 0, "max", 10)).reps).toEqual([
+      { min: 8, max: 10 },
+      { min: 8, max: 10 },
+      { min: 8, max: 10 },
+      { min: 8, max: 10 },
+    ]);
     const same = sameRepsForAll(bench);
-    expect(same.reps).toEqual([8, 8, 8, 8]);
+    expect(same.reps).toEqual(x(8, 8, 8, 8));
     expect(same.targetRepsMin).toBe(8);
     expect(stepRest(bench, 15).restSeconds).toBe(165);
     expect(stepRest({ ...bench, restSeconds: 5 }, -15).restSeconds).toBe(0);
@@ -443,6 +489,17 @@ describe("set editor rules (C5 on the web, PER-139's rules)", () => {
       }),
     ).toBe("1 set · 5 reps");
     expect(exerciseLine(exercise())).toBe("4 sets · 8, 6, 6, 6");
+    expect(
+      exerciseLine(
+        exercise({
+          setTargets: [
+            { reps: 8, repsMax: 10 },
+            { reps: 10, repsMax: 12 },
+            { reps: 12 },
+          ],
+        }),
+      ),
+    ).toBe("3 sets · 8–10, 10–12, 12");
     expect(exerciseLine(exercise({ setTargets: [], targetSets: null }))).toBe(
       "0 sets · 6–8 reps",
     );
@@ -477,7 +534,7 @@ describe("set editor rules (C5 on the web, PER-139's rules)", () => {
     const a = newExercise("e1", "Lat pulldown", "Back · Cable", 1);
     const b = newExercise("e2", "Lateral raise", "Shoulders", 1);
     const c = newExercise("e3", "Curl", "");
-    expect(a.reps).toEqual([10, 10, 10]);
+    expect(a.reps).toEqual(x(10, 10, 10));
     expect(nextSupersetGroup([a, b, c])).toBe(2);
     expect(nextSupersetGroup([])).toBe(1);
     const left = removeExercise([a, b, c], 0);
@@ -567,7 +624,12 @@ describe("set editor rules (C5 on the web, PER-139's rules)", () => {
       targetSets: 3,
       targetRepsMin: 8,
       targetRepsMax: 10,
-      setTargets: [{ reps: 10 }, { reps: 8 }, { reps: 8 }],
+      // `repsMax` always sent, so the server knows ranges are understood.
+      setTargets: [
+        { reps: 10, repsMax: 10 },
+        { reps: 8, repsMax: 8 },
+        { reps: 8, repsMax: 8 },
+      ],
     });
     expect(input.exercises[1]).not.toHaveProperty("setTargets");
     expect(input.exercises[1]).toMatchObject({
@@ -578,6 +640,23 @@ describe("set editor rules (C5 on the web, PER-139's rules)", () => {
     expect(sameWorkout(v, workoutValues(w))).toBe(false);
     expect(sameWorkout(emptyWorkout(), emptyWorkout())).toBe(true);
     expect(duplicateInput(w).name).toBe("Copy of Upper A");
+    // Per-set ranges round-trip.
+    const ranged = workout({
+      exercises: [
+        exercise({
+          setTargets: [{ reps: 8, repsMax: 10 }, { reps: 12 }],
+        }),
+      ],
+    });
+    expect(toWorkoutInput(workoutValues(ranged)).exercises[0]).toMatchObject({
+      targetSets: 2,
+      targetRepsMin: 8,
+      targetRepsMax: 12,
+      setTargets: [
+        { reps: 8, repsMax: 10 },
+        { reps: 12, repsMax: 12 },
+      ],
+    });
     expect(emptyWorkout().showInOwnerLibrary).toBe(false);
   });
 });
@@ -600,14 +679,18 @@ describe("workout form (S9)", () => {
       ...emptyWorkout(),
       name: "x",
       exercises: [
-        { ...ex, reps: [8, 0] },
-        { ...ex, reps: Array.from({ length: 21 }, () => 5) },
+        { ...ex, reps: x(8, 0) },
+        { ...ex, reps: x(...Array.from({ length: 21 }, () => 5)) },
         { ...ex, reps: null },
+        { ...ex, reps: [{ min: 10, max: 8 }] },
+        { ...ex, reps: [{ min: 8, max: 10 }] },
       ],
     });
     expect(bad.byExercise[0]).toBe(REPS_OUT_OF_RANGE);
     expect(bad.byExercise[1]).toBe(SETS_OUT_OF_RANGE);
     expect(bad.byExercise[2]).toBeUndefined();
+    expect(bad.byExercise[3]).toBe(REP_RANGE_INVERTED);
+    expect(bad.byExercise[4]).toBeUndefined();
     expect(REPS_OUT_OF_RANGE).toBe("Reps must be between 1 and 100.");
   });
 

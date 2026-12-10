@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { useWindowDimensions } from "react-native";
+import { BackHandler, useWindowDimensions } from "react-native";
 
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 
@@ -95,6 +95,13 @@ export type BottomSheetProps = {
    * the handle and end 28pt below their own button, as the canvas draws them.
    */
   contentPadding?: { top?: number; bottom?: number };
+  /**
+   * When false the user cannot dismiss the sheet: pan-down, backdrop tap and
+   * the Android back gesture are all held (back is swallowed so it does not
+   * fall through to the screen underneath). For a sheet mid-operation, e.g.
+   * Quick log while the AI reads a photo. Default true.
+   */
+  dismissible?: boolean;
   testID?: string;
 };
 
@@ -197,6 +204,7 @@ export function BottomSheet({
   footer,
   scrollable = true,
   contentPadding,
+  dismissible = true,
   testID,
 }: BottomSheetProps) {
   const ref = useRef<GorhomBottomSheet>(null);
@@ -264,17 +272,54 @@ export function BottomSheet({
   const [settled, setSettled] = useState(!visible);
   useReportSheetPresence(visible || !settled);
 
+  // Mirrors for the callbacks below, which must read the latest values
+  // without re-subscribing. `settledRef` is true while gorhom sits at -1.
+  const visibleRef = useRef(visible);
+  visibleRef.current = visible;
+  const settledRef = useRef(!visible);
+
   useEffect(() => {
     if (visible) {
       setMounted(true);
       setSettled(false);
+      settledRef.current = false;
       ref.current?.expand();
       return;
     }
+    // A pan-down (or backdrop) close has ALREADY settled at -1 before the
+    // parent dropped `visible` in response to `onClose`. gorhom will not
+    // report -1 again, so unmount now: otherwise the children (e.g. the
+    // barcode scanner's CameraView) stay mounted and keep the camera in use.
+    if (settledRef.current) {
+      setMounted(false);
+      return;
+    }
     ref.current?.close();
-    // Fallback in case gorhom never reports the close. Harmless once settled.
-    const fallback = setTimeout(() => setSettled(true), CLOSE_SETTLE_MAX_MS);
+    // Fallback in case gorhom never reports the close.
+    const fallback = setTimeout(() => {
+      settledRef.current = true;
+      setSettled(true);
+      setMounted(false);
+    }, CLOSE_SETTLE_MAX_MS);
     return () => clearTimeout(fallback);
+  }, [visible]);
+
+  // Android back gesture / hardware back closes the open sheet instead of
+  // falling through to the screen behind it. RN calls the most recently added
+  // listener first, so with stacked sheets the topmost (last opened) one
+  // handles back and the rest are untouched. A non-dismissible sheet still
+  // swallows back so the user is not navigated away from under it.
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const dismissibleRef = useRef(dismissible);
+  dismissibleRef.current = dismissible;
+  useEffect(() => {
+    if (!visible) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      if (dismissibleRef.current) onCloseRef.current();
+      return true;
+    });
+    return () => sub.remove();
   }, [visible]);
 
   const renderBackdrop = useCallback(
@@ -283,26 +328,24 @@ export function BottomSheet({
         {...props}
         appearsOnIndex={0}
         disappearsOnIndex={-1}
-        pressBehavior="close"
+        pressBehavior={dismissible ? "close" : "none"}
         opacity={0.6}
       />
     ),
-    [],
+    [dismissible],
   );
 
   // Once the close animation settles on the closed index (-1), drop the sheet
   // from the tree to keep it light. gorhom fires onAnimate(from, to) at the
   // start of the transition; we wait for the change handler below.
-  const handleChange = useCallback(
-    (index: number) => {
-      if (index !== -1) return;
-      setSettled(true);
-      if (!visible) {
-        setMounted(false);
-      }
-    },
-    [visible],
-  );
+  const handleChange = useCallback((index: number) => {
+    if (index !== -1) return;
+    settledRef.current = true;
+    setSettled(true);
+    if (!visibleRef.current) {
+      setMounted(false);
+    }
+  }, []);
 
   // Never been opened → render nothing (no flash, light tree).
   if (!mounted) {
@@ -323,18 +366,26 @@ export function BottomSheet({
       // point, so dynamic sizing is off for them to honour `height` exactly;
       // `content` is the one that asks for it (short sheets: no scroll body).
       enableDynamicSizing={fitContent}
-      enablePanDownToClose
+      enablePanDownToClose={dismissible}
       // Keyboard handling (device-QA #5): without these, gorhom's default
       // keyboard behaviour fights the inner BottomSheetScrollView on
       // form-heavy sheets (worst case: the Fuel Targets calculator) — the
       // content stops scrolling reliably once the keyboard is up on-device.
       // `interactive` keeps the sheet pinned above the keyboard + lets the
       // scroll track the keyboard; `restore` returns to the snap point on
-      // dismiss; Android needs `adjustResize` so the window (not just the
-      // sheet) reflows. CI mocks gorhom, so this is device-verified.
+      // dismiss. CI mocks gorhom, so this is device-verified.
+      //
+      // Android is `adjustPan`, NOT `adjustResize`. gorhom's `adjustResize`
+      // means "the OS resizes the window, so the sheet does nothing": it zeroes
+      // the keyboard height and skips the lift. Under Android edge-to-edge
+      // (Expo SDK 55 / RN 0.83, plus KeyboardProvider at the root) the window
+      // never resizes, so the sheet sat under the keyboard. `adjustPan` makes
+      // gorhom lift the sheet itself, as it does on iOS. gorhom only reacts
+      // when the focused input is a `BottomSheetTextInput`, which the
+      // foundation `<TextInput>` renders automatically inside a sheet.
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize"
+      android_keyboardInputMode="adjustPan"
       onClose={onClose}
       backdropComponent={renderBackdrop}
       handleIndicatorStyle={{

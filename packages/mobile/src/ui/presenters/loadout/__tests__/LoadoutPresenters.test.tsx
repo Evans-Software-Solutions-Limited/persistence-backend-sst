@@ -1,7 +1,12 @@
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
+import { Text } from "react-native";
+import { clearFooter } from "@/ui/components/foundation/KeyboardAwareScroll";
 import React from "react";
 import type { LoadoutPreviewRow } from "@/domain/models/loadout";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import {
+  keyboardScroll,
+  renderWithTheme,
+} from "../../../../../__tests__/test-utils";
 import { LoadoutEntryCard } from "../LoadoutEntryCard";
 import { LoadoutUpsellSheet, formatMonthlyPrice } from "../LoadoutUpsellSheet";
 import { SavedSetupsSection } from "../SavedSetupsSection";
@@ -445,6 +450,24 @@ describe("LoadoutScaffold", () => {
     );
     getByText("LOADOUT");
     getByText("Pick equipment");
+  });
+
+  it("lifts the footer (the manual step's gym name) above the keyboard", () => {
+    const view = renderWithTheme(
+      <LoadoutScaffold
+        title="Pick equipment"
+        footer={<Text testID="footer-field">name</Text>}
+        testID="scaffold"
+      >
+        {null}
+      </LoadoutScaffold>,
+    );
+    const avoider = view.UNSAFE_root.findAll(
+      (n) => typeof n.type === "string" && n.props.behavior === "padding",
+    )[0];
+    expect(within(avoider).getByTestId("footer-field")).toBeTruthy();
+    // The body scroll keeps a focused input above that footer.
+    expect(keyboardScroll(avoider).props.bottomOffset).toBe(clearFooter(64));
   });
 
   it("pads for the status bar and the home indicator", () => {

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { Pressable, RefreshControl, ScrollView, TextInput } from "react-native";
+import { Pressable, RefreshControl } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View, useTheme } from "@tamagui/core";
 import { Globe, QrCode, Radio, ShieldCheck } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -149,7 +151,7 @@ export function TogetherJoinPresenter(p: {
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
   return (
     <View flex={1} paddingTop={insets.top} testID="together-join-screen">
-      <ScrollView
+      <KeyboardAwareScroll
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
@@ -483,7 +485,7 @@ export function TogetherJoinPresenter(p: {
             </Text>
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

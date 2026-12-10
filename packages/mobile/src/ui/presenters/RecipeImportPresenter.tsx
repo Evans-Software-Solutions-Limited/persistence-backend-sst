@@ -1,4 +1,5 @@
-import { ScrollView, TextInput } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Btn, Card, HeaderBar, IconBtn } from "@/ui/components/foundation";
@@ -82,11 +83,10 @@ export function RecipeImportPresenter({
         }
       />
 
-      <ScrollView
+      <KeyboardAwareScroll
         keyboardShouldPersistTaps="handled"
         // PER-68: the pasted-recipe fields stack 120pt multiline boxes down
         // the screen; keep the focused one above the keyboard.
-        automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ padding: 16, gap: 14, flexGrow: 1 }}
         testID="recipe-import-scroll"
       >
@@ -371,7 +371,7 @@ export function RecipeImportPresenter({
             </Btn>
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScroll>
     </SafeAreaView>
   );
 }

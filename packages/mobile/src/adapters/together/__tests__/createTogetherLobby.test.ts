@@ -122,19 +122,54 @@ it("gives search the account's accepted training partners from the social API, a
   create(provisioning, "prod", true);
   expect(mockConstruct.mock.calls[1][0].friendIds).toBeUndefined();
 });
-it("starts iOS on the LAN module's peer-to-peer Wi-Fi and leaves other platforms on their default", () => {
+it("gives every phone one Nearby that runs both transports, preferring LAN on iOS and Nearby on Android", () => {
+  // iOS on LAN only and Android on Google Nearby only never found each other.
+  const nearbyModule = {
+    startHost: jest.fn(async () => {}),
+    startDiscovery: jest.fn(async () => {}),
+    connect: jest.fn(),
+    send: jest.fn(),
+    disconnect: jest.fn(),
+    stop: jest.fn(async () => {}),
+    addListener: jest.fn(() => ({ remove: jest.fn() })),
+  };
+  const dual = jest.fn(() => ({ dual: true }));
+  const prompt = jest.fn((native: unknown) => ({ prompted: native }));
+  for (const platform of ["ios", "android", undefined]) {
+    jest.resetModules();
+    jest.doMock("../../../../modules/together-nearby", () => ({
+      togetherNearby: nearbyModule,
+    }));
+    jest.doMock("../dualTransport", () => ({ dualTransport: dual }));
+    jest.doMock("../nearbyPermissions", () => ({
+      withNearbyPermissionPrompt: prompt,
+      requestNearbyPermissions: jest.fn(async () => true),
+    }));
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- the module registry is reset per test
+    const fresh = require("../createTogetherLobby").createTogetherLobby;
+    fresh(provisioning, "https://api.test", true, undefined, platform);
+  }
+  const [ios, android, other] = dual.mock.calls as unknown as {
+    name: string;
+    native: unknown;
+  }[][];
+  expect(ios.map((t) => t.name)).toEqual(["lan", "nearby"]);
+  expect(android.map((t) => t.name)).toEqual(["nearby", "lan"]);
+  expect(other.map((t) => t.name)).toEqual(["nearby", "lan"]);
+  // Only Android asks for the Nearby permissions up front.
+  expect(prompt).toHaveBeenCalledTimes(1);
+  expect(android[0].native).toEqual({ prompted: expect.anything() });
+  for (const call of mockConstruct.mock.calls) {
+    expect(call[0].nearby).toEqual({ dual: true });
+    expect(call[0].defaultTransport).toBeUndefined();
+  }
+  jest.dontMock("../../../../modules/together-nearby");
+  jest.dontMock("../dualTransport");
+  jest.dontMock("../nearbyPermissions");
+});
+it("keeps a phone without the Nearby module on LAN alone", () => {
   create(provisioning, "https://api.test", true, undefined, "ios");
   expect(mockConstruct).toHaveBeenCalledWith(
-    expect.objectContaining({ defaultTransport: "lan" }),
-  );
-  mockConstruct.mockClear();
-  create(provisioning, "https://api.test", true, undefined, "android");
-  expect(mockConstruct).toHaveBeenCalledWith(
-    expect.objectContaining({ defaultTransport: undefined }),
-  );
-  mockConstruct.mockClear();
-  create(provisioning, "https://api.test", true);
-  expect(mockConstruct).toHaveBeenCalledWith(
-    expect.objectContaining({ defaultTransport: undefined }),
+    expect.objectContaining({ nearby: null }),
   );
 });

@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import {
+  clearFooter,
+  KeyboardAwareScroll,
+} from "@/ui/components/foundation/KeyboardAwareScroll";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -51,19 +55,17 @@ export function MealprintPage({
   return (
     <View flex={1} paddingTop={insets.top} testID={testID}>
       <PlanTopBar left={left} eyebrow={eyebrow} right={right} />
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoider style={{ flex: 1 }}>
         {scroll ? (
-          <ScrollView
+          <KeyboardAwareScroll
+            bottomOffset={footer ? clearFooter(80 + insets.bottom) : undefined}
             style={{ flex: 1 }}
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
           >
             {children}
-          </ScrollView>
+          </KeyboardAwareScroll>
         ) : (
           <View flex={1} paddingHorizontal={20}>
             {children}
@@ -79,7 +81,7 @@ export function MealprintPage({
             {footer}
           </View>
         ) : null}
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </View>
   );
 }

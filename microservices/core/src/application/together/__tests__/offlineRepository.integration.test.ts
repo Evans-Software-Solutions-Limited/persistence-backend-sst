@@ -454,6 +454,40 @@ describe("offline credentials and owner recovery persistence", () => {
       code: "PAID_REQUIRED",
     });
   });
+  it("recovers a journal started on a phone a little ahead of the server, and refuses one far ahead", async () => {
+    const base = await upload();
+    const ahead = (ms: number): RecoveryUpload => {
+      const startedAt = Date.now() + ms,
+        executionId = key(),
+        sessionId = key();
+      return {
+        ...base,
+        executionId,
+        sessionId,
+        startedAt,
+        commands: [
+          signPayload<RecoveryCommand>(
+            {
+              ...base.commands[0].payload,
+              startedAt,
+              executionId,
+              sessionId,
+              commandId: key(),
+            },
+            device.privateKey,
+          ),
+        ],
+      };
+    };
+    await expect(
+      repo.recover(a, key(), ahead(10 * 60_000)),
+    ).rejects.toMatchObject({ code: "INVALID_SCHEMA" });
+    const body = ahead(30_000);
+    expect(await repo.recover(a, key(), body)).toMatchObject({
+      status: "stored_for_review",
+      startedAt: body.startedAt,
+    });
+  });
   it("reconstructs a signed journal, retries without duplicates, and exposes only an owner review candidate", async () => {
     const body = await upload(),
       k = key();

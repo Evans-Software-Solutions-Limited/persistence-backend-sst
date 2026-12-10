@@ -1,6 +1,7 @@
 import { Text, View } from "@tamagui/core";
 import type { ReactNode } from "react";
-import { Pressable, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 
 import { toneTokens } from "@/ui/components/foundation";
 import { IconCamera, IconCheck } from "@/ui/components/icons";

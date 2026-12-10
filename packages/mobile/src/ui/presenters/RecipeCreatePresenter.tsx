@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -43,6 +45,8 @@ export type IngredientRowVM = {
 };
 
 export type RecipeCreatePresenterProps = {
+  /** Edit mode shows "Edit recipe"; the form is the same. */
+  mode?: "create" | "edit";
   extractionMethod?: "structured" | "page" | "ai";
   name: string;
   onNameChange: (v: string) => void;
@@ -327,6 +331,7 @@ function IngredientRow({
 
 export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
   const {
+    mode = "create",
     extractionMethod,
     name,
     onNameChange,
@@ -375,8 +380,8 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
   return (
     <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]} testID={testID}>
       <HeaderBar
-        eyebrow="MANUAL"
-        title="New recipe"
+        eyebrow={mode === "edit" ? "EDIT" : "MANUAL"}
+        title={mode === "edit" ? "Edit recipe" : "New recipe"}
         leading={
           <IconBtn
             icon={<IconBack size={22} />}
@@ -414,13 +419,12 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
         }
       />
 
-      <ScrollView
+      <KeyboardAwareScroll
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: 16, paddingBottom: 140, gap: 14 }}
         keyboardShouldPersistTaps="handled"
         // PER-68: ingredients and instructions sit at the bottom of a long
         // form; keep the focused field above the keyboard.
-        automaticallyAdjustKeyboardInsets
         testID="recipe-create-scroll"
       >
         {extractionMethod === "ai" || extractionMethod === "page" ? (
@@ -602,7 +606,7 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
             </Text>
           ) : null}
         </Card>
-      </ScrollView>
+      </KeyboardAwareScroll>
     </SafeAreaView>
   );
 }

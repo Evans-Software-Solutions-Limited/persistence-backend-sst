@@ -1,9 +1,17 @@
-import GorhomBottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
-import { within } from "@testing-library/react-native";
-import { Dimensions, StyleSheet } from "react-native";
+import GorhomBottomSheet, {
+  BottomSheetBackdrop,
+  BottomSheetScrollView,
+} from "@gorhom/bottom-sheet";
+import { act, within } from "@testing-library/react-native";
+import { useEffect, useState } from "react";
+import { BackHandler, Dimensions, StyleSheet } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { Text } from "../../Text";
-import { BottomSheet, type BottomSheetAccent } from "../BottomSheet";
+import {
+  BottomSheet,
+  type BottomSheetAccent,
+  CLOSE_SETTLE_MAX_MS,
+} from "../BottomSheet";
 
 // Toggle the reduce-motion gate per-test so we can assert the snap-vs-slide
 // contract (spec-12.2 AC 3.3) without driving the OS setting through reanimated
@@ -156,6 +164,19 @@ describe("BottomSheet", () => {
     );
     expect(getByTestId("gorhom-bottom-sheet")).toBeTruthy();
     expect(getByTestId("sheet")).toBeTruthy();
+  });
+
+  it("lifts itself for the keyboard on Android too (adjustPan, not adjustResize)", () => {
+    // gorhom's `adjustResize` skips the lift and waits for the OS to resize
+    // the window, which edge-to-edge Android never does.
+    const { getByTestId } = renderWithTheme(
+      <BottomSheet visible onClose={() => undefined} title="Quick log">
+        <Text>x</Text>
+      </BottomSheet>,
+    );
+    const sheet = getByTestId("gorhom-bottom-sheet");
+    expect(sheet.props.android_keyboardInputMode).toBe("adjustPan");
+    expect(sheet.props.keyboardBehavior).toBe("interactive");
   });
 
   it.each(ACCENTS)("renders accent %s", (accent) => {
@@ -369,5 +390,178 @@ describe("height=content", () => {
       </BottomSheet>,
     );
     expect(r.queryByRole("header")).toBeNull();
+  });
+});
+
+/**
+ * Android back (2026-12 staging audit): an open sheet — notably the profile
+ * drawer over Home — must close on the system back gesture rather than leave
+ * the user stuck under it. RN's BackHandler is a no-op off Android, so these
+ * tests stand in a LIFO listener stack that matches Android's dispatch order
+ * (most recently added listener first; stop at the first that returns true).
+ */
+describe("Android back", () => {
+  type Listener = () => boolean | null | undefined;
+  let listeners: Listener[] = [];
+  let spy: jest.SpyInstance;
+
+  beforeEach(() => {
+    listeners = [];
+    spy = jest
+      .spyOn(BackHandler, "addEventListener")
+      .mockImplementation((_event, handler: Listener) => {
+        listeners.push(handler);
+        return {
+          remove: () => {
+            listeners = listeners.filter((l) => l !== handler);
+          },
+        };
+      });
+  });
+  afterEach(() => spy.mockRestore());
+
+  /** Returns true when some listener handled back (no fall-through). */
+  const pressBack = () => {
+    let handled = false;
+    act(() => {
+      for (const l of [...listeners].reverse()) {
+        if (l()) {
+          handled = true;
+          break;
+        }
+      }
+    });
+    return handled;
+  };
+
+  function Host() {
+    const [open, setOpen] = useState(true);
+    return (
+      <BottomSheet visible={open} onClose={() => setOpen(false)}>
+        <Text>{open ? "open" : "closed"}</Text>
+      </BottomSheet>
+    );
+  }
+
+  it("closes the open sheet and consumes the back press", () => {
+    const r = renderWithTheme(<Host />);
+    expect(r.getByText("open")).toBeTruthy();
+    expect(pressBack()).toBe(true);
+    expect(r.getByText("closed")).toBeTruthy();
+    // Closed: back falls through to navigation again.
+    expect(listeners).toHaveLength(0);
+  });
+
+  it("a non-dismissible sheet swallows back without closing", () => {
+    const onClose = jest.fn();
+    const r = renderWithTheme(
+      <BottomSheet visible onClose={onClose} dismissible={false}>
+        <Text>busy</Text>
+      </BottomSheet>,
+    );
+    expect(pressBack()).toBe(true);
+    expect(onClose).not.toHaveBeenCalled();
+    // …and the other dismiss routes are held too.
+    const sheet = r.UNSAFE_getByType(GorhomBottomSheet);
+    expect(sheet.props.enablePanDownToClose).toBe(false);
+    expect(r.UNSAFE_getByType(BottomSheetBackdrop).props.pressBehavior).toBe(
+      "none",
+    );
+  });
+
+  it("with stacked sheets only the topmost closes", () => {
+    function Stack() {
+      const [lower, setLower] = useState(true);
+      const [upper, setUpper] = useState(false);
+      useEffect(() => setUpper(true), []);
+      return (
+        <>
+          <BottomSheet visible={lower} onClose={() => setLower(false)}>
+            <Text>{lower ? "lower open" : "lower closed"}</Text>
+          </BottomSheet>
+          <BottomSheet visible={upper} onClose={() => setUpper(false)}>
+            <Text>{upper ? "upper open" : "upper closed"}</Text>
+          </BottomSheet>
+        </>
+      );
+    }
+    const r = renderWithTheme(<Stack />);
+    expect(r.getByText("upper open")).toBeTruthy();
+    pressBack();
+    expect(r.getByText("upper closed")).toBeTruthy();
+    expect(r.getByText("lower open")).toBeTruthy();
+    pressBack();
+    expect(r.getByText("lower closed")).toBeTruthy();
+  });
+
+  it("does not listen while hidden", () => {
+    renderWithTheme(
+      <BottomSheet visible={false} onClose={() => undefined}>
+        <Text>x</Text>
+      </BottomSheet>,
+    );
+    expect(listeners).toHaveLength(0);
+  });
+});
+
+/**
+ * Barcode camera left "in use" (2026-12 staging audit): a pan-down close
+ * settles gorhom at -1 BEFORE the parent drops `visible`, and gorhom never
+ * reports -1 again. The children (CameraView) must unmount anyway.
+ */
+describe("unmounting after close", () => {
+  const sheet = (visible: boolean) => (
+    <BottomSheet visible={visible} onClose={() => undefined}>
+      <Text testID="child">child</Text>
+    </BottomSheet>
+  );
+
+  it("unmounts the children after a pan-down close once the parent hides it", () => {
+    const r = renderWithTheme(sheet(true));
+    const gorhom = r.getByTestId("gorhom-bottom-sheet");
+    act(() => {
+      gorhom.props.onChange(0);
+    });
+    act(() => {
+      gorhom.props.onChange(-1);
+    });
+    r.rerender(sheet(false));
+    expect(r.queryByTestId("child")).toBeNull();
+    expect(r.queryByTestId("gorhom-bottom-sheet")).toBeNull();
+  });
+
+  it("unmounts after a parent-driven close settles at -1", () => {
+    const r = renderWithTheme(sheet(true));
+    r.rerender(sheet(false));
+    // Still sliding down.
+    expect(r.getByTestId("child")).toBeTruthy();
+    act(() => {
+      r.getByTestId("gorhom-bottom-sheet").props.onChange(-1);
+    });
+    expect(r.queryByTestId("child")).toBeNull();
+  });
+
+  it("unmounts via the fallback when gorhom never reports the close", () => {
+    jest.useFakeTimers();
+    try {
+      const r = renderWithTheme(sheet(true));
+      r.rerender(sheet(false));
+      act(() => {
+        jest.advanceTimersByTime(CLOSE_SETTLE_MAX_MS);
+      });
+      expect(r.queryByTestId("child")).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("reopens after a pan-down close", () => {
+    const r = renderWithTheme(sheet(true));
+    act(() => {
+      r.getByTestId("gorhom-bottom-sheet").props.onChange(-1);
+    });
+    r.rerender(sheet(false));
+    r.rerender(sheet(true));
+    expect(r.getByTestId("child")).toBeTruthy();
   });
 });

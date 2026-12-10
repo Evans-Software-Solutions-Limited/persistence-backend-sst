@@ -10,7 +10,11 @@ import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { usePendingInvite } from "@/state/pending-invite";
 import { useUserMode } from "@/state/user-mode";
 import { CONSENT_VERSION, PRIVACY_POLICY_URL } from "@/domain/models/consent";
-import { NOTHING_SHARED, type SharingArea } from "@/domain/models/sharingAreas";
+import {
+  NOTHING_SHARED,
+  withEveryArea,
+  type SharingArea,
+} from "@/domain/models/sharingAreas";
 import {
   firstName,
   readyLine,
@@ -136,6 +140,16 @@ export function AcceptInviteContainer() {
     [consentForm],
   );
 
+  const onToggleAllAreas = useCallback(
+    (on: boolean) =>
+      consentForm.setValue(
+        "areas",
+        withEveryArea(consentForm.getValues("areas"), on),
+        { shouldDirty: true },
+      ),
+    [consentForm],
+  );
+
   const onOpenPrivacyPolicy = useCallback(() => {
     // Best-effort: a Linking failure must not block the consent flow.
     Linking.openURL(PRIVACY_POLICY_URL).catch(() => {});
@@ -226,6 +240,7 @@ export function AcceptInviteContainer() {
         agreed={agreed}
         areas={areas}
         onToggleArea={onToggleArea}
+        onToggleAllAreas={onToggleAllAreas}
         isSubmitting={accept.isPending || finishing}
         isOffline={!online}
         isExpired={expired}

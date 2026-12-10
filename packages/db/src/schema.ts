@@ -216,6 +216,14 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   // or its reminder (`data.action`). Added in
   // 20261125123634_coach_sessions_calendar.sql.
   "coach_session",
+  // A coach invited the email an existing account uses; the athlete's
+  // notification opens the accept-invite screen with the code. Added in
+  // 20261210120000_coach_invite_notification_type.sql.
+  "coach_invite",
+  // The athlete's one unread in-app row per coaching thread for new messages
+  // from their coach (never pushed). Added in
+  // 20261210120100_coach_message_notification_type.sql.
+  "coach_message",
 ]);
 
 // M4 (06-progress-goals) — streak engine period types. cross-cuts § 3.1.
@@ -906,8 +914,12 @@ export const workoutExerciseSetTargets = pgTable(
       .references(() => workoutExercises.id, { onDelete: "cascade" }),
     // 1–20 (CHECK in the migration).
     setNumber: smallint("set_number").notNull(),
-    // 1–100 (CHECK in the migration).
+    // 1–100 (CHECK in the migration). The exact reps, or the bottom of a range.
     targetReps: smallint("target_reps").notNull(),
+    // Top of the set's rep range ("8–10"); null = a single value. Above
+    // target_reps and at most 100 (CHECK). Migration
+    // 20261210120000_workout_exercise_set_target_ranges.sql.
+    targetRepsMax: smallint("target_reps_max"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

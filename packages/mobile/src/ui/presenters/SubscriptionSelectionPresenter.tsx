@@ -1,14 +1,12 @@
 import React, { useMemo } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type {
@@ -319,192 +317,187 @@ export function SubscriptionSelectionPresenter(
 
       {isOffline && <OfflineBanner />}
 
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      <KeyboardAwareScroll
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
       >
-        <ScrollView
-          style={styles.scrollView}
-          showsVerticalScrollIndicator={false}
-        >
-          {onboardingRecommendation && (
-            <View style={styles.onboardingRecommendationIntro}>
-              <Text style={styles.onboardingEyebrow}>
-                {onboardingRecommendation.fromAnswers
-                  ? "BASED ON YOUR ANSWERS"
-                  : "OUR MOST COMPLETE PLAN"}
+        {onboardingRecommendation && (
+          <View style={styles.onboardingRecommendationIntro}>
+            <Text style={styles.onboardingEyebrow}>
+              {onboardingRecommendation.fromAnswers
+                ? "BASED ON YOUR ANSWERS"
+                : "OUR MOST COMPLETE PLAN"}
+            </Text>
+            <Text style={styles.onboardingTitle}>
+              {onboardingRecommendation.fromAnswers
+                ? "Your recommended plan"
+                : "Start with everything"}
+            </Text>
+            <Text style={styles.onboardingBody}>
+              {onboardingRecommendation.fromAnswers
+                ? "Here is what it gives you. Every other plan is below it."
+                : "You skipped the questions, so this is the plan with every feature. Every other plan is below it."}
+            </Text>
+            {onboardingRecommendation.reasons.slice(0, 3).map((reason) => (
+              <Text key={reason} style={styles.onboardingReason}>
+                • {reason}
               </Text>
-              <Text style={styles.onboardingTitle}>
-                {onboardingRecommendation.fromAnswers
-                  ? "Your recommended plan"
-                  : "Start with everything"}
-              </Text>
-              <Text style={styles.onboardingBody}>
-                {onboardingRecommendation.fromAnswers
-                  ? "Here is what it gives you. Every other plan is below it."
-                  : "You skipped the questions, so this is the plan with every feature. Every other plan is below it."}
-              </Text>
-              {onboardingRecommendation.reasons.slice(0, 3).map((reason) => (
-                <Text key={reason} style={styles.onboardingReason}>
-                  • {reason}
-                </Text>
-              ))}
-            </View>
-          )}
-          {!onboardingRecommendation && (
-            <View style={styles.roleToggleContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.roleToggleButton,
-                  selectedRole === "user" && styles.roleToggleButtonActive,
-                ]}
-                onPress={() => onRoleChange("user")}
-                testID="role-toggle-user"
-              >
-                <Text
-                  style={[
-                    styles.roleToggleText,
-                    selectedRole === "user" && styles.roleToggleTextActive,
-                  ]}
-                >
-                  I&apos;m a User
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.roleToggleButton,
-                  selectedRole === "trainer" && styles.roleToggleButtonActive,
-                ]}
-                onPress={() => onRoleChange("trainer")}
-                testID="role-toggle-trainer"
-              >
-                <Text
-                  style={[
-                    styles.roleToggleText,
-                    selectedRole === "trainer" && styles.roleToggleTextActive,
-                  ]}
-                >
-                  I&apos;m a Trainer
-                </Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {onboardingRecommendation && (
-            <>
-              <TouchableOpacity
-                style={styles.onboardingFreeButton}
-                onPress={onboardingRecommendation.onContinueFree}
-                testID="onboarding-continue-free"
-              >
-                <Text style={styles.onboardingFreeButtonLabel}>
-                  Continue with Free
-                </Text>
-              </TouchableOpacity>
-            </>
-          )}
-
-          {currentTier !== "free" && (
-            <CurrentSubscriptionStatusCard
-              currentTierDisplayName={currentTierDisplayName}
-              isCancelledButActive={isCancelledButActive}
-              isFoundingAccess={isFoundingAccess}
-              subscriptionEndsAt={subscriptionEndsAt}
-              scheduledChange={scheduledChange}
-            />
-          )}
-
-          <View style={styles.billingToggleContainer}>
-            <Text style={styles.billingToggleLabel}>Monthly</Text>
+            ))}
+          </View>
+        )}
+        {!onboardingRecommendation && (
+          <View style={styles.roleToggleContainer}>
             <TouchableOpacity
-              style={styles.billingToggle}
-              onPress={() =>
-                onBillingCycleChange(
-                  billingCycle === "monthly" ? "yearly" : "monthly",
-                )
-              }
-              testID="billing-cycle-toggle"
-              accessibilityRole="switch"
-              accessibilityLabel="Billing cycle"
-              accessibilityState={{ checked: billingCycle === "yearly" }}
+              style={[
+                styles.roleToggleButton,
+                selectedRole === "user" && styles.roleToggleButtonActive,
+              ]}
+              onPress={() => onRoleChange("user")}
+              testID="role-toggle-user"
             >
-              <View
+              <Text
                 style={[
-                  styles.billingToggleThumb,
-                  {
-                    transform: [
-                      { translateX: billingCycle === "yearly" ? 24 : 0 },
-                    ],
-                  },
+                  styles.roleToggleText,
+                  selectedRole === "user" && styles.roleToggleTextActive,
                 ]}
-              />
+              >
+                I&apos;m a User
+              </Text>
             </TouchableOpacity>
-            <Text style={styles.billingToggleLabel}>
-              Yearly{" "}
-              {/* Was "(Save 20%)" — overstated. Every seeded annual price is
+            <TouchableOpacity
+              style={[
+                styles.roleToggleButton,
+                selectedRole === "trainer" && styles.roleToggleButtonActive,
+              ]}
+              onPress={() => onRoleChange("trainer")}
+              testID="role-toggle-trainer"
+            >
+              <Text
+                style={[
+                  styles.roleToggleText,
+                  selectedRole === "trainer" && styles.roleToggleTextActive,
+                ]}
+              >
+                I&apos;m a Trainer
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {onboardingRecommendation && (
+          <>
+            <TouchableOpacity
+              style={styles.onboardingFreeButton}
+              onPress={onboardingRecommendation.onContinueFree}
+              testID="onboarding-continue-free"
+            >
+              <Text style={styles.onboardingFreeButtonLabel}>
+                Continue with Free
+              </Text>
+            </TouchableOpacity>
+          </>
+        )}
+
+        {currentTier !== "free" && (
+          <CurrentSubscriptionStatusCard
+            currentTierDisplayName={currentTierDisplayName}
+            isCancelledButActive={isCancelledButActive}
+            isFoundingAccess={isFoundingAccess}
+            subscriptionEndsAt={subscriptionEndsAt}
+            scheduledChange={scheduledChange}
+          />
+        )}
+
+        <View style={styles.billingToggleContainer}>
+          <Text style={styles.billingToggleLabel}>Monthly</Text>
+          <TouchableOpacity
+            style={styles.billingToggle}
+            onPress={() =>
+              onBillingCycleChange(
+                billingCycle === "monthly" ? "yearly" : "monthly",
+              )
+            }
+            testID="billing-cycle-toggle"
+            accessibilityRole="switch"
+            accessibilityLabel="Billing cycle"
+            accessibilityState={{ checked: billingCycle === "yearly" }}
+          >
+            <View
+              style={[
+                styles.billingToggleThumb,
+                {
+                  transform: [
+                    { translateX: billingCycle === "yearly" ? 24 : 0 },
+                  ],
+                },
+              ]}
+            />
+          </TouchableOpacity>
+          <Text style={styles.billingToggleLabel}>
+            Yearly{" "}
+            {/* Was "(Save 20%)" — overstated. Every seeded annual price is
                   10x monthly (£12.99 -> £129.99, £29.99 -> £299.99,
                   £14.99 -> £149.99, £75 -> £750, £300 -> £3000), i.e. 16.7%
                   off, not 20%. "2 months free" is exact for every tier and
                   matches the marketing site. Brad, 2026-07-25. */}
-              <Text style={styles.billingToggleSavings}>(2 months free)</Text>
-            </Text>
-          </View>
+            <Text style={styles.billingToggleSavings}>(2 months free)</Text>
+          </Text>
+        </View>
 
-          <View
-            style={[
-              styles.subscriptionOptions,
-              isOffline && styles.disabledOpacity,
-            ]}
-          >
-            {selectedRole === "trainer" ? (
-              <>
-                <Text style={styles.trainerDescriptionText}>
-                  The AI Buddy gives your clients the ability to enhance their
-                  training experience with you, giving them support of needing
-                  to swap exercises out or ask any generic questions about their
-                  program.
-                </Text>
-                {trainerTierCards.length > 0 ? (
-                  <View style={styles.tierCards}>{trainerTierCards}</View>
-                ) : (
-                  <View style={styles.emptyStateContainer}>
-                    <Text style={styles.emptyStateText}>
-                      No trainer subscription tiers available. Please check
-                      backend configuration.
-                    </Text>
-                  </View>
-                )}
-              </>
-            ) : (
-              <View style={styles.tierCards}>{userTierCards}</View>
-            )}
-          </View>
-
-          {referralCodeEntry}
-
-          {currentTier !== "free" && canCancel && !isCancelledButActive && (
-            <View style={styles.cancelSubscriptionContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.cancelButtonTrainerCard,
-                  isOffline && styles.disabledOpacity,
-                ]}
-                onPress={onCancelSubscription}
-                testID="cancel-subscription-button"
-              >
-                <Ionicons name="close-circle" size={16} color={color.$error} />
-                <Text style={styles.cancelButtonText}>Cancel Subscription</Text>
-              </TouchableOpacity>
-            </View>
+        <View
+          style={[
+            styles.subscriptionOptions,
+            isOffline && styles.disabledOpacity,
+          ]}
+        >
+          {selectedRole === "trainer" ? (
+            <>
+              <Text style={styles.trainerDescriptionText}>
+                The AI Buddy gives your clients the ability to enhance their
+                training experience with you, giving them support of needing to
+                swap exercises out or ask any generic questions about their
+                program.
+              </Text>
+              {trainerTierCards.length > 0 ? (
+                <View style={styles.tierCards}>{trainerTierCards}</View>
+              ) : (
+                <View style={styles.emptyStateContainer}>
+                  <Text style={styles.emptyStateText}>
+                    No trainer subscription tiers available. Please check
+                    backend configuration.
+                  </Text>
+                </View>
+              )}
+            </>
+          ) : (
+            <View style={styles.tierCards}>{userTierCards}</View>
           )}
+        </View>
 
-          {/* Apple §3.1.2 / Play parity. `rail="store"` (not "card"): the card
+        {referralCodeEntry}
+
+        {currentTier !== "free" && canCancel && !isCancelledButActive && (
+          <View style={styles.cancelSubscriptionContainer}>
+            <TouchableOpacity
+              style={[
+                styles.cancelButtonTrainerCard,
+                isOffline && styles.disabledOpacity,
+              ]}
+              onPress={onCancelSubscription}
+              testID="cancel-subscription-button"
+            >
+              <Ionicons name="close-circle" size={16} color={color.$error} />
+              <Text style={styles.cancelButtonText}>Cancel Subscription</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Apple §3.1.2 / Play parity. `rail="store"` (not "card"): the card
               rail is gone, so nothing here charges a payment method, and any
               subscription the user holds was bought through platform IAP and is
               managed in store settings. Naming the card rail would be untrue. */}
-          <SubscriptionLegalFooter rail="store" />
-        </ScrollView>
-      </KeyboardAvoidingView>
+        <SubscriptionLegalFooter rail="store" />
+      </KeyboardAwareScroll>
     </SafeAreaView>
   );
 }
@@ -567,7 +560,7 @@ export function getFeaturesList(
   // from a photo or free text (M9.5, shipped). That is the honest Premium
   // differentiator, so it takes their place.
   if (tier.features.ai || tier.aiAccess) {
-    features.push("AI nutrition logging from a photo or free text");
+    features.push("Log food from a photo or a quick description (AI)");
   }
 
   // The adaptive suite — Premium+'s entire reason to exist (M19-P0).
@@ -576,10 +569,10 @@ export function getFeaturesList(
   // these two rows the £29.99 card renders bullets identical to the £12.99
   // one, i.e. it sells nothing.
   if (tier.features.loadout) {
-    features.push("Loadout - adapt any workout to the equipment you have");
+    features.push("Workouts built around your gym’s equipment (Loadout)");
   }
   if (tier.features.mealprint) {
-    features.push("Mealprint - AI meal planning around your targets");
+    features.push("AI meal plans around your targets (Mealprint)");
   }
 
   return features;

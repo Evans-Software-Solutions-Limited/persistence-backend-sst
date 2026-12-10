@@ -224,6 +224,7 @@ const app = new Elysia()
   .use(trainersOverviewHandler)
   .use(trainersClientsListHandler)
   .use(trainersInvitationsListHandler)
+  // Retired legacy invite-by-email: 410 Gone for released 1.2/1.3 builds.
   .use(trainersInvitationsCreateHandler)
   .use(trainersInvitationsDeleteHandler)
   .use(trainersInviteCodeCreateHandler)

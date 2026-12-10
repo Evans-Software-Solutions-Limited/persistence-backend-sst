@@ -1295,6 +1295,39 @@ describe("per-client setup (C10j) and review", () => {
     reviewResponseCommand(deps(), "c9", "r9");
     expect(queued()).toHaveLength(1);
   });
+
+  it("review takes that response off the cached Today, nothing else", () => {
+    const item = (eventId: string, kind: string, responseId?: string) => ({
+      eventId,
+      kind,
+      client: null,
+      facts: responseId ? { responseId } : {},
+      action: "review_response",
+      occurredAt: "2026-11-24T09:00:00Z",
+      readAt: null,
+    });
+    storage.cacheCoachToday(USER, {
+      queue: [
+        item("e1", "check_in_completed", "r1"),
+        item("e2", "form_completed", "r2"),
+        item("e3", "form_missed"),
+      ],
+      counts: {
+        total: 3,
+        byKind: { check_in_completed: 1, form_completed: 1, form_missed: 1 },
+      },
+      schedule: [],
+      strip: {},
+    });
+    reviewResponseCommand(deps(), "c1", "r1");
+    const today = storage.getCachedCoachToday(USER)!;
+    expect(today.queue.map((i) => i.eventId)).toEqual(["e2", "e3"]);
+    expect(today.counts.total).toBe(2);
+    expect(today.counts.byKind.check_in_completed).toBe(0);
+    // A response with no Today item leaves the cache as it was.
+    reviewResponseCommand(deps(), "c1", "r-none");
+    expect(storage.getCachedCoachToday(USER)!.queue).toHaveLength(2);
+  });
 });
 
 describe("reads keep queued intent (reconcile)", () => {

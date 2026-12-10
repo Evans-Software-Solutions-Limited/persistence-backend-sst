@@ -143,7 +143,7 @@ describe("PlanTabPresenter — my plan (N8)", () => {
 });
 
 describe("PlanTabPresenter — a coach's plan (N6)", () => {
-  it("is violet, read-only, marked updated, and offers Duplicate", () => {
+  it("is violet, read-only, marked updated, and offers Duplicate; a meal opens read-only", () => {
     const { props, getByText, getByTestId } = render({
       plan: vm({
         kind: "coach",
@@ -156,10 +156,14 @@ describe("PlanTabPresenter — a coach's plan (N6)", () => {
     expect(getByTestId("plan-tab-updated")).toBeTruthy();
     fireEvent.press(getByTestId("plan-gap-add-food"));
     fireEvent.press(getByTestId("plan-gap-mealprint"));
-    fireEvent.press(getByTestId("plan-meal-open-m1"));
     expect(props.onAddFood).not.toHaveBeenCalled();
     expect(props.onFillWithMealprint).not.toHaveBeenCalled();
-    expect(props.onOpenMeal).not.toHaveBeenCalled();
+    // The meal card isn't a dead tap any more: it opens the meal's detail
+    // (the container shows it read-only for a coach's plan).
+    const card = getByTestId("plan-meal-open-m1");
+    expect(card.props.accessibilityLabel).toMatch(/See what's in it$/);
+    fireEvent.press(card);
+    expect(props.onOpenMeal).toHaveBeenCalledWith("m1");
     // Logging from a coach plan is allowed.
     fireEvent.press(getByTestId("plan-meal-log-m1"));
     expect(props.onLogMeal).toHaveBeenCalledWith("m1");
@@ -246,7 +250,7 @@ describe("PlanSwitchSheetPresenter (N7)", () => {
 });
 
 describe("CoachPlanSheetPresenter (C6)", () => {
-  it("shows the note and meals; Not now / Add to my plans", () => {
+  it("shows the note and meals; one View plan button, no Add / Not now step", () => {
     const props: CoachPlanSheetProps = {
       visible: true,
       coachName: "Ellie Hart",
@@ -265,19 +269,18 @@ describe("CoachPlanSheetPresenter (C6)", () => {
         { id: "m1", slot: "Breakfast", name: "Bagel and eggs", kcal: "535" },
       ],
       onClose: jest.fn(),
-      onNotNow: jest.fn(),
-      onAdd: jest.fn(),
+      onView: jest.fn(),
     };
-    const { getByText, getByTestId } = renderWithTheme(
+    const { getByText, getByTestId, queryByText } = renderWithTheme(
       <CoachPlanSheetPresenter {...props} />,
     );
     expect(getByText("From your coach · Ellie Hart")).toBeTruthy();
     expect(getByText("“Use this on lifting days.”")).toBeTruthy();
     expect(getByText("Bagel and eggs")).toBeTruthy();
-    fireEvent.press(getByTestId("coach-plan-sheet-not-now"));
-    fireEvent.press(getByTestId("coach-plan-sheet-add"));
-    expect(props.onNotNow).toHaveBeenCalled();
-    expect(props.onAdd).toHaveBeenCalled();
+    expect(queryByText("Add to my plans")).toBeNull();
+    expect(queryByText("Not now")).toBeNull();
+    fireEvent.press(getByTestId("coach-plan-sheet-view"));
+    expect(props.onView).toHaveBeenCalled();
 
     const noNote = renderWithTheme(
       <CoachPlanSheetPresenter {...props} note={null} />,

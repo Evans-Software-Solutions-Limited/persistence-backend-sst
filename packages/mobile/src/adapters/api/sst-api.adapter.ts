@@ -1,3 +1,5 @@
+import type { UploadFile } from "@/domain/models/uploadFile";
+import { uploadBody } from "@/shared/utils/localFile";
 import { createCloudApis } from "@/adapters/together/cloudApi";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { MAX_IN_FLIGHT_REQUESTS, RequestLimiter } from "./requestLimiter";
@@ -98,7 +100,6 @@ import type {
   CoachClientApiError,
   CoachSessionWriteError,
   CoachSettingsSaveError,
-  InviteApiError,
   LoadoutApiError,
   MealprintApiError,
   MealPlanApiError,
@@ -193,12 +194,7 @@ import type {
   RelationshipResponseResult,
   RespondToClientRequestResult,
 } from "@/domain/models/clientRelationship";
-import type {
-  InviteClientRequest,
-  InviteClientResult,
-  InviteErrorCode,
-  TrainerInvitation,
-} from "@/domain/models/trainerInvitation";
+import type { TrainerInvitation } from "@/domain/models/trainerInvitation";
 import type {
   AcceptInviteCodeApiError,
   AcceptInviteCodeErrorCode,
@@ -2126,9 +2122,8 @@ export class SSTApiAdapter implements ApiPort {
   // -- Trainers / Coach You (10-trainer-features) --
   //
   // GET overview + GET invitations are single `{ data }` envelopes (camelCase
-  // == domain shape, passthrough). POST invite is special-cased: a domain
-  // failure returns a flat `{ code, message }` body (NOT an envelope), so the
-  // adapter parses the `code` and stamps it on `InviteApiError.inviteCode`.
+  // == domain shape, passthrough). The old invite-by-email POST is retired
+  // (410 Gone server-side) and has no client method.
 
   async getCoachOverview(): Promise<Result<CoachOverview, ApiError>> {
     return this.requestEnvelope<CoachOverview>("/trainers/me/overview");
@@ -2150,44 +2145,6 @@ export class SSTApiAdapter implements ApiPort {
   async getInvitations(): Promise<Result<TrainerInvitation[], ApiError>> {
     return this.requestEnvelope<TrainerInvitation[]>(
       "/trainers/me/invitations",
-    );
-  }
-
-  async inviteClient(
-    req: InviteClientRequest,
-  ): Promise<Result<InviteClientResult, InviteApiError>> {
-    const body: Record<string, unknown> = { clientEmail: req.clientEmail };
-    if (req.relationshipReason !== undefined) {
-      body.relationshipReason = req.relationshipReason;
-    }
-    // The success body is `{ data: InviteClientResult }`; an error body is
-    // flat `{ code, message }`. `request` returns the raw JSON on 2xx and
-    // maps non-2xx to a generic ApiError — but it doesn't expose the parsed
-    // error body's `code`, so we fetch the body directly here to capture it.
-    const result = await this.requestRaw<
-      { data: InviteClientResult } | { code: string; message: string }
-    >("/trainers/me/invitations", { method: "POST", body });
-    if (!result.ok) {
-      // Transport / auth failure with no domain body parsed.
-      return fail<InviteApiError>(result.error);
-    }
-    const { status, json } = result.value;
-    if (status >= 200 && status < 300 && json !== null && "data" in json) {
-      return ok(json.data);
-    }
-    // Non-2xx (or unexpected shape) — map to an InviteApiError carrying the
-    // domain code when present.
-    const code =
-      json !== null && "code" in json && typeof json.code === "string"
-        ? (json.code as InviteErrorCode)
-        : undefined;
-    const message =
-      json !== null && "message" in json && typeof json.message === "string"
-        ? json.message
-        : "Failed to send invitation";
-    const base = mapHttpErrorToApiError(status, message, json);
-    return fail<InviteApiError>(
-      code !== undefined ? { ...base, inviteCode: code } : base,
     );
   }
 
@@ -2221,7 +2178,7 @@ export class SSTApiAdapter implements ApiPort {
     consentVersion: string,
     areas?: SharingAreas,
   ): Promise<Result<AcceptInviteCodeResult, AcceptInviteCodeApiError>> {
-    // Mirrors `inviteClient`'s `requestRaw` special-case: success is
+    // `requestRaw` special-case (as for goal writes): success is
     // `{ data: AcceptInviteCodeResult }`; a domain failure is a flat
     // `{ code, message }` body the adapter stamps onto `acceptCode`.
     // 28-coach-data-sharing-consent: `consent`/`consentVersion` are REQUIRED
@@ -2716,7 +2673,7 @@ export class SSTApiAdapter implements ApiPort {
    */
   async putPresignedUpload(
     upload: NonNullable<FormAnswerUpload["upload"]>,
-    body: Blob,
+    body: UploadFile,
   ): Promise<Result<void, ApiError>> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 120_000);
@@ -2724,7 +2681,7 @@ export class SSTApiAdapter implements ApiPort {
       const response = await fetch(upload.url, {
         method: upload.method,
         headers: upload.headers,
-        body,
+        body: uploadBody(body),
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -2778,7 +2735,7 @@ export class SSTApiAdapter implements ApiPort {
   // (create/update/delete/assign/unassign-workout) can fail with a domain
   // `{ code, message }` body (409/422/403) — those go through `requestRaw`
   // so the adapter can stamp `code` onto `ProgramApiError.programCode`,
-  // mirroring `inviteClient`.
+  // mirroring the goal writes.
 
   async listPrograms(): Promise<Result<ProgramSummary[], ApiError>> {
     return this.requestEnvelope<ProgramSummary[]>("/trainers/me/programs");
@@ -3040,7 +2997,7 @@ export class SSTApiAdapter implements ApiPort {
   /**
    * Shared write path for the programs endpoints that can fail with a flat
    * domain-coded body (`{ code, message }`) instead of the usual `{ data }`
-   * envelope. Mirrors `inviteClient`'s `requestRaw` special-case: the
+   * envelope. Same `requestRaw` special-case as the goal writes: the
    * success body is `{ data: T }`; a non-2xx (or unexpected shape) response
    * maps through `mapHttpErrorToApiError` and — when a string `code` is
    * present on the body — stamps it onto `ProgramApiError.programCode` so
@@ -3390,7 +3347,7 @@ export class SSTApiAdapter implements ApiPort {
    */
   async uploadProgressPhoto(
     upload: ProgressPhotoUpload,
-    body: Blob,
+    body: UploadFile,
   ): Promise<Result<void, ApiError>> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 120_000);
@@ -3398,7 +3355,7 @@ export class SSTApiAdapter implements ApiPort {
       const response = await fetch(upload.url, {
         method: upload.method,
         headers: upload.headers,
-        body,
+        body: uploadBody(body),
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -3553,7 +3510,7 @@ export class SSTApiAdapter implements ApiPort {
   /** No auth header: the presigned link is the credential. */
   async putCoachResourceFile(
     upload: NonNullable<ResourceMediaUpload["upload"]>,
-    body: Blob,
+    body: UploadFile,
   ): Promise<Result<void, ApiError>> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 120_000);
@@ -3561,7 +3518,7 @@ export class SSTApiAdapter implements ApiPort {
       const response = await fetch(upload.url, {
         method: upload.method,
         headers: upload.headers,
-        body,
+        body: uploadBody(body),
         signal: controller.signal,
       });
       if (!response.ok) {

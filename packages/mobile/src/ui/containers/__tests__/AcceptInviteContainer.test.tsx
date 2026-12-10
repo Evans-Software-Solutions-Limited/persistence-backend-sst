@@ -610,6 +610,23 @@ describe("AcceptInviteContainer", () => {
       expect(utils.api.acceptInviteCodeCalls).toEqual([]);
     });
 
+    it("Share everything ticks every area, and pressing it again clears them", async () => {
+      const utils = await renderFlow();
+      await previewCode(utils, "ELLIE1");
+      const checked = (area: string) =>
+        utils.getByTestId(`invite-preview-area-${area}`).props
+          .accessibilityState?.checked;
+      const areas = ["workouts", "food", "body", "habits", "photos", "sleep"];
+      fireEvent.press(utils.getByTestId("invite-preview-area-food"));
+      expect(checked("all")).toBe(false);
+      fireEvent.press(utils.getByTestId("invite-preview-area-all"));
+      expect(checked("all")).toBe(true);
+      for (const area of areas) expect(checked(area)).toBe(true);
+      fireEvent.press(utils.getByTestId("invite-preview-area-all"));
+      expect(checked("all")).toBe(false);
+      for (const area of areas) expect(checked(area)).toBe(false);
+    });
+
     it("the area ticks start empty and reset with the agreement for every preview (PER-212)", async () => {
       const utils = await renderFlow();
       await previewCode(utils, "ELLIE1");

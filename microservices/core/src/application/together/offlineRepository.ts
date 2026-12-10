@@ -17,6 +17,7 @@ import {
   assertActorActive,
   assertTogetherPaid,
   requireTogether,
+  TOGETHER_CLOCK_SKEW_MS,
   replayMutation,
   requestHash,
   enforceRateLimit,
@@ -135,7 +136,7 @@ export class TogetherOfflineRepository {
           body.userId === actor &&
           body.requestId === key &&
           Number.isSafeInteger(body.timestamp) &&
-          Math.abs(Date.now() - body.timestamp) <= 300000,
+          Math.abs(Date.now() - body.timestamp) <= TOGETHER_CLOCK_SKEW_MS,
         "INVALID_PROOF",
         403,
       );
@@ -269,7 +270,9 @@ export class TogetherOfflineRepository {
   async recover(actor: string, key: string, body: RecoveryUpload) {
     this.enabled();
     requireTogether(
-      recoveryValidator.Check(body) && body.startedAt <= Date.now(),
+      recoveryValidator.Check(body) &&
+        // Signed by the phone: a clock a little ahead is not refused (PER-60).
+        body.startedAt <= Date.now() + TOGETHER_CLOCK_SKEW_MS,
       "INVALID_SCHEMA",
       400,
     );

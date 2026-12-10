@@ -2,6 +2,7 @@ import { t } from "elysia";
 import { resolveWorkoutRepRange } from "./repRange";
 import {
   deriveFromSetTargets,
+  hasInvertedSetRange,
   hasSetTargets,
   setTargetsInputSchema,
   type SetTarget,
@@ -29,7 +30,8 @@ export const workoutExerciseInputSchema = t.Object({
   targetDurationSeconds: t.Optional(t.Union([t.Number(), t.Null()])),
   restSeconds: t.Optional(t.Union([t.Number(), t.Null()])),
   notes: t.Optional(t.Union([t.String(), t.Null()])),
-  // PER-111: optional reps per set, e.g. [{reps:10},{reps:8},{reps:8}]. When
+  // PER-111: optional reps per set, e.g. [{reps:10},{reps:8},{reps:8}], each
+  // optionally a range ({reps:8, repsMax:10} = "8–10"). When
   // sent, targetSets / targetRepsMin / targetRepsMax are stored as the derived
   // values. Absent = today's behaviour (and, on update, the preservation rule).
   setTargets: setTargetsInputSchema,
@@ -59,6 +61,8 @@ export function findInvalidRepRangeIndex(
 ): number | null {
   for (let i = 0; i < exercises.length; i++) {
     const ex = exercises[i];
+    // A set's range top below its bottom ("10–8").
+    if (hasInvertedSetRange(ex.setTargets)) return i;
     // Per-set targets replace the sent range with the derived one, which is
     // ordered by construction.
     const { targetRepsMin: min, targetRepsMax: max } = hasSetTargets(

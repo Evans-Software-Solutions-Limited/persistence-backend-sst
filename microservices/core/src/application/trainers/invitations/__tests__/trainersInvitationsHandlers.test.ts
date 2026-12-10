@@ -1,32 +1,19 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import Elysia from "elysia";
 
 const mocks = {
   isTrainer: vi.fn(),
   listPendingInvitations: vi.fn(),
-  inviteClientByEmail: vi.fn(),
   cancelInvitation: vi.fn(),
 };
 
-// The client-slot invite gate is unit-tested in trainerSeats.test.ts; here it's
-// mocked so the send-handler tests focus on wiring. Default: allow (no throw).
+// The client-slot invite gate is unit-tested in trainerSeats.test.ts; mocked
+// here only to prove the retired send route never reaches it.
 const assertCanInvite = vi.fn(async () => {});
 vi.mock("../../seats/trainerSeats", () => ({
   assertTrainerCanInvite: (...args: unknown[]) =>
     assertCanInvite(...(args as [])),
 }));
-
-// Real InviteError so `instanceof` checks in the create handler fire.
-class InviteError extends Error {
-  status: number;
-  code: string;
-  constructor(status: number, code: string, message: string) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
 
 vi.mock("@persistence/api-utils/auth/supabaseAuth", () => ({
   getAuthUser: vi.fn(async (authHeader: string | undefined) => {
@@ -52,7 +39,6 @@ vi.mock("../../../repositories/trainerRepository", () => ({
   TrainerRepository: vi.fn().mockImplementation(function () {
     return mocks;
   }),
-  InviteError,
 }));
 
 const auth = {
@@ -102,7 +88,7 @@ describe("trainersInvitationsListHandler", () => {
   });
 });
 
-describe("trainersInvitationsCreateHandler", () => {
+describe("trainersInvitationsCreateHandler (retired → 410 Gone)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.isTrainer.mockResolvedValue(true);
@@ -129,117 +115,52 @@ describe("trainersInvitationsCreateHandler", () => {
     expect(res.status).toBe(401);
   });
 
-  it("403 for non-trainers", async () => {
+  it("returns 410 with the stable retired body and touches no data", async () => {
+    const {
+      trainersInvitationsCreateHandler,
+      INVITE_ROUTE_RETIRED_CODE,
+      INVITE_ROUTE_RETIRED_MESSAGE,
+    } = await import("../trainersInvitationsCreateHandler");
+    const res = await trainersInvitationsCreateHandler.handle(
+      post({ clientEmail: "a@b.io", relationshipReason: "strength" }),
+    );
+    expect(res.status).toBe(410);
+    expect(await res.json()).toEqual({
+      code: "invite_route_retired",
+      message: INVITE_ROUTE_RETIRED_MESSAGE,
+    });
+    expect(INVITE_ROUTE_RETIRED_CODE).toBe("invite_route_retired");
+    // No role check, no seat check, no lookup — nothing is read or written.
+    expect(mocks.isTrainer).not.toHaveBeenCalled();
+    expect(assertCanInvite).not.toHaveBeenCalled();
+  });
+
+  it("gives the same answer for any email, so it reveals nothing about accounts", async () => {
+    const { trainersInvitationsCreateHandler } =
+      await import("../trainersInvitationsCreateHandler");
+    const responses = await Promise.all(
+      [
+        { clientEmail: "existing-user@x.io" },
+        { clientEmail: "nobody@x.io" },
+        { clientEmail: "t@example.com" },
+        {},
+      ].map(async (body) => {
+        const res = await trainersInvitationsCreateHandler.handle(post(body));
+        return { status: res.status, body: await res.text() };
+      }),
+    );
+    for (const r of responses) expect(r).toEqual(responses[0]);
+    expect(responses[0].status).toBe(410);
+  });
+
+  it("answers 410 for non-trainers too (no role signal)", async () => {
     mocks.isTrainer.mockResolvedValue(false);
     const { trainersInvitationsCreateHandler } =
       await import("../trainersInvitationsCreateHandler");
     const res = await trainersInvitationsCreateHandler.handle(
       post({ clientEmail: "a@b.io" }),
     );
-    expect(res.status).toBe(403);
-    expect(mocks.inviteClientByEmail).not.toHaveBeenCalled();
-  });
-
-  it("201 with the invite result (relationship_created)", async () => {
-    mocks.inviteClientByEmail.mockResolvedValue({
-      success: true,
-      action: "relationship_created",
-      relationshipId: "rel-1",
-    });
-    const { trainersInvitationsCreateHandler } =
-      await import("../trainersInvitationsCreateHandler");
-    const res = await trainersInvitationsCreateHandler.handle(
-      post({ clientEmail: "a@b.io", relationshipReason: "strength" }),
-    );
-    expect(res.status).toBe(201);
-    const body = (await res.json()) as any;
-    expect(body.data.action).toBe("relationship_created");
-    expect(mocks.inviteClientByEmail).toHaveBeenCalledWith(
-      "trainer-id",
-      "a@b.io",
-      "strength",
-    );
-  });
-
-  it("defaults relationshipReason to null", async () => {
-    mocks.inviteClientByEmail.mockResolvedValue({
-      success: true,
-      action: "invitation_created",
-    });
-    const { trainersInvitationsCreateHandler } =
-      await import("../trainersInvitationsCreateHandler");
-    await trainersInvitationsCreateHandler.handle(
-      post({ clientEmail: "a@b.io" }),
-    );
-    expect(mocks.inviteClientByEmail).toHaveBeenCalledWith(
-      "trainer-id",
-      "a@b.io",
-      null,
-    );
-  });
-
-  it.each([
-    [400, "self_invite", "You cannot invite yourself"],
-    [403, "no_slots", "Trainer has no available client slots"],
-    [409, "exists", "Relationship already exists with this client"],
-  ])(
-    "maps InviteError %i/%s to a coded error body",
-    async (status, code, msg) => {
-      mocks.inviteClientByEmail.mockRejectedValue(
-        new InviteError(status, code, msg),
-      );
-      const { trainersInvitationsCreateHandler } =
-        await import("../trainersInvitationsCreateHandler");
-      const res = await trainersInvitationsCreateHandler.handle(
-        post({ clientEmail: "a@b.io" }),
-      );
-      expect(res.status).toBe(status);
-      const body = (await res.json()) as any;
-      expect(body.code).toBe(code);
-      expect(body.message).toBe(msg);
-    },
-  );
-
-  it("rethrows non-InviteError failures (→ 500)", async () => {
-    mocks.inviteClientByEmail.mockRejectedValue(new Error("db exploded"));
-    const { trainersInvitationsCreateHandler } =
-      await import("../trainersInvitationsCreateHandler");
-    const res = await trainersInvitationsCreateHandler.handle(
-      post({ clientEmail: "a@b.io" }),
-    );
-    expect(res.status).toBe(500);
-  });
-
-  it("402 with the upgrade verdict when the trainer is at their client cap (invite NOT sent)", async () => {
-    const { EntitlementError } =
-      await import("../../../entitlement/assertEntitlement");
-    const { coreErrorHandler } =
-      await import("../../../../shared/errorHandler");
-    assertCanInvite.mockRejectedValueOnce(
-      new EntitlementError(
-        {
-          allowed: false,
-          reason: "limit",
-          currentTier: "coach",
-          upgradeTo: "coach_pro",
-          upgradePriceMonthly: 99.99,
-        },
-        "trainer_clients",
-      ),
-    );
-    const { trainersInvitationsCreateHandler } =
-      await import("../trainersInvitationsCreateHandler");
-    const app = new Elysia()
-      .use(coreErrorHandler)
-      .use(trainersInvitationsCreateHandler);
-    const res = await app.handle(post({ clientEmail: "a@b.io" }));
-    expect(res.status).toBe(402);
-    const body = (await res.json()) as any;
-    expect(body.code).toBe("ENTITLEMENT_DENIED");
-    expect(body.feature).toBe("trainer_clients");
-    expect(body.upgrade_to).toBe("coach_pro");
-    // The gate ran before the repository → no invite was created.
-    expect(mocks.inviteClientByEmail).not.toHaveBeenCalled();
+    expect(res.status).toBe(410);
   });
 });
 

@@ -60,7 +60,10 @@ export function isNewerThanRead(
   if (!done.workoutId || !done.completedAt) return false;
   if (done.id.startsWith("local-")) return true;
   if (!readAt) return false;
-  if (done.syncedAt && Date.parse(done.syncedAt) > Date.parse(readAt))
+  // `>=`: a read sent in the same millisecond as the sync may have reached
+  // the server first, so it can't be known to include the workout. Such a
+  // read is also unsettled (`isUnsettledRead`), so a later one follows.
+  if (done.syncedAt && Date.parse(done.syncedAt) >= Date.parse(readAt))
     return true;
   return Date.parse(done.completedAt) > Date.parse(readAt);
 }
@@ -144,7 +147,9 @@ export function isUnsettledRead(
       !!f.syncSentAt &&
       !!f.syncedAt &&
       Date.parse(f.syncSentAt) <= read &&
-      read < Date.parse(f.syncedAt),
+      // A read in the same millisecond as the sync is unsettled too
+      // (`isNewerThanRead` counts the workout until a later read).
+      read <= Date.parse(f.syncedAt),
   );
 }
 

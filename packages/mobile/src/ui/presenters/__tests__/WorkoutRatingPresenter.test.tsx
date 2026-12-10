@@ -10,7 +10,8 @@
  * back, etc.) live in `WorkoutRatingContainer.test.tsx`.
  */
 
-import { fireEvent, render, within } from "@testing-library/react-native";
+import { KEYBOARD_AWARE_BOTTOM_OFFSET } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { fireEvent, within } from "@testing-library/react-native";
 import React from "react";
 import { Keyboard, View } from "react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -21,7 +22,7 @@ const noop = () => undefined;
 
 describe("WorkoutRatingPresenter — Phase 3a port", () => {
   it("renders the legacy '← Back' text glyph (no chevron icon)", () => {
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = renderWithTheme(
       <WorkoutRatingPresenter onSubmit={noop} onBack={noop} />,
     );
     const back = getByTestId("workout-rating-back");
@@ -35,7 +36,7 @@ describe("WorkoutRatingPresenter — Phase 3a port", () => {
     // Default rating is 1 → "Too Easy" → success colour. Tap the
     // mock SemiCircleSlider's value-3 button to land in band 3-4 and
     // assert the difficulty caption + accent colour.
-    const { getByTestId } = render(
+    const { getByTestId } = renderWithTheme(
       <WorkoutRatingPresenter onSubmit={noop} onBack={noop} />,
     );
     fireEvent.press(getByTestId("workout-rating-3"));
@@ -53,7 +54,7 @@ describe("WorkoutRatingPresenter — Phase 3a port", () => {
   });
 
   it("difficulty band 1-2 stays on success, band 5-6 on warning, band 9-10 on error (sanity-check the full ladder)", () => {
-    const { getByTestId } = render(
+    const { getByTestId } = renderWithTheme(
       <WorkoutRatingPresenter onSubmit={noop} onBack={noop} />,
     );
     const flatten = (id: string) => {
@@ -123,8 +124,8 @@ it("offers discard separately from rating and prevents it during submission", ()
 });
 
 // PER-68: the notes field and Submit must stay above the keyboard. The route
-// is an iOS page sheet, where KeyboardAvoidingView (parent-relative frame)
-// under-pads, so the scroller holding them adjusts its own keyboard insets in
+// is an iOS page sheet, where a keyboard-avoiding view (parent-relative frame)
+// under-pads, so the scroller holding them measures the focused input in
 // window coordinates and scrolls the focused input into view. Jest has no
 // keyboard: this pins the wiring that native behaviour depends on.
 it("keeps the notes field and Submit in a scroller that avoids the keyboard", () => {
@@ -132,7 +133,9 @@ it("keeps the notes field and Submit in a scroller that avoids the keyboard", ()
     <WorkoutRatingPresenter onSubmit={noop} onBack={noop} />,
   );
   const scroll = r.getByTestId("workout-rating-scroll");
-  expect(scroll.props.automaticallyAdjustKeyboardInsets).toBe(true);
+  // The keyboard-aware scroll (react-native-keyboard-controller): scrolls
+  // the focused field above the keyboard on iOS and Android alike.
+  expect(scroll.props.bottomOffset).toBe(KEYBOARD_AWARE_BOTTOM_OFFSET);
   expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
   expect(within(scroll).getByTestId("workout-rating-notes")).toBeTruthy();
   expect(within(scroll).getByTestId("workout-rating-submit")).toBeTruthy();

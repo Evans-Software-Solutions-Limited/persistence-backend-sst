@@ -9,8 +9,10 @@ import { localDayISO } from "@/shared/utils";
 import type { Adapters } from "@/shared/types";
 import type { HomePresenterProps } from "@/ui/presenters/HomePresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useHomeSheets } from "@/state/home-sheets";
+import { useUserMode } from "@/state/user-mode";
 import { HomeContainer } from "../HomeContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 
@@ -133,11 +135,25 @@ function Wrapper({
   return <AdapterProvider adapters={adapters}>{children}</AdapterProvider>;
 }
 
+// The in-memory fake answers `assigned` with every workout; these template
+// tests need a real "nothing assigned" so the template keeps its own label.
+function withNoAssigned(api: InMemoryApiAdapter) {
+  const real = api.getWorkouts.bind(api);
+  jest
+    .spyOn(api, "getWorkouts")
+    .mockImplementation(async (params) =>
+      params?.type === "assigned"
+        ? ok({ workouts: [], total: 0, quota: null })
+        : real(params),
+    );
+}
+
 describe("HomeContainer (V2)", () => {
   beforeEach(() => {
     mockProbe.last = null;
     mockPush.mockClear();
     mockLoadoutGate.allowed = true;
+    useUserMode.setState({ mode: "athlete" });
     useFuelSheets.setState({
       sheet: null,
       slot: "breakfast",
@@ -311,6 +327,75 @@ describe("HomeContainer (V2)", () => {
 
     await waitFor(() => expect(mockProbe.last?.workouts).toHaveLength(1));
     expect(mockProbe.last?.workouts[0]?.id).toBe("normal");
+  });
+
+  it("shows template workouts to a new account with none of its own", async () => {
+    const { adapters, api } = makeAdapters();
+    api.workouts = [
+      {
+        id: "tpl-1",
+        name: "Full body starter",
+        description: "A first session",
+        createdBy: null,
+        visibility: "public",
+        estimatedDurationMinutes: 35,
+        showInOwnerLibrary: true,
+        exercises: [],
+        createdAt: "2026-08-07T10:00:00Z",
+        updatedAt: "2026-08-07T10:00:00Z",
+      },
+    ] as unknown as typeof api.workouts;
+    withNoAssigned(api);
+
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+
+    await waitFor(() =>
+      expect(mockProbe.last?.workouts.map((w) => w.id)).toContain("tpl-1"),
+    );
+    const tpl = mockProbe.last?.workouts.find((w) => w.id === "tpl-1");
+    expect(tpl?.chips).toEqual(["Template"]);
+  });
+
+  it("keeps templates off Home when the user hid them in Settings", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheProfilePage(USER, {
+      ...PROFILE_PAGE_FIXTURE,
+      profile: {
+        ...PROFILE_PAGE_FIXTURE.profile,
+        id: USER,
+        showTemplateWorkouts: false,
+      },
+    });
+    api.workouts = [
+      {
+        id: "tpl-1",
+        name: "Full body starter",
+        description: null,
+        createdBy: null,
+        visibility: "public",
+        estimatedDurationMinutes: 35,
+        showInOwnerLibrary: true,
+        exercises: [],
+        createdAt: "2026-08-07T10:00:00Z",
+        updatedAt: "2026-08-07T10:00:00Z",
+      },
+    ] as unknown as typeof api.workouts;
+    withNoAssigned(api);
+
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(mockProbe.last?.workoutsLoading).toBe(false));
+    expect(
+      mockProbe.last?.workouts.find((w) => w.chips.includes("Template")),
+    ).toBeUndefined();
   });
 
   it("escapes the loader and surfaces the error when a cold-start fetch fails", async () => {
@@ -642,18 +727,9 @@ describe("HomeContainer (V2)", () => {
     expect(adapters.auth.signOut).toHaveBeenCalledTimes(1);
   });
 
-  it("PER-144: shows upcoming coach sessions only while coached", async () => {
+  it("PER-144: fetches the coaches list itself, so sessions show with an empty cache", async () => {
     const { adapters, api, storage } = makeAdapters();
-    const view = render(
-      <Wrapper adapters={adapters}>
-        <HomeContainer />
-      </Wrapper>,
-    );
-    await waitFor(() => expect(mockProbe.last?.home).not.toBeNull());
-    expect(mockProbe.last?.coachSessions).toBeNull();
-    view.unmount();
-
-    storage.cacheMyCoaches(USER, {
+    api.myCoaching = {
       coaches: [
         {
           relationshipId: "rel-1",
@@ -675,7 +751,87 @@ describe("HomeContainer (V2)", () => {
         },
       ],
       asOf: "2026-11-30T09:00:00Z",
-    });
+    };
+    api.mySessions = [
+      {
+        id: "m1",
+        kind: "video",
+        startsAt: new Date(2030, 0, 10, 7).toISOString(),
+        endsAt: new Date(2030, 0, 10, 8).toISOString(),
+        durationMin: 60,
+        location: null,
+        videoUrl: "https://meet",
+        workout: null,
+        seriesId: null,
+        reminderMinutes: null,
+        cancelledAt: null,
+        revision: 1,
+        updatedAt: "2026-11-30T09:00:00Z",
+        status: "invited",
+        coach: { id: "t1", name: "Ellie Hart", avatarUrl: null },
+      },
+    ];
+    expect(storage.getCachedMyCoaches(USER)).toBeNull();
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.coachSessions).toBeTruthy());
+    expect(storage.getCachedMyCoaches(USER)?.coaches).toHaveLength(1);
+  });
+
+  it("PER-144: a coach (coach mode) never asks for their own coaches on Home", async () => {
+    const { adapters, api } = makeAdapters();
+    act(() => useUserMode.setState({ mode: "coach" }));
+    const before = api.getMyCoachingCalls;
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.home).not.toBeNull());
+    await act(async () => {});
+    expect(api.getMyCoachingCalls).toBe(before);
+    expect(mockProbe.last?.coachSessions).toBeNull();
+  });
+
+  it("PER-144: shows upcoming coach sessions only while coached", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    const view = render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.home).not.toBeNull());
+    expect(mockProbe.last?.coachSessions).toBeNull();
+    view.unmount();
+
+    // Home refreshes the coaches list, so the server must agree.
+    api.myCoaching = {
+      coaches: [
+        {
+          relationshipId: "rel-1",
+          trainerId: "t1",
+          name: "Ellie Hart",
+          avatarUrl: null,
+          since: null,
+          features: {
+            nutrition: true,
+            checkIns: true,
+            photos: true,
+            habits: true,
+            messages: true,
+            resources: true,
+          },
+          due: { forms: 0 },
+          newPlans: 0,
+          resources: 0,
+        },
+      ],
+      asOf: "2026-11-30T09:00:00Z",
+    };
+    storage.cacheMyCoaches(USER, api.myCoaching);
     api.mySessions = [
       {
         id: "m1",

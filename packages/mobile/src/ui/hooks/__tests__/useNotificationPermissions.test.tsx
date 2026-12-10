@@ -10,7 +10,11 @@ import React from "react";
 import { renderHook, waitFor } from "@testing-library/react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AdapterProvider } from "../useAdapters";
-import { useNotificationPermissions } from "../useNotificationPermissions";
+import {
+  PERMISSION_REQUESTED_KEY,
+  useNotificationPermissions,
+} from "../useNotificationPermissions";
+import { useNotificationPermissionSignal } from "@/state/notification-permission";
 import type { Adapters } from "@/shared/types";
 import type {
   NotificationError,
@@ -122,10 +126,44 @@ describe("useNotificationPermissions", () => {
     // Flag stamped so subsequent mounts skip the prompt.
     await waitFor(() => {
       expect(asyncStorageMock.setItem).toHaveBeenCalledWith(
-        "notification_permission_requested",
+        PERMISSION_REQUESTED_KEY,
         "true",
       );
     });
+  });
+
+  it("uses a fresh v2 flag, so installs stamped by Android 13's pre-ask `denied` get asked", () => {
+    expect(PERMISSION_REQUESTED_KEY).toBe(
+      "notification_permission_requested_v2",
+    );
+  });
+
+  it("signals a grant from the prompt (chat push registers now); a refusal doesn't", async () => {
+    asyncStorageMock.getItem.mockResolvedValue(null);
+    asyncStorageMock.setItem.mockResolvedValue(undefined);
+    const before = useNotificationPermissionSignal.getState().grantedCount;
+    const granted = new StubNotifications();
+    granted.requestResult = "granted";
+    const first = renderHook(() => useNotificationPermissions(true), {
+      wrapper: makeWrapper(granted),
+    });
+    await waitFor(() => expect(asyncStorageMock.setItem).toHaveBeenCalled());
+    expect(useNotificationPermissionSignal.getState().grantedCount).toBe(
+      before + 1,
+    );
+    first.unmount();
+
+    asyncStorageMock.setItem.mockClear();
+    const refused = new StubNotifications();
+    refused.requestResult = "denied";
+    renderHook(() => useNotificationPermissions(true), {
+      wrapper: makeWrapper(refused),
+    });
+    await waitFor(() => expect(asyncStorageMock.setItem).toHaveBeenCalled());
+    expect(refused.requestCalls).toBe(1);
+    expect(useNotificationPermissionSignal.getState().grantedCount).toBe(
+      before + 1,
+    );
   });
 
   it("does NOT prompt again when the AsyncStorage flag is already set", async () => {
@@ -157,7 +195,7 @@ describe("useNotificationPermissions", () => {
 
     await waitFor(() => {
       expect(asyncStorageMock.setItem).toHaveBeenCalledWith(
-        "notification_permission_requested",
+        PERMISSION_REQUESTED_KEY,
         "true",
       );
     });
@@ -180,7 +218,7 @@ describe("useNotificationPermissions", () => {
 
     await waitFor(() => {
       expect(asyncStorageMock.setItem).toHaveBeenCalledWith(
-        "notification_permission_requested",
+        PERMISSION_REQUESTED_KEY,
         "true",
       );
     });

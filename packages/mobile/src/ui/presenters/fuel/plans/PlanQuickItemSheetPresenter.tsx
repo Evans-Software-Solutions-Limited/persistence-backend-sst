@@ -1,4 +1,4 @@
-import { TextInput } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { MACRO_HEX } from "../FuelLogSummaryPresenter";

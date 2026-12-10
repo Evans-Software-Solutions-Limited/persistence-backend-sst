@@ -498,7 +498,7 @@ describe("useAvatarUpload", () => {
     });
     expect(warnSpy).toHaveBeenCalledWith(
       "[useAvatarUpload] action threw:",
-      "file gone",
+      "read failed (file): file gone",
     );
     expect(api.uploadAvatarCalls).toHaveLength(0);
     expect(result.current.cacheKey).toBe(0);

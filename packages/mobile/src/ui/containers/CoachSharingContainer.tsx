@@ -2,7 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
-import type { SharingArea, SharingAreas } from "@/domain/models/sharingAreas";
+import {
+  withEveryArea,
+  type SharingArea,
+  type SharingAreas,
+} from "@/domain/models/sharingAreas";
 import { CONSENT_VERSION } from "@/domain/models/consent";
 import type { ApiError } from "@/shared/errors";
 import {
@@ -55,6 +59,14 @@ export function CoachSharingContainer(p: {
     [form],
   );
 
+  const onToggleAll = useCallback(
+    (on: boolean) =>
+      form.setValue("areas", withEveryArea(form.getValues("areas"), on), {
+        shouldDirty: true,
+      }),
+    [form],
+  );
+
   const save = useCallback(
     async (values: CoachSharingValues) => {
       if (!online) return;
@@ -81,6 +93,7 @@ export function CoachSharingContainer(p: {
       firstName={p.firstName}
       areas={areas}
       onToggle={onToggle}
+      onToggleAll={onToggleAll}
       dirty={form.formState.isDirty}
       isSaving={isSaving}
       isOffline={!online}

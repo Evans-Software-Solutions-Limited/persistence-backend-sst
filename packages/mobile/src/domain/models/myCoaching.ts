@@ -118,3 +118,17 @@ export function firstName(name: string): string {
   const first = name.trim().split(/\s+/)[0];
   return first && first.length > 0 ? first : name;
 }
+
+/**
+ * The coach named inside a sentence ("Message Ellie", "Your plan from
+ * Ellie"): their first name, or "your coach" when the coach has no name yet,
+ * so the copy never reads "Message " or "Message Your".
+ */
+export function coachMention(coachFirstName: string): string {
+  return coachFirstName.trim() || "your coach";
+}
+
+/** The coach named on their own (a title or chip): "Ellie" or "Your coach". */
+export function coachLabel(coachFirstName: string): string {
+  return coachFirstName.trim() || "Your coach";
+}

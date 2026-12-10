@@ -61,10 +61,11 @@ export type SessionExerciseCardProps = {
   targetRepsMin?: number;
   targetRepsMax?: number;
   /**
-   * Reps per set (PER-139). When present the caption reads
-   * "3 sets · 10, 8, 8 reps" instead of the range.
+   * Reps per set (PER-139), one label a set ("10" or a range "8–10").
+   * When present the caption reads "3 sets · 8–10, 10, 10 reps" instead
+   * of the exercise's range.
    */
-  targetSetReps?: number[];
+  targetSetReps?: readonly string[];
   targetDurationSeconds?: number;
   /** Used to label the START {N}S REST button. */
   restSeconds: number;

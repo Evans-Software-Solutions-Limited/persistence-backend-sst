@@ -1,3 +1,4 @@
+import type { UploadFile } from "@/domain/models/uploadFile";
 import type { AuthPort } from "@/domain/ports/auth.port";
 import type {
   DeferKind,
@@ -70,6 +71,7 @@ import {
   COACH_RESOURCE_ENTITY,
 } from "./coachResources.command";
 import { isGoneTodayActioned } from "./coachNotifications.command";
+import { applyLibraryEditSynced } from "./nutrition.command";
 import {
   applyCoachSessionRefusal,
   applyCoachSessionSyncSuccess,
@@ -1309,6 +1311,23 @@ export async function processSyncQueue(
         }
       }
 
+      // A synced recipe / saved-meal edit answers with the server's copy
+      // (re-totalled). Non-fatal: the PUT already succeeded and the next
+      // read reconciles.
+      if (
+        (entry.entityType === "recipe" || entry.entityType === "meal") &&
+        entry.operation === "update"
+      ) {
+        try {
+          applyLibraryEditSynced(storage, entry, await response.json());
+        } catch (err) {
+          console.warn(
+            "[sync] recipe/meal edit succeeded but response capture failed; the next read reconciles:",
+            err,
+          );
+        }
+      }
+
       // 09: a flushed `POST /notifications/preferences` echoes the
       // server's authoritative merged JSONB column (RETURNING). Reset the
       // local cache to it so an optimistic toggle that raced a concurrent
@@ -2014,7 +2033,7 @@ async function drainNutritionEntryBatch(
 
 export type ProgressPhotoUploadDeps = {
   /** Reads a photo kept on the phone. Tests inject a fake. */
-  readFile?: (uri: string) => Promise<Blob>;
+  readFile?: (uri: string) => Promise<UploadFile>;
   now?: () => number;
 };
 
@@ -2153,14 +2172,14 @@ async function uploadPendingPhotoSet(
   api: ApiPort,
   userId: string,
   id: string,
-  readFile: (uri: string) => Promise<Blob>,
+  readFile: (uri: string) => Promise<UploadFile>,
   now: () => number,
 ): Promise<UploadOutcome> {
   let row = storage.getPendingProgressPhotoSet(id);
   if (!row) return null;
 
   // Read every file first: one that's gone can never upload.
-  const files = new Map<string, Blob>();
+  const files = new Map<string, UploadFile>();
   for (const photo of row.photos) {
     try {
       files.set(photo.pose, await readFile(photo.uri));

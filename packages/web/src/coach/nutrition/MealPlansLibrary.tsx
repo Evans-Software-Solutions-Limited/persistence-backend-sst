@@ -63,6 +63,11 @@ export interface MealPlansLibraryProps {
   onCancelDelete: () => void;
   onConfirmDelete: () => void;
   onShareRecipe: (recipeId: string) => void;
+  /** Make or edit a recipe / saved meal in the coach's own library. */
+  onNewRecipe: () => void;
+  onEditRecipe: (recipeId: string) => void;
+  onNewMeal: () => void;
+  onEditMeal: (mealId: string) => void;
 }
 
 const SEARCH: Record<LibraryNutritionTab, string> = {
@@ -72,6 +77,12 @@ const SEARCH: Record<LibraryNutritionTab, string> = {
 };
 
 const count = (list: unknown[] | null) => (list ? ` ${list.length}` : "");
+
+const NEW_LABEL: Record<LibraryNutritionTab, string> = {
+  plans: "New plan",
+  recipes: "New recipe",
+  meals: "New saved meal",
+};
 
 /**
  * Library → Meal plans (PER-210, canvas C5a): search, Plans · Recipes ·
@@ -112,11 +123,17 @@ export function MealPlansLibrary(p: MealPlansLibraryProps) {
         <button
           type="button"
           className="btn v sm"
-          onClick={p.onNew}
+          onClick={
+            p.tab === "recipes"
+              ? p.onNewRecipe
+              : p.tab === "meals"
+                ? p.onNewMeal
+                : p.onNew
+          }
           disabled={p.offlineAsOf !== null}
         >
           <IconPlus size={16} />
-          New plan
+          {NEW_LABEL[p.tab]}
         </button>
       </header>
       {p.offlineAsOf !== null && (
@@ -457,7 +474,18 @@ function Recipes(p: MealPlansLibraryProps) {
     return (
       <div className="lib-empty">
         <h2 className="h2">No recipes yet</h2>
-        <span className="sub">Recipes you save in the app show here.</span>
+        <span className="sub">
+          Make one from foods here, or save one in the app. Add it to any plan.
+        </span>
+        <button
+          type="button"
+          className="btn v sm"
+          onClick={p.onNewRecipe}
+          disabled={p.offlineAsOf !== null}
+        >
+          <IconPlus size={16} />
+          Create a recipe
+        </button>
       </div>
     );
   }
@@ -554,6 +582,16 @@ function Recipes(p: MealPlansLibraryProps) {
           <IconSend size={16} />
           Share with a client
         </button>
+        <button
+          type="button"
+          className="btn ghost sm"
+          onClick={() => p.onEditRecipe(selected.id)}
+          disabled={offline}
+          aria-label={`Edit ${selected.name}`}
+        >
+          <IconPencil size={16} />
+          Edit
+        </button>
       </aside>
     </div>
   );
@@ -567,7 +605,18 @@ function Meals(p: MealPlansLibraryProps) {
     return (
       <div className="lib-empty">
         <h2 className="h2">No saved meals yet</h2>
-        <span className="sub">Meals you save in the app show here.</span>
+        <span className="sub">
+          Make one from foods and your recipes here, or save one in the app.
+        </span>
+        <button
+          type="button"
+          className="btn v sm"
+          onClick={p.onNewMeal}
+          disabled={p.offlineAsOf !== null}
+        >
+          <IconPlus size={16} />
+          Create a saved meal
+        </button>
       </div>
     );
   }
@@ -644,6 +693,16 @@ function Meals(p: MealPlansLibraryProps) {
         <p className="hint" style={{ margin: 0 }}>
           Add it to a plan from the plan editor’s Add food.
         </p>
+        <button
+          type="button"
+          className="btn ghost sm"
+          onClick={() => p.onEditMeal(selected.id)}
+          disabled={p.offlineAsOf !== null}
+          aria-label={`Edit ${selected.name}`}
+        >
+          <IconPencil size={16} />
+          Edit
+        </button>
       </aside>
     </div>
   );

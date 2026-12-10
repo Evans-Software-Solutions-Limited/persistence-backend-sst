@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { Pressable, ScrollView, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation/Btn";
@@ -271,7 +273,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
         }
       />
 
-      <ScrollView
+      <KeyboardAwareScroll
         testID="program-editor-scroll"
         contentContainerStyle={{ paddingBottom: 160, paddingHorizontal: 16 }}
         keyboardShouldPersistTaps="handled"
@@ -571,7 +573,7 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
             </Btn>
           ) : null}
         </View>
-      </ScrollView>
+      </KeyboardAwareScroll>
 
       {/* Workout picker. */}
       <BottomSheet

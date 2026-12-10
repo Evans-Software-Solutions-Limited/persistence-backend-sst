@@ -1,4 +1,5 @@
-import { Pressable, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Image } from "expo-image";
 import { Text, View } from "@tamagui/core";
 

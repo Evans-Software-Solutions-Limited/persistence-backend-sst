@@ -18,8 +18,11 @@ import {
   editorValues,
   emptyPlanValues,
   foodItem,
+  itemMacros,
   kcalText,
+  macroLine,
   newMeal,
+  rowKey,
   planTotals,
   planVsTarget,
   recipeItem,
@@ -36,12 +39,26 @@ import {
   PLAN_SERVER_FIELDS,
   planEditorResolver,
 } from "../lib/planForm";
+import {
+  amountResolver,
+  amountText,
+  foodName,
+  parseAmount,
+  servingSize,
+  type AmountValues,
+} from "../lib/foodPicking";
+import type { FoodResult } from "../api/types";
 import { LoadError, Loading } from "../ui/parts";
-import { AddToMealDialog, type AddRow, type AddTab } from "./AddToMealDialog";
+import {
+  AddToMealDialog,
+  type AddRow,
+  type AddTab,
+  type AmountPanel,
+} from "./AddToMealDialog";
 import { PlanEditor } from "./PlanEditor";
-
-/** Wait this long after typing before searching foods. */
-const SEARCH_DELAY_MS = 300;
+import { RecipeBuilderContainer } from "./RecipeBuilder";
+import { SavedMealBuilderContainer } from "./SavedMealBuilder";
+import { useFoodSearch } from "./useFoodSearch";
 
 /**
  * C3 Edit a plan (`/coach/library/meal-plans/new`, `/:planId/edit`). With
@@ -107,22 +124,23 @@ export function PlanEditorContainer() {
   const [addTo, setAddTo] = useState<number | null>(null);
   const [addTab, setAddTab] = useState<AddTab>("foods");
   const [query, setQuery] = useState("");
-  const [debounced, setDebounced] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    const t = window.setTimeout(
-      () => setDebounced(query.trim()),
-      SEARCH_DELAY_MS,
-    );
-    return () => window.clearTimeout(t);
-  }, [query]);
-  const foods = useQuery({
-    queryKey: coachKeys.foodSearch(debounced),
-    queryFn: () => api.searchFoods(debounced),
-    enabled: addTo !== null && addTab === "foods" && debounced.length >= 2,
-    networkMode: COACH_NETWORK_MODE,
-    staleTime: 60_000,
+  // Foods ticked from search results, kept when the search changes (the
+  // phone's #554): the results they came from may be gone by Add.
+  const [pickedFoods, setPickedFoods] = useState<Map<string, FoodResult>>(
+    new Map(),
+  );
+  // N31: one row's amount before it's added.
+  const [amountKey, setAmountKey] = useState<string | null>(null);
+  const amountForm = useForm<AmountValues>({
+    resolver: amountResolver,
+    mode: "onChange",
+    defaultValues: { amount: "1" },
   });
+  const amountValue = amountForm.watch("amount");
+  // Make a recipe or a saved meal without leaving Add to a meal.
+  const [creating, setCreating] = useState<"recipe" | "meal" | null>(null);
+  const foods = useFoodSearch(query, addTo !== null && addTab === "foods");
   const recipes = useQuery({
     queryKey: coachKeys.recipes,
     queryFn: () => api.recipes(),
@@ -261,24 +279,21 @@ export function PlanEditorContainer() {
   const match = (name: string) => !q || name.toLowerCase().includes(q);
   let rows: AddRow[] | null;
   let empty: string;
+  let addError: string | null = null;
   if (addTab === "foods") {
     rows =
-      debounced.length < 2
-        ? []
-        : foods.data
-          ? foods.data.map((f) => ({
-              id: f.id,
-              name: f.brand ? `${f.name} · ${f.brand}` : f.name,
-              sub: `Per ${f.servingSize} ${f.servingUnit}`,
-              kcal: kcalText(f.kcal),
-            }))
-          : foods.isError
-            ? []
-            : null;
-    empty =
-      debounced.length < 2
-        ? "Type at least 2 letters to search foods."
-        : "No foods match.";
+      foods.rows?.map((f) => ({
+        id: f.id,
+        name: foodName(f),
+        sub: `Per ${servingSize(f)}`,
+        kcal: kcalText(f.kcal),
+      })) ?? null;
+    empty = foods.short
+      ? "Type at least 2 letters to search foods."
+      : "No foods match.";
+    if (foods.failed && online) {
+      addError = "We couldn’t search foods. Try again.";
+    }
   } else if (addTab === "recipes") {
     rows = recipes.data
       ? recipes.data
@@ -309,31 +324,99 @@ export function PlanEditorContainer() {
     empty = q ? "No saved meals match." : "No saved meals yet.";
   }
 
-  function addPicked() {
-    if (addTo === null) return;
-    const items: EditorItem[] = [];
-    for (const k of picked) {
-      const [tab, id] = k.split(":") as [AddTab, string];
-      if (tab === "foods") {
-        const f = foods.data?.find((x) => x.id === id);
-        if (f) items.push(foodItem(f));
-      } else if (tab === "recipes") {
-        const r = recipes.data?.find((x) => x.id === id);
-        if (r) items.push(recipeItem(r));
-      } else {
-        const m = meals.data?.find((x) => x.id === id);
-        if (m) items.push(savedMealItem(m));
-      }
+  const searchedFood = (key: string) =>
+    key.startsWith("foods:")
+      ? (pickedFoods.get(key) ??
+        foods.rows?.find((f) => rowKey("foods", f.id) === key))
+      : undefined;
+
+  /** A picker row → an editor item at `servings`. */
+  function itemFor(key: string, servings = 1): EditorItem | null {
+    const [tab, id] = key.split(":") as [AddTab, string];
+    let item: EditorItem | null = null;
+    if (tab === "foods") {
+      const f = searchedFood(key);
+      if (f) item = foodItem(f);
+    } else if (tab === "recipes") {
+      const r = recipes.data?.find((x) => x.id === id);
+      if (r) item = recipeItem(r);
+    } else {
+      const m = meals.data?.find((x) => x.id === id);
+      if (m) item = savedMealItem(m);
     }
+    return item && { ...item, servings };
+  }
+
+  /** Keep a searched food once it's ticked or opened. */
+  function keepFood(key: string) {
+    const f = searchedFood(key);
+    if (f && !pickedFoods.has(key)) {
+      setPickedFoods(new Map(pickedFoods).set(key, f));
+    }
+  }
+
+  function closeAdd() {
+    setAddTo(null);
+    setPicked(new Set());
+    setPickedFoods(new Map());
+    setAmountKey(null);
+    setCreating(null);
+    setQuery("");
+  }
+
+  function addItems(items: EditorItem[]) {
+    if (addTo === null) return;
     setMeals(
       values.meals.map((m, i) =>
         i === addTo ? { ...m, items: [...m.items, ...items] } : m,
       ),
     );
     setOpenMeal(addTo);
-    setAddTo(null);
-    setPicked(new Set());
-    setQuery("");
+    closeAdd();
+  }
+
+  function addPicked() {
+    addItems(
+      [...picked]
+        .map((k) => itemFor(k))
+        .filter((x): x is EditorItem => x !== null),
+    );
+  }
+
+  // N31: the amount panel for one row, with what it holds as typed.
+  let amount: AmountPanel | null = null;
+  const amountBase = amountKey ? itemFor(amountKey) : null;
+  if (amountKey && amountBase) {
+    const n = parseAmount(amountValue);
+    const ok = n !== null && n > 0;
+    const m = itemMacros({ ...amountBase, servings: ok ? n : 0 });
+    const food = searchedFood(amountKey);
+    const unit = amountKey.startsWith("recipes:") ? "portion" : "serving";
+    amount = {
+      name: amountBase.name,
+      serving: food ? `1 ${unit} = ${servingSize(food)}` : `1 ${unit}`,
+      amount: amountValue,
+      chip: n,
+      error: messageAt(amountForm.formState.errors, "amount") ?? null,
+      kcal: kcalText(m.kcal),
+      macros: macroLine(m),
+      total:
+        food && ok
+          ? `${amountText(food.servingSize * n)} ${food.servingUnit}`
+          : null,
+      onAmount: (text) =>
+        amountForm.setValue("amount", text, { shouldValidate: true }),
+      onChip: (v) =>
+        amountForm.setValue("amount", amountText(v), {
+          shouldValidate: true,
+        }),
+      onBack: () => setAmountKey(null),
+      onAdd: () =>
+        void amountForm.handleSubmit((v) => {
+          const item = itemFor(amountKey, parseAmount(v.amount)!);
+          if (item) addItems([item]);
+        })(),
+    };
   }
 
   return (
@@ -404,6 +487,7 @@ export function PlanEditorContainer() {
         onAddTo={(mi) => {
           setAddTo(mi);
           setPicked(new Set());
+          setPickedFoods(new Map());
         }}
         onSave={() => void form.handleSubmit(save)()}
         onCancel={() => {
@@ -417,7 +501,31 @@ export function PlanEditorContainer() {
           void navigate(backTo);
         }}
       />
-      {addTo !== null && values.meals[addTo] && (
+      {addTo !== null && values.meals[addTo] && creating === "recipe" && (
+        <RecipeBuilderContainer
+          recipe={null}
+          onClose={() => setCreating(null)}
+          onSaved={(r) => {
+            setCreating(null);
+            setAddTab("recipes");
+            setQuery("");
+            setPicked(new Set([...picked, rowKey("recipes", r.id)]));
+          }}
+        />
+      )}
+      {addTo !== null && values.meals[addTo] && creating === "meal" && (
+        <SavedMealBuilderContainer
+          meal={null}
+          onClose={() => setCreating(null)}
+          onSaved={(m) => {
+            setCreating(null);
+            setAddTab("meals");
+            setQuery("");
+            setPicked(new Set([...picked, rowKey("meals", m.id)]));
+          }}
+        />
+      )}
+      {addTo !== null && values.meals[addTo] && creating === null && (
         <AddToMealDialog
           planName={values.name.trim() || "New plan"}
           mealName={values.meals[addTo]!.name || `Meal ${addTo + 1}`}
@@ -427,20 +535,34 @@ export function PlanEditorContainer() {
           empty={empty}
           selected={picked}
           offline={!online}
-          error={null}
+          error={addError}
+          amount={amount}
+          createLabel={
+            addTab === "recipes"
+              ? "Create a recipe"
+              : addTab === "meals"
+                ? "Create a saved meal"
+                : null
+          }
           onTab={setAddTab}
           onQuery={setQuery}
           onToggle={(k) => {
             const next = new Set(picked);
             if (next.has(k)) next.delete(k);
-            else next.add(k);
+            else {
+              next.add(k);
+              keepFood(k);
+            }
             setPicked(next);
           }}
-          onAdd={addPicked}
-          onClose={() => {
-            setAddTo(null);
-            setPicked(new Set());
+          onOpenAmount={(k) => {
+            keepFood(k);
+            amountForm.reset({ amount: "1" });
+            setAmountKey(k);
           }}
+          onCreate={() => setCreating(addTab === "meals" ? "meal" : "recipe")}
+          onAdd={addPicked}
+          onClose={closeAdd}
         />
       )}
     </>

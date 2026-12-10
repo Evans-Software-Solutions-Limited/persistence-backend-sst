@@ -28,6 +28,7 @@ import type {
   WorkoutExercise,
 } from "@/domain/models/workout";
 import type { StoragePort } from "@/domain/ports/storage.port";
+import { cloneSetTargets } from "@/domain/services/setTargets.service";
 import { ok, type Result, type ValidationError } from "@/shared/errors";
 
 export type CreateWorkoutCommandDeps = {
@@ -76,7 +77,7 @@ export function createWorkoutCommand(
       // Per-set reps (PER-139) ride in the cached JSON, as the server's read
       // returns them; the queued POST already carries them in `sanitized`.
       ...(ex.setTargets && ex.setTargets.length > 0
-        ? { setTargets: ex.setTargets.map((s) => ({ reps: s.reps })) }
+        ? { setTargets: cloneSetTargets(ex.setTargets) }
         : {}),
       exercise: cached
         ? {

@@ -3880,6 +3880,49 @@ describe("cloud personal start and durable admission recovery", () => {
     ).rejects.toMatchObject({ code: "INVALID_SCHEMA" });
     expect(await db.select().from(schema.togetherJoinRequests)).toEqual([]);
   });
+  it("starts a session from a phone whose clock runs a little ahead, recorded as starting now", async () => {
+    // Android phones a few seconds fast got "could not be shared in its
+    // current format" (INVALID_SCHEMA) on every Online start.
+    const p = plan();
+    const before = Date.now();
+    const created = await repo.create(a, key(), {
+      clientDraftId: key(),
+      startedAt: new Date(before + 30_000).toISOString(),
+      plan: p,
+      ownExecution: { exercises: [] },
+    });
+    const [host] = await db
+      .select()
+      .from(schema.togetherParticipants)
+      .where(eq(schema.togetherParticipants.sessionId, created.sessionId));
+    expect(host.originalStartedAt!.getTime()).toBeGreaterThanOrEqual(before);
+    expect(host.originalStartedAt!.getTime()).toBeLessThanOrEqual(Date.now());
+    await expect(
+      repo.create(b, key(), {
+        clientDraftId: key(),
+        startedAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+        plan: plan(),
+        ownExecution: { exercises: [] },
+      }),
+    ).rejects.toMatchObject({ code: "INVALID_SCHEMA" });
+  });
+  it("admits a guest whose phone clock runs a little ahead", async () => {
+    const s = await create();
+    const invitation = await repo.invite(a, s.sessionId, key(), {
+      expiresInMinutes: 15,
+    });
+    const request = await repo.requestJoin(b, key(), {
+      inviteToken: invitation.token,
+      consentVersion: "together-v1",
+      consentAccepted: true,
+      startedAt: new Date(Date.now() + 30_000).toISOString(),
+    });
+    const [stored] = await db
+      .select()
+      .from(schema.togetherJoinRequests)
+      .where(eq(schema.togetherJoinRequests.id, request.requestId));
+    expect(stored.originalStartedAt!.getTime()).toBeLessThanOrEqual(Date.now());
+  });
 });
 
 describe("four concurrent seats after removal", () => {

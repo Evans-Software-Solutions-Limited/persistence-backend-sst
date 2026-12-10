@@ -1,5 +1,6 @@
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { useState } from "react";
-import { TextInput } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { Btn, Card, HeaderBar, IconBtn } from "@/ui/components/foundation";
@@ -119,184 +120,189 @@ export function LogClientWeightPresenter({
           />
         }
       />
-      <View padding={20} gap={16}>
-        {clientName ? (
-          <Text fontSize={13} color="$text3">
-            Logging for {clientName}
-          </Text>
-        ) : null}
+      {/* Scrolls the focused field (and Log) above the keyboard: the weight
+          pads have no return key, so the button must be reachable with the
+          keyboard up. */}
+      <KeyboardAwareScroll testID="log-client-weight-scroll">
+        <View padding={20} gap={16}>
+          {clientName ? (
+            <Text fontSize={13} color="$text3">
+              Logging for {clientName}
+            </Text>
+          ) : null}
 
-        <Card pad={20} radius={18} accent="trainer">
-          <Text
-            fontSize={10.5}
-            fontWeight="600"
-            letterSpacing={1.5}
-            color="$accentTrainer"
-            textAlign="center"
-            marginBottom={12}
-          >
-            BODY WEIGHT
-          </Text>
-          <View
-            flexDirection="row"
-            alignItems="center"
-            justifyContent="center"
-            gap={14}
-          >
-            <View
-              width={46}
-              height={46}
-              borderRadius={14}
-              backgroundColor="$surface3"
-              alignItems="center"
-              justifyContent="center"
-              onPress={() => adjust(-1)}
-              accessibilityLabel="Decrease weight"
-            >
-              <IconMinus size={18} color={trainerHex} />
-            </View>
-            <View
-              flexDirection="row"
-              alignItems="baseline"
-              gap={6}
-              minWidth={168}
-              justifyContent="center"
-            >
-              <TextInput
-                value={weightText}
-                onChangeText={onType}
-                inputMode="decimal"
-                accessibilityLabel="Weight value"
-                testID="log-client-weight-input"
-                style={{
-                  width: 132,
-                  textAlign: "right",
-                  color: "#F4F4F8",
-                  fontFamily: "Geist Mono",
-                  fontWeight: "600",
-                  fontSize: 52,
-                  letterSpacing: -2,
-                  padding: 0,
-                }}
-              />
-              <Text fontFamily="$mono" color="$text3" fontSize={16}>
-                {unit}
-              </Text>
-            </View>
-            <View
-              width={46}
-              height={46}
-              borderRadius={14}
-              backgroundColor="$surface3"
-              alignItems="center"
-              justifyContent="center"
-              onPress={() => adjust(1)}
-              accessibilityLabel="Increase weight"
-            >
-              <IconPlus size={18} color={trainerHex} />
-            </View>
-          </View>
-
-          <View
-            flexDirection="row"
-            gap={4}
-            alignSelf="center"
-            marginTop={16}
-            width={132}
-            backgroundColor="$surface3"
-            borderRadius={999}
-            padding={3}
-          >
-            {(["kg", "lb"] as const).map((u) => {
-              const on = unit === u;
-              return (
-                <View
-                  key={u}
-                  flex={1}
-                  paddingVertical={6}
-                  borderRadius={999}
-                  alignItems="center"
-                  backgroundColor={on ? "$accentTrainer" : "transparent"}
-                  onPress={() => onChangeUnit(u)}
-                  accessibilityLabel={`Use ${u}`}
-                >
-                  <Text
-                    fontWeight="700"
-                    fontSize={12}
-                    color={on ? "$bg" : "$text3"}
-                  >
-                    {u.toUpperCase()}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        </Card>
-
-        {/* Body fat — optional, mirrors the self weigh-in sheet's row. The
-            backend route already accepts bodyFatPercentage. */}
-        <Card pad={16} radius={16}>
-          <View
-            flexDirection="row"
-            alignItems="center"
-            justifyContent="space-between"
-          >
+          <Card pad={20} radius={18} accent="trainer">
             <Text
               fontSize={10.5}
               fontWeight="600"
               letterSpacing={1.5}
-              color="$text3"
+              color="$accentTrainer"
+              textAlign="center"
+              marginBottom={12}
             >
-              BODY FAT
+              BODY WEIGHT
             </Text>
-            <View flexDirection="row" alignItems="baseline" gap={4}>
-              <TextInput
-                value={bodyFat === null ? "" : String(bodyFat)}
-                onChangeText={onTypeBodyFat}
-                inputMode="decimal"
-                placeholder="—"
-                placeholderTextColor="#8A8A98"
-                accessibilityLabel="Body fat percentage"
-                testID="log-client-bodyfat-input"
-                style={{
-                  minWidth: 56,
-                  textAlign: "right",
-                  color: "#F4F4F8",
-                  fontFamily: "Geist Mono",
-                  fontWeight: "600",
-                  fontSize: 22,
-                  letterSpacing: -0.5,
-                  padding: 0,
-                }}
-              />
-              <Text fontFamily="$mono" color="$text3" fontSize={14}>
-                %
-              </Text>
+            <View
+              flexDirection="row"
+              alignItems="center"
+              justifyContent="center"
+              gap={14}
+            >
+              <View
+                width={46}
+                height={46}
+                borderRadius={14}
+                backgroundColor="$surface3"
+                alignItems="center"
+                justifyContent="center"
+                onPress={() => adjust(-1)}
+                accessibilityLabel="Decrease weight"
+              >
+                <IconMinus size={18} color={trainerHex} />
+              </View>
+              <View
+                flexDirection="row"
+                alignItems="baseline"
+                gap={6}
+                minWidth={168}
+                justifyContent="center"
+              >
+                <TextInput
+                  value={weightText}
+                  onChangeText={onType}
+                  inputMode="decimal"
+                  accessibilityLabel="Weight value"
+                  testID="log-client-weight-input"
+                  style={{
+                    width: 132,
+                    textAlign: "right",
+                    color: "#F4F4F8",
+                    fontFamily: "Geist Mono",
+                    fontWeight: "600",
+                    fontSize: 52,
+                    letterSpacing: -2,
+                    padding: 0,
+                  }}
+                />
+                <Text fontFamily="$mono" color="$text3" fontSize={16}>
+                  {unit}
+                </Text>
+              </View>
+              <View
+                width={46}
+                height={46}
+                borderRadius={14}
+                backgroundColor="$surface3"
+                alignItems="center"
+                justifyContent="center"
+                onPress={() => adjust(1)}
+                accessibilityLabel="Increase weight"
+              >
+                <IconPlus size={18} color={trainerHex} />
+              </View>
             </View>
-          </View>
-        </Card>
 
-        {error ? (
-          <Text fontSize={13} color="$error" testID="log-client-weight-error">
-            {error}
-          </Text>
-        ) : null}
+            <View
+              flexDirection="row"
+              gap={4}
+              alignSelf="center"
+              marginTop={16}
+              width={132}
+              backgroundColor="$surface3"
+              borderRadius={999}
+              padding={3}
+            >
+              {(["kg", "lb"] as const).map((u) => {
+                const on = unit === u;
+                return (
+                  <View
+                    key={u}
+                    flex={1}
+                    paddingVertical={6}
+                    borderRadius={999}
+                    alignItems="center"
+                    backgroundColor={on ? "$accentTrainer" : "transparent"}
+                    onPress={() => onChangeUnit(u)}
+                    accessibilityLabel={`Use ${u}`}
+                  >
+                    <Text
+                      fontWeight="700"
+                      fontSize={12}
+                      color={on ? "$bg" : "$text3"}
+                    >
+                      {u.toUpperCase()}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          </Card>
 
-        <Btn
-          full
-          variant="filled"
-          tone="trainer"
-          size="lg"
-          disabled={saving || success}
-          icon={<IconCheck size={16} color={toneHex("trainer").ink} />}
-          onPress={() =>
-            onSave({ weightKg: clampKg(kg), bodyFatPercentage: bodyFat })
-          }
-          testID="log-client-weight-save"
-        >
-          {success ? "Logged ✓" : `Log ${fmt(display)} ${unit}`}
-        </Btn>
-      </View>
+          {/* Body fat — optional, mirrors the self weigh-in sheet's row. The
+            backend route already accepts bodyFatPercentage. */}
+          <Card pad={16} radius={16}>
+            <View
+              flexDirection="row"
+              alignItems="center"
+              justifyContent="space-between"
+            >
+              <Text
+                fontSize={10.5}
+                fontWeight="600"
+                letterSpacing={1.5}
+                color="$text3"
+              >
+                BODY FAT
+              </Text>
+              <View flexDirection="row" alignItems="baseline" gap={4}>
+                <TextInput
+                  value={bodyFat === null ? "" : String(bodyFat)}
+                  onChangeText={onTypeBodyFat}
+                  inputMode="decimal"
+                  placeholder="—"
+                  placeholderTextColor="#8A8A98"
+                  accessibilityLabel="Body fat percentage"
+                  testID="log-client-bodyfat-input"
+                  style={{
+                    minWidth: 56,
+                    textAlign: "right",
+                    color: "#F4F4F8",
+                    fontFamily: "Geist Mono",
+                    fontWeight: "600",
+                    fontSize: 22,
+                    letterSpacing: -0.5,
+                    padding: 0,
+                  }}
+                />
+                <Text fontFamily="$mono" color="$text3" fontSize={14}>
+                  %
+                </Text>
+              </View>
+            </View>
+          </Card>
+
+          {error ? (
+            <Text fontSize={13} color="$error" testID="log-client-weight-error">
+              {error}
+            </Text>
+          ) : null}
+
+          <Btn
+            full
+            variant="filled"
+            tone="trainer"
+            size="lg"
+            disabled={saving || success}
+            icon={<IconCheck size={16} color={toneHex("trainer").ink} />}
+            onPress={() =>
+              onSave({ weightKg: clampKg(kg), bodyFatPercentage: bodyFat })
+            }
+            testID="log-client-weight-save"
+          >
+            {success ? "Logged ✓" : `Log ${fmt(display)} ${unit}`}
+          </Btn>
+        </View>
+      </KeyboardAwareScroll>
     </View>
   );
 }

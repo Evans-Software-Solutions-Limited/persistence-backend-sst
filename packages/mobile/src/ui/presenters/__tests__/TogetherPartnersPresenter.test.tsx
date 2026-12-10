@@ -186,7 +186,7 @@ it("names anonymous profiles honestly without calling them friends", () => {
   expect(r.getByText("Name and photo only")).toBeTruthy();
 });
 
-it("keeps the header fixed and all three drawers outside the scrolling list, with code actions pinned", () => {
+it("keeps the header fixed and all four drawers outside the scrolling list, with code actions pinned", () => {
   const r = renderWithTheme(
     <TogetherPartnersPresenter
       {...props()}
@@ -199,7 +199,7 @@ it("keeps the header fixed and all three drawers outside the scrolling list, wit
     scroll.findAllByProps({ testID: "together-partners-header" }),
   ).toHaveLength(0);
   const sheets = r.UNSAFE_getAllByType(BottomSheet);
-  expect(sheets).toHaveLength(3);
+  expect(sheets).toHaveLength(4);
   for (const sheet of sheets) {
     let parent = sheet.parent;
     while (parent) {
@@ -261,4 +261,47 @@ it("renders partner photos with expo-image at the same size and shape (PER-163)"
     cachePolicy: "memory-disk",
     accessibilityLabel: "Mia",
   });
+});
+it("shows the QR with Copy and Share but never the raw partner code", () => {
+  const code = "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345";
+  const r = renderWithTheme(
+    <TogetherPartnersPresenter
+      {...props()}
+      codeVisible
+      ownCode={{ code, expiresAt: "2026-10-12T00:00:00Z" }}
+      qr={<React.Fragment />}
+    />,
+  );
+  expect(r.queryByText(code)).toBeNull();
+  expect(r.queryByText(new RegExp(code.slice(0, 8)))).toBeNull();
+  expect(r.getByText("Copy my code")).toBeTruthy();
+  expect(r.getByText("Share")).toBeTruthy();
+});
+it("opens the QR scanner in its own sheet, not inline in the scrolling list", () => {
+  const p = { ...props(), onCancelScan: jest.fn() };
+  const camera = <React.Fragment key="camera" />;
+  const closed = renderWithTheme(
+    <TogetherPartnersPresenter {...p} tab="Add" />,
+  );
+  const hidden = closed
+    .UNSAFE_getAllByType(BottomSheet)
+    .find((sheet) => sheet.props.testID === "together-partner-scan-sheet")!;
+  expect(hidden.props.visible).toBe(false);
+  closed.unmount();
+  const r = renderWithTheme(
+    <TogetherPartnersPresenter {...p} tab="Add" scanner={camera} />,
+  );
+  const sheet = r
+    .UNSAFE_getAllByType(BottomSheet)
+    .find((s) => s.props.testID === "together-partner-scan-sheet")!;
+  expect(sheet.props.visible).toBe(true);
+  expect(sheet.props.children).toBe(camera);
+  const scroll = r.UNSAFE_getByType(ScrollView);
+  let parent = sheet.parent;
+  while (parent) {
+    expect(parent).not.toBe(scroll);
+    parent = parent.parent;
+  }
+  sheet.props.onClose();
+  expect(p.onCancelScan).toHaveBeenCalled();
 });

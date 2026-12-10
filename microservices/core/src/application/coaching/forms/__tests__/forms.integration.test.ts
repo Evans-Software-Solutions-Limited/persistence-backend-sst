@@ -1675,6 +1675,96 @@ describe("responses history and review", () => {
     const r3 = await http("POST", `${base}/${target}/review`, COACH_A);
     expect(r3.status).toBe(200);
   });
+
+  it("reviewing takes the response off this coach's Today, and only this coach's", async () => {
+    const form = await makeForm(COACH_A, "Weekly check-in");
+    await makeSchedule(COACH_A, {
+      formId: form.id,
+      trigger: "once",
+      audience: "selected",
+      clientIds: [ATHLETE_C],
+    });
+    const req = (await requestsFor(ATHLETE_C)).find(
+      (r) => r.formId === form.id,
+    )!;
+    await db
+      .update(schema.coachFormRequests)
+      .set({ trigger: "weekly" })
+      .where(eq(schema.coachFormRequests.id, req.id));
+    const sent = await answer(ATHLETE_C, req.id, { q1: "all good" });
+    expect(sent.status).toBe(201);
+    const responseId = sent.json.data.id as string;
+    // Another coach's event pointing at the same id must not be touched.
+    const relB = await relationship(COACH_B, ATHLETE_C);
+    const [other] = await db
+      .insert(schema.coachEvents)
+      .values({
+        trainerId: COACH_B,
+        clientId: ATHLETE_C,
+        relationshipId: relB.id,
+        kind: "check_in_completed",
+        entityType: "coach_form_response",
+        entityId: responseId,
+        payload: {},
+        occurredAt: new Date(),
+        dedupeKey: `test:${responseId}`,
+      })
+      .returning();
+
+    const before = await todayQueue(COACH_A);
+    expect(
+      before.queue.filter((i) => i.kind === "check_in_completed"),
+    ).toHaveLength(1);
+
+    const reviewed = await http(
+      "POST",
+      `/trainers/me/clients/${ATHLETE_C}/form-responses/${responseId}/review`,
+      COACH_A,
+      {},
+    );
+    expect(reviewed.status).toBe(200);
+
+    const after = await todayQueue(COACH_A);
+    expect(after.queue.some((i) => i.kind === "check_in_completed")).toBe(
+      false,
+    );
+    expect(after.counts.byKind.check_in_completed ?? 0).toBe(0);
+    const [mine] = await db
+      .select()
+      .from(schema.coachEvents)
+      .where(
+        and(
+          eq(schema.coachEvents.trainerId, COACH_A),
+          eq(schema.coachEvents.entityId, responseId),
+        ),
+      );
+    expect(mine!.actionedAt).not.toBeNull();
+    expect(mine!.readAt).not.toBeNull();
+    const [theirs] = await db
+      .select()
+      .from(schema.coachEvents)
+      .where(eq(schema.coachEvents.id, other!.id));
+    expect(theirs!.actionedAt).toBeNull();
+    expect(theirs!.readAt).toBeNull();
+    expect(
+      (await todayQueue(COACH_B)).queue.some(
+        (i) => i.kind === "check_in_completed",
+      ),
+    ).toBe(true);
+
+    // A second review keeps the first actioned time.
+    await http(
+      "POST",
+      `/trainers/me/clients/${ATHLETE_C}/form-responses/${responseId}/review`,
+      COACH_A,
+      { replyText: "Nice" },
+    );
+    const [again] = await db
+      .select()
+      .from(schema.coachEvents)
+      .where(eq(schema.coachEvents.id, mine!.id));
+    expect(again!.actionedAt).toEqual(mine!.actionedAt);
+  });
 });
 
 describe("athlete list", () => {

@@ -1,7 +1,7 @@
 import { useBootstrap } from "@/ui/hooks/useBootstrap";
 import { AppUpdateGate } from "@/ui/containers/AppUpdateGate";
 import { useEffect, useMemo } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import {
   Slot,
   useGlobalSearchParams,
@@ -9,6 +9,7 @@ import {
   useSegments,
 } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import * as Notifications from "expo-notifications";
 import { ErrorBoundary } from "../src/ui/components/ErrorBoundary";
 import { ErrorState } from "../src/ui/components/ErrorState";
@@ -33,6 +34,7 @@ import {
 } from "../src/state/pending-together-join";
 import { usePasswordRecovery } from "../src/state/password-recovery";
 import { useNotificationPermissions } from "../src/ui/hooks/useNotificationPermissions";
+import { ensureDefaultNotificationChannel } from "@/adapters/notifications/expo-notifications.adapter";
 import { useReferenceListBootstrap } from "@/ui/hooks/useReferenceListBootstrap";
 import { useChatDeviceRelease } from "@/ui/hooks/useChatDeviceRelease";
 import { initAuthCallbackCapture } from "@/ui/hooks/useAuthCallbackUrl";
@@ -498,14 +500,10 @@ function RootLayout() {
   // at module load) so we don't fight the JS-thread cold-start.
   // Mirrors legacy `useRegisterPushNotifications.ts:30-37` minus the
   // push-token side (push tokens are an M7 feature).
+  // The permission prompt (a child effect, so it runs FIRST) creates the
+  // same channel before asking: Android 13+ shows no prompt without one.
   useEffect(() => {
-    if (Platform.OS !== "android") return;
-    void Notifications.setNotificationChannelAsync("default", {
-      name: "Default",
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#0C111A",
-    });
+    void ensureDefaultNotificationChannel();
   }, []);
 
   // PER-137: the native shell now allows landscape (for the progress photo
@@ -527,35 +525,41 @@ function RootLayout() {
       style={{ flex: 1, backgroundColor: color.$bg }}
       testID="app-root"
     >
-      <ErrorBoundary
-        onError={(error, errorInfo) =>
-          captureBoundaryError(error, {
-            componentStack: errorInfo.componentStack,
-          })
-        }
-      >
-        <AppUpdateGate>
-          <AppProviders>
-            <ColdStartBootstrap />
-            <AuthCallbackCaptureBootstrap />
-            <NotificationPermissionsBootstrap />
-            <MetaAttributionBootstrap />
-            <PushNotificationsBootstrap />
-            <UserModeBootstrap />
-            <ActiveWorkoutBootstrap />
-            <PurchasesIdentityBootstrap />
-            <ReferenceListBootstrap />
-            <ChatDeviceReleaseBootstrap />
-            {/* PER-167: the shared canvas glow behind the root-level
+      {/* react-native-keyboard-controller: tracks the keyboard natively on
+          both platforms (Android is edge-to-edge, so the window no longer
+          resizes for it) and feeds the foundation KeyboardAvoider /
+          KeyboardAwareScroll. Above every screen, modal and sheet. */}
+      <KeyboardProvider>
+        <ErrorBoundary
+          onError={(error, errorInfo) =>
+            captureBoundaryError(error, {
+              componentStack: errorInfo.componentStack,
+            })
+          }
+        >
+          <AppUpdateGate>
+            <AppProviders>
+              <ColdStartBootstrap />
+              <AuthCallbackCaptureBootstrap />
+              <NotificationPermissionsBootstrap />
+              <MetaAttributionBootstrap />
+              <PushNotificationsBootstrap />
+              <UserModeBootstrap />
+              <ActiveWorkoutBootstrap />
+              <PurchasesIdentityBootstrap />
+              <ReferenceListBootstrap />
+              <ChatDeviceReleaseBootstrap />
+              {/* PER-167: the shared canvas glow behind the root-level
                 screens (bootstrap loader, auth callback, not found). Each
                 navigator below draws its own per screen, and this one then
                 steps aside. */}
-            <ScreenBackground>
-              <AuthGate />
-            </ScreenBackground>
-          </AppProviders>
-        </AppUpdateGate>
-      </ErrorBoundary>
+              <ScreenBackground>
+                <AuthGate />
+              </ScreenBackground>
+            </AppProviders>
+          </AppUpdateGate>
+        </ErrorBoundary>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

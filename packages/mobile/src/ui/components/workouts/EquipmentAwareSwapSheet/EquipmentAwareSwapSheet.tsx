@@ -62,10 +62,10 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import type {
   SubstituteCandidate,

@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
+import { Pressable } from "react-native";
 import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-} from "react-native";
+  clearFooter,
+  KeyboardAwareScroll,
+} from "@/ui/components/foundation/KeyboardAwareScroll";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -82,10 +82,7 @@ export function SectionPage(p: {
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoider style={{ flex: 1 }}>
       <View flex={1} paddingTop={insets.top} testID={p.testID}>
         <TopBar
           backLabel={p.backLabel}
@@ -97,7 +94,8 @@ export function SectionPage(p: {
           }}
           testID="section"
         />
-        <ScrollView
+        <KeyboardAwareScroll
+          bottomOffset={clearFooter(36 + Math.max(insets.bottom, 16))}
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled"
@@ -114,12 +112,12 @@ export function SectionPage(p: {
           {p.error ? (
             <ErrorLine testID="section-error">{p.error}</ErrorLine>
           ) : null}
-        </ScrollView>
+        </KeyboardAwareScroll>
         <View paddingTop={8} paddingBottom={Math.max(insets.bottom, 16) + 8}>
           <SavesHint />
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }
 

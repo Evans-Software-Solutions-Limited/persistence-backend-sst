@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { useEffect, useState, useRef } from "react";
-import { TextInput } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 
 import { IconMinus, IconPlus } from "@/ui/components/icons";
 

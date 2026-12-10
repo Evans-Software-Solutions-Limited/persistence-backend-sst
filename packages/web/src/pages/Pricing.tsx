@@ -3,6 +3,7 @@ import { Link, useSearchParams } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   ADAPTIVE_SUITE_LABEL,
+  ADAPTIVE_SUITE_PLAIN,
   annualSaving,
   ctaFor,
   monthlyEquivalent,
@@ -147,8 +148,8 @@ function SuiteLine({ included }: { included: boolean }) {
       {included ? <IconSparkles size={16} /> : <IconX size={16} />}
       <span>
         {included
-          ? `${ADAPTIVE_SUITE_LABEL} included`
-          : "Adaptive suite not included"}
+          ? `Includes ${ADAPTIVE_SUITE_PLAIN} (${ADAPTIVE_SUITE_LABEL})`
+          : "No gym-ready workouts or meal suggestions"}
       </span>
     </div>
   );
@@ -210,7 +211,7 @@ function PlanCard({
         <span
           className={`plan-ribbon ${tier.audience === "org" ? "cyan" : "gold"}`}
         >
-          {tier.audience === "consumer" ? "Loadout + Mealprint" : "Recommended"}
+          {tier.audience === "consumer" ? "Most complete" : "Recommended"}
         </span>
       )}
       <div className="plan-name-row">
@@ -294,7 +295,7 @@ const MATRIX_ROWS: readonly {
     value: (tier) => tier.id === "premium_plus" || tier.audience === "coach",
   },
   {
-    label: "Loadout + Mealprint",
+    label: `${ADAPTIVE_SUITE_PLAIN} (${ADAPTIVE_SUITE_LABEL})`,
     value: (tier) => tier.suite,
   },
   {

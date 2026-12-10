@@ -1,7 +1,12 @@
 import { Text, View } from "@tamagui/core";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { ScrollView } from "react-native";
+import {
+  clearFooter,
+  KeyboardAwareScroll,
+} from "@/ui/components/foundation/KeyboardAwareScroll";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
@@ -142,11 +147,9 @@ export function CreateExercisePresenter({
         }
       />
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView
+      <KeyboardAvoider style={{ flex: 1 }}>
+        <KeyboardAwareScroll
+          bottomOffset={clearFooter(72)}
           style={{ flex: 1 }}
           contentContainerStyle={{ padding: 20, paddingBottom: 32, gap: 16 }}
           keyboardShouldPersistTaps="handled"
@@ -216,7 +219,7 @@ export function CreateExercisePresenter({
               </View>
             </View>
           </LinearGradient>
-        </ScrollView>
+        </KeyboardAwareScroll>
 
         {/* Footer lives INSIDE the KeyboardAvoidingView so iOS `padding` lifts
             it above the keyboard too — the name input autoFocuses, so the
@@ -258,7 +261,7 @@ export function CreateExercisePresenter({
             </Btn>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

@@ -1,11 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import type { EquipmentPickerGroup } from "@/domain/services/loadout.service";
 import { itemLabel } from "@/shared/utils";
 import { Pill } from "@/ui/components/foundation";

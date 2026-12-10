@@ -13,8 +13,8 @@ import { AddToPlanSheetContainer } from "./AddToPlanSheetContainer";
 
 /**
  * <RecipeDetailContainer> — `/(app)/fuel/recipe/[id]` (recipes.jsx
- * `RecipeDetail`, `kind: 'recipe'` branch). Read-only in PR1 — no edit/
- * delete affordance yet.
+ * `RecipeDetail`, `kind: 'recipe'` branch). Edit (top right) opens the same
+ * form as create, once the ingredients are loaded (`recipe-edit`).
  *
  * PER-133 (N13/N14): "Log meal" opens the Log sheet (day, meal, portion;
  * noon-UTC `loggedAt`, ref + servings only, `notifyMutated()`, then
@@ -94,6 +94,14 @@ export function RecipeDetailContainer({ id }: { id: string }) {
         ingredients={ingredients}
         instructions={recipe.data?.instructions ?? null}
         onLog={() => setSheet("log")}
+        onEdit={
+          r && r.ingredients.length > 0
+            ? () =>
+                router.push(
+                  `/(app)/fuel/recipe-edit?id=${encodeURIComponent(r.id)}` as never,
+                )
+            : undefined
+        }
         onAddToPlan={() => setSheet("plan")}
       />
       <LogMealSheetContainer

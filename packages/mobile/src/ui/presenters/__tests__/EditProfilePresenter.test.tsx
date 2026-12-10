@@ -1,5 +1,9 @@
 import { fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { clearFooter } from "@/ui/components/foundation/KeyboardAwareScroll";
+import {
+  keyboardScroll,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import {
   EditProfilePresenter,
   type EditProfilePresenterProps,
@@ -71,6 +75,21 @@ describe("EditProfilePresenter", () => {
     expect(getByText("A short explanation")).toBeTruthy();
     expect(getByTestId("edit-profile-save-footer")).toBeTruthy();
     expect(getByText("Continue")).toBeTruthy();
+  });
+
+  it("keeps the focused field above the sticky Continue footer", () => {
+    const view = renderWithTheme(
+      <EditProfilePresenter {...makeProps({ onboarding: true })} />,
+    );
+    // 76pt footer + the 34pt home-indicator inset in tests.
+    expect(keyboardScroll(view.UNSAFE_root).props.bottomOffset).toBe(
+      clearFooter(76 + 34),
+    );
+  });
+
+  it("uses the default keyboard gap when Save sits in the scroll", () => {
+    const view = renderWithTheme(<EditProfilePresenter {...makeProps()} />);
+    expect(keyboardScroll(view.UNSAFE_root).props.bottomOffset).toBe(24);
   });
 
   it("highlights the selected fitness level", () => {

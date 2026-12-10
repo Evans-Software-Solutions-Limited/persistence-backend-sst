@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useState,
   type DragEvent,
   type KeyboardEvent,
@@ -23,9 +24,9 @@ import {
   repsOf,
   restLabel,
   sameRepsForAll,
-  setReps,
+  setRepsBound,
   setsLine,
-  stepReps,
+  stepRepsBound,
   stepRest,
   supersetLetters,
   supersetRuns,
@@ -253,8 +254,9 @@ export function WorkoutBuilder(p: WorkoutBuilderProps) {
               How sets work
             </h3>
             <p className="hint" style={{ margin: "4px 0 0" }}>
-              Each set has its own reps. Weight is never prescribed: clients log
-              it, and see last time’s weights as a hint. 1–{MAX_SETS} sets, 1–
+              Each set has its own reps, or a range like 8–10. Weight is never
+              prescribed: clients log it, and see last time’s weights as a hint.
+              1–{MAX_SETS} sets, 1–
               {MAX_REPS} reps.
             </p>
           </div>
@@ -458,42 +460,64 @@ function ExerciseCard(
               <span className="hint" aria-hidden="true">
                 Reps
               </span>
-              <button
-                type="button"
-                className="lib-sbtn"
-                aria-label={`Fewer reps, set ${si + 1}`}
-                disabled={r <= 1}
-                onClick={() => change(stepReps(ex, si, -1))}
-              >
-                −
-              </button>
-              <input
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={MAX_REPS}
-                aria-label={`Reps, set ${si + 1}`}
-                aria-invalid={r < 1 || r > MAX_REPS || undefined}
-                value={r}
-                onKeyDown={(e) => {
-                  if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-                    e.preventDefault();
-                    change(stepReps(ex, si, e.key === "ArrowUp" ? 1 : -1));
-                  }
-                }}
-                onChange={(e) =>
-                  change(setReps(ex, si, e.target.valueAsNumber, true))
-                }
-              />
-              <button
-                type="button"
-                className="lib-sbtn"
-                aria-label={`More reps, set ${si + 1}`}
-                disabled={r >= MAX_REPS}
-                onClick={() => change(stepReps(ex, si, 1))}
-              >
-                +
-              </button>
+              {(["min", "max"] as const).map((bound) => {
+                const value = r[bound];
+                const input = (
+                  <input
+                    key={bound}
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={MAX_REPS}
+                    aria-label={
+                      bound === "min"
+                        ? `Reps from, set ${si + 1}`
+                        : `Reps up to, set ${si + 1}`
+                    }
+                    aria-invalid={
+                      value < 1 ||
+                      value > MAX_REPS ||
+                      r.max < r.min ||
+                      undefined
+                    }
+                    value={value}
+                    onKeyDown={(e) => {
+                      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+                        e.preventDefault();
+                        change(
+                          stepRepsBound(
+                            ex,
+                            si,
+                            bound,
+                            e.key === "ArrowUp" ? 1 : -1,
+                          ),
+                        );
+                      }
+                    }}
+                    onChange={(e) =>
+                      change(
+                        setRepsBound(
+                          ex,
+                          si,
+                          bound,
+                          e.target.valueAsNumber,
+                          true,
+                        ),
+                      )
+                    }
+                  />
+                );
+                return bound === "min" ? (
+                  input
+                ) : (
+                  <Fragment key="max">
+                    <span className="hint" aria-hidden="true">
+                      –
+                    </span>
+                    {input}
+                  </Fragment>
+                );
+              })}
               {reps.length > 1 ? (
                 <button
                   type="button"

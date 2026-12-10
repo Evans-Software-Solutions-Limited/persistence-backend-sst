@@ -20,6 +20,7 @@ import {
   CoachTabContainer,
   coachingSince,
   latestFromCoach,
+  toCoachTabCoach,
   withProgramme,
 } from "@/ui/containers/CoachTabContainer";
 import { StyleSheet } from "react-native";
@@ -1419,6 +1420,54 @@ describe("CoachTabContainer — what the coach can see (PER-212)", () => {
     expect(checked(utils, "food")).toBe(false);
   });
 
+  it("Share everything ticks every area and saves them all; again clears them", async () => {
+    const utils = setup({ server: [ellie] });
+    await act(async () => {});
+    const all = () =>
+      utils.getByTestId("coach-tab-sharing-area-all").props.accessibilityState
+        ?.checked;
+    expect(all()).toBe(false);
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-all"));
+    expect(all()).toBe(true);
+    for (const area of [
+      "workouts",
+      "food",
+      "body",
+      "habits",
+      "photos",
+      "sleep",
+    ])
+      expect(checked(utils, area)).toBe(true);
+    await act(async () => {
+      fireEvent.press(utils.getByTestId("coach-tab-sharing-save"));
+    });
+    expect(utils.api.coachSharingCalls).toEqual([
+      {
+        relationshipId: "rel-ellie",
+        areas: {
+          workouts: true,
+          food: true,
+          body: true,
+          habits: true,
+          photos: true,
+          sleep: true,
+        },
+        consentVersion: "v2-2026-12",
+      },
+    ]);
+    fireEvent.press(utils.getByTestId("coach-tab-sharing-area-all"));
+    expect(all()).toBe(false);
+    for (const area of [
+      "workouts",
+      "food",
+      "body",
+      "habits",
+      "photos",
+      "sleep",
+    ])
+      expect(checked(utils, area)).toBe(false);
+  });
+
   it("switching coach drops an unsaved change and shows that coach's areas", async () => {
     const utils = setup({ server: [ellie, marcus] });
     await act(async () => {});
@@ -1628,5 +1677,31 @@ describe("Coach tab order and header (PER-180, C2e / C10p)", () => {
     const row = flat(utils.getByTestId("coach-tab-messages-row").props.style);
     expect(row.borderTopWidth).toBe(1);
     expect(row.borderBottomWidth).toBe(1);
+  });
+});
+
+describe("toCoachTabCoach with a blank coach name", () => {
+  const base: MyCoach = {
+    relationshipId: "rel-1",
+    trainerId: "t-1",
+    name: "",
+    avatarUrl: null,
+    since: null,
+    features: {} as MyCoach["features"],
+    due: { forms: 0 },
+    newPlans: 0,
+    resources: 0,
+  };
+
+  it("headers 'Your coach' and leaves the first name empty for the copy helpers", () => {
+    const c = toCoachTabCoach({ ...base, name: "   " }, new Date());
+    expect(c.name).toBe("Your coach");
+    expect(c.firstName).toBe("");
+  });
+
+  it("keeps a real name", () => {
+    const c = toCoachTabCoach({ ...base, name: "Ellie Hart" }, new Date());
+    expect(c.name).toBe("Ellie Hart");
+    expect(c.firstName).toBe("Ellie");
   });
 });

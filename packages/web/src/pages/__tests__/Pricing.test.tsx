@@ -87,8 +87,8 @@ describe("Pricing", () => {
     renderPage(<Pricing />);
     const premiumPlus = screen.getByTestId("pricing-tier-premium_plus");
     expect(within(premiumPlus).getByText(/AI food logging/i)).toBeDefined();
-    expect(within(premiumPlus).getByText(/^Loadout:/i)).toBeDefined();
-    expect(within(premiumPlus).getByText(/^Mealprint:/i)).toBeDefined();
+    expect(within(premiumPlus).getByText(/\(Loadout\)$/)).toBeDefined();
+    expect(within(premiumPlus).getByText(/\(Mealprint\)$/)).toBeDefined();
     expect(
       within(premiumPlus).queryByText(/AI Workout Suggestions/i),
     ).toBeNull();
@@ -147,8 +147,14 @@ describe("Pricing", () => {
         "Start Up Coach +",
       ),
     ).toBeDefined();
-    expect(screen.getAllByText("Adaptive suite not included")).toHaveLength(1);
-    expect(screen.getAllByText("Loadout + Mealprint included")).toHaveLength(3);
+    expect(
+      screen.getAllByText("No gym-ready workouts or meal suggestions"),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByText(
+        "Includes AI meal plans and gym-ready workouts (Loadout + Mealprint)",
+      ),
+    ).toHaveLength(3);
   });
 
   // PER-146: the coach plans page.

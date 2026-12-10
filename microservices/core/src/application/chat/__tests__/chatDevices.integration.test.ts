@@ -52,6 +52,7 @@ import {
   safeErrorSummary,
 } from "../chatDevices";
 import { StreamApiError, StreamChatClient } from "../streamClient";
+import { resetPushTemplatesForTests } from "../chatPushTemplates";
 import {
   ACCOUNT_DELETION_STEPS,
   buildStatement,
@@ -173,6 +174,7 @@ afterAll(async () => {
 beforeEach(async () => {
   stream.reset();
   resetRateLimits();
+  resetPushTemplatesForTests();
   setStreamClientForTests(
     new StreamChatClient(
       { apiKey: TEST_STREAM_KEY, apiSecret: TEST_STREAM_SECRET },
@@ -359,6 +361,73 @@ describe("POST /chat/devices: register through the server", () => {
     expect((await register(ATHLETE_A)).status).toBe(503);
     expect((await remove(ATHLETE_A)).status).toBe(503);
     expect((await release()).status).toBe(503);
+  });
+});
+
+describe("POST /chat/devices: message push templates (previews)", () => {
+  it("sets our message.new template on this stage's configurations, once per container", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect((await register(ATHLETE_A)).status).toBe(200);
+    // A non-production stage: the Dev Stream app's four configurations,
+    // plus each type's default one (phones that register with no name).
+    expect([...stream.pushTemplates.keys()].sort()).toEqual([
+      "apn/ios-development/message.new",
+      "apn/ios-staging/message.new",
+      "apn/undefined/message.new",
+      "firebase/android-development/message.new",
+      "firebase/android-staging/message.new",
+      "firebase/undefined/message.new",
+    ]);
+    const android = JSON.parse(
+      stream.pushTemplates.get("firebase/android-staging/message.new")!,
+    );
+    expect(android.notification.body).toContain("message.text");
+    expect(android.data.channel_id).toBe("{{ channel.id }}");
+    const calls = stream.calls.length;
+    await register(ATHLETE_B);
+    expect(
+      stream.calls
+        .slice(calls)
+        .some((c) => c.path === "/push_templates" || c.path === "/app"),
+    ).toBe(false);
+  });
+
+  it("a Stream failure never fails the registration, and is retried next time", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stream.failOn(/^POST \/push_templates$/, 1);
+    expect(await register(ATHLETE_A)).toEqual({
+      status: 200,
+      json: { data: { registered: true } },
+    });
+    expect(streamHolders()).toEqual([ATHLETE_A]);
+    expect(stream.pushTemplates.size).toBe(5);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("[chat] push template for ios-staging not set"),
+    );
+    await register(ATHLETE_B);
+    expect(stream.pushTemplates.size).toBe(6);
+
+    // The app's push settings unreadable: still registered, tried again.
+    resetPushTemplatesForTests();
+    stream.pushTemplates.clear();
+    stream.failOn(/^GET \/app$/, 1);
+    expect((await register(ATHLETE_A)).status).toBe(200);
+    expect(stream.pushTemplates.size).toBe(0);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("[chat] push templates not set"),
+    );
+    await register(ATHLETE_A);
+    expect(stream.pushTemplates.size).toBe(6);
+  });
+
+  it("on push v2 sets nothing and says the templates need the dashboard", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    stream.pushVersion = "v2";
+    expect((await register(ATHLETE_A)).status).toBe(200);
+    expect(stream.pushTemplates.size).toBe(0);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("Stream push is v2"),
+    );
   });
 });
 

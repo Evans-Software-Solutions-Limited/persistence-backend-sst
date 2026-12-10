@@ -77,7 +77,7 @@ export type AcceptInviteCodeErrorCode =
  * `ApiError` extended with the structured accept-invite-code domain `code`
  * the backend returns on a flat `{ code, message }` error body. `acceptCode`
  * is undefined for transport/auth errors that don't carry a domain code —
- * mirrors `InviteApiError.inviteCode`.
+ * mirrors `GoalApiError.goalCode`.
  */
 export type AcceptInviteCodeApiError = ApiError & {
   acceptCode?: AcceptInviteCodeErrorCode;

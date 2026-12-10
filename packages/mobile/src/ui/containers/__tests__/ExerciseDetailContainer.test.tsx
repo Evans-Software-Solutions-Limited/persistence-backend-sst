@@ -1,5 +1,6 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import React from "react";
+import { Linking } from "react-native";
 
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -121,6 +122,23 @@ describe("ExerciseDetailContainer", () => {
     );
     expect(await findByText("Bench Press")).toBeTruthy();
     expect(getByTestId("exercise-detail-edit")).toBeTruthy();
+  });
+
+  it("opens a video demonstration in the system handler", async () => {
+    const openURL = jest
+      .spyOn(Linking, "openURL")
+      .mockResolvedValue(undefined as never);
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheExercises([
+      buildExercise({ videoUrl: "https://example.com/bench.mp4" }),
+    ]);
+
+    const { findByTestId } = renderWithTheme(
+      withAdapters(makeAdapters(api, storage), <ExerciseDetailContainer />),
+    );
+    fireEvent.press(await findByTestId("exercise-detail-video"));
+    expect(openURL).toHaveBeenCalledWith("https://example.com/bench.mp4");
   });
 
   it("filters progress history to records for this exercise", async () => {

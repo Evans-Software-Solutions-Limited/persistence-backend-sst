@@ -32,6 +32,7 @@ describe("notificationVisual", () => {
     ["coach_brief", IconMessage, "trainer"],
     ["trainer_client_limit_reached", IconUsers, "trainer"],
     ["coach_request_accepted", IconCheck, "trainer"],
+    ["coach_message", IconMessage, "trainer"],
   ] as const)("maps %s to its icon + tone", (type, Icon, tone) => {
     const v = notificationVisual(type);
     expect(v.Icon).toBe(Icon);

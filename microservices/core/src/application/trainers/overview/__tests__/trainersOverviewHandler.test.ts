@@ -27,7 +27,6 @@ vi.mock("../../../repositories/trainerRepository", () => ({
   TrainerRepository: vi.fn().mockImplementation(function () {
     return mocks;
   }),
-  InviteError: class InviteError extends Error {},
 }));
 
 // PER-114: the practice-level adherence comes from the shared calculation

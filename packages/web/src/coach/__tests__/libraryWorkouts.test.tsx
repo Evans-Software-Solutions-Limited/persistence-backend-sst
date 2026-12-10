@@ -174,10 +174,10 @@ describe("C12e Library → Workouts", () => {
     const [input] = library.createWorkout.mock.calls[0]!;
     expect(input.name).toBe("Copy of Upper A");
     expect(input.exercises[0].setTargets).toEqual([
-      { reps: 8 },
-      { reps: 6 },
-      { reps: 6 },
-      { reps: 6 },
+      { reps: 8, repsMax: 8 },
+      { reps: 6, repsMax: 6 },
+      { reps: 6, repsMax: 6 },
+      { reps: 6, repsMax: 6 },
     ]);
     expect(await screen.findByText("Created Copy of Upper A")).toBeTruthy();
     await waitFor(() =>
@@ -246,37 +246,56 @@ describe("C12f Workout builder with the C5 set editor", () => {
         .getAttribute("aria-expanded"),
     ).toBe("true");
     const sets = screen.getByRole("group", { name: "Sets for Bench press" });
-    // Type, step, arrow keys.
-    fireEvent.change(within(sets).getByLabelText("Reps, set 1"), {
+    // Type, arrow keys, and a range on a set.
+    fireEvent.change(within(sets).getByLabelText("Reps from, set 1"), {
       target: { value: "10" },
     });
-    fireEvent.click(
-      within(sets).getByRole("button", { name: "More reps, set 2" }),
-    );
-    fireEvent.click(
-      within(sets).getByRole("button", { name: "More reps, set 2" }),
-    );
-    fireEvent.keyDown(within(sets).getByLabelText("Reps, set 3"), {
+    fireEvent.keyDown(within(sets).getByLabelText("Reps from, set 2"), {
       key: "ArrowUp",
     });
-    fireEvent.keyDown(within(sets).getByLabelText("Reps, set 3"), {
+    fireEvent.keyDown(within(sets).getByLabelText("Reps from, set 2"), {
+      key: "ArrowUp",
+    });
+    fireEvent.keyDown(within(sets).getByLabelText("Reps from, set 3"), {
+      key: "ArrowUp",
+    });
+    fireEvent.keyDown(within(sets).getByLabelText("Reps from, set 3"), {
       key: "ArrowDown",
     });
-    fireEvent.keyDown(within(sets).getByLabelText("Reps, set 3"), {
+    fireEvent.keyDown(within(sets).getByLabelText("Reps from, set 3"), {
       key: "Enter",
     });
-    fireEvent.click(
-      within(sets).getByRole("button", { name: "Fewer reps, set 3" }),
-    );
-    fireEvent.click(
-      within(sets).getByRole("button", { name: "More reps, set 3" }),
-    );
-    fireEvent.click(
-      within(sets).getByRole("button", { name: "More reps, set 3" }),
-    );
-    fireEvent.click(
-      within(sets).getByRole("button", { name: "More reps, set 3" }),
-    );
+    fireEvent.change(within(sets).getByLabelText("Reps from, set 3"), {
+      target: { value: "8" },
+    });
+    // An exact number's bottom moved its top along…
+    expect(
+      (within(sets).getByLabelText("Reps up to, set 3") as HTMLInputElement)
+        .value,
+    ).toBe("8");
+    // …and a top makes the set a range ("8–10"); arrows step it too.
+    fireEvent.change(within(sets).getByLabelText("Reps up to, set 3"), {
+      target: { value: "9" },
+    });
+    fireEvent.keyDown(within(sets).getByLabelText("Reps up to, set 3"), {
+      key: "ArrowUp",
+    });
+    // A backwards range is flagged.
+    fireEvent.change(within(sets).getByLabelText("Reps up to, set 2"), {
+      target: { value: "4" },
+    });
+    expect(
+      screen.getByText("A rep range's first number can't be above its second."),
+    ).toBeTruthy();
+    expect(
+      within(sets)
+        .getByLabelText("Reps up to, set 2")
+        .getAttribute("aria-invalid"),
+    ).toBe("true");
+    // Emptying the top makes it exact again.
+    fireEvent.change(within(sets).getByLabelText("Reps up to, set 2"), {
+      target: { value: "" },
+    });
     fireEvent.click(within(sets).getByRole("button", { name: "Remove set 4" }));
     fireEvent.click(within(sets).getByRole("button", { name: "More rest" }));
     fireEvent.click(within(sets).getByRole("button", { name: "Less rest" }));
@@ -288,9 +307,9 @@ describe("C12f Workout builder with the C5 set editor", () => {
         .getByRole("button", { name: /^Bench press/ })
         .getAttribute("aria-expanded"),
     ).toBe("true");
-    // Collapse: "3 sets · 10, 8, 8".
+    // Collapse: "3 sets · 10, 8, 8–10".
     fireEvent.click(screen.getByRole("button", { name: /^Bench press/ }));
-    expect(screen.getByText("3 sets · 10, 8, 8 · Rest 2:15")).toBeTruthy();
+    expect(screen.getByText("3 sets · 10, 8, 8–10 · Rest 2:15")).toBeTruthy();
     // Reorder shows the arrows; Done hides them again.
     expect(
       screen.queryByRole("button", { name: "Move Barbell row up" }),
@@ -333,7 +352,11 @@ describe("C12f Workout builder with the C5 set editor", () => {
       targetRepsMin: 8,
       targetRepsMax: 10,
       restSeconds: 135,
-      setTargets: [{ reps: 10 }, { reps: 8 }, { reps: 8 }],
+      setTargets: [
+        { reps: 10, repsMax: 10 },
+        { reps: 8, repsMax: 8 },
+        { reps: 8, repsMax: 10 },
+      ],
     });
     await waitFor(() =>
       expect(currentPath()).toBe("/coach/library/workouts?workout=w-upper-a"),
@@ -352,7 +375,7 @@ describe("C12f Workout builder with the C5 set editor", () => {
     ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Same reps for all" }));
     expect(
-      (screen.getByLabelText("Reps, set 4") as HTMLInputElement).value,
+      (screen.getByLabelText("Reps from, set 4") as HTMLInputElement).value,
     ).toBe("8");
   });
 
@@ -404,7 +427,7 @@ describe("C12f Workout builder with the C5 set editor", () => {
     // Only the grip drags: the card isn't draggable until it is held, and a
     // drag that starts in the set editor (say, selecting reps) moves nothing.
     expect(cards()[0]!.getAttribute("draggable")).toBe("false");
-    const reps = screen.getByLabelText("Reps, set 1");
+    const reps = screen.getByLabelText("Reps from, set 1");
     fireEvent.dragStart(reps, { dataTransfer });
     expect(cards()[0]!.getAttribute("data-dragging")).toBeNull();
     fireEvent.pointerDown(grip("Bench press"));
@@ -477,7 +500,7 @@ describe("C12f Workout builder with the C5 set editor", () => {
       await screen.findByRole("checkbox", { name: /Incline DB press/ }),
     );
     fireEvent.click(screen.getByRole("button", { name: "Add" }));
-    fireEvent.change(screen.getByLabelText("Reps, set 2"), {
+    fireEvent.change(screen.getByLabelText("Reps from, set 2"), {
       target: { value: "0" },
     });
     expect(screen.getByText("Reps must be between 1 and 100.")).toBeTruthy();
@@ -557,7 +580,11 @@ describe("C12f Workout builder with the C5 set editor", () => {
       expect.objectContaining({
         exerciseId: "ex-incline",
         supersetGroup: null,
-        setTargets: [{ reps: 10 }, { reps: 10 }, { reps: 10 }],
+        setTargets: [
+          { reps: 10, repsMax: 10 },
+          { reps: 10, repsMax: 10 },
+          { reps: 10, repsMax: 10 },
+        ],
       }),
     ]);
     await waitFor(() =>

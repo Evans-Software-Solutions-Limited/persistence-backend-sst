@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import React from "react";
 import {
@@ -6,7 +6,10 @@ import {
   retrospectiveDayValue,
 } from "../ActiveSessionPresenter";
 import type { SessionExercise } from "@/domain/models/session";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  keyboardScroll,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import { reorderableTestApi } from "../../../../__tests__/reorderable-test-api";
 
 const buildExercise = (
@@ -768,21 +771,31 @@ describe("ActiveSessionPresenter (vertical scroll, legacy parity)", () => {
     expect(getByTestId("session-exercise-jumps")).toBeTruthy();
   });
 
-  // The KeyboardAvoidingView branch covers the bug where SetLogger TextInputs
-  // were occluded by the keyboard mid-workout. We assert the platform-conditional
-  // both ways so a regression to a single hard-coded behavior (or no KAV) shows
-  // up here, not on device.
-  it("renders the screen on Android (KAV behavior = undefined)", () => {
+  // The KeyboardAvoider covers the bug where SetLogger TextInputs were
+  // occluded by the keyboard mid-workout, on both platforms (Android is
+  // edge-to-edge, so the window no longer resizes for the keyboard).
+  it("renders the screen on Android inside the padding KeyboardAvoider", () => {
     const PlatformModule = jest.requireActual(
       "react-native/Libraries/Utilities/Platform",
     ) as typeof import("react-native").Platform;
     const originalOS = PlatformModule.OS;
     (PlatformModule as { OS: string }).OS = "android";
     try {
-      const { getByTestId } = renderWithTheme(
+      const { getByTestId, UNSAFE_root } = renderWithTheme(
         <ActiveSessionPresenter {...baseProps} />,
       );
       expect(getByTestId("active-session-screen")).toBeTruthy();
+      // The keyboard-controller avoider (a View in the library's jest mock).
+      const [avoider] = UNSAFE_root.findAll(
+        (n) => typeof n.type === "string" && n.props.behavior !== undefined,
+      );
+      expect(avoider.props.behavior).toBe("padding");
+      expect(within(avoider).getByTestId("active-session-list")).toBeTruthy();
+      // The set list scrolls the focused weight/reps field above the
+      // keyboard (react-native-keyboard-controller, window coordinates).
+      expect(
+        keyboardScroll(getByTestId("active-session-list")).props.bottomOffset,
+      ).toBe(24);
     } finally {
       (PlatformModule as { OS: string }).OS = originalOS;
     }

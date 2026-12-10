@@ -1,5 +1,5 @@
-import { fireEvent } from "@testing-library/react-native";
-import { StyleSheet, TextInput } from "react-native";
+import { fireEvent, within } from "@testing-library/react-native";
+import { ScrollView, StyleSheet, TextInput } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { ChatLinkPickerPresenter } from "../ChatLinkPickerPresenter";
 import { ChatThreadPresenter } from "../ChatThreadPresenter";
@@ -87,6 +87,52 @@ describe("ChatThreadPresenter", () => {
       0,
       500,
     );
+  });
+
+  describe("keyboard", () => {
+    const thread = () =>
+      renderWithTheme(
+        <ChatThreadPresenter
+          backLabel="Coach"
+          onBack={jest.fn()}
+          action={null}
+          role="athlete"
+          myId="me"
+          items={[]}
+          isLoading={false}
+          connectionNote={null}
+          readOnlyNote={null}
+          composer={composer}
+          onRetry={jest.fn()}
+          onDiscard={jest.fn()}
+          onOpenLink={jest.fn()}
+        />,
+      );
+
+    it("pads the whole thread, composer included, for the keyboard", () => {
+      const v = thread();
+      const avoider = v.getByTestId("chat-thread-keyboard");
+      expect(avoider.props.behavior).toBe("padding");
+      // The composer's bottom safe-area pad (34 in tests) slides under the
+      // keyboard, so the input sits right on top of it.
+      expect(avoider.props.keyboardVerticalOffset).toBe(-34);
+      // Composer and messages are inside it.
+      expect(within(avoider).getByTestId("chat-input")).toBeTruthy();
+      expect(within(avoider).getByTestId("chat-thread-messages")).toBeTruthy();
+    });
+
+    it("keeps the newest message in view when the keyboard shrinks the list", () => {
+      const scrollToEnd = jest
+        .spyOn(ScrollView.prototype, "scrollToEnd")
+        .mockImplementation(() => undefined);
+      const v = thread();
+      scrollToEnd.mockClear();
+      fireEvent(v.getByTestId("chat-thread-messages"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } },
+      });
+      expect(scrollToEnd).toHaveBeenCalledWith({ animated: false });
+      scrollToEnd.mockRestore();
+    });
   });
 
   it("shows Loading while the first messages load", () => {
@@ -197,7 +243,9 @@ const bubbleBg = (v: ReturnType<typeof renderWithTheme>) =>
 
 describe("ChatThreadPresenter, coach C6d (PER-192)", () => {
   it("coach: surface2 bubbles from the client and the round icon Send", () => {
-    const coach = renderWithTheme(threadWith());
+    const coach = renderWithTheme(
+      threadWith({ composer: { ...composer, text: "On my way" } }),
+    );
     expect(bubbleBg(coach)).toBe("#1A1D29");
     expect(coach.getByTestId("chat-send-coach")).toBeTruthy();
     fireEvent.press(coach.getByLabelText("Send"));
@@ -210,6 +258,7 @@ describe("ChatThreadPresenter, athlete C6d (PER-182)", () => {
     renderWithTheme(
       threadWith({
         role: "athlete",
+        composer: { ...composer, text: "Thanks!" },
         items: [
           {
             message: {
@@ -268,6 +317,42 @@ describe("ChatThreadPresenter, athlete C6d (PER-182)", () => {
     expect(v.queryByTestId("chat-quick-replies")).toBeNull();
     expect(v.queryByLabelText("Record voice note")).toBeNull();
     expect(v.getByLabelText("Attach")).toBeTruthy();
+  });
+});
+
+describe("ChatThreadPresenter, Send button", () => {
+  const sendState = (v: ReturnType<typeof renderWithTheme>) =>
+    v.getByTestId("chat-send").props.accessibilityState as {
+      disabled: boolean;
+    };
+
+  it("is disabled and dimmed with nothing to send, and does not send", () => {
+    composer.onSend.mockClear();
+    const v = renderWithTheme(
+      threadWith({ composer: { ...composer, text: "   " } }),
+    );
+    expect(sendState(v).disabled).toBe(true);
+    expect(flatStyle(v.getByTestId("chat-send-coach")).opacity).toBe(0.4);
+    fireEvent.press(v.getByLabelText("Send"));
+    expect(composer.onSend).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["text", { text: "hi" }],
+    ["a photo", { imageUri: "file:///p.jpg" }],
+    [
+      "a link",
+      { link: { kind: "workout" as const, id: "w1", title: "Push day" } },
+    ],
+  ])("is enabled with %s pending", (_label, over) => {
+    composer.onSend.mockClear();
+    const v = renderWithTheme(
+      threadWith({ composer: { ...composer, ...over } }),
+    );
+    expect(sendState(v).disabled).toBe(false);
+    expect(flatStyle(v.getByTestId("chat-send-coach")).opacity).toBe(1);
+    fireEvent.press(v.getByLabelText("Send"));
+    expect(composer.onSend).toHaveBeenCalledTimes(1);
   });
 });
 

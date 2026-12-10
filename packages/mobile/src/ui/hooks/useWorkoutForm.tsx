@@ -5,7 +5,8 @@ import {
   DEFAULT_SET_REPS,
   MAX_SETS,
   clampReps,
-  deriveFromSetReps,
+  deriveFromSetRanges,
+  type SetRepRange,
 } from "@/domain/services/setTargets.service";
 
 /**
@@ -37,14 +38,15 @@ export type WorkoutFormExercise = {
   rest_seconds: number;
   superset_group: number | null;
   /**
-   * Reps for each set (PER-139 set editor): `[10, 8, 8]`. `null` = an
+   * Reps for each set (PER-139 set editor), each an exact number or a range:
+   * `[{min: 8, max: 10}, {min: 10, max: 10}]` = 8–10, then 10. `null` = an
    * exercise saved with only the old range (`target_sets` ×
    * `target_reps_min`–`target_reps_max`); it stays that way, and is sent
    * without `setTargets`, until a set's reps are changed. Whenever this is a
    * list, `target_sets` / `target_reps_min` / `target_reps_max` hold the
-   * values derived from it (count, lowest, highest).
+   * values derived from it (count, lowest bottom, highest top).
    */
-  set_reps: number[] | null;
+  set_reps: SetRepRange[] | null;
 };
 
 /**
@@ -96,7 +98,12 @@ type Action =
       field: string;
       value: number;
     }
-  | { type: "setSetReps"; exerciseId: string; setIndex: number; reps: number }
+  | {
+      type: "setSetRange";
+      exerciseId: string;
+      setIndex: number;
+      patch: SetRangePatch;
+    }
   | { type: "addSet"; exerciseId: string }
   | { type: "removeSet"; exerciseId: string; setIndex: number }
   | { type: "sameRepsForAll"; exerciseId: string }
@@ -128,7 +135,10 @@ function reducer(state: WorkoutFormState, action: Action): WorkoutFormState {
           exercise_name: exercise.name,
           sort_order: nextSortOrder + index,
           ...withSetReps(
-            Array.from({ length: DEFAULT_SET_COUNT }, () => DEFAULT_SET_REPS),
+            Array.from({ length: DEFAULT_SET_COUNT }, () => ({
+              min: DEFAULT_SET_REPS,
+              max: DEFAULT_SET_REPS,
+            })),
           ),
           rest_seconds: 60,
           superset_group: nextSupersetGroup,
@@ -183,17 +193,20 @@ function reducer(state: WorkoutFormState, action: Action): WorkoutFormState {
         }),
       };
     }
-    case "setSetReps":
+    case "setSetRange":
       return mapExercise(state, action.exerciseId, (ex) => {
         const reps = repsList(ex);
         if (action.setIndex < 0 || action.setIndex >= reps.length) return ex;
-        reps[action.setIndex] = clampReps(action.reps);
+        reps[action.setIndex] = applyRangePatch(
+          reps[action.setIndex]!,
+          action.patch,
+        );
         return { ...ex, ...withSetReps(reps) };
       });
     case "sameRepsForAll":
       return mapExercise(state, action.exerciseId, (ex) => {
         const reps = repsList(ex);
-        return { ...ex, ...withSetReps(reps.map(() => reps[0]!)) };
+        return { ...ex, ...withSetReps(reps.map(() => ({ ...reps[0]! }))) };
       });
     // The set count is shared across a superset (like `target_sets` above),
     // so adding or removing a set applies to every member of the group.
@@ -261,14 +274,43 @@ function reducer(state: WorkoutFormState, action: Action): WorkoutFormState {
   }
 }
 
+/**
+ * One edit to a set's reps. `min` / `max` are the typed numbers, kept raw
+ * (whole, not negative) so Save can say what's wrong (0, above 100, or a
+ * top below the bottom) instead of silently changing them. `max: null` (the
+ * top cleared) makes the set an exact number again. Changing the bottom of
+ * an exact number moves its top along, so "10" typed as "12" stays exact.
+ */
+export type SetRangePatch = { min?: number; max?: number | null };
+
+function rawReps(n: number): number {
+  return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0;
+}
+
+export function applyRangePatch(
+  current: SetRepRange,
+  patch: SetRangePatch,
+): SetRepRange {
+  let { min, max } = current;
+  if (patch.min !== undefined) {
+    const exact = min === max;
+    min = rawReps(patch.min);
+    if (exact) max = min;
+  }
+  if (patch.max !== undefined) {
+    max = patch.max === null ? min : rawReps(patch.max);
+  }
+  return { min, max };
+}
+
 /** The derived old-column values alongside a per-set list. */
 function withSetReps(
-  reps: number[],
+  reps: SetRepRange[],
 ): Pick<
   WorkoutFormExercise,
   "set_reps" | "target_sets" | "target_reps_min" | "target_reps_max"
 > {
-  const derived = deriveFromSetReps(reps);
+  const derived = deriveFromSetRanges(reps);
   return {
     set_reps: reps,
     target_sets: derived.targetSets,
@@ -279,17 +321,16 @@ function withSetReps(
 
 /**
  * The per-set list to edit. An exercise with only the old range becomes one
- * set per `target_sets`, each at the top of the range (the value the set
- * editor steps from).
+ * set per `target_sets`, each carrying that range ("8–12" on every set).
  */
-function repsList(ex: WorkoutFormExercise): number[] {
-  if (ex.set_reps) return [...ex.set_reps];
+function repsList(ex: WorkoutFormExercise): SetRepRange[] {
+  if (ex.set_reps) return ex.set_reps.map((r) => ({ ...r }));
   // Not capped at 20: an old plan above the limit is refused by Save with
   // a message, never silently cut.
   const count = Math.max(1, ex.target_sets);
-  return Array.from({ length: count }, () =>
-    clampReps(ex.target_reps_max || DEFAULT_SET_REPS),
-  );
+  const max = clampReps(ex.target_reps_max || DEFAULT_SET_REPS);
+  const min = Math.min(max, clampReps(ex.target_reps_min || max));
+  return Array.from({ length: count }, () => ({ min, max }));
 }
 
 /** Grow (repeating the last set's reps) or shrink a per-set list. */
@@ -300,7 +341,10 @@ function resizeSets(
   if (!ex.set_reps || count < 1) return { ...ex, target_sets: count };
   const reps = ex.set_reps.slice(0, count);
   while (reps.length < count) {
-    reps.push(reps[reps.length - 1] ?? DEFAULT_SET_REPS);
+    const last = reps[reps.length - 1];
+    reps.push(
+      last ? { ...last } : { min: DEFAULT_SET_REPS, max: DEFAULT_SET_REPS },
+    );
   }
   return { ...ex, ...withSetReps(reps) };
 }
@@ -350,13 +394,20 @@ export type WorkoutFormHandle = {
   addSuperset: (exercises: any[]) => void;
   removeExercise: (exerciseId: string) => void;
   setExerciseField: (exerciseId: string, field: string, value: number) => void;
-  /** Set editor (PER-139): one set's reps, kept within 1–100. */
-  setSetReps: (exerciseId: string, setIndex: number, reps: number) => void;
+  /**
+   * Set editor: one set's reps or rep range ("8–10"). Values are kept as
+   * typed; Save checks 1–100 and bottom ≤ top.
+   */
+  setSetRange: (
+    exerciseId: string,
+    setIndex: number,
+    patch: SetRangePatch,
+  ) => void;
   /** Add a set, repeating the last set's reps (up to 20). */
   addSet: (exerciseId: string) => void;
   /** Remove a set (never the last one). */
   removeSet: (exerciseId: string, setIndex: number) => void;
-  /** Every set takes set 1's reps. */
+  /** Every set takes set 1's reps (or range). */
   sameRepsForAll: (exerciseId: string) => void;
   moveExercise: (exerciseId: string, direction: -1 | 1) => void;
   reorderExercise: (exerciseId: string, toPosition: number) => void;
@@ -423,9 +474,9 @@ export function useWorkoutForm(
       dispatch({ type: "setExerciseField", exerciseId, field, value }),
     [],
   );
-  const setSetReps = useCallback(
-    (exerciseId: string, setIndex: number, reps: number) =>
-      dispatch({ type: "setSetReps", exerciseId, setIndex, reps }),
+  const setSetRange = useCallback(
+    (exerciseId: string, setIndex: number, patch: SetRangePatch) =>
+      dispatch({ type: "setSetRange", exerciseId, setIndex, patch }),
     [],
   );
   const addSet = useCallback(
@@ -467,7 +518,7 @@ export function useWorkoutForm(
     addSuperset,
     removeExercise,
     setExerciseField,
-    setSetReps,
+    setSetRange,
     addSet,
     removeSet,
     sameRepsForAll,
@@ -477,14 +528,14 @@ export function useWorkoutForm(
   };
 }
 
-/** Same per-set reps (both null, or equal lists). */
+/** Same per-set reps (both null, or equal lists of ranges). */
 export function sameSetReps(
-  a: readonly number[] | null,
-  b: readonly number[] | null,
+  a: readonly SetRepRange[] | null,
+  b: readonly SetRepRange[] | null,
 ): boolean {
   if (a === b) return true;
   if (!a || !b || a.length !== b.length) return false;
-  return a.every((reps, i) => reps === b[i]);
+  return a.every((r, i) => r.min === b[i]!.min && r.max === b[i]!.max);
 }
 
 function shallowEqualForm(a: WorkoutFormState, b: WorkoutFormState): boolean {

@@ -43,10 +43,12 @@ describe("subscription catalog", () => {
     ).toBeNull();
   });
 
-  it("keeps Premium+ led by the real adaptive suite", () => {
+  it("keeps Premium+ led by the real adaptive suite, explained in plain words", () => {
     const features = catalogTier("premium_plus").features.join(" ");
-    expect(features).toMatch(/Loadout/);
-    expect(features).toMatch(/Mealprint/);
+    expect(features).toMatch(
+      /Workouts built around your gym.s equipment \(Loadout\)/,
+    );
+    expect(features).toMatch(/AI meal plans with easy swaps \(Mealprint\)/);
     expect(features).not.toMatch(/AI Workout Suggestions/i);
   });
 
@@ -69,7 +71,9 @@ describe("subscription catalog", () => {
   // only the AI step is Premium+, so the line must say AI, not plain import.
   it("sells the AI recipe import on Premium+, never plain recipe import", () => {
     const features = catalogTier("premium_plus").features;
-    expect(features).toContain("AI smart recipe import and recipe estimates");
+    expect(features).toContain(
+      "AI recipe import, with the nutrition worked out for you",
+    );
     expect(features.some((line) => /^Recipe import/i.test(line))).toBe(false);
   });
 

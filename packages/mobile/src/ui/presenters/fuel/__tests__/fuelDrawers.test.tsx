@@ -11,6 +11,7 @@ import {
   type QuickLogSheetProps,
 } from "../QuickLogSheetPresenter";
 import { ringSegments, MACRO_HEX } from "../FuelLogSummaryPresenter";
+import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 
 // react-hook-form validates with an async resolver (PER-147). Under a busy CI
 // runner that can take longer than waitFor's 1 s default, so give the
@@ -341,6 +342,54 @@ describe("QuickLogSheetPresenter (N2e / N2d)", () => {
     expect(getByTestId("quick-log-sheet-amount").props.children).toBe(
       "1 pack (240 g)",
     );
+  });
+
+  it("puts Meal then Calories at the top, everything else underneath", () => {
+    const { getAllByTestId } = renderWithTheme(
+      <QuickLogSheetPresenter {...base} />,
+    );
+    const order = getAllByTestId(
+      /^quick-log-sheet-(meal|kcal|name|protein|carbs|fat)$/,
+    ).map((n) => n.props.testID);
+    expect(order).toEqual([
+      "quick-log-sheet-meal",
+      "quick-log-sheet-kcal",
+      "quick-log-sheet-name",
+      "quick-log-sheet-protein",
+      "quick-log-sheet-carbs",
+      "quick-log-sheet-fat",
+    ]);
+  });
+
+  it("while a label is read: spinner over the form, fields and Log off, no dismiss", () => {
+    const onLog = jest.fn();
+    const reading = { text: "Reading the label…", tone: "accent" } as const;
+    const { getByTestId, queryByTestId, rerender, UNSAFE_getByType } =
+      renderWithTheme(
+        <QuickLogSheetPresenter {...base} canLog onLog={onLog} />,
+      );
+    expect(queryByTestId("quick-log-sheet-reading")).toBeNull();
+
+    rerender(
+      <QuickLogSheetPresenter
+        {...base}
+        canLog
+        onLog={onLog}
+        cameraDisabled
+        reading
+        labelLine={reading}
+      />,
+    );
+    const overlay = getByTestId("quick-log-sheet-reading");
+    expect(overlay.props.accessibilityState).toEqual({ busy: true });
+    expect(getByTestId("quick-log-sheet-reading-spinner")).toBeTruthy();
+    expect(getByTestId("quick-log-sheet-kcal").props.editable).toBe(false);
+    expect(
+      getByTestId("quick-log-sheet-log").props.accessibilityState.disabled,
+    ).toBe(true);
+    fireEvent.press(getByTestId("quick-log-sheet-confirm"));
+    expect(onLog).not.toHaveBeenCalled();
+    expect(UNSAFE_getByType(BottomSheet).props.dismissible).toBe(false);
   });
 
   it("switches the camera off while reading or offline, and shows errors as a warning line", () => {

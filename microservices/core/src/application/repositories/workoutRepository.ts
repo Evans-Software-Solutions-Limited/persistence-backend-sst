@@ -32,7 +32,9 @@ import {
   deriveFromSetTargets,
   hasSetTargets,
   indexStoredSetTargets,
+  keepStoredRanges,
   preservedSetTargets,
+  sentByRangeAwareClient,
   type SetTarget,
 } from "../workouts/shared/setTargets";
 import type { AdaptationCandidate } from "./exerciseRepository";
@@ -269,7 +271,9 @@ type DbOrTx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /**
  * PER-111: a workout exercise's reps per set as one JSON array in set order,
- * `[{"reps":10},{"reps":8},{"reps":8}]`, or NULL when it has none. A correlated
+ * `[{"reps":10,"repsMax":null},{"reps":8,"repsMax":10}]` (a null `repsMax`
+ * is a single value; readers pass it through `cloneSetTargets`, which drops
+ * it), or NULL when it has none. A correlated
  * subquery (like `swapCount`) so every read stays ONE query and the per-set
  * rows can never be fetched without the exercise row that authorizes them.
  *
@@ -282,7 +286,7 @@ type DbOrTx = Db | Parameters<Parameters<Db["transaction"]>[0]>[0];
 const st = sql.identifier("workout_exercise_set_targets");
 const we = sql.identifier("workout_exercises");
 const setTargetsJson = sql<SetTarget[] | null>`(
-  select json_agg(json_build_object('reps', ${st}.${sql.identifier("target_reps")}) order by ${st}.${sql.identifier("set_number")})
+  select json_agg(json_build_object('reps', ${st}.${sql.identifier("target_reps")}, 'repsMax', ${st}.${sql.identifier("target_reps_max")}) order by ${st}.${sql.identifier("set_number")})
   from ${workoutExerciseSetTargets}
   where ${st}.${sql.identifier("workout_exercise_id")} = ${we}.${sql.identifier("id")}
 )`;
@@ -1511,7 +1515,13 @@ export class WorkoutRepository {
     values: ReturnType<WorkoutRepository["toWorkoutExerciseInsert"]>,
     stored: Map<string, SetTarget[][]>,
   ): SetTarget[] | null {
-    if (hasSetTargets(ex.setTargets)) return cloneSetTargets(ex.setTargets);
+    if (hasSetTargets(ex.setTargets)) {
+      // A build from before rep ranges sends `{reps}` only; an untouched
+      // list keeps the stored ranges (`keepStoredRanges`).
+      return sentByRangeAwareClient(ex.setTargets)
+        ? cloneSetTargets(ex.setTargets)
+        : keepStoredRanges(stored, values, ex.setTargets);
+    }
     if (ex.setTargets !== undefined) return null;
     return preservedSetTargets(stored, values);
   }
@@ -1585,15 +1595,26 @@ export class WorkoutRepository {
       await tx.insert(workoutExercises).values(rows.map((row) => row.values));
       return;
     }
+    // The old columns always hold the values derived from the rows written
+    // (a kept range can differ from what an older build sent alongside).
+    const values = rows.map((row) =>
+      row.setTargets && row.setTargets.length > 0
+        ? { ...row.values, ...deriveFromSetTargets(row.setTargets) }
+        : row.values,
+    );
     const inserted = await tx
       .insert(workoutExercises)
-      .values(rows.map((row) => row.values))
+      .values(values)
       .returning({ id: workoutExercises.id });
     const targetRows = inserted.flatMap((row, i) =>
       (rows[i].setTargets ?? []).map((target, n) => ({
         workoutExerciseId: row.id,
         setNumber: n + 1,
         targetReps: target.reps,
+        targetRepsMax:
+          target.repsMax != null && target.repsMax > target.reps
+            ? target.repsMax
+            : null,
       })),
     );
     await tx.insert(workoutExerciseSetTargets).values(targetRows);

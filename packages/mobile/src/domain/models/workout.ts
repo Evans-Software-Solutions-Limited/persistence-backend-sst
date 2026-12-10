@@ -26,8 +26,13 @@ export type WorkoutExerciseRef = {
 /**
  * One set's prescription in a workout (PER-111 / PER-139, design G part 1).
  * Reps only: a prescription has no weight (canvas C5).
+ *
+ * `reps` is the exact target or the bottom of a range; `repsMax` is the top
+ * ("8–10" = `{ reps: 8, repsMax: 10 }`). The server omits `repsMax` for an
+ * exact number, and caches written before ranges never have it. This build
+ * always SENDS it (equal to `reps` when exact) — see `toSetTargets`.
  */
-export type SetTarget = { reps: number };
+export type SetTarget = { reps: number; repsMax?: number | null };
 
 export type WorkoutExercise = {
   id: string;
@@ -42,7 +47,8 @@ export type WorkoutExercise = {
   restSeconds: number | null;
   notes: string | null;
   /**
-   * Per-set target reps, set n = `setTargets[n - 1]` (e.g. 10 / 8 / 8). The
+   * Per-set target reps, set n = `setTargets[n - 1]` (e.g. 10 / 8 / 8, or
+   * ranges 8–10 / 10–12). The
    * server omits it when the exercise only has the old range, and caches
    * written before PER-139 never have it, so `undefined` means "use
    * targetSets × targetRepsMin–Max", exactly as before. When present, the

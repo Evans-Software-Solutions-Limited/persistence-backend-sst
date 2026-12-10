@@ -9,8 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useGetHome } from "@/ui/hooks/useGetHome";
-import { Btn, Segmented } from "@/ui/components/foundation";
-import { IconPlus } from "@/ui/components/icons";
+import { Segmented } from "@/ui/components/foundation";
 import { ExerciseListContainer } from "@/ui/containers/ExerciseListContainer";
 import { WorkoutsListContainer } from "@/ui/containers/WorkoutsListContainer";
 import { TrainOverviewContainer } from "@/ui/containers/TrainOverviewContainer";
@@ -36,10 +35,11 @@ import { GymsSegmentContainer } from "@/ui/containers/GymsSegmentContainer";
  * The list BODIES (WorkoutsListContainer / ExerciseListContainer) are owned by
  * `04-workout-management`.
  *
- * Create flow (04.3): the `+ Create` action pushes the full-screen
- * `/exercises/create` route (revised 2026-06-03 — was a bottom-sheet; the long
- * form needs reliable scroll/keyboard handling, so it's full-screen like the
- * legacy creator + the 04.6 editor).
+ * Create flow (04.3): the Exercises body's full-width "Create Exercise"
+ * button (like Workouts' "Create Workout" and Gyms' "New gym") pushes the
+ * full-screen `/exercises/create` route (revised 2026-06-03 — was a
+ * bottom-sheet; the long form needs reliable scroll/keyboard handling, so
+ * it's full-screen like the legacy creator + the 04.6 editor).
  */
 export function TrainHubContainer() {
   const segment = useTrainSegment((s) => s.segment);
@@ -92,7 +92,6 @@ export function TrainHubContainer() {
     }, [consumePendingSegment, setSegment]),
   );
 
-  const openCreateExercise = () => router.push("/(app)/exercises/create");
   // The hub applies the top safe-area inset itself so the header doesn't
   // overlap the status bar (battery/clock).
   const insets = useSafeAreaInsets();
@@ -188,16 +187,6 @@ export function TrainHubContainer() {
               </Pressable>
             ))}
           </View>
-        ) : effectiveSegment === "Exercises" ? (
-          <Btn
-            variant="soft"
-            tone="primary"
-            size="sm"
-            icon={<IconPlus size={14} />}
-            onPress={openCreateExercise}
-          >
-            Create
-          </Btn>
         ) : null}
       </View>
 

@@ -309,7 +309,9 @@ async function pushToCoach(
  * `emailPending` (PER-201, claimed the same way). A scheduler job passes its
  * run's `deadline`, so throttled emails stop before the Lambda does
  * (Inspector Brad #622); what's left stays pending for the sweep.
- * Best-effort and never throws. Returns the pushes sent.
+ * `previews` (event id → message preview) go into those events' pushes
+ * only; they are never stored. Best-effort and never throws. Returns the
+ * pushes sent.
  */
 export async function deliverCoachEvents(
   eventIds: string[],
@@ -318,9 +320,10 @@ export async function deliverCoachEvents(
     deadline?: number;
     mailer?: Parameters<typeof deliverCoachEmails>[1];
   } = {},
+  previews: ReadonlyMap<string, string> = new Map(),
 ): Promise<number> {
   if (eventIds.length === 0) return 0;
-  const pushed = await pushPending(eventIds, dispatcher);
+  const pushed = await pushPending(eventIds, dispatcher, previews);
   await deliverCoachEmails(eventIds, email.mailer, {
     deadline: email.deadline,
   });
@@ -330,6 +333,7 @@ export async function deliverCoachEvents(
 async function pushPending(
   eventIds: string[],
   dispatcher: NotificationDispatcher,
+  previews: ReadonlyMap<string, string>,
 ): Promise<number> {
   try {
     const claimed = await getDb()
@@ -347,7 +351,12 @@ async function pushPending(
     ]);
     let sent = 0;
     for (const e of claimed) {
-      const text = pushText(e.kind, nameOf(names, e.clientId), e.payload);
+      const text = pushText(
+        e.kind,
+        nameOf(names, e.clientId),
+        e.payload,
+        previews.get(e.id),
+      );
       const ok = await pushToCoach(
         dispatcher,
         e.trainerId,

@@ -345,11 +345,24 @@ describe("mealPlanRow", () => {
     });
   });
 
-  it("leaves out a coach's plan not yet added", () => {
+  it("shows a coach's plan as soon as it's assigned (no Add step)", () => {
     const cache = {
       ...emptyPlansCache(),
       fromCoaches: [
         fromCoach(plan("c", "Lean bulk", "2026-11-20T00:00:00.000Z"), "sent"),
+      ],
+    };
+    expect(mealPlanRow(cache)).toMatchObject({ planId: "c", setBy: "Sam" });
+  });
+
+  it("leaves out a coach's plan the person said Not now to", () => {
+    const cache = {
+      ...emptyPlansCache(),
+      fromCoaches: [
+        fromCoach(
+          plan("c", "Lean bulk", "2026-11-20T00:00:00.000Z"),
+          "dismissed",
+        ),
       ],
     };
     expect(mealPlanRow(cache)).toBeNull();

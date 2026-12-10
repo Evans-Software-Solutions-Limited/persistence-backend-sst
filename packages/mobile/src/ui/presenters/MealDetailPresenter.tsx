@@ -7,6 +7,7 @@ import { IconClipboard } from "@/ui/components/icons";
 import type { ApiError } from "@/shared/errors";
 import {
   DetailBackButton,
+  DetailEditButton,
   DetailHero,
   IngredientRow,
   KcalTotal,
@@ -52,6 +53,11 @@ export type MealDetailPresenterProps = {
   ingredients: readonly MealIngredientVM[];
   /** Opens the N14 Log sheet (PER-133). */
   onLog: () => void;
+  /**
+   * Opens the edit form. Absent until the contents are loaded (an edit
+   * replaces the whole list, so it must start from the real one).
+   */
+  onEdit?: () => void;
   /** Opens the Add to plan sheet (PER-133). */
   onAddToPlan: () => void;
   testID?: string;
@@ -77,6 +83,7 @@ export function MealDetailPresenter({
   fatG,
   ingredients,
   onLog,
+  onEdit,
   onAddToPlan,
   testID = "meal-detail-screen",
 }: MealDetailPresenterProps) {
@@ -164,6 +171,14 @@ export function MealDetailPresenter({
         </View>
       </ScrollView>
       {back}
+      {onEdit ? (
+        <DetailEditButton
+          onPress={onEdit}
+          top={insets.top + 4}
+          label="Edit meal"
+          testID="meal-detail-edit"
+        />
+      ) : null}
       <PinnedActionBar
         onAddToPlan={onAddToPlan}
         onLog={onLog}

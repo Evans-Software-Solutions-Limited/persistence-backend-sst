@@ -19,6 +19,19 @@ import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { SessionSummaryContainer } from "@/ui/containers/SessionSummaryContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 
+const mockCaptureRef = jest.fn(
+  async (_view: unknown, _options: unknown) => "file:///tmp/summary.png",
+);
+const mockShareAsync = jest.fn(async (_uri: string, _options: unknown) => {});
+jest.mock("react-native-view-shot", () => ({
+  captureRef: (view: unknown, options: unknown) =>
+    mockCaptureRef(view, options),
+}));
+jest.mock("expo-sharing", () => ({
+  isAvailableAsync: async () => true,
+  shareAsync: (uri: string, options: unknown) => mockShareAsync(uri, options),
+}));
+
 // M2 learning #13: cascading-async container tests blow the 5s default
 // on loaded CI workers. Match the existing 15s used by HomeContainer /
 // DevExerciseCreatorContainer / ExerciseListContainer.
@@ -423,23 +436,43 @@ describe("SessionSummaryContainer", () => {
     },
   );
 
-  it("shares the page and the workout details through the system sheet", async () => {
+  it("shares a picture of the page on screen, and the workout details as text", async () => {
     const share = jest
       .spyOn(Share, "share")
       .mockResolvedValue({ action: "sharedAction" });
+    mockCaptureRef.mockClear();
+    mockShareAsync.mockClear();
     const storage = new InMemoryStorageAdapter();
     seedActive(storage);
     const q = await renderSummary(storage);
     fireEvent.press(q.getByTestId("session-summary-share"));
-    expect(share).toHaveBeenLastCalledWith({
-      message: expect.stringContaining("Workout complete: Push Day"),
-    });
+    await waitFor(() =>
+      expect(mockShareAsync).toHaveBeenCalledWith(
+        "file:///tmp/summary.png",
+        expect.objectContaining({ mimeType: "image/png" }),
+      ),
+    );
+    // The captured view is the page area, not the whole screen.
+    expect(mockCaptureRef).toHaveBeenCalledTimes(1);
+    expect(mockCaptureRef.mock.calls[0]![0]).toBeTruthy();
+    expect(share).not.toHaveBeenCalled();
+    // A failed capture still shares the page's text.
+    mockCaptureRef.mockRejectedValueOnce(new Error("capture"));
+    fireEvent.press(q.getByTestId("session-summary-share"));
+    await waitFor(() =>
+      expect(share).toHaveBeenLastCalledWith({
+        message: expect.stringContaining("Workout complete: Push Day"),
+      }),
+    );
     fireEvent.press(q.getByTestId("summary-details"));
     share.mockRejectedValueOnce(new Error("dismissed"));
     fireEvent.press(await q.findByTestId("workout-details-share"));
-    expect(share).toHaveBeenLastCalledWith({
-      message: expect.stringContaining("Bench Press: 120×5"),
-    });
+    await waitFor(() =>
+      expect(share).toHaveBeenLastCalledWith({
+        message: expect.stringContaining("Bench Press: 120×5"),
+      }),
+    );
+    expect(mockCaptureRef).toHaveBeenCalledTimes(2);
   });
 
   it("renders nothing when no active session exists (race guard)", () => {

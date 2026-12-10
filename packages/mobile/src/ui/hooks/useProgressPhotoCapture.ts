@@ -1,3 +1,4 @@
+import type { UploadFile } from "@/domain/models/uploadFile";
 import { useCallback } from "react";
 import { Alert } from "react-native";
 import type {
@@ -27,7 +28,7 @@ const POSE_NAME: Record<ProgressPhotoPose, string> = {
 export async function prepareProgressPhoto(
   pose: ProgressPhotoPose,
   asset: { uri: string; width?: number; height?: number },
-  readFile: (uri: string) => Promise<Blob> = readLocalFile,
+  readFile: (uri: string) => Promise<UploadFile> = readLocalFile,
 ): Promise<PendingProgressPhoto> {
   const out = await compressImageForUpload(
     asset,

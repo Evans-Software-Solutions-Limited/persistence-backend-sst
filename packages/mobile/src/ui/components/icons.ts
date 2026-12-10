@@ -68,6 +68,7 @@ import {
   Share as IconShareUp,
   Share2 as IconShare,
   ShoppingBasket as IconBasket,
+  SlidersHorizontal as IconSliders,
   Sparkles as IconSparkles,
   StickyNote as IconNote,
   Tag as IconTag,
@@ -111,6 +112,7 @@ export {
   IconEyeOff,
   IconEdit,
   IconFilter,
+  IconSliders,
   IconFlame,
   IconFootprints,
   IconGrid,
@@ -180,6 +182,10 @@ export { Repeat as IconRepeat } from "lucide-react-native";
 
 // PER-185 (canvas C2b): the coach tab bar's Today tab is an inbox tray.
 export { Inbox as IconInbox } from "lucide-react-native";
+
+// Chat composer's Send button (a paper plane — the speech bubble read as
+// "email" on device).
+export { Send as IconSend } from "lucide-react-native";
 
 // ────────────────────────────────────────────────────────────
 // Defaults (STORY-008 AC 8.4 + 8.5)

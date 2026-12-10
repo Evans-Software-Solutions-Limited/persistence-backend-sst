@@ -1,80 +1,45 @@
-import Elysia, { t } from "elysia";
-import { TrainerService } from "../../repositories/trainerService";
-import { InviteError } from "../../repositories/trainerRepository";
+import Elysia from "elysia";
 import {
   getAuthUser,
   requireAuth,
-  getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
-import { assertTrainerCanInvite } from "../seats/trainerSeats";
+
+/** Stable error code for the retired invite-by-email route. */
+export const INVITE_ROUTE_RETIRED_CODE = "invite_route_retired";
 
 /**
- * POST /trainers/me/invitations — invite a client by email. Trainer-role-gated.
+ * User-facing copy. Released mobile builds (1.2.x / 1.3.x) still mount the
+ * AddClient sheet, which POSTs here and shows `message` in an "Error" alert
+ * for any unknown code — so this reads as an instruction, not a fault.
+ */
+export const INVITE_ROUTE_RETIRED_MESSAGE =
+  "Inviting clients by email has moved. Update the app, or add the client from your coach dashboard on the web.";
+
+/**
+ * POST /trainers/me/invitations — RETIRED (410 Gone).
  *
- * Body: { clientEmail: string, relationshipReason?: string }
+ * This was the legacy invite-by-email route (a port of the
+ * `invite_client_by_email` RPC). It sent no email, and its response told the
+ * caller whether the address belonged to an existing account
+ * (`relationship_created` vs `invitation_created`, plus the account's name).
+ * Current web and mobile invite through the client-profile flow
+ * (`POST /trainers/me/client-profiles/:id/invite` → `clientInviteDelivery`).
  *
- * Maps the repository's `InviteError` to a JSON error body carrying a stable
- * `code` (self_invite → 400, no_slots → 403, exists → 409). Success returns
- * the `InviteClientResult` shape with `action: relationship_created |
- * invitation_created`.
+ * The route stays mounted only because released mobile binaries (1.2 / 1.3)
+ * can still reach it from the coach You page. It does no lookup and touches
+ * no data: every authenticated caller gets the same 410 body, whatever the
+ * request carries, so it can't be used to probe whether an email has an
+ * account. Remove it once those builds are below the supported floor.
  */
 export const trainersInvitationsCreateHandler = new Elysia()
   .derive(async ({ headers }) => ({
     user: await getAuthUser(headers.authorization),
   }))
   .onBeforeHandle(requireAuth)
-  .use(TrainerService)
-  .post(
-    "/trainers/me/invitations",
-    async (ctx) => {
-      const { sub: userId } = getUser(ctx);
-
-      if (!(await ctx.TrainerRepository.isTrainer(userId))) {
-        ctx.set.status = 403;
-        return { message: "Forbidden" };
-      }
-
-      // Client-slot cap: block the invite when the trainer is at (or over)
-      // their committed-seat cap. The trainer is the actor → EntitlementError
-      // maps to 402 with the upgrade verdict (coreErrorHandler, thrown before
-      // the InviteError try/catch below so it propagates cleanly). This
-      // supersedes the repository's legacy active-only `no_slots` check, which
-      // remains an in-transaction backstop.
-      await assertTrainerCanInvite(userId);
-
-      const body = ctx.body as {
-        clientEmail: string;
-        relationshipReason?: string;
-      };
-
-      try {
-        const result = await ctx.TrainerRepository.inviteClientByEmail(
-          userId,
-          body.clientEmail,
-          body.relationshipReason ?? null,
-        );
-        ctx.set.status = 201;
-        return { data: result };
-      } catch (err) {
-        if (err instanceof InviteError) {
-          ctx.set.status = err.status;
-          return { code: err.code, message: err.message };
-        }
-        // Surface the real error so it's visible in logs/response.
-        // Do NOT log the client email (PII → CloudWatch); userId + message
-        // is enough to triage, and the email adds no diagnostic value.
-        console.error(
-          `[trainers:invite] unhandled error for trainer=${userId}:`,
-          err instanceof Error ? err.message : err,
-          err instanceof Error ? err.stack : "",
-        );
-        throw err;
-      }
-    },
-    {
-      body: t.Object({
-        clientEmail: t.String(),
-        relationshipReason: t.Optional(t.String()),
-      }),
-    },
-  );
+  .post("/trainers/me/invitations", (ctx) => {
+    ctx.set.status = 410;
+    return {
+      code: INVITE_ROUTE_RETIRED_CODE,
+      message: INVITE_ROUTE_RETIRED_MESSAGE,
+    };
+  });

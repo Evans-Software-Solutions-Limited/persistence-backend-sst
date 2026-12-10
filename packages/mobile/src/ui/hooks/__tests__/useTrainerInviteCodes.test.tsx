@@ -6,7 +6,6 @@ import type { AuthSession } from "@/domain/ports/auth.port";
 import type {
   AcceptInviteCodeApiError,
   AcceptInviteCodeResult,
-  TrainerInviteCode,
 } from "@/domain/models/trainerInviteCode";
 import type { RespondToClientRequestResult } from "@/domain/models/clientRelationship";
 import type { ApiError, Result } from "@/shared/errors";
@@ -15,7 +14,6 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import {
   useAcceptInviteCode,
-  useCreateInviteCode,
   useRespondToClientRequest,
 } from "@/ui/hooks/useTrainerInviteCodes";
 
@@ -50,51 +48,6 @@ function wrap(adapters: Adapters) {
     return <AdapterProvider adapters={adapters}>{children}</AdapterProvider>;
   };
 }
-
-describe("useCreateInviteCode", () => {
-  it("invokes the adapter and returns the minted code", async () => {
-    const api = new InMemoryApiAdapter();
-    const { result } = renderHook(() => useCreateInviteCode(), {
-      wrapper: wrap(makeAdapters(api)),
-    });
-    let res: Result<TrainerInviteCode, ApiError> | undefined;
-    expect(result.current.isPending).toBe(false);
-    await act(async () => {
-      res = await result.current.mutate();
-    });
-    expect(res?.ok).toBe(true);
-    expect(api.createInviteCodeCalls).toBe(1);
-    expect(result.current.isPending).toBe(false);
-  });
-
-  it("propagates a 402 entitlement denial", async () => {
-    const api = new InMemoryApiAdapter();
-    api.nextCreateInviteCodeError = {
-      kind: "api",
-      code: "entitlement_denied",
-      message: "Client seat cap reached",
-      status: 402,
-      entitlement: {
-        feature: "trainer_clients",
-        currentTier: "individual_trainer",
-        upgradeTo: "premium_trainer",
-        upgradePriceMonthly: 29.99,
-      },
-    };
-    const { result } = renderHook(() => useCreateInviteCode(), {
-      wrapper: wrap(makeAdapters(api)),
-    });
-    let res: Result<TrainerInviteCode, ApiError> | undefined;
-    await act(async () => {
-      res = await result.current.mutate();
-    });
-    expect(res?.ok).toBe(false);
-    if (res && !res.ok) {
-      expect(res.error.code).toBe("entitlement_denied");
-      expect(res.error.entitlement?.feature).toBe("trainer_clients");
-    }
-  });
-});
 
 describe("useAcceptInviteCode", () => {
   it("invokes the adapter with the code and returns success", async () => {

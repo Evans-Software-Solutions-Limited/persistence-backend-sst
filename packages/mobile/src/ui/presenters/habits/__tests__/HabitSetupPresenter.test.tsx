@@ -1,5 +1,9 @@
-import { fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import { fireEvent, within } from "@testing-library/react-native";
+import { clearFooter } from "@/ui/components/foundation/KeyboardAwareScroll";
+import {
+  keyboardScroll,
+  renderWithTheme,
+} from "../../../../../__tests__/test-utils";
 import { HabitSetupPresenter } from "../HabitSetupPresenter";
 import {
   HABIT_ORDER,
@@ -45,6 +49,18 @@ describe("HabitSetupPresenter", () => {
       expect(getByTestId(`habit-setup-card-${c}`)).toBeTruthy();
     }
     expect(getByTestId("habit-setup-footer")).toBeTruthy();
+  });
+
+  it("keeps a typed target and Save above the keyboard", () => {
+    const { getByTestId } = render();
+    const avoider = getByTestId("habit-setup-keyboard");
+    expect(avoider.props.behavior).toBe("padding");
+    // Save rides the keyboard with the cards...
+    expect(within(avoider).getByTestId("habit-setup-save")).toBeTruthy();
+    // ...and the scroll keeps a focused stepper above Save, not behind it.
+    const scroll = keyboardScroll(avoider);
+    expect(scroll.props.bottomOffset).toBe(clearFooter(76 + 34));
+    expect(within(avoider).getByTestId("habit-setup-card-water")).toBeTruthy();
   });
 
   it("uses journey chrome while keeping the real habit cards in onboarding", () => {

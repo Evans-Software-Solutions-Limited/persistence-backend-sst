@@ -5,7 +5,8 @@ import {
   useTheme as useTamaguiTheme,
 } from "@tamagui/core";
 import { useState } from "react";
-import { Pressable, TextInput, type TextInputProps } from "react-native";
+import { Pressable, type TextInputProps } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { IconEye, IconEyeOff } from "./icons";
 
 const InputContainer = styled(View, {

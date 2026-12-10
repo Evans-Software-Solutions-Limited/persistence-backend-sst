@@ -122,3 +122,35 @@ describe("CoachMessageCard (C2e / C10p)", () => {
     expect(utils.queryByTestId("coach-tab-messages")).toBeNull();
   });
 });
+
+describe("CoachMessageCard with a blank coach name", () => {
+  it("reads 'Your coach' / 'Message your coach', never 'Message '", () => {
+    const utils = renderWithTheme(
+      <CoachMessageCard
+        coachFirstName=""
+        latest={null}
+        unread={0}
+        available
+        onOpen={() => {}}
+      />,
+    );
+    expect(utils.getByText("Your coach")).toBeTruthy();
+    expect(utils.getByLabelText("Message your coach")).toBeTruthy();
+    utils.unmount();
+
+    const pending = renderWithTheme(
+      <CoachMessageCard
+        coachFirstName="  "
+        latest={null}
+        unread={0}
+        available={false}
+        onOpen={() => {}}
+      />,
+    );
+    expect(
+      pending.getByText(
+        "Messages with your coach open here once your conversation is ready.",
+      ),
+    ).toBeTruthy();
+  });
+});

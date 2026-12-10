@@ -1,6 +1,14 @@
 import { Text, View } from "@tamagui/core";
-import type { ReactNode } from "react";
+import {
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { Pressable } from "react-native";
+
+import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
+import { color } from "@/ui/theme/tokens";
 
 /**
  * <FilterChip> — pill-shaped quick-filter toggle for the Train > Exercises
@@ -11,6 +19,9 @@ import { Pressable } from "react-native";
  * 32pt tall, 14pt horizontal padding. Inactive = `$surface2` fill + `$text2`
  * label + `$border`. Active = `$primary` fill + `$primaryInk` label + `$primary`
  * border.
+ *
+ * `icon` puts a glyph before the label (or alone, for an icon-only chip such
+ * as the rail's advanced-filters button), tinted to match the label.
  */
 
 /** Pressable feedback — dim to 0.85 while pressed; never shrink in the rail.
@@ -23,7 +34,8 @@ export const chipPressStyle = ({ pressed }: { pressed: boolean }) => ({
 export type FilterChipProps = {
   active?: boolean;
   onPress: () => void;
-  children: ReactNode;
+  children?: ReactNode;
+  icon?: ReactNode;
   accessibilityLabel?: string;
   testID?: string;
 };
@@ -32,9 +44,17 @@ export function FilterChip({
   active = false,
   onPress,
   children,
+  icon,
   accessibilityLabel,
   testID,
 }: FilterChipProps) {
+  const hasLabel = children !== undefined && children !== null;
+  // lucide can't read a Tamagui `$token`, so the tint is a concrete colour.
+  const tintedIcon = isValidElement(icon)
+    ? cloneElement(icon as ReactElement<{ color?: string }>, {
+        color: active ? color.$primaryInk : NEUTRAL_HEX.text2,
+      })
+    : icon;
   return (
     <Pressable
       onPress={onPress}
@@ -46,7 +66,9 @@ export function FilterChip({
     >
       <View
         height={32}
-        paddingHorizontal={14}
+        minWidth={32}
+        paddingHorizontal={hasLabel ? 14 : 10}
+        gap={6}
         borderRadius={9999}
         flexDirection="row"
         alignItems="center"
@@ -55,14 +77,17 @@ export function FilterChip({
         borderWidth={1}
         borderColor={active ? "$primary" : "$border"}
       >
-        <Text
-          fontFamily="$display"
-          fontWeight="600"
-          fontSize={12.5}
-          color={active ? "$primaryInk" : "$text2"}
-        >
-          {children}
-        </Text>
+        {tintedIcon}
+        {hasLabel ? (
+          <Text
+            fontFamily="$display"
+            fontWeight="600"
+            fontSize={12.5}
+            color={active ? "$primaryInk" : "$text2"}
+          >
+            {children}
+          </Text>
+        ) : null}
       </View>
     </Pressable>
   );

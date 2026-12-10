@@ -13,6 +13,7 @@ import {
   expect,
   it,
   vi,
+  type Mock,
 } from "vitest";
 import * as schema from "@persistence/db/schema";
 
@@ -41,7 +42,9 @@ vi.mock("@persistence/api-utils/auth/supabaseAuth", async (original) => ({
 }));
 
 const push = vi.hoisted(() => ({
-  createAndDispatch: null as unknown as ReturnType<typeof vi.fn>,
+  createAndDispatch: null as unknown as Mock<
+    (userId: string, input: Record<string, unknown>) => Promise<unknown>
+  >,
   dispatchExisting: null as unknown as ReturnType<typeof vi.fn>,
 }));
 vi.mock("../../notifications/push/notificationDispatcher", () => {
@@ -53,6 +56,15 @@ vi.mock("../../notifications/push/notificationDispatcher", () => {
       dispatchExisting = push.dispatchExisting;
     },
   };
+});
+
+// The invite email (Resend). Recorded, never sent.
+const mail = vi.hoisted(() => ({
+  send: null as unknown as ReturnType<typeof vi.fn>,
+}));
+vi.mock("../../leads/resendClient", async (original) => {
+  mail.send = vi.fn(async () => {});
+  return { ...(await original<object>()), sendEmail: mail.send };
 });
 
 const seats = vi.hoisted(() => ({ full: new Set<string>() }));
@@ -121,6 +133,10 @@ import { clientSharingHandlers } from "../../trainers/relationships/clientSharin
 import { endCoachClientRelationship } from "../../relationships/endCoachClientRelationship";
 import { resolveCoachScope } from "../../relationships/resolveCoachScope";
 import { resetRateLimits } from "../../leads/rateLimit";
+import {
+  deliverClientInvite,
+  type DeliveryDeps,
+} from "../clientInviteDelivery";
 import {
   ClientProfileRepository,
   isUniqueViolation,
@@ -414,6 +430,8 @@ beforeEach(async () => {
   seats.full.clear();
   push.createAndDispatch.mockClear();
   push.dispatchExisting.mockClear();
+  mail.send.mockReset();
+  mail.send.mockResolvedValue(undefined);
   await pg.exec(`truncate ${TRUNCATE.map((t) => `"${t}"`).join(",")} cascade`);
   await db.insert(schema.profiles).values([
     { id: COACH_A, fullName: "Ellie", role: "personal_trainer" },
@@ -2777,5 +2795,281 @@ describe("PER-212: the athlete's per-area choice on accept", () => {
         sleep: false,
       });
     }
+  });
+});
+
+describe("invite delivery: email, and a notice for an existing account", () => {
+  async function invitedWithEmail(email: string | null, coach = COACH_A) {
+    const profile = await newProfile(coach, { contactEmail: email });
+    await declare(coach);
+    return profile;
+  }
+  const codeRow = async (code: string) =>
+    (
+      await db
+        .select()
+        .from(schema.trainerInviteCodes)
+        .where(eq(schema.trainerInviteCodes.code, code))
+    )[0]!;
+
+  it("emails the contact address with the coach, the code and the link; no notice without an account", async () => {
+    const profile = await invitedWithEmail("new.client@example.com");
+    const res = await http(
+      "POST",
+      `/trainers/me/client-profiles/${profile.id}/invite`,
+      COACH_A,
+    );
+    expect(res.status).toBe(201);
+    const { code, link } = res.json.data;
+    expect(mail.send).toHaveBeenCalledTimes(1);
+    const sent = mail.send.mock.calls[0]![0];
+    expect(sent.to).toBe("new.client@example.com");
+    expect(sent.subject).toBe("Your coaching invite from Ellie");
+    expect(sent.text).toContain("Ellie has set up your coaching");
+    expect(sent.text).toContain("Hi Lena");
+    expect(sent.text).toContain(`Your code: ${code}`);
+    expect(sent.text).toContain(link);
+    expect(sent.html).toContain(code);
+    expect(sent.html).toContain(`href="${link}"`);
+    expect(sent.idempotencyKey).toBe(
+      `client-invite/${(await codeRow(code)).id}`,
+    );
+    expect(push.createAndDispatch).not.toHaveBeenCalled();
+    expect(Object.keys(res.json.data).sort()).toEqual([
+      "code",
+      "expiresAt",
+      "link",
+    ]);
+  });
+
+  it("notifies the existing account (any case) with a link that opens accept-invite; the response doesn't say so", async () => {
+    await db
+      .update(schema.profiles)
+      .set({ email: "Lena.Park@Example.com" })
+      .where(eq(schema.profiles.id, ATHLETE_E));
+    const profile = await invitedWithEmail("lena.park@example.com");
+    const res = await http(
+      "POST",
+      `/trainers/me/client-profiles/${profile.id}/invite`,
+      COACH_A,
+    );
+    expect(res.status).toBe(201);
+    const { code, link } = res.json.data;
+    expect(Object.keys(res.json.data).sort()).toEqual([
+      "code",
+      "expiresAt",
+      "link",
+    ]);
+    expect(mail.send).toHaveBeenCalledTimes(1);
+    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
+    expect(push.createAndDispatch).toHaveBeenCalledWith(ATHLETE_E, {
+      type: "coach_invite",
+      title: "Ellie invited you to train with them",
+      message: `Open the invite to see what's ready. Your code is ${code}.`,
+      data: { code, deepLink: link },
+      relatedEntityType: "trainer_invite_code",
+      relatedEntityId: (await codeRow(code)).id,
+    });
+    expect(link).toBe(`persistencemobile://accept-invite?code=${code}`);
+  });
+
+  it("a failed email doesn't fail the invite, and the notice still goes", async () => {
+    await db
+      .update(schema.profiles)
+      .set({ email: "lena.park@example.com" })
+      .where(eq(schema.profiles.id, ATHLETE_E));
+    mail.send.mockRejectedValue(new Error("Resend send-email failed: 500"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const profile = await invitedWithEmail("lena.park@example.com");
+    const res = await http(
+      "POST",
+      `/trainers/me/client-profiles/${profile.id}/invite`,
+      COACH_A,
+    );
+    expect(res.status).toBe(201);
+    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      `[client-invite] email failed for profile ${profile.id}:`,
+      "Resend send-email failed: 500",
+    );
+    // The log names no address.
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("example.com");
+    warn.mockRestore();
+  });
+
+  it("a failed notice doesn't fail the invite either", async () => {
+    await db
+      .update(schema.profiles)
+      .set({ email: "lena.park@example.com" })
+      .where(eq(schema.profiles.id, ATHLETE_E));
+    push.createAndDispatch.mockRejectedValueOnce(new Error("db down"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const profile = await invitedWithEmail("lena.park@example.com");
+    const res = await http(
+      "POST",
+      `/trainers/me/client-profiles/${profile.id}/invite`,
+      COACH_A,
+    );
+    expect(res.status).toBe(201);
+    expect(warn).toHaveBeenCalledWith(
+      `[client-invite] notification failed for profile ${profile.id}:`,
+      "db down",
+    );
+    warn.mockRestore();
+  });
+
+  it("a replay sends the same email key and no second notice; a resend notifies the new code", async () => {
+    await db
+      .update(schema.profiles)
+      .set({ email: "lena.park@example.com" })
+      .where(eq(schema.profiles.id, ATHLETE_E));
+    // The dispatcher is a stub here, so write the row it would have written.
+    push.createAndDispatch.mockImplementation(
+      async (userId: string, input: Record<string, unknown>) => {
+        await db.insert(schema.notifications).values({
+          userId,
+          type: input.type as "coach_invite",
+          title: input.title as string,
+          relatedEntityType: input.relatedEntityType as string,
+          relatedEntityId: input.relatedEntityId as string,
+        });
+        return {};
+      },
+    );
+    const profile = await invitedWithEmail("lena.park@example.com");
+    const first = await invite(COACH_A, profile.id, "key-1");
+    const again = await invite(COACH_A, profile.id, "key-1");
+    expect(again.code).toBe(first.code);
+    expect(mail.send).toHaveBeenCalledTimes(2);
+    expect(mail.send.mock.calls[1]![0].idempotencyKey).toBe(
+      mail.send.mock.calls[0]![0].idempotencyKey,
+    );
+    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
+    const resent = await invite(COACH_A, profile.id);
+    expect(resent.code).not.toBe(first.code);
+    expect(push.createAndDispatch).toHaveBeenCalledTimes(2);
+    expect(push.createAndDispatch.mock.calls[1]![1].data).toEqual({
+      code: resent.code,
+      deepLink: resent.link,
+    });
+    push.createAndDispatch.mockImplementation(async () => ({}));
+  });
+
+  it("sends nothing without a contact email, for another coach's profile, or to the coach's own account", async () => {
+    const none = await invitedWithEmail(null);
+    await invite(COACH_A, none.id);
+    expect(mail.send).not.toHaveBeenCalled();
+    expect(push.createAndDispatch).not.toHaveBeenCalled();
+
+    const theirs = await invitedWithEmail("someone@example.com");
+    await declare(COACH_D);
+    const denied = await http(
+      "POST",
+      `/trainers/me/client-profiles/${theirs.id}/invite`,
+      COACH_D,
+    );
+    expect(denied.status).toBe(404);
+    expect(mail.send).not.toHaveBeenCalled();
+
+    await db
+      .update(schema.profiles)
+      .set({ email: "ellie@example.com" })
+      .where(eq(schema.profiles.id, COACH_A));
+    const self = await invitedWithEmail("ellie@example.com");
+    await invite(COACH_A, self.id);
+    expect(mail.send).toHaveBeenCalledTimes(1);
+    expect(push.createAndDispatch).not.toHaveBeenCalled();
+  });
+
+  it("only delivers a code that is this coach's for this profile; a nameless coach is 'Your coach'", async () => {
+    const profile = await invitedWithEmail("new.client@example.com");
+    const { code, link, expiresAt } = await invite(COACH_A, profile.id);
+    mail.send.mockClear();
+    const deps = {
+      mailer: mail.send as unknown as DeliveryDeps["mailer"],
+      dispatcher: {
+        createAndDispatch: push.createAndDispatch,
+      } as unknown as DeliveryDeps["dispatcher"],
+    };
+    // Another coach, or a code that isn't this profile's: nothing.
+    await deliverClientInvite(
+      COACH_D,
+      profile.id,
+      { code, link, expiresAt },
+      deps,
+    );
+    await deliverClientInvite(
+      COACH_A,
+      profile.id,
+      { code: "ZZZZZZ", link, expiresAt },
+      deps,
+    );
+    expect(mail.send).not.toHaveBeenCalled();
+
+    await db
+      .update(schema.profiles)
+      .set({ fullName: null })
+      .where(eq(schema.profiles.id, COACH_A));
+    mail.send.mockRejectedValueOnce("timeout");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    await deliverClientInvite(
+      COACH_A,
+      profile.id,
+      { code, link, expiresAt },
+      deps,
+    );
+    expect(mail.send.mock.calls[0]![0].subject).toBe(
+      "Your coaching invite from Your coach",
+    );
+    expect(warn).toHaveBeenCalledWith(
+      `[client-invite] email failed for profile ${profile.id}:`,
+      "timeout",
+    );
+    warn.mockRestore();
+  });
+
+  it("emails and notifies side by side, so a registered address adds no time of its own", async () => {
+    await db
+      .update(schema.profiles)
+      .set({ email: "lena.park@example.com" })
+      .where(eq(schema.profiles.id, ATHLETE_E));
+    const profile = await invitedWithEmail("lena.park@example.com");
+    const { code, link, expiresAt } = await invite(COACH_A, profile.id);
+    push.createAndDispatch.mockClear();
+    let releaseEmail!: () => void;
+    const emailHeld = new Promise<void>((r) => (releaseEmail = r));
+    const noticed = new Promise<void>((resolve) =>
+      push.createAndDispatch.mockImplementationOnce(async () => {
+        resolve();
+        return {};
+      }),
+    );
+    const delivered = deliverClientInvite(
+      COACH_A,
+      profile.id,
+      { code, link, expiresAt },
+      {
+        mailer: (() => emailHeld) as unknown as DeliveryDeps["mailer"],
+        dispatcher: {
+          createAndDispatch: push.createAndDispatch,
+        } as unknown as DeliveryDeps["dispatcher"],
+      },
+    );
+    // The notice goes out while the email is still sending.
+    await noticed;
+    releaseEmail();
+    await delivered;
+    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips a deleted account", async () => {
+    await db
+      .update(schema.profiles)
+      .set({ email: "lena.park@example.com", deletedAt: new Date() })
+      .where(eq(schema.profiles.id, ATHLETE_E));
+    const profile = await invitedWithEmail("lena.park@example.com");
+    await invite(COACH_A, profile.id);
+    expect(mail.send).toHaveBeenCalledTimes(1);
+    expect(push.createAndDispatch).not.toHaveBeenCalled();
   });
 });

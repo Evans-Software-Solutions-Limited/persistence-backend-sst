@@ -11,7 +11,7 @@
  *
  * Spec: specs/milestones/M9-nutrition/FRONTEND_BRIEF.md § Sync queue entity types
  */
-import type { StoragePort } from "@/domain/ports/storage.port";
+import type { StoragePort, SyncQueueEntry } from "@/domain/ports/storage.port";
 import type {
   CreateMealInput,
   CreateRecipeInput,
@@ -23,6 +23,8 @@ import type {
   NutritionTarget,
   Recipe,
   SetTargetsInput,
+  UpdateMealInput,
+  UpdateRecipeInput,
 } from "@/domain/models/nutrition";
 import {
   flattenFuelEntries,
@@ -34,6 +36,12 @@ import {
 } from "@/domain/services/nutrition.service";
 import { setHabitCompletion } from "@/application/commands/toggle-habit.command";
 import { findUserMeal } from "@/domain/services/userMeals.service";
+import {
+  editedRecipeTotals,
+  sameMealItems,
+  sameRecipeIngredients,
+  type MacroTotals,
+} from "@/domain/services/libraryEdit";
 import { cupsToLitres } from "@/shared/utils";
 
 export type NutritionCommandDeps = {
@@ -479,4 +487,140 @@ export function createMealCommand(
   });
 
   return meal;
+}
+
+/**
+ * Optimistically apply an edit to a cached recipe and enqueue
+ * `PUT /recipes/:id` with the whole form. The recipe keeps its id (a
+ * `local-…` id is re-pointed by `swapLocalRecipeId` once its create syncs,
+ * and the drain waits for that). Totals follow the server's rule
+ * (`editedRecipeTotals`); an unchanged list keeps its rows and ids.
+ */
+export function updateRecipeCommand(
+  deps: Omit<NutritionCommandDeps, "idFactory">,
+  recipe: Recipe,
+  input: UpdateRecipeInput,
+  derivedTotals: MacroTotals,
+): Recipe {
+  const { storage, userId } = deps;
+  const totals = editedRecipeTotals(
+    recipe,
+    input.ingredients,
+    input.providedTotals,
+    derivedTotals,
+  );
+  const ingredients = sameRecipeIngredients(
+    recipe.ingredients,
+    input.ingredients,
+  )
+    ? recipe.ingredients
+    : input.ingredients.map((ing, i) => ({
+        id: `local-ing-${i}`,
+        foodId: ing.foodId ?? null,
+        customName: ing.customName ?? null,
+        quantity: ing.quantity,
+        unit: ing.unit,
+        sortOrder: ing.sortOrder,
+      }));
+  const next: Recipe = {
+    ...recipe,
+    name: input.name,
+    servings: input.servings,
+    instructions: input.instructions.length > 0 ? input.instructions : null,
+    totalKcal: totals.kcal,
+    totalProteinG: totals.proteinG,
+    totalCarbsG: totals.carbsG,
+    totalFatG: totals.fatG,
+    ingredients,
+  };
+  storage.cacheRecipe(userId, next);
+
+  storage.enqueueMutation({
+    entityType: "recipe",
+    entityId: recipe.id,
+    operation: "update",
+    payload: input,
+    endpoint: `/recipes/${recipe.id}`,
+    method: "PUT",
+  });
+
+  return next;
+}
+
+/**
+ * Optimistically apply an edit to a cached saved meal and enqueue
+ * `PUT /meals/:id` with its name and whole list of items. The meal keeps its
+ * id; the server re-totals it from the items (as `optimisticTotals` here).
+ */
+export function updateMealCommand(
+  deps: Omit<NutritionCommandDeps, "idFactory">,
+  meal: Meal,
+  input: UpdateMealInput,
+  optimisticTotals: MacroTotals,
+): Meal {
+  const { storage, userId } = deps;
+  const items = sameMealItems(meal.items, input.items)
+    ? meal.items
+    : input.items.map((it, i) => ({
+        id: `local-item-${i}`,
+        foodId: it.foodId ?? null,
+        recipeId: it.recipeId ?? null,
+        servings: it.servings,
+        sortOrder: it.sortOrder,
+      }));
+  const next: Meal = {
+    ...meal,
+    name: input.name,
+    totalKcal: optimisticTotals.kcal,
+    totalProteinG: optimisticTotals.proteinG,
+    totalCarbsG: optimisticTotals.carbsG,
+    totalFatG: optimisticTotals.fatG,
+    items,
+    itemCount: items.length,
+  };
+  storage.cacheMeal(userId, next);
+
+  storage.enqueueMutation({
+    entityType: "meal",
+    entityId: meal.id,
+    operation: "update",
+    payload: input,
+    endpoint: `/meals/${meal.id}`,
+    method: "PUT",
+  });
+
+  return next;
+}
+
+/**
+ * A synced `PUT /recipes/:id` / `PUT /meals/:id` answers with the server's
+ * copy (its re-totalled macros and new ingredient / item ids). Adopt it
+ * unless a later edit of the same recipe or meal is still queued (that edit's
+ * optimistic copy is newer). Ignores anything that isn't such an update.
+ */
+export function applyLibraryEditSynced(
+  storage: StoragePort,
+  entry: Pick<SyncQueueEntry, "id" | "entityType" | "entityId" | "operation">,
+  body: unknown,
+): void {
+  if (entry.operation !== "update" || entry.entityId === null) return;
+  if (entry.entityType !== "recipe" && entry.entityType !== "meal") return;
+  const data = (body as { data?: { id?: unknown; userId?: unknown } } | null)
+    ?.data;
+  if (!data || data.id !== entry.entityId || typeof data.userId !== "string")
+    return;
+  const laterEditQueued = storage
+    .getPendingMutations()
+    .some(
+      (e) =>
+        e.id !== entry.id &&
+        e.entityType === entry.entityType &&
+        e.entityId === entry.entityId,
+    );
+  if (laterEditQueued) return;
+  if (entry.entityType === "recipe") {
+    storage.cacheRecipe(data.userId, data as unknown as Recipe);
+  } else {
+    storage.cacheMeal(data.userId, data as unknown as Meal);
+  }
 }

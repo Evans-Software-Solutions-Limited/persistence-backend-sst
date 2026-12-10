@@ -1,12 +1,18 @@
 import * as Notifications from "expo-notifications";
 import { AppState, Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   ExpoNotificationsAdapter,
+  NOTIFICATION_PROMPTED_KEY,
   TOKEN_RETRY_DELAYS_MS,
+  ensureDefaultNotificationChannel,
+  resetNotificationChannelForTests,
 } from "../expo-notifications.adapter";
 import { runNativePermissionRequest } from "@/lib/nativePermissionQueue";
 
 jest.mock("expo-notifications", () => ({
+  setNotificationChannelAsync: jest.fn(async () => null),
+  AndroidImportance: { MAX: 5 },
   getPermissionsAsync: jest.fn(),
   requestPermissionsAsync: jest.fn(),
   getExpoPushTokenAsync: jest.fn(async () => ({
@@ -143,6 +149,117 @@ it.each([
     .mocked(Notifications.getPermissionsAsync)
     .mockResolvedValue(permission(status));
   await expect(adapter.getPermissionStatus()).resolves.toBe(expected);
+});
+
+describe("Android 13+: denied before ever asking (canAskAgain)", () => {
+  const preAsk = {
+    status: "denied",
+    canAskAgain: true,
+  } as Notifications.NotificationPermissionsStatus;
+
+  beforeEach(() => {
+    Object.defineProperty(Platform, "OS", {
+      value: "android",
+      configurable: true,
+    });
+    resetNotificationChannelForTests();
+    jest.mocked(AsyncStorage.getItem).mockResolvedValue(null);
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue(preAsk);
+  });
+
+  it("reads as not determined and prompts, after creating the channel", async () => {
+    const fresh = new ExpoNotificationsAdapter();
+    await expect(fresh.getPermissionStatus()).resolves.toBe("not_determined");
+    const order: string[] = [];
+    jest
+      .mocked(Notifications.setNotificationChannelAsync)
+      .mockImplementationOnce(async () => {
+        order.push("channel");
+        return null;
+      });
+    jest
+      .mocked(Notifications.requestPermissionsAsync)
+      .mockImplementationOnce(async () => {
+        order.push("prompt");
+        return permission("granted");
+      });
+    const result = fresh.requestPermissions();
+    await jest.advanceTimersByTimeAsync(300);
+    await expect(result).resolves.toEqual({ ok: true, value: "granted" });
+    expect(order).toEqual(["channel", "prompt"]);
+    expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledWith(
+      "default",
+      expect.objectContaining({ name: "Default", importance: 5 }),
+    );
+    expect(AsyncStorage.setItem).toHaveBeenCalledWith(
+      NOTIFICATION_PROMPTED_KEY,
+      "true",
+    );
+  });
+
+  it("once prompted (this launch or an earlier one), a refusal is final", async () => {
+    const fresh = new ExpoNotificationsAdapter();
+    jest
+      .mocked(Notifications.requestPermissionsAsync)
+      .mockResolvedValueOnce(preAsk);
+    const first = fresh.requestPermissions();
+    await jest.advanceTimersByTimeAsync(300);
+    await expect(first).resolves.toEqual({ ok: true, value: "denied" });
+    // Same launch: no second prompt from another caller.
+    await expect(fresh.getPermissionStatus()).resolves.toBe("denied");
+    const second = fresh.requestPermissions();
+    await jest.advanceTimersByTimeAsync(300);
+    await expect(second).resolves.toEqual({ ok: true, value: "denied" });
+    expect(Notifications.requestPermissionsAsync).toHaveBeenCalledTimes(1);
+
+    // Next launch: the stored flag says it was asked.
+    jest.mocked(AsyncStorage.getItem).mockResolvedValue("true");
+    const relaunch = new ExpoNotificationsAdapter();
+    await expect(relaunch.getPermissionStatus()).resolves.toBe("denied");
+  });
+
+  it("the OS won't ask again: denied, no prompt", async () => {
+    jest.mocked(Notifications.getPermissionsAsync).mockResolvedValue({
+      status: "denied",
+      canAskAgain: false,
+    } as Notifications.NotificationPermissionsStatus);
+    const fresh = new ExpoNotificationsAdapter();
+    await expect(fresh.getPermissionStatus()).resolves.toBe("denied");
+    const result = fresh.requestPermissions();
+    await jest.advanceTimersByTimeAsync(300);
+    await expect(result).resolves.toEqual({ ok: true, value: "denied" });
+    expect(Notifications.requestPermissionsAsync).not.toHaveBeenCalled();
+  });
+
+  it("an unreadable flag counts as never asked; a failed write still stops a second prompt", async () => {
+    jest.mocked(AsyncStorage.getItem).mockRejectedValueOnce(new Error("io"));
+    jest.mocked(AsyncStorage.setItem).mockRejectedValueOnce(new Error("io"));
+    const fresh = new ExpoNotificationsAdapter();
+    await expect(fresh.getPermissionStatus()).resolves.toBe("not_determined");
+    jest
+      .mocked(Notifications.requestPermissionsAsync)
+      .mockResolvedValueOnce(preAsk);
+    const result = fresh.requestPermissions();
+    await jest.advanceTimersByTimeAsync(300);
+    await expect(result).resolves.toEqual({ ok: true, value: "denied" });
+    await expect(fresh.getPermissionStatus()).resolves.toBe("denied");
+  });
+
+  it("creates the channel once per launch, and retries after a failure", async () => {
+    jest
+      .mocked(Notifications.setNotificationChannelAsync)
+      .mockRejectedValueOnce(new Error("no"));
+    await ensureDefaultNotificationChannel();
+    await ensureDefaultNotificationChannel();
+    await ensureDefaultNotificationChannel();
+    expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledTimes(2);
+  });
+
+  it("is a no-op off Android", async () => {
+    Object.defineProperty(Platform, "OS", { value: "ios", configurable: true });
+    await ensureDefaultNotificationChannel();
+    expect(Notifications.setNotificationChannelAsync).not.toHaveBeenCalled();
+  });
 });
 
 it("gets the Expo push token using the configured project", async () => {

@@ -1,4 +1,4 @@
-import { TextInput } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { Btn, HeaderBar, IconBtn } from "@/ui/components/foundation";
@@ -62,8 +62,9 @@ export function AcceptInvitePresenter({
       />
       <View paddingHorizontal={20} gap={16}>
         <Text fontFamily="$body" fontSize={13} color="$text2">
-          Enter the code your coach shared, or open the link they sent, to start
-          training together.
+          {
+            "Enter the code from your coach's email or message, or open their invite notification, to start training together."
+          }
         </Text>
 
         <View gap={6}>

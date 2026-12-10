@@ -10,6 +10,7 @@
 import type { Workout } from "@/domain/models/workout";
 import type { SessionExercise } from "@/domain/models/session";
 import type { SessionExerciseTemplate } from "@/ui/presenters/ActiveSessionPresenter";
+import { setTargetLabels } from "@/domain/services/setTargets.service";
 
 export type BuildTemplateMapInput = {
   sessionExercises: readonly SessionExercise[];
@@ -47,9 +48,8 @@ export function buildTemplateMap({
           targetSets: template.targetSets ?? undefined,
           targetRepsMin: template.targetRepsMin,
           targetRepsMax: template.targetRepsMax,
-          ...(template.setTargets && template.setTargets.length > 0
-            ? { targetSetReps: template.setTargets.map((s) => s.reps) }
-            : {}),
+          // Per-set reps or ranges ("8–10"); none = the old range above.
+          ...withSetLabels(setTargetLabels(template)),
           targetDurationSeconds: template.targetDurationSeconds ?? undefined,
           restSeconds: template.restSeconds ?? defaultRestSeconds,
         }
@@ -59,4 +59,10 @@ export function buildTemplateMap({
         };
   }
   return map;
+}
+
+function withSetLabels(
+  labels: string[] | null,
+): Pick<SessionExerciseTemplate, "targetSetReps"> {
+  return labels ? { targetSetReps: labels } : {};
 }

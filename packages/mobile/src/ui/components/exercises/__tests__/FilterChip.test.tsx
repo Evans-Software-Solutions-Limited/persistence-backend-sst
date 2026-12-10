@@ -2,9 +2,37 @@ import { fireEvent } from "@testing-library/react-native";
 
 import { FilterChip } from "@/ui/components/exercises/FilterChip";
 import { chipPressStyle } from "@/ui/components/exercises/FilterChip/FilterChip";
+import { Text } from "react-native";
+import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
+import { color } from "@/ui/theme/tokens";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 
 describe("FilterChip", () => {
+  it("renders an icon-only chip, tinted like the label would be", () => {
+    const Glyph = (props: { color?: string }) => (
+      <Text testID="glyph">{props.color}</Text>
+    );
+    const { getByTestId, rerender, queryByText } = renderWithTheme(
+      <FilterChip
+        onPress={jest.fn()}
+        icon={<Glyph />}
+        accessibilityLabel="Open advanced filters"
+        testID="chip-icon"
+      />,
+    );
+    expect(getByTestId("glyph").props.children).toBe(NEUTRAL_HEX.text2);
+    expect(queryByText("undefined")).toBeNull();
+    rerender(
+      <FilterChip
+        active
+        onPress={jest.fn()}
+        icon={<Glyph />}
+        testID="chip-icon"
+      />,
+    );
+    expect(getByTestId("glyph").props.children).toBe(color.$primaryInk);
+  });
+
   it("renders its label", () => {
     const { getByText } = renderWithTheme(
       <FilterChip onPress={jest.fn()}>Chest</FilterChip>,

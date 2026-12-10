@@ -6,7 +6,8 @@ import { useForm } from "react-hook-form";
 import type { ChatLink } from "@/domain/models/chat";
 import {
   composerAccess,
-  firstNameOf,
+  clientWeekLabel,
+  messagePrompt,
   partyName,
   QUICK_TEXT_REPLIES,
   withQuickReply,
@@ -147,7 +148,6 @@ export function ChatThreadContainer() {
     : role === "coach"
       ? "Your client"
       : "Your coach";
-  const first = firstNameOf(name);
   const access = composerAccess(thread);
 
   const submit = form.handleSubmit((v) => {
@@ -177,9 +177,13 @@ export function ChatThreadContainer() {
       });
       form.setValue("imageUri", jpeg.uri, { shouldValidate: false });
     } catch (err) {
+      // The message names the failing step (`probe`/`encode`/`read`, see
+      // UploadImageStepError); the picked photo's URI and size say what the
+      // picker handed over (e.g. a huge camera original).
       console.warn(
         "[ChatThread] photo failed:",
         err instanceof Error ? err.message : err,
+        { uri: photo.uri, width: photo.width, height: photo.height },
       );
       Alert.alert(
         "Something went wrong",
@@ -234,7 +238,7 @@ export function ChatThreadContainer() {
         action={
           role === "coach" && thread && params.from !== "client"
             ? {
-                label: `${first}’s week`,
+                label: clientWeekLabel(thread.otherParty),
                 onPress: () =>
                   router.push({
                     pathname: "/(app)/clients/[id]",
@@ -251,7 +255,7 @@ export function ChatThreadContainer() {
         readOnlyNote={access.notice}
         composer={{
           text: values.text,
-          placeholder: `Message ${first}`,
+          placeholder: messagePrompt(thread?.otherParty, role),
           link: values.link,
           imageUri: values.imageUri,
           error: form.formState.errors.text?.message ?? null,

@@ -6,6 +6,7 @@ import {
   cloudProjection,
   cloudOperations,
   mergeCloudExecution,
+  cloudTime,
 } from "../cloudDraft";
 import type { WorkoutSession } from "../../../domain/models/session";
 describe("lossless supported cloud draft projection", () => {
@@ -203,5 +204,17 @@ describe("lossless supported cloud draft projection", () => {
     expect(
       promoteCloudDraft(s, randomUUID).draft.plan.exercises[0].targetSets,
     ).toBe(1);
+  });
+  it("sends start and rest times in the server's ISO date-time spelling", () => {
+    // A stored start without a `T` or with a short offset parses on the phone
+    // but the server's date-time schema refused it (INVALID_SCHEMA).
+    const s = draft();
+    s.startedAt = "2026-10-04 10:00:00+01";
+    s.restEndsAt = "2026-10-04 10:05:00+01";
+    const { draft: promoted } = promoteCloudDraft(s, randomUUID);
+    expect(promoted.startedAt).toBe("2026-10-04T09:00:00.000Z");
+    expect(promoted.ownExecution.restEndsAt).toBe("2026-10-04T09:05:00.000Z");
+    expect(cloudTime("2026-10-04T09:00:00Z")).toBe("2026-10-04T09:00:00.000Z");
+    expect(() => cloudTime("not a date")).toThrow("cloud-workout-unsupported");
   });
 });

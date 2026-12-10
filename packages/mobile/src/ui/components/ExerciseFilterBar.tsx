@@ -4,15 +4,17 @@ import type {
   ExerciseDifficulty,
 } from "@/domain/models/exercise";
 import { FilterChip } from "@/ui/components/exercises/FilterChip";
-import { IconBtn } from "@/ui/components/foundation/IconBtn";
-import { IconFilter } from "@/ui/components/icons";
+import { IconSliders } from "@/ui/components/icons";
 
 /**
  * Train > Exercises filter rail.
  * Source: ~/Downloads/handoff/design-source/prototype-hubs.jsx:107–119
- * (`TrainExercisesContent`) — a leading filter <IconBtn> (opens the advanced
- * modal; primary-dim "active" tint when advanced filters are applied) +
- * horizontally-scrolling <FilterChip>s.
+ * (`TrainExercisesContent`) — a leading advanced-filters chip (sliders icon,
+ * opens the advanced modal; filled like a selected chip when advanced
+ * filters are applied) + horizontally-scrolling <FilterChip>s. The leading
+ * button is a <FilterChip> too, so it shares the rail's height, pill shape
+ * and colours (it was a 32pt round <IconBtn> with lucide's ListFilter glyph,
+ * which read as a square-root sign beside the chips).
  *
  * One of the curated quick-filter pills. `"all"` is mutually exclusive with
  * every other id (selecting it clears other axes; selecting any other id
@@ -62,6 +64,9 @@ export function ExerciseFilterBar({
   return (
     <ScrollView
       horizontal
+      // A horizontal ScrollView grows by default; in the screen's column it
+      // must only take the rail's own height.
+      style={{ flexGrow: 0 }}
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{
         gap: 6,
@@ -70,10 +75,8 @@ export function ExerciseFilterBar({
       }}
       testID={testID}
     >
-      <IconBtn
-        icon={<IconFilter size={14} />}
-        size={32}
-        tone="neutral"
+      <FilterChip
+        icon={<IconSliders size={15} strokeWidth={2} />}
         active={hasAdvancedFilters}
         onPress={onOpenFilterModal}
         accessibilityLabel="Open advanced filters"

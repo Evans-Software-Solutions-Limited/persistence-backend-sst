@@ -355,7 +355,7 @@ function Coaching(p: YouPresenterProps) {
         ))}
         <NavRow
           title="Have a coach's code?"
-          subtitle="Enter it or scan their QR"
+          subtitle="Enter the code from their email or message"
           trailing={
             <Chip
               label="Enter code"

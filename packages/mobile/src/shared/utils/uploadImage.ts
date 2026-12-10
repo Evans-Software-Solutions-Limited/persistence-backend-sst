@@ -1,6 +1,6 @@
 import * as ImageManipulator from "expo-image-manipulator";
 import { resizeToLongEdge, type ResizeAction } from "./image";
-import { readLocalFile } from "./localFile";
+import { readLocalFile, type UploadFile } from "./localFile";
 
 /**
  * spec-12.6 (T-12.6.3, PER-163): every user photo the app uploads is a JPEG
@@ -66,8 +66,11 @@ export type PreparedUploadImage = {
   width: number;
   height: number;
   bytes: number;
-  /** The file itself, already read to measure it. */
-  blob: Blob;
+  /**
+   * The file itself, already read to measure it: a Blob on iOS, a
+   * `{ uri, size }` reference on Android (see `readLocalFile`).
+   */
+  blob: UploadFile;
   /** The quality the kept encode used. */
   quality: number;
 };
@@ -83,7 +86,7 @@ export type UploadImageDeps = {
     options: { compress: number; format: ImageManipulator.SaveFormat },
   ) => Promise<{ uri: string; width?: number; height?: number }>;
   /** Read the encoded file (to measure it). Throws if unreadable/empty. */
-  read: (uri: string) => Promise<Blob>;
+  read: (uri: string) => Promise<UploadFile>;
 };
 
 const defaultDeps: UploadImageDeps = {
@@ -91,6 +94,39 @@ const defaultDeps: UploadImageDeps = {
     ImageManipulator.manipulateAsync(uri, actions, options),
   read: readLocalFile,
 };
+
+/** Which step of {@link compressImageForUpload} failed. */
+export type UploadImageStep = "probe" | "encode" | "read";
+
+/**
+ * A manipulator or file-read failure, naming the step and the kind of URI
+ * (`file`, `content`, `ph`...) so a device log says where it broke. The
+ * original error is kept as `cause`.
+ */
+export class UploadImageStepError extends Error {
+  constructor(
+    readonly step: UploadImageStep,
+    uri: string,
+    readonly cause: unknown,
+  ) {
+    const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(uri)?.[1] ?? "path";
+    const reason = cause instanceof Error ? cause.message : String(cause);
+    super(`${step} failed (${scheme}): ${reason}`);
+    this.name = "UploadImageStepError";
+  }
+}
+
+async function step<T>(
+  name: UploadImageStep,
+  uri: string,
+  run: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await run();
+  } catch (err) {
+    throw new UploadImageStepError(name, uri, err);
+  }
+}
 
 /** Thrown when even the smallest encode is over the budget. */
 export class UploadImageTooLargeError extends Error {
@@ -126,8 +162,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 /**
  * Encode `source` as a JPEG no bigger than `maxBytes` (800 KB by default).
  * See the file header for the steps. Throws {@link UploadImageTooLargeError}
- * if nothing fits after {@link UPLOAD_MAX_ATTEMPTS} encodes, and lets
- * manipulator/read failures through for the caller's existing handling.
+ * if nothing fits after {@link UPLOAD_MAX_ATTEMPTS} encodes, and
+ * {@link UploadImageStepError} (naming the step) when the manipulator or the
+ * file read fails.
  */
 export async function compressImageForUpload(
   source: UploadImageSource,
@@ -145,10 +182,12 @@ export async function compressImageForUpload(
   let reuse: Awaited<ReturnType<UploadImageDeps["manipulate"]>> | null = null;
 
   if (!known && fit === "longEdge") {
-    const probe = await deps.manipulate(source.uri, [], {
-      compress: quality,
-      format: ImageManipulator.SaveFormat.JPEG,
-    });
+    const probe = await step("probe", source.uri, () =>
+      deps.manipulate(source.uri, [], {
+        compress: quality,
+        format: ImageManipulator.SaveFormat.JPEG,
+      }),
+    );
     if (usable(probe.width) && usable(probe.height)) {
       width = probe.width;
       height = probe.height;
@@ -168,12 +207,14 @@ export async function compressImageForUpload(
   for (let attempt = 0; attempt < UPLOAD_MAX_ATTEMPTS; attempt++) {
     const out =
       reuse ??
-      (await deps.manipulate(source.uri, actionsFor(fit, width, height, edge), {
-        compress: quality,
-        format: ImageManipulator.SaveFormat.JPEG,
-      }));
+      (await step("encode", source.uri, () =>
+        deps.manipulate(source.uri, actionsFor(fit, width, height, edge), {
+          compress: quality,
+          format: ImageManipulator.SaveFormat.JPEG,
+        }),
+      ));
     reuse = null;
-    const blob = await deps.read(out.uri);
+    const blob = await step("read", out.uri, () => deps.read(out.uri));
     lastBytes = blob.size;
     if (blob.size <= maxBytes) {
       return {

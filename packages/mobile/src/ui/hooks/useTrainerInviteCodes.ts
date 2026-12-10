@@ -4,7 +4,6 @@ import type { ApiError, Result } from "@/shared/errors";
 import type {
   AcceptInviteCodeApiError,
   AcceptInviteCodeResult,
-  TrainerInviteCode,
 } from "@/domain/models/trainerInviteCode";
 import type {
   RelationshipResponseAction,
@@ -13,37 +12,10 @@ import type {
 import { useAdapters } from "./useAdapters";
 
 /**
- * Trainer invite-code / QR mutations (Coach Mode Phase 8 — 10-trainer-
- * features). Mirrors `useInviteClient`'s `mutate`/`isPending` shape —
- * these are the reusable-code counterparts of the per-email invite flow
- * in `useTrainerInvitations.ts`.
+ * Trainer invite-code mutations (Coach Mode Phase 8 — 10-trainer-
+ * features). Same `mutate`/`isPending` shape as `useCancelInvitation` in
+ * `useTrainerInvitations.ts`.
  */
-
-/**
- * Mint (or re-fetch a still-live) invite code for the current trainer
- * (`POST /trainers/me/invite-codes`). On a 402 the returned `ApiError` has
- * `code === "entitlement_denied"` with the `entitlement` payload populated
- * (the trainer is at their client-seat cap) — callers reuse the same
- * handling as `AddClientSheetContainer`'s `inviteClient` 402 branch.
- */
-export function useCreateInviteCode(): {
-  mutate: () => Promise<Result<TrainerInviteCode, ApiError>>;
-  isPending: boolean;
-} {
-  const { api } = useAdapters();
-  const [isPending, setIsPending] = useState(false);
-
-  const mutate = useCallback(async () => {
-    setIsPending(true);
-    try {
-      return await api.createTrainerInviteCode();
-    } finally {
-      setIsPending(false);
-    }
-  }, [api]);
-
-  return { mutate, isPending };
-}
 
 /**
  * Redeem a trainer's invite code as the current (client) user
@@ -108,8 +80,7 @@ export function useAcceptInviteCode(): {
  * invalidate directly. On a successful accept the roster has changed (a
  * pending client became active), so the caller should hold its own
  * `useGetTrainerClients()` instance and call `.refresh()` after a
- * successful `mutate()` — the same pattern `AddClientSheetContainer` uses
- * for `refreshInvitations()` after a successful `inviteClient`.
+ * successful `mutate()` — the same pattern the other coach mutations use.
  */
 export function useRespondToClientRequest(): {
   mutate: (

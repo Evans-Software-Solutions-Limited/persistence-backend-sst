@@ -30,14 +30,9 @@ import {
 import { tokenizeSearch } from "@/domain/services/exercise.service";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Modal,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AddExerciseList } from "../AddExercisePopover/AddExerciseList";
 import { ExerciseDetailsModal } from "../AddExercisePopover/ExerciseDetailsModal";
@@ -287,86 +282,94 @@ function AddExerciseToSupersetPopoverPresenter({
       testID="superset-picker-modal"
     >
       <SafeAreaView style={styles.modalSafeArea} edges={["top"]}>
-        <View style={styles.modalHeader}>
-          <TouchableOpacity
-            onPress={onClose}
-            style={styles.backButton}
-            testID="superset-picker-close"
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-          >
-            <Ionicons name="arrow-back" size={24} color={color.$text} />
-          </TouchableOpacity>
-          <Text style={styles.modalTitle}>Add to Superset</Text>
-          {/* No "Create" CTA in this flow — adding to a superset is a
-              quick action; the user creates new exercises elsewhere. */}
-          <View style={styles.headerSpacer} />
-        </View>
-
-        <View style={styles.searchWrapper}>
-          <View style={styles.searchContainer}>
-            <Ionicons
-              name="search"
-              size={20}
-              color={color.$text2}
-              style={styles.searchIcon}
-            />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search exercises..."
-              placeholderTextColor={color.$text3}
-              value={searchQuery}
-              onChangeText={onSearchChange}
-              autoCapitalize="none"
-              autoCorrect={false}
-              testID="superset-picker-search"
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity
-                onPress={() => onSearchChange("")}
-                style={styles.clearButton}
-                testID="superset-picker-clear-search"
-                accessibilityRole="button"
-                accessibilityLabel="Clear search"
-              >
-                <Ionicons name="close-circle" size={20} color={color.$text2} />
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-
-        {/* The list owns its scroll (FlashList, spec-12.5). */}
-        <AddExerciseList
-          exercises={exercises}
-          selectedExerciseIds={selectedExerciseIds}
-          onToggleExercise={onToggleExercise}
-          onExerciseInfo={onExerciseInfo}
-          isLoading={isLoading}
-          existingExerciseIds={existingExerciseIds}
-        />
-
-        {/* Single Add button — disabled until exactly one row is
-            selected. Legacy AddExerciseToSupersetView line 132-138. */}
-        <View style={styles.modalFooter}>
-          <TouchableOpacity
-            style={[
-              styles.footerButton,
-              !hasSelection && styles.footerButtonDisabled,
-            ]}
-            onPress={onAdd}
-            disabled={!hasSelection}
-            testID="superset-picker-add"
-          >
-            <Text
-              style={[
-                styles.footerButtonText,
-                !hasSelection && styles.footerButtonTextDisabled,
-              ]}
+        {/* The sticky Add footer rides the keyboard while searching:
+            the user picks, then taps Add without dismissing first. */}
+        <KeyboardAvoider style={{ flex: 1 }}>
+          <View style={styles.modalHeader}>
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.backButton}
+              testID="superset-picker-close"
+              accessibilityRole="button"
+              accessibilityLabel="Close"
             >
-              Add
-            </Text>
-          </TouchableOpacity>
-        </View>
+              <Ionicons name="arrow-back" size={24} color={color.$text} />
+            </TouchableOpacity>
+            <Text style={styles.modalTitle}>Add to Superset</Text>
+            {/* No "Create" CTA in this flow — adding to a superset is a
+              quick action; the user creates new exercises elsewhere. */}
+            <View style={styles.headerSpacer} />
+          </View>
+
+          <View style={styles.searchWrapper}>
+            <View style={styles.searchContainer}>
+              <Ionicons
+                name="search"
+                size={20}
+                color={color.$text2}
+                style={styles.searchIcon}
+              />
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Search exercises..."
+                placeholderTextColor={color.$text3}
+                value={searchQuery}
+                onChangeText={onSearchChange}
+                autoCapitalize="none"
+                autoCorrect={false}
+                testID="superset-picker-search"
+              />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => onSearchChange("")}
+                  style={styles.clearButton}
+                  testID="superset-picker-clear-search"
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear search"
+                >
+                  <Ionicons
+                    name="close-circle"
+                    size={20}
+                    color={color.$text2}
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+
+          {/* The list owns its scroll (FlashList, spec-12.5). */}
+          <AddExerciseList
+            exercises={exercises}
+            selectedExerciseIds={selectedExerciseIds}
+            onToggleExercise={onToggleExercise}
+            onExerciseInfo={onExerciseInfo}
+            isLoading={isLoading}
+            existingExerciseIds={existingExerciseIds}
+          />
+
+          {/* Single Add button — disabled until exactly one row is
+            selected. Legacy AddExerciseToSupersetView line 132-138. */}
+          <View style={styles.modalFooter}>
+            <TouchableOpacity
+              style={[
+                styles.footerButton,
+                !hasSelection && styles.footerButtonDisabled,
+              ]}
+              onPress={onAdd}
+              disabled={!hasSelection}
+              testID="superset-picker-add"
+            >
+              <Text
+                style={[
+                  styles.footerButtonText,
+                  !hasSelection && styles.footerButtonTextDisabled,
+                ]}
+              >
+                Add
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoider>
       </SafeAreaView>
     </Modal>
   );

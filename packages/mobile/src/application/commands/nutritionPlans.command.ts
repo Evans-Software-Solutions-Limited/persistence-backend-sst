@@ -472,11 +472,13 @@ export function addPlanToDayCommand(
   mealId: string | null,
   userMeals: readonly UserMeal[],
   loggedAt: string,
+  /** One meal only: the one of Your meals the person picked to log into. */
+  targetUserMealId?: string,
 ): NutritionEntry[] {
   const meal = mealId ? plan.meals.find((m) => m.id === mealId) : null;
   if (mealId && !meal) return [];
   const inputs = meal
-    ? logInputsForPlanMeal(plan, meal, userMeals, loggedAt)
+    ? logInputsForPlanMeal(plan, meal, userMeals, loggedAt, targetUserMealId)
     : logInputsForPlan(plan, userMeals, loggedAt);
   return inputs.map((input) =>
     logEntryCommand(

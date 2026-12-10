@@ -95,6 +95,7 @@ export type NutritionPlansState = {
     mealId: string | null,
     userMeals: readonly UserMeal[],
     loggedAt: string,
+    targetUserMealId?: string,
   ) => Promise<NutritionEntry[]>;
 };
 
@@ -209,6 +210,7 @@ export function useNutritionPlans(enabled = true): NutritionPlansState {
       mealId: string | null,
       userMeals: readonly UserMeal[],
       loggedAt: string,
+      targetUserMealId?: string,
     ) => {
       if (!deps) return [];
       const entries = addPlanToDayCommand(
@@ -217,6 +219,7 @@ export function useNutritionPlans(enabled = true): NutritionPlansState {
         mealId,
         userMeals,
         loggedAt,
+        targetUserMealId,
       );
       try {
         await processSyncQueue(storage, auth, getApiBaseUrl());

@@ -187,6 +187,10 @@ describe("C4 and the wheel presenters", () => {
     onToggle: vi.fn(),
     onAdd: vi.fn(),
     onClose: vi.fn(),
+    amount: null,
+    createLabel: null,
+    onOpenAmount: vi.fn(),
+    onCreate: vi.fn(),
   };
 
   it("loading, offline food search and an error", () => {

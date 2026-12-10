@@ -1,5 +1,7 @@
-import { Pressable, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
+import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCamera, IconCheck } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
@@ -13,15 +15,19 @@ import { MealPickerPresenter, type MealChoice } from "../MealPickerPresenter";
 /**
  * <QuickLogSheetPresenter> — canvas N2e "Quick log" (PER-132, PER-176): the
  * same view as any food, typed. Title with the camera and ✓ buttons, the
- * Name / Calories / Protein / Carbs / Fat field rows, the "Meal" field (the
- * shared Your meals picker, PER-174), the 84px calorie ring with C/F/P
+ * "Meal" field (the shared Your meals picker, PER-174) and Calories at the
+ * top, then Name / Protein / Carbs / Fat (Brad, Dec 2026: "meal and then
+ * calories at the top, then everything else underneath"), the 84px calorie
+ * ring with C/F/P
  * shares, then "Log 450 kcal to Meal 4". Calories are required; the name and
  * macros are optional. When the macros add up to a different total, it says
  * so and logs the calories typed.
  *
  * The camera reads a nutrition label (N2d): the line under the title then
  * reads "Read from your photo · check the numbers" and an Amount row shows
- * what the label was for.
+ * what the label was for. While the photo is being read (`reading`) a
+ * spinner card covers the form, the fields and Log are disabled and the
+ * sheet can't be dismissed, so the result has somewhere to land.
  *
  * Pure: the container owns the form, the photo and the log.
  */
@@ -57,12 +63,15 @@ export type QuickLogSheetProps = {
   onCamera: () => void;
   /** Offline, or a label is being read. */
   cameraDisabled: boolean;
+  /** The AI is reading a label photo: block the form and dismissal. */
+  reading?: boolean;
   testID?: string;
 };
 
+/** Under the Meal field: Calories first, then the optional rest. */
 const ROWS: { field: QuickLogField; label: string; unit: string }[] = [
-  { field: "name", label: "Name", unit: "" },
   { field: "kcal", label: "Calories", unit: "kcal" },
+  { field: "name", label: "Name", unit: "" },
   { field: "protein", label: "Protein", unit: "g" },
   { field: "carbs", label: "Carbs", unit: "g" },
   { field: "fat", label: "Fat", unit: "g" },
@@ -167,13 +176,16 @@ export function QuickLogSheetPresenter({
   amountLabel,
   onCamera,
   cameraDisabled,
+  reading = false,
   testID = "quick-log-sheet",
 }: QuickLogSheetProps) {
+  const logDisabled = !canLog || reading;
   return (
     <BottomSheet
       visible={visible}
       onClose={onClose}
       height="tall"
+      dismissible={!reading}
       testID={testID}
       footer={
         <Btn
@@ -181,7 +193,7 @@ export function QuickLogSheetPresenter({
           tone="primary"
           size="lg"
           full
-          disabled={!canLog}
+          disabled={logDisabled}
           onPress={onLog}
           icon={<IconCheck size={16} strokeWidth={2.5} />}
           testID={`${testID}-log`}
@@ -237,7 +249,7 @@ export function QuickLogSheetPresenter({
             </RoundButton>
             <RoundButton
               label="Log it"
-              disabled={!canLog}
+              disabled={logDisabled}
               onPress={onLog}
               testID={`${testID}-confirm`}
             >
@@ -247,6 +259,14 @@ export function QuickLogSheetPresenter({
         </View>
 
         <View>
+          <View borderBottomWidth={1} borderColor={ROW_BORDER}>
+            <MealPickerPresenter
+              meals={meals}
+              value={selectedMealKey}
+              onChange={onSelectMeal}
+              testID={`${testID}-meal`}
+            />
+          </View>
           {ROWS.map(({ field, label, unit }) => {
             const isName = field === "name";
             return (
@@ -269,6 +289,7 @@ export function QuickLogSheetPresenter({
                     <TextInput
                       value={values[field]}
                       onChangeText={(v) => onChange(field, v)}
+                      editable={!reading}
                       keyboardType={isName ? "default" : "decimal-pad"}
                       placeholder={isName ? "Optional" : "0"}
                       placeholderTextColor="#8A8A98"
@@ -326,14 +347,49 @@ export function QuickLogSheetPresenter({
               </View>
             );
           })}
-          <View borderBottomWidth={1} borderColor={ROW_BORDER}>
-            <MealPickerPresenter
-              meals={meals}
-              value={selectedMealKey}
-              onChange={onSelectMeal}
-              testID={`${testID}-meal`}
-            />
-          </View>
+          {reading ? (
+            // Covers the form (and swallows its taps) until the read lands.
+            <View
+              position="absolute"
+              top={0}
+              left={0}
+              right={0}
+              bottom={0}
+              alignItems="center"
+              justifyContent="center"
+              backgroundColor="rgba(18,20,29,0.82)"
+              borderRadius={12}
+              onStartShouldSetResponder={() => true}
+              accessibilityRole="progressbar"
+              accessibilityLabel={labelLine.text}
+              accessibilityState={{ busy: true }}
+              testID={`${testID}-reading`}
+            >
+              <LoadingSpinner
+                size="lg"
+                color={CYAN}
+                accessibilityLabel={labelLine.text}
+                testID={`${testID}-reading-spinner`}
+              />
+              <Text
+                marginTop={12}
+                fontFamily="$body"
+                fontSize={15}
+                fontWeight="600"
+                color="$text"
+              >
+                {labelLine.text}
+              </Text>
+              <Text
+                marginTop={4}
+                fontFamily="$body"
+                fontSize={12}
+                color="$text3"
+              >
+                This can take a few seconds
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         {warning ? (
