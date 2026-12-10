@@ -117,16 +117,23 @@ interface PushPayload {
 const str = (v: unknown): string | null =>
   typeof v === "string" && v.trim() !== "" ? v.trim() : null;
 
-/** One event's push title and body. `name` is the client's name. */
+/**
+ * One event's push title and body. `name` is the client's name. `preview`
+ * is a message's preview (`messagePreview`), passed straight from the Stream
+ * webhook to the push: the text is never stored, so a push sent later (held
+ * by quiet hours) has none and keeps the generic line.
+ */
 export function pushText(
   kind: string,
   name: string,
   payload: PushPayload,
+  preview?: string | null,
 ): { title: string; body: string } {
   switch (kind) {
-    // PER-120: the message text stays in Stream; the push never carries it.
     case "message_received":
-      return { title: `${name} sent you a message`, body: "Tap to reply." };
+      return preview
+        ? { title: name, body: preview }
+        : { title: `${name} sent you a message`, body: "Tap to reply." };
     case "form_completed":
     case "check_in_completed":
       return {

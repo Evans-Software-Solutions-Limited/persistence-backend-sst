@@ -22,6 +22,7 @@ import {
   removeChatDevice,
   safeErrorSummary,
 } from "./chatDevices";
+import { ensureMessagePushTemplatesOnce } from "./chatPushTemplates";
 import { rateLimitExceeded } from "../leads/rateLimit";
 import {
   RATE_LIMITED_BODY,
@@ -201,6 +202,10 @@ function chatDeviceRoutes() {
           ctx.set.status = 502;
           return CHAT_UNAVAILABLE;
         }
+        // Message pushes show the sender and text: our `message.new` push
+        // template on this stage's push configurations, set once per
+        // container. Never fails the registration.
+        await ensureMessagePushTemplatesOnce(client);
         return { data: { registered: true } };
       }),
     )
