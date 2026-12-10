@@ -11,6 +11,17 @@ export interface CloudMapping {
   exercises: Record<string, string>;
   sets: Record<string, string>;
 }
+/**
+ * A timestamp as the server's `date-time` schema takes it: UTC ISO with a
+ * `T`, seconds and a zone. Local stores can hold other `Date.parse`-able
+ * spellings (a space separator, a `+00` offset, no zone); the server refused
+ * those as INVALID_SCHEMA, so every time sent is re-spelled here.
+ */
+export function cloudTime(value: string): string {
+  const time = Date.parse(value);
+  if (!Number.isFinite(time)) throw new Error("cloud-workout-unsupported");
+  return new Date(time).toISOString();
+}
 export function validateCloudDraft(s: WorkoutSession): void {
   if (
     s.status !== "in_progress" ||
@@ -130,7 +141,10 @@ export function cloudProjection(
       }),
     };
   });
-  return { exercises, restEndsAt: s.restEndsAt ?? null };
+  return {
+    exercises,
+    restEndsAt: s.restEndsAt != null ? cloudTime(s.restEndsAt) : null,
+  };
 }
 export function promoteCloudDraft(
   session: WorkoutSession,
@@ -157,7 +171,7 @@ export function promoteCloudDraft(
     clientDraftId: randomUUID(),
     plan,
     ownExecution: cloudProjection(session, plan, mapping, randomUUID),
-    startedAt: session.startedAt,
+    startedAt: cloudTime(session.startedAt),
     personalDraft: session,
   };
   return { draft, mapping };
