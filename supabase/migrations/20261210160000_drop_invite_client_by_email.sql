@@ -1,0 +1,22 @@
+-- Drop the legacy `invite_client_by_email` RPC (follow-up to PR #676 / PER-241).
+--
+-- Created in 007_trainer_invitations_and_push_notifications.sql, later pinned
+-- (20260626104757_set_search_path_security_definer_functions.sql) and revoked
+-- from anon (20260626104612_revoke_anon_execute_security_definer_functions.sql).
+--
+-- Why: it is SECURITY DEFINER and still EXECUTE-able by `authenticated` over
+-- PostgREST (/rest/v1/rpc/invite_client_by_email). Its JSON answer says whether
+-- an email belongs to an account (`relationship_created` + the account's name
+-- vs `invitation_created`), the same leak that retired
+-- `POST /trainers/me/invitations` (410 `invite_route_retired`, PR #676). No
+-- code calls it: the core route that ported it is retired, and web and mobile
+-- invite through `POST /trainers/me/client-profiles/:id/invite`.
+--
+-- Only the function goes. `trainer_invitations`, `get_profile_by_email_internal`,
+-- `cancel_trainer_invitation` and `process_pending_invitations` stay (the last
+-- is still called by the signup trigger).
+--
+-- Idempotent: `DROP FUNCTION IF EXISTS` with the exact signature is a no-op on
+-- re-run. Rollback: supabase/rollbacks/20261210160000_drop_invite_client_by_email.sql.
+
+DROP FUNCTION IF EXISTS public.invite_client_by_email(uuid, text, text);
