@@ -10,6 +10,7 @@
  * back, etc.) live in `WorkoutRatingContainer.test.tsx`.
  */
 
+import { KEYBOARD_AWARE_BOTTOM_OFFSET } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { fireEvent, within } from "@testing-library/react-native";
 import React from "react";
 import { Keyboard, View } from "react-native";
@@ -123,8 +124,8 @@ it("offers discard separately from rating and prevents it during submission", ()
 });
 
 // PER-68: the notes field and Submit must stay above the keyboard. The route
-// is an iOS page sheet, where KeyboardAvoidingView (parent-relative frame)
-// under-pads, so the scroller holding them adjusts its own keyboard insets in
+// is an iOS page sheet, where a keyboard-avoiding view (parent-relative frame)
+// under-pads, so the scroller holding them measures the focused input in
 // window coordinates and scrolls the focused input into view. Jest has no
 // keyboard: this pins the wiring that native behaviour depends on.
 it("keeps the notes field and Submit in a scroller that avoids the keyboard", () => {
@@ -132,7 +133,9 @@ it("keeps the notes field and Submit in a scroller that avoids the keyboard", ()
     <WorkoutRatingPresenter onSubmit={noop} onBack={noop} />,
   );
   const scroll = r.getByTestId("workout-rating-scroll");
-  expect(scroll.props.automaticallyAdjustKeyboardInsets).toBe(true);
+  // The keyboard-aware scroll (react-native-keyboard-controller): scrolls
+  // the focused field above the keyboard on iOS and Android alike.
+  expect(scroll.props.bottomOffset).toBe(KEYBOARD_AWARE_BOTTOM_OFFSET);
   expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
   expect(within(scroll).getByTestId("workout-rating-notes")).toBeTruthy();
   expect(within(scroll).getByTestId("workout-rating-submit")).toBeTruthy();

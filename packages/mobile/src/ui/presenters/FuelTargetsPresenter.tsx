@@ -28,7 +28,9 @@ import type { FuelProfileField } from "@/ui/hooks/useFuelProfileEditor";
  *       specs/13-nutrition-tracking/requirements.md STORY-004
  */
 
-import { Pressable, ScrollView, StyleSheet, TextInput } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { LinearGradient } from "expo-linear-gradient";
@@ -259,7 +261,7 @@ export function FuelTargetsPresenter({
         manual={calorieMode === "manual"}
       />
 
-      <ScrollView
+      <KeyboardAwareScroll
         keyboardShouldPersistTaps="handled"
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -355,7 +357,7 @@ export function FuelTargetsPresenter({
             onPress={onOpenFoodPreferences}
           />
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScroll>
       {profileEditor}
     </View>
   );

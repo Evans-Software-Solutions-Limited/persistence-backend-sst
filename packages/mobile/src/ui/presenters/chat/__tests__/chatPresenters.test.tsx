@@ -1,5 +1,5 @@
-import { fireEvent } from "@testing-library/react-native";
-import { StyleSheet, TextInput } from "react-native";
+import { fireEvent, within } from "@testing-library/react-native";
+import { ScrollView, StyleSheet, TextInput } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { ChatLinkPickerPresenter } from "../ChatLinkPickerPresenter";
 import { ChatThreadPresenter } from "../ChatThreadPresenter";
@@ -87,6 +87,52 @@ describe("ChatThreadPresenter", () => {
       0,
       500,
     );
+  });
+
+  describe("keyboard", () => {
+    const thread = () =>
+      renderWithTheme(
+        <ChatThreadPresenter
+          backLabel="Coach"
+          onBack={jest.fn()}
+          action={null}
+          role="athlete"
+          myId="me"
+          items={[]}
+          isLoading={false}
+          connectionNote={null}
+          readOnlyNote={null}
+          composer={composer}
+          onRetry={jest.fn()}
+          onDiscard={jest.fn()}
+          onOpenLink={jest.fn()}
+        />,
+      );
+
+    it("pads the whole thread, composer included, for the keyboard", () => {
+      const v = thread();
+      const avoider = v.getByTestId("chat-thread-keyboard");
+      expect(avoider.props.behavior).toBe("padding");
+      // The composer's bottom safe-area pad (34 in tests) slides under the
+      // keyboard, so the input sits right on top of it.
+      expect(avoider.props.keyboardVerticalOffset).toBe(-34);
+      // Composer and messages are inside it.
+      expect(within(avoider).getByTestId("chat-input")).toBeTruthy();
+      expect(within(avoider).getByTestId("chat-thread-messages")).toBeTruthy();
+    });
+
+    it("keeps the newest message in view when the keyboard shrinks the list", () => {
+      const scrollToEnd = jest
+        .spyOn(ScrollView.prototype, "scrollToEnd")
+        .mockImplementation(() => undefined);
+      const v = thread();
+      scrollToEnd.mockClear();
+      fireEvent(v.getByTestId("chat-thread-messages"), "layout", {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } },
+      });
+      expect(scrollToEnd).toHaveBeenCalledWith({ animated: false });
+      scrollToEnd.mockRestore();
+    });
   });
 
   it("shows Loading while the first messages load", () => {

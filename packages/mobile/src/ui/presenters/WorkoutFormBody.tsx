@@ -3,11 +3,11 @@ import React, { useEffect, useState } from "react";
 import {
   AccessibilityInfo,
   Pressable,
-  ScrollView,
   Switch,
-  TextInput,
   View as RNView,
 } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import {
   COMPACT_REORDER_ROW_HEIGHT,
@@ -666,13 +666,12 @@ export function WorkoutFormBody({
                 />
               </RNView>
             ) : (
-              <ScrollView
+              <KeyboardAwareScroll
                 testID="workout-form-scroll"
                 style={{ flex: 1, paddingHorizontal: 16 }}
                 contentContainerStyle={{ paddingBottom: 24 }}
                 keyboardDismissMode="on-drag"
                 keyboardShouldPersistTaps="handled"
-                automaticallyAdjustKeyboardInsets
               >
                 {formHeader}
                 {rows.map((row) => (
@@ -685,7 +684,7 @@ export function WorkoutFormBody({
                 ))}
                 {exercises.length === 0 ? emptyExercises : null}
                 {formFooter}
-              </ScrollView>
+              </KeyboardAwareScroll>
             )}
           </KeyboardAvoider>
 

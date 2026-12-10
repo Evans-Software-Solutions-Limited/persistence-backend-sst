@@ -1,4 +1,4 @@
-import { fireEvent, waitFor } from "@testing-library/react-native";
+import { fireEvent, waitFor, within } from "@testing-library/react-native";
 import React from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -118,6 +118,31 @@ describe("AddExercisePopover", () => {
     );
     expect(getByText("Bench Press")).toBeTruthy();
     expect(getByText("Squat")).toBeTruthy();
+  });
+
+  it("keeps the Add footer above the keyboard while searching", () => {
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    seedCache(storage, [buildExercise({ id: "a", name: "Bench Press" })]);
+    const view = renderWithTheme(
+      withAdapters(
+        makeAdapters(api, storage),
+        <AddExercisePopover
+          visible
+          onClose={jest.fn()}
+          onAddExercises={jest.fn()}
+          onAddSuperset={jest.fn()}
+        />,
+      ),
+    );
+    // The page-sheet's avoider wraps the search field and the sticky footer.
+    const avoider = view.UNSAFE_root.findAll(
+      (n) => typeof n.type === "string" && n.props.behavior === "padding",
+    )[0];
+    expect(
+      within(avoider).getByPlaceholderText("Search exercises..."),
+    ).toBeTruthy();
+    expect(within(avoider).getByTestId("add-exercises-button")).toBeTruthy();
   });
 
   it("filters by search query (case-insensitive)", () => {

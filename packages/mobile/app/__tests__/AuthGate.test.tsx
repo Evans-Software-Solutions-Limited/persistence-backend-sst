@@ -216,6 +216,24 @@ describe("AuthGate", () => {
     expect(mockReplace).not.toHaveBeenCalled();
   });
 
+  it("mounts the keyboard provider around the whole app", () => {
+    // The foundation KeyboardAvoider / KeyboardAwareScroll read the keyboard
+    // from this provider; without it nothing moves for the keyboard.
+    mockUseAuth.mockReturnValue({ session: null, isLoading: true });
+    mockUseSegments.mockReturnValue([]);
+
+    const view = render(<RootLayout />);
+
+    const providers = view.UNSAFE_root.findAll(
+      (node) => (node.type as unknown) === "KeyboardProvider",
+    );
+    expect(providers).toHaveLength(1);
+    // Every route renders inside it.
+    expect(
+      providers[0].findAll((node) => node.props.testID === "router-slot"),
+    ).not.toHaveLength(0);
+  });
+
   it("runs the chat push release at the root, signed out too (PER-153)", () => {
     mockUseAuth.mockReturnValue({ session: null, isLoading: false });
     mockUseSegments.mockReturnValue([]);

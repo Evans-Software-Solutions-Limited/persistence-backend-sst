@@ -1,6 +1,7 @@
 import { Text, View } from "@tamagui/core";
 import { useEffect, useRef, useState } from "react";
-import { TextInput, type TextStyle } from "react-native";
+import { type TextStyle } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 
 /**
  * <RepRange> — the workout creator/editor's per-exercise rep range: a

@@ -204,6 +204,37 @@
                 "name": "react-native",
                 "importNames": ["ActivityIndicator"],
                 "message": "Use LoadingSpinner (compact/inline) or PLogoDrawLoader (blocking) instead."
+              },
+              {
+                "name": "react-native",
+                "importNames": ["TextInput", "KeyboardAvoidingView"],
+                "message": "Use the foundation TextInput (sheet-aware: gorhom only lifts a sheet for a BottomSheetTextInput) and KeyboardAvoider / KeyboardAwareScroll (react-native-keyboard-controller)."
+              },
+              {
+                "name": "react-native-keyboard-controller",
+                "message": "Use the foundation KeyboardAvoider / KeyboardAwareScroll wrappers."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/ui/**/__tests__/**",
+        "src/ui/components/foundation/TextInput.tsx",
+        "src/ui/components/foundation/KeyboardAvoider.tsx",
+        "src/ui/components/foundation/KeyboardAwareScroll.tsx"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "react-native",
+                "importNames": ["ActivityIndicator"],
+                "message": "Use LoadingSpinner (compact/inline) or PLogoDrawLoader (blocking) instead."
               }
             ]
           }

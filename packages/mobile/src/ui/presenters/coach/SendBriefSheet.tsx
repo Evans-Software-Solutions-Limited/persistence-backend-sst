@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { TextInput } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";

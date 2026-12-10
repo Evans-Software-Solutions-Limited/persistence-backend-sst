@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, ScrollView } from "react-native";
+import { Pressable } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -53,7 +54,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
           testID="form-response-back"
         />
       </View>
-      <ScrollView
+      <KeyboardAwareScroll
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
         keyboardShouldPersistTaps="handled"
@@ -302,7 +303,7 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
             </View>
           </>
         )}
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

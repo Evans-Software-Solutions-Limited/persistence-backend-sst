@@ -1,4 +1,4 @@
-import { TextInput } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { Btn, HeaderBar, IconBtn } from "@/ui/components/foundation";

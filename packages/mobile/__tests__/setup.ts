@@ -271,6 +271,10 @@ jest.mock("@gorhom/bottom-sheet", () => {
           // Surface `onChange` so a test can report the index gorhom settles
           // on (-1 once a close finishes; PER-185 sheet presence).
           onChange: props.onChange,
+          // Surface the keyboard config: `adjustResize` on Android makes
+          // gorhom skip the keyboard lift entirely under edge-to-edge.
+          keyboardBehavior: props.keyboardBehavior,
+          android_keyboardInputMode: props.android_keyboardInputMode,
         },
         backdrop,
         props.children as React.ReactNode,
@@ -285,12 +289,34 @@ jest.mock("@gorhom/bottom-sheet", () => {
     BottomSheetView: passthrough(),
     BottomSheetScrollView: passthrough(),
     BottomSheetBackdrop: passthrough("gorhom-backdrop"),
-    BottomSheetTextInput: require("react-native").TextInput,
+    // A distinct component (not RN's TextInput itself) so a test can tell
+    // which input the sheet-aware foundation `<TextInput>` chose.
+    BottomSheetTextInput: React.forwardRef(function MockBottomSheetTextInput(
+      props: Record<string, unknown>,
+      ref: unknown,
+    ) {
+      return React.createElement(require("react-native").TextInput, {
+        ...props,
+        ref,
+      });
+    }),
+    // No sheet context in tests: the mock sheet renders plain Views. A test
+    // that needs the in-sheet branch spies on this.
+    useBottomSheetInternal: () => null,
     BottomSheetHandle: passthrough(),
     useBottomSheet: () => ({ expand: jest.fn(), close: jest.fn() }),
     useBottomSheetModal: () => ({ dismiss: jest.fn() }),
   };
 });
+
+// react-native-keyboard-controller is native (KeyboardProvider at the app
+// root, the foundation KeyboardAvoider / KeyboardAwareScroll wrappers). The
+// library ships its own jest mock: its components render as View / ScrollView
+// with every prop passed through (so wrapper tests can assert them); hooks
+// and KeyboardEvents are jest.fn stubs.
+jest.mock("react-native-keyboard-controller", () =>
+  require("react-native-keyboard-controller/jest"),
+);
 
 // Mock react-native-svg (native module, not available in Jest).
 // lucide-react-native imports this as a namespace (`import * as NativeSvg`)

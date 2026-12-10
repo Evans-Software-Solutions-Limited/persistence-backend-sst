@@ -1,5 +1,8 @@
-import { fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { fireEvent, within } from "@testing-library/react-native";
+import {
+  keyboardScroll,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import {
   LogClientWeightPresenter,
   type LogClientWeightProps,
@@ -19,6 +22,14 @@ function render(over: Partial<LogClientWeightProps> = {}) {
 }
 
 describe("LogClientWeightPresenter", () => {
+  it("scrolls the weight fields and Log above the keyboard (decimal pads have no return key)", () => {
+    const { getByTestId } = render();
+    const scroll = keyboardScroll(getByTestId("log-client-weight-scroll"));
+    expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
+    expect(within(scroll).getByTestId("log-client-weight-input")).toBeTruthy();
+    expect(within(scroll).getByTestId("log-client-weight-save")).toBeTruthy();
+  });
+
   it("renders the client name and default weight", () => {
     const { getByText, getByTestId } = render();
     expect(getByText("Logging for Jordan")).toBeTruthy();

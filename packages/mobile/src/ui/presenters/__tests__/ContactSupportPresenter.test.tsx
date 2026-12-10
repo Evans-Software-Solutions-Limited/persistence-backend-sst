@@ -1,3 +1,4 @@
+import { KEYBOARD_AWARE_BOTTOM_OFFSET } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { fireEvent, within } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
@@ -28,7 +29,9 @@ describe("ContactSupportPresenter", () => {
       <ContactSupportPresenter {...makeProps()} />,
     );
     const scroll = getByTestId("contact-support-scroll");
-    expect(scroll.props.automaticallyAdjustKeyboardInsets).toBe(true);
+    // The keyboard-aware scroll (react-native-keyboard-controller): scrolls
+    // the focused field above the keyboard on iOS and Android alike.
+    expect(scroll.props.bottomOffset).toBe(KEYBOARD_AWARE_BOTTOM_OFFSET);
     // One tap on Send while typing, not one to dismiss and another to send.
     expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
     expect(within(scroll).getByTestId("contact-support-message")).toBeTruthy();

@@ -1,5 +1,5 @@
-import { Platform, Pressable, StyleSheet, ScrollView } from "react-native";
-import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
+import { Platform, Pressable, StyleSheet } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { View, Text as TamaguiText } from "@tamagui/core";
 import Animated, { FadeIn } from "react-native-reanimated";
 import type { OAuthProvider } from "@/domain/ports/auth.port";
@@ -67,273 +67,270 @@ export function SignUpPresenter({
 
   return (
     <View flex={1} testID="sign-up-screen">
-      <KeyboardAvoider style={styles.flex}>
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View flex={1} justifyContent="center" paddingHorizontal="$xl">
-            {/* Brand mark */}
-            <Animated.View style={brandStyle}>
-              <View alignItems="center" marginBottom={40}>
-                <TamaguiText
-                  fontFamily="$heading"
-                  fontSize={brandTitle.fontSize}
-                  fontWeight="700"
-                  color="$color"
-                  letterSpacing={brandTitle.letterSpacing}
-                  numberOfLines={1}
-                  testID="brand-title"
-                >
-                  PERSISTENCE
-                </TamaguiText>
-                <Text
-                  variant="h3"
-                  align="center"
-                  marginTop="$lg"
-                  testID="screen-title"
-                >
-                  Create Account
-                </Text>
-                <Text variant="bodySmall" muted align="center" marginTop="$xs">
-                  Start tracking your progress
-                </Text>
-              </View>
-            </Animated.View>
+      <KeyboardAwareScroll
+        style={styles.flex}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View flex={1} justifyContent="center" paddingHorizontal="$xl">
+          {/* Brand mark */}
+          <Animated.View style={brandStyle}>
+            <View alignItems="center" marginBottom={40}>
+              <TamaguiText
+                fontFamily="$heading"
+                fontSize={brandTitle.fontSize}
+                fontWeight="700"
+                color="$color"
+                letterSpacing={brandTitle.letterSpacing}
+                numberOfLines={1}
+                testID="brand-title"
+              >
+                PERSISTENCE
+              </TamaguiText>
+              <Text
+                variant="h3"
+                align="center"
+                marginTop="$lg"
+                testID="screen-title"
+              >
+                Create Account
+              </Text>
+              <Text variant="bodySmall" muted align="center" marginTop="$xs">
+                Start tracking your progress
+              </Text>
+            </View>
+          </Animated.View>
 
-            {confirmationSent ? (
-              /* Email confirmation success state */
-              <Animated.View entering={FadeIn.duration(300)}>
-                <Column gap="lg" alignItems="center">
-                  <View
-                    width={64}
-                    height={64}
-                    borderRadius="$full"
-                    backgroundColor={
-                      mayAlreadyExist
-                        ? "rgba(250, 204, 21, 0.1)"
-                        : "rgba(34, 197, 94, 0.1)"
-                    }
-                    alignItems="center"
-                    justifyContent="center"
-                    borderWidth={1}
-                    borderColor={
-                      mayAlreadyExist
-                        ? "rgba(250, 204, 21, 0.2)"
-                        : "rgba(34, 197, 94, 0.2)"
-                    }
-                  >
-                    <Text
-                      variant="h2"
-                      color={mayAlreadyExist ? "$warning" : "$success"}
-                      testID="success-icon"
-                    >
-                      {mayAlreadyExist ? "!" : "✓"}
-                    </Text>
-                  </View>
+          {confirmationSent ? (
+            /* Email confirmation success state */
+            <Animated.View entering={FadeIn.duration(300)}>
+              <Column gap="lg" alignItems="center">
+                <View
+                  width={64}
+                  height={64}
+                  borderRadius="$full"
+                  backgroundColor={
+                    mayAlreadyExist
+                      ? "rgba(250, 204, 21, 0.1)"
+                      : "rgba(34, 197, 94, 0.1)"
+                  }
+                  alignItems="center"
+                  justifyContent="center"
+                  borderWidth={1}
+                  borderColor={
+                    mayAlreadyExist
+                      ? "rgba(250, 204, 21, 0.2)"
+                      : "rgba(34, 197, 94, 0.2)"
+                  }
+                >
                   <Text
-                    variant="body"
-                    muted
-                    align="center"
-                    testID="confirmation-message"
+                    variant="h2"
+                    color={mayAlreadyExist ? "$warning" : "$success"}
+                    testID="success-icon"
                   >
-                    {mayAlreadyExist
-                      ? // Hedged deliberately. The signal behind this branch is a
-                        // HINT (an empty `identities` array — see the adapter) and
-                        // was never verified against a live project, so the copy
-                        // must not assert as FACT that no email was sent. If the
-                        // hint misfires, a genuine new registrant told to stop
-                        // looking for their confirmation email is a worse dead end
-                        // than the bug this fixes. Both readings stay true here.
-                        "If you already have an account for this email, sign in " +
-                        "instead — and if you deleted it within the last 30 days, " +
-                        "signing in restores it. If you've just registered, check " +
-                        "your email to confirm."
-                      : "Check your email to confirm your account, then sign in."}
+                    {mayAlreadyExist ? "!" : "✓"}
                   </Text>
-                  <View width="100%" marginTop="$base">
-                    <Button
-                      label="Back to Sign In"
-                      onPress={onSignIn}
-                      variant="outline"
-                      fullWidth
-                      size="lg"
-                      testID="back-to-sign-in"
-                    />
-                  </View>
-                </Column>
-              </Animated.View>
-            ) : (
-              <>
-                {/* OAuth */}
-                <Animated.View style={oauthStyle}>
-                  <Column gap="base">
-                    <OAuthButton
-                      label="Continue with Google"
-                      onPress={() => onOAuth("google")}
-                      isLoading={oauthLoading === "google"}
-                      isDisabled={isAnyLoading}
-                      icon="G"
-                      testID="google-oauth"
-                    />
-                    {Platform.OS === "ios" && (
-                      <AppleSignInButton
-                        onPress={() => onOAuth("apple")}
-                        isLoading={oauthLoading === "apple"}
-                        isDisabled={isAnyLoading}
-                        testID="apple-oauth"
-                      />
-                    )}
-                  </Column>
-                </Animated.View>
-
-                {/* Divider */}
-                <Animated.View style={dividerStyle}>
-                  <Row gap="base" marginVertical={28}>
-                    <View
-                      flex={1}
-                      height={1}
-                      backgroundColor="$borderColor"
-                      opacity={0.3}
-                    />
-                    <TamaguiText
-                      fontFamily="$body"
-                      fontSize={11}
-                      color="$colorMuted"
-                      textTransform="uppercase"
-                      letterSpacing={3}
-                      fontWeight="500"
-                    >
-                      or
-                    </TamaguiText>
-                    <View
-                      flex={1}
-                      height={1}
-                      backgroundColor="$borderColor"
-                      opacity={0.3}
-                    />
-                  </Row>
-                </Animated.View>
-
-                {/* Error */}
-                {error && (
-                  <Animated.View entering={FadeIn.duration(200)}>
-                    <View
-                      backgroundColor="rgba(239, 68, 68, 0.1)"
-                      borderRadius="$md"
-                      paddingHorizontal="$base"
-                      paddingVertical="$md"
-                      marginBottom="$base"
-                      borderWidth={1}
-                      borderColor="rgba(239, 68, 68, 0.2)"
-                    >
-                      <Text
-                        variant="bodySmall"
-                        color="$error"
-                        align="center"
-                        testID="error-message"
-                      >
-                        {error}
-                      </Text>
-                    </View>
-                  </Animated.View>
-                )}
-
-                {/* Form */}
-                <Animated.View style={formStyle}>
-                  <Column gap="base">
-                    <Input
-                      label="Email"
-                      placeholder="your@email.com"
-                      value={email}
-                      onChangeText={onEmailChange}
-                      autoCapitalize="none"
-                      keyboardType="email-address"
-                      autoComplete="email"
-                      testID="email"
-                    />
-                    <Input
-                      label="Password"
-                      placeholder="Create a password"
-                      value={password}
-                      onChangeText={onPasswordChange}
-                      secureTextEntry
-                      showPasswordToggle
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      autoComplete="new-password"
-                      testID="password"
-                    />
-                    <Input
-                      label="Confirm Password"
-                      placeholder="Confirm your password"
-                      value={confirmPassword}
-                      onChangeText={onConfirmPasswordChange}
-                      secureTextEntry
-                      showPasswordToggle
-                      autoCapitalize="none"
-                      autoCorrect={false}
-                      autoComplete="new-password"
-                      error={
-                        confirmPassword.length > 0 &&
-                        password !== confirmPassword
-                          ? "Passwords do not match"
-                          : undefined
-                      }
-                      helperText={
-                        confirmPassword.length > 0 &&
-                        password === confirmPassword
-                          ? "Passwords match"
-                          : undefined
-                      }
-                      testID="confirm-password"
-                    />
-                  </Column>
-                </Animated.View>
-
-                <View height={28} />
-
-                <Animated.View style={ctaStyle}>
+                </View>
+                <Text
+                  variant="body"
+                  muted
+                  align="center"
+                  testID="confirmation-message"
+                >
+                  {mayAlreadyExist
+                    ? // Hedged deliberately. The signal behind this branch is a
+                      // HINT (an empty `identities` array — see the adapter) and
+                      // was never verified against a live project, so the copy
+                      // must not assert as FACT that no email was sent. If the
+                      // hint misfires, a genuine new registrant told to stop
+                      // looking for their confirmation email is a worse dead end
+                      // than the bug this fixes. Both readings stay true here.
+                      "If you already have an account for this email, sign in " +
+                      "instead — and if you deleted it within the last 30 days, " +
+                      "signing in restores it. If you've just registered, check " +
+                      "your email to confirm."
+                    : "Check your email to confirm your account, then sign in."}
+                </Text>
+                <View width="100%" marginTop="$base">
                   <Button
-                    label={isLoading ? "Creating account..." : "Create Account"}
-                    onPress={onSubmit}
-                    isLoading={isLoading}
-                    isDisabled={isAnyLoading}
+                    label="Back to Sign In"
+                    onPress={onSignIn}
+                    variant="outline"
                     fullWidth
                     size="lg"
-                    testID="sign-up"
+                    testID="back-to-sign-in"
                   />
-                </Animated.View>
+                </View>
+              </Column>
+            </Animated.View>
+          ) : (
+            <>
+              {/* OAuth */}
+              <Animated.View style={oauthStyle}>
+                <Column gap="base">
+                  <OAuthButton
+                    label="Continue with Google"
+                    onPress={() => onOAuth("google")}
+                    isLoading={oauthLoading === "google"}
+                    isDisabled={isAnyLoading}
+                    icon="G"
+                    testID="google-oauth"
+                  />
+                  {Platform.OS === "ios" && (
+                    <AppleSignInButton
+                      onPress={() => onOAuth("apple")}
+                      isLoading={oauthLoading === "apple"}
+                      isDisabled={isAnyLoading}
+                      testID="apple-oauth"
+                    />
+                  )}
+                </Column>
+              </Animated.View>
 
-                {/* Sign in link */}
-                <Animated.View style={footerStyle}>
-                  <View alignItems="center" marginTop={36}>
-                    <Pressable
-                      onPress={onSignIn}
-                      testID="sign-in-link"
-                      hitSlop={8}
+              {/* Divider */}
+              <Animated.View style={dividerStyle}>
+                <Row gap="base" marginVertical={28}>
+                  <View
+                    flex={1}
+                    height={1}
+                    backgroundColor="$borderColor"
+                    opacity={0.3}
+                  />
+                  <TamaguiText
+                    fontFamily="$body"
+                    fontSize={11}
+                    color="$colorMuted"
+                    textTransform="uppercase"
+                    letterSpacing={3}
+                    fontWeight="500"
+                  >
+                    or
+                  </TamaguiText>
+                  <View
+                    flex={1}
+                    height={1}
+                    backgroundColor="$borderColor"
+                    opacity={0.3}
+                  />
+                </Row>
+              </Animated.View>
+
+              {/* Error */}
+              {error && (
+                <Animated.View entering={FadeIn.duration(200)}>
+                  <View
+                    backgroundColor="rgba(239, 68, 68, 0.1)"
+                    borderRadius="$md"
+                    paddingHorizontal="$base"
+                    paddingVertical="$md"
+                    marginBottom="$base"
+                    borderWidth={1}
+                    borderColor="rgba(239, 68, 68, 0.2)"
+                  >
+                    <Text
+                      variant="bodySmall"
+                      color="$error"
+                      align="center"
+                      testID="error-message"
                     >
-                      <Row gap="xs">
-                        <Text variant="bodySmall" muted>
-                          Already have an account?
-                        </Text>
-                        <Text
-                          variant="bodySmall"
-                          color="$primary"
-                          fontWeight="600"
-                        >
-                          Sign In
-                        </Text>
-                      </Row>
-                    </Pressable>
+                      {error}
+                    </Text>
                   </View>
                 </Animated.View>
-              </>
-            )}
-          </View>
-        </ScrollView>
-      </KeyboardAvoider>
+              )}
+
+              {/* Form */}
+              <Animated.View style={formStyle}>
+                <Column gap="base">
+                  <Input
+                    label="Email"
+                    placeholder="your@email.com"
+                    value={email}
+                    onChangeText={onEmailChange}
+                    autoCapitalize="none"
+                    keyboardType="email-address"
+                    autoComplete="email"
+                    testID="email"
+                  />
+                  <Input
+                    label="Password"
+                    placeholder="Create a password"
+                    value={password}
+                    onChangeText={onPasswordChange}
+                    secureTextEntry
+                    showPasswordToggle
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="new-password"
+                    testID="password"
+                  />
+                  <Input
+                    label="Confirm Password"
+                    placeholder="Confirm your password"
+                    value={confirmPassword}
+                    onChangeText={onConfirmPasswordChange}
+                    secureTextEntry
+                    showPasswordToggle
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="new-password"
+                    error={
+                      confirmPassword.length > 0 && password !== confirmPassword
+                        ? "Passwords do not match"
+                        : undefined
+                    }
+                    helperText={
+                      confirmPassword.length > 0 && password === confirmPassword
+                        ? "Passwords match"
+                        : undefined
+                    }
+                    testID="confirm-password"
+                  />
+                </Column>
+              </Animated.View>
+
+              <View height={28} />
+
+              <Animated.View style={ctaStyle}>
+                <Button
+                  label={isLoading ? "Creating account..." : "Create Account"}
+                  onPress={onSubmit}
+                  isLoading={isLoading}
+                  isDisabled={isAnyLoading}
+                  fullWidth
+                  size="lg"
+                  testID="sign-up"
+                />
+              </Animated.View>
+
+              {/* Sign in link */}
+              <Animated.View style={footerStyle}>
+                <View alignItems="center" marginTop={36}>
+                  <Pressable
+                    onPress={onSignIn}
+                    testID="sign-in-link"
+                    hitSlop={8}
+                  >
+                    <Row gap="xs">
+                      <Text variant="bodySmall" muted>
+                        Already have an account?
+                      </Text>
+                      <Text
+                        variant="bodySmall"
+                        color="$primary"
+                        fontWeight="600"
+                      >
+                        Sign In
+                      </Text>
+                    </Row>
+                  </Pressable>
+                </View>
+              </Animated.View>
+            </>
+          )}
+        </View>
+      </KeyboardAwareScroll>
     </View>
   );
 }

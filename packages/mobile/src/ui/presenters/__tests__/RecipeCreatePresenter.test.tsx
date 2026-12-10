@@ -1,3 +1,4 @@
+import { KEYBOARD_AWARE_BOTTOM_OFFSET } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { fireEvent, within } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import type { Food } from "@/domain/models/nutrition";
@@ -79,7 +80,9 @@ describe("RecipeCreatePresenter", () => {
   it("keeps the instructions field in a scroller that avoids the keyboard", () => {
     const { getByTestId } = render();
     const scroll = getByTestId("recipe-create-scroll");
-    expect(scroll.props.automaticallyAdjustKeyboardInsets).toBe(true);
+    // The keyboard-aware scroll (react-native-keyboard-controller): scrolls
+    // the focused field above the keyboard on iOS and Android alike.
+    expect(scroll.props.bottomOffset).toBe(KEYBOARD_AWARE_BOTTOM_OFFSET);
     expect(
       within(scroll).getByTestId("recipe-create-instructions"),
     ).toBeTruthy();

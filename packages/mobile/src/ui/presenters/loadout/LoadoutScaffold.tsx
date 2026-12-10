@@ -1,12 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from "react-native";
+  clearFooter,
+  KeyboardAwareScroll,
+} from "@/ui/components/foundation/KeyboardAwareScroll";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color, radius, space } from "@/ui/theme/tokens";
 
@@ -111,16 +110,21 @@ export function LoadoutScaffold({
         <View style={styles.trailing}>{trailing}</View>
       </View>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-      >
-        {children}
-      </ScrollView>
+      {/* The footer carries inputs on some steps (the manual step's gym
+          name), so it rides the keyboard with the body. */}
+      <KeyboardAvoider style={styles.keyboard}>
+        <KeyboardAwareScroll
+          bottomOffset={footer ? clearFooter(64) : undefined}
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {children}
+        </KeyboardAwareScroll>
 
-      {footer ? <View style={styles.footer}>{footer}</View> : null}
+        {footer ? <View style={styles.footer}>{footer}</View> : null}
+      </KeyboardAvoider>
     </View>
   );
 }
@@ -156,6 +160,7 @@ const styles = StyleSheet.create({
     paddingBottom: space.$2xl,
     gap: space.$base,
   },
+  keyboard: { flex: 1 },
   footer: {
     flexDirection: "row",
     gap: space.$sm,

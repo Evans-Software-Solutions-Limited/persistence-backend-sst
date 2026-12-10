@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { Platform, TextInput } from "react-native";
+import { Platform } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { Card } from "@/ui/components/foundation/Card";

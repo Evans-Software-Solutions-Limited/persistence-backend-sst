@@ -28,10 +28,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActiveSupersetRow } from "@/ui/components/session/ActiveSupersetRow";
@@ -441,13 +442,12 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           typing. Same pattern as WorkoutCreator/Editor. */}
       <KeyboardAvoider style={styles.keyboardAvoider}>
         {props.partnerView ? (
-          <ScrollView
+          <KeyboardAwareScroll
             testID="active-session-partner-list"
             style={styles.scroll}
             contentContainerStyle={styles.partnerContent}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
           >
             <SessionHeader
               startedAt={props.startedAt}
@@ -457,7 +457,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             />
             {props.togetherRow}
             {props.partnerView}
-          </ScrollView>
+          </KeyboardAwareScroll>
         ) : showReorder ? (
           <View style={styles.reorderMode} testID="active-session-reorder">
             <ReorderModeBar onDone={() => setIsReordering(false)} />
@@ -492,13 +492,12 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             />
           </View>
         ) : (
-          <ScrollView
+          <KeyboardAwareScroll
             testID="active-session-list"
             style={styles.scroll}
             contentContainerStyle={styles.scrollContent}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
-            automaticallyAdjustKeyboardInsets
           >
             <>
               <SessionHeader
@@ -653,7 +652,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                 </TouchableOpacity>
               </View>
             )}
-          </ScrollView>
+          </KeyboardAwareScroll>
         )}
       </KeyboardAvoider>
 

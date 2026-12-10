@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
@@ -175,7 +177,7 @@ export function PlanAddFoodPresenter({
         <View width={44} />
       </View>
 
-      <ScrollView
+      <KeyboardAwareScroll
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 150 }}
         keyboardShouldPersistTaps="handled"
       >
@@ -357,7 +359,7 @@ export function PlanAddFoodPresenter({
             </View>
           ))
         )}
-      </ScrollView>
+      </KeyboardAwareScroll>
 
       <View
         position="absolute"

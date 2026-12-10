@@ -11,13 +11,8 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import {
-  Keyboard,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Keyboard, Text, TouchableOpacity, View } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { styles } from "./styles";
 import { IconX } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { Pressable, ScrollView, TextInput } from "react-native";
+import { Pressable, ScrollView } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -309,7 +310,17 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
     if (c.focusToken) input.current?.focus();
   }, [c.focusToken]);
   return (
-    <KeyboardAvoider style={{ flex: 1 }}>
+    // The composer must sit right on the keyboard on both platforms. The
+    // avoider pads the screen by the part of it the keyboard covers; the
+    // negative offset lets the composer's bottom safe-area pad slide under
+    // the keyboard (it is only there to clear the home indicator / nav bar,
+    // which the keyboard already covers), so the input lands 10pt above it
+    // instead of a home-indicator's height above it.
+    <KeyboardAvoider
+      style={{ flex: 1 }}
+      keyboardVerticalOffset={-insets.bottom}
+      testID="chat-thread-keyboard"
+    >
       <View flex={1} paddingTop={insets.top} testID="chat-thread">
         <View
           flexDirection="row"
@@ -401,6 +412,10 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
           onContentSizeChange={() =>
             scroll.current?.scrollToEnd({ animated: false })
           }
+          // The viewport shrinks as the keyboard rises (and as the composer
+          // grows); keep the newest message in view instead of leaving it
+          // under the composer, like every chat app does.
+          onLayout={() => scroll.current?.scrollToEnd({ animated: false })}
           testID="chat-thread-messages"
         >
           {p.items.length === 0 ? (

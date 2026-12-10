@@ -39,6 +39,21 @@ export function renderWithTheme(
 }
 
 /**
+ * The keyboard-aware scroll (foundation `KeyboardAwareScroll`) under `root`:
+ * the host scroll view carrying the `bottomOffset` the library mock passes
+ * through. Jest has no keyboard, so screen tests pin this wiring instead.
+ */
+type TestNode = ReturnType<RenderResult["getByTestId"]>;
+
+export function keyboardScroll(root: TestNode): TestNode {
+  const [scroll] = root.findAll(
+    (n) => typeof n.type === "string" && n.props.bottomOffset !== undefined,
+  );
+  if (!scroll) throw new Error("no keyboard-aware scroll under this node");
+  return scroll;
+}
+
+/**
  * PER-167: render a screen the way a navigator does — inside the shared
  * `screenLayout` background. Omit `tone` to follow the athlete/coach mode.
  */

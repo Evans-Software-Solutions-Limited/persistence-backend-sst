@@ -1,6 +1,6 @@
 import { View } from "@tamagui/core";
 import type { ReactNode } from "react";
-import { TextInput } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 
 import { IconSearch, iconDefaults } from "../icons";
 

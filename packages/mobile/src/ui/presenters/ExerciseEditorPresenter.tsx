@@ -1,6 +1,10 @@
 import { Text, View } from "@tamagui/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ScrollView } from "react-native";
+import {
+  clearFooter,
+  KeyboardAwareScroll,
+} from "@/ui/components/foundation/KeyboardAwareScroll";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -227,7 +231,8 @@ export function ExerciseEditorPresenter({
         </View>
       ) : exercise ? (
         <KeyboardAvoider style={{ flex: 1 }}>
-          <ScrollView
+          <KeyboardAwareScroll
+            bottomOffset={clearFooter(72)}
             style={{ flex: 1 }}
             contentContainerStyle={{ padding: 20, paddingBottom: 32, gap: 16 }}
             keyboardShouldPersistTaps="handled"
@@ -241,7 +246,7 @@ export function ExerciseEditorPresenter({
               autoFocus={false}
               showsPhoto={false}
             />
-          </ScrollView>
+          </KeyboardAwareScroll>
 
           <View
             flexDirection="row"

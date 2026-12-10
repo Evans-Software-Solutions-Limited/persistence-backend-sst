@@ -17,14 +17,9 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  Modal,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { AddExerciseList } from "./AddExerciseList";
 import { ExerciseDetailsModal } from "./ExerciseDetailsModal";
@@ -304,118 +299,126 @@ function AddExercisePopoverPresenter({
       onRequestClose={onClose}
     >
       <SafeAreaView style={styles.modalSafeArea} edges={["top"]}>
-        {/* Sticky header — back arrow on the left (returns to the
+        {/* The sticky Add footer rides the keyboard while searching:
+            the user picks, then taps Add without dismissing first. */}
+        <KeyboardAvoider style={{ flex: 1 }}>
+          {/* Sticky header — back arrow on the left (returns to the
             workout creator / editor), title centered, Create CTA on
             the right. */}
-        <View style={styles.modalHeader}>
-          <TouchableOpacity
-            onPress={onClose}
-            style={styles.backButton}
-            testID="close-button"
-            accessibilityRole="button"
-            accessibilityLabel="Close"
-          >
-            <Ionicons name="arrow-back" size={24} color={color.$text} />
-          </TouchableOpacity>
-          <Text style={styles.modalTitle}>Add Exercises</Text>
-          <TouchableOpacity
-            onPress={onCreateExercise}
-            style={styles.createButton}
-            testID="create-exercise-button"
-          >
-            <Text style={styles.createButtonText}>Create</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Sticky search bar */}
-        <View style={styles.searchWrapper}>
-          <View style={styles.searchContainer}>
-            <Ionicons
-              name="search"
-              size={20}
-              color={color.$text2}
-              style={styles.searchIcon}
-            />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Search exercises..."
-              placeholderTextColor={color.$text3}
-              value={searchQuery}
-              onChangeText={onSearchChange}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity
-                onPress={() => onSearchChange("")}
-                style={styles.clearButton}
-                testID="clear-search-button"
-                accessibilityRole="button"
-                accessibilityLabel="Clear search"
-              >
-                <Ionicons name="close-circle" size={20} color={color.$text2} />
-              </TouchableOpacity>
-            )}
+          <View style={styles.modalHeader}>
+            <TouchableOpacity
+              onPress={onClose}
+              style={styles.backButton}
+              testID="close-button"
+              accessibilityRole="button"
+              accessibilityLabel="Close"
+            >
+              <Ionicons name="arrow-back" size={24} color={color.$text} />
+            </TouchableOpacity>
+            <Text style={styles.modalTitle}>Add Exercises</Text>
+            <TouchableOpacity
+              onPress={onCreateExercise}
+              style={styles.createButton}
+              testID="create-exercise-button"
+            >
+              <Text style={styles.createButtonText}>Create</Text>
+            </TouchableOpacity>
           </View>
-        </View>
 
-        {/* Scrollable list — fills the remaining vertical space
+          {/* Sticky search bar */}
+          <View style={styles.searchWrapper}>
+            <View style={styles.searchContainer}>
+              <Ionicons
+                name="search"
+                size={20}
+                color={color.$text2}
+                style={styles.searchIcon}
+              />
+              <TextInput
+                style={styles.searchInput}
+                placeholder="Search exercises..."
+                placeholderTextColor={color.$text3}
+                value={searchQuery}
+                onChangeText={onSearchChange}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              {searchQuery.length > 0 && (
+                <TouchableOpacity
+                  onPress={() => onSearchChange("")}
+                  style={styles.clearButton}
+                  testID="clear-search-button"
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear search"
+                >
+                  <Ionicons
+                    name="close-circle"
+                    size={20}
+                    color={color.$text2}
+                  />
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+
+          {/* Scrollable list — fills the remaining vertical space
             between the sticky search bar and the sticky footer. The list
             owns its scroll (FlashList, spec-12.5). */}
-        <AddExerciseList
-          exercises={exercises}
-          selectedExerciseIds={selectedExerciseIds}
-          onToggleExercise={onToggleExercise}
-          onExerciseInfo={onExerciseInfo}
-          isLoading={isLoading}
-          existingExerciseIds={existingExerciseIds}
-          // `flexGrow: 1` on the content container lets the loading-state
-          // View (which uses `flexGrow: 1` itself) consume the full
-          // visible area of the scroll region — without this, the loader
-          // sits flush to the top of the scroll viewport rather than
-          // centred mid-screen.
-          contentContainerStyle={styles.modalScrollContent}
-        />
+          <AddExerciseList
+            exercises={exercises}
+            selectedExerciseIds={selectedExerciseIds}
+            onToggleExercise={onToggleExercise}
+            onExerciseInfo={onExerciseInfo}
+            isLoading={isLoading}
+            existingExerciseIds={existingExerciseIds}
+            // `flexGrow: 1` on the content container lets the loading-state
+            // View (which uses `flexGrow: 1` itself) consume the full
+            // visible area of the scroll region — without this, the loader
+            // sits flush to the top of the scroll viewport rather than
+            // centred mid-screen.
+            contentContainerStyle={styles.modalScrollContent}
+          />
 
-        {/* Sticky footer — Add + Superset CTAs */}
-        <View style={styles.modalFooter}>
-          <TouchableOpacity
-            style={[
-              styles.footerButton,
-              !hasAtLeastOne && styles.footerButtonDisabled,
-            ]}
-            onPress={onAddExercises}
-            disabled={!hasAtLeastOne}
-            testID="add-exercises-button"
-          >
-            <Text
+          {/* Sticky footer — Add + Superset CTAs */}
+          <View style={styles.modalFooter}>
+            <TouchableOpacity
               style={[
-                styles.footerButtonText,
-                !hasAtLeastOne && styles.footerButtonTextDisabled,
+                styles.footerButton,
+                !hasAtLeastOne && styles.footerButtonDisabled,
               ]}
+              onPress={onAddExercises}
+              disabled={!hasAtLeastOne}
+              testID="add-exercises-button"
             >
-              Add
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.footerButton,
-              !hasAtLeastTwo && styles.footerButtonDisabled,
-            ]}
-            onPress={onAddSuperset}
-            disabled={!hasAtLeastTwo}
-            testID="add-superset-button"
-          >
-            <Text
+              <Text
+                style={[
+                  styles.footerButtonText,
+                  !hasAtLeastOne && styles.footerButtonTextDisabled,
+                ]}
+              >
+                Add
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
               style={[
-                styles.footerButtonText,
-                !hasAtLeastTwo && styles.footerButtonTextDisabled,
+                styles.footerButton,
+                !hasAtLeastTwo && styles.footerButtonDisabled,
               ]}
+              onPress={onAddSuperset}
+              disabled={!hasAtLeastTwo}
+              testID="add-superset-button"
             >
-              Superset
-            </Text>
-          </TouchableOpacity>
-        </View>
+              <Text
+                style={[
+                  styles.footerButtonText,
+                  !hasAtLeastTwo && styles.footerButtonTextDisabled,
+                ]}
+              >
+                Superset
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoider>
       </SafeAreaView>
     </Modal>
   );

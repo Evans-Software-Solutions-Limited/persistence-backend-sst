@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, Switch, TextInput } from "react-native";
+import { Pressable, Switch } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
@@ -346,7 +348,7 @@ export function CoachNotificationSettingsPresenter(
 
   return (
     <View flex={1} paddingTop={insets.top} testID="coach-settings">
-      <ScrollView
+      <KeyboardAwareScroll
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
         keyboardShouldPersistTaps="handled"
       >
@@ -361,7 +363,7 @@ export function CoachNotificationSettingsPresenter(
         </View>
         <Title size="lg">Notifications</Title>
         {body}
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

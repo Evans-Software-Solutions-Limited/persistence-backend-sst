@@ -9,6 +9,7 @@ import {
   useSegments,
 } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import * as Notifications from "expo-notifications";
 import { ErrorBoundary } from "../src/ui/components/ErrorBoundary";
 import { ErrorState } from "../src/ui/components/ErrorState";
@@ -524,35 +525,41 @@ function RootLayout() {
       style={{ flex: 1, backgroundColor: color.$bg }}
       testID="app-root"
     >
-      <ErrorBoundary
-        onError={(error, errorInfo) =>
-          captureBoundaryError(error, {
-            componentStack: errorInfo.componentStack,
-          })
-        }
-      >
-        <AppUpdateGate>
-          <AppProviders>
-            <ColdStartBootstrap />
-            <AuthCallbackCaptureBootstrap />
-            <NotificationPermissionsBootstrap />
-            <MetaAttributionBootstrap />
-            <PushNotificationsBootstrap />
-            <UserModeBootstrap />
-            <ActiveWorkoutBootstrap />
-            <PurchasesIdentityBootstrap />
-            <ReferenceListBootstrap />
-            <ChatDeviceReleaseBootstrap />
-            {/* PER-167: the shared canvas glow behind the root-level
+      {/* react-native-keyboard-controller: tracks the keyboard natively on
+          both platforms (Android is edge-to-edge, so the window no longer
+          resizes for it) and feeds the foundation KeyboardAvoider /
+          KeyboardAwareScroll. Above every screen, modal and sheet. */}
+      <KeyboardProvider>
+        <ErrorBoundary
+          onError={(error, errorInfo) =>
+            captureBoundaryError(error, {
+              componentStack: errorInfo.componentStack,
+            })
+          }
+        >
+          <AppUpdateGate>
+            <AppProviders>
+              <ColdStartBootstrap />
+              <AuthCallbackCaptureBootstrap />
+              <NotificationPermissionsBootstrap />
+              <MetaAttributionBootstrap />
+              <PushNotificationsBootstrap />
+              <UserModeBootstrap />
+              <ActiveWorkoutBootstrap />
+              <PurchasesIdentityBootstrap />
+              <ReferenceListBootstrap />
+              <ChatDeviceReleaseBootstrap />
+              {/* PER-167: the shared canvas glow behind the root-level
                 screens (bootstrap loader, auth callback, not found). Each
                 navigator below draws its own per screen, and this one then
                 steps aside. */}
-            <ScreenBackground>
-              <AuthGate />
-            </ScreenBackground>
-          </AppProviders>
-        </AppUpdateGate>
-      </ErrorBoundary>
+              <ScreenBackground>
+                <AuthGate />
+              </ScreenBackground>
+            </AppProviders>
+          </AppUpdateGate>
+        </ErrorBoundary>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Pressable, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { FlashList } from "@shopify/flash-list";
 import { Text, View } from "@tamagui/core";
 import {
