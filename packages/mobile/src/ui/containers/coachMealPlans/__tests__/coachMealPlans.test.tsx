@@ -533,6 +533,21 @@ describe("Edit a plan (C3, iPhone)", () => {
     ]);
   });
 
+  it("keeps the plan fields and the pinned Save above the keyboard", () => {
+    const h = setupCoachForms();
+    mockParams = { client: "c1", clientName: "Sam Patel" };
+    const view = h.render(<CoachPlanEditorContainer />);
+    const avoider = view.getByTestId("coach-plan-keyboard");
+    expect(avoider.props.behavior).toBe("padding");
+    expect(within(avoider).getByTestId("coach-plan-save")).toBeTruthy();
+    // The scroll stops a focused field above Save (72pt footer + gap).
+    const scroll = avoider.findAll(
+      (n) => typeof n.type === "string" && n.props.bottomOffset !== undefined,
+    )[0];
+    expect(scroll.props.bottomOffset).toBe(72 + 24);
+    expect(within(scroll).getByTestId("coach-plan-name")).toBeTruthy();
+  });
+
   it("a new plan for a client is created, then their Nutrition tab opens Send", async () => {
     const h = setupCoachForms();
     mockParams = { client: "c1", clientName: "Sam Patel" };

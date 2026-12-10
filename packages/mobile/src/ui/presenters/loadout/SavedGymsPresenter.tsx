@@ -1,12 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import type { SavedGym } from "@/domain/models/loadout";
 import type { EquipmentPickerGroup } from "@/domain/services/loadout.service";
 import { itemLabel } from "@/shared/utils";
@@ -245,7 +240,7 @@ export function SavedGymsPresenter({
   const isCreating = editing !== null && editing.gymId === null;
   return (
     <View style={styles.root} testID="saved-gyms">
-      <ScrollView
+      <KeyboardAwareScroll
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -405,7 +400,7 @@ export function SavedGymsPresenter({
             </View>
           );
         })}
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

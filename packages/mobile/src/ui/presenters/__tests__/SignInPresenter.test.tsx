@@ -1,5 +1,8 @@
-import { fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import { fireEvent, within } from "@testing-library/react-native";
+import {
+  keyboardScroll,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import { SignInPresenter } from "../SignInPresenter";
 
 const defaultProps = {
@@ -27,6 +30,13 @@ describe("SignInPresenter", () => {
     );
     expect(getByTestId("brand-title")).toBeTruthy();
     expect(getByText("TRACK. PUSH. REPEAT.")).toBeTruthy();
+  });
+
+  it("scrolls the focused field above the keyboard, with Sign in reachable", () => {
+    const view = renderWithTheme(<SignInPresenter {...defaultProps} />);
+    const scroll = keyboardScroll(view.UNSAFE_root);
+    expect(within(scroll).getByTestId("password")).toBeTruthy();
+    expect(scroll.props.keyboardShouldPersistTaps).toBe("handled");
   });
 
   it("renders email and password inputs", () => {

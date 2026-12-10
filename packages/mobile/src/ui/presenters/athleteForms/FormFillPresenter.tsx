@@ -1,4 +1,8 @@
-import { Pressable, ScrollView } from "react-native";
+import { Pressable } from "react-native";
+import {
+  clearFooter,
+  KeyboardAwareScroll,
+} from "@/ui/components/foundation/KeyboardAwareScroll";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
@@ -200,7 +204,8 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
         />
       ) : (
         <KeyboardAvoider style={{ flex: 1 }}>
-          <ScrollView
+          <KeyboardAwareScroll
+            bottomOffset={clearFooter(82 + Math.max(insets.bottom, 12))}
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
             keyboardShouldPersistTaps="handled"
             testID="form-fill"
@@ -296,7 +301,7 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
             {p.filled.length > 0 ? (
               <FilledForYou rows={p.filled} onOpen={p.onOpenFilled} />
             ) : null}
-          </ScrollView>
+          </KeyboardAwareScroll>
           <View
             flexDirection="row"
             gap={8}

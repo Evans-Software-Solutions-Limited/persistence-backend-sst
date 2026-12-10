@@ -1,4 +1,7 @@
-import { ScrollView } from "react-native";
+import {
+  clearFooter,
+  KeyboardAwareScroll,
+} from "@/ui/components/foundation/KeyboardAwareScroll";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -57,7 +60,8 @@ export function WhoStepPresenter(p: WhoStepPresenterProps) {
     <KeyboardAvoider style={{ flex: 1 }}>
       <View flex={1} paddingTop={insets.top} testID="who-step">
         <TopBar backLabel={p.backLabel} onBack={p.onBack} testID="who" />
-        <ScrollView
+        <KeyboardAwareScroll
+          bottomOffset={clearFooter(68 + Math.max(insets.bottom, 16))}
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
           keyboardShouldPersistTaps="handled"
@@ -92,7 +96,7 @@ export function WhoStepPresenter(p: WhoStepPresenterProps) {
               ) : null}
             </View>
           ))}
-        </ScrollView>
+        </KeyboardAwareScroll>
         <View
           paddingHorizontal={20}
           paddingTop={8}

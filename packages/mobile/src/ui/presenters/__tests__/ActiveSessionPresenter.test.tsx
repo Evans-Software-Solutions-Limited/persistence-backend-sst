@@ -1,12 +1,15 @@
-import { fireEvent } from "@testing-library/react-native";
-import { AccessibilityInfo, KeyboardAvoidingView } from "react-native";
+import { fireEvent, within } from "@testing-library/react-native";
+import { AccessibilityInfo } from "react-native";
 import React from "react";
 import {
   ActiveSessionPresenter,
   retrospectiveDayValue,
 } from "../ActiveSessionPresenter";
 import type { SessionExercise } from "@/domain/models/session";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  keyboardScroll,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import { reorderableTestApi } from "../../../../__tests__/reorderable-test-api";
 
 const buildExercise = (
@@ -778,13 +781,21 @@ describe("ActiveSessionPresenter (vertical scroll, legacy parity)", () => {
     const originalOS = PlatformModule.OS;
     (PlatformModule as { OS: string }).OS = "android";
     try {
-      const { getByTestId, UNSAFE_getByType } = renderWithTheme(
+      const { getByTestId, UNSAFE_root } = renderWithTheme(
         <ActiveSessionPresenter {...baseProps} />,
       );
       expect(getByTestId("active-session-screen")).toBeTruthy();
-      expect(UNSAFE_getByType(KeyboardAvoidingView).props.behavior).toBe(
-        "padding",
+      // The keyboard-controller avoider (a View in the library's jest mock).
+      const [avoider] = UNSAFE_root.findAll(
+        (n) => typeof n.type === "string" && n.props.behavior !== undefined,
       );
+      expect(avoider.props.behavior).toBe("padding");
+      expect(within(avoider).getByTestId("active-session-list")).toBeTruthy();
+      // The set list scrolls the focused weight/reps field above the
+      // keyboard (react-native-keyboard-controller, window coordinates).
+      expect(
+        keyboardScroll(getByTestId("active-session-list")).props.bottomOffset,
+      ).toBe(24);
     } finally {
       (PlatformModule as { OS: string }).OS = originalOS;
     }

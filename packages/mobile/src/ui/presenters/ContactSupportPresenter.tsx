@@ -1,5 +1,7 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Btn, HeaderBar, IconBtn } from "@/ui/components/foundation";
 import { IconBack, iconDefaults } from "@/ui/components/icons";
@@ -62,11 +64,10 @@ export function ContactSupportPresenter({
       {/* PER-68: the multiline message and Send sit low in this scroller and
           nothing avoided the keyboard; Send also took two taps while it was
           up (the first only dismissed it). */}
-      <ScrollView
+      <KeyboardAwareScroll
         style={styles.content}
         testID="contact-support-scroll"
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets
       >
         <View style={styles.section}>
           <Text style={styles.sectionDescription}>
@@ -137,7 +138,7 @@ export function ContactSupportPresenter({
             </Text>
           </Text>
         </View>
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

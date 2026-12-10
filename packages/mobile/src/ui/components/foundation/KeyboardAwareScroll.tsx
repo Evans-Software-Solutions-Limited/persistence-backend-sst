@@ -30,6 +30,15 @@ export type KeyboardAwareScrollProps = KeyboardAwareScrollViewProps;
 /** Default space between the focused input and the top of the keyboard. */
 export const KEYBOARD_AWARE_BOTTOM_OFFSET = 24;
 
+/**
+ * `bottomOffset` for a scroll that sits above a pinned footer riding the
+ * keyboard: the footer's height plus the usual gap, so the focused input
+ * stops above the footer rather than behind it.
+ */
+export function clearFooter(footerHeight: number): number {
+  return footerHeight + KEYBOARD_AWARE_BOTTOM_OFFSET;
+}
+
 export const KeyboardAwareScroll = forwardRef<
   ScrollView,
   KeyboardAwareScrollProps

@@ -1,4 +1,6 @@
-import { Pressable, ScrollView, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -85,7 +87,7 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
           {p.isNew ? "Save form" : "Save changes"}
         </Btn>
       </View>
-      <ScrollView
+      <KeyboardAwareScroll
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 160 }}
         keyboardShouldPersistTaps="handled"
@@ -199,7 +201,7 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
           Questions marked “Filled for them” come from what the client already
           logs. They can still change the answer before sending.
         </Text>
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }

@@ -1,4 +1,6 @@
-import { Pressable, RefreshControl, ScrollView, TextInput } from "react-native";
+import { Pressable, RefreshControl } from "react-native";
+import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
@@ -196,7 +198,7 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
   const insets = useSafeAreaInsets();
   return (
     <View flex={1} paddingTop={insets.top} testID="chat-inbox">
-      <ScrollView
+      <KeyboardAwareScroll
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
@@ -316,7 +318,7 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
                 : "No messages match your search."}
           </Text>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScroll>
     </View>
   );
 }
