@@ -1,5 +1,7 @@
 export const ADAPTIVE_SUITE = ["Loadout", "Mealprint"] as const;
 export const ADAPTIVE_SUITE_LABEL = "Loadout + Mealprint";
+/** What the suite gives, in plain words, for copy that names the brands after. */
+export const ADAPTIVE_SUITE_PLAIN = "AI meal plans and gym-ready workouts";
 
 export type SubscriptionAudience = "consumer" | "coach" | "org";
 export type SubscriptionRail = "iap" | "web";
@@ -140,7 +142,7 @@ export const SUBSCRIPTION_CATALOG = [
     suite: true,
     rail: "iap",
     features: [
-      "Coach tools, plus Mealprint and Loadout",
+      "Coach tools, plus AI meal plans and gym-ready workouts (Mealprint and Loadout)",
       "Send a programme to many clients at once",
       "Up to 15 clients",
     ],
@@ -156,7 +158,7 @@ export const SUBSCRIPTION_CATALOG = [
     suite: true,
     rail: "iap",
     features: [
-      "Coach tools, plus Mealprint and Loadout",
+      "Coach tools, plus AI meal plans and gym-ready workouts (Mealprint and Loadout)",
       "Priority access to AI features",
       "Up to 30 clients",
     ],

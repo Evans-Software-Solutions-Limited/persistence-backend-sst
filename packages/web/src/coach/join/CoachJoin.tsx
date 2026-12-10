@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { Link, useLocation } from "react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
+  ADAPTIVE_SUITE_PLAIN,
   COACH_CLIENT_BANDS,
   catalogTier,
   recommendCoachTier,
@@ -407,7 +408,7 @@ export function JoinPlansView({
               </div>
               <span className="sub" style={{ display: "block" }}>
                 Up to {tier.clients} clients
-                {tier.suite ? " · Loadout + Mealprint" : ""}
+                {tier.suite ? ` · ${ADAPTIVE_SUITE_PLAIN}` : ""}
               </span>
               {id === recommended && (
                 <ul
