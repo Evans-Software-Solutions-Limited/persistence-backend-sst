@@ -108,7 +108,9 @@ describe("MealPickerPresenter", () => {
   it("Android back closes the list without a pick", () => {
     const v = render();
     fireEvent.press(v.getByTestId("meal-picker"));
-    act(() => v.UNSAFE_getByType(Modal).props.onRequestClose());
+    act(() => {
+      v.UNSAFE_getByType(Modal).props.onRequestClose();
+    });
     expect(v.queryByTestId("meal-picker-options")).toBeNull();
     expect(v.onChange).not.toHaveBeenCalled();
   });

@@ -16,7 +16,11 @@ import type {
 import type { NutritionPlansCache } from "@/domain/models/nutritionPlans";
 import type { ActiveProgramme } from "@/domain/models/progress";
 import { clock } from "./coachNotifications.service";
-import { defaultPlanId, findPlan } from "./nutritionPlans.service";
+import {
+  defaultPlanId,
+  findPlan,
+  isFollowedCoachPlan,
+} from "./nutritionPlans.service";
 import { programmeWeek } from "./programmeOrder.service";
 import type { TrainingTotals } from "./youPage";
 import { volumeInUnit, type WeightUnit } from "@/shared/utils";
@@ -244,13 +248,13 @@ export type MealPlanRow = {
 /**
  * The C2c "Training day plan" row: the meal plan Fuel → Plan opens on
  * (`defaultPlanId`), with its calories and protein and who set it. Null with
- * no plan, or when the only one is a coach's plan not yet added.
+ * no plan, or when the only one is a coach's plan the person said Not now to.
  */
 export function mealPlanRow(cache: NutritionPlansCache): MealPlanRow | null {
   const id = defaultPlanId(cache);
   const ref = id ? findPlan(cache, id) : null;
   if (!ref) return null;
-  if (ref.kind === "coach" && ref.fromCoach.status !== "added") return null;
+  if (ref.kind === "coach" && !isFollowedCoachPlan(ref.fromCoach)) return null;
   const { plan } = ref;
   const macros = `${en(Math.round(plan.totals.kcal))} kcal · ${en(Math.round(plan.totals.proteinG))} g protein`;
   return {

@@ -11,7 +11,6 @@ import {
   type QuickLogSheetProps,
 } from "../QuickLogSheetPresenter";
 import { ringSegments, MACRO_HEX } from "../FuelLogSummaryPresenter";
-import { ActivityIndicator } from "react-native";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 
 // react-hook-form validates with an async resolver (PER-147). Under a busy CI
@@ -383,7 +382,7 @@ describe("QuickLogSheetPresenter (N2e / N2d)", () => {
     );
     const overlay = getByTestId("quick-log-sheet-reading");
     expect(overlay.props.accessibilityState).toEqual({ busy: true });
-    expect(UNSAFE_getByType(ActivityIndicator)).toBeTruthy();
+    expect(getByTestId("quick-log-sheet-reading-spinner")).toBeTruthy();
     expect(getByTestId("quick-log-sheet-kcal").props.editable).toBe(false);
     expect(
       getByTestId("quick-log-sheet-log").props.accessibilityState.disabled,

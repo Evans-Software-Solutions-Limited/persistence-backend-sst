@@ -1,5 +1,6 @@
-import { ActivityIndicator, Pressable, TextInput } from "react-native";
+import { Pressable, TextInput } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { IconCamera, IconCheck } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
@@ -363,7 +364,12 @@ export function QuickLogSheetPresenter({
               accessibilityState={{ busy: true }}
               testID={`${testID}-reading`}
             >
-              <ActivityIndicator size="large" color={CYAN} />
+              <LoadingSpinner
+                size="lg"
+                color={CYAN}
+                accessibilityLabel={labelLine.text}
+                testID={`${testID}-reading-spinner`}
+              />
               <Text
                 marginTop={12}
                 fontFamily="$body"

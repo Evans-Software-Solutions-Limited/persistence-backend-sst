@@ -17,18 +17,26 @@ import type {
   CoachPlanSheetProps,
   PlanSwitchSheetProps,
 } from "@/ui/presenters/fuel/PlanSheetsPresenter";
+import type {
+  PlanMealDetailSheetProps,
+  PlanMealLogSheetProps,
+} from "@/ui/presenters/fuel/PlanMealSheetsPresenter";
+import type { UserMeal } from "@/domain/models/userMeals";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { usePlanSheets } from "@/state/plan-sheets";
 import {
   PlanTabContainer,
   firstName,
   mealLine,
+  planMealTitle,
   planViewModel,
   updatedLabel,
 } from "../PlanTabContainer";
 import {
   PlanSheetsContainer,
+  defaultLogMealId,
   initials,
+  planMealItemVM,
   switchGroups,
 } from "../PlanSheetsContainer";
 
@@ -36,7 +44,9 @@ const mockProbe: {
   tab: PlanTabProps | null;
   sw: PlanSwitchSheetProps | null;
   coach: CoachPlanSheetProps | null;
-} = { tab: null, sw: null, coach: null };
+  detail: PlanMealDetailSheetProps | null;
+  log: PlanMealLogSheetProps | null;
+} = { tab: null, sw: null, coach: null, detail: null, log: null };
 jest.mock("@/ui/presenters/fuel/PlanTabPresenter", () => ({
   PlanTabPresenter: (p: PlanTabProps) => {
     mockProbe.tab = p;
@@ -50,6 +60,16 @@ jest.mock("@/ui/presenters/fuel/PlanSheetsPresenter", () => ({
   },
   CoachPlanSheetPresenter: (p: CoachPlanSheetProps) => {
     mockProbe.coach = p;
+    return null;
+  },
+}));
+jest.mock("@/ui/presenters/fuel/PlanMealSheetsPresenter", () => ({
+  PlanMealDetailSheetPresenter: (p: PlanMealDetailSheetProps) => {
+    mockProbe.detail = p;
+    return null;
+  },
+  PlanMealLogSheetPresenter: (p: PlanMealLogSheetProps) => {
+    mockProbe.log = p;
     return null;
   },
 }));
@@ -104,9 +124,21 @@ jest.mock("@/ui/hooks/useNutritionPlans", () => ({
   useNutritionPlans: () => mockPlans,
   usePlansShoppingList: () => mockShopping,
 }));
+let mockUserMeals: UserMeal[] = [];
 jest.mock("@/ui/hooks/useUserMeals", () => ({
-  useUserMeals: () => ({ meals: [] }),
+  useUserMeals: () => ({ meals: mockUserMeals }),
 }));
+const userMeal = (id: string, name: string, logSlot: UserMeal["logSlot"]) =>
+  ({
+    id,
+    name,
+    logSlot,
+    sortOrder: 0,
+    defaultKey: null,
+    clientRequestId: null,
+    archivedAt: null,
+    updatedAt: "t",
+  }) as UserMeal;
 let mockMealprintAllowed = true;
 jest.mock("@/ui/hooks/useMealprintGate", () => ({
   useMealprintGate: () => ({ allowed: mockMealprintAllowed, isResolved: true }),
@@ -163,6 +195,8 @@ const coach = (over: Partial<PlanFromCoach> = {}): PlanFromCoach => ({
 
 beforeEach(() => {
   mockProbe.tab = mockProbe.sw = mockProbe.coach = null;
+  mockProbe.detail = mockProbe.log = null;
+  mockUserMeals = [];
   mockPush.mockReset();
   mockOnUpgrade.mockReset();
   mockShopping.setPlanIncluded.mockClear();
@@ -174,6 +208,8 @@ beforeEach(() => {
     sheet: null,
     coachPlanId: null,
     autoShown: [],
+    planMeal: null,
+    logRequest: null,
   });
   mockPlans = {
     cache: { ...emptyPlansCache(), mine: [plan("p1", "u1")] },
@@ -221,6 +257,78 @@ describe("helpers", () => {
     expect(vm.macroChips[0]!.text).toBe("26g P");
     expect(vm.conflict).toBe(true);
     expect(vm.meals.map((m) => m.name)).toEqual(["Bagel and Egg"]);
+  });
+
+  it("titles a plan meal with its own name, its slot as the caption", () => {
+    const c = coach();
+    const named = {
+      ...c.plan,
+      meals: c.plan.meals.map((m) =>
+        m.id === "c1-m1" ? { ...m, name: "Pre-lift fuel" } : m,
+      ),
+    };
+    const vm = planViewModel(
+      { kind: "coach", plan: named, fromCoach: { ...c, plan: named } },
+      null,
+      emptyPlansCache(),
+      false,
+      false,
+    );
+    expect(vm.meals[0]).toMatchObject({
+      name: "Pre-lift fuel",
+      slot: "Breakfast",
+    });
+    const meal = named.meals[0]!;
+    expect(planMealTitle(meal)).toBe("Pre-lift fuel");
+    // No name of its own (blank or just the slot's): what's in it.
+    expect(planMealTitle({ ...meal, name: " " })).toBe("Bagel and Egg");
+    expect(planMealTitle({ ...meal, name: "breakfast" })).toBe("Bagel and Egg");
+    expect(planMealTitle({ ...meal, name: "", items: [] })).toBe("Breakfast");
+  });
+
+  it("lists a plan meal's items with portion and macros", () => {
+    const item = coach().plan.meals[0]!.items[0]!;
+    expect(planMealItemVM(item)).toEqual({
+      id: "i1",
+      name: "Bagel",
+      kcal: 400,
+      macros: "50g C · 10g F · 20g P",
+      amount: "1 serving",
+      ingredients: null,
+    });
+    expect(
+      planMealItemVM({
+        ...item,
+        servings: 2,
+        recipe: {
+          name: "Oats",
+          photoUrl: null,
+          servings: 1,
+          instructions: null,
+          perServing: { kcal: 1, proteinG: 0, carbsG: 0, fatG: 0 },
+          ingredients: [
+            { name: "Oats", quantity: 80, unit: "g" },
+            { name: "Milk", quantity: 200, unit: "ml" },
+          ],
+          sharedByUserId: null,
+        },
+      }),
+    ).toMatchObject({
+      amount: "2 portions",
+      ingredients: "Oats 80 g, Milk 200 ml",
+    });
+  });
+
+  it("starts Add to today on the matching meal, else the slot's, else the first", () => {
+    const meal = coach().plan.meals[0]!;
+    const b = userMeal("um-b", "Brekkie", "breakfast");
+    const l = userMeal("um-l", "Lunch", "lunch");
+    expect(defaultLogMealId(meal, [l, b])).toBe("um-b");
+    expect(defaultLogMealId(meal, [l])).toBe("um-l");
+    expect(defaultLogMealId(meal, [])).toBe("");
+    // Before Your meals loads, the slot's placeholder meal.
+    const placeholder = userMeal("slot:breakfast", "Breakfast", "breakfast");
+    expect(defaultLogMealId(meal, [placeholder])).toBe("slot:breakfast");
   });
 
   it("groups the switcher: each coach, then mine; new and updated marked", () => {
@@ -281,17 +389,31 @@ describe("PlanTabContainer", () => {
     expect(mockProbe.tab!.state).toBe("empty");
   });
 
-  it("adds a meal and the whole plan to today, offline-first", async () => {
+  it("adds a meal (after asking which meal) and the whole plan to today, offline-first", async () => {
     const mutated = jest.spyOn(useFuelSheets.getState(), "notifyMutated");
     render(<PlanTabContainer active />);
-    await act(async () => mockProbe.tab!.onLogMeal("p1-m1"));
+    // + on a meal asks which of Your meals it goes in; nothing logged yet.
+    act(() => mockProbe.tab!.onLogMeal("p1-m1"));
+    expect(usePlanSheets.getState()).toMatchObject({
+      sheet: "logPlanMeal",
+      planMeal: { planId: "p1", mealId: "p1-m1" },
+    });
+    expect(mockPlans.addToDay).not.toHaveBeenCalled();
+    // The confirmed pick is logged into that meal.
+    await act(async () =>
+      usePlanSheets
+        .getState()
+        .requestLog({ planId: "p1", mealId: "p1-m1", userMealId: "um-lunch" }),
+    );
     expect(mockPlans.addToDay).toHaveBeenCalledWith(
       expect.objectContaining({ id: "p1" }),
       "p1-m1",
       [],
       expect.stringMatching(/T12:00:00.000Z$/),
+      "um-lunch",
     );
-    expect(mockProbe.tab!.notice).toBe("Added Breakfast to today's log.");
+    expect(usePlanSheets.getState().logRequest).toBeNull();
+    expect(mockProbe.tab!.notice).toBe("Added Bagel and Egg to today's log.");
     await act(async () => mockProbe.tab!.onLogAll());
     expect(mockProbe.tab!.notice).toBe("Added Cut week to today's log.");
     mockPlans.addToDay.mockResolvedValueOnce([]);
@@ -315,6 +437,27 @@ describe("PlanTabContainer", () => {
     expect(mockShopping.setPlanIncluded).not.toHaveBeenCalled();
     act(() => mockProbe.tab!.onDismissConflict());
     expect(mockPlans.clearConflict).toHaveBeenCalledWith("p1");
+  });
+
+  it("a coach plan's meal tap opens it read-only instead of doing nothing", () => {
+    mockPlans.cache = { ...emptyPlansCache(), fromCoaches: [coach()] };
+    render(<PlanTabContainer active />);
+    act(() => mockProbe.tab!.onOpenMeal("c1-m1"));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(usePlanSheets.getState()).toMatchObject({
+      sheet: "planMeal",
+      planMeal: { planId: "c1", mealId: "c1-m1" },
+    });
+  });
+
+  it("a just-assigned coach plan shows on the tab without an Add step", () => {
+    mockPlans.cache = {
+      ...emptyPlansCache(),
+      mine: [plan("p1", "u1")],
+      fromCoaches: [coach({ status: "sent" })],
+    };
+    render(<PlanTabContainer active autoOpen={false} />);
+    expect(mockProbe.tab!.plan).toMatchObject({ id: "c1", kind: "coach" });
   });
 
   it("PER-191: opening a coach plan not opened yet tells the coach; an opened one doesn't", () => {
@@ -536,7 +679,7 @@ describe("PlanSheetsContainer", () => {
     expect(mockPush).toHaveBeenCalledWith("/(app)/fuel/mealprint?mode=day");
   });
 
-  it("C6: Add to my plans selects it; Not now dismisses", () => {
+  it("C6: View plan shows it and tells the coach it's in the athlete's plans", () => {
     usePlanSheets.setState({ sheet: "coachPlan", coachPlanId: "c1" });
     render(<PlanSheetsContainer />);
     expect(mockProbe.coach!).toMatchObject({
@@ -546,11 +689,70 @@ describe("PlanSheetsContainer", () => {
       note: "Lifting days.",
     });
     expect(mockProbe.coach!.meals[0]).toMatchObject({ name: "Bagel and Egg" });
-    act(() => mockProbe.coach!.onAdd());
+    act(() => mockProbe.coach!.onView());
     expect(mockPlans.answerCoachPlan).toHaveBeenCalledWith("c1", true);
     expect(usePlanSheets.getState().selectedPlanId).toBe("c1");
-    act(() => mockProbe.coach!.onNotNow());
-    expect(mockPlans.answerCoachPlan).toHaveBeenCalledWith("c1", false);
+    expect(usePlanSheets.getState().sheet).toBeNull();
+  });
+
+  it("C6: View plan on a plan already added just shows it", () => {
+    mockPlans.cache = { ...emptyPlansCache(), fromCoaches: [coach()] };
+    usePlanSheets.setState({ sheet: "coachPlan", coachPlanId: "c1" });
+    render(<PlanSheetsContainer />);
+    act(() => mockProbe.coach!.onView());
+    expect(mockPlans.answerCoachPlan).not.toHaveBeenCalled();
+    expect(usePlanSheets.getState().selectedPlanId).toBe("c1");
+  });
+
+  it("a coach plan's meal opens read-only, and Add to today asks which meal", () => {
+    mockPlans.cache = { ...emptyPlansCache(), fromCoaches: [coach()] };
+    mockUserMeals = [
+      userMeal("um-b", "Breakfast", "breakfast"),
+      userMeal("um-l", "Lunch", "lunch"),
+    ];
+    usePlanSheets.setState({
+      sheet: "planMeal",
+      planMeal: { planId: "c1", mealId: "c1-m1" },
+    });
+    const r = render(<PlanSheetsContainer />);
+    expect(mockProbe.detail).toMatchObject({
+      visible: true,
+      eyebrow: "Breakfast · Training day",
+      title: "Bagel and Egg",
+      kcal: 472,
+    });
+    expect(mockProbe.detail!.items.map((i) => i.name)).toEqual([
+      "Bagel",
+      "Egg",
+    ]);
+    expect(mockProbe.log!.visible).toBe(false);
+
+    act(() => mockProbe.detail!.onAddToToday());
+    r.rerender(<PlanSheetsContainer />);
+    expect(mockProbe.log!.visible).toBe(true);
+    // Starts on the meal the plan meal matches (its slot's).
+    expect(mockProbe.log!.value).toBe("um-b");
+    expect(mockProbe.log!.meals.map((m) => m.label)).toEqual([
+      "Breakfast",
+      "Lunch",
+    ]);
+    act(() => mockProbe.log!.onChange("um-l"));
+    expect(mockProbe.log!.value).toBe("um-l");
+    act(() => mockProbe.log!.onConfirm());
+    expect(usePlanSheets.getState()).toMatchObject({
+      sheet: null,
+      logRequest: { planId: "c1", mealId: "c1-m1", userMealId: "um-l" },
+    });
+  });
+
+  it("the meal sheets render nothing for a meal that's gone", () => {
+    usePlanSheets.setState({
+      sheet: "planMeal",
+      planMeal: { planId: "p1", mealId: "nope" },
+    });
+    render(<PlanSheetsContainer />);
+    expect(mockProbe.detail).toBeNull();
+    expect(mockProbe.log).toBeNull();
   });
 
   it("renders no C6 for a plan that's gone", () => {

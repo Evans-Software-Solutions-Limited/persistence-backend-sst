@@ -6,6 +6,7 @@ import type {
   PlansShoppingList,
 } from "@/domain/models/nutritionPlans";
 import {
+  isFollowedCoachPlan,
   isPlanInShoppingList,
   shoppingProgress,
   visibleCoachPlans,
@@ -84,7 +85,7 @@ export function shoppingPlanRows(
   }));
   const coach = visibleCoachPlans(cache)
     .filter(
-      (c) => c.status === "added" || isPlanInShoppingList(list, c.plan.id),
+      (c) => isFollowedCoachPlan(c) || isPlanInShoppingList(list, c.plan.id),
     )
     .map((c) => ({
       id: c.plan.id,
