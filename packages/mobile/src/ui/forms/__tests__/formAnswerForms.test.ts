@@ -6,6 +6,7 @@ import {
   SERVER_PROBLEM,
   answerDefaults,
   answerForm,
+  answeredCount,
   emptyAnswer,
   emptyPoses,
   firstErrorIndex,
@@ -346,5 +347,36 @@ describe("PER-154: progress photos (C4f)", () => {
     expect(
       progressPhotoSets(P, { q0: { uri: "file://old.jpg", mediaId: null } }),
     ).toEqual([]);
+  });
+
+  it("counts a progress-photos answer as answered only once all three poses are in", () => {
+    const partial: AnswerValues = {
+      q0: {
+        uri: "file://front.jpg",
+        mediaId: null,
+        poses: { ...emptyPoses(), front: all.front },
+      },
+    };
+    expect(answeredCount(P, partial)).toBe(0);
+    expect(
+      answeredCount(P, {
+        q0: { uri: "file://front.jpg", mediaId: null, poses: all },
+      }),
+    ).toBe(1);
+  });
+});
+
+describe("answeredCount (one-page form, 'N of M answered')", () => {
+  it("counts questions with an answer; blank and whitespace are left out", () => {
+    expect(answeredCount(Q, answerDefaults(Q))).toBe(0);
+    expect(
+      answeredCount(Q, {
+        ...answerDefaults(Q),
+        q0: 4,
+        q1: "12",
+        q2: "   ",
+        q6: { value: false, details: "" },
+      }),
+    ).toBe(3);
   });
 });
