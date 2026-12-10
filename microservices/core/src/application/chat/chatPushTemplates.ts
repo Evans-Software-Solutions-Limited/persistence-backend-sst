@@ -93,13 +93,26 @@ export function pushConfigsForStage(
 }
 
 export type PushTemplateResult =
-  | { status: "set"; set: string[]; failed: string[] }
+  | {
+      status: "set";
+      set: string[];
+      failed: string[];
+      /** Unnamed (default) configurations Stream refused, e.g. none exists. */
+      defaultsFailed: ChatPushProvider[];
+    }
   | { status: "unsupported"; version: string };
 
+/** How an unnamed configuration is listed in `set`. */
+export const defaultConfigLabel = (type: ChatPushProvider): string =>
+  `${type} (default)`;
+
 /**
- * Set the `message.new` template on every configuration this stage has.
- * Idempotent (an upsert). One configuration failing (e.g. not created in
- * this Stream app) doesn't stop the others; failures are logged and listed.
+ * Set the `message.new` template on every configuration this stage has,
+ * then on each type's unnamed (default) configuration: phones from builds
+ * that send no `pushProviderName`, or whose name doesn't match the stage,
+ * register there. Idempotent (an upsert). One configuration failing (e.g.
+ * not created in this Stream app) doesn't stop the others; failures are
+ * logged and listed.
  */
 export async function ensureMessagePushTemplates(
   client: StreamChatClient,
@@ -130,13 +143,30 @@ export async function ensureMessagePushTemplates(
       );
     }
   }
-  return { status: "set", set, failed };
+  const defaultsFailed: ChatPushProvider[] = [];
+  for (const type of ["apn", "firebase"] as const) {
+    try {
+      await client.upsertPushTemplate({
+        eventType: "message.new",
+        providerType: type,
+        template: messageNewTemplate(type),
+      });
+      set.push(defaultConfigLabel(type));
+    } catch (err) {
+      defaultsFailed.push(type);
+      console.warn(
+        `[chat] push template for the default ${type} configuration not set: ${safeErrorSummary(err)}`,
+      );
+    }
+  }
+  return { status: "set", set, failed, defaultsFailed };
 }
 
 /**
  * Once per Lambda container, on the first device registration. Never
- * throws: a device still registers if Stream refuses. Anything short of
- * every configuration set is tried again on the next registration.
+ * throws: a device still registers if Stream refuses. A named configuration
+ * that failed is tried again on the next registration; a default one isn't
+ * (an app may have no default configuration, and it would retry forever).
  */
 let templatesReady: Promise<void> | null = null;
 export function ensureMessagePushTemplatesOnce(

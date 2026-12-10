@@ -368,12 +368,15 @@ describe("POST /chat/devices: message push templates (previews)", () => {
   it("sets our message.new template on this stage's configurations, once per container", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     expect((await register(ATHLETE_A)).status).toBe(200);
-    // A non-production stage: the Dev Stream app's four configurations.
+    // A non-production stage: the Dev Stream app's four configurations,
+    // plus each type's default one (phones that register with no name).
     expect([...stream.pushTemplates.keys()].sort()).toEqual([
       "apn/ios-development/message.new",
       "apn/ios-staging/message.new",
+      "apn/undefined/message.new",
       "firebase/android-development/message.new",
       "firebase/android-staging/message.new",
+      "firebase/undefined/message.new",
     ]);
     const android = JSON.parse(
       stream.pushTemplates.get("firebase/android-staging/message.new")!,
@@ -397,12 +400,12 @@ describe("POST /chat/devices: message push templates (previews)", () => {
       json: { data: { registered: true } },
     });
     expect(streamHolders()).toEqual([ATHLETE_A]);
-    expect(stream.pushTemplates.size).toBe(3);
+    expect(stream.pushTemplates.size).toBe(5);
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("[chat] push template for ios-staging not set"),
     );
     await register(ATHLETE_B);
-    expect(stream.pushTemplates.size).toBe(4);
+    expect(stream.pushTemplates.size).toBe(6);
 
     // The app's push settings unreadable: still registered, tried again.
     resetPushTemplatesForTests();
@@ -414,7 +417,7 @@ describe("POST /chat/devices: message push templates (previews)", () => {
       expect.stringContaining("[chat] push templates not set"),
     );
     await register(ATHLETE_A);
-    expect(stream.pushTemplates.size).toBe(4);
+    expect(stream.pushTemplates.size).toBe(6);
   });
 
   it("on push v2 sets nothing and says the templates need the dashboard", async () => {

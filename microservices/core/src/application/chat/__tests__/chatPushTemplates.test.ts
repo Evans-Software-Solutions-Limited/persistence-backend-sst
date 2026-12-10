@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   ANDROID_CHANNEL_ID,
   MESSAGE_PREVIEW_MAX,
@@ -70,8 +70,14 @@ describe("message.new push templates", () => {
     );
     expect(result).toEqual({
       status: "set",
-      set: ["ios-production", "android-production"],
+      set: [
+        "ios-production",
+        "android-production",
+        "apn (default)",
+        "firebase (default)",
+      ],
       failed: [],
+      defaultsFailed: [],
     });
     const call = stream.calls.find((c) => c.path === "/push_templates");
     expect(call?.body).toEqual({
@@ -82,7 +88,35 @@ describe("message.new push templates", () => {
       enable_push: true,
     });
     await ensureMessagePushTemplates(clientFor(stream), "production");
-    expect(stream.pushTemplates.size).toBe(2);
+    expect(stream.pushTemplates.size).toBe(4);
+    // Phones registered with no configuration name get it too.
+    expect(stream.pushTemplates.get("firebase/undefined/message.new")).toBe(
+      messageNewTemplate("firebase"),
+    );
+  });
+
+  it("an app with no default configuration lists it as failed and keeps the named ones", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const stream = new FakeStream();
+    const client = clientFor(stream);
+    const real = client.upsertPushTemplate.bind(client);
+    vi.spyOn(client, "upsertPushTemplate").mockImplementation(async (input) => {
+      if (input.providerName === undefined && input.providerType === "apn") {
+        throw new Error("no default apn configuration");
+      }
+      return real(input);
+    });
+    const result = await ensureMessagePushTemplates(client, "production");
+    expect(result).toEqual({
+      status: "set",
+      set: ["ios-production", "android-production", "firebase (default)"],
+      failed: [],
+      defaultsFailed: ["apn"],
+    });
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("default apn configuration not set"),
+    );
+    warn.mockRestore();
   });
 
   it("an app that doesn't report its push version is still tried", async () => {
