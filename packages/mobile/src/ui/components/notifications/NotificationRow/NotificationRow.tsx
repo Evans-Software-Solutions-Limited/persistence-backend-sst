@@ -109,6 +109,11 @@ export function notificationVisual(type: WireNotificationType): Visual {
     // your request" confirmation. Matches `pt_accepted`'s check icon + tone.
     case "coach_request_accepted":
       return { Icon: IconCheck, tone: "trainer" };
+    // A coach invited this athlete (an existing account); the push carries
+    // the accept-invite deep link with the code. Off the typed list for the
+    // same reason as `coach_event` (preferences stay unchanged).
+    case "coach_invite":
+      return { Icon: IconUser, tone: "trainer" };
     default:
       return { Icon: IconBell, tone: "neutral" };
   }
