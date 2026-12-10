@@ -11,7 +11,6 @@ import {
   ProfileRepository,
   NOTIFICATION_PREFERENCES_PROFILE_MISSING,
 } from "../../repositories/profileRepository";
-import type { DbOrTx } from "../../repositories/personalRecordsRepository";
 import {
   sendExpoPushMessages,
   type ExpoPushMessage,
@@ -70,11 +69,8 @@ export class NotificationDispatcher {
   async createAndDispatch(
     userId: string,
     input: CreateNotificationInput,
-    // Optional: insert inside the caller's transaction (e.g. a check-then-
-    // insert under a lock). The push still goes once the row is written.
-    tx?: DbOrTx,
   ): Promise<AppNotification> {
-    const row = await this.notifications.create(userId, input, tx);
+    const row = await this.notifications.create(userId, input);
     await this.dispatchExisting(userId, row);
     return row;
   }

@@ -43,13 +43,11 @@ vi.mock("@persistence/api-utils/auth/supabaseAuth", async (original) => ({
 
 const push = vi.hoisted(() => ({
   createAndDispatch: null as unknown as Mock<
-    (
-      userId: string,
-      input: Record<string, unknown>,
-      tx?: unknown,
-    ) => Promise<unknown>
+    (userId: string, input: Record<string, unknown>) => Promise<unknown>
   >,
-  dispatchExisting: null as unknown as ReturnType<typeof vi.fn>,
+  dispatchExisting: null as unknown as Mock<
+    (userId: string, row: Record<string, unknown>) => Promise<void>
+  >,
 }));
 vi.mock("../../notifications/push/notificationDispatcher", () => {
   push.createAndDispatch = vi.fn(async () => ({}));
@@ -158,6 +156,7 @@ import {
   type DeliveryDeps,
 } from "../clientInviteDelivery";
 import { handleClientInviteEvent } from "../clientInviteWorker";
+import { NotificationRepository } from "../../repositories/notificationRepository";
 import {
   ClientProfileRepository,
   isUniqueViolation,
@@ -2839,23 +2838,6 @@ describe("invite delivery: email, and a notice for an existing account", () => {
       .update(schema.profiles)
       .set({ email })
       .where(eq(schema.profiles.id, ATHLETE_E));
-  // The dispatcher is a stub here, so write the row it would have written
-  // (what `alreadyNotified` reads).
-  const recordNotices = () =>
-    push.createAndDispatch.mockImplementation(
-      async (userId: string, input: Record<string, unknown>, tx?: unknown) => {
-        await ((tx as typeof db | undefined) ?? db)
-          .insert(schema.notifications)
-          .values({
-            userId,
-            type: input.type as "coach_invite",
-            title: input.title as string,
-            relatedEntityType: input.relatedEntityType as string,
-            relatedEntityId: input.relatedEntityId as string,
-          });
-        return {};
-      },
-    );
   const sqsEvent = (body: string, messageId = "m-1") =>
     ({ Records: [{ messageId, body }] }) as unknown as Parameters<
       typeof handleClientInviteEvent
@@ -2872,7 +2854,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
   }
 
   afterEach(() => {
-    push.createAndDispatch.mockImplementation(async () => ({}));
+    push.dispatchExisting.mockImplementation(async () => {});
   });
 
   it("the route only queues one message, the same for a new address and a registered one, and sends nothing itself", async () => {
@@ -2882,7 +2864,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     // Anything address-specific (the email, the account lookup's notice)
     // would hang here; the route must not wait on it.
     mail.send.mockReturnValue(new Promise(() => {}));
-    push.createAndDispatch.mockImplementation(() => new Promise(() => {}));
+    push.dispatchExisting.mockImplementation(() => new Promise(() => {}));
     const a = await http(
       "POST",
       `/trainers/me/client-profiles/${registered.id}/invite`,
@@ -2898,7 +2880,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
       Object.keys(b.json.data).sort(),
     );
     expect(mail.send).not.toHaveBeenCalled();
-    expect(push.createAndDispatch).not.toHaveBeenCalled();
+    expect(push.dispatchExisting).not.toHaveBeenCalled();
     expect(queue.sent).toEqual([
       { trainerId: COACH_A, profileId: registered.id, code: a.json.data.code },
       { trainerId: COACH_A, profileId: fresh.id, code: b.json.data.code },
@@ -2937,7 +2919,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     expect(sent.idempotencyKey).toBe(
       `client-invite/${(await codeRow(code)).id}`,
     );
-    expect(push.createAndDispatch).not.toHaveBeenCalled();
+    expect(push.dispatchExisting).not.toHaveBeenCalled();
     expect(Object.keys(res.json.data).sort()).toEqual([
       "code",
       "expiresAt",
@@ -2949,28 +2931,26 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     await registerLena("Lena.Park@Example.com");
     const profile = await invitedWithEmail("lena.park@example.com");
     const { code, link } = await invite(COACH_A, profile.id);
-    expect(push.createAndDispatch).not.toHaveBeenCalled();
+    expect(push.dispatchExisting).not.toHaveBeenCalled();
     await drainInvites();
     expect(mail.send).toHaveBeenCalledTimes(1);
-    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
-    expect(push.createAndDispatch).toHaveBeenCalledWith(
+    expect(push.dispatchExisting).toHaveBeenCalledTimes(1);
+    expect(push.dispatchExisting).toHaveBeenCalledWith(
       ATHLETE_E,
-      {
+      expect.objectContaining({
         type: "coach_invite",
         title: "Ellie invited you to train with them",
         message: `Open the invite to see what's ready. Your code is ${code}.`,
         data: { code, deepLink: link },
         relatedEntityType: "trainer_invite_code",
         relatedEntityId: (await codeRow(code)).id,
-      },
-      expect.anything(),
+      }),
     );
     expect(link).toBe(`persistencemobile://accept-invite?code=${code}`);
   });
 
   it("a failed email: the notice still goes, the worker asks for a retry, and the retry sends no second notice", async () => {
     await registerLena();
-    recordNotices();
     mail.send.mockRejectedValueOnce(new Error("Resend send-email failed: 500"));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -2981,7 +2961,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     await expect(handleClientInviteEvent(event)).rejects.toThrow(
       `client invite delivery for profile ${profile.id} will be retried`,
     );
-    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
+    expect(push.dispatchExisting).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
       `[client-invite] email failed for profile ${profile.id}:`,
       "Resend send-email failed: 500",
@@ -2994,7 +2974,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     expect(mail.send.mock.calls[1]![0].idempotencyKey).toBe(
       mail.send.mock.calls[0]![0].idempotencyKey,
     );
-    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
+    expect(push.dispatchExisting).toHaveBeenCalledTimes(1);
     // The logs name no address and no code.
     const logged = JSON.stringify([warn.mock.calls, log.mock.calls]);
     expect(logged).not.toContain("example.com");
@@ -3005,8 +2985,9 @@ describe("invite delivery: email, and a notice for an existing account", () => {
 
   it("a failed notice asks for a retry; the retry notifies once and the email keeps its key", async () => {
     await registerLena();
-    recordNotices();
-    push.createAndDispatch.mockRejectedValueOnce(new Error("db down"));
+    vi.spyOn(NotificationRepository.prototype, "create").mockRejectedValueOnce(
+      new Error("db down"),
+    );
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const profile = await invitedWithEmail("lena.park@example.com");
     await invite(COACH_A, profile.id);
@@ -3032,7 +3013,6 @@ describe("invite delivery: email, and a notice for an existing account", () => {
 
   it("a replay queues the same code again but sends no second notice; a resend notifies the new code", async () => {
     await registerLena();
-    recordNotices();
     const profile = await invitedWithEmail("lena.park@example.com");
     const first = await invite(COACH_A, profile.id, "key-1");
     const again = await invite(COACH_A, profile.id, "key-1");
@@ -3042,12 +3022,12 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     expect(mail.send.mock.calls[1]![0].idempotencyKey).toBe(
       mail.send.mock.calls[0]![0].idempotencyKey,
     );
-    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
+    expect(push.dispatchExisting).toHaveBeenCalledTimes(1);
     const resent = await invite(COACH_A, profile.id);
     expect(resent.code).not.toBe(first.code);
     await drainInvites();
-    expect(push.createAndDispatch).toHaveBeenCalledTimes(2);
-    expect(push.createAndDispatch.mock.calls[1]![1].data).toEqual({
+    expect(push.dispatchExisting).toHaveBeenCalledTimes(2);
+    expect(push.dispatchExisting.mock.calls[1]![1].data).toEqual({
       code: resent.code,
       deepLink: resent.link,
     });
@@ -3055,7 +3035,6 @@ describe("invite delivery: email, and a notice for an existing account", () => {
 
   it("two workers delivering the same invite at once write one notice", async () => {
     await registerLena();
-    recordNotices();
     const profile = await invitedWithEmail("lena.park@example.com");
     await invite(COACH_A, profile.id);
     const [message] = queue.sent.splice(0);
@@ -3069,8 +3048,36 @@ describe("invite delivery: email, and a notice for an existing account", () => {
       .from(schema.notifications)
       .where(eq(schema.notifications.userId, ATHLETE_E));
     expect(notices).toHaveLength(1);
-    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
+    expect(push.dispatchExisting).toHaveBeenCalledTimes(1);
     expect(mail.send).toHaveBeenCalledTimes(2);
+  });
+
+  it("the push goes only after the notice is committed, and a failed push is not retried", async () => {
+    await registerLena();
+    const profile = await invitedWithEmail("lena.park@example.com");
+    await invite(COACH_A, profile.id);
+    const [message] = queue.sent.splice(0);
+    // Read through the shared connection: inside an open transaction this
+    // would wait on it, so seeing the row proves it is already committed.
+    const seenAtPush: number[] = [];
+    push.dispatchExisting.mockImplementationOnce(async (userId: string) => {
+      const rows = await db
+        .select()
+        .from(schema.notifications)
+        .where(eq(schema.notifications.userId, userId));
+      seenAtPush.push(rows.length);
+      // dispatchExisting swallows its own failures; a throw here stands in
+      // for one that escaped.
+      throw new Error("expo down");
+    });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const event = sqsEvent(JSON.stringify(message));
+    await expect(handleClientInviteEvent(event)).rejects.toThrow();
+    expect(seenAtPush).toEqual([1]);
+    // The redelivery finds the committed notice and pushes nothing more.
+    await handleClientInviteEvent(event);
+    expect(push.dispatchExisting).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
   });
 
   it("a code cancelled or replaced while queued is not delivered", async () => {
@@ -3086,7 +3093,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     await drainInvites();
     expect(mail.send).not.toHaveBeenCalled();
-    expect(push.createAndDispatch).not.toHaveBeenCalled();
+    expect(push.dispatchExisting).not.toHaveBeenCalled();
     expect(log.mock.calls.flat().join(" ")).toContain('"status":"no_target"');
     log.mockRestore();
   });
@@ -3111,7 +3118,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
       `client-invite/${(await codeRow(a.code)).id}`,
     );
     expect(mail.send.mock.calls[1]![0].text).toContain(b.code);
-    expect(push.createAndDispatch).not.toHaveBeenCalled();
+    expect(push.dispatchExisting).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(
       `[client-invite] enqueue failed for profile ${registered.id}:`,
       "client invite queue is not configured",
@@ -3137,7 +3144,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     await invite(COACH_A, none.id);
     await drainInvites();
     expect(mail.send).not.toHaveBeenCalled();
-    expect(push.createAndDispatch).not.toHaveBeenCalled();
+    expect(push.dispatchExisting).not.toHaveBeenCalled();
 
     const theirs = await invitedWithEmail("someone@example.com");
     await declare(COACH_D);
@@ -3157,7 +3164,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     await invite(COACH_A, self.id);
     await drainInvites();
     expect(mail.send).toHaveBeenCalledTimes(1);
-    expect(push.createAndDispatch).not.toHaveBeenCalled();
+    expect(push.dispatchExisting).not.toHaveBeenCalled();
   });
 
   it("only delivers a code that is this coach's for this profile; a nameless coach is 'Your coach'", async () => {
@@ -3166,8 +3173,9 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     queue.sent.length = 0;
     const deps = {
       mailer: mail.send as unknown as DeliveryDeps["mailer"],
+      notices: new NotificationRepository(),
       dispatcher: {
-        createAndDispatch: push.createAndDispatch,
+        dispatchExisting: push.dispatchExisting,
       } as unknown as DeliveryDeps["dispatcher"],
     };
     // Another coach, or a code that isn't this profile's: nothing, no retry.
@@ -3244,6 +3252,6 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     await invite(COACH_A, profile.id);
     await drainInvites();
     expect(mail.send).toHaveBeenCalledTimes(1);
-    expect(push.createAndDispatch).not.toHaveBeenCalled();
+    expect(push.dispatchExisting).not.toHaveBeenCalled();
   });
 });

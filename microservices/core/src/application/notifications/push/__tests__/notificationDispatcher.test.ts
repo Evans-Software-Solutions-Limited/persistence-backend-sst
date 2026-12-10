@@ -74,31 +74,15 @@ describe("NotificationDispatcher.createAndDispatch", () => {
       title: "New training request",
     });
 
-    expect(f.create).toHaveBeenCalledWith(
-      "user-1",
-      { type: "pt_request", title: "New training request" },
-      undefined,
-    );
+    expect(f.create).toHaveBeenCalledWith("user-1", {
+      type: "pt_request",
+      title: "New training request",
+    });
     expect(f.send).toHaveBeenCalledTimes(1);
     const sent = f.send.mock.calls[0][0];
     expect(sent).toHaveLength(1);
     expect(sent[0].to).toBe("ExponentPushToken[a]");
     expect(row.id).toBe("n-1");
-  });
-
-  it("writes the row inside the caller's transaction when one is given", async () => {
-    const { dispatcher, f } = makeDispatcher();
-    const tx = { marker: "tx" };
-    await dispatcher.createAndDispatch(
-      "user-1",
-      { type: "pt_request", title: "x" },
-      tx as any,
-    );
-    expect(f.create).toHaveBeenCalledWith(
-      "user-1",
-      { type: "pt_request", title: "x" },
-      tx,
-    );
   });
 
   it("persists the row but sends NO push when the type is muted", async () => {

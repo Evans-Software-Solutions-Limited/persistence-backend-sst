@@ -7,6 +7,7 @@ import {
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import type { DbOrTx } from "../repositories/personalRecordsRepository";
+import { NotificationRepository } from "../repositories/notificationRepository";
 import {
   EMAIL_ORIGIN,
   emailButton,
@@ -130,11 +131,13 @@ export function inviteNotification(
 
 export interface DeliveryDeps {
   mailer: typeof sendEmail;
-  dispatcher: Pick<NotificationDispatcher, "createAndDispatch">;
+  notices: Pick<NotificationRepository, "create">;
+  dispatcher: Pick<NotificationDispatcher, "dispatchExisting">;
 }
 
 const defaultDeps = (): DeliveryDeps => ({
   mailer: sendEmail,
+  notices: new NotificationRepository(),
   dispatcher: new NotificationDispatcher(),
 });
 
@@ -265,12 +268,15 @@ export async function deliverClientInvite(
       // Two workers can hold the same invite at once (a replayed request
       // queues a second message; SQS is at-least-once): the check and the
       // insert run under a per-code lock, so only one notice is written.
-      await getDb().transaction(async (tx) => {
+      // The push goes only after that row commits, so a failed commit can't
+      // leave a push behind that the retry would send again, and the lock
+      // isn't held across the Expo call.
+      const row = await getDb().transaction(async (tx) => {
         await tx.execute(
           sql`SELECT pg_advisory_xact_lock(hashtext(${`coach_invite_${target.codeId}`}))`,
         );
-        if (await alreadyNotified(athleteId, target.codeId, tx)) return;
-        await deps.dispatcher.createAndDispatch(
+        if (await alreadyNotified(athleteId, target.codeId, tx)) return null;
+        return deps.notices.create(
           athleteId,
           {
             ...inviteNotification(target.coachName, code, inviteLink(code)),
@@ -280,6 +286,9 @@ export async function deliverClientInvite(
           tx,
         );
       });
+      // Never throws: a failed push is logged, and the committed notice
+      // stays (a retry would find it and push nothing).
+      if (row) await deps.dispatcher.dispatchExisting(athleteId, row);
     } catch (err) {
       report("notification", profileId, err);
       retry = true;

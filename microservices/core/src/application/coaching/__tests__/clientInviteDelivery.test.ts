@@ -86,15 +86,18 @@ describe("deliverClientInvite", () => {
   it("never throws: a failed lookup is logged, reported and marked for retry, and nothing is sent", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const mailer = vi.fn();
-    const createAndDispatch = vi.fn();
+    const create = vi.fn();
+    const dispatchExisting = vi.fn();
     await expect(
       deliverClientInvite("coach-1", "profile-1", "AB23CD", {
         mailer,
-        dispatcher: { createAndDispatch },
+        notices: { create },
+        dispatcher: { dispatchExisting },
       }),
     ).resolves.toEqual({ status: "no_target", retry: true });
     expect(mailer).not.toHaveBeenCalled();
-    expect(createAndDispatch).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(dispatchExisting).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(
       "[client-invite] lookup failed for profile profile-1:",
       "no database",
@@ -189,7 +192,11 @@ describe("handleClientInviteEvent", () => {
             code: "AB23CD",
           }),
         ),
-        { mailer: vi.fn(), dispatcher: { createAndDispatch: vi.fn() } },
+        {
+          mailer: vi.fn(),
+          notices: { create: vi.fn() },
+          dispatcher: { dispatchExisting: vi.fn() },
+        },
       ),
     ).rejects.toThrow(
       "client invite delivery for profile profile-1 will be retried",
