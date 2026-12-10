@@ -13,6 +13,7 @@ import {
   expect,
   it,
   vi,
+  type Mock,
 } from "vitest";
 import * as schema from "@persistence/db/schema";
 
@@ -41,7 +42,9 @@ vi.mock("@persistence/api-utils/auth/supabaseAuth", async (original) => ({
 }));
 
 const push = vi.hoisted(() => ({
-  createAndDispatch: null as unknown as ReturnType<typeof vi.fn>,
+  createAndDispatch: null as unknown as Mock<
+    (userId: string, input: Record<string, unknown>) => Promise<unknown>
+  >,
   dispatchExisting: null as unknown as ReturnType<typeof vi.fn>,
 }));
 vi.mock("../../notifications/push/notificationDispatcher", () => {
