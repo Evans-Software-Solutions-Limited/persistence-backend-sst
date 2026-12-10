@@ -16,6 +16,7 @@ import {
   sql,
 } from "drizzle-orm";
 import {
+  coachEvents,
   coachFormRequests,
   coachFormResponses,
   coachFormScheduleClients,
@@ -897,6 +898,23 @@ export async function reviewResponse(
           : {}),
       })
       .where(eq(coachFormResponses.id, responseId));
+    // Reviewing it is the Today action for its event: take it off this
+    // coach's "Needs you" (first time kept). Only this coach's own event.
+    await tx
+      .update(coachEvents)
+      .set({
+        actionedAt: sql`coalesce(${coachEvents.actionedAt}, ${now.toISOString()}::timestamptz)`,
+        readAt: sql`coalesce(${coachEvents.readAt}, ${now.toISOString()}::timestamptz)`,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(coachEvents.trainerId, view.trainerId),
+          eq(coachEvents.entityType, "coach_form_response"),
+          eq(coachEvents.entityId, responseId),
+          inArray(coachEvents.kind, ["form_completed", "check_in_completed"]),
+        ),
+      );
     return readResponse(tx, eq(coachFormResponses.id, responseId));
   });
 }
