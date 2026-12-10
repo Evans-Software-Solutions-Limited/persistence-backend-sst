@@ -908,6 +908,8 @@ describe("QuickLogSheetContainer: the ring and the label camera (PER-176, N2e / 
       expect(probe.quick!.labelLine.text).toBe("Reading the label…"),
     );
     expect(probe.quick!.cameraDisabled).toBe(true);
+    // The form is blocked (spinner, no Log, no dismiss) while it reads.
+    expect(probe.quick!.reading).toBe(true);
     // A second tap while reading starts nothing.
     await act(async () => probe.quick!.onCamera());
     await act(async () => {
@@ -919,6 +921,7 @@ describe("QuickLogSheetContainer: the ring and the label camera (PER-176, N2e / 
         "Read from your photo · check the numbers",
       ),
     );
+    expect(probe.quick!.reading).toBe(false);
     expect(api.estimateFromPhotoCalls).toHaveLength(1);
     expect(choice).toHaveBeenCalledTimes(1);
     choice.mockRestore();
