@@ -7,6 +7,7 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { NotificationPreferencesPresenter } from "@/ui/presenters/NotificationPreferencesPresenter";
 import { NotificationPreferencesContainer } from "../NotificationPreferencesContainer";
+import { useUserMode } from "@/state/user-mode";
 
 jest.mock("@/ui/presenters/NotificationPreferencesPresenter");
 const MockPresenter = jest.mocked(NotificationPreferencesPresenter);
@@ -15,6 +16,9 @@ MockPresenter.mockImplementation((props) => (
   <View>
     <Text testID="granted">{String(props.permissionGranted)}</Text>
     <Text testID="prefs">{JSON.stringify(props.preferences)}</Text>
+    <Text testID="types">
+      {JSON.stringify((props.categories ?? []).flatMap((c) => c.types))}
+    </Text>
     <Pressable
       testID="toggle"
       onPress={() => props.onToggle("goal_milestone", false)}
@@ -23,6 +27,11 @@ MockPresenter.mockImplementation((props) => (
     <Pressable testID="back" onPress={() => props.onBack()} />
   </View>
 ));
+
+let mockCoaches: unknown[] = [];
+jest.mock("@/ui/hooks/useMyCoaches", () => ({
+  useMyCoaches: () => ({ coaches: mockCoaches }),
+}));
 
 const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
@@ -66,11 +75,57 @@ function renderContainer(
 }
 
 beforeEach(() => {
+  mockCoaches = [];
+  useUserMode.setState({ isTrainerEligible: false });
   mockBack.mockClear();
   jest.spyOn(Linking, "openSettings").mockResolvedValue(undefined);
 });
 
 describe("NotificationPreferencesContainer", () => {
+  const shownTypes = (v: ReturnType<typeof render>) =>
+    JSON.parse(String(v.getByTestId("types").props.children)) as string[];
+
+  it("an athlete with no coach sees no coaching toggles", async () => {
+    const v = renderContainer(
+      new InMemoryApiAdapter(),
+      new InMemoryStorageAdapter(),
+    );
+    await act(async () => {});
+    const types = shownTypes(v);
+    expect(types).toContain("goal_milestone");
+    expect(types).not.toContain("trainer_client_limit_reached");
+    expect(types).not.toContain("coach_brief");
+    expect(types).not.toContain("pt_request");
+  });
+
+  it("an athlete with a coach sees the coached toggles, not the coach-only ones", async () => {
+    mockCoaches = [{ relationshipId: "r1" }];
+    const v = renderContainer(
+      new InMemoryApiAdapter(),
+      new InMemoryStorageAdapter(),
+    );
+    await act(async () => {});
+    const types = shownTypes(v);
+    expect(types).toEqual(
+      expect.arrayContaining(["coach_brief", "pt_request"]),
+    );
+    expect(types).not.toContain("trainer_client_limit_reached");
+  });
+
+  it("a coach sees the coach-only toggles", async () => {
+    useUserMode.setState({ isTrainerEligible: true });
+    const v = renderContainer(
+      new InMemoryApiAdapter(),
+      new InMemoryStorageAdapter(),
+    );
+    await act(async () => {});
+    const types = shownTypes(v);
+    expect(types).toEqual(
+      expect.arrayContaining(["trainer_client_limit_reached", "pt_accepted"]),
+    );
+    expect(types).not.toContain("coach_brief");
+  });
+
   it("does NOT write defaults on first open — no destructive POST (Inspector)", async () => {
     const api = new InMemoryApiAdapter();
     const storage = new InMemoryStorageAdapter();
