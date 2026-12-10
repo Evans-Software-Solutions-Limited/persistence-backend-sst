@@ -165,6 +165,15 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  await pg.exec(
+    await readFile(
+      new URL(
+        "../../../../../../supabase/migrations/20261210140500_workout_exercise_set_target_ranges.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   await pg.exec("create role anon; create role authenticated;");
   await pg.exec(
     await readFile(
