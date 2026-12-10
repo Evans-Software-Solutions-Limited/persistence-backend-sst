@@ -54,7 +54,7 @@ describe("ExerciseListPresenter", () => {
     );
     expect(getByTestId("exercise-list-screen")).toBeTruthy();
     expect(getByTestId("exercise-search")).toBeTruthy();
-    // The hub renders the title + Create; this body must not duplicate them.
+    // The hub renders the title; this body must not duplicate it.
     expect(queryByTestId("exercise-list-title")).toBeNull();
     expect(queryByTestId("create-exercise-button")).toBeNull();
   });
@@ -128,6 +128,18 @@ describe("ExerciseListPresenter", () => {
     expect(getByTestId("exercise-list-empty-filtered")).toBeTruthy();
     fireEvent.press(getByText("Clear filters"));
     expect(onClearFilters).toHaveBeenCalledTimes(1);
+  });
+
+  it("leads with a full-width Create Exercise button, like Workouts and Gyms", () => {
+    const onCreateExercise = jest.fn();
+    const { getByTestId, getByText } = renderWithTheme(
+      <ExerciseListPresenter
+        {...makeProps({ onCreateExercise, exercises: [makeExercise()] })}
+      />,
+    );
+    expect(getByText("Create Exercise")).toBeTruthy();
+    fireEvent.press(getByTestId("create-exercise-cta"));
+    expect(onCreateExercise).toHaveBeenCalledTimes(1);
   });
 
   it("shows the default empty state when there are no filters", () => {

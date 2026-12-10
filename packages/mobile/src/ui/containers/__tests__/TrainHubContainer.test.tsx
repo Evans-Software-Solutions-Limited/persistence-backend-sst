@@ -210,7 +210,7 @@ describe("TrainHubContainer", () => {
     expect(queryByText("Create")).toBeNull();
   });
 
-  it("switches to Exercises: title, body, Create action + persists the segment", () => {
+  it("switches to Exercises: title and body, no header action (Create lives in the body), + persists the segment", () => {
     const { getByTestId, getByText, queryByTestId } = renderWithTheme(
       <TrainHubContainer />,
     );
@@ -221,20 +221,14 @@ describe("TrainHubContainer", () => {
     expect(header.getByText("Exercises")).toBeTruthy();
     expect(getByTestId("exercises-body")).toBeTruthy();
     expect(queryByTestId("workouts-body")).toBeNull();
-    expect(getByText("Create")).toBeTruthy();
+    // Like Workouts and Gyms, the primary create button is in the body
+    // ("Create Exercise", ExerciseListPresenter), not a header action.
+    expect(header.queryByText("Create")).toBeNull();
+    expect(getByText("Exercises body")).toBeTruthy();
     expect(mockSetItem).toHaveBeenCalledWith(
       "persistence.train.segment",
       "Exercises",
     );
-  });
-
-  it("Create on the Exercises segment pushes the full-screen create route", () => {
-    useTrainSegment.setState({ segment: "Exercises", hydrated: true });
-    const { getByText } = renderWithTheme(<TrainHubContainer />);
-
-    fireEvent.press(getByText("Create"));
-
-    expect(mockPush).toHaveBeenCalledWith("/(app)/exercises/create");
   });
 
   // §1: the Home "View all" one-shot. The hub was last on Exercises (the
