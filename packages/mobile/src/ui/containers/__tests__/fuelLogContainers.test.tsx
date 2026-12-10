@@ -9,7 +9,7 @@ import {
   waitFor,
 } from "@testing-library/react-native";
 import type { ReactNode } from "react";
-import { ActionSheetIOS } from "react-native";
+import { ActionSheetIOS, Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -569,6 +569,61 @@ describe("YourMealsSheetContainer", () => {
     ]);
     act(() => probe.your!.onClose());
     expect(useFuelSheets.getState().sheet).toBeNull();
+  });
+
+  it("removes a meal after the person confirms, and queues the shorter list (staging review)", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { Wrapper, storage } = setup();
+    render(<YourMealsSheetContainer />, { wrapper: Wrapper });
+    act(() => useFuelSheets.getState().openYourMeals());
+    await waitFor(() => expect(probe.your?.visible).toBe(true));
+    expect(probe.your!.meals.every((m) => m.removable)).toBe(true);
+
+    act(() => probe.your!.onRemove("um-pre"));
+    expect(alert).toHaveBeenCalledTimes(1);
+    const [title, , buttons] = alert.mock.calls[0]!;
+    expect(title).toBe("Remove Pre-workout?");
+    // Nothing changes until Remove is tapped.
+    expect(storage.getCachedUserMeals(USER)!.map((m) => m.id)).toContain(
+      "um-pre",
+    );
+    const removeButton = buttons!.find((b) => b.text === "Remove")!;
+    expect(removeButton.style).toBe("destructive");
+    await act(async () => removeButton.onPress!());
+
+    expect(storage.getCachedUserMeals(USER)!.map((m) => m.name)).toEqual([
+      "Breakfast",
+      "Lunch",
+    ]);
+    // The PUT that archives it on the server: the list without the meal.
+    const calls = mockFetch.mock.calls as unknown as [
+      string,
+      { method?: string; body?: string },
+    ][];
+    const put = calls.filter(
+      ([url, init]) =>
+        url.endsWith("/nutrition/user-meals") && init?.method === "PUT",
+    );
+    const sent = JSON.parse(put.at(-1)![1].body!) as {
+      meals: { id?: string }[];
+    };
+    expect(sent.meals.map((m) => m.id)).toEqual(["um-b", "um-l"]);
+    alert.mockRestore();
+  });
+
+  it("never offers to remove the last meal", async () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    const { Wrapper, storage, api } = setup();
+    storage.cacheUserMeals(USER, [MEALS[0]!]);
+    api.userMeals = [MEALS[0]!];
+    render(<YourMealsSheetContainer />, { wrapper: Wrapper });
+    act(() => useFuelSheets.getState().openYourMeals());
+    await waitFor(() => expect(probe.your?.visible).toBe(true));
+    await waitFor(() => expect(probe.your!.meals).toHaveLength(1));
+    expect(probe.your!.meals[0]!.removable).toBe(false);
+    act(() => probe.your!.onRemove(MEALS[0]!.id));
+    expect(alert).not.toHaveBeenCalled();
+    alert.mockRestore();
   });
 });
 
