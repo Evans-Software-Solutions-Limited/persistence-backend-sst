@@ -133,14 +133,20 @@ export function ScanBarcodeSheetPresenter({
               testID="scan-camera-wrap"
               style={{ aspectRatio: 16 / 9, position: "relative" }}
             >
-              <CameraView
-                testID="scan-camera"
-                style={{ flex: 1 }}
-                barcodeScannerSettings={{ barcodeTypes: ["ean13", "upc_a"] }}
-                onBarcodeScanned={({ data }: { data: string }) =>
-                  onBarcodeScanned(data)
-                }
-              />
+              {/* Only while the sheet is open: the sheet keeps its body
+                  mounted while it slides down, and a mounted CameraView
+                  holds the camera (the OS "camera in use" light stayed on
+                  after closing the scanner). */}
+              {visible ? (
+                <CameraView
+                  testID="scan-camera"
+                  style={{ flex: 1 }}
+                  barcodeScannerSettings={{ barcodeTypes: ["ean13", "upc_a"] }}
+                  onBarcodeScanned={({ data }: { data: string }) =>
+                    onBarcodeScanned(data)
+                  }
+                />
+              ) : null}
               <View
                 position="absolute"
                 bottom={12}

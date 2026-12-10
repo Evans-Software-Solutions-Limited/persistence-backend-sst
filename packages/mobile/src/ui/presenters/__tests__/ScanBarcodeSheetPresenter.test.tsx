@@ -68,6 +68,16 @@ describe("ScanBarcodeSheetPresenter", () => {
     expect(getByText("Scan barcode")).toBeTruthy();
   });
 
+  it("releases the camera as soon as the sheet is closed, while it slides down", () => {
+    const r = render();
+    expect(r.getByTestId("scan-camera")).toBeTruthy();
+    r.rerender(<ScanBarcodeSheetPresenter {...r.props} visible={false} />);
+    // The sheet body is still mounted for the close animation…
+    expect(r.getByTestId("scan-camera-wrap")).toBeTruthy();
+    // …but the CameraView (which holds the device camera) is gone.
+    expect(r.queryByTestId("scan-camera")).toBeNull();
+  });
+
   it("passes a camera read on as the code", () => {
     const { getByTestId, props } = render();
     fireEvent(getByTestId("scan-camera"), "barcodeScanned", {
