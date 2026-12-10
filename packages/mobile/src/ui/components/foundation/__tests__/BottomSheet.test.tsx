@@ -166,6 +166,19 @@ describe("BottomSheet", () => {
     expect(getByTestId("sheet")).toBeTruthy();
   });
 
+  it("lifts itself for the keyboard on Android too (adjustPan, not adjustResize)", () => {
+    // gorhom's `adjustResize` skips the lift and waits for the OS to resize
+    // the window, which edge-to-edge Android never does.
+    const { getByTestId } = renderWithTheme(
+      <BottomSheet visible onClose={() => undefined} title="Quick log">
+        <Text>x</Text>
+      </BottomSheet>,
+    );
+    const sheet = getByTestId("gorhom-bottom-sheet");
+    expect(sheet.props.android_keyboardInputMode).toBe("adjustPan");
+    expect(sheet.props.keyboardBehavior).toBe("interactive");
+  });
+
   it.each(ACCENTS)("renders accent %s", (accent) => {
     const { getByText } = renderWithTheme(
       <BottomSheet visible onClose={() => undefined} accent={accent} title="A">

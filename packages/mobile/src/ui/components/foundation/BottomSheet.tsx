@@ -373,11 +373,19 @@ export function BottomSheet({
       // content stops scrolling reliably once the keyboard is up on-device.
       // `interactive` keeps the sheet pinned above the keyboard + lets the
       // scroll track the keyboard; `restore` returns to the snap point on
-      // dismiss; Android needs `adjustResize` so the window (not just the
-      // sheet) reflows. CI mocks gorhom, so this is device-verified.
+      // dismiss. CI mocks gorhom, so this is device-verified.
+      //
+      // Android is `adjustPan`, NOT `adjustResize`. gorhom's `adjustResize`
+      // means "the OS resizes the window, so the sheet does nothing": it zeroes
+      // the keyboard height and skips the lift. Under Android edge-to-edge
+      // (Expo SDK 55 / RN 0.83, plus KeyboardProvider at the root) the window
+      // never resizes, so the sheet sat under the keyboard. `adjustPan` makes
+      // gorhom lift the sheet itself, as it does on iOS. gorhom only reacts
+      // when the focused input is a `BottomSheetTextInput`, which the
+      // foundation `<TextInput>` renders automatically inside a sheet.
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
-      android_keyboardInputMode="adjustResize"
+      android_keyboardInputMode="adjustPan"
       onClose={onClose}
       backdropComponent={renderBackdrop}
       handleIndicatorStyle={{
