@@ -1,4 +1,5 @@
-import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { ScrollView } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -53,10 +54,7 @@ const FIELDS: readonly {
 export function WhoStepPresenter(p: WhoStepPresenterProps) {
   const insets = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoider style={{ flex: 1 }}>
       <View flex={1} paddingTop={insets.top} testID="who-step">
         <TopBar backLabel={p.backLabel} onBack={p.onBack} testID="who" />
         <ScrollView
@@ -107,6 +105,6 @@ export function WhoStepPresenter(p: WhoStepPresenterProps) {
           />
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }

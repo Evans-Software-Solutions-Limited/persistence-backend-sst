@@ -1,9 +1,5 @@
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-} from "react-native";
+import { Pressable, ScrollView } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
@@ -203,10 +199,7 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
           testID="form-fill-missing"
         />
       ) : (
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+        <KeyboardAvoider style={{ flex: 1 }}>
           <ScrollView
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
             keyboardShouldPersistTaps="handled"
@@ -356,7 +349,7 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
               </Btn>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       )}
     </View>
   );

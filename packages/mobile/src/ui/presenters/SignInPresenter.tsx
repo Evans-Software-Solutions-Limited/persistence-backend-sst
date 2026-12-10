@@ -1,10 +1,5 @@
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-} from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { View, Text as TamaguiText } from "@tamagui/core";
 import Animated, { FadeIn } from "react-native-reanimated";
 import type { OAuthProvider } from "@/domain/ports/auth.port";
@@ -60,10 +55,7 @@ export function SignInPresenter({
 
   return (
     <View flex={1} testID="sign-in-screen">
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
+      <KeyboardAvoider style={styles.flex}>
         <ScrollView
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
@@ -250,7 +242,7 @@ export function SignInPresenter({
             </Animated.View>
           </View>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </View>
   );
 }

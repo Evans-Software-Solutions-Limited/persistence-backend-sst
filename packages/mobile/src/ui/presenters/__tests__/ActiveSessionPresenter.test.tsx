@@ -1,5 +1,5 @@
 import { fireEvent } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, KeyboardAvoidingView } from "react-native";
 import React from "react";
 import {
   ActiveSessionPresenter,
@@ -768,21 +768,23 @@ describe("ActiveSessionPresenter (vertical scroll, legacy parity)", () => {
     expect(getByTestId("session-exercise-jumps")).toBeTruthy();
   });
 
-  // The KeyboardAvoidingView branch covers the bug where SetLogger TextInputs
-  // were occluded by the keyboard mid-workout. We assert the platform-conditional
-  // both ways so a regression to a single hard-coded behavior (or no KAV) shows
-  // up here, not on device.
-  it("renders the screen on Android (KAV behavior = undefined)", () => {
+  // The KeyboardAvoider covers the bug where SetLogger TextInputs were
+  // occluded by the keyboard mid-workout, on both platforms (Android is
+  // edge-to-edge, so the window no longer resizes for the keyboard).
+  it("renders the screen on Android inside the padding KeyboardAvoider", () => {
     const PlatformModule = jest.requireActual(
       "react-native/Libraries/Utilities/Platform",
     ) as typeof import("react-native").Platform;
     const originalOS = PlatformModule.OS;
     (PlatformModule as { OS: string }).OS = "android";
     try {
-      const { getByTestId } = renderWithTheme(
+      const { getByTestId, UNSAFE_getByType } = renderWithTheme(
         <ActiveSessionPresenter {...baseProps} />,
       );
       expect(getByTestId("active-session-screen")).toBeTruthy();
+      expect(UNSAFE_getByType(KeyboardAvoidingView).props.behavior).toBe(
+        "padding",
+      );
     } finally {
       (PlatformModule as { OS: string }).OS = originalOS;
     }

@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Text, View } from "@tamagui/core";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  TextInput,
-  View as RNView,
-} from "react-native";
+import { Pressable, ScrollView, TextInput, View as RNView } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -262,10 +256,7 @@ export function EditProfilePresenter({
         }
       />
 
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoider style={{ flex: 1 }}>
         <ScrollView
           style={{ flex: 1 }}
           contentContainerStyle={{
@@ -645,7 +636,7 @@ export function EditProfilePresenter({
             </Btn>
           </View>
         ) : null}
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </View>
   );
 }

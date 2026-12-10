@@ -23,8 +23,6 @@ import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import React, { useState } from "react";
 import {
   Keyboard,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -32,6 +30,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { color } from "@/ui/theme/tokens";
 import { SemiCircleSlider } from "@/ui/components/workouts/SemiCircleSlider";
 
@@ -104,10 +103,7 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
         )}
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        style={styles.flex}
-      >
+      <KeyboardAvoider style={styles.flex}>
         {/* PER-68: this route is an iOS page-sheet modal, so the sheet sits
             below the top of the window — and KeyboardAvoidingView measures
             its own frame relative to its parent, not the window. It
@@ -230,7 +226,7 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
             </Text>
           </TouchableOpacity>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </View>
   );
 }

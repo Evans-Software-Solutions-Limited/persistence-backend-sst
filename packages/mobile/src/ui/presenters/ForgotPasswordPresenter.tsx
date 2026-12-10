@@ -1,9 +1,5 @@
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-} from "react-native";
+import { Pressable, StyleSheet } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { View } from "@tamagui/core";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Text, Input, Button, Column, Row } from "@/ui/components";
@@ -35,10 +31,7 @@ export function ForgotPasswordPresenter({
 
   return (
     <View flex={1} testID="forgot-password-screen">
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
+      <KeyboardAvoider style={styles.flex}>
         <View flex={1} justifyContent="center" paddingHorizontal="$xl">
           {/* Header */}
           <Animated.View style={headerStyle}>
@@ -169,7 +162,7 @@ export function ForgotPasswordPresenter({
             </>
           )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </View>
   );
 }

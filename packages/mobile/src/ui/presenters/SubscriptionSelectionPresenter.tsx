@@ -1,7 +1,5 @@
 import React, { useMemo } from "react";
 import {
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -9,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type {
@@ -319,10 +318,7 @@ export function SubscriptionSelectionPresenter(
 
       {isOffline && <OfflineBanner />}
 
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
+      <KeyboardAvoider style={styles.container}>
         <ScrollView
           style={styles.scrollView}
           showsVerticalScrollIndicator={false}
@@ -504,7 +500,7 @@ export function SubscriptionSelectionPresenter(
               managed in store settings. Naming the card rail would be untrue. */}
           <SubscriptionLegalFooter rail="store" />
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </SafeAreaView>
   );
 }

@@ -122,12 +122,18 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     expect(useChatStatus.getState().openChannelId).toBeNull();
   });
 
-  it("sends through the outbox with react-hook-form, and refuses empty", async () => {
+  it("sends through the outbox with react-hook-form; Send is off while empty", async () => {
     const { h, v } = await open();
+    expect(v.getByTestId("chat-send").props.accessibilityState).toEqual({
+      disabled: true,
+    });
     fireEvent.press(v.getByTestId("chat-send"));
     await act(async () => {});
-    expect(v.getByTestId("chat-composer-error")).toBeTruthy();
+    expect(h.chat.sendCalls).toHaveLength(0);
     fireEvent.changeText(v.getByTestId("chat-input"), "See you Friday");
+    expect(v.getByTestId("chat-send").props.accessibilityState).toEqual({
+      disabled: false,
+    });
     expect(v.queryByTestId("chat-composer-error")).toBeNull();
     await act(async () => {
       fireEvent.press(v.getByTestId("chat-send"));
@@ -269,12 +275,14 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     expect(v.getByText("See you then")).toBeTruthy();
     expect(v.getByText("Send a workout")).toBeTruthy();
 
-    // An empty Send shows the error; a quick reply clears it and fills the box.
-    fireEvent.press(v.getByTestId("chat-send"));
-    await act(async () => {});
-    expect(v.getByTestId("chat-composer-error")).toBeTruthy();
+    // Send is off while empty; a quick reply fills the box and turns it on.
+    expect(v.getByTestId("chat-send").props.accessibilityState).toEqual({
+      disabled: true,
+    });
     fireEvent.press(v.getByTestId("chat-quick-reply-1"));
-    expect(v.queryByTestId("chat-composer-error")).toBeNull();
+    expect(v.getByTestId("chat-send").props.accessibilityState).toEqual({
+      disabled: false,
+    });
     expect(v.getByTestId("chat-input").props.value).toBe("See you then");
     expect(h.chat.sendCalls).toHaveLength(0);
 

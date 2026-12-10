@@ -197,7 +197,9 @@ const bubbleBg = (v: ReturnType<typeof renderWithTheme>) =>
 
 describe("ChatThreadPresenter, coach C6d (PER-192)", () => {
   it("coach: surface2 bubbles from the client and the round icon Send", () => {
-    const coach = renderWithTheme(threadWith());
+    const coach = renderWithTheme(
+      threadWith({ composer: { ...composer, text: "On my way" } }),
+    );
     expect(bubbleBg(coach)).toBe("#1A1D29");
     expect(coach.getByTestId("chat-send-coach")).toBeTruthy();
     fireEvent.press(coach.getByLabelText("Send"));
@@ -210,6 +212,7 @@ describe("ChatThreadPresenter, athlete C6d (PER-182)", () => {
     renderWithTheme(
       threadWith({
         role: "athlete",
+        composer: { ...composer, text: "Thanks!" },
         items: [
           {
             message: {
@@ -268,6 +271,42 @@ describe("ChatThreadPresenter, athlete C6d (PER-182)", () => {
     expect(v.queryByTestId("chat-quick-replies")).toBeNull();
     expect(v.queryByLabelText("Record voice note")).toBeNull();
     expect(v.getByLabelText("Attach")).toBeTruthy();
+  });
+});
+
+describe("ChatThreadPresenter, Send button", () => {
+  const sendState = (v: ReturnType<typeof renderWithTheme>) =>
+    v.getByTestId("chat-send").props.accessibilityState as {
+      disabled: boolean;
+    };
+
+  it("is disabled and dimmed with nothing to send, and does not send", () => {
+    composer.onSend.mockClear();
+    const v = renderWithTheme(
+      threadWith({ composer: { ...composer, text: "   " } }),
+    );
+    expect(sendState(v).disabled).toBe(true);
+    expect(flatStyle(v.getByTestId("chat-send-coach")).opacity).toBe(0.4);
+    fireEvent.press(v.getByLabelText("Send"));
+    expect(composer.onSend).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["text", { text: "hi" }],
+    ["a photo", { imageUri: "file:///p.jpg" }],
+    [
+      "a link",
+      { link: { kind: "workout" as const, id: "w1", title: "Push day" } },
+    ],
+  ])("is enabled with %s pending", (_label, over) => {
+    composer.onSend.mockClear();
+    const v = renderWithTheme(
+      threadWith({ composer: { ...composer, ...over } }),
+    );
+    expect(sendState(v).disabled).toBe(false);
+    expect(flatStyle(v.getByTestId("chat-send-coach")).opacity).toBe(1);
+    fireEvent.press(v.getByLabelText("Send"));
+    expect(composer.onSend).toHaveBeenCalledTimes(1);
   });
 });
 

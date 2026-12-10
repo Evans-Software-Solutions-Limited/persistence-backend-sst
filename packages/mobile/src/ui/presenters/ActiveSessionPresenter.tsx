@@ -25,8 +25,6 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
-  KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -34,6 +32,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActiveSupersetRow } from "@/ui/components/session/ActiveSupersetRow";
 import { RestTimerDisplay } from "@/ui/components/session/RestTimerDisplay";
@@ -440,10 +439,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           explicit KeyboardAvoidingView wrapper the keyboard slides over
           the active weight/reps field and the user can't see what they're
           typing. Same pattern as WorkoutCreator/Editor. */}
-      <KeyboardAvoidingView
-        style={styles.keyboardAvoider}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
+      <KeyboardAvoider style={styles.keyboardAvoider}>
         {props.partnerView ? (
           <ScrollView
             testID="active-session-partner-list"
@@ -659,7 +655,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             )}
           </ScrollView>
         )}
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
 
       {/* Sticky Finish CTA — floats above the content per the prototype
           (`active-workout.jsx:110–112`). Discard moved to the header "End"

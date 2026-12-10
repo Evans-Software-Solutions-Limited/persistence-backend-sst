@@ -19,9 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -30,6 +28,7 @@ import {
   TouchableWithoutFeedback,
   View,
 } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { color } from "@/ui/theme/tokens";
 
@@ -73,10 +72,7 @@ export function ExerciseNotesPopover({
       onRequestClose={handleCancel}
     >
       <SafeAreaView style={styles.overlay} edges={["top", "bottom"]}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={styles.container}
-        >
+        <KeyboardAvoider style={styles.container}>
           <View style={styles.modalContent} testID="exercise-notes-popover">
             <View style={styles.header}>
               <Text style={styles.headerTitle}>Exercise Notes</Text>
@@ -140,7 +136,7 @@ export function ExerciseNotesPopover({
               </View>
             </TouchableWithoutFeedback>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       </SafeAreaView>
     </Modal>
   );
