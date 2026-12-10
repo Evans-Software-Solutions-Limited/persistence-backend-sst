@@ -267,7 +267,9 @@ describe("sync time (Inspector Brad, #598)", () => {
     expect(finished[0]!.syncSentAt).toBe("2026-11-30T10:30:00.000Z");
     expect(isUnsettledRead(finished, "2026-11-30T10:30:30.000Z")).toBe(true);
     expect(isUnsettledRead(finished, "2026-11-30T10:29:00.000Z")).toBe(false);
-    expect(isUnsettledRead(finished, "2026-11-30T10:31:00.000Z")).toBe(false);
+    // Sent in the same millisecond as the sync: can't tell, read again.
+    expect(isUnsettledRead(finished, "2026-11-30T10:31:00.000Z")).toBe(true);
+    expect(isUnsettledRead(finished, "2026-11-30T10:31:00.001Z")).toBe(false);
     expect(isUnsettledRead(finished, null)).toBe(false);
     // No send time (synced before this run's notes) can't be unsettled.
     expect(
