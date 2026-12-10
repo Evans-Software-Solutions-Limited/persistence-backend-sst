@@ -7,6 +7,7 @@ import {
   SHARING_AREA_ROWS,
   SLEEP_AREA_ENABLED,
   sharingAreaRows,
+  withEveryArea,
 } from "@/domain/models/sharingAreas";
 import { SharingAreaRows } from "../coaching/SharingAreaRows";
 import {
@@ -34,6 +35,7 @@ function previewProps(
     agreed: false,
     areas: { ...NOTHING_SHARED },
     onToggleArea: jest.fn(),
+    onToggleAllAreas: jest.fn(),
     isSubmitting: false,
     isOffline: false,
     isExpired: false,
@@ -72,11 +74,42 @@ describe("InvitePreviewPresenter (C11j)", () => {
     expect(getByTestId("invite-preview-areas-note").props.children).toBe(
       "Ellie sees only what's ticked. Sleep, heart and body data is health data: we share it only with your consent, and you can change this any time on your Coach tab.",
     );
-    // Six area boxes plus the "I agree" box, all unticked.
-    expect(getAllByTestId("checkbox-off")).toHaveLength(7);
+    // "Share everything", six area boxes and the "I agree" box, all unticked.
+    expect(getAllByTestId("checkbox-off")).toHaveLength(8);
     expect(queryAllByTestId("checkbox-on")).toHaveLength(0);
     expect(getByText("Accept and start")).toBeTruthy();
     expect(getByText("Not now")).toBeTruthy();
+  });
+
+  it("Share everything sits on top: ticks every area, reflects all-ticked, and clears them", () => {
+    const props = previewProps();
+    const v = renderWithTheme(<InvitePreviewPresenter {...props} />);
+    const all = () => v.getByTestId("invite-preview-area-all");
+    expect(all().props.accessibilityLabel).toBe("Share everything");
+    expect(all().props.accessibilityState?.checked).toBe(false);
+    fireEvent.press(all());
+    expect(props.onToggleAllAreas).toHaveBeenCalledWith(true);
+    v.unmount();
+
+    // Every row ticked (ticked one by one): it reads as on, and turns them off.
+    const every = withEveryArea(NOTHING_SHARED, true);
+    const on = previewProps({ areas: every });
+    const w = renderWithTheme(<InvitePreviewPresenter {...on} />);
+    expect(
+      w.getByTestId("invite-preview-area-all").props.accessibilityState
+        ?.checked,
+    ).toBe(true);
+    fireEvent.press(w.getByTestId("invite-preview-area-all"));
+    expect(on.onToggleAllAreas).toHaveBeenCalledWith(false);
+    w.unmount();
+
+    // One row off: not everything.
+    const most = previewProps({ areas: { ...every, photos: false } });
+    const x = renderWithTheme(<InvitePreviewPresenter {...most} />);
+    expect(
+      x.getByTestId("invite-preview-area-all").props.accessibilityState
+        ?.checked,
+    ).toBe(false);
   });
 
   it("raises an area toggle and shows the ticked areas", () => {

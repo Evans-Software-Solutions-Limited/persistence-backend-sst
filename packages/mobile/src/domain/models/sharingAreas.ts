@@ -75,3 +75,26 @@ export function sharingAreaRows(
 ): readonly { area: SharingArea; label: string }[] {
   return SHARING_AREA_ROWS.filter((r) => showSleep || r.area !== "sleep");
 }
+
+/** "Share everything" is on: every row the athlete is shown is ticked. */
+export function sharesEverything(
+  areas: SharingAreas,
+  showSleep: boolean = SLEEP_AREA_ENABLED,
+): boolean {
+  return sharingAreaRows(showSleep).every((r) => areas[r.area]);
+}
+
+/**
+ * "Share everything" switched: every row the athlete is shown ticked (or
+ * cleared). An area they aren't shown (Sleep while its flag is off) is left
+ * as it is, so it's never shared without its own row and consent copy.
+ */
+export function withEveryArea(
+  areas: SharingAreas,
+  on: boolean,
+  showSleep: boolean = SLEEP_AREA_ENABLED,
+): SharingAreas {
+  const next = { ...areas };
+  for (const r of sharingAreaRows(showSleep)) next[r.area] = on;
+  return next;
+}

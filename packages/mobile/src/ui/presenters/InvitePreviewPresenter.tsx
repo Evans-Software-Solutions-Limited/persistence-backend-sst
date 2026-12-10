@@ -39,6 +39,8 @@ export type InvitePreviewPresenterProps = {
   /** PER-212: the area rows' ticks. */
   areas: SharingAreas;
   onToggleArea(area: SharingArea): void;
+  /** "Share everything" ticked (true) or cleared (false). */
+  onToggleAllAreas(on: boolean): void;
   isSubmitting: boolean;
   isOffline: boolean;
   /** The code ran out while this screen was open. */
@@ -144,6 +146,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
         <SharingAreaRows
           areas={p.areas}
           onToggle={p.onToggleArea}
+          onToggleAll={p.onToggleAllAreas}
           disabled={p.isSubmitting}
           testIDPrefix="invite-preview"
           coachFirstName={p.coachFirstName}
