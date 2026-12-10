@@ -176,6 +176,12 @@ export interface PlanPromptInput extends MealPreferenceContext {
    * per entry, in this order and slot. Absent keeps the 1.2.0 prompt exactly.
    */
   namedMeals?: readonly NamedPlanMeal[];
+  /**
+   * Each named meal's calorie share of the day, same order as `namedMeals`
+   * (`fitPlanToTarget.mealKcalBudgets`). Sent so the model composes meals of
+   * roughly the right size; the server re-sizes servings afterwards anyway.
+   */
+  mealKcalTargets?: readonly number[];
 }
 
 /** Cap for one of the person's meal names in the prompt (Your meals are 1–40). */
@@ -230,7 +236,7 @@ export function buildPlanPrompt(input: PlanPromptInput): string {
   ];
 
   lines.push(...describeMealContext(input));
-  lines.push(...describeNamedMeals(input.namedMeals));
+  lines.push(...describeNamedMeals(input.namedMeals, input.mealKcalTargets));
   lines.push(...describeSteer(input.steer));
 
   lines.push(
@@ -247,7 +253,12 @@ export function buildPlanPrompt(input: PlanPromptInput): string {
     `   Never exceed the per-candidate maximum shown or ${Math.round(input.maxMealKcal ?? input.target.kcal)} kcal in one meal.`,
     `   A meal assigned to the snack slot must not exceed ${Math.round(input.maxSnackKcal ?? input.maxMealKcal ?? input.target.kcal)} kcal.`,
     "4. Across ALL meals, the day's totals should land as close as possible to the",
-    "   daily target — both calories and each macro, protein especially.",
+    "   daily target — both calories and each macro, protein especially. Do NOT",
+    "   size every meal as a full plate: split the daily target across the meals",
+    `   (about ${Math.round(target.kcal / Math.max(1, input.mealsPerDay))} kcal each on average; a snack about half a meal).`,
+    ...(input.namedMeals && input.mealKcalTargets
+      ? ["   Aim each meal at the kcal listed for it in THE PERSON'S MEALS."]
+      : []),
     "5. `logSlot` must be one of: breakfast, lunch, snack, dinner. Distribute the",
     "   meals sensibly across the day; snacks are allowed and encouraged when the",
     "   meal count is high.",
@@ -283,6 +294,7 @@ function describeCandidates(
  */
 function describeNamedMeals(
   namedMeals: readonly NamedPlanMeal[] | undefined,
+  kcalTargets: readonly number[] | undefined,
 ): string[] {
   if (!namedMeals || namedMeals.length === 0) return [];
   return [
@@ -292,6 +304,9 @@ function describeNamedMeals(
         meal: index + 1,
         name: capDelimitedPromptText(meal.name, MAX_NAMED_MEAL_IN_PROMPT),
         logSlot: meal.logSlot,
+        ...(kcalTargets?.[index] !== undefined
+          ? { kcal: Math.round(kcalTargets[index]!) }
+          : {}),
       })),
     ),
   ];

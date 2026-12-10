@@ -43,6 +43,11 @@ import {
   type NamedPlanMeal,
 } from "../planModel";
 import { assessCompositionPortion, maxMealKcal } from "../portionPolicy";
+import {
+  fitPlanToTarget,
+  isWithinDayTolerance,
+  mealKcalBudgets,
+} from "../fitPlanToTarget";
 import { keepResult, planGenerateCacheKey } from "../resultCache";
 
 const ENDPOINT = "/nutrition/ai/plan-generate";
@@ -57,10 +62,6 @@ const AI_MEAL_PLAN_DAILY_LIMIT =
 
 /** See suggest's POST_MODEL_RESERVE_MS — usage-log INSERT + cold auth leg. */
 const POST_MODEL_RESERVE_MS = 3_500;
-
-/** Day-total tolerance (design § 1 stage 3): ±7% kcal, ±10% per macro. */
-const KCAL_TOLERANCE = 0.07;
-const MACRO_TOLERANCE = 0.1;
 
 interface VerifiedPlanMeal {
   name: string;
@@ -298,6 +299,8 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
           mealsPerDay,
           shape: "snack",
         });
+        const ceilingFor = (logSlot: string) =>
+          logSlot === "snack" ? snackKcalCeiling : mealKcalCeiling;
         const result = await composeDayPlan(
           {
             target: {
@@ -319,26 +322,57 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
             savedEffortLevel: preferences.effortLevel,
             effortLevel,
             locale,
-            ...(namedMeals ? { namedMeals } : {}),
+            ...(namedMeals
+              ? {
+                  namedMeals,
+                  mealKcalTargets: mealKcalBudgets(
+                    namedMeals.map((meal) => meal.logSlot),
+                    target.dailyKcal,
+                    namedMeals.map((meal) => ceilingFor(meal.logSlot)),
+                  ),
+                }
+              : {}),
           },
           { timeoutMs: attemptMs },
         );
 
         // With `meals`, each composed meal is matched to the requested meal it
         // fills (see `alignNamedMeals`) and takes that meal's slot and name.
-        const composedMeals: Array<ComposedPlanMeal & { label?: string }> =
+        const alignedMeals: Array<ComposedPlanMeal & { label?: string }> =
           namedMeals
             ? alignNamedMeals(result.meals, result.outputCount, namedMeals)
             : result.meals;
+
+        const byId = new Map<string, MealprintCandidate>(
+          assembly.candidates.map((candidate) => [candidate.id, candidate]),
+        );
+
+        // Stage 2.5 (staging review, 10 Dec) — the model chooses the foods,
+        // the server sizes them. Servings are re-fitted so the day lands on
+        // the calorie target (±7%), as near the macros as the chosen foods
+        // allow, and every meal under its one-plate ceiling. Without this a
+        // 1,500 kcal day came back at 2,417 with four meals flagged.
+        const dayTarget = {
+          kcal: target.dailyKcal,
+          proteinG: target.proteinG,
+          carbsG: target.carbsG,
+          fatG: target.fatG,
+        };
+        const fit = fitPlanToTarget({
+          meals: alignedMeals,
+          candidates: byId,
+          target: dayTarget,
+          ceilings: alignedMeals.map((meal) => ceilingFor(meal.logSlot)),
+        });
+        const composedMeals = alignedMeals.map((meal, index) => ({
+          ...meal,
+          items: fit.meals[index]!,
+        }));
 
         // Stage 3 — recompute every macro from the candidate rows handed to the
         // model, and re-run avoidance per item (defence in depth). The model's
         // numbers are never trusted; membership was already enforced in
         // composeDayPlan, so every id here is present in `byId`.
-        const byId = new Map<string, MealprintCandidate>(
-          assembly.candidates.map((candidate) => [candidate.id, candidate]),
-        );
-
         const verifiedMeals: VerifiedPlanMeal[] = composedMeals.map((meal) => {
           let kcal = 0;
           let proteinG = 0;
@@ -349,8 +383,7 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
           const portionFailure = assessCompositionPortion({
             items: meal.items,
             candidates: byId,
-            kcalCeiling:
-              meal.logSlot === "snack" ? snackKcalCeiling : mealKcalCeiling,
+            kcalCeiling: ceilingFor(meal.logSlot),
           });
           const flaggedPortion = portionFailure !== null;
 
@@ -417,16 +450,10 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
           { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
         );
 
-        const within = (actual: number, want: number, tol: number) =>
-          want <= 0 ? true : Math.abs(actual - want) <= want * tol;
-        const withinTolerance =
-          within(totals.kcal, target.dailyKcal, KCAL_TOLERANCE) &&
-          within(totals.proteinG, target.proteinG, MACRO_TOLERANCE) &&
-          within(totals.carbsG, target.carbsG, MACRO_TOLERANCE) &&
-          within(totals.fatG, target.fatG, MACRO_TOLERANCE);
+        const withinTolerance = isWithinDayTolerance(totals, dayTarget);
 
         console.info(
-          `[mealprint-plan] done user=${userId} model=${result.usage.modelId} latencyMs=${result.usage.latencyMs} meals=${verifiedMeals.length} kcal=${Math.round(totals.kcal)}/${target.dailyKcal} within=${withinTolerance}`,
+          `[mealprint-plan] done user=${userId} model=${result.usage.modelId} latencyMs=${result.usage.latencyMs} meals=${verifiedMeals.length} kcal=${Math.round(totals.kcal)}/${target.dailyKcal} within=${withinTolerance} refitted=${fit.adjusted}`,
         );
 
         const body = {
