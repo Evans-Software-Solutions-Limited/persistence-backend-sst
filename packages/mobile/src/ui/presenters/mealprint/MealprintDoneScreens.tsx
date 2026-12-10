@@ -1,4 +1,4 @@
-import { TextInput } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { IconBasket, IconCalendar, IconCheck } from "@/ui/components/icons";

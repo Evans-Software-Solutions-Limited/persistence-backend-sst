@@ -4,13 +4,8 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Ionicons } from "@expo/vector-icons";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { useAppliedReferral } from "@/ui/hooks/useAppliedReferral";

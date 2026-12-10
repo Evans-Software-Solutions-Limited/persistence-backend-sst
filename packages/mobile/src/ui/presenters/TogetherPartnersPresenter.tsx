@@ -1,11 +1,6 @@
 import { Text, View, useTheme } from "@tamagui/core";
-import {
-  Pressable,
-  ScrollView,
-  Switch,
-  TextInput,
-  RefreshControl,
-} from "react-native";
+import { Pressable, ScrollView, Switch, RefreshControl } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { QrCode } from "lucide-react-native";

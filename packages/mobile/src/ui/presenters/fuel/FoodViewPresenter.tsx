@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { Pressable, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import Svg, { Circle, G } from "react-native-svg";
 import { Text, View } from "@tamagui/core";
 import { ShieldCheck, Utensils } from "lucide-react-native";

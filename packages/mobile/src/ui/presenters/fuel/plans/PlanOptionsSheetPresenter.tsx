@@ -5,7 +5,8 @@ import {
   planNameResolver,
   type PlanNameValues,
 } from "@/ui/forms/planForms";
-import { Pressable, TextInput } from "react-native";
+import { Pressable } from "react-native";
+import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { Copy } from "lucide-react-native";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
