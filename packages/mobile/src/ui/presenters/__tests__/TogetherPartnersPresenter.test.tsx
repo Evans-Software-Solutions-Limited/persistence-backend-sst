@@ -302,6 +302,6 @@ it("opens the QR scanner in its own sheet, not inline in the scrolling list", ()
     expect(parent).not.toBe(scroll);
     parent = parent.parent;
   }
-  act(() => sheet.props.onClose());
+  sheet.props.onClose();
   expect(p.onCancelScan).toHaveBeenCalled();
 });
