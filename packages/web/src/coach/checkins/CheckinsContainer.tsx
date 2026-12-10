@@ -21,6 +21,7 @@ import { clockTime, firstName } from "../lib/people";
 import { replyResolver, type ReplyValues } from "../lib/replyForm";
 import { RULE_SERVER_FIELDS, clientRuleResolver } from "../lib/ruleForm";
 import type { EffectiveRule } from "../lib/schedule";
+import { notificationKeys } from "../notifications/queries";
 import { LoadError, Loading } from "../ui/parts";
 import { AddFormDialog, CheckinsTab } from "./CheckinsTab";
 import { ClientFormPanel } from "./ClientFormPanel";
@@ -151,6 +152,9 @@ export function CheckinsContainer({ client }: { client: RosterClient }) {
     setError(null);
     try {
       putResponse(await api.reviewResponse(client.id, shown.id, replyText));
+      // The review also clears its Today item (and marks its event read).
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.today });
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.feed });
       setReplyOpen(false);
       replyForm.reset({ reply: "" });
     } catch (e) {

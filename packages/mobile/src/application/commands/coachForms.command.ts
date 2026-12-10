@@ -30,6 +30,7 @@
  */
 import type { StoragePort, SyncQueueEntry } from "@/domain/ports/storage.port";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
+import { withoutItems } from "@/domain/services/coachNotifications.service";
 import {
   formConflictKey,
   scheduleConflictKey,
@@ -582,6 +583,21 @@ export function reviewResponseCommand(
           : r,
       ),
     );
+  }
+  // Reviewing is Today's action for this response: it leaves "Needs you"
+  // at once (the server marks its event actioned with the review).
+  const today = storage.getCachedCoachToday(userId);
+  if (today) {
+    const done = today.queue
+      .filter(
+        (i) =>
+          (i.kind === "check_in_completed" || i.kind === "form_completed") &&
+          i.facts.responseId === responseId,
+      )
+      .map((i) => i.eventId);
+    if (done.length > 0) {
+      storage.cacheCoachToday(userId, withoutItems(today, new Set(done)));
+    }
   }
   const body = replyText !== undefined ? { replyText: reply ?? "" } : {};
   const entityId = `${userId}:${clientId}:${responseId}`;

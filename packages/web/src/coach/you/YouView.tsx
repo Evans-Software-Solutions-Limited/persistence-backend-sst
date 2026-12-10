@@ -259,7 +259,7 @@ export function YouView(p: YouViewProps) {
             <SettingRow
               icon={<IconTicket />}
               title="Invite codes"
-              sub="QR and links"
+              sub="Codes and links"
               to="/coach/clients/new"
             />
             {p.manage ? (

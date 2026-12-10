@@ -145,7 +145,7 @@ export function WhoStepView(p: WhoStepViewProps) {
             label="Email or mobile"
             value={p.values.contact}
             error={p.errors.contact}
-            hint="Used to send the invite. You can also share a link or QR in step 3."
+            hint="Used to send the invite. You can also share the code or link in step 3."
             onChange={set("contact")}
             maxLength={320}
             autoComplete="off"

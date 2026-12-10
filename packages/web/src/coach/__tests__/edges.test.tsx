@@ -45,10 +45,6 @@ import {
   setOnline,
 } from "./helpers";
 
-vi.mock("qrcode", () => ({
-  default: { toDataURL: vi.fn().mockRejectedValue(new Error("no canvas")) },
-}));
-
 beforeEach(() => {
   setOnline(true);
   localStorage.clear();

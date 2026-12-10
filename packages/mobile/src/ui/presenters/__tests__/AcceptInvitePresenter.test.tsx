@@ -25,6 +25,18 @@ describe("AcceptInvitePresenter", () => {
     expect(getByTestId("accept-invite-code-input")).toBeTruthy();
   });
 
+  it("points at the coach's email, message or invite notification, never a scan", () => {
+    const { getByText, queryByText } = renderWithTheme(
+      <AcceptInvitePresenter {...baseProps()} />,
+    );
+    expect(
+      getByText(
+        "Enter the code from your coach's email or message, or open their invite notification, to start training together.",
+      ),
+    ).toBeTruthy();
+    expect(queryByText(/scan|QR/i)).toBeNull();
+  });
+
   it("disables Join when the code is empty", () => {
     const { getByTestId } = renderWithTheme(
       <AcceptInvitePresenter {...baseProps()} code="" />,

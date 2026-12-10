@@ -23,10 +23,6 @@ import {
   settings,
 } from "./helpers";
 
-vi.mock("qrcode", () => ({
-  default: { toDataURL: vi.fn().mockResolvedValue("data:image/png;base64,QR") },
-}));
-
 const INVITE = `/coach/clients/invited/${PROFILE_ID}/invite`;
 const INVITED = `/coach/clients/invited/${PROFILE_ID}`;
 const live = {
@@ -48,7 +44,7 @@ beforeEach(() => {
 afterEach(() => setOnline(true));
 
 describe("Add client · 3 Invite (C11c)", () => {
-  it("issues the code on arrival and shows code, QR, email and what's ready", async () => {
+  it("issues the code on arrival and shows code, email and what's ready, with no QR", async () => {
     const profileDetail = vi
       .fn()
       .mockResolvedValueOnce(
@@ -87,11 +83,10 @@ describe("Add client · 3 Invite (C11c)", () => {
       screen.getByText(/Email goes to lena.ortiz@example.com/),
     ).toBeTruthy();
     expect(screen.getByText("Your welcome message")).toBeTruthy();
-    await waitFor(() =>
-      expect(
-        screen.getByRole("link", { name: "Download QR" }).getAttribute("href"),
-      ).toBe("data:image/png;base64,QR"),
-    );
+    // Brad, Dec 2026: no QR anywhere on the coach side.
+    expect(screen.queryByRole("link", { name: /QR/ })).toBeNull();
+    expect(screen.queryByRole("img", { name: /QR/ })).toBeNull();
+    expect(screen.queryByText(/QR/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(live.link));
     expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();

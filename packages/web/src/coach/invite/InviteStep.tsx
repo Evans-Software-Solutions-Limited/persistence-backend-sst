@@ -1,19 +1,16 @@
-import {
-  IconCheck,
-  IconCopy,
-  IconDownload,
-  IconEye,
-  IconMail,
-} from "../ui/icons";
+import { IconCheck, IconCopy, IconEye, IconMail } from "../ui/icons";
 import { BackLink, Notice, OfflineBanner, Steps } from "../ui/parts";
 import type { InviteState } from "../lib/setup";
 
-/** Add client · 3 Invite (C11c): a personal code, link and QR for this profile. */
+/**
+ * Add client · 3 Invite (C11c): a personal code and link for this profile.
+ * No QR on the coach side (Brad, Dec 2026): the client gets the code by
+ * email, message or the in-app invite notification.
+ */
 export interface InviteStepViewProps {
   clientFirst: string;
   backTo: { to: string; label: string };
   code: string | null;
-  qrDataUrl: string | null;
   state: InviteState;
   daysLeft: number | null;
   email: string | null;
@@ -71,13 +68,6 @@ export function InviteStepView(p: InviteStepViewProps) {
                 }}
               >
                 <div
-                  className="qr"
-                  role="img"
-                  aria-label={`QR code for ${p.clientFirst}'s invite`}
-                >
-                  {p.qrDataUrl && <img src={p.qrDataUrl} alt="" />}
-                </div>
-                <div
                   style={{ display: "flex", flexDirection: "column", gap: 6 }}
                 >
                   <span className="fl" style={{ margin: 0 }}>
@@ -124,16 +114,6 @@ export function InviteStepView(p: InviteStepViewProps) {
                   {p.copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
                   {p.copied ? "Copied" : "Copy link"}
                 </button>
-                {p.qrDataUrl && (
-                  <a
-                    className="btn sm ghost"
-                    href={p.qrDataUrl}
-                    download={`persistence-invite-${p.code}.png`}
-                  >
-                    <IconDownload size={16} />
-                    Download QR
-                  </a>
-                )}
               </div>
               <p className="hint" style={{ marginTop: 10 }}>
                 {p.email ? `Email goes to ${p.email}. ` : ""}Your general code

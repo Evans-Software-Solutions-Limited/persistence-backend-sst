@@ -179,6 +179,11 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     fireEvent.press(s.getByTestId("you-profile"));
     fireEvent.press(s.getByTestId("you-settings"));
     fireEvent.press(s.getByTestId("you-coach-r1"));
+    // Coaches no longer show a QR: the code comes by email or message.
+    expect(
+      s.getByText("Enter the code from their email or message"),
+    ).toBeTruthy();
+    expect(s.queryByText(/scan/i)).toBeNull();
     fireEvent.press(s.getByTestId("you-accept-invite-button"));
     fireEvent.press(s.getByTestId("you-badges-all"));
     fireEvent.press(s.getByTestId("you-weight"));

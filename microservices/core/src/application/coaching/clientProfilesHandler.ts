@@ -16,6 +16,7 @@ import {
   type Refusal,
 } from "./clientProfileRepository";
 import { hasAcceptedCurrentDeclaration } from "./declaration";
+import { deliverClientInvite } from "./clientInviteDelivery";
 
 /**
  * Invited client profiles (PER-108, design A D3, canvas C11). Every route
@@ -309,6 +310,9 @@ export const clientProfilesHandler = new Elysia()
         readIdempotencyKey(ctx.headers),
       );
       if (isRefusal(result)) return refusalResponse(ctx, result);
+      // Email the client and, if the address has an account, notify it.
+      // Best-effort (never throws); the response is the same either way.
+      await deliverClientInvite(sub, ctx.params.id, result);
       ctx.set.status = 201;
       return {
         data: {

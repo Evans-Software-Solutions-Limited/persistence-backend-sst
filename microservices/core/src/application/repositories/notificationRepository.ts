@@ -92,7 +92,12 @@ export type NotificationType =
   // or its reminder (`data.action`). DB enum extended in
   // 20261125123634_coach_sessions_calendar.sql. Off the preferences list for
   // the same reason (so /notifications/preferences is unchanged).
-  | "coach_session";
+  | "coach_session"
+  // A coach invited the email this athlete's account uses (the invite route
+  // for a client profile). `data.deepLink` opens accept-invite with the code.
+  // DB enum extended in 20261210120000_coach_invite_notification_type.sql.
+  // Off the preferences list for the same reason as `coach_session`.
+  | "coach_invite";
 
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   "workout_assigned",

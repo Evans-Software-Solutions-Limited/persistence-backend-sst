@@ -21,10 +21,6 @@ import {
   setOnline,
 } from "./helpers";
 
-vi.mock("qrcode", () => ({
-  default: { toDataURL: vi.fn().mockResolvedValue("data:image/png;base64,QR") },
-}));
-
 beforeEach(() => setOnline(true));
 afterEach(() => setOnline(true));
 
