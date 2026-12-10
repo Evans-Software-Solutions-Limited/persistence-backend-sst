@@ -39,6 +39,10 @@ describe("resolveNotificationRoute", () => {
     expect(resolveNotificationRoute("/(app)/workouts/abc")).toBe(
       "/(app)/workouts/abc",
     );
+    // The athlete's coach_message row opens the thread.
+    expect(
+      resolveNotificationRoute("/(app)/chat/coach-rel-1", "coach_message"),
+    ).toBe("/(app)/chat/coach-rel-1");
   });
 
   it("falls back to Home for an unknown non-absolute link", () => {

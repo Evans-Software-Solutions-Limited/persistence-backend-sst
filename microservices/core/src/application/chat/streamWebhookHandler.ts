@@ -8,6 +8,7 @@ import {
 } from "../coaching/events/coachEvents";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
 import { channelByStreamId } from "./chatChannels";
+import { noteCoachMessageForAthlete } from "./coachMessageNotice";
 import { getStreamConfig, STREAM_CHANNEL_TYPE } from "./streamClient";
 
 /**
@@ -26,7 +27,8 @@ import { getStreamConfig, STREAM_CHANNEL_TYPE } from "./streamClient";
  * The coach's own message in an active channel stamps
  * `chat_channels.coach_replied_at` (PER-222: the This week band's "replied"
  * signal), never earlier than a time already stamped (Stream may deliver out
- * of order). Every other event type is acknowledged and ignored. Message
+ * of order), and writes or bumps the athlete's one unread in-app row for
+ * the thread (`coachMessageNotice.ts`). Every other event type is acknowledged and ignored. Message
  * text is never stored.
  */
 
@@ -144,8 +146,17 @@ export async function handleStreamWebhook(
 
   // PER-222: the coach's own message is their reply. Only its time is kept
   // (the band counts the client's messages after it); no event, no push.
+  // The athlete gets (or has bumped) one in-app row for the thread, so a
+  // message is seen even with push off; Stream pushes the message itself.
   if (senderId === channel.trainerId) {
     await recordCoachReply(channel.relationshipId, occurredAt);
+    await noteCoachMessageForAthlete({
+      clientId: channel.clientId,
+      trainerId: channel.trainerId,
+      relationshipId: channel.relationshipId,
+      streamChannelId: channelId,
+      messageId,
+    });
     return json(200, { ok: true });
   }
   // Otherwise only the client's own messages tell the coach anything.

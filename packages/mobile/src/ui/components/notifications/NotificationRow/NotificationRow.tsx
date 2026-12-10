@@ -109,6 +109,10 @@ export function notificationVisual(type: WireNotificationType): Visual {
     // your request" confirmation. Matches `pt_accepted`'s check icon + tone.
     case "coach_request_accepted":
       return { Icon: IconCheck, tone: "trainer" };
+    // New messages from the athlete's coach (one row per thread; opens it).
+    // A wire-only type: never on the preferences list.
+    case "coach_message":
+      return { Icon: IconMessage, tone: "trainer" };
     default:
       return { Icon: IconBell, tone: "neutral" };
   }

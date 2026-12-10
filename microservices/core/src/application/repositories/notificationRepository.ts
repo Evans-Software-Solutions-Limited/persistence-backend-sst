@@ -92,7 +92,13 @@ export type NotificationType =
   // or its reminder (`data.action`). DB enum extended in
   // 20261125123634_coach_sessions_calendar.sql. Off the preferences list for
   // the same reason (so /notifications/preferences is unchanged).
-  | "coach_session";
+  | "coach_session"
+  // The athlete's in-app row for new messages from their coach: one unread
+  // row per coaching thread, bumped as more arrive (never pushed — Stream
+  // pushes the message itself). DB enum extended in
+  // 20261210120000_coach_message_notification_type.sql. Off the preferences
+  // list for the same reason as `coach_session`.
+  | "coach_message";
 
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   "workout_assigned",
@@ -468,6 +474,69 @@ export class NotificationRepository {
       ...row,
       type: row.type as NotificationType,
     });
+  }
+
+  /**
+   * The user's newest notification of `type` about one entity, read or not,
+   * or null. Scoped to `userId`. Used to fold a burst of events into one row.
+   */
+  async latestForEntity(
+    userId: string,
+    type: NotificationType,
+    relatedEntityId: string,
+  ): Promise<AppNotification | null> {
+    const rows = await getDb()
+      .select()
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          eq(notifications.type, type),
+          eq(notifications.relatedEntityId, relatedEntityId),
+        ),
+      )
+      .orderBy(desc(notifications.createdAt), desc(notifications.id))
+      .limit(1);
+    const row = rows[0];
+    return row
+      ? toAppNotification({ ...row, type: row.type as NotificationType })
+      : null;
+  }
+
+  /**
+   * Update an UNREAD notification of the user's in place and move it to the
+   * top of their list (`created_at` now). Null when it was read meanwhile
+   * (or isn't theirs), so the caller can write a new row instead.
+   */
+  async refreshUnread(
+    userId: string,
+    notificationId: string,
+    patch: {
+      title: string;
+      message: string | null;
+      data: Record<string, unknown>;
+    },
+  ): Promise<AppNotification | null> {
+    const rows = await getDb()
+      .update(notifications)
+      .set({
+        title: patch.title,
+        message: patch.message,
+        data: patch.data,
+        createdAt: new Date(),
+      })
+      .where(
+        and(
+          eq(notifications.id, notificationId),
+          eq(notifications.userId, userId),
+          eq(notifications.isRead, false),
+        ),
+      )
+      .returning();
+    const row = rows[0];
+    return row
+      ? toAppNotification({ ...row, type: row.type as NotificationType })
+      : null;
   }
 
   /**
