@@ -1,13 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
 import { processSyncQueue } from "@/application/commands/sync.command";
+import { withQueuedEntryDeletes } from "@/application/commands/nutrition.command";
 import type { FuelToday } from "@/domain/models/nutrition";
+import type { StoragePort } from "@/domain/ports/storage.port";
 import type { ApiError } from "@/shared/errors";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 
 /** Day aggregate is considered stale after 5 minutes (FRONTEND_BRIEF). */
 export const FUEL_TODAY_STALE_AFTER_MS = 5 * 60 * 1000;
+
+/** Queue entity types whose writes change the day aggregate. */
+const FUEL_WRITE_TYPES = new Set([
+  "nutrition_entry",
+  "nutrition_target",
+  "water_log",
+  "meal_plan_log",
+]);
+
+/** The unsent day-changing writes, as a comparable key (+ any in flight). */
+function fuelWrites(storage: StoragePort): { key: string; inFlight: boolean } {
+  const rows = storage
+    .getUncompletedMutations()
+    .filter((m) => FUEL_WRITE_TYPES.has(m.entityType));
+  return {
+    key: rows
+      .map((m) => `${m.id}:${m.status}`)
+      .sort()
+      .join(","),
+    inFlight: rows.some((m) => m.status === "in_flight"),
+  };
+}
 
 export type FuelTodayState = {
   data: FuelToday | null;
@@ -80,9 +104,22 @@ export function useGetFuelToday(date: string, enabled = true): FuelTodayState {
   }, [userId, date]);
 
   const inFlightRef = useRef(false);
+  // A refresh asked for while one runs used to be dropped. The one that was
+  // running could have read the day before a just-sent DELETE landed, so the
+  // removed food came back on the log and stayed there — and removing it again
+  // queued a second DELETE that 404'd `entry_not_found` for good on
+  // "Sync issues". Now the request is remembered and runs once this one ends.
+  const rerunRef = useRef(false);
+  const refreshRef = useRef<
+    (opts?: { silent?: boolean; settling?: boolean }) => Promise<void>
+  >(async () => {});
   const refresh = useCallback(
-    async (opts?: { silent?: boolean }) => {
-      if (!userId || inFlightRef.current) return;
+    async (opts?: { silent?: boolean; settling?: boolean }) => {
+      if (!userId) return;
+      if (inFlightRef.current) {
+        rerunRef.current = true;
+        return;
+      }
       const key = `${userId}:${date}`;
       inFlightRef.current = true;
       const showSpinner = !opts?.silent;
@@ -95,27 +132,44 @@ export function useGetFuelToday(date: string, enabled = true): FuelTodayState {
           console.error("[useGetFuelToday] queue flush failed:", err);
         }
         if (latestKeyRef.current !== key) return;
+        const writesBefore = fuelWrites(storage);
         const result = await api.getFuelToday(date);
         if (!result.ok) {
           if (latestKeyRef.current === key) setError(result.error);
           return;
         }
         if (latestKeyRef.current !== key) return;
-        storage.cacheFuelToday(userId, date, result.value);
+        // A day write that was in flight, or landed, while the GET ran may or
+        // may not be in its answer: keep the optimistic day and read again
+        // (once — a write stuck in flight must not loop the GET).
+        const writesAfter = fuelWrites(storage);
+        if (writesBefore.inFlight || writesAfter.key !== writesBefore.key) {
+          if (!opts?.settling) rerunRef.current = true;
+          return;
+        }
+        const day = withQueuedEntryDeletes(storage, result.value);
+        storage.cacheFuelToday(userId, date, day);
         // Mirror the target into its own cache so the Targets editor reads it
         // offline even if the user never opened that screen online.
-        if (result.value.targets) {
-          storage.cacheNutritionTarget(userId, result.value.targets);
+        if (day.targets) {
+          storage.cacheNutritionTarget(userId, day.targets);
         }
-        setData(result.value);
+        setData(day);
         setIsStale(false);
       } finally {
         if (showSpinner) setIsRefreshing(false);
         inFlightRef.current = false;
+        if (rerunRef.current) {
+          rerunRef.current = false;
+          void refreshRef.current({ silent: true, settling: true });
+        }
       }
     },
     [api, auth, storage, userId, date],
   );
+  useEffect(() => {
+    refreshRef.current = refresh;
+  }, [refresh]);
 
   const autoRefreshedRef = useRef<string | null>(null);
   useEffect(() => {
