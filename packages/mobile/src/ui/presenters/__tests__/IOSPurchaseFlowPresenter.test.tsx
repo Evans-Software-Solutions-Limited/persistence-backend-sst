@@ -136,7 +136,7 @@ describe("IOSPurchaseFlowPresenter", () => {
       screen.getByTestId("subscription-card-premium-compact-features").props
         .children,
     ).toBe(
-      "Unlimited workouts · Build your own meal plans · Train Together with your partners",
+      "Unlimited workouts · Build your own meal plans · Train live with a partner (Train Together)",
     );
     expect(
       screen.getByTestId("subscription-card-free-compact-features"),
@@ -403,8 +403,14 @@ describe("IOSPurchaseFlowPresenter", () => {
     expect(
       screen.getByTestId("trainer-subscription-card-coach_pro"),
     ).toBeTruthy();
-    expect(screen.getAllByText("Adaptive suite not included")).toHaveLength(1);
-    expect(screen.getAllByText("Loadout + Mealprint included")).toHaveLength(3);
+    expect(
+      screen.getAllByText("No AI meal plans or gym-ready workouts"),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByText(
+        "AI meal plans and gym-ready workouts (Loadout + Mealprint)",
+      ),
+    ).toHaveLength(3);
     expect(screen.queryByText("Studio")).toBeNull();
     expect(screen.queryByText("Studio Pro")).toBeNull();
     expect(screen.queryByText("Enterprise")).toBeNull();

@@ -567,7 +567,7 @@ export function getFeaturesList(
   // from a photo or free text (M9.5, shipped). That is the honest Premium
   // differentiator, so it takes their place.
   if (tier.features.ai || tier.aiAccess) {
-    features.push("AI nutrition logging from a photo or free text");
+    features.push("Log food from a photo or a quick description (AI)");
   }
 
   // The adaptive suite — Premium+'s entire reason to exist (M19-P0).
@@ -576,10 +576,10 @@ export function getFeaturesList(
   // these two rows the £29.99 card renders bullets identical to the £12.99
   // one, i.e. it sells nothing.
   if (tier.features.loadout) {
-    features.push("Loadout - adapt any workout to the equipment you have");
+    features.push("Workouts built around your gym’s equipment (Loadout)");
   }
   if (tier.features.mealprint) {
-    features.push("Mealprint - AI meal planning around your targets");
+    features.push("AI meal plans around your targets (Mealprint)");
   }
 
   return features;

@@ -55,10 +55,10 @@ export const SUBSCRIPTION_CATALOG = [
     suite: false,
     rail: "iap",
     features: [
-      "Full workout and set logging",
-      "Nutrition tracking and barcode scanner",
-      "Streaks, PRs and core progress",
-      "3 custom workouts",
+      "Log every workout, set and rep",
+      "Track calories and scan barcodes",
+      "Streaks, personal bests and progress",
+      "Save up to 3 of your own workouts",
     ],
   },
   {
@@ -75,7 +75,7 @@ export const SUBSCRIPTION_CATALOG = [
       "Everything in Free",
       "Unlimited workouts",
       "Build your own meal plans",
-      "Train Together with your partners",
+      "Train live with a partner (Train Together)",
     ],
   },
   {
@@ -91,10 +91,10 @@ export const SUBSCRIPTION_CATALOG = [
     highlight: true,
     features: [
       "Everything in Premium",
-      "Photo and free-text AI food logging",
-      "AI smart recipe import and recipe estimates",
-      "Mealprint: AI meal plans and smart swaps",
-      "Loadout: equipment-aware training",
+      "AI food logging from a photo or a quick description",
+      "AI recipe import, with the nutrition worked out for you",
+      "AI meal plans with easy swaps (Mealprint)",
+      "Workouts built around your gym’s equipment (Loadout)",
     ],
   },
   {
@@ -108,8 +108,8 @@ export const SUBSCRIPTION_CATALOG = [
     suite: false,
     rail: "iap",
     features: [
-      "Coach tools and client management",
-      "Programme builder",
+      "Manage your clients and their training",
+      "Build programmes for your clients",
       "Up to 5 clients",
     ],
   },
@@ -117,7 +117,7 @@ export const SUBSCRIPTION_CATALOG = [
     id: "start_up_coach_plus",
     name: "Start Up Coach +",
     audience: "coach",
-    tagline: "Coaching plus the adaptive suite",
+    tagline: "Coaching plus the AI tools",
     monthly: null,
     annual: null,
     clients: 5,
@@ -125,7 +125,7 @@ export const SUBSCRIPTION_CATALOG = [
     rail: "iap",
     features: [
       "Everything in Start Up Coach",
-      "Adaptive suite included",
+      "AI meal plans and gym-ready workouts (Mealprint and Loadout)",
       "Up to 5 clients",
     ],
   },
@@ -140,8 +140,8 @@ export const SUBSCRIPTION_CATALOG = [
     suite: true,
     rail: "iap",
     features: [
-      "Coach tools and adaptive suite",
-      "Bulk programme assignment",
+      "Coach tools, plus Mealprint and Loadout",
+      "Send a programme to many clients at once",
       "Up to 15 clients",
     ],
   },
@@ -156,8 +156,8 @@ export const SUBSCRIPTION_CATALOG = [
     suite: true,
     rail: "iap",
     features: [
-      "Coach tools and adaptive suite",
-      "Priority AI throughput",
+      "Coach tools, plus Mealprint and Loadout",
+      "Priority access to AI features",
       "Up to 30 clients",
     ],
   },
@@ -174,7 +174,7 @@ export const SUBSCRIPTION_CATALOG = [
     cta: "trial",
     features: [
       "For gyms, studios, clinics and teams",
-      "Seat management and anonymised insights",
+      "Manage member places and see anonymised insights",
       "Up to 75 members",
     ],
   },
@@ -192,7 +192,7 @@ export const SUBSCRIPTION_CATALOG = [
     highlight: true,
     features: [
       "Everything in Studio",
-      "Multi-location seat pools",
+      "Share member places across locations",
       "Up to 200 members",
     ],
   },
@@ -210,7 +210,7 @@ export const SUBSCRIPTION_CATALOG = [
     invoiced: true,
     features: [
       "Everything in Studio Pro",
-      "SSO, DPA and works-council support",
+      "Single sign-on (SSO), a data processing agreement and works-council support",
       "200+ members, invoiced",
     ],
   },

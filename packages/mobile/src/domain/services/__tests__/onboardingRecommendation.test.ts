@@ -67,9 +67,9 @@ describe("recommendOnboardingPlan", () => {
         intentKeys: ["nutrition_barcode", "training_loadout"],
       }).reasons,
     ).toEqual([
-      "Loadout equipment-aware training",
-      "Log meals from a photo or a description",
-      "Mealprint AI meal plans and smart swaps",
+      "Workouts built around your gym’s equipment (Loadout)",
+      "Log food from a photo or a quick description",
+      "AI meal plans with easy swaps (Mealprint)",
     ]);
   });
 
@@ -83,7 +83,7 @@ describe("recommendOnboardingPlan", () => {
     expect(reasons).toEqual([
       "Unlimited workouts",
       "Build your own meal plans",
-      "Train Together with your partners",
+      "Train live with a partner (Train Together)",
     ]);
   });
 
@@ -97,7 +97,7 @@ describe("recommendOnboardingPlan", () => {
       }).reasons,
     ).toEqual([
       "Room for up to 5 active clients",
-      "Loadout and Mealprint for your own training",
+      "AI meal plans and gym-ready workouts for your own training",
       "AI weekly summaries of each client",
     ]);
     expect(
@@ -109,7 +109,7 @@ describe("recommendOnboardingPlan", () => {
       }).reasons,
     ).toEqual([
       "Room for up to 30 active clients",
-      "Loadout and Mealprint included",
+      "AI meal plans and gym-ready workouts (Mealprint and Loadout)",
       "AI weekly summaries of each client",
     ]);
   });
@@ -181,7 +181,7 @@ describe("recommendOnboardingPlan", () => {
       currentTier: "premium",
     });
     expect(result.tierName).toBe("premium_plus");
-    expect(result.reasons[0]).toBe("Mealprint AI meal plans and smart swaps");
+    expect(result.reasons[0]).toBe("AI meal plans with easy swaps (Mealprint)");
   });
 
   it("keeps an unavailable computed coach tier so existing store fallback can render", () => {
@@ -198,7 +198,7 @@ describe("recommendOnboardingPlan", () => {
       tierName: "individual_trainer",
       reasons: [
         "Room for up to 5 active clients",
-        "Programme builder and client management",
+        "Build programmes and manage your clients",
         "AI weekly summaries of each client",
       ],
     });

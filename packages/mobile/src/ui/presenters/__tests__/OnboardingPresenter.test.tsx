@@ -218,6 +218,50 @@ describe("onboarding choices", () => {
     expect(handlers.onSkip).toHaveBeenCalledTimes(1);
   });
 
+  it("shows all four nutrition plans, Premium included, on every platform", () => {
+    const screen = renderWithTheme(
+      <OnboardingIntentPresenter
+        kind="nutrition"
+        value="nutrition_barcode"
+        onChange={jest.fn()}
+        onBack={jest.fn()}
+        onContinue={jest.fn()}
+        onSkip={jest.fn()}
+      />,
+    );
+    for (const o of NUTRITION_ONBOARDING_OPTIONS) {
+      expect(screen.getByTestId(`onboarding-intent-${o.intent}`)).toBeTruthy();
+    }
+    expect(screen.getByText("Build your own meal plans")).toBeTruthy();
+    // The tier each answer sells is unchanged by the copy rewrite.
+    expect(
+      [...NUTRITION_ONBOARDING_OPTIONS, ...TRAINING_ONBOARDING_OPTIONS].map(
+        (o) => [o.intent, o.tier],
+      ),
+    ).toEqual([
+      ["nutrition_barcode", "Free"],
+      ["nutrition_meal_plans", "Premium"],
+      ["nutrition_photo_estimate", "Premium+"],
+      ["nutrition_mealprint", "Premium+"],
+      ["training_three_workouts", "Free"],
+      ["training_unlimited_workouts", "Premium"],
+      ["training_loadout", "Premium+"],
+    ]);
+  });
+
+  it("never leans on a product name alone: Loadout and Mealprint follow plain words", () => {
+    const lines = [
+      ...NUTRITION_ONBOARDING_OPTIONS,
+      ...TRAINING_ONBOARDING_OPTIONS,
+    ].flatMap((o) => [o.title, o.body, ...o.bullets]);
+    const named = lines.filter((l) => /Loadout|Mealprint/.test(l));
+    expect(named.length).toBeGreaterThan(0);
+    for (const line of named) {
+      // Only ever as a bracketed name after the plain description.
+      expect(line).not.toMatch(/(^|[^(])\b(Loadout|Mealprint)\b(?![^(]*\))/);
+    }
+  });
+
   it.each(["nutrition", "training"] as const)(
     "offers selectable %s preferences without granting access",
     (kind) => {
