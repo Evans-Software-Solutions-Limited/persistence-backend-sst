@@ -169,7 +169,9 @@ export function PlanEditor(p: PlanEditorProps) {
                       onChange={(e) => p.onMealName(mi, e.target.value)}
                     />
                   ) : (
-                    <b style={{ flex: 1 }}>{meal.name}</b>
+                    <b style={{ flex: 1 }}>
+                      {meal.name.trim() || `Meal ${mi + 1}`}
+                    </b>
                   )}
                   <span className="mono">{kcal} kcal</span>
                   {open && p.values.meals.length > 1 && (
