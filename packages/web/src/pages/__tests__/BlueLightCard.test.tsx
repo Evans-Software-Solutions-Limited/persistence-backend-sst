@@ -283,7 +283,9 @@ describe("BlueLightCard", () => {
       // Features from the shared catalog, not retyped.
       expect(screen.getByText("Unlimited workouts")).toBeDefined();
       expect(
-        screen.getByText("Loadout: equipment-aware training"),
+        screen.getByText(
+          "Workouts built around your gym’s equipment (Loadout)",
+        ),
       ).toBeDefined();
       // Terms, as one paragraph.
       expect(screen.getByText("Offer terms")).toBeDefined();

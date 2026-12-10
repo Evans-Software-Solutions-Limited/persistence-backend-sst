@@ -87,8 +87,8 @@ describe("Pricing", () => {
     renderPage(<Pricing />);
     const premiumPlus = screen.getByTestId("pricing-tier-premium_plus");
     expect(within(premiumPlus).getByText(/AI food logging/i)).toBeDefined();
-    expect(within(premiumPlus).getByText(/^Loadout:/i)).toBeDefined();
-    expect(within(premiumPlus).getByText(/^Mealprint:/i)).toBeDefined();
+    expect(within(premiumPlus).getByText(/\(Loadout\)$/)).toBeDefined();
+    expect(within(premiumPlus).getByText(/\(Mealprint\)$/)).toBeDefined();
     expect(
       within(premiumPlus).queryByText(/AI Workout Suggestions/i),
     ).toBeNull();

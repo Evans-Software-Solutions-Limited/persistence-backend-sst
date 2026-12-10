@@ -288,8 +288,8 @@ function PersonaChooser({
           />
           <Text style={styles.infoText}>
             Coaching tools live on coach plans. Choosing Both is not a second
-            subscription: it is one coach plan that also powers your own
-            training with {ADAPTIVE_SUITE_LABEL}.
+            subscription: it is one coach plan that also gives your own training{" "}
+            {`${SUITE_INCLUDED}.`}
           </Text>
         </View>
 
@@ -345,6 +345,10 @@ function CadenceToggle({
   );
 }
 
+/** The plan cards' suite line, in plain words with the product names. */
+export const SUITE_INCLUDED = `AI meal plans and gym-ready workouts (${ADAPTIVE_SUITE_LABEL})`;
+export const SUITE_EXCLUDED = "No AI meal plans or gym-ready workouts";
+
 function SuiteLine({ included }: { included: boolean }) {
   return (
     <View style={styles.suiteLine}>
@@ -354,9 +358,7 @@ function SuiteLine({ included }: { included: boolean }) {
         color={included ? color.$gold : color.$text4}
       />
       <Text style={included ? styles.suiteIncluded : styles.suiteExcluded}>
-        {included
-          ? `${ADAPTIVE_SUITE_LABEL} included`
-          : "Adaptive suite not included"}
+        {included ? SUITE_INCLUDED : SUITE_EXCLUDED}
       </Text>
     </View>
   );

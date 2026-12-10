@@ -1,27 +1,42 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { router, type Href } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
+import { useUserMeals } from "@/ui/hooks/useUserMeals";
 import { useMealprintGate } from "@/ui/hooks/useMealprintGate";
 import { openMealprint } from "@/ui/hooks/openMealprint";
 import { useManualMealPlansGate } from "@/ui/hooks/useManualMealPlansGate";
 import { usePlanSheets } from "@/state/plan-sheets";
-import type { NutritionPlansCache } from "@/domain/models/nutritionPlans";
+import type {
+  NutritionPlansCache,
+  PlanItem,
+  PlanMeal,
+} from "@/domain/models/nutritionPlans";
+import type { UserMeal } from "@/domain/models/userMeals";
+import { activeUserMeals } from "@/domain/services/userMeals.service";
 import {
   compareWithTarget,
   defaultPlanId,
   findPlan,
   macrosVsTarget,
+  mealSlotLabel,
+  planItemAmount,
+  userMealForPlanMeal,
   visibleCoachPlans,
   visibleMyPlans,
 } from "@/domain/services/nutritionPlans.service";
+import {
+  PlanMealDetailSheetPresenter,
+  PlanMealLogSheetPresenter,
+  type PlanMealItemVM,
+} from "@/ui/presenters/fuel/PlanMealSheetsPresenter";
 import {
   CoachPlanSheetPresenter,
   PlanSwitchSheetPresenter,
   type SwitchGroupVM,
 } from "@/ui/presenters/fuel/PlanSheetsPresenter";
-import { firstName, mealLine } from "./PlanTabContainer";
+import { firstName, mealLine, planMealTitle } from "./PlanTabContainer";
 
 const kcal = (n: number) => `${Math.round(n).toLocaleString("en-GB")} kcal`;
 
@@ -69,6 +84,44 @@ export function switchGroups(
   ];
 }
 
+const g = (n: number) => `${Math.round(n * 10) / 10}g`;
+
+/** One plan item as the read-only meal detail lists it. */
+export function planMealItemVM(item: PlanItem): PlanMealItemVM {
+  const ingredients = item.recipe?.ingredients ?? [];
+  return {
+    id: item.id,
+    name: item.name,
+    kcal: Math.round(item.kcal),
+    macros: `${g(item.carbsG)} C · ${g(item.fatG)} F · ${g(item.proteinG)} P`,
+    amount: planItemAmount(item),
+    ingredients:
+      ingredients.length > 0
+        ? ingredients
+            .map((i) => `${i.name} ${i.quantity} ${i.unit}`.trim())
+            .join(", ")
+        : null,
+  };
+}
+
+/**
+ * The one of Your meals "Add to today" starts on: the meal the plan meal
+ * matches (same name, else its slot's default), else any meal for its slot,
+ * else the first.
+ */
+export function defaultLogMealId(
+  planMeal: PlanMeal,
+  userMeals: readonly UserMeal[],
+): string {
+  const meals = activeUserMeals(userMeals);
+  return (
+    userMealForPlanMeal(planMeal, userMeals)?.id ??
+    meals.find((m) => m.logSlot === planMeal.logSlot)?.id ??
+    meals[0]?.id ??
+    ""
+  );
+}
+
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return (
@@ -80,9 +133,10 @@ export function initials(name: string): string {
 }
 
 /**
- * <PlanSheetsContainer> — root-mounted N7 "Your plans" and C6 "New meal plan
- * from <coach>" (PER-133). Picking a plan shows it on the Plan tab; Add to my
- * plans / Not now answer the coach offline-first.
+ * <PlanSheetsContainer> — root-mounted N7 "Your plans", C6 "New meal plan
+ * from <coach>" (PER-133), a plan meal's read-only detail and its "Add to
+ * today" meal picker. Picking a plan shows it on the Plan tab. C6's View plan
+ * shows the coach's plan and tells the coach it's in the athlete's plans.
  */
 export function PlanSheetsContainer() {
   const { storage } = useAdapters();
@@ -94,7 +148,11 @@ export function PlanSheetsContainer() {
   const select = usePlanSheets((s) => s.select);
   const close = usePlanSheets((s) => s.close);
   const openCoachPlan = usePlanSheets((s) => s.openCoachPlan);
+  const planMealRef = usePlanSheets((s) => s.planMeal);
+  const openLogPlanMeal = usePlanSheets((s) => s.openLogPlanMeal);
+  const requestLog = usePlanSheets((s) => s.requestLog);
   const plans = useNutritionPlans(sheet !== null);
+  const userMeals = useUserMeals(sheet === "logPlanMeal");
   const mealprintGate = useMealprintGate();
   const manualGate = useManualMealPlansGate();
 
@@ -108,6 +166,35 @@ export function PlanSheetsContainer() {
       null)
     : null;
   const target = userId ? storage.getCachedNutritionTarget(userId) : null;
+
+  const mealRef = planMealRef
+    ? findPlan(plans.cache, planMealRef.planId)
+    : null;
+  const planMeal =
+    mealRef?.plan.meals.find((m) => m.id === planMealRef?.mealId) ?? null;
+  const logOpen = sheet === "logPlanMeal";
+  const [logMealId, setLogMealId] = useState("");
+  // Each open starts on the meal the plan meal matches; a list that loads
+  // while open keeps the pick unless it no longer exists.
+  const defaultLogId = planMeal
+    ? defaultLogMealId(planMeal, userMeals.meals)
+    : "";
+  useEffect(() => {
+    if (logOpen) setLogMealId(defaultLogId);
+    // Only on open (and on the meal changing), not on every list refresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [logOpen, planMeal?.id]);
+  const logChoices = useMemo(
+    () =>
+      activeUserMeals(userMeals.meals).map((m) => ({
+        key: m.id,
+        label: m.name,
+      })),
+    [userMeals.meals],
+  );
+  const pickedLogId = logChoices.some((c) => c.key === logMealId)
+    ? logMealId
+    : defaultLogId;
 
   return (
     <>
@@ -152,16 +239,51 @@ export function PlanSheetsContainer() {
             kcal: Math.round(m.totals.kcal).toLocaleString("en-GB"),
           }))}
           onClose={close}
-          onNotNow={() => {
-            close();
-            void plans.answerCoachPlan(coach.plan.id, false);
-          }}
-          onAdd={() => {
+          onView={() => {
             close();
             select(coach.plan.id);
-            void plans.answerCoachPlan(coach.plan.id, true);
+            if (coach.status === "sent") {
+              void plans.answerCoachPlan(coach.plan.id, true);
+            }
           }}
         />
+      ) : null}
+      {mealRef && planMeal ? (
+        <>
+          <PlanMealDetailSheetPresenter
+            visible={sheet === "planMeal"}
+            onClose={close}
+            eyebrow={`${mealSlotLabel(planMeal.logSlot)} · ${mealRef.plan.name}`}
+            title={planMealTitle(planMeal)}
+            kcal={planMeal.totals.kcal}
+            carbsG={Math.round(planMeal.totals.carbsG)}
+            fatG={Math.round(planMeal.totals.fatG)}
+            proteinG={Math.round(planMeal.totals.proteinG)}
+            items={planMeal.items.map(planMealItemVM)}
+            onAddToToday={() =>
+              openLogPlanMeal({
+                planId: mealRef.plan.id,
+                mealId: planMeal.id,
+              })
+            }
+          />
+          <PlanMealLogSheetPresenter
+            visible={logOpen}
+            onClose={close}
+            mealName={planMealTitle(planMeal)}
+            meals={logChoices}
+            value={pickedLogId}
+            onChange={setLogMealId}
+            onConfirm={() => {
+              if (!pickedLogId) return;
+              requestLog({
+                planId: mealRef.plan.id,
+                mealId: planMeal.id,
+                userMealId: pickedLogId,
+              });
+            }}
+          />
+        </>
       ) : null}
     </>
   );

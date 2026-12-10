@@ -32,13 +32,13 @@ const INTENT_TIER: Record<OnboardingIntentKey, SubscriptionTierName> = {
 };
 
 const INTENT_REASON: Record<OnboardingIntentKey, string> = {
-  nutrition_barcode: "Calorie tracking and barcode scanning",
+  nutrition_barcode: "Track calories and scan barcodes",
   nutrition_meal_plans: "Build your own meal plans",
-  nutrition_photo_estimate: "Log meals from a photo or a description",
-  nutrition_mealprint: "Mealprint AI meal plans and smart swaps",
-  training_three_workouts: "Up to three custom workouts",
+  nutrition_photo_estimate: "Log food from a photo or a quick description",
+  nutrition_mealprint: "AI meal plans with easy swaps (Mealprint)",
+  training_three_workouts: "Up to three of your own workouts",
   training_unlimited_workouts: "Unlimited workouts",
-  training_loadout: "Loadout equipment-aware training",
+  training_loadout: "Workouts built around your gym’s equipment (Loadout)",
 };
 
 /**
@@ -51,13 +51,13 @@ const TIER_ADDS: Partial<Record<SubscriptionTierName, readonly string[]>> = {
   premium: [
     "Unlimited workouts",
     "Build your own meal plans",
-    "Train Together with your partners",
+    "Train live with a partner (Train Together)",
   ],
   premium_plus: [
-    "Log meals from a photo or a description",
-    "Mealprint AI meal plans and smart swaps",
-    "Loadout equipment-aware training",
-    "AI recipe import",
+    "Log food from a photo or a quick description",
+    "AI meal plans with easy swaps (Mealprint)",
+    "Workouts built around your gym’s equipment (Loadout)",
+    "AI recipe import, with the nutrition worked out",
     "Everything in Premium",
   ],
 };
@@ -167,9 +167,9 @@ function coachReasons(
     capacity,
     hasSuite
       ? trainsSelf === false
-        ? "Loadout and Mealprint included"
-        : "Loadout and Mealprint for your own training"
-      : "Programme builder and client management",
+        ? "AI meal plans and gym-ready workouts (Mealprint and Loadout)"
+        : "AI meal plans and gym-ready workouts for your own training"
+      : "Build programmes and manage your clients",
     "AI weekly summaries of each client",
   ];
 }

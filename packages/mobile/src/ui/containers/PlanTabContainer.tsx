@@ -22,6 +22,7 @@ import type { NutritionTarget } from "@/domain/models/nutrition";
 import type {
   NutritionPlan,
   NutritionPlansCache,
+  PlanMeal,
 } from "@/domain/models/nutritionPlans";
 import {
   compareWithTarget,
@@ -30,6 +31,7 @@ import {
   firstEmptyMeal,
   isPlanInShoppingList,
   macrosVsTarget,
+  mealSlotLabel,
   newCoachPlans,
   resolvePlanId,
   type PlanRef,
@@ -59,6 +61,21 @@ export function mealLine(names: readonly string[]): string {
   if (names.length === 0) return "Nothing yet";
   if (names.length === 1) return names[0]!;
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/**
+ * A plan meal's card title: the name the coach (or the person) gave the meal
+ * — "Post-workout shake" — falling back to what's in it when the meal has no
+ * name of its own (blank, or just its slot's name, which the caption already
+ * shows).
+ */
+export function planMealTitle(meal: PlanMeal): string {
+  const name = meal.name.trim();
+  if (name && name.toLowerCase() !== mealSlotLabel(meal.logSlot).toLowerCase())
+    return name;
+  return meal.items.length > 0
+    ? mealLine(meal.items.map((i) => i.name))
+    : name || mealSlotLabel(meal.logSlot);
 }
 
 /** The Plan tab's view of one plan, compared with the person's own target. */
@@ -97,9 +114,9 @@ export function planViewModel(
       .filter((m) => m.items.length > 0)
       .map((m) => ({
         id: m.id,
-        slot: m.name,
+        slot: mealSlotLabel(m.logSlot),
         kcal: Math.round(m.totals.kcal).toLocaleString("en-GB"),
-        name: mealLine(m.items.map((i) => i.name)),
+        name: planMealTitle(m),
         carbsG: Math.round(m.totals.carbsG),
         fatG: Math.round(m.totals.fatG),
         proteinG: Math.round(m.totals.proteinG),
@@ -144,6 +161,10 @@ export function PlanTabContainer({
   const select = usePlanSheets((s) => s.select);
   const openSwitch = usePlanSheets((s) => s.openSwitch);
   const openCoachPlan = usePlanSheets((s) => s.openCoachPlan);
+  const openPlanMeal = usePlanSheets((s) => s.openPlanMeal);
+  const openLogPlanMeal = usePlanSheets((s) => s.openLogPlanMeal);
+  const logRequest = usePlanSheets((s) => s.logRequest);
+  const clearLogRequest = usePlanSheets((s) => s.clearLogRequest);
   const autoShown = usePlanSheets((s) => s.autoShown);
   // A notice belongs to one plan and shows only while that plan is on screen,
   // followed through a synced local id (Inspector Brad, #554).
@@ -212,12 +233,17 @@ export function PlanTabContainer({
   );
 
   const addToToday = useCallback(
-    async (plan: NutritionPlan, mealId: string | null) => {
+    async (
+      plan: NutritionPlan,
+      mealId: string | null,
+      targetUserMealId?: string,
+    ) => {
       const entries = await plans.addToDay(
         plan,
         mealId,
         userMeals.meals,
         loggedAtNoonUtc(localDayISO()),
+        targetUserMealId,
       );
       if (entries.length === 0) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -226,12 +252,22 @@ export function PlanTabContainer({
       setNoticeFor({
         planId: plan.id,
         text: meal
-          ? `Added ${meal.name} to today's log.`
+          ? `Added ${planMealTitle(meal)} to today's log.`
           : `Added ${plan.name} to today's log.`,
       });
     },
     [plans, userMeals.meals, notifyMutated],
   );
+
+  // "Add to today" picks which of Your meals a plan meal goes in on a
+  // root-mounted sheet; the confirmed pick comes back here to be logged.
+  useEffect(() => {
+    if (!logRequest) return;
+    clearLogRequest();
+    const target = findPlan(cache, logRequest.planId);
+    if (target)
+      void addToToday(target.plan, logRequest.mealId, logRequest.userMealId);
+  }, [logRequest, clearLogRequest, cache, addToToday]);
 
   // PER-134: one Mealprint page; it shows the locked page (N26) itself.
   const openMealprintFor = useCallback(
@@ -283,14 +319,20 @@ export function PlanTabContainer({
           });
         });
       }}
-      onOpenMeal={() => {
-        if (ref?.kind !== "mine") return;
+      onOpenMeal={(mealId) => {
+        if (!ref) return;
+        // A coach's plan can't be changed: show the meal read-only.
+        if (ref.kind === "coach") {
+          openPlanMeal({ planId: ref.plan.id, mealId });
+          return;
+        }
         router.push(
           `/(app)/fuel/plan-edit?id=${encodeURIComponent(ref.plan.id)}` as Href,
         );
       }}
       onLogMeal={(mealId) => {
-        if (ref) void addToToday(ref.plan, mealId);
+        // Ask which of Your meals it goes in (starting on its own slot).
+        if (ref) openLogPlanMeal({ planId: ref.plan.id, mealId });
       }}
       onLogAll={() => {
         if (ref) void addToToday(ref.plan, null);

@@ -351,7 +351,7 @@ describe("getFeaturesList", () => {
     const features = getFeaturesList(PREMIUM, false);
     expect(features).toContain("Unlimited workouts");
     expect(features).toContain(
-      "AI nutrition logging from a photo or free text",
+      "Log food from a photo or a quick description (AI)",
     );
     // Neither exists (Brad, 2026-07-25): no workout-generation path, and
     // gym_buddy is an entitlement stub with no backend surface or UI.
@@ -378,16 +378,19 @@ describe("getFeaturesList", () => {
       },
     };
     const features = getFeaturesList(premiumPlus, false);
-    expect(features.some((f) => f.startsWith("Loadout"))).toBe(true);
-    expect(features.some((f) => f.startsWith("Mealprint"))).toBe(true);
+    // Plain words first, the product name after (Brad, Dec 2026).
+    expect(features).toContain(
+      "Workouts built around your gym’s equipment (Loadout)",
+    );
+    expect(features).toContain("AI meal plans around your targets (Mealprint)");
     // ...and it is genuinely differentiated from the tier below it.
     expect(features).not.toEqual(getFeaturesList(PREMIUM, false));
   });
 
   it("omits the adaptive-suite rows for a tier whose catalog features lack them", () => {
     const features = getFeaturesList(PREMIUM, false);
-    expect(features.some((f) => f.startsWith("Loadout"))).toBe(false);
-    expect(features.some((f) => f.startsWith("Mealprint"))).toBe(false);
+    expect(features.some((f) => f.includes("Loadout"))).toBe(false);
+    expect(features.some((f) => f.includes("Mealprint"))).toBe(false);
   });
 
   it("uses features.workouts === 'unlimited' as the unlimited signal", () => {
@@ -419,7 +422,7 @@ describe("getFeaturesList", () => {
     const features = getFeaturesList(tier, false);
     expect(features).toContain("5 workouts");
     expect(features).toContain(
-      "AI nutrition logging from a photo or free text",
+      "Log food from a photo or a quick description (AI)",
     );
   });
 

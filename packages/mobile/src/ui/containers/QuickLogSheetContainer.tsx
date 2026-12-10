@@ -253,6 +253,7 @@ export function QuickLogSheetContainer() {
       amountLabel={amountLabel}
       onCamera={() => void onCamera()}
       cameraDisabled={!online || label.kind === "reading"}
+      reading={label.kind === "reading"}
     />
   );
 }

@@ -33,7 +33,9 @@ import {
   logInputsForPlan,
   logInputsForPlanMeal,
   macrosVsTarget,
+  mealSlotLabel,
   mergePlansResponse,
+  planItemAmount,
   newCoachPlans,
   newDraftPlan,
   overlayLocalPlans,
@@ -550,7 +552,9 @@ describe("reading the cache", () => {
     expect(newCoachPlans(cache).map((x) => x.plan.id)).toEqual(["c1"]);
   });
 
-  it("opens on an added coach plan, then my newest plan, then a sent coach plan", () => {
+  // Brad, Dec 2026: a plan the coach assigns just appears, ahead of the
+  // athlete's own plans; Not now (dismissed) never opens.
+  it("opens on an added coach plan, then a just-assigned one, then my newest plan", () => {
     const base = emptyPlansCache();
     expect(defaultPlanId(base)).toBeNull();
     expect(defaultPlanId({ ...base, fromCoaches: [coach(c1, "sent")] })).toBe(
@@ -562,7 +566,20 @@ describe("reading the cache", () => {
         mine: [a, b],
         fromCoaches: [coach(c1, "sent")],
       }),
+    ).toBe("c1");
+    expect(
+      defaultPlanId({
+        ...base,
+        mine: [a, b],
+        fromCoaches: [coach(c1, "dismissed")],
+      }),
     ).toBe("b");
+    expect(
+      defaultPlanId({
+        ...base,
+        fromCoaches: [coach(c1, "sent"), coach(c2, "added")],
+      }),
+    ).toBe("c2");
     expect(
       defaultPlanId({
         ...base,
@@ -762,6 +779,47 @@ describe("adding to today", () => {
     const inputs = logInputsForPlanMeal(p, p.meals[0]!, [], "t");
     expect(inputs[1]).toMatchObject({ foodId: "food-1", mealSlot: "snack" });
     expect(inputs[1]).not.toHaveProperty("userMealId");
+  });
+
+  it("logs into the meal the person picked instead of the matched one", () => {
+    const p = plan();
+    const [picked] = logInputsForPlanMeal(
+      p,
+      p.meals[0]!,
+      userMeals,
+      "t",
+      "um-d",
+    );
+    expect(picked).toMatchObject({ userMealId: "um-d", mealSlot: "dinner" });
+    // A pick that no longer exists falls back to the matched meal.
+    const [gone] = logInputsForPlanMeal(p, p.meals[0]!, userMeals, "t", "x");
+    expect(gone).toMatchObject({ userMealId: "um-pre" });
+    // A placeholder meal (Your meals not loaded yet) sets the slot only.
+    const [slotOnly] = logInputsForPlanMeal(
+      p,
+      p.meals[0]!,
+      [um("slot:lunch", "Lunch", "lunch", 0)],
+      "t",
+      "slot:lunch",
+    );
+    expect(slotOnly).toMatchObject({ mealSlot: "lunch" });
+    expect(slotOnly).not.toHaveProperty("userMealId");
+  });
+
+  it("describes an item's portion", () => {
+    const egg = planItemFromFood("f", food, 1);
+    expect(planItemAmount(egg)).toBe("50 g");
+    expect(planItemAmount({ ...egg, servings: 1.5 })).toBe("50 g × 1.5");
+    const wrap = planItemCustom("c", "Wrap", {
+      kcal: 1,
+      proteinG: 0,
+      carbsG: 0,
+      fatG: 0,
+    });
+    expect(planItemAmount(wrap)).toBe("1 serving");
+    expect(planItemAmount({ ...wrap, servings: 2 })).toBe("2 servings");
+    expect(mealSlotLabel("snack")).toBe("Snack");
+    expect(mealSlotLabel("breakfast")).toBe("Breakfast");
   });
 });
 

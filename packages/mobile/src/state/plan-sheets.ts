@@ -1,12 +1,24 @@
 import { create } from "zustand";
 
 /**
- * Plan tab state (PER-133): which plan the tab shows, and its two root-mounted
- * sheets — N7 "Your plans" (switch plans) and C6 "New meal plan from <coach>".
- * The sheets are gorhom bottom sheets, so they mount at the app root like the
- * other Fuel sheets and read this store.
+ * Plan tab state (PER-133): which plan the tab shows, and its root-mounted
+ * sheets — N7 "Your plans" (switch plans), C6 "New meal plan from <coach>",
+ * a plan meal's read-only detail, and "Add to today" (which of Your meals a
+ * plan meal is logged into). The sheets are gorhom bottom sheets, so they
+ * mount at the app root like the other Fuel sheets and read this store.
  */
-export type PlanSheet = "switch" | "coachPlan" | null;
+export type PlanSheet =
+  | "switch"
+  | "coachPlan"
+  | "planMeal"
+  | "logPlanMeal"
+  | null;
+
+/** One meal of one plan. */
+export type PlanMealRef = { planId: string; mealId: string };
+
+/** "Log this plan meal into that one of Your meals", for the Plan tab. */
+export type PlanMealLogRequest = PlanMealRef & { userMealId: string };
 
 export interface PlanSheetsState {
   /** The plan the Plan tab shows; null = the default pick. */
@@ -16,6 +28,17 @@ export interface PlanSheetsState {
   coachPlanId: string | null;
   /** Coach plans whose C6 sheet already opened by itself this session. */
   autoShown: readonly string[];
+  /** The plan meal the detail / Add to today sheet is about. */
+  planMeal: PlanMealRef | null;
+  /**
+   * A confirmed Add to today, waiting for the Plan tab to log it (the tab
+   * owns logging and its confirmation line).
+   */
+  logRequest: PlanMealLogRequest | null;
+  openPlanMeal: (ref: PlanMealRef) => void;
+  openLogPlanMeal: (ref: PlanMealRef) => void;
+  requestLog: (request: PlanMealLogRequest) => void;
+  clearLogRequest: () => void;
   select: (planId: string | null) => void;
   openSwitch: () => void;
   openCoachPlan: (planId: string, auto?: boolean) => void;
@@ -34,6 +57,12 @@ export const usePlanSheets = create<PlanSheetsState>((set) => ({
   sheet: null,
   coachPlanId: null,
   autoShown: [],
+  planMeal: null,
+  logRequest: null,
+  openPlanMeal: (ref) => set({ sheet: "planMeal", planMeal: ref }),
+  openLogPlanMeal: (ref) => set({ sheet: "logPlanMeal", planMeal: ref }),
+  requestLog: (request) => set({ sheet: null, logRequest: request }),
+  clearLogRequest: () => set({ logRequest: null }),
   select: (planId) => set({ selectedPlanId: planId }),
   openSwitch: () => set({ sheet: "switch" }),
   openCoachPlan: (planId, auto = false) =>

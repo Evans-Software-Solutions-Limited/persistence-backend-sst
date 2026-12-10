@@ -16,7 +16,9 @@ import { COACH_VIOLET, PLAN_CYAN } from "./PlanTabPresenter";
  *   (cyan), with New plan and Mealprint. The canvas's "This week" schedule
  *   and the weekdays on each row are gone (no days on plans).
  * - C6 "New meal plan from <coach>": note, ring against the person's target,
- *   meals, Not now / Add to my plans.
+ *   meals, View plan. A plan a coach assigns is already the athlete's to
+ *   follow (Brad, Dec 2026), so there's no "Add to my plans" / "Not now"
+ *   step any more: the sheet introduces it and shows it.
  */
 
 export type SwitchRowVM = {
@@ -228,8 +230,8 @@ export type CoachPlanSheetProps = {
   macros: readonly MacroVsTarget[];
   meals: { id: string; slot: string; name: string; kcal: string }[];
   onClose: () => void;
-  onNotNow: () => void;
-  onAdd: () => void;
+  /** Show the plan on the Plan tab. */
+  onView: () => void;
   testID?: string;
 };
 
@@ -243,20 +245,9 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
       accent="trainer"
       testID={testID}
       footer={
-        <View flexDirection="row" gap={10}>
-          <View flex={1}>
-            <OutlineBtn
-              onPress={p.onNotNow}
-              testID={`${testID}-not-now`}
-              label="Not now"
-            />
-          </View>
-          <View flex={1.4}>
-            <Btn full onPress={p.onAdd} testID={`${testID}-add`}>
-              Add to my plans
-            </Btn>
-          </View>
-        </View>
+        <Btn full onPress={p.onView} testID={`${testID}-view`}>
+          View plan
+        </Btn>
       }
     >
       <View gap={14}>
@@ -353,8 +344,8 @@ export function CoachPlanSheetPresenter(p: CoachPlanSheetProps) {
           ))}
         </View>
         <Text fontFamily="$body" fontSize={12.5} lineHeight={18} color="$text3">
-          It goes under Coach in your plans. Pick it in Plan whenever you want
-          to follow it. Nothing is logged until you log it.
+          It’s in your plans now, under your coach. Nothing is logged until you
+          log it.
         </Text>
       </View>
     </BottomSheet>

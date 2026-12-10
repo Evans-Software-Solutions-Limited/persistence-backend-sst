@@ -34,10 +34,13 @@ const MACRO = {
 
 export type PlanMealVM = {
   id: string;
-  /** "BREAKFAST" eyebrow text (the plan meal's name). */
+  /** "BREAKFAST" eyebrow text: the slot the meal logs into. */
   slot: string;
   kcal: string;
-  /** What's in it, e.g. "Bagel, egg and chicken sausage". */
+  /**
+   * The card title: the meal's own name ("Post-workout shake"), else what's
+   * in it ("Bagel, egg and chicken sausage").
+   */
   name: string;
   carbsG: number;
   fatG: number;
@@ -71,7 +74,10 @@ export type PlanTabProps = {
   onOpenSwitch: () => void;
   onOwnerAction: () => void;
   onLogMeal: (mealId: string) => void;
-  /** My plans: tapping a meal opens the plan to change it. */
+  /**
+   * My plans: tapping a meal opens the plan to change it. A coach's plan:
+   * it opens the meal read-only.
+   */
   onOpenMeal: (mealId: string) => void;
   onLogAll: () => void;
   onAddFood: () => void;
@@ -529,9 +535,11 @@ export function PlanTabPresenter(props: PlanTabProps) {
       {plan.meals.map((m) => (
         <Pressable
           key={m.id}
-          onPress={coach ? undefined : () => props.onOpenMeal(m.id)}
-          disabled={coach}
-          accessibilityLabel={coach ? undefined : `${m.name}. Change it`}
+          onPress={() => props.onOpenMeal(m.id)}
+          accessibilityRole="button"
+          accessibilityLabel={
+            coach ? `${m.name}. See what's in it` : `${m.name}. Change it`
+          }
           testID={`plan-meal-open-${m.id}`}
         >
           <View

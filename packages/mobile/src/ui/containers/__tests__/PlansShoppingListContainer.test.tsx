@@ -271,13 +271,14 @@ describe("shoppingChips", () => {
 });
 
 describe("shoppingPlanRows", () => {
-  it("lists mine and added coach plans; a sent coach plan only when it's in", () => {
+  it("lists mine and followed coach plans (added or just assigned); not a dismissed one unless it's in", () => {
     const cache: NutritionPlansCache = {
       mine: [plan("p1", "Training day"), plan("old", "Old", true)],
       fromCoaches: [
         coach("c1", "Cut phase", "added"),
         coach("c2", "Bulk", "sent"),
-        coach("c3", "Maintain", "sent"),
+        coach("c3", "Maintain", "dismissed"),
+        coach("c4", "Old cut", "dismissed"),
       ],
       asOf: null,
       conflictPlanIds: [],
@@ -299,6 +300,13 @@ describe("shoppingPlanRows", () => {
       {
         id: "c1",
         name: "Cut phase",
+        sub: "From Sam",
+        fromCoach: true,
+        included: false,
+      },
+      {
+        id: "c2",
+        name: "Bulk",
         sub: "From Sam",
         fromCoach: true,
         included: false,
