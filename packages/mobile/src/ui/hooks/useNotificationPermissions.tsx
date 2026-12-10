@@ -41,9 +41,15 @@
 
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect, useRef } from "react";
+import { useNotificationPermissionSignal } from "@/state/notification-permission";
 import { useAdapters } from "./useAdapters";
 
-const PERMISSION_REQUESTED_KEY = "notification_permission_requested";
+/**
+ * v2: the v1 flag was stamped when Android 13+ reported its pre-ask
+ * `denied`, so those installs were never asked. The adapter now reports
+ * that state as `not_determined`; a fresh key lets them be asked once.
+ */
+export const PERMISSION_REQUESTED_KEY = "notification_permission_requested_v2";
 
 /**
  * Fires the permission prompt once per device install, on first
@@ -92,7 +98,8 @@ export function useNotificationPermissions(enabled: boolean): void {
         }
 
         if (status === "denied") {
-          // User has actively denied — don't re-prompt automatically.
+          // User has actively denied (or the OS won't ask again) — don't
+          // re-prompt automatically.
           // Future Settings → "Enable notifications" can clear the
           // flag if they change their mind.
           requestedRef.current = true;
@@ -104,7 +111,12 @@ export function useNotificationPermissions(enabled: boolean): void {
         // Mark the ref BEFORE awaiting so a concurrent re-render
         // doesn't double-prompt during the system-modal animation.
         requestedRef.current = true;
-        await notifications.requestPermissions();
+        const asked = await notifications.requestPermissions();
+        // Granted from the prompt: the chat session registers its push
+        // device now, not on the next launch.
+        if (asked.ok && asked.value === "granted") {
+          useNotificationPermissionSignal.getState().noteGranted();
+        }
         if (cancelled) return;
         await AsyncStorage.setItem(PERMISSION_REQUESTED_KEY, "true");
       } catch {

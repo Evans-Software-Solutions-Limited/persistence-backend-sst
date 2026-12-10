@@ -1,4 +1,5 @@
 import { act, fireEvent } from "@testing-library/react-native";
+import { useNotificationPermissionSignal } from "@/state/notification-permission";
 import { AppState, type AppStateStatus } from "react-native";
 import { fail, ok } from "@/shared/errors";
 import { OFFLINE } from "@/adapters/chat/__tests__/fake-chat.adapter";
@@ -265,6 +266,35 @@ describe("ChatInboxContainer (C6c)", () => {
     noToken.render(<ChatInboxContainer />);
     await act(async () => {});
     expect(deviceCalls(noToken, "register")).toEqual([]);
+  });
+
+  it("allowed from an in-app prompt after connecting: registers straight away", async () => {
+    let status: "granted" | "denied" | "not_determined" = "not_determined";
+    const h = chatHarness({
+      registerPush: true,
+      notifications: { getPermissionStatus: jest.fn(async () => status) },
+    });
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    expect(deviceCalls(h, "register")).toEqual([]);
+
+    // The system alert never backgrounds the app; the grant signal does it.
+    status = "granted";
+    await act(async () =>
+      useNotificationPermissionSignal.getState().noteGranted(),
+    );
+    expect(deviceCalls(h, "register")).toEqual([`${ME}:apns`]);
+    expect(h.api.chatDeviceHolders.get("apns")).toBe(ME);
+  });
+
+  it("a grant signal does nothing for a coach (never registers)", async () => {
+    const h = chatHarness({ registerPush: false });
+    h.render(<ChatInboxContainer />);
+    await act(async () => {});
+    await act(async () =>
+      useNotificationPermissionSignal.getState().noteGranted(),
+    );
+    expect(deviceCalls(h, "register")).toEqual([]);
   });
 
   it("a failed registration is tried again on the next connect", async () => {

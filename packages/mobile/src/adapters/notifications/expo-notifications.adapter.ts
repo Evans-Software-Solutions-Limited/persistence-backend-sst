@@ -18,7 +18,8 @@
 
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
-import { AppState } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { AppState, Platform } from "react-native";
 import {
   COACH_SESSION_TYPE,
   resolveNotificationRoute,
@@ -40,6 +41,43 @@ import { fail, ok, type Result } from "@/shared/errors";
 export const TOKEN_RETRY_DELAYS_MS: readonly number[] = [
   30_000, 120_000, 600_000,
 ];
+
+/**
+ * Set when this install has shown the OS notification prompt. Android 13+
+ * reports `denied` (with `canAskAgain`) BEFORE the app ever asks, so the
+ * status alone can't tell "never asked" from "said no"; this flag can.
+ */
+export const NOTIFICATION_PROMPTED_KEY = "notification_permission_prompted";
+
+let channelReady: Promise<unknown> | null = null;
+
+/**
+ * Android 8+ renders nothing without a channel, and Android 13+ shows no
+ * permission prompt until the app has at least one. Created once per launch,
+ * before the first prompt (and from the root layout). No-op off Android.
+ */
+export function ensureDefaultNotificationChannel(): Promise<unknown> {
+  if (Platform.OS !== "android") return Promise.resolve();
+  channelReady ??= Promise.resolve()
+    .then(() =>
+      Notifications.setNotificationChannelAsync("default", {
+        name: "Default",
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: "#0C111A",
+      }),
+    )
+    .catch(() => {
+      // Try again on the next prompt or launch.
+      channelReady = null;
+    });
+  return channelReady;
+}
+
+/** Test-only: forget the channel created on this "launch". */
+export function resetNotificationChannelForTests(): void {
+  channelReady = null;
+}
 
 /** Pull `data.deepLink` off a notification response, or null. */
 function extractDeepLink(
@@ -85,13 +123,52 @@ function toResponseInfo(
 }
 
 export class ExpoNotificationsAdapter implements NotificationsPort {
+  /** Cached {@link NOTIFICATION_PROMPTED_KEY}; null until first read. */
+  private prompted: boolean | null = null;
+
+  private async wasPrompted(): Promise<boolean> {
+    if (this.prompted === null) {
+      try {
+        this.prompted =
+          (await AsyncStorage.getItem(NOTIFICATION_PROMPTED_KEY)) === "true";
+      } catch {
+        this.prompted = false;
+      }
+    }
+    return this.prompted;
+  }
+
+  private async markPrompted(): Promise<void> {
+    this.prompted = true;
+    try {
+      await AsyncStorage.setItem(NOTIFICATION_PROMPTED_KEY, "true");
+    } catch {
+      // The in-memory flag still stops a second prompt this launch.
+    }
+  }
+
+  /**
+   * The OS can still show its prompt and this install hasn't shown it:
+   * `undetermined` (iOS, Android 12-), or Android 13+'s pre-ask `denied`
+   * with `canAskAgain`.
+   */
+  private async askable(
+    current: Notifications.NotificationPermissionsStatus,
+  ): Promise<boolean> {
+    if (current.status === "granted") return false;
+    if (current.status === "undetermined") return true;
+    return current.canAskAgain === true && !(await this.wasPrompted());
+  }
+
   async requestPermissions(): Promise<
     Result<"granted" | "denied", NotificationError>
   > {
     try {
       const result = await runNativePermissionRequest(async () => {
         const current = await Notifications.getPermissionsAsync();
-        if (current.status !== "undetermined") return current;
+        if (!(await this.askable(current))) return current;
+        await ensureDefaultNotificationChannel();
+        await this.markPrompted();
         return Notifications.requestPermissionsAsync();
       });
       return ok(result.status === "granted" ? "granted" : "denied");
@@ -110,8 +187,7 @@ export class ExpoNotificationsAdapter implements NotificationsPort {
   > {
     const result = await Notifications.getPermissionsAsync();
     if (result.status === "granted") return "granted";
-    if (result.status === "denied") return "denied";
-    return "not_determined";
+    return (await this.askable(result)) ? "not_determined" : "denied";
   }
 
   async getDevicePushToken(): Promise<Result<string, NotificationError>> {

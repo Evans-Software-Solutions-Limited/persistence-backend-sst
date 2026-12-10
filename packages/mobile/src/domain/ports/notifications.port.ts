@@ -21,6 +21,10 @@ export interface NotificationsPort {
   requestPermissions(): Promise<
     Result<"granted" | "denied", NotificationError>
   >;
+  /**
+   * `not_determined`: the OS prompt can still be shown and this install
+   * hasn't shown it (includes Android 13+'s pre-ask `denied`).
+   */
   getPermissionStatus(): Promise<"granted" | "denied" | "not_determined">;
   getDevicePushToken(): Promise<Result<string, NotificationError>>;
   scheduleLocalNotification(notification: LocalNotification): Promise<string>;
