@@ -1192,16 +1192,33 @@ describe("design E test 4: the Stream webhook", () => {
       pushState: "sent",
     });
     expect(holder.pushes).toHaveLength(1);
+    // The push previews the message: the client's name and the text.
     expect(holder.pushes[0]).toMatchObject({
       userId: COACH_C,
       payload: {
         type: "coach_event",
-        title: "Lena sent you a message",
-        message: "Tap to reply.",
+        title: "Lena",
+        message: "Can we move tomorrow's session?",
       },
     });
     // The text never reaches our database.
     expect(JSON.stringify(rows[0])).not.toContain("move tomorrow");
+  });
+
+  it('a client\'s photo with no text pushes "Sent a photo"; nothing to preview keeps the generic line', async () => {
+    await webhook(
+      messageNew(REL_CA, ATHLETE_A, "photo-1", {
+        text: "",
+        attachments: [{ type: "image", image_url: "https://cdn/x.jpg" }],
+      }),
+    );
+    expect(holder.pushes.at(-1)).toMatchObject({
+      payload: { title: "Lena", message: "Sent a photo" },
+    });
+    await webhook(messageNew(REL_CA, ATHLETE_A, "empty-1", { text: "  " }));
+    expect(holder.pushes.at(-1)).toMatchObject({
+      payload: { title: "Lena sent you a message", message: "Tap to reply." },
+    });
   });
 
   it("only the coach of that channel hears about it", async () => {

@@ -1,3 +1,4 @@
+import type { UploadFile } from "@/domain/models/uploadFile";
 import { useCallback, useRef } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
 import {
@@ -124,7 +125,7 @@ export type UploadInput = {
   title: string;
   contentType: string;
   /** Reads the picked file (`readLocalFile` in the app). */
-  read: () => Promise<Blob>;
+  read: () => Promise<UploadFile>;
   /**
    * Keys held for one picked photo, so Upload again after a lost answer
    * replays the same upload and resource instead of making new ones.
@@ -331,7 +332,7 @@ export function useCoachResourceActions(
           error: { kind: "api", code: "unauthorized", message: "Signed out" },
         };
       }
-      let file: Blob;
+      let file: UploadFile;
       try {
         file = await input.read();
       } catch {

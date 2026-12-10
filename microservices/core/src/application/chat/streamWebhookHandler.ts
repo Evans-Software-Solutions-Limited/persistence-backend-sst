@@ -8,6 +8,7 @@ import {
 } from "../coaching/events/coachEvents";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
 import { channelByStreamId } from "./chatChannels";
+import { messagePreview } from "./chatPushTemplates";
 import { noteCoachMessageForAthlete } from "./coachMessageNotice";
 import { getStreamConfig, STREAM_CHANNEL_TYPE } from "./streamClient";
 
@@ -29,7 +30,8 @@ import { getStreamConfig, STREAM_CHANNEL_TYPE } from "./streamClient";
  * signal), never earlier than a time already stamped (Stream may deliver out
  * of order), and writes or bumps the athlete's one unread in-app row for
  * the thread (`coachMessageNotice.ts`). Every other event type is acknowledged and ignored. Message
- * text is never stored.
+ * text is never stored: the coach's push carries a preview of it
+ * (`messagePreview`), straight from this request.
  */
 
 const json = (status: number, body: unknown): Response =>
@@ -70,6 +72,8 @@ interface StreamWebhookEvent {
     type?: unknown;
     created_at?: unknown;
     user?: { id?: unknown };
+    text?: unknown;
+    attachments?: unknown;
   };
 }
 
@@ -172,6 +176,16 @@ export async function handleStreamWebhook(
     occurredAt,
     dedupeKey: messageDedupeKey(messageId),
   });
-  if (eventId) await deliverCoachEvents([eventId], dispatcher);
+  // The coach's push previews the message (sender + text, or "Sent a
+  // photo"); the preview goes to the push only, never into the event.
+  const preview = messagePreview(event.message);
+  if (eventId) {
+    await deliverCoachEvents(
+      [eventId],
+      dispatcher,
+      {},
+      preview ? new Map([[eventId, preview]]) : undefined,
+    );
+  }
   return json(200, { ok: true });
 }

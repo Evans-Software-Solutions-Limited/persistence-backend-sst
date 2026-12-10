@@ -78,6 +78,10 @@ export class FakeStream {
   taskStatus: "completed" | "failed" | "running" = "completed";
   /** Push devices per user: token → provider (PER-153). */
   devices = new Map<string, Map<string, string>>();
+  /** The app's push version (`GET /app`). */
+  pushVersion = "v3";
+  /** Push templates: "type/name/event" → template (`POST /push_templates`). */
+  pushTemplates = new Map<string, string>();
   /** Every call fails with a 500 while true. */
   down = false;
   /** Fail calls whose "METHOD path" matches, `times` times (default always). */
@@ -96,6 +100,8 @@ export class FakeStream {
     }
     this.deletedUsers = [];
     this.devices.clear();
+    this.pushVersion = "v3";
+    this.pushTemplates.clear();
     this.taskStatus = "completed";
     this.calls = [];
     this.down = false;
@@ -197,6 +203,18 @@ export class FakeStream {
     // PER-153: push devices, per user. Like the worst case of the real API,
     // adding a token for one user leaves it on any other user, so the server
     // has to take it off them itself.
+    if (method === "GET" && path === "/app") {
+      return reply(200, {
+        app: { push_notifications: { version: this.pushVersion } },
+      });
+    }
+    if (method === "POST" && path === "/push_templates") {
+      this.pushTemplates.set(
+        `${String(body.push_provider_type)}/${String(body.push_provider_name)}/${String(body.event_type)}`,
+        body.template as string,
+      );
+      return reply(201, {});
+    }
     if (method === "POST" && path === "/devices") {
       const userId = body.user_id as string;
       if (!this.users.has(userId)) {

@@ -456,7 +456,9 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     useUserMode.setState({ mode: "athlete" });
     const { v } = await open();
     mockPick.mockResolvedValueOnce("file:///broken.jpg");
-    mockCompress.mockRejectedValueOnce(new Error("Photo file is empty"));
+    mockCompress.mockRejectedValueOnce(
+      new Error("read failed (file): Photo file is empty"),
+    );
     await act(async () => {
       fireEvent.press(v.getByTestId("chat-attach"));
     });
@@ -465,9 +467,11 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
       { maxEdge: 1600, quality: 0.8 },
     );
     expect(v.queryByTestId("chat-draft-photo")).toBeNull();
+    // The log names the failing step and what the picker handed over.
     expect(warn).toHaveBeenCalledWith(
       "[ChatThread] photo failed:",
-      "Photo file is empty",
+      "read failed (file): Photo file is empty",
+      { uri: "file:///broken.jpg", width: undefined, height: undefined },
     );
     expect(alert).toHaveBeenCalledWith(
       "Something went wrong",
@@ -483,6 +487,7 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     expect(warn).toHaveBeenLastCalledWith(
       "[ChatThread] photo failed:",
       "native",
+      { uri: "file:///broken.jpg", width: undefined, height: undefined },
     );
     alert.mockRestore();
     warn.mockRestore();

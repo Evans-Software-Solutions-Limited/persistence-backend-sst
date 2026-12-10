@@ -1,3 +1,4 @@
+import type { UploadFile } from "@/domain/models/uploadFile";
 import type { TogetherCloudApi } from "./togetherCloud.port";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import type { TogetherSocialApi } from "./togetherSocial.port";
@@ -1574,7 +1575,7 @@ export interface ApiPort extends ReferralsPort {
   /** PUT a file to its presigned link, with exactly the headers given. */
   putPresignedUpload(
     upload: NonNullable<FormAnswerUpload["upload"]>,
-    body: Blob,
+    body: UploadFile,
   ): Promise<Result<void, ApiError>>;
 
   /**
@@ -1891,7 +1892,7 @@ export interface ApiPort extends ReferralsPort {
   /** PUT one photo straight to storage with the link's exact headers. */
   uploadProgressPhoto(
     upload: ProgressPhotoUpload,
-    body: Blob,
+    body: UploadFile,
   ): Promise<Result<void, ApiError>>;
 
   // -- PER-134 (APP-D3): Mealprint "Save as a plan" (BE-D3) --
@@ -1949,7 +1950,7 @@ export interface ApiPort extends ReferralsPort {
   /** PUT the file straight to storage with the link's exact headers. */
   putCoachResourceFile(
     upload: NonNullable<ResourceMediaUpload["upload"]>,
-    body: Blob,
+    body: UploadFile,
   ): Promise<Result<void, ApiError>>;
   /** `GET /users/me/resources`: the athlete's, from every active coach. */
   getMyResources(): Promise<Result<AthleteResource[], ApiError>>;

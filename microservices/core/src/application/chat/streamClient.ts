@@ -419,6 +419,41 @@ export class StreamChatClient {
     }
   }
 
+  /**
+   * The app's push version (`v1`/`v2`/`v3`), or null when Stream doesn't
+   * say. Push templates per named configuration are a v3 feature.
+   */
+  async pushVersion(): Promise<string | null> {
+    const res = (await this.request("GET", "/app")) as {
+      app?: { push_notifications?: { version?: unknown } };
+    } | null;
+    const version = res?.app?.push_notifications?.version;
+    return typeof version === "string" ? version : null;
+  }
+
+  /**
+   * Set the push template for one event on one push configuration (push v3,
+   * `POST /push_templates`). An upsert: running it again with the same
+   * template changes nothing. Without `providerName` it sets the
+   * configuration Stream uses for devices registered without a name.
+   */
+  async upsertPushTemplate(input: {
+    eventType: string;
+    providerType: ChatPushProvider;
+    providerName?: string;
+    template: string;
+  }): Promise<void> {
+    await this.request("POST", "/push_templates", {
+      event_type: input.eventType,
+      push_provider_type: input.providerType,
+      ...(input.providerName === undefined
+        ? {}
+        : { push_provider_name: input.providerName }),
+      template: input.template,
+      enable_push: true,
+    });
+  }
+
   private channelPath(channelId: string): string {
     return `/channels/${STREAM_CHANNEL_TYPE}/${encodeURIComponent(channelId)}`;
   }

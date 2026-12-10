@@ -1,3 +1,5 @@
+import type { UploadFile } from "@/domain/models/uploadFile";
+import { uploadBody } from "@/shared/utils/localFile";
 import { createCloudApis } from "@/adapters/together/cloudApi";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
 import { MAX_IN_FLIGHT_REQUESTS, RequestLimiter } from "./requestLimiter";
@@ -2671,7 +2673,7 @@ export class SSTApiAdapter implements ApiPort {
    */
   async putPresignedUpload(
     upload: NonNullable<FormAnswerUpload["upload"]>,
-    body: Blob,
+    body: UploadFile,
   ): Promise<Result<void, ApiError>> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 120_000);
@@ -2679,7 +2681,7 @@ export class SSTApiAdapter implements ApiPort {
       const response = await fetch(upload.url, {
         method: upload.method,
         headers: upload.headers,
-        body,
+        body: uploadBody(body),
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -3345,7 +3347,7 @@ export class SSTApiAdapter implements ApiPort {
    */
   async uploadProgressPhoto(
     upload: ProgressPhotoUpload,
-    body: Blob,
+    body: UploadFile,
   ): Promise<Result<void, ApiError>> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 120_000);
@@ -3353,7 +3355,7 @@ export class SSTApiAdapter implements ApiPort {
       const response = await fetch(upload.url, {
         method: upload.method,
         headers: upload.headers,
-        body,
+        body: uploadBody(body),
         signal: controller.signal,
       });
       if (!response.ok) {
@@ -3508,7 +3510,7 @@ export class SSTApiAdapter implements ApiPort {
   /** No auth header: the presigned link is the credential. */
   async putCoachResourceFile(
     upload: NonNullable<ResourceMediaUpload["upload"]>,
-    body: Blob,
+    body: UploadFile,
   ): Promise<Result<void, ApiError>> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 120_000);
@@ -3516,7 +3518,7 @@ export class SSTApiAdapter implements ApiPort {
       const response = await fetch(upload.url, {
         method: upload.method,
         headers: upload.headers,
-        body,
+        body: uploadBody(body),
         signal: controller.signal,
       });
       if (!response.ok) {

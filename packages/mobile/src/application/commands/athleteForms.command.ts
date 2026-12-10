@@ -17,6 +17,7 @@
  *
  * Entity ids are `<userId>:<requestId>` so the drain knows whose cache to update.
  */
+import type { UploadFile } from "@/domain/models/uploadFile";
 import type { StoragePort, SyncQueueEntry } from "@/domain/ports/storage.port";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 import type { ApiPort } from "@/domain/ports/api.port";
@@ -434,7 +435,7 @@ export function pruneFormLocals(
 export type SendNowDeps = AthleteFormsDeps & {
   api: ApiPort;
   /** The photo as a JPEG ready to upload (resized on the phone). */
-  readPhoto: (uri: string) => Promise<Blob>;
+  readPhoto: (uri: string) => Promise<UploadFile>;
   newKey: () => string;
 };
 
@@ -495,7 +496,7 @@ export async function sendFormNowCommand(
     draft: values,
   });
   for (const photo of photos) {
-    let blob: Blob;
+    let blob: UploadFile;
     try {
       blob = await deps.readPhoto(photo.uri);
     } catch {
