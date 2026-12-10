@@ -71,7 +71,10 @@ import {
   COACH_RESOURCE_ENTITY,
 } from "./coachResources.command";
 import { isGoneTodayActioned } from "./coachNotifications.command";
-import { applyLibraryEditSynced } from "./nutrition.command";
+import {
+  applyLibraryEditSynced,
+  isGoneNutritionEntryWrite,
+} from "./nutrition.command";
 import {
   applyCoachSessionRefusal,
   applyCoachSessionSyncSuccess,
@@ -1618,6 +1621,22 @@ export async function processSyncQueue(
       if (
         err instanceof SyncHttpError &&
         isGoneTodayActioned(entry, err.status)
+      ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
+      // A queued edit or delete of a food entry the server no longer has
+      // (404 `entry_not_found`): the delete already got its way, the edit lost
+      // to a delete made elsewhere. Resolved — a Retry could only 404 again.
+      if (
+        err instanceof SyncHttpError &&
+        isGoneNutritionEntryWrite(
+          entry,
+          err.status,
+          message.slice(message.indexOf(": ") + 2),
+        )
       ) {
         storage.markMutationCompleted(entry.id);
         succeeded++;
