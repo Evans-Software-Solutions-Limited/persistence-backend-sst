@@ -48,11 +48,10 @@ export class ResendNotConfiguredError extends Error {
  * "Resend send-email failed: <status> …" shape other callers parse.
  */
 export class ResendSendError extends Error {
-  constructor(
-    readonly status: number,
-    statusText: string,
-  ) {
+  readonly status: number;
+  constructor(status: number, statusText: string) {
     super(`Resend send-email failed: ${status} ${statusText}`);
+    this.status = status;
     this.name = "ResendSendError";
     Object.setPrototypeOf(this, ResendSendError.prototype);
   }
