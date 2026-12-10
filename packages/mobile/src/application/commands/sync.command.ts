@@ -70,6 +70,7 @@ import {
   COACH_RESOURCE_ENTITY,
 } from "./coachResources.command";
 import { isGoneTodayActioned } from "./coachNotifications.command";
+import { applyLibraryEditSynced } from "./nutrition.command";
 import {
   applyCoachSessionRefusal,
   applyCoachSessionSyncSuccess,
@@ -1304,6 +1305,23 @@ export async function processSyncQueue(
         } catch (err) {
           console.warn(
             "[sync] POST /meals succeeded but id-swap failed; a log created against this meal may stay stuck until the next full refresh:",
+            err,
+          );
+        }
+      }
+
+      // A synced recipe / saved-meal edit answers with the server's copy
+      // (re-totalled). Non-fatal: the PUT already succeeded and the next
+      // read reconciles.
+      if (
+        (entry.entityType === "recipe" || entry.entityType === "meal") &&
+        entry.operation === "update"
+      ) {
+        try {
+          applyLibraryEditSynced(storage, entry, await response.json());
+        } catch (err) {
+          console.warn(
+            "[sync] recipe/meal edit succeeded but response capture failed; the next read reconciles:",
             err,
           );
         }

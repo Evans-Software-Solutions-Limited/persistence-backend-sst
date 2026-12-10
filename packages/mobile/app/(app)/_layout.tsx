@@ -337,6 +337,12 @@ export default function AppLayout() {
         />
         <Stack.Screen name="fuel/meal/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="fuel/save-meal" options={{ headerShown: false }} />
+        {/* Edit recipe / Edit meal: own <HeaderBar>, native header off. */}
+        <Stack.Screen
+          name="fuel/recipe-edit"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen name="fuel/meal-edit" options={{ headerShown: false }} />
         {/* PER-132: Add to a meal is a full page with its own header. */}
         <Stack.Screen
           name="fuel/add-to-meal"

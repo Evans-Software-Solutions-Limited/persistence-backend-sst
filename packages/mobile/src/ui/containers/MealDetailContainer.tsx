@@ -94,6 +94,14 @@ export function MealDetailContainer({ id }: { id: string }) {
         fatG={meal?.totalFatG ?? 0}
         ingredients={ingredients}
         onLog={() => setSheet("log")}
+        onEdit={
+          meal && meal.items.length > 0
+            ? () =>
+                router.push(
+                  `/(app)/fuel/meal-edit?id=${encodeURIComponent(meal.id)}` as never,
+                )
+            : undefined
+        }
         onAddToPlan={() => setSheet("plan")}
       />
       <LogMealSheetContainer

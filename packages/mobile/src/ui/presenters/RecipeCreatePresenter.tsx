@@ -45,6 +45,8 @@ export type IngredientRowVM = {
 };
 
 export type RecipeCreatePresenterProps = {
+  /** Edit mode shows "Edit recipe"; the form is the same. */
+  mode?: "create" | "edit";
   extractionMethod?: "structured" | "page" | "ai";
   name: string;
   onNameChange: (v: string) => void;
@@ -329,6 +331,7 @@ function IngredientRow({
 
 export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
   const {
+    mode = "create",
     extractionMethod,
     name,
     onNameChange,
@@ -377,8 +380,8 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
   return (
     <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]} testID={testID}>
       <HeaderBar
-        eyebrow="MANUAL"
-        title="New recipe"
+        eyebrow={mode === "edit" ? "EDIT" : "MANUAL"}
+        title={mode === "edit" ? "Edit recipe" : "New recipe"}
         leading={
           <IconBtn
             icon={<IconBack size={22} />}

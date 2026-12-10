@@ -3,7 +3,7 @@ import { Text, View } from "@tamagui/core";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { Utensils } from "lucide-react-native";
-import { IconChevronL } from "@/ui/components/icons";
+import { IconChevronL, IconEdit } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import { MACRO_HEX } from "./FuelLogSummaryPresenter";
 import { MealDetailActionsPresenter } from "./MealDetailActionsPresenter";
@@ -60,6 +60,53 @@ export function DetailBackButton({
         justifyContent="center"
       >
         <IconChevronL size={20} color="#F4F4F8" strokeWidth={1.75} />
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * Edit, opposite the back button: the same 44px glass circle, top right.
+ * Shown on the recipe and saved-meal pages once their contents are loaded.
+ */
+export function DetailEditButton({
+  onPress,
+  top,
+  label,
+  testID,
+}: {
+  onPress: () => void;
+  top: number;
+  /** "Edit recipe" / "Edit meal". */
+  label: string;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
+      hitSlop={6}
+      style={({ pressed }) => ({
+        position: "absolute",
+        top,
+        right: 16,
+        zIndex: 2,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <View
+        width={44}
+        height={44}
+        borderRadius={9999}
+        backgroundColor="rgba(255,255,255,0.06)"
+        borderWidth={1}
+        borderColor="rgba(255,255,255,0.08)"
+        alignItems="center"
+        justifyContent="center"
+      >
+        <IconEdit size={18} color="#F4F4F8" strokeWidth={1.75} />
       </View>
     </Pressable>
   );
