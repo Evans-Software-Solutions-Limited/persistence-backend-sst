@@ -73,8 +73,15 @@ export interface ProgramInput {
 
 export type WorkoutVisibility = "private" | "friends" | "public";
 
+/**
+ * One set's prescription: exact `reps`, or a range from `reps` to
+ * `repsMax` ("8–10"). The server omits `repsMax` for an exact number; the
+ * builder always sends it (equal to `reps` when exact) so the server knows
+ * this client understands ranges.
+ */
 export interface SetTarget {
   reps: number;
+  repsMax?: number | null;
 }
 
 export interface WorkoutExerciseRef {

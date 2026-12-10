@@ -1,6 +1,7 @@
 import { SET_TARGET_LIMITS } from "@persistence/form-limits";
 import type {
   CoachWorkout,
+  SetTarget,
   WorkoutExercise,
   WorkoutInput,
   WorkoutVisibility,
@@ -9,9 +10,9 @@ import type {
 /**
  * The workout builder (C12f) and the C5 set editor on the web (PER-152).
  * Pure: the same rules as the iPhone set editor (PER-139,
- * `useWorkoutForm.tsx`). Each set has its own reps, 1–20 sets and 1–100
- * reps, no weight. An exercise that only has the old range ("3 × 8–12")
- * stays as saved until one of its sets is changed.
+ * `useWorkoutForm.tsx`). Each set has its own reps or rep range ("8–10"),
+ * 1–20 sets and 1–100 reps, no weight. An exercise that only has the old
+ * range ("3 × 8–12") stays as saved until one of its sets is changed.
  */
 
 export const MAX_SETS = SET_TARGET_LIMITS.maxSets;
@@ -22,6 +23,25 @@ export const DEFAULT_REST = 90;
 export const REST_STEP = 15;
 export const MAX_REST = 600;
 
+/** One set's reps: `min === max` is an exact number, else a range. */
+export interface RepRange {
+  min: number;
+  max: number;
+}
+
+/** A saved set target as a range (no `repsMax`, or not above, = exact). */
+export function rangeOfTarget(t: SetTarget): RepRange {
+  return {
+    min: t.reps,
+    max: t.repsMax != null && t.repsMax > t.reps ? t.repsMax : t.reps,
+  };
+}
+
+/** "8–10", or "10" for an exact number. */
+export function rangeText(r: RepRange): string {
+  return r.min === r.max ? `${r.min}` : `${r.min}–${r.max}`;
+}
+
 export interface BuilderExercise {
   key: string;
   exerciseId: string;
@@ -29,8 +49,8 @@ export interface BuilderExercise {
   /** "Chest · Barbell", when the library told us. */
   detail: string;
   supersetGroup: number | null;
-  /** Per-set reps; null = the old range below, unchanged. */
-  reps: number[] | null;
+  /** Per-set reps or ranges; null = the old range below, unchanged. */
+  reps: RepRange[] | null;
   /** Null as saved (a timed exercise, say) until the set editor touches it. */
   targetSets: number | null;
   targetRepsMin: number;
@@ -73,7 +93,7 @@ export function emptyWorkout(): WorkoutValues {
 export function fromExercise(ex: WorkoutExercise): BuilderExercise {
   const reps =
     ex.setTargets && ex.setTargets.length > 0
-      ? ex.setTargets.map((s) => s.reps)
+      ? ex.setTargets.map(rangeOfTarget)
       : null;
   return {
     key: ex.id || newKey(),
@@ -112,7 +132,10 @@ export function newExercise(
   detail: string,
   supersetGroup: number | null = null,
 ): BuilderExercise {
-  const reps = Array.from({ length: DEFAULT_SETS }, () => DEFAULT_REPS);
+  const reps = Array.from({ length: DEFAULT_SETS }, () => ({
+    min: DEFAULT_REPS,
+    max: DEFAULT_REPS,
+  }));
   return {
     key: newKey(),
     exerciseId,
@@ -129,54 +152,77 @@ export function newExercise(
   };
 }
 
-/** The reps to edit: an old range becomes one set per target at its top. */
-export function repsOf(ex: BuilderExercise): number[] {
-  if (ex.reps) return [...ex.reps];
+/**
+ * The reps to edit: an old range becomes one set per target, each carrying
+ * that range ("8–12" on every set).
+ */
+export function repsOf(ex: BuilderExercise): RepRange[] {
+  if (ex.reps) return ex.reps.map((r) => ({ ...r }));
   const count = Math.max(1, ex.targetSets ?? DEFAULT_SETS);
-  return Array.from({ length: count }, () =>
-    clampReps(ex.targetRepsMax || DEFAULT_REPS),
-  );
+  const max = clampReps(ex.targetRepsMax || DEFAULT_REPS);
+  const min = Math.min(max, clampReps(ex.targetRepsMin || max));
+  return Array.from({ length: count }, () => ({ min, max }));
 }
 
-function withReps(ex: BuilderExercise, reps: number[]): BuilderExercise {
+function withReps(ex: BuilderExercise, reps: RepRange[]): BuilderExercise {
   return {
     ...ex,
     reps,
     targetSets: reps.length,
-    targetRepsMin: Math.min(...reps),
-    targetRepsMax: Math.max(...reps),
+    targetRepsMin: Math.min(...reps.map((r) => r.min)),
+    targetRepsMax: Math.max(...reps.map((r) => r.max)),
   };
 }
 
-/** Type a set's reps (kept to 1–100). Raw keeps 0 so Save can say why. */
-export function setReps(
+export type RangeBound = "min" | "max";
+
+/**
+ * Type a set's bottom (`min`) or top (`max`). Raw: kept whole and as typed
+ * (0 for an emptied bottom) so Save can say why; an emptied top makes the
+ * set exact again. Changing an exact number's bottom moves its top along,
+ * so "10" typed as "12" stays exact.
+ */
+export function setRepsBound(
   ex: BuilderExercise,
   index: number,
+  bound: RangeBound,
   value: number,
   raw = false,
 ): BuilderExercise {
   const reps = repsOf(ex);
-  if (index < 0 || index >= reps.length) return ex;
-  reps[index] = raw
-    ? Math.round(Number.isFinite(value) ? value : 0)
+  const cur = reps[index];
+  if (!cur) return ex;
+  const typed = raw
+    ? Math.max(0, Math.round(Number.isFinite(value) ? value : 0))
     : clampReps(value);
+  if (bound === "min") {
+    reps[index] = { min: typed, max: cur.min === cur.max ? typed : cur.max };
+  } else {
+    reps[index] = {
+      min: cur.min,
+      max: raw && !Number.isFinite(value) ? cur.min : typed,
+    };
+  }
   return withReps(ex, reps);
 }
 
-export function stepReps(
+/** Arrow keys on a bound: one rep up or down, kept to 1–100. */
+export function stepRepsBound(
   ex: BuilderExercise,
   index: number,
+  bound: RangeBound,
   by: number,
 ): BuilderExercise {
-  const reps = repsOf(ex);
-  if (index < 0 || index >= reps.length) return ex;
-  return setReps(ex, index, reps[index]! + by);
+  const cur = repsOf(ex)[index];
+  if (!cur) return ex;
+  return setRepsBound(ex, index, bound, cur[bound] + by);
 }
 
 export function addSet(ex: BuilderExercise): BuilderExercise {
   const reps = repsOf(ex);
   if (reps.length >= MAX_SETS) return ex;
-  reps.push(reps[reps.length - 1] ?? DEFAULT_REPS);
+  const last = reps[reps.length - 1];
+  reps.push(last ? { ...last } : { min: DEFAULT_REPS, max: DEFAULT_REPS });
   return withReps(ex, reps);
 }
 
@@ -191,7 +237,7 @@ export function sameRepsForAll(ex: BuilderExercise): BuilderExercise {
   const reps = repsOf(ex);
   return withReps(
     ex,
-    reps.map(() => reps[0]!),
+    reps.map(() => ({ ...reps[0]! })),
   );
 }
 
@@ -215,15 +261,18 @@ export function restLabel(seconds: number | null): string {
 
 const setWord = (n: number) => `${n} ${n === 1 ? "set" : "sets"}`;
 
-/** Collapsed card line: "3 sets · 10, 8, 8" (or "3 sets · 8–12 reps"). */
+/**
+ * Collapsed card line: "3 sets · 10, 8, 8", with ranges
+ * "3 sets · 8–10, 10–12, 12" (or "3 sets · 8–12 reps" for an old range).
+ */
 export function setsLine(ex: {
-  reps: number[] | null;
+  reps: RepRange[] | null;
   targetSets: number | null;
   targetRepsMin: number;
   targetRepsMax: number;
 }): string {
   if (ex.reps && ex.reps.length > 0) {
-    return `${setWord(ex.reps.length)} · ${ex.reps.join(", ")}`;
+    return `${setWord(ex.reps.length)} · ${ex.reps.map(rangeText).join(", ")}`;
   }
   const range =
     ex.targetRepsMin === ex.targetRepsMax
@@ -235,7 +284,7 @@ export function setsLine(ex: {
 /** The same line for a saved workout's exercise (C12b, C12e). */
 export function exerciseLine(ex: WorkoutExercise): string {
   return setsLine({
-    reps: ex.setTargets?.length ? ex.setTargets.map((s) => s.reps) : null,
+    reps: ex.setTargets?.length ? ex.setTargets.map(rangeOfTarget) : null,
     targetSets: ex.targetSets ?? 0,
     targetRepsMin: ex.targetRepsMin,
     targetRepsMax: ex.targetRepsMax,
@@ -367,12 +416,21 @@ export function toWorkoutInput(v: WorkoutValues): WorkoutInput {
       sortOrder: i,
       supersetGroup: ex.supersetGroup,
       targetSets: ex.reps ? ex.reps.length : ex.targetSets,
-      targetRepsMin: ex.reps ? Math.min(...ex.reps) : ex.targetRepsMin,
-      targetRepsMax: ex.reps ? Math.max(...ex.reps) : ex.targetRepsMax,
+      targetRepsMin: ex.reps
+        ? Math.min(...ex.reps.map((r) => r.min))
+        : ex.targetRepsMin,
+      targetRepsMax: ex.reps
+        ? Math.max(...ex.reps.map((r) => r.max))
+        : ex.targetRepsMax,
       targetDurationSeconds: ex.targetDurationSeconds,
       restSeconds: ex.restSeconds,
       notes: ex.notes,
-      ...(ex.reps ? { setTargets: ex.reps.map((reps) => ({ reps })) } : {}),
+      // `repsMax` always sent (equal to `reps` when exact): see SetTarget.
+      ...(ex.reps
+        ? {
+            setTargets: ex.reps.map((r) => ({ reps: r.min, repsMax: r.max })),
+          }
+        : {}),
     })),
   };
 }
