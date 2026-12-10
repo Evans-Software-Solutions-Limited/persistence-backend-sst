@@ -43,6 +43,7 @@ import type {
   RecipeInput,
   RecipePatch,
   SavedMealInput,
+  SavedMealPatch,
   LibraryPlan,
   LibraryPlanList,
   PlanAssignment,
@@ -721,7 +722,7 @@ export const coachApi = {
   createRecipe: async (input: RecipeInput) =>
     (await coachFetch<Data<CoachRecipe>>("/recipes", json("POST", input))).data,
 
-  /** Name, portions and method only: the API keeps the ingredients. */
+  /** Edit a recipe; `ingredients` replaces the list and the API re-totals. */
   updateRecipe: async (id: string, patch: RecipePatch) =>
     (
       await coachFetch<Data<CoachRecipe>>(
@@ -743,12 +744,12 @@ export const coachApi = {
     (await coachFetch<Data<CoachSavedMeal>>("/meals", json("POST", input)))
       .data,
 
-  /** Rename a saved meal (the API keeps its foods). */
-  renameSavedMeal: async (id: string, name: string) =>
+  /** Edit a saved meal; `items` replaces the list and the API re-totals. */
+  updateSavedMeal: async (id: string, patch: SavedMealPatch) =>
     (
       await coachFetch<Data<CoachSavedMeal>>(
         `/meals/${encodeURIComponent(id)}`,
-        json("PUT", { name }),
+        json("PUT", patch),
       )
     ).data,
 

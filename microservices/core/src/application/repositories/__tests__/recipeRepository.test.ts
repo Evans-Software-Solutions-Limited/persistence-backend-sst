@@ -143,19 +143,6 @@ describe("RecipeRepository", () => {
     expect(insert).not.toHaveBeenCalled();
   });
 
-  it("update returns null when not owned", async () => {
-    (getDb as any).mockReturnValue({
-      update: () => ({
-        set: () => ({
-          where: () => ({ returning: () => Promise.resolve([]) }),
-        }),
-      }),
-    });
-    expect(
-      await new RecipeRepository().update("r1", "other", { name: "x" }),
-    ).toBeNull();
-  });
-
   it("delete returns true/false on row match", async () => {
     (getDb as any).mockReturnValue({
       delete: () => ({

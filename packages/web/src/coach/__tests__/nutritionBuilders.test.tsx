@@ -637,10 +637,23 @@ describe("Library → Recipes and Meals: make and edit", () => {
     ).toBeTruthy();
   });
 
-  it("edits a recipe's name, portions and method; a vanished recipe says so", async () => {
+  it("edits a recipe in full: name, portions, method and ingredients", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     const updateRecipe = vi
       .fn()
       .mockRejectedValueOnce(apiError(404, { error: "recipe_not_found" }))
+      .mockRejectedValueOnce(
+        apiError(422, {
+          type: "validation",
+          validation: [{ path: "/servings", message: "Expected number" }],
+        }),
+      )
+      .mockRejectedValueOnce(
+        apiError(409, {
+          error: "nutrition_source_changed",
+          items: ["food:food-salmon"],
+        }),
+      )
       .mockResolvedValueOnce({
         ...RECIPES[0]!,
         name: "Rice bowl",
@@ -654,19 +667,21 @@ describe("Library → Recipes and Meals: make and edit", () => {
         ingredients: [
           {
             id: "i1",
-            foodId: "f",
+            foodId: "food-salmon",
             customName: null,
-            quantity: 1,
+            quantity: 150,
             unit: "g",
             sortOrder: 0,
+            food: FOODS[0],
           },
           {
             id: "i2",
-            foodId: "g",
-            customName: null,
+            foodId: null,
+            customName: "Pinch of salt",
             quantity: 1,
-            unit: "g",
+            unit: "",
             sortOrder: 1,
+            food: null,
           },
         ],
       }),
@@ -679,38 +694,135 @@ describe("Library → Recipes and Meals: make and edit", () => {
       }),
     );
     const dlg = screen.getByRole("dialog", { name: "Edit recipe" });
+    // The stored ingredients, editable, with the live total.
+    const salmon = (await within(dlg).findByLabelText(
+      "Amount of Salmon fillet",
+    )) as HTMLInputElement;
+    expect(salmon.value).toBe("150");
     expect(
-      await within(dlg).findByText(/2 ingredients\. They stay as they are/),
-    ).toBeTruthy();
+      (
+        within(dlg).getByLabelText(
+          "Amount of Pinch of salt",
+        ) as HTMLInputElement
+      ).value,
+    ).toBe("1");
+    expect(within(dlg).getByText("309 kcal · 33P 0C 20F")).toBeTruthy();
+    expect(within(dlg).queryByText(/stay as they are/)).toBeNull();
     expect(
       (within(dlg).getByLabelText("Method (optional)") as HTMLTextAreaElement)
         .value,
     ).toBe("Cook rice.");
+
     fireEvent.change(within(dlg).getByLabelText("Recipe name"), {
       target: { value: "Rice bowl" },
     });
     fireEvent.change(within(dlg).getByLabelText("Portions it makes"), {
       target: { value: "5" },
     });
+    fireEvent.change(salmon, { target: { value: "200" } });
+    await search(dlg, /Search foods to add/, "fish");
+    fireEvent.click(
+      await within(dlg).findByRole("button", {
+        name: "Add Cod loin · Fishmonger",
+      }),
+    );
     fireEvent.click(within(dlg).getByRole("button", { name: "Save recipe" }));
     expect(
       await within(dlg).findByText(
         "This recipe isn’t in your library any more.",
       ),
     ).toBeTruthy();
+    const body = {
+      name: "Rice bowl",
+      servings: 5,
+      instructions: "Cook rice.",
+      ingredients: [
+        { foodId: "food-salmon", quantity: 200, unit: "g", sortOrder: 0 },
+        { customName: "Pinch of salt", quantity: 1, unit: "", sortOrder: 1 },
+        { foodId: "food-cod", quantity: 100, unit: "g", sortOrder: 2 },
+      ],
+    };
+    expect(updateRecipe).toHaveBeenLastCalledWith("rec-bowl", body);
+    // 422 on servings lands on portions.
+    fireEvent.click(within(dlg).getByRole("button", { name: "Save recipe" }));
+    expect(
+      await within(dlg).findByText(
+        "Portions must be more than 0 and up to 100.",
+      ),
+    ).toBeTruthy();
+    // 409: a food was withdrawn; said on the list.
+    fireEvent.click(within(dlg).getByRole("button", { name: "Save recipe" }));
+    expect(
+      await within(dlg).findByText(
+        "One of these foods is no longer available. Remove it and try again.",
+      ),
+    ).toBeTruthy();
     fireEvent.click(within(dlg).getByRole("button", { name: "Save recipe" }));
     await waitFor(() =>
       expect(screen.queryByRole("dialog", { name: "Edit recipe" })).toBeNull(),
     );
-    expect(updateRecipe).toHaveBeenLastCalledWith("rec-bowl", {
-      name: "Rice bowl",
-      servings: 5,
-      instructions: "Cook rice.",
-    });
+    expect(updateRecipe).toHaveBeenLastCalledWith("rec-bowl", body);
     expect(await screen.findByText("Recipe saved")).toBeTruthy();
   });
 
-  it("renames a saved meal, and makes one from the header", async () => {
+  it("editing a recipe keeps the same rules as creating it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const updateRecipe = vi.fn().mockResolvedValue(RECIPES[0]);
+    const api = fakeApi({
+      updateRecipe,
+      recipe: vi.fn().mockResolvedValue({
+        ...RECIPES[0]!,
+        instructions: "Cook rice.",
+        ingredients: [
+          {
+            id: "i1",
+            foodId: "food-salmon",
+            customName: null,
+            quantity: 150,
+            unit: "g",
+            sortOrder: 0,
+            food: FOODS[0],
+          },
+        ],
+      }),
+    });
+    openLibrary(api);
+    fireEvent.click(await screen.findByRole("radio", { name: /Recipes/ }));
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Edit Chicken, rice and greens bowl",
+      }),
+    );
+    const dlg = screen.getByRole("dialog", { name: "Edit recipe" });
+    fireEvent.click(
+      await within(dlg).findByRole("button", { name: "Remove Salmon fillet" }),
+    );
+    fireEvent.change(within(dlg).getByLabelText("Method (optional)"), {
+      target: { value: "" },
+    });
+    fireEvent.click(within(dlg).getByRole("button", { name: "Save recipe" }));
+    expect(await within(dlg).findByText("Add 1 to 50 foods.")).toBeTruthy();
+    expect(updateRecipe).not.toHaveBeenCalled();
+    await search(dlg, /Search foods to add/, "fish");
+    fireEvent.click(
+      await within(dlg).findByRole("button", {
+        name: "Add Cod loin · Fishmonger",
+      }),
+    );
+    fireEvent.click(within(dlg).getByRole("button", { name: "Save recipe" }));
+    await waitFor(() => expect(updateRecipe).toHaveBeenCalled());
+    // A cleared method is sent as "" so the API clears it.
+    expect(updateRecipe.mock.calls[0]![1]).toEqual({
+      name: "Chicken, rice and greens bowl",
+      servings: 4,
+      instructions: "",
+      ingredients: [
+        { foodId: "food-cod", quantity: 100, unit: "g", sortOrder: 0 },
+      ],
+    });
+  });
+
+  it("edits a saved meal's foods, and makes one from the header", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const api = fakeApi({
       savedMeal: vi.fn().mockResolvedValue({
@@ -735,6 +847,9 @@ describe("Library → Recipes and Meals: make and edit", () => {
               name: "Chicken, rice and greens bowl",
               servings: 4,
               totalKcal: 2448,
+              totalProteinG: 160,
+              totalCarbsG: 240,
+              totalFatG: 48,
             },
           },
           {
@@ -745,11 +860,22 @@ describe("Library → Recipes and Meals: make and edit", () => {
             sortOrder: 2,
             food: null,
           },
+          {
+            // Its food was deleted (SET NULL): nothing left to keep.
+            id: "i4",
+            foodId: null,
+            recipeId: null,
+            servings: 1,
+            sortOrder: 3,
+          },
         ],
       }),
-      renameSavedMeal: vi
+      updateSavedMeal: vi
         .fn()
         .mockRejectedValueOnce(apiError(0, null, true))
+        .mockRejectedValueOnce(
+          apiError(400, { error: "unresolvable_items", items: ["food:gone"] }),
+        )
         .mockResolvedValueOnce({ ...SAVED_MEALS[0]!, name: "Yoghurt pot" }),
       createSavedMeal: vi.fn().mockResolvedValue(NEW_MEAL),
     });
@@ -762,10 +888,15 @@ describe("Library → Recipes and Meals: make and edit", () => {
     );
     let dlg = screen.getByRole("dialog", { name: "Edit saved meal" });
     expect(
-      await within(dlg).findByText(
-        "Salmon fillet · Chicken, rice and greens bowl · Food no longer available",
-      ),
+      await within(dlg).findByLabelText("Servings of Salmon fillet"),
     ).toBeTruthy();
+    expect(
+      within(dlg).getByLabelText("Servings of Chicken, rice and greens bowl"),
+    ).toBeTruthy();
+    expect(
+      within(dlg).getByLabelText("Servings of Food no longer available"),
+    ).toBeTruthy();
+    expect(within(dlg).queryByText(/stay as they are/)).toBeNull();
     fireEvent.change(within(dlg).getByLabelText("Meal name"), {
       target: { value: " " },
     });
@@ -780,12 +911,31 @@ describe("Library → Recipes and Meals: make and edit", () => {
         "You’re offline. Your meal is still here; save when you’re back online.",
       ),
     ).toBeTruthy();
+    // The API can't use the vanished food; the list says so.
+    fireEvent.click(within(dlg).getByRole("button", { name: "Save meal" }));
+    expect(
+      await within(dlg).findByText(
+        "One of these foods is no longer available. Remove it and try again.",
+      ),
+    ).toBeTruthy();
+    fireEvent.click(
+      within(dlg).getByRole("button", {
+        name: "Remove Food no longer available",
+      }),
+    );
+    fireEvent.change(within(dlg).getByLabelText("Servings of Salmon fillet"), {
+      target: { value: "2" },
+    });
+    expect(within(dlg).getByText("1,024 kcal · 84P 60C 38F")).toBeTruthy();
     fireEvent.click(within(dlg).getByRole("button", { name: "Save meal" }));
     expect(await screen.findByText("Meal saved")).toBeTruthy();
-    expect(api.renameSavedMeal).toHaveBeenLastCalledWith(
-      "meal-yog",
-      "Yoghurt pot",
-    );
+    expect(api.updateSavedMeal).toHaveBeenLastCalledWith("meal-yog", {
+      name: "Yoghurt pot",
+      items: [
+        { foodId: "food-salmon", servings: 2, sortOrder: 0 },
+        { recipeId: "rec-bowl", servings: 1, sortOrder: 1 },
+      ],
+    });
 
     fireEvent.click(screen.getByRole("button", { name: "New saved meal" }));
     dlg = screen.getByRole("dialog", { name: "New saved meal" });

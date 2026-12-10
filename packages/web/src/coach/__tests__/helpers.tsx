@@ -437,7 +437,7 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
       items: [],
     })),
     createSavedMeal: vi.fn(),
-    renameSavedMeal: vi.fn(),
+    updateSavedMeal: vi.fn(),
     clientAdherence: vi.fn().mockResolvedValue(ADHERENCE),
     // PER-136: no conversations unless a test adds some.
     chatToken: vi.fn().mockResolvedValue({

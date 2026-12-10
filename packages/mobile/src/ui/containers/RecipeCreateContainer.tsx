@@ -10,11 +10,14 @@ import { toGrams } from "@/domain/services/units";
 import type {
   CreateRecipeInput,
   Food,
+  Recipe,
   RecipeIngredientInput,
 } from "@/domain/models/nutrition";
+import { sameRecipeIngredients } from "@/domain/services/libraryEdit";
 import type { ApiError } from "@/shared/errors";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useCreateRecipe } from "@/ui/hooks/useCreateRecipe";
+import { useUpdateRecipe } from "@/ui/hooks/useUpdateRecipe";
 import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
 import { useResolveIngredient } from "@/ui/hooks/useResolveIngredient";
 import { useEstimateRecipe } from "@/ui/hooks/useEstimateRecipe";
@@ -36,6 +39,13 @@ import {
  * row at a time), AI ingredient resolve on a search miss (`useResolveIngredient`,
  * gated by `useNutritionAiGate`), the live client-side macro total
  * (`computeRecipeDraftMacros`), and the save (`useCreateRecipe`).
+ *
+ * Edit mode (`editing`, from `RecipeEditContainer`): the same form, seeded
+ * from the stored recipe and its ingredients; Save sends the whole recipe to
+ * `PUT /recipes/:id` through the offline queue (`useUpdateRecipe`) — the same
+ * body the coach web sends. While the ingredient list is unchanged the
+ * stored totals show (an imported / AI total survives a rename), as the
+ * server keeps them.
  *
  * Implements: specs/milestones (Recipes AI PR3 brief) § D. Create-recipe form
  */
@@ -98,9 +108,38 @@ const RESOLVE_LIMIT_MESSAGE =
 const RESOLVE_GENERIC_MESSAGE =
   "Couldn't create that ingredient — try again or link a food manually.";
 
-export function RecipeCreateContainer() {
+/** The form's rows as the API's ingredient list (blank rows dropped). */
+function toIngredientInputs(
+  rows: readonly RowState[],
+): RecipeIngredientInput[] {
+  return rows
+    .filter((r) => r.foodId !== null || r.name.trim().length > 0)
+    .map((r, i) =>
+      r.foodId
+        ? {
+            foodId: r.foodId,
+            quantity: r.quantity ?? 1,
+            unit: r.unit || "",
+            sortOrder: i,
+          }
+        : {
+            customName: r.name.trim(),
+            quantity: r.quantity ?? 1,
+            unit: r.unit || "",
+            sortOrder: i,
+          },
+    );
+}
+
+export function RecipeCreateContainer({
+  editing = null,
+}: {
+  /** The stored recipe (with its ingredients) to edit; null creates one. */
+  editing?: Recipe | null;
+} = {}) {
   const { storage } = useAdapters();
   const createRecipe = useCreateRecipe();
+  const updateRecipe = useUpdateRecipe();
   const resolveIngredient = useResolveIngredient();
   const estimateRecipe = useEstimateRecipe();
   const aiGate = useNutritionAiGate();
@@ -112,16 +151,38 @@ export function RecipeCreateContainer() {
     return id;
   }, []);
 
-  const [name, setName] = useState(
-    () => useRecipeDraft.getState().seed?.title ?? "",
+  const [name, setName] = useState(() =>
+    editing ? editing.name : (useRecipeDraft.getState().seed?.title ?? ""),
   );
-  const [servings, setServings] = useState<number | null>(
-    () => useRecipeDraft.getState().seed?.servings ?? null,
+  const [servings, setServings] = useState<number | null>(() =>
+    editing
+      ? editing.servings
+      : (useRecipeDraft.getState().seed?.servings ?? null),
   );
-  const [instructions, setInstructions] = useState(
-    () => useRecipeDraft.getState().seed?.instructions ?? "",
+  const [instructions, setInstructions] = useState(() =>
+    editing
+      ? (editing.instructions ?? "")
+      : (useRecipeDraft.getState().seed?.instructions ?? ""),
   );
   const [rows, setRows] = useState<RowState[]>(() => {
+    if (editing) {
+      return editing.ingredients
+        .slice()
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((ing) => {
+          const food = ing.foodId
+            ? (ing.food ?? storage.getCachedFoodById(ing.foodId))
+            : null;
+          return {
+            id: nextRowId(),
+            name: ing.customName ?? food?.name ?? "",
+            quantity: ing.quantity,
+            unit: ing.unit,
+            foodId: ing.foodId,
+            foodName: ing.foodId ? (food?.name ?? null) : null,
+          };
+        });
+    }
     const seed = useRecipeDraft.getState().seed;
     if (seed && seed.ingredients.length > 0) {
       return seed.ingredients.map((ing) => ({
@@ -142,6 +203,7 @@ export function RecipeCreateContainer() {
   // (RecipeImportContainer) sets `source`/`sourceUrl`/`nutrition` at all — a
   // direct "Create a recipe" visit or a Snap-a-recipe seed stays "manual".
   const [providedTotals, setProvidedTotals] = useState<MacroSum | null>(() => {
+    if (editing) return null;
     const seed = useRecipeDraft.getState().seed;
     if (!seed || seed.source !== "import" || !seed.nutrition) return null;
     const multiplier = seed.servings ?? 1;
@@ -154,6 +216,7 @@ export function RecipeCreateContainer() {
     };
   });
   const [source] = useState<NonNullable<CreateRecipeInput["source"]>>(() => {
+    if (editing) return "manual";
     const seedSource = useRecipeDraft.getState().seed?.source;
     if (seedSource === "import")
       return useRecipeDraft.getState().seed?.extractionMethod === "ai"
@@ -162,11 +225,13 @@ export function RecipeCreateContainer() {
     if (seedSource === "snap") return "ai_extracted";
     return "manual";
   });
-  const [extractionMethod] = useState(
-    () => useRecipeDraft.getState().seed?.extractionMethod,
+  const [extractionMethod] = useState(() =>
+    editing ? undefined : useRecipeDraft.getState().seed?.extractionMethod,
   );
-  const [sourceUrl] = useState<string | undefined>(
-    () => useRecipeDraft.getState().seed?.sourceUrl ?? undefined,
+  const [sourceUrl] = useState<string | undefined>(() =>
+    editing
+      ? undefined
+      : (useRecipeDraft.getState().seed?.sourceUrl ?? undefined),
   );
 
   // Read once — clear immediately after the initial render so a later blank
@@ -319,9 +384,24 @@ export function RecipeCreateContainer() {
       ),
     [rows, storage],
   );
+  // Editing with the stored list unchanged: the stored totals stand (the
+  // server keeps them), so an imported / AI total doesn't drop to the sum of
+  // the linked foods just because the name changed.
+  const storedTotal: MacroSum | null = useMemo(() => {
+    if (!editing) return null;
+    if (!sameRecipeIngredients(editing.ingredients, toIngredientInputs(rows)))
+      return null;
+    return {
+      kcal: editing.totalKcal ?? 0,
+      proteinG: editing.totalProteinG ?? 0,
+      carbsG: editing.totalCarbsG ?? 0,
+      fatG: editing.totalFatG ?? 0,
+    };
+  }, [editing, rows]);
   // A whole-recipe total (import scrape or AI estimate) takes precedence over
   // the ingredient-derived sum — see `providedTotals` / `onEstimateWholeRecipe`.
-  const wholeRecipeMacroTotal = providedTotals ?? derivedMacroTotal;
+  const wholeRecipeMacroTotal =
+    providedTotals ?? storedTotal ?? derivedMacroTotal;
   // DISPLAY only: the pills show PER-SERVING macros (whole-recipe total ÷
   // servings, guarded) so they read consistently with the recipe detail/
   // library per-serving fix — the value actually POSTed on save
@@ -405,22 +485,21 @@ export function RecipeCreateContainer() {
     if (!canSave) return;
     setSaving(true);
     try {
-      const ingredients: RecipeIngredientInput[] = validRows.map((r, i) =>
-        r.foodId
-          ? {
-              foodId: r.foodId,
-              quantity: r.quantity ?? 1,
-              unit: r.unit || "",
-              sortOrder: i,
-            }
-          : {
-              customName: r.name.trim(),
-              quantity: r.quantity ?? 1,
-              unit: r.unit || "",
-              sortOrder: i,
-            },
-      );
+      const ingredients = toIngredientInputs(validRows);
       const trimmedInstructions = instructions.trim();
+      if (editing) {
+        // The whole recipe, as the coach web sends it: the server replaces
+        // the list and re-totals (`PUT /recipes/:id`).
+        const saved = await updateRecipe.mutate(editing, {
+          name: name.trim(),
+          servings: servings ?? 1,
+          instructions: trimmedInstructions,
+          ingredients,
+          ...(providedTotals !== null ? { providedTotals } : {}),
+        });
+        if (saved) router.back();
+        return;
+      }
       const recipe = await createRecipe.mutate({
         name: name.trim(),
         servings: servings ?? 1,
@@ -443,6 +522,8 @@ export function RecipeCreateContainer() {
     name,
     servings,
     instructions,
+    editing,
+    updateRecipe,
     createRecipe,
     source,
     sourceUrl,
@@ -460,6 +541,7 @@ export function RecipeCreateContainer() {
 
   return (
     <RecipeCreatePresenter
+      mode={editing ? "edit" : "create"}
       extractionMethod={extractionMethod}
       name={name}
       onNameChange={setName}

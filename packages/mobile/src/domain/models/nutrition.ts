@@ -100,6 +100,11 @@ export type RecipeIngredient = {
   quantity: number;
   unit: string;
   sortOrder: number;
+  /**
+   * The linked food, sent by `GET /recipes/:id` so the edit form can name and
+   * re-total each ingredient. Absent on other reads and on older servers.
+   */
+  food?: Food | null;
 };
 
 export type Recipe = {
@@ -320,6 +325,25 @@ export type MealItemInput = {
 export type CreateMealInput = {
   name: string;
   photoUrl?: string;
+  items: MealItemInput[];
+};
+
+/**
+ * `PUT /recipes/:id` from the edit form: the whole recipe, the same body the
+ * coach web sends. `ingredients` replaces the stored list; `instructions` is
+ * always sent ("" clears the method). `providedTotals` as on create.
+ */
+export type UpdateRecipeInput = {
+  name: string;
+  servings: number;
+  instructions: string;
+  ingredients: RecipeIngredientInput[];
+  providedTotals?: CreateRecipeInput["providedTotals"];
+};
+
+/** `PUT /meals/:id` from the edit form: name and the whole list of items. */
+export type UpdateMealInput = {
+  name: string;
   items: MealItemInput[];
 };
 

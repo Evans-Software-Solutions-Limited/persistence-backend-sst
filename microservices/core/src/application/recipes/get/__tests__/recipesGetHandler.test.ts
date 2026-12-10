@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const recipeMocks = { getById: vi.fn() };
+const recipeMocks = { getDetail: vi.fn() };
 
 vi.mock("@persistence/api-utils/auth/supabaseAuth", () => ({
   getAuthUser: vi.fn(async (h: string | undefined) =>
@@ -37,7 +37,7 @@ describe("recipesGetHandler", () => {
   });
 
   it("returns the recipe", async () => {
-    recipeMocks.getById.mockResolvedValue({ id: "r1", name: "Bowl" });
+    recipeMocks.getDetail.mockResolvedValue({ id: "r1", name: "Bowl" });
     const { recipesGetHandler } = await import("../recipesGetHandler");
     const res = await recipesGetHandler.handle(req());
     expect(res.status).toBe(200);
@@ -45,7 +45,7 @@ describe("recipesGetHandler", () => {
   });
 
   it("404s when missing or not owned", async () => {
-    recipeMocks.getById.mockResolvedValue(null);
+    recipeMocks.getDetail.mockResolvedValue(null);
     const { recipesGetHandler } = await import("../recipesGetHandler");
     const res = await recipesGetHandler.handle(req());
     expect(res.status).toBe(404);

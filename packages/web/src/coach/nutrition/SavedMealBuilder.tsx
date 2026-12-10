@@ -14,12 +14,12 @@ import { foodName, servingSize } from "../lib/foodPicking";
 import {
   LIST_ERROR_CODES,
   MEAL_SERVER_FIELDS,
+  mealItemFromDetail,
   mealItemFromFood,
   mealItemFromRecipe,
   newSavedMealResolver,
   pickedMacros,
   pickedTotals,
-  renameSavedMealResolver,
   toSavedMealInput,
   type SavedMealFormValues,
 } from "../lib/libraryNutritionForm";
@@ -38,8 +38,6 @@ type From = "foods" | "recipes";
 
 export interface SavedMealBuilderDialogProps {
   editing: boolean;
-  /** Edit mode: the foods in it, read-only (the API keeps them). */
-  contents: string[] | null;
   name: string;
   items: PickedRow[];
   nameError: string | null;
@@ -52,6 +50,8 @@ export interface SavedMealBuilderDialogProps {
   total: string;
   busy: boolean;
   offline: boolean;
+  /** Edit mode: the meal's foods are still loading. */
+  loading: boolean;
   error: string | null;
   onName: (v: string) => void;
   onFrom: (from: From) => void;
@@ -63,7 +63,7 @@ export interface SavedMealBuilderDialogProps {
   onClose: () => void;
 }
 
-/** New saved meal / Rename a saved meal, in the coach's own library. */
+/** New saved meal / Edit a saved meal, in the coach's own library. */
 export function SavedMealBuilderDialog(p: SavedMealBuilderDialogProps) {
   const id = useId();
   return (
@@ -79,6 +79,7 @@ export function SavedMealBuilderDialog(p: SavedMealBuilderDialogProps) {
           p.onSave();
         }}
       >
+        {p.loading && <p className="sub">Loading…</p>}
         {p.offline && (
           <Notice tone="info">
             You’re offline. Saving a meal needs a connection.
@@ -103,59 +104,37 @@ export function SavedMealBuilderDialog(p: SavedMealBuilderDialogProps) {
             </span>
           )}
         </div>
-        {p.editing ? (
-          <div style={{ display: "grid", gap: 4 }}>
-            <span className="fl">In this meal</span>
-            {p.contents === null ? (
-              <p className="sub">Loading…</p>
-            ) : (
-              <p className="hint" style={{ margin: 0 }}>
-                {p.contents.length > 0
-                  ? p.contents.join(" · ")
-                  : "Nothing listed."}
-              </p>
-            )}
-            <p className="hint" style={{ margin: 0 }}>
-              Its foods stay as they are; to change them, make a new meal.
-            </p>
-          </div>
-        ) : (
-          <>
-            <PickedList
-              title="Foods"
-              rows={p.items}
-              amountLabel="Servings"
-              empty="Search for a food, or pick one of your recipes."
-              error={p.itemsError}
-              onAmount={p.onAmount}
-              onRemove={p.onRemove}
-            />
-            <PickSearch
-              label={
-                p.from === "foods"
-                  ? "Search foods to add"
-                  : "Search your recipes"
-              }
-              query={p.query}
-              rows={p.results}
-              empty={p.empty}
-              tabs={{
-                value: p.from,
-                options: [
-                  ["foods", "Foods"],
-                  ["recipes", "Your recipes"],
-                ],
-                onChange: (v) => p.onFrom(v as From),
-              }}
-              onQuery={p.onQuery}
-              onPick={p.onPick}
-            />
-            <div className="kv">
-              <span>Total</span>
-              <b className="mono">{p.total}</b>
-            </div>
-          </>
-        )}
+        <PickedList
+          title="Foods"
+          rows={p.items}
+          amountLabel="Servings"
+          empty="Search for a food, or pick one of your recipes."
+          error={p.itemsError}
+          onAmount={p.onAmount}
+          onRemove={p.onRemove}
+        />
+        <PickSearch
+          label={
+            p.from === "foods" ? "Search foods to add" : "Search your recipes"
+          }
+          query={p.query}
+          rows={p.results}
+          empty={p.empty}
+          tabs={{
+            value: p.from,
+            options: [
+              ["foods", "Foods"],
+              ["recipes", "Your recipes"],
+            ],
+            onChange: (v) => p.onFrom(v as From),
+          }}
+          onQuery={p.onQuery}
+          onPick={p.onPick}
+        />
+        <div className="kv">
+          <span>Total</span>
+          <b className="mono">{p.total}</b>
+        </div>
         <div className="footer-bar">
           <button type="button" className="btn ghost sm" onClick={p.onClose}>
             Cancel
@@ -163,7 +142,7 @@ export function SavedMealBuilderDialog(p: SavedMealBuilderDialogProps) {
           <button
             type="submit"
             className="btn v sm"
-            disabled={p.busy || p.offline}
+            disabled={p.busy || p.offline || p.loading}
           >
             {p.busy ? "Saving…" : p.editing ? "Save meal" : "Create meal"}
           </button>
@@ -175,8 +154,9 @@ export function SavedMealBuilderDialog(p: SavedMealBuilderDialogProps) {
 
 /**
  * Create a saved meal from foods and the coach's recipes (`POST /meals`), or
- * rename one (`PUT /meals/:id` changes only the name). A react-hook-form; the
- * API has the final say and its refusals land on the field they name.
+ * edit one with the same form (`PUT /meals/:id` replaces its name and foods
+ * and re-totals). A react-hook-form; the API has the final say and its
+ * refusals land on the field they name.
  */
 export function SavedMealBuilderContainer({
   meal,
@@ -201,23 +181,28 @@ export function SavedMealBuilderContainer({
   const recipes = useQuery({
     queryKey: coachKeys.recipes,
     queryFn: () => api.recipes(),
-    enabled: !editing,
     networkMode: COACH_NETWORK_MODE,
   });
   const values0 = useMemo<SavedMealFormValues>(
-    () => ({ name: meal?.name ?? "", items: [] }),
-    [meal],
+    () => ({
+      name: meal?.name ?? "",
+      items: (detail.data?.items ?? [])
+        .map(mealItemFromDetail)
+        .filter((i) => i !== null),
+    }),
+    [meal, detail.data],
   );
   const form = useForm<SavedMealFormValues>({
-    resolver: editing ? renameSavedMealResolver : newSavedMealResolver,
-    defaultValues: values0,
+    resolver: newSavedMealResolver,
+    values: values0,
+    resetOptions: { keepDirtyValues: true },
   });
   const values = form.watch();
   const errors = form.formState.errors;
   const submitted = form.formState.isSubmitted;
   const [from, setFrom] = useState<From>("foods");
   const [query, setQuery] = useState("");
-  const search = useFoodSearch(query, !editing && from === "foods");
+  const search = useFoodSearch(query, from === "foods");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -235,7 +220,7 @@ export function SavedMealBuilderContainer({
     setError(null);
     try {
       const saved = editing
-        ? await api.renameSavedMeal(meal.id, v.name.trim())
+        ? await api.updateSavedMeal(meal.id, toSavedMealInput(v))
         : await api.createSavedMeal(toSavedMealInput(v));
       queryClient.setQueryData<CoachSavedMeal[]>(coachKeys.savedMeals, (old) =>
         editing
@@ -243,6 +228,11 @@ export function SavedMealBuilderContainer({
           : [...(old ?? []), saved],
       );
       void queryClient.invalidateQueries({ queryKey: coachKeys.savedMeals });
+      if (editing) {
+        void queryClient.invalidateQueries({
+          queryKey: ["coach", "saved-meal", meal.id],
+        });
+      }
       onSaved(saved);
     } catch (e) {
       const code = isCoachApiError(e) ? e.code : null;
@@ -300,18 +290,10 @@ export function SavedMealBuilderContainer({
   }
 
   const t = pickedTotals(values.items);
-  const contents = detail.data
-    ? detail.data.items.map(
-        (i) =>
-          (i.food ? foodName(i.food) : i.recipe?.name) ??
-          "Food no longer available",
-      )
-    : null;
 
   return (
     <SavedMealBuilderDialog
       editing={editing}
-      contents={contents}
       name={values.name}
       items={values.items.map((i, n) => ({
         key: i.key,
@@ -330,6 +312,7 @@ export function SavedMealBuilderContainer({
       total={`${kcalText(t.kcal)} kcal · ${macroLine(t)}`}
       busy={busy}
       offline={!online}
+      loading={editing && detail.isPending}
       error={error}
       onName={(v) => set("name", v)}
       onFrom={setFrom}

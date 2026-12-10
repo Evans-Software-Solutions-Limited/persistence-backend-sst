@@ -14,13 +14,14 @@ import { foodName, servingSize } from "../lib/foodPicking";
 import {
   LIST_ERROR_CODES,
   RECIPE_SERVER_FIELDS,
-  editRecipeResolver,
+  ingredientFromDetail,
   ingredientFromFood,
   newRecipeResolver,
   perPortion,
   pickedMacros,
   pickedTotals,
   toRecipeInput,
+  toRecipeUpdate,
   type RecipeFormValues,
 } from "../lib/libraryNutritionForm";
 import { kcalText, macroLine } from "../lib/mealPlans";
@@ -35,8 +36,6 @@ import { useFoodSearch } from "./useFoodSearch";
 
 export interface RecipeBuilderDialogProps {
   editing: boolean;
-  /** Edit mode: "4 ingredients" (the API keeps them as they are). */
-  ingredientCount: number | null;
   name: string;
   portions: string;
   instructions: string;
@@ -126,33 +125,23 @@ export function RecipeBuilderDialog(p: RecipeBuilderDialogProps) {
             </span>
           )}
         </div>
-        {p.editing ? (
-          <p className="hint" style={{ margin: 0 }}>
-            {p.ingredientCount === null
-              ? "Its ingredients stay as they are."
-              : `${p.ingredientCount} ${p.ingredientCount === 1 ? "ingredient" : "ingredients"}. They stay as they are; to change them, make a new recipe.`}
-          </p>
-        ) : (
-          <>
-            <PickedList
-              title="Ingredients"
-              rows={p.ingredients}
-              amountLabel="Amount"
-              empty="Search for a food to add it."
-              error={p.ingredientsError}
-              onAmount={p.onAmount}
-              onRemove={p.onRemove}
-            />
-            <PickSearch
-              label="Search foods to add"
-              query={p.query}
-              rows={p.results}
-              empty={p.empty}
-              onQuery={p.onQuery}
-              onPick={p.onPick}
-            />
-          </>
-        )}
+        <PickedList
+          title="Ingredients"
+          rows={p.ingredients}
+          amountLabel="Amount"
+          empty="Search for a food to add it."
+          error={p.ingredientsError}
+          onAmount={p.onAmount}
+          onRemove={p.onRemove}
+        />
+        <PickSearch
+          label="Search foods to add"
+          query={p.query}
+          rows={p.results}
+          empty={p.empty}
+          onQuery={p.onQuery}
+          onPick={p.onPick}
+        />
         <div>
           <label className="fl" htmlFor={`${id}-method`}>
             Method (optional)
@@ -165,18 +154,16 @@ export function RecipeBuilderDialog(p: RecipeBuilderDialogProps) {
             onChange={(e) => p.onInstructions(e.target.value)}
           />
         </div>
-        {!p.editing && (
-          <div>
-            <div className="kv">
-              <span>A portion</span>
-              <b className="mono">{p.portion}</b>
-            </div>
-            <div className="kv">
-              <span>Whole recipe</span>
-              <b className="mono">{p.total}</b>
-            </div>
+        <div>
+          <div className="kv">
+            <span>A portion</span>
+            <b className="mono">{p.portion}</b>
           </div>
-        )}
+          <div className="kv">
+            <span>Whole recipe</span>
+            <b className="mono">{p.total}</b>
+          </div>
+        </div>
         <div className="footer-bar">
           <button type="button" className="btn ghost sm" onClick={p.onClose}>
             Cancel
@@ -198,9 +185,10 @@ const macrosText = (m: Parameters<typeof macroLine>[0]) =>
   `${kcalText(m.kcal)} kcal · ${macroLine(m)}`;
 
 /**
- * Create a recipe from food search, or edit one's name, portions and method
- * (`PUT /recipes/:id` changes only those). A react-hook-form; the API has the
- * final say and its refusals land on the field they name.
+ * Create a recipe from food search, or edit one with the same form: name,
+ * portions, method and ingredients (`PUT /recipes/:id` replaces the list and
+ * re-totals). A react-hook-form; the API has the final say and its refusals
+ * land on the field they name.
  */
 export function RecipeBuilderContainer({
   recipe,
@@ -227,12 +215,12 @@ export function RecipeBuilderContainer({
       name: recipe?.name ?? "",
       portions: String(recipe?.servings ?? 1),
       instructions: detail.data?.instructions ?? "",
-      ingredients: [],
+      ingredients: (detail.data?.ingredients ?? []).map(ingredientFromDetail),
     }),
     [recipe, detail.data],
   );
   const form = useForm<RecipeFormValues>({
-    resolver: editing ? editRecipeResolver : newRecipeResolver,
+    resolver: newRecipeResolver,
     mode: "onTouched",
     values: values0,
     resetOptions: { keepDirtyValues: true },
@@ -241,7 +229,7 @@ export function RecipeBuilderContainer({
   const errors = form.formState.errors;
   const submitted = form.formState.isSubmitted;
   const [query, setQuery] = useState("");
-  const search = useFoodSearch(query, !editing);
+  const search = useFoodSearch(query, true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -259,11 +247,7 @@ export function RecipeBuilderContainer({
     setError(null);
     try {
       const saved = editing
-        ? await api.updateRecipe(recipe.id, {
-            name: v.name.trim(),
-            servings: toRecipeInput(v).servings,
-            instructions: v.instructions.trim(),
-          })
+        ? await api.updateRecipe(recipe.id, toRecipeUpdate(v))
         : await api.createRecipe(toRecipeInput(v));
       queryClient.setQueryData<CoachRecipe[]>(coachKeys.recipes, (old) =>
         editing
@@ -271,6 +255,11 @@ export function RecipeBuilderContainer({
           : [...(old ?? []), saved],
       );
       void queryClient.invalidateQueries({ queryKey: coachKeys.recipes });
+      if (editing) {
+        void queryClient.invalidateQueries({
+          queryKey: ["coach", "recipe", recipe.id],
+        });
+      }
       onSaved(saved);
     } catch (e) {
       const code = isCoachApiError(e) ? e.code : null;
@@ -307,7 +296,6 @@ export function RecipeBuilderContainer({
   return (
     <RecipeBuilderDialog
       editing={editing}
-      ingredientCount={detail.data ? detail.data.ingredients.length : null}
       name={values.name}
       portions={values.portions}
       instructions={values.instructions}
