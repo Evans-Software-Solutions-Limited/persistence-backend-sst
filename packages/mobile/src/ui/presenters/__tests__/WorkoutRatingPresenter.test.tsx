@@ -10,7 +10,7 @@
  * back, etc.) live in `WorkoutRatingContainer.test.tsx`.
  */
 
-import { fireEvent, render, within } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import React from "react";
 import { Keyboard, View } from "react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
@@ -21,7 +21,7 @@ const noop = () => undefined;
 
 describe("WorkoutRatingPresenter — Phase 3a port", () => {
   it("renders the legacy '← Back' text glyph (no chevron icon)", () => {
-    const { getByTestId, getByText } = render(
+    const { getByTestId, getByText } = renderWithTheme(
       <WorkoutRatingPresenter onSubmit={noop} onBack={noop} />,
     );
     const back = getByTestId("workout-rating-back");
@@ -35,7 +35,7 @@ describe("WorkoutRatingPresenter — Phase 3a port", () => {
     // Default rating is 1 → "Too Easy" → success colour. Tap the
     // mock SemiCircleSlider's value-3 button to land in band 3-4 and
     // assert the difficulty caption + accent colour.
-    const { getByTestId } = render(
+    const { getByTestId } = renderWithTheme(
       <WorkoutRatingPresenter onSubmit={noop} onBack={noop} />,
     );
     fireEvent.press(getByTestId("workout-rating-3"));
@@ -53,7 +53,7 @@ describe("WorkoutRatingPresenter — Phase 3a port", () => {
   });
 
   it("difficulty band 1-2 stays on success, band 5-6 on warning, band 9-10 on error (sanity-check the full ladder)", () => {
-    const { getByTestId } = render(
+    const { getByTestId } = renderWithTheme(
       <WorkoutRatingPresenter onSubmit={noop} onBack={noop} />,
     );
     const flatten = (id: string) => {

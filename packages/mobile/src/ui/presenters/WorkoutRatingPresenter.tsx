@@ -32,6 +32,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color } from "@/ui/theme/tokens";
 import { SemiCircleSlider } from "@/ui/components/workouts/SemiCircleSlider";
 
@@ -78,8 +79,18 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
     props.onSubmit(rating, notes.trim());
   };
 
+  // iOS presents this route as a page sheet, already below the status bar.
+  // Android presents a "modal" full screen and edge to edge, so the header
+  // (Back and a Together athlete's Discard) sat under the status bar.
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.container} testID="workout-rating-screen">
+    <View
+      style={[
+        styles.container,
+        Platform.OS === "android" && { paddingTop: insets.top },
+      ]}
+      testID="workout-rating-screen"
+    >
       {/* "← Back" text-only back button (legacy parity — the chevron-
           icon variant V2 shipped before this phase didn't match the
           rest of the legacy back-button language). */}
