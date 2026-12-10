@@ -228,6 +228,24 @@ describe("NotificationsListContainer", () => {
     expect(mockPush).toHaveBeenCalledWith("/(app)/together/partners");
   });
 
+  it("tapping a coach_session row opens that session on the Coach tab (PER-144)", () => {
+    const api = new InMemoryApiAdapter();
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheNotifications([
+      makeNotification({
+        id: "session-1",
+        type: "coach_session",
+        deepLink: null,
+        relatedEntityId: "sess-9",
+      }),
+    ]);
+    const { getByTestId } = renderContainer(api, storage);
+    fireEvent.press(getByTestId("tap"));
+    expect(mockPush).toHaveBeenCalledWith(
+      "/(app)/(tabs)/coach?sessionId=sess-9",
+    );
+  });
+
   it("tapping a coach_brief routes to the Train hub AND primes the Training segment (M17)", async () => {
     useTrainSegment.setState({
       segment: "Workouts",
