@@ -101,7 +101,10 @@ function PartnersAccount({
   const focused = useRef(false);
   const reloadRef = useRef<() => Promise<void>>(async () => {});
   const scanGeneration = useRef(0),
-    scanned = useRef(false);
+    scanned = useRef(false),
+    // Android's camera permission dialog sends the app to "background";
+    // closing the scanner then cancelled the very scan being granted.
+    permissionPending = useRef(false);
   // A cold start races the auth bootstrap and the first reachability probe, so
   // an automatic load can fail transiently while the device is online. One
   // bounded retry absorbs that; a second failure, or a user pull, surfaces.
@@ -111,7 +114,7 @@ function PartnersAccount({
     const generation = scanGeneration;
     const listener = AppState.addEventListener("change", (state) => {
       if (state === "active" && focused.current) void reloadRef.current();
-      if (state === "background") {
+      if (state === "background" && !permissionPending.current) {
         scanGeneration.current++;
         setScanning(false);
       }
@@ -384,9 +387,15 @@ function PartnersAccount({
     if (!live() || !api || !userId) return;
     const generation = ++scanGeneration.current;
     try {
-      const result = permission?.granted
-        ? permission
-        : await requestPermission();
+      let result = permission;
+      if (!result?.granted) {
+        permissionPending.current = true;
+        try {
+          result = await requestPermission();
+        } finally {
+          permissionPending.current = false;
+        }
+      }
       if (!live() || generation !== scanGeneration.current) return;
       if (!result.granted) {
         setError(
@@ -461,6 +470,10 @@ function PartnersAccount({
           </View>
         ) : undefined
       }
+      onCancelScan={() => {
+        scanGeneration.current++;
+        setScanning(false);
+      }}
       scanner={
         scanning ? (
           <TogetherScannerPresenter
