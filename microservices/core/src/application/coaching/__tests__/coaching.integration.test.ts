@@ -3039,10 +3039,36 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     await invite(COACH_A, profile.id);
     const [message] = queue.sent.splice(0);
     const body = JSON.stringify(message);
-    await Promise.all([
-      handleClientInviteEvent(sqsEvent(body, "m-a")),
-      handleClientInviteEvent(sqsEvent(body, "m-b")),
-    ]);
+    // PGlite is one connection and runs transactions one at a time, so the
+    // race itself can't be staged: on Postgres the two already-notified reads
+    // would both see nothing. What prevents that is the per-code lock taken
+    // before the read, so record each delivery's notice queries in order.
+    const codeId = (await codeRow(message!.code)).id;
+    const steps: string[] = [];
+    holder.db = drizzle(pg, {
+      schema,
+      logger: {
+        logQuery: (query: string, params: unknown[]) => {
+          if (/pg_advisory_xact_lock/.test(query)) {
+            steps.push(`lock:${String(params[0])}`);
+          } else if (/^select[\s\S]*from "notifications"/i.test(query)) {
+            steps.push("check");
+          } else if (/^insert into "notifications"/i.test(query)) {
+            steps.push("insert");
+          }
+        },
+      },
+    });
+    try {
+      await Promise.all([
+        handleClientInviteEvent(sqsEvent(body, "m-a")),
+        handleClientInviteEvent(sqsEvent(body, "m-b")),
+      ]);
+    } finally {
+      holder.db = db;
+    }
+    const lock = `lock:coach_invite_${codeId}`;
+    expect(steps).toEqual([lock, "check", "insert", lock, "check"]);
     const notices = await db
       .select()
       .from(schema.notifications)
