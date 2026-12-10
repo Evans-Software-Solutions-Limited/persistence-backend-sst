@@ -226,5 +226,13 @@ describe("coachTabPlanVM (PER-170)", () => {
         online: true,
       }).note,
     ).toBe("No programme or meal plan from Ellie yet.");
+    expect(
+      coachTabPlanVM({
+        coachFirstName: "",
+        programme: { state: "known", value: null },
+        mealPlan: { state: "known", value: null },
+        online: true,
+      }).note,
+    ).toBe("No programme or meal plan from your coach yet.");
   });
 });

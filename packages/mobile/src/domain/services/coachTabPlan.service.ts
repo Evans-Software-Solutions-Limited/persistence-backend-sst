@@ -6,6 +6,7 @@ import type {
   ActiveProgramme,
   TodaysTrainingItem,
 } from "@/domain/models/progress";
+import { coachMention } from "@/domain/models/myCoaching";
 import { visibleCoachPlans } from "./nutritionPlans.service";
 import { isSequenceProgramme, programmeWeek } from "./programmeOrder.service";
 
@@ -130,7 +131,7 @@ export function coachTabPlanVM(input: {
         ? "Your programme and meal plan show here when you're back online."
         : `Your ${missing[0]} shows here when you're back online.`;
   } else if (missing.length === 0 && !programme && !mealPlan) {
-    note = `No programme or meal plan from ${input.coachFirstName} yet.`;
+    note = `No programme or meal plan from ${coachMention(input.coachFirstName)} yet.`;
   }
   return { programme, mealPlan, note };
 }

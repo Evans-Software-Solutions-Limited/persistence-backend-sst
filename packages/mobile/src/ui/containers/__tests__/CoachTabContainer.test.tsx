@@ -20,6 +20,7 @@ import {
   CoachTabContainer,
   coachingSince,
   latestFromCoach,
+  toCoachTabCoach,
   withProgramme,
 } from "@/ui/containers/CoachTabContainer";
 import { StyleSheet } from "react-native";
@@ -1628,5 +1629,31 @@ describe("Coach tab order and header (PER-180, C2e / C10p)", () => {
     const row = flat(utils.getByTestId("coach-tab-messages-row").props.style);
     expect(row.borderTopWidth).toBe(1);
     expect(row.borderBottomWidth).toBe(1);
+  });
+});
+
+describe("toCoachTabCoach with a blank coach name", () => {
+  const base: MyCoach = {
+    relationshipId: "rel-1",
+    trainerId: "t-1",
+    name: "",
+    avatarUrl: null,
+    since: null,
+    features: {} as MyCoach["features"],
+    due: { forms: 0 },
+    newPlans: 0,
+    resources: 0,
+  };
+
+  it("headers 'Your coach' and leaves the first name empty for the copy helpers", () => {
+    const c = toCoachTabCoach({ ...base, name: "   " }, new Date());
+    expect(c.name).toBe("Your coach");
+    expect(c.firstName).toBe("");
+  });
+
+  it("keeps a real name", () => {
+    const c = toCoachTabCoach({ ...base, name: "Ellie Hart" }, new Date());
+    expect(c.name).toBe("Ellie Hart");
+    expect(c.firstName).toBe("Ellie");
   });
 });

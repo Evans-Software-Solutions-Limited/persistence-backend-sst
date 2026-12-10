@@ -39,6 +39,26 @@ export function firstNameOf(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
+/**
+ * The composer's prompt: "Message Priya", or "Message your coach" /
+ * "Message your client" when the other person has no name yet (never
+ * "Message Your" from the first word of the fallback).
+ */
+export function messagePrompt(
+  party: ChatParty | null | undefined,
+  role: "coach" | "athlete",
+): string {
+  const name = party?.name?.trim();
+  if (name) return `Message ${firstNameOf(name)}`;
+  return role === "coach" ? "Message your client" : "Message your coach";
+}
+
+/** Coach: the "Priya’s week" button; "Client’s week" with no name. */
+export function clientWeekLabel(party: ChatParty | null | undefined): string {
+  const name = party?.name?.trim();
+  return name ? `${firstNameOf(name)}’s week` : "Client’s week";
+}
+
 export function initialsOf(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   const letters =

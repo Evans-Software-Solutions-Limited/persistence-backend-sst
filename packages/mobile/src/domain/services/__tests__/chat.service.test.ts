@@ -11,7 +11,9 @@ import {
   classifySendError,
   clockTime,
   composerAccess,
+  clientWeekLabel,
   firstNameOf,
+  messagePrompt,
   fromStreamMessage,
   inboxRows,
   initialsOf,
@@ -718,5 +720,23 @@ describe("coach iPhone inbox and thread (PER-192)", () => {
         initials: "YC",
       },
     ]);
+  });
+});
+
+describe("messagePrompt / clientWeekLabel (blank names)", () => {
+  const party = (name: string | null) => ({ id: "u1", name, avatarUrl: null });
+
+  it("uses the other person's first name", () => {
+    expect(messagePrompt(party("Ellie Hart"), "athlete")).toBe("Message Ellie");
+    expect(messagePrompt(party("Priya Shah"), "coach")).toBe("Message Priya");
+    expect(clientWeekLabel(party("Priya Shah"))).toBe("Priya’s week");
+  });
+
+  it("a blank name reads 'Message your coach' / 'your client', never 'Message Your'", () => {
+    for (const p of [party(""), party("   "), party(null), null, undefined]) {
+      expect(messagePrompt(p as never, "athlete")).toBe("Message your coach");
+      expect(messagePrompt(p as never, "coach")).toBe("Message your client");
+      expect(clientWeekLabel(p as never)).toBe("Client’s week");
+    }
   });
 });

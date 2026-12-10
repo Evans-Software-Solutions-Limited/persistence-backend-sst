@@ -1,4 +1,10 @@
-import { firstName, readyLine, type AcceptPreview } from "../myCoaching";
+import {
+  coachLabel,
+  coachMention,
+  firstName,
+  readyLine,
+  type AcceptPreview,
+} from "../myCoaching";
 
 const preview = (
   sections: AcceptPreview["sections"],
@@ -66,5 +72,19 @@ describe("firstName", () => {
     expect(firstName("Ellie Hart")).toBe("Ellie");
     expect(firstName("  Marcus   Lee ")).toBe("Marcus");
     expect(firstName("   ")).toBe("   ");
+  });
+});
+
+describe("coachMention / coachLabel (blank coach name)", () => {
+  it("uses the first name when there is one", () => {
+    expect(`Message ${coachMention("Ellie")}`).toBe("Message Ellie");
+    expect(coachLabel("Ellie")).toBe("Ellie");
+  });
+
+  it("says 'your coach' mid-sentence and 'Your coach' on its own", () => {
+    expect(`Message ${coachMention("")}`).toBe("Message your coach");
+    expect(`Message ${coachMention("   ")}`).toBe("Message your coach");
+    expect(coachLabel("")).toBe("Your coach");
+    expect(coachLabel("  ")).toBe("Your coach");
   });
 });
