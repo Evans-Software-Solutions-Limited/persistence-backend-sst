@@ -21,6 +21,7 @@ import {
 import {
   withActors,
   requireTogether,
+  clientIsoTime,
   assertTogetherPaid,
   assertActorActive,
   replayMutation,
@@ -511,13 +512,8 @@ export class TogetherRepository {
   ) {
     return withActors([actor], async (tx) => {
       await assertTogetherPaid(tx, actor);
-      requireTogether(
-        body.startedAt === undefined ||
-          (Number.isFinite(Date.parse(body.startedAt)) &&
-            Date.parse(body.startedAt) <= Date.now()),
-        "INVALID_SCHEMA",
-        400,
-      );
+      // A phone a little ahead of this server is clamped to now (PER-60).
+      const startedAt = clientIsoTime(body.startedAt);
       const result = await replayMutation(
         tx,
         actor,
@@ -594,9 +590,7 @@ export class TogetherRepository {
             .values({
               sessionId: s.id,
               userId: actor,
-              originalStartedAt: body.startedAt
-                ? new Date(body.startedAt)
-                : s.createdAt,
+              originalStartedAt: startedAt ?? s.createdAt,
               execution,
               exerciseDefinitions,
               consentVersion: "together-v1",
@@ -837,13 +831,7 @@ export class TogetherRepository {
       startedAt?: string;
     },
   ) {
-    requireTogether(
-      body.startedAt === undefined ||
-        (Number.isFinite(Date.parse(body.startedAt)) &&
-          Date.parse(body.startedAt) <= Date.now()),
-      "INVALID_SCHEMA",
-      400,
-    );
+    const startedAt = clientIsoTime(body.startedAt);
     const [invite] = body.inviteToken
       ? await getDb()
           .select()
@@ -959,9 +947,7 @@ export class TogetherRepository {
                   inviteId: invite?.id ?? null,
                   viaCode: !invite && !!body.code,
                   consentVersion: body.consentVersion,
-                  originalStartedAt: body.startedAt
-                    ? new Date(body.startedAt)
-                    : null,
+                  originalStartedAt: startedAt ?? null,
                 })
                 .where(eq(requests.id, existing.id))
                 .returning()
@@ -973,9 +959,7 @@ export class TogetherRepository {
                   inviteId: invite?.id,
                   viaCode: !invite && !!body.code,
                   consentVersion: body.consentVersion,
-                  originalStartedAt: body.startedAt
-                    ? new Date(body.startedAt)
-                    : null,
+                  originalStartedAt: startedAt ?? null,
                 })
                 .returning();
           if (await areFriends(tx, actor, s.hostId!)) {

@@ -20,6 +20,7 @@ import { executionSchema } from "./types";
 import {
   assertActorActive,
   requireTogether,
+  clientTime,
   replayMutation,
   togetherEnabled,
   withActors,
@@ -135,14 +136,19 @@ export class TogetherCompletionRepository {
       { ...prior?.exerciseDefinitions, ...input.definitions },
       input.shared,
     );
-    const completedAt = prior?.completedAt ?? input.completedAt;
+    // A Nearby finish is stamped by the phone. One running a little ahead of
+    // this server is recorded as finishing now, not refused (PER-60).
+    const recorded = clientTime(
+      (prior?.completedAt ?? input.completedAt).getTime(),
+      Date.now(),
+      input.startedAt.getTime(),
+    );
     requireTogether(
-      Number.isFinite(completedAt.getTime()) &&
-        completedAt >= input.startedAt &&
-        completedAt.getTime() <= Date.now(),
+      recorded !== null && recorded >= input.startedAt.getTime(),
       "INVALID_SCHEMA",
       400,
     );
+    const completedAt = new Date(recorded);
     const clientRecordId =
       prior?.clientRecordId ?? input.clientRecordId ?? randomUUID();
     if (!prior?.historyId && !input.historyId) {
