@@ -62,8 +62,9 @@ export function AcceptInvitePresenter({
       />
       <View paddingHorizontal={20} gap={16}>
         <Text fontFamily="$body" fontSize={13} color="$text2">
-          Enter the code from your coach's email or message, or open their
-          invite notification, to start training together.
+          {
+            "Enter the code from your coach's email or message, or open their invite notification, to start training together."
+          }
         </Text>
 
         <View gap={6}>
