@@ -43,6 +43,33 @@ export class ResendNotConfiguredError extends Error {
   }
 }
 
+/**
+ * Resend answered `POST /emails` with an error status. The message keeps the
+ * "Resend send-email failed: <status> …" shape other callers parse.
+ */
+export class ResendSendError extends Error {
+  constructor(
+    readonly status: number,
+    statusText: string,
+  ) {
+    super(`Resend send-email failed: ${status} ${statusText}`);
+    this.name = "ResendSendError";
+    Object.setPrototypeOf(this, ResendSendError.prototype);
+  }
+}
+
+/**
+ * Whether another try of a failed `sendEmail` could succeed: no answer at all
+ * (timeout, network), a timeout or rate limit (408, 429), or a server error.
+ * Any other 4xx (a malformed address, a reused idempotency key with a
+ * different body, a bad key) fails the same way every time.
+ */
+export function isRetryableEmailError(err: unknown): boolean {
+  if (err instanceof ResendNotConfiguredError) return false;
+  if (!(err instanceof ResendSendError)) return true;
+  return err.status === 408 || err.status === 429 || err.status >= 500;
+}
+
 function requireConfigured(apiKey: string, audienceId: string): void {
   if (apiKey.length === 0 || audienceId.length === 0) {
     throw new ResendNotConfiguredError();
@@ -157,8 +184,6 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
   });
 
   if (!res.ok) {
-    throw new Error(
-      `Resend send-email failed: ${res.status} ${res.statusText}`,
-    );
+    throw new ResendSendError(res.status, res.statusText);
   }
 }

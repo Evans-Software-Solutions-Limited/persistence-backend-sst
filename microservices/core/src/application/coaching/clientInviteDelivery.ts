@@ -15,7 +15,7 @@ import {
   escapeHtml,
   renderEmailShell,
 } from "../email/emailShell";
-import { ResendNotConfiguredError, sendEmail } from "../leads/resendClient";
+import { isRetryableEmailError, sendEmail } from "../leads/resendClient";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
 import { captureServerError } from "../../shared/sentry";
 import { inviteLink } from "./clientProfileRepository";
@@ -226,8 +226,8 @@ export interface DeliveryOutcome {
  * Never throws; a failed step is logged, reported and marked `retry` so the
  * worker can hand the message back to SQS. A retry is safe: the email carries
  * a per-code Idempotency-Key, and the notice is skipped when one already
- * exists for the code. A missing Resend key is not retried (config, not a
- * blip).
+ * exists for the code. A missing Resend key or a refusal that would repeat
+ * (any 4xx but 408/429) is not retried.
  */
 export async function deliverClientInvite(
   trainerId: string,
@@ -251,7 +251,10 @@ export async function deliverClientInvite(
       await emailInvite(target, code, deps.mailer);
     } catch (err) {
       report("email", profileId, err);
-      if (!(err instanceof ResendNotConfiguredError)) retry = true;
+      // Only a failure another try could fix goes back to the queue: a
+      // malformed address or a reused idempotency key would fail three
+      // times, land on the DLQ and page for nothing.
+      if (isRetryableEmailError(err)) retry = true;
     }
   };
   const notice = async () => {

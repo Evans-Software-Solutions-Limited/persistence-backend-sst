@@ -3181,6 +3181,30 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     warn.mockRestore();
   });
 
+  it("a refusal that would repeat (bad address, reused key) is reported but not retried; a server error is", async () => {
+    const { ResendSendError } = await import("../../leads/resendClient");
+    const profile = await invitedWithEmail("bob@gmail");
+    const { code } = await invite(COACH_A, profile.id);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    mail.send.mockRejectedValueOnce(
+      new ResendSendError(422, "Unprocessable Entity"),
+    );
+    await expect(
+      deliverClientInvite(COACH_A, profile.id, code),
+    ).resolves.toEqual({ status: "delivered", retry: false });
+    mail.send.mockRejectedValueOnce(new ResendSendError(409, "Conflict"));
+    await expect(
+      deliverClientInvite(COACH_A, profile.id, code),
+    ).resolves.toEqual({ status: "delivered", retry: false });
+    mail.send.mockRejectedValueOnce(
+      new ResendSendError(503, "Service Unavailable"),
+    );
+    await expect(
+      deliverClientInvite(COACH_A, profile.id, code),
+    ).resolves.toEqual({ status: "delivered", retry: true });
+    warn.mockRestore();
+  });
+
   it("skips a deleted account", async () => {
     await db
       .update(schema.profiles)
