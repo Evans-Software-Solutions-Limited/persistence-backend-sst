@@ -117,7 +117,7 @@ export function HabitSetupContainer({
   // Transient "Saved" confirmation (QA-6: Save had no success feedback,
   // making a persisted-but-invisible write read as "tapping Save does
   // nothing"). Mirrors the "Copied" transient-local-state pattern used by
-  // AddClientSheetContainer — no toast/snackbar primitive exists in the app.
+  // the other coach sheets — no toast/snackbar primitive exists in the app.
   const [justSaved, setJustSaved] = useState(false);
   const justSavedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,

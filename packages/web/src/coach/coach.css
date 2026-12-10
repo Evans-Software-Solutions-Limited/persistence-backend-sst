@@ -909,19 +909,6 @@ button.row[aria-current="true"] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.qr {
-  width: 180px;
-  height: 180px;
-  border-radius: 16px;
-  background: var(--ink);
-  padding: 14px;
-  flex: none;
-}
-.qr img {
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
 .code {
   font: 700 40px/44px var(--mono);
   letter-spacing: 6px;

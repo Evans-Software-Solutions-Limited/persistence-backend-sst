@@ -20,7 +20,6 @@ import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNet
 import type { MySubscription } from "@/domain/models/subscription";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
-import { useAddClientSheet } from "@/state/add-client-sheet";
 import { useUserMode } from "@/state/user-mode";
 import { ClientsContainer } from "@/ui/containers/ClientsContainer";
 import { makeTrainerClients } from "@/ui/presenters/coach/__tests__/trainerClients.fixture";
@@ -180,7 +179,6 @@ beforeEach(() => {
   });
   mockFetch.mockClear();
   delete mockSearchParams.clientId;
-  useAddClientSheet.setState({ open: false, onInvited: null });
 });
 
 describe("ClientsContainer", () => {
@@ -414,7 +412,6 @@ describe("ClientsContainer", () => {
     expect(mockPush).toHaveBeenCalledWith({
       pathname: "/(app)/coach-clients/add",
     });
-    expect(useAddClientSheet.getState().open).toBe(false);
   });
 
   it("PER-125: invited clients show above the roster and open C11i", async () => {

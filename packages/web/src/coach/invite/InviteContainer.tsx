@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
-import QRCode from "qrcode";
 import {
   useClientProfile,
   useCoachProfile,
@@ -20,30 +19,6 @@ import { usePreview } from "../setup/usePreview";
 import { InviteStepView } from "./InviteStep";
 import { useInviteActions } from "./useInviteActions";
 import { useProgrammes } from "../library/queries";
-
-/** A QR image for the invite link (the same deep link the iPhone QR holds). */
-function useQrDataUrl(text: string | null): string | null {
-  const [url, setUrl] = useState<{ text: string; url: string } | null>(null);
-  useEffect(() => {
-    if (!text) return;
-    let cancelled = false;
-    QRCode.toDataURL(text, {
-      margin: 0,
-      width: 360,
-      color: { dark: "#0a0b12", light: "#f4f4f8" },
-    })
-      .then((u) => {
-        if (!cancelled) setUrl({ text, url: u });
-      })
-      .catch(() => {
-        if (!cancelled) setUrl(null);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [text]);
-  return url && url.text === text ? url.url : null;
-}
 
 /** Add client · 3 Invite. Issues the code on arrival when there isn't one. */
 export function InviteContainer() {
@@ -79,7 +54,6 @@ export function InviteContainer() {
   const detail = detailQ.data;
   const state = inviteState(detail?.invite);
   const live = state === "active" ? detail!.invite : null;
-  const qr = useQrDataUrl(live?.link ?? null);
 
   useEffect(() => {
     if (!detail || detail.status !== "invited" || tried.current) return;
@@ -132,7 +106,6 @@ export function InviteContainer() {
         clientFirst={clientFirst}
         backTo={{ to: "/coach/clients", label: "Clients" }}
         code={live?.code ?? null}
-        qrDataUrl={qr}
         state={state}
         daysLeft={days}
         email={detail.contactEmail}
