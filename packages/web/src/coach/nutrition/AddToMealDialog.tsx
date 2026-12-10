@@ -1,5 +1,7 @@
+import { useId } from "react";
+import { AMOUNT_CHIPS } from "../lib/foodPicking";
 import { rowKey } from "../lib/mealPlans";
-import { IconCheck } from "../ui/icons";
+import { IconCheck, IconPlus } from "../ui/icons";
 import { Dialog, Notice } from "../ui/parts";
 
 export type AddTab = "foods" | "recipes" | "meals";
@@ -9,6 +11,27 @@ export interface AddRow {
   name: string;
   sub: string;
   kcal: string;
+}
+
+/** N31 on the web: one item's amount, with what it holds, before it's added. */
+export interface AmountPanel {
+  name: string;
+  /** "1 serving = 100 g" / "1 portion" */
+  serving: string;
+  amount: string;
+  /** The chip value the typed amount equals, if any. */
+  chip: number | null;
+  error: string | null;
+  /** "309" */
+  kcal: string;
+  /** "33P 0C 20F" */
+  macros: string;
+  /** "150 g" for a food; null otherwise. */
+  total: string | null;
+  onAmount: (text: string) => void;
+  onChip: (value: number) => void;
+  onBack: () => void;
+  onAdd: () => void;
 }
 
 export interface AddToMealDialogProps {
@@ -22,9 +45,15 @@ export interface AddToMealDialogProps {
   selected: Set<string>;
   offline: boolean;
   error: string | null;
+  /** The amount panel for one row, in place of the list. */
+  amount: AmountPanel | null;
+  /** "Create a recipe" / "Create a saved meal" on those tabs. */
+  createLabel: string | null;
   onTab: (tab: AddTab) => void;
   onQuery: (q: string) => void;
   onToggle: (key: string) => void;
+  onOpenAmount: (key: string) => void;
+  onCreate: () => void;
   onAdd: () => void;
   onClose: () => void;
 }
@@ -35,9 +64,20 @@ const TABS: [AddTab, string][] = [
   ["meals", "Saved meals"],
 ];
 
-/** C4 Add to a meal: foods, your recipes and saved meals. */
+/**
+ * C4 Add to a meal: foods, your recipes and saved meals. Tick to add one
+ * each, or Amount to set how much first and see what it holds (the phone's
+ * "tap a food for its amount"). Your recipes and Saved meals can be made here.
+ */
 export function AddToMealDialog(p: AddToMealDialogProps) {
   const n = p.selected.size;
+  if (p.amount) {
+    return (
+      <Dialog title={`Add to ${p.mealName}`} onClose={p.onClose}>
+        <AmountView {...p.amount} mealName={p.mealName} />
+      </Dialog>
+    );
+  }
   return (
     <Dialog title={`Add to ${p.mealName}`} onClose={p.onClose}>
       <div style={{ display: "grid", gap: 12 }}>
@@ -83,30 +123,54 @@ export function AddToMealDialog(p: AddToMealDialogProps) {
               const key = rowKey(p.tab, r.id);
               const on = p.selected.has(key);
               return (
-                <button
+                <div
                   key={key}
-                  type="button"
-                  className="row"
-                  role="checkbox"
-                  aria-checked={on}
-                  onClick={() => p.onToggle(key)}
+                  style={{ display: "flex", alignItems: "center", gap: 6 }}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`check ${on ? "done" : "todo"}`}
+                  <button
+                    type="button"
+                    className="row"
+                    style={{ flex: 1, minWidth: 0 }}
+                    role="checkbox"
+                    aria-checked={on}
+                    onClick={() => p.onToggle(key)}
                   >
-                    {on && <IconCheck size={14} />}
-                  </span>
-                  <span className="tx">
-                    <span className="n">{r.name}</span>
-                    <span className="s">{r.sub}</span>
-                  </span>
-                  <span className="mono">{r.kcal}</span>
-                </button>
+                    <span
+                      aria-hidden="true"
+                      className={`check ${on ? "done" : "todo"}`}
+                    >
+                      {on && <IconCheck size={14} />}
+                    </span>
+                    <span className="tx">
+                      <span className="n">{r.name}</span>
+                      <span className="s">{r.sub}</span>
+                    </span>
+                    <span className="mono">{r.kcal}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn xs ghost"
+                    aria-label={`Choose an amount of ${r.name}`}
+                    onClick={() => p.onOpenAmount(key)}
+                  >
+                    Amount
+                  </button>
+                </div>
               );
             })
           )}
         </div>
+        {p.createLabel && (
+          <button
+            type="button"
+            className="lk"
+            style={{ justifySelf: "start" }}
+            disabled={p.offline}
+            onClick={p.onCreate}
+          >
+            <IconPlus size={14} /> {p.createLabel}
+          </button>
+        )}
         <button
           type="button"
           className="btn v"
@@ -119,5 +183,71 @@ export function AddToMealDialog(p: AddToMealDialogProps) {
         </button>
       </div>
     </Dialog>
+  );
+}
+
+function AmountView(p: AmountPanel & { mealName: string }) {
+  const id = useId();
+  return (
+    <form
+      style={{ display: "grid", gap: 12 }}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        p.onAdd();
+      }}
+    >
+      <div className="tx" style={{ display: "grid", gap: 2 }}>
+        <b>{p.name}</b>
+        <span className="hint">{p.serving}</span>
+      </div>
+      <div>
+        <label className="fl" htmlFor={`${id}-amt`}>
+          Servings
+        </label>
+        <input
+          id={`${id}-amt`}
+          className="fld mono"
+          inputMode="decimal"
+          value={p.amount}
+          aria-invalid={p.error ? "true" : undefined}
+          aria-describedby={p.error ? `${id}-err` : undefined}
+          onChange={(e) => p.onAmount(e.target.value)}
+        />
+        {p.error && (
+          <span id={`${id}-err`} className="err" role="alert">
+            {p.error}
+          </span>
+        )}
+      </div>
+      <div className="seg" role="radiogroup" aria-label="Quick amounts">
+        {AMOUNT_CHIPS.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            role="radio"
+            aria-checked={p.chip === c.value}
+            aria-label={`${c.value} ${c.value === 1 ? "serving" : "servings"}`}
+            onClick={() => p.onChip(c.value)}
+          >
+            {c.label}
+          </button>
+        ))}
+      </div>
+      <div className="kv">
+        <span>{p.total ?? "This amount"}</span>
+        <b className="mono">
+          {p.kcal} kcal · {p.macros}
+        </b>
+      </div>
+      <div className="footer-bar">
+        <button type="button" className="btn ghost sm" onClick={p.onBack}>
+          Back
+        </button>
+        <button type="submit" className="btn v sm">
+          Add to {p.mealName}
+        </button>
+      </div>
+    </form>
   );
 }

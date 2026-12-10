@@ -13,6 +13,8 @@ import {
 import { clockTime } from "../lib/people";
 import { Toast } from "../ui/parts";
 import { MealPlansLibrary, type LibraryNutritionTab } from "./MealPlansLibrary";
+import { RecipeBuilderContainer } from "./RecipeBuilder";
+import { SavedMealBuilderContainer } from "./SavedMealBuilder";
 import { SendPlanContainer } from "./SendPlanContainer";
 import { ShareRecipeContainer } from "./ShareRecipeContainer";
 
@@ -36,6 +38,9 @@ export function MealPlansLibraryContainer() {
   const [shareId, setShareId] = useState<string | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // A recipe or saved meal being made ("new") or edited (its id).
+  const [recipeEdit, setRecipeEdit] = useState<string | null>(null);
+  const [mealEdit, setMealEdit] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -67,6 +72,8 @@ export function MealPlansLibraryContainer() {
     planList?.find((p) => p.id === id) ?? null;
   const sendPlan = byId(sendId);
   const sharing = recipes.data?.find((r) => r.id === shareId) ?? null;
+  const editingRecipe = recipes.data?.find((r) => r.id === recipeEdit) ?? null;
+  const editingMeal = meals.data?.find((m) => m.id === mealEdit) ?? null;
 
   const loadError =
     list.isError && !planList
@@ -135,7 +142,41 @@ export function MealPlansLibraryContainer() {
           }
         }}
         onShareRecipe={setShareId}
+        onNewRecipe={() => setRecipeEdit("new")}
+        onEditRecipe={setRecipeEdit}
+        onNewMeal={() => setMealEdit("new")}
+        onEditMeal={setMealEdit}
       />
+      {(recipeEdit === "new" || editingRecipe) && (
+        <RecipeBuilderContainer
+          recipe={editingRecipe}
+          onClose={() => setRecipeEdit(null)}
+          onSaved={(r) => {
+            setRecipeEdit(null);
+            setPicked({ ...picked, recipes: r.id });
+            setToast(
+              editingRecipe
+                ? "Recipe saved"
+                : `${r.name} added to your recipes`,
+            );
+            window.setTimeout(() => setToast(null), 2500);
+          }}
+        />
+      )}
+      {(mealEdit === "new" || editingMeal) && (
+        <SavedMealBuilderContainer
+          meal={editingMeal}
+          onClose={() => setMealEdit(null)}
+          onSaved={(m) => {
+            setMealEdit(null);
+            setPicked({ ...picked, meals: m.id });
+            setToast(
+              editingMeal ? "Meal saved" : `${m.name} added to your meals`,
+            );
+            window.setTimeout(() => setToast(null), 2500);
+          }}
+        />
+      )}
       {sendPlan && (
         <SendPlanContainer
           mode="send"

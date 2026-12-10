@@ -425,6 +425,19 @@ export function fakeApi(over: Partial<FakeApi> = {}): FakeApi {
     recipes: vi.fn().mockResolvedValue(RECIPES),
     savedMeals: vi.fn().mockResolvedValue(SAVED_MEALS),
     searchFoods: vi.fn().mockResolvedValue(FOODS),
+    recipe: vi.fn().mockImplementation(async (id: string) => ({
+      ...RECIPES.find((r) => r.id === id)!,
+      instructions: null,
+      ingredients: [],
+    })),
+    createRecipe: vi.fn(),
+    updateRecipe: vi.fn(),
+    savedMeal: vi.fn().mockImplementation(async (id: string) => ({
+      ...SAVED_MEALS.find((m) => m.id === id)!,
+      items: [],
+    })),
+    createSavedMeal: vi.fn(),
+    renameSavedMeal: vi.fn(),
     clientAdherence: vi.fn().mockResolvedValue(ADHERENCE),
     // PER-136: no conversations unless a test adds some.
     chatToken: vi.fn().mockResolvedValue({

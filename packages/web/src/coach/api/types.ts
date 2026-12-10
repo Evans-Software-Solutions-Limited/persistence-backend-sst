@@ -638,6 +638,68 @@ export interface CoachSavedMeal {
   itemCount?: number;
 }
 
+/** `GET /recipes/:id`: the card plus its method and ingredients. */
+export interface CoachRecipeDetail extends CoachRecipe {
+  instructions: string | null;
+  ingredients: {
+    id: string;
+    foodId: string | null;
+    customName: string | null;
+    quantity: number;
+    unit: string;
+    sortOrder: number;
+  }[];
+}
+
+/** The body of `POST /recipes` (the coach's own recipe, built from foods). */
+export interface RecipeInput {
+  name: string;
+  servings: number;
+  instructions?: string;
+  ingredients: {
+    foodId: string;
+    quantity: number;
+    unit: string;
+    sortOrder: number;
+  }[];
+}
+
+/** The body of `PUT /recipes/:id`: the API changes these, not ingredients. */
+export interface RecipePatch {
+  name?: string;
+  servings?: number;
+  instructions?: string;
+}
+
+/** `GET /meals/:id`: the card plus each item with its food or recipe. */
+export interface CoachSavedMealDetail extends CoachSavedMeal {
+  items: {
+    id: string;
+    foodId: string | null;
+    recipeId: string | null;
+    servings: number;
+    sortOrder: number;
+    food?: FoodResult | null;
+    recipe?: {
+      id: string;
+      name: string;
+      servings: number;
+      totalKcal: number | null;
+    } | null;
+  }[];
+}
+
+/** The body of `POST /meals`: foods and recipes, each a number of servings. */
+export interface SavedMealInput {
+  name: string;
+  items: {
+    foodId?: string;
+    recipeId?: string;
+    servings: number;
+    sortOrder: number;
+  }[];
+}
+
 /** `GET /trainers/me/clients/:clientId/adherence` → `calories` (PER-114). */
 export interface CalorieAdherence {
   from: string;
