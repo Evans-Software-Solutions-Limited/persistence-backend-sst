@@ -1,4 +1,4 @@
-import { and, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import {
   coachClientProfiles,
   notifications,
@@ -15,9 +15,14 @@ import {
   escapeHtml,
   renderEmailShell,
 } from "../email/emailShell";
-import { sendEmail } from "../leads/resendClient";
+import { ResendNotConfiguredError, sendEmail } from "../leads/resendClient";
 import { NotificationDispatcher } from "../notifications/push/notificationDispatcher";
 import { captureServerError } from "../../shared/sentry";
+import { inviteLink } from "./clientProfileRepository";
+import {
+  type ClientInviteQueue,
+  sqsClientInviteQueue,
+} from "./clientInviteQueue";
 
 /**
  * Delivering a client profile's invite (POST …/client-profiles/:id/invite):
@@ -27,12 +32,12 @@ import { captureServerError } from "../../shared/sentry";
  *  - when that address is an existing account's, an in-app notification and
  *    push (`coach_invite`) that opens accept-invite with the code filled in.
  *
- * Both are best-effort, after the code is committed: a failure is logged and
- * reported, never thrown, so the invite itself always succeeds. Nothing here
- * changes the coach's response, so the coach can't tell whether the address
- * has an account. A replayed request (same code) sends neither again: the
- * email carries a per-code Idempotency-Key and the notification is skipped
- * when one already exists for the code.
+ * Neither runs in the request. The route only queues one message, the same
+ * for every address (`requestClientInviteDelivery`), so its response time
+ * can't show whether the address has an account. The queue's worker
+ * (`deliverClientInvite`, via `clientInviteWorker.ts`) sends both, and
+ * retries are safe: the email carries a per-code Idempotency-Key and the
+ * notification is skipped when one already exists for the code.
  */
 
 /** Resend's per-send limit (as coach event emails, PER-201). */
@@ -40,12 +45,6 @@ const SEND_TIMEOUT_MS = 10_000;
 
 /** Where "Get the app" goes: the site, which links both stores. */
 export const INVITE_APP_URL = EMAIL_ORIGIN;
-
-export interface InviteToDeliver {
-  code: string;
-  link: string;
-  expiresAt: string;
-}
 
 export interface InviteEmailInput {
   coachName: string;
@@ -139,7 +138,7 @@ const defaultDeps = (): DeliveryDeps => ({
 });
 
 function report(step: string, profileId: string, err: unknown): void {
-  // No address or name in the log: only ids.
+  // No address, name or code in the log: only ids.
   console.warn(
     `[client-invite] ${step} failed for profile ${profileId}:`,
     err instanceof Error ? err.message : err,
@@ -147,69 +146,131 @@ function report(step: string, profileId: string, err: unknown): void {
   captureServerError(err, { scope: "client-invite", step, profileId });
 }
 
+type Target = NonNullable<Awaited<ReturnType<typeof loadTarget>>> & {
+  email: string;
+};
+
+async function emailInvite(
+  target: Target,
+  code: string,
+  mailer: DeliveryDeps["mailer"],
+): Promise<void> {
+  await mailer({
+    to: target.email,
+    ...buildClientInviteEmail({
+      coachName: target.coachName,
+      clientFirst: target.clientFirst,
+      code,
+      link: inviteLink(code),
+      expiresAt: target.expiresAt,
+    }),
+    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    // Per code: a redelivered message, a replayed request or the route's
+    // fallback can't send a second email for the same code.
+    idempotencyKey: `client-invite/${target.codeId}`,
+  });
+}
+
+export interface RequestDeps {
+  queue: ClientInviteQueue;
+  mailer: typeof sendEmail;
+}
+
 /**
- * Email the invite and, for an existing account, notify it. Scoped to the
- * coach: the profile and the code are read by `trainerId`. Never throws.
+ * The route's part, after the code is committed. It publishes one message,
+ * the same for every address, and does nothing that depends on whether the
+ * address has an account, so the coach's response can't show it. Never
+ * throws: the invite already exists, and the coach still gets their 201.
+ *
+ * If the publish fails (or no queue is configured: tests, local runs) the
+ * failure is logged and reported, and the route sends the email itself. The
+ * email is the same work for every address; the account lookup and the
+ * in-app notice are skipped, because doing them here would make a registered
+ * address slower again. The email keeps its per-code key, so a publish that
+ * did land after all can't email twice.
+ */
+export async function requestClientInviteDelivery(
+  trainerId: string,
+  profileId: string,
+  code: string,
+  deps: RequestDeps = { queue: sqsClientInviteQueue, mailer: sendEmail },
+): Promise<void> {
+  try {
+    await deps.queue.send({ trainerId, profileId, code });
+    return;
+  } catch (err) {
+    report("enqueue", profileId, err);
+  }
+  try {
+    const target = await loadTarget(trainerId, profileId, code);
+    if (!target?.email) return;
+    await emailInvite({ ...target, email: target.email }, code, deps.mailer);
+  } catch (err) {
+    report("fallback email", profileId, err);
+  }
+}
+
+export interface DeliveryOutcome {
+  /** `no_target`: no live code for this coach and profile, or no address. */
+  status: "delivered" | "no_target";
+  /** A step failed in a way a later attempt could fix. */
+  retry: boolean;
+}
+
+/**
+ * The worker's part (`clientInviteWorker.ts`): email the invite and, for an
+ * existing account, notify it. Scoped to the coach: the profile and the code
+ * are read by `trainerId`, and only a live code is delivered (one cancelled,
+ * used or expired while queued is not).
+ *
+ * Never throws; a failed step is logged, reported and marked `retry` so the
+ * worker can hand the message back to SQS. A retry is safe: the email carries
+ * a per-code Idempotency-Key, and the notice is skipped when one already
+ * exists for the code. A missing Resend key is not retried (config, not a
+ * blip).
  */
 export async function deliverClientInvite(
   trainerId: string,
   profileId: string,
-  invite: InviteToDeliver,
+  code: string,
   deps: DeliveryDeps = defaultDeps(),
-): Promise<void> {
-  let target: {
-    email: string | null;
-    clientFirst: string;
-    coachName: string;
-    codeId: string;
-  } | null = null;
+): Promise<DeliveryOutcome> {
+  let loaded: Awaited<ReturnType<typeof loadTarget>>;
   try {
-    target = await loadTarget(trainerId, profileId, invite.code);
+    loaded = await loadTarget(trainerId, profileId, code);
   } catch (err) {
     report("lookup", profileId, err);
-    return;
+    return { status: "no_target", retry: true };
   }
-  if (!target?.email) return;
-  const { email, clientFirst, coachName, codeId } = target;
+  if (!loaded?.email) return { status: "no_target", retry: false };
+  const target: Target = { ...loaded, email: loaded.email };
 
-  // The email and the account notice run side by side, so the response
-  // waits for the slower of the two, not both in turn: the account path is
-  // extra work only for a registered address, and its time would otherwise
-  // add on top of the email's and show the coach that the address has an
-  // account.
-  const sendEmail_ = async () => {
+  let retry = false;
+  const email = async () => {
     try {
-      await deps.mailer({
-        to: email,
-        ...buildClientInviteEmail({
-          coachName,
-          clientFirst,
-          code: invite.code,
-          link: invite.link,
-          expiresAt: new Date(invite.expiresAt),
-        }),
-        signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-        idempotencyKey: `client-invite/${codeId}`,
-      });
+      await emailInvite(target, code, deps.mailer);
     } catch (err) {
       report("email", profileId, err);
+      if (!(err instanceof ResendNotConfiguredError)) retry = true;
     }
   };
   const notice = async () => {
     try {
-      const athleteId = await existingAccount(email, trainerId);
+      const athleteId = await existingAccount(target.email, trainerId);
       if (!athleteId) return;
-      if (await alreadyNotified(athleteId, codeId)) return;
+      if (await alreadyNotified(athleteId, target.codeId)) return;
       await deps.dispatcher.createAndDispatch(athleteId, {
-        ...inviteNotification(coachName, invite.code, invite.link),
+        ...inviteNotification(target.coachName, code, inviteLink(code)),
         relatedEntityType: "trainer_invite_code",
-        relatedEntityId: codeId,
+        relatedEntityId: target.codeId,
       });
     } catch (err) {
       report("notification", profileId, err);
+      retry = true;
     }
   };
-  await Promise.all([sendEmail_(), notice()]);
+  await Promise.all([email(), notice()]);
+  return { status: "delivered", retry };
 }
 
 async function loadTarget(trainerId: string, profileId: string, code: string) {
@@ -219,6 +280,7 @@ async function loadTarget(trainerId: string, profileId: string, code: string) {
       email: coachClientProfiles.contactEmail,
       displayName: coachClientProfiles.displayName,
       codeId: trainerInviteCodes.id,
+      expiresAt: trainerInviteCodes.expiresAt,
     })
     .from(coachClientProfiles)
     .innerJoin(
@@ -227,6 +289,8 @@ async function loadTarget(trainerId: string, profileId: string, code: string) {
         eq(trainerInviteCodes.clientProfileId, coachClientProfiles.id),
         eq(trainerInviteCodes.trainerId, trainerId),
         eq(trainerInviteCodes.code, code),
+        eq(trainerInviteCodes.status, "active"),
+        gt(trainerInviteCodes.expiresAt, new Date()),
       ),
     )
     .where(
@@ -249,6 +313,7 @@ async function loadTarget(trainerId: string, profileId: string, code: string) {
     clientFirst: row.displayName.trim().split(/\s+/)[0] || "there",
     coachName: coach?.fullName?.trim() || "Your coach",
     codeId: row.codeId,
+    expiresAt: row.expiresAt,
   };
 }
 

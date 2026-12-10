@@ -10,6 +10,7 @@ import {
   volumeCron,
 } from "./api";
 import { aiJobDlq, aiJobWorker } from "./jobs";
+import { clientInviteDlq, clientInviteWorker } from "./invites";
 import {
   togetherDlq,
   togetherQueue,
@@ -470,6 +471,46 @@ export const aiJobWorkerErrorsAlarm = alarm("ai-job-worker-errors", {
   threshold: 5,
   comparisonOperator: "GreaterThanOrEqualToThreshold",
 });
+
+/**
+ * ─── Client invite delivery (`infra/invites.ts`) ───
+ *
+ * A message on the DLQ is an invite whose email (or account notice) failed
+ * every retry: the coach's code exists but the client may never have heard
+ * of it. The worker is neither the API route nor a cron, so these two are the
+ * only things watching it. Same shapes (and the same latching caveat) as the
+ * AI-job pair above.
+ */
+export const clientInviteDlqAlarm = alarm("client-invite-dlq", {
+  alarmDescription:
+    "A client invite exhausted its delivery retries. Check [client-invite] / [client-invite:summary] logs on the worker (ids only); the coach can resend the invite.",
+  namespace: "AWS/SQS",
+  metricName: "ApproximateNumberOfMessagesVisible",
+  dimensions: { QueueName: clientInviteDlq.nodes.queue.name },
+  statistic: "Maximum",
+  period: 300,
+  evaluationPeriods: 1,
+  threshold: 1,
+  comparisonOperator: "GreaterThanOrEqualToThreshold",
+});
+
+export const clientInviteWorkerErrorsAlarm = alarm(
+  "client-invite-worker-errors",
+  {
+    alarmDescription:
+      "The client invite worker is throwing repeatedly (a throw is its retry). Resend or the database is likely failing.",
+    namespace: "AWS/Lambda",
+    metricName: "Errors",
+    dimensions: {
+      FunctionName: clientInviteWorker.apply((sub) => sub.nodes.function.name),
+    },
+    statistic: "Sum",
+    period: 900,
+    evaluationPeriods: 1,
+    threshold: 5,
+    comparisonOperator: "GreaterThanOrEqualToThreshold",
+  },
+);
 
 /**
  * ─── Deliberately NOT provisioned: an API traffic-presence alarm ───

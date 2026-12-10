@@ -16,7 +16,7 @@ import {
   type Refusal,
 } from "./clientProfileRepository";
 import { hasAcceptedCurrentDeclaration } from "./declaration";
-import { deliverClientInvite } from "./clientInviteDelivery";
+import { requestClientInviteDelivery } from "./clientInviteDelivery";
 
 /**
  * Invited client profiles (PER-108, design A D3, canvas C11). Every route
@@ -310,9 +310,11 @@ export const clientProfilesHandler = new Elysia()
         readIdempotencyKey(ctx.headers),
       );
       if (isRefusal(result)) return refusalResponse(ctx, result);
-      // Email the client and, if the address has an account, notify it.
-      // Best-effort (never throws); the response is the same either way.
-      await deliverClientInvite(sub, ctx.params.id, result);
+      // Queue the email (and, for an existing account, the in-app notice).
+      // Only this constant step runs here; the worker does anything that
+      // depends on the address, so the response (body and time) is the same
+      // whether or not it has an account. Never throws.
+      await requestClientInviteDelivery(sub, ctx.params.id, result.code);
       ctx.set.status = 201;
       return {
         data: {
