@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const holder = vi.hoisted(() => ({ coachName: "Ellie Hart" as string | null }));
+const holder = vi.hoisted(() => ({
+  coachName: "Ellie Hart" as string | null,
+  locks: [] as unknown[],
+  tx: { execute: async (q: unknown) => holder.locks.push(q) },
+}));
 vi.mock("@persistence/db/client", () => ({
   getDb: () => ({
     select: () => ({
@@ -11,6 +15,7 @@ vi.mock("@persistence/db/client", () => ({
         }),
       }),
     }),
+    transaction: async (fn: (tx: unknown) => Promise<unknown>) => fn(holder.tx),
   }),
 }));
 
@@ -64,6 +69,56 @@ function repo(latest: AppNotification | null, bumped: AppNotification | null) {
 describe("coachMessageNotice", () => {
   beforeEach(() => {
     holder.coachName = "Ellie Hart";
+    holder.locks = [];
+  });
+
+  it("works under a per-thread lock, in one transaction", async () => {
+    const r = repo(null, null);
+    await noteCoachMessageForAthlete(INPUT, r);
+    expect(holder.locks).toHaveLength(1);
+    expect(r.latestForEntity).toHaveBeenCalledWith(
+      "athlete-1",
+      "coach_message",
+      "rel-1",
+      holder.tx,
+    );
+    expect(r.create).toHaveBeenCalledWith(
+      "athlete-1",
+      expect.objectContaining({
+        data: expect.objectContaining({ count: 1, messageIds: ["m-2"] }),
+      }),
+      holder.tx,
+    );
+  });
+
+  it("a Stream retry of an earlier message counts nothing, even after a later one bumped the row", async () => {
+    const r = repo(
+      row({
+        data: { count: 2, lastMessageId: "m-3", messageIds: ["m-2", "m-3"] },
+      }),
+      row(),
+    );
+    await noteCoachMessageForAthlete(INPUT, r);
+    // Older rows only kept the last id.
+    const old = repo(row({ data: { count: 1, lastMessageId: "m-2" } }), row());
+    await noteCoachMessageForAthlete(INPUT, old);
+    for (const x of [r, old]) {
+      expect(x.refreshUnread).not.toHaveBeenCalled();
+      expect(x.create).not.toHaveBeenCalled();
+    }
+  });
+
+  it("remembers at most the last 50 ids", async () => {
+    const ids = Array.from({ length: 50 }, (_, n) => `old-${n}`);
+    const r = repo(row({ data: { count: 50, messageIds: ids } }), row());
+    await noteCoachMessageForAthlete(INPUT, r);
+    const patch = r.refreshUnread.mock.calls[0]![2] as {
+      data: { messageIds: string[]; count: number };
+    };
+    expect(patch.data.count).toBe(51);
+    expect(patch.data.messageIds).toHaveLength(50);
+    expect(patch.data.messageIds.at(-1)).toBe("m-2");
+    expect(patch.data.messageIds[0]).toBe("old-1");
   });
 
   it("copy: the coach's first name, or 'Your coach'; a count once there are more", () => {
@@ -88,6 +143,7 @@ describe("coachMessageNotice", () => {
         message: "2 new messages. Tap to read.",
         data: expect.objectContaining({ count: 2, lastMessageId: "m-2" }),
       }),
+      holder.tx,
     );
     expect(r.create).toHaveBeenCalledWith(
       "athlete-1",
@@ -96,6 +152,7 @@ describe("coachMessageNotice", () => {
         title: "Ellie sent you a message",
         data: expect.objectContaining({ count: 1, lastMessageId: "m-2" }),
       }),
+      holder.tx,
     );
   });
 
@@ -110,6 +167,7 @@ describe("coachMessageNotice", () => {
         title: "Your coach sent you a message",
         data: expect.objectContaining({ count: 2 }),
       }),
+      holder.tx,
     );
     expect(r.create).not.toHaveBeenCalled();
   });

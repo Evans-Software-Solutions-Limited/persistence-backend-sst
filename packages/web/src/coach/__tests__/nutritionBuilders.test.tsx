@@ -11,7 +11,9 @@ import { MealPlansLibraryContainer } from "../nutrition/MealPlansLibraryContaine
 import { PlanEditorContainer } from "../nutrition/PlanEditorContainer";
 import { amountResolver, parseAmount, rankFoods } from "../lib/foodPicking";
 import {
+  ingredientFromDetail,
   ingredientFromFood,
+  mealItemFromDetail,
   mealItemFromFood,
   mealItemFromRecipe,
   newRecipeResolver,
@@ -156,6 +158,51 @@ describe("food picking helpers", () => {
       "lunch",
       "breakfast",
     ]);
+  });
+
+  it("an edited recipe or meal sends its exact stored amounts back until the coach changes them", () => {
+    const third = 1 / 3;
+    const ing = ingredientFromDetail({
+      id: "i1",
+      foodId: null,
+      customName: "Rice",
+      quantity: third,
+      unit: "cup",
+      sortOrder: 0,
+      food: null,
+    });
+    // Shown rounded, sent exact, so an unchanged list stays unchanged.
+    expect(ing.amount).toBe("0.33");
+    const values = {
+      name: "Imported",
+      portions: "2",
+      instructions: "",
+      ingredients: [ing],
+    };
+    expect(toRecipeInput(values).ingredients[0]!.quantity).toBe(third);
+    // Typing a new amount sends what was typed, even "0.33".
+    expect(
+      toRecipeInput({ ...values, ingredients: [{ ...ing, amount: "0.5" }] })
+        .ingredients[0]!.quantity,
+    ).toBe(0.5);
+    expect(
+      toRecipeInput({ ...values, ingredients: [{ ...ing, amount: "0.330" }] })
+        .ingredients[0]!.quantity,
+    ).toBe(0.33);
+
+    const item = mealItemFromDetail({
+      id: "m1",
+      foodId: "food-salmon",
+      recipeId: null,
+      servings: third,
+      sortOrder: 0,
+      food: FOODS[0]!,
+      recipe: null,
+    })!;
+    expect(item.amount).toBe("0.33");
+    expect(
+      toSavedMealInput({ name: "Lunch", items: [item] }).items[0]!.servings,
+    ).toBe(third);
   });
 
   it("recipe and meal sums follow the typed amounts; the API bodies", async () => {

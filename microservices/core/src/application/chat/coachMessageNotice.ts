@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { profiles } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
 import { NotificationRepository } from "../repositories/notificationRepository";
@@ -11,8 +11,10 @@ import { NotificationRepository } from "../repositories/notificationRepository";
  * One UNREAD row per coaching thread: the first message writes it, later
  * ones bump it in place ("3 new messages", moved to the top) instead of
  * stacking a row per message. Once the athlete reads it, the next message
- * starts a new row. A Stream retry of the same message changes nothing
- * (`data.lastMessageId`). The row is never pushed: Stream already pushes the
+ * starts a new row. A Stream retry of a message already counted changes
+ * nothing (`data.messageIds`, the row's recent ids). Webhooks for one thread
+ * can run at once in separate Lambdas, so the read-then-write holds a
+ * per-thread advisory lock for its transaction. The row is never pushed: Stream already pushes the
  * message to a registered phone. Message text is never stored.
  *
  * Tapping it opens the thread (`data.deepLink`, an absolute app path, which
@@ -60,48 +62,79 @@ async function coachFirstName(trainerId: string): Promise<string> {
 const countOf = (data: Record<string, unknown>): number =>
   typeof data.count === "number" && data.count > 0 ? data.count : 1;
 
+/** How many message ids an unread row remembers to skip Stream retries. */
+export const REMEMBERED_MESSAGE_IDS = 50;
+
+/** The ids already counted on a row (older rows only kept the last one). */
+function countedIds(data: Record<string, unknown>): string[] {
+  const ids = Array.isArray(data.messageIds)
+    ? data.messageIds.filter((x): x is string => typeof x === "string")
+    : [];
+  const last = data.lastMessageId;
+  return typeof last === "string" && !ids.includes(last) ? [...ids, last] : ids;
+}
+
 /** Write or bump the athlete's row. Never throws: the webhook still answers. */
 export async function noteCoachMessageForAthlete(
   input: CoachMessageNoticeInput,
   repo: NotificationRepository = new NotificationRepository(),
 ): Promise<void> {
   try {
-    const latest = await repo.latestForEntity(
-      input.clientId,
-      COACH_MESSAGE_TYPE,
-      input.relationshipId,
-    );
-    // Stream retries webhooks: the same message never counts twice.
-    if (latest?.data.lastMessageId === input.messageId) return;
     const name = await coachFirstName(input.trainerId);
     const deepLink = coachThreadDeepLink(input.streamChannelId);
-    if (latest && !latest.isRead) {
-      const count = countOf(latest.data) + 1;
-      const bumped = await repo.refreshUnread(input.clientId, latest.id, {
-        ...coachMessageText(name, count),
-        data: {
-          ...latest.data,
-          count,
-          lastMessageId: input.messageId,
-          deepLink,
+    await getDb().transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${`coach_message_${input.clientId}_${input.relationshipId}`}))`,
+      );
+      const latest = await repo.latestForEntity(
+        input.clientId,
+        COACH_MESSAGE_TYPE,
+        input.relationshipId,
+        tx,
+      );
+      // Stream retries webhooks: a message never counts twice.
+      if (latest && countedIds(latest.data).includes(input.messageId)) return;
+      if (latest && !latest.isRead) {
+        const count = countOf(latest.data) + 1;
+        const bumped = await repo.refreshUnread(
+          input.clientId,
+          latest.id,
+          {
+            ...coachMessageText(name, count),
+            data: {
+              ...latest.data,
+              count,
+              lastMessageId: input.messageId,
+              messageIds: [...countedIds(latest.data), input.messageId].slice(
+                -REMEMBERED_MESSAGE_IDS,
+              ),
+              deepLink,
+            },
+          },
+          tx,
+        );
+        if (bumped) return;
+        // Read in the meantime: a new row below.
+      }
+      const text = coachMessageText(name, 1);
+      await repo.create(
+        input.clientId,
+        {
+          type: COACH_MESSAGE_TYPE,
+          title: text.title,
+          message: text.message,
+          data: {
+            count: 1,
+            lastMessageId: input.messageId,
+            messageIds: [input.messageId],
+            channelId: input.streamChannelId,
+            deepLink,
+          },
+          relatedEntityType: "coaching_relationship",
+          relatedEntityId: input.relationshipId,
         },
-      });
-      if (bumped) return;
-      // Read in the meantime: a new row below.
-    }
-    const text = coachMessageText(name, 1);
-    await repo.create(input.clientId, {
-      type: COACH_MESSAGE_TYPE,
-      title: text.title,
-      message: text.message,
-      data: {
-        count: 1,
-        lastMessageId: input.messageId,
-        channelId: input.streamChannelId,
-        deepLink,
-      },
-      relatedEntityType: "coaching_relationship",
-      relatedEntityId: input.relationshipId,
+        tx,
+      );
     });
   } catch (err) {
     console.warn("[chat] athlete message notice failed", {

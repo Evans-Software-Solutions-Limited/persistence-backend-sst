@@ -489,8 +489,9 @@ export class NotificationRepository {
     userId: string,
     type: NotificationType,
     relatedEntityId: string,
+    tx?: DbOrTx,
   ): Promise<AppNotification | null> {
-    const rows = await getDb()
+    const rows = await (tx ?? getDb())
       .select()
       .from(notifications)
       .where(
@@ -521,8 +522,9 @@ export class NotificationRepository {
       message: string | null;
       data: Record<string, unknown>;
     },
+    tx?: DbOrTx,
   ): Promise<AppNotification | null> {
-    const rows = await getDb()
+    const rows = await (tx ?? getDb())
       .update(notifications)
       .set({
         title: patch.title,

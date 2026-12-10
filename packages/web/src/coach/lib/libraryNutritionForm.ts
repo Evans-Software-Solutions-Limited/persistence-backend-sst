@@ -63,6 +63,24 @@ export interface PickedFood {
   macros: Macros;
   /** What the coach typed: grams for a recipe, servings for a meal. */
   amount: string;
+  /**
+   * Editing: the stored amount and the text it was shown as. `amountText`
+   * rounds to 2 dp, so an imported "⅓ cup" (0.333…) shows "0.33"; while the
+   * coach leaves that text alone the exact stored value is sent back, so an
+   * unchanged list stays unchanged on the server (and keeps its totals).
+   */
+  stored?: { text: string; value: number };
+}
+
+/** The amount to send: the stored one until the coach edits the field. */
+export function pickedAmount(p: PickedFood): number | null {
+  if (p.stored && p.amount === p.stored.text) return p.stored.value;
+  return parseAmount(p.amount);
+}
+
+function storedAmount(value: number): Pick<PickedFood, "amount" | "stored"> {
+  const text = amountText(value);
+  return { amount: text, stored: { text, value } };
 }
 
 export interface RecipeFormValues {
@@ -132,7 +150,7 @@ export function ingredientFromDetail(
   const base = {
     key: newKey("ing"),
     unit: ing.unit,
-    amount: amountText(ing.quantity),
+    ...storedAmount(ing.quantity),
   };
   if (!ing.foodId) {
     return {
@@ -168,8 +186,8 @@ export function ingredientFromDetail(
 export function mealItemFromDetail(
   item: CoachSavedMealDetail["items"][number],
 ): PickedFood | null {
-  const amount = amountText(item.servings);
-  if (item.food) return { ...mealItemFromFood(item.food), amount };
+  const amount = storedAmount(item.servings);
+  if (item.food) return { ...mealItemFromFood(item.food), ...amount };
   if (item.recipe) {
     return {
       ...mealItemFromRecipe({
@@ -181,7 +199,7 @@ export function mealItemFromDetail(
         totalCarbsG: item.recipe.totalCarbsG ?? null,
         totalFatG: item.recipe.totalFatG ?? null,
       }),
-      amount,
+      ...amount,
     };
   }
   const id = item.foodId ?? item.recipeId;
@@ -194,13 +212,13 @@ export function mealItemFromDetail(
     unit: item.foodId ? "× serving" : "× portion",
     per: 1,
     macros: NO_MACROS,
-    amount,
+    ...amount,
   };
 }
 
 /** What the typed amount holds; 0 while the amount isn't a number. */
 export function pickedMacros(p: PickedFood): Macros {
-  const n = parseAmount(p.amount);
+  const n = pickedAmount(p);
   return scaleMacros(p.macros, n && n > 0 && p.per > 0 ? n / p.per : 0);
 }
 
@@ -257,7 +275,7 @@ const prepareRecipe = (v: RecipeFormValues) => ({
   ingredients: v.ingredients.map((i) => ({
     key: i.key,
     id: i.id,
-    amount: parseAmount(i.amount),
+    amount: pickedAmount(i),
   })),
 });
 
@@ -282,7 +300,7 @@ const prepareMeal = (v: SavedMealFormValues) => ({
   items: v.items.map((i) => ({
     key: i.key,
     id: i.id,
-    amount: parseAmount(i.amount),
+    amount: pickedAmount(i),
   })),
 });
 
@@ -301,7 +319,7 @@ export function toRecipeInput(v: RecipeFormValues): RecipeInput {
     ...(instructions ? { instructions } : {}),
     ingredients: v.ingredients.map((i, n) => ({
       ...(i.kind === "custom" ? { customName: i.name } : { foodId: i.id }),
-      quantity: parseAmount(i.amount) ?? 0,
+      quantity: pickedAmount(i) ?? 0,
       unit: i.unit,
       sortOrder: n,
     })),
@@ -321,7 +339,7 @@ export function toSavedMealInput(v: SavedMealFormValues): SavedMealInput {
     name: v.name.trim(),
     items: v.items.map((i, n) => ({
       ...(i.kind === "food" ? { foodId: i.id } : { recipeId: i.id }),
-      servings: parseAmount(i.amount) ?? 0,
+      servings: pickedAmount(i) ?? 0,
       sortOrder: n,
     })),
   };
