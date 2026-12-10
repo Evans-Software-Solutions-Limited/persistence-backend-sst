@@ -9,6 +9,7 @@ import { localDayISO } from "@/shared/utils";
 import type { Adapters } from "@/shared/types";
 import type { HomePresenterProps } from "@/ui/presenters/HomePresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
+import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { useHomeSheets } from "@/state/home-sheets";
 import { useUserMode } from "@/state/user-mode";
@@ -132,6 +133,19 @@ function Wrapper({
   children: ReactNode;
 }) {
   return <AdapterProvider adapters={adapters}>{children}</AdapterProvider>;
+}
+
+// The in-memory fake answers `assigned` with every workout; these template
+// tests need a real "nothing assigned" so the template keeps its own label.
+function withNoAssigned(api: InMemoryApiAdapter) {
+  const real = api.getWorkouts.bind(api);
+  jest
+    .spyOn(api, "getWorkouts")
+    .mockImplementation(async (params) =>
+      params?.type === "assigned"
+        ? ok({ workouts: [], total: 0, quota: null })
+        : real(params),
+    );
 }
 
 describe("HomeContainer (V2)", () => {
@@ -313,6 +327,75 @@ describe("HomeContainer (V2)", () => {
 
     await waitFor(() => expect(mockProbe.last?.workouts).toHaveLength(1));
     expect(mockProbe.last?.workouts[0]?.id).toBe("normal");
+  });
+
+  it("shows template workouts to a new account with none of its own", async () => {
+    const { adapters, api } = makeAdapters();
+    api.workouts = [
+      {
+        id: "tpl-1",
+        name: "Full body starter",
+        description: "A first session",
+        createdBy: null,
+        visibility: "public",
+        estimatedDurationMinutes: 35,
+        showInOwnerLibrary: true,
+        exercises: [],
+        createdAt: "2026-08-07T10:00:00Z",
+        updatedAt: "2026-08-07T10:00:00Z",
+      },
+    ] as unknown as typeof api.workouts;
+    withNoAssigned(api);
+
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+
+    await waitFor(() =>
+      expect(mockProbe.last?.workouts.map((w) => w.id)).toContain("tpl-1"),
+    );
+    const tpl = mockProbe.last?.workouts.find((w) => w.id === "tpl-1");
+    expect(tpl?.chips).toEqual(["Template"]);
+  });
+
+  it("keeps templates off Home when the user hid them in Settings", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheProfilePage(USER, {
+      ...PROFILE_PAGE_FIXTURE,
+      profile: {
+        ...PROFILE_PAGE_FIXTURE.profile,
+        id: USER,
+        showTemplateWorkouts: false,
+      },
+    });
+    api.workouts = [
+      {
+        id: "tpl-1",
+        name: "Full body starter",
+        description: null,
+        createdBy: null,
+        visibility: "public",
+        estimatedDurationMinutes: 35,
+        showInOwnerLibrary: true,
+        exercises: [],
+        createdAt: "2026-08-07T10:00:00Z",
+        updatedAt: "2026-08-07T10:00:00Z",
+      },
+    ] as unknown as typeof api.workouts;
+    withNoAssigned(api);
+
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+
+    await waitFor(() => expect(mockProbe.last?.workoutsLoading).toBe(false));
+    expect(
+      mockProbe.last?.workouts.find((w) => w.chips.includes("Template")),
+    ).toBeUndefined();
   });
 
   it("escapes the loader and surfaces the error when a cold-start fetch fails", async () => {

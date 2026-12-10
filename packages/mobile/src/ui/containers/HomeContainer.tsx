@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ScrollView } from "react-native";
 import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
 import { useAuth } from "@/ui/hooks/useAuth";
@@ -12,6 +12,9 @@ import { useHealthSync } from "@/state/health-sync";
 import { useGetHabits } from "@/ui/hooks/useGetHabits";
 import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
 import { useWorkouts } from "@/ui/hooks/useWorkouts";
+import { useAdapters } from "@/ui/hooks/useAdapters";
+import { readShowTemplateWorkouts } from "@/application/queries/show-template-workouts";
+import { homeCarouselWorkouts } from "@/domain/services/homeWorkoutCarousel";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
@@ -38,6 +41,7 @@ import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSec
 export function HomeContainer() {
   const router = useRouter();
   const { session, signOut } = useAuth();
+  const { storage } = useAdapters();
   const openDrawer = useDrawer((s) => s.openDrawer);
   const mode = useUserMode((s) => s.mode);
 
@@ -54,23 +58,38 @@ export function HomeContainer() {
   const openQuickAdd = useFuelSheets((s) => s.openQuickAdd);
   const setFuelActiveDate = useFuelSheets((s) => s.setDate);
 
-  // Map the user's own workouts → carousel items (home.jsx WorkoutCarousel).
+  // Home carousel: own workouts, then coach-assigned, then templates while
+  // the "Show template workouts" preference is on (a new account has none of
+  // its own, so without templates the section stayed empty). The preference
+  // is re-read on focus, as on Train > Workouts.
+  const [showTemplateWorkouts, setShowTemplateWorkouts] = useState(() =>
+    session?.userId ? readShowTemplateWorkouts(storage, session.userId) : true,
+  );
+  useFocusEffect(
+    useCallback(() => {
+      if (session?.userId) {
+        setShowTemplateWorkouts(
+          readShowTemplateWorkouts(storage, session.userId),
+        );
+      }
+    }, [storage, session?.userId]),
+  );
   const workoutItems = useMemo(
     () =>
-      workoutsState.mine.workouts
-        .filter(
-          (workout) =>
-            loadoutGate.allowed || workout.variationKind !== "loadout",
-        )
-        .slice(0, 8)
-        .map((w) => ({
-          id: w.id,
-          title: w.name,
-          mins: w.estimatedDurationMinutes,
-          sub: w.description ?? "",
-          chips: [] as string[],
-        })),
-    [loadoutGate.allowed, workoutsState.mine.workouts],
+      homeCarouselWorkouts({
+        mine: workoutsState.mine.workouts,
+        assigned: workoutsState.assigned.workouts,
+        templates: workoutsState.default.workouts,
+        showTemplates: showTemplateWorkouts,
+        loadoutAllowed: loadoutGate.allowed,
+      }),
+    [
+      loadoutGate.allowed,
+      showTemplateWorkouts,
+      workoutsState.mine.workouts,
+      workoutsState.assigned.workouts,
+      workoutsState.default.workouts,
+    ],
   );
   // Loading posture: actively fetching, OR stale with no error yet (cold
   // start). Crucially NOT "stale && empty" — useWorkouts leaves `isStale: true`
