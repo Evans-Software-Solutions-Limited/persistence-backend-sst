@@ -43,6 +43,7 @@ import {
   type PlanLogSlot,
 } from "../planModel";
 import { assessCompositionPortion, maxMealKcal } from "../portionPolicy";
+import { fitPlanToTarget } from "../fitPlanToTarget";
 
 const ENDPOINT = "/nutrition/ai/plan-meal-swap";
 
@@ -273,13 +274,19 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
         const byId = new Map<string, MealprintCandidate>(
           assembly.candidates.map((candidate) => [candidate.id, candidate]),
         );
+        // The model picks the foods; the server sizes them to what is left of
+        // the day, under the one-plate ceiling (staging review, 10 Dec), so an
+        // option is not dropped — or a single swap 422'd — just for portions.
         const verify = (chosen: ComposedPlanMeal) =>
-          verifySwapMeal(chosen, {
-            byId,
-            preferences,
-            logSlot,
-            kcalCeiling: mealKcalCeiling,
-          });
+          verifySwapMeal(
+            fitSwapMeal(chosen, byId, remaining, mealKcalCeiling),
+            {
+              byId,
+              preferences,
+              logSlot,
+              kcalCeiling: mealKcalCeiling,
+            },
+          );
 
         // 1.2.0 contract (no `count`) and `count: 1`: ONE meal, and any
         // verification failure is a 422 — exactly as before PER-119.
@@ -436,6 +443,27 @@ export type SwapMeal = {
   fatG: number;
   containsUnverified: boolean;
 };
+
+/** One swapped meal, its servings fitted to `remaining` under `ceiling`. */
+export function fitSwapMeal(
+  chosen: ComposedPlanMeal,
+  byId: ReadonlyMap<string, MealprintCandidate>,
+  remaining: {
+    kcal: number;
+    proteinG: number;
+    carbsG: number;
+    fatG: number;
+  },
+  ceiling: number,
+): ComposedPlanMeal {
+  const fit = fitPlanToTarget({
+    meals: [chosen],
+    candidates: byId,
+    target: remaining,
+    ceilings: [ceiling],
+  });
+  return fit.adjusted ? { ...chosen, items: fit.meals[0]! } : chosen;
+}
 
 type VerifyResult = { ok: true; meal: SwapMeal } | { ok: false; error: string };
 

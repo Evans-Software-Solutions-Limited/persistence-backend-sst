@@ -74,8 +74,9 @@ export function saveUserMealsCommand(
   //
   // ⚠ But a meal added offline exists nowhere else: once the dead PUT stops
   // holding reads back, a server read drops it from the cache, while food
-  // logged into it still waits on `local-<key>`. Meals can't be removed on
-  // the phone, so carry each such meal forward into this list first.
+  // logged into it still waits on `local-<key>`. A meal can't be removed on
+  // the phone until it has synced (`canRemoveUserMeal`), so carry each such
+  // meal forward into this list first.
   const dead = storage
     .getUncompletedMutations()
     .filter(

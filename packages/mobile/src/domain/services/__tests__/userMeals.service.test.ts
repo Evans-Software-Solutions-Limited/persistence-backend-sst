@@ -4,6 +4,7 @@ import {
   FIRST_DAY_NOTE,
   activeUserMeals,
   addUserMeal,
+  canRemoveUserMeal,
   cleanUserMealName,
   copyYesterdayLabel,
   defaultUserMealIdForSlot,
@@ -22,6 +23,7 @@ import {
   QUICK_LOG_NAME_MAX,
   recentEntries,
   relogInput,
+  removeUserMeal,
   renameUserMeal,
   reorderUserMeals,
   sumEntryMacros,
@@ -245,6 +247,56 @@ describe("Your meals edits", () => {
       meal(`m${i}`, `Meal ${i}`, "snack", i),
     );
     expect(addUserMeal(many, "One more", "k", "x")).toHaveLength(30);
+  });
+
+  it("removes a meal the person added and renumbers the rest", () => {
+    const next = removeUserMeal(MEALS, "pre");
+    expect(next.map((m) => [m.id, m.sortOrder])).toEqual([
+      ["b", 0],
+      ["l", 1],
+      ["s", 2],
+      ["d", 3],
+    ]);
+    // The PUT then leaves it out, which is how the server archives it.
+    expect(toUserMealsPutBody(next).meals.map((m) => m.id)).toEqual([
+      "b",
+      "l",
+      "s",
+      "d",
+    ]);
+  });
+
+  it("removes a default meal too", () => {
+    expect(canRemoveUserMeal(MEALS, "b")).toBe(true);
+    expect(removeUserMeal(MEALS, "b").map((m) => m.id)).toEqual([
+      "pre",
+      "l",
+      "s",
+      "d",
+    ]);
+  });
+
+  it("always keeps at least one meal", () => {
+    const one = [meal("d", "Dinner", "dinner", 0, "dinner")];
+    expect(canRemoveUserMeal(one, "d")).toBe(false);
+    expect(removeUserMeal(one, "d")).toEqual(one);
+    // An archived meal doesn't count towards the one that must stay.
+    const withArchived = [...one, MEALS[5]!];
+    expect(canRemoveUserMeal(withArchived, "d")).toBe(false);
+  });
+
+  it("won't remove an unsynced, placeholder, archived or unknown meal", () => {
+    const list = [
+      ...MEALS,
+      meal("local-k1", "Supper", "snack", 6, null, { clientRequestId: "k1" }),
+    ];
+    expect(canRemoveUserMeal(list, "local-k1")).toBe(false);
+    expect(removeUserMeal(list, "local-k1")).toHaveLength(6);
+    expect(
+      canRemoveUserMeal(syntheticDefaultUserMeals(), "slot:breakfast"),
+    ).toBe(false);
+    expect(canRemoveUserMeal(MEALS, "gone")).toBe(false);
+    expect(canRemoveUserMeal(MEALS, "nope")).toBe(false);
   });
 
   it("builds the PUT body: server ids kept, local/synthetic ids left out, keys sent", () => {

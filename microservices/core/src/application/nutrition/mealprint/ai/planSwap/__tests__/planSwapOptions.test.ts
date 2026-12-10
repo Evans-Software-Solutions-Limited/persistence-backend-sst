@@ -206,7 +206,10 @@ beforeEach(() => {
 describe("count absent — the 1.2.0 contract", () => {
   it("matches the recorded 1.2.0 response exactly (no options[])", async () => {
     model.toolInput = { meals: [meal("Chicken & rice", ["chicken", "rice"])] };
-    const res = await post();
+    // Held so the meal exactly fills what is left: the server keeps its amounts.
+    const res = await post({
+      heldTotals: { kcal: 1500, proteinG: 110, carbsG: 150, fatG: 44 },
+    });
     expect(res.status).toBe(200);
     // Recorded 1.2.0 shape: data.{meal, emptyReason, labelCheckRequired}.
     expect(await res.json()).toEqual({
@@ -335,7 +338,7 @@ describe("count: 3", () => {
     expect(model.prompts[0]).toContain("no beans");
   });
 
-  it("drops an option over the portion ceiling and keeps the rest", async () => {
+  it("re-sizes an option over the portion ceiling instead of dropping it", async () => {
     model.toolInput = {
       meals: [
         {
@@ -349,21 +352,33 @@ describe("count: 3", () => {
       ],
     };
     const { data } = (await (await post({ count: 3 })).json()) as any;
+    expect(data.options.map((o: any) => o.name)).toEqual([
+      "Huge chicken",
+      "Bean chilli",
+    ]);
+    // 1,000 kcal as composed; sized to the 600 kcal left (and ceiling).
+    expect(data.options[0].kcal).toBeLessThanOrEqual(600);
+    expect(data.options[0].kcal).toBeGreaterThanOrEqual(558);
+  });
+
+  it("drops an option whose smallest portion is over the ceiling and keeps the rest", async () => {
+    candidateMocks.listCuratedCandidates.mockResolvedValue([
+      candidate("feast", "Feast platter", { kcal: 3000 }),
+      BEANS,
+      RICE,
+    ]);
+    model.toolInput = {
+      meals: [meal("Feast", ["feast"]), meal("Bean chilli", ["beans", "rice"])],
+    };
+    const { data } = (await (await post({ count: 3 })).json()) as any;
     expect(data.options.map((o: any) => o.name)).toEqual(["Bean chilli"]);
   });
 
   it("422s when no option survives verification", async () => {
-    model.toolInput = {
-      meals: [
-        {
-          ...meal("Huge chicken", []),
-          items: [
-            { candidateId: "chicken", servings: 2 },
-            { candidateId: "rice", servings: 2 },
-          ],
-        },
-      ],
-    };
+    candidateMocks.listCuratedCandidates.mockResolvedValue([
+      candidate("feast", "Feast platter", { kcal: 3000 }),
+    ]);
+    model.toolInput = { meals: [meal("Feast", ["feast"])] };
     const res = await post({ count: 3 });
     expect(res.status).toBe(422);
     expect(await res.json()).toEqual({ error: "ai_unreadable" });
@@ -397,17 +412,10 @@ describe("count: 1", () => {
   });
 
   it("still 422s on a failing meal, as without count", async () => {
-    model.toolInput = {
-      meals: [
-        {
-          ...meal("Huge", []),
-          items: [
-            { candidateId: "chicken", servings: 2 },
-            { candidateId: "rice", servings: 2 },
-          ],
-        },
-      ],
-    };
+    candidateMocks.listCuratedCandidates.mockResolvedValue([
+      candidate("feast", "Feast platter", { kcal: 3000 }),
+    ]);
+    model.toolInput = { meals: [meal("Huge", ["feast"])] };
     expect((await post({ count: 1 })).status).toBe(422);
   });
 });

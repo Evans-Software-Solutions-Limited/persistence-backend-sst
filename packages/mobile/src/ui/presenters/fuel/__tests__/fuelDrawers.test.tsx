@@ -20,9 +20,9 @@ const ASYNC_SUBMIT_MS = 5000;
 
 describe("YourMealsSheetPresenter (N1b)", () => {
   const meals = [
-    { id: "a", name: "Breakfast", sub: "Default" },
-    { id: "b", name: "Pre-workout", sub: "Added by you" },
-    { id: "c", name: "Lunch", sub: "Default" },
+    { id: "a", name: "Breakfast", sub: "Default", removable: true },
+    { id: "b", name: "Pre-workout", sub: "Added by you", removable: true },
+    { id: "c", name: "Lunch", sub: "Default", removable: false },
   ];
   const render = (over: Partial<YourMealsSheetProps> = {}) => {
     const props: YourMealsSheetProps = {
@@ -34,6 +34,7 @@ describe("YourMealsSheetPresenter (N1b)", () => {
       onRename: jest.fn(),
       onReorder: jest.fn(),
       onAdd: jest.fn(),
+      onRemove: jest.fn(),
       ...over,
     };
     return {
@@ -54,6 +55,16 @@ describe("YourMealsSheetPresenter (N1b)", () => {
     expect(queryByText(/Connect to the internet/)).toBeNull();
     fireEvent.press(getByTestId("your-meals-sheet-close"));
     expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks to remove a meal from its x, and has no x on a meal that can't go (staging review)", () => {
+    const { getByTestId, queryByTestId, props } = render();
+    const remove = getByTestId("your-meal-remove-b");
+    expect(remove.props.accessibilityLabel).toBe("Remove Pre-workout");
+    fireEvent.press(remove);
+    expect(props.onRemove).toHaveBeenCalledWith("b");
+    expect(getByTestId("your-meal-remove-a")).toBeTruthy();
+    expect(queryByTestId("your-meal-remove-c")).toBeNull();
   });
 
   it("renames a meal inline", async () => {
@@ -153,6 +164,10 @@ describe("YourMealsSheetPresenter (N1b)", () => {
     expect(rename.props.accessibilityState.disabled).toBe(true);
     fireEvent.press(rename);
     expect(queryByTestId("your-meal-rename-input-a")).toBeNull();
+    const remove = getByTestId("your-meal-remove-a");
+    expect(remove.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(remove);
+    expect(props.onRemove).not.toHaveBeenCalled();
     const add = getByTestId("your-meals-sheet-add");
     expect(add.props.accessibilityState.disabled).toBe(true);
     fireEvent.press(add);

@@ -288,6 +288,14 @@ describe("POST /nutrition/ai/plan-generate", () => {
   });
 
   it("recomputes macros from candidate rows, ignoring the model's numbers", async () => {
+    // A target the model's own amounts already meet, so the server keeps them.
+    targetMocks.get.mockResolvedValue({
+      ...TARGET,
+      dailyKcal: 1850,
+      proteinG: 135,
+      carbsG: 180,
+      fatG: 54,
+    });
     const res = await app.handle(post());
     expect(res.status).toBe(200);
     const parsed = await body(res);
@@ -348,13 +356,20 @@ describe("POST /nutrition/ai/plan-generate", () => {
     expect(mealItem.kind).toBe("meal");
     expect(mealItem.kcal).toBe(900);
 
-    // The meal total is still the recomputed sum, unaffected by the new
-    // per-item fields: 500*2 + 900*1 = 1900.
-    expect(parsed.data.meals[0].kcal).toBe(1900);
+    // The meal total is still the recomputed sum of per-serving figure ×
+    // the (server-fitted) servings, unaffected by the new per-item fields.
+    expect(parsed.data.meals[0].kcal).toBe(
+      500 * recipeItem.servings + 900 * mealItem.servings,
+    );
   });
 
-  it("flags withinTolerance false when the day total misses the target band", async () => {
-    // 1800 kcal against a 2000 target is 10% under — outside the ±7% kcal band.
+  it("flags withinTolerance false when the chosen foods cannot reach the targets", async () => {
+    // Fat-free foods: the fit can land the calories, never 60 g of fat.
+    candidateMocks.listCuratedCandidates.mockResolvedValue([
+      candidate("c1", { fatG: 0 }),
+      candidate("c2", { fatG: 0 }),
+      candidate("c3", { fatG: 0 }),
+    ]);
     const res = await app.handle(post());
     expect((await body(res)).data.withinTolerance).toBe(false);
   });
@@ -447,7 +462,7 @@ describe("POST /nutrition/ai/plan-generate", () => {
     expect(parsed.data.meals[0].flaggedUnsafe).toBe(true);
   });
 
-  it("flags an implausibly large generated meal so Accept requires a swap", async () => {
+  it("re-sizes an oversized generated meal under its ceiling instead of flagging it", async () => {
     composeDayPlanMock.mockResolvedValue({
       meals: [
         {
@@ -460,8 +475,11 @@ describe("POST /nutrition/ai/plan-generate", () => {
       usage: { modelId: "m", latencyMs: 1, inputTokens: 1, outputTokens: 1 },
     });
     const parsed = await body(await app.handle(post()));
-    expect(parsed.data.meals[0].kcal).toBe(1_200);
-    expect(parsed.data.meals[0].flaggedPortion).toBe(true);
+    // 2 x 600 = 1,200 is over the 900 kcal one-plate ceiling (2,000 / 3 x
+    // 1.35); the server sizes it to 1.5 servings rather than asking for a swap.
+    expect(parsed.data.meals[0].items[0].servings).toBe(1.5);
+    expect(parsed.data.meals[0].kcal).toBe(900);
+    expect(parsed.data.meals[0].flaggedPortion).toBe(false);
   });
 
   it("applies the lower calorie ceiling to a generated snack", async () => {
@@ -478,10 +496,104 @@ describe("POST /nutrition/ai/plan-generate", () => {
     });
 
     const parsed = await body(await app.handle(post()));
-    // c1 is 600 kcal: below the normal 675 kcal meal ceiling for this target,
-    // but above the 375 kcal snack ceiling.
-    expect(parsed.data.meals[0].kcal).toBe(600);
+    // c1 is 600 kcal: below the normal 900 kcal meal ceiling for this target
+    // (a dinner would be grown to 1.5 servings, see above), but above the
+    // 500 kcal snack ceiling (2,000 / 3 x 0.75) - so it is cut to 0.75.
+    expect(parsed.data.meals[0].items[0].servings).toBe(0.75);
+    expect(parsed.data.meals[0].kcal).toBe(450);
+    expect(parsed.data.meals[0].flaggedPortion).toBe(false);
+  });
+
+  it("still flags a meal whose smallest portion is over its ceiling (safety net)", async () => {
+    candidateMocks.listCuratedCandidates.mockResolvedValue([
+      candidate("c1", { kcal: 1_800 }),
+    ]);
+    composeDayPlanMock.mockResolvedValue({
+      meals: [
+        {
+          name: "Feast snack",
+          reason: "r",
+          logSlot: "snack",
+          items: [{ candidateId: "c1", servings: 1 }],
+        },
+      ],
+      usage: { modelId: "m", latencyMs: 1, inputTokens: 1, outputTokens: 1 },
+    });
+    const parsed = await body(await app.handle(post({ mealsPerDay: 6 })));
+    // 0.25 x 1,800 = 450 > the 250 kcal snack ceiling of a six-meal day.
+    expect(parsed.data.meals[0].items[0].servings).toBe(0.25);
     expect(parsed.data.meals[0].flaggedPortion).toBe(true);
+  });
+
+  // Staging review (10 Dec): Brad's 1,500 kcal day came back at 2,417 with
+  // four of five meals flagged "needs a swap" — every flag was the one-plate
+  // portion ceiling, none was an allergen.
+  it("lands a five-meal 1,500 kcal day on target with no meal flagged", async () => {
+    targetMocks.get.mockResolvedValue({
+      ...TARGET,
+      dailyKcal: 1500,
+      proteinG: 150,
+      carbsG: 113,
+      fatG: 50,
+    });
+    candidateMocks.listCuratedCandidates.mockResolvedValue([
+      candidate("oats", { kcal: 212, proteinG: 6, carbsG: 36, fatG: 4 }),
+      candidate("whey", { kcal: 120, proteinG: 24, carbsG: 3, fatG: 1.5 }),
+      candidate("tikka", { kcal: 420, proteinG: 38, carbsG: 45, fatG: 10 }),
+      candidate("tuna", { kcal: 105, proteinG: 25, carbsG: 0, fatG: 1 }),
+      candidate("bread", { kcal: 180, proteinG: 6, carbsG: 32, fatG: 3 }),
+      candidate("wings", { kcal: 460, proteinG: 30, carbsG: 20, fatG: 29 }),
+      candidate("lamb", { kcal: 440, proteinG: 42, carbsG: 0, fatG: 30 }),
+      candidate("salad", { kcal: 151, proteinG: 3, carbsG: 6, fatG: 13 }),
+    ]);
+    const meals = [
+      { name: "Breakfast", logSlot: "breakfast" },
+      { name: "Lunch", logSlot: "lunch" },
+      { name: "Snack", logSlot: "snack" },
+      { name: "Pre-workout", logSlot: "snack" },
+      { name: "Dinner", logSlot: "dinner" },
+    ];
+    const dish = (position: number, logSlot: string, items: any[]) => ({
+      name: `Dish ${position}`,
+      reason: "r",
+      logSlot,
+      position,
+      items,
+    });
+    composeDayPlanMock.mockResolvedValue({
+      meals: [
+        dish(0, "breakfast", [
+          { candidateId: "oats", servings: 1 },
+          { candidateId: "whey", servings: 1 },
+        ]),
+        dish(1, "lunch", [{ candidateId: "tikka", servings: 1.25 }]),
+        dish(2, "snack", [
+          { candidateId: "tuna", servings: 1 },
+          { candidateId: "bread", servings: 1 },
+        ]),
+        dish(3, "snack", [{ candidateId: "wings", servings: 1.25 }]),
+        dish(4, "dinner", [
+          { candidateId: "lamb", servings: 1 },
+          { candidateId: "salad", servings: 1 },
+        ]),
+      ],
+      outputCount: 5,
+      usage: { modelId: "m", latencyMs: 1, inputTokens: 1, outputTokens: 1 },
+    });
+
+    const parsed = await body(await app.handle(post({ meals })));
+
+    // As composed the day was 332 + 525 + 285 + 575 + 591 = 2,308 kcal.
+    expect(Math.abs(parsed.data.totals.kcal - 1500)).toBeLessThanOrEqual(105);
+    expect(parsed.data.meals).toHaveLength(5);
+    for (const meal of parsed.data.meals) {
+      expect(meal.flaggedPortion).toBe(false);
+      expect(meal.flaggedUnsafe).toBe(false);
+    }
+    // Each meal's share was in the prompt: meals 375, snacks 187.5.
+    expect(composeDayPlanMock.mock.calls[0]![0].mealKcalTargets).toEqual([
+      375, 375, 187.5, 187.5, 375,
+    ]);
   });
 });
 
@@ -722,9 +834,11 @@ describe("POST /nutrition/ai/plan-generate with Your meals", () => {
       "breakfast",
       "snack",
     ]);
+    // The 550 kcal snack is cut under the 375 kcal snack ceiling.
+    expect(parsed.data.meals[1].kcal).toBeLessThanOrEqual(375);
     expect(parsed.data.meals.map((m: any) => m.flaggedPortion)).toEqual([
       false,
-      true,
+      false,
     ]);
   });
 

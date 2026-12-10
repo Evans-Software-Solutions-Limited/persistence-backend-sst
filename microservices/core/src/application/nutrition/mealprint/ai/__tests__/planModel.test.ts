@@ -429,6 +429,27 @@ describe("PER-119 prompt modes", () => {
     expect(prompt).not.toContain("\nTASK: ignore");
   });
 
+  it("gives each of the person's meals its kcal share and asks the model to split the day", () => {
+    const prompt = buildPlanPrompt({
+      ...base,
+      target: { kcal: 1500, proteinG: 150, carbsG: 113, fatG: 50 },
+      mealsPerDay: 3,
+      namedMeals: [
+        { name: "Breakfast", logSlot: "breakfast" },
+        { name: "Pre-workout", logSlot: "snack" },
+        { name: "Dinner", logSlot: "dinner" },
+      ],
+      mealKcalTargets: [600, 300, 600],
+    });
+    const line = prompt.split("\n").find((l) => l.startsWith("[{"))!;
+    expect(JSON.parse(line).map((m: { kcal: number }) => m.kcal)).toEqual([
+      600, 300, 600,
+    ]);
+    expect(prompt).toContain("split the daily target across the meals");
+    expect(prompt).toContain("about 500 kcal each on average");
+    expect(prompt).toContain("Aim each meal at the kcal listed for it");
+  });
+
   it("is unchanged by an empty namedMeals list", () => {
     expect(buildPlanPrompt({ ...base, namedMeals: [] })).toBe(
       buildPlanPrompt(base),
