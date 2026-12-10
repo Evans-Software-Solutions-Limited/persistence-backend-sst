@@ -43,7 +43,11 @@ vi.mock("@persistence/api-utils/auth/supabaseAuth", async (original) => ({
 
 const push = vi.hoisted(() => ({
   createAndDispatch: null as unknown as Mock<
-    (userId: string, input: Record<string, unknown>) => Promise<unknown>
+    (
+      userId: string,
+      input: Record<string, unknown>,
+      tx?: unknown,
+    ) => Promise<unknown>
   >,
   dispatchExisting: null as unknown as ReturnType<typeof vi.fn>,
 }));
@@ -2839,14 +2843,16 @@ describe("invite delivery: email, and a notice for an existing account", () => {
   // (what `alreadyNotified` reads).
   const recordNotices = () =>
     push.createAndDispatch.mockImplementation(
-      async (userId: string, input: Record<string, unknown>) => {
-        await db.insert(schema.notifications).values({
-          userId,
-          type: input.type as "coach_invite",
-          title: input.title as string,
-          relatedEntityType: input.relatedEntityType as string,
-          relatedEntityId: input.relatedEntityId as string,
-        });
+      async (userId: string, input: Record<string, unknown>, tx?: unknown) => {
+        await ((tx as typeof db | undefined) ?? db)
+          .insert(schema.notifications)
+          .values({
+            userId,
+            type: input.type as "coach_invite",
+            title: input.title as string,
+            relatedEntityType: input.relatedEntityType as string,
+            relatedEntityId: input.relatedEntityId as string,
+          });
         return {};
       },
     );
@@ -2947,14 +2953,18 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     await drainInvites();
     expect(mail.send).toHaveBeenCalledTimes(1);
     expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
-    expect(push.createAndDispatch).toHaveBeenCalledWith(ATHLETE_E, {
-      type: "coach_invite",
-      title: "Ellie invited you to train with them",
-      message: `Open the invite to see what's ready. Your code is ${code}.`,
-      data: { code, deepLink: link },
-      relatedEntityType: "trainer_invite_code",
-      relatedEntityId: (await codeRow(code)).id,
-    });
+    expect(push.createAndDispatch).toHaveBeenCalledWith(
+      ATHLETE_E,
+      {
+        type: "coach_invite",
+        title: "Ellie invited you to train with them",
+        message: `Open the invite to see what's ready. Your code is ${code}.`,
+        data: { code, deepLink: link },
+        relatedEntityType: "trainer_invite_code",
+        relatedEntityId: (await codeRow(code)).id,
+      },
+      expect.anything(),
+    );
     expect(link).toBe(`persistencemobile://accept-invite?code=${code}`);
   });
 
@@ -3041,6 +3051,26 @@ describe("invite delivery: email, and a notice for an existing account", () => {
       code: resent.code,
       deepLink: resent.link,
     });
+  });
+
+  it("two workers delivering the same invite at once write one notice", async () => {
+    await registerLena();
+    recordNotices();
+    const profile = await invitedWithEmail("lena.park@example.com");
+    await invite(COACH_A, profile.id);
+    const [message] = queue.sent.splice(0);
+    const body = JSON.stringify(message);
+    await Promise.all([
+      handleClientInviteEvent(sqsEvent(body, "m-a")),
+      handleClientInviteEvent(sqsEvent(body, "m-b")),
+    ]);
+    const notices = await db
+      .select()
+      .from(schema.notifications)
+      .where(eq(schema.notifications.userId, ATHLETE_E));
+    expect(notices).toHaveLength(1);
+    expect(push.createAndDispatch).toHaveBeenCalledTimes(1);
+    expect(mail.send).toHaveBeenCalledTimes(2);
   });
 
   it("a code cancelled or replaced while queued is not delivered", async () => {

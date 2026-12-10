@@ -6,6 +6,7 @@ import {
   trainerInviteCodes,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
+import type { DbOrTx } from "../repositories/personalRecordsRepository";
 import {
   EMAIL_ORIGIN,
   emailButton,
@@ -261,11 +262,23 @@ export async function deliverClientInvite(
     try {
       const athleteId = await existingAccount(target.email, trainerId);
       if (!athleteId) return;
-      if (await alreadyNotified(athleteId, target.codeId)) return;
-      await deps.dispatcher.createAndDispatch(athleteId, {
-        ...inviteNotification(target.coachName, code, inviteLink(code)),
-        relatedEntityType: "trainer_invite_code",
-        relatedEntityId: target.codeId,
+      // Two workers can hold the same invite at once (a replayed request
+      // queues a second message; SQS is at-least-once): the check and the
+      // insert run under a per-code lock, so only one notice is written.
+      await getDb().transaction(async (tx) => {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext(${`coach_invite_${target.codeId}`}))`,
+        );
+        if (await alreadyNotified(athleteId, target.codeId, tx)) return;
+        await deps.dispatcher.createAndDispatch(
+          athleteId,
+          {
+            ...inviteNotification(target.coachName, code, inviteLink(code)),
+            relatedEntityType: "trainer_invite_code",
+            relatedEntityId: target.codeId,
+          },
+          tx,
+        );
       });
     } catch (err) {
       report("notification", profileId, err);
@@ -342,8 +355,9 @@ async function existingAccount(
 async function alreadyNotified(
   athleteId: string,
   codeId: string,
+  tx: DbOrTx,
 ): Promise<boolean> {
-  const [row] = await getDb()
+  const [row] = await tx
     .select({ id: notifications.id })
     .from(notifications)
     .where(
