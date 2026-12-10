@@ -220,6 +220,10 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   // notification opens the accept-invite screen with the code. Added in
   // 20261210120000_coach_invite_notification_type.sql.
   "coach_invite",
+  // The athlete's one unread in-app row per coaching thread for new messages
+  // from their coach (never pushed). Added in
+  // 20261210120100_coach_message_notification_type.sql.
+  "coach_message",
 ]);
 
 // M4 (06-progress-goals) — streak engine period types. cross-cuts § 3.1.

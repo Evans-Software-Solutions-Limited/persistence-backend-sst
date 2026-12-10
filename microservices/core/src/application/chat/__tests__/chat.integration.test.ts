@@ -132,6 +132,9 @@ const read = (dir: string, file: string) =>
 const MIGRATION = "20261125162525_chat_channels.sql";
 /** PER-222: chat_channels.coach_replied_at, the band's "replied" signal. */
 const REPLIED_MIGRATION = "20261205143000_chat_channels_coach_replied_at.sql";
+/** The athlete's in-app row for coach messages. */
+const COACH_MESSAGE_MIGRATION =
+  "20261210120100_coach_message_notification_type.sql";
 
 const dialect = new PgDialect();
 
@@ -354,6 +357,17 @@ const messageNew = (
   user: { id: senderId },
 });
 
+const coachMessageRows = (userId: string) =>
+  db
+    .select()
+    .from(schema.notifications)
+    .where(
+      and(
+        eq(schema.notifications.userId, userId),
+        eq(schema.notifications.type, "coach_message"),
+      ),
+    );
+
 const messageEvents = () =>
   db
     .select()
@@ -364,6 +378,9 @@ beforeAll(async () => {
   pg = await baseDatabase();
   await pg.exec(await read(MIGRATIONS, MIGRATION));
   await pg.exec(await read(MIGRATIONS, REPLIED_MIGRATION));
+  // Twice: idempotent.
+  await pg.exec(await read(MIGRATIONS, COACH_MESSAGE_MIGRATION));
+  await pg.exec(await read(MIGRATIONS, COACH_MESSAGE_MIGRATION));
   db = drizzle(pg, { schema });
   holder.db = db;
 });
@@ -1305,6 +1322,78 @@ describe("design E test 4: the Stream webhook", () => {
     const res = await webhook(messageNew(REL_EA, COACH_E));
     expect(await res.json()).toEqual({ ignored: true });
     expect((await channelRow(REL_EA))!.coachRepliedAt).toBeNull();
+  });
+
+  it("the coach's message gives the athlete one in-app row for the thread, never pushed", async () => {
+    await webhook(messageNew(REL_CA, COACH_C, "cm-1"));
+    await webhook(messageNew(REL_CA, COACH_C, "cm-1")); // Stream retry
+    const rows = await coachMessageRows(ATHLETE_A);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      title: "Ellie sent you a message",
+      message: "Tap to read.",
+      isRead: false,
+      relatedEntityType: "coaching_relationship",
+      relatedEntityId: REL_CA,
+      data: {
+        count: 1,
+        lastMessageId: "cm-1",
+        channelId: `coach-${REL_CA}`,
+        deepLink: `/(app)/chat/coach-${REL_CA}`,
+      },
+    });
+    // Stream pushes the message itself: no second push from us.
+    expect(holder.pushes).toEqual([]);
+    // Only the athlete: the coach gets nothing, nor does another coach's client.
+    expect(await coachMessageRows(COACH_C)).toEqual([]);
+    expect(await coachMessageRows(ATHLETE_B)).toEqual([]);
+  });
+
+  it("a burst of coach messages bumps the one unread row; once read, the next starts a new one", async () => {
+    await webhook(messageNew(REL_CA, COACH_C, "b-1"));
+    const [first] = await coachMessageRows(ATHLETE_A);
+    // Back-date it so the bump visibly moves it to the top.
+    await db
+      .update(schema.notifications)
+      .set({ createdAt: new Date("2026-12-01T09:00:00.000Z") })
+      .where(eq(schema.notifications.id, first!.id));
+    await webhook(messageNew(REL_CA, COACH_C, "b-2"));
+    await webhook(messageNew(REL_CA, COACH_C, "b-3"));
+    await webhook(messageNew(REL_CA, COACH_C, "b-3")); // retry
+    let rows = await coachMessageRows(ATHLETE_A);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: first!.id,
+      message: "3 new messages. Tap to read.",
+      data: { count: 3, lastMessageId: "b-3" },
+    });
+    expect(rows[0]!.createdAt!.getTime()).toBeGreaterThan(
+      new Date("2026-12-01T09:00:00.000Z").getTime(),
+    );
+
+    // The athlete's own message changes nothing for them.
+    await webhook(messageNew(REL_CA, ATHLETE_A, "a-1"));
+    expect(await coachMessageRows(ATHLETE_A)).toHaveLength(1);
+
+    await db
+      .update(schema.notifications)
+      .set({ isRead: true, readAt: new Date() })
+      .where(eq(schema.notifications.id, first!.id));
+    await webhook(messageNew(REL_CA, COACH_C, "b-4"));
+    rows = await coachMessageRows(ATHLETE_A);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((r) => r.id !== first!.id)).toMatchObject({
+      isRead: false,
+      message: "Tap to read.",
+      data: { count: 1, lastMessageId: "b-4" },
+    });
+    // Each coach's thread has its own row.
+    await webhook(messageNew(REL_EA, COACH_E, "e-1"));
+    expect(
+      (await coachMessageRows(ATHLETE_A)).filter(
+        (r) => r.relatedEntityId === REL_EA,
+      ),
+    ).toHaveLength(1);
   });
 
   it("a thread reply counts; a sender taken from the event's user works too", async () => {

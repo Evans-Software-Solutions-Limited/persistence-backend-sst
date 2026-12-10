@@ -2,6 +2,7 @@ import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconCheck } from "@/ui/components/icons";
 import {
+  sharesEverything,
   sharingAreaRows,
   sleepAreaHelpLine,
   type SharingArea,
@@ -17,6 +18,9 @@ import {
  * left out while its release flag is off (PER-212 PR B, `SLEEP_AREA_ENABLED`).
  * PER-239 PR 2: a ticked Sleep row shows the signed-off help line under its
  * label, naming the coach.
+ *
+ * With `onToggleAll`, a "Share everything" row sits on top: ticked when every
+ * row below is, and ticking it ticks them all (unticking clears them).
  */
 export function SharingAreaRows(p: {
   areas: SharingAreas;
@@ -27,9 +31,45 @@ export function SharingAreaRows(p: {
   coachFirstName: string;
   /** Show the Sleep and heart data row; defaults to its release flag. */
   showSleep?: boolean;
+  /** "Share everything": `true` ticks every row, `false` clears them. */
+  onToggleAll?(on: boolean): void;
 }) {
+  const all = sharesEverything(p.areas, p.showSleep);
+  const onToggleAll = p.onToggleAll;
   return (
     <View testID={`${p.testIDPrefix}-areas`}>
+      {onToggleAll ? (
+        <Pressable
+          onPress={() => onToggleAll(!all)}
+          disabled={p.disabled}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: all, disabled: p.disabled }}
+          accessibilityLabel="Share everything"
+          testID={`${p.testIDPrefix}-area-all`}
+        >
+          <View
+            flexDirection="row"
+            alignItems="center"
+            gap={12}
+            minHeight={44}
+            paddingVertical={8}
+            borderBottomWidth={1}
+            borderBottomColor="$border"
+          >
+            <Text
+              flex={1}
+              fontFamily="$body"
+              fontWeight="600"
+              fontSize={14}
+              lineHeight={20}
+              color="$text"
+            >
+              Share everything
+            </Text>
+            <CheckBox checked={all} />
+          </View>
+        </Pressable>
+      ) : null}
       {sharingAreaRows(p.showSleep).map((row) => {
         const checked = p.areas[row.area];
         return (

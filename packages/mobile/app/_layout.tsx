@@ -1,7 +1,7 @@
 import { useBootstrap } from "@/ui/hooks/useBootstrap";
 import { AppUpdateGate } from "@/ui/containers/AppUpdateGate";
 import { useEffect, useMemo } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import {
   Slot,
   useGlobalSearchParams,
@@ -33,6 +33,7 @@ import {
 } from "../src/state/pending-together-join";
 import { usePasswordRecovery } from "../src/state/password-recovery";
 import { useNotificationPermissions } from "../src/ui/hooks/useNotificationPermissions";
+import { ensureDefaultNotificationChannel } from "@/adapters/notifications/expo-notifications.adapter";
 import { useReferenceListBootstrap } from "@/ui/hooks/useReferenceListBootstrap";
 import { useChatDeviceRelease } from "@/ui/hooks/useChatDeviceRelease";
 import { initAuthCallbackCapture } from "@/ui/hooks/useAuthCallbackUrl";
@@ -498,14 +499,10 @@ function RootLayout() {
   // at module load) so we don't fight the JS-thread cold-start.
   // Mirrors legacy `useRegisterPushNotifications.ts:30-37` minus the
   // push-token side (push tokens are an M7 feature).
+  // The permission prompt (a child effect, so it runs FIRST) creates the
+  // same channel before asking: Android 13+ shows no prompt without one.
   useEffect(() => {
-    if (Platform.OS !== "android") return;
-    void Notifications.setNotificationChannelAsync("default", {
-      name: "Default",
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: "#0C111A",
-    });
+    void ensureDefaultNotificationChannel();
   }, []);
 
   // PER-137: the native shell now allows landscape (for the progress photo

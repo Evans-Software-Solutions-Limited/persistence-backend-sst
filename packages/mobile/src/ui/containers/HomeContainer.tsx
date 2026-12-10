@@ -212,8 +212,10 @@ export function HomeContainer() {
   const reloadHabits = habitsState.reload;
   const refreshWorkouts = workoutsState.refresh;
   // PER-144: upcoming sessions with the athlete's coaches (only while
-  // coached; the coaches list is read from the cache, never fetched here).
-  const myCoaches = useMyCoaches({ enabled: false });
+  // coached). Home asks for the coaches list itself in athlete mode: reading
+  // only the cache left the sessions hidden whenever nothing else had filled
+  // it yet (a fresh sign-in, a newly accepted coach).
+  const myCoaches = useMyCoaches({ enabled: mode === "athlete" });
   const coached = mode === "athlete" && myCoaches.coaches.length > 0;
   const mySessions = useMyCoachSessions({ enabled: coached });
   const coachSessions = useMyCoachSessionsSection({

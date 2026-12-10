@@ -1,6 +1,7 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconMessage } from "@/ui/components/icons";
+import { coachLabel, coachMention } from "@/domain/models/myCoaching";
 
 /**
  * PER-136: the athlete Coach tab's latest message. Tapping opens the
@@ -40,7 +41,7 @@ export function CoachMessageCard(p: CoachMessageCardProps) {
         color="$text3"
         testID="coach-tab-messages-pending"
       >
-        {`Messages with ${p.coachFirstName} open here once your conversation is ready.`}
+        {`Messages with ${coachMention(p.coachFirstName)} open here once your conversation is ready.`}
       </Text>
     );
   }
@@ -51,8 +52,8 @@ export function CoachMessageCard(p: CoachMessageCardProps) {
       accessibilityRole="button"
       accessibilityLabel={
         p.latest
-          ? `${p.coachFirstName}, ${p.latest.time}${p.unread > 0 ? ", unread" : ""}: ${p.latest.preview}`
-          : `Message ${p.coachFirstName}`
+          ? `${coachLabel(p.coachFirstName)}, ${p.latest.time}${p.unread > 0 ? ", unread" : ""}: ${p.latest.preview}`
+          : `Message ${coachMention(p.coachFirstName)}`
       }
       testID="coach-tab-messages"
     >
@@ -82,7 +83,7 @@ export function CoachMessageCard(p: CoachMessageCardProps) {
               numberOfLines={1}
               flexShrink={1}
             >
-              {p.coachFirstName}
+              {coachLabel(p.coachFirstName)}
             </Text>
             {p.latest ? (
               <Text

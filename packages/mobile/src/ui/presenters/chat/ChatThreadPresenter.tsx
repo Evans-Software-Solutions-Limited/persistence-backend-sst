@@ -1,11 +1,6 @@
 import { useEffect, useRef } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  TextInput,
-} from "react-native";
+import { Pressable, ScrollView, TextInput } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
@@ -15,8 +10,8 @@ import {
   IconClipboard,
   IconDumbbell,
   IconApple,
-  IconMessage,
   IconPlus,
+  IconSend,
   IconWifiOff,
   IconX,
 } from "@/ui/components/icons";
@@ -307,14 +302,14 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
   const scroll = useRef<ScrollView>(null);
   const input = useRef<TextInput>(null);
   const c = p.composer;
+  // Nothing to send: no text, photo or link waiting in the composer.
+  const canSend =
+    c.text.trim().length > 0 || c.imageUri !== null || c.link !== null;
   useEffect(() => {
     if (c.focusToken) input.current?.focus();
   }, [c.focusToken]);
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
+    <KeyboardAvoider style={{ flex: 1 }}>
       <View flex={1} paddingTop={insets.top} testID="chat-thread">
         <View
           flexDirection="row"
@@ -580,8 +575,10 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                 </View>
                 <Pressable
                   onPress={c.onSend}
+                  disabled={!canSend}
                   accessibilityRole="button"
                   accessibilityLabel="Send"
+                  accessibilityState={{ disabled: !canSend }}
                   testID="chat-send"
                 >
                   <View
@@ -593,9 +590,10 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
                     borderColor="$border2"
                     alignItems="center"
                     justifyContent="center"
+                    opacity={canSend ? 1 : 0.4}
                     testID={`chat-send-${p.role}`}
                   >
-                    <IconMessage
+                    <IconSend
                       size={18}
                       color={p.role === "coach" ? "#C4B5FD" : "#67E8F9"}
                     />
@@ -606,6 +604,6 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
           </View>
         )}
       </View>
-    </KeyboardAvoidingView>
+    </KeyboardAvoider>
   );
 }

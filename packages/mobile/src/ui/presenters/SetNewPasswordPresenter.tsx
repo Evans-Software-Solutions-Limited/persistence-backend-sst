@@ -1,4 +1,5 @@
-import { KeyboardAvoidingView, Platform, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { View } from "@tamagui/core";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { Text, Input, Button, Column } from "@/ui/components";
@@ -37,10 +38,7 @@ export function SetNewPasswordPresenter({
 
   return (
     <View flex={1} testID="set-new-password-screen">
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-      >
+      <KeyboardAvoider style={styles.flex}>
         <View flex={1} justifyContent="center" paddingHorizontal="$xl">
           {/* Header */}
           <Animated.View style={headerStyle}>
@@ -133,7 +131,7 @@ export function SetNewPasswordPresenter({
             />
           </Animated.View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardAvoider>
     </View>
   );
 }

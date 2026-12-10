@@ -6,6 +6,7 @@ import type { NotificationType } from "@/domain/models/notification";
 import {
   CATEGORIES,
   isTypeEnabled,
+  type NotificationCategory,
   type NotificationPreferences,
 } from "@/domain/models/notification-preferences";
 import { HeaderBar } from "@/ui/components/foundation/HeaderBar";
@@ -31,6 +32,8 @@ export type NotificationPreferencesProps = {
   permissionGranted: boolean;
   onOpenSettings: () => void;
   onBack: () => void;
+  /** The categories this user sees (`categoriesFor`); all by default. */
+  categories?: readonly NotificationCategory[];
 };
 
 export function NotificationPreferencesPresenter({
@@ -39,6 +42,7 @@ export function NotificationPreferencesPresenter({
   permissionGranted,
   onOpenSettings,
   onBack,
+  categories = CATEGORIES,
 }: NotificationPreferencesProps) {
   const insets = useSafeAreaInsets();
 
@@ -89,7 +93,7 @@ export function NotificationPreferencesPresenter({
           </Pressable>
         ) : null}
 
-        {CATEGORIES.map((category) => (
+        {categories.map((category) => (
           <Section key={category.title} title={category.title}>
             <View gap={8}>
               {category.types.map((type) => (

@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
+import { useNotificationPermissionSignal } from "@/state/notification-permission";
 import type { ReactNode } from "react";
 import { Platform } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -180,8 +181,14 @@ describe("usePushNotifications", () => {
         wrapper: wrapperFor(adapters),
       });
 
+      const grantsBefore =
+        useNotificationPermissionSignal.getState().grantedCount;
       await waitFor(() => expect(api.registeredDevices).toHaveLength(1));
       expect(notifications.requestCalls).toBe(1);
+      // A grant from this prompt lets chat push register straight away.
+      expect(useNotificationPermissionSignal.getState().grantedCount).toBe(
+        grantsBefore + 1,
+      );
       expect(api.registeredDevices[0]).toEqual({
         token: "ExponentPushToken[android-device]",
         platform: "android",

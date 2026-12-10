@@ -19,6 +19,7 @@ import {
   resetChatDevicesForTests,
 } from "@/application/commands/chat-device.command";
 import type { ChatReleaseStore } from "@/state/chat-push-release";
+import { useNotificationPermissionSignal } from "@/state/notification-permission";
 import type { ChatTransportPort } from "@/domain/ports/chat.port";
 import type { NotificationsPort } from "@/domain/ports/notifications.port";
 import { useAdapters } from "./useAdapters";
@@ -269,6 +270,32 @@ export function useChatSession(opts: {
     userId,
     opts.registerPush,
   ]);
+
+  // Notifications allowed from an in-app prompt after the connection was
+  // made: the run above found no token then (it never prompts), and the
+  // app never left the foreground, so register the device now.
+  const grantedCount = useNotificationPermissionSignal((s) => s.grantedCount);
+  useEffect(() => {
+    if (grantedCount === 0) return;
+    if (!active || !opts.registerPush || !chat || !userId) return;
+    if (!chat.isConnectedAs(userId)) return;
+    let cancelled = false;
+    void (async () => {
+      const device = await phonePushDevice(notifications);
+      if (cancelled || !device) return;
+      await registerChatDeviceCommand(
+        api,
+        userId,
+        device,
+        () => wanted === userId,
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Only a new grant re-runs this; the session effect covers the rest.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grantedCount]);
 
   // Signing out (or another account) closes the connection.
   // The device goes first, while still connected as the old user.

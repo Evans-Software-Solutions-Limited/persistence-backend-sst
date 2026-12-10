@@ -1,0 +1,10 @@
+-- Rollback note for 20261210120100_coach_message_notification_type.sql.
+--
+-- The notification_type value 'coach_message' stays: Postgres can't drop an
+-- enum value without rebuilding the type, and an unused value is harmless.
+-- Rolling back the core deploy alone stops new rows; existing rows still
+-- render in every app build (unknown types use the generic row).
+--
+-- To clear the rows written so far, if ever wanted:
+--
+--   DELETE FROM notifications WHERE type = 'coach_message';

@@ -31,6 +31,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { Platform } from "react-native";
 import { refreshNotifications } from "@/application/notifications";
+import { useNotificationPermissionSignal } from "@/state/notification-permission";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
 
@@ -95,6 +96,7 @@ export function usePushNotifications(enabled = true): void {
     if (status === "not_determined") {
       const requested = await notifications.requestPermissions();
       granted = requested.ok && requested.value === "granted";
+      if (granted) useNotificationPermissionSignal.getState().noteGranted();
     }
     if (!granted) return; // denied → register nothing (AC 4.3)
 

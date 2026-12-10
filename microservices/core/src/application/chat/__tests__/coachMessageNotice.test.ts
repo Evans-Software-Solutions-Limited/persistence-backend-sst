@@ -1,0 +1,134 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const holder = vi.hoisted(() => ({ coachName: "Ellie Hart" as string | null }));
+vi.mock("@persistence/db/client", () => ({
+  getDb: () => ({
+    select: () => ({
+      from: () => ({
+        where: () => ({
+          limit: async () =>
+            holder.coachName === null ? [] : [{ fullName: holder.coachName }],
+        }),
+      }),
+    }),
+  }),
+}));
+
+import {
+  coachMessageText,
+  coachThreadDeepLink,
+  noteCoachMessageForAthlete,
+} from "../coachMessageNotice";
+import type {
+  AppNotification,
+  NotificationRepository,
+} from "../../repositories/notificationRepository";
+
+const INPUT = {
+  clientId: "athlete-1",
+  trainerId: "coach-1",
+  relationshipId: "rel-1",
+  streamChannelId: "coach-rel-1",
+  messageId: "m-2",
+};
+
+function row(over: Partial<AppNotification> = {}): AppNotification {
+  return {
+    id: "n-1",
+    userId: "athlete-1",
+    type: "coach_message",
+    title: "Ellie sent you a message",
+    message: "Tap to read.",
+    data: { count: 1, lastMessageId: "m-1" },
+    isRead: false,
+    readAt: null,
+    relatedEntityType: "coaching_relationship",
+    relatedEntityId: "rel-1",
+    createdAt: "2026-12-10T09:00:00.000Z",
+    ...over,
+  };
+}
+
+function repo(latest: AppNotification | null, bumped: AppNotification | null) {
+  return {
+    latestForEntity: vi.fn(async () => latest),
+    refreshUnread: vi.fn(async () => bumped),
+    create: vi.fn(async () => row()),
+  } as unknown as NotificationRepository & {
+    latestForEntity: ReturnType<typeof vi.fn>;
+    refreshUnread: ReturnType<typeof vi.fn>;
+    create: ReturnType<typeof vi.fn>;
+  };
+}
+
+describe("coachMessageNotice", () => {
+  beforeEach(() => {
+    holder.coachName = "Ellie Hart";
+  });
+
+  it("copy: the coach's first name, or 'Your coach'; a count once there are more", () => {
+    expect(coachMessageText("Ellie", 1)).toEqual({
+      title: "Ellie sent you a message",
+      message: "Tap to read.",
+    });
+    expect(coachMessageText("  ", 4)).toEqual({
+      title: "Your coach sent you a message",
+      message: "4 new messages. Tap to read.",
+    });
+    expect(coachThreadDeepLink("coach-a b")).toBe("/(app)/chat/coach-a%20b");
+  });
+
+  it("a row read while it was being bumped gets a new row instead", async () => {
+    const r = repo(row(), null);
+    await noteCoachMessageForAthlete(INPUT, r);
+    expect(r.refreshUnread).toHaveBeenCalledWith(
+      "athlete-1",
+      "n-1",
+      expect.objectContaining({
+        message: "2 new messages. Tap to read.",
+        data: expect.objectContaining({ count: 2, lastMessageId: "m-2" }),
+      }),
+    );
+    expect(r.create).toHaveBeenCalledWith(
+      "athlete-1",
+      expect.objectContaining({
+        type: "coach_message",
+        title: "Ellie sent you a message",
+        data: expect.objectContaining({ count: 1, lastMessageId: "m-2" }),
+      }),
+    );
+  });
+
+  it("a row with no usable count counts as one; a coach with no profile is 'Your coach'", async () => {
+    holder.coachName = null;
+    const r = repo(row({ data: { lastMessageId: "m-1" } }), row());
+    await noteCoachMessageForAthlete(INPUT, r);
+    expect(r.refreshUnread).toHaveBeenCalledWith(
+      "athlete-1",
+      "n-1",
+      expect.objectContaining({
+        title: "Your coach sent you a message",
+        data: expect.objectContaining({ count: 2 }),
+      }),
+    );
+    expect(r.create).not.toHaveBeenCalled();
+  });
+
+  it("never throws: a failing write is logged and the webhook carries on", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const r = repo(null, null);
+    r.create.mockRejectedValueOnce(new Error("enum value missing"));
+    await expect(noteCoachMessageForAthlete(INPUT, r)).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledWith(
+      "[chat] athlete message notice failed",
+      expect.objectContaining({ error: "enum value missing" }),
+    );
+    r.create.mockRejectedValueOnce("boom");
+    await noteCoachMessageForAthlete(INPUT, r);
+    expect(warn).toHaveBeenLastCalledWith(
+      "[chat] athlete message notice failed",
+      expect.objectContaining({ error: "boom" }),
+    );
+    warn.mockRestore();
+  });
+});

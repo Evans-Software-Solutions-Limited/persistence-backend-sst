@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { firstName, type MyCoach } from "@/domain/models/myCoaching";
+import {
+  coachLabel,
+  firstName,
+  type MyCoach,
+} from "@/domain/models/myCoaching";
 import {
   coachFormsView,
   joiningForms,
@@ -106,8 +110,9 @@ export function toCoachTabCoach(c: MyCoach, now: Date): CoachTabCoach {
   return {
     id: c.relationshipId,
     trainerId: c.trainerId,
-    name: c.name,
-    firstName: firstName(c.name),
+    // A coach with no name yet reads "Your coach", never a blank header.
+    name: c.name.trim() || "Your coach",
+    firstName: firstName(c.name).trim(),
     initials: coachInitials(c.name) || "?",
     subtitle: coachingSince(c.since, now),
     // C3.9: the coach can switch Messages off for this client.
@@ -371,7 +376,7 @@ export function CoachTabContainer() {
         selected && selectedSharing ? (
           <CoachSharingContainer
             relationshipId={selected.id}
-            firstName={selected.firstName}
+            firstName={coachLabel(selected.firstName)}
             sharing={selectedSharing}
             onSaved={() => void refresh({ silent: true })}
           />

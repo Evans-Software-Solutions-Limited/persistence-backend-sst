@@ -114,6 +114,10 @@ export function notificationVisual(type: WireNotificationType): Visual {
     // same reason as `coach_event` (preferences stay unchanged).
     case "coach_invite":
       return { Icon: IconUser, tone: "trainer" };
+    // New messages from the athlete's coach (one row per thread; opens it).
+    // A wire-only type: never on the preferences list.
+    case "coach_message":
+      return { Icon: IconMessage, tone: "trainer" };
     default:
       return { Icon: IconBell, tone: "neutral" };
   }

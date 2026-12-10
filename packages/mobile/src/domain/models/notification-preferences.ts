@@ -76,6 +76,60 @@ export const CATEGORIES: readonly NotificationCategory[] = [
   { title: "Social", types: ["friend_request"] },
 ];
 
+/** Sent only to coaches: a client joined, accepted, or hit the plan's cap. */
+export const COACH_ONLY_TYPES: readonly NotificationType[] = [
+  "pt_accepted",
+  "physio_accepted",
+  "trainer_client_limit_reached",
+];
+
+/** Sent only to an athlete who has (or is joining) a coach. */
+export const COACHED_ATHLETE_TYPES: readonly NotificationType[] = [
+  "trainer_feedback",
+  "goal_assigned_by_trainer",
+  "workout_logged_on_behalf",
+  "measurement_logged_on_behalf",
+  "nutrition_target_set_by_trainer",
+  "coach_brief",
+  "coach_request_accepted",
+];
+
+/** Either side of a coaching request (a coach's invite, a client's code). */
+export const COACHING_REQUEST_TYPES: readonly NotificationType[] = [
+  "pt_request",
+  "physio_request",
+];
+
+/** Who is looking at the Preferences screen. */
+export type PreferencesAudience = {
+  /** On a coach plan (can switch to coach mode). */
+  isCoach: boolean;
+  /** Has at least one coach. */
+  hasCoach: boolean;
+};
+
+/**
+ * The categories this user should see: coach-only toggles for coaches,
+ * coached-athlete toggles for athletes with a coach, coaching requests for
+ * either. A category left empty is dropped.
+ */
+export function categoriesFor(
+  audience: PreferencesAudience,
+): NotificationCategory[] {
+  const shown = (type: NotificationType): boolean => {
+    if (COACH_ONLY_TYPES.includes(type)) return audience.isCoach;
+    if (COACHED_ATHLETE_TYPES.includes(type)) return audience.hasCoach;
+    if (COACHING_REQUEST_TYPES.includes(type)) {
+      return audience.isCoach || audience.hasCoach;
+    }
+    return true;
+  };
+  return CATEGORIES.map((c) => ({
+    title: c.title,
+    types: c.types.filter(shown),
+  })).filter((c) => c.types.length > 0);
+}
+
 /**
  * Default opt-in map. Every known type defaults ON — mirrors the
  * backend's read-path default (an empty `notification_preferences`

@@ -1,6 +1,7 @@
 import { Text, View } from "@tamagui/core";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { ScrollView } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
@@ -225,10 +226,7 @@ export function ExerciseEditorPresenter({
           </Btn>
         </View>
       ) : exercise ? (
-        <KeyboardAvoidingView
-          style={{ flex: 1 }}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
+        <KeyboardAvoider style={{ flex: 1 }}>
           <ScrollView
             style={{ flex: 1 }}
             contentContainerStyle={{ padding: 20, paddingBottom: 32, gap: 16 }}
@@ -281,7 +279,7 @@ export function ExerciseEditorPresenter({
               </Btn>
             </View>
           </View>
-        </KeyboardAvoidingView>
+        </KeyboardAvoider>
       ) : (
         <View
           flex={1}

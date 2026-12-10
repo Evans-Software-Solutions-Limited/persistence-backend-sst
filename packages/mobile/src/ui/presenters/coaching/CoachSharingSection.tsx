@@ -20,6 +20,8 @@ export function CoachSharingSection(p: {
   firstName: string;
   areas: SharingAreas;
   onToggle(area: SharingArea): void;
+  /** "Share everything" ticked (true) or cleared (false). */
+  onToggleAll(on: boolean): void;
   /** Something changed since the last save. */
   dirty: boolean;
   isSaving: boolean;
@@ -35,6 +37,7 @@ export function CoachSharingSection(p: {
         <SharingAreaRows
           areas={p.areas}
           onToggle={p.onToggle}
+          onToggleAll={p.onToggleAll}
           disabled={p.isSaving}
           testIDPrefix="coach-tab-sharing"
           coachFirstName={p.firstName}

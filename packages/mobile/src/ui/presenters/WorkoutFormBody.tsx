@@ -2,14 +2,13 @@ import { Text, View } from "@tamagui/core";
 import React, { useEffect, useState } from "react";
 import {
   AccessibilityInfo,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   Switch,
   TextInput,
   View as RNView,
 } from "react-native";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import {
   COMPACT_REORDER_ROW_HEIGHT,
   CompactReorderRow,
@@ -633,10 +632,7 @@ export function WorkoutFormBody({
             }
           />
 
-          <KeyboardAvoidingView
-            style={{ flex: 1 }}
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-          >
+          <KeyboardAvoider style={{ flex: 1 }}>
             {showReorder ? (
               <RNView
                 style={{ flex: 1, paddingHorizontal: 16 }}
@@ -691,7 +687,7 @@ export function WorkoutFormBody({
                 {formFooter}
               </ScrollView>
             )}
-          </KeyboardAvoidingView>
+          </KeyboardAvoider>
 
           <View
             flexDirection="row"

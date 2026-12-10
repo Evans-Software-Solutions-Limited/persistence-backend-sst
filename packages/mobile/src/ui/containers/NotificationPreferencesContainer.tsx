@@ -3,7 +3,10 @@ import { AppState, Linking } from "react-native";
 import { useRouter } from "expo-router";
 
 import type { NotificationType } from "@/domain/models/notification";
-import type { NotificationPreferences } from "@/domain/models/notification-preferences";
+import {
+  categoriesFor,
+  type NotificationPreferences,
+} from "@/domain/models/notification-preferences";
 import {
   getPreferencesQuery,
   refreshPreferences,
@@ -11,6 +14,8 @@ import {
 import { updateNotificationPreferencesCommand } from "@/application/notifications/commands/update-preferences.command";
 import { NotificationPreferencesPresenter } from "@/ui/presenters/NotificationPreferencesPresenter";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
+import { useUserMode } from "@/state/user-mode";
 
 /**
  * <NotificationPreferencesContainer> — offline-first preferences wiring.
@@ -42,6 +47,15 @@ export function NotificationPreferencesContainer() {
   const [version, setVersion] = useState(0);
   const reread = useCallback(() => setVersion((v) => v + 1), []);
   const [permissionGranted, setPermissionGranted] = useState(true);
+
+  // Coach toggles only for coaches; "your coach did X" toggles only for an
+  // athlete with a coach (read from the cache, refreshed on open).
+  const isCoach = useUserMode((s) => s.isTrainerEligible);
+  const hasCoach = useMyCoaches().coaches.length > 0;
+  const categories = useMemo(
+    () => categoriesFor({ isCoach, hasCoach }),
+    [isCoach, hasCoach],
+  );
 
   const preferences = useMemo<NotificationPreferences>(() => {
     void version;
@@ -104,6 +118,7 @@ export function NotificationPreferencesContainer() {
   return (
     <NotificationPreferencesPresenter
       preferences={preferences}
+      categories={categories}
       onToggle={onToggle}
       permissionGranted={permissionGranted}
       onOpenSettings={onOpenSettings}
