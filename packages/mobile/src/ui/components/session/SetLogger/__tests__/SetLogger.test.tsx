@@ -412,7 +412,11 @@ describe("SetLogger", () => {
     expect(onRemove).toHaveBeenCalled();
   });
 
-  it("submit on reps hops focus to weight, and submit on weight dismisses (no crash)", () => {
+  it("Next on reps focuses this set's weight; Next on weight moves on to the next input with the keyboard up", () => {
+    const { KeyboardController } = jest.requireMock(
+      "react-native-keyboard-controller",
+    );
+    KeyboardController.setFocusTo.mockClear();
     const { getByTestId } = renderWithTheme(
       <SetLogger
         set={buildSet()}
@@ -423,12 +427,75 @@ describe("SetLogger", () => {
         onFillPrevious={jest.fn()}
       />,
     );
-    // Exercises the reps `onSubmitEditing` focus-hop + the weight
-    // `onSubmitEditing={Keyboard.dismiss}` — both should run without throwing.
-    expect(() => {
-      fireEvent(getByTestId("set-logger-reps"), "submitEditing");
-      fireEvent(getByTestId("set-logger-weight"), "submitEditing");
-    }).not.toThrow();
+    const reps = getByTestId("set-logger-reps");
+    const weight = getByTestId("set-logger-weight");
+    expect(reps.props.returnKeyType).toBe("next");
+    expect(weight.props.returnKeyType).toBe("next");
+    expect(weight.props.blurOnSubmit).toBe(false);
+
+    fireEvent(reps, "submitEditing");
+    expect(KeyboardController.setFocusTo).not.toHaveBeenCalled();
+    fireEvent(weight, "submitEditing");
+    expect(KeyboardController.setFocusTo).toHaveBeenCalledWith("next");
+  });
+
+  it("shows the set's target reps as a placeholder, never as a value", () => {
+    const onChange = jest.fn();
+    const { getByTestId } = renderWithTheme(
+      <SetLogger
+        set={buildSet()}
+        setNumber={1}
+        targetReps="8–10"
+        previous={null}
+        onChange={onChange}
+        onRemove={jest.fn()}
+        onFillPrevious={jest.fn()}
+      />,
+    );
+    const reps = getByTestId("set-logger-reps");
+    expect(reps.props.placeholder).toBe("8–10");
+    expect(reps.props.value).toBe("");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps the mm:ss placeholder for a cardio set even with a target", () => {
+    const { getByTestId } = renderWithTheme(
+      <SetLogger
+        set={buildSet()}
+        setNumber={1}
+        targetReps="10"
+        trackingMode="cardio"
+        previous={null}
+        onChange={jest.fn()}
+        onRemove={jest.fn()}
+        onFillPrevious={jest.fn()}
+      />,
+    );
+    expect(getByTestId("set-logger-duration").props.placeholder).toBe("mm:ss");
+  });
+
+  it("commits on blur, so tapping off keeps what was typed", () => {
+    const onChange = jest.fn();
+    const onCommit = jest.fn();
+    const { getByTestId } = renderWithTheme(
+      <SetLogger
+        set={buildSet()}
+        setNumber={1}
+        previous={null}
+        onChange={onChange}
+        onCommit={onCommit}
+        onRemove={jest.fn()}
+        onFillPrevious={jest.fn()}
+      />,
+    );
+    fireEvent.changeText(getByTestId("set-logger-reps"), "8");
+    fireEvent(getByTestId("set-logger-reps"), "blur");
+    expect(onChange).toHaveBeenCalledWith({ reps: 8 });
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    fireEvent.changeText(getByTestId("set-logger-weight"), "60");
+    fireEvent(getByTestId("set-logger-weight"), "blur");
+    expect(onChange).toHaveBeenCalledWith({ weightKg: 60 });
+    expect(onCommit).toHaveBeenCalledTimes(2);
   });
 
   it("tap on previous-hint fires onFillPrevious", () => {

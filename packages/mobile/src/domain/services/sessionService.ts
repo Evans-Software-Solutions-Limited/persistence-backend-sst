@@ -56,11 +56,18 @@ export type SessionContext = {
  * Optimistic workout-create + workout-update commands hydrate
  * `wx.exercise` from the local exercise cache, so this fallback only
  * fires on genuinely-deleted library entries.
+ *
+ * `previousSets` is the user's last completed sets per library exercise
+ * (the recent-sets cache, keyed exerciseId → setNumber). It is the ONLY
+ * source of pre-filled values: targets never become entered values.
  */
 export function createSessionFromWorkout(
   workout: Workout,
   ctx: SessionContext,
   idFactory: IdFactory,
+  previousSets: Readonly<
+    Record<string, Readonly<Record<number, { reps: number }>>>
+  > = {},
 ): WorkoutSession {
   const sessionId = `local-${idFactory()}`;
   const exercises: SessionExercise[] = workout.exercises
@@ -69,24 +76,28 @@ export function createSessionFromWorkout(
     .map((wx, idx) => {
       const sessionExerciseId = `local-${idFactory()}`;
       const category = exerciseCategory(wx.exercise?.category);
-      // Reps per set (PER-139): set n starts at its target reps. Only for
-      // lifts, where a set counts as logged once it also has a weight; a
-      // plyometric set counts on reps alone and cardio logs time, so those
-      // keep today's empty sets. Without per-set targets nothing changes.
-      const targetReps =
-        category === "cardio" || category === "plyometric"
-          ? null
-          : (wx.setTargets?.map((s) => s.reps) ?? null);
-      const targetSets =
-        targetReps && targetReps.length > 0
-          ? targetReps.length
-          : (wx.targetSets ?? 0);
+      // Per-set targets (PER-139) set how many sets the exercise starts
+      // with. They are a prescription, not a result: the reps field shows
+      // them as a placeholder and never as a value, or an exercise the user
+      // has never done would start with reps typed in (Brad, 11 Dec).
+      //
+      // Set n pre-fills only from the reps the user last COMPLETED for set n
+      // of this exercise, and only on a lift with per-set targets (the
+      // PER-139 pre-fill). Lifts only: a lift's set counts as logged once it
+      // also has a weight, so the reps alone log nothing; a plyometric set
+      // counts on reps alone and cardio logs time. The weight is never
+      // pre-filled for the same reason — the Previous chip fills it on tap.
+      const perSetCount = wx.setTargets?.length ?? 0;
+      const targetSets = perSetCount > 0 ? perSetCount : (wx.targetSets ?? 0);
+      const lastReps =
+        perSetCount > 0 && category !== "cardio" && category !== "plyometric"
+          ? previousSets[wx.exerciseId]
+          : undefined;
       const sets: ExerciseSet[] = [];
       for (let i = 0; i < targetSets; i++) {
         const set = emptySet(sessionExerciseId, i + 1, idFactory);
-        sets.push(
-          targetReps?.[i] != null ? { ...set, reps: targetReps[i] } : set,
-        );
+        const reps = lastReps?.[i + 1]?.reps;
+        sets.push(reps != null ? { ...set, reps } : set);
       }
       return {
         id: sessionExerciseId,

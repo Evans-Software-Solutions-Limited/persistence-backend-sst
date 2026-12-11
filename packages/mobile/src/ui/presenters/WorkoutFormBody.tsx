@@ -10,6 +10,11 @@ import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScr
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import {
+  focusNextInput,
+  KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
+  KeyboardToolbar,
+} from "@/ui/components/foundation/KeyboardToolbar";
+import {
   COMPACT_REORDER_ROW_HEIGHT,
   CompactReorderRow,
 } from "@/ui/components/workouts/CompactReorderRow";
@@ -365,6 +370,9 @@ export function WorkoutFormBody({
           onChangeText={onSetName}
           placeholder="e.g. Upper Body"
           placeholderTextColor="#5C5C68"
+          returnKeyType="next"
+          blurOnSubmit={false}
+          onSubmitEditing={focusNextInput}
           testID="workout-name-input"
           style={{
             backgroundColor: "#1A1D29",
@@ -672,6 +680,7 @@ export function WorkoutFormBody({
                 contentContainerStyle={{ paddingBottom: 24 }}
                 keyboardDismissMode="on-drag"
                 keyboardShouldPersistTaps="handled"
+                bottomOffset={KEYBOARD_TOOLBAR_BOTTOM_OFFSET}
               >
                 {formHeader}
                 {rows.map((row) => (
@@ -723,6 +732,11 @@ export function WorkoutFormBody({
             </View>
           </View>
         </View>
+
+        {/* Prev / Next / Done above the keyboard, so the per-set rep
+            fields (number pads, no return key on iOS) can be walked
+            without tapping off (Brad, 11 Dec). */}
+        <KeyboardToolbar />
       </View>
 
       <AddExercisePopover

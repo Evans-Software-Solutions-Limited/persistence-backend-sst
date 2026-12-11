@@ -82,7 +82,12 @@ export type PlanTabProps = {
   onLogAll: () => void;
   onAddFood: () => void;
   onFillWithMealprint: () => void;
+  /** Add this plan to the shopping list (if it isn't yet) and open it. */
   onShoppingList: () => void;
+  /** True when any plan is on the shopping list. */
+  shoppingListHasPlans: boolean;
+  /** Open the shopping list as it is (staging review, 11 Dec). */
+  onOpenShoppingList: () => void;
   onDismissConflict: () => void;
   onBuildOwn: () => void;
   onStartFromDay: () => void;
@@ -304,6 +309,16 @@ function NoPlan(p: PlanTabProps) {
           onPress={p.onMealprintBuild}
           testID="plan-empty-mealprint"
           gold
+        />
+        <EmptyRow
+          title="Shopping list"
+          sub={
+            p.shoppingListHasPlans
+              ? "What to buy for the plans you've added"
+              : "Add a plan and see what to buy, by aisle"
+          }
+          onPress={p.onOpenShoppingList}
+          testID="plan-empty-shopping"
         />
       </View>
       <Text
@@ -662,9 +677,7 @@ export function PlanTabPresenter(props: PlanTabProps) {
       <View flexDirection="row" gap={8} marginTop={12} flexWrap="wrap">
         <Chip
           label={
-            plan.inShoppingList
-              ? "In your shopping list"
-              : "Add to shopping list"
+            plan.inShoppingList ? "View shopping list" : "Add to shopping list"
           }
           icon={
             plan.inShoppingList ? (
@@ -676,6 +689,14 @@ export function PlanTabPresenter(props: PlanTabProps) {
           onPress={props.onShoppingList}
           testID="plan-tab-shopping"
         />
+        {!plan.inShoppingList && props.shoppingListHasPlans ? (
+          <Chip
+            label="Shopping list"
+            icon={<IconBasket size={14} color="#C2C2CE" />}
+            onPress={props.onOpenShoppingList}
+            testID="plan-tab-open-shopping"
+          />
+        ) : null}
         <Chip
           label="Add all to today"
           icon={<IconEdit size={14} color="#C2C2CE" />}

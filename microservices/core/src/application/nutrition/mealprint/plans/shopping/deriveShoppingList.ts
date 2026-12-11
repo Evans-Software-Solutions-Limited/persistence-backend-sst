@@ -74,6 +74,11 @@ export type ShoppingListItem = {
   id: string;
   name: string;
   quantity: string;
+  /**
+   * Ids of the lines folded into this one (only on a merged line). The phone
+   * keeps ticks by id, so a tick on any of these carries over to this line.
+   */
+  mergedIds?: string[];
 };
 
 export type ShoppingListAisleGroup = {
@@ -245,6 +250,89 @@ function deriveScaleFactor(
   return planMealKcal / sourceTotalKcal;
 }
 
+type ShoppingLine = {
+  id: string;
+  name: string;
+  aisle: ShoppingAisle;
+  amount: number;
+  unit: string;
+  quantity: string;
+  /** A catalogue/own food line (its aisle beats a custom line's "Other"). */
+  isFood: boolean;
+  /** Ids of the other lines merged into this one. */
+  mergedIds?: string[];
+};
+
+const VOLUME_UNIT_ML: Record<string, number> = {
+  ml: 1,
+  milliliter: 1,
+  milliliters: 1,
+  millilitre: 1,
+  millilitres: 1,
+  l: 1000,
+  liter: 1000,
+  liters: 1000,
+  litre: 1000,
+  litres: 1000,
+};
+
+/**
+ * The amount in a unit two lines can be added in: grams for any mass unit,
+ * millilitres for any metric volume, else the unit itself (`2 tsp` + `1 tsp`).
+ */
+function comparableAmount(
+  amount: number,
+  unit: string,
+): { base: string; amount: number } {
+  const grams = toGrams(amount, unit);
+  if (grams !== null) return { base: "g", amount: grams };
+  const ml = VOLUME_UNIT_ML[normaliseUnit(unit)];
+  if (ml !== undefined) return { base: "ml", amount: amount * ml };
+  return { base: normaliseUnit(unit), amount };
+}
+
+/**
+ * Staging review (11 Dec): "if an ingredient is used in more than one meal is
+ * it grouped?" The same food row is already one line (its servings are summed
+ * across every meal and plan). This also folds lines that are the same
+ * ingredient under different rows — your own "Chicken breast" and the
+ * catalogue's, or a recipe's free-text "Rice" — into one line with the summed
+ * amount, but only when the amounts can be added (both mass, both metric
+ * volume, or the same unit). Otherwise they stay separate lines.
+ *
+ * A single line keeps its own wording ("1kg" stays "1kg"); a merged line is
+ * shown in grams/millilitres (or the shared unit). The first line's id is kept,
+ * a food line's before a custom one's; the others are sent as `mergedIds` so a
+ * tick the phone holds on any of them stays on the merged line.
+ */
+function mergeSameIngredient(lines: readonly ShoppingLine[]): ShoppingLine[] {
+  const groups = new Map<string, ShoppingLine[]>();
+  for (const line of lines) {
+    const { base } = comparableAmount(line.amount, line.unit);
+    const key = `${line.name.trim().toLowerCase()}::${base}`;
+    const group = groups.get(key);
+    if (group) group.push(line);
+    else groups.set(key, [line]);
+  }
+  return [...groups.values()].map((group) => {
+    if (group.length === 1) return group[0]!;
+    const lead = group.find((line) => line.isFood) ?? group[0]!;
+    const { base } = comparableAmount(lead.amount, lead.unit);
+    const total = group.reduce(
+      (sum, line) => sum + comparableAmount(line.amount, line.unit).amount,
+      0,
+    );
+    const unit = base === "g" || base === "ml" ? base : lead.unit;
+    return {
+      ...lead,
+      amount: total,
+      unit,
+      quantity: formatCustomQuantity(total, unit),
+      mergedIds: group.filter((line) => line !== lead).map((line) => line.id),
+    };
+  });
+}
+
 export function deriveShoppingList(
   source: ShoppingListSource,
 ): ShoppingListResponse {
@@ -331,31 +419,46 @@ export function deriveShoppingList(
     }
   }
 
-  const itemsByAisle = new Map<ShoppingAisle, ShoppingListItem[]>();
-  const pushItem = (aisle: ShoppingAisle, item: ShoppingListItem) => {
-    const bucket = itemsByAisle.get(aisle);
-    if (bucket) bucket.push(item);
-    else itemsByAisle.set(aisle, [item]);
-  };
-
+  // Every line before merging: one per food row, one per custom name+unit.
+  const lines: ShoppingLine[] = [];
   for (const [foodId, servings] of foodAcc.entries()) {
     if (servings <= 0) continue;
     const food = foodsById.get(foodId);
     if (!food) continue;
-    pushItem(mapCategoryTagsToAisle(food.categoryTags), {
+    lines.push({
       id: foodId,
       name: food.name,
+      aisle: mapCategoryTagsToAisle(food.categoryTags),
+      amount: servings * food.servingSize,
+      unit: food.servingUnit,
       quantity: formatFoodQuantity(servings, food),
+      isFood: true,
+    });
+  }
+  for (const [key, agg] of customAcc.entries()) {
+    if (agg.quantity <= 0) continue;
+    lines.push({
+      id: `custom:${key}`,
+      name: agg.name,
+      aisle: "Other",
+      amount: agg.quantity,
+      unit: agg.unit,
+      quantity: formatCustomQuantity(agg.quantity, agg.unit),
+      isFood: false,
     });
   }
 
-  for (const [key, agg] of customAcc.entries()) {
-    if (agg.quantity <= 0) continue;
-    pushItem("Other", {
-      id: `custom:${key}`,
-      name: agg.name,
-      quantity: formatCustomQuantity(agg.quantity, agg.unit),
-    });
+  const itemsByAisle = new Map<ShoppingAisle, ShoppingListItem[]>();
+  for (const item of mergeSameIngredient(lines)) {
+    const bucket = itemsByAisle.get(item.aisle);
+    const row: ShoppingListItem = {
+      id: item.id,
+      name: item.name,
+      quantity: item.quantity,
+      ...(item.mergedIds ? { mergedIds: item.mergedIds } : {}),
+    };
+    if (bucket) bucket.push(row);
+    else itemsByAisle.set(item.aisle, [row]);
   }
 
   const aisles: ShoppingListAisleGroup[] = [];

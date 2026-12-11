@@ -66,6 +66,7 @@ function home(over: Partial<MealprintHomeProps> = {}): MealprintHomeProps {
 
 const dayTab = (): NonNullable<MealprintHomeProps["day"]> => ({
   target: { kcal: 2501, proteinG: 181, carbsG: 317, fatG: 56 },
+  onSetTarget: jest.fn(),
   mealsText: "Breakfast, Pre-workout, Post-workout, Meal 4, Snacks",
   onEditMeals: jest.fn(),
   effortLevel: "balanced",
@@ -177,6 +178,10 @@ describe("MealprintHomePresenter (N15)", () => {
     );
     expect(getByTestId("mealprint-home-no-target")).toBeTruthy();
     expect(getByText("Not set up yet")).toBeTruthy();
+    // Staging review (11 Dec): a way to set the target from here.
+    expect(getByText("Set a calorie target to plan a whole day")).toBeTruthy();
+    fireEvent.press(getByTestId("mealprint-home-set-target"));
+    expect(day.onSetTarget).toHaveBeenCalled();
   });
 
   it("the cooking sheet picks a level", () => {
@@ -481,7 +486,11 @@ function day(over: Partial<MealprintDayProps> = {}): MealprintDayProps {
         localId: "m1",
         slot: "Breakfast",
         name: "Protein oats with berries",
-        items: "Oats · whey · blueberries",
+        ingredients: [
+          { name: "Oats", amount: "80 g" },
+          { name: "Whey", amount: "30 g" },
+          { name: "Blueberries", amount: null },
+        ],
         kcal: 548,
         flagged: false,
         swapped: true,
@@ -493,7 +502,10 @@ function day(over: Partial<MealprintDayProps> = {}): MealprintDayProps {
         localId: "m4",
         slot: "Meal 4",
         name: "Salmon, potatoes and green beans",
-        items: "Salmon · potatoes · beans",
+        ingredients: [
+          { name: "Salmon", amount: "140 g" },
+          { name: "Potatoes", amount: "200 g" },
+        ],
         kcal: 640,
         flagged: true,
         swapped: false,
@@ -515,9 +527,11 @@ function day(over: Partial<MealprintDayProps> = {}): MealprintDayProps {
     busy: false,
     errorMessage: null,
     errorAction: null,
+    macroNote: null,
     onLogAll: jest.fn(),
     onSave: jest.fn(),
     onShoppingList: jest.fn(),
+    onOpenShoppingList: jest.fn(),
     onBack: jest.fn(),
     ...over,
   };
@@ -542,6 +556,47 @@ describe("MealprintDayPresenter (N19/N20)", () => {
     expect(p.onTapMeal).toHaveBeenCalledWith("m1");
     fireEvent.press(getByTestId("mealprint-day-meal-m4-swap"));
     expect(p.onSwap).toHaveBeenCalledWith("m4");
+  });
+
+  it("lists each ingredient with its amount (11 Dec)", () => {
+    const { getByTestId, getByText, getByLabelText } = renderWithTheme(
+      <MealprintDayPresenter {...day()} />,
+    );
+    expect(getByText("Oats")).toBeTruthy();
+    expect(
+      getByTestId("mealprint-day-meal-m1-items-amount-0").props.children,
+    ).toBe("80 g");
+    expect(
+      getByTestId("mealprint-day-meal-m4-items-amount-1").props.children,
+    ).toBe("200 g");
+    // No amount for one plain serving: just the name.
+    expect(getByText("Blueberries")).toBeTruthy();
+    expect(
+      getByLabelText(
+        "Breakfast: Protein oats with berries, 548 kcal. Oats 80 g, Whey 30 g, Blueberries",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("calls out the macros the day misses, and nothing when it is close", () => {
+    const off = renderWithTheme(
+      <MealprintDayPresenter {...day({ macroNote: "Protein 22 g under" })} />,
+    );
+    expect(
+      off.getByText(
+        "Off target: Protein 22 g under. Change a portion or swap a meal to close it.",
+      ),
+    ).toBeTruthy();
+    off.unmount();
+    const close = renderWithTheme(<MealprintDayPresenter {...day()} />);
+    expect(close.queryByTestId("mealprint-day-macro-note")).toBeNull();
+  });
+
+  it("the header basket opens the shopping list", () => {
+    const p = day();
+    const { getByTestId } = renderWithTheme(<MealprintDayPresenter {...p} />);
+    fireEvent.press(getByTestId("mealprint-day-open-shopping"));
+    expect(p.onOpenShoppingList).toHaveBeenCalled();
   });
 
   it("the two ways out and the shopping list", () => {
@@ -614,7 +669,7 @@ describe("MealprintDayPresenter (N19/N20)", () => {
       <MealprintDayPresenter {...day({ swap: sw })} />,
     );
     // Other meals shrink to one line while a panel is open.
-    expect(queryByText("Oats · whey · blueberries")).toBeNull();
+    expect(queryByText("80 g")).toBeNull();
     expect(getByText("+12 kcal")).toBeTruthy();
     expect(getByText("−50 kcal")).toBeTruthy();
     expect(

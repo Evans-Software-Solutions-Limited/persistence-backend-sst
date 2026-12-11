@@ -60,6 +60,11 @@ const PKG: PurchaseProduct = {
   payUpFrontIntroOffer: null,
 };
 
+// The first read goes through React Query and the adapter's promise; on a
+// loaded CI runner (every suite in parallel) it can take longer than
+// waitFor's default second (run 48835290900), so the waits here allow more.
+const SETTLE = { timeout: 5000 };
+
 describe("usePurchaseOfferings", () => {
   it("treats storefront-localised offerings as immediately stale", () => {
     expect(PURCHASE_OFFERINGS_STALE_TIME_MS).toBe(0);
@@ -71,7 +76,7 @@ describe("usePurchaseOfferings", () => {
     const { result } = renderHook(() => usePurchaseOfferings(), {
       wrapper: wrap(makeAdapters(purchases), qc()),
     });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    await waitFor(() => expect(result.current.isSuccess).toBe(true), SETTLE);
     expect(result.current.data).toEqual([PKG]);
   });
 
@@ -91,7 +96,7 @@ describe("usePurchaseOfferings", () => {
       const { result, unmount } = renderHook(() => usePurchaseOfferings(), {
         wrapper: wrap(makeAdapters(purchases), qc()),
       });
-      await waitFor(() => expect(result.current.data).toEqual([PKG]));
+      await waitFor(() => expect(result.current.data).toEqual([PKG]), SETTLE);
 
       purchases.packages = [
         {
@@ -106,9 +111,10 @@ describe("usePurchaseOfferings", () => {
         appStateHandler?.("active");
       });
 
-      await waitFor(() => expect(purchases.getPackagesCalls).toBe(2));
-      await waitFor(() =>
-        expect(result.current.data?.[0]?.priceString).toBe("US$12.99"),
+      await waitFor(() => expect(purchases.getPackagesCalls).toBe(2), SETTLE);
+      await waitFor(
+        () => expect(result.current.data?.[0]?.priceString).toBe("US$12.99"),
+        SETTLE,
       );
       unmount();
       expect(remove).toHaveBeenCalledTimes(1);
@@ -127,7 +133,7 @@ describe("usePurchaseOfferings", () => {
     const { result } = renderHook(() => usePurchaseOfferings(), {
       wrapper: wrap(makeAdapters(purchases), qc()),
     });
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() => expect(result.current.isError).toBe(true), SETTLE);
     expect(result.current.error?.kind).toBe("network");
   });
 

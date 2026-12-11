@@ -389,4 +389,103 @@ describe("SessionExerciseCard", () => {
     expect(queryByText("REPS")).toBeNull();
     expect(getByTestId("set-logger-duration")).toBeTruthy();
   });
+  it("shows each set's target reps as the reps placeholder, with empty values (Brad, 11 Dec)", () => {
+    const set = buildExercise().sets[0]!;
+    const exercise = buildExercise({
+      sets: [
+        set,
+        { ...set, id: "set-2", setNumber: 2 },
+        { ...set, id: "set-3", setNumber: 3 },
+      ],
+    });
+    const { getAllByTestId, rerender } = renderWithTheme(
+      <SessionExerciseCard
+        exercise={exercise}
+        previousSetsBySetNumber={{}}
+        restSeconds={60}
+        targetSets={2}
+        targetRepsMin={8}
+        targetRepsMax={12}
+        targetSetReps={["8–10", "12"]}
+        {...baseHandlers}
+      />,
+    );
+    let reps = getAllByTestId("set-logger-reps");
+    // A set added past the targets has no hint.
+    expect(reps.map((r) => r.props.placeholder)).toEqual([
+      "8–10",
+      "12",
+      undefined,
+    ]);
+    expect(reps.every((r) => r.props.value === "")).toBe(true);
+
+    // Without per-set targets every set hints the exercise's range.
+    rerender(
+      <SessionExerciseCard
+        exercise={exercise}
+        previousSetsBySetNumber={{}}
+        restSeconds={60}
+        targetRepsMin={8}
+        targetRepsMax={12}
+        {...baseHandlers}
+      />,
+    );
+    reps = getAllByTestId("set-logger-reps");
+    expect(reps.map((r) => r.props.placeholder)).toEqual([
+      "8–12",
+      "8–12",
+      "8–12",
+    ]);
+
+    rerender(
+      <SessionExerciseCard
+        exercise={exercise}
+        previousSetsBySetNumber={{}}
+        restSeconds={60}
+        targetRepsMin={10}
+        targetRepsMax={10}
+        {...baseHandlers}
+      />,
+    );
+    expect(getAllByTestId("set-logger-reps")[0]!.props.placeholder).toBe("10");
+
+    rerender(
+      <SessionExerciseCard
+        exercise={exercise}
+        previousSetsBySetNumber={{}}
+        restSeconds={60}
+        targetRepsMin={6}
+        {...baseHandlers}
+      />,
+    );
+    expect(getAllByTestId("set-logger-reps")[0]!.props.placeholder).toBe("6");
+
+    // Cardio keeps its mm:ss hint.
+    rerender(
+      <SessionExerciseCard
+        exercise={exercise}
+        category="cardio"
+        previousSetsBySetNumber={{}}
+        restSeconds={60}
+        targetRepsMin={6}
+        {...baseHandlers}
+      />,
+    );
+    expect(getAllByTestId("set-logger-duration")[0]!.props.placeholder).toBe(
+      "mm:ss",
+    );
+
+    // Quick Start: no target, no hint.
+    rerender(
+      <SessionExerciseCard
+        exercise={exercise}
+        previousSetsBySetNumber={{}}
+        restSeconds={60}
+        {...baseHandlers}
+      />,
+    );
+    expect(
+      getAllByTestId("set-logger-reps")[0]!.props.placeholder,
+    ).toBeUndefined();
+  });
 });

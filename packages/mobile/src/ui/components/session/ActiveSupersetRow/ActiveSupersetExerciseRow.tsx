@@ -15,9 +15,10 @@
  *       specs/05-active-session/requirements.md STORY-005
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
+import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 import { IconSwap, IconTrash } from "@/ui/components/icons";
 import { GEIST_MONO_FAMILY } from "@/ui/theme/fonts";
 import { color } from "@/ui/theme/tokens";
@@ -64,6 +65,7 @@ export function ActiveSupersetExerciseRow({
   showRemove = false,
   onRemove,
 }: ActiveSupersetExerciseRowProps) {
+  const weightInputRef = useRef<TextInput | null>(null);
   const [repsValue, setRepsValue] = useState(
     currentSet?.reps != null ? String(currentSet.reps) : "",
   );
@@ -169,17 +171,26 @@ export function ActiveSupersetExerciseRow({
         onChangeText={handleRepsChange}
         keyboardType="number-pad"
         returnKeyType="next"
+        // Keep the keyboard up across the reps → weight hop (see SetLogger).
+        blurOnSubmit={false}
+        onSubmitEditing={() => weightInputRef.current?.focus()}
+        selectTextOnFocus
         placeholder="-"
         placeholderTextColor={color.$text4}
         testID={`superset-row-${sessionExerciseId}-${setNumber}-reps`}
       />
 
       <TextInput
+        ref={weightInputRef}
         style={[styles.input, styles.column, styles.columnWeight]}
         value={weightValue}
         onChangeText={handleWeightChange}
         keyboardType="decimal-pad"
-        returnKeyType="done"
+        // Next goes on to the next peer's reps in this set, then the next set.
+        returnKeyType="next"
+        blurOnSubmit={false}
+        onSubmitEditing={focusNextInput}
+        selectTextOnFocus
         placeholder="-"
         placeholderTextColor={color.$text4}
         testID={`superset-row-${sessionExerciseId}-${setNumber}-weight`}

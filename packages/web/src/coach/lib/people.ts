@@ -32,33 +32,27 @@ export function initials(displayName: string): string {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const PHONE_RE = /^\+?[0-9 ()-]{6,}$/;
 
 export type ContactParse =
   | { kind: "empty" }
   | { kind: "email"; value: string }
-  | { kind: "phone"; value: string }
   | { kind: "invalid" };
 
-/** The single "Email or mobile" field (C11a) → the profile's two columns. */
+/**
+ * The "Email" field (C11a) → the profile's contact email. Invites go by
+ * email only (Brad, Dec 2026), so a mobile number is not accepted; a phone
+ * already on a profile is left as it is.
+ */
 export function parseContact(raw: string): ContactParse {
   const value = raw.trim();
   if (value === "") return { kind: "empty" };
-  if (value.includes("@")) {
-    return EMAIL_RE.test(value) && value.length <= 320
-      ? { kind: "email", value }
-      : { kind: "invalid" };
-  }
-  return PHONE_RE.test(value) && value.length <= 40
-    ? { kind: "phone", value }
+  return EMAIL_RE.test(value) && value.length <= 320
+    ? { kind: "email", value }
     : { kind: "invalid" };
 }
 
-export function contactOf(profile: {
-  contactEmail: string | null;
-  contactPhone: string | null;
-}): string {
-  return profile.contactEmail ?? profile.contactPhone ?? "";
+export function contactOf(profile: { contactEmail: string | null }): string {
+  return profile.contactEmail ?? "";
 }
 
 /** "2h", "3d", "just now": the roster's Active column. */

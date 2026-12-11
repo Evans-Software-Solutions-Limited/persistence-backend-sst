@@ -72,8 +72,24 @@ export function startSessionCommand(
     withClient: input.withClient ?? null,
   };
 
+  // Pre-fill comes only from the user's own last completed sets. A coach
+  // running a client's session gets none: the recent-sets cache holds the
+  // COACH's lifts, not the client's.
+  const previousSets =
+    input.workout && !input.withClient
+      ? deps.storage.getRecentSetsByExercise(
+          deps.userId,
+          input.workout.exercises.map((wx) => wx.exerciseId),
+        )
+      : {};
+
   const session = input.workout
-    ? createSessionFromWorkout(input.workout, ctx, deps.generateId)
+    ? createSessionFromWorkout(
+        input.workout,
+        ctx,
+        deps.generateId,
+        previousSets,
+      )
     : createEmptySession(ctx, deps.generateId);
 
   if (input.retrospective) {

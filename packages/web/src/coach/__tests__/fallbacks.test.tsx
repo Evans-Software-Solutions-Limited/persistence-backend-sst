@@ -128,8 +128,11 @@ describe("when the library or roster can't load", () => {
     expect(await screen.findByText("AB12CD")).toBeTruthy();
     expect(screen.getByText(/expires in 1 day/)).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Email/ })).toBeNull();
+    // A phone on the profile isn't an email: no claim that one went out.
     expect(
-      screen.getByText("Your general code still works for anyone else."),
+      screen.getByText(
+        "Share the code or link with Lena. Your general code still works for anyone else.",
+      ),
     ).toBeTruthy();
     expect(screen.getByText(/Nothing set up yet/)).toBeTruthy();
     await waitFor(() => expect(api.issueInvite).not.toHaveBeenCalled());

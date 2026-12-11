@@ -36,6 +36,8 @@ import {
   canScalePlanMeal,
   joinNames,
   kcalDeltaLabel,
+  macroMissLine,
+  mealIngredients,
   mealItemsLine,
   mealsForGenerate,
   notWantedFrom,
@@ -656,10 +658,33 @@ export function MealprintDayContainer({
     router.push("/(app)/fuel/preferences?mode=editor" as Href);
   }, []);
 
+  const openShoppingList = useCallback(() => {
+    router.push("/(app)/fuel/plans-shopping" as Href);
+  }, []);
+
   const backToHome = useCallback(() => {
     resetGenerate();
     flowOpen(today);
   }, [resetGenerate, flowOpen, today]);
+
+  /**
+   * Staging review (11 Dec): a whole day needs a calorie target. Open the
+   * Targets editor over Mealprint; its Save (or Cancel) comes straight back
+   * here, to the Whole day screen, with the new target read below.
+   */
+  const onSetTarget = useCallback(() => {
+    backToHome();
+    router.push("/(app)/fuel/targets" as Href);
+  }, [backToHome]);
+
+  // The Targets editor signals a save through the Fuel sheets' revision;
+  // re-read the target so the Whole day screen shows it on return.
+  const fuelRev = useFuelSheets((s) => s.rev);
+  const { reload: reloadTarget } = target;
+  const firstRev = useRef(fuelRev);
+  useEffect(() => {
+    if (fuelRev !== firstRev.current) reloadTarget();
+  }, [fuelRev, reloadTarget]);
 
   // -- Which screen ----------------------------------------------------------
 
@@ -771,7 +796,7 @@ export function MealprintDayContainer({
       <MealprintStatePresenter
         state={emptyReason === "no_targets" ? "no_target" : "none"}
         onBack={backToHome}
-        onPrimary={backToHome}
+        onPrimary={emptyReason === "no_targets" ? onSetTarget : backToHome}
         onSecondary={onClose}
       />
     );
@@ -806,6 +831,7 @@ export function MealprintDayContainer({
       <MealprintDayPresenter
         totals={totals}
         target={draft.target}
+        macroNote={macroMissLine(totals, draft.target)}
         meals={effective.meals.map(({ localId, meal }) => {
           const base = draft.meals.find((m) => m.localId === localId)?.meal;
           const portion = portions[localId] ?? 1;
@@ -814,7 +840,7 @@ export function MealprintDayContainer({
             localId,
             slot: meal.label ?? um?.name ?? meal.logSlot,
             name: meal.name,
-            items: mealItemsLine(meal),
+            ingredients: mealIngredients(meal),
             kcal: meal.kcal,
             flagged: flaggedIds.has(localId),
             swapped: localId in swappedFrom,
@@ -901,6 +927,7 @@ export function MealprintDayContainer({
         onLogAll={() => void onLogAll()}
         onSave={() => void saveDay()}
         onShoppingList={() => void onBuilderShopping()}
+        onOpenShoppingList={openShoppingList}
         onBack={onClose}
       />
     );
@@ -938,6 +965,7 @@ export function MealprintDayContainer({
           : null,
         mealsText: userMealNames(userMeals.meals),
         onEditMeals: () => useFuelSheets.getState().openYourMeals(),
+        onSetTarget,
         effortLevel: effort,
         effortSheetOpen: effortOpen,
         onOpenEffort: () => setEffortOpen(true),

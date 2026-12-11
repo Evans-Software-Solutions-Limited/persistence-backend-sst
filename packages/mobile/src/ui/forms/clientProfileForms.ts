@@ -17,7 +17,6 @@ import type {
 } from "@/domain/models/coachClientProfiles";
 import {
   EMAIL_PATTERN,
-  PHONE_PATTERN,
   contactOf,
   joinName,
   parseContact,
@@ -56,7 +55,7 @@ export const EMPTY_WHO: WhoValues = {
 };
 
 export const NAME_MAX = CLIENT_PROFILE_LIMITS.displayNameMax;
-export const CONTACT_MESSAGE = "Enter an email address or a mobile number.";
+export const CONTACT_MESSAGE = "Enter an email address.";
 export const NAME_MESSAGE = `Keep the name to ${NAME_MAX} characters.`;
 const GOAL_MESSAGE = "Keep the goal under 200 characters.";
 const NOTES_MESSAGE = "Keep the notes under 4,000 characters.";
@@ -70,10 +69,6 @@ export const whoSchema = Type.Object({
       Type.String({
         pattern: EMAIL_PATTERN,
         maxLength: CLIENT_PROFILE_LIMITS.contactEmailMax,
-      }),
-      Type.String({
-        pattern: PHONE_PATTERN,
-        maxLength: CLIENT_PROFILE_LIMITS.contactPhoneMax,
       }),
     ],
     { errorMessage: CONTACT_MESSAGE },
@@ -103,7 +98,6 @@ export const whoResolver = schemaResolver<WhoValues>(whoSchema, {
 export const WHO_SERVER_FIELDS: ServerFieldMap<WhoValues> = {
   displayName: { field: "first", message: NAME_MESSAGE },
   contactEmail: { field: "contact", message: CONTACT_MESSAGE },
-  contactPhone: { field: "contact", message: CONTACT_MESSAGE },
   goal: { field: "goal", message: GOAL_MESSAGE },
   privateNotes: { field: "notes", message: NOTES_MESSAGE },
 };
@@ -119,14 +113,18 @@ export function whoValuesFrom(p: ClientProfile): WhoValues {
   };
 }
 
-/** Valid values (the resolver passed) → the API's profile fields. */
+/**
+ * Valid values (the resolver passed) → the API's profile fields. The field
+ * is email only: a new profile has no phone, and an edit never sends one
+ * (`changedProfileFields` leaves `contactPhone` out).
+ */
 export function toProfileFields(v: WhoValues): ProfileFields {
   const contact = parseContact(v.contact);
   const blank = (s: string) => (s.trim() ? s.trim() : null);
   return {
     displayName: joinName(v.first, v.last),
     contactEmail: contact.kind === "email" ? contact.value : null,
-    contactPhone: contact.kind === "phone" ? contact.value : null,
+    contactPhone: null,
     goal: blank(v.goal),
     privateNotes: blank(v.notes),
   };
@@ -141,7 +139,6 @@ export function changedProfileFields(
   for (const key of [
     "displayName",
     "contactEmail",
-    "contactPhone",
     "goal",
     "privateNotes",
   ] as const) {

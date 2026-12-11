@@ -85,22 +85,22 @@ describe("people", () => {
     expect(initials(" ")).toBe("?");
   });
 
-  it("reads the single contact field as email or mobile", () => {
+  it("reads the contact field as an email only (invites go by email)", () => {
     expect(parseContact("")).toEqual({ kind: "empty" });
     expect(parseContact(" lena@example.com ")).toEqual({
       kind: "email",
       value: "lena@example.com",
     });
     expect(parseContact("lena@")).toEqual({ kind: "invalid" });
-    expect(parseContact("+44 7700 900123")).toEqual({
-      kind: "phone",
-      value: "+44 7700 900123",
-    });
+    expect(parseContact("+44 7700 900123")).toEqual({ kind: "invalid" });
     expect(parseContact("call me")).toEqual({ kind: "invalid" });
-    expect(contactOf({ contactEmail: null, contactPhone: "0770" })).toBe(
-      "0770",
+    expect(parseContact(`${"x".repeat(320)}@example.com`)).toEqual({
+      kind: "invalid",
+    });
+    expect(contactOf({ contactEmail: "lena@example.com" })).toBe(
+      "lena@example.com",
     );
-    expect(contactOf({ contactEmail: null, contactPhone: null })).toBe("");
+    expect(contactOf({ contactEmail: null })).toBe("");
   });
 
   it("says how long ago a client was active", () => {
@@ -675,18 +675,18 @@ describe("settings", () => {
 describe("who form", () => {
   it("turns the form into profile fields", () => {
     // Validation is the resolver's job (formSchemas.test.ts).
+    // No phone is ever sent: the field is email only.
     expect(
       toInput({
         first: "Lena",
         last: "Ortiz",
-        contact: "07700 900123",
+        contact: "",
         goal: " ",
         notes: "n",
       }),
     ).toEqual({
       displayName: "Lena Ortiz",
       contactEmail: null,
-      contactPhone: "07700 900123",
       goal: null,
       privateNotes: "n",
     });
@@ -701,7 +701,6 @@ describe("who form", () => {
     ).toEqual({
       displayName: "Lena",
       contactEmail: "lena@example.com",
-      contactPhone: null,
       goal: null,
       privateNotes: null,
     });
@@ -725,6 +724,16 @@ describe("who form", () => {
         goal: "Run 5k",
         privateNotes: "Desk job, left shoulder tight.",
       }),
+    ).toEqual({ goal: "Run 5k" });
+    // A phone saved before the field went email-only: not shown, and an
+    // edit (which sends no phone) leaves it alone.
+    const withPhone = { ...p, contactEmail: null, contactPhone: "0770" };
+    expect(valuesFrom(withPhone).contact).toBe("");
+    expect(
+      changedFields(
+        withPhone,
+        toInput({ ...valuesFrom(withPhone), goal: "Run 5k" }),
+      ),
     ).toEqual({ goal: "Run 5k" });
   });
 });

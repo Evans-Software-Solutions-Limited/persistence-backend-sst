@@ -11,6 +11,7 @@ import {
   addPlanToDayCommand,
   answerCoachPlanCommand,
   applyShoppingListRead,
+  clearShoppingListCommand,
   clearPlanConflictCommand,
   createPlanCommand,
   deletePlanCommand,
@@ -261,6 +262,8 @@ export type PlansShoppingState = {
   refresh: () => Promise<boolean>;
   toggleTick: (itemId: string) => void;
   setPlanIncluded: (planId: string, include: boolean) => Promise<void>;
+  /** Clear list: every plan off, every tick gone (queued when offline). */
+  clear: () => Promise<void>;
 };
 
 /**
@@ -349,6 +352,17 @@ export function usePlansShoppingList(enabled = true): PlansShoppingState {
     },
     [auth, storage, userId, reload, readUntilCurrent],
   );
+  const clear = useCallback(async () => {
+    if (!userId) return;
+    clearShoppingListCommand({ storage, userId, idFactory: localIdFactory });
+    reload();
+    try {
+      await processSyncQueue(storage, auth, getApiBaseUrl());
+    } catch (err) {
+      console.error("[usePlansShoppingList] queue flush failed:", err);
+    }
+    void readUntilCurrent();
+  }, [auth, storage, userId, reload, readUntilCurrent]);
 
   return {
     value: resource.data ?? { list: null, ticked: [] },
@@ -358,5 +372,6 @@ export function usePlansShoppingList(enabled = true): PlansShoppingState {
     refresh,
     toggleTick,
     setPlanIncluded,
+    clear,
   };
 }

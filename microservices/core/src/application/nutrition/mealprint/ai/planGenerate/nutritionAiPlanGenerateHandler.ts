@@ -49,6 +49,7 @@ import {
   mealKcalBudgets,
 } from "../fitPlanToTarget";
 import { keepResult, planGenerateCacheKey } from "../resultCache";
+import { itemServingAmount } from "../itemAmount";
 
 const ENDPOINT = "/nutrition/ai/plan-generate";
 
@@ -79,6 +80,10 @@ interface VerifiedPlanMeal {
     proteinG: number;
     carbsG: number;
     fatG: number;
+    /** ONE serving as an amount ("220" + "g"); the phone multiplies by `servings`. */
+    servingQuantity: number;
+    servingUnit: string;
+    servingLabel: string;
   }>;
   kcal: number;
   proteinG: number;
@@ -418,6 +423,7 @@ export const nutritionAiPlanGenerateHandler = new Elysia()
               proteinG: candidate.proteinG,
               carbsG: candidate.carbsG,
               fatG: candidate.fatG,
+              ...itemServingAmount(candidate),
             };
           });
 

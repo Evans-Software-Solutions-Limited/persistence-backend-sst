@@ -186,10 +186,21 @@ export type PlanInput = {
   name: string;
   notes?: string | null;
   meals: PlanMealInput[];
+  /**
+   * A plan the coach's library made for clients. The server keeps it only on
+   * a create by an active trainer and ignores it on an edit.
+   */
+  source?: "coach";
 };
 
 /** Shopping list across every added plan (`GET /nutrition/shopping-list`). */
-export type PlansShoppingItem = { id: string; name: string; quantity: string };
+export type PlansShoppingItem = {
+  id: string;
+  name: string;
+  quantity: string;
+  /** Lines the server folded into this one; a tick on any of them counts here. */
+  mergedIds?: string[];
+};
 export type PlansShoppingAisle = { aisle: string; items: PlansShoppingItem[] };
 export type PlansShoppingPlanRef = {
   nutritionPlanId: string | null;
@@ -208,6 +219,12 @@ export type PlansShoppingCache = {
   list: PlansShoppingList | null;
   /** Item ids ticked on this phone (N23: ticks stay on the phone). */
   ticked: string[];
+  /**
+   * Item ids the server has folded into one line at some point (each group is
+   * one ingredient). Unticking any of them unticks the whole group, so a tick
+   * doesn't come back when the lines split and merge again.
+   */
+  tickLinks?: string[][];
 };
 
 /** The server's caps (`MAX_PLAN_MEALS`, `MAX_ITEMS_PER_MEAL`). */

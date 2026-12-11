@@ -184,8 +184,36 @@ export function visibleCoachPlans(cache: NutritionPlansCache): PlanFromCoach[] {
   );
 }
 
+/**
+ * Every plan the person owns: their own plans and, for a coach, the library
+ * plans they made for clients. The coach library lists these.
+ */
 export function visibleMyPlans(cache: NutritionPlansCache): NutritionPlan[] {
   return cache.mine.filter((p) => p.archivedAt === null);
+}
+
+/**
+ * A plan the person (a coach) made for clients rather than for themselves:
+ * one made in the coach library (`source: 'coach'`), or one they have sent
+ * to a client who still has it (`clientCounts`, which also covers plans
+ * made before the library tagged its plans). Brad, staging Dec 2026: "My
+ * meal plan should not show the clients meal plans — only meal plans
+ * assigned to me". A coach puts one in their own plans with "Add to my
+ * plans" (a copy).
+ */
+export function isClientPlan(
+  cache: Pick<NutritionPlansCache, "clientCounts">,
+  plan: NutritionPlan,
+): boolean {
+  return plan.source === "coach" || (cache.clientCounts?.[plan.id] ?? 0) > 0;
+}
+
+/**
+ * The person's own plans, as Fuel → Plan, Your plans, Add to a plan and the
+ * shopping list show them: never a plan a coach made for clients.
+ */
+export function visibleOwnPlans(cache: NutritionPlansCache): NutritionPlan[] {
+  return visibleMyPlans(cache).filter((p) => !isClientPlan(cache, p));
 }
 
 /** A plan id after following a synced local id to its server id. */
@@ -205,6 +233,18 @@ export function findPlan(
   if (mine) return { kind: "mine", plan: mine };
   const coach = visibleCoachPlans(cache).find((c) => c.plan.id === planId);
   return coach ? { kind: "coach", plan: coach.plan, fromCoach: coach } : null;
+}
+
+/**
+ * `findPlan` for the person's own plan views (the Plan tab, Your plans): a
+ * plan the person made for clients is not one of theirs to follow.
+ */
+export function findOwnPlan(
+  cache: NutritionPlansCache,
+  rawId: string,
+): PlanRef | null {
+  const ref = findPlan(cache, rawId);
+  return ref?.kind === "mine" && isClientPlan(cache, ref.plan) ? null : ref;
 }
 
 /**
@@ -228,7 +268,7 @@ export function defaultPlanId(cache: NutritionPlansCache): string | null {
   if (added) return added.plan.id;
   const assigned = coach.find((c) => c.status === "sent");
   if (assigned) return assigned.plan.id;
-  const mine = [...visibleMyPlans(cache)].sort((a, b) =>
+  const mine = [...visibleOwnPlans(cache)].sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
   )[0];
   return mine?.id ?? null;
@@ -337,6 +377,7 @@ export function cleanPlanName(name: string): string | null {
 /** The `POST` / `PUT` body for a plan. One-offs send their macros. */
 export function toPlanInput(plan: NutritionPlan): PlanInput {
   return {
+    ...(plan.source === "coach" ? { source: "coach" as const } : {}),
     name: plan.name,
     notes: plan.notes,
     meals: plan.meals.map((m, mi) => ({
@@ -882,6 +923,47 @@ export function userMealForPlanMeal(
 
 const isServerId = (id: string) => !id.startsWith("local-");
 
+/** The server keeps up to 200 characters of an entry's `customName`. */
+const ENTRY_NAME_MAX = 200;
+
+function entryName(name: string): { customName?: string } {
+  const text = name.trim().slice(0, ENTRY_NAME_MAX);
+  return text.length > 0 ? { customName: text } : {};
+}
+
+/**
+ * The foods a plan's logged entries reference, as the phone's food cache
+ * holds them. A logged entry stores `servings` as a multiple of the food's
+ * serving (`servingSize` `servingUnit`, often 100 g), so without the food on
+ * the phone the Fuel row can only say "0.4 servings"; with it, "40 g".
+ * Only food references count (a coach's food is logged as a one-off).
+ */
+export function foodsForPlanLog(items: readonly PlanItem[]): Food[] {
+  const out = new Map<string, Food>();
+  for (const item of items) {
+    const hint = item.logEntry;
+    if (!("foodId" in hint) || !item.food) continue;
+    const { food } = item;
+    out.set(hint.foodId, {
+      id: hint.foodId,
+      name: food.name,
+      brand: food.brand,
+      barcode: null,
+      kcal: food.perServing.kcal,
+      proteinG: food.perServing.proteinG,
+      carbsG: food.perServing.carbsG,
+      fatG: food.perServing.fatG,
+      servingSize: food.servingSize,
+      servingUnit: food.servingUnit,
+      servingQuantity: null,
+      // Where this copy came from; a later search or scan replaces it.
+      source: "plan",
+      createdBy: null,
+    });
+  }
+  return [...out.values()];
+}
+
 /**
  * Today's log entries for one plan meal, built from the cached plan. Each
  * becomes its own queued entry with its own Idempotency-Key, so the drain
@@ -927,10 +1009,16 @@ export function logInputsForPlanMeal(
       ...(um ? { userMealId: um.id } : {}),
       ...source,
     };
-    if ("foodId" in hint) return { ...base, foodId: hint.foodId, ...macros };
+    // The item's name rides along as `customName` (stored beside the
+    // reference), so the Fuel row reads "Chicken breast", not the "Logged
+    // food" fallback, when this phone never cached the food (staging, Dec 2026).
+    const name = entryName(item.name);
+    if ("foodId" in hint)
+      return { ...base, foodId: hint.foodId, ...macros, ...name };
     if ("recipeId" in hint)
-      return { ...base, recipeId: hint.recipeId, ...macros };
-    if ("mealId" in hint) return { ...base, mealId: hint.mealId, ...macros };
+      return { ...base, recipeId: hint.recipeId, ...macros, ...name };
+    if ("mealId" in hint)
+      return { ...base, mealId: hint.mealId, ...macros, ...name };
     return {
       ...base,
       customName: hint.customName,

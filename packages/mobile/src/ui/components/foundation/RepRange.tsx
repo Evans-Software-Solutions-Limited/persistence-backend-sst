@@ -2,6 +2,7 @@ import { Text, View } from "@tamagui/core";
 import { useEffect, useRef, useState } from "react";
 import { type TextStyle } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
+import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 
 /**
  * <RepRange> — the workout creator/editor's per-exercise rep range: a
@@ -48,6 +49,7 @@ export function RepRange({
   minAccessibilityLabel = "Min reps",
   maxAccessibilityLabel = "Max reps",
 }: RepRangeProps) {
+  const maxInputRef = useRef<TextInput | null>(null);
   const [minBuffer, setMinBuffer] = useState(String(min));
   const [maxBuffer, setMaxBuffer] = useState(String(max));
 
@@ -106,6 +108,12 @@ export function RepRange({
           }}
           onBlur={() => onMinBlur?.(minBuffer)}
           inputMode="numeric"
+          // Next: min → max → the next set's min. Leaving a field commits it
+          // through `onBlur`; `blurOnSubmit={false}` keeps the keyboard up.
+          returnKeyType="next"
+          blurOnSubmit={false}
+          onSubmitEditing={() => maxInputRef.current?.focus()}
+          selectTextOnFocus
           testID={minTestID}
           accessibilityLabel={minAccessibilityLabel}
           style={repInputStyle}
@@ -119,8 +127,13 @@ export function RepRange({
             setMaxBuffer(text);
             onMax(text);
           }}
+          ref={maxInputRef}
           onBlur={() => onMaxBlur?.(maxBuffer)}
           inputMode="numeric"
+          returnKeyType="next"
+          blurOnSubmit={false}
+          onSubmitEditing={focusNextInput}
+          selectTextOnFocus
           testID={maxTestID}
           accessibilityLabel={maxAccessibilityLabel}
           style={repInputStyle}

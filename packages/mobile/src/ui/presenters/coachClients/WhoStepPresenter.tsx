@@ -3,10 +3,12 @@ import {
   KeyboardAwareScroll,
 } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
+import { useRef } from "react";
 import { View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { WhoValues } from "@/ui/forms/clientProfileForms";
+import type { TextInput } from "@/ui/components/foundation/TextInput";
 import { FieldInput, FieldLabel } from "@/ui/presenters/coachForms/kit";
 import {
   ErrorLine,
@@ -22,6 +24,11 @@ import {
  * optional. In the add flow it shows the steps row and "Next: set up"; when
  * an invited client's details are edited (from C11i) it shows their name
  * and "Save".
+ *
+ * The keyboard's return key walks the form (Brad, Dec 2026): Next on each
+ * one-line field focuses the one below, keeping the keyboard up; the private
+ * notes are several lines, so their return key adds a line. The contact is
+ * email only (invites go by email), with the email keyboard.
  */
 export type WhoStepPresenterProps = {
   mode: "add" | "edit";
@@ -41,10 +48,20 @@ const FIELDS: readonly {
   label: string;
   placeholder: string;
   multiline?: boolean;
+  email?: boolean;
+  autoComplete?: "email";
+  textContentType?: "emailAddress";
 }[] = [
   { key: "first", label: "First name", placeholder: "" },
   { key: "last", label: "Last name", placeholder: "" },
-  { key: "contact", label: "Email or mobile", placeholder: "" },
+  {
+    key: "contact",
+    label: "Email",
+    placeholder: "",
+    email: true,
+    autoComplete: "email",
+    textContentType: "emailAddress",
+  },
   { key: "goal", label: "Goal, optional", placeholder: "" },
   {
     key: "notes",
@@ -56,6 +73,7 @@ const FIELDS: readonly {
 
 export function WhoStepPresenter(p: WhoStepPresenterProps) {
   const insets = useSafeAreaInsets();
+  const inputs = useRef<(TextInput | null)[]>([]);
   return (
     <KeyboardAvoider style={{ flex: 1 }}>
       <View flex={1} paddingTop={insets.top} testID="who-step">
@@ -78,15 +96,29 @@ export function WhoStepPresenter(p: WhoStepPresenterProps) {
               testID="who-conflict"
             />
           ) : null}
-          {FIELDS.map((f) => (
+          {FIELDS.map((f, i) => (
             <View key={f.key}>
               <FieldLabel>{f.label}</FieldLabel>
               <FieldInput
+                inputRef={(el) => {
+                  inputs.current[i] = el;
+                }}
                 value={p.values[f.key]}
                 onChangeText={(v) => p.onChange({ ...p.values, [f.key]: v })}
                 placeholder={f.placeholder || undefined}
                 accessibilityLabel={f.label}
                 multiline={f.multiline}
+                keyboardType={f.email ? "email-address" : undefined}
+                autoCapitalize={f.email ? "none" : undefined}
+                autoComplete={f.autoComplete}
+                textContentType={f.textContentType}
+                {...(f.multiline
+                  ? {}
+                  : {
+                      returnKeyType: "next" as const,
+                      blurOnSubmit: false,
+                      onSubmitEditing: () => inputs.current[i + 1]?.focus(),
+                    })}
                 testID={`who-${f.key}`}
               />
               {p.errors[f.key] ? (

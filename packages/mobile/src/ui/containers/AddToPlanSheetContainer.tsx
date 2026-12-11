@@ -6,7 +6,7 @@ import {
   addItemToMeal,
   planItemFromRecipe,
   planItemFromSavedMeal,
-  visibleMyPlans,
+  visibleOwnPlans,
 } from "@/domain/services/nutritionPlans.service";
 import { PLAN_ITEMS_PER_MEAL_MAX } from "@/domain/models/nutritionPlans";
 import type { Meal, Recipe } from "@/domain/models/nutrition";
@@ -36,7 +36,7 @@ export function AddToPlanSheetContainer({
 }: AddToPlanSheetContainerProps) {
   const plansState = useNutritionPlans(visible);
   const plans = useMemo(
-    () => visibleMyPlans(plansState.cache),
+    () => visibleOwnPlans(plansState.cache),
     [plansState.cache],
   );
   const [planId, setPlanId] = useState<string | null>(null);

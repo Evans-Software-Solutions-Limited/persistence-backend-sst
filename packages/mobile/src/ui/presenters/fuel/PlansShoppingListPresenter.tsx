@@ -15,6 +15,9 @@ import { IconCheck, IconChevronL, IconPlus } from "@/ui/components/icons";
  * Left out: the canvas's grey "from" line under merged rows (which meals and
  * plans an item came from) — the server sends `{id, name, quantity}` only.
  *
+ * "Clear list" (staging review, 11 Dec) sits beside the count; the container
+ * confirms before anything is cleared.
+ *
  * Pure: the container owns the list, the ticks and the navigation.
  */
 
@@ -58,6 +61,8 @@ export type PlansShoppingListProps = {
   onBack: () => void;
   onAdd: () => void;
   onRetry: () => void;
+  /** Clear list — the container asks to confirm first. */
+  onClear: () => void;
   /** The add-a-plan sheet, rendered over the page. */
   sheet?: ReactNode;
   testID?: string;
@@ -222,6 +227,7 @@ export function PlansShoppingListPresenter({
   onBack,
   onAdd,
   onRetry,
+  onClear,
   sheet,
   testID = "plans-shopping",
 }: PlansShoppingListProps) {
@@ -333,6 +339,23 @@ export function PlansShoppingListPresenter({
           >
             of {total} items
           </Text>
+          <View flex={1} />
+          <Pressable
+            onPress={onClear}
+            accessibilityRole="button"
+            accessibilityLabel="Clear shopping list"
+            testID={`${testID}-clear`}
+            style={{ minHeight: 44, justifyContent: "center" }}
+          >
+            <Text
+              fontFamily="$body"
+              fontSize={13}
+              fontWeight="600"
+              color="$error"
+            >
+              Clear list
+            </Text>
+          </Pressable>
         </View>
         <View
           height={6}

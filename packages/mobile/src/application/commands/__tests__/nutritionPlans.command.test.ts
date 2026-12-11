@@ -9,6 +9,7 @@ import { isMutationEligible, processSyncQueue } from "../sync.command";
 import {
   NUTRITION_PLAN_ASSIGNMENT_ENTITY,
   NUTRITION_PLAN_ENTITY,
+  SHOPPING_LIST_CLEAR_ID,
   SHOPPING_LIST_PLAN_ENTITY,
   addPlanToDayCommand,
   answerCoachPlanCommand,
@@ -16,6 +17,7 @@ import {
   applyNutritionPlanSynced,
   applyShoppingListRead,
   clearPlanConflictCommand,
+  clearShoppingListCommand,
   createPlanCommand,
   deletePlanCommand,
   duplicatePlanCommand,
@@ -275,6 +277,10 @@ class FakeServer {
       this.shoppingPlans.push(body.nutritionPlanId as string);
       return { status: 200, json: { data: {} } };
     }
+    if (path === "/nutrition/shopping-list" && method === "DELETE") {
+      this.shoppingPlans = [];
+      return { status: 204, json: null };
+    }
     const shop = path.match(/^\/nutrition\/shopping-list\/plans\/(.+)$/);
     if (shop && method === "DELETE") {
       this.shoppingPlans = this.shoppingPlans.filter((p) => p !== shop[1]);
@@ -401,6 +407,87 @@ describe("adding a plan to today (offline, no duplicates)", () => {
     expect(batches.length).toBeGreaterThanOrEqual(2);
     expect(server.entries).toHaveLength(3);
     expect(queued()).toHaveLength(0);
+  });
+
+  it("logs a food by reference with its name, and puts the food on the phone", () => {
+    const chicken: PlanItem = {
+      ...foodItem("i9", "food-thigh", 165),
+      name: "Chicken thigh",
+      servings: 0.4,
+      food: {
+        name: "Chicken thigh",
+        brand: null,
+        servingSize: 100,
+        servingUnit: "g",
+        perServing: { kcal: 165, proteinG: 31, carbsG: 0, fatG: 3.6 },
+      },
+      logEntry: { foodId: "food-thigh", servings: 0.4 },
+    };
+    // A food the phone already has (from a search) is fresher and stays.
+    storage.cacheFoods([
+      {
+        id: "food-chicken",
+        name: "Chicken breast (searched)",
+        brand: "Tesco",
+        barcode: "123",
+        kcal: 120,
+        proteinG: 25,
+        carbsG: 0,
+        fatG: 2,
+        servingSize: 100,
+        servingUnit: "g",
+        servingQuantity: 200,
+        source: "openfoodfacts",
+        createdBy: null,
+      },
+    ]);
+    const p = plan("srv-p1", USER, 3, [
+      [
+        "srv-m2",
+        "Lunch",
+        [
+          {
+            ...foodItem("i3", "food-chicken", 250),
+            food: {
+              name: "Chicken breast",
+              brand: null,
+              servingSize: 100,
+              servingUnit: "g",
+              perServing: { kcal: 250, proteinG: 50, carbsG: 0, fatG: 5 },
+            },
+          },
+          chicken,
+        ],
+      ],
+    ]);
+
+    const entries = addPlanToDayCommand(
+      deps(),
+      p,
+      "srv-m2",
+      userMeals,
+      LOGGED_AT,
+    );
+
+    expect(entries.map((e) => [e.foodId, e.customName, e.servings])).toEqual([
+      ["food-chicken", "Chicken breast", 1],
+      ["food-thigh", "Chicken thigh", 0.4],
+    ]);
+    const bodies = queued().map((r) => JSON.parse(r.payload));
+    expect(bodies[1]).toMatchObject({
+      foodId: "food-thigh",
+      customName: "Chicken thigh",
+      servings: 0.4,
+    });
+    expect(storage.getCachedFoodById("food-thigh")).toMatchObject({
+      name: "Chicken thigh",
+      servingSize: 100,
+      servingUnit: "g",
+      kcal: 165,
+    });
+    expect(storage.getCachedFoodById("food-chicken")!.name).toBe(
+      "Chicken breast (searched)",
+    );
   });
 
   it("adds a single meal only", () => {
@@ -1235,6 +1322,113 @@ describe("shopping list", () => {
     expect(queued()).toHaveLength(0);
   });
 
+  it("a tick on a line the server merged into another stays on the merged line, and unticking clears both (Inspector Brad #679)", () => {
+    // The recipe's own "Rice" line, ticked before the catalogue food joined.
+    applyShoppingListRead(storage, USER, {
+      ...list(["p1"]),
+      aisles: [
+        {
+          aisle: "Other",
+          items: [{ id: "custom:rice::g", name: "Rice", quantity: "200g" }],
+        },
+      ],
+    });
+    toggleShoppingTickCommand(storage, USER, "custom:rice::g");
+    const merged: PlansShoppingList = {
+      ...list(["p1", "p2"]),
+      aisles: [
+        {
+          aisle: "Pantry",
+          items: [
+            {
+              id: "food-rice",
+              name: "Rice",
+              quantity: "350g",
+              mergedIds: ["custom:rice::g"],
+            },
+          ],
+        },
+      ],
+    };
+    applyShoppingListRead(storage, USER, merged);
+    expect(readShoppingCache(storage, USER).ticked).toEqual([
+      "custom:rice::g",
+      "food-rice",
+    ]);
+    // A second read doesn't add it twice.
+    applyShoppingListRead(storage, USER, merged);
+    expect(readShoppingCache(storage, USER).ticked).toHaveLength(2);
+    toggleShoppingTickCommand(storage, USER, "food-rice");
+    expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+    applyShoppingListRead(storage, USER, merged);
+    expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+  });
+
+  describe("an untick holds after merged lines split and merge again (Inspector Brad #679)", () => {
+    const line = (id: string, mergedIds?: string[]): PlansShoppingList => ({
+      ...list(["p1"]),
+      aisles: [
+        {
+          aisle: "Pantry",
+          items: [
+            {
+              id,
+              name: "Rice",
+              quantity: "200g",
+              ...(mergedIds ? { mergedIds } : {}),
+            },
+          ],
+        },
+      ],
+    });
+    const merged = line("food-rice", ["custom:rice::g"]);
+
+    it("unticking the food line after the split clears the folded tick too", () => {
+      applyShoppingListRead(storage, USER, line("custom:rice::g"));
+      toggleShoppingTickCommand(storage, USER, "custom:rice::g");
+      applyShoppingListRead(storage, USER, merged);
+      // The recipe's plan comes off: only the food line is left.
+      applyShoppingListRead(storage, USER, line("food-rice"));
+      toggleShoppingTickCommand(storage, USER, "food-rice");
+      expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+      applyShoppingListRead(storage, USER, merged);
+      expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+    });
+
+    it("unticking the recipe's line after the split clears the carried tick too", () => {
+      applyShoppingListRead(storage, USER, line("custom:rice::g"));
+      toggleShoppingTickCommand(storage, USER, "custom:rice::g");
+      applyShoppingListRead(storage, USER, merged);
+      // The food's plan comes off: only the recipe's line is left.
+      applyShoppingListRead(storage, USER, line("custom:rice::g"));
+      toggleShoppingTickCommand(storage, USER, "custom:rice::g");
+      expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+      applyShoppingListRead(storage, USER, merged);
+      expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+    });
+
+    it("groups that a later merge joins become one group", () => {
+      applyShoppingListRead(
+        storage,
+        USER,
+        line("food-rice", ["custom:rice::g"]),
+      );
+      applyShoppingListRead(
+        storage,
+        USER,
+        line("own-rice", ["custom:rice::kg"]),
+      );
+      applyShoppingListRead(
+        storage,
+        USER,
+        line("food-rice", ["own-rice", "custom:rice::kg"]),
+      );
+      expect(readShoppingCache(storage, USER).tickLinks).toEqual([
+        ["food-rice", "custom:rice::g", "own-rice", "custom:rice::kg"],
+      ]);
+    });
+  });
+
   it("removing a plan never overtakes an add still waiting to retry (Inspector Brad #554)", async () => {
     setPlanInShoppingListCommand(deps(), "p1", true);
     server.loseNextResponse = true; // the add commits, its reply is lost
@@ -1271,6 +1465,100 @@ describe("shopping list", () => {
     ).toEqual(["p1"]);
     setPlanInShoppingListCommand(deps(), "p1", false);
     expect(queued()).toHaveLength(0);
+  });
+
+  describe("Clear list (staging review, 11 Dec)", () => {
+    it("empties the list and the ticks at once and clears the server's list", async () => {
+      storage.cachePlansShopping(USER, {
+        list: list(["p1", "p2"]),
+        ticked: ["chicken"],
+      });
+      server.shoppingPlans = ["p1", "p2"];
+      clearShoppingListCommand(deps());
+      const cache = readShoppingCache(storage, USER);
+      expect(cache.ticked).toEqual([]);
+      expect(cache.list).toMatchObject({
+        plans: [],
+        aisles: [],
+        totalItems: 0,
+      });
+      expect(queued()).toEqual([
+        expect.objectContaining({
+          entityType: SHOPPING_LIST_PLAN_ENTITY,
+          entityId: SHOPPING_LIST_CLEAR_ID,
+          endpoint: "/nutrition/shopping-list",
+          method: "DELETE",
+        }),
+      ]);
+      await drain();
+      expect(server.shoppingPlans).toEqual([]);
+      expect(queued()).toHaveLength(0);
+    });
+
+    it("works with nothing cached yet (the list may still be on the server)", async () => {
+      server.shoppingPlans = ["p1"];
+      clearShoppingListCommand(deps());
+      expect(readShoppingCache(storage, USER)).toEqual({
+        list: null,
+        ticked: [],
+      });
+      await drain();
+      expect(server.shoppingPlans).toEqual([]);
+    });
+
+    it("drops adds and removes not sent yet; a read before it sends shows an empty list", () => {
+      server.offline = true;
+      setPlanInShoppingListCommand(deps(), "p1", true);
+      setPlanInShoppingListCommand(deps(), "p2", false);
+      clearShoppingListCommand(deps());
+      expect(queued().map((e) => e.entityId)).toEqual([SHOPPING_LIST_CLEAR_ID]);
+      applyShoppingListRead(storage, USER, list(["p2", "p3"]));
+      expect(readShoppingCache(storage, USER).list).toMatchObject({
+        plans: [],
+        aisles: [],
+        totalItems: 0,
+      });
+    });
+
+    it("a plan added after the clear keeps its chip over a stale read, and lands after the clear", async () => {
+      server.shoppingPlans = ["p9"];
+      server.offline = true;
+      clearShoppingListCommand(deps());
+      setPlanInShoppingListCommand(deps(), "p1", true);
+      applyShoppingListRead(storage, USER, list(["p9"]));
+      expect(
+        readShoppingCache(storage, USER).list!.plans.map(
+          (p) => p.nutritionPlanId,
+        ),
+      ).toEqual(["p1"]);
+      // The add can't overtake the clear, which would wipe it.
+      const [clear, add] = queued();
+      expect(isMutationEligible(storage, add!)).toBe(false);
+      expect(isMutationEligible(storage, clear!)).toBe(true);
+      server.offline = false;
+      await drainLater();
+      await drainLater();
+      expect(server.shoppingPlans).toEqual(["p1"]);
+      expect(queued()).toHaveLength(0);
+    });
+
+    it("waits for an add already on its way, so the clear lands last", async () => {
+      setPlanInShoppingListCommand(deps(), "p1", true);
+      const add = queued()[0]!;
+      storage.markMutationDispatched(add.id); // sent once: not dropped
+      server.offline = true;
+      clearShoppingListCommand(deps());
+      const clear = queued().find(
+        (e) => e.entityId === SHOPPING_LIST_CLEAR_ID,
+      )!;
+      expect(queued()).toHaveLength(2);
+      expect(isMutationEligible(storage, clear)).toBe(false);
+      server.offline = false;
+      await drainLater();
+      await drainLater();
+      expect(server.shoppingPlans).toEqual([]);
+      expect(queued()).toHaveLength(0);
+    });
   });
 
   it("removing a synced plan queues a DELETE and a read before it sends hides the chip", async () => {

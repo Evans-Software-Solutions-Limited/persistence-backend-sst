@@ -2,6 +2,10 @@ import { fireEvent, within } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import React from "react";
 import {
+  KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
+  KeyboardToolbar,
+} from "@/ui/components/foundation/KeyboardToolbar";
+import {
   ActiveSessionPresenter,
   retrospectiveDayValue,
 } from "../ActiveSessionPresenter";
@@ -795,9 +799,21 @@ describe("ActiveSessionPresenter (vertical scroll, legacy parity)", () => {
       // keyboard (react-native-keyboard-controller, window coordinates).
       expect(
         keyboardScroll(getByTestId("active-session-list")).props.bottomOffset,
-      ).toBe(24);
+      ).toBe(KEYBOARD_TOOLBAR_BOTTOM_OFFSET);
     } finally {
       (PlatformModule as { OS: string }).OS = originalOS;
     }
+  });
+  it("puts the Prev / Next / Done toolbar over the keyboard (Brad, 11 Dec: number pads have no Next)", () => {
+    const { UNSAFE_getAllByType, getByTestId } = renderWithTheme(
+      <ActiveSessionPresenter {...baseProps} />,
+    );
+    expect(UNSAFE_getAllByType(KeyboardToolbar)).toHaveLength(1);
+    // Taps on another set's field go to that field instead of only
+    // closing the keyboard.
+    expect(
+      keyboardScroll(getByTestId("active-session-list")).props
+        .keyboardShouldPersistTaps,
+    ).toBe("handled");
   });
 });

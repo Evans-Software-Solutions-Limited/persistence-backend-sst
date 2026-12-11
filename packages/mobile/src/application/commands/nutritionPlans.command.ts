@@ -14,7 +14,8 @@
  * - **Delete** archives; logged food stays.
  * - **Coach plan answers** (Add to my plans, Not now, seen) fold into one
  *   queued `POST …/assignment` per plan.
- * - **Shopping list** plan add/remove; ticks never leave the phone.
+ * - **Shopping list** plan add/remove and Clear list; ticks never leave the
+ *   phone.
  * - **Adding to today** builds entries from the cached plan and logs each
  *   through `logEntryCommand`, so PER-132's batch replay sends them with their
  *   own keys and nothing is logged twice.
@@ -33,6 +34,7 @@ import { emptyPlansCache } from "@/domain/models/nutritionPlans";
 import type { UserMeal } from "@/domain/models/userMeals";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 import {
+  foodsForPlanLog,
   logInputsForPlan,
   logInputsForPlanMeal,
   planItemCustom,
@@ -47,6 +49,14 @@ export const NUTRITION_PLAN_ASSIGNMENT_ENTITY = "nutrition_plan_assignment";
 export const SHOPPING_LIST_PLAN_ENTITY = "shopping_list_plan";
 export const MEAL_PLANS_ENDPOINT = "/nutrition/meal-plans";
 export const SHOPPING_LIST_PLANS_ENDPOINT = "/nutrition/shopping-list/plans";
+/** `DELETE` here empties the list (every plan comes off; the plans stay). */
+export const SHOPPING_LIST_ENDPOINT = "/nutrition/shopping-list";
+/**
+ * The queue's entity id for Clear list. Every shopping-list write shares
+ * {@link SHOPPING_LIST_PLAN_ENTITY}; the drain orders a clear against every
+ * add/remove around it (`isMutationEligible`).
+ */
+export const SHOPPING_LIST_CLEAR_ID = "all";
 
 export type NutritionPlansCommandDeps = {
   storage: StoragePort;
@@ -480,6 +490,13 @@ export function addPlanToDayCommand(
   const inputs = meal
     ? logInputsForPlanMeal(plan, meal, userMeals, loggedAt, targetUserMealId)
     : logInputsForPlan(plan, userMeals, loggedAt);
+  // Put the plan's foods on the phone so the Fuel rows read "40 g" rather
+  // than "0.4 servings" (and the food's name). A food already cached, from a
+  // search or scan, is fresher and stays.
+  const foods = foodsForPlanLog(
+    (meal ? [meal] : plan.meals).flatMap((m) => m.items),
+  ).filter((f) => deps.storage.getCachedFoodById(f.id) === null);
+  if (foods.length > 0) deps.storage.cacheFoods(foods);
   return inputs.map((input) =>
     logEntryCommand(
       { storage: deps.storage, userId: deps.userId, idFactory: deps.idFactory },
@@ -579,6 +596,42 @@ export function setPlanInShoppingListCommand(
   );
 }
 
+/**
+ * Clear list (staging review, 11 Dec): every plan comes off the list and every
+ * tick goes, at once on the phone; one queued `DELETE /nutrition/shopping-list`
+ * tells the server. Adds and removes not sent yet are moot and dropped; one
+ * already on its way is sent before the clear (the drain's ordering).
+ */
+export function clearShoppingListCommand(
+  deps: NutritionPlansCommandDeps,
+): void {
+  const { storage, userId } = deps;
+  const cache = readShoppingCache(storage, userId);
+  storage.cachePlansShopping(userId, {
+    list: cache.list
+      ? { ...cache.list, aisles: [], totalItems: 0, plans: [] }
+      : null,
+    ticked: [],
+  });
+  const unsent = storage
+    .getUncompletedMutations()
+    .filter(
+      (e) =>
+        e.entityType === SHOPPING_LIST_PLAN_ENTITY &&
+        (e.status === "pending" || e.status === "failed") &&
+        (e.dispatchCount ?? 0) === 0,
+    );
+  if (unsent.length > 0) storage.discardEntries(unsent.map((e) => e.id));
+  storage.enqueueMutation({
+    entityType: SHOPPING_LIST_PLAN_ENTITY,
+    entityId: SHOPPING_LIST_CLEAR_ID,
+    operation: "delete",
+    payload: {},
+    endpoint: SHOPPING_LIST_ENDPOINT,
+    method: "DELETE",
+  });
+}
+
 /** Tick or untick an item. Stays on the phone (N23). */
 export function toggleShoppingTickCommand(
   storage: StoragePort,
@@ -586,10 +639,54 @@ export function toggleShoppingTickCommand(
   itemId: string,
 ): void {
   const cache = readShoppingCache(storage, userId);
-  const ticked = cache.ticked.includes(itemId)
-    ? cache.ticked.filter((id) => id !== itemId)
-    : [...cache.ticked, itemId];
-  storage.cachePlansShopping(userId, { ...cache, ticked });
+  if (!cache.ticked.includes(itemId)) {
+    storage.cachePlansShopping(userId, {
+      ...cache,
+      ticked: [...cache.ticked, itemId],
+    });
+    return;
+  }
+  // Unticking drops every id ever folded together with this one, merged now
+  // or not, so a later read can't carry the tick back.
+  const off = new Set([
+    itemId,
+    ...(cache.tickLinks ?? []).filter((g) => g.includes(itemId)).flat(),
+  ]);
+  storage.cachePlansShopping(userId, {
+    ...cache,
+    ticked: cache.ticked.filter((id) => !off.has(id)),
+  });
+}
+
+/**
+ * Staging review (11 Dec): the server folds the same ingredient from several
+ * lines into one, keeping one line's id. A tick this phone holds on a line
+ * that was folded in moves to the merged line, and the folded ids are
+ * remembered as one group so an untick clears them all.
+ */
+function carryMergedTicks(
+  list: PlansShoppingList,
+  ticked: readonly string[],
+  links: readonly string[][],
+): { ticked: string[]; tickLinks: string[][] } {
+  let groups = links.map((g) => [...g]);
+  const on = new Set(ticked);
+  const next = [...ticked];
+  for (const item of list.aisles.flatMap((a) => a.items)) {
+    const folded = item.mergedIds ?? [];
+    if (folded.length === 0) continue;
+    const ids = [item.id, ...folded];
+    const touching = groups.filter((g) => g.some((id) => ids.includes(id)));
+    groups = [
+      ...groups.filter((g) => !touching.includes(g)),
+      [...new Set([...touching.flat(), ...ids])],
+    ];
+    if (!on.has(item.id) && folded.some((id) => on.has(id))) {
+      next.push(item.id);
+      on.add(item.id);
+    }
+  }
+  return { ticked: next, tickLinks: groups };
 }
 
 /** A fresh list from the server keeps this phone's ticks. */
@@ -608,9 +705,16 @@ export function applyShoppingListRead(
         isAutoResolvableSyncEntry(e),
     );
   let plans = list.plans;
-  for (const e of pending) {
+  let cleared = false;
+  for (const e of [...pending].sort((a, b) => a.id - b.id)) {
     const id = e.entityId;
     if (!id) continue;
+    if (id === SHOPPING_LIST_CLEAR_ID) {
+      // A clear the server hasn't had yet: the read is from before it.
+      plans = [];
+      cleared = true;
+      continue;
+    }
     if (e.method === "POST" && !plans.some((p) => p.nutritionPlanId === id)) {
       plans = [
         ...plans,
@@ -621,7 +725,12 @@ export function applyShoppingListRead(
       plans = plans.filter((p) => p.nutritionPlanId !== id);
     }
   }
-  const next = { list: { ...list, plans }, ticked: cache.ticked };
+  const next: PlansShoppingCache = {
+    list: cleared
+      ? { ...list, aisles: [], totalItems: 0, plans }
+      : { ...list, plans },
+    ...carryMergedTicks(list, cache.ticked, cache.tickLinks ?? []),
+  };
   storage.cachePlansShopping(userId, next);
   return next;
 }

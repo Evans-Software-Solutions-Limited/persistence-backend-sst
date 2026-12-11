@@ -70,6 +70,8 @@ export type MealTabVM = {
 /** The Whole day tab. */
 export type DayTabVM = {
   target: MacroAmounts | null;
+  /** Open the Targets editor (shown while there is no target). */
+  onSetTarget: () => void;
   /** "Breakfast, Lunch, Dinner, Snacks". */
   mealsText: string;
   onEditMeals: () => void;
@@ -477,9 +479,45 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
               <StatStrip cells={macroCells(day.target)} />
             </>
           ) : (
-            <Hint marginTop={6} testID={`${testID}-no-target`}>
-              Set a target in Log so Mealprint knows what to fill.
-            </Hint>
+            <View
+              marginTop={8}
+              padding={14}
+              gap={10}
+              borderRadius={14}
+              borderWidth={1}
+              borderColor="rgba(34,211,238,0.30)"
+              backgroundColor="rgba(34,211,238,0.06)"
+              testID={`${testID}-no-target`}
+            >
+              <Text
+                fontFamily="$body"
+                fontSize={14}
+                lineHeight={20}
+                fontWeight="600"
+                color="$text"
+              >
+                Set a calorie target to plan a whole day
+              </Text>
+              <Text
+                fontFamily="$body"
+                fontSize={13}
+                lineHeight={18}
+                color="$text2"
+              >
+                Mealprint sizes every meal to your calories and macros. It takes
+                a minute, and you come straight back here.
+              </Text>
+              <Btn
+                variant="soft"
+                tone="primary"
+                size="md"
+                full
+                onPress={day.onSetTarget}
+                testID={`${testID}-set-target`}
+              >
+                Set calorie target
+              </Btn>
+            </View>
           )}
           <View marginTop={14}>
             <SettingRow

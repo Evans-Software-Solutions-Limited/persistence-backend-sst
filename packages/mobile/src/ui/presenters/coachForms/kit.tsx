@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import { Pressable } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
@@ -500,12 +500,32 @@ export function FieldInput(p: {
   placeholder?: string;
   accessibilityLabel: string;
   multiline?: boolean;
-  keyboardType?: "default" | "numeric" | "numbers-and-punctuation";
+  keyboardType?:
+    | "default"
+    | "numeric"
+    | "numbers-and-punctuation"
+    | "email-address";
   maxLength?: number;
   testID?: string;
+  /** Keyboard chaining (a form's Next/Done): the input, its return key. */
+  inputRef?: Ref<TextInput>;
+  returnKeyType?: "next" | "done";
+  onSubmitEditing?: () => void;
+  blurOnSubmit?: boolean;
+  autoCapitalize?: "none" | "sentences" | "words";
+  autoComplete?: "email" | "off";
+  textContentType?: "emailAddress" | "none";
 }) {
   return (
     <TextInput
+      ref={p.inputRef}
+      returnKeyType={p.returnKeyType}
+      onSubmitEditing={p.onSubmitEditing}
+      blurOnSubmit={p.blurOnSubmit}
+      autoCapitalize={p.autoCapitalize}
+      autoComplete={p.autoComplete}
+      autoCorrect={p.keyboardType === "email-address" ? false : undefined}
+      textContentType={p.textContentType}
       value={p.value}
       onChangeText={p.onChangeText}
       placeholder={p.placeholder}

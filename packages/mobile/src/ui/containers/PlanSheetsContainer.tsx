@@ -18,13 +18,14 @@ import { activeUserMeals } from "@/domain/services/userMeals.service";
 import {
   compareWithTarget,
   defaultPlanId,
+  findOwnPlan,
   findPlan,
   macrosVsTarget,
   mealSlotLabel,
   planItemAmount,
   userMealForPlanMeal,
   visibleCoachPlans,
-  visibleMyPlans,
+  visibleOwnPlans,
 } from "@/domain/services/nutritionPlans.service";
 import {
   PlanMealDetailSheetPresenter,
@@ -46,7 +47,7 @@ export function switchGroups(
   selectedId: string | null,
 ): SwitchGroupVM[] {
   // The same fallback as the Plan tab: a pick that's gone shows the default.
-  const picked = selectedId ? findPlan(cache, selectedId) : null;
+  const picked = selectedId ? findOwnPlan(cache, selectedId) : null;
   const current = picked ? picked.plan.id : defaultPlanId(cache);
   const byCoach = new Map<string, SwitchGroupVM>();
   for (const c of visibleCoachPlans(cache)) {
@@ -69,7 +70,7 @@ export function switchGroups(
       selected: c.plan.id === current,
     });
   }
-  const mine = visibleMyPlans(cache).map((p) => ({
+  const mine = visibleOwnPlans(cache).map((p) => ({
     id: p.id,
     name: p.name,
     sub: kcal(p.totals.kcal),

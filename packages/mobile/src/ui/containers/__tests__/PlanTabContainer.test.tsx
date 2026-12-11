@@ -331,6 +331,22 @@ describe("helpers", () => {
     expect(defaultLogMealId(meal, [placeholder])).toBe("slot:breakfast");
   });
 
+  it("leaves a coach's plans for clients out of Mine", () => {
+    const cache = {
+      ...emptyPlansCache(),
+      mine: [
+        { ...plan("p1", "u1"), source: "coach" },
+        plan("p2", "u1"),
+        plan("p3", "u1"),
+      ],
+      clientCounts: { p2: 1 },
+    };
+    const g = switchGroups(cache, "p1");
+    expect(g.map((x) => x.rows.map((r) => [r.id, r.selected]))).toEqual([
+      [["p3", true]],
+    ]);
+  });
+
   it("groups the switcher: each coach, then mine; new and updated marked", () => {
     const cache = {
       ...emptyPlansCache(),
@@ -377,6 +393,23 @@ describe("PlanTabContainer", () => {
       plannedKcal: 472,
     });
     expect(p.plan!.gapMeal).toBe("Meal 5");
+  });
+
+  it("never shows a plan the coach made for clients, even when picked", () => {
+    // Brad (staging, Dec 2026): a coach's own Plan shows only plans for them.
+    const forClients = { ...plan("p1", "u1"), source: "coach" };
+    mockPlans.cache = { ...emptyPlansCache(), mine: [forClients] };
+    usePlanSheets.getState().select("p1");
+    const r = render(<PlanTabContainer active />);
+    expect(mockProbe.tab!.state).toBe("empty");
+    // An older plan the coach sent to a client counts too.
+    mockPlans.cache = {
+      ...emptyPlansCache(),
+      mine: [plan("p1", "u1"), plan("p2", "u1")],
+      clientCounts: { p1: 2 },
+    };
+    r.rerender(<PlanTabContainer active />);
+    expect(mockProbe.tab!.plan!.id).toBe("p2");
   });
 
   it("loading and empty states", () => {
@@ -428,15 +461,26 @@ describe("PlanTabContainer", () => {
     act(() => mockProbe.tab!.onAddFood());
     expect(mockPush).toHaveBeenCalledWith("/(app)/fuel/plan-edit?id=p1");
     expect(mockPush).toHaveBeenCalledTimes(3);
+    expect(mockProbe.tab!.shoppingListHasPlans).toBe(false);
     act(() => mockProbe.tab!.onShoppingList());
     expect(mockShopping.setPlanIncluded).toHaveBeenCalledWith("p1", true);
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/fuel/plans-shopping");
+    mockPush.mockClear();
+    // 11 Dec: the list opens as it is, adding nothing.
+    act(() => mockProbe.tab!.onOpenShoppingList());
+    expect(mockPush).toHaveBeenCalledWith("/(app)/fuel/plans-shopping");
     mockShopping.value = { list: { plans: [{ nutritionPlanId: "p1" }] } };
     mockShopping.setPlanIncluded.mockClear();
     act(() => mockProbe.tab!.onShoppingList());
     expect(mockShopping.setPlanIncluded).not.toHaveBeenCalled();
     act(() => mockProbe.tab!.onDismissConflict());
     expect(mockPlans.clearConflict).toHaveBeenCalledWith("p1");
+  });
+
+  it("tells the tab when the shopping list has plans in it (11 Dec)", () => {
+    mockShopping.value = { list: { plans: [{ nutritionPlanId: "other" }] } };
+    render(<PlanTabContainer active />);
+    expect(mockProbe.tab!.shoppingListHasPlans).toBe(true);
   });
 
   it("a coach plan's meal tap opens it read-only instead of doing nothing", () => {

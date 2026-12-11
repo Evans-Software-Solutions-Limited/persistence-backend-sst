@@ -279,6 +279,49 @@ describe("usePlansShoppingList", () => {
     ).toEqual(["p1"]);
   });
 
+  it("Clear list empties the list and the ticks and sends the clear (11 Dec)", async () => {
+    const { api, storage, wrapper } = setup();
+    api.plansShopping = {
+      aisles: [
+        {
+          aisle: "Meat & fish",
+          items: [{ id: "chicken", name: "Chicken breast", quantity: "450 g" }],
+        },
+      ],
+      totalItems: 1,
+      plans: [{ nutritionPlanId: "p1", mealPlanId: null, addedAt: "t" }],
+      asOf: "t",
+    };
+    const hook = renderHook(() => usePlansShoppingList(false), { wrapper });
+    await act(async () => {
+      await hook.result.current.refresh();
+    });
+    act(() => hook.result.current.toggleTick("chicken"));
+    mockProcessSyncQueue.mockClear();
+    await act(async () => {
+      await hook.result.current.clear();
+    });
+    expect(hook.result.current.value.ticked).toEqual([]);
+    expect(hook.result.current.value.list).toMatchObject({
+      plans: [],
+      aisles: [],
+      totalItems: 0,
+    });
+    expect(mockProcessSyncQueue).toHaveBeenCalled();
+    expect(
+      storage.getUncompletedMutations().map((e) => [e.method, e.endpoint]),
+    ).toEqual([["DELETE", "/nutrition/shopping-list"]]);
+  });
+
+  it("Clear list does nothing signed out", async () => {
+    const { storage, wrapper } = setup(false);
+    const hook = renderHook(() => usePlansShoppingList(false), { wrapper });
+    await act(async () => {
+      await hook.result.current.clear();
+    });
+    expect(storage.getUncompletedMutations()).toEqual([]);
+  });
+
   it("a plan toggled while the list is being read survives that read, and the list is read again (Inspector Brad #554)", async () => {
     jest.useFakeTimers();
     const { api, storage, wrapper } = setup();

@@ -80,7 +80,9 @@ describe("Add client · 3 Invite (C11c)", () => {
       /^mailto:lena\.ortiz%40example\.com\?subject=/,
     );
     expect(
-      screen.getByText(/Email goes to lena.ortiz@example.com/),
+      screen.getByText(
+        /We've emailed an invite to lena\.ortiz@example\.com\. You can also share the code or link\./,
+      ),
     ).toBeTruthy();
     expect(screen.getByText("Your welcome message")).toBeTruthy();
     // Brad, Dec 2026: no QR anywhere on the coach side.
@@ -90,8 +92,26 @@ describe("Add client · 3 Invite (C11c)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy link" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(live.link));
     expect(await screen.findByRole("button", { name: "Copied" })).toBeTruthy();
+    // Done leaves the flow for Clients (Brad, Dec 2026).
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
-    expect(currentPath()).toBe(INVITED);
+    expect(currentPath()).toBe("/coach/clients");
+  });
+
+  it("with no email, it says to share the code instead of claiming an email went", async () => {
+    const api = fakeApi({
+      profileDetail: vi
+        .fn()
+        .mockResolvedValue(detail({ contactEmail: null, invite: live })),
+    });
+    renderCoach(<InviteContainer />, {
+      route: INVITE,
+      path: "/coach/clients/invited/:profileId/invite",
+      api,
+    });
+    expect(await screen.findByText("LN4Q8T")).toBeTruthy();
+    expect(screen.getByText(/Share the code or link with Lena\./)).toBeTruthy();
+    expect(screen.queryByText(/We've emailed/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Email Lena" })).toBeNull();
   });
 
   it("asks for the declaration first and doesn't issue until it's confirmed", async () => {

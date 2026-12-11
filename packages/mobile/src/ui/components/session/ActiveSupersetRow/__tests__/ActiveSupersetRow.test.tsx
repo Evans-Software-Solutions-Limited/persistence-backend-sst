@@ -172,6 +172,24 @@ describe("ActiveSupersetRow", () => {
     expect(getByTestId("superset-row-se-B-1")).toBeTruthy();
   });
 
+  it("Next walks reps → weight → the next peer's reps without closing the keyboard", () => {
+    const { KeyboardController } = jest.requireMock(
+      "react-native-keyboard-controller",
+    );
+    const { getByTestId } = renderWithTheme(
+      <ActiveSupersetRow {...baseProps} />,
+    );
+    const reps = getByTestId("superset-row-se-A-1-reps");
+    const weight = getByTestId("superset-row-se-A-1-weight");
+    expect(reps.props.blurOnSubmit).toBe(false);
+    expect(weight.props.returnKeyType).toBe("next");
+    expect(weight.props.blurOnSubmit).toBe(false);
+    fireEvent(reps, "submitEditing");
+    expect(KeyboardController.setFocusTo).not.toHaveBeenCalled();
+    fireEvent(weight, "submitEditing");
+    expect(KeyboardController.setFocusTo).toHaveBeenCalledWith("next");
+  });
+
   it("ADD SET footer button fires onLogSupersetSet with every peer id", () => {
     const { getByTestId } = renderWithTheme(
       <ActiveSupersetRow {...baseProps} />,

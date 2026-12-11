@@ -193,4 +193,116 @@ describe("startSessionCommand", () => {
     expect(startedMs).toBeGreaterThanOrEqual(before);
     expect(startedMs).toBeLessThanOrEqual(after);
   });
+  describe("pre-fill (Brad, 11 Dec: targets are never entered values)", () => {
+    const rangedWorkout = () =>
+      buildWorkout({
+        exercises: [
+          {
+            ...buildWorkout().exercises[0]!,
+            setTargets: [
+              { reps: 8, repsMax: 10 },
+              { reps: 8, repsMax: 10 },
+              { reps: 6 },
+            ],
+            exercise: {
+              id: "ex-bench",
+              name: "Bench Press",
+              category: "strength",
+              difficultyLevel: "intermediate",
+              videoUrl: null,
+              thumbnailUrl: null,
+            },
+          },
+        ],
+      });
+
+    it("an exercise with no completed history and a rep-range target starts with empty inputs", () => {
+      const result = startSessionCommand(
+        { storage, generateId, userId: "user-1", now },
+        { workout: rangedWorkout() },
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const sets = result.value.exercises[0]!.sets;
+      expect(sets).toHaveLength(3);
+      expect(sets.map((s) => [s.reps, s.weightKg])).toEqual([
+        [null, null],
+        [null, null],
+        [null, null],
+      ]);
+    });
+
+    it("an exercise with completed history pre-fills each set's last reps", () => {
+      storage.upsertRecentSets("user-1", [
+        {
+          exerciseId: "ex-bench",
+          setNumber: 1,
+          weightKg: 80,
+          reps: 9,
+          recordedAt: "2026-05-01T10:00:00.000Z",
+        },
+        {
+          exerciseId: "ex-bench",
+          setNumber: 2,
+          weightKg: 80,
+          reps: 7,
+          recordedAt: "2026-05-01T10:00:00.000Z",
+        },
+      ]);
+      const result = startSessionCommand(
+        { storage, generateId, userId: "user-1", now },
+        { workout: rangedWorkout() },
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      const sets = result.value.exercises[0]!.sets;
+      // Set 3 was never completed, so it stays empty rather than taking
+      // its target; the weight is never pre-filled.
+      expect(sets.map((s) => s.reps)).toEqual([9, 7, null]);
+      expect(sets.every((s) => s.weightKg === null)).toBe(true);
+    });
+
+    it("another user's history never pre-fills", () => {
+      storage.upsertRecentSets("user-2", [
+        {
+          exerciseId: "ex-bench",
+          setNumber: 1,
+          weightKg: 80,
+          reps: 9,
+          recordedAt: "2026-05-01T10:00:00.000Z",
+        },
+      ]);
+      const result = startSessionCommand(
+        { storage, generateId, userId: "user-1", now },
+        { workout: rangedWorkout() },
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.exercises[0]!.sets[0]!.reps).toBeNull();
+    });
+
+    it("a coach running a client's session gets no pre-fill from the coach's own lifts", () => {
+      storage.upsertRecentSets("coach-1", [
+        {
+          exerciseId: "ex-bench",
+          setNumber: 1,
+          weightKg: 120,
+          reps: 5,
+          recordedAt: "2026-05-01T10:00:00.000Z",
+        },
+      ]);
+      const result = startSessionCommand(
+        { storage, generateId, userId: "coach-1", now },
+        {
+          workout: rangedWorkout(),
+          withClient: { id: "client-9", name: "Jordan", initials: "JB" },
+        },
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(
+        result.value.exercises[0]!.sets.every((s) => s.reps === null),
+      ).toBe(true);
+    });
+  });
 });

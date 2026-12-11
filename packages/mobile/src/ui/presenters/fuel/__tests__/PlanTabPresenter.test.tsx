@@ -59,6 +59,8 @@ function render(over: Partial<PlanTabProps> = {}) {
     onAddFood: jest.fn(),
     onFillWithMealprint: jest.fn(),
     onShoppingList: jest.fn(),
+    shoppingListHasPlans: false,
+    onOpenShoppingList: jest.fn(),
     onDismissConflict: jest.fn(),
     onBuildOwn: jest.fn(),
     onStartFromDay: jest.fn(),
@@ -103,6 +105,16 @@ describe("PlanTabPresenter — my plan (N8)", () => {
     expect(props.onLogAll).toHaveBeenCalled();
   });
 
+  it("a plan not in the list can still open a list with other plans in it (11 Dec)", () => {
+    const { props, getByTestId, getByText } = render({
+      shoppingListHasPlans: true,
+    });
+    expect(getByText("Add to shopping list")).toBeTruthy();
+    fireEvent.press(getByTestId("plan-tab-open-shopping"));
+    expect(props.onOpenShoppingList).toHaveBeenCalled();
+    expect(props.onShoppingList).not.toHaveBeenCalled();
+  });
+
   it("over target, no target, in the shopping list, a conflict and a notice", () => {
     const over = render({
       plan: vm({
@@ -121,7 +133,9 @@ describe("PlanTabPresenter — my plan (N8)", () => {
     expect(over.getByText("+300")).toBeTruthy();
     expect(over.getByText("Over")).toBeTruthy();
     expect(over.queryByTestId("plan-tab-gap")).toBeNull();
-    expect(over.getByText("In your shopping list")).toBeTruthy();
+    expect(over.getByText("View shopping list")).toBeTruthy();
+    // Already in the list: no second shopping chip.
+    expect(over.queryByTestId("plan-tab-open-shopping")).toBeNull();
     expect(over.getByTestId("plan-tab-notice")).toBeTruthy();
     fireEvent.press(over.getByTestId("plan-tab-conflict"));
     expect(over.props.onDismissConflict).toHaveBeenCalled();
@@ -186,6 +200,24 @@ describe("PlanTabPresenter — no plan yet (N10) and loading", () => {
     expect(props.onBuildOwn).toHaveBeenCalled();
     expect(props.onStartFromDay).toHaveBeenCalled();
     expect(props.onMealprintBuild).toHaveBeenCalled();
+  });
+
+  it("opens the shopping list from the empty state (11 Dec)", () => {
+    const empty = render({ state: "empty", plan: null });
+    expect(
+      empty.getByText("Add a plan and see what to buy, by aisle"),
+    ).toBeTruthy();
+    fireEvent.press(empty.getByTestId("plan-empty-shopping"));
+    expect(empty.props.onOpenShoppingList).toHaveBeenCalled();
+    empty.unmount();
+    const withPlans = render({
+      state: "empty",
+      plan: null,
+      shoppingListHasPlans: true,
+    });
+    expect(
+      withPlans.getByText("What to buy for the plans you've added"),
+    ).toBeTruthy();
   });
 
   it("shows a loading line before the first read", () => {

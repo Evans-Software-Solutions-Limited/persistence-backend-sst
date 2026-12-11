@@ -1,4 +1,5 @@
 import { act, render } from "@testing-library/react-native";
+import { Alert } from "react-native";
 import type { ReactElement } from "react";
 import type {
   NutritionPlan,
@@ -115,6 +116,7 @@ function shopping(over: Partial<PlansShoppingState> = {}): PlansShoppingState {
     refresh: jest.fn().mockResolvedValue(true),
     toggleTick: jest.fn(),
     setPlanIncluded: jest.fn().mockResolvedValue(undefined),
+    clear: jest.fn().mockResolvedValue(undefined),
     ...over,
   };
 }
@@ -197,6 +199,30 @@ describe("PlansShoppingListContainer", () => {
     expect(sheet().visible).toBe(false);
   });
 
+  it("Clear list asks first, and clears only on Clear list (11 Dec)", () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    render(<PlansShoppingListContainer />);
+    props().onClear();
+    expect(alert).toHaveBeenCalledWith(
+      "Clear your shopping list?",
+      "Every plan comes off the list and your ticks go. Your plans stay.",
+      expect.any(Array),
+    );
+    expect(mockShopping.clear).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0]![2] as {
+      text: string;
+      style: string;
+      onPress?: () => void;
+    }[];
+    expect(buttons.map((b) => [b.text, b.style])).toEqual([
+      ["Cancel", "cancel"],
+      ["Clear list", "destructive"],
+    ]);
+    buttons[1]!.onPress!();
+    expect(mockShopping.clear).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
+  });
+
   it("is empty when no plans are in the list", () => {
     mockShopping = shopping({
       value: {
@@ -271,6 +297,31 @@ describe("shoppingChips", () => {
 });
 
 describe("shoppingPlanRows", () => {
+  it("leaves a coach's plans for clients out, unless already in the list", () => {
+    const cache: NutritionPlansCache = {
+      mine: [
+        plan("own", "Mine"),
+        { ...plan("lib", "For clients"), source: "coach" },
+        plan("sent", "Sent cut"),
+        { ...plan("in", "Already in"), source: "coach" },
+      ],
+      fromCoaches: [],
+      asOf: null,
+      conflictPlanIds: [],
+      clientCounts: { sent: 3 },
+    };
+    const rows = shoppingPlanRows(
+      list({
+        plans: [{ nutritionPlanId: "in", mealPlanId: null, addedAt: "x" }],
+      }),
+      cache,
+    );
+    expect(rows.map((r) => [r.id, r.included])).toEqual([
+      ["own", false],
+      ["in", true],
+    ]);
+  });
+
   it("lists mine and followed coach plans (added or just assigned); not a dismissed one unless it's in", () => {
     const cache: NutritionPlansCache = {
       mine: [plan("p1", "Training day"), plan("old", "Old", true)],

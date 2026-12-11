@@ -272,8 +272,12 @@ describe("ClientWeeklySummaryContainer", () => {
       await act(async () => {
         jest.advanceTimersByTime(GENERATING_REREAD_MS);
       });
-      await waitFor(() =>
-        expect(r.getByTestId("section-ai-summary-headline")).toBeTruthy(),
+      // A render that lands after the advance (a slow runner) restarts the
+      // re-read timer; waitFor moves the fake clock on, so give it a full
+      // re-read interval rather than its default second.
+      await waitFor(
+        () => expect(r.getByTestId("section-ai-summary-headline")).toBeTruthy(),
+        { timeout: GENERATING_REREAD_MS * 2 },
       );
       expect(api.weeklySummaryCalls).toHaveLength(2);
     } finally {

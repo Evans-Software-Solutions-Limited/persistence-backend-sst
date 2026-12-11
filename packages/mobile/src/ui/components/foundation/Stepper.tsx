@@ -118,6 +118,8 @@ export function Stepper({
             }}
             onBlur={() => onBlur?.(buffer)}
             inputMode="numeric"
+            // Typing over the number replaces it instead of appending.
+            selectTextOnFocus
             testID={testID}
             accessibilityLabel={label}
             style={{

@@ -380,6 +380,38 @@ describe("plan create, macros and entitlement (Design D test 7)", () => {
     expect(list.json.data.plans).toHaveLength(1);
   });
 
+  it("marks a trainer's library create as a client plan, never anyone else's", async () => {
+    const coach = await http("POST", "/nutrition/meal-plans", COACH_A, {
+      name: "Client cut",
+      meals: [],
+      source: "coach",
+    });
+    expect(coach.status).toBe(201);
+    expect(coach.json.data.source).toBe("coach");
+    // A non-trainer can't tag a plan as a coach's: it is their own plan.
+    const athlete = await http("POST", "/nutrition/meal-plans", PREMIUM_P, {
+      name: "Mine",
+      meals: [],
+      source: "coach",
+    });
+    expect(athlete.status).toBe(201);
+    expect(athlete.json.data.source).toBe("manual");
+    // An edit carrying the tag is accepted and changes nothing about it.
+    const edit = await http(
+      "PUT",
+      `/nutrition/meal-plans/${athlete.json.data.id}`,
+      PREMIUM_P,
+      { name: "Mine 2", meals: [], source: "coach" },
+    );
+    expect(edit.status).toBe(200);
+    expect(edit.json.data).toMatchObject({ name: "Mine 2", source: "manual" });
+    const rows = await db
+      .select({ source: schema.nutritionPlans.source })
+      .from(schema.nutritionPlans)
+      .where(eq(schema.nutritionPlans.ownerId, PREMIUM_P));
+    expect(rows).toEqual([{ source: "manual" }]);
+  });
+
   it("keeps the coach library to trainers", async () => {
     for (const [method, path] of [
       ["GET", "/trainers/me/meal-plans"],
@@ -1544,6 +1576,53 @@ describe("lists, archive and shopping list", () => {
     expect(list.json.data.aisles.flatMap((a: Json) => a.items)).toEqual([
       expect.objectContaining({ name: "Oats", quantity: "200g" }),
     ]);
+  });
+});
+
+describe("clearing the shopping list (staging review, 11 Dec)", () => {
+  it("takes every plan off the caller's list only, keeps the plans, and is idempotent", async () => {
+    const mine = await coachPlan(COACH_A, { ...PLAN_BODY, name: "Mine 1" });
+    const mine2 = await coachPlan(COACH_A, { ...PLAN_BODY, name: "Mine 2" });
+    // The client's own list holds a plan their coach sent them.
+    const theirs = await coachPlan(COACH_A, { ...PLAN_BODY, name: "Theirs" });
+    await assign(theirs.id);
+    for (const id of [mine.id, mine2.id]) {
+      await http("POST", "/nutrition/shopping-list/plans", COACH_A, {
+        nutritionPlanId: id,
+      });
+    }
+    await http("POST", "/nutrition/shopping-list/plans", CLIENT_C, {
+      nutritionPlanId: theirs.id,
+    });
+
+    const cleared = await http("DELETE", "/nutrition/shopping-list", COACH_A);
+    expect(cleared.status).toBe(204);
+    const list = await http("GET", "/nutrition/shopping-list", COACH_A);
+    expect(list.json.data).toMatchObject({
+      plans: [],
+      aisles: [],
+      totalItems: 0,
+    });
+    // Another person's list is untouched.
+    const other = await http("GET", "/nutrition/shopping-list", CLIENT_C);
+    expect(other.json.data.plans).toEqual([
+      expect.objectContaining({ nutritionPlanId: theirs.id }),
+    ]);
+    // The plans themselves stay.
+    const plans = await db
+      .select()
+      .from(schema.nutritionPlans)
+      .where(eq(schema.nutritionPlans.id, mine.id));
+    expect(plans).toHaveLength(1);
+    // Clearing an empty list is fine.
+    expect(
+      (await http("DELETE", "/nutrition/shopping-list", COACH_A)).status,
+    ).toBe(204);
+  });
+
+  it("401s without a login", async () => {
+    const res = await http("DELETE", "/nutrition/shopping-list", null);
+    expect(res.status).toBe(401);
   });
 });
 
