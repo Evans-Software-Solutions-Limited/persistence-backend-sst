@@ -1322,6 +1322,48 @@ describe("shopping list", () => {
     expect(queued()).toHaveLength(0);
   });
 
+  it("a tick on a line the server merged into another stays on the merged line, and unticking clears both (Inspector Brad #679)", () => {
+    // The recipe's own "Rice" line, ticked before the catalogue food joined.
+    applyShoppingListRead(storage, USER, {
+      ...list(["p1"]),
+      aisles: [
+        {
+          aisle: "Other",
+          items: [{ id: "custom:rice::g", name: "Rice", quantity: "200g" }],
+        },
+      ],
+    });
+    toggleShoppingTickCommand(storage, USER, "custom:rice::g");
+    const merged: PlansShoppingList = {
+      ...list(["p1", "p2"]),
+      aisles: [
+        {
+          aisle: "Pantry",
+          items: [
+            {
+              id: "food-rice",
+              name: "Rice",
+              quantity: "350g",
+              mergedIds: ["custom:rice::g"],
+            },
+          ],
+        },
+      ],
+    };
+    applyShoppingListRead(storage, USER, merged);
+    expect(readShoppingCache(storage, USER).ticked).toEqual([
+      "custom:rice::g",
+      "food-rice",
+    ]);
+    // A second read doesn't add it twice.
+    applyShoppingListRead(storage, USER, merged);
+    expect(readShoppingCache(storage, USER).ticked).toHaveLength(2);
+    toggleShoppingTickCommand(storage, USER, "food-rice");
+    expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+    applyShoppingListRead(storage, USER, merged);
+    expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+  });
+
   it("removing a plan never overtakes an add still waiting to retry (Inspector Brad #554)", async () => {
     setPlanInShoppingListCommand(deps(), "p1", true);
     server.loseNextResponse = true; // the add commits, its reply is lost

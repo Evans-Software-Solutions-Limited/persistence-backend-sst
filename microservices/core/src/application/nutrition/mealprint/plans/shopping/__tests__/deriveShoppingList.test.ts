@@ -600,7 +600,12 @@ describe("deriveShoppingList", () => {
       });
       // 150 g + 0.2 kg; the first line's id and name are kept.
       expect(result.aisles.flatMap((a) => a.items)).toEqual([
-        { id: CHICKEN.id, name: "Chicken breast", quantity: "350g" },
+        {
+          id: CHICKEN.id,
+          name: "Chicken breast",
+          quantity: "350g",
+          mergedIds: ["food-own-chicken"],
+        },
       ]);
     });
 
@@ -626,7 +631,14 @@ describe("deriveShoppingList", () => {
       expect(result.aisles).toEqual([
         {
           aisle: "Meat & fish",
-          items: [{ id: CHICKEN.id, name: "Chicken breast", quantity: "350g" }],
+          items: [
+            {
+              id: CHICKEN.id,
+              name: "Chicken breast",
+              quantity: "350g",
+              mergedIds: ["custom:chicken breast::grams"],
+            },
+          ],
         },
       ]);
     });
@@ -644,7 +656,12 @@ describe("deriveShoppingList", () => {
         foods: [MILK, ownMilk],
       });
       expect(result.aisles.flatMap((a) => a.items)).toEqual([
-        { id: MILK.id, name: "Milk", quantity: "450ml" },
+        {
+          id: MILK.id,
+          name: "Milk",
+          quantity: "450ml",
+          mergedIds: ["food-own-milk"],
+        },
       ]);
     });
 

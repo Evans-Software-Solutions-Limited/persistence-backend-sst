@@ -194,7 +194,13 @@ export type PlanInput = {
 };
 
 /** Shopping list across every added plan (`GET /nutrition/shopping-list`). */
-export type PlansShoppingItem = { id: string; name: string; quantity: string };
+export type PlansShoppingItem = {
+  id: string;
+  name: string;
+  quantity: string;
+  /** Lines the server folded into this one; a tick on any of them counts here. */
+  mergedIds?: string[];
+};
 export type PlansShoppingAisle = { aisle: string; items: PlansShoppingItem[] };
 export type PlansShoppingPlanRef = {
   nutritionPlanId: string | null;

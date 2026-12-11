@@ -639,10 +639,44 @@ export function toggleShoppingTickCommand(
   itemId: string,
 ): void {
   const cache = readShoppingCache(storage, userId);
-  const ticked = cache.ticked.includes(itemId)
-    ? cache.ticked.filter((id) => id !== itemId)
-    : [...cache.ticked, itemId];
-  storage.cachePlansShopping(userId, { ...cache, ticked });
+  if (!cache.ticked.includes(itemId)) {
+    storage.cachePlansShopping(userId, {
+      ...cache,
+      ticked: [...cache.ticked, itemId],
+    });
+    return;
+  }
+  // Unticking a merged line also drops ticks on the lines folded into it, so
+  // the next read doesn't carry them back.
+  const item = cache.list?.aisles
+    .flatMap((a) => a.items)
+    .find((i) => i.id === itemId);
+  const off = new Set([itemId, ...(item?.mergedIds ?? [])]);
+  storage.cachePlansShopping(userId, {
+    ...cache,
+    ticked: cache.ticked.filter((id) => !off.has(id)),
+  });
+}
+
+/**
+ * Staging review (11 Dec): the server folds the same ingredient from several
+ * lines into one, keeping one line's id. A tick this phone holds on a line
+ * that was folded in moves to the merged line.
+ */
+function carryMergedTicks(
+  list: PlansShoppingList,
+  ticked: readonly string[],
+): string[] {
+  const on = new Set(ticked);
+  const next = [...ticked];
+  for (const item of list.aisles.flatMap((a) => a.items)) {
+    if (on.has(item.id)) continue;
+    if ((item.mergedIds ?? []).some((id) => on.has(id))) {
+      next.push(item.id);
+      on.add(item.id);
+    }
+  }
+  return next;
 }
 
 /** A fresh list from the server keeps this phone's ticks. */
@@ -685,7 +719,7 @@ export function applyShoppingListRead(
     list: cleared
       ? { ...list, aisles: [], totalItems: 0, plans }
       : { ...list, plans },
-    ticked: cache.ticked,
+    ticked: carryMergedTicks(list, cache.ticked),
   };
   storage.cachePlansShopping(userId, next);
   return next;
