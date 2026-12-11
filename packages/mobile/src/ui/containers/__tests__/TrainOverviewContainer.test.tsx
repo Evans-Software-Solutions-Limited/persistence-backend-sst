@@ -564,7 +564,10 @@ describe("<TrainOverviewContainer> PER-140 programme order", () => {
       await new Promise((r) => setTimeout(r, 5));
       noteSessionSynced("srv-fly", {
         sentAt: new Date(Date.now() - 60_000).toISOString(),
-        at: new Date().toISOString(),
+        // 1 ms back: the shown read (sent at least 5 ms ago) is still inside
+        // the POST's window, and the follow-up read can't share the sync's
+        // millisecond, which by design counts as unsettled and reads again.
+        at: new Date(Date.now() - 1).toISOString(),
       });
       storage.linkTrainingLogSessionId("local-fly", "srv-fly");
       storage.emitChange("training_log");
