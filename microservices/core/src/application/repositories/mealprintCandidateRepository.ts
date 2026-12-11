@@ -62,6 +62,14 @@ export interface MealprintCandidate {
   servingLabel: string;
   /** Whether the amount is product-declared, user-authored, or only a nutrition basis. */
   servingBasis: "declared" | "saved" | "reference";
+  /**
+   * ONE serving as an amount, for foods: `220` + `"g"` is "220 g". Absent for
+   * recipes and saved meals, whose serving is "1 serving" / "1 portion".
+   * Lets Mealprint show how much of each ingredient a meal uses (staging
+   * review, 11 Dec).
+   */
+  servingQuantity?: number;
+  servingUnit?: string;
   /** Maximum multiplier the AI may put into one composition. */
   maxServings: number;
   /** ⚠ `null` = UNKNOWN. Never `[]`. Fed straight to `avoidanceFilter`. */
@@ -646,6 +654,8 @@ function toFoodCandidate(
     carbsG: Number(row.carbsG) * scale,
     fatG: Number(row.fatG) * scale,
     servingLabel: `${Math.round(quantity)} ${row.servingUnit}`,
+    servingQuantity: quantity,
+    servingUnit: row.servingUnit,
     servingBasis: isOwn
       ? "saved"
       : hasDeclaredServing

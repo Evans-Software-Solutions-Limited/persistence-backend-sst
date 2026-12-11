@@ -363,6 +363,45 @@ describe("POST /nutrition/ai/plan-generate", () => {
     );
   });
 
+  it("carries each item's serving as an amount, so the phone can show how much of it a meal uses", async () => {
+    candidateMocks.listCuratedCandidates.mockResolvedValue([
+      candidate("oats", {
+        kcal: 300,
+        servingLabel: "80 g",
+        servingQuantity: 80,
+        servingUnit: "g",
+      }),
+    ]);
+    candidateMocks.listOwnRecipeCandidates.mockResolvedValue([
+      candidate("r1", { kind: "recipe", kcal: 500 }),
+    ]);
+    composeDayPlanMock.mockResolvedValue({
+      meals: [
+        {
+          name: "Oats and stew",
+          reason: "r",
+          logSlot: "lunch",
+          items: [
+            { candidateId: "oats", servings: 1 },
+            { candidateId: "r1", servings: 1 },
+          ],
+        },
+      ],
+      usage: { modelId: "m", latencyMs: 1, inputTokens: 1, outputTokens: 1 },
+    });
+
+    const items = (await body(await app.handle(post()))).data.meals[0].items;
+    expect(items.find((i: any) => i.candidateId === "oats")).toMatchObject({
+      servingQuantity: 80,
+      servingUnit: "g",
+      servingLabel: "80 g",
+    });
+    expect(items.find((i: any) => i.candidateId === "r1")).toMatchObject({
+      servingQuantity: 1,
+      servingUnit: "serving",
+    });
+  });
+
   it("flags withinTolerance false when the chosen foods cannot reach the targets", async () => {
     // Fat-free foods: the fit can land the calories, never 60 g of fat.
     candidateMocks.listCuratedCandidates.mockResolvedValue([
