@@ -1,5 +1,12 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-11 — iOS staging build: "Pods project is damaged" (EAS 37ec450c, build 37)
+
+- **Symptom:** iOS staging build of 5ae882f7 failed in Run fastlane with a module map "not found" for every pod and `no such module 'Expo'`. Android built. Build 36 (8be51247, 9 Dec) passed on the same image (Xcode 26.2, CocoaPods 1.16.2).
+- **Cause:** the first real error is `The project 'Pods' is damaged … -[XCSwiftPackageProductDependency _setSavedArchiveVersion:]`: Xcode read the root object as the Swift package product that RN's `spm.rb` adds for together-nearby's `NearbyConnections` in post_install. With `deterministic_uuids => false` (set by RN's `react_native_pods.rb`), CocoaPods' `TargetUUIDGenerator` keeps every object's sequential UUID but resets `@generated_uuids` to the leftover spare UUIDs, so once they run out the counter restarts near zero and a post_install object can take an existing UUID (here the root PBXProject's). Whether it hits depends on the object count: adding `react-native-keyboard-controller` (#676) changed it. Reproduced in Ruby against CocoaPods 1.16.2 + xcodeproj 1.27.0 sources: 20 of 2,001 object counts collide; 0 with the fix.
+- **Fix:** `plugins/withPodsUuidCollisionFix.js` (app.json) prepends a `Pod::Project#generate_available_uuid_list` override to the Podfile that drops UUIDs already in use. Checked with `expo prebuild -p ios`: the patch sits at the top of the generated Podfile, before `react_native_post_install`. Not yet verified by an EAS build.
+- **Note:** `plugins/__tests__/withExpoSQLiteHeader.test.js` never runs: jest only matches `.ts`/`.tsx` tests.
+
 ### 2026-12-10 — Staging review follow-ups (PER-243, PER-244; branch `claude/kind-goodall-q79giu`, after #676)
 
 Core, infra, mobile, one migration. Brad reviewed staging after #676 merged.
