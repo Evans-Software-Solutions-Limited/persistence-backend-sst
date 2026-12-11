@@ -49,12 +49,16 @@ const SEND_TIMEOUT_MS = 10_000;
 export const INVITE_APP_URL = EMAIL_ORIGIN;
 
 export interface InviteEmailInput {
-  coachName: string;
+  /** The coach's full name; null (or blank) when their profile has none. */
+  coachName: string | null;
   clientFirst: string;
   code: string;
   link: string;
   expiresAt: Date;
 }
+
+/** Who the invite comes from when the coach's profile has no name. */
+export const COACH_NAME_FALLBACK = "Your coach";
 
 function formatDate(d: Date): string {
   return d.toLocaleDateString("en-GB", {
@@ -65,51 +69,68 @@ function formatDate(d: Date): string {
   });
 }
 
-/** The invite email: who it's from, the code, the link, how to join. */
+/**
+ * The invite email (Brad, Dec 2026: personal, from the coach): who set the
+ * client up, what having them as a coach means, the code, and how to accept.
+ * A coach with no name on their profile reads as "Your coach".
+ */
 export function buildClientInviteEmail(input: InviteEmailInput): {
   subject: string;
   text: string;
   html: string;
 } {
-  const subject = `Your coaching invite from ${input.coachName}`;
-  const title = `${input.coachName} invited you to Persistence`;
-  const intro = `Hi ${input.clientFirst}, ${input.coachName} has set up your coaching on Persistence.`;
+  const fullName = input.coachName?.trim() || null;
+  const coachFirst = fullName ? fullName.split(/\s+/)[0]! : null;
+  const subject = `${fullName ?? COACH_NAME_FALLBACK} has set you up as their client on Persistence`;
+  const title = fullName
+    ? `${fullName} wants to coach you`
+    : "Your coach wants to coach you";
+  const intro = fullName
+    ? `Hi ${input.clientFirst}, ${fullName} has set you up as their client on Persistence, the app they use to coach.`
+    : `Hi ${input.clientFirst}, your coach has set you up as their client on Persistence, the app they use to coach.`;
+  const meaning = `Once you accept, ${coachFirst ? `${coachFirst} will be your coach` : "they'll be your coach"}. They can set your training and nutrition plans, send you check-ins and follow your progress with you. You choose what they can see before anything is shared.`;
+  const action =
+    "To get started, download the Persistence app (or open it if you already have it) and accept the invite with your code.";
   const steps = [
     "Get the Persistence app and sign in, or create your account.",
-    "Go to You, then Have a coach's code?, and enter the code above. If you already have the app, you can open the invite link on your phone instead.",
-    "Check what your coach has set up and choose what they can see before anything is shared.",
+    "Go to You, then Have a coach's code?, and enter your code. If you already have the app, you can open the invite link on your phone instead.",
+    `Check what ${coachFirst ?? "your coach"} has set up and choose what they can see.`,
   ];
   const expires = formatDate(input.expiresAt);
+  const ignore =
+    "Didn't expect this? You can ignore this email; nothing happens unless you enter the code.";
   const text = [
     title,
     intro,
+    meaning,
+    action,
     `Your code: ${input.code}`,
     `Expires: ${expires}`,
-    `Open the invite on your phone: ${input.link}`,
     `Get the app: ${INVITE_APP_URL}`,
-    `How to join\n${steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
-    "Didn't expect this? You can ignore this email; nothing happens unless you enter the code.",
+    `Already have the app? Open the invite on your phone: ${input.link}`,
+    `How to accept\n${steps.map((s, i) => `${i + 1}. ${s}`).join("\n")}`,
+    ignore,
     emailFooterText(),
   ].join("\n\n");
   // The accept link is the app's own scheme, which `emailUrl` (http/https
   // only) refuses; it is built from a code of A-Z and 2-9, and escaped.
-  const appLink = `<a href="${escapeHtml(input.link)}" style="color:#002c62;">Open the invite in the app</a>`;
+  const appLink = `<a href="${escapeHtml(input.link)}" style="color:#002c62;">Already have the app? Open the invite</a>`;
   const html = renderEmailShell({
     title: subject,
     bodyHtml: [
       `<h1 style="margin:0 0 20px;font-size:24px;line-height:32px;">${escapeHtml(title)}</h1>`,
       emailParagraph(intro),
+      emailParagraph(meaning),
+      emailParagraph(action),
       emailSummary([
         ["Your code", input.code],
         ["Expires", expires],
       ]),
-      `<p style="margin:0 0 20px;font-size:16px;line-height:26px;">${appLink}</p>`,
       emailButton("Get the app", INVITE_APP_URL),
-      `<h2 style="font-size:21px;line-height:28px;margin:8px 0 16px;">How to join</h2>`,
+      `<p style="margin:0 0 20px;font-size:16px;line-height:26px;">${appLink}</p>`,
+      `<h2 style="font-size:21px;line-height:28px;margin:8px 0 16px;">How to accept</h2>`,
       steps.map((s, i) => emailParagraph(`${i + 1}. ${s}`)).join(""),
-      emailParagraph(
-        "Didn't expect this? You can ignore this email; nothing happens unless you enter the code.",
-      ),
+      emailParagraph(ignore),
     ].join(""),
   });
   return { subject, text, html };
@@ -279,7 +300,11 @@ export async function deliverClientInvite(
         return deps.notices.create(
           athleteId,
           {
-            ...inviteNotification(target.coachName, code, inviteLink(code)),
+            ...inviteNotification(
+              target.coachName ?? COACH_NAME_FALLBACK,
+              code,
+              inviteLink(code),
+            ),
             relatedEntityType: "trainer_invite_code",
             relatedEntityId: target.codeId,
           },
@@ -336,7 +361,7 @@ async function loadTarget(trainerId: string, profileId: string, code: string) {
   return {
     email,
     clientFirst: row.displayName.trim().split(/\s+/)[0] || "there",
-    coachName: coach?.fullName?.trim() || "Your coach",
+    coachName: coach?.fullName?.trim() || null,
     codeId: row.codeId,
     expiresAt: row.expiresAt,
   };

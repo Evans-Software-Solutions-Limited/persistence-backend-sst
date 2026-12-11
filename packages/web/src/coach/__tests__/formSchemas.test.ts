@@ -42,16 +42,14 @@ const weekly: EffectiveRule = {
 };
 
 describe("Who (C11a)", () => {
-  it("needs a first name and a real email or mobile", async () => {
+  it("needs a first name and a real email", async () => {
     const e = await errorsOf(whoResolver, {
       ...EMPTY,
       first: "  ",
       contact: "x",
     });
     expect(messageAt(e, "first")).toBe("Add a first name.");
-    expect(messageAt(e, "contact")).toBe(
-      "Enter an email address or a mobile number.",
-    );
+    expect(messageAt(e, "contact")).toBe("Enter an email address.");
     expect(
       messageAt(
         await errorsOf(whoResolver, { ...EMPTY, first: "L", contact: "a@b" }),
@@ -60,12 +58,22 @@ describe("Who (C11a)", () => {
     ).toBeDefined();
   });
 
-  it("passes a name alone, an email or a phone, trimmed", async () => {
-    for (const contact of ["", " lena@example.com ", "+44 7700 900123"]) {
+  it("passes a name alone or an email, trimmed; a phone is refused", async () => {
+    for (const contact of ["", " lena@example.com "]) {
       expect(
         await errorsOf(whoResolver, { ...EMPTY, first: "Lena", contact }),
       ).toEqual({});
     }
+    expect(
+      messageAt(
+        await errorsOf(whoResolver, {
+          ...EMPTY,
+          first: "Lena",
+          contact: "+44 7700 900123",
+        }),
+        "contact",
+      ),
+    ).toBe("Enter an email address.");
     expect(
       messageAt(
         await errorsOf(whoResolver, {

@@ -37,8 +37,19 @@ describe("buildClientInviteEmail", () => {
 
   it("names the coach, gives the code, the expiry and the link", () => {
     const email = buildClientInviteEmail(input);
-    expect(email.subject).toBe("Your coaching invite from Ellie <Coach> & Co");
-    expect(email.text).toContain("Hi Lena, Ellie <Coach> & Co has set up");
+    expect(email.subject).toBe(
+      "Ellie <Coach> & Co has set you up as their client on Persistence",
+    );
+    expect(email.text).toContain(
+      "Hi Lena, Ellie <Coach> & Co has set you up as their client on Persistence",
+    );
+    // What having a coach means, by their first name, and what to do next.
+    expect(email.text).toContain(
+      "Once you accept, Ellie will be your coach. They can set your training and nutrition plans, send you check-ins",
+    );
+    expect(email.text).toContain(
+      "download the Persistence app (or open it if you already have it) and accept the invite with your code",
+    );
     expect(email.text).toContain("Your code: AB23CD");
     expect(email.text).toContain("Expires: 17 December 2026");
     expect(email.text).toContain(
@@ -53,6 +64,26 @@ describe("buildClientInviteEmail", () => {
     );
     expect(email.html).toContain("AB23CD");
     expect(email.html).toContain("17 December 2026");
+    // The HTML says what the text says.
+    expect(email.html).toContain("Ellie will be your coach.");
+    expect(email.html).toContain("accept the invite with your code");
+  });
+
+  it("reads as 'your coach' when the coach has no name", () => {
+    for (const coachName of [null, "  "]) {
+      const email = buildClientInviteEmail({ ...input, coachName });
+      expect(email.subject).toBe(
+        "Your coach has set you up as their client on Persistence",
+      );
+      expect(email.text).toContain(
+        "Hi Lena, your coach has set you up as their client",
+      );
+      expect(email.text).toContain("Once you accept, they'll be your coach.");
+      expect(email.text).toContain(
+        "Check what your coach has set up and choose what they can see.",
+      );
+      expect(email.html).toContain("they&#39;ll be your coach");
+    }
   });
 
   it("escapes the coach's name in the HTML", () => {

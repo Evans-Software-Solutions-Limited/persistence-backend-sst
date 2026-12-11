@@ -143,7 +143,7 @@ export function InviteContainer() {
         onIssue={() => void actions.issue(detail.id)}
         onPreview={preview.open}
         onBack={() => navigate(`${base}/setup`)}
-        onDone={() => navigate(base)}
+        onDone={() => navigate("/coach/clients")}
       />
       {preview.panel}
       {actions.dialog}

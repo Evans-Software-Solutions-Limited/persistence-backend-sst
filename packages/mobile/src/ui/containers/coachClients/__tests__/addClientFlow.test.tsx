@@ -1,6 +1,6 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { reorderableTestApi } from "../../../../../__tests__/reorderable-test-api";
-import { Text } from "react-native";
+import { Text, TextInput } from "react-native";
 
 import { AddClientWhoContainer } from "../AddClientWhoContainer";
 import {
@@ -75,6 +75,60 @@ describe("C11f Who", () => {
       params: { profileId: created!.id, flow: "add" },
     });
     expect(queued(h).map((e) => e.method)).toEqual(["POST"]);
+  });
+
+  it("the keyboard's Next walks the form; the contact is an email field", () => {
+    const h = setupClients();
+    const view = h.render(<AddClientWhoContainer />);
+    const focus = jest.spyOn(TextInput.prototype, "focus");
+    try {
+      const focused = () =>
+        focus.mock.contexts.map(
+          (c) => (c as { props: { testID: string } }).props.testID,
+        );
+      for (const id of ["first", "last", "contact", "goal"]) {
+        const input = view.getByTestId(`who-${id}`);
+        expect([
+          id,
+          input.props.returnKeyType,
+          input.props.blurOnSubmit,
+        ]).toEqual([id, "next", false]);
+        fireEvent(input, "submitEditing");
+      }
+      expect(focused()).toEqual([
+        "who-last",
+        "who-contact",
+        "who-goal",
+        "who-notes",
+      ]);
+      // The notes are several lines: return adds a line.
+      expect(view.getByTestId("who-notes").props.returnKeyType).toBeUndefined();
+    } finally {
+      focus.mockRestore();
+    }
+    const contact = view.getByTestId("who-contact");
+    expect(view.getByLabelText("Email")).toBe(contact);
+    expect(view.queryByText("Email or mobile")).toBeNull();
+    expect(contact.props).toMatchObject({
+      keyboardType: "email-address",
+      autoCapitalize: "none",
+      autoComplete: "email",
+      autoCorrect: false,
+      textContentType: "emailAddress",
+    });
+  });
+
+  it("refuses a mobile number: invites go by email", async () => {
+    const h = setupClients();
+    const view = h.render(<AddClientWhoContainer />);
+    fireEvent.changeText(view.getByTestId("who-first"), "Lena");
+    fireEvent.changeText(view.getByTestId("who-contact"), "+44 7700 900123");
+    fireEvent.press(view.getByTestId("who-next"));
+    await waitFor(() =>
+      expect(view.getByTestId("who-contact-error")).toBeTruthy(),
+    );
+    expect(view.getByText("Enter an email address.")).toBeTruthy();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
   it("edits an invited client's details: only the changed field, then back", async () => {
