@@ -2901,8 +2901,10 @@ describe("invite delivery: email, and a notice for an existing account", () => {
     expect(mail.send).toHaveBeenCalledTimes(1);
     const sent = mail.send.mock.calls[0]![0];
     expect(sent.to).toBe("new.client@example.com");
-    expect(sent.subject).toBe("Your coaching invite from Ellie");
-    expect(sent.text).toContain("Ellie has set up your coaching");
+    expect(sent.subject).toBe(
+      "Ellie has set you up as their client on Persistence",
+    );
+    expect(sent.text).toContain("Ellie will be your coach");
     expect(sent.text).toContain("Hi Lena");
     expect(sent.text).toContain(`Your code: ${code}`);
     expect(sent.text).toContain(link);
@@ -3223,7 +3225,7 @@ describe("invite delivery: email, and a notice for an existing account", () => {
       deliverClientInvite(COACH_A, profile.id, code, deps),
     ).resolves.toEqual({ status: "delivered", retry: true });
     expect(mail.send.mock.calls[0]![0].subject).toBe(
-      "Your coaching invite from Your coach",
+      "Your coach has set you up as their client on Persistence",
     );
     expect(warn).toHaveBeenCalledWith(
       `[client-invite] email failed for profile ${profile.id}:`,
