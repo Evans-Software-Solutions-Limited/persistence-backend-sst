@@ -354,6 +354,10 @@ export function PlanTabContainer({
         }
         router.push("/(app)/fuel/plans-shopping" as Href);
       }}
+      shoppingListHasPlans={(shopping.value.list?.plans.length ?? 0) > 0}
+      onOpenShoppingList={() =>
+        router.push("/(app)/fuel/plans-shopping" as Href)
+      }
       onDismissConflict={() => {
         if (ref) plans.clearConflict(ref.plan.id);
       }}

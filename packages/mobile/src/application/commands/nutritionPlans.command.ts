@@ -14,7 +14,8 @@
  * - **Delete** archives; logged food stays.
  * - **Coach plan answers** (Add to my plans, Not now, seen) fold into one
  *   queued `POST …/assignment` per plan.
- * - **Shopping list** plan add/remove; ticks never leave the phone.
+ * - **Shopping list** plan add/remove and Clear list; ticks never leave the
+ *   phone.
  * - **Adding to today** builds entries from the cached plan and logs each
  *   through `logEntryCommand`, so PER-132's batch replay sends them with their
  *   own keys and nothing is logged twice.
@@ -47,6 +48,14 @@ export const NUTRITION_PLAN_ASSIGNMENT_ENTITY = "nutrition_plan_assignment";
 export const SHOPPING_LIST_PLAN_ENTITY = "shopping_list_plan";
 export const MEAL_PLANS_ENDPOINT = "/nutrition/meal-plans";
 export const SHOPPING_LIST_PLANS_ENDPOINT = "/nutrition/shopping-list/plans";
+/** `DELETE` here empties the list (every plan comes off; the plans stay). */
+export const SHOPPING_LIST_ENDPOINT = "/nutrition/shopping-list";
+/**
+ * The queue's entity id for Clear list. Every shopping-list write shares
+ * {@link SHOPPING_LIST_PLAN_ENTITY}; the drain orders a clear against every
+ * add/remove around it (`isMutationEligible`).
+ */
+export const SHOPPING_LIST_CLEAR_ID = "all";
 
 export type NutritionPlansCommandDeps = {
   storage: StoragePort;
@@ -579,6 +588,42 @@ export function setPlanInShoppingListCommand(
   );
 }
 
+/**
+ * Clear list (staging review, 11 Dec): every plan comes off the list and every
+ * tick goes, at once on the phone; one queued `DELETE /nutrition/shopping-list`
+ * tells the server. Adds and removes not sent yet are moot and dropped; one
+ * already on its way is sent before the clear (the drain's ordering).
+ */
+export function clearShoppingListCommand(
+  deps: NutritionPlansCommandDeps,
+): void {
+  const { storage, userId } = deps;
+  const cache = readShoppingCache(storage, userId);
+  storage.cachePlansShopping(userId, {
+    list: cache.list
+      ? { ...cache.list, aisles: [], totalItems: 0, plans: [] }
+      : null,
+    ticked: [],
+  });
+  const unsent = storage
+    .getUncompletedMutations()
+    .filter(
+      (e) =>
+        e.entityType === SHOPPING_LIST_PLAN_ENTITY &&
+        (e.status === "pending" || e.status === "failed") &&
+        (e.dispatchCount ?? 0) === 0,
+    );
+  if (unsent.length > 0) storage.discardEntries(unsent.map((e) => e.id));
+  storage.enqueueMutation({
+    entityType: SHOPPING_LIST_PLAN_ENTITY,
+    entityId: SHOPPING_LIST_CLEAR_ID,
+    operation: "delete",
+    payload: {},
+    endpoint: SHOPPING_LIST_ENDPOINT,
+    method: "DELETE",
+  });
+}
+
 /** Tick or untick an item. Stays on the phone (N23). */
 export function toggleShoppingTickCommand(
   storage: StoragePort,
@@ -608,9 +653,16 @@ export function applyShoppingListRead(
         isAutoResolvableSyncEntry(e),
     );
   let plans = list.plans;
-  for (const e of pending) {
+  let cleared = false;
+  for (const e of [...pending].sort((a, b) => a.id - b.id)) {
     const id = e.entityId;
     if (!id) continue;
+    if (id === SHOPPING_LIST_CLEAR_ID) {
+      // A clear the server hasn't had yet: the read is from before it.
+      plans = [];
+      cleared = true;
+      continue;
+    }
     if (e.method === "POST" && !plans.some((p) => p.nutritionPlanId === id)) {
       plans = [
         ...plans,
@@ -621,7 +673,12 @@ export function applyShoppingListRead(
       plans = plans.filter((p) => p.nutritionPlanId !== id);
     }
   }
-  const next = { list: { ...list, plans }, ticked: cache.ticked };
+  const next = {
+    list: cleared
+      ? { ...list, aisles: [], totalItems: 0, plans }
+      : { ...list, plans },
+    ticked: cache.ticked,
+  };
   storage.cachePlansShopping(userId, next);
   return next;
 }
