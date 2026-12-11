@@ -380,6 +380,38 @@ describe("plan create, macros and entitlement (Design D test 7)", () => {
     expect(list.json.data.plans).toHaveLength(1);
   });
 
+  it("marks a trainer's library create as a client plan, never anyone else's", async () => {
+    const coach = await http("POST", "/nutrition/meal-plans", COACH_A, {
+      name: "Client cut",
+      meals: [],
+      source: "coach",
+    });
+    expect(coach.status).toBe(201);
+    expect(coach.json.data.source).toBe("coach");
+    // A non-trainer can't tag a plan as a coach's: it is their own plan.
+    const athlete = await http("POST", "/nutrition/meal-plans", PREMIUM_P, {
+      name: "Mine",
+      meals: [],
+      source: "coach",
+    });
+    expect(athlete.status).toBe(201);
+    expect(athlete.json.data.source).toBe("manual");
+    // An edit carrying the tag is accepted and changes nothing about it.
+    const edit = await http(
+      "PUT",
+      `/nutrition/meal-plans/${athlete.json.data.id}`,
+      PREMIUM_P,
+      { name: "Mine 2", meals: [], source: "coach" },
+    );
+    expect(edit.status).toBe(200);
+    expect(edit.json.data).toMatchObject({ name: "Mine 2", source: "manual" });
+    const rows = await db
+      .select({ source: schema.nutritionPlans.source })
+      .from(schema.nutritionPlans)
+      .where(eq(schema.nutritionPlans.ownerId, PREMIUM_P));
+    expect(rows).toEqual([{ source: "manual" }]);
+  });
+
   it("keeps the coach library to trainers", async () => {
     for (const [method, path] of [
       ["GET", "/trainers/me/meal-plans"],

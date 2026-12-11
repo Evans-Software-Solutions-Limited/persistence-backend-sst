@@ -184,8 +184,36 @@ export function visibleCoachPlans(cache: NutritionPlansCache): PlanFromCoach[] {
   );
 }
 
+/**
+ * Every plan the person owns: their own plans and, for a coach, the library
+ * plans they made for clients. The coach library lists these.
+ */
 export function visibleMyPlans(cache: NutritionPlansCache): NutritionPlan[] {
   return cache.mine.filter((p) => p.archivedAt === null);
+}
+
+/**
+ * A plan the person (a coach) made for clients rather than for themselves:
+ * one made in the coach library (`source: 'coach'`), or one they have sent
+ * to a client who still has it (`clientCounts`, which also covers plans
+ * made before the library tagged its plans). Brad, staging Dec 2026: "My
+ * meal plan should not show the clients meal plans — only meal plans
+ * assigned to me". A coach puts one in their own plans with "Add to my
+ * plans" (a copy).
+ */
+export function isClientPlan(
+  cache: Pick<NutritionPlansCache, "clientCounts">,
+  plan: NutritionPlan,
+): boolean {
+  return plan.source === "coach" || (cache.clientCounts?.[plan.id] ?? 0) > 0;
+}
+
+/**
+ * The person's own plans, as Fuel → Plan, Your plans, Add to a plan and the
+ * shopping list show them: never a plan a coach made for clients.
+ */
+export function visibleOwnPlans(cache: NutritionPlansCache): NutritionPlan[] {
+  return visibleMyPlans(cache).filter((p) => !isClientPlan(cache, p));
 }
 
 /** A plan id after following a synced local id to its server id. */
@@ -205,6 +233,18 @@ export function findPlan(
   if (mine) return { kind: "mine", plan: mine };
   const coach = visibleCoachPlans(cache).find((c) => c.plan.id === planId);
   return coach ? { kind: "coach", plan: coach.plan, fromCoach: coach } : null;
+}
+
+/**
+ * `findPlan` for the person's own plan views (the Plan tab, Your plans): a
+ * plan the person made for clients is not one of theirs to follow.
+ */
+export function findOwnPlan(
+  cache: NutritionPlansCache,
+  rawId: string,
+): PlanRef | null {
+  const ref = findPlan(cache, rawId);
+  return ref?.kind === "mine" && isClientPlan(cache, ref.plan) ? null : ref;
 }
 
 /**
@@ -228,7 +268,7 @@ export function defaultPlanId(cache: NutritionPlansCache): string | null {
   if (added) return added.plan.id;
   const assigned = coach.find((c) => c.status === "sent");
   if (assigned) return assigned.plan.id;
-  const mine = [...visibleMyPlans(cache)].sort((a, b) =>
+  const mine = [...visibleOwnPlans(cache)].sort((a, b) =>
     b.updatedAt.localeCompare(a.updatedAt),
   )[0];
   return mine?.id ?? null;
@@ -337,6 +377,7 @@ export function cleanPlanName(name: string): string | null {
 /** The `POST` / `PUT` body for a plan. One-offs send their macros. */
 export function toPlanInput(plan: NutritionPlan): PlanInput {
   return {
+    ...(plan.source === "coach" ? { source: "coach" as const } : {}),
     name: plan.name,
     notes: plan.notes,
     meals: plan.meals.map((m, mi) => ({

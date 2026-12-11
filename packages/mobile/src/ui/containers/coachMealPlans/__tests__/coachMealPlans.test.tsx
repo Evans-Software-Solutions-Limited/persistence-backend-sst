@@ -62,6 +62,14 @@ const mockPlans = {
   create: jest.fn(async (p: NutritionPlan) => p),
   save: jest.fn(async (p: NutritionPlan) => p),
   remove: jest.fn(async () => {}),
+  duplicate: jest.fn(
+    async (p: NutritionPlan): Promise<NutritionPlan | null> => ({
+      ...p,
+      id: "local-copy",
+      source: "duplicate",
+      sourcePlanId: p.id,
+    }),
+  ),
   clearConflict: jest.fn(),
   refresh: jest.fn(async () => true),
 };
@@ -147,6 +155,7 @@ beforeEach(() => {
   mockPlans.create.mockClear();
   mockPlans.save.mockClear();
   mockPlans.remove.mockClear();
+  mockPlans.duplicate.mockClear();
   mockPlans.clearConflict.mockClear();
   mockPlans.refresh.mockClear();
   mockRecipes = [RECIPE];
@@ -284,6 +293,29 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     expect(await view.findByText("Sent to Sam")).toBeTruthy();
     // The library re-reads the plans so "With N clients" moves.
     expect(mockPlans.refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it("Add to my plans puts a copy in the coach's own plans", async () => {
+    const h = setupCoachForms();
+    const view = h.render(<CoachMealPlansLibraryContainer />);
+    fireEvent(view.getByTestId("coach-meals-row-plan-train"), "longPress");
+    expect(view.getByText("Add to my plans")).toBeTruthy();
+    fireEvent.press(view.getByTestId("plan-action-me"));
+    await waitFor(() =>
+      expect(mockPlans.duplicate).toHaveBeenCalledWith(TRAIN),
+    );
+    expect(await view.findByText("Added to your plans")).toBeTruthy();
+    expect(mockPlans.remove).not.toHaveBeenCalled();
+  });
+
+  it("Add to my plans says nothing when no copy was made", async () => {
+    mockPlans.duplicate.mockImplementationOnce(async () => null);
+    const h = setupCoachForms();
+    const view = h.render(<CoachMealPlansLibraryContainer />);
+    fireEvent(view.getByTestId("coach-meals-row-plan-rest"), "longPress");
+    fireEvent.press(view.getByTestId("plan-action-me"));
+    await waitFor(() => expect(mockPlans.duplicate).toHaveBeenCalledWith(REST));
+    expect(view.queryByText("Added to your plans")).toBeNull();
   });
 
   it("row lines: imported and one-portion recipes, one-food meals, loading", () => {
@@ -559,6 +591,8 @@ describe("Edit a plan (C3, iPhone)", () => {
     const created = mockPlans.create.mock.calls[0]![0];
     expect(created.name).toBe("Cut · 1,900");
     expect(created.id).toMatch(/^local-/);
+    // Made for clients: kept out of the coach's own Fuel plans.
+    expect(created.source).toBe("coach");
     // Opened without a page behind it (a deep link): replace with the client.
     expect(mockRouter.replace).toHaveBeenCalledWith({
       pathname: "/(app)/clients/[id]",

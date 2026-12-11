@@ -186,6 +186,11 @@ export type PlanInput = {
   name: string;
   notes?: string | null;
   meals: PlanMealInput[];
+  /**
+   * A plan the coach's library made for clients. The server keeps it only on
+   * a create by an active trainer and ignores it on an edit.
+   */
+  source?: "coach";
 };
 
 /** Shopping list across every added plan (`GET /nutrition/shopping-list`). */

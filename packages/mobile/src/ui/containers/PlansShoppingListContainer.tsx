@@ -6,6 +6,7 @@ import type {
   PlansShoppingList,
 } from "@/domain/models/nutritionPlans";
 import {
+  isClientPlan,
   isFollowedCoachPlan,
   isPlanInShoppingList,
   shoppingProgress,
@@ -76,13 +77,16 @@ export function shoppingPlanRows(
   list: PlansShoppingList | null,
   cache: NutritionPlansCache,
 ): PlansShoppingPlanRowVM[] {
-  const mine = visibleMyPlans(cache).map((p) => ({
-    id: p.id,
-    name: p.name,
-    sub: "Yours",
-    fromCoach: false,
-    included: isPlanInShoppingList(list, p.id),
-  }));
+  // A coach's plans for clients stay out, unless already on the list.
+  const mine = visibleMyPlans(cache)
+    .filter((p) => !isClientPlan(cache, p) || isPlanInShoppingList(list, p.id))
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      sub: "Yours",
+      fromCoach: false,
+      included: isPlanInShoppingList(list, p.id),
+    }));
   const coach = visibleCoachPlans(cache)
     .filter(
       (c) => isFollowedCoachPlan(c) || isPlanInShoppingList(list, c.plan.id),

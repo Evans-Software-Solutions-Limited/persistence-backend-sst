@@ -25,7 +25,9 @@ import {
   copyPlanMeals,
   defaultPlanId,
   emptyPlanMeal,
+  findOwnPlan,
   findPlan,
+  isClientPlan,
   firstEmptyMeal,
   isPlanInShoppingList,
   isPlanMealFull,
@@ -53,6 +55,9 @@ import {
   tooManyMealsWithFood,
   userMealForPlanMeal,
   withPlanMeals,
+  toPlanInput,
+  visibleMyPlans,
+  visibleOwnPlans,
   withServings,
 } from "../nutritionPlans.service";
 
@@ -588,6 +593,42 @@ describe("reading the cache", () => {
         fromCoaches: [coach(c2, "added")],
       }),
     ).toBe("c2");
+  });
+
+  // Brad (staging, Dec 2026): a coach's own plans never list the plans they
+  // made for clients; the coach library still lists every one.
+  it("keeps a coach's plans for clients out of their own plans", () => {
+    const lib = { ...a, id: "lib", source: "coach" };
+    const sent = { ...b, id: "sent", updatedAt: "2026-12-01" };
+    const cache: NutritionPlansCache = {
+      ...emptyPlansCache(),
+      mine: [a, lib, sent],
+      clientCounts: { sent: 2, a: 0 },
+    };
+    expect(isClientPlan(cache, lib)).toBe(true);
+    expect(isClientPlan(cache, sent)).toBe(true);
+    expect(isClientPlan(cache, a)).toBe(false);
+    expect(isClientPlan({}, sent)).toBe(false);
+    expect(visibleMyPlans(cache).map((p) => p.id)).toEqual([
+      "a",
+      "lib",
+      "sent",
+    ]);
+    expect(visibleOwnPlans(cache).map((p) => p.id)).toEqual(["a"]);
+    expect(defaultPlanId(cache)).toBe("a");
+    expect(defaultPlanId({ ...cache, mine: [lib, sent] })).toBeNull();
+    expect(findPlan(cache, "lib")!.kind).toBe("mine");
+    expect(findOwnPlan(cache, "lib")).toBeNull();
+    expect(findOwnPlan(cache, "sent")).toBeNull();
+    expect(findOwnPlan(cache, "a")!.plan.id).toBe("a");
+    expect(findOwnPlan(cache, "nope")).toBeNull();
+    const fromCoach = { ...cache, fromCoaches: [coach(c1, "sent")] };
+    expect(findOwnPlan(fromCoach, "c1")!.kind).toBe("coach");
+  });
+
+  it("sends the library's coach tag with the plan body, and no tag otherwise", () => {
+    expect(toPlanInput({ ...a, source: "coach" }).source).toBe("coach");
+    expect(toPlanInput(a)).not.toHaveProperty("source");
   });
 
   it("merges a full read, then a delta read with deletions", () => {

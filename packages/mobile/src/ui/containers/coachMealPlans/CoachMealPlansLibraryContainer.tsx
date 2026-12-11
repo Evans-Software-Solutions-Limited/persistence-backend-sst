@@ -44,7 +44,8 @@ export function mealSubline(meal: Pick<Meal, "items" | "itemCount">): string {
  * C1 Library · Nutrition (iPhone, PER-135 / PER-197). The coach's plans are
  * their own plans on this phone (PER-133 cache and queue), so they show and
  * edit offline; Delete queues too. Send and recipe share need a connection.
- * A tap on a plan opens the editor; a long press offers Send and Delete.
+ * A tap on a plan opens the editor; a long press offers Send, Add to my
+ * plans (a copy in the coach's own Fuel plans, offline too) and Delete.
  * "With N clients" is the plans read's `clientCounts` (cached with it).
  * "Import a recipe from a link" is the athlete-side import (PER-56): the
  * recipe lands in the coach's own recipes.
@@ -135,13 +136,26 @@ export function CoachMealPlansLibraryContainer() {
             subtitle: online ? "With a note, no days" : "Needs a connection",
             disabled: !online,
           },
+          {
+            key: "me",
+            title: "Add to my plans",
+            subtitle: "A copy for your own Fuel plan",
+          },
           { key: "delete", title: "Delete", danger: true },
         ]}
         onAction={(key) => {
           const id = menuId;
           setMenuId(null);
           if (key === "send") setSendId(id);
-          else setDeleteId(id);
+          else if (key === "me") {
+            // "Me": the coach's own copy. Plans made for clients stay out of
+            // the coach's own Fuel plans (staging, Dec 2026); a copy goes in.
+            const plan = byId(id);
+            if (plan)
+              void plans.duplicate(plan).then((copy) => {
+                if (copy) setToast("Added to your plans");
+              });
+          } else setDeleteId(id);
         }}
         onClose={() => setMenuId(null)}
       />
