@@ -13,7 +13,7 @@ import {
   IconWarning,
 } from "@/ui/components/icons";
 import { MAX_STEER_LENGTH } from "@/domain/models/mealprint";
-import { BackBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
+import { BackBtn, RoundIconBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import {
   AMBER,
   AiCaveats,
@@ -41,8 +41,13 @@ export type DayMealVM = {
   /** The person's meal ("Breakfast"). */
   slot: string;
   name: string;
-  /** "Oats 80 g · whey 1 scoop · blueberries 80 g". */
-  items: string;
+  /**
+   * Each ingredient with how much of it this meal uses ("80 g", "1.5
+   * servings"; null for one serving with no amount from the server). One row
+   * each, so the amounts read before anything reaches the shopping list
+   * (staging review, 11 Dec).
+   */
+  ingredients: readonly { name: string; amount: string | null }[];
   kcal: number;
   flagged: boolean;
   swapped: boolean;
@@ -86,6 +91,8 @@ export type SwapPanelVM = {
 export type MealprintDayProps = {
   totals: { kcal: number; proteinG: number; carbsG: number; fatG: number };
   target: { kcal: number; proteinG: number; carbsG: number; fatG: number };
+  /** "Protein 22 g under · Fat 9 g over", or null when every macro is close. */
+  macroNote: string | null;
   meals: readonly DayMealVM[];
   /** The meal whose portion controls are open. */
   openId: string | null;
@@ -106,9 +113,54 @@ export type MealprintDayProps = {
   onLogAll: () => void;
   onSave: () => void;
   onShoppingList: () => void;
+  /** Open the shopping list as it is (header basket). */
+  onOpenShoppingList: () => void;
   onBack: () => void;
   testID?: string;
 };
+
+function Ingredients({
+  rows,
+  testID,
+}: {
+  rows: DayMealVM["ingredients"];
+  testID: string;
+}) {
+  return (
+    <View gap={2} marginTop={2} testID={testID}>
+      {rows.map((row, i) => (
+        <View
+          key={`${row.name}-${i}`}
+          flexDirection="row"
+          alignItems="baseline"
+          gap={8}
+        >
+          <Text
+            flex={1}
+            fontFamily="$body"
+            fontSize={12.5}
+            lineHeight={17}
+            color="$text2"
+          >
+            {row.name}
+          </Text>
+          {row.amount !== null ? (
+            <Text
+              fontFamily="$mono"
+              fontSize={12.5}
+              lineHeight={17}
+              fontWeight="600"
+              color="$text"
+              testID={`${testID}-amount-${i}`}
+            >
+              {row.amount}
+            </Text>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
 
 function Pill({ label, tone }: { label: string; tone: "amber" | "cyan" }) {
   return (
@@ -392,6 +444,15 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
       testID={testID}
       left={<BackBtn onPress={p.onBack} testID={`${testID}-back`} />}
       eyebrow="Mealprint · your day"
+      right={
+        <RoundIconBtn
+          label="Shopping list"
+          onPress={p.onOpenShoppingList}
+          testID={`${testID}-open-shopping`}
+        >
+          <IconBasket size={18} color="#F4F4F8" />
+        </RoundIconBtn>
+      }
       footer={
         <>
           {p.errorMessage ? (
@@ -543,6 +604,26 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
           },
         ]}
       />
+      {p.macroNote ? (
+        <View
+          flexDirection="row"
+          gap={6}
+          marginTop={4}
+          alignItems="center"
+          testID={`${testID}-macro-note`}
+        >
+          <IconWarning size={13} color={AMBER} />
+          <Text
+            flex={1}
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={16}
+            color="$text3"
+          >
+            {`Off target: ${p.macroNote}. Change a portion or swap a meal to close it.`}
+          </Text>
+        </View>
+      ) : null}
 
       <View>
         {p.meals.map((m) => {
@@ -563,7 +644,9 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                   onPress={() => p.onTapMeal(m.localId)}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: open }}
-                  accessibilityLabel={`${m.slot}: ${m.name}, ${Math.round(m.kcal)} kcal`}
+                  accessibilityLabel={`${m.slot}: ${m.name}, ${Math.round(m.kcal)} kcal. ${m.ingredients
+                    .map((i) => (i.amount ? `${i.name} ${i.amount}` : i.name))
+                    .join(", ")}`}
                   testID={`${testID}-meal-${m.localId}-tap`}
                   style={{ flex: 1, minHeight: 44, justifyContent: "center" }}
                 >
@@ -594,9 +677,10 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                         {m.name}
                       </Text>
                       {showItems ? (
-                        <Text fontFamily="$body" fontSize={12} color="$text3">
-                          {m.items}
-                        </Text>
+                        <Ingredients
+                          rows={m.ingredients}
+                          testID={`${testID}-meal-${m.localId}-items`}
+                        />
                       ) : null}
                     </View>
                     <Text

@@ -37,6 +37,7 @@ import {
   MEAL_PLANS_ENDPOINT,
   NUTRITION_PLAN_ASSIGNMENT_ENTITY,
   NUTRITION_PLAN_ENTITY,
+  SHOPPING_LIST_CLEAR_ID,
   SHOPPING_LIST_PLAN_ENTITY,
 } from "./nutritionPlans.command";
 import {
@@ -724,6 +725,25 @@ export function isMutationEligible(
   // #554).
   // The same holds for a plan's shopping-list add/remove and a coach plan's
   // Add to my plans / Not now: the last answer must land last.
+  //
+  // Clear list (11 Dec) touches every plan on the list, so it is ordered
+  // against every shopping-list write: it waits for any add/remove queued
+  // before it, and any queued after it waits for the clear.
+  if (
+    entry.entityType === SHOPPING_LIST_PLAN_ENTITY &&
+    storage
+      .getUncompletedMutations()
+      .some(
+        (older) =>
+          older.entityType === SHOPPING_LIST_PLAN_ENTITY &&
+          older.id < entry.id &&
+          isAutoResolvableSyncEntry(older) &&
+          (entry.entityId === SHOPPING_LIST_CLEAR_ID ||
+            older.entityId === SHOPPING_LIST_CLEAR_ID),
+      )
+  ) {
+    return false;
+  }
   if (
     (entry.entityType === NUTRITION_PLAN_ENTITY ||
       entry.entityType === SHOPPING_LIST_PLAN_ENTITY ||

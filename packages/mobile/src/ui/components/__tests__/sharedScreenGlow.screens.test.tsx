@@ -83,6 +83,7 @@ describe("athlete screens show the cyan glow", () => {
           onBack={noop}
           onAdd={noop}
           onRetry={noop}
+          onClear={noop}
         />,
       ),
     );

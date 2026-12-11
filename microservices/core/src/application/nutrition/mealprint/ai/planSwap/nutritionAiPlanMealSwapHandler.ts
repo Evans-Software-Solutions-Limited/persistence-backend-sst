@@ -44,6 +44,7 @@ import {
 } from "../planModel";
 import { assessCompositionPortion, maxMealKcal } from "../portionPolicy";
 import { fitPlanToTarget } from "../fitPlanToTarget";
+import { itemServingAmount, type ItemServingAmount } from "../itemAmount";
 
 const ENDPOINT = "/nutrition/ai/plan-meal-swap";
 
@@ -427,16 +428,18 @@ export type SwapMeal = {
   name: string;
   reason: string;
   logSlot: PlanLogSlot;
-  items: Array<{
-    candidateId: string;
-    kind: MealprintCandidate["kind"];
-    servings: number;
-    name: string;
-    kcal: number;
-    proteinG: number;
-    carbsG: number;
-    fatG: number;
-  }>;
+  items: Array<
+    {
+      candidateId: string;
+      kind: MealprintCandidate["kind"];
+      servings: number;
+      name: string;
+      kcal: number;
+      proteinG: number;
+      carbsG: number;
+      fatG: number;
+    } & ItemServingAmount
+  >;
   kcal: number;
   proteinG: number;
   carbsG: number;
@@ -519,6 +522,7 @@ export function verifySwapMeal(
       proteinG: candidate.proteinG,
       carbsG: candidate.carbsG,
       fatG: candidate.fatG,
+      ...itemServingAmount(candidate),
     });
   }
   const round = (n: number) => Math.round(n * 10) / 10;

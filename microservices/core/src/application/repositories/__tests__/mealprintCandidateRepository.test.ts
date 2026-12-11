@@ -337,6 +337,8 @@ describe("MealprintCandidateRepository row mapping", () => {
     expect(candidate.kcal).toBeCloseTo(170);
     expect(candidate.proteinG).toBeCloseTo(17);
     expect(candidate.servingLabel).toBe("170 g");
+    expect(candidate.servingQuantity).toBe(170);
+    expect(candidate.servingUnit).toBe("g");
     expect(candidate.servingBasis).toBe("declared");
     expect(candidate.maxServings).toBe(2);
     // The brand is part of a branded row's identity — "Greek Yogurt" alone is not

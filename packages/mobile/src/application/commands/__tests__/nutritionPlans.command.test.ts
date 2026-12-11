@@ -9,6 +9,7 @@ import { isMutationEligible, processSyncQueue } from "../sync.command";
 import {
   NUTRITION_PLAN_ASSIGNMENT_ENTITY,
   NUTRITION_PLAN_ENTITY,
+  SHOPPING_LIST_CLEAR_ID,
   SHOPPING_LIST_PLAN_ENTITY,
   addPlanToDayCommand,
   answerCoachPlanCommand,
@@ -16,6 +17,7 @@ import {
   applyNutritionPlanSynced,
   applyShoppingListRead,
   clearPlanConflictCommand,
+  clearShoppingListCommand,
   createPlanCommand,
   deletePlanCommand,
   duplicatePlanCommand,
@@ -274,6 +276,10 @@ class FakeServer {
     if (path === "/nutrition/shopping-list/plans" && method === "POST") {
       this.shoppingPlans.push(body.nutritionPlanId as string);
       return { status: 200, json: { data: {} } };
+    }
+    if (path === "/nutrition/shopping-list" && method === "DELETE") {
+      this.shoppingPlans = [];
+      return { status: 204, json: null };
     }
     const shop = path.match(/^\/nutrition\/shopping-list\/plans\/(.+)$/);
     if (shop && method === "DELETE") {
@@ -1352,6 +1358,100 @@ describe("shopping list", () => {
     ).toEqual(["p1"]);
     setPlanInShoppingListCommand(deps(), "p1", false);
     expect(queued()).toHaveLength(0);
+  });
+
+  describe("Clear list (staging review, 11 Dec)", () => {
+    it("empties the list and the ticks at once and clears the server's list", async () => {
+      storage.cachePlansShopping(USER, {
+        list: list(["p1", "p2"]),
+        ticked: ["chicken"],
+      });
+      server.shoppingPlans = ["p1", "p2"];
+      clearShoppingListCommand(deps());
+      const cache = readShoppingCache(storage, USER);
+      expect(cache.ticked).toEqual([]);
+      expect(cache.list).toMatchObject({
+        plans: [],
+        aisles: [],
+        totalItems: 0,
+      });
+      expect(queued()).toEqual([
+        expect.objectContaining({
+          entityType: SHOPPING_LIST_PLAN_ENTITY,
+          entityId: SHOPPING_LIST_CLEAR_ID,
+          endpoint: "/nutrition/shopping-list",
+          method: "DELETE",
+        }),
+      ]);
+      await drain();
+      expect(server.shoppingPlans).toEqual([]);
+      expect(queued()).toHaveLength(0);
+    });
+
+    it("works with nothing cached yet (the list may still be on the server)", async () => {
+      server.shoppingPlans = ["p1"];
+      clearShoppingListCommand(deps());
+      expect(readShoppingCache(storage, USER)).toEqual({
+        list: null,
+        ticked: [],
+      });
+      await drain();
+      expect(server.shoppingPlans).toEqual([]);
+    });
+
+    it("drops adds and removes not sent yet; a read before it sends shows an empty list", () => {
+      server.offline = true;
+      setPlanInShoppingListCommand(deps(), "p1", true);
+      setPlanInShoppingListCommand(deps(), "p2", false);
+      clearShoppingListCommand(deps());
+      expect(queued().map((e) => e.entityId)).toEqual([SHOPPING_LIST_CLEAR_ID]);
+      applyShoppingListRead(storage, USER, list(["p2", "p3"]));
+      expect(readShoppingCache(storage, USER).list).toMatchObject({
+        plans: [],
+        aisles: [],
+        totalItems: 0,
+      });
+    });
+
+    it("a plan added after the clear keeps its chip over a stale read, and lands after the clear", async () => {
+      server.shoppingPlans = ["p9"];
+      server.offline = true;
+      clearShoppingListCommand(deps());
+      setPlanInShoppingListCommand(deps(), "p1", true);
+      applyShoppingListRead(storage, USER, list(["p9"]));
+      expect(
+        readShoppingCache(storage, USER).list!.plans.map(
+          (p) => p.nutritionPlanId,
+        ),
+      ).toEqual(["p1"]);
+      // The add can't overtake the clear, which would wipe it.
+      const [clear, add] = queued();
+      expect(isMutationEligible(storage, add!)).toBe(false);
+      expect(isMutationEligible(storage, clear!)).toBe(true);
+      server.offline = false;
+      await drainLater();
+      await drainLater();
+      expect(server.shoppingPlans).toEqual(["p1"]);
+      expect(queued()).toHaveLength(0);
+    });
+
+    it("waits for an add already on its way, so the clear lands last", async () => {
+      setPlanInShoppingListCommand(deps(), "p1", true);
+      const add = queued()[0]!;
+      storage.markMutationDispatched(add.id); // sent once: not dropped
+      server.offline = true;
+      clearShoppingListCommand(deps());
+      const clear = queued().find(
+        (e) => e.entityId === SHOPPING_LIST_CLEAR_ID,
+      )!;
+      expect(queued()).toHaveLength(2);
+      expect(isMutationEligible(storage, clear)).toBe(false);
+      server.offline = false;
+      await drainLater();
+      await drainLater();
+      expect(server.shoppingPlans).toEqual([]);
+      expect(queued()).toHaveLength(0);
+    });
   });
 
   it("removing a synced plan queues a DELETE and a read before it sends hides the chip", async () => {

@@ -36,6 +36,7 @@ function render(over: Partial<PlansShoppingListProps> = {}) {
     onBack: jest.fn(),
     onAdd: jest.fn(),
     onRetry: jest.fn(),
+    onClear: jest.fn(),
     ...over,
   };
   return {
@@ -90,6 +91,14 @@ describe("PlansShoppingListPresenter", () => {
     expect(props.onBack).toHaveBeenCalled();
     fireEvent.press(getByTestId("plans-shopping-add"));
     expect(props.onAdd).toHaveBeenCalled();
+  });
+
+  it("Clear list sits by the count on a list, and not on the empty state (11 Dec)", () => {
+    const { props, getByTestId } = render();
+    fireEvent.press(getByTestId("plans-shopping-clear"));
+    expect(props.onClear).toHaveBeenCalled();
+    const empty = render({ view: "empty" });
+    expect(empty.queryByTestId("plans-shopping-clear")).toBeNull();
   });
 
   it("pull to refresh calls onRefresh", () => {

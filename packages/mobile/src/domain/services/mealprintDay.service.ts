@@ -11,8 +11,10 @@ import {
   type NotWantedMeal,
   type PlanDraft,
   type PlanGenerateMealSlot,
+  type PlanGeneratedItem,
   type PlanGeneratedMeal,
   type PlanSwapMeal,
+  type PlanTarget,
 } from "@/domain/models/mealprint";
 import type { LogEntryInput, NutritionEntry } from "@/domain/models/nutrition";
 import { USER_MEAL_NAME_MAX, type UserMeal } from "@/domain/models/userMeals";
@@ -302,13 +304,95 @@ export function preferencesLine(
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-/** "Oats · whey ×1.5" — a meal's items in one line. */
+// -- Amounts (staging review, 11 Dec) ------------------------------------------
+
+/** Units shown as a whole number (there is no point in "82.5 g"). */
+const WHOLE_UNITS = new Set(["g", "gram", "grams", "ml"]);
+/** Units weighed or measured, shown as given ("80 g", "0.25 kg"). */
+const MEASURE_UNITS = new Set([
+  ...WHOLE_UNITS,
+  "kg",
+  "l",
+  "oz",
+  "lb",
+  "cl",
+  "dl",
+]);
+/** Count units the server sends for a recipe or saved meal. */
+const PLURALS: Readonly<Record<string, string>> = {
+  serving: "servings",
+  portion: "portions",
+};
+
+/**
+ * How much of an item the meal uses, from the server's per-serving amount ×
+ * the item's servings: "80 g", "1.5 servings", "2 slice". Null when the server
+ * sent no amount (a server from before 11 Dec).
+ */
+export function planItemAmount(
+  item: Pick<PlanGeneratedItem, "servings" | "servingQuantity" | "servingUnit">,
+): string | null {
+  const quantity = item.servingQuantity;
+  const unit = item.servingUnit?.trim();
+  if (quantity === undefined || !unit || !(quantity > 0)) return null;
+  const total = item.servings * quantity;
+  const key = unit.toLowerCase();
+  if (MEASURE_UNITS.has(key)) {
+    const n = WHOLE_UNITS.has(key) ? Math.round(total) : round2(total);
+    return `${n.toLocaleString("en-GB")} ${unit}`;
+  }
+  const n = round2(total);
+  return `${n} ${n !== 1 && PLURALS[key] ? PLURALS[key] : unit}`;
+}
+
+export type MealIngredient = { name: string; amount: string | null };
+
+/**
+ * Each item of a meal with how much of it the meal uses. Without an amount
+ * from the server it falls back to "×1.5" (nothing for one serving).
+ */
+export function mealIngredients(
+  meal: Pick<PlanGeneratedMeal, "items">,
+): MealIngredient[] {
+  return meal.items.map((item) => ({
+    name: item.name,
+    amount:
+      planItemAmount(item) ??
+      (item.servings === 1 ? null : `×${round2(item.servings)}`),
+  }));
+}
+
+/** "Oats 80 g · Whey 30 g" (or "Oats · whey ×1.5") — a meal's items in one line. */
 export function mealItemsLine(meal: Pick<PlanGeneratedMeal, "items">): string {
-  return meal.items
-    .map((item) =>
-      item.servings === 1
-        ? item.name
-        : `${item.name} ×${round2(item.servings)}`,
-    )
+  return mealIngredients(meal)
+    .map(({ name, amount }) => (amount === null ? name : `${name} ${amount}`))
     .join(" · ");
+}
+
+/** A macro further than this from its target is called out (the server's band). */
+export const MACRO_MISS_TOLERANCE = 0.1;
+
+/**
+ * "Protein 22 g under · Fat 9 g over" — the macros a day misses by more than
+ * ±10%, or null when every macro is inside it. Shown under the totals so the
+ * person can see the plan's achieved-vs-target at a glance (staging review,
+ * 11 Dec: "stuck to calories better, not quite on the macros").
+ */
+export function macroMissLine(
+  totals: PlanTarget,
+  target: PlanTarget,
+): string | null {
+  const parts: string[] = [];
+  const check = (label: string, actual: number, want: number) => {
+    if (!(want > 0)) return;
+    const diff = actual - want;
+    if (Math.abs(diff) <= want * MACRO_MISS_TOLERANCE) return;
+    parts.push(
+      `${label} ${Math.round(Math.abs(diff))} g ${diff > 0 ? "over" : "under"}`,
+    );
+  };
+  check("Protein", totals.proteinG, target.proteinG);
+  check("Carbs", totals.carbsG, target.carbsG);
+  check("Fat", totals.fatG, target.fatG);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }

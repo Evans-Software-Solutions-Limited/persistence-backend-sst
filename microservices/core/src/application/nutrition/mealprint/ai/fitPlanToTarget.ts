@@ -25,8 +25,10 @@ import { MIN_SERVINGS } from "./suggestModel";
  *
  * How: each meal is first scaled to its share of the day ({@link mealKcalBudgets}
  * — a snack gets half a meal's share, nothing over its ceiling), then a greedy
- * search moves one item one step (0.25 servings) at a time while that improves
- * a weighted miss of the day totals. Pure and deterministic: the same foods and
+ * search moves one item one step (0.25 servings) at a time — or trades a step
+ * between two items (one up, one down), which is what shifts the macros once
+ * the calories are on target — while that improves a weighted miss of the day
+ * totals. Pure and deterministic: the same foods and
  * targets always give the same amounts.
  *
  * A plan the model already sized well (inside tolerance, under every ceiling,
@@ -292,36 +294,85 @@ export function fitPlanToTarget<I extends FitItem>(input: {
     return score;
   };
 
+  // Every item that can move, as (meal, item) positions.
+  const movable: Array<[number, number]> = [];
+  meals.forEach((meal, m) =>
+    meal.items.forEach((_item, i) => {
+      if (cand(m, i)) movable.push([m, i]);
+    }),
+  );
+
+  /** Can item (m, i) change by `delta` without leaving its band? */
+  const inBandAfter = (m: number, i: number, delta: number) => {
+    const c = cand(m, i)!;
+    const value = servings[m]![i]! + delta;
+    if (value < MIN_SERVINGS - 1e-9) return false;
+    return (
+      aggregate(m, meals[m]!.items[i]!.candidateId) + delta <= maxFor(c) + 1e-9
+    );
+  };
+
+  /**
+   * Score a move of one or two items (the ceiling is hard: a meal that grows
+   * must stay under it), leaving the servings as they were.
+   */
+  const scoreMove = (moves: ReadonlyArray<[number, number, number]>) => {
+    const was = moves.map(([m, i]) => servings[m]![i]!);
+    moves.forEach(([m, i, delta]) => {
+      servings[m]![i] = servings[m]![i]! + delta;
+    });
+    const grown = new Set(
+      moves.filter(([, , delta]) => delta > 0).map(([m]) => m),
+    );
+    const overCeiling = [...grown].some(
+      (m) => mealKcal(m) > (ceilings[m] ?? Infinity) + 1e-9,
+    );
+    const score = overCeiling ? Infinity : objective();
+    moves.forEach(([m, i], k) => {
+      servings[m]![i] = was[k]!;
+    });
+    return score;
+  };
+
+  type Move = { moves: Array<[number, number, number]>; score: number };
   let current = objective();
   for (let move = 0; move < MAX_FIT_MOVES; move += 1) {
-    let best: { m: number; i: number; value: number; score: number } | null =
-      null;
-    meals.forEach((meal, m) =>
-      meal.items.forEach((item, i) => {
-        const c = cand(m, i);
-        if (!c) return;
-        const was = servings[m]![i]!;
-        for (const delta of [-SERVINGS_STEP, SERVINGS_STEP]) {
-          const value = was + delta;
-          if (value < MIN_SERVINGS - 1e-9) continue;
-          if (aggregate(m, item.candidateId) + delta > maxFor(c) + 1e-9) {
-            continue;
-          }
-          servings[m]![i] = value;
-          // The ceiling is hard: never grow a meal past it.
-          const overCeiling =
-            delta > 0 && mealKcal(m) > (ceilings[m] ?? Infinity) + 1e-9;
-          const score = overCeiling ? Infinity : objective();
-          servings[m]![i] = was;
-          if (score < current - 1e-12 && (!best || score < best.score)) {
-            best = { m, i, value, score };
-          }
-        }
-      }),
-    );
+    let best: Move | null = null;
+    const consider = (moves: Array<[number, number, number]>) => {
+      const score = scoreMove(moves);
+      if (score < current - 1e-12 && (!best || score < best.score)) {
+        best = { moves, score };
+      }
+    };
+    // One item, one step.
+    for (const [m, i] of movable) {
+      for (const delta of [-SERVINGS_STEP, SERVINGS_STEP]) {
+        if (inBandAfter(m, i, delta)) consider([[m, i, delta]]);
+      }
+    }
+    // One item up a step while another goes down one: a trade that keeps the
+    // calories roughly where they are while moving the macros (more of the
+    // protein food, less of the starch). Single steps can't make it once the
+    // calories are on target, because each one alone costs more in calories
+    // than it gains in macros.
+    for (const [mUp, iUp] of movable) {
+      if (!inBandAfter(mUp, iUp, SERVINGS_STEP)) continue;
+      for (const [mDown, iDown] of movable) {
+        // (Two copies of one food in a meal trade to the same totals, so the
+        // objective never takes that as progress.)
+        if (mUp === mDown && iUp === iDown) continue;
+        if (!inBandAfter(mDown, iDown, -SERVINGS_STEP)) continue;
+        consider([
+          [mUp, iUp, SERVINGS_STEP],
+          [mDown, iDown, -SERVINGS_STEP],
+        ]);
+      }
+    }
     if (!best) break;
-    const chosen: { m: number; i: number; value: number; score: number } = best;
-    servings[chosen.m]![chosen.i] = chosen.value;
+    const chosen: Move = best;
+    chosen.moves.forEach(([m, i, delta]) => {
+      servings[m]![i] = servings[m]![i]! + delta;
+    });
     current = chosen.score;
   }
 

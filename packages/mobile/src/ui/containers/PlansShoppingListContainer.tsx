@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { Alert } from "react-native";
 import { router } from "expo-router";
 import type {
   NutritionPlansCache,
@@ -113,7 +114,7 @@ export function PlansShoppingListContainer() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const { list, ticked } = shopping.value;
-  const { refresh, toggleTick, setPlanIncluded } = shopping;
+  const { refresh, toggleTick, setPlanIncluded, clear } = shopping;
 
   const view: PlansShoppingView = useMemo(() => {
     if (list === null) {
@@ -154,6 +155,20 @@ export function PlansShoppingListContainer() {
   const onBack = useCallback(() => router.back(), []);
   const onAdd = useCallback(() => setSheetOpen(true), []);
   const onClose = useCallback(() => setSheetOpen(false), []);
+  const onClear = useCallback(() => {
+    Alert.alert(
+      "Clear your shopping list?",
+      "Every plan comes off the list and your ticks go. Your plans stay.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Clear list",
+          style: "destructive",
+          onPress: () => void clear(),
+        },
+      ],
+    );
+  }, [clear]);
   const onTogglePlan = useCallback(
     (planId: string, include: boolean) => {
       void setPlanIncluded(planId, include);
@@ -174,6 +189,7 @@ export function PlansShoppingListContainer() {
       onBack={onBack}
       onAdd={onAdd}
       onRetry={onRefresh}
+      onClear={onClear}
       sheet={
         <PlansShoppingAddSheetPresenter
           visible={sheetOpen}

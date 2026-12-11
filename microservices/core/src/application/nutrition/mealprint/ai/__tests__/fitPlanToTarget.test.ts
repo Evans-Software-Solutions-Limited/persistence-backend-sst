@@ -474,6 +474,65 @@ describe("fitPlanToTarget", () => {
     expect(fit.meals[0]![0]!.servings).toBe(1);
   });
 
+  it("trades a step between foods to hit the macros once the calories are on target", () => {
+    // Staging review, 11 Dec: "stuck to calories better, not quite on the
+    // macros". Moving one item one step at a time stalls here — every single
+    // step costs more in calories than it gains in macros — leaving a macro
+    // more than 10% out. Trading a step (one food up, another down) keeps the
+    // calories and closes the macros.
+    const pool = [
+      food("chicken", { kcal: 165, proteinG: 31, carbsG: 0, fatG: 3.6 }),
+      food("rice", { kcal: 260, proteinG: 5, carbsG: 57, fatG: 0.6 }),
+      food("salmon", { kcal: 280, proteinG: 25, carbsG: 0, fatG: 20 }),
+      food("pasta", { kcal: 350, proteinG: 12, carbsG: 70, fatG: 2 }),
+      food("yog", { kcal: 150, proteinG: 15, carbsG: 8, fatG: 6 }),
+      food("oats", { kcal: 300, proteinG: 10, carbsG: 54, fatG: 6 }),
+      food("banana", { kcal: 105, proteinG: 1, carbsG: 27, fatG: 0.4 }),
+      food("whey", { kcal: 120, proteinG: 24, carbsG: 3, fatG: 1.5 }),
+    ];
+    const byId = new Map(pool.map((c) => [c.id, c]));
+    const meals = [
+      {
+        logSlot: "breakfast",
+        items: [
+          { candidateId: "banana", servings: 1.75 },
+          { candidateId: "whey", servings: 0.5 },
+        ],
+      },
+      {
+        logSlot: "lunch",
+        items: [
+          { candidateId: "rice", servings: 1.25 },
+          { candidateId: "salmon", servings: 1.5 },
+          { candidateId: "chicken", servings: 1.25 },
+        ],
+      },
+      {
+        logSlot: "dinner",
+        items: [
+          { candidateId: "pasta", servings: 1.25 },
+          { candidateId: "yog", servings: 1.25 },
+          { candidateId: "oats", servings: 0.25 },
+        ],
+      },
+    ];
+    const target = { kcal: 2080, proteinG: 158, carbsG: 198, fatG: 73 };
+    const fit = fitPlanToTarget({
+      meals,
+      candidates: byId,
+      target,
+      ceilings: [936, 936, 936],
+    });
+    const after = sum(fit.meals, byId);
+    expect(isWithinDayTolerance(after, target)).toBe(true);
+    // Some meal both gained and lost an item step: a trade, not a rescale.
+    const moved = fit.meals.flatMap((items, m) =>
+      items.map((item, i) => item.servings - meals[m]!.items[i]!.servings),
+    );
+    expect(moved.some((d) => d > 0)).toBe(true);
+    expect(moved.some((d) => d < 0)).toBe(true);
+  });
+
   it("is deterministic", () => {
     const byId = new Map(BRAD.candidates.map((c) => [c.id, c]));
     const run = () =>

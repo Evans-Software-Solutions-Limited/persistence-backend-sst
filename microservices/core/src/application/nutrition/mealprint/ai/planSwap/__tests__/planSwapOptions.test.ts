@@ -228,6 +228,10 @@ describe("count absent — the 1.2.0 contract", () => {
               proteinG: 20,
               carbsG: 25,
               fatG: 8,
+              // Additive (11 Dec): one serving as an amount. Older builds ignore it.
+              servingQuantity: 1,
+              servingUnit: "serving",
+              servingLabel: "1 serving",
             },
             {
               candidateId: "rice",
@@ -238,6 +242,10 @@ describe("count absent — the 1.2.0 contract", () => {
               proteinG: 20,
               carbsG: 25,
               fatG: 8,
+              // Additive (11 Dec): one serving as an amount. Older builds ignore it.
+              servingQuantity: 1,
+              servingUnit: "serving",
+              servingLabel: "1 serving",
             },
           ],
           kcal: 500,

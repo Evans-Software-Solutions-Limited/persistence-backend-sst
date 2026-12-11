@@ -298,3 +298,14 @@ export async function removeShoppingPlan(
       ),
     );
 }
+
+/**
+ * Empty the list: take every plan (either kind) off it, for this person only.
+ * Idempotent. The plans themselves are untouched (staging review, 11 Dec:
+ * "there is no way to clear the shopping list").
+ */
+export async function clearShoppingList(userId: string): Promise<void> {
+  await getDb()
+    .delete(shoppingListPlans)
+    .where(eq(shoppingListPlans.userId, userId));
+}

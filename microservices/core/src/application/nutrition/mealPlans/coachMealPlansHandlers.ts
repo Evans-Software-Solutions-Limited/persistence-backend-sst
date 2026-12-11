@@ -23,6 +23,7 @@ import { copyRecipeToUser } from "./copyGraph";
 import {
   addShoppingPlan,
   buildShoppingList,
+  clearShoppingList,
   removeShoppingPlan,
 } from "./shoppingList";
 
@@ -268,6 +269,12 @@ export const shoppingListHandlers = authed()
   .get("/nutrition/shopping-list", async (ctx) => ({
     data: await buildShoppingList(getUser(ctx).sub),
   }))
+  // Clear the list: every added plan comes off; the plans stay.
+  .delete("/nutrition/shopping-list", async (ctx) => {
+    await clearShoppingList(getUser(ctx).sub);
+    ctx.set.status = 204;
+    return new Response(null, { status: 204 });
+  })
   .post(
     "/nutrition/shopping-list/plans",
     async (ctx) => {

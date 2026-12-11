@@ -447,7 +447,66 @@ describe("PER-119 prompt modes", () => {
     ]);
     expect(prompt).toContain("split the daily target across the meals");
     expect(prompt).toContain("about 500 kcal each on average");
-    expect(prompt).toContain("Aim each meal at the kcal listed for it");
+    expect(prompt).toContain(
+      "Aim each meal at the kcal and macros listed for it",
+    );
+  });
+
+  it("gives each of the person's meals its macro share, in proportion to its kcal (11 Dec)", () => {
+    const prompt = buildPlanPrompt({
+      ...base,
+      target: { kcal: 1500, proteinG: 150, carbsG: 113, fatG: 50 },
+      mealsPerDay: 3,
+      namedMeals: [
+        { name: "Breakfast", logSlot: "breakfast" },
+        { name: "Pre-workout", logSlot: "snack" },
+        { name: "Dinner", logSlot: "dinner" },
+      ],
+      mealKcalTargets: [600, 300, 600],
+    });
+    const line = prompt.split("\n").find((l) => l.startsWith("[{"))!;
+    expect(
+      JSON.parse(line).map(
+        (m: { proteinG: number; carbsG: number; fatG: number }) => [
+          m.proteinG,
+          m.carbsG,
+          m.fatG,
+        ],
+      ),
+    ).toEqual([
+      [60, 45, 20],
+      [30, 23, 10],
+      [60, 45, 20],
+    ]);
+    // The average per meal, for a day without named meals too.
+    expect(prompt).toContain(
+      "about 50g protein, 38g carbs and 17g fat per meal on average",
+    );
+    expect(prompt).toContain(
+      "Calories on target with the macros far off is a miss.",
+    );
+  });
+
+  it("asks for ingredients shared between the day's meals", () => {
+    const prompt = buildPlanPrompt(base);
+    expect(prompt).toContain("Share ingredients between the day's meals");
+    expect(prompt).toContain("Use the same candidate id for a shared food.");
+    expect(prompt).toContain("Never repeat a whole dish.");
+  });
+
+  it("gives a zero macro share when the day has no calorie target", () => {
+    const prompt = buildPlanPrompt({
+      ...base,
+      target: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 },
+      mealsPerDay: 2,
+      namedMeals: [
+        { name: "Lunch", logSlot: "lunch" },
+        { name: "Dinner", logSlot: "dinner" },
+      ],
+      mealKcalTargets: [0, 0],
+    });
+    const line = prompt.split("\n").find((l) => l.startsWith("[{"))!;
+    expect(JSON.parse(line)[0]).toMatchObject({ kcal: 0, proteinG: 0 });
   });
 
   it("is unchanged by an empty namedMeals list", () => {
