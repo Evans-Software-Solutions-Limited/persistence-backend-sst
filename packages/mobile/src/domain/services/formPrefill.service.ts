@@ -216,16 +216,16 @@ export type FilledRow = {
 
 /**
  * C4f's "Filled for you" card: each filled-in answer the athlete hasn't
- * changed, other than the question on screen.
+ * changed. The form is one page, so the card lists them all; tapping a row
+ * scrolls to its question.
  */
 export function filledRows(
   questions: readonly Question[],
   prefill: readonly PrefillAnswer[],
   values: Record<string, unknown>,
-  step: number,
 ): FilledRow[] {
   return prefill
-    .filter((p) => p.index !== step && values[`q${p.index}`] === p.value)
+    .filter((p) => values[`q${p.index}`] === p.value)
     .map((p) => ({
       index: p.index,
       prompt: questions[p.index]?.prompt ?? "",
@@ -233,13 +233,13 @@ export function filledRows(
     }));
 }
 
-/** On a filled-in question's own screen, while its answer is unchanged. */
+/** Under a filled-in question (by index), while its answer is unchanged. */
 export function prefillNote(
   prefill: readonly PrefillAnswer[],
   values: Record<string, unknown>,
-  step: number,
+  index: number,
 ): string | null {
-  const p = prefill.find((x) => x.index === step);
+  const p = prefill.find((x) => x.index === index);
   return p && values[`q${p.index}`] === p.value
     ? `Filled for you · from ${p.source}`
     : null;

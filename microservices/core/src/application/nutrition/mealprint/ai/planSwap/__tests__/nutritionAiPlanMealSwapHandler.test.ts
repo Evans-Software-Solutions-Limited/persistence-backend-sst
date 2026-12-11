@@ -209,7 +209,30 @@ describe("POST /nutrition/ai/plan-meal-swap", () => {
     expect(arg.maxMealKcal).toBe(600);
   });
 
-  it("rejects an implausibly large replacement instead of returning it", async () => {
+  it("re-sizes an oversized replacement to what is left of the day", async () => {
+    composeDayPlanMock.mockResolvedValue({
+      meals: [
+        {
+          name: "Too large",
+          reason: "r",
+          logSlot: "dinner",
+          items: [{ candidateId: "c1", servings: 2 }],
+        },
+      ],
+      usage: { modelId: "m", latencyMs: 1, inputTokens: 1, outputTokens: 1 },
+    });
+    const res = await app.handle(post());
+    expect(res.status).toBe(200);
+    const parsed = await body(res);
+    // 2 x 400 = 800 against 600 kcal left: sized to 1.5 servings.
+    expect(parsed.data.meal.items[0].servings).toBe(1.5);
+    expect(parsed.data.meal.kcal).toBe(600);
+  });
+
+  it("rejects a replacement whose smallest portion is over the ceiling", async () => {
+    candidateMocks.listCuratedCandidates.mockResolvedValue([
+      candidate("c1", { kcal: 3000 }),
+    ]);
     composeDayPlanMock.mockResolvedValue({
       meals: [
         {
@@ -233,8 +256,11 @@ describe("POST /nutrition/ai/plan-meal-swap", () => {
     const res = await app.handle(post({ logSlot: "snack", mealsPerDay: 4 }));
 
     expect(composeDayPlanMock.mock.calls[0]![0].maxMealKcal).toBe(375);
-    expect(res.status).toBe(422);
-    expect(await body(res)).toEqual({ error: "ai_unreadable" });
+    // 550 kcal is cut under the 375 kcal snack ceiling (0.5 servings).
+    expect(res.status).toBe(200);
+    const parsed = await body(res);
+    expect(parsed.data.meal.kcal).toBeLessThanOrEqual(375);
+    expect(parsed.data.meal.items[0].servings).toBe(0.5);
   });
 
   it("keeps the slot the client asked to fill, not the model's choice", async () => {
@@ -245,7 +271,12 @@ describe("POST /nutrition/ai/plan-meal-swap", () => {
   });
 
   it("recomputes the meal's macros from the candidate row", async () => {
-    const res = await app.handle(post());
+    // Held so one serving exactly fills what is left (no re-size).
+    const res = await app.handle(
+      post({
+        heldTotals: { kcal: 1600, proteinG: 120, carbsG: 160, fatG: 48 },
+      }),
+    );
     const parsed = await body(res);
     expect(parsed.data.meal.kcal).toBe(400);
     expect(parsed.data.meal.proteinG).toBe(30);

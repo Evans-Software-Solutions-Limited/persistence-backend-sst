@@ -4,8 +4,8 @@
  * - Grouping a day's entries under the person's meals, including entries
  *   logged by 1.2.0 (no `userMealId`), which sit under the default meal for
  *   their slot exactly as the server's `effectiveUserMeal` rule does.
- * - The list edits the Your meals sheet makes (rename, reorder, add) and the
- *   `PUT /nutrition/user-meals` body they produce.
+ * - The list edits the Your meals sheet makes (rename, reorder, add, remove)
+ *   and the `PUT /nutrition/user-meals` body they produce.
  * - Per-meal calorie and macro summaries, the week strip's day states and the
  *   Recents list on Add to a meal.
  * - The Log's row portion line, empty-meal Copy chip and first-day note
@@ -264,6 +264,40 @@ export function addUserMeal(
       updatedAt: now,
     },
   ]);
+}
+
+/**
+ * Whether `id` can be removed from Your meals (staging review, 10 Dec):
+ *
+ * - at least one meal always stays (the server's PUT needs one, and logging
+ *   needs somewhere to go);
+ * - defaults can go too — the server archives a meal left out of the list
+ *   and food already logged into it keeps showing under its old slot;
+ * - a meal added on this phone that hasn't synced yet (`local-…`) waits for
+ *   its first sync: food logged into it is queued against that local id,
+ *   and removing it before the server has it would strand those entries.
+ */
+export function canRemoveUserMeal(
+  meals: readonly UserMeal[],
+  id: string,
+): boolean {
+  const active = activeUserMeals(meals);
+  return (
+    active.length > 1 &&
+    active.some((m) => m.id === id) &&
+    !isLocalUserMealId(id) &&
+    !isSyntheticUserMealId(id)
+  );
+}
+
+/** Your meals without `id`, renumbered; unchanged when it can't be removed. */
+export function removeUserMeal(
+  meals: readonly UserMeal[],
+  id: string,
+): UserMeal[] {
+  const active = activeUserMeals(meals);
+  if (!canRemoveUserMeal(active, id)) return active;
+  return renumber(active.filter((m) => m.id !== id));
 }
 
 /**

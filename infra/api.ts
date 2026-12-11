@@ -21,6 +21,7 @@ import {
 import { coreApiDomain, hostedZoneId, supabaseUrl, webDomain } from "./domains";
 import { avatarsBucket, coachPrivateMediaBucket } from "./storage";
 import { aiJobQueue } from "./jobs";
+import { clientInviteQueue } from "./invites";
 import { togetherEnvironment, togetherQueue } from "./together";
 
 // Custom domain only on stable named stages (production / staging). Personal
@@ -122,10 +123,15 @@ export const coreRoute = coreAPI.route("$default", {
   // on complete, re-tagging and deletes for progress photos and private media.
   // The link grants `s3:*` on that bucket only and injects
   // `Resource.CoachPrivateMedia.name` (`application/media/privateMediaStore.ts`).
+  //
+  // `clientInviteQueue`: the client-profile invite route publishes one message
+  // per invite (`Resource.ClientInviteQueue.url`, read by
+  // `application/coaching/clientInviteQueue.ts`); `infra/invites.ts` consumes.
   link: [
     avatarsBucket,
     coachPrivateMediaBucket,
     aiJobQueue,
+    clientInviteQueue,
     ...(togetherQueue ? [togetherQueue] : []),
   ],
   // ⚠ EXPLICIT, and load-bearing for every AI endpoint. SST defaults a Lambda to

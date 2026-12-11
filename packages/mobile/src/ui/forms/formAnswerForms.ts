@@ -324,6 +324,20 @@ export function firstErrorIndex(
 }
 
 /**
+ * How many questions have an answer, for the one-page form's "3 of 8
+ * answered". A progress-photos answer counts once all three poses are in.
+ */
+export function answeredCount(
+  questions: readonly Question[],
+  values: AnswerValues,
+): number {
+  return questions.filter((q, i) => {
+    const v = prepareAnswer(q, values[fieldOf(i)]);
+    return v !== undefined && v !== "partial";
+  }).length;
+}
+
+/**
  * PER-154: each answered progress-photos question's three photos, front,
  * side, back, to save to Photos once the form has sent.
  */

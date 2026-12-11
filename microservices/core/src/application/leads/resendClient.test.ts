@@ -17,7 +17,9 @@ import {
   getResendCoachesAudienceId,
   RESEND_FROM,
   RESEND_NOTIFICATION_TO,
+  isRetryableEmailError,
   ResendNotConfiguredError,
+  ResendSendError,
   sendEmail,
 } from "./resendClient";
 
@@ -285,6 +287,39 @@ describe("sendEmail", () => {
     await expect(
       sendEmail({ to: "a@b.com", subject: "s", text: "t" }),
     ).rejects.toThrow(/Resend send-email failed: 500/);
+  });
+
+  it("a refusal carries its status, and only one another try could fix is retryable", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Response("bad", {
+            status: 422,
+            statusText: "Unprocessable Entity",
+          }),
+      ),
+    );
+    const err = await sendEmail({ to: "bob@gmail", subject: "s", text: "t" })
+      .then(() => null)
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ResendSendError);
+    expect((err as ResendSendError).status).toBe(422);
+    expect((err as Error).message).toBe(
+      "Resend send-email failed: 422 Unprocessable Entity",
+    );
+    expect(isRetryableEmailError(err)).toBe(false);
+
+    const refusal = (status: number) => new ResendSendError(status, "x");
+    expect(isRetryableEmailError(refusal(409))).toBe(false);
+    expect(isRetryableEmailError(refusal(401))).toBe(false);
+    expect(isRetryableEmailError(refusal(408))).toBe(true);
+    expect(isRetryableEmailError(refusal(429))).toBe(true);
+    expect(isRetryableEmailError(refusal(503))).toBe(true);
+    // No answer at all (timeout, network) is worth another try; no key isn't.
+    expect(isRetryableEmailError(new Error("aborted"))).toBe(true);
+    expect(isRetryableEmailError("timeout")).toBe(true);
+    expect(isRetryableEmailError(new ResendNotConfiguredError())).toBe(false);
   });
 
   it("throws ResendNotConfiguredError when the API key is empty", async () => {

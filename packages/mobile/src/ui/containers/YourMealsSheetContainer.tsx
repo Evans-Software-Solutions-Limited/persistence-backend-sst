@@ -1,8 +1,11 @@
 import { useCallback } from "react";
+import { Alert } from "react-native";
 import { localIdFactory } from "@/application/commands/localId";
 import { USER_MEALS_MAX } from "@/domain/models/userMeals";
 import {
   addUserMeal,
+  canRemoveUserMeal,
+  removeUserMeal,
   renameUserMeal,
   reorderUserMeals,
 } from "@/domain/services/userMeals.service";
@@ -12,8 +15,12 @@ import { YourMealsSheetPresenter } from "@/ui/presenters/fuel/YourMealsSheetPres
 
 /**
  * <YourMealsSheetContainer> — root-mounted N1b (PER-132). Each rename,
- * reorder or add is saved straight away: cached and queued as one
+ * reorder, add or remove is saved straight away: cached and queued as one
  * `PUT /nutrition/user-meals`, so it works offline.
+ *
+ * Remove (staging review, 10 Dec) asks first: the meal goes from every
+ * day's Log and from Mealprint's day, while food already logged into it
+ * stays (the server archives the meal; its entries show under their slot).
  */
 export function YourMealsSheetContainer() {
   const sheet = useFuelSheets((s) => s.sheet);
@@ -33,6 +40,26 @@ export function YourMealsSheetContainer() {
     [save, notifyMutated],
   );
 
+  const onRemove = useCallback(
+    (id: string) => {
+      const meal = meals.find((m) => m.id === id);
+      if (!meal || !canRemoveUserMeal(meals, id)) return;
+      Alert.alert(
+        `Remove ${meal.name}?`,
+        "Food you've already logged to it stays in your history.",
+        [
+          { text: "Cancel", style: "cancel" },
+          {
+            text: "Remove",
+            style: "destructive",
+            onPress: () => commit(removeUserMeal(meals, id)),
+          },
+        ],
+      );
+    },
+    [meals, commit],
+  );
+
   return (
     <YourMealsSheetPresenter
       visible={visible}
@@ -41,6 +68,7 @@ export function YourMealsSheetContainer() {
         id: m.id,
         name: m.name,
         sub: m.defaultKey ? "Default" : "Added by you",
+        removable: canRemoveUserMeal(meals, m.id),
       }))}
       editable={!isPlaceholder}
       full={meals.length >= USER_MEALS_MAX}
@@ -51,6 +79,7 @@ export function YourMealsSheetContainer() {
           addUserMeal(meals, name, localIdFactory(), new Date().toISOString()),
         )
       }
+      onRemove={onRemove}
     />
   );
 }

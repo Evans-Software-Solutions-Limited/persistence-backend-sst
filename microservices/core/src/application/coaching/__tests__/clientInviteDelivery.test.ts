@@ -12,11 +12,14 @@ vi.mock("../../../shared/sentry", () => ({
   captureServerError: sentry.capture,
 }));
 
+import type { SQSEvent } from "aws-lambda";
 import {
   buildClientInviteEmail,
   deliverClientInvite,
   inviteNotification,
+  requestClientInviteDelivery,
 } from "../clientInviteDelivery";
+import { handleClientInviteEvent } from "../clientInviteWorker";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -80,24 +83,21 @@ describe("inviteNotification", () => {
 });
 
 describe("deliverClientInvite", () => {
-  it("never throws: a failed lookup is logged and reported, and nothing is sent", async () => {
+  it("never throws: a failed lookup is logged, reported and marked for retry, and nothing is sent", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const mailer = vi.fn();
-    const createAndDispatch = vi.fn();
+    const create = vi.fn();
+    const dispatchExisting = vi.fn();
     await expect(
-      deliverClientInvite(
-        "coach-1",
-        "profile-1",
-        {
-          code: "AB23CD",
-          link: "persistencemobile://accept-invite?code=AB23CD",
-          expiresAt: "2026-12-17T12:00:00Z",
-        },
-        { mailer, dispatcher: { createAndDispatch } },
-      ),
-    ).resolves.toBeUndefined();
+      deliverClientInvite("coach-1", "profile-1", "AB23CD", {
+        mailer,
+        notices: { create },
+        dispatcher: { dispatchExisting },
+      }),
+    ).resolves.toEqual({ status: "no_target", retry: true });
     expect(mailer).not.toHaveBeenCalled();
-    expect(createAndDispatch).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(dispatchExisting).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(
       "[client-invite] lookup failed for profile profile-1:",
       "no database",
@@ -107,5 +107,99 @@ describe("deliverClientInvite", () => {
       step: "lookup",
       profileId: "profile-1",
     });
+  });
+});
+
+describe("requestClientInviteDelivery", () => {
+  it("only queues the message: no database read, no email, no notice", async () => {
+    const send = vi.fn(async () => {});
+    const mailer = vi.fn();
+    await requestClientInviteDelivery("coach-1", "profile-1", "AB23CD", {
+      queue: { send },
+      mailer,
+    });
+    expect(send).toHaveBeenCalledWith({
+      trainerId: "coach-1",
+      profileId: "profile-1",
+      code: "AB23CD",
+    });
+    expect(mailer).not.toHaveBeenCalled();
+    expect(sentry.capture).not.toHaveBeenCalled();
+  });
+
+  it("a failed enqueue is reported and the inline email is tried; neither throws", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const failure = new Error("queue down");
+    const mailer = vi.fn();
+    await expect(
+      requestClientInviteDelivery("coach-1", "profile-1", "AB23CD", {
+        queue: { send: vi.fn(async () => Promise.reject(failure)) },
+        mailer,
+      }),
+    ).resolves.toBeUndefined();
+    expect(sentry.capture).toHaveBeenCalledWith(failure, {
+      scope: "client-invite",
+      step: "enqueue",
+      profileId: "profile-1",
+    });
+    // The fallback's lookup fails here (no database): reported, not thrown.
+    expect(sentry.capture).toHaveBeenCalledWith(expect.any(Error), {
+      scope: "client-invite",
+      step: "fallback email",
+      profileId: "profile-1",
+    });
+    expect(mailer).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("handleClientInviteEvent", () => {
+  const event = (body?: string) =>
+    ({
+      Records: body === undefined ? [] : [{ messageId: "m-1", body }],
+    }) as unknown as SQSEvent;
+
+  it("drops an empty batch or a malformed body without retrying", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(handleClientInviteEvent(event())).resolves.toEqual({
+      status: "empty",
+    });
+    for (const body of [
+      "not json",
+      "null",
+      '"text"',
+      JSON.stringify({ trainerId: "c", profileId: "p" }),
+      JSON.stringify({ trainerId: "", profileId: "p", code: "X" }),
+    ]) {
+      await expect(handleClientInviteEvent(event(body))).resolves.toEqual({
+        status: "unparseable",
+      });
+    }
+    expect(error).toHaveBeenCalledWith(
+      '[client-invite:summary] {"status":"unparseable","messageId":"m-1"}',
+    );
+  });
+
+  it("throws (so SQS retries) when delivery says a retry could help", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    await expect(
+      handleClientInviteEvent(
+        event(
+          JSON.stringify({
+            trainerId: "coach-1",
+            profileId: "profile-1",
+            code: "AB23CD",
+          }),
+        ),
+        {
+          mailer: vi.fn(),
+          notices: { create: vi.fn() },
+          dispatcher: { dispatchExisting: vi.fn() },
+        },
+      ),
+    ).rejects.toThrow(
+      "client invite delivery for profile profile-1 will be retried",
+    );
   });
 });

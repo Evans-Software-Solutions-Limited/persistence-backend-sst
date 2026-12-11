@@ -1,9 +1,10 @@
 /**
- * PER-130 — C4f filling in a form: one question per screen, the draft saved
- * as you go, Send queued offline, photos uploaded first (needs a
- * connection), 409 "This check-in is no longer needed" and 422 errors on
- * the questions.
+ * PER-130 — C4f filling in a form: every question on one page, answered in
+ * any order (Brad, Dec 2026), the draft saved as you go, Send queued
+ * offline, photos uploaded first (needs a connection), 409 "This check-in
+ * is no longer needed" and 422 errors on the questions.
  */
+import { ScrollView } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
@@ -187,29 +188,119 @@ beforeEach(() => {
 });
 
 describe("FormFillContainer (C4f)", () => {
-  it("one question per screen: progress, required gate, Back and Next", async () => {
+  it("one page: every question shows, and they can be answered in any order", async () => {
     const utils = setup({});
     await act(async () => {});
-    expect(utils.getByText("Weekly check-in · 1 of 2")).toBeTruthy();
+    expect(utils.getByText("Weekly check-in · 0 of 2 answered")).toBeTruthy();
     expect(utils.getByText("Energy this week")).toBeTruthy();
-    expect(
-      utils.getByTestId("form-fill-next").props.accessibilityState,
-    ).toMatchObject({
-      disabled: true,
-    });
-
-    fireEvent.press(utils.getByTestId("form-fill-answer-scale-4"));
-    await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
-    await act(async () => {});
-    expect(utils.getByText("Weekly check-in · 2 of 2")).toBeTruthy();
+    expect(utils.getByText("Weight")).toBeTruthy();
     expect(utils.getByText("Morning, before breakfast.")).toBeTruthy();
-    expect(utils.getByText("Send")).toBeTruthy();
+    // No step navigation: one Send, enabled before anything is answered.
+    expect(utils.queryByTestId("form-fill-back")).toBeNull();
+    expect(utils.queryByText("Next")).toBeNull();
+    expect(
+      utils.getByTestId("form-fill-send").props.accessibilityState,
+    ).toMatchObject({ disabled: false });
 
-    fireEvent.press(utils.getByTestId("form-fill-back"));
-    expect(utils.getByText("Weekly check-in · 1 of 2")).toBeTruthy();
-    fireEvent.press(utils.getByTestId("form-fill-back"));
+    // The last question first, then the first.
+    fireEvent.changeText(utils.getByTestId("form-fill-answer-1-number"), "82");
+    await act(async () => {});
+    expect(utils.getByText("Weekly check-in · 1 of 2 answered")).toBeTruthy();
+    // Answering one question doesn't flag the unanswered required one.
+    expect(utils.queryByTestId("form-fill-error-0")).toBeNull();
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-scale-4"));
+    await act(async () => {});
+    expect(utils.getByText("Weekly check-in · 2 of 2 answered")).toBeTruthy();
+
+    fireEvent.press(utils.getByTestId("form-fill-send"));
+    await act(async () => {});
     expect(mockRouter.back).toHaveBeenCalled();
+    await waitFor(() => expect(utils.local()?.sentAt).not.toBeNull());
+    const call = fetchMock.mock.calls.find((c) =>
+      String(c[0]).includes("/users/me/form-requests/req-1/response"),
+    );
+    expect(JSON.parse(call![1].body)).toEqual({
+      answers: { energy: 4, weight: 82 },
+    });
+  });
+
+  it("Send with required answers missing: an error on each, scrolled to the first, nothing sent", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    try {
+      const utils = setup({
+        requests: [
+          request("req-1", {
+            version: {
+              id: "v",
+              version: 1,
+              questions: [
+                {
+                  id: "win",
+                  type: "short_text",
+                  prompt: "Biggest win",
+                  required: false,
+                },
+                {
+                  id: "energy",
+                  type: "scale",
+                  prompt: "Energy this week",
+                  required: true,
+                },
+                {
+                  id: "mood",
+                  type: "single_choice",
+                  prompt: "Mood",
+                  required: true,
+                  options: ["Good", "Bad"],
+                },
+              ],
+            },
+          }),
+        ],
+      });
+      await act(async () => {});
+      for (const [i, y] of [
+        [0, 80],
+        [1, 260],
+        [2, 420],
+      ] as const) {
+        await act(async () => {
+          fireEvent(utils.getByTestId(`form-fill-q${i}`), "layout", {
+            nativeEvent: { layout: { x: 0, y, width: 350, height: 140 } },
+          });
+        });
+      }
+      fireEvent.changeText(utils.getByTestId("form-fill-answer-0-text"), "PR");
+      await act(async () => {});
+
+      fireEvent.press(utils.getByTestId("form-fill-send"));
+      await act(async () => {});
+      expect(utils.queryByTestId("form-fill-error-0")).toBeNull();
+      expect(utils.getByTestId("form-fill-error-1").props.children).toBe(
+        "This question needs an answer.",
+      );
+      expect(utils.getByTestId("form-fill-error-2").props.children).toBe(
+        "This question needs an answer.",
+      );
+      expect(utils.getByText(CHECK_ANSWERS)).toBeTruthy();
+      // The first unanswered one, with a little room above it.
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 244, animated: true });
+      expect(mockRouter.back).not.toHaveBeenCalled();
+      expect(utils.local()?.submittedAt).toBeNull();
+
+      // Answering clears that question's error; then it sends.
+      fireEvent.press(utils.getByTestId("form-fill-answer-2-choice-0"));
+      await act(async () => {});
+      expect(utils.queryByTestId("form-fill-error-2")).toBeNull();
+      fireEvent.press(utils.getByTestId("form-fill-answer-1-scale-3"));
+      await act(async () => {});
+      fireEvent.press(utils.getByTestId("form-fill-send"));
+      await act(async () => {});
+      expect(mockRouter.back).toHaveBeenCalled();
+      expect(utils.local()?.submittedAt).not.toBeNull();
+    } finally {
+      scrollTo.mockRestore();
+    }
   });
 
   it("an answer outside the coach's range shows the form's message and holds", async () => {
@@ -217,25 +308,43 @@ describe("FormFillContainer (C4f)", () => {
       locals: [localState({ answers: { q0: 4 }, step: 1 })],
     });
     await act(async () => {});
-    fireEvent.changeText(utils.getByTestId("form-fill-answer-number"), "12");
+    fireEvent.changeText(utils.getByTestId("form-fill-answer-1-number"), "12");
     await act(async () => {});
-    expect(utils.getByTestId("form-fill-error").props.children).toBe(
+    expect(utils.getByTestId("form-fill-error-1").props.children).toBe(
       "Enter 30 or more.",
     );
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.local()?.submittedAt).toBeNull();
+    expect(mockRouter.back).not.toHaveBeenCalled();
   });
 
   it("saves the draft as you go and carries on from it", async () => {
     const utils = setup({});
     await act(async () => {});
     expect(utils.queryByTestId("form-fill-saved")).toBeNull();
-    fireEvent.press(utils.getByTestId("form-fill-answer-scale-3"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-scale-3"));
     await waitFor(() =>
       expect(utils.getByTestId("form-fill-saved")).toBeTruthy(),
     );
     expect(utils.local()?.answers.q0).toBe(3);
+    // One page: the stored step is no longer used.
+    expect(utils.local()?.step).toBe(0);
+  });
+
+  it("a draft saved by an older build, mid-way through, opens with every answer on one page", async () => {
+    const utils = setup({
+      locals: [localState({ answers: { q0: 2, q1: "80" }, step: 7 })],
+    });
+    await act(async () => {});
+    expect(utils.getByTestId("form-fill-saved")).toBeTruthy();
+    expect(utils.getByText("Weekly check-in · 2 of 2 answered")).toBeTruthy();
+    expect(
+      utils.getByTestId("form-fill-answer-0-scale-2").props.accessibilityState,
+    ).toMatchObject({ selected: true });
+    expect(utils.getByTestId("form-fill-answer-1-number").props.value).toBe(
+      "80",
+    );
   });
 
   it("Send with no photos queues it (works offline) and goes back", async () => {
@@ -244,7 +353,7 @@ describe("FormFillContainer (C4f)", () => {
       locals: [localState({ answers: { q0: 4, q1: "82,5" }, step: 1 })],
     });
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(mockRouter.back).toHaveBeenCalled();
     expect(utils.local()?.submittedAt).not.toBeNull();
@@ -269,7 +378,7 @@ describe("FormFillContainer (C4f)", () => {
       locals: [localState({ answers: { q0: 4 }, step: 1, trigger: "on_join" })],
     });
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(mockRouter.replace).toHaveBeenCalledWith({
       pathname: "/(app)/forms/[id]",
@@ -281,10 +390,10 @@ describe("FormFillContainer (C4f)", () => {
     mockPick.mockResolvedValue("file://front.jpg");
     const utils = setup({ requests: [PHOTO_REQUEST], online: false });
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-answer-photo-add"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-photo-add"));
     await act(async () => {});
-    expect(utils.getByTestId("form-fill-answer-photo-image")).toBeTruthy();
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    expect(utils.getByTestId("form-fill-answer-0-photo-image")).toBeTruthy();
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.getByText(PHOTOS_NEED_CONNECTION)).toBeTruthy();
     expect(utils.api.createFormAnswerUploadCalls).toEqual([]);
@@ -295,9 +404,9 @@ describe("FormFillContainer (C4f)", () => {
     mockPick.mockResolvedValue("file://front.jpg");
     const utils = setup({ requests: [PHOTO_REQUEST] });
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-answer-photo-add"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-photo-add"));
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.api.createFormAnswerUploadCalls).toHaveLength(1);
     expect(utils.api.putPresignedUploadCalls).toHaveLength(1);
@@ -315,15 +424,15 @@ describe("FormFillContainer (C4f)", () => {
       fail({ kind: "api", code: "network", message: "x" }),
     );
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-answer-photo-add"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-photo-add"));
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.getByText(SEND_FAILED)).toBeTruthy();
     expect(mockRouter.back).not.toHaveBeenCalled();
 
     // Retry: the uploaded photo isn't uploaded again.
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.api.createFormAnswerUploadCalls).toHaveLength(1);
     expect(mockRouter.back).toHaveBeenCalled();
@@ -338,9 +447,9 @@ describe("FormFillContainer (C4f)", () => {
     }));
     const utils = setup({ requests: [PHOTO_REQUEST] });
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-answer-photo-add"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-photo-add"));
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.getByText(PHOTO_UNREADABLE)).toBeTruthy();
   });
@@ -352,9 +461,9 @@ describe("FormFillContainer (C4f)", () => {
       ok({ status: 409, json: { code: "request_closed" } }),
     );
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-answer-photo-add"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-photo-add"));
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.getByTestId("form-fill-closed")).toBeTruthy();
     expect(utils.getByText("This check-in is no longer needed")).toBeTruthy();
@@ -373,17 +482,76 @@ describe("FormFillContainer (C4f)", () => {
       }),
     );
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-answer-photo-add"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-photo-add"));
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.getByText(CHECK_ANSWERS)).toBeTruthy();
-    expect(utils.getByTestId("form-fill-error").props.children).toBe(
+    expect(utils.getByTestId("form-fill-error-0").props.children).toBe(
       "Check this answer.",
     );
   });
 
+  it("422 on a form with several questions marks the right one and scrolls to it", async () => {
+    mockPick.mockResolvedValue("file://front.jpg");
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
+    try {
+      const utils = setup({
+        requests: [
+          request("req-1", {
+            version: {
+              id: "v",
+              version: 1,
+              questions: [
+                ...request("req-1").version.questions,
+                {
+                  id: "front",
+                  type: "photo",
+                  prompt: "Front photo",
+                  required: false,
+                },
+              ],
+            },
+          }),
+        ],
+      });
+      utils.api.submitFormResponseResults.push(
+        ok({
+          status: 422,
+          json: {
+            code: "invalid_answers",
+            errors: [{ at: "weight", message: "must be at most 300" }],
+          },
+        }),
+      );
+      await act(async () => {});
+      await act(async () => {
+        fireEvent(utils.getByTestId("form-fill-q1"), "layout", {
+          nativeEvent: { layout: { x: 0, y: 300, width: 350, height: 140 } },
+        });
+      });
+      fireEvent.press(utils.getByTestId("form-fill-answer-0-scale-4"));
+      fireEvent.changeText(
+        utils.getByTestId("form-fill-answer-1-number"),
+        "80",
+      );
+      fireEvent.press(utils.getByTestId("form-fill-answer-2-photo-add"));
+      await act(async () => {});
+      fireEvent.press(utils.getByTestId("form-fill-send"));
+      await act(async () => {});
+      expect(utils.queryByTestId("form-fill-error-0")).toBeNull();
+      expect(utils.getByTestId("form-fill-error-1").props.children).toBe(
+        "Check this answer.",
+      );
+      expect(utils.queryByTestId("form-fill-error-2")).toBeNull();
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 284, animated: true });
+    } finally {
+      scrollTo.mockRestore();
+    }
+  });
+
   it("a queued send the server refused opens with its errors, on that question", async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo");
     const utils = setup({
       locals: [
         localState({
@@ -400,9 +568,22 @@ describe("FormFillContainer (C4f)", () => {
       ],
     });
     await act(async () => {});
-    expect(utils.getByText("Weekly check-in · 2 of 2")).toBeTruthy();
     expect(utils.getByText(CHECK_ANSWERS)).toBeTruthy();
-    expect(utils.getByTestId("form-fill-error")).toBeTruthy();
+    expect(utils.queryByTestId("form-fill-error-0")).toBeNull();
+    expect(utils.getByTestId("form-fill-error-1").props.children).toBe(
+      "Check this answer.",
+    );
+    // Shown before the page is laid out: it scrolls there once it is.
+    try {
+      await act(async () => {
+        fireEvent(utils.getByTestId("form-fill-q1"), "layout", {
+          nativeEvent: { layout: { x: 0, y: 300, width: 350, height: 140 } },
+        });
+      });
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 284, animated: true });
+    } finally {
+      scrollTo.mockRestore();
+    }
   });
 
   it("a form closed on the server, or gone, says it's no longer needed", async () => {
@@ -455,7 +636,7 @@ describe("FormFillContainer (C4f)", () => {
     await act(async () => {});
     expect(again.getByTestId("form-fill-waiting")).toBeTruthy();
     expect(again.getByText("Waiting to send")).toBeTruthy();
-    expect(again.queryByTestId("form-fill-next")).toBeNull();
+    expect(again.queryByTestId("form-fill-send")).toBeNull();
   });
 
   it("once its queue row is dead, it's fillable again with its answers", async () => {
@@ -466,13 +647,13 @@ describe("FormFillContainer (C4f)", () => {
     });
     await act(async () => {});
     expect(utils.queryByTestId("form-fill-waiting")).toBeNull();
-    expect(utils.getByText("Weekly check-in · 1 of 2")).toBeTruthy();
+    expect(utils.getByText("Weekly check-in · 1 of 2 answered")).toBeTruthy();
     expect(
-      utils.getByTestId("form-fill-answer-scale-4").props.accessibilityState,
+      utils.getByTestId("form-fill-answer-0-scale-4").props.accessibilityState,
     ).toMatchObject({ selected: true });
 
     // The first edit saves at once and makes it a real draft (#571).
-    fireEvent.press(utils.getByTestId("form-fill-answer-scale-2"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-scale-2"));
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
     });
@@ -587,25 +768,29 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
     expect(utils.getByText("3 sessions · from Train")).toBeTruthy();
     expect(utils.getByText("82.4 kg · from Body")).toBeTruthy();
 
-    // Tapping a row opens that question, already answered.
-    fireEvent.press(utils.getByTestId("form-fill-filled-1"));
-    await act(async () => {});
-    expect(utils.getByText("Weekly check-in · 2 of 3")).toBeTruthy();
-    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe("3");
-    expect(utils.getByTestId("form-fill-prefill-note").props.children).toBe(
+    // Both filled questions are on the page, already answered, each noted.
+    expect(utils.getByText("Weekly check-in · 2 of 3 answered")).toBeTruthy();
+    expect(utils.getByTestId("form-fill-answer-1-number").props.value).toBe(
+      "3",
+    );
+    expect(utils.getByTestId("form-fill-prefill-note-1").props.children).toBe(
       "Filled for you · from Train",
     );
-    // Only the other filled answer is in the card here.
-    expect(utils.queryByTestId("form-fill-filled-1")).toBeNull();
-    expect(utils.getByTestId("form-fill-filled-2")).toBeTruthy();
+    expect(utils.getByTestId("form-fill-answer-2-number").props.value).toBe(
+      "82.4",
+    );
+    expect(utils.getByTestId("form-fill-prefill-note-2").props.children).toBe(
+      "Filled for you · from Body",
+    );
+    expect(utils.queryByTestId("form-fill-prefill-note-0")).toBeNull();
 
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    // Changing one: no longer "filled for you", here or in the card.
+    fireEvent.changeText(utils.getByTestId("form-fill-answer-2-number"), "83");
     await act(async () => {});
-    // Changing it: no longer "filled for you".
-    fireEvent.changeText(utils.getByTestId("form-fill-answer-number"), "83");
-    await act(async () => {});
-    expect(utils.queryByTestId("form-fill-prefill-note")).toBeNull();
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    expect(utils.queryByTestId("form-fill-prefill-note-2")).toBeNull();
+    expect(utils.queryByTestId("form-fill-filled-2")).toBeNull();
+    expect(utils.getByTestId("form-fill-filled-1")).toBeTruthy();
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(mockRouter.back).toHaveBeenCalled();
     await waitFor(() => expect(utils.local()?.sentAt).not.toBeNull());
@@ -628,10 +813,10 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
       locals: [localState({ answers: { q0: "PR" }, step: 2 })],
     });
     await act(async () => {});
-    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe(
+    expect(utils.getByTestId("form-fill-answer-2-number").props.value).toBe(
       "82.4",
     );
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     await waitFor(() => expect(utils.local()?.sentAt).not.toBeNull());
     const call = fetchMock.mock.calls.find((c) =>
@@ -649,9 +834,8 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
       storage: withTrainAndBody(),
     });
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
-    await act(async () => {});
-    await waitFor(() => expect(utils.local()?.step).toBe(1));
+    fireEvent.changeText(utils.getByTestId("form-fill-answer-0-text"), "PR");
+    await waitFor(() => expect(utils.local()?.answers.q0).toBe("PR"));
     expect(utils.local()?.prefilled).toEqual({ q1: "3", q2: "82.4" });
   });
 
@@ -682,10 +866,10 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
       ],
     });
     await act(async () => {});
-    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe(
+    expect(utils.getByTestId("form-fill-answer-2-number").props.value).toBe(
       "82.4",
     );
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     await waitFor(() => expect(utils.local()?.sentAt).not.toBeNull());
     const call = fetchMock.mock.calls.find((c) =>
@@ -714,10 +898,10 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
       online: false,
     });
     await act(async () => {});
-    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe(
+    expect(utils.getByTestId("form-fill-answer-0-number").props.value).toBe(
       "82.4",
     );
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     await waitFor(() => expect(utils.local()?.submittedAt).not.toBeNull());
     expect(utils.local()?.prefilled).toEqual({ q0: "82.4" });
@@ -730,8 +914,10 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
       locals: [localState({ answers: { q1: "2" }, step: 1 })],
     });
     await act(async () => {});
-    expect(utils.getByTestId("form-fill-answer-number").props.value).toBe("2");
-    expect(utils.queryByTestId("form-fill-prefill-note")).toBeNull();
+    expect(utils.getByTestId("form-fill-answer-1-number").props.value).toBe(
+      "2",
+    );
+    expect(utils.queryByTestId("form-fill-prefill-note-1")).toBeNull();
     expect(utils.getByText("82.4 kg · from Body")).toBeTruthy();
   });
 
@@ -761,25 +947,31 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
     mockCapture.mockClear();
     const utils = setup({ requests: [PROGRESS_REQUEST] });
     await act(async () => {});
-    const next = () =>
-      utils.getByTestId("form-fill-next").props.accessibilityState;
-    fireEvent.press(utils.getByTestId("form-fill-answer-poses-front"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-poses-front"));
     await act(async () => {});
     expect(utils.getByText("Front ✓")).toBeTruthy();
-    expect(next()).toMatchObject({ disabled: true });
-    fireEvent.press(utils.getByTestId("form-fill-answer-poses-side"));
+    expect(utils.getByText("Weekly check-in · 0 of 1 answered")).toBeTruthy();
+    // Only the front: Send says all three are needed, and sends nothing.
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-answer-poses-back"));
+    expect(utils.getByTestId("form-fill-error-0").props.children).toBe(
+      "Add a front, side and back photo.",
+    );
+    expect(utils.api.createFormAnswerUploadCalls).toEqual([]);
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-poses-side"));
+    await act(async () => {});
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-poses-back"));
     await act(async () => {});
     expect(utils.getByText("Back ✓")).toBeTruthy();
-    expect(next()).toMatchObject({ disabled: false });
+    expect(utils.queryByTestId("form-fill-error-0")).toBeNull();
+    expect(utils.getByText("Weekly check-in · 1 of 1 answered")).toBeTruthy();
     expect(mockCapture.mock.calls.map((c) => c[0])).toEqual([
       "front",
       "side",
       "back",
     ]);
 
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.api.createFormAnswerUploadCalls).toHaveLength(1);
     expect(utils.api.submitFormResponseCalls[0]!.answers).toEqual({
@@ -803,22 +995,22 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
     );
     await act(async () => {});
     mockCapture.mockResolvedValueOnce(null as never);
-    fireEvent.press(utils.getByTestId("form-fill-answer-poses-front"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-poses-front"));
     await act(async () => {});
     expect(utils.queryByText("Front ✓")).toBeNull();
     for (const pose of ["front", "side", "back"]) {
-      fireEvent.press(utils.getByTestId(`form-fill-answer-poses-${pose}`));
+      fireEvent.press(utils.getByTestId(`form-fill-answer-0-poses-${pose}`));
       await act(async () => {});
     }
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.getByText(SEND_FAILED)).toBeTruthy();
     expect(utils.storage.getPendingProgressPhotoSets(USER)).toEqual([]);
 
     // Retaking the side keeps the front's upload; retaking the front drops it.
-    fireEvent.press(utils.getByTestId("form-fill-answer-poses-side"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-poses-side"));
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.api.createFormAnswerUploadCalls).toHaveLength(1);
     expect(utils.storage.getPendingProgressPhotoSets(USER)).toHaveLength(1);
@@ -831,10 +1023,10 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
     );
     await act(async () => {});
     for (const pose of ["front", "side", "back"]) {
-      fireEvent.press(utils.getByTestId(`form-fill-answer-poses-${pose}`));
+      fireEvent.press(utils.getByTestId(`form-fill-answer-0-poses-${pose}`));
       await act(async () => {});
     }
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     mockCapture.mockResolvedValueOnce({
       pose: "front",
@@ -843,9 +1035,9 @@ describe("FormFillContainer: Filled for you and progress photos (PER-154)", () =
       width: 1500,
       height: 2000,
     });
-    fireEvent.press(utils.getByTestId("form-fill-answer-poses-front"));
+    fireEvent.press(utils.getByTestId("form-fill-answer-0-poses-front"));
     await act(async () => {});
-    fireEvent.press(utils.getByTestId("form-fill-next"));
+    fireEvent.press(utils.getByTestId("form-fill-send"));
     await act(async () => {});
     expect(utils.api.createFormAnswerUploadCalls).toHaveLength(2);
     expect(

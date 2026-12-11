@@ -13,7 +13,8 @@ import { mealNameResolver, type MealNameValues } from "@/ui/forms/fuelForms";
 /**
  * <YourMealsSheetPresenter> — canvas N1b "Your meals" (PER-132, PER-176):
  * the title with a close button, the canvas subtitle, then drag to reorder,
- * Rename, Add a meal, Done. Every change is saved as it happens
+ * Rename, Remove (staging review, 10 Dec: an x beside Rename, styled like
+ * it), Add a meal, Done. Every change is saved as it happens
  * (offline-first); Done just closes.
  *
  * PER-176: the canvas is the source of truth (Brad, 2 Dec), so the subtitle
@@ -28,6 +29,8 @@ export type YourMealRowVM = {
   name: string;
   /** "Default" or "Added by you". */
   sub: string;
+  /** False for the last meal, or one added offline that hasn't synced yet. */
+  removable: boolean;
 };
 
 export type YourMealsSheetProps = {
@@ -41,6 +44,8 @@ export type YourMealsSheetProps = {
   onRename: (id: string, name: string) => void;
   onReorder: (orderedIds: string[]) => void;
   onAdd: (name: string) => void;
+  /** Asks to remove a meal; the container confirms and saves. */
+  onRemove: (id: string) => void;
   testID?: string;
 };
 
@@ -118,6 +123,7 @@ export function YourMealsSheetPresenter({
   onRename,
   onReorder,
   onAdd,
+  onRemove,
   testID = "your-meals-sheet",
 }: YourMealsSheetProps) {
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -284,6 +290,33 @@ export function YourMealsSheetPresenter({
                         </Text>
                       </View>
                     </Pressable>
+                    {meal.removable ? (
+                      <Pressable
+                        onPress={() => onRemove(meal.id)}
+                        disabled={!editable}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Remove ${meal.name}`}
+                        accessibilityState={{ disabled: !editable }}
+                        testID={`your-meal-remove-${meal.id}`}
+                        hitSlop={6}
+                        style={({ pressed }) => ({
+                          opacity: !editable ? 0.4 : pressed ? 0.7 : 1,
+                        })}
+                      >
+                        <View
+                          width={32}
+                          height={32}
+                          borderRadius={9999}
+                          borderWidth={1}
+                          borderColor="$border"
+                          backgroundColor="$surface"
+                          alignItems="center"
+                          justifyContent="center"
+                        >
+                          <IconX size={14} color="#8A8A98" />
+                        </View>
+                      </Pressable>
+                    ) : null}
                   </>
                 )}
               </View>

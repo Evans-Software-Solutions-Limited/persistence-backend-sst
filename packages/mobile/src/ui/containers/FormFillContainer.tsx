@@ -23,6 +23,7 @@ import { applyServerErrors, messageAt } from "@/shared/form";
 import {
   answerDefaults,
   answerForm,
+  answeredCount,
   emptyPoses,
   fieldOf,
   firstErrorIndex,
@@ -53,8 +54,9 @@ export const CHECK_ANSWERS = "Some answers need changing.";
 const SAVE_DELAY_MS = 400;
 
 /**
- * `/forms/[id]` — PER-130, canvas C4f: fill in one due form, one question per
- * screen. Works offline: the request and its questions come from the cache,
+ * `/forms/[id]` — PER-130, canvas C4f: fill in one due form, every question
+ * on one scrolling page, answered in any order (Brad, Dec 2026; was one
+ * question per screen). Works offline: the request and its questions come from the cache,
  * the draft is saved as you go, and Send queues the response. A form with a
  * photo needs a connection to send (upload first, then the response).
  * `?then=joining` carries on to the coach's next joining form (C10q).
@@ -97,23 +99,16 @@ export function FormFillContainer() {
                 : "missing"
         }
         formTitle={local?.title ?? ""}
-        step={0}
-        total={0}
-        question={null}
-        value={null}
-        error={null}
+        questions={[]}
+        answered={0}
         saved={false}
-        isLast={false}
-        nextDisabled
         busy={false}
         banner={null}
         filled={[]}
-        prefillNote={null}
-        onOpenFilled={() => {}}
+        scrollTo={null}
         onChange={() => {}}
         onAddPhoto={() => {}}
-        onBack={close}
-        onNext={() => {}}
+        onSend={() => {}}
         onClose={close}
       />
     );
@@ -171,39 +166,44 @@ function FormFill(p: {
     ),
     mode: "onChange",
   });
-  const total = questions.length;
-  const [step, setStep] = useState(() =>
-    Math.min(Math.max(p.local?.step ?? 0, 0), Math.max(total - 1, 0)),
-  );
   const [saved, setSaved] = useState(
     !!p.local && Object.keys(p.local.answers).length > 0,
   );
   const [busy, setBusy] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   const [closed, setClosed] = useState(false);
+  // The question to scroll to (the first with an error). A new object each
+  // time, so the same question can be scrolled to again.
+  const [scrollTo, setScrollTo] = useState<{ index: number } | null>(null);
   const values = rhf.watch();
-  const field = fieldOf(step);
   const sendingRef = useRef(false);
 
-  /** The first question showing an error, read straight from the form. */
-  const firstError = useCallback(() => {
+  const scrollToFirst = useCallback(
+    (errors: Record<string, unknown>) => {
+      const first = firstErrorIndex(questions, errors);
+      if (first !== null) setScrollTo({ index: first });
+    },
+    [questions],
+  );
+
+  /** Every question showing an error, read straight from the form. */
+  const currentErrors = useCallback(() => {
     const errors: Record<string, unknown> = {};
     questions.forEach((_q, i) => {
       const e = rhf.getFieldState(fieldOf(i)).error;
       if (e) errors[fieldOf(i)] = e;
     });
-    return firstErrorIndex(questions, errors);
+    return errors;
   }, [questions, rhf]);
 
   const showErrors = useCallback(
     (error: unknown) => {
       if (applyServerErrors(error, rhf.setError, form.serverMap)) {
-        const first = firstError();
-        if (first !== null) setStep(first);
+        scrollToFirst(currentErrors());
       }
       setBanner(CHECK_ANSWERS);
     },
-    [rhf, form, firstError],
+    [rhf, form, scrollToFirst, currentErrors],
   );
 
   // A queued send the server refused (422) comes back with its errors,
@@ -216,33 +216,29 @@ function FormFill(p: {
     showErrors(rejected);
   }, [rejected, showErrors]);
 
-  // "Saved as you go": once something changes, the draft follows the
-  // answers and the question shown.
+  // "Saved as you go": once an answer changes, the draft follows the
+  // answers. The form is one page now, so the draft's `step` is always 0
+  // (still written, for the stored shape; a draft's old step is ignored).
   const saveDraft = actions.saveDraft;
   const snapshot = JSON.stringify(values);
-  const initial = useRef({ snapshot, step });
+  const initial = useRef(snapshot);
   const savedOnce = useRef(false);
   useEffect(() => {
     if (sendingRef.current) return;
-    if (
-      snapshot === initial.current.snapshot &&
-      step === initial.current.step
-    ) {
-      return;
-    }
+    if (snapshot === initial.current) return;
     // The first change saves at once: on a send whose queue row died, that
     // save is what retires the row before a reconnect could revive it
     // with the old answers (Inspector Brad, #571).
     const timer = setTimeout(
       () => {
         savedOnce.current = true;
-        saveDraft(request, rhf.getValues(), step, filled);
+        saveDraft(request, rhf.getValues(), 0, filled);
         setSaved(true);
       },
       savedOnce.current ? SAVE_DELAY_MS : 0,
     );
     return () => clearTimeout(timer);
-  }, [snapshot, step, request, rhf, saveDraft, filled]);
+  }, [snapshot, request, rhf, saveDraft, filled]);
 
   const done = () => {
     if (p.joining) {
@@ -294,31 +290,24 @@ function FormFill(p: {
     setBanner(outcome.reason === "photo" ? PHOTO_UNREADABLE : SEND_FAILED);
   };
 
-  const onNext = async () => {
-    if (!form.accepts(values, step)) {
-      await rhf.trigger(field);
-      return;
-    }
-    if (step < total - 1) {
-      setStep(step + 1);
-      return;
-    }
+  // Send checks every question: each one that needs changing shows its
+  // error, and the page scrolls to the first.
+  const onSend = async () => {
     await rhf.handleSubmit(send, (errors) => {
-      const first = firstErrorIndex(questions, errors);
-      if (first !== null) setStep(first);
+      setBanner(CHECK_ANSWERS);
+      scrollToFirst(errors);
     })();
   };
 
-  const onBack = () => {
-    if (step === 0) return p.onClose();
-    setStep(step - 1);
+  const onChange = (index: number, value: AnswerValue) => {
+    rhf.setValue(fieldOf(index), value, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
   };
 
-  const onChange = (value: AnswerValue) => {
-    rhf.setValue(field, value, { shouldDirty: true, shouldValidate: true });
-  };
-
-  const onAddPhoto = async (pose?: ProgressPhotoPose) => {
+  const onAddPhoto = async (index: number, pose?: ProgressPhotoPose) => {
+    const field = fieldOf(index);
     if (pose) {
       // PER-154: one pose of a progress-photos answer, as a progress photo
       // (JPEG, long edge ≤ 2048 px). The front is the photo the coach sees,
@@ -327,7 +316,7 @@ function FormFill(p: {
       if (!photo) return;
       const current = rhf.getValues(field) as PhotoAnswer | undefined;
       const poses = { ...(current?.poses ?? emptyPoses()), [pose]: photo };
-      onChange({
+      onChange(index, {
         uri: poses.front?.uri ?? null,
         mediaId: pose === "front" ? null : (current?.mediaId ?? null),
         poses,
@@ -335,33 +324,28 @@ function FormFill(p: {
       return;
     }
     const uri = await pickFormPhoto();
-    if (uri) onChange({ uri, mediaId: null });
+    if (uri) onChange(index, { uri, mediaId: null });
   };
 
-  const question = questions[step] ?? null;
   return (
     <FormFillPresenter
       state={closed ? "closed" : "form"}
       formTitle={request.title}
-      step={step}
-      total={total}
-      question={question}
-      value={values[field] ?? null}
-      error={messageAt(rhf.formState.errors, field) ?? null}
+      questions={questions.map((question, i) => ({
+        question,
+        value: values[fieldOf(i)] ?? null,
+        error: messageAt(rhf.formState.errors, fieldOf(i)) ?? null,
+        prefillNote: prefillNote(prefill, values, i),
+      }))}
+      answered={answeredCount(questions, values)}
       saved={saved}
-      isLast={step === total - 1}
-      nextDisabled={
-        question !== null && question.required && !form.accepts(values, step)
-      }
       busy={busy}
       banner={banner}
-      filled={filledRows(questions, prefill, values, step)}
-      prefillNote={prefillNote(prefill, values, step)}
-      onOpenFilled={(index) => setStep(index)}
+      filled={filledRows(questions, prefill, values)}
+      scrollTo={scrollTo}
       onChange={onChange}
-      onAddPhoto={(pose) => void onAddPhoto(pose)}
-      onBack={onBack}
-      onNext={() => void onNext()}
+      onAddPhoto={(index, pose) => void onAddPhoto(index, pose)}
+      onSend={() => void onSend()}
       onClose={p.onClose}
     />
   );

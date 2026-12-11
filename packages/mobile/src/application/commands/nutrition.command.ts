@@ -182,6 +182,10 @@ export function editEntryCommand(
   );
   storage.cacheFuelToday(userId, date, recomputeFuelToday(fuel, entries));
 
+  // Already being deleted (the row was still on screen while its DELETE was
+  // queued): a PUT behind that DELETE can only 404 `entry_not_found`.
+  if (queuedEntryDelete(storage, id)) return;
+
   storage.enqueueMutation({
     entityType: "nutrition_entry",
     entityId: id,
@@ -213,11 +217,22 @@ export function editEntryCommand(
  * same local id — e.g. an `update` (edit) enqueued after the create but before
  * the drain. Leaving that behind would fire `PUT /nutrition/entries/local-…`
  * against an id the server never created, 404-looping into a stuck-failed entry
- * (the very failure this coalescing exists to prevent). The edit path has no UI
- * yet, so this is latent today, but the guard is cheap and future-proof.
+ * (the very failure this coalescing exists to prevent).
+ *
+ * The create is looked up among ALL unsent rows (`getUncompletedMutations`),
+ * not only the retryable ones, so a create that is `permanently_failed`,
+ * retry-exhausted or `blocked_entitlement` is cancelled too. An `in_flight`
+ * create is never cancelled (the request has left; the reply-path swap above
+ * handles it).
  *
  * Otherwise (a server-synced entry — its id came back on a refresh) enqueue the
- * DELETE as normal.
+ * DELETE — ONCE. A second delete of the same id while the first is still
+ * queued or in flight adds nothing. That second DELETE was the stuck
+ * "Sync issues" item (`HTTP 404: {"error":"entry_not_found"}`): a Fuel refresh
+ * whose GET read the day before the first DELETE committed put the row back on
+ * the log, the person removed it again, the first DELETE succeeded and the
+ * second could only ever 404. Edits of the entry still waiting to send are
+ * dropped with it (they would 404 the same way once the DELETE lands).
  */
 export function deleteEntryCommand(
   deps: NutritionCommandDeps,
@@ -229,21 +244,25 @@ export function deleteEntryCommand(
   const entries = flattenFuelEntries(fuel).filter((e) => e.id !== id);
   storage.cacheFuelToday(userId, date, recomputeFuelToday(fuel, entries));
 
-  const pending = storage.getPendingMutations();
-  const pendingCreate = pending.find(
-    (m) =>
-      m.entityType === "nutrition_entry" &&
-      m.operation === "create" &&
-      m.entityId === id,
-  );
-  if (pendingCreate) {
-    for (const m of pending) {
-      if (m.entityType === "nutrition_entry" && m.entityId === id) {
-        storage.markMutationCompleted(m.id);
-      }
-    }
+  // This entry's unsent rows. `in_flight` ones have already left the phone and
+  // are never cancelled here.
+  const unsent = storage
+    .getUncompletedMutations()
+    .filter(
+      (m) =>
+        m.entityType === "nutrition_entry" &&
+        m.entityId === id &&
+        m.status !== "in_flight",
+    );
+  if (unsent.some((m) => m.operation === "create")) {
+    for (const m of unsent) storage.markMutationCompleted(m.id);
     return;
   }
+
+  for (const m of unsent) {
+    if (m.operation === "update") storage.markMutationCompleted(m.id);
+  }
+  if (queuedEntryDelete(storage, id)) return;
 
   storage.enqueueMutation({
     entityType: "nutrition_entry",
@@ -253,6 +272,78 @@ export function deleteEntryCommand(
     endpoint: `/nutrition/entries/${id}`,
     method: "DELETE",
   });
+}
+
+/** Is a DELETE of this entry still waiting to land (queued or in flight)? */
+function queuedEntryDelete(storage: StoragePort, id: string): boolean {
+  return storage
+    .getUncompletedMutations()
+    .some(
+      (m) =>
+        m.entityType === "nutrition_entry" &&
+        m.entityId === id &&
+        m.operation === "delete",
+    );
+}
+
+/**
+ * A queued edit or delete of a food entry the server no longer has
+ * (`404 entry_not_found` on `PUT`/`DELETE /nutrition/entries/:id`). Resolved,
+ * never retried — a re-send can only 404 again:
+ *
+ * - DELETE: the entry is gone, which is what the delete asked for (removed on
+ *   another device, or by an earlier DELETE of ours).
+ * - PUT: the entry was deleted somewhere else after it was edited here. The
+ *   edit is dropped, NOT replayed as a new entry: the delete is the newer
+ *   intent, recreating would bring back food the person removed, and the
+ *   queued edit holds only the changed fields, not the food and time a
+ *   faithful recreate needs. The row leaves the log on the next Fuel refresh,
+ *   which takes the server's day.
+ *
+ * Only for a server id and that exact error, so a missing route or an unsynced
+ * `local-…` id still goes through the ordinary failure path.
+ */
+export function isGoneNutritionEntryWrite(
+  entry: Pick<SyncQueueEntry, "entityType" | "method" | "endpoint">,
+  status: number,
+  body: string,
+): boolean {
+  if (entry.entityType !== "nutrition_entry" || status !== 404) return false;
+  if (entry.method !== "DELETE" && entry.method !== "PUT") return false;
+  const id = entry.endpoint.split("/").pop() ?? "";
+  if (id === "" || id.startsWith("local-")) return false;
+  try {
+    const parsed = JSON.parse(body) as { error?: unknown } | null;
+    return parsed?.error === "entry_not_found";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The server's day with this phone's not-yet-landed entry deletes applied, so
+ * a refresh that reads the day while a DELETE is still queued or in flight
+ * can't put the removed food back on the log.
+ */
+export function withQueuedEntryDeletes(
+  storage: StoragePort,
+  fuel: FuelToday,
+): FuelToday {
+  const deleting = new Set(
+    storage
+      .getUncompletedMutations()
+      .filter(
+        (m) =>
+          m.entityType === "nutrition_entry" &&
+          m.operation === "delete" &&
+          m.entityId !== null,
+      )
+      .map((m) => m.entityId as string),
+  );
+  if (deleting.size === 0) return fuel;
+  const entries = flattenFuelEntries(fuel);
+  const kept = entries.filter((e) => !deleting.has(e.id));
+  return kept.length === entries.length ? fuel : recomputeFuelToday(fuel, kept);
 }
 
 /** Upsert the daily target (optimistic) + refresh the cached day's remaining. */

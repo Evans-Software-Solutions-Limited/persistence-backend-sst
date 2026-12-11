@@ -239,27 +239,24 @@ describe("applying prefill", () => {
     expect(prefilledIds(questions, { q9: "1" }, { q9: "1" })).toEqual([]);
   });
 
-  it("the card lists unchanged filled answers on other screens", () => {
+  it("the card lists every unchanged filled answer", () => {
     const values = { q0: "", q1: "4", q2: "82.4" };
-    expect(filledRows(questions, prefill, values, 0)).toEqual([
+    expect(filledRows(questions, prefill, values)).toEqual([
       { index: 1, prompt: "Sessions done", detail: "4 sessions · from Train" },
       { index: 2, prompt: "Weight", detail: "82.4 kg · from Body" },
     ]);
-    expect(
-      filledRows(questions, prefill, values, 1).map((r) => r.index),
-    ).toEqual([2]);
     // Changed by the athlete: no longer "filled for you".
     expect(
-      filledRows(questions, prefill, { ...values, q2: "83" }, 0).map(
+      filledRows(questions, prefill, { ...values, q2: "83" }).map(
         (r) => r.index,
       ),
     ).toEqual([1]);
     expect(
-      filledRows([], [{ ...prefill[0]!, index: 5 }], { q5: "4" }, 0)[0]!.prompt,
+      filledRows([], [{ ...prefill[0]!, index: 5 }], { q5: "4" })[0]!.prompt,
     ).toBe("");
   });
 
-  it("the note shows on a filled question's own screen while unchanged", () => {
+  it("the note shows under a filled question while unchanged", () => {
     expect(prefillNote(prefill, { q1: "4" }, 1)).toBe(
       "Filled for you · from Train",
     );
