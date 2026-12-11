@@ -219,6 +219,12 @@ export type PlansShoppingCache = {
   list: PlansShoppingList | null;
   /** Item ids ticked on this phone (N23: ticks stay on the phone). */
   ticked: string[];
+  /**
+   * Item ids the server has folded into one line at some point (each group is
+   * one ingredient). Unticking any of them unticks the whole group, so a tick
+   * doesn't come back when the lines split and merge again.
+   */
+  tickLinks?: string[][];
 };
 
 /** The server's caps (`MAX_PLAN_MEALS`, `MAX_ITEMS_PER_MEAL`). */

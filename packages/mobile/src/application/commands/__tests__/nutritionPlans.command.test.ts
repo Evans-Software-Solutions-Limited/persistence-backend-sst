@@ -1364,6 +1364,71 @@ describe("shopping list", () => {
     expect(readShoppingCache(storage, USER).ticked).toEqual([]);
   });
 
+  describe("an untick holds after merged lines split and merge again (Inspector Brad #679)", () => {
+    const line = (id: string, mergedIds?: string[]): PlansShoppingList => ({
+      ...list(["p1"]),
+      aisles: [
+        {
+          aisle: "Pantry",
+          items: [
+            {
+              id,
+              name: "Rice",
+              quantity: "200g",
+              ...(mergedIds ? { mergedIds } : {}),
+            },
+          ],
+        },
+      ],
+    });
+    const merged = line("food-rice", ["custom:rice::g"]);
+
+    it("unticking the food line after the split clears the folded tick too", () => {
+      applyShoppingListRead(storage, USER, line("custom:rice::g"));
+      toggleShoppingTickCommand(storage, USER, "custom:rice::g");
+      applyShoppingListRead(storage, USER, merged);
+      // The recipe's plan comes off: only the food line is left.
+      applyShoppingListRead(storage, USER, line("food-rice"));
+      toggleShoppingTickCommand(storage, USER, "food-rice");
+      expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+      applyShoppingListRead(storage, USER, merged);
+      expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+    });
+
+    it("unticking the recipe's line after the split clears the carried tick too", () => {
+      applyShoppingListRead(storage, USER, line("custom:rice::g"));
+      toggleShoppingTickCommand(storage, USER, "custom:rice::g");
+      applyShoppingListRead(storage, USER, merged);
+      // The food's plan comes off: only the recipe's line is left.
+      applyShoppingListRead(storage, USER, line("custom:rice::g"));
+      toggleShoppingTickCommand(storage, USER, "custom:rice::g");
+      expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+      applyShoppingListRead(storage, USER, merged);
+      expect(readShoppingCache(storage, USER).ticked).toEqual([]);
+    });
+
+    it("groups that a later merge joins become one group", () => {
+      applyShoppingListRead(
+        storage,
+        USER,
+        line("food-rice", ["custom:rice::g"]),
+      );
+      applyShoppingListRead(
+        storage,
+        USER,
+        line("own-rice", ["custom:rice::kg"]),
+      );
+      applyShoppingListRead(
+        storage,
+        USER,
+        line("food-rice", ["own-rice", "custom:rice::kg"]),
+      );
+      expect(readShoppingCache(storage, USER).tickLinks).toEqual([
+        ["food-rice", "custom:rice::g", "own-rice", "custom:rice::kg"],
+      ]);
+    });
+  });
+
   it("removing a plan never overtakes an add still waiting to retry (Inspector Brad #554)", async () => {
     setPlanInShoppingListCommand(deps(), "p1", true);
     server.loseNextResponse = true; // the add commits, its reply is lost

@@ -646,12 +646,12 @@ export function toggleShoppingTickCommand(
     });
     return;
   }
-  // Unticking a merged line also drops ticks on the lines folded into it, so
-  // the next read doesn't carry them back.
-  const item = cache.list?.aisles
-    .flatMap((a) => a.items)
-    .find((i) => i.id === itemId);
-  const off = new Set([itemId, ...(item?.mergedIds ?? [])]);
+  // Unticking drops every id ever folded together with this one, merged now
+  // or not, so a later read can't carry the tick back.
+  const off = new Set([
+    itemId,
+    ...(cache.tickLinks ?? []).filter((g) => g.includes(itemId)).flat(),
+  ]);
   storage.cachePlansShopping(userId, {
     ...cache,
     ticked: cache.ticked.filter((id) => !off.has(id)),
@@ -661,22 +661,32 @@ export function toggleShoppingTickCommand(
 /**
  * Staging review (11 Dec): the server folds the same ingredient from several
  * lines into one, keeping one line's id. A tick this phone holds on a line
- * that was folded in moves to the merged line.
+ * that was folded in moves to the merged line, and the folded ids are
+ * remembered as one group so an untick clears them all.
  */
 function carryMergedTicks(
   list: PlansShoppingList,
   ticked: readonly string[],
-): string[] {
+  links: readonly string[][],
+): { ticked: string[]; tickLinks: string[][] } {
+  let groups = links.map((g) => [...g]);
   const on = new Set(ticked);
   const next = [...ticked];
   for (const item of list.aisles.flatMap((a) => a.items)) {
-    if (on.has(item.id)) continue;
-    if ((item.mergedIds ?? []).some((id) => on.has(id))) {
+    const folded = item.mergedIds ?? [];
+    if (folded.length === 0) continue;
+    const ids = [item.id, ...folded];
+    const touching = groups.filter((g) => g.some((id) => ids.includes(id)));
+    groups = [
+      ...groups.filter((g) => !touching.includes(g)),
+      [...new Set([...touching.flat(), ...ids])],
+    ];
+    if (!on.has(item.id) && folded.some((id) => on.has(id))) {
       next.push(item.id);
       on.add(item.id);
     }
   }
-  return next;
+  return { ticked: next, tickLinks: groups };
 }
 
 /** A fresh list from the server keeps this phone's ticks. */
@@ -715,11 +725,11 @@ export function applyShoppingListRead(
       plans = plans.filter((p) => p.nutritionPlanId !== id);
     }
   }
-  const next = {
+  const next: PlansShoppingCache = {
     list: cleared
       ? { ...list, aisles: [], totalItems: 0, plans }
       : { ...list, plans },
-    ticked: carryMergedTicks(list, cache.ticked),
+    ...carryMergedTicks(list, cache.ticked, cache.tickLinks ?? []),
   };
   storage.cachePlansShopping(userId, next);
   return next;
