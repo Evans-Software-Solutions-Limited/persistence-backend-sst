@@ -10,9 +10,12 @@ import {
   canScalePlanMeal,
   joinNames,
   kcalDeltaLabel,
+  macroMissLine,
+  mealIngredients,
   mealItemsLine,
   mealsForGenerate,
   notWantedFrom,
+  planItemAmount,
   planLogAll,
   preferencesLine,
   resolveLoggedEntryIds,
@@ -198,6 +201,86 @@ describe("swap panel (N20)", () => {
 
   it("writes a meal's items on one line", () => {
     expect(mealItemsLine(meal())).toBe("Oats · Berry compote ×0.5");
+  });
+});
+
+describe("amounts per ingredient (staging review, 11 Dec)", () => {
+  const item = (
+    servings: number,
+    servingQuantity?: number,
+    servingUnit?: string,
+  ) => ({ servings, servingQuantity, servingUnit });
+
+  it("multiplies the server's serving by the item's servings", () => {
+    expect(planItemAmount(item(1.5, 80, "g"))).toBe("120 g");
+    expect(planItemAmount(item(0.75, 110, "g"))).toBe("83 g"); // whole grams
+    expect(planItemAmount(item(2, 250, "ml"))).toBe("500 ml");
+    expect(planItemAmount(item(1.25, 0.5, "kg"))).toBe("0.63 kg");
+    expect(planItemAmount(item(10, 150, "g"))).toBe("1,500 g");
+  });
+
+  it("counts servings and portions, plural past one", () => {
+    expect(planItemAmount(item(1, 1, "serving"))).toBe("1 serving");
+    expect(planItemAmount(item(1.5, 1, "serving"))).toBe("1.5 servings");
+    expect(planItemAmount(item(0.5, 1, "portion"))).toBe("0.5 portions");
+    expect(planItemAmount(item(2, 1, "slice"))).toBe("2 slice");
+  });
+
+  it("has no amount without a usable serving from the server", () => {
+    expect(planItemAmount(item(1))).toBeNull();
+    expect(planItemAmount(item(1, 0, "g"))).toBeNull();
+    expect(planItemAmount(item(1, 80, " "))).toBeNull();
+  });
+
+  it("lists each item with its amount, falling back to ×servings", () => {
+    const m = meal();
+    expect(
+      mealIngredients({
+        items: [
+          {
+            ...m.items[0]!,
+            servings: 1.5,
+            servingQuantity: 40,
+            servingUnit: "g",
+          },
+          m.items[1]!,
+        ],
+      }),
+    ).toEqual([
+      { name: "Oats", amount: "60 g" },
+      { name: "Berry compote", amount: "×0.5" },
+    ]);
+    expect(mealIngredients({ items: [m.items[0]!] })).toEqual([
+      { name: "Oats", amount: null },
+    ]);
+    expect(
+      mealItemsLine({
+        items: [{ ...m.items[0]!, servingQuantity: 40, servingUnit: "g" }],
+      }),
+    ).toBe("Oats 40 g");
+  });
+
+  it("calls out the macros a day misses by more than 10%", () => {
+    const target = { kcal: 2000, proteinG: 150, carbsG: 200, fatG: 60 };
+    expect(
+      macroMissLine(
+        { kcal: 2000, proteinG: 128, carbsG: 205, fatG: 69 },
+        target,
+      ),
+    ).toBe("Protein 22 g under · Fat 9 g over");
+    expect(
+      macroMissLine(
+        { kcal: 2000, proteinG: 140, carbsG: 215, fatG: 55 },
+        target,
+      ),
+    ).toBeNull();
+    // A macro with no target is never a miss.
+    expect(
+      macroMissLine(
+        { kcal: 2000, proteinG: 0, carbsG: 0, fatG: 0 },
+        { kcal: 2000, proteinG: 0, carbsG: 0, fatG: 0 },
+      ),
+    ).toBeNull();
   });
 });
 

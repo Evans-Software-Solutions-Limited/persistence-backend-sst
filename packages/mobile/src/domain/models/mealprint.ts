@@ -199,6 +199,14 @@ export type PlanGeneratedItem = {
   readonly proteinG: number;
   readonly carbsG: number;
   readonly fatG: number;
+  /**
+   * ONE serving as an amount (staging review, 11 Dec): `80` + `"g"` for a
+   * food, `1` + `"serving"` / `"portion"` for a recipe or saved meal. Absent
+   * from servers before 11 Dec; the phone then shows `×servings` instead.
+   */
+  readonly servingQuantity?: number;
+  readonly servingUnit?: string;
+  readonly servingLabel?: string;
 };
 
 /** Bounds mirroring the server-enforced AI candidate portion policy. */

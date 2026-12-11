@@ -73,8 +73,8 @@ export const MEALPRINT_STATE_COPY: Readonly<Record<MealprintState, StateCopy>> =
     },
     no_target: {
       title: "Set a target first",
-      body: "Mealprint fills your calorie and macro target. Set one in Log, then come back.",
-      primary: null,
+      body: "Mealprint fills your calorie and macro target. Set one now and you'll come straight back here to plan your day.",
+      primary: "Set calorie target",
       secondary: "Close",
       amber: false,
     },
@@ -83,7 +83,7 @@ export const MEALPRINT_STATE_COPY: Readonly<Record<MealprintState, StateCopy>> =
 export type MealprintStateProps = {
   state: MealprintState;
   onBack: () => void;
-  /** "Edit request" / "Try again" — only for the states that have one. */
+  /** "Edit request" / "Try again" / "Set calorie target" — only for the states that have one. */
   onPrimary: () => void;
   onSecondary: () => void;
   testID?: string;

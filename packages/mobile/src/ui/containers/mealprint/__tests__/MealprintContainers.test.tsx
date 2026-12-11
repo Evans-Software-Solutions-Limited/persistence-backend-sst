@@ -305,15 +305,18 @@ const entry = (
   ...over,
 });
 
-function setup(prepare?: (api: InMemoryApiAdapter) => void) {
+function setup(
+  prepare?: (api: InMemoryApiAdapter) => void,
+  { withTarget = true }: { withTarget?: boolean } = {},
+) {
   const api = new InMemoryApiAdapter();
   api.userMeals = MEALS;
-  api.nutritionTarget = TARGET;
+  api.nutritionTarget = withTarget ? TARGET : null;
   prepare?.(api);
   const storage = new InMemoryStorageAdapter();
   void storage.initialize();
   storage.cacheUserMeals(USER, api.userMeals);
-  storage.cacheNutritionTarget(USER, TARGET);
+  if (withTarget) storage.cacheNutritionTarget(USER, TARGET);
   const session: AuthSession = {
     accessToken: "t",
     refreshToken: "r",
@@ -807,6 +810,50 @@ describe("Mealprint Whole day (N15 → N19/N20)", () => {
     expect(mockProbe.day!.blockedLabel).toBe("Every meal was removed");
   });
 
+  it("shows each ingredient's amount, the macros it misses, and opens the shopping list (11 Dec)", async () => {
+    const oats = genMeal("Oats", "Breakfast", "breakfast", {
+      items: [
+        {
+          candidateId: "food-oats",
+          kind: "food",
+          servings: 1.5,
+          name: "Oats",
+          kcal: 300,
+          proteinG: 10,
+          carbsG: 50,
+          fatG: 6,
+          servingQuantity: 40,
+          servingUnit: "g",
+          servingLabel: "40 g",
+        },
+        {
+          candidateId: "recipe-chilli",
+          kind: "recipe",
+          servings: 1,
+          name: "Chilli",
+          kcal: 300,
+          proteinG: 20,
+          carbsG: 25,
+          fatG: 9,
+        },
+      ],
+    });
+    await generateDay([oats]);
+    const row = mockProbe.day!.meals[0]!;
+    expect(row.ingredients).toEqual([
+      { name: "Oats", amount: "60 g" },
+      { name: "Chilli", amount: null },
+    ]);
+    // 1 meal against a 2,500 kcal day: every macro is far under.
+    expect(mockProbe.day!.macroNote).toMatch(/^Protein \d+ g under/);
+    // A bigger portion scales the amount with it.
+    act(() => mockProbe.day!.onTapMeal(row.localId));
+    act(() => mockProbe.day!.onMore(row.localId));
+    expect(mockProbe.day!.meals[0]!.ingredients[0]!.amount).toBe("75 g");
+    act(() => mockProbe.day!.onOpenShoppingList());
+    expect(mockPush).toHaveBeenCalledWith("/(app)/fuel/plans-shopping");
+  });
+
   it("generate failures and empty answers show their states", async () => {
     const { api } = await openDay([]);
     api.nextPlanGenerateError = { status: 503, message: "x" };
@@ -825,6 +872,43 @@ describe("Mealprint Whole day (N15 → N19/N20)", () => {
     api.nextPlanGenerateError = { status: 402, message: "x" };
     await act(async () => mockProbe.home!.onSubmit());
     await waitFor(() => expect(mockProbe.screen).toBe("locked"));
+  });
+
+  it("no target: the empty answer opens the Targets editor and comes back to Whole day (11 Dec)", async () => {
+    const { api } = await openDay([]);
+    api.planGenerateResult = {
+      ...dayResult([]),
+      emptyReason: "no_targets",
+      target: null,
+    };
+    await act(async () => mockProbe.home!.onSubmit());
+    await waitFor(() => expect(mockProbe.screen).toBe("state-no_target"));
+    act(() => mockProbe.state!.onPrimary());
+    expect(mockPush).toHaveBeenCalledWith("/(app)/fuel/targets");
+    // Back from the editor lands on Whole day, not the empty answer.
+    await waitFor(() => expect(mockProbe.screen).toBe("home-day"));
+  });
+
+  it("no target: Whole day offers Set calorie target and shows the target once saved", async () => {
+    mockParams = { mode: "day" };
+    const { storage } = setup(undefined, { withTarget: false });
+    await waitFor(() => expect(mockProbe.screen).toBe("home-day"));
+    expect(mockProbe.home!.day!.target).toBeNull();
+    act(() => mockProbe.home!.day!.onSetTarget());
+    expect(mockPush).toHaveBeenCalledWith("/(app)/fuel/targets");
+    // The editor saves (cache write + Fuel revision) and goes back.
+    act(() => {
+      storage.cacheNutritionTarget(USER, TARGET);
+      useFuelSheets.getState().notifyMutated();
+    });
+    await waitFor(() =>
+      expect(mockProbe.home!.day!.target).toEqual({
+        kcal: 2500,
+        proteinG: 180,
+        carbsG: 300,
+        fatG: 60,
+      }),
+    );
   });
 
   it("maps generate and save failures to words", () => {
