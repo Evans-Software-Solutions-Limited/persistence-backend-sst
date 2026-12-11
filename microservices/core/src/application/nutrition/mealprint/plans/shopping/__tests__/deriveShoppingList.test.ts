@@ -557,4 +557,154 @@ describe("deriveShoppingList", () => {
       "Zucchini",
     ]);
   });
+
+  describe("one ingredient across meals (staging review, 11 Dec)", () => {
+    const itemsMeal = (foodId: string, servings: number) => ({
+      kcal: 100,
+      recipeId: null,
+      mealId: null,
+      items: [{ foodId, servings }],
+    });
+    const empty = {
+      planId: PLAN_ID,
+      recipeIngredients: [],
+      mealItems: [],
+      recipeTotals: [],
+      mealTotals: [],
+    };
+
+    it("is one line when two meals use the same food", () => {
+      const result = deriveShoppingList({
+        ...empty,
+        meals: [itemsMeal(CHICKEN.id, 1.5), itemsMeal(CHICKEN.id, 2)],
+        foods: [CHICKEN],
+      });
+      expect(result.aisles.flatMap((a) => a.items)).toEqual([
+        { id: CHICKEN.id, name: "Chicken breast", quantity: "350g" },
+      ]);
+      expect(result.totalItems).toBe(1);
+    });
+
+    it("folds two food rows with the same name and a mass unit into one line, in grams", () => {
+      const ownChicken: ShoppingFoodRow = {
+        ...CHICKEN,
+        id: "food-own-chicken",
+        name: "chicken breast ",
+        servingSize: 0.2,
+        servingUnit: "kg",
+      };
+      const result = deriveShoppingList({
+        ...empty,
+        meals: [itemsMeal(CHICKEN.id, 1.5), itemsMeal(ownChicken.id, 1)],
+        foods: [CHICKEN, ownChicken],
+      });
+      // 150 g + 0.2 kg; the first line's id and name are kept.
+      expect(result.aisles.flatMap((a) => a.items)).toEqual([
+        { id: CHICKEN.id, name: "Chicken breast", quantity: "350g" },
+      ]);
+    });
+
+    it("folds a recipe's free-text ingredient into the food line of the same name, keeping the food's aisle", () => {
+      const result = deriveShoppingList({
+        ...empty,
+        meals: [
+          itemsMeal(CHICKEN.id, 1),
+          { kcal: 400, recipeId: "recipe-1", mealId: null, items: null },
+        ],
+        recipeIngredients: [
+          {
+            recipeId: "recipe-1",
+            foodId: null,
+            customName: "Chicken Breast",
+            quantity: 250,
+            unit: "grams",
+          },
+        ],
+        recipeTotals: [{ id: "recipe-1", totalKcal: 400 }],
+        foods: [CHICKEN],
+      });
+      expect(result.aisles).toEqual([
+        {
+          aisle: "Meat & fish",
+          items: [{ id: CHICKEN.id, name: "Chicken breast", quantity: "350g" }],
+        },
+      ]);
+    });
+
+    it("adds metric volumes in millilitres", () => {
+      const ownMilk: ShoppingFoodRow = {
+        ...MILK,
+        id: "food-own-milk",
+        servingSize: 0.25,
+        servingUnit: "l",
+      };
+      const result = deriveShoppingList({
+        ...empty,
+        meals: [itemsMeal(MILK.id, 2), itemsMeal(ownMilk.id, 1)],
+        foods: [MILK, ownMilk],
+      });
+      expect(result.aisles.flatMap((a) => a.items)).toEqual([
+        { id: MILK.id, name: "Milk", quantity: "450ml" },
+      ]);
+    });
+
+    it("adds a shared count unit and keeps it", () => {
+      const result = deriveShoppingList({
+        ...empty,
+        meals: [
+          { kcal: 400, recipeId: "recipe-1", mealId: null, items: null },
+          { kcal: 400, recipeId: "recipe-2", mealId: null, items: null },
+        ],
+        recipeIngredients: [
+          {
+            recipeId: "recipe-1",
+            foodId: null,
+            customName: "Egg",
+            quantity: 2,
+            unit: "egg",
+          },
+          {
+            recipeId: "recipe-2",
+            foodId: null,
+            customName: "egg",
+            quantity: 1,
+            unit: "Egg",
+          },
+        ],
+        recipeTotals: [
+          { id: "recipe-1", totalKcal: 400 },
+          { id: "recipe-2", totalKcal: 400 },
+        ],
+        foods: [],
+      });
+      expect(result.aisles.flatMap((a) => a.items)).toEqual([
+        { id: "custom:egg::egg", name: "Egg", quantity: "3 egg" },
+      ]);
+    });
+
+    it("keeps the same ingredient in units that can't be added as separate lines", () => {
+      const result = deriveShoppingList({
+        ...empty,
+        meals: [
+          itemsMeal(CHICKEN.id, 1),
+          { kcal: 400, recipeId: "recipe-1", mealId: null, items: null },
+        ],
+        recipeIngredients: [
+          {
+            recipeId: "recipe-1",
+            foodId: null,
+            customName: "Chicken breast",
+            quantity: 2,
+            unit: "fillet",
+          },
+        ],
+        recipeTotals: [{ id: "recipe-1", totalKcal: 400 }],
+        foods: [CHICKEN],
+      });
+      expect(
+        result.aisles.flatMap((a) => a.items).map((i) => i.quantity),
+      ).toEqual(["100g", "2 fillet"]);
+      expect(result.totalItems).toBe(2);
+    });
+  });
 });

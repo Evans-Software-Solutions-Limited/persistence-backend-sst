@@ -1547,6 +1547,53 @@ describe("lists, archive and shopping list", () => {
   });
 });
 
+describe("clearing the shopping list (staging review, 11 Dec)", () => {
+  it("takes every plan off the caller's list only, keeps the plans, and is idempotent", async () => {
+    const mine = await coachPlan(COACH_A, { ...PLAN_BODY, name: "Mine 1" });
+    const mine2 = await coachPlan(COACH_A, { ...PLAN_BODY, name: "Mine 2" });
+    // The client's own list holds a plan their coach sent them.
+    const theirs = await coachPlan(COACH_A, { ...PLAN_BODY, name: "Theirs" });
+    await assign(theirs.id);
+    for (const id of [mine.id, mine2.id]) {
+      await http("POST", "/nutrition/shopping-list/plans", COACH_A, {
+        nutritionPlanId: id,
+      });
+    }
+    await http("POST", "/nutrition/shopping-list/plans", CLIENT_C, {
+      nutritionPlanId: theirs.id,
+    });
+
+    const cleared = await http("DELETE", "/nutrition/shopping-list", COACH_A);
+    expect(cleared.status).toBe(204);
+    const list = await http("GET", "/nutrition/shopping-list", COACH_A);
+    expect(list.json.data).toMatchObject({
+      plans: [],
+      aisles: [],
+      totalItems: 0,
+    });
+    // Another person's list is untouched.
+    const other = await http("GET", "/nutrition/shopping-list", CLIENT_C);
+    expect(other.json.data.plans).toEqual([
+      expect.objectContaining({ nutritionPlanId: theirs.id }),
+    ]);
+    // The plans themselves stay.
+    const plans = await db
+      .select()
+      .from(schema.nutritionPlans)
+      .where(eq(schema.nutritionPlans.id, mine.id));
+    expect(plans).toHaveLength(1);
+    // Clearing an empty list is fine.
+    expect(
+      (await http("DELETE", "/nutrition/shopping-list", COACH_A)).status,
+    ).toBe(204);
+  });
+
+  it("401s without a login", async () => {
+    const res = await http("DELETE", "/nutrition/shopping-list", null);
+    expect(res.status).toBe(401);
+  });
+});
+
 describe("client counts per plan (PER-197, canvas C1)", () => {
   async function counts(actor: string) {
     const list = await http("GET", "/nutrition/meal-plans", actor);
