@@ -27,6 +27,7 @@ import type {
 import {
   compareWithTarget,
   defaultPlanId,
+  findOwnPlan,
   findPlan,
   firstEmptyMeal,
   isPlanInShoppingList,
@@ -175,10 +176,11 @@ export function PlanTabContainer({
 
   const cache = plans.cache;
   const ref = useMemo(() => {
-    const picked = selectedPlanId ? findPlan(cache, selectedPlanId) : null;
+    // Only the person's own plans: never one a coach made for clients.
+    const picked = selectedPlanId ? findOwnPlan(cache, selectedPlanId) : null;
     if (picked) return picked;
     const id = defaultPlanId(cache);
-    return id ? findPlan(cache, id) : null;
+    return id ? findOwnPlan(cache, id) : null;
   }, [cache, selectedPlanId]);
 
   // A coach plan that's waiting for an answer opens C6 once per session, and

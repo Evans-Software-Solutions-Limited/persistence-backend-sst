@@ -77,7 +77,28 @@ export const planBodyFields = {
   name: t.String({ maxLength: MEAL_PLAN_LIMITS.nameMax }),
   notes: t.Optional(t.Nullable(t.String({ maxLength: 2000 }))),
   meals: t.Array(mealSchema, { maxItems: MAX_PLAN_MEALS }),
+  /**
+   * A create from the coach's library editor marks the plan as one made for
+   * clients (`source: 'coach'`), so the coach's own Fuel plans leave it out.
+   * Honoured on `POST /nutrition/meal-plans` for an active trainer only (see
+   * `ownPlanSource`); ignored everywhere else, edits included, so the phone
+   * can send one body shape.
+   */
+  source: t.Optional(t.Literal("coach")),
 };
+
+/**
+ * The `source` a `POST /nutrition/meal-plans` create is stored with: `coach`
+ * when an active trainer's library asks for it, else `manual`. A non-trainer
+ * asking for `coach` gets `manual` (the tag grants nothing, so no 403).
+ */
+export async function ownPlanSource(
+  userId: string,
+  requested: "coach" | undefined,
+): Promise<"manual" | "coach"> {
+  if (requested !== "coach") return "manual";
+  return (await isActiveTrainer(userId)) ? "coach" : "manual";
+}
 
 const idParams = t.Object({ id: t.String() });
 const sinceQuery = t.Object({ since: t.Optional(t.String()) });
@@ -277,7 +298,12 @@ export const nutritionMealPlansHandlers = authed()
       if ("fromMealprintPlanId" in body) {
         return createFromMealprint(ctx, userId, body);
       }
-      return createPlan(ctx, userId, body, "manual");
+      return createPlan(
+        ctx,
+        userId,
+        body,
+        await ownPlanSource(userId, body.source),
+      );
     },
     {
       // `{name, meals}`, or (PER-119, N21) `{fromMealprintPlanId, name?}`:

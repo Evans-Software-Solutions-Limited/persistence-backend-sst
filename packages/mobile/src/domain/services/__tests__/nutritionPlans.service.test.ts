@@ -25,12 +25,15 @@ import {
   copyPlanMeals,
   defaultPlanId,
   emptyPlanMeal,
+  findOwnPlan,
   findPlan,
+  isClientPlan,
   firstEmptyMeal,
   isPlanInShoppingList,
   isPlanMealFull,
   planMealFullText,
   logInputsForPlan,
+  foodsForPlanLog,
   logInputsForPlanMeal,
   macrosVsTarget,
   mealSlotLabel,
@@ -52,6 +55,9 @@ import {
   tooManyMealsWithFood,
   userMealForPlanMeal,
   withPlanMeals,
+  toPlanInput,
+  visibleMyPlans,
+  visibleOwnPlans,
   withServings,
 } from "../nutritionPlans.service";
 
@@ -589,6 +595,42 @@ describe("reading the cache", () => {
     ).toBe("c2");
   });
 
+  // Brad (staging, Dec 2026): a coach's own plans never list the plans they
+  // made for clients; the coach library still lists every one.
+  it("keeps a coach's plans for clients out of their own plans", () => {
+    const lib = { ...a, id: "lib", source: "coach" };
+    const sent = { ...b, id: "sent", updatedAt: "2026-12-01" };
+    const cache: NutritionPlansCache = {
+      ...emptyPlansCache(),
+      mine: [a, lib, sent],
+      clientCounts: { sent: 2, a: 0 },
+    };
+    expect(isClientPlan(cache, lib)).toBe(true);
+    expect(isClientPlan(cache, sent)).toBe(true);
+    expect(isClientPlan(cache, a)).toBe(false);
+    expect(isClientPlan({}, sent)).toBe(false);
+    expect(visibleMyPlans(cache).map((p) => p.id)).toEqual([
+      "a",
+      "lib",
+      "sent",
+    ]);
+    expect(visibleOwnPlans(cache).map((p) => p.id)).toEqual(["a"]);
+    expect(defaultPlanId(cache)).toBe("a");
+    expect(defaultPlanId({ ...cache, mine: [lib, sent] })).toBeNull();
+    expect(findPlan(cache, "lib")!.kind).toBe("mine");
+    expect(findOwnPlan(cache, "lib")).toBeNull();
+    expect(findOwnPlan(cache, "sent")).toBeNull();
+    expect(findOwnPlan(cache, "a")!.plan.id).toBe("a");
+    expect(findOwnPlan(cache, "nope")).toBeNull();
+    const fromCoach = { ...cache, fromCoaches: [coach(c1, "sent")] };
+    expect(findOwnPlan(fromCoach, "c1")!.kind).toBe("coach");
+  });
+
+  it("sends the library's coach tag with the plan body, and no tag otherwise", () => {
+    expect(toPlanInput({ ...a, source: "coach" }).source).toBe("coach");
+    expect(toPlanInput(a)).not.toHaveProperty("source");
+  });
+
   it("merges a full read, then a delta read with deletions", () => {
     const full = mergePlansResponse(
       { ...emptyPlansCache(), conflictPlanIds: ["x"] },
@@ -779,6 +821,64 @@ describe("adding to today", () => {
     const inputs = logInputsForPlanMeal(p, p.meals[0]!, [], "t");
     expect(inputs[1]).toMatchObject({ foodId: "food-1", mealSlot: "snack" });
     expect(inputs[1]).not.toHaveProperty("userMealId");
+  });
+
+  it("names every logged reference after its plan item", () => {
+    const p = addItemToMeal(plan(), "srv-m1", planItemFromFood("f", food, 1));
+    const [recipe, egg] = logInputsForPlanMeal(p, p.meals[0]!, [], "t");
+    expect(recipe).toMatchObject({
+      recipeId: "rec-1",
+      customName: expect.any(String),
+    });
+    expect(egg).toMatchObject({ foodId: "food-1", customName: "Large egg" });
+    const [meal] = logInputsForPlanMeal(p, p.meals[1]!, [], "t");
+    expect(meal).toMatchObject({
+      mealId: "meal-1",
+      customName: expect.any(String),
+    });
+    // A blank name sends none; a long one is cut to what the server keeps.
+    const blank = {
+      ...p.meals[0]!,
+      items: [{ ...p.meals[0]!.items[1]!, name: "  " }],
+    };
+    expect(logInputsForPlanMeal(p, blank, [], "t")[0]).not.toHaveProperty(
+      "customName",
+    );
+    const long = {
+      ...blank,
+      items: [{ ...blank.items[0]!, name: "x".repeat(250) }],
+    };
+    expect(logInputsForPlanMeal(p, long, [], "t")[0]!.customName).toHaveLength(
+      200,
+    );
+  });
+
+  it("lists the foods a plan logs by reference, for the phone's food cache", () => {
+    const egg = planItemFromFood("f", food, 0.4);
+    const wrap = planItemCustom("c", "Wrap", {
+      kcal: 1,
+      proteinG: 0,
+      carbsG: 0,
+      fatG: 0,
+    });
+    const noFood = { ...egg, id: "g", food: null };
+    expect(foodsForPlanLog([egg, wrap, noFood, { ...egg, id: "h" }])).toEqual([
+      {
+        id: "food-1",
+        name: "Large egg",
+        brand: null,
+        barcode: null,
+        kcal: 72,
+        proteinG: 6.3,
+        carbsG: 0.4,
+        fatG: 4.8,
+        servingSize: 50,
+        servingUnit: "g",
+        servingQuantity: null,
+        source: "plan",
+        createdBy: null,
+      },
+    ]);
   });
 
   it("logs into the meal the person picked instead of the matched one", () => {

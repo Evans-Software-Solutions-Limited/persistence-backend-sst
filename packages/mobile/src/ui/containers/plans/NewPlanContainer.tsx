@@ -21,7 +21,7 @@ import {
   copyPlanMeals,
   newDraftPlan,
   planMealsFromDay,
-  visibleMyPlans,
+  visibleOwnPlans,
   resolvePlanId,
   tooManyMealsWithFood,
   withPlanMeals,
@@ -118,7 +118,7 @@ export function NewPlanContainer() {
     }
   }, [gate]);
 
-  const myPlans = visibleMyPlans(plans.cache);
+  const myPlans = visibleOwnPlans(plans.cache);
   // Follow the pick through a synced local id (Inspector Brad, #554).
   const sourceId = sourcePlanId
     ? resolvePlanId(plans.cache, sourcePlanId)

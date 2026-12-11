@@ -105,16 +105,17 @@ export function CoachPlanEditorContainer() {
       started.current = true;
       const now = new Date().toISOString();
       const mealId = `local-${localIdFactory()}`;
-      start(
-        "new",
-        newDraftPlan({
+      start("new", {
+        ...newDraftPlan({
           id: `local-${localIdFactory()}`,
           ownerId: session?.userId ?? "",
           name: "",
           meals: [emptyPlanMeal(mealId, "Meal 1", "breakfast", 0)],
           now,
         }),
-      );
+        // Made for clients: it stays out of the coach's own Fuel plans.
+        source: "coach",
+      });
       setOpenMeal(mealId);
     } else if (mine) {
       started.current = true;

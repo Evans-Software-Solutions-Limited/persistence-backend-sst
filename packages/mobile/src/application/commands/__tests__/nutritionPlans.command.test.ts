@@ -403,6 +403,87 @@ describe("adding a plan to today (offline, no duplicates)", () => {
     expect(queued()).toHaveLength(0);
   });
 
+  it("logs a food by reference with its name, and puts the food on the phone", () => {
+    const chicken: PlanItem = {
+      ...foodItem("i9", "food-thigh", 165),
+      name: "Chicken thigh",
+      servings: 0.4,
+      food: {
+        name: "Chicken thigh",
+        brand: null,
+        servingSize: 100,
+        servingUnit: "g",
+        perServing: { kcal: 165, proteinG: 31, carbsG: 0, fatG: 3.6 },
+      },
+      logEntry: { foodId: "food-thigh", servings: 0.4 },
+    };
+    // A food the phone already has (from a search) is fresher and stays.
+    storage.cacheFoods([
+      {
+        id: "food-chicken",
+        name: "Chicken breast (searched)",
+        brand: "Tesco",
+        barcode: "123",
+        kcal: 120,
+        proteinG: 25,
+        carbsG: 0,
+        fatG: 2,
+        servingSize: 100,
+        servingUnit: "g",
+        servingQuantity: 200,
+        source: "openfoodfacts",
+        createdBy: null,
+      },
+    ]);
+    const p = plan("srv-p1", USER, 3, [
+      [
+        "srv-m2",
+        "Lunch",
+        [
+          {
+            ...foodItem("i3", "food-chicken", 250),
+            food: {
+              name: "Chicken breast",
+              brand: null,
+              servingSize: 100,
+              servingUnit: "g",
+              perServing: { kcal: 250, proteinG: 50, carbsG: 0, fatG: 5 },
+            },
+          },
+          chicken,
+        ],
+      ],
+    ]);
+
+    const entries = addPlanToDayCommand(
+      deps(),
+      p,
+      "srv-m2",
+      userMeals,
+      LOGGED_AT,
+    );
+
+    expect(entries.map((e) => [e.foodId, e.customName, e.servings])).toEqual([
+      ["food-chicken", "Chicken breast", 1],
+      ["food-thigh", "Chicken thigh", 0.4],
+    ]);
+    const bodies = queued().map((r) => JSON.parse(r.payload));
+    expect(bodies[1]).toMatchObject({
+      foodId: "food-thigh",
+      customName: "Chicken thigh",
+      servings: 0.4,
+    });
+    expect(storage.getCachedFoodById("food-thigh")).toMatchObject({
+      name: "Chicken thigh",
+      servingSize: 100,
+      servingUnit: "g",
+      kcal: 165,
+    });
+    expect(storage.getCachedFoodById("food-chicken")!.name).toBe(
+      "Chicken breast (searched)",
+    );
+  });
+
   it("adds a single meal only", () => {
     const entries = addPlanToDayCommand(
       deps(),
