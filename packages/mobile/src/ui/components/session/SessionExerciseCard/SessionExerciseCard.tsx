@@ -129,6 +129,17 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
     props.targetSetReps.length > 0
       ? props.targetSetReps
       : null;
+  // The reps field's placeholder: the set's own target, else the exercise's
+  // range. Never a value — targets are hints (Brad, 11 Dec).
+  const targetRepsFor = (idx: number): string | undefined => {
+    if (trackingMode === "cardio") return undefined;
+    if (perSet) return perSet[idx];
+    if (props.targetRepsMin == null) return undefined;
+    return props.targetRepsMax == null ||
+      props.targetRepsMax === props.targetRepsMin
+      ? `${props.targetRepsMin}`
+      : `${props.targetRepsMin}–${props.targetRepsMax}`;
+  };
   const hasDescription =
     props.caption != null ||
     perSet != null ||
@@ -266,6 +277,7 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
               }
               set={set}
               setNumber={idx + 1}
+              targetReps={targetRepsFor(idx)}
               previous={previousForSet}
               weightUnit={weightUnit}
               preferredUnits={props.preferredUnits}

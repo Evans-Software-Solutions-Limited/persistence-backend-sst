@@ -1,6 +1,7 @@
 import { fireEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { WorkoutFormBody } from "../WorkoutFormBody";
+import { KeyboardToolbar } from "@/ui/components/foundation/KeyboardToolbar";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { reorderableTestApi } from "../../../../__tests__/reorderable-test-api";
 import type { WorkoutFormState } from "@/ui/hooks/useWorkoutForm";
@@ -213,5 +214,28 @@ describe("WorkoutFormBody drag reorder", () => {
       nativeEvent: { actionName: "increment" },
     });
     expect(onMoveExercise).toHaveBeenCalledWith("standalone-a", 1);
+  });
+});
+
+describe("WorkoutFormBody keyboard (Brad, 11 Dec)", () => {
+  it("puts the Prev / Next / Done toolbar over the keyboard and keeps taps live", () => {
+    const { UNSAFE_getAllByType, getByTestId } = renderBody();
+    expect(UNSAFE_getAllByType(KeyboardToolbar)).toHaveLength(1);
+    expect(
+      getByTestId("workout-form-scroll").props.keyboardShouldPersistTaps,
+    ).toBe("handled");
+  });
+
+  it("Next on the name moves on without closing the keyboard", () => {
+    const { KeyboardController } = jest.requireMock(
+      "react-native-keyboard-controller",
+    );
+    KeyboardController.setFocusTo.mockClear();
+    const { getByTestId } = renderBody();
+    const name = getByTestId("workout-name-input");
+    expect(name.props.returnKeyType).toBe("next");
+    expect(name.props.blurOnSubmit).toBe(false);
+    fireEvent(name, "submitEditing");
+    expect(KeyboardController.setFocusTo).toHaveBeenCalledWith("next");
   });
 });

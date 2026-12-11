@@ -81,4 +81,31 @@ describe("RepRange", () => {
     expect(getByTestId("reps-min-input").props.value).toBe("");
     expect(getByTestId("reps-max-input").props.value).toBe("12");
   });
+  it("Next goes from min to max, then on to the next field, keeping the keyboard up", () => {
+    const { KeyboardController } = jest.requireMock(
+      "react-native-keyboard-controller",
+    );
+    KeyboardController.setFocusTo.mockClear();
+    const { getByTestId } = renderWithTheme(
+      <RepRange
+        min={8}
+        max={12}
+        onMin={jest.fn()}
+        onMax={jest.fn()}
+        minTestID="min"
+        maxTestID="max"
+      />,
+    );
+    const min = getByTestId("min");
+    const max = getByTestId("max");
+    for (const input of [min, max]) {
+      expect(input.props.returnKeyType).toBe("next");
+      expect(input.props.blurOnSubmit).toBe(false);
+      expect(input.props.selectTextOnFocus).toBe(true);
+    }
+    fireEvent(min, "submitEditing");
+    expect(KeyboardController.setFocusTo).not.toHaveBeenCalled();
+    fireEvent(max, "submitEditing");
+    expect(KeyboardController.setFocusTo).toHaveBeenCalledWith("next");
+  });
 });

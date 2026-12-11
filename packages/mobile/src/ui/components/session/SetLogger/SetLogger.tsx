@@ -11,8 +11,9 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import { Keyboard, Text, TouchableOpacity, View } from "react-native";
+import { Text, TouchableOpacity, View } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
+import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 import { styles } from "./styles";
 import { IconX } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
@@ -53,6 +54,11 @@ export type SetLoggerProps = {
   set: ExerciseSet;
   /** 1-based display position. */
   setNumber: number;
+  /**
+   * The set's target reps ("8–10", "10"), shown as the reps field's
+   * placeholder. A hint only: it is never typed in or saved (Brad, 11 Dec).
+   */
+  targetReps?: string;
   /** Weight + reps from the previous set on the same exercise (for quick-fill). */
   previous: { weightKg: number; reps: number } | null;
   /**
@@ -233,7 +239,10 @@ export function SetLogger(props: SetLoggerProps) {
         keyboardType={
           trackingMode === "cardio" ? "numbers-and-punctuation" : "number-pad"
         }
-        placeholder={trackingMode === "cardio" ? "mm:ss" : undefined}
+        placeholder={trackingMode === "cardio" ? "mm:ss" : props.targetReps}
+        placeholderTextColor={color.$text4}
+        // Typing over a pre-filled number replaces it instead of appending.
+        selectTextOnFocus
         onFocus={() => {
           durationInputFocusedRef.current = trackingMode === "cardio";
         }}
@@ -272,6 +281,7 @@ export function SetLogger(props: SetLoggerProps) {
               : handleDistanceChange
         }
         keyboardType="decimal-pad"
+        selectTextOnFocus
         onFocus={() => {
           distanceInputFocusedRef.current = trackingMode !== "strength";
         }}
@@ -292,13 +302,14 @@ export function SetLogger(props: SetLoggerProps) {
                 );
           setDistance(Number(value.toFixed(2)).toString());
         }}
-        returnKeyType="done"
-        // Weight is the last field in the chain, so the default
-        // `blurOnSubmit={true}` is correct here — Return/Done should
-        // close the keyboard, and the explicit `Keyboard.dismiss` call
-        // belt-and-braces this on the platforms where blurring alone
-        // doesn't suffice.
-        onSubmitEditing={Keyboard.dismiss}
+        returnKeyType="next"
+        // Next carries on to the next set's reps (then the next exercise),
+        // which lives in another SetLogger, so focus moves through the
+        // keyboard controller rather than a ref. The keyboard stays up for
+        // the hop; the toolbar's Done (or a tap elsewhere) closes it, and
+        // every value is already saved by `onChange` as it is typed.
+        blurOnSubmit={false}
+        onSubmitEditing={focusNextInput}
         testID={
           trackingMode === "strength"
             ? "set-logger-weight"

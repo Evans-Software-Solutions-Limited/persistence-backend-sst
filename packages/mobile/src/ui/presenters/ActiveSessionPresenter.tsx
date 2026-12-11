@@ -34,6 +34,10 @@ import {
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
+import {
+  KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
+  KeyboardToolbar,
+} from "@/ui/components/foundation/KeyboardToolbar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActiveSupersetRow } from "@/ui/components/session/ActiveSupersetRow";
 import { RestTimerDisplay } from "@/ui/components/session/RestTimerDisplay";
@@ -448,6 +452,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             contentContainerStyle={styles.partnerContent}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
+            bottomOffset={KEYBOARD_TOOLBAR_BOTTOM_OFFSET}
           >
             <SessionHeader
               startedAt={props.startedAt}
@@ -498,6 +503,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             contentContainerStyle={styles.scrollContent}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
+            bottomOffset={KEYBOARD_TOOLBAR_BOTTOM_OFFSET}
           >
             <>
               <SessionHeader
@@ -684,6 +690,12 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
         onSkip={props.restTimer.onSkip}
         onDismiss={props.restTimer.onDismiss}
       />
+
+      {/* Prev / Next / Done above the keyboard: the reps and weight pads
+          have no return key on iOS, so this is how you get from one set to
+          the next without tapping off (Brad, 11 Dec). Last child, so it
+          draws over the Finish CTA while the keyboard is up. */}
+      <KeyboardToolbar />
     </View>
   );
 }

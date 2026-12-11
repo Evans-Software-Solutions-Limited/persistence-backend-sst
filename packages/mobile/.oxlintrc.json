@@ -212,7 +212,7 @@
               },
               {
                 "name": "react-native-keyboard-controller",
-                "message": "Use the foundation KeyboardAvoider / KeyboardAwareScroll wrappers."
+                "message": "Use the foundation KeyboardAvoider / KeyboardAwareScroll / KeyboardToolbar wrappers."
               }
             ]
           }
@@ -224,7 +224,8 @@
         "src/ui/**/__tests__/**",
         "src/ui/components/foundation/TextInput.tsx",
         "src/ui/components/foundation/KeyboardAvoider.tsx",
-        "src/ui/components/foundation/KeyboardAwareScroll.tsx"
+        "src/ui/components/foundation/KeyboardAwareScroll.tsx",
+        "src/ui/components/foundation/KeyboardToolbar.tsx"
       ],
       "rules": {
         "no-restricted-imports": [
