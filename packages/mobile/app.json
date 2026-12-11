@@ -79,6 +79,7 @@
       "./plugins/withAndroidStoreBilling",
       "expo-sqlite",
       "./plugins/withExpoSQLiteHeader",
+      "./plugins/withPodsUuidCollisionFix",
       [
         "expo-notifications",
         {
