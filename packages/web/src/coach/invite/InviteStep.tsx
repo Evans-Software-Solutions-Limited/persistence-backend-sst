@@ -5,7 +5,8 @@ import type { InviteState } from "../lib/setup";
 /**
  * Add client · 3 Invite (C11c): a personal code and link for this profile.
  * No QR on the coach side (Brad, Dec 2026): the client gets the code by
- * email, message or the in-app invite notification.
+ * email, message or the in-app invite notification. Done leaves the flow
+ * for Clients (Brad, Dec 2026).
  */
 export interface InviteStepViewProps {
   clientFirst: string;
@@ -116,8 +117,10 @@ export function InviteStepView(p: InviteStepViewProps) {
                 </button>
               </div>
               <p className="hint" style={{ marginTop: 10 }}>
-                {p.email ? `Email goes to ${p.email}. ` : ""}Your general code
-                still works for anyone else.
+                {p.email
+                  ? `We've emailed an invite to ${p.email}. You can also share the code or link. `
+                  : `Share the code or link with ${p.clientFirst}. `}
+                Your general code still works for anyone else.
               </p>
             </>
           ) : (

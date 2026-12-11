@@ -60,7 +60,7 @@ describe("a refetch while editing keeps the starting point", () => {
       path: "/coach/clients/invited/:profileId/who",
       api,
     });
-    fireEvent.change(await screen.findByLabelText("Email or mobile"), {
+    fireEvent.change(await screen.findByLabelText("Email"), {
       target: { value: "lena@new.example.com" },
     });
     await refetchLands(queryClient);

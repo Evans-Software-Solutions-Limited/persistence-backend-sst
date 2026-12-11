@@ -21,21 +21,34 @@ beforeEach(() => setOnline(true));
 afterEach(() => setOnline(true));
 
 describe("Add client · 1 Who (C11a)", () => {
-  it("needs a first name and a real email or mobile", async () => {
+  it("needs a first name and a real email", async () => {
     const api = fakeApi();
     renderCoach(<WhoContainer />, {
       route: "/coach/clients/new",
       path: "/coach/clients/new",
       api,
     });
-    fireEvent.change(screen.getByLabelText("Email or mobile"), {
+    fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "lena@" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Next: set up" }));
     expect(await screen.findByText("Add a first name.")).toBeTruthy();
-    expect(
-      screen.getByText("Enter an email address or a mobile number."),
-    ).toBeTruthy();
+    expect(screen.getByText("Enter an email address.")).toBeTruthy();
+    expect(api.createProfile).not.toHaveBeenCalled();
+    // Invites go by email only: an email field, and a mobile is refused.
+    expect(screen.getByLabelText("Email").getAttribute("type")).toBe("email");
+    expect(screen.queryByLabelText("Email or mobile")).toBeNull();
+    fireEvent.change(screen.getByLabelText("First name"), {
+      target: { value: "Lena" },
+    });
+    fireEvent.change(screen.getByLabelText("Email"), {
+      target: { value: "+44 7700 900123" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Next: set up" }));
+    await waitFor(() =>
+      expect(screen.queryByText("Add a first name.")).toBeNull(),
+    );
+    expect(screen.getByText("Enter an email address.")).toBeTruthy();
     expect(api.createProfile).not.toHaveBeenCalled();
   });
 
@@ -52,7 +65,7 @@ describe("Add client · 1 Who (C11a)", () => {
     fireEvent.change(screen.getByLabelText("Last name"), {
       target: { value: "Ortiz" },
     });
-    fireEvent.change(screen.getByLabelText("Email or mobile"), {
+    fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "lena@example.com" },
     });
     fireEvent.change(screen.getByLabelText("Goal, optional"), {
@@ -68,7 +81,6 @@ describe("Add client · 1 Who (C11a)", () => {
       {
         displayName: "Lena Ortiz",
         contactEmail: "lena@example.com",
-        contactPhone: null,
         goal: "First pull-up",
         privateNotes: "Shoulder",
       },
@@ -135,21 +147,17 @@ describe("Add client · 1 Who (C11a)", () => {
     fireEvent.change(screen.getByLabelText("First name"), {
       target: { value: "Lena" },
     });
-    fireEvent.change(screen.getByLabelText("Email or mobile"), {
+    fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "lena@example.com" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Next: set up" }));
-    const message = await screen.findByText(
-      "Enter an email address or a mobile number.",
-    );
+    const message = await screen.findByText("Enter an email address.");
     expect(message.id).toBe("who-contact-err");
     // A refusal naming no field still shows as before, in the banner; the
     // next press clears the field error.
     fireEvent.click(screen.getByRole("button", { name: "Next: set up" }));
     expect(await screen.findByText("Request failed (422)")).toBeTruthy();
-    expect(
-      screen.queryByText("Enter an email address or a mobile number."),
-    ).toBeNull();
+    expect(screen.queryByText("Enter an email address.")).toBeNull();
   });
 
   it("going Back edits only what changed, with the revision", async () => {

@@ -32,6 +32,7 @@ function Field({
   multiline,
   maxLength,
   autoComplete,
+  type,
 }: {
   id: string;
   label: string;
@@ -42,6 +43,7 @@ function Field({
   multiline?: boolean;
   maxLength: number;
   autoComplete?: string;
+  type?: "email";
 }) {
   const describedBy = [error ? `${id}-err` : null, hint ? `${id}-hint` : null]
     .filter(Boolean)
@@ -66,6 +68,7 @@ function Field({
         <input
           id={id}
           className="fld"
+          type={type}
           value={value}
           maxLength={maxLength}
           autoComplete={autoComplete}
@@ -94,6 +97,7 @@ export function WhoStepView(p: WhoStepViewProps) {
   const name = p.values.first.trim();
   return (
     <form
+      noValidate
       style={{ display: "contents" }}
       onSubmit={(e: FormEvent) => {
         e.preventDefault();
@@ -142,7 +146,8 @@ export function WhoStepView(p: WhoStepViewProps) {
           </div>
           <Field
             id="who-contact"
-            label="Email or mobile"
+            label="Email"
+            type="email"
             value={p.values.contact}
             error={p.errors.contact}
             hint="Used to send the invite. You can also share the code or link in step 3."
