@@ -33,6 +33,7 @@ import { emptyPlansCache } from "@/domain/models/nutritionPlans";
 import type { UserMeal } from "@/domain/models/userMeals";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 import {
+  foodsForPlanLog,
   logInputsForPlan,
   logInputsForPlanMeal,
   planItemCustom,
@@ -480,6 +481,13 @@ export function addPlanToDayCommand(
   const inputs = meal
     ? logInputsForPlanMeal(plan, meal, userMeals, loggedAt, targetUserMealId)
     : logInputsForPlan(plan, userMeals, loggedAt);
+  // Put the plan's foods on the phone so the Fuel rows read "40 g" rather
+  // than "0.4 servings" (and the food's name). A food already cached, from a
+  // search or scan, is fresher and stays.
+  const foods = foodsForPlanLog(
+    (meal ? [meal] : plan.meals).flatMap((m) => m.items),
+  ).filter((f) => deps.storage.getCachedFoodById(f.id) === null);
+  if (foods.length > 0) deps.storage.cacheFoods(foods);
   return inputs.map((input) =>
     logEntryCommand(
       { storage: deps.storage, userId: deps.userId, idFactory: deps.idFactory },

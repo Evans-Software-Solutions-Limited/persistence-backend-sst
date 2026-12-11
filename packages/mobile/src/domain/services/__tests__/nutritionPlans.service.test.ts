@@ -31,6 +31,7 @@ import {
   isPlanMealFull,
   planMealFullText,
   logInputsForPlan,
+  foodsForPlanLog,
   logInputsForPlanMeal,
   macrosVsTarget,
   mealSlotLabel,
@@ -779,6 +780,64 @@ describe("adding to today", () => {
     const inputs = logInputsForPlanMeal(p, p.meals[0]!, [], "t");
     expect(inputs[1]).toMatchObject({ foodId: "food-1", mealSlot: "snack" });
     expect(inputs[1]).not.toHaveProperty("userMealId");
+  });
+
+  it("names every logged reference after its plan item", () => {
+    const p = addItemToMeal(plan(), "srv-m1", planItemFromFood("f", food, 1));
+    const [recipe, egg] = logInputsForPlanMeal(p, p.meals[0]!, [], "t");
+    expect(recipe).toMatchObject({
+      recipeId: "rec-1",
+      customName: expect.any(String),
+    });
+    expect(egg).toMatchObject({ foodId: "food-1", customName: "Large egg" });
+    const [meal] = logInputsForPlanMeal(p, p.meals[1]!, [], "t");
+    expect(meal).toMatchObject({
+      mealId: "meal-1",
+      customName: expect.any(String),
+    });
+    // A blank name sends none; a long one is cut to what the server keeps.
+    const blank = {
+      ...p.meals[0]!,
+      items: [{ ...p.meals[0]!.items[1]!, name: "  " }],
+    };
+    expect(logInputsForPlanMeal(p, blank, [], "t")[0]).not.toHaveProperty(
+      "customName",
+    );
+    const long = {
+      ...blank,
+      items: [{ ...blank.items[0]!, name: "x".repeat(250) }],
+    };
+    expect(logInputsForPlanMeal(p, long, [], "t")[0]!.customName).toHaveLength(
+      200,
+    );
+  });
+
+  it("lists the foods a plan logs by reference, for the phone's food cache", () => {
+    const egg = planItemFromFood("f", food, 0.4);
+    const wrap = planItemCustom("c", "Wrap", {
+      kcal: 1,
+      proteinG: 0,
+      carbsG: 0,
+      fatG: 0,
+    });
+    const noFood = { ...egg, id: "g", food: null };
+    expect(foodsForPlanLog([egg, wrap, noFood, { ...egg, id: "h" }])).toEqual([
+      {
+        id: "food-1",
+        name: "Large egg",
+        brand: null,
+        barcode: null,
+        kcal: 72,
+        proteinG: 6.3,
+        carbsG: 0.4,
+        fatG: 4.8,
+        servingSize: 50,
+        servingUnit: "g",
+        servingQuantity: null,
+        source: "plan",
+        createdBy: null,
+      },
+    ]);
   });
 
   it("logs into the meal the person picked instead of the matched one", () => {
