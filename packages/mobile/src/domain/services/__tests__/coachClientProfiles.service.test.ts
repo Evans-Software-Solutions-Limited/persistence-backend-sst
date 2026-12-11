@@ -151,22 +151,26 @@ describe("names and contact", () => {
     expect(profileInitials(" ")).toBe("?");
   });
 
-  it("reads the one contact field as an email or a mobile", () => {
+  it("reads the contact field as an email only (invites go by email)", () => {
     expect(parseContact("")).toEqual({ kind: "empty" });
     expect(parseContact(" lena@example.com ")).toEqual({
       kind: "email",
       value: "lena@example.com",
     });
     expect(parseContact("lena@")).toEqual({ kind: "invalid" });
-    expect(parseContact("+44 7700 900123")).toEqual({
-      kind: "phone",
-      value: "+44 7700 900123",
+    expect(parseContact("+44 7700 900123")).toEqual({ kind: "invalid" });
+    expect(parseContact("lena@example.com".padStart(321, "x"))).toEqual({
+      kind: "invalid",
     });
-    expect(parseContact("12")).toEqual({ kind: "invalid" });
-    expect(contactOf({ contactEmail: null, contactPhone: "0770" })).toBe(
-      "0770",
+    expect(contactOf({ contactEmail: "lena@example.com" })).toBe(
+      "lena@example.com",
     );
-    expect(contactOf({ contactEmail: null, contactPhone: null })).toBe("");
+    // A phone saved before the field went email-only isn't shown as one.
+    expect(
+      contactOf({ contactEmail: null, contactPhone: "0770" } as {
+        contactEmail: string | null;
+      }),
+    ).toBe("");
   });
 });
 

@@ -39,7 +39,7 @@ const who = (patch: Partial<WhoValues>): WhoValues => ({
 });
 
 describe("Who (C11f)", () => {
-  it("needs a first name and checks the contact as an email or mobile", async () => {
+  it("needs a first name and checks the contact as an email only", async () => {
     expect(messageAt((await run(whoResolver, EMPTY_WHO)).errors, "first")).toBe(
       "Add a first name.",
     );
@@ -47,8 +47,11 @@ describe("Who (C11f)", () => {
       (await run(whoResolver, who({ contact: "lena@example.com" }))).errors,
     ).toEqual({});
     expect(
-      (await run(whoResolver, who({ contact: "+44 7700 900123" }))).errors,
-    ).toEqual({});
+      messageAt(
+        (await run(whoResolver, who({ contact: "+44 7700 900123" }))).errors,
+        "contact",
+      ),
+    ).toBe("Enter an email address.");
     expect(
       messageAt(
         (await run(whoResolver, who({ contact: "lena@" }))).errors,
@@ -77,21 +80,23 @@ describe("Who (C11f)", () => {
     const fields = toProfileFields(
       who({
         last: " Ortiz ",
-        contact: "0770 090 0123",
+        contact: " lena@example.com ",
         goal: " ",
         notes: "Knee",
       }),
     );
     expect(fields).toEqual({
       displayName: "Lena Ortiz",
-      contactEmail: null,
-      contactPhone: "0770 090 0123",
+      contactEmail: "lena@example.com",
+      contactPhone: null,
       goal: null,
       privateNotes: "Knee",
     });
     expect(toProfileFields(who({ contact: "a@b.co" })).contactEmail).toBe(
       "a@b.co",
     );
+    // A profile that already has a phone (from before the field went
+    // email-only): the form shows no phone, and saving leaves it untouched.
     const before = {
       displayName: "Lena Ortiz",
       contactEmail: null,
@@ -102,11 +107,12 @@ describe("Who (C11f)", () => {
     expect(whoValuesFrom(before)).toEqual({
       first: "Lena",
       last: "Ortiz",
-      contact: "0770 090 0123",
+      contact: "",
       goal: "Old",
       notes: "",
     });
     expect(changedProfileFields(before, fields)).toEqual({
+      contactEmail: "lena@example.com",
       goal: null,
       privateNotes: "Knee",
     });

@@ -20,7 +20,12 @@ import {
   setupClients,
 } from "./kit";
 
-const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn() };
+const mockRouter = {
+  push: jest.fn(),
+  back: jest.fn(),
+  replace: jest.fn(),
+  dismissTo: jest.fn(),
+};
 let mockParams: Record<string, string> = {};
 jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
@@ -77,9 +82,12 @@ describe("C11h Invite", () => {
     await waitFor(() => expect(view.getByTestId("invite-code")).toBeTruthy());
     expect(view.getByTestId("invite-code").props.children).toBe("LN4Q81");
     expect(view.getByText("Just for Lena · expires in 7 days")).toBeTruthy();
-    // PER-194 (C11h): no QR and no Done.
+    // PER-194 (C11h): no QR. The invite went to Lena's email; the code can
+    // be shared as well.
     expect(view.queryByTestId("invite-qr")).toBeNull();
-    expect(view.queryByTestId("invite-done")).toBeNull();
+    expect(view.getByTestId("invite-sent").props.children).toBe(
+      "We've emailed an invite to lena@example.com. You can also share the code below.",
+    );
     expect(
       h.api.coachClientCalls.filter((c) => c.startsWith("issue:")),
     ).toHaveLength(1);
@@ -96,7 +104,7 @@ describe("C11h Invite", () => {
     await act(async () => {});
     expect(mockRouter.replace).not.toHaveBeenCalled();
 
-    // A finished share moves on to the invited client (PER-194: no Done).
+    // A finished share moves on to the invited client (PER-194).
     fireEvent.press(view.getByTestId("invite-share"));
     expect(share).toHaveBeenLastCalledWith({
       message:
@@ -108,6 +116,30 @@ describe("C11h Invite", () => {
         params: { profileId: "p-lena" },
       }),
     );
+  });
+
+  it("Done leaves the flow for Clients", async () => {
+    const h = open();
+    const view = h.render(<InviteStepContainer />);
+    await waitFor(() => expect(view.getByTestId("invite-code")).toBeTruthy());
+    fireEvent.press(view.getByTestId("invite-done"));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/(app)/(tabs)/clients");
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+
+  it("with no email, it only says to share the code; Done is there whatever the invite shows", async () => {
+    const h = open({ contactEmail: null });
+    const view = h.render(<InviteStepContainer />);
+    await waitFor(() => expect(view.getByTestId("invite-code")).toBeTruthy());
+    expect(view.getByTestId("invite-sent").props.children).toBe(
+      "Share this code with Lena so they can join you.",
+    );
+    view.unmount();
+    const offline = open({}, false).render(<InviteStepContainer />);
+    await act(async () => {});
+    expect(offline.queryByTestId("invite-sent")).toBeNull();
+    fireEvent.press(offline.getByTestId("invite-done"));
+    expect(mockRouter.dismissTo).toHaveBeenCalledWith("/(app)/(tabs)/clients");
   });
 
   it("PER-194: after Copy code, Back is the way on to the invited client", async () => {

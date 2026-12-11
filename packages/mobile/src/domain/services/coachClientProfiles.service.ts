@@ -60,33 +60,26 @@ export function profileInitials(displayName: string): string {
 }
 
 export const EMAIL_PATTERN = String.raw`^[^\s@]+@[^\s@]+\.[^\s@]+$`;
-export const PHONE_PATTERN = String.raw`^\+?[0-9 ()-]{6,}$`;
-
 export type ContactParse =
   | { kind: "empty" }
   | { kind: "email"; value: string }
-  | { kind: "phone"; value: string }
   | { kind: "invalid" };
 
-/** The single "Email or mobile" field → the profile's two columns. */
+/**
+ * The "Email" field → the profile's contact email. Invites go by email only
+ * (Brad, Dec 2026), so a mobile number is not accepted here; a phone already
+ * on a profile is left as it is.
+ */
 export function parseContact(raw: string): ContactParse {
   const value = raw.trim();
   if (value === "") return { kind: "empty" };
-  if (value.includes("@")) {
-    return new RegExp(EMAIL_PATTERN).test(value) && value.length <= 320
-      ? { kind: "email", value }
-      : { kind: "invalid" };
-  }
-  return new RegExp(PHONE_PATTERN).test(value) && value.length <= 40
-    ? { kind: "phone", value }
+  return new RegExp(EMAIL_PATTERN).test(value) && value.length <= 320
+    ? { kind: "email", value }
     : { kind: "invalid" };
 }
 
-export function contactOf(profile: {
-  contactEmail: string | null;
-  contactPhone: string | null;
-}): string {
-  return profile.contactEmail ?? profile.contactPhone ?? "";
+export function contactOf(profile: { contactEmail: string | null }): string {
+  return profile.contactEmail ?? "";
 }
 
 // ── Set-up sections ──────────────────────────────────────────────────────────

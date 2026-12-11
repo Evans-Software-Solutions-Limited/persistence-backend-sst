@@ -18,8 +18,10 @@ import {
  * C11h — Add client · 3 Invite. The personal code just for this client
  * (7 days), Share invite (the system sheet with the code and link, C7e) and
  * Copy code. Issuing a code needs a connection (C9c offline state).
- * PER-194: no QR and no Done, as the canvas draws it; Back and a finished
- * share move on to the invited client (the container does that).
+ * PER-194: no QR, as the canvas draws it; Back and a finished share move on
+ * to the invited client (the container does that). Brad (Dec 2026): a note
+ * says the invite was emailed when the client has an address, and Done
+ * leaves the flow for Clients.
  */
 export type InviteView =
   | { kind: "code"; code: string; link: string; expires: string }
@@ -30,6 +32,8 @@ export type InviteView =
 
 export type InviteStepPresenterProps = {
   clientFirst: string;
+  /** The client's email: the invite was emailed there. */
+  email: string | null;
   invite: InviteView;
   offline: boolean;
   busy: boolean;
@@ -39,6 +43,7 @@ export type InviteStepPresenterProps = {
   onCopy: () => void;
   onIssue: () => void;
   onBack: () => void;
+  onDone: () => void;
   declaration: ReactNode;
 };
 
@@ -99,6 +104,18 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
               >
                 {`Just for ${p.clientFirst} · ${live.expires}`}
               </Text>
+              <Text
+                fontFamily="$body"
+                fontSize={13.5}
+                lineHeight={19}
+                color="$text2"
+                textAlign="center"
+                testID="invite-sent"
+              >
+                {p.email
+                  ? `We've emailed an invite to ${p.email}. You can also share the code below.`
+                  : `Share this code with ${p.clientFirst} so they can join you.`}
+              </Text>
             </>
           ) : (
             <Text
@@ -152,6 +169,12 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
             testID="invite-issue"
           />
         ) : null}
+        <GhostButton
+          label="Done"
+          onPress={p.onDone}
+          height={52}
+          testID="invite-done"
+        />
       </View>
       {p.declaration}
     </View>

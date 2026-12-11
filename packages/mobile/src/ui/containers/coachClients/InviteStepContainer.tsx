@@ -12,6 +12,7 @@ import {
 } from "@/domain/services/coachClientProfiles.service";
 import { resolveProfileId } from "@/application/commands/coachClientProfiles.command";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { COACH_TAB_HREFS } from "@/ui/navigation/coachTabs";
 import {
   INVITE_REFUSAL_COPY,
   useClientProfile,
@@ -29,7 +30,8 @@ import { coachClientRoutes } from "./routes";
  * arrival when there isn't one, deciding from a fresh read (issuing always
  * expires the live code, so a code made on another device must not be
  * voided). Online only; offline shows the C9c state and waits. Back and
- * a finished share both move on to the invited client.
+ * a finished share both move on to the invited client; Done leaves the flow
+ * for Clients.
  */
 export function InviteStepContainer() {
   const router = useRouter();
@@ -94,6 +96,7 @@ export function InviteStepContainer() {
   return (
     <InviteStepPresenter
       clientFirst={clientFirst}
+      email={detail?.contactEmail ?? null}
       invite={invite}
       offline={!online}
       busy={actions.busy}
@@ -101,8 +104,7 @@ export function InviteStepContainer() {
       copied={copied}
       onShare={() => {
         if (!live) return;
-        // PER-194: with no Done on C11h, a finished share moves on to the
-        // invited client. A cancel stays here; a share error (not a
+        // PER-194: a finished share moves on to the invited client. A cancel stays here; a share error (not a
         // cancel) rejects, with nothing to show for it.
         Share.share({
           message: inviteShareMessage({
@@ -125,13 +127,15 @@ export function InviteStepContainer() {
         void Clipboard.setStringAsync(live.code).then(() => setCopied(true));
       }}
       onIssue={() => void issue(rawId)}
-      // PER-194: C11h has no Done, so its header Back is the way on, to the
-      // invited client (C11i), whatever the invite shows (a copied code, an
-      // expired or cancelled invite, offline). The set-up stays editable
-      // there.
+      // PER-194: the header Back goes on to the invited client (C11i),
+      // whatever the invite shows (a copied code, an expired or cancelled
+      // invite, offline). The set-up stays editable there.
       onBack={() =>
         router.replace(coachClientRoutes.invited(resolveProfileId(rawId)))
       }
+      // Done (Brad, Dec 2026) leaves the flow: back down to Clients, where
+      // the new client shows as Invited.
+      onDone={() => router.dismissTo(COACH_TAB_HREFS.clients)}
       declaration={
         <DeclarationSheetContainer
           visible={actions.declarationOpen}
