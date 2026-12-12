@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const entryMocks = { listByDate: vi.fn() };
+const entryMocks = { listByDateWithRefs: vi.fn() };
 const targetMocks = { get: vi.fn() };
 const waterMocks = { getCups: vi.fn() };
 const userMealMocks = { listActive: vi.fn(async () => [] as any[]) };
@@ -90,7 +90,7 @@ describe("summariseConsumed / groupBySlot (pure)", () => {
 describe("nutritionTodayHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    entryMocks.listByDate.mockResolvedValue([
+    entryMocks.listByDateWithRefs.mockResolvedValue([
       entry("breakfast", 300, "Mum's lasagne"),
     ]);
     targetMocks.get.mockResolvedValue({ dailyKcal: 2000, waterCups: 8 });

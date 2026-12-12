@@ -15,7 +15,9 @@ import {
  * GET /nutrition/entries?date=YYYY-MM-DD — a day's entries, newest first.
  *
  * Each entry carries `userMealId` (Design D): its own, or — for entries
- * logged without one — the default meal for its slot. Older apps ignore it.
+ * logged without one — the default meal for its slot. A referenced entry also
+ * carries `refName` (+ `refServingSize`/`refServingUnit` for a food). Older
+ * apps ignore both.
  */
 export const nutritionEntriesListHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -28,7 +30,7 @@ export const nutritionEntriesListHandler = new Elysia()
     "/nutrition/entries",
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
-      const entries = await ctx.NutritionEntryRepository.listByDate(
+      const entries = await ctx.NutritionEntryRepository.listByDateWithRefs(
         userId,
         ctx.query.date,
       );

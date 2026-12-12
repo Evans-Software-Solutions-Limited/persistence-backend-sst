@@ -559,6 +559,56 @@ describe("Log rows and empty meals (PER-172, N1 / N5)", () => {
     ).toBe("2 squares");
   });
 
+  it("sizes an uncached food from the serving basis the server sent", () => {
+    // Brad's 11 Dec screenshot: "0.1 servings", "0.6 servings", "2.98
+    // servings" for plan foods this phone never cached. `servings` is a
+    // multiple of the food's 100 g basis, so they are 10 g, 60 g and 298 g.
+    const at = (servings: number, over: Partial<NutritionEntry> = {}) =>
+      entry("a", "lunch", {
+        foodId: "f",
+        servings,
+        refServingSize: 100,
+        refServingUnit: "g",
+        ...over,
+      });
+    expect(entryPortionLabel(at(0.1), null)).toBe("10 g");
+    expect(entryPortionLabel(at(0.6), undefined)).toBe("60 g");
+    expect(entryPortionLabel(at(2.98), null)).toBe("298 g");
+    expect(entryPortionLabel(at(0.4), null)).toBe("40 g");
+    expect(
+      entryPortionLabel(
+        at(2, { refServingSize: 1, refServingUnit: "egg" }),
+        null,
+      ),
+    ).toBe("2 eggs");
+    // The cached food still wins over the server's basis.
+    expect(
+      entryPortionLabel(at(2), { servingSize: 250, servingUnit: "ml" }),
+    ).toBe("500 ml");
+    // Without a usable basis it is "N servings", as before.
+    expect(entryPortionLabel(at(0.4, { refServingUnit: null }), null)).toBe(
+      "0.4 servings",
+    );
+    expect(entryPortionLabel(at(0.4, { refServingSize: null }), null)).toBe(
+      "0.4 servings",
+    );
+    expect(entryPortionLabel(at(0.4, { refServingSize: 0 }), null)).toBe(
+      "0.4 servings",
+    );
+    // Only food entries are sized from it.
+    expect(
+      entryPortionLabel(
+        entry("a", "lunch", {
+          recipeId: "r",
+          servings: 2,
+          refServingSize: 100,
+          refServingUnit: "g",
+        }),
+        null,
+      ),
+    ).toBe("Recipe · 2 portions");
+  });
+
   it("keeps decimals for large measures and rounds small ones to whole numbers", () => {
     const food = (servingSize: number, servingUnit: string) => ({
       servingSize,

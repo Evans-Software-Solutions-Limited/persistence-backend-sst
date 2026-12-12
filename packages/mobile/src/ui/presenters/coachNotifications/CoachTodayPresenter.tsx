@@ -441,7 +441,13 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
             gap={4}
             testID="coach-today-empty"
           >
-            <Text fontFamily="$display" fontWeight="700" fontSize={16}>
+            <Text
+              fontFamily="$display"
+              fontWeight="700"
+              fontSize={16}
+              color="$text"
+              testID="coach-today-empty-title"
+            >
               All clear
             </Text>
             <Text fontFamily="$body" fontSize={12.5} color="$text3">

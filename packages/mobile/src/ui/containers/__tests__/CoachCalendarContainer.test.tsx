@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { act, fireEvent, within } from "@testing-library/react-native";
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import {
@@ -152,6 +153,11 @@ describe("CoachCalendarContainer (C4b)", () => {
     await settle();
     fireEvent.press(v.getByTestId("calendar-day-2026-10-30"));
     expect(v.getByTestId("calendar-empty")).toBeTruthy();
+    // Retest (11 Dec): the title had no colour (near-black on the dark card).
+    expect(
+      StyleSheet.flatten(v.getByTestId("calendar-empty-title").props.style)
+        .color,
+    ).toBeDefined();
     expect(
       v.getByText("Tap + to schedule a session on Fri 30 Oct."),
     ).toBeTruthy();

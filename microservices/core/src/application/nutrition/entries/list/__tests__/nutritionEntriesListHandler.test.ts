@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-const entryMocks = { listByDate: vi.fn() };
+const entryMocks = { listByDateWithRefs: vi.fn() };
 const userMealMocks = { listActive: vi.fn(async () => [] as any[]) };
 
 vi.mock("@persistence/api-utils/auth/supabaseAuth", () => ({
@@ -33,7 +33,7 @@ vi.mock("../../../../repositories/userMealRepository", () => ({
 describe("nutritionEntriesListHandler", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    entryMocks.listByDate.mockResolvedValue([
+    entryMocks.listByDateWithRefs.mockResolvedValue([
       { id: "e1", kcal: 300, customName: "Mum's lasagne" },
     ]);
   });
@@ -59,7 +59,7 @@ describe("nutritionEntriesListHandler", () => {
     const body = (await res.json()) as any;
     expect(body.data).toHaveLength(1);
     expect(body.data[0].customName).toBe("Mum's lasagne");
-    expect(entryMocks.listByDate).toHaveBeenCalledWith(
+    expect(entryMocks.listByDateWithRefs).toHaveBeenCalledWith(
       "test-user-id",
       "2026-06-21",
     );

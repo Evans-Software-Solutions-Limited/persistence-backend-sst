@@ -60,6 +60,12 @@ export function WorkoutCarouselCard({
       padding={16}
       backgroundColor="$surface2"
       minHeight={44}
+      // Retest (11 Dec): cards in one carousel row share the tallest card's
+      // height (the row stretches its children; this fills the wrapper), and
+      // the chips sit on the bottom edge, so a card with no description no
+      // longer comes up short.
+      flexGrow={1}
+      testID={testID ? `${testID}-card` : undefined}
     >
       {/* Faint cyan tint over the solid surface-2 base. The prototype's
           `linear-gradient(135deg, rgba(34,211,238,0.08), surface-2 60%)` is an
@@ -156,7 +162,13 @@ export function WorkoutCarouselCard({
             {sub}
           </Text>
 
-          <View flexDirection="row" alignItems="center" gap={6} flexWrap="wrap">
+          <View
+            flexDirection="row"
+            alignItems="center"
+            gap={6}
+            flexWrap="wrap"
+            marginTop="auto"
+          >
             {/* Timer pill — icon + label as flex siblings (the Pill primitive
                 wraps children in a single <Text>, which can't host an SVG
                 glyph), so the timer chip is built inline to match the

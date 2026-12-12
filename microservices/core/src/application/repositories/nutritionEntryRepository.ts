@@ -1,6 +1,9 @@
-import { and, eq, desc, sql } from "drizzle-orm";
+import { and, eq, desc, inArray, sql } from "drizzle-orm";
 import {
+  foods,
+  meals,
   nutritionEntries,
+  recipes,
   userMeals,
   type NutritionEntry,
 } from "@persistence/db";
@@ -39,6 +42,43 @@ export type NutritionEntryDTO = {
    */
   userMealId: string | null;
 };
+
+/**
+ * What a day read adds to each referenced entry (PER-245 follow-up): the
+ * referenced food / recipe / saved meal's name and, for a food, its serving
+ * basis. `servings` is a multiple of that basis, so a phone that never cached
+ * the food can still show "40 g" and a real name instead of "0.4 servings"
+ * and "Logged food". Additive and optional: absent on one-offs and when the
+ * referenced row is gone; older apps ignore them.
+ */
+export type EntryRefFields = {
+  refName?: string;
+  refServingSize?: number;
+  refServingUnit?: string;
+};
+
+export type NutritionEntryWithRefsDTO = NutritionEntryDTO & EntryRefFields;
+
+type FoodRef = {
+  id: string;
+  name: string;
+  servingSize: string;
+  servingUnit: string;
+};
+type NamedRef = { id: string; name: string };
+
+/** Distinct non-null ids of one reference kind. */
+function idsOf(
+  entries: readonly NutritionEntryDTO[],
+  pick: (e: NutritionEntryDTO) => string | null,
+): string[] {
+  const ids = new Set<string>();
+  for (const e of entries) {
+    const id = pick(e);
+    if (id) ids.add(id);
+  }
+  return [...ids];
+}
 
 export type CreateEntryInput = {
   foodId?: string | null;
@@ -127,6 +167,90 @@ export class NutritionEntryRepository {
       .orderBy(desc(nutritionEntries.loggedAt));
 
     return rows.map(toDTO);
+  }
+
+  /**
+   * `listByDate` plus each referenced entry's name and food serving basis
+   * (see `EntryRefFields`). The day reads the phone renders use this.
+   */
+  async listByDateWithRefs(
+    userId: string,
+    date: string,
+  ): Promise<NutritionEntryWithRefsDTO[]> {
+    return this.attachRefs(userId, await this.listByDate(userId, date));
+  }
+
+  /**
+   * Resolve the referenced food / recipe / saved meal of the caller's own
+   * entries: one batched query per kind, none when a kind isn't referenced.
+   * Only ids carried by entries the caller owns are looked up (an entry of
+   * anyone else is returned untouched), and every reference was ownership-
+   * checked when the entry was written, so this reveals nothing the caller
+   * could not already read.
+   */
+  async attachRefs(
+    userId: string,
+    entries: readonly NutritionEntryDTO[],
+  ): Promise<NutritionEntryWithRefsDTO[]> {
+    const own = entries.filter((e) => e.userId === userId);
+    const foodIds = idsOf(own, (e) => e.foodId);
+    const recipeIds = idsOf(own, (e) => e.recipeId);
+    const mealIds = idsOf(own, (e) => e.mealId);
+    if (foodIds.length + recipeIds.length + mealIds.length === 0) {
+      return [...entries];
+    }
+
+    const db = getDb();
+    const [foodRows, recipeRows, mealRows] = await Promise.all([
+      foodIds.length === 0
+        ? Promise.resolve<FoodRef[]>([])
+        : db
+            .select({
+              id: foods.id,
+              name: foods.name,
+              servingSize: foods.servingSize,
+              servingUnit: foods.servingUnit,
+            })
+            .from(foods)
+            .where(inArray(foods.id, foodIds)),
+      recipeIds.length === 0
+        ? Promise.resolve<NamedRef[]>([])
+        : db
+            .select({ id: recipes.id, name: recipes.name })
+            .from(recipes)
+            .where(inArray(recipes.id, recipeIds)),
+      mealIds.length === 0
+        ? Promise.resolve<NamedRef[]>([])
+        : db
+            .select({ id: meals.id, name: meals.name })
+            .from(meals)
+            .where(inArray(meals.id, mealIds)),
+    ]);
+    const foodById = new Map(foodRows.map((r) => [r.id, r]));
+    const recipeById = new Map(recipeRows.map((r) => [r.id, r]));
+    const mealById = new Map(mealRows.map((r) => [r.id, r]));
+
+    return entries.map((e): NutritionEntryWithRefsDTO => {
+      if (e.userId !== userId) return e;
+      if (e.foodId) {
+        const food = foodById.get(e.foodId);
+        if (!food) return e;
+        const size = Number(food.servingSize);
+        return {
+          ...e,
+          refName: food.name,
+          ...(Number.isFinite(size) && size > 0 && food.servingUnit.trim()
+            ? { refServingSize: size, refServingUnit: food.servingUnit }
+            : {}),
+        };
+      }
+      const named = e.recipeId
+        ? recipeById.get(e.recipeId)
+        : e.mealId
+          ? mealById.get(e.mealId)
+          : undefined;
+      return named ? { ...e, refName: named.name } : e;
+    });
   }
 
   /**
