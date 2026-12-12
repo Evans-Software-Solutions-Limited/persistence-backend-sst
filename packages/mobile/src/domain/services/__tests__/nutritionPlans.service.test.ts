@@ -531,6 +531,54 @@ describe("plan meals and drafts", () => {
       "Dinner",
     ]);
   });
+
+  it("names an uncached ref from refName before customName", () => {
+    const e = (over: Partial<NutritionEntry>): NutritionEntry =>
+      ({
+        id: "e",
+        userId: "u1",
+        foodId: null,
+        recipeId: null,
+        mealId: null,
+        mealSlot: "breakfast",
+        servings: 1,
+        kcal: 100,
+        proteinG: 1,
+        carbsG: 2,
+        fatG: 3,
+        loggedAt: "t",
+        loggedByUserId: null,
+        aiEstimated: false,
+        aiConfidence: null,
+        customName: null,
+        userMealId: null,
+        ...over,
+      }) as NutritionEntry;
+    const day = {
+      date: "2026-11-22",
+      targets: null,
+      consumed: { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, waterCups: 0 },
+      remainingKcal: 0,
+      entriesBySlot: {
+        breakfast: [
+          e({ foodId: "food-1", refName: "Basmati rice", customName: "x" }),
+          e({ foodId: "food-2", refName: " ", customName: "Mine" }),
+          e({ foodId: "food-3", refName: "Cached loses" }),
+        ],
+        lunch: [],
+        snack: [],
+        dinner: [],
+      },
+    } as FuelToday;
+    const items = planMealsFromDay(day, [], newId, (x) =>
+      x.foodId === "food-3" ? "Cached name" : undefined,
+    )[0]!.items;
+    expect(items.map((i) => i.name)).toEqual([
+      "Basmati rice",
+      "Mine",
+      "Cached name",
+    ]);
+  });
 });
 
 describe("reading the cache", () => {

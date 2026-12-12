@@ -771,6 +771,40 @@ describe("FuelContainer", () => {
       });
     });
 
+    it("names and sizes a plan food this phone never cached from the day read (11 Dec screenshot)", async () => {
+      const { adapters } = makeAdapters();
+      const fuel = makeFuel();
+      const e = fuel.entriesBySlot.breakfast[0]!;
+      // Logged from a meal plan before PER-245: no cached food, no customName.
+      fuel.entriesBySlot.breakfast = [
+        {
+          ...e,
+          id: "e-plan",
+          foodId: "plan-food",
+          servings: 0.4,
+          customName: null,
+          refName: "Basmati rice",
+          refServingSize: 100,
+          refServingUnit: "g",
+        },
+        {
+          ...e,
+          id: "e-old",
+          foodId: "plan-food-2",
+          servings: 0.6,
+          customName: null,
+        },
+      ];
+      renderFuel(adapters, fuel);
+      await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+      const rows = slotOf("breakfast").rows;
+      expect(rows.map((r) => [r.name, r.sub])).toEqual([
+        ["Basmati rice", "40 g"],
+        // An older server sends neither field: the previous fallback.
+        ["Logged food", "0.6 servings"],
+      ]);
+    });
+
     it("offers Copy yesterday's … on an empty meal that had food yesterday, today only", async () => {
       const { adapters, storage } = makeAdapters();
       const yesterday = previousDayISO(localDayISO());

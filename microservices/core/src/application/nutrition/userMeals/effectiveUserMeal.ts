@@ -28,10 +28,10 @@ export function defaultUserMealIdForSlot(
  * default meal for its slot. Stored ids are never rewritten, even when that
  * meal has since been archived (its entries keep `user_meal_id`).
  */
-export function withEffectiveUserMealIds(
-  entries: readonly NutritionEntryDTO[],
+export function withEffectiveUserMealIds<E extends NutritionEntryDTO>(
+  entries: readonly E[],
   meals: readonly UserMealDTO[],
-): NutritionEntryDTO[] {
+): E[] {
   return entries.map((e) =>
     e.userMealId !== null
       ? e
