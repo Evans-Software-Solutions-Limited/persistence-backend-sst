@@ -113,7 +113,7 @@
   },
   "jest": {
     "preset": "jest-expo",
-    "_testTimeout_note": "20s package default. Heavy container suites tip over jest's 5s default under parallel load; this was patched per-file three times in one day before being set here. The 8 sub-default `jest.setTimeout(15_000)` overrides were removed with it — a file-level call WINS over this, so leaving them would have capped the heaviest suites below the new floor. Two 20s and one 30s override remain (equal or deliberately higher). NOTE: this does NOT govern RTL waitFor, which has its own 1s asyncUtilTimeout.",
+    "_testTimeout_note": "20s package default. Heavy container suites tip over jest's 5s default under parallel load; this was patched per-file three times in one day before being set here. The 8 sub-default `jest.setTimeout(15_000)` overrides were removed with it — a file-level call WINS over this, so leaving them would have capped the heaviest suites below the new floor. Two 20s and one 30s override remain (equal or deliberately higher). RTL waitFor has its own asyncUtilTimeout, raised to 5s in __tests__/setupAfterEnv.ts.",
     "testTimeout": 20000,
     "testMatch": [
       "**/__tests__/**/*.test.{ts,tsx}",
@@ -122,6 +122,9 @@
     ],
     "setupFiles": [
       "<rootDir>/__tests__/setup.ts"
+    ],
+    "setupFilesAfterEnv": [
+      "<rootDir>/__tests__/setupAfterEnv.ts"
     ],
     "transformIgnorePatterns": [
       "node_modules/(?!(.bun/.*/)?(@noble|react-native|@react-native|@react-native-community|expo|expo-[^/]*|@expo|expo-modules-core|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|react-native-svg|react-native-body-highlighter|react-native-qrcode-svg|tamagui|@tamagui|react-native-reanimated|react-native-reanimated-dnd|react-native-worklets|react-native-keyboard-controller|react-native-is-edge-to-edge)/)"
