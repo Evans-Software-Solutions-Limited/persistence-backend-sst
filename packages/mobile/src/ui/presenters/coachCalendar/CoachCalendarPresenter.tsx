@@ -369,7 +369,13 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
         gap={4}
         testID="calendar-empty"
       >
-        <Text fontFamily="$display" fontWeight="700" fontSize={16}>
+        <Text
+          fontFamily="$display"
+          fontWeight="700"
+          fontSize={16}
+          color="$text"
+          testID="calendar-empty-title"
+        >
           Nothing booked
         </Text>
         <Text fontFamily="$body" fontSize={12.5} color="$text3">

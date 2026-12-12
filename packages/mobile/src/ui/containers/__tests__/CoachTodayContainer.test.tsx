@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
 import type { MySubscription } from "@/domain/models/subscription";
 import type { TrainerClient } from "@/domain/models/trainerClient";
@@ -364,6 +365,17 @@ describe("CoachTodayContainer (C2b)", () => {
     );
     await settle();
     expect(v.getByTestId("coach-today-empty")).toBeTruthy();
+    // Retest (11 Dec): the title had no colour and rendered near-black on the
+    // dark card. It now uses the primary text colour, unlike the dim body.
+    const titleColour = StyleSheet.flatten(
+      v.getByTestId("coach-today-empty-title").props.style,
+    ).color;
+    expect(titleColour).toBeDefined();
+    expect(titleColour).not.toBe(
+      StyleSheet.flatten(
+        v.getByText("Nothing needs you right now.").props.style,
+      ).color,
+    );
     expect(v.queryByTestId("coach-today-next")).toBeNull();
     expect(v.getByLabelText("Notifications")).toBeTruthy();
     expect(v.queryByTestId("coach-today-notifications-badge")).toBeNull();
