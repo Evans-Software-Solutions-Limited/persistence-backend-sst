@@ -1,5 +1,13 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-12 — Retest follow-ups from Brad's screenshots (after #679)
+
+Core + mobile; no migration. Core before the app (the app still works against an older server: rows fall back as before).
+
+- **"Logged food · 0.1 servings" on entries already logged:** #679 only fixed new plan logs. Day reads (`GET /nutrition/today`, `GET /nutrition/entries`) now go through `listByDateWithRefs`, which adds optional `refName` (food/recipe/meal) and, for foods, `refServingSize`/`refServingUnit`, one batched query per referenced kind, only for the caller's own entries. Mobile `entryDisplayLabel` order: cached name → `refName` → `customName` → fallback; `entryPortionLabel` uses the ref serving when the food isn't cached (0.4 × 100 g → "40 g"). The day cache is a JSON blob, so the fields persist. Coach client-nutrition views don't get them yet.
+- **Coach Today "All clear" (and Calendar "Nothing booked") title was near-black on the dark card:** no colour set; now `$text`. A scan of Tamagui `<Text>` without a colour found no other real cases.
+- **Home workout carousel cards had different heights:** the card fills its stretched carousel slot (`flexGrow`) and the chips row sits on the bottom edge (`marginTop="auto"`).
+
 ### 2026-12-11 — Staging retest fixes before the production TestFlight build (PER-245; branch `claude/kind-goodall-q79giu`, after #678)
 
 Core + mobile + web; no migration. **Deploy order:** core first (new `DELETE /nutrition/shopping-list`, item amounts on Mealprint responses), then the app. The app still works against an older server (no amounts; Clear list stays queued until the route exists). No new native dependency.
