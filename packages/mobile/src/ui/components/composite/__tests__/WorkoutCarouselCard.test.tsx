@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
@@ -21,6 +22,30 @@ describe("WorkoutCarouselCard", () => {
     expect(getByText("45M")).toBeTruthy();
     expect(getByText("Push")).toBeTruthy();
     expect(getByText("Hypertrophy")).toBeTruthy();
+  });
+
+  it("fills its carousel slot so cards in one row match heights, chips on the bottom edge (retest, 11 Dec)", () => {
+    const { getByTestId, getByText } = renderWithTheme(
+      <WorkoutCarouselCard
+        title="Tester"
+        mins={15}
+        sub=""
+        chips={["Template"]}
+        onPress={() => {}}
+        testID="w"
+      />,
+    );
+    expect(StyleSheet.flatten(getByTestId("w-card").props.style)).toMatchObject(
+      { flexGrow: 1 },
+    );
+    // The chips row is pushed down to the card's bottom edge.
+    let row = getByText("Template").parent;
+    while (row && StyleSheet.flatten(row.props.style)?.flexWrap !== "wrap") {
+      row = row.parent;
+    }
+    expect(StyleSheet.flatten(row!.props.style)).toMatchObject({
+      marginTop: "auto",
+    });
   });
 
   it("renders the primary gradient variant", () => {
