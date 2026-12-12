@@ -552,7 +552,9 @@ export type EntryNameLookups = {
 
 /**
  * Resolve a human label for a logged entry from the local name caches, with a
- * graceful fallback chain: referenced item name → the entry's own `customName` →
+ * graceful fallback chain: cached referenced item name → the server-resolved
+ * `refName` (day reads name the referenced item, so a row the device never
+ * cached still reads right) → the entry's own `customName` →
  * typed fallback when neither is available → "Quick entry" for a macro-only
  * one-off. Pure.
  *
@@ -570,11 +572,14 @@ export type EntryNameLookups = {
  * pre-existing flow: none of them set `customName` alongside a reference.
  */
 export function entryDisplayLabel(
-  entry: Pick<NutritionEntry, "foodId" | "recipeId" | "mealId" | "customName">,
+  entry: Pick<
+    NutritionEntry,
+    "foodId" | "recipeId" | "mealId" | "customName" | "refName"
+  >,
   lookups: EntryNameLookups,
 ): string {
-  const custom = entry.customName?.trim();
-  const fallback = custom && custom.length > 0 ? custom : undefined;
+  const fallback =
+    nonBlank(entry.refName) ?? nonBlank(entry.customName) ?? undefined;
   if (entry.foodId)
     return lookups.food(entry.foodId) ?? fallback ?? "Logged food";
   if (entry.recipeId)
@@ -583,6 +588,12 @@ export function entryDisplayLabel(
   // One-off / AI entry: the persisted label (e.g. the AI's item name) beats the
   // generic "Quick entry" fallback.
   return fallback ?? "Quick entry";
+}
+
+/** The trimmed text, or null when it is missing or blank. */
+function nonBlank(text: string | null | undefined): string | null {
+  const t = text?.trim();
+  return t ? t : null;
 }
 
 // ── Portion picker (Scan/Quick-add sheets, fuel-sheets.jsx PortionStepper) ───

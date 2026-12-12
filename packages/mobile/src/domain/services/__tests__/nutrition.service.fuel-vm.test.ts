@@ -142,6 +142,58 @@ describe("nutrition.service Fuel view-model helpers", () => {
       ).toBe("Post-gym plate");
     });
 
+    it("names an uncached ref from the server's refName (old plan logs read 'Logged food')", () => {
+      // An entry logged from a meal plan before PER-245, on another device or
+      // from a coach plan: the food isn't in this phone's cache and no
+      // customName was stored. The day read now carries the food's name.
+      expect(
+        entryDisplayLabel(
+          entry({ foodId: "x", refName: "Basmati rice" }),
+          lookups,
+        ),
+      ).toBe("Basmati rice");
+      expect(
+        entryDisplayLabel(
+          entry({ recipeId: "x", refName: "Chilli con carne" }),
+          lookups,
+        ),
+      ).toBe("Chilli con carne");
+      expect(
+        entryDisplayLabel(
+          entry({ mealId: "x", refName: "Protein bowl" }),
+          lookups,
+        ),
+      ).toBe("Protein bowl");
+    });
+
+    it("orders names: cached → refName → customName → typed fallback", () => {
+      expect(
+        entryDisplayLabel(
+          entry({ foodId: "f1", refName: "Server oats", customName: "Mine" }),
+          lookups,
+        ),
+      ).toBe("Oatmeal");
+      expect(
+        entryDisplayLabel(
+          entry({ foodId: "x", refName: "Server oats", customName: "Mine" }),
+          lookups,
+        ),
+      ).toBe("Server oats");
+      // A blank or null refName steps aside for the customName.
+      expect(
+        entryDisplayLabel(
+          entry({ foodId: "x", refName: "  ", customName: "Mine" }),
+          lookups,
+        ),
+      ).toBe("Mine");
+      expect(
+        entryDisplayLabel(
+          entry({ foodId: "x", refName: null, customName: null }),
+          lookups,
+        ),
+      ).toBe("Logged food");
+    });
+
     it("still prefers the typed label over a BLANK customName on a ref miss", () => {
       expect(
         entryDisplayLabel(entry({ foodId: "x", customName: "   " }), lookups),

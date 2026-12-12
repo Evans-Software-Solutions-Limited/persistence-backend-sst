@@ -69,6 +69,20 @@ export type NutritionEntry = {
    * (`groupEntriesByUserMeal`).
    */
   userMealId?: string | null;
+  /**
+   * The referenced food / recipe / saved meal's name, resolved by the server
+   * on day reads (`GET /nutrition/today`, `GET /nutrition/entries`). Lets a
+   * row be named when this device never cached the item (logged before
+   * PER-245, on another device, or from a coach plan). A cached name still
+   * wins. Absent on one-offs, optimistic local entries and older servers.
+   */
+  refName?: string | null;
+  /**
+   * The referenced food's serving basis (`servingSize` + `servingUnit`), so
+   * `servings` reads as "40 g" without the food cached. Food entries only.
+   */
+  refServingSize?: number | null;
+  refServingUnit?: string | null;
 };
 
 /** The user's daily kcal/macro/water target (one row per user). */

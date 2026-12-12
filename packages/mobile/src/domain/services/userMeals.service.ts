@@ -635,23 +635,42 @@ function counted(n: number, word: string): string {
   return `${shown} ${w}`;
 }
 
+/** The serving basis the server resolved for a food entry, if it sent one. */
+function servingFromEntry(
+  entry: Pick<NutritionEntry, "refServingSize" | "refServingUnit">,
+): PortionFood | null {
+  const size = entry.refServingSize;
+  const unit = entry.refServingUnit;
+  return typeof size === "number" && typeof unit === "string"
+    ? { servingSize: size, servingUnit: unit }
+    : null;
+}
+
 /**
  * The second line of a logged row (canvas N1): the real portion or where it
  * came from — "36 g", "2 eggs", "Saved meal", "Recipe · 1 portion",
  * "AI estimate". An entry stores `servings` as a multiple of its food's
  * serving (`servingSize` `servingUnit`), so a food's amount is
- * servings × servingSize in that unit. A food the device hasn't cached falls
- * back to "N servings".
+ * servings × servingSize in that unit. A food the device hasn't cached uses
+ * the serving basis the server sent with the entry (`refServingSize` /
+ * `refServingUnit`), and only without either falls back to "N servings".
  */
 export function entryPortionLabel(
   entry: Pick<
     NutritionEntry,
-    "foodId" | "recipeId" | "mealId" | "servings" | "aiEstimated"
+    | "foodId"
+    | "recipeId"
+    | "mealId"
+    | "servings"
+    | "aiEstimated"
+    | "refServingSize"
+    | "refServingUnit"
   >,
-  food: PortionFood | null | undefined,
+  cached: PortionFood | null | undefined,
 ): string {
   const n = entry.servings;
   if (entry.foodId) {
+    const food = cached ?? servingFromEntry(entry);
     const unit = food ? food.servingUnit.trim() : "";
     if (food && unit !== "" && food.servingSize > 0) {
       const amount = n * food.servingSize;

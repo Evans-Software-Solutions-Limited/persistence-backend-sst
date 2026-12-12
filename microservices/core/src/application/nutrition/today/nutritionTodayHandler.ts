@@ -21,7 +21,8 @@ export type Consumed = {
   fatG: number;
 };
 
-export type EntriesBySlot = Record<MealSlot, NutritionEntryDTO[]>;
+export type EntriesBySlot<E extends NutritionEntryDTO = NutritionEntryDTO> =
+  Record<MealSlot, E[]>;
 
 /**
  * Pure sum over the day's entries. Done in JS (not SQL) because the screen
@@ -41,8 +42,10 @@ export function summariseConsumed(entries: NutritionEntryDTO[]): Consumed {
   );
 }
 
-export function groupBySlot(entries: NutritionEntryDTO[]): EntriesBySlot {
-  const bySlot: EntriesBySlot = {
+export function groupBySlot<E extends NutritionEntryDTO>(
+  entries: E[],
+): EntriesBySlot<E> {
+  const bySlot: EntriesBySlot<E> = {
     breakfast: [],
     lunch: [],
     snack: [],
@@ -56,7 +59,9 @@ export function groupBySlot(entries: NutritionEntryDTO[]): EntriesBySlot {
  * GET /nutrition/today?date=YYYY-MM-DD — the Fuel screen aggregate.
  *
  * `entriesBySlot` is unchanged for older bundles. Each entry also carries
- * `userMealId` (Design D): its own, or the default meal for its slot.
+ * `userMealId` (Design D): its own, or the default meal for its slot; and a
+ * referenced entry carries `refName` (+ `refServingSize`/`refServingUnit` for
+ * a food) so a phone without that food cached still names and sizes the row.
  */
 export const nutritionTodayHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -76,7 +81,7 @@ export const nutritionTodayHandler = new Elysia()
       // Your meals are read without seeding: this route serves older bundles
       // too, and must stay free of writes for them.
       const [stored, target, waterCups, meals] = await Promise.all([
-        ctx.NutritionEntryRepository.listByDate(userId, date),
+        ctx.NutritionEntryRepository.listByDateWithRefs(userId, date),
         ctx.NutritionTargetRepository.get(userId),
         ctx.WaterLogRepository.getCups(userId, date),
         ctx.UserMealRepository.listActive(userId),

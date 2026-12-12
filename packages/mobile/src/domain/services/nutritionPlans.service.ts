@@ -851,7 +851,9 @@ export function planMealsFromDay(
       carbsG: e.carbsG,
       fatG: e.fatG,
     };
-    const label = nameFor(e) ?? e.customName ?? "Logged food";
+    // Cached name → the server-resolved name → the entry's own label.
+    const label =
+      nameFor(e) ?? (e.refName?.trim() || e.customName) ?? "Logged food";
     const localRef = [e.foodId, e.recipeId, e.mealId].some((r) =>
       r?.startsWith("local-"),
     );

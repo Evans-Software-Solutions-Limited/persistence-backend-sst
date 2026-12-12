@@ -165,3 +165,32 @@ describe("Your meals cache (in-memory double parity)", () => {
     expect(s.getCachedUserMeals("u1")).toBeNull();
   });
 });
+
+describe("Day cache keeps the server-resolved ref fields (SQLite)", () => {
+  it("round-trips refName and the food serving basis, and leaves one-offs without them", () => {
+    const { adapter } = sqliteAdapter();
+    const food: NutritionEntry = {
+      ...entry("e1", null),
+      foodId: "f1",
+      servings: 0.4,
+      refName: "Basmati rice",
+      refServingSize: 100,
+      refServingUnit: "g",
+    };
+    const recipe: NutritionEntry = {
+      ...entry("e2", null),
+      recipeId: "r1",
+      refName: "Chilli con carne",
+    };
+    const oneOff: NutritionEntry = {
+      ...entry("e3", null),
+      customName: "Chicken wrap",
+    };
+    adapter.cacheFuelToday("u1", "2026-11-23", day([food, recipe, oneOff]));
+
+    const back = adapter.getCachedFuelToday("u1", "2026-11-23")!;
+
+    expect(back.entriesBySlot.snack).toEqual([food, recipe, oneOff]);
+    expect(back.entriesBySlot.snack[2]).not.toHaveProperty("refName");
+  });
+});
