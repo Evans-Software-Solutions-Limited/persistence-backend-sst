@@ -43,7 +43,12 @@ import type {
   FuelSection,
   WeekDayVM,
 } from "@/ui/presenters/fuel/FuelLogHeaderPresenter";
-import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
+import {
+  useNutritionPlans,
+  usePlansShoppingList,
+} from "@/ui/hooks/useNutritionPlans";
+import { shoppingProgress } from "@/domain/services/nutritionPlans.service";
+import type { ShoppingListEntryVM } from "@/ui/presenters/fuel/ShoppingListEntryPresenter";
 import { useAddRecipeMenu } from "@/state/add-recipe-menu";
 import { PlanTabContainer } from "./PlanTabContainer";
 import { MealsTabContainer } from "./MealsTabContainer";
@@ -381,6 +386,18 @@ export function FuelContainer() {
     usePlanSheets.getState().showFuelSection(null);
   }, [requestedSection]);
   const plans = useNutritionPlans(section === "plan");
+  // The shopping list row on Log and Meals (staging review, 13 Dec). The Plan
+  // tab reads the list itself, so only these two sections fetch it here; the
+  // row follows local changes (a clear, a tick) off the cache either way.
+  const shopping = usePlansShoppingList(section !== "plan");
+  const shoppingList: ShoppingListEntryVM = useMemo(() => {
+    const { list, ticked } = shopping.value;
+    const { done, total } = shoppingProgress(list, ticked);
+    return { plans: list?.plans.length ?? 0, items: total, done };
+  }, [shopping.value]);
+  const onOpenShoppingList = useCallback(() => {
+    router.push("/(app)/fuel/plans-shopping" as Href);
+  }, [router]);
   const onSection = useCallback((next: FuelSection) => setSection(next), []);
 
   const isLoading =
@@ -400,6 +417,7 @@ export function FuelContainer() {
         void fuel.refresh();
         userMeals.reload();
         if (section === "plan") void plans.refresh();
+        else void shopping.refresh();
       }}
       section={section}
       onSection={onSection}
@@ -441,6 +459,8 @@ export function FuelContainer() {
       onOpenTargets={() => router.push("/(app)/fuel/targets")}
       onPressRow={onPressRow}
       onDeleteEntry={onDeleteEntry}
+      shoppingList={shoppingList}
+      onOpenShoppingList={onOpenShoppingList}
     />
   );
 }
