@@ -163,3 +163,12 @@ it("Blocked people lists everyone with Unblock, and says when nobody is blocked"
   expect(r.getByText("Loading…")).toBeTruthy();
   expect(r.getByRole("alert")).toBeTruthy();
 });
+
+it("Nearby off: no default Who can join; the sharing defaults remain", () => {
+  const { audience: _a, onAudience: _o, ...rest } = props();
+  const r = renderWithTheme(<TogetherSettingsPresenter {...rest} />);
+  expect(r.queryByLabelText("Default who can join")).toBeNull();
+  expect(r.queryAllByRole("radio")).toHaveLength(0);
+  fireEvent.press(r.getByLabelText("Default: show my numbers"));
+  expect(rest.onSharing).toHaveBeenCalledWith("numbers", false);
+});

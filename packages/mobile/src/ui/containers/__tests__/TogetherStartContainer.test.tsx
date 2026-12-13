@@ -3,6 +3,19 @@ import { act, fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { TogetherStartContainer, workoutMeta } from "../TogetherStartContainer";
 import { useTogetherSettings } from "@/state/together-settings";
+// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
+// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// mockNearby.enabled = false.
+const mockNearby = { enabled: true };
+jest.mock("@/domain/models/togetherNearby", () => ({
+  get TOGETHER_NEARBY_ENABLED() {
+    return mockNearby.enabled;
+  },
+}));
+beforeEach(() => {
+  mockNearby.enabled = true;
+});
+
 let mockUser: string | null = "u",
   mockAllowed = true,
   mockActive: any = null,
@@ -149,6 +162,44 @@ it("Change returns to the picker, Back leaves it, and Online drops Open nearby t
   expect(r.getByText("Pick a workout")).toBeTruthy();
   fireEvent.press(r.getByLabelText("Back"));
   expect(mockBack).toHaveBeenCalledTimes(1);
+});
+describe("Nearby off", () => {
+  beforeEach(() => {
+    mockNearby.enabled = false;
+  });
+  it("asks nothing and starts Online for training partners, whatever the stored defaults say", async () => {
+    // A default saved while Nearby was offered no longer applies.
+    await useTogetherSettings.getState().rehydrate("u");
+    await useTogetherSettings
+      .getState()
+      .setDefaults({ connection: "local", audience: "open" });
+    const r = renderWithTheme(<TogetherStartContainer />);
+    await act(async () => {});
+    fireEvent.press(r.getByRole("radio", { name: "Choose Lower Body B" }));
+    expect(r.getByText("Start a shared session")).toBeTruthy();
+    expect(r.queryByText("How you connect")).toBeNull();
+    expect(r.queryByText("Who can join")).toBeNull();
+    expect(r.queryByText(/Nearby|Open nearby/)).toBeNull();
+    fireEvent.press(r.getByText("Start workout together"));
+    expect(mockReplace).toHaveBeenCalledWith({
+      pathname: "/(app)/session",
+      params: {
+        togetherAccountId: "u",
+        togetherAudience: "friends",
+        togetherConnection: "online",
+      },
+    });
+  });
+  it("cannot start without Online", async () => {
+    mockParams = { workoutId: "push" };
+    mockHasCloud = false;
+    const r = renderWithTheme(<TogetherStartContainer />);
+    await act(async () => {});
+    fireEvent.press(r.getByText("Start workout together"));
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(r.getByText(/Could not start sharing/)).toBeTruthy();
+  });
 });
 it("opens on the setup step with the workout from the detail page selected", async () => {
   mockParams = { workoutId: "push" };

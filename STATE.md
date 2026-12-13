@@ -1,5 +1,14 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-13 — Train together Online only; sheet above the workout; shopping list entry points (PER-245)
+
+Mobile only; no backend change, no migration, no new native dependency.
+
+- **Train together start sheet drew under the active workout:** it was the first child of `TogetherLobbyContainer`'s fragment, before `children(...)` (the whole `ActiveSessionPresenter`), and gorhom's non-modal `BottomSheet` paints where it sits, so set rows and the Finish button painted over it. It now renders after the workout with the other Together sheets; a test pins the order.
+- **Nearby off (Brad, 13 Dec: iPhone to iPhone never connected, search found nothing; Online worked):** `TOGETHER_NEARBY_ENABLED` (`src/domain/models/togetherNearby.ts`, false) hides Nearby everywhere. Start on the workout strip hosts Online for Training partners at once (QR/code/Share sheet); no How you connect / Who can join; Join lists partners' Online sessions or takes a code; Online invite links still join, a Nearby invite says it isn't available; the default Who can join setting is hidden. Nothing calls the lobby's host/browse/join, so no local network or Bluetooth prompt. Nearby tests run with the flag mocked on.
+- **Shopping list:** an always-there "Shopping list" row on Fuel Log (under Your meals) and at the top of Meals (`ShoppingListEntryPresenter`, items left badge, empty copy); the Plan tab's "Shopping list" chip always shows; Clear list is a red pill (confirm) on every list with plans; header back falls back to Fuel when nothing is underneath.
+- **Checks:** typecheck 11/11, lint 0 errors, prettier; Together/ActiveSession/Fuel/Plan/shopping jest: 124 suites, 2234 tests. Not run on a device.
+
 ### 2026-12-12 — Retest follow-ups from Brad's screenshots (after #679)
 
 Core + mobile; no migration. Core before the app (the app still works against an older server: rows fall back as before).

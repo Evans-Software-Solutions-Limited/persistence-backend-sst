@@ -45,6 +45,7 @@ import {
   TogetherInvitePresenter,
 } from "@/ui/presenters/TogetherInvitePresenter";
 import { TogetherStartSheet } from "@/ui/presenters/TogetherStartSheet";
+import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import { TogetherJoinRequestBar } from "@/ui/presenters/TogetherJoinRequestBar";
 import { useTogetherSettings } from "@/state/together-settings";
 import { Alert, AppState, Linking, Share, Platform } from "react-native";
@@ -89,6 +90,9 @@ const shareDiagnostics = isDiagnosticsAllowed()
 /** Native failure codes that mean the radio or its permission is off (canvas 1b "Can't host nearby"). */
 const RADIO_OFF =
   /permission|wifi|lan_unavailable|nearby_unavailable|discovery|advertising|listener/i;
+/** A one-tap Online start that could not begin; the solo workout carries on. */
+export const ONLINE_START_FAILED_COPY =
+  "Could not start Train together. Your workout is safe. Try again.";
 /** "keeps your 4 logged sets" on the solo strip; "your sets stay yours" before any set. */
 export function startRowDetail(workout: WorkoutSession | null | undefined) {
   const logged = loggedSets(workout);
@@ -146,9 +150,9 @@ export function TogetherLobbyContainer({
   onRestorePersonal,
   onDiscardWorkout,
   children,
-  initialHostAudience,
+  initialHostAudience: requestedHostAudience,
   allowNewSharing = true,
-  initialHostConnection = "local",
+  initialHostConnection: requestedHostConnection = "local",
   onConsumeHostIntent,
   weightUnit,
 }: {
@@ -179,6 +183,15 @@ export function TogetherLobbyContainer({
   /** `partnerView` is set while a partner's avatar is selected on the strip. */
   children?: (row: ReactNode, partnerView?: ReactNode) => ReactNode;
 }) {
+  // Nearby off: every host request is an Online one, and Open nearby (a
+  // Nearby-only audience) becomes Training partners.
+  const initialHostConnection = TOGETHER_NEARBY_ENABLED
+    ? requestedHostConnection
+    : "online";
+  const initialHostAudience =
+    TOGETHER_NEARBY_ENABLED || requestedHostAudience !== "open"
+      ? requestedHostAudience
+      : "friends";
   const snapshot = useSyncExternalStore(
     (listener) => lobby.subscribe(listener),
     () => lobby.getSnapshot(),
@@ -754,6 +767,23 @@ export function TogetherLobbyContainer({
     !!snapshot.invitation &&
     !startingWorkout &&
     !startFailed;
+  /**
+   * Nearby off: Start on the solo strip hosts Online at once for Training
+   * partners, who join straight in; anyone else joins with the session code.
+   */
+  const startOnline = () => {
+    const scope = generation.current;
+    void (async () => {
+      if (!cloud || !getWorkout || getWorkout()?.together)
+        throw new Error("workout-changed");
+      await lobby.cancel();
+      if (scope !== generation.current) return;
+      setHostOnline("friends");
+      setRemote(true);
+    })().catch(() => {
+      if (scope === generation.current) showToast(ONLINE_START_FAILED_COPY);
+    });
+  };
   const live = liveStatus(
     members.length,
     workoutStatus?.sharing,
@@ -797,10 +827,18 @@ export function TogetherLobbyContainer({
       onEnd={() => setLeaveOpen(true)}
     />
   ) : snapshot.phase === "idle" && !workoutStatus ? (
-    <TogetherStartRow
-      detail={startRowDetail(getWorkout?.())}
-      onStart={() => setStartOpen(true)}
-    />
+    TOGETHER_NEARBY_ENABLED ? (
+      <TogetherStartRow
+        detail={startRowDetail(getWorkout?.())}
+        onStart={() => setStartOpen(true)}
+      />
+    ) : cloud && getWorkout ? (
+      // One tap starts an Online session: no sheet, no choices.
+      <TogetherStartRow
+        detail={startRowDetail(getWorkout())}
+        onStart={startOnline}
+      />
+    ) : null
   ) : (
     <View
       minHeight={44}
@@ -889,45 +927,6 @@ export function TogetherLobbyContainer({
   const wifiOff = !!hostFailure && RADIO_OFF.test(hostFailure);
   return (
     <>
-      <TogetherStartSheet
-        visible={startOpen && snapshot.phase !== "hosting"}
-        onClose={() => {
-          setStartOpen(false);
-          if (snapshot.phase === "unavailable")
-            void lobby.cancel().catch(() => {});
-        }}
-        connection={connection}
-        onConnectionChange={(value) => {
-          setConnection(value);
-          if (value === "online" && !friendsSelected && audience === "open") {
-            setFriendsSelected(true);
-          }
-        }}
-        onlineAvailable={!!cloud && !!getWorkout}
-        audience={friendsSelected ? "friends" : audience}
-        onAudienceChange={(value) => {
-          if (connection === "online" && value === "open") return;
-          setFriendsSelected(value === "friends");
-          if (value !== "friends") setAudience(value);
-        }}
-        wifiOff={wifiOff}
-        onOpenSettings={() =>
-          void Linking.openSettings().catch(() => undefined)
-        }
-        onRetry={() => {
-          void lobby.cancel().catch(() => {});
-          setNotice("");
-        }}
-        busy={startingWorkout}
-        notice={
-          hostFailure && !wifiOff
-            ? togetherErrorCopy(hostFailure, snapshot.transport)
-            : startOpen
-              ? notice
-              : undefined
-        }
-        onStart={startFromSheet}
-      />
       {children ? (
         children(row, partnerView)
       ) : (
@@ -935,6 +934,51 @@ export function TogetherLobbyContainer({
           {row}
           {partnerView}
         </>
+      )}
+      {/* Every sheet comes AFTER the workout. The foundation BottomSheet is
+          gorhom's non-modal sheet: it draws where it sits in the tree, so a
+          sheet placed before the session screen was painted over by the set
+          rows and the Finish button (staging, 13 Dec). */}
+      {TOGETHER_NEARBY_ENABLED && (
+        <TogetherStartSheet
+          visible={startOpen && snapshot.phase !== "hosting"}
+          onClose={() => {
+            setStartOpen(false);
+            if (snapshot.phase === "unavailable")
+              void lobby.cancel().catch(() => {});
+          }}
+          connection={connection}
+          onConnectionChange={(value) => {
+            setConnection(value);
+            if (value === "online" && !friendsSelected && audience === "open") {
+              setFriendsSelected(true);
+            }
+          }}
+          onlineAvailable={!!cloud && !!getWorkout}
+          audience={friendsSelected ? "friends" : audience}
+          onAudienceChange={(value) => {
+            if (connection === "online" && value === "open") return;
+            setFriendsSelected(value === "friends");
+            if (value !== "friends") setAudience(value);
+          }}
+          wifiOff={wifiOff}
+          onOpenSettings={() =>
+            void Linking.openSettings().catch(() => undefined)
+          }
+          onRetry={() => {
+            void lobby.cancel().catch(() => {});
+            setNotice("");
+          }}
+          busy={startingWorkout}
+          notice={
+            hostFailure && !wifiOff
+              ? togetherErrorCopy(hostFailure, snapshot.transport)
+              : startOpen
+                ? notice
+                : undefined
+          }
+          onStart={startFromSheet}
+        />
       )}
       <TogetherSharingPresenter
         visible={sharingOpen && !soloAgain && !!workoutStatus}

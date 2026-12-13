@@ -57,7 +57,8 @@ export function TogetherCloudPresenter(p: {
   onRetry(): void;
   onReview(): void;
   onCancel(): void;
-  onLocal(): void;
+  /** Back to the Nearby lobby; omitted while Nearby is off (TOGETHER_NEARBY_ENABLED). */
+  onLocal?(): void;
   onPartners(): void;
   onVisible(): void;
 }) {
@@ -140,9 +141,11 @@ export function TogetherCloudPresenter(p: {
               </View>
             </Card>
           ))}
-          <Btn full variant="ghost" onPress={p.onLocal}>
-            Use nearby or Wi-Fi instead
-          </Btn>
+          {p.onLocal && (
+            <Btn full variant="ghost" onPress={p.onLocal}>
+              Use nearby or Wi-Fi instead
+            </Btn>
+          )}
         </>
       )}
       {p.state.phase === "pending-approval" && (

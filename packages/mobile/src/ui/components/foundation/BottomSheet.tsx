@@ -33,6 +33,10 @@ import { useReportSheetPresence } from "./SheetPresence";
  * scroll. `height="content"` sheets draw the same header above their body.
  * `accent` tints the eyebrow + drag-handle.
  *
+ * The sheet is gorhom's NON-modal BottomSheet: it draws where it sits in the
+ * React tree, with no portal. Render it AFTER the screen it covers (the last
+ * children of the screen root), or later siblings paint over it.
+ *
  * ## `footer` — a pinned region below the scroll
  *
  * Ports the prototype's `AMSticky` (design-source `screens.jsx:23`). A sheet

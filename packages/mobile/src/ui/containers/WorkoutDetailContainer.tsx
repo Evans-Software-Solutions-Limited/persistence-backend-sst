@@ -1,3 +1,4 @@
+import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import { TogetherStartRow } from "@/ui/presenters/TogetherStartRow";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
@@ -278,7 +279,11 @@ export function WorkoutDetailContainer() {
         togetherEntry={
           togetherLobby && togetherGate.allowed ? (
             <TogetherStartRow
-              detail="Nearby or Online"
+              detail={
+                TOGETHER_NEARBY_ENABLED
+                  ? "Nearby or Online"
+                  : "Online · up to 4 people"
+              }
               onStart={() => {
                 if (workout) onStartWorkout(workout.id, "friends");
               }}

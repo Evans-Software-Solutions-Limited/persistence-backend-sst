@@ -21,6 +21,10 @@ import {
   FuelQuickActionsPresenter,
   type FuelQuickActionsProps,
 } from "./fuel/FuelQuickActionsPresenter";
+import {
+  ShoppingListEntryPresenter,
+  type ShoppingListEntryVM,
+} from "./fuel/ShoppingListEntryPresenter";
 
 /**
  * <FuelPresenter> — the Fuel Log screen, canvas N1 (PER-132): header with
@@ -35,6 +39,10 @@ import {
  * from Home's water quick-log sheet. The planned rows and the Mealprint plan's
  * Edit / Clear row are gone too (decided 17 Nov, PER-178): a saved plan lives
  * on the Plan tab.
+ *
+ * The shopping list (staging review, 13 Dec): an always-there row under Your
+ * meals on Log, and at the top of the Meals section, with what's left to buy
+ * or, when it's empty, how to fill it.
  *
  * Cache-first: renders whatever day aggregate is present immediately; a blocking
  * loader/error shows only when there's no cache at all.
@@ -99,6 +107,10 @@ export type FuelPresenterProps = {
   sectionContent?: ReactNode;
   /** Meals: the header's "New meal or recipe" button. */
   onNew?: () => void;
+  /** What's on the shopping list; the entry row shows when this and the
+   * handler are set (Log and Meals sections). */
+  shoppingList?: ShoppingListEntryVM;
+  onOpenShoppingList?: () => void;
   testID?: string;
 };
 
@@ -138,8 +150,19 @@ export function FuelPresenter(props: FuelPresenterProps) {
     scrollRef,
     sectionContent,
     onNew,
+    shoppingList,
+    onOpenShoppingList,
     testID = "fuel-screen",
   } = props;
+
+  const shoppingEntry =
+    shoppingList && onOpenShoppingList ? (
+      <ShoppingListEntryPresenter
+        entry={shoppingList}
+        onPress={onOpenShoppingList}
+        testID={`${testID}-shopping`}
+      />
+    ) : null;
 
   const insets = useSafeAreaInsets();
 
@@ -183,6 +206,9 @@ export function FuelPresenter(props: FuelPresenterProps) {
         >
           {header}
           <View paddingHorizontal={20} testID={`${testID}-${section}`}>
+            {section === "meals" && shoppingEntry ? (
+              <View marginTop={14}>{shoppingEntry}</View>
+            ) : null}
             {sectionContent}
           </View>
         </ScrollView>
@@ -251,6 +277,7 @@ export function FuelPresenter(props: FuelPresenterProps) {
             onPressRow={onPressRow}
             onDeleteEntry={onDeleteEntry}
           />
+          {shoppingEntry ? <View marginTop={18}>{shoppingEntry}</View> : null}
         </View>
       </ScrollView>
     </View>

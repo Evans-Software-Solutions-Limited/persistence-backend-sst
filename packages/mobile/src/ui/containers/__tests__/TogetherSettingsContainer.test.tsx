@@ -7,6 +7,18 @@ import {
 } from "../TogetherSettingsContainer";
 import { TogetherBlockedContainer } from "../TogetherBlockedContainer";
 import { useTogetherSettings } from "@/state/together-settings";
+// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
+// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// mockNearby.enabled = false.
+const mockNearby = { enabled: true };
+jest.mock("@/domain/models/togetherNearby", () => ({
+  get TOGETHER_NEARBY_ENABLED() {
+    return mockNearby.enabled;
+  },
+}));
+beforeEach(() => {
+  mockNearby.enabled = true;
+});
 
 const mockRouter = { push: jest.fn(), back: jest.fn() };
 jest.mock("expo-router", () => ({
@@ -102,6 +114,20 @@ it("loads the profile and the counts, edits the stored defaults, and toggles fin
   expect(mockRouter.push).toHaveBeenLastCalledWith("/(app)/together/blocked");
   fireEvent.press(r.getByLabelText("Back"));
   expect(mockRouter.back).toHaveBeenCalled();
+});
+
+it("Nearby off: no default Who can join (it only fed the removed choices); sharing defaults stay", async () => {
+  mockNearby.enabled = false;
+  const r = renderWithTheme(<TogetherSettingsContainer />);
+  await waitFor(() => expect(r.getByText("1")).toBeTruthy());
+  expect(r.queryByLabelText("Default who can join")).toBeNull();
+  expect(r.queryAllByRole("radio")).toHaveLength(0);
+  expect(r.queryByText(/[Nn]earby/)).toBeNull();
+  expect(r.getByText("Every new session starts with")).toBeTruthy();
+  fireEvent.press(r.getByLabelText("Default: show my numbers"));
+  await waitFor(() =>
+    expect(useTogetherSettings.getState().sharing.numbers).toBe(false),
+  );
 });
 
 it("a refused profile change flips the switch back and says so; failed counts stay as placeholders", async () => {

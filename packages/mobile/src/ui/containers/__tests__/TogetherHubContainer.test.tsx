@@ -110,6 +110,8 @@ it("composes Start and Join without any discovery, and shows partners with their
   );
   expect(r.getByText("Training partners · 2")).toBeTruthy();
   expect(r.queryByText("Pending")).toBeNull();
+  // Nearby is off (TOGETHER_NEARBY_ENABLED): the hub says nothing about it.
+  expect(r.queryByText(/[Nn]earby/)).toBeNull();
   expect(mockBrowse).not.toHaveBeenCalled();
   fireEvent.press(r.getByLabelText("Join Tom Vance"));
   expect(mockPush).toHaveBeenLastCalledWith({

@@ -8,6 +8,19 @@ import {
   togetherSearchFailure,
 } from "../TogetherJoinContainer";
 import { usePendingTogetherJoin } from "@/state/pending-together-join";
+// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
+// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// mockNearby.enabled = false.
+const mockNearby = { enabled: true };
+jest.mock("@/domain/models/togetherNearby", () => ({
+  get TOGETHER_NEARBY_ENABLED() {
+    return mockNearby.enabled;
+  },
+}));
+beforeEach(() => {
+  mockNearby.enabled = true;
+});
+
 let mockHasLobby = true,
   mockHasCloud = true;
 let mockUser = "u",
@@ -962,4 +975,126 @@ it("a row that expired before it was picked says so and offers Search again, not
   expect(r.queryByText(/Wi-Fi is off/)).toBeNull();
   expect(r.getByText("Search again")).toBeTruthy();
   expect(togetherSearchFailure("discovery-expired")).not.toMatch(/Wi-Fi/);
+});
+
+describe("Nearby off: Join is codes, QR, invite links and partners' Online sessions", () => {
+  const tomSession = {
+    sessionId: "s-tom",
+    host: { userId: "tom", displayName: "Tom Vance", avatarUrl: null },
+    occupancy: 2,
+    expiresAt: "x",
+    workoutName: "Push A",
+    startedAt: "2026-10-23T11:30:00Z",
+    plan: [{ name: "Bench Press", sets: 4, reps: 8 }],
+  };
+  beforeEach(() => {
+    mockNearby.enabled = false;
+  });
+  it("opening never starts a nearby search; partners' Online sessions are listed and refresh on pull", async () => {
+    mockFriends.mockResolvedValue(page([tomSession]));
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    await waitFor(() =>
+      expect(r.getByLabelText("Join Tom Vance")).toBeTruthy(),
+    );
+    expect(mockLobby.browse).not.toHaveBeenCalled();
+    expect(r.queryByText(/[Nn]earby/)).toBeNull();
+    mockFriends.mockResolvedValue(page([]));
+    await act(async () =>
+      r
+        .getByTestId("together-join-scroll")
+        .props.refreshControl.props.onRefresh(),
+    );
+    await waitFor(() =>
+      expect(r.getByText("No partners training right now")).toBeTruthy(),
+    );
+    expect(
+      r.getByTestId("together-join-scroll").props.refreshControl.props
+        .refreshing,
+    ).toBe(false);
+    expect(mockLobby.browse).not.toHaveBeenCalled();
+  });
+  it("a typed code is checked Online straight away and joins with the code", async () => {
+    mockCloud.preview.mockResolvedValue({ ok: true, value: preview });
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    fireEvent.changeText(r.getByLabelText("Session code"), "4KQ-928");
+    fireEvent.press(r.getByText("Continue"));
+    await waitFor(() => expect(r.getByText("Join this workout")).toBeTruthy());
+    expect(mockLobby.selectCode).not.toHaveBeenCalled();
+    expect(mockCloud.preview).toHaveBeenCalledWith({ code: "4KQ928" });
+    fireEvent.press(r.getByText("Ask Kai and start"));
+    await waitFor(() => expect(mockCloud.join).toHaveBeenCalled());
+    expect(mockCloud.join.mock.calls[0][0]).toEqual({ code: "4KQ928" });
+  });
+  it("an unknown or unreachable code says so at once, with no Nearby advice", async () => {
+    mockCloud.preview.mockResolvedValueOnce({
+      ok: false,
+      error: { kind: "api", code: "not_found", message: "no" },
+    });
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    fireEvent.changeText(r.getByLabelText("Session code"), "ZZZ-ZZZ");
+    fireEvent.press(r.getByText("Continue"));
+    await waitFor(() =>
+      expect(
+        r.getByText(
+          "Couldn’t find that code. Check it with the host, or scan their QR.",
+        ),
+      ).toBeTruthy(),
+    );
+    mockCloud.preview.mockResolvedValueOnce({
+      ok: false,
+      error: { kind: "api", code: "network", message: "offline" },
+    });
+    fireEvent.press(r.getByText("Continue"));
+    await waitFor(() =>
+      expect(r.getByText(/No internet to check that code/)).toBeTruthy(),
+    );
+    expect(r.queryByText(/[Nn]earby/)).toBeNull();
+    // Text that is neither a code nor a link is not a session either.
+    fireEvent.changeText(r.getByLabelText("Session code"), "hello there");
+    fireEvent.press(r.getByText("Continue"));
+    await waitFor(() =>
+      expect(r.getByText(/Couldn’t find that code/)).toBeTruthy(),
+    );
+    expect(mockLobby.selectInvite).not.toHaveBeenCalled();
+    expect(mockLobby.selectCode).not.toHaveBeenCalled();
+  });
+  it("an Online invite link (cold start) still opens Join this workout and joins", async () => {
+    mockParams = { connection: "online", invitation: "tok" };
+    mockCloud.preview.mockResolvedValue({ ok: true, value: preview });
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    await waitFor(() => expect(r.getByText("Join this workout")).toBeTruthy());
+    expect(mockCloud.preview).toHaveBeenCalledWith({ inviteToken: "tok" });
+    fireEvent.press(r.getByText("Ask Kai and start"));
+    await waitFor(() => expect(mockCloud.join).toHaveBeenCalled());
+    expect(mockCloud.join.mock.calls[0][0]).toEqual({ inviteToken: "tok" });
+    expect(mockLobby.browse).not.toHaveBeenCalled();
+  });
+  it("a Nearby invite link explains Nearby isn't available and never starts the radio", async () => {
+    mockParams = {
+      connection: "local",
+      invitation: "signed",
+      transport: "nearby",
+    };
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    await waitFor(() =>
+      expect(
+        r.getByText(/That invitation is for a Nearby session/),
+      ).toBeTruthy(),
+    );
+    expect(mockLobby.selectTransport).not.toHaveBeenCalled();
+    expect(mockLobby.selectInvite).not.toHaveBeenCalled();
+    expect(mockLobby.browse).not.toHaveBeenCalled();
+    expect(mockLobby.join).not.toHaveBeenCalled();
+    expect(mockReport).not.toHaveBeenCalled();
+  });
+  it("a partner's session from the hub still joins Online", async () => {
+    mockFriends.mockResolvedValue(page([tomSession]));
+    mockParams = { session: "s-tom", connection: "online" };
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    await waitFor(() => expect(r.getByText("Join this workout")).toBeTruthy());
+    fireEvent.press(r.getByText("Join and start"));
+    await waitFor(() => expect(mockCloud.join).toHaveBeenCalled());
+    expect(mockCloud.join.mock.calls[0][0]).toEqual({ sessionId: "s-tom" });
+    expect(mockLobby.browse).not.toHaveBeenCalled();
+  });
 });

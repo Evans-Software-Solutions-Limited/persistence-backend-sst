@@ -689,7 +689,9 @@ export function PlanTabPresenter(props: PlanTabProps) {
           onPress={props.onShoppingList}
           testID="plan-tab-shopping"
         />
-        {!plan.inShoppingList && props.shoppingListHasPlans ? (
+        {/* Always a way in, even with nothing on the list yet (staging
+            review, 13 Dec); "View shopping list" covers it when this plan's in. */}
+        {!plan.inShoppingList ? (
           <Chip
             label="Shopping list"
             icon={<IconBasket size={14} color="#C2C2CE" />}

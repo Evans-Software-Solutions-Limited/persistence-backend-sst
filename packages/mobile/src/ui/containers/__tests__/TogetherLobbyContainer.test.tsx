@@ -9,6 +9,7 @@ import {
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
+  ONLINE_START_FAILED_COPY,
   TogetherLobbyContainer,
   liveStatus,
   startRowDetail,
@@ -31,6 +32,19 @@ import type { TogetherCloudPort } from "@/domain/ports/togetherCloud.port";
 import type { WorkoutSession } from "@/domain/models/session";
 import { useTogetherSettings } from "@/state/together-settings";
 import { forgetRoster, rosterSeen } from "@/ui/state/togetherRosterSeen";
+// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
+// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// mockNearby.enabled = false.
+const mockNearby = { enabled: true };
+jest.mock("@/domain/models/togetherNearby", () => ({
+  get TOGETHER_NEARBY_ENABLED() {
+    return mockNearby.enabled;
+  },
+}));
+beforeEach(() => {
+  mockNearby.enabled = true;
+});
+
 const mockCloud = jest.fn();
 jest.mock("../TogetherCloudContainer", () => ({
   TogetherCloudContainer: (props: unknown) => {
@@ -2268,5 +2282,153 @@ describe("leaving and ending (canvas row 3)", () => {
         "1 set hasn’t reached Mia yet. If you leave now, it won’t be sent.",
       ),
     ).toBeTruthy();
+  });
+});
+
+/** Host nodes in paint order (depth-first, as React Native draws siblings). */
+function paintOrder(node: unknown, out: string[] = []): string[] {
+  if (node == null) return out;
+  if (typeof node === "string") {
+    out.push(node);
+    return out;
+  }
+  if (Array.isArray(node)) {
+    node.forEach((n) => paintOrder(n, out));
+    return out;
+  }
+  const n = node as { props?: { testID?: string }; children?: unknown[] };
+  if (n.props?.testID) out.push(`#${n.props.testID}`);
+  (n.children ?? []).forEach((c) => paintOrder(c, out));
+  return out;
+}
+
+it("draws the Train together start sheet after the workout, so it is never painted under the set rows", () => {
+  // Staging, 13 Dec: the sheet sat before the session screen in the tree and
+  // gorhom's non-modal sheet was drawn underneath the rows and Finish button.
+  const h = harness();
+  const r = renderWithTheme(
+    <TogetherLobbyContainer lobby={h.lobby} workoutName="Leg Day" accountId="a">
+      {(row) => (
+        <View testID="active-session-screen">
+          {row}
+          <View testID="set-rows" />
+        </View>
+      )}
+    </TogetherLobbyContainer>,
+  );
+  fireEvent.press(r.getByText("Start"));
+  const order = paintOrder(r.toJSON());
+  const screen = order.indexOf("#active-session-screen");
+  const rows = order.indexOf("#set-rows");
+  const sheet = order.indexOf("Start the session");
+  expect(screen).toBeGreaterThanOrEqual(0);
+  expect(sheet).toBeGreaterThan(rows);
+});
+
+describe("Nearby off: Start is one tap to an Online session (Brad, 13 Dec)", () => {
+  beforeEach(() => {
+    mockNearby.enabled = false;
+  });
+  it("Start on the strip hosts Online for training partners at once: no sheet, no choices, no Nearby radio", async () => {
+    const h = sharingHarness(),
+      cloud = {} as TogetherCloudPort;
+    const r = mountShared(h, { cloud });
+    expect(r.getByText("Train together")).toBeTruthy();
+    fireEvent.press(r.getByText("Start"));
+    expect(r.queryByText("Start the session")).toBeNull();
+    expect(r.queryByText("How you connect")).toBeNull();
+    expect(r.queryByText("Who can join")).toBeNull();
+    expect(r.queryByText(/Nearby/)).toBeNull();
+    await waitFor(() =>
+      expect(mockCloud).toHaveBeenCalledWith(
+        expect.objectContaining({ cloud, initialHost: "friends" }),
+      ),
+    );
+    expect(h.lobby.cancel).toHaveBeenCalledTimes(1);
+    // The native radios never start, so no local network or Bluetooth prompt.
+    expect(h.lobby.host).not.toHaveBeenCalled();
+    expect(h.lobby.browse).not.toHaveBeenCalled();
+  });
+  it("shows no Start without Online (no cloud or no workout)", () => {
+    const h = sharingHarness();
+    const r = mountShared(h);
+    expect(r.queryByText("Start")).toBeNull();
+    const plain = harness();
+    const s = renderWithTheme(
+      <TogetherLobbyContainer
+        lobby={plain.lobby}
+        cloud={{} as TogetherCloudPort}
+        workoutName="Squats"
+        accountId="a"
+      />,
+    );
+    expect(s.queryByText("Start")).toBeNull();
+  });
+  it("a Start that cannot begin keeps the workout and says so", async () => {
+    const h = sharingHarness();
+    jest.mocked(h.lobby.cancel).mockRejectedValueOnce(new Error("busy"));
+    const r = mountShared(h, { cloud: {} as TogetherCloudPort });
+    fireEvent.press(r.getByText("Start"));
+    await waitFor(() =>
+      expect(r.getByText(ONLINE_START_FAILED_COPY)).toBeTruthy(),
+    );
+    expect(mockCloud).not.toHaveBeenCalled();
+    expect(r.getByText("Start")).toBeTruthy();
+  });
+  it("a Start overtaken by an account change does nothing", async () => {
+    const h = sharingHarness(),
+      cloud = {} as TogetherCloudPort;
+    let finish!: () => void;
+    jest.mocked(h.lobby.cancel).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const r = mountShared(h, { cloud });
+    fireEvent.press(r.getByText("Start"));
+    r.rerender(
+      <TogetherLobbyContainer
+        lobby={h.lobby}
+        cloud={cloud}
+        accountId="b"
+        workoutName="Other"
+        getWorkout={() => ({ ...personal(), userId: "b" })}
+      />,
+    );
+    await act(async () => finish());
+    expect(mockCloud).not.toHaveBeenCalled();
+  });
+  it("a detail-page host intent for Nearby or Open nearby starts Online for training partners", async () => {
+    const h = sharingHarness(),
+      cloud = {} as TogetherCloudPort;
+    const consume = jest.fn();
+    mountShared(h, {
+      cloud,
+      initialHostAudience: "open",
+      initialHostConnection: "local",
+      onConsumeHostIntent: consume,
+    });
+    await waitFor(() =>
+      expect(mockCloud).toHaveBeenCalledWith(
+        expect.objectContaining({ cloud, initialHost: "friends" }),
+      ),
+    );
+    expect(consume).toHaveBeenCalledTimes(1);
+    expect(h.lobby.host).not.toHaveBeenCalled();
+  });
+  it("a Private detail intent stays Private online", async () => {
+    const h = sharingHarness(),
+      cloud = {} as TogetherCloudPort;
+    mountShared(h, {
+      cloud,
+      initialHostAudience: "invite-only",
+      onConsumeHostIntent: jest.fn(),
+    });
+    await waitFor(() =>
+      expect(mockCloud).toHaveBeenCalledWith(
+        expect.objectContaining({ cloud, initialHost: "private" }),
+      ),
+    );
+    expect(h.lobby.host).not.toHaveBeenCalled();
   });
 });
