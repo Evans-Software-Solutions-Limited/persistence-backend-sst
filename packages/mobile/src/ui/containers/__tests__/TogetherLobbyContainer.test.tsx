@@ -2270,3 +2270,43 @@ describe("leaving and ending (canvas row 3)", () => {
     ).toBeTruthy();
   });
 });
+
+/** Host nodes in paint order (depth-first, as React Native draws siblings). */
+function paintOrder(node: unknown, out: string[] = []): string[] {
+  if (node == null) return out;
+  if (typeof node === "string") {
+    out.push(node);
+    return out;
+  }
+  if (Array.isArray(node)) {
+    node.forEach((n) => paintOrder(n, out));
+    return out;
+  }
+  const n = node as { props?: { testID?: string }; children?: unknown[] };
+  if (n.props?.testID) out.push(`#${n.props.testID}`);
+  (n.children ?? []).forEach((c) => paintOrder(c, out));
+  return out;
+}
+
+it("draws the Train together start sheet after the workout, so it is never painted under the set rows", () => {
+  // Staging, 13 Dec: the sheet sat before the session screen in the tree and
+  // gorhom's non-modal sheet was drawn underneath the rows and Finish button.
+  const h = harness();
+  const r = renderWithTheme(
+    <TogetherLobbyContainer lobby={h.lobby} workoutName="Leg Day" accountId="a">
+      {(row) => (
+        <View testID="active-session-screen">
+          {row}
+          <View testID="set-rows" />
+        </View>
+      )}
+    </TogetherLobbyContainer>,
+  );
+  fireEvent.press(r.getByText("Start"));
+  const order = paintOrder(r.toJSON());
+  const screen = order.indexOf("#active-session-screen");
+  const rows = order.indexOf("#set-rows");
+  const sheet = order.indexOf("Start the session");
+  expect(screen).toBeGreaterThanOrEqual(0);
+  expect(sheet).toBeGreaterThan(rows);
+});

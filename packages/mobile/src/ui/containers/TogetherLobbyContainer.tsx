@@ -889,6 +889,18 @@ export function TogetherLobbyContainer({
   const wifiOff = !!hostFailure && RADIO_OFF.test(hostFailure);
   return (
     <>
+      {children ? (
+        children(row, partnerView)
+      ) : (
+        <>
+          {row}
+          {partnerView}
+        </>
+      )}
+      {/* Every sheet comes AFTER the workout. The foundation BottomSheet is
+          gorhom's non-modal sheet: it draws where it sits in the tree, so a
+          sheet placed before the session screen was painted over by the set
+          rows and the Finish button (staging, 13 Dec). */}
       <TogetherStartSheet
         visible={startOpen && snapshot.phase !== "hosting"}
         onClose={() => {
@@ -928,14 +940,6 @@ export function TogetherLobbyContainer({
         }
         onStart={startFromSheet}
       />
-      {children ? (
-        children(row, partnerView)
-      ) : (
-        <>
-          {row}
-          {partnerView}
-        </>
-      )}
       <TogetherSharingPresenter
         visible={sharingOpen && !soloAgain && !!workoutStatus}
         state={sharing.state}
