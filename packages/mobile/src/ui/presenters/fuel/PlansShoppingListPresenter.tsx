@@ -4,7 +4,12 @@ import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarCheck } from "lucide-react-native";
 import { Btn } from "@/ui/components/foundation";
-import { IconCheck, IconChevronL, IconPlus } from "@/ui/components/icons";
+import {
+  IconCheck,
+  IconChevronL,
+  IconPlus,
+  IconTrash,
+} from "@/ui/components/icons";
 
 /**
  * <PlansShoppingListPresenter> — canvas N23 "Shopping list · new scope"
@@ -15,8 +20,10 @@ import { IconCheck, IconChevronL, IconPlus } from "@/ui/components/icons";
  * Left out: the canvas's grey "from" line under merged rows (which meals and
  * plans an item came from) — the server sends `{id, name, quantity}` only.
  *
- * "Clear list" (staging review, 11 Dec) sits beside the count; the container
- * confirms before anything is cleared.
+ * "Clear list" (staging review, 11 Dec) sits beside the count as a red pill
+ * (13 Dec: easy to find), whenever the list has plans in it, cached and
+ * offline included, ticked or not; the container confirms before anything is
+ * cleared.
  *
  * Pure: the container owns the list, the ticks and the navigation.
  */
@@ -345,16 +352,29 @@ export function PlansShoppingListPresenter({
             accessibilityRole="button"
             accessibilityLabel="Clear shopping list"
             testID={`${testID}-clear`}
-            style={{ minHeight: 44, justifyContent: "center" }}
+            hitSlop={6}
           >
-            <Text
-              fontFamily="$body"
-              fontSize={13}
-              fontWeight="600"
-              color="$error"
+            <View
+              height={36}
+              paddingHorizontal={12}
+              borderRadius={9999}
+              borderWidth={1}
+              borderColor="rgba(248,113,113,0.35)"
+              backgroundColor="rgba(248,113,113,0.10)"
+              flexDirection="row"
+              alignItems="center"
+              gap={6}
             >
-              Clear list
-            </Text>
+              <IconTrash size={14} color="#F87171" strokeWidth={1.75} />
+              <Text
+                fontFamily="$body"
+                fontSize={13}
+                fontWeight="600"
+                color="$error"
+              >
+                Clear list
+              </Text>
+            </View>
           </Pressable>
         </View>
         <View

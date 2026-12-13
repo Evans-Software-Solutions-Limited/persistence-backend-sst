@@ -101,6 +101,19 @@ describe("PlansShoppingListPresenter", () => {
     expect(empty.queryByTestId("plans-shopping-clear")).toBeNull();
   });
 
+  it("Clear list shows with no ticks and with nothing to buy yet (13 Dec)", () => {
+    const noTicks = render({ done: 0 });
+    expect(noTicks.getByText("Clear list")).toBeTruthy();
+    fireEvent.press(noTicks.getByTestId("plans-shopping-clear"));
+    expect(noTicks.props.onClear).toHaveBeenCalledTimes(1);
+    noTicks.unmount();
+    const nothing = render({ done: 0, total: 0, aisles: [] });
+    expect(nothing.getByTestId("plans-shopping-clear")).toBeTruthy();
+    expect(
+      nothing.getByLabelText("Clear shopping list").props.accessibilityRole,
+    ).toBe("button");
+  });
+
   it("pull to refresh calls onRefresh", () => {
     const { props, getByTestId } = render({ refreshing: true });
     const scroll = getByTestId("plans-shopping-scroll");
