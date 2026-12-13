@@ -9,6 +9,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import {
   TogetherHubPresenter,
   type TogetherHubPartner,
@@ -186,6 +187,7 @@ export function TogetherHubContainer() {
       accessState={gate.state}
       onUpgrade={gate.onUpgrade}
       onRetry={gate.retry}
+      nearby={TOGETHER_NEARBY_ENABLED}
       activeWorkout={live}
       onResume={() => router.push("/(app)/session" as never)}
       onStart={() => router.push("/(app)/together/start" as never)}

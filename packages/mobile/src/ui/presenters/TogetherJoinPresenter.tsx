@@ -34,7 +34,9 @@ export type TogetherJoinSearch =
   | "found"
   | "empty"
   | "failed"
-  | "unavailable";
+  | "unavailable"
+  /** Nearby off (TOGETHER_NEARBY_ENABLED): partners' Online sessions only, no search. */
+  | "online";
 
 /** Canvas row 1: Join a session. Searches on open, stops at 30 s, refreshes on pull-down. */
 export function TogetherJoinPresenter(p: {
@@ -277,7 +279,8 @@ export function TogetherJoinPresenter(p: {
               <LoadingSpinner size="xs" accessibilityLabel="Searching" />,
               `Searching nearby · ${clock}`,
             )}
-          {p.search === "found" && (
+          {(p.search === "found" ||
+            (p.search === "online" && p.rows.length > 0)) && (
             // Canvas: a 44pt tap target that also searches again, so the row grows to 44.
             <Pressable
               onPress={p.onRefresh}
@@ -350,9 +353,33 @@ export function TogetherJoinPresenter(p: {
             </Text>
           </View>
         )}
-        {p.search === "found" && (
+        {(p.search === "found" ||
+          (p.search === "online" && p.rows.length > 0)) && (
           <Card surface={0} padX={16} padY={4}>
             {p.rows.map((r, i) => row(r, i === 0))}
+          </Card>
+        )}
+        {p.search === "online" && p.rows.length === 0 && (
+          <Card surface={0} testID="together-join-online-empty">
+            <View gap={4}>
+              <Text
+                fontFamily="$display"
+                fontWeight="600"
+                fontSize={14}
+                color="$text"
+              >
+                No partners training right now
+              </Text>
+              <Text
+                fontFamily="$body"
+                fontSize={12}
+                lineHeight={17}
+                color="$text3"
+              >
+                A training partner’s session shows here while they train. Pull
+                down to refresh, or use the host’s code.
+              </Text>
+            </View>
           </Card>
         )}
         {p.search === "empty" && (

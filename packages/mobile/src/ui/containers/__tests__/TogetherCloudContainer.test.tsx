@@ -27,6 +27,19 @@ import type {
 import type { WorkoutSession } from "@/domain/models/session";
 import { useTogetherSettings } from "@/state/together-settings";
 import { rosterSeen, forgetRoster } from "@/ui/state/togetherRosterSeen";
+// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
+// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// mockNearby.enabled = false.
+const mockNearby = { enabled: true };
+jest.mock("@/domain/models/togetherNearby", () => ({
+  get TOGETHER_NEARBY_ENABLED() {
+    return mockNearby.enabled;
+  },
+}));
+beforeEach(() => {
+  mockNearby.enabled = true;
+});
+
 const mockCameraPermission = jest.fn();
 jest.mock("expo-camera", () => ({
   useCameraPermissions: () => [null, mockCameraPermission],
@@ -732,13 +745,22 @@ it("surfaces command errors and wires retry, cancel, partner navigation and loca
   await waitFor(() => expect(r.getByText(/Could not complete/)).toBeTruthy());
   await act(async () => ui(r).onRetry());
   expect(h.cloud.retry).toHaveBeenCalledTimes(1);
-  act(() => ui(r).onLocal());
+  act(() => ui(r).onLocal!());
   expect(h.cloud.cancel).toHaveBeenCalledTimes(1);
   expect(h.props.onLocal).toHaveBeenCalledTimes(1);
   act(() => ui(r).onCancel());
   fireEvent.press(r.getByText("Open"));
   act(() => ui(r).onPartners());
   expect(mockPush).toHaveBeenCalledWith("/(app)/together/partners");
+});
+it("Nearby off: the Online sheet offers no way back to Nearby", async () => {
+  mockNearby.enabled = false;
+  const h = setup();
+  const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
+  fireEvent.press(r.getByText("Open"));
+  expect(ui(r).onLocal).toBeUndefined();
+  expect(r.queryByText("Use nearby or Wi-Fi instead")).toBeNull();
+  expect(r.getByText("Start remote session")).toBeTruthy();
 });
 it("Partners lasts the session, and the expiry sent never cuts the session short", async () => {
   const h = setup(true);

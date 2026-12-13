@@ -50,13 +50,26 @@ it("shows Start and Join rows, the partners card with Online sessions, and the f
   expect(r.getByText("Full")).toBeTruthy();
   fireEvent.press(r.getByLabelText("View Brad Evans"));
   expect(p.onPartner).toHaveBeenCalledWith("brad");
+  // Nearby is off: no Nearby copy anywhere on the hub.
+  expect(r.getByText("Pick a workout, then share your code")).toBeTruthy();
+  expect(r.getByText("Enter a code or scan a QR")).toBeTruthy();
   expect(
-    r.getByText(/A partner’s session shows here when it’s Online/),
+    r.getByText("A partner’s session shows here while they’re training."),
   ).toBeTruthy();
-  expect(r.queryByText(/No sessions nearby/)).toBeNull();
+  expect(r.queryByText(/[Nn]earby/)).toBeNull();
   expect(
     r.getByTestId("together-hub-content").props.refreshControl.props.onRefresh,
   ).toBe(p.onRefresh);
+});
+it("keeps the Nearby copy for when Nearby comes back (TOGETHER_NEARBY_ENABLED)", () => {
+  const r = renderWithTheme(<TogetherHubPresenter {...props()} nearby />);
+  expect(r.getByText("Pick a workout, then Nearby or Online")).toBeTruthy();
+  expect(
+    r.getByText("Scan a QR, enter a code, or find one nearby"),
+  ).toBeTruthy();
+  expect(
+    r.getByText(/A partner’s session shows here when it’s Online/),
+  ).toBeTruthy();
 });
 it("explains an empty partner list and a partner-load error", () => {
   const r = renderWithTheme(

@@ -152,3 +152,26 @@ it("code entry gates Continue, scanning renders the camera, and the notice is an
     r.getByTestId("together-join-scroll").props.refreshControl.props.onRefresh,
   ).toBe(p.onRefresh);
 });
+it("Nearby off: partners' Online sessions only, no search clock, no Nearby copy", () => {
+  const p = props();
+  const online = rows.filter((r) => r.kind === "online" || r.kind === "full");
+  const r = renderWithTheme(
+    <TogetherJoinPresenter {...p} search="online" rows={online} />,
+  );
+  expect(r.getByText("Tom Vance")).toBeTruthy();
+  expect(r.getByText("Online · internet required")).toBeTruthy();
+  fireEvent.press(r.getByLabelText("Join Tom Vance"));
+  expect(p.onSelect).toHaveBeenCalledWith("tom");
+  fireEvent.press(r.getByLabelText("Search again"));
+  expect(p.onRefresh).toHaveBeenCalledTimes(1);
+  expect(r.queryByText(/[Nn]earby/)).toBeNull();
+  expect(r.queryByText(/30 seconds/)).toBeNull();
+  expect(r.queryByTestId("together-join-online-empty")).toBeNull();
+  r.rerender(<TogetherJoinPresenter {...p} search="online" rows={[]} />);
+  expect(r.getByText("No partners training right now")).toBeTruthy();
+  expect(r.queryByText(/[Nn]earby/)).toBeNull();
+  expect(r.queryByLabelText("Search again")).toBeNull();
+  // The code and QR still join.
+  expect(r.getByText("Scan a QR code")).toBeTruthy();
+  expect(r.getByLabelText("Session code")).toBeTruthy();
+});

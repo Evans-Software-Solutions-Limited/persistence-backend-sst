@@ -43,6 +43,7 @@ import {
   togetherCloudErrorCopy,
 } from "@/ui/presenters/TogetherCloudPresenter";
 import { useTogetherSettings } from "@/state/together-settings";
+import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import { TogetherSharingPresenter } from "@/ui/presenters/TogetherSharingPresenter";
 import {
   TogetherPartnerPresenter,
@@ -1163,11 +1164,15 @@ export function TogetherCloudContainer(p: {
                 p.cloud.cancel();
                 setVisible(false);
               }}
-              onLocal={() => {
-                setScanning(false);
-                p.cloud.cancel();
-                p.onLocal();
-              }}
+              onLocal={
+                TOGETHER_NEARBY_ENABLED
+                  ? () => {
+                      setScanning(false);
+                      p.cloud.cancel();
+                      p.onLocal();
+                    }
+                  : undefined
+              }
               onPartners={() => {
                 setScanning(false);
                 generation.current++;

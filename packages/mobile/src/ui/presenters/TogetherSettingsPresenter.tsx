@@ -30,8 +30,13 @@ export function TogetherSettingsPresenter(p: {
     state: TogetherSharingState;
     onChange(change: SharingChange): void;
   } | null;
-  audience: TogetherLobbyAudience;
-  onAudience(value: TogetherLobbyAudience): void;
+  /**
+   * The default Who can join. Both are omitted while Nearby is off
+   * (TOGETHER_NEARBY_ENABLED): every session is Online with Training partners
+   * joining straight in, so there is no choice to preset.
+   */
+  audience?: TogetherLobbyAudience;
+  onAudience?(value: TogetherLobbyAudience): void;
   sharing: TogetherSharingDefaults;
   onSharing(key: keyof TogetherSharingDefaults, value: boolean): void;
   /** null while the profile is loading or unavailable. */
@@ -193,13 +198,15 @@ export function TogetherSettingsPresenter(p: {
         )}
         <View gap={8}>
           <TogetherEyebrow>Every new session starts with</TogetherEyebrow>
-          <TogetherAudienceSegment
-            value={p.audience}
-            online={false}
-            onChange={p.onAudience}
-            copy={false}
-            accessibilityLabel="Default who can join"
-          />
+          {p.audience && p.onAudience && (
+            <TogetherAudienceSegment
+              value={p.audience}
+              online={false}
+              onChange={p.onAudience}
+              copy={false}
+              accessibilityLabel="Default who can join"
+            />
+          )}
           <Card surface={0} padX={14} padY={4}>
             {row(
               "Show my numbers",

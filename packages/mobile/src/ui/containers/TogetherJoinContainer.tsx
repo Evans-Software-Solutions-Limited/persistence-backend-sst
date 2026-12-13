@@ -54,6 +54,7 @@ import type {
 } from "@/domain/ports/togetherCloud.port";
 import { normaliseSessionCode } from "@/adapters/together/planDetails";
 import { reportTogetherFailure } from "@/diagnostics/together/togetherReport";
+import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 
 const EMPTY: TogetherLobbySnapshot = {
   phase: "disabled",
@@ -111,7 +112,7 @@ type Target =
   | { kind: "online-code"; code: string; preview: CloudPreview };
 
 /** Copy for a typed code (PER-60). Nearby needs a search first, Online needs internet. */
-const CODE_COPY: Record<string, string> = {
+const NEARBY_CODE_COPY: Record<string, string> = {
   "discovery-expired": "That session is no longer nearby. Search again.",
   "host-unavailable": "That session is no longer available. Search again.",
   "code-not-found":
@@ -120,6 +121,17 @@ const CODE_COPY: Record<string, string> = {
     "No internet to check that code. Nearby sessions show after a search; otherwise ask the host to show their QR.",
   "session-left": togetherErrorCopy("session-left"),
 };
+/** The same while Nearby is off: every session is Online. */
+const ONLINE_CODE_COPY: Record<string, string> = {
+  "code-not-found":
+    "Couldn’t find that code. Check it with the host, or scan their QR.",
+  "code-offline":
+    "No internet to check that code. Connect and try again, or scan the host’s QR.",
+  "nearby-off":
+    "That invitation is for a Nearby session, which isn’t available. Ask the host to start an Online session and share its code.",
+};
+const codeCopy = (code: string): string | undefined =>
+  (TOGETHER_NEARBY_ENABLED ? NEARBY_CODE_COPY : ONLINE_CODE_COPY)[code];
 
 /** Canvas row 1: Join a session → Join this workout → Joining → the workout. */
 export function TogetherJoinContainer() {
@@ -248,7 +260,7 @@ export function TogetherJoinContainer() {
         const specific =
           code === "workout-already-sharing"
             ? "You already have a live session. Your workout has been kept."
-            : CODE_COPY[code] || togetherCloudErrorCopy(code);
+            : codeCopy(code) || togetherCloudErrorCopy(code);
         // A generic line hides the real code from everyone: send it to Sentry.
         if (!specific)
           reportTogetherFailure({
@@ -285,9 +297,9 @@ export function TogetherJoinContainer() {
       .catch(() => {});
   }, [api.togetherSocial, userId]);
   const loadOnline = useCallback(() => {
-    if (!cloud || !userId) return;
+    if (!cloud || !userId) return Promise.resolve();
     const isCurrent = current(scope.current, generation.current);
-    void loadPartnerSessions(cloud)
+    return loadPartnerSessions(cloud)
       .then((sessions) => {
         if (isCurrent()) setOnline(sessions);
       })
@@ -300,9 +312,17 @@ export function TogetherJoinContainer() {
       setSearched(true);
       setNotice("");
       loadPartnerNames();
-      loadOnline();
-      if (!lobby) return;
       const isCurrent = current(scope.current, generation.current);
+      // Nearby off: only partners' Online sessions; the radio never starts.
+      if (!TOGETHER_NEARBY_ENABLED) {
+        if (pull) setRefreshing(true);
+        void loadOnline().finally(() => {
+          if (isCurrent() && pull) setRefreshing(false);
+        });
+        return;
+      }
+      void loadOnline();
+      if (!lobby) return;
       if (pull) setRefreshing(true);
       void lobby
         .browse()
@@ -353,7 +373,8 @@ export function TogetherJoinContainer() {
         }
         if (selected.error) throw new Error(selected.error);
       };
-      if (lobby?.selectCode && nearbyHasCode(lobby, typed)) return nearby();
+      const nearbyCodes = TOGETHER_NEARBY_ENABLED && !!lobby?.selectCode;
+      if (nearbyCodes && nearbyHasCode(lobby!, typed)) return nearby();
       const preview = cloud ? await cloud.preview({ code: typed }) : undefined;
       if (!isCurrent()) return;
       if (preview?.ok) {
@@ -369,7 +390,7 @@ export function TogetherJoinContainer() {
       // Nearby code is unknown to the server, so "not found" must wait for
       // the search to finish. Saying it earlier showed "Couldn’t find that
       // code" while the search was finding that very host (TestFlight 31 Oct).
-      if (lobby?.selectCode && (await nearbyFinds(lobby, typed))) {
+      if (nearbyCodes && (await nearbyFinds(lobby!, typed))) {
         if (!isCurrent()) return;
         return nearby();
       }
@@ -380,6 +401,9 @@ export function TogetherJoinContainer() {
           : "code-not-found",
       );
     }
+    // Nearby off: anything that is not a code or an Online link is not a session.
+    if (!TOGETHER_NEARBY_ENABLED && !text.includes("://"))
+      throw new Error("code-not-found");
     const value = text.includes("://")
       ? readTogetherInvitation(text)
       : { connection: "local" as const, invitation: text };
@@ -403,6 +427,7 @@ export function TogetherJoinContainer() {
         .catch(() => {});
       return;
     }
+    if (!TOGETHER_NEARBY_ENABLED) throw new Error("nearby-off");
     if (!lobby) throw new Error("local-unavailable");
     if (lobby.getSnapshot().phase !== "idle") await lobby.cancel();
     if (!isCurrent()) return;
@@ -794,20 +819,22 @@ export function TogetherJoinContainer() {
     );
   }
   const rows: TogetherJoinRow[] = [
-    ...(snapshot.discovered ?? []).map((d): TogetherJoinRow => {
-      const partner = partners[d.hostUserId];
-      const full = d.memberCount >= 4;
-      return {
-        id: d.sessionId,
-        title: partner?.name ?? d.workoutName,
-        subtitle: partner
-          ? `${d.workoutName} · ${d.memberCount} of 4`
-          : full
-            ? `Full · ${d.memberCount} of 4`
-            : `${d.memberCount} of 4`,
-        kind: full ? "full" : partner ? "partner-nearby" : "nearby",
-      };
-    }),
+    ...(TOGETHER_NEARBY_ENABLED ? (snapshot.discovered ?? []) : []).map(
+      (d): TogetherJoinRow => {
+        const partner = partners[d.hostUserId];
+        const full = d.memberCount >= 4;
+        return {
+          id: d.sessionId,
+          title: partner?.name ?? d.workoutName,
+          subtitle: partner
+            ? `${d.workoutName} · ${d.memberCount} of 4`
+            : full
+              ? `Full · ${d.memberCount} of 4`
+              : `${d.memberCount} of 4`,
+          kind: full ? "full" : partner ? "partner-nearby" : "nearby",
+        };
+      },
+    ),
     ...online.map((s): TogetherJoinRow => {
       const name = partners[s.hostUserId]?.name ?? "Training partner";
       const full = s.occupancy >= 4;
@@ -829,17 +856,19 @@ export function TogetherJoinContainer() {
     snapshot.phase === "unavailable" && snapshot.error && !selectionFailed
       ? snapshot.error
       : null;
-  const state: TogetherJoinSearch = !lobby
-    ? "unavailable"
-    : searching
-      ? "searching"
-      : failedCode && searched
-        ? "failed"
-        : rows.length
-          ? "found"
-          : searched && (snapshot.phase === "browsing" || selectionFailed)
-            ? "empty"
-            : "searching";
+  const state: TogetherJoinSearch = !TOGETHER_NEARBY_ENABLED
+    ? "online"
+    : !lobby
+      ? "unavailable"
+      : searching
+        ? "searching"
+        : failedCode && searched
+          ? "failed"
+          : rows.length
+            ? "found"
+            : searched && (snapshot.phase === "browsing" || selectionFailed)
+              ? "empty"
+              : "searching";
   return (
     <TogetherJoinPresenter
       code={code}

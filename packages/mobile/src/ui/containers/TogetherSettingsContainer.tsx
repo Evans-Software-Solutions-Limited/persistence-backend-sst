@@ -4,6 +4,8 @@ import { randomUUID } from "expo-crypto";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useTogetherSettings } from "@/state/together-settings";
+import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
+import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
 import { TogetherSettingsPresenter } from "@/ui/presenters/TogetherSettingsPresenter";
 import { loadPartners } from "./TogetherHubContainer";
 import { useLiveTogetherSharing } from "@/ui/hooks/useLiveTogetherSharing";
@@ -101,8 +103,13 @@ export function TogetherSettingsContainer() {
   return (
     <TogetherSettingsPresenter
       live={live}
-      audience={settings.audience}
-      onAudience={(audience) => void settings.setDefaults({ audience })}
+      {...(TOGETHER_NEARBY_ENABLED
+        ? {
+            audience: settings.audience,
+            onAudience: (audience: TogetherLobbyAudience) =>
+              void settings.setDefaults({ audience }),
+          }
+        : {})}
       sharing={settings.sharing}
       onSharing={(key, value) =>
         void settings.setDefaults({ sharing: { [key]: value } })

@@ -26,6 +26,18 @@ import {
 import { ActiveSessionPresenter } from "@/ui/presenters/ActiveSessionPresenter";
 import { useActiveWorkout } from "@/state/active-workout";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
+// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
+// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// mockNearby.enabled = false.
+const mockNearby = { enabled: true };
+jest.mock("@/domain/models/togetherNearby", () => ({
+  get TOGETHER_NEARBY_ENABLED() {
+    return mockNearby.enabled;
+  },
+}));
+beforeEach(() => {
+  mockNearby.enabled = true;
+});
 
 let mockUseRealTogetherGate = false;
 const mockTogetherGate = {

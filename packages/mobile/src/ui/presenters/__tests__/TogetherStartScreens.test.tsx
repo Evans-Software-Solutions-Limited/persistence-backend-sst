@@ -3,7 +3,10 @@ import { View } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { TogetherPickWorkoutPresenter } from "../TogetherPickWorkoutPresenter";
-import { TogetherStartSessionPresenter } from "../TogetherStartSessionPresenter";
+import {
+  TOGETHER_ONLINE_START_LINE,
+  TogetherStartSessionPresenter,
+} from "../TogetherStartSessionPresenter";
 import { TogetherStartSheet } from "../TogetherStartSheet";
 import {
   TogetherInvitePresenter,
@@ -64,11 +67,13 @@ it("Start a shared session asks mode and audience once and starts the chosen wor
     workoutName: "Lower Body B",
     workoutMeta: "3 exercises · about 50 min",
     onChangeWorkout: jest.fn(),
-    connection: "local" as const,
-    onConnectionChange: jest.fn(),
-    onlineAvailable: true,
-    audience: "friends" as const,
-    onAudienceChange: jest.fn(),
+    choices: {
+      connection: "local" as const,
+      onConnectionChange: jest.fn(),
+      onlineAvailable: true,
+      audience: "friends" as const,
+      onAudienceChange: jest.fn(),
+    },
     onStart: jest.fn(),
     onBack: jest.fn(),
   };
@@ -78,15 +83,15 @@ it("Start a shared session asks mode and audience once and starts the chosen wor
   fireEvent.press(r.getByText("Change"));
   expect(p.onChangeWorkout).toHaveBeenCalled();
   fireEvent.press(r.getByRole("radio", { name: "Online · internet required" }));
-  expect(p.onConnectionChange).toHaveBeenCalledWith("online");
+  expect(p.choices.onConnectionChange).toHaveBeenCalledWith("online");
   fireEvent.press(r.getByRole("radio", { name: "Private" }));
-  expect(p.onAudienceChange).toHaveBeenCalledWith("invite-only");
+  expect(p.choices.onAudienceChange).toHaveBeenCalledWith("invite-only");
   fireEvent.press(r.getByText("Start workout together"));
   expect(p.onStart).toHaveBeenCalledTimes(1);
   r.rerender(
     <TogetherStartSessionPresenter
       {...p}
-      connection="online"
+      choices={{ ...p.choices, connection: "online" }}
       notice="Nope"
       busy
     />,
@@ -96,6 +101,25 @@ it("Start a shared session asks mode and audience once and starts the chosen wor
       .disabled,
   ).toBe(true);
   expect(r.getByText("Nope")).toBeTruthy();
+});
+it("Start a shared session with Nearby off asks nothing: the workout, one line about Online, and Start", () => {
+  const onStart = jest.fn();
+  const r = renderWithTheme(
+    <TogetherStartSessionPresenter
+      workoutName="Lower Body B"
+      workoutMeta="3 exercises"
+      onChangeWorkout={jest.fn()}
+      onStart={onStart}
+      onBack={jest.fn()}
+    />,
+  );
+  expect(r.queryByText("How you connect")).toBeNull();
+  expect(r.queryByText("Who can join")).toBeNull();
+  expect(r.queryByText(/Nearby/)).toBeNull();
+  expect(r.queryAllByRole("radio")).toHaveLength(0);
+  expect(r.getByText(TOGETHER_ONLINE_START_LINE)).toBeTruthy();
+  fireEvent.press(r.getByText("Start workout together"));
+  expect(onStart).toHaveBeenCalledTimes(1);
 });
 it("the row 1b sheet presets, disables Open nearby under Online, and shows the Wi-Fi-off state", () => {
   const p = {

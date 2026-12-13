@@ -14,6 +14,18 @@ import { useLoadoutFlow } from "@/state/loadout-flow";
 import { WorkoutDetailPresenter } from "@/ui/presenters/WorkoutDetailPresenter";
 import { WorkoutDetailContainer } from "@/ui/containers/WorkoutDetailContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
+// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
+// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// mockNearby.enabled = false.
+const mockNearby = { enabled: true };
+jest.mock("@/domain/models/togetherNearby", () => ({
+  get TOGETHER_NEARBY_ENABLED() {
+    return mockNearby.enabled;
+  },
+}));
+beforeEach(() => {
+  mockNearby.enabled = true;
+});
 
 const mockTogetherGate = {
   allowed: true,
@@ -871,6 +883,27 @@ it("offers online partner discovery and explains local joining without a managem
   expect(r.queryByText("Start the session")).toBeNull();
   expect(r.queryByText("Add or manage training partners")).toBeNull();
   expect(storage.getActiveSession("user-1")).toBeNull();
+});
+
+it("Nearby off: the Train together row says Online only", async () => {
+  mockNearby.enabled = false;
+  jest.clearAllMocks();
+  mockUseLocalSearchParams.mockReturnValue({ id: "w-1" });
+  const api = new InMemoryApiAdapter();
+  jest.spyOn(api, "getWorkout").mockResolvedValue(ok(buildWorkout()));
+  const storage = new InMemoryStorageAdapter();
+  storage.cacheWorkoutDetail("user-1", buildWorkout());
+  const adapters = makeAdapters(api, storage);
+  adapters.togetherLobby = togetherLobby();
+  adapters.togetherCloud = {} as NonNullable<Adapters["togetherCloud"]>;
+  const r = renderWithTheme(withAdapters(adapters, <WorkoutDetailContainer />));
+  await r.findByText("Bench Press");
+  expect(r.getByText(/Online · up to 4 people/)).toBeTruthy();
+  expect(r.queryByText(/Nearby/)).toBeNull();
+  fireEvent.press(r.getByTestId("together-start"));
+  expect(mockRouterPush).toHaveBeenLastCalledWith(
+    "/(app)/together/start?workoutId=w-1",
+  );
 });
 
 it.each(["locked", "pending", "unavailable"] as const)(

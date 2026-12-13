@@ -35,6 +35,8 @@ export function TogetherHubPresenter(p: {
   error?: string;
   activeWorkout?: boolean;
   onResume?(): void;
+  /** Nearby is offered (TOGETHER_NEARBY_ENABLED); otherwise the copy is Online only. */
+  nearby?: boolean;
 }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -200,7 +202,9 @@ export function TogetherHubPresenter(p: {
                   <Play size={20} color={color.$primary} strokeWidth={1.75} />,
                 ),
                 "Start a session",
-                "Pick a workout, then Nearby or Online",
+                p.nearby
+                  ? "Pick a workout, then Nearby or Online"
+                  : "Pick a workout, then share your code",
                 chevron,
                 p.onStart,
                 "Start a session",
@@ -212,7 +216,9 @@ export function TogetherHubPresenter(p: {
                   <LogIn size={20} color={color.$primary} strokeWidth={1.75} />,
                 ),
                 "Join a session",
-                "Scan a QR, enter a code, or find one nearby",
+                p.nearby
+                  ? "Scan a QR, enter a code, or find one nearby"
+                  : "Enter a code or scan a QR",
                 chevron,
                 p.onJoin,
                 "Join a session",
@@ -286,8 +292,9 @@ export function TogetherHubPresenter(p: {
               lineHeight={17}
               color="$text3"
             >
-              A partner’s session shows here when it’s Online. Nearby sessions
-              show in Join a session, after a search.
+              {p.nearby
+                ? "A partner’s session shows here when it’s Online. Nearby sessions show in Join a session, after a search."
+                : "A partner’s session shows here while they’re training."}
             </Text>
           </View>
         </>

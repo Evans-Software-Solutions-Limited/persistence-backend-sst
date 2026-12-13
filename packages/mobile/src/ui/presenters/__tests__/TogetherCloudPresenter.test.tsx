@@ -244,3 +244,10 @@ it("explains known admission failures without exposing raw server strings", () =
   );
   expect(togetherCloudErrorCopy("unrecognized-internal-error")).toBeNull();
 });
+it("offers no Nearby fallback when onLocal is omitted (Nearby off)", () => {
+  const r = renderWithTheme(
+    <TogetherCloudPresenter {...props()} onLocal={undefined} />,
+  );
+  expect(r.getByText("Start remote session")).toBeTruthy();
+  expect(r.queryByText("Use nearby or Wi-Fi instead")).toBeNull();
+});

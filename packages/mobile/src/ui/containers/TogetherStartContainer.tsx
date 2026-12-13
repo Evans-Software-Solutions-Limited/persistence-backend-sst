@@ -8,6 +8,7 @@ import { useGetHome } from "@/ui/hooks/useGetHome";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import { startSessionCommand } from "@/application/commands/session";
 import { useTogetherSettings } from "@/state/together-settings";
+import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import {
   TogetherPickWorkoutPresenter,
   type TogetherWorkoutOption,
@@ -108,6 +109,13 @@ export function TogetherStartContainer() {
     !active.together &&
     !active.withClient &&
     !active.retrospectiveCompletedAt;
+  // Nearby off: Online, Training partners join straight in (no choices shown).
+  const hostConnection: TogetherConnection = TOGETHER_NEARBY_ENABLED
+    ? connection
+    : "online";
+  const hostAudience: TogetherLobbyAudience = TOGETHER_NEARBY_ENABLED
+    ? audience
+    : "friends";
   const start = () => {
     if (!userId || !gate.allowed || locked.current || (!chosen && !continuing))
       return;
@@ -123,7 +131,7 @@ export function TogetherStartContainer() {
       const phase = lobby?.getSnapshot().phase;
       if (phase && !["idle", "disabled"].includes(phase))
         throw new Error("connection-busy");
-      if (connection === "local") {
+      if (hostConnection === "local") {
         if (!lobby) throw new Error("local-unavailable");
       } else if (!cloud) throw new Error("online-unavailable");
       const result = fresh
@@ -138,8 +146,8 @@ export function TogetherStartContainer() {
         pathname: "/(app)/session",
         params: {
           togetherAccountId: userId,
-          togetherAudience: audience,
-          togetherConnection: connection,
+          togetherAudience: hostAudience,
+          togetherConnection: hostConnection,
         },
       } as never);
     } catch {
@@ -198,17 +206,24 @@ export function TogetherStartContainer() {
           if (continuing) router.back();
           else setStep("pick");
         }}
-        connection={connection}
-        onConnectionChange={(next) => {
-          setConnection(next);
-          if (next === "online" && audience === "open") setAudience("friends");
-        }}
-        onlineAvailable={!!cloud}
-        audience={audience}
-        onAudienceChange={(next) => {
-          if (online && next === "open") return;
-          setAudience(next);
-        }}
+        choices={
+          TOGETHER_NEARBY_ENABLED
+            ? {
+                connection,
+                onConnectionChange: (next) => {
+                  setConnection(next);
+                  if (next === "online" && audience === "open")
+                    setAudience("friends");
+                },
+                onlineAvailable: !!cloud,
+                audience,
+                onAudienceChange: (next) => {
+                  if (online && next === "open") return;
+                  setAudience(next);
+                },
+              }
+            : undefined
+        }
         notice={error}
         onStart={start}
         onBack={() =>

@@ -12,16 +12,27 @@ import { TogetherEyebrow } from "./TogetherEyebrow";
 import { TogetherPill } from "./TogetherPill";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
 
+/** What an Online start means, said once where the choices used to be. */
+export const TOGETHER_ONLINE_START_LINE =
+  "Online. Training partners join straight in; anyone else joins with your code.";
+
 /** Canvas row 1c "Start a shared session": workout, how you connect and who can join, asked once. */
 export function TogetherStartSessionPresenter(p: {
   workoutName: string;
   workoutMeta: string;
   onChangeWorkout(): void;
-  connection: TogetherConnection;
-  onConnectionChange(value: TogetherConnection): void;
-  onlineAvailable: boolean;
-  audience: TogetherLobbyAudience;
-  onAudienceChange(value: TogetherLobbyAudience): void;
+  /**
+   * How you connect and Who can join. Omitted while Nearby is off
+   * (TOGETHER_NEARBY_ENABLED): the session is Online, Training partners join
+   * straight in and anyone else joins with the code, so there is no choice.
+   */
+  choices?: {
+    connection: TogetherConnection;
+    onConnectionChange(value: TogetherConnection): void;
+    onlineAvailable: boolean;
+    audience: TogetherLobbyAudience;
+    onAudienceChange(value: TogetherLobbyAudience): void;
+  };
   busy?: boolean;
   notice?: string;
   onStart(): void;
@@ -91,18 +102,26 @@ export function TogetherStartSessionPresenter(p: {
             </TogetherPill>
           </View>
         </View>
-        <TogetherEyebrow>How you connect</TogetherEyebrow>
-        <TogetherConnectionChoice
-          value={p.connection}
-          onChange={p.onConnectionChange}
-          onlineAvailable={p.onlineAvailable}
-        />
-        <TogetherEyebrow>Who can join</TogetherEyebrow>
-        <TogetherAudienceOptions
-          audience={p.audience}
-          online={p.connection === "online"}
-          onAudienceChange={p.onAudienceChange}
-        />
+        {p.choices ? (
+          <>
+            <TogetherEyebrow>How you connect</TogetherEyebrow>
+            <TogetherConnectionChoice
+              value={p.choices.connection}
+              onChange={p.choices.onConnectionChange}
+              onlineAvailable={p.choices.onlineAvailable}
+            />
+            <TogetherEyebrow>Who can join</TogetherEyebrow>
+            <TogetherAudienceOptions
+              audience={p.choices.audience}
+              online={p.choices.connection === "online"}
+              onAudienceChange={p.choices.onAudienceChange}
+            />
+          </>
+        ) : (
+          <Text fontFamily="$body" fontSize={13} lineHeight={19} color="$text2">
+            {TOGETHER_ONLINE_START_LINE}
+          </Text>
+        )}
         {!!p.notice && (
           <Text
             fontFamily="$body"
