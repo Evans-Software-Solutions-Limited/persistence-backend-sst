@@ -115,6 +115,13 @@ describe("PlanTabPresenter — my plan (N8)", () => {
     expect(props.onShoppingList).not.toHaveBeenCalled();
   });
 
+  it("the Shopping list chip shows even when nothing is on the list (13 Dec)", () => {
+    const { props, getByTestId } = render({ shoppingListHasPlans: false });
+    fireEvent.press(getByTestId("plan-tab-open-shopping"));
+    expect(props.onOpenShoppingList).toHaveBeenCalledTimes(1);
+    expect(props.onShoppingList).not.toHaveBeenCalled();
+  });
+
   it("over target, no target, in the shopping list, a conflict and a notice", () => {
     const over = render({
       plan: vm({

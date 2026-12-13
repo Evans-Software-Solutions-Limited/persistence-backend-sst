@@ -18,6 +18,9 @@ import type {
 import type { ProfilePageData } from "@/domain/models/profilePage";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { FuelPresenterProps } from "@/ui/presenters/FuelPresenter";
+import { clearShoppingListCommand } from "@/application/commands/nutritionPlans.command";
+import { localIdFactory } from "@/application/commands/localId";
+import type { PlansShoppingList } from "@/domain/models/nutritionPlans";
 import { FuelContainer } from "../FuelContainer";
 
 const mockPush = jest.fn();
@@ -957,5 +960,110 @@ describe("FuelContainer", () => {
       expect(mockProbe.last).not.toHaveProperty("waterCups");
       expect(mockProbe.last).not.toHaveProperty("onSetWater");
     });
+  });
+});
+
+describe("FuelContainer shopping list row (staging review, 13 Dec)", () => {
+  const twoPlans: PlansShoppingList = {
+    aisles: [
+      {
+        aisle: "Meat & fish",
+        items: [
+          { id: "chicken", name: "Chicken breast", quantity: "450 g" },
+          { id: "turkey", name: "Turkey mince", quantity: "200 g" },
+        ],
+      },
+      {
+        aisle: "Cupboard",
+        items: [{ id: "oats", name: "Oats", quantity: "160 g" }],
+      },
+    ],
+    totalItems: 3,
+    plans: [
+      { nutritionPlanId: "p1", mealPlanId: null, addedAt: "x" },
+      { nutritionPlanId: null, mealPlanId: "m1", addedAt: "x" },
+    ],
+    asOf: "2026-12-13T10:00:00.000Z",
+  };
+
+  beforeEach(() => {
+    mockProbe.last = null;
+    mockPush.mockClear();
+    act(() => usePlanSheets.getState().showFuelSection(null));
+  });
+
+  function renderWithList(list: PlansShoppingList | null, ticked: string[]) {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
+    if (list) {
+      (adapters.api as InMemoryApiAdapter).plansShopping = list;
+      storage.cachePlansShopping(USER, { list, ticked });
+    }
+    render(
+      <Wrapper adapters={adapters}>
+        <FuelContainer />
+      </Wrapper>,
+    );
+    return { adapters, storage };
+  }
+
+  it("Log gets what's on the list, with ticks, and opens the list", async () => {
+    renderWithList(twoPlans, ["oats"]);
+    await waitFor(() =>
+      expect(mockProbe.last?.shoppingList).toEqual({
+        plans: 2,
+        items: 3,
+        done: 1,
+      }),
+    );
+    expect(mockProbe.last!.section).toBe("log");
+    act(() => mockProbe.last!.onOpenShoppingList!());
+    expect(mockPush).toHaveBeenCalledWith("/(app)/fuel/plans-shopping");
+  });
+
+  it("still offers the list when nothing is on it", async () => {
+    renderWithList(null, []);
+    await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+    expect(mockProbe.last!.shoppingList).toEqual({
+      plans: 0,
+      items: 0,
+      done: 0,
+    });
+    expect(mockProbe.last!.onOpenShoppingList).toEqual(expect.any(Function));
+  });
+
+  it("empties the row when the list is cleared, offline included", async () => {
+    const { storage } = renderWithList(twoPlans, ["oats"]);
+    await waitFor(() => expect(mockProbe.last?.shoppingList?.plans).toBe(2));
+    act(() => {
+      clearShoppingListCommand({
+        storage,
+        userId: USER,
+        idFactory: localIdFactory,
+      });
+      // The SQLite adapter announces the write itself; the in-memory one
+      // needs telling.
+      storage.emitChange("cached_plans_shopping");
+    });
+    await waitFor(() =>
+      expect(mockProbe.last?.shoppingList).toEqual({
+        plans: 0,
+        items: 0,
+        done: 0,
+      }),
+    );
+  });
+
+  it("keeps the row on Meals, and pull to refresh re-reads the list", async () => {
+    const { adapters } = renderWithList(twoPlans, []);
+    await waitFor(() => expect(mockProbe.last?.shoppingList?.plans).toBe(2));
+    act(() => mockProbe.last!.onSection("meals"));
+    expect(mockProbe.last!.section).toBe("meals");
+    expect(mockProbe.last!.shoppingList?.plans).toBe(2);
+    const spy = jest.spyOn(adapters.api, "getPlansShoppingList");
+    await act(async () => {
+      mockProbe.last!.onRefresh();
+    });
+    await waitFor(() => expect(spy).toHaveBeenCalled());
   });
 });

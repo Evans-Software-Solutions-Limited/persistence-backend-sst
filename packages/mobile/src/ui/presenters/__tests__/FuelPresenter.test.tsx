@@ -1,5 +1,5 @@
 import { Text } from "react-native";
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import { localDayISO, previousDayISO } from "@/shared/utils";
 import {
   expectOneVisibleGlow,
@@ -120,6 +120,62 @@ describe("FuelPresenter", () => {
     // No handler: the button is inert rather than crashing.
     const bare = render({ section: "meals" });
     fireEvent.press(bare.getByTestId("fuel-new-meal"));
+  });
+
+  it("Log shows the Shopping list row under Your meals; tapping opens it (13 Dec)", () => {
+    const onOpenShoppingList = jest.fn();
+    const { getByTestId, getByText } = render({
+      shoppingList: { plans: 2, items: 9, done: 3 },
+      onOpenShoppingList,
+    });
+    const row = getByTestId("fuel-screen-shopping");
+    expect(getByText("Shopping list")).toBeTruthy();
+    expect(
+      within(getByTestId("fuel-screen-shopping-count")).getByText("6"),
+    ).toBeTruthy();
+    fireEvent.press(row);
+    expect(onOpenShoppingList).toHaveBeenCalledTimes(1);
+  });
+
+  it("Log still shows the row with an empty list, saying how to fill it (13 Dec)", () => {
+    const { getByTestId, queryByTestId } = render({
+      shoppingList: { plans: 0, items: 0, done: 0 },
+      onOpenShoppingList: jest.fn(),
+    });
+    expect(
+      within(getByTestId("fuel-screen-shopping-sub")).getByText(
+        "Empty. Add a plan from the Plan tab to see what to buy, by aisle.",
+      ),
+    ).toBeTruthy();
+    expect(queryByTestId("fuel-screen-shopping-count")).toBeNull();
+  });
+
+  it("Meals shows the Shopping list row above its content; Plan has its own (13 Dec)", () => {
+    const onOpenShoppingList = jest.fn();
+    const meals = render({
+      section: "meals",
+      sectionContent: <Text>meals body</Text>,
+      shoppingList: { plans: 1, items: 4, done: 0 },
+      onOpenShoppingList,
+    });
+    expect(meals.getByText("meals body")).toBeTruthy();
+    fireEvent.press(meals.getByTestId("fuel-screen-shopping"));
+    expect(onOpenShoppingList).toHaveBeenCalledTimes(1);
+    meals.unmount();
+    const plan = render({
+      section: "plan",
+      sectionContent: <Text>plan body</Text>,
+      shoppingList: { plans: 1, items: 4, done: 0 },
+      onOpenShoppingList,
+    });
+    expect(plan.queryByTestId("fuel-screen-shopping")).toBeNull();
+  });
+
+  it("draws no Shopping list row without a handler", () => {
+    const { queryByTestId } = render({
+      shoppingList: { plans: 1, items: 4, done: 0 },
+    });
+    expect(queryByTestId("fuel-screen-shopping")).toBeNull();
   });
 
   it("renders canvas N1: header, week, compact rings, quick buttons and meals, no water (PER-172)", () => {

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { Alert } from "react-native";
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 import type {
   NutritionPlansCache,
   PlansShoppingAisle,
@@ -152,7 +152,13 @@ export function PlansShoppingListContainer() {
   const onRefresh = useCallback(() => {
     void refresh();
   }, [refresh]);
-  const onBack = useCallback(() => router.back(), []);
+  // Back to whichever screen opened the list (Log, Meals, Plan, Mealprint,
+  // a saved plan); opened from an old link with nothing under it, back to
+  // Fuel rather than nowhere.
+  const onBack = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/(app)/(tabs)/fuel" as Href);
+  }, []);
   const onAdd = useCallback(() => setSheetOpen(true), []);
   const onClose = useCallback(() => setSheetOpen(false), []);
   const onClear = useCallback(() => {

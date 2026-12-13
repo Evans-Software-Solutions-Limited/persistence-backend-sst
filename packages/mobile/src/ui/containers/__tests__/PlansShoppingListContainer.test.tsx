@@ -29,9 +29,15 @@ jest.mock("@/ui/presenters/fuel/PlansShoppingAddSheetPresenter", () => ({
 }));
 
 const mockBack = jest.fn();
+const mockReplace = jest.fn();
+let mockCanGoBack = true;
 jest.mock("expo-router", () => ({
   __esModule: true,
-  router: { back: (...a: unknown[]) => mockBack(...a) },
+  router: {
+    back: (...a: unknown[]) => mockBack(...a),
+    replace: (...a: unknown[]) => mockReplace(...a),
+    canGoBack: () => mockCanGoBack,
+  },
 }));
 
 let mockOnline = true;
@@ -125,6 +131,8 @@ beforeEach(() => {
   mockProbe.last = null;
   mockOnline = true;
   mockBack.mockClear();
+  mockReplace.mockClear();
+  mockCanGoBack = true;
   mockShopping = shopping();
   mockCache = {
     mine: [plan("p1", "Training day"), plan("p2", "Rest day")],
@@ -181,6 +189,32 @@ describe("PlansShoppingListContainer", () => {
     expect(mockShopping.refresh).toHaveBeenCalledTimes(2);
     props().onBack();
     expect(mockBack).toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("back with nothing under it (an old link) goes to Fuel, not nowhere", () => {
+    mockCanGoBack = false;
+    render(<PlansShoppingListContainer />);
+    props().onBack();
+    expect(mockBack).not.toHaveBeenCalled();
+    expect(mockReplace).toHaveBeenCalledWith("/(app)/(tabs)/fuel");
+  });
+
+  it("offline with a cached list, ticked or not, Clear list still clears (13 Dec)", () => {
+    const alert = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+    mockOnline = false;
+    mockShopping = shopping({
+      hasError: true,
+      value: { list: list(), ticked: [] },
+    });
+    render(<PlansShoppingListContainer />);
+    expect(props().view).toBe("list");
+    expect(props().done).toBe(0);
+    props().onClear();
+    const buttons = alert.mock.calls[0]![2] as { onPress?: () => void }[];
+    buttons[1]!.onPress!();
+    expect(mockShopping.clear).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
   });
 
   it("the + opens the sheet; toggling a plan includes or removes it", () => {
