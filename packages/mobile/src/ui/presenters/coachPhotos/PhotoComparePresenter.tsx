@@ -88,7 +88,7 @@ const ACCENTS = {
     base: "$accentTrainer",
     bright: "$accentTrainerBright",
     dim: "$accentTrainerDim",
-    hex: "#A78BFA",
+    hex: color.$accentTrainer,
     edge: "rgba(167,139,250,0.45)",
   },
   primary: {

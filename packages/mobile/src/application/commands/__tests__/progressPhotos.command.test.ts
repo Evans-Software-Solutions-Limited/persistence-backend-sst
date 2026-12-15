@@ -1,6 +1,4 @@
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
-
-jest.mock("@/lib/sentry", () => ({ captureSyncFailure: jest.fn() }));
 import type {
   PendingProgressPhoto,
   ProgressPhotoSet,
@@ -26,6 +24,8 @@ import {
   reconcileProgressPhotosRead,
   savePendingProgressPhotosCommand,
 } from "../progressPhotos.command";
+
+jest.mock("@/lib/sentry", () => ({ captureSyncFailure: jest.fn() }));
 
 const USER = "athlete-1";
 const NOW = new Date("2026-11-25T10:00:00.000Z");
