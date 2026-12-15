@@ -558,6 +558,9 @@ describe("SnapAISheetContainer", () => {
         estimatedGrams: 40,
         kcal: 120,
       });
+      // A food added from search is already the user's pick: no fix.
+      act(() => mockProbe.last!.onFixFood(1));
+      expect(mockProbe.last?.stage).toBe("confirm");
       expect(mockProbe.last?.totalKcal).toBe(420);
 
       await act(async () => {

@@ -418,7 +418,9 @@ export function AiDraftConfirmPresenter({
                 testID={`${testID}-item-${i}-body`}
               >
                 <View flex={1} minWidth={0} gap={2}>
-                  {onFixFood ? (
+                  {/* Only what the AI found can be fixed: a food added from
+                      search is already the food the user picked. */}
+                  {onFixFood && isFoundItem(item) ? (
                     <Pressable
                       onPress={() => onFixFood(i)}
                       disabled={locked}

@@ -30,6 +30,7 @@ import {
   type SnapCaptureResult,
 } from "@/ui/hooks/useSnapPhotoCapture";
 import type { Food, MealSlot } from "@/domain/models/nutrition";
+import { isFoundItem } from "@/ui/presenters/AiDraftConfirmPresenter";
 import {
   SnapAISheetPresenter,
   type SnapPhotoView,
@@ -309,7 +310,8 @@ export function SnapAISheetContainer() {
   const onFixFood = useCallback(
     (index: number) => {
       const item = items[index];
-      if (!item) return;
+      // Only a found food can be fixed (not one added from search).
+      if (!item || !isFoundItem(item)) return;
       setFixIndex(index);
       setQuery((item.aiOriginal ?? item).name);
       setStage("fix");

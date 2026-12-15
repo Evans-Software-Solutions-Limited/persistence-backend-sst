@@ -376,6 +376,12 @@ describe("AiDraftConfirmPresenter — Brad, 15 Dec", () => {
     fireEvent.press(v.getByTestId("ai-draft-confirm-item-0-fix"));
     expect(v.props.onFixFood).toHaveBeenCalledWith(0);
     expect(render().queryByTestId("ai-draft-confirm-item-0-fix")).toBeNull();
+    // A food added from search has no fix; a fixed found food keeps it.
+    const added = item({ foodId: "f-oats" });
+    const fixed = item({ foodId: "f-steak", aiOriginal: item() });
+    const w = render({ onFixFood: jest.fn(), items: [added, fixed] });
+    expect(w.queryByTestId("ai-draft-confirm-item-0-fix")).toBeNull();
+    expect(w.getByTestId("ai-draft-confirm-item-1-fix")).toBeTruthy();
   });
 
   it("a corrected food says what the AI called it", () => {
