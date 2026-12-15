@@ -2,9 +2,11 @@ import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { CompareMode } from "@/domain/models/coachProgressPhotos";
 import {
+  chronological,
   compareStrip,
-  orderedComparePair,
   photoForPose,
+  pickCompareSide,
+  placedComparePair,
 } from "@/domain/services/coachProgressPhotos.service";
 import { photoDateLabel } from "@/domain/services/progressPhotos.service";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
@@ -24,7 +26,8 @@ import {
 /**
  * C3.4c photo compare (PER-138), `/clients/[id]/photos-compare`. Opens on
  * the first and latest sets (or `setId` against the latest), front pose
- * unless `pose` says otherwise. Reads the photos again on open, so view
+ * unless `pose` says otherwise. The coach places each side (Brad, 15 Dec):
+ * tap a photo, then a date or thumbnail; ⇄ swaps. Reads the photos again on open, so view
  * links are fresh; the server's refusal replaces anything shown.
  */
 export function ClientPhotoCompareContainer() {
@@ -52,7 +55,7 @@ export function ClientPhotoCompareContainer() {
     (params.setId && latestId && params.setId !== latestId
       ? [params.setId, latestId]
       : null);
-  const pair = orderedComparePair(sets, pairIds);
+  const pair = placedComparePair(sets, pairIds);
   const baseState = photosState(photos, online);
   const state = baseState === "ready" && !pair ? "single" : baseState;
   const side = (s: (typeof sets)[number]) => ({
@@ -61,8 +64,11 @@ export function ClientPhotoCompareContainer() {
     photo: photoView(photoForPose(s, pose)),
   });
   const strip = pair
-    ? compareStrip(pair[0], pair[1], (kg) => weightInUnit(kg, weightUnit))
+    ? compareStrip(...chronological(pair[0], pair[1]), (kg) =>
+        weightInUnit(kg, weightUnit),
+      )
     : null;
+  const ids: [string, string] | null = pair ? [pair[0].id, pair[1].id] : null;
 
   return (
     <PhotoComparePresenter
@@ -71,8 +77,8 @@ export function ClientPhotoCompareContainer() {
       clientFirst={firstNameOf(params.name)}
       pose={POSE_LABEL[pose]}
       mode={mode}
-      older={pair ? side(pair[0]) : null}
-      newer={pair ? side(pair[1]) : null}
+      left={pair ? side(pair[0]) : null}
+      right={pair ? side(pair[1]) : null}
       dates={sets.map((s) => ({
         id: s.id,
         dateLabel: photoDateLabel(s.takenOn),
@@ -88,10 +94,8 @@ export function ClientPhotoCompareContainer() {
       onPose={(label) => setPose(poseKey(label))}
       onMode={setMode}
       onWipe={setWipe}
-      onOlder={(id) => pair && setPicked([id, pair[1].id])}
-      onNewer={(id) => pair && setPicked([pair[0].id, id])}
-      // A date from the strip replaces the earlier side (the pair re-sorts).
-      onThumb={(id) => pair && id !== pair[1].id && setPicked([id, pair[1].id])}
+      onPick={(slot, id) => ids && setPicked(pickCompareSide(ids, slot, id))}
+      onSwap={() => ids && setPicked([ids[1], ids[0]])}
       onRetry={() => void photos.refresh()}
     />
   );

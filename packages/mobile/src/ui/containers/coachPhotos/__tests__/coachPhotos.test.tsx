@@ -387,15 +387,15 @@ describe("C3.4c photo compare (PER-138)", () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it("shows the Earlier and Later date pickers as soon as it opens (PER-158)", async () => {
+  it("shows both date pickers as soon as it opens (PER-158)", async () => {
     const { api, render } = setup();
     api.coachClientPhotoSets.set(CLIENT, CANVAS);
     const view = render(<ClientPhotoCompareContainer />);
     // No tap first: both pickers are on screen with the first and latest dates.
-    expect(await view.findByLabelText("Earlier date: 15 Sep")).toBeTruthy();
-    expect(view.getByLabelText("Later date: 26 Oct")).toBeTruthy();
-    expect(view.getByTestId("photo-compare-older")).toBeTruthy();
-    expect(view.getByTestId("photo-compare-newer")).toBeTruthy();
+    expect(await view.findByLabelText("Left date: 15 Sep")).toBeTruthy();
+    expect(view.getByLabelText("Right date: 26 Oct")).toBeTruthy();
+    expect(view.getByTestId("photo-compare-left")).toBeTruthy();
+    expect(view.getByTestId("photo-compare-right")).toBeTruthy();
   });
 
   it("opens on a set against the latest, on the chosen pose, in the coach's unit", async () => {
@@ -421,28 +421,75 @@ describe("C3.4c photo compare (PER-138)", () => {
     fireEvent.press(view.getByTestId("photo-compare-pose-Side"));
     expect(view.getByLabelText("Side · 15 Sep")).toBeTruthy();
 
-    // The earlier date's list leaves out the later date.
-    fireEvent.press(view.getByTestId("photo-compare-older"));
-    expect(view.queryByTestId("photo-compare-older-dates-s26")).toBeNull();
-    fireEvent.press(view.getByTestId("photo-compare-older-dates-s28"));
+    fireEvent.press(view.getByTestId("photo-compare-left"));
+    fireEvent.press(view.getByTestId("photo-compare-left-dates-s28"));
     expect(view.getByText("28 Sep ▾")).toBeTruthy();
-    expect(view.queryByTestId("photo-compare-older-dates")).toBeNull();
+    expect(view.queryByTestId("photo-compare-left-dates")).toBeNull();
 
-    fireEvent.press(view.getByTestId("photo-compare-newer"));
-    fireEvent.press(view.getByTestId("photo-compare-newer-dates-s12"));
+    fireEvent.press(view.getByTestId("photo-compare-right"));
+    fireEvent.press(view.getByTestId("photo-compare-right-dates-s12"));
     expect(view.getByText("12 Oct ▾")).toBeTruthy();
     expect(textOf(view.getByTestId("photo-compare-apart"))).toBe("2wkApart");
 
-    // A thumbnail replaces the earlier side; the pair stays oldest first.
+    // A thumbnail fills the side last chosen (the right).
     fireEvent.press(view.getByTestId("photo-compare-thumb-s19"));
-    expect(view.getByText("12 Oct ▾")).toBeTruthy();
+    expect(view.getByText("28 Sep ▾")).toBeTruthy();
     expect(view.getByText("19 Oct ▾")).toBeTruthy();
     expect(
       view.getByTestId("photo-compare-thumb-s19").props.accessibilityState,
     ).toMatchObject({ selected: true });
-    // The later side's own thumbnail does nothing.
-    fireEvent.press(view.getByTestId("photo-compare-thumb-s19"));
-    expect(view.getByText("12 Oct ▾")).toBeTruthy();
+  });
+
+  it("Brad, 15 Dec: tapping each side picks its photo, and the sides swap", async () => {
+    const { api, render } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(<ClientPhotoCompareContainer />);
+    await view.findByText("15 Sep ▾");
+    const sideIds = () =>
+      ["left", "right"].map(
+        (slot) =>
+          view
+            .getByTestId(`photo-compare-tile-${slot}`)
+            .props.accessibilityLabel.match(/· (\d+ \w+)\./)[1],
+      );
+    expect(sideIds()).toEqual(["15 Sep", "26 Oct"]);
+
+    // Tap the left photo: it's chosen, its dates open, a date fills it.
+    fireEvent.press(view.getByTestId("photo-compare-tile-left"));
+    expect(
+      view.getByTestId("photo-compare-tile-left").props.accessibilityState,
+    ).toMatchObject({ selected: true, expanded: true });
+    fireEvent.press(view.getByTestId("photo-compare-left-dates-s05"));
+    expect(sideIds()).toEqual(["5 Oct", "26 Oct"]);
+    expect(view.getByLabelText("Front · 5 Oct")).toBeTruthy();
+
+    // Tap the right photo, then a thumbnail: it fills the right.
+    fireEvent.press(view.getByTestId("photo-compare-tile-right"));
+    expect(
+      view.getByTestId("photo-compare-tile-right").props.accessibilityState,
+    ).toMatchObject({ selected: true });
+    expect(
+      view.getByTestId("photo-compare-tile-left").props.accessibilityState,
+    ).toMatchObject({ selected: false });
+    fireEvent.press(view.getByTestId("photo-compare-thumb-s28"));
+    expect(sideIds()).toEqual(["5 Oct", "28 Sep"]);
+    // Placed, not sorted: the strip still reads oldest → newest.
+    expect(textOf(view.getByTestId("photo-compare-apart"))).toBe("1wkApart");
+
+    // The other side's date swaps them; so does ⇄.
+    fireEvent.press(view.getByTestId("photo-compare-thumb-s05"));
+    expect(sideIds()).toEqual(["28 Sep", "5 Oct"]);
+    fireEvent.press(view.getByTestId("photo-compare-swap"));
+    expect(sideIds()).toEqual(["5 Oct", "28 Sep"]);
+
+    // Nothing over the photos takes the tap (no overlay, no box-none parent).
+    for (const slot of ["left", "right"]) {
+      let node = view.getByTestId(`photo-compare-tile-${slot}`).parent;
+      while (node) {
+        expect(["none", "box-only"]).not.toContain(node.props.pointerEvents);
+        node = node.parent;
+      }
+    }
   });
 
   it("wipes between the two dates by dragging, or with accessibility actions", async () => {
@@ -457,11 +504,11 @@ describe("C3.4c photo compare (PER-138)", () => {
     fireEvent(wipe, "layout", {
       nativeEvent: { layout: { width: 350, height: 300, x: 0, y: 0 } },
     });
-    expect(widthOf(view.getByTestId("photo-compare-wipe-older"))).toBe(175);
+    expect(widthOf(view.getByTestId("photo-compare-wipe-left"))).toBe(175);
     fireEvent(wipe, "responderMove", { nativeEvent: { locationX: 70 } });
-    expect(widthOf(view.getByTestId("photo-compare-wipe-older"))).toBe(70);
+    expect(widthOf(view.getByTestId("photo-compare-wipe-left"))).toBe(70);
     fireEvent(wipe, "responderGrant", { nativeEvent: { locationX: 9999 } });
-    expect(widthOf(view.getByTestId("photo-compare-wipe-older"))).toBe(350);
+    expect(widthOf(view.getByTestId("photo-compare-wipe-left"))).toBe(350);
     fireEvent(wipe, "accessibilityAction", {
       nativeEvent: { actionName: "decrement" },
     });

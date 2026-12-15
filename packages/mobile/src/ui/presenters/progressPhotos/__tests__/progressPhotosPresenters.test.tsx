@@ -41,6 +41,7 @@ describe("ProgressPhotosGalleryPresenter (Y3)", () => {
     onBack: jest.fn(),
     onAdd: jest.fn(),
     onOpenPhoto: jest.fn(),
+    onCompare: null,
     ...over,
   });
 
@@ -78,6 +79,15 @@ describe("ProgressPhotosGalleryPresenter (Y3)", () => {
     );
     expect(s.getByTestId("photo-gallery-pending-warning")).toBeTruthy();
     expect(s.getByText("Could be lost.")).toBeTruthy();
+  });
+
+  it("offers Compare photos when there are two dates to compare (Brad, 15 Dec)", () => {
+    const s = renderWithTheme(<ProgressPhotosGalleryPresenter {...props()} />);
+    expect(s.queryByTestId("photo-gallery-compare")).toBeNull();
+    const onCompare = jest.fn();
+    s.rerender(<ProgressPhotosGalleryPresenter {...props({ onCompare })} />);
+    fireEvent.press(s.getByText("Compare photos"));
+    expect(onCompare).toHaveBeenCalled();
   });
 
   it("with no photos shows only Add today's photos", () => {

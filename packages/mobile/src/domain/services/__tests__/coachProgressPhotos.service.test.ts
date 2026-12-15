@@ -3,9 +3,10 @@ import {
   coachSetsNewestFirst,
   compareStrip,
   daysBetween,
-  defaultComparePair,
   denialFromResponse,
-  orderedComparePair,
+  chronological,
+  pickCompareSide,
+  placedComparePair,
   photoForPose,
 } from "../coachProgressPhotos.service";
 
@@ -74,21 +75,36 @@ describe("coach progress photos (PER-138)", () => {
     expect(photoForPose(null, "front")).toBeNull();
   });
 
-  it("pairs the first and latest by default, always older first", () => {
+  it("places the pair as picked, with the first and latest by default (Brad, 15 Dec)", () => {
     const sets = [
       set("new", "2026-10-26"),
       set("mid", "2026-10-12"),
       set("old", "2026-09-15"),
     ];
-    expect(defaultComparePair(sets.slice(0, 1))).toBeNull();
-    expect(defaultComparePair(sets)).toEqual(["old", "new"]);
     const ids = (pair: [string, string] | null) =>
-      orderedComparePair(sets, pair)?.map((s) => s.id);
+      placedComparePair(sets, pair)?.map((s) => s.id);
+    expect(placedComparePair(sets.slice(0, 1), null)).toBeNull();
+    expect(placedComparePair([], null)).toBeNull();
     expect(ids(null)).toEqual(["old", "new"]);
-    expect(ids(["new", "mid"])).toEqual(["mid", "new"]);
+    // Placed, not re-sorted: the later date can be on the left.
+    expect(ids(["new", "mid"])).toEqual(["new", "mid"]);
     expect(ids(["gone", "mid"])).toEqual(["old", "new"]);
     expect(ids(["mid", "mid"])).toEqual(["old", "new"]);
-    expect(orderedComparePair([], null)).toBeNull();
+  });
+
+  it("picks a side, swapping when the other side's date is chosen", () => {
+    expect(pickCompareSide(["a", "b"], "left", "c")).toEqual(["c", "b"]);
+    expect(pickCompareSide(["a", "b"], "right", "c")).toEqual(["a", "c"]);
+    expect(pickCompareSide(["a", "b"], "left", "b")).toEqual(["b", "a"]);
+    expect(pickCompareSide(["a", "b"], "right", "a")).toEqual(["b", "a"]);
+    expect(pickCompareSide(["a", "b"], "left", "a")).toEqual(["a", "b"]);
+  });
+
+  it("orders two sets oldest first for the strip", () => {
+    const a = set("a", "2026-10-26");
+    const b = set("b", "2026-09-15");
+    expect(chronological(a, b).map((s) => s.id)).toEqual(["b", "a"]);
+    expect(chronological(b, a).map((s) => s.id)).toEqual(["b", "a"]);
   });
 
   it("builds the strip in the coach's unit, with weeks or days apart", () => {

@@ -49,6 +49,11 @@ export function ProgressPhotosGalleryContainer() {
       onBack={() => router.back()}
       onAdd={() => router.push("/(app)/progress-photos-add" as never)}
       onOpenPhoto={onOpenPhoto}
+      onCompare={
+        sets.length >= 2
+          ? () => router.push("/(app)/progress-photos-compare" as never)
+          : null
+      }
     />
   );
 }

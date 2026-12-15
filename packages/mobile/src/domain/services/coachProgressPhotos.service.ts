@@ -58,32 +58,44 @@ export function photoForPose(
   return set?.photos.find((p) => p.pose === pose) ?? null;
 }
 
-/** The first and the latest set (ids), or null with fewer than two. */
-export function defaultComparePair(
-  sets: readonly ProgressPhotoSet[],
-): [string, string] | null {
+/**
+ * The compared sets as placed on screen, [left, right] (Brad, 15 Dec: tap
+ * a side to choose what goes there, and swap). Ids no longer listed (a set
+ * deleted since) or a pair of one set fall back to the default: the first
+ * set on the left, the latest on the right. `sets` is newest first.
+ */
+export function placedComparePair<T extends { id: string }>(
+  sets: readonly T[],
+  pair: readonly [string, string] | null,
+): [T, T] | null {
   if (sets.length < 2) return null;
-  return [sets[sets.length - 1]!.id, sets[0]!.id];
+  const find = (id: string) => sets.find((s) => s.id === id);
+  const left = pair ? find(pair[0]) : undefined;
+  const right = pair ? find(pair[1]) : undefined;
+  if (left && right && left.id !== right.id) return [left, right];
+  return [sets[sets.length - 1]!, sets[0]!];
 }
 
 /**
- * The compared sets as [older, newer], whatever order they were picked in.
- * Ids no longer listed (a set the client deleted) fall back to the default.
+ * Put `id` on one side. Choosing the date the other side shows swaps the
+ * two, so no choice is ever a do-nothing tap.
  */
-export function orderedComparePair(
-  sets: readonly ProgressPhotoSet[],
-  pair: readonly [string, string] | null,
-): [ProgressPhotoSet, ProgressPhotoSet] | null {
-  const fallback = defaultComparePair(sets);
-  if (!fallback) return null;
-  const find = (id: string) => sets.find((s) => s.id === id);
-  let a = pair ? find(pair[0]) : undefined;
-  let b = pair ? find(pair[1]) : undefined;
-  if (!a || !b || a.id === b.id) {
-    a = find(fallback[0])!;
-    b = find(fallback[1])!;
-  }
-  return sets.indexOf(a) > sets.indexOf(b) ? [a, b] : [b, a];
+export function pickCompareSide(
+  pair: readonly [string, string],
+  side: "left" | "right",
+  id: string,
+): [string, string] {
+  const [left, right] = pair;
+  if (side === "left") return id === right ? [right, left] : [id, right];
+  return id === left ? [right, left] : [left, id];
+}
+
+/** The two sets oldest first (for the strip's "from → to"). */
+export function chronological<T extends { takenOn: string }>(
+  a: T,
+  b: T,
+): [T, T] {
+  return a.takenOn <= b.takenOn ? [a, b] : [b, a];
 }
 
 export type CompareStrip = {
@@ -96,15 +108,22 @@ export type CompareStrip = {
  * The strip under the compare (canvas "80.2 →82.4 · Weight kg"): weight in
  * the coach's unit, body fat, and weeks apart (days under a week).
  */
+/** What the strip reads from a set (a coach's set, or the athlete's own). */
+export type CompareStripSource = {
+  takenOn: string;
+  weight: { kg: number } | null;
+  bodyFat: { percentage: number } | null;
+};
+
 export function compareStrip(
-  older: ProgressPhotoSet,
-  newer: ProgressPhotoSet,
+  older: CompareStripSource,
+  newer: CompareStripSource,
   toUnit: (kg: number) => number = (kg) => kg,
 ): CompareStrip {
   const days = Math.abs(daysBetween(older.takenOn, newer.takenOn));
-  const weight = (s: ProgressPhotoSet) =>
+  const weight = (s: CompareStripSource) =>
     s.weight ? toUnit(s.weight.kg).toFixed(1) : "–";
-  const fat = (s: ProgressPhotoSet) =>
+  const fat = (s: CompareStripSource) =>
     s.bodyFat ? s.bodyFat.percentage.toFixed(1) : "–";
   return {
     weight: { from: weight(older), to: weight(newer) },
