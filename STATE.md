@@ -1,5 +1,24 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-15 — Progress photo compare views, gallery routing, chart press-and-hold (PER-245, PR #684)
+
+Mobile only. Brad's retest of the compare (with a reference landscape side-by-side screenshot):
+
+- **Compare (`PhotoComparePresenter`, coach and athlete):** `CompareMode` is now `overview | side | wipe`, picked by a segmented switch. Overview is the two photos on the page; Side by side is full screen, landscape (`useLandscapeWhile`, both containers): dates over each photo, pose chips bottom left, ⇄ bottom right, ✕ back to Overview. The photos are not buttons. Each date opens a real list in a `BottomSheet`, and the date last opened is the side a thumbnail fills. The page is fixed when it fits (photos take the leftover height) and scrolls only when its rows cannot fit (small phone, offline, larger Text Size); the wipe keeps its drag either way. The weight / body fat / weeks strip stays.
+- **Gallery:** "Add photos" (not "Add today's photos", also on You). With two or more dates a tile opens the compare (always on the Overview, Brad 15 Dec) on that date against the latest; each date's "Edit" opens the viewer (change date, delete). With one date a tile opens the viewer.
+- **Viewer:** portrait now; landscape is only the compare's Side by side.
+- **History charts (`HistoryChart`):** press and hold 250 ms (RNGH `activateAfterLongPress`) to scrub: guide line, highlighted dot/bar, a card with the value and unit and the date small in the corner (weekly steps: "w/c …", "Daily avg"); haptic on change; VoiceOver previous/next actions. Helpers in `domain/services/historyChart.ts`.
+- Device checks pending: landscape lock and layout, the sheet over landscape, the fixed-height page on an SE, and whether a vertical drift while scrubbing scrolls the page.
+
+### 2026-12-15 — Snap amount editor: sheet stays put for the keyboard; keyboard done only closes it (PER-245, after #683)
+
+Mobile only. Brad's retest of #683: the keyboard lifted the whole Snap sheet although the amount editor sits well above it, and the keyboard's done key left the editor.
+
+- `BottomSheet` gains `liftForKeyboard` (default true). False sets gorhom `keyboardBehavior="extend"`, which keeps a single snap point where it is. The Snap sheet passes false on the amount stage only, and only where Done clears a 300pt number pad with 16pt to spare (`amountEditorClearsKeyboard(height, fontScale)`: Done at 14% + 434pt × Text Size). iPhone SE, mini, 15/16 and larger Text Size still lift, so Done is never under the keyboard; 16 Pro, Plus and Pro Max at default text stay put. Search and fix still lift.
+- `AiAmountEditorPresenter`: no `onSubmitEditing`; the done key just closes the keyboard, and the Done button leaves.
+- #683 review leads (all fixed before merge): re-tick after a fix, fix-stage back undid a correction, a second fix read slices as grams, in-sheet capture sent after close, fix on rows added from search.
+- Device check pending: gorhom is mocked in jest, so "stays put" is configuration-tested only.
+
 ### 2026-12-15 — Snap AI results: instant analysing state, tick foods, amount editor, fix a wrong food (PER-245)
 
 Mobile only; no backend change, no migration, no new native dependency.

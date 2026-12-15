@@ -14,10 +14,14 @@ import {
 
 /**
  * <ProgressPhotosGalleryPresenter> — canvas Y3 Gallery (PER-137): back,
- * "Gallery", a cyan camera button; "Add today's photos"; then each date's
- * set of three, newest first, with that date's weight on the right. A tile
- * opens the Y3c viewer on that pose. With two or more dates, "Compare
- * photos" opens the side-by-side compare (Brad, 15 Dec). Pure.
+ * "Gallery", a cyan camera button; "Add photos"; then each date's set of
+ * three, newest first, with that date's weight on the right. With two or
+ * more dates, "Compare photos" opens the compare (Brad, 15 Dec).
+ *
+ * Brad, 15 Dec (second pass): a tile opens the compare on that date
+ * against the latest (the container decides; with one date it is the
+ * viewer), and each date's "Edit" opens it to change its day or delete it.
+ * Pure.
  */
 
 export type GallerySetView = {
@@ -41,6 +45,8 @@ export type ProgressPhotosGalleryPresenterProps = {
   onBack(): void;
   onAdd(): void;
   onOpenPhoto(setId: string, pose: PhotoPoseLabel): void;
+  /** Change the date's day or delete it. */
+  onEditSet(setId: string): void;
   /** Opens the side-by-side compare; null with fewer than two dates. */
   onCompare: (() => void) | null;
 };
@@ -145,9 +151,27 @@ export function ProgressPhotosGalleryPresenter(
               >
                 {set.dateLabel}
               </Text>
-              <Text fontFamily="$mono" fontSize={12} color="$text3">
-                {set.detail}
-              </Text>
+              <View flexDirection="row" alignItems="baseline" gap={14}>
+                <Text fontFamily="$mono" fontSize={12} color="$text3">
+                  {set.detail}
+                </Text>
+                <Pressable
+                  onPress={() => p.onEditSet(set.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit the photos from ${set.dateLabel}`}
+                  hitSlop={10}
+                  testID={`photo-set-${set.id}-edit`}
+                >
+                  <Text
+                    fontFamily="$body"
+                    fontWeight="600"
+                    fontSize={13}
+                    color="$primary"
+                  >
+                    Edit
+                  </Text>
+                </Pressable>
+              </View>
             </View>
             <PhotoRow
               photos={set.photos}

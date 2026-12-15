@@ -23,4 +23,8 @@ export type CoachPhotosApiError = ApiError & {
 /** The gallery cache (`cached_coach_client_photos`, per coach and client). */
 export type CoachClientPhotosCache = CoachProgressPhotos;
 
-export type CompareMode = "side" | "wipe";
+/**
+ * Brad, 15 Dec: Overview (both photos on the page), Side by side (full
+ * screen, landscape) and Wipe.
+ */
+export type CompareMode = "overview" | "side" | "wipe";

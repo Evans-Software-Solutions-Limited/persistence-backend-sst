@@ -66,7 +66,7 @@ import {
  *   requests are reviewed from their notification (PER-183).
  * - `gallery` — APP-F1 (PER-137): the latest set's three photos ("Gallery ·
  *   25 Oct", See all → Y3; a tile → Y3c). With no photos yet: "Gallery",
- *   three empty grey blocks and "Add today's photos". Null hides it.
+ *   three empty grey blocks and "Add photos". Null hides it.
  */
 
 export type YouCoach = {

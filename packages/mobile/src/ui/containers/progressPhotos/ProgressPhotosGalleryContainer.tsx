@@ -32,10 +32,23 @@ export function ProgressPhotosGalleryContainer() {
     }, [reloadAll, refresh]),
   );
 
+  // Brad, 15 Dec: a photo opens the compare (Overview) on that date
+  // against the latest; with one date there is nothing to compare, so the
+  // viewer.
+  const canCompare = sets.length >= 2;
   const onOpenPhoto = useCallback(
     (setId: string, pose: PhotoPoseLabel) =>
       router.push(
-        `/(app)/progress-photo-viewer?setId=${encodeURIComponent(setId)}&pose=${pose.toLowerCase()}` as never,
+        (canCompare
+          ? `/(app)/progress-photos-compare?setId=${encodeURIComponent(setId)}&pose=${pose.toLowerCase()}`
+          : `/(app)/progress-photo-viewer?setId=${encodeURIComponent(setId)}&pose=${pose.toLowerCase()}`) as never,
+      ),
+    [router, canCompare],
+  );
+  const onEditSet = useCallback(
+    (setId: string) =>
+      router.push(
+        `/(app)/progress-photo-viewer?setId=${encodeURIComponent(setId)}` as never,
       ),
     [router],
   );
@@ -49,8 +62,9 @@ export function ProgressPhotosGalleryContainer() {
       onBack={() => router.back()}
       onAdd={() => router.push("/(app)/progress-photos-add" as never)}
       onOpenPhoto={onOpenPhoto}
+      onEditSet={onEditSet}
       onCompare={
-        sets.length >= 2
+        canCompare
           ? () => router.push("/(app)/progress-photos-compare" as never)
           : null
       }

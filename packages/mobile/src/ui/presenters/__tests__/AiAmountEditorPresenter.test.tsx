@@ -88,11 +88,12 @@ describe("AiAmountEditorPresenter (Brad, 15 Dec)", () => {
     expect(v.getByTestId("ai-amount-ring")).toBeTruthy();
   });
 
-  it("Done, the keyboard's done key and back", () => {
+  it("Done and back; the keyboard's done key only closes the keyboard", () => {
     const v = render();
-    fireEvent.press(v.getByTestId("ai-amount-done"));
     fireEvent(v.getByTestId("ai-amount-input"), "submitEditing");
-    expect(v.props.onDone).toHaveBeenCalledTimes(2);
+    expect(v.props.onDone).not.toHaveBeenCalled();
+    fireEvent.press(v.getByTestId("ai-amount-done"));
+    expect(v.props.onDone).toHaveBeenCalledTimes(1);
     fireEvent.press(v.getByTestId("ai-amount-back"));
     expect(v.props.onCancel).toHaveBeenCalled();
   });
@@ -100,7 +101,6 @@ describe("AiAmountEditorPresenter (Brad, 15 Dec)", () => {
   it("Done is off while the amount isn't a number", () => {
     const v = render({ canDone: false, text: "" });
     fireEvent.press(v.getByTestId("ai-amount-done"));
-    fireEvent(v.getByTestId("ai-amount-input"), "submitEditing");
     expect(v.props.onDone).not.toHaveBeenCalled();
   });
 });

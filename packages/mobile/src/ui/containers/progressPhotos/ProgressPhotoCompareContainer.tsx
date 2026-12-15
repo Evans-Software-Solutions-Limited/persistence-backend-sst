@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { resolvePhotoSetId } from "@/application/commands/progressPhotos.command";
 import type { CompareMode } from "@/domain/models/coachProgressPhotos";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
 import {
@@ -14,6 +15,7 @@ import {
   type GallerySet,
 } from "@/domain/services/progressPhotos.service";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
+import { useLandscapeWhile } from "@/ui/hooks/useLandscapeWhile";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useProgressPhotos } from "@/ui/hooks/useProgressPhotos";
 import { PhotoComparePresenter } from "@/ui/presenters/coachPhotos/PhotoComparePresenter";
@@ -49,27 +51,36 @@ function sideOf(set: GallerySet, pose: ProgressPhotoPose) {
  * ?setId=&pose=` (Brad, 15 Dec: "comparing doesn't let me click side by
  * side"). The coach's compare (C3.4c) in the athlete's colours, over the
  * gallery's sets (cached, offline too). Opens on the first and latest sets,
- * or `setId` against the latest; tap a photo to choose its date, ⇄ swaps.
+ * or `setId` against the latest (a gallery photo's tap); a date opens its
+ * list, ⇄ swaps. Always opens on the Overview.
  */
 export function ProgressPhotoCompareContainer() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ setId?: string; pose?: string }>();
+  const params = useLocalSearchParams<{
+    setId?: string;
+    pose?: string;
+  }>();
   const photos = useProgressPhotos();
   const weightUnit: WeightUnit =
     useProfilePage().payload?.profile.weightUnit ?? "kg";
   const [pose, setPose] = useState(poseFromLabel(params.pose));
-  const [mode, setMode] = useState<CompareMode>("side");
+  const [mode, setMode] = useState<CompareMode>("overview");
+  // Side by side fills a landscape screen.
+  useLandscapeWhile(mode === "side");
   const [wipe, setWipe] = useState(0.5);
   const [picked, setPicked] = useState<[string, string] | null>(null);
 
   const sets = photos.sets;
   const latestId = sets[0]?.id ?? null;
+  // A phone set that uploaded while open keeps its place under its server id.
+  const openedId = params.setId ? resolvePhotoSetId(params.setId) : null;
   const pair = placedComparePair(
     sets,
-    picked ??
-      (params.setId && latestId && params.setId !== latestId
-        ? [params.setId, latestId]
-        : null),
+    picked
+      ? [resolvePhotoSetId(picked[0]), resolvePhotoSetId(picked[1])]
+      : openedId && latestId && openedId !== latestId
+        ? [openedId, latestId]
+        : null,
   );
   const ids: [string, string] | null = pair ? [pair[0].id, pair[1].id] : null;
   const strip = pair

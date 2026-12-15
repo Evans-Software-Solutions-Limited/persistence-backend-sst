@@ -179,6 +179,22 @@ describe("BottomSheet", () => {
     expect(sheet.props.keyboardBehavior).toBe("interactive");
   });
 
+  it("stays put for the keyboard when liftForKeyboard is false", () => {
+    const { getByTestId } = renderWithTheme(
+      <BottomSheet
+        visible
+        onClose={() => undefined}
+        title="Snap"
+        liftForKeyboard={false}
+      >
+        <Text>x</Text>
+      </BottomSheet>,
+    );
+    expect(getByTestId("gorhom-bottom-sheet").props.keyboardBehavior).toBe(
+      "extend",
+    );
+  });
+
   it.each(ACCENTS)("renders accent %s", (accent) => {
     const { getByText } = renderWithTheme(
       <BottomSheet visible onClose={() => undefined} accent={accent} title="A">

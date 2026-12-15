@@ -12,6 +12,7 @@ import { photoDateLabel } from "@/domain/services/progressPhotos.service";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
 import { useCoachClientPhotos } from "@/ui/hooks/useCoachClientPhotos";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
+import { useLandscapeWhile } from "@/ui/hooks/useLandscapeWhile";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { PhotoComparePresenter } from "@/ui/presenters/coachPhotos/PhotoComparePresenter";
 import {
@@ -44,7 +45,9 @@ export function ClientPhotoCompareContainer() {
     useProfilePage().payload?.profile.weightUnit ?? "kg";
   const photos = useCoachClientPhotos(clientId);
   const [pose, setPose] = useState(poseKey(params.pose));
-  const [mode, setMode] = useState<CompareMode>("side");
+  const [mode, setMode] = useState<CompareMode>("overview");
+  // Side by side fills a landscape screen.
+  useLandscapeWhile(mode === "side");
   const [wipe, setWipe] = useState(0.5);
   const [picked, setPicked] = useState<[string, string] | null>(null);
 

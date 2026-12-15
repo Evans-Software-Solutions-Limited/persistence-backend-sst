@@ -152,8 +152,9 @@ export function AiAmountEditorPresenter({
             autoFocus
             selectTextOnFocus
             maxLength={7}
+            // The keyboard's done key only closes the keyboard; leaving the
+            // editor is the Done button's job (Brad, 15 Dec).
             returnKeyType="done"
-            onSubmitEditing={canDone ? onDone : undefined}
             accessibilityLabel={`Amount of ${name}, in ${unitLabel}`}
             testID={`${testID}-input`}
             style={{

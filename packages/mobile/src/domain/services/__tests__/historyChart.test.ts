@@ -3,12 +3,16 @@ import {
   averageSteps,
   axisLabel,
   bodyRangeSummary,
+  chartTargets,
+  chartTooltip,
   DAY_MS,
   dayNoon,
   dayStart,
   directionOf,
+  fullDate,
   groupByMonth,
   miniChart,
+  nearestIndex,
   monthTitle,
   niceDomain,
   niceStep,
@@ -20,9 +24,11 @@ import {
   signedValue,
   smoothPath,
   splitAtGaps,
+  stepIndex,
   stepsRangeSummary,
   tileChange,
   toneOf,
+  tooltipLeft,
   weeklyBuckets,
   withUnit,
   xTicks,
@@ -442,5 +448,149 @@ describe("groupByMonth", () => {
       { key: "all", title: null, items: rows },
     ]);
     expect(groupByMonth([], false)).toEqual([]);
+  });
+});
+
+describe("chart scrubbing", () => {
+  const window = { start: 0, end: 30 * DAY_MS };
+
+  describe("chartTargets", () => {
+    it("selects the readings inside the window, oldest first", () => {
+      const points = [
+        { t: -DAY_MS, value: 81 },
+        { t: 2 * DAY_MS, value: 80 },
+        { t: 20 * DAY_MS, value: 78 },
+        { t: 31 * DAY_MS, value: 77 },
+      ];
+      expect(chartTargets(points, undefined, window)).toEqual([
+        { t: 2 * DAY_MS, value: 80 },
+        { t: 20 * DAY_MS, value: 78 },
+      ]);
+    });
+
+    it("selects bars with steps at their middle and skips empty days", () => {
+      const bars = [
+        { from: 0, to: DAY_MS, value: 8000 },
+        { from: DAY_MS, to: 2 * DAY_MS, value: null },
+        { from: 2 * DAY_MS, to: 3 * DAY_MS, value: 0 },
+        { from: 3 * DAY_MS, to: 4 * DAY_MS, value: 5000 },
+      ];
+      expect(chartTargets(undefined, bars, window)).toEqual([
+        { t: DAY_MS / 2, value: 8000, from: 0, to: DAY_MS },
+        {
+          t: 3.5 * DAY_MS,
+          value: 5000,
+          from: 3 * DAY_MS,
+          to: 4 * DAY_MS,
+        },
+      ]);
+    });
+
+    it("is empty with nothing to draw", () => {
+      expect(chartTargets(undefined, undefined, window)).toEqual([]);
+      expect(chartTargets([], [], window)).toEqual([]);
+    });
+  });
+
+  describe("nearestIndex", () => {
+    const xs = [40, 100, 220];
+
+    it("picks the point nearest the finger", () => {
+      expect(nearestIndex(xs, 95)).toBe(1);
+      expect(nearestIndex(xs, 170)).toBe(2);
+      expect(nearestIndex(xs, 69)).toBe(0);
+    });
+
+    it("clamps to the first and last point past the edges", () => {
+      expect(nearestIndex(xs, -50)).toBe(0);
+      expect(nearestIndex(xs, 999)).toBe(2);
+    });
+
+    it("keeps the earlier point on a tie", () => {
+      expect(nearestIndex(xs, 70)).toBe(0);
+    });
+
+    it("is null with no points", () => {
+      expect(nearestIndex([], 50)).toBeNull();
+    });
+  });
+
+  describe("stepIndex", () => {
+    it("starts at the oldest going forward and the latest going back", () => {
+      expect(stepIndex(null, 1, 3)).toBe(0);
+      expect(stepIndex(null, -1, 3)).toBe(2);
+    });
+
+    it("moves one point and stops at either end", () => {
+      expect(stepIndex(1, 1, 3)).toBe(2);
+      expect(stepIndex(2, 1, 3)).toBe(2);
+      expect(stepIndex(0, -1, 3)).toBe(0);
+    });
+
+    it("is null with nothing to select", () => {
+      expect(stepIndex(null, 1, 0)).toBeNull();
+    });
+  });
+
+  describe("chartTooltip", () => {
+    it("words a weight with its unit and full date", () => {
+      const t = new Date(2026, 9, 25, 12).getTime();
+      expect(chartTooltip({ t, value: 82.44 }, "kg")).toEqual({
+        value: "82.4 kg",
+        date: "25 Oct 2026",
+        note: null,
+      });
+      expect(chartTooltip({ t, value: 18.2 }, "%").value).toBe("18.2 %");
+    });
+
+    it("words a daily steps bar with whole steps and its day", () => {
+      const from = new Date(2026, 11, 14).getTime();
+      expect(
+        chartTooltip(
+          { t: from + DAY_MS / 2, value: 8412, from, to: from + DAY_MS },
+          "steps",
+        ),
+      ).toEqual({ value: "8,412 steps", date: "14 Dec 2026", note: null });
+    });
+
+    it("words a weekly bar as the week's daily average", () => {
+      const from = new Date(2026, 9, 20).getTime();
+      expect(
+        chartTooltip(
+          {
+            t: from + 3.5 * DAY_MS,
+            value: 8411.6,
+            from,
+            to: from + 7 * DAY_MS,
+          },
+          "steps",
+        ),
+      ).toEqual({
+        value: "8,412 steps",
+        date: "w/c 20 Oct",
+        note: "Daily avg",
+      });
+    });
+  });
+
+  describe("tooltipLeft", () => {
+    const bounds = { min: 0, max: 320 };
+
+    it("sits to the right of the guide line when it fits", () => {
+      expect(tooltipLeft(100, 140, bounds)).toBe(108);
+    });
+
+    it("flips to the left near the right edge", () => {
+      expect(tooltipLeft(300, 140, bounds)).toBe(152);
+    });
+
+    it("stays inside the chart when neither side fits", () => {
+      expect(tooltipLeft(60, 140, { min: 0, max: 150 })).toBe(0);
+      expect(tooltipLeft(140, 140, { min: 0, max: 200, gap: 4 })).toBe(0);
+    });
+  });
+
+  it("fullDate adds the year", () => {
+    expect(fullDate(new Date(2027, 0, 3, 12).getTime())).toBe("3 Jan 2027");
   });
 });
