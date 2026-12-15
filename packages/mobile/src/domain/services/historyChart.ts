@@ -345,6 +345,124 @@ export function areaPath(
 }
 
 // ---------------------------------------------------------------------------
+// Scrubbing (press and hold on the chart)
+// ---------------------------------------------------------------------------
+
+/**
+ * Something the finger can select: a reading (`t` is its instant) or a bar
+ * (`t` is its middle, `from` / `to` its edges).
+ */
+export type ChartTarget = {
+  t: number;
+  value: number;
+  from?: number;
+  to?: number;
+};
+
+/**
+ * What the finger can select, oldest first: the readings inside the window,
+ * or the bars that have a value (an empty day has nothing to read out).
+ */
+export function chartTargets(
+  points: readonly TimedValue[] | undefined,
+  bars:
+    | readonly { from: number; to: number; value: number | null }[]
+    | undefined,
+  window: { start: number; end: number },
+): ChartTarget[] {
+  if (bars?.length)
+    return bars.flatMap((b) =>
+      b.value != null && b.value > 0
+        ? [{ t: (b.from + b.to) / 2, value: b.value, from: b.from, to: b.to }]
+        : [],
+    );
+  return (points ?? [])
+    .filter((p) => p.t >= window.start && p.t <= window.end)
+    .map((p) => ({ t: p.t, value: p.value }));
+}
+
+/**
+ * The index of the screen x nearest to the finger's `x` (the earlier one on
+ * a tie); null with nothing to pick.
+ */
+export function nearestIndex(xs: readonly number[], x: number): number | null {
+  let best: number | null = null;
+  let bestDist = Infinity;
+  for (let i = 0; i < xs.length; i++) {
+    const dist = Math.abs(xs[i]! - x);
+    if (dist < bestDist) {
+      best = i;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+/**
+ * The next (`delta` 1) or previous (−1) selection, for the accessibility
+ * actions: from nothing selected, "next" starts at the oldest and
+ * "previous" at the latest; it stops at either end. Null with no targets.
+ */
+export function stepIndex(
+  current: number | null,
+  delta: 1 | -1,
+  count: number,
+): number | null {
+  if (count <= 0) return null;
+  if (current == null) return delta > 0 ? 0 : count - 1;
+  return Math.min(count - 1, Math.max(0, current + delta));
+}
+
+/** "25 Oct 2026". */
+export function fullDate(t: number): string {
+  return `${shortDate(t)} ${new Date(t).getFullYear()}`;
+}
+
+export type ChartTooltip = {
+  /** "82.4 kg", "18.2 %", "8,412 steps". */
+  value: string;
+  /** "25 Oct 2026", or "w/c 20 Oct" for a weekly bar. */
+  date: string;
+  /** "Daily avg" on a weekly bar (its value is the week's daily average). */
+  note: string | null;
+};
+
+/**
+ * The tooltip for a selected target: the value with its unit (steps whole,
+ * weight and body fat to one decimal, as in the list) and its date.
+ */
+export function chartTooltip(target: ChartTarget, unit: string): ChartTooltip {
+  const value =
+    unit === "steps"
+      ? withUnit(Math.round(target.value), unit)
+      : withUnit(target.value, unit, 1);
+  const weekly =
+    target.from != null &&
+    target.to != null &&
+    target.to - target.from > DAY_MS * 1.5;
+  if (weekly)
+    return { value, date: `w/c ${shortDate(target.from!)}`, note: "Daily avg" };
+  return { value, date: fullDate(target.from ?? target.t), note: null };
+}
+
+/**
+ * The tooltip card's left edge: beside the guide line at `anchor`, on the
+ * right unless that would run past `max`, then on the left, and never
+ * outside `min`..`max`.
+ */
+export function tooltipLeft(
+  anchor: number,
+  cardWidth: number,
+  bounds: { min: number; max: number; gap?: number },
+): number {
+  const gap = bounds.gap ?? 8;
+  const right = anchor + gap;
+  const left =
+    right + cardWidth <= bounds.max ? right : anchor - gap - cardWidth;
+  return Math.max(bounds.min, Math.min(left, bounds.max - cardWidth));
+}
+
+// ---------------------------------------------------------------------------
 // Summaries
 // ---------------------------------------------------------------------------
 
