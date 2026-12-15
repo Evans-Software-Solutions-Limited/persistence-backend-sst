@@ -49,7 +49,13 @@ export interface PlanSheetsState {
    * and clears it.
    */
   fuelSection: "log" | "plan" | null;
-  showFuelSection: (section: "log" | "plan" | null) => void;
+  /**
+   * The day (YYYY-MM-DD) the Log section should show with `fuelSection`, or
+   * null to keep the day on screen. Logging from the Plan tab sets it so the
+   * person lands on the entries just added (Brad, 15 Dec).
+   */
+  fuelDate: string | null;
+  showFuelSection: (section: "log" | "plan" | null, date?: string) => void;
 }
 
 export const usePlanSheets = create<PlanSheetsState>((set) => ({
@@ -76,5 +82,7 @@ export const usePlanSheets = create<PlanSheetsState>((set) => ({
     })),
   close: () => set({ sheet: null }),
   fuelSection: null,
-  showFuelSection: (section) => set({ fuelSection: section }),
+  fuelDate: null,
+  showFuelSection: (section, date) =>
+    set({ fuelSection: section, fuelDate: section ? (date ?? null) : null }),
 }));
