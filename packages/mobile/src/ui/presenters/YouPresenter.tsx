@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import { useId, type ReactNode, type RefObject } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
@@ -753,6 +753,8 @@ const MINI_H = 34;
  * low–high (not from zero) so a kilo shows, with the latest marked.
  */
 function MiniChart({ series }: { series: readonly TimedValue[] }) {
+  // Each tile's gradient gets its own id so two tiles never share a fill.
+  const fillId = `tileFill${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const chart = miniChart(series, { w: MINI_W, h: MINI_H });
   if (!chart) return <View height={MINI_H} />;
   return (
@@ -764,12 +766,12 @@ function MiniChart({ series }: { series: readonly TimedValue[] }) {
     >
       <Svg width="100%" height={MINI_H} viewBox={`0 0 ${MINI_W} ${MINI_H}`}>
         <Defs>
-          <LinearGradient id="tileFill" x1="0" y1="0" x2="0" y2="1">
+          <LinearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={color.$primary} stopOpacity={0.25} />
             <Stop offset="1" stopColor={color.$primary} stopOpacity={0} />
           </LinearGradient>
         </Defs>
-        <Path d={chart.area} fill="url(#tileFill)" />
+        <Path d={chart.area} fill={`url(#${fillId})`} />
         <Path
           d={chart.line}
           fill="none"
