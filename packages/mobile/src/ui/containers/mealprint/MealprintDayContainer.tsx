@@ -31,7 +31,6 @@ import { flattenFuelEntries } from "@/domain/services/nutrition.service";
 import {
   MEAL_PORTION_STEP,
   SWAP_DELTA_QUIET_KCAL,
-  SWAP_STEER_CHIPS,
   applyPlanPortions,
   canScalePlanMeal,
   joinNames,
@@ -39,6 +38,7 @@ import {
   macroMissLine,
   mealIngredients,
   mealItemsLine,
+  mealMacroGrams,
   mealsForGenerate,
   notWantedFrom,
   planLogAll,
@@ -201,7 +201,6 @@ export function MealprintDayContainer({
   const [openId, setOpenId] = useState<string | null>(null);
   const [swapId, setSwapId] = useState<string | null>(null);
   const [swapOptions, setSwapOptions] = useState<readonly PlanSwapMeal[]>([]);
-  const [swapChips, setSwapChips] = useState<readonly string[]>([]);
   const [sentFor, setSentFor] = useState<string | null>(null);
   const [swapError, setSwapError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -364,7 +363,7 @@ export function MealprintDayContainer({
 
   // -- Swap (N20) ------------------------------------------------------------
 
-  const { run: runSwap, reset: resetSwapCall } = swap;
+  const { run: runSwap, reset: resetSwapCall, cancel: cancelSwapCall } = swap;
   const requestOptions = useCallback(
     (
       localId: string,
@@ -372,7 +371,6 @@ export function MealprintDayContainer({
       alsoExclude: readonly PlanSwapMeal[],
     ) => {
       if (!online || effective === null || draft === null) return;
-      if (swap.stage === "swapping") return;
       const current = effective.meals.find((m) => m.localId === localId);
       if (!current) return;
       const history = addNotWantedMeals(
@@ -397,7 +395,7 @@ export function MealprintDayContainer({
         ...(original ? { originalRequest: original } : {}),
       });
     },
-    [online, effective, draft, swap.stage, runSwap, steerForm],
+    [online, effective, draft, runSwap, steerForm],
   );
 
   useEffect(() => {
@@ -415,18 +413,27 @@ export function MealprintDayContainer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [swap.stage]);
 
+  /**
+   * Back to the day as it was before the panel opened. An options request
+   * still in flight is dropped, so its answer never lands in a closed (or
+   * another meal's) panel.
+   */
   const closeSwap = useCallback(() => {
+    cancelSwapCall();
     setSwapId(null);
     setSwapOptions([]);
-    setSwapChips([]);
     setSentFor(null);
     setSwapError(null);
     feedbackForm.reset({ feedback: "" });
-  }, [feedbackForm]);
+  }, [cancelSwapCall, feedbackForm]);
 
+  /**
+   * The meal's swap button toggles its panel: a second tap closes it, even
+   * while options are loading (Brad, 15 Dec). Another meal's button moves the
+   * panel to that meal.
+   */
   const onSwap = useCallback(
     (localId: string) => {
-      if (swap.stage === "swapping") return;
       if (swapId === localId) {
         closeSwap();
         return;
@@ -438,26 +445,26 @@ export function MealprintDayContainer({
       notWantedByMeal.current[localId] = [];
       requestOptions(localId, undefined, []);
     },
-    [swap.stage, swapId, closeSwap, requestOptions],
+    [swapId, closeSwap, requestOptions],
   );
 
   const onSendFeedback = useCallback(() => {
-    if (swapId === null) return;
+    if (swapId === null || swap.stage === "swapping") return;
     void feedbackForm.handleSubmit((values) => {
-      const steer = swapSteer(swapChips, values.feedback);
+      const steer = swapSteer(values.feedback);
       setSentFor(steer ?? null);
       requestOptions(swapId, steer, swapOptions);
     })();
-  }, [swapId, feedbackForm, swapChips, requestOptions, swapOptions]);
+  }, [swapId, swap.stage, feedbackForm, requestOptions, swapOptions]);
 
   const onMoreOptions = useCallback(() => {
-    if (swapId === null) return;
+    if (swapId === null || swap.stage === "swapping") return;
     requestOptions(
       swapId,
-      swapSteer(swapChips, feedbackForm.getValues("feedback")),
+      swapSteer(feedbackForm.getValues("feedback")),
       swapOptions,
     );
-  }, [swapId, requestOptions, swapChips, feedbackForm, swapOptions]);
+  }, [swapId, swap.stage, requestOptions, feedbackForm, swapOptions]);
 
   const onPickOption = useCallback(
     (index: number) => {
@@ -842,6 +849,7 @@ export function MealprintDayContainer({
             name: meal.name,
             ingredients: mealIngredients(meal),
             kcal: meal.kcal,
+            macros: mealMacroGrams(meal),
             flagged: flaggedIds.has(localId),
             swapped: localId in swappedFrom,
             portionLabel: `×${portion}`,
@@ -867,22 +875,13 @@ export function MealprintDayContainer({
                 feedbackError:
                   firstMessage(feedbackForm.formState.errors) ?? null,
                 sentFor,
-                chips: SWAP_STEER_CHIPS.map((label) => ({
-                  label,
-                  on: swapChips.includes(label),
-                })),
-                onChip: (label) =>
-                  setSwapChips((prev) =>
-                    prev.includes(label)
-                      ? prev.filter((c) => c !== label)
-                      : [...prev, label],
-                  ),
                 options: swapOptions.map((o) => {
                   const delta = o.kcal - (panelMeal?.kcal ?? o.kcal);
                   return {
                     name: o.name,
                     items: mealItemsLine(o),
                     kcal: o.kcal,
+                    macros: mealMacroGrams(o),
                     delta: kcalDeltaLabel(delta),
                     deltaQuiet: Math.abs(delta) <= SWAP_DELTA_QUIET_KCAL,
                   };

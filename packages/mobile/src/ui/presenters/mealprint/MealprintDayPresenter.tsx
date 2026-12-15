@@ -13,6 +13,7 @@ import {
   IconWarning,
 } from "@/ui/components/icons";
 import { MAX_STEER_LENGTH } from "@/domain/models/mealprint";
+import type { MealMacroGrams } from "@/domain/services/mealprintDay.service";
 import { BackBtn, RoundIconBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import {
   AMBER,
@@ -23,15 +24,16 @@ import {
   StatStrip,
   fmtKcal,
 } from "./MealprintChrome";
-import { ChoiceChip } from "./MealprintHomePresenter";
 
 /**
  * <MealprintDayPresenter> — canvas N19 "Whole day" and N20 "Swap a meal"
  * (PER-134): a builder. Every meal has its own Swap button; the panel offers
  * three replacements with what's in them, kcal and the difference from the
- * current meal (amber past ±40 kcal), a feedback box with steer chips, "Show
- * 3 others" and "Keep this meal". One panel at a time; the other meals
- * shrink to one line meanwhile. Tap a meal's name for its portion
+ * current meal (amber past ±40 kcal), a feedback box, "Show 3 others" and
+ * "Keep this meal" (the steer chips were dropped, Brad 15 Dec). One panel at
+ * a time; the other meals shrink to one line meanwhile, and the open meal's
+ * Swap button closes it again. Every meal and option shows its P / C / F
+ * under its kcal. Tap a meal's name for its portion
  * (0.25–2), Undo swap and Remove. A flagged meal (CHECK) blocks the two ways
  * out until it is swapped. Pure.
  */
@@ -49,6 +51,8 @@ export type DayMealVM = {
    */
   ingredients: readonly { name: string; amount: string | null }[];
   kcal: number;
+  /** Protein / carbs / fat in grams; null when unknown (kcal alone shows). */
+  macros: MealMacroGrams | null;
   flagged: boolean;
   swapped: boolean;
   /** "×1", "×1.25". */
@@ -61,6 +65,7 @@ export type SwapOptionVM = {
   name: string;
   items: string;
   kcal: number;
+  macros: MealMacroGrams | null;
   /** "+12 kcal". */
   delta: string;
   /** Within ±40 kcal: grey, else amber. */
@@ -74,8 +79,6 @@ export type SwapPanelVM = {
   feedbackError: string | null;
   /** The feedback the shown options were asked for, if any. */
   sentFor: string | null;
-  chips: readonly { label: string; on: boolean }[];
-  onChip: (label: string) => void;
   options: readonly SwapOptionVM[];
   loading: boolean;
   error: string | null;
@@ -160,6 +163,45 @@ function Ingredients({
       ))}
     </View>
   );
+}
+
+/** "P 32 · C 45 · F 12" in the header row's macro colours. */
+function MealMacros({
+  macros,
+  testID,
+}: {
+  macros: MealMacroGrams;
+  testID: string;
+}) {
+  const parts = [
+    { key: "P", value: macros.proteinG, colour: MACRO_COLOURS.protein },
+    { key: "C", value: macros.carbsG, colour: MACRO_COLOURS.carbs },
+    { key: "F", value: macros.fatG, colour: MACRO_COLOURS.fat },
+  ];
+  return (
+    <Text
+      fontFamily="$mono"
+      fontSize={11}
+      lineHeight={14}
+      color="$text3"
+      numberOfLines={1}
+      testID={testID}
+    >
+      {parts.map((part, i) => (
+        <Text key={part.key}>
+          {i > 0 ? " · " : ""}
+          <Text color={part.colour}>{`${part.key} ${part.value}`}</Text>
+        </Text>
+      ))}
+    </Text>
+  );
+}
+
+/** "32 g protein, 45 g carbs, 12 g fat" for screen readers. */
+function macrosLabel(macros: MealMacroGrams | null): string {
+  return macros === null
+    ? ""
+    : `, ${macros.proteinG} g protein, ${macros.carbsG} g carbs, ${macros.fatG} g fat`;
 }
 
 function Pill({ label, tone }: { label: string; tone: "amber" | "cyan" }) {
@@ -289,19 +331,6 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
           </Text>
         </View>
       ) : null}
-      <View flexDirection="row" flexWrap="wrap" gap={6}>
-        {panel.chips.map((chip) => (
-          <ChoiceChip
-            key={chip.label}
-            label={chip.label}
-            selected={chip.on}
-            role="button"
-            height={32}
-            onPress={() => panel.onChip(chip.label)}
-            testID={`${testID}-chip-${chip.label}`}
-          />
-        ))}
-      </View>
       {panel.loading ? (
         <Text
           fontFamily="$body"
@@ -330,7 +359,7 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
               onPress={() => panel.onPick(i)}
               accessibilityRole="radio"
               accessibilityState={{ checked: false }}
-              accessibilityLabel={`${o.name}, ${Math.round(o.kcal)} kcal, ${o.delta}`}
+              accessibilityLabel={`${o.name}, ${Math.round(o.kcal)} kcal${macrosLabel(o.macros)}, ${o.delta}`}
               testID={`${testID}-option-${i}`}
             >
               <View
@@ -372,6 +401,12 @@ function SwapPanel({ panel, testID }: { panel: SwapPanelVM; testID: string }) {
                   >
                     {fmtKcal(o.kcal)}
                   </Text>
+                  {o.macros ? (
+                    <MealMacros
+                      macros={o.macros}
+                      testID={`${testID}-option-${i}-macros`}
+                    />
+                  ) : null}
                   <Text
                     fontFamily="$mono"
                     fontSize={11}
@@ -644,7 +679,7 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                   onPress={() => p.onTapMeal(m.localId)}
                   accessibilityRole="button"
                   accessibilityState={{ expanded: open }}
-                  accessibilityLabel={`${m.slot}: ${m.name}, ${Math.round(m.kcal)} kcal. ${m.ingredients
+                  accessibilityLabel={`${m.slot}: ${m.name}, ${Math.round(m.kcal)} kcal${macrosLabel(m.macros)}. ${m.ingredients
                     .map((i) => (i.amount ? `${i.name} ${i.amount}` : i.name))
                     .join(", ")}`}
                   testID={`${testID}-meal-${m.localId}-tap`}
@@ -683,14 +718,22 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
                         />
                       ) : null}
                     </View>
-                    <Text
-                      fontFamily="$mono"
-                      fontSize={15}
-                      fontWeight="600"
-                      color="$text"
-                    >
-                      {fmtKcal(m.kcal)}
-                    </Text>
+                    <View alignItems="flex-end" gap={2}>
+                      <Text
+                        fontFamily="$mono"
+                        fontSize={15}
+                        fontWeight="600"
+                        color="$text"
+                      >
+                        {fmtKcal(m.kcal)}
+                      </Text>
+                      {m.macros ? (
+                        <MealMacros
+                          macros={m.macros}
+                          testID={`${testID}-meal-${m.localId}-macros`}
+                        />
+                      ) : null}
+                    </View>
                   </View>
                 </Pressable>
                 <Pressable
