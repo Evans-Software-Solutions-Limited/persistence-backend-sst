@@ -82,6 +82,11 @@ export type ActiveSupersetRowProps = {
   ) => void;
   /** Open the picker for adding another exercise into this superset group. */
   onAddExerciseToSuperset: (supersetGroup: number) => void;
+  /**
+   * This superset is the last card on screen, so its last round's last
+   * weight field is the screen's last input (Done instead of Next).
+   */
+  lastOnScreen?: boolean;
 };
 
 const DEFAULT_TEMPLATE: SessionExerciseTemplate = { restSeconds: 90 };
@@ -215,7 +220,7 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
               </View>
 
               <View style={styles.setExercises}>
-                {props.exercises.map((peer) => {
+                {props.exercises.map((peer, peerIndex) => {
                   const currentSet = peer.sets.find(
                     (s) => s.setNumber === setNumber,
                   );
@@ -246,6 +251,11 @@ export function ActiveSupersetRow(props: ActiveSupersetRowProps) {
                       onSwap={() => props.onSubstitute(peer.id)}
                       showRemove={setNumber === 1}
                       onRemove={() => props.onRemoveExercise(peer.id)}
+                      lastField={
+                        props.lastOnScreen === true &&
+                        setNumber === setNumbers[setNumbers.length - 1] &&
+                        peerIndex === props.exercises.length - 1
+                      }
                     />
                   );
                 })}

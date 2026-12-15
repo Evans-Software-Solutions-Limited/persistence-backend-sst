@@ -80,6 +80,11 @@ export type SetLoggerProps = {
   ) => void;
   onRemove: () => void;
   onFillPrevious: () => void;
+  /**
+   * This set's second field is the last input on screen: its key reads Done
+   * and closes the keyboard instead of Next (there is nothing to move on to).
+   */
+  lastField?: boolean;
 };
 
 const toInputString = (n: number | null): string =>
@@ -302,14 +307,15 @@ export function SetLogger(props: SetLoggerProps) {
                 );
           setDistance(Number(value.toFixed(2)).toString());
         }}
-        returnKeyType="next"
         // Next carries on to the next set's reps (then the next exercise),
         // which lives in another SetLogger, so focus moves through the
         // keyboard controller rather than a ref. The keyboard stays up for
-        // the hop; the toolbar's Done (or a tap elsewhere) closes it, and
-        // every value is already saved by `onChange` as it is typed.
-        blurOnSubmit={false}
-        onSubmitEditing={focusNextInput}
+        // the hop; Done on the last field on screen (or a tap elsewhere, or
+        // the iOS < 26 toolbar's Done) closes it, and every value is already
+        // saved by `onChange` as it is typed.
+        returnKeyType={props.lastField ? "done" : "next"}
+        blurOnSubmit={props.lastField === true}
+        onSubmitEditing={props.lastField ? undefined : focusNextInput}
         testID={
           trackingMode === "strength"
             ? "set-logger-weight"
