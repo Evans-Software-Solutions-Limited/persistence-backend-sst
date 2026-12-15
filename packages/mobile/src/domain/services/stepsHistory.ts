@@ -1,22 +1,30 @@
 import type { HealthDailySteps } from "@/domain/ports/health.port";
 import type { HabitConfig } from "@/domain/models/habit-config";
+import {
+  HISTORY_RANGE_DAYS,
+  type HistoryRange,
+  type StepsDay,
+} from "./historyChart";
 
 /**
  * Steps history (opened from the You page Steps tile): pure helpers that turn
  * the health port's daily buckets into one row per calendar day, and work out
- * the period's daily average and the steps goal.
+ * the steps goal.
  */
 
-export type StepsRange = "7d" | "30d" | "90d";
+/** Steps use the same 1M / 3M / 12M ranges as Weight history. */
+export type StepsRange = HistoryRange;
 
-export const STEPS_RANGE_DAYS: Record<StepsRange, number> = {
-  "7d": 7,
-  "30d": 30,
-  "90d": 90,
-};
+export const STEPS_RANGE_DAYS: Record<StepsRange, number> = HISTORY_RANGE_DAYS;
 
-/** One calendar day; `steps` is null when Health has no reading for it. */
-export type StepsDay = { day: string; steps: number | null };
+/**
+ * Days read from Health: the full 12 months, once. Every range is a slice of
+ * it, so the y axis is worked out from the same year on every range and the
+ * 1M / 3M comparison with the period before is in hand.
+ */
+export const STEPS_READ_DAYS = HISTORY_RANGE_DAYS["12m"];
+
+export type { StepsDay };
 
 function dayKey(d: Date): string {
   const month = String(d.getMonth() + 1).padStart(2, "0");
@@ -49,28 +57,12 @@ export function stepsDays(
   });
 }
 
-/**
- * The daily average over days with steps, rounded; null with none. Days
- * with no reading (or zero) are left out, as on the You tile, so a phone
- * left in a drawer doesn't drag the average down.
- */
-export function averageSteps(days: readonly StepsDay[]): number | null {
-  const known = days.flatMap((d) =>
-    d.steps != null && d.steps > 0 ? [d.steps] : [],
-  );
-  if (!known.length) return null;
-  return Math.round(known.reduce((a, b) => a + b, 0) / known.length);
-}
 
 /** True when any day in the range has steps. */
 export function hasSteps(days: readonly StepsDay[]): boolean {
   return days.some((d) => d.steps != null && d.steps > 0);
 }
 
-/** Today's steps: the last day of the range, or null with no reading. */
-export function todaySteps(days: readonly StepsDay[]): number | null {
-  return days.at(-1)?.steps ?? null;
-}
 
 /** The daily steps target from habit setup, or null when it isn't on. */
 export function stepsGoal(configs: readonly HabitConfig[]): number | null {
@@ -79,10 +71,3 @@ export function stepsGoal(configs: readonly HabitConfig[]): number | null {
   return steps.targetValue > 0 ? steps.targetValue : null;
 }
 
-/** The chart's top: the tallest day or the goal, whichever is higher. */
-export function stepsChartMax(
-  days: readonly StepsDay[],
-  goal: number | null,
-): number {
-  return Math.max(1, goal ?? 0, ...days.map((d) => d.steps ?? 0));
-}

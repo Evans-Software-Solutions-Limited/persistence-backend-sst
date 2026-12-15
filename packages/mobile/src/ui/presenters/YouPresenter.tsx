@@ -1,7 +1,13 @@
 import type { ReactNode, RefObject } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Polyline } from "react-native-svg";
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient,
+  Path,
+  Stop,
+} from "react-native-svg";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import {
@@ -16,6 +22,11 @@ import {
 } from "@/ui/components/icons";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading } from "@/domain/services/youPage";
+import {
+  miniChart,
+  type ChangeView,
+  type TimedValue,
+} from "@/domain/services/historyChart";
 import type { ApiError } from "@/shared/errors";
 import { color } from "@/ui/theme/tokens";
 import {
@@ -89,9 +100,12 @@ export type YouMuscles = {
 export type YouTile = {
   value: string | null;
   unit: string;
+  /** When the latest reading was taken: "Today", "12 Dec". */
   detail: string | null;
-  /** Readings oldest first, for the line. */
-  series: readonly number[];
+  /** "▼ 1.2 kg · 30 days"; null with nothing to compare. */
+  change: ChangeView | null;
+  /** The readings the change covers, oldest first, for the mini chart. */
+  series: readonly TimedValue[];
 };
 
 export type YouSteps = {
@@ -99,6 +113,8 @@ export type YouSteps = {
   detail: string | null;
   /** Seven days, oldest first; null for a day with no reading. */
   days: readonly (number | null)[];
+  /** The seven-day average, drawn as a dashed line over the bars. */
+  average: number | null;
   accessibilityLabel: string;
 };
 
@@ -668,6 +684,12 @@ function TileValue(p: { value: string | null; unit: string }) {
   );
 }
 
+const TILE_TONE: Record<ChangeView["tone"], string> = {
+  good: "$success",
+  bad: "$ember",
+  neutral: "$text2",
+};
+
 function LineTile(p: {
   label: string;
   tile: YouTile;
@@ -680,58 +702,89 @@ function LineTile(p: {
       onPress={p.onPress}
       minHeight={118}
       testID={p.testID}
-      label={`${p.label}${t.value ? `, ${t.value} ${t.unit}` : ""}${t.detail ? `, ${t.detail}` : ""}`}
+      label={[
+        p.label,
+        t.value ? `${t.value} ${t.unit}` : null,
+        t.detail,
+        t.change?.text.replace("▲", "up").replace("▼", "down"),
+      ]
+        .filter(Boolean)
+        .join(", ")}
     >
-      <Text fontFamily="$display" fontWeight="500" fontSize={13} color="$text2">
-        {p.label}
-      </Text>
-      <TileValue value={t.value} unit={t.unit} />
-      {!!t.detail && (
-        <Text fontFamily="$body" fontSize={11.5} color="$text3">
-          {t.detail}
+      <View
+        flexDirection="row"
+        justifyContent="space-between"
+        alignItems="baseline"
+      >
+        <Text
+          fontFamily="$display"
+          fontWeight="500"
+          fontSize={13}
+          color="$text2"
+        >
+          {p.label}
         </Text>
-      )}
-      <Sparkline series={t.series} />
+        {!!t.detail && (
+          <Text fontFamily="$body" fontSize={11.5} color="$text3">
+            {t.detail}
+          </Text>
+        )}
+      </View>
+      <TileValue value={t.value} unit={t.unit} />
+      <Text
+        fontFamily="$mono"
+        fontSize={11.5}
+        lineHeight={16}
+        color={t.change ? TILE_TONE[t.change.tone] : "$text3"}
+        testID={`${p.testID}-change`}
+      >
+        {t.change?.text ?? (t.value ? "No change to compare · 30 days" : " ")}
+      </Text>
+      <MiniChart series={t.series} />
     </TileShell>
   );
 }
 
-/** The tile line: readings spread across 150 × 34, newest on the right. */
-export function sparklinePoints(series: readonly number[]): string | null {
-  if (series.length < 2) return null;
-  const min = Math.min(...series);
-  const max = Math.max(...series);
-  const span = max - min || 1;
-  return series
-    .map((v, i) => {
-      const x = (i / (series.length - 1)) * 150;
-      const y = 30 - ((v - min) / span) * 26;
-      return `${Math.round(x)},${Math.round(y)}`;
-    })
-    .join(" ");
-}
+const MINI_W = 150;
+const MINI_H = 34;
 
-function Sparkline({ series }: { series: readonly number[] }) {
-  const points = sparklinePoints(series);
-  if (!points) return <View height={34} />;
+/**
+ * The tile chart: the readings behind the change, scaled to their own
+ * low–high (not from zero) so a kilo shows, with the latest marked.
+ */
+function MiniChart({ series }: { series: readonly TimedValue[] }) {
+  const chart = miniChart(series, { w: MINI_W, h: MINI_H });
+  if (!chart) return <View height={MINI_H} />;
   return (
     <View
-      height={34}
+      height={MINI_H}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       testID="you-sparkline"
     >
-      <Svg
-        width="100%"
-        height={34}
-        viewBox="0 0 150 34"
-        preserveAspectRatio="none"
-      >
-        <Polyline
-          points={points}
+      <Svg width="100%" height={MINI_H} viewBox={`0 0 ${MINI_W} ${MINI_H}`}>
+        <Defs>
+          <LinearGradient id="tileFill" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color.$primary} stopOpacity={0.25} />
+            <Stop offset="1" stopColor={color.$primary} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Path d={chart.area} fill="url(#tileFill)" />
+        <Path
+          d={chart.line}
           fill="none"
           stroke={color.$primary}
           strokeWidth={2}
+          strokeLinecap="round"
+        />
+        <Circle
+          testID="you-sparkline-latest"
+          cx={chart.last[0]}
+          cy={chart.last[1]}
+          r={3.5}
+          fill={color.$primary}
+          stroke={color.$surface}
+          strokeWidth={1.5}
         />
       </Svg>
     </View>
@@ -778,6 +831,19 @@ function StepsTile({ steps, onPress }: { steps: YouSteps; onPress(): void }) {
           accessibilityLabel={steps.accessibilityLabel}
           testID="you-steps-bars"
         >
+          {steps.average != null ? (
+            <View
+              testID="you-steps-average-line"
+              position="absolute"
+              left={0}
+              right={0}
+              bottom={Math.round((steps.average / max) * 34)}
+              borderTopWidth={1}
+              borderStyle="dashed"
+              borderColor="$text2"
+              pointerEvents="none"
+            />
+          ) : null}
           {steps.days.map((d, i) => (
             <View
               key={i}
