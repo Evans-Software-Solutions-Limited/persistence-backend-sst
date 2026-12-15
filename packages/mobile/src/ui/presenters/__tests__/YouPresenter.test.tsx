@@ -16,6 +16,7 @@ const handlers = () => ({
   onOpenBadges: jest.fn(),
   onOpenWeight: jest.fn(),
   onOpenBodyFat: jest.fn(),
+  onOpenSteps: jest.fn(),
   onOpenHistory: jest.fn(),
   onOpenRecap: jest.fn(),
 });
@@ -188,6 +189,10 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     fireEvent.press(s.getByTestId("you-badges-all"));
     fireEvent.press(s.getByTestId("you-weight"));
     fireEvent.press(s.getByTestId("you-bodyfat"));
+    expect(s.getByRole("button", { name: "Steps history" })).toBe(
+      s.getByTestId("you-steps"),
+    );
+    fireEvent.press(s.getByTestId("you-steps"));
     fireEvent.press(s.getByTestId("you-history"));
     fireEvent.press(s.getByTestId("you-recap"));
     expect(p.onOpenDrawer).toHaveBeenCalled();
@@ -197,6 +202,7 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     expect(p.onOpenBadges).toHaveBeenCalled();
     expect(p.onOpenWeight).toHaveBeenCalled();
     expect(p.onOpenBodyFat).toHaveBeenCalled();
+    expect(p.onOpenSteps).toHaveBeenCalled();
     expect(p.onOpenHistory).toHaveBeenCalled();
     expect(p.onOpenRecap).toHaveBeenCalled();
   });
