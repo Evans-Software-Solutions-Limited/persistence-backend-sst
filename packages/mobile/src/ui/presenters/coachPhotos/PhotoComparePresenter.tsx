@@ -645,7 +645,7 @@ function LandscapeCompare(
     <View
       flex={1}
       flexDirection="row"
-      backgroundColor="#000"
+      backgroundColor="$bg"
       testID="photo-compare-landscape"
     >
       {SLOTS.map((slot) => {
@@ -687,11 +687,11 @@ function LandscapeCompare(
                     fontFamily="$body"
                     fontWeight="600"
                     fontSize={15}
-                    color="#FFFFFF"
+                    color="$text"
                   >
                     {side.dateLabel}
                   </Text>
-                  <IconChevronD size={14} color="#FFFFFF" />
+                  <IconChevronD size={14} color={color.$text} />
                 </View>
               </Pressable>
             </View>
@@ -718,7 +718,7 @@ function LandscapeCompare(
             alignItems="center"
             justifyContent="center"
           >
-            <IconX size={20} color="#FFFFFF" />
+            <IconX size={20} color={color.$text} />
           </View>
         </Pressable>
       </View>
@@ -754,7 +754,7 @@ function LandscapeCompare(
                   fontSize={13}
                   letterSpacing={1}
                   textTransform="uppercase"
-                  color={on ? "#FFFFFF" : "rgba(255,255,255,0.55)"}
+                  color={on ? "$text" : "$text2"}
                 >
                   {pose}
                 </Text>
