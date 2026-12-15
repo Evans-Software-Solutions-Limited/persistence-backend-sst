@@ -8,6 +8,7 @@ import {
   IconTrash,
   IconX,
 } from "@/ui/components/icons";
+import { DatePickerField } from "@/ui/components/DatePickerField";
 import { color } from "@/ui/theme/tokens";
 import { IconButton } from "../you/youKit";
 import { PhotoImage, type PhotoPoseLabel } from "./PhotoTile";
@@ -19,6 +20,9 @@ import { PhotoImage, type PhotoPoseLabel } from "./PhotoTile";
  * canvas: Close, one dropdown for pose and date ("Front · 25 Oct 2026"),
  * that date's weight, body fat and change vs the latest photos, then Add
  * photos. The dropdown holds the pose switch and every date with photos.
+ *
+ * Brad, 15 Dec: "Change date" sits above Delete in the dropdown and moves
+ * the shown set to another day (no future days).
  *
  * PER-184: the canvas draws no Delete in the bar, so "Delete these photos"
  * (Brad approved) sits at the foot of the dropdown, under the dates. It is
@@ -43,6 +47,10 @@ export type ProgressPhotoViewerPresenterProps = {
   photo: { uri: string; cacheKey: string } | null;
   pose: PhotoPoseLabel;
   dateLabel: string;
+  /** The shown set's day (`YYYY-MM-DD`), "" with no set. */
+  takenOn: string;
+  /** Latest day that can be picked (today). */
+  maxDate: string;
   /** Weight · Body fat · vs latest, values already formatted. */
   data: readonly { value: string; label: string }[];
   accessibilityLabel: string;
@@ -53,6 +61,8 @@ export type ProgressPhotoViewerPresenterProps = {
   onSelectPose(pose: PhotoPoseLabel): void;
   onSelectDate(id: string): void;
   onAdd(): void;
+  /** Brad, 15 Dec: move the shown set to the day it was taken. */
+  onChangeDate(takenOn: string): void;
   onDelete(): void;
 };
 
@@ -190,7 +200,7 @@ export function ProgressPhotoViewerPresenter(
           top={barTop + 52}
           left={barLeft + 58}
           width={300}
-          maxHeight={312}
+          maxHeight={360}
           borderRadius={16}
           backgroundColor="$surface"
           borderWidth={1}
@@ -278,6 +288,37 @@ export function ProgressPhotoViewerPresenter(
               </Pressable>
             ))}
           </ScrollView>
+          <View
+            flexDirection="row"
+            alignItems="center"
+            gap={10}
+            minHeight={44}
+            paddingLeft={12}
+            borderTopWidth={1}
+            borderColor="rgba(255,255,255,0.08)"
+            testID="photo-viewer-change-date"
+          >
+            <Text
+              flex={1}
+              fontFamily="$display"
+              fontWeight="600"
+              fontSize={14}
+              color="$text"
+            >
+              Change date
+            </Text>
+            <DatePickerField
+              variant="icon"
+              label="Day these photos were taken"
+              value={p.takenOn}
+              maximumDate={p.maxDate}
+              allowClear={false}
+              onChange={(day) => {
+                if (day) p.onChangeDate(day);
+              }}
+              testID="photo-viewer-date-picker"
+            />
+          </View>
           <Pressable
             onPress={p.onDelete}
             accessibilityRole="button"

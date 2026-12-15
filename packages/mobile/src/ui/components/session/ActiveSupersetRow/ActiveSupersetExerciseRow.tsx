@@ -49,6 +49,8 @@ export type ActiveSupersetExerciseRowProps = {
   onSwap?: () => void;
   showRemove?: boolean;
   onRemove?: () => void;
+  /** The weight field is the last input on screen: Done closes the keyboard. */
+  lastField?: boolean;
 };
 
 export function ActiveSupersetExerciseRow({
@@ -64,6 +66,7 @@ export function ActiveSupersetExerciseRow({
   onSwap,
   showRemove = false,
   onRemove,
+  lastField = false,
 }: ActiveSupersetExerciseRowProps) {
   const weightInputRef = useRef<TextInput | null>(null);
   const [repsValue, setRepsValue] = useState(
@@ -186,10 +189,11 @@ export function ActiveSupersetExerciseRow({
         value={weightValue}
         onChangeText={handleWeightChange}
         keyboardType="decimal-pad"
-        // Next goes on to the next peer's reps in this set, then the next set.
-        returnKeyType="next"
-        blurOnSubmit={false}
-        onSubmitEditing={focusNextInput}
+        // Next goes on to the next peer's reps in this set, then the next set;
+        // the last field on screen has Done, which closes the keyboard.
+        returnKeyType={lastField ? "done" : "next"}
+        blurOnSubmit={lastField}
+        onSubmitEditing={lastField ? undefined : focusNextInput}
         selectTextOnFocus
         placeholder="-"
         placeholderTextColor={color.$text4}

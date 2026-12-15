@@ -1,12 +1,17 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router } from "expo-router";
 import { useGetBodyMeasurementHistory } from "@/ui/hooks/useGetBodyMeasurements";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { BodyHistoryPresenter } from "@/ui/presenters/BodyHistoryPresenter";
 import { useHomeSheets } from "@/state/home-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
+import type { HistoryRange } from "@/domain/services/historyChart";
+import {
+  bodyHistoryView,
+  type BodyHistoryMetric,
+} from "@/ui/presenters/history/historyViews";
 
-export type BodyHistoryMetric = "weight" | "bodyFat";
+export type { BodyHistoryMetric };
 
 /** Cache-first past-year body history opened from the You summary cards. */
 export function BodyHistoryContainer({
@@ -18,6 +23,7 @@ export function BodyHistoryContainer({
   // product boundary explicit in the UI instead of silently showing 30 days
   // under a generic "history" title.
   const body = useGetBodyMeasurementHistory(366);
+  const [range, setRange] = useState<HistoryRange>("3m");
   const { api } = useAdapters();
   const profile = useProfilePage();
   const refresh = body.refresh;
@@ -45,10 +51,28 @@ export function BodyHistoryContainer({
     void refresh();
   }, [measurementsRev, refresh]);
 
+  const weightUnit = profile.payload?.profile.weightUnit ?? "kg";
+  const points = body.data ?? [];
+  const view = useMemo(
+    () =>
+      bodyHistoryView(body.data ?? [], {
+        metric,
+        weightUnit,
+        range,
+        now: new Date(),
+      }),
+    [body.data, metric, weightUnit, range],
+  );
+  const hasEntries = points.some((point) =>
+    metric === "weight" ? point.weightKg != null : point.bodyFat != null,
+  );
+
   return (
     <BodyHistoryPresenter
-      points={body.data ?? []}
-      weightUnit={profile.payload?.profile.weightUnit ?? "kg"}
+      range={range}
+      onRangeChange={setRange}
+      view={view}
+      hasEntries={hasEntries}
       isLoading={body.isLoading}
       isRefreshing={body.isLoading && body.data !== null}
       error={body.error}

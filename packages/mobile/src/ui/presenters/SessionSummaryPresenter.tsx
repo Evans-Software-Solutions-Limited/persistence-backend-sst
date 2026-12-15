@@ -16,6 +16,7 @@ import Carousel, {
   type ICarouselInstance,
 } from "react-native-reanimated-carousel";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { Text, View, type TamaguiElement } from "@tamagui/core";
 import type {
   MuscleShare,
@@ -261,7 +262,14 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
           />
         )}
       </View>
-      <View paddingTop={14} paddingHorizontal={20} paddingBottom={30} gap={16}>
+      <View
+        paddingTop={14}
+        paddingHorizontal={20}
+        // Clear the home indicator (safe-area audit, Brad 15 Dec).
+        paddingBottom={clearHomeIndicator(30, insets.bottom)}
+        gap={16}
+        testID="summary-footer"
+      >
         <View
           flexDirection="row"
           justifyContent="center"

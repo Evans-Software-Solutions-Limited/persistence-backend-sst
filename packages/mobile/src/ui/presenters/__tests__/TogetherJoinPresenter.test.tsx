@@ -159,7 +159,8 @@ it("Nearby off: partners' Online sessions only, no search clock, no Nearby copy"
     <TogetherJoinPresenter {...p} search="online" rows={online} />,
   );
   expect(r.getByText("Tom Vance")).toBeTruthy();
-  expect(r.getByText("Online · internet required")).toBeTruthy();
+  // Online is the only way in: no "internet required" line (Brad, build 40).
+  expect(r.queryByText("Online · internet required")).toBeNull();
   fireEvent.press(r.getByLabelText("Join Tom Vance"));
   expect(p.onSelect).toHaveBeenCalledWith("tom");
   fireEvent.press(r.getByLabelText("Search again"));

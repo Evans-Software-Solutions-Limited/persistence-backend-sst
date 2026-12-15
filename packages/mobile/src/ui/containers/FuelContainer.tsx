@@ -379,12 +379,19 @@ export function FuelContainer() {
   // (N6–N10) and Meals the saved meals and recipes library (N11–N12).
   const [section, setSection] = useState<FuelSection>("log");
   // PER-134: Mealprint's View in Plan / View in Log pick the section.
+  // Logging from the Plan tab also names the day it logged to, so the Log
+  // opens on it (Brad, 15 Dec), clamped like every other day pick.
   const requestedSection = usePlanSheets((s) => s.fuelSection);
+  const requestedDate = usePlanSheets((s) => s.fuelDate);
   useEffect(() => {
     if (requestedSection === null) return;
     setSection(requestedSection);
+    if (requestedDate !== null) {
+      const today = localDayISO();
+      setDate(requestedDate > today ? today : requestedDate);
+    }
     usePlanSheets.getState().showFuelSection(null);
-  }, [requestedSection]);
+  }, [requestedSection, requestedDate]);
   const plans = useNutritionPlans(section === "plan");
   // The shopping list row on Log and Meals (staging review, 13 Dec). The Plan
   // tab reads the list itself, so only these two sections fetch it here; the

@@ -38,7 +38,12 @@ export function chooseImageSource(
 /** Ask for permission, then open the system camera or photo picker. */
 export async function pickImage(
   source: ImageSource,
-  opts: { allowsEditing?: boolean; aspect?: [number, number] } = {},
+  opts: {
+    allowsEditing?: boolean;
+    aspect?: [number, number];
+    /** Also return the photo's EXIF (for the day it was taken). */
+    exif?: boolean;
+  } = {},
 ): Promise<PickImageResult> {
   // Through the shared queue: iOS drops a permission sheet shown while
   // another (ATT, notifications) is pending.
@@ -52,6 +57,7 @@ export async function pickImage(
     mediaTypes: ["images"],
     quality: 1,
     ...(opts.allowsEditing ? { allowsEditing: true, aspect: opts.aspect } : {}),
+    ...(opts.exif ? { exif: true } : {}),
   };
   const result =
     source === "camera"

@@ -18,6 +18,10 @@ import { ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { AddProgressPhotosContainer } from "../AddProgressPhotosContainer";
+import {
+  OWN_COMPARE_FOOTNOTE,
+  ProgressPhotoCompareContainer,
+} from "../ProgressPhotoCompareContainer";
 import { ProgressPhotosGalleryContainer } from "../ProgressPhotosGalleryContainer";
 import {
   ProgressPhotoViewerContainer,
@@ -51,8 +55,16 @@ jest.mock("@/adapters/api", () => ({
   getApiBaseUrl: () => "https://api.test",
 }));
 const mockCapture = jest.fn();
+/** The EXIF day the next picked photo carries (null: none). */
+const mockExif: { day: string | null } = { day: null };
 jest.mock("@/ui/hooks/useProgressPhotoCapture", () => ({
-  useProgressPhotoCapture: () => ({ capture: mockCapture }),
+  useProgressPhotoCapture: () => ({
+    capture: mockCapture,
+    captureDated: async (pose: string) => {
+      const photo = await mockCapture(pose);
+      return photo ? { photo, takenOn: mockExif.day } : null;
+    },
+  }),
 }));
 const mockOrientation: string[] = [];
 jest.mock("@/lib/screenOrientation", () => ({
@@ -137,6 +149,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   delete mockParams.setId;
   delete mockParams.pose;
+  mockExif.day = null;
   jest.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -166,6 +179,8 @@ describe("ProgressPhotosGalleryContainer (Y3)", () => {
     );
     fireEvent.press(s.getByTestId("photo-gallery-add"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/progress-photos-add");
+    fireEvent.press(s.getByTestId("photo-gallery-compare"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/progress-photos-compare");
     fireEvent.press(s.getByTestId("photo-gallery-back"));
     expect(mockBack).toHaveBeenCalled();
     await act(async () => {
@@ -175,6 +190,7 @@ describe("ProgressPhotosGalleryContainer (Y3)", () => {
 
   it("says when a set couldn't upload", async () => {
     const { storage, render } = setup();
+    // One date: nothing to compare yet.
     const row = savePendingProgressPhotosCommand(storage, USER, {
       takenOn: "2026-11-25",
       photos: [photo("front"), photo("side"), photo("back")],
@@ -182,6 +198,108 @@ describe("ProgressPhotosGalleryContainer (Y3)", () => {
     storage.savePendingProgressPhotoSet({ ...row, failed: "file_missing" });
     const s = render(<ProgressPhotosGalleryContainer />);
     await waitFor(() => expect(s.getByText("Couldn't upload")).toBeTruthy());
+    expect(s.queryByTestId("photo-gallery-compare")).toBeNull();
+  });
+});
+
+describe("ProgressPhotoCompareContainer (Brad, 15 Dec)", () => {
+  const sideLabel = (
+    s: ReturnType<ReturnType<typeof setup>["render"]>,
+    slot: "left" | "right",
+  ) => s.getByTestId(`photo-compare-tile-${slot}`).props.accessibilityLabel;
+
+  it("compares the first and latest sets side by side; tapping each side changes it", async () => {
+    const { api, render } = setup();
+    api.progressPhotoSets = [
+      serverSet("s1", "2026-10-25", 82.4, 14.8),
+      serverSet("s2", "2026-10-11", 81.9),
+      serverSet("s3", "2026-09-27", 80.0, 16.0),
+    ];
+    const s = render(<ProgressPhotoCompareContainer />);
+    await waitFor(() =>
+      expect(sideLabel(s, "left")).toBe(
+        "Left photo, Front · 27 Sep. Choose another date",
+      ),
+    );
+    expect(sideLabel(s, "right")).toBe(
+      "Right photo, Front · 25 Oct. Choose another date",
+    );
+    expect(s.getByTestId("photo-compare-side-s3-image").props.source).toEqual({
+      uri: "https://view.test/s3/front.jpg",
+      cacheKey: "s3-front",
+    });
+    expect(s.getByText(OWN_COMPARE_FOOTNOTE)).toBeTruthy();
+    expect(s.getByText("All dates · 3 sets")).toBeTruthy();
+    // The strip reads oldest → newest, in the athlete's unit.
+    expect(s.getByText("80.0→82.4")).toBeTruthy();
+    expect(s.getByText("16.0→14.8")).toBeTruthy();
+
+    // Tap the left photo and choose 11 Oct for it.
+    fireEvent.press(s.getByTestId("photo-compare-tile-left"));
+    fireEvent.press(s.getByTestId("photo-compare-left-dates-s2"));
+    expect(sideLabel(s, "left")).toMatch(/· 11 Oct\./);
+    // Tap the right photo, then the 27 Sep thumbnail.
+    fireEvent.press(s.getByTestId("photo-compare-tile-right"));
+    fireEvent.press(s.getByTestId("photo-compare-thumb-s3"));
+    expect(sideLabel(s, "right")).toMatch(/· 27 Sep\./);
+    fireEvent.press(s.getByTestId("photo-compare-swap"));
+    expect(sideLabel(s, "left")).toMatch(/· 27 Sep\./);
+    expect(sideLabel(s, "right")).toMatch(/· 11 Oct\./);
+
+    fireEvent.press(s.getByTestId("photo-compare-pose-Back"));
+    expect(
+      s.getByTestId("photo-compare-side-s3-image").props.source.cacheKey,
+    ).toBe("s3-back");
+    fireEvent.press(s.getByTestId("photo-compare-mode"));
+    fireEvent.press(s.getByTestId("photo-compare-modes-wipe"));
+    const wipe = s.getByTestId("photo-compare-wipe");
+    fireEvent(wipe, "layout", {
+      nativeEvent: { layout: { width: 300, height: 300, x: 0, y: 0 } },
+    });
+    fireEvent(wipe, "responderMove", { nativeEvent: { locationX: 60 } });
+    expect(wipe.props.accessibilityValue).toMatchObject({ now: 20 });
+    fireEvent.press(s.getByTestId("photo-compare-back"));
+    expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("opens on a chosen set against the latest, in the chosen pose", async () => {
+    mockParams.setId = "s2";
+    mockParams.pose = "side";
+    const { api, render } = setup();
+    api.progressPhotoSets = [
+      serverSet("s1", "2026-10-25", 82.4),
+      serverSet("s2", "2026-10-11", 81.9),
+      serverSet("s3", "2026-09-27", 80.0),
+    ];
+    const s = render(<ProgressPhotoCompareContainer />);
+    await waitFor(() =>
+      expect(sideLabel(s, "left")).toBe(
+        "Left photo, Side · 11 Oct. Choose another date",
+      ),
+    );
+  });
+
+  it("needs two dates", async () => {
+    const { render } = setup();
+    const s = render(<ProgressPhotoCompareContainer />);
+    expect(s.getByText("Compare needs two dates")).toBeTruthy();
+    expect(
+      s.getByText("Add photos on two different days to compare them."),
+    ).toBeTruthy();
+    await act(async () => {});
+  });
+
+  it("with one date says to add another", async () => {
+    const { api, render } = setup();
+    api.progressPhotoSets = [serverSet("s1", "2026-10-25", 82.4)];
+    const s = render(<ProgressPhotoCompareContainer />);
+    await waitFor(() =>
+      expect(
+        s.getByText(
+          "You have one set of photos so far. Add another day to compare.",
+        ),
+      ).toBeTruthy(),
+    );
   });
 });
 
@@ -210,6 +328,52 @@ describe("AddProgressPhotosContainer (Y3b)", () => {
     expect(mockUploads).not.toHaveBeenCalled();
     expect(api.progressPhotoCalls).toEqual(["list"]);
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("saves older photos under the photo's EXIF day, or the day picked (Brad, 15 Dec)", async () => {
+    const { storage, render } = setup();
+    mockCapture.mockImplementation(async (pose: ProgressPhotoPose) =>
+      photo(pose),
+    );
+    const s = render(<AddProgressPhotosContainer />);
+    expect(s.getByTestId("add-photos-date").props.children).toMatch(/^Today, /);
+
+    // A library photo with an EXIF date moves the set to that day.
+    mockExif.day = "2026-06-01";
+    await act(async () => {
+      fireEvent.press(s.getByTestId("add-photo-slot-front"));
+    });
+    expect(s.getByTestId("add-photos-date").props.children).toBe("1 Jun 2026");
+
+    // The athlete picks a day; later EXIF dates don't override it.
+    fireEvent.press(s.getByTestId("add-photos-date-picker"));
+    fireEvent(s.getByTestId("add-photos-date-picker-drawer-native"), "change", {
+      nativeEvent: { timestamp: new Date(2026, 4, 20, 12).getTime() },
+    });
+    fireEvent.press(s.getByTestId("add-photos-date-picker-drawer-confirm"));
+    expect(s.getByTestId("add-photos-date").props.children).toBe("20 May 2026");
+
+    // A future day can't be set.
+    fireEvent.press(s.getByTestId("add-photos-date-picker"));
+    fireEvent(s.getByTestId("add-photos-date-picker-drawer-native"), "change", {
+      nativeEvent: { timestamp: Date.now() + 5 * 86_400_000 },
+    });
+    fireEvent.press(s.getByTestId("add-photos-date-picker-drawer-confirm"));
+    expect(s.getByTestId("add-photos-date").props.children).toBe("20 May 2026");
+
+    mockExif.day = "2026-06-03";
+    for (const pose of ["side", "back"] as const) {
+      await act(async () => {
+        fireEvent.press(s.getByTestId(`add-photo-slot-${pose}`));
+      });
+    }
+    expect(s.getByTestId("add-photos-date").props.children).toBe("20 May 2026");
+    await act(async () => {
+      fireEvent.press(s.getByTestId("add-photos-save"));
+    });
+    expect(storage.getPendingProgressPhotoSets(USER)[0]?.takenOn).toBe(
+      "2026-05-20",
+    );
   });
 
   it("shows that day's weight", async () => {
@@ -396,6 +560,42 @@ describe("ProgressPhotoViewerContainer (Y3c)", () => {
       alert.mock.calls[1]![2]!.find((b) => b.text === "Delete")!.onPress!(),
     );
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("changes the shown set's day, re-sorts it and queues the change (Brad, 15 Dec)", async () => {
+    const { api, storage, render } = setup();
+    api.progressPhotoSets = [
+      serverSet("s1", "2026-10-25", 82.4),
+      serverSet("s2", "2026-10-11", 81.9),
+    ];
+    mockParams.setId = "s1";
+    const s = render(<ProgressPhotoViewerContainer />);
+    await waitFor(() =>
+      expect(s.getByText("Front · 25 Oct 2026")).toBeTruthy(),
+    );
+    fireEvent.press(s.getByTestId("photo-viewer-dropdown"));
+    fireEvent.press(s.getByTestId("photo-viewer-date-picker"));
+    fireEvent(
+      s.getByTestId("photo-viewer-date-picker-drawer-native"),
+      "change",
+      {
+        nativeEvent: { timestamp: new Date(2026, 5, 1, 12).getTime() },
+      },
+    );
+    fireEvent.press(s.getByTestId("photo-viewer-date-picker-drawer-confirm"));
+    await waitFor(() => expect(s.getByText("Front · 1 Jun 2026")).toBeTruthy());
+    expect(s.queryByTestId("photo-viewer-listbox")).toBeNull();
+    const [patch] = storage.getPendingMutations();
+    expect(patch).toMatchObject({
+      method: "PATCH",
+      endpoint: "/users/me/progress-photos/s1",
+    });
+    expect(JSON.parse(patch!.payload)).toEqual({ takenOn: "2026-06-01" });
+    // Now older than s2: s2 is the latest.
+    expect(
+      storage.getCachedProgressPhotos(USER)?.sets.map((x) => x.id),
+    ).toEqual(["s2", "s1"]);
+    expect(s.getByText("+0.5 kg")).toBeTruthy();
   });
 
   it("keeps showing a phone set that uploaded while open, under its server id", async () => {

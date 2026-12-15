@@ -35,10 +35,12 @@ import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScr
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import {
-  KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
+  focusNextInput,
+  keyboardToolbarBottomOffset,
   KeyboardToolbar,
 } from "@/ui/components/foundation/KeyboardToolbar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { ActiveSupersetRow } from "@/ui/components/session/ActiveSupersetRow";
 import { RestTimerDisplay } from "@/ui/components/session/RestTimerDisplay";
 import { SessionExerciseCard } from "@/ui/components/session/SessionExerciseCard";
@@ -379,8 +381,17 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
   const displayItemsOfBlock = (blockId: string) =>
     displayItemsByBlock.get(blockId) ?? [];
 
+  /**
+   * The card drawn last on screen: its last set's last field is the screen's
+   * last input, so that key reads Done (closes the keyboard) instead of Next.
+   */
+  const lastBlockItems =
+    rows.length > 0 ? displayItemsOfBlock(rows[rows.length - 1].id) : [];
+  const lastDisplayItem = lastBlockItems[lastBlockItems.length - 1];
+
   /** One display item: an exercise card or a superset. */
   const renderDisplayItem = (item: DisplayItem) => {
+    const lastOnScreen = item === lastDisplayItem;
     if (item.kind === "exercise") {
       const ex = item.exercise;
       const template = props.templateByExercise[ex.id] ?? DEFAULT_TEMPLATE;
@@ -407,6 +418,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           onRemoveExercise={() => props.onRemoveExercise(ex.id)}
           onTapExercise={() => props.onTapExercise(ex.exerciseId)}
           onStartRest={() => props.onStartRest(ex.id)}
+          lastOnScreen={lastOnScreen}
           onSkip={
             props.onSkipExercise
               ? () => props.onSkipExercise!(ex.id)
@@ -431,6 +443,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
         onRemoveExercise={props.onRemoveExercise}
         onOpenSupersetNotes={props.onOpenSupersetNotes}
         onAddExerciseToSuperset={props.onAddExerciseToSuperset}
+        lastOnScreen={lastOnScreen}
       />
     );
   };
@@ -452,7 +465,7 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             contentContainerStyle={styles.partnerContent}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
-            bottomOffset={KEYBOARD_TOOLBAR_BOTTOM_OFFSET}
+            bottomOffset={keyboardToolbarBottomOffset()}
           >
             <SessionHeader
               startedAt={props.startedAt}
@@ -500,10 +513,18 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           <KeyboardAwareScroll
             testID="active-session-list"
             style={styles.scroll}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[
+              styles.scrollContent,
+              {
+                paddingBottom:
+                  styles.scrollContent.paddingBottom +
+                  clearHomeIndicator(FINISH_BOTTOM, insets.bottom) -
+                  FINISH_BOTTOM,
+              },
+            ]}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
-            bottomOffset={KEYBOARD_TOOLBAR_BOTTOM_OFFSET}
+            bottomOffset={keyboardToolbarBottomOffset()}
           >
             <>
               <SessionHeader
@@ -552,6 +573,10 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
                             ),
                           )}
                           keyboardType="number-pad"
+                          selectTextOnFocus
+                          returnKeyType="next"
+                          blurOnSubmit={false}
+                          onSubmitEditing={focusNextInput}
                           onChangeText={(value) => {
                             const minutes = Number.parseInt(value, 10);
                             if (minutes > 0 && minutes <= 24 * 60)
@@ -666,7 +691,15 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           (`active-workout.jsx:110–112`). Discard moved to the header "End"
           pill (STORY-002). */}
       {!props.partnerView && (
-        <View style={styles.finishContainer} pointerEvents="box-none">
+        <View
+          style={[
+            styles.finishContainer,
+            // Clear the home indicator (safe-area audit, Brad 15 Dec).
+            { bottom: clearHomeIndicator(FINISH_BOTTOM, insets.bottom) },
+          ]}
+          pointerEvents="box-none"
+          testID="active-session-finish-bar"
+        >
           <Btn
             full
             variant="filled"
@@ -691,14 +724,21 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
         onDismiss={props.restTimer.onDismiss}
       />
 
-      {/* Prev / Next / Done above the keyboard: the reps and weight pads
-          have no return key on iOS, so this is how you get from one set to
-          the next without tapping off (Brad, 11 Dec). Last child, so it
-          draws over the Finish CTA while the keyboard is up. */}
+      {/* Prev / Next / Done above the keyboard on iOS < 26 only, where the
+          reps and weight pads have no return key (Brad, 11 Dec). iOS 26+ and
+          Android show the fields' own Next / Done key, so it draws nothing
+          there (Brad, 15 Dec). Last child, so it draws over the Finish CTA
+          while the keyboard is up. */}
       <KeyboardToolbar />
     </View>
   );
 }
+
+/**
+ * The Finish CTA's gap above the bottom edge (the prototype's 24pt) where
+ * there is no home indicator; above the indicator otherwise.
+ */
+const FINISH_BOTTOM = 24;
 
 // Styles ported from legacy ActiveWorkoutScreen — same paddings,
 // borders, button geometry. Workouts-legacy theme keeps the colour
@@ -853,7 +893,7 @@ const styles = StyleSheet.create({
   },
   finishContainer: {
     position: "absolute",
-    bottom: 24,
+    bottom: FINISH_BOTTOM,
     left: 16,
     right: 16,
   },

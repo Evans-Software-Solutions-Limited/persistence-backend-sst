@@ -38,7 +38,9 @@ export const PHOTO_SHARING_COPY_FALLBACK =
 
 /**
  * Y3b Add photos — `/(app)/progress-photos-add` (PER-137). Each slot takes
- * one pose with the phone's camera or library; Save keeps the set on the
+ * one pose with the phone's camera or library; the date defaults to today,
+ * follows a library photo's EXIF date, and can be set to any past day
+ * (Brad, 15 Dec); Save keeps the set on the
  * phone; the upload worker sends it once online. Athletes with a
  * coach who can't see their photos yet get the one-time sharing prompt.
  */
@@ -47,7 +49,7 @@ export function AddProgressPhotosContainer() {
   const { storage } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
-  const { capture } = useProgressPhotoCapture();
+  const { captureDated } = useProgressPhotoCapture();
   // Mounted so the sharing status is fresh for the prompt.
   useProgressPhotos();
   const body = useGetBodyMeasurements();
@@ -62,9 +64,13 @@ export function AddProgressPhotosContainer() {
   const busyRef = useRef(false);
 
   const today = useMemo(() => localDayISO(), []);
+  // Brad, 15 Dec: the day the photos were taken. Follows a picked photo's
+  // EXIF date until the athlete picks a day themselves.
+  const [takenOn, setTakenOn] = useState(today);
+  const dateChosenRef = useRef(false);
   const weightKg = useMemo(
-    () => weightNear(body.data ?? [], today),
-    [body.data, today],
+    () => weightNear(body.data ?? [], takenOn),
+    [body.data, takenOn],
   );
 
   const onTakePose = useCallback(
@@ -73,8 +79,13 @@ export function AddProgressPhotosContainer() {
       busyRef.current = true;
       setBusy(pose);
       try {
-        const photo = await capture(pose);
-        if (photo) setPhotos((prev) => ({ ...prev, [pose]: photo }));
+        const picked = await captureDated(pose);
+        if (picked) {
+          setPhotos((prev) => ({ ...prev, [pose]: picked.photo }));
+          if (picked.takenOn && !dateChosenRef.current) {
+            setTakenOn(picked.takenOn);
+          }
+        }
       } catch (err) {
         console.warn(
           "[AddProgressPhotos] capture failed:",
@@ -89,7 +100,16 @@ export function AddProgressPhotosContainer() {
         setBusy(null);
       }
     },
-    [capture],
+    [captureDated],
+  );
+
+  const onChangeDate = useCallback(
+    (day: string) => {
+      if (day > today) return;
+      dateChosenRef.current = true;
+      setTakenOn(day);
+    },
+    [today],
   );
 
   const taken = PROGRESS_PHOTO_POSES.filter((p) => photos[p]).length;
@@ -125,7 +145,7 @@ export function AddProgressPhotosContainer() {
     setSaving(true);
     try {
       savePendingProgressPhotosCommand(storage, userId, {
-        takenOn: today,
+        takenOn,
         photos: PROGRESS_PHOTO_POSES.map((p) => photos[p]!),
       });
     } catch (err) {
@@ -140,7 +160,7 @@ export function AddProgressPhotosContainer() {
     // The upload worker sees the new set and uploads it once online.
     router.back();
     askToShare(userId);
-  }, [canSave, saving, userId, storage, today, photos, router, askToShare]);
+  }, [canSave, saving, userId, storage, takenOn, photos, router, askToShare]);
 
   return (
     <AddProgressPhotosPresenter
@@ -150,7 +170,14 @@ export function AddProgressPhotosContainer() {
         photo: photos[pose] ? { uri: photos[pose].uri } : null,
         busy: busy === pose,
       }))}
-      dateLabel={`Today, ${photoDateLabel(today)}`}
+      dateLabel={
+        takenOn === today
+          ? `Today, ${photoDateLabel(today)}`
+          : photoDateLabel(takenOn, true)
+      }
+      takenOn={takenOn}
+      maxDate={today}
+      onChangeDate={onChangeDate}
       weightLabel={weightLabel(weightKg, unit) || "—"}
       canSave={canSave}
       ctaLabel={

@@ -8,10 +8,14 @@ import { Alert, AppState, Share, Text } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
+  PARTNERS_RETRIES,
   TogetherCloudContainer,
   cloudSharedView,
 } from "../TogetherCloudContainer";
-import { TogetherCloudPresenter } from "../../presenters/TogetherCloudPresenter";
+import {
+  START_FAILED_COPY,
+  TogetherOnlineSheetPresenter,
+} from "../../presenters/TogetherOnlineSheetPresenter";
 import { TogetherPartnerPresenter } from "../../presenters/TogetherPartnerPresenter";
 import { TogetherSharingPresenter } from "../../presenters/TogetherSharingPresenter";
 import {
@@ -40,11 +44,6 @@ beforeEach(() => {
   mockNearby.enabled = true;
 });
 
-const mockCameraPermission = jest.fn();
-jest.mock("expo-camera", () => ({
-  useCameraPermissions: () => [null, mockCameraPermission],
-  CameraView: "CameraView",
-}));
 jest.mock("react-native-qrcode-svg", () => "QRCode");
 const mockPush = jest.fn(),
   mockCopy = jest.fn();
@@ -56,14 +55,22 @@ jest.mock("expo-clipboard", () => ({
 }));
 jest.mock("expo-crypto", () => ({ randomUUID: () => "uuid" }));
 const mockSheetHeight = jest.fn();
+const mockSheetTitle = jest.fn();
+let mockSheetClose: (() => void) | undefined;
 jest.mock("@/ui/components/foundation/BottomSheet", () => ({
   BottomSheet: (p: {
     visible: boolean;
+    onClose?: () => void;
     children: React.ReactNode;
     footer?: React.ReactNode;
     height?: unknown;
+    title?: string;
   }) => {
     mockSheetHeight(p.height);
+    if (p.visible) {
+      mockSheetTitle(p.title);
+      mockSheetClose = p.onClose;
+    }
     return p.visible ? (
       <>
         {p.children}
@@ -157,6 +164,7 @@ function setup(active = false) {
     cancelJoin: jest.fn(async () => {}),
     remove: jest.fn(async () => {}),
     detachDraft: jest.fn(),
+    readDraft: jest.fn(() => null),
     retry: jest.fn(async () => {}),
     invite: jest.fn(async () => ({
       tokenId: "token-id",
@@ -214,9 +222,8 @@ function setup(active = false) {
   return { cloud, publish, props, state: () => state, draft };
 }
 const ui = (r: ReturnType<typeof renderWithTheme>) =>
-  r.UNSAFE_getByType(TogetherCloudPresenter).props as React.ComponentProps<
-    typeof TogetherCloudPresenter
-  >;
+  r.UNSAFE_getByType(TogetherOnlineSheetPresenter)
+    .props as React.ComponentProps<typeof TogetherOnlineSheetPresenter>;
 beforeEach(() => {
   jest
     .spyOn(AppState, "addEventListener")
@@ -224,34 +231,43 @@ beforeEach(() => {
   mockPush.mockReset();
   mockCopy.mockReset().mockResolvedValue(undefined);
 });
-it("hosts only current personal draft; friend listing and invitation joins remain deliberate", async () => {
+/** Copy Brad asked to be removed from the sheet (build 40, 15 Dec). */
+const REMOVED_COPY = [
+  /qualifying paid subscription/,
+  /Internet is required/,
+  /Remote · training partners/,
+  /each athlete owns their result/,
+  /awaiting server acknowledgement/,
+  /Retry connection/,
+  /Join deliberately/,
+  /Find training partners’ sessions/,
+  /Review my result/,
+  /Scan online invitation/,
+  /Start remote session/,
+  /Show to training partners/,
+  /Copy invitation/,
+];
+const expectNoClutter = (r: ReturnType<typeof renderWithTheme>) => {
+  for (const copy of REMOVED_COPY) expect(r.queryByText(copy)).toBeNull();
+  expect(r.queryByLabelText("Remote invitation")).toBeNull();
+  expect(r.queryByText("Training partners")).toBeNull();
+};
+it("Open with nothing confirmed yet shows one line and a way out, no join or partner lists", async () => {
   const h = setup();
   const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
   fireEvent.press(r.getByText("Open"));
-  fireEvent.press(r.getByText("Start remote session"));
-  await waitFor(() =>
-    expect(h.cloud.hostWorkout).toHaveBeenCalledWith(h.draft),
-  );
-  await act(async () => {});
-  fireEvent.press(r.getByText("Find training partners’ sessions"));
-  await waitFor(() => expect(r.getByText("Join Mia")).toBeTruthy());
+  expect(ui(r).mode).toBe("starting");
+  expect(r.getByText("Starting a shared session…")).toBeTruthy();
+  expectNoClutter(r);
+  // The sheet's heading is given once, to the sheet.
+  expect(mockSheetTitle).toHaveBeenLastCalledWith("Train together");
+  act(() => fireEvent.press(r.getByText("Cancel · keep my workout")));
+  expect(h.cloud.cancel).toHaveBeenCalledTimes(1);
+  // Cancelling returns to the strip, so the sheet can't reopen stuck on Starting.
+  expect(h.props.onLocal).toHaveBeenCalledTimes(1);
+  expect(r.queryByText("Starting a shared session…")).toBeNull();
   expect(h.cloud.join).not.toHaveBeenCalled();
-  fireEvent.press(r.getByText("Join Mia"));
-  await waitFor(() =>
-    expect(h.cloud.join).toHaveBeenCalledWith(
-      { sessionId: "friend-session" },
-      h.draft,
-    ),
-  );
-  await act(async () => {});
-  fireEvent.changeText(r.getByLabelText("Remote invitation"), " signed ");
-  fireEvent.press(r.getByText("Join deliberately"));
-  await waitFor(() =>
-    expect(h.cloud.join).toHaveBeenCalledWith(
-      { inviteToken: "signed" },
-      h.draft,
-    ),
-  );
+  expect(h.cloud.friends).not.toHaveBeenCalled();
 });
 it("wires host invitations, join requests, who can join and every-partner sharing from the strip", async () => {
   const h = setup(true);
@@ -259,6 +275,7 @@ it("wires host invitations, join requests, who can join and every-partner sharin
   // Invite opens the invitation; the request bar lets someone in or not.
   await act(async () => fireEvent.press(r.getByText("Invite")));
   expect(h.cloud.invite).toHaveBeenCalledTimes(1);
+  act(() => ui(r).onEnd());
   act(() =>
     h.publish({
       requests: [
@@ -347,44 +364,6 @@ it("a refused admit says why and frees the request bar (PER-60)", async () => {
   expect(r.getByText(/All four places are occupied/)).toBeTruthy();
 });
 
-it("does not apply a late friend lookup or chained consent to another account", async () => {
-  const h = setup();
-  let resolve!: (x: Awaited<ReturnType<TogetherCloudPort["friends"]>>) => void;
-  jest.mocked(h.cloud.friends).mockReturnValue(
-    new Promise((r) => {
-      resolve = r;
-    }),
-  );
-  const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
-  fireEvent.press(r.getByText("Open"));
-  fireEvent.press(r.getByText("Find training partners’ sessions"));
-  await act(async () => {});
-  r.rerender(<TogetherCloudContainer {...h.props} accountId="other" />);
-  await act(async () =>
-    resolve({
-      ok: true,
-      value: {
-        data: [
-          {
-            sessionId: "old",
-            host: {
-              userId: "old",
-              displayName: "Old private friend",
-              avatarUrl: null,
-            },
-            occupancy: 2,
-            expiresAt: new Date(Date.now() + 900_000).toISOString(),
-            workoutName: "Push A",
-            startedAt: new Date().toISOString(),
-            plan: [],
-          },
-        ],
-        nextCursor: null,
-      },
-    }),
-  );
-  expect(r.queryByText(/Old private friend/)).toBeNull();
-});
 it("keeps partner values scoped and hides all private state while reconnecting", () => {
   const h = setup(true);
   const active = {
@@ -736,22 +715,56 @@ it("Online: backgrounding for a moment keeps what you typed for a partner", asyn
   await act(async () => {});
   expect(r.getAllByTestId("set-logger-reps")[1]!.props.value).toBe("8");
 });
-it("surfaces command errors and wires retry, cancel, partner navigation and local choice", async () => {
+it("a session that can't be created says one plain line; Try again starts it, never twice", async () => {
   const h = setup();
-  jest.mocked(h.cloud.hostWorkout).mockRejectedValue(new Error("subscription"));
+  jest
+    .mocked(h.cloud.hostWorkout)
+    .mockRejectedValueOnce(new Error("network"))
+    .mockImplementationOnce(async () => {
+      h.publish({ phase: "active", snapshot: structuredClone(server) });
+    });
+  const r = renderWithTheme(
+    <TogetherCloudContainer {...h.props} initialHost="friends" />,
+  );
+  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  expect(ui(r).mode).toBe("start-failed");
+  expectNoClutter(r);
+  expect(r.queryByText(/Could not complete/)).toBeNull();
+  await act(async () => fireEvent.press(r.getByText("Try again")));
+  await waitFor(() => expect(ui(r).mode).toBe("host"));
+  expect(h.cloud.hostWorkout).toHaveBeenCalledTimes(2);
+  expect(h.cloud.visibility).toHaveBeenCalledWith(
+    "friends",
+    expect.any(String),
+  );
+  expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+});
+it("Try again retries a workout an earlier attempt already handed over, rather than hosting it twice", async () => {
+  const h = setup();
+  jest.mocked(h.cloud.hostWorkout).mockRejectedValueOnce(new Error("network"));
+  const r = renderWithTheme(
+    <TogetherCloudContainer {...h.props} initialHost="friends" />,
+  );
+  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  jest.mocked(h.cloud.readDraft).mockReturnValue({
+    ...h.draft,
+    together: { sessionId: "draft", executionId: "draft", transport: "cloud" },
+  });
+  jest.mocked(h.cloud.retry).mockImplementationOnce(async () => {
+    h.publish({ phase: "active", snapshot: structuredClone(server) });
+  });
+  await act(async () => fireEvent.press(r.getByText("Try again")));
+  await waitFor(() => expect(ui(r).mode).toBe("host"));
+  expect(h.cloud.retry).toHaveBeenCalledTimes(1);
+  expect(h.cloud.hostWorkout).toHaveBeenCalledTimes(1);
+});
+it("Nearby on: the sheet keeps its way back to Nearby", async () => {
+  const h = setup();
   const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
   fireEvent.press(r.getByText("Open"));
-  fireEvent.press(r.getByText("Start remote session"));
-  await waitFor(() => expect(r.getByText(/Could not complete/)).toBeTruthy());
-  await act(async () => ui(r).onRetry());
-  expect(h.cloud.retry).toHaveBeenCalledTimes(1);
-  act(() => ui(r).onLocal!());
+  act(() => fireEvent.press(r.getByText("Use nearby or Wi-Fi instead")));
   expect(h.cloud.cancel).toHaveBeenCalledTimes(1);
   expect(h.props.onLocal).toHaveBeenCalledTimes(1);
-  act(() => ui(r).onCancel());
-  fireEvent.press(r.getByText("Open"));
-  act(() => ui(r).onPartners());
-  expect(mockPush).toHaveBeenCalledWith("/(app)/together/partners");
 });
 it("Nearby off: the Online sheet offers no way back to Nearby", async () => {
   mockNearby.enabled = false;
@@ -760,7 +773,6 @@ it("Nearby off: the Online sheet offers no way back to Nearby", async () => {
   fireEvent.press(r.getByText("Open"));
   expect(ui(r).onLocal).toBeUndefined();
   expect(r.queryByText("Use nearby or Wi-Fi instead")).toBeNull();
-  expect(r.getByText("Start remote session")).toBeTruthy();
 });
 it("Partners lasts the session, and the expiry sent never cuts the session short", async () => {
   const h = setup(true);
@@ -966,7 +978,8 @@ it("cancels pending admission at the server and offers only explicit safe person
     <TogetherCloudContainer {...h.props} onRestorePersonal={restore} />,
   );
   fireEvent.press(r.getByText("Open"));
-  act(() => ui(r).onCancel());
+  expect(r.getByText("Waiting for the host to let you in.")).toBeTruthy();
+  act(() => fireEvent.press(r.getByText("Cancel")));
   await waitFor(() => expect(h.cloud.cancelJoin).toHaveBeenCalledTimes(1));
   await act(async () => {});
   expect(h.cloud.cancel).not.toHaveBeenCalled();
@@ -976,7 +989,10 @@ it("cancels pending admission at the server and offers only explicit safe person
     return h.draft;
   });
   fireEvent.press(r.getByText("Open"));
-  fireEvent.press(r.getByText("Continue personally"));
+  // Refused for good: no Try again, and Cancel hands the workout back.
+  expect(r.getByText(START_FAILED_COPY)).toBeTruthy();
+  expect(r.queryByText("Try again")).toBeNull();
+  fireEvent.press(r.getByText("Cancel · keep my workout"));
   await waitFor(() => expect(restore).toHaveBeenCalledWith(h.draft));
   expect(h.props.onLocal).toHaveBeenCalledTimes(1);
 });
@@ -1088,37 +1104,44 @@ it("renders private progress with no execution or consent objects from older sna
     ).athletes,
   ).toEqual([]);
 });
-it("does not host a disappeared workout, retries once while busy and handles friend failure", async () => {
+it("does not host a disappeared workout, and Try again runs once while it is busy", async () => {
+  const gone = setup();
+  const g = renderWithTheme(
+    <TogetherCloudContainer
+      {...gone.props}
+      getWorkout={() => null}
+      initialHost="friends"
+    />,
+  );
+  await waitFor(() => expect(g.getByText(START_FAILED_COPY)).toBeTruthy());
+  expect(gone.cloud.hostWorkout).not.toHaveBeenCalled();
+  g.unmount();
   const h = setup();
+  let finish!: () => void;
+  jest
+    .mocked(h.cloud.hostWorkout)
+    .mockRejectedValueOnce(new Error("network"))
+    .mockReturnValueOnce(
+      new Promise<void>((done) => {
+        finish = done;
+      }),
+    );
   const r = renderWithTheme(
-    <TogetherCloudContainer {...h.props} getWorkout={() => null} />,
+    <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  fireEvent.press(r.getByText("Open"));
-  act(() => ui(r).onHost());
-  await waitFor(() => expect(r.getByText(/Could not complete/)).toBeTruthy());
-  expect(h.cloud.hostWorkout).not.toHaveBeenCalled();
-  let reject!: (e: Error) => void;
-  jest.mocked(h.cloud.retry).mockReturnValue(
-    new Promise((_, r) => {
-      reject = r;
-    }),
-  );
+  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
   const controls = ui(r);
   act(() => {
     controls.onRetry();
     controls.onRetry();
   });
   await act(async () => {});
-  expect(h.cloud.retry).toHaveBeenCalledTimes(1);
-  await act(async () => reject(new Error("offline")));
-  jest.mocked(h.cloud.friends).mockResolvedValue({
-    ok: false,
-    error: { kind: "api", code: "network", message: "offline" },
-  });
-  await act(async () => ui(r).onFriends());
-  expect(r.getByText(/Could not complete/)).toBeTruthy();
+  expect(h.cloud.hostWorkout).toHaveBeenCalledTimes(2);
+  // While it is being created the sheet says so, nothing else.
+  expect(ui(r).mode).toBe("starting");
+  await act(async () => finish());
 });
-it("shows failed persisted reconnection and ignores late error on unmount", async () => {
+it("a saved session that can't reconnect yet says Reconnecting and nothing else", async () => {
   const h = setup();
   h.draft.together = {
     sessionId: "persisted",
@@ -1127,8 +1150,20 @@ it("shows failed persisted reconnection and ignores late error on unmount", asyn
   };
   jest.mocked(h.cloud.retry).mockRejectedValue(new Error("offline"));
   const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
+  await waitFor(() => expect(h.cloud.retry).toHaveBeenCalledTimes(1));
+  act(() => h.publish({ phase: "reconnecting", error: "network" }));
   fireEvent.press(r.getByText("Open"));
-  await waitFor(() => expect(r.getByText(/Could not reconnect/)).toBeTruthy());
+  expect(r.getByText("Reconnecting…")).toBeTruthy();
+  expect(r.queryByText(/Could not reconnect/)).toBeNull();
+  expectNoClutter(r);
+  // Live again: the host's sheet keeps one small line while offline.
+  act(() =>
+    h.publish({ phase: "reconnecting", snapshot: structuredClone(server) }),
+  );
+  expect(ui(r).mode).toBe("host");
+  expect(r.getByTestId("together-reconnecting")).toBeTruthy();
+  act(() => h.publish({ phase: "active" }));
+  expect(r.queryByTestId("together-reconnecting")).toBeNull();
   r.unmount();
 });
 
@@ -1158,15 +1193,31 @@ it("uses guest controls and keeps revoked partner edits and missing join drafts 
   });
   await act(async () => {});
   expect(h.cloud.command).not.toHaveBeenCalled();
-  // Joining without a workout of your own sends nothing.
-  const idle = setup();
-  const j = renderWithTheme(
-    <TogetherCloudContainer {...idle.props} getWorkout={() => null} />,
+});
+it("a guest let in while the sheet is open sees the host's session, who's in and Leave", async () => {
+  const h = setup();
+  act(() => h.publish({ phase: "pending-approval" }));
+  const r = renderWithTheme(
+    <TogetherCloudContainer {...h.props} accountId="v" />,
   );
-  fireEvent.press(j.getByText("Open"));
-  await act(async () => ui(j).onJoin());
-  await act(async () => ui(j).onSelectFriend("missing"));
-  expect(idle.cloud.join).not.toHaveBeenCalled();
+  fireEvent.press(r.getByText("Open"));
+  expect(ui(r).mode).toBe("waiting");
+  const host = {
+    ...server,
+    participants: [
+      { ...server.participants[0]!, displayName: "Kai" },
+      { ...server.participants[1]!, displayName: "Sam" },
+    ],
+  };
+  act(() => h.publish({ phase: "active", snapshot: host }));
+  expect(ui(r).mode).toBe("guest");
+  expect(mockSheetTitle).toHaveBeenLastCalledWith("Kai’s session");
+  expect(ui(r).members.map((m) => m.name)).toEqual(["You", "Kai"]);
+  expect(r.queryByText("Invite partners")).toBeNull();
+  expectNoClutter(r);
+  act(() => ui(r).onEnd());
+  expect(r.queryByTestId("together-sheet-guest")).toBeNull();
+  expect(r.getByLabelText("Leave Kai’s session?")).toBeTruthy();
 });
 
 it("does not reissue unchanged grants; selects Mine without PREV access", async () => {
@@ -1197,8 +1248,6 @@ it("discards queued actions and errors when the account changes before execution
   });
   await act(async () => {});
   expect(h.cloud.retry).not.toHaveBeenCalled();
-  act(() => old.onHost());
-  await act(async () => {});
   expect(h.cloud.hostWorkout).not.toHaveBeenCalled();
 });
 
@@ -1250,7 +1299,8 @@ it("restores a personal workout through the real controller after terminal initi
       />,
     );
     fireEvent.press(r.getByText("Open"));
-    fireEvent.press(r.getByText("Continue personally"));
+    expect(r.queryByText("Try again")).toBeNull();
+    fireEvent.press(r.getByText("Cancel · keep my workout"));
     await waitFor(() => expect(restore).toHaveBeenCalledWith(h.draft));
     expect(h.props.onLocal).toHaveBeenCalledTimes(1);
     expect(controller.readDraft("u")).toBeNull();
@@ -1305,7 +1355,7 @@ it("preserves existing Together authority rather than hosting a second session",
   expect(h.cloud.visibility).not.toHaveBeenCalled();
 });
 
-it.each(["account", "unmount", "background", "cancel", "partners"])(
+it.each(["account", "unmount", "background", "cancel"])(
   "does not publish friends visibility after %s interrupts hosting",
   async (reason) => {
     const h = setup();
@@ -1330,7 +1380,6 @@ it.each(["account", "unmount", "background", "cancel", "partners"])(
       );
     if (reason === "unmount") r.unmount();
     if (reason === "cancel") act(() => ui(r).onCancel());
-    if (reason === "partners") act(() => ui(r).onPartners());
     if (reason === "background")
       act(() => {
         appListener.mock.calls.at(-1)![1]("background");
@@ -1343,132 +1392,249 @@ it.each(["account", "unmount", "background", "cancel", "partners"])(
   },
 );
 
-it("reports publication failure while retaining the created session", async () => {
+it("says nothing while partners can't see the session yet, and retries quietly in the background (Brad, build 40)", async () => {
+  jest.useFakeTimers();
+  try {
+    const h = setup();
+    jest.mocked(h.cloud.hostWorkout).mockImplementation(async () => {
+      h.publish({ phase: "active", snapshot: structuredClone(server) });
+    });
+    jest
+      .mocked(h.cloud.visibility)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new Error("offline"));
+    const r = renderWithTheme(
+      <TogetherCloudContainer {...h.props} initialHost="friends" />,
+    );
+    await waitFor(() => expect(h.cloud.visibility).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(ui(r).mode).toBe("host");
+    expect(r.queryByText(/not confirmed|visibility/)).toBeNull();
+    expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+    await act(async () => {
+      jest.advanceTimersByTime(PARTNERS_RETRIES[1]);
+    });
+    expect(h.cloud.visibility).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      jest.advanceTimersByTime(PARTNERS_RETRIES[2]);
+    });
+    expect(h.cloud.visibility).toHaveBeenCalledTimes(3);
+    // The third attempt went through: no more.
+    await act(async () => {
+      jest.advanceTimersByTime(10 * 60_000);
+    });
+    expect(h.cloud.visibility).toHaveBeenCalledTimes(3);
+    expect(h.cloud.cancel).not.toHaveBeenCalled();
+    expect(h.state().snapshot?.sessionId).toBe(server.sessionId);
+    r.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+it("a pending partners retry never overrides the host's later Private choice", async () => {
+  jest.useFakeTimers();
+  try {
+    const h = setup(true);
+    jest.mocked(h.cloud.hostWorkout).mockImplementation(async () => {
+      h.publish({ phase: "active", snapshot: structuredClone(server) });
+    });
+    jest.mocked(h.cloud.visibility).mockRejectedValueOnce(new Error("offline"));
+    const r = renderWithTheme(
+      <TogetherCloudContainer {...h.props} initialHost="friends" />,
+    );
+    await waitFor(() => expect(h.cloud.visibility).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    // The host picks invite-only while the friends retry is still pending.
+    await act(async () =>
+      r
+        .UNSAFE_getByType(TogetherSharingPresenter)
+        .props.audience.onChange("invite-only"),
+    );
+    expect(jest.mocked(h.cloud.visibility).mock.calls.at(-1)?.[0]).toBe(
+      "private",
+    );
+    const sent = jest.mocked(h.cloud.visibility).mock.calls.length;
+    await act(async () => {
+      jest.advanceTimersByTime(10 * 60_000);
+    });
+    expect(jest.mocked(h.cloud.visibility).mock.calls.length).toBe(sent);
+    expect(jest.mocked(h.cloud.visibility).mock.calls.at(-1)?.[0]).toBe(
+      "private",
+    );
+    r.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+it("partners still see the session when the Starting sheet was swiped away", async () => {
   const h = setup();
-  jest.mocked(h.cloud.hostWorkout).mockImplementation(async () => {
-    h.publish({ phase: "active", snapshot: server });
-  });
-  jest.mocked(h.cloud.visibility).mockRejectedValue(new Error("offline"));
+  let finish!: () => void;
+  jest.mocked(h.cloud.hostWorkout).mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = () => {
+          h.publish({ phase: "active", snapshot: structuredClone(server) });
+          resolve();
+        };
+      }),
+  );
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
+  await waitFor(() => expect(h.cloud.hostWorkout).toHaveBeenCalledTimes(1));
+  // Swipe the Starting sheet down while the create is in flight.
+  act(() => mockSheetClose?.());
+  await act(async () => finish());
   await waitFor(() =>
-    expect(
-      r.getByText(/visibility to training partners is not confirmed/),
-    ).toBeTruthy(),
+    expect(jest.mocked(h.cloud.visibility).mock.calls[0]?.[0]).toBe("friends"),
   );
-  expect(h.state().snapshot?.sessionId).toBe(server.sessionId);
-  expect(h.cloud.cancel).not.toHaveBeenCalled();
+  // The QR is only fetched for an open sheet.
+  expect(h.cloud.invite).not.toHaveBeenCalled();
+  expect(r.queryByText(START_FAILED_COPY)).toBeNull();
 });
+it("gives up quietly after the last retry, and stops once sharing has ended", async () => {
+  jest.useFakeTimers();
+  try {
+    const h = setup();
+    jest.mocked(h.cloud.hostWorkout).mockImplementation(async () => {
+      h.publish({ phase: "active", snapshot: structuredClone(server) });
+    });
+    jest.mocked(h.cloud.visibility).mockRejectedValue(new Error("offline"));
+    const r = renderWithTheme(
+      <TogetherCloudContainer {...h.props} initialHost="friends" />,
+    );
+    await waitFor(() => expect(h.cloud.visibility).toHaveBeenCalledTimes(1));
+    for (const delay of PARTNERS_RETRIES.slice(1))
+      await act(async () => {
+        jest.advanceTimersByTime(delay);
+      });
+    expect(h.cloud.visibility).toHaveBeenCalledTimes(PARTNERS_RETRIES.length);
+    await act(async () => {
+      jest.advanceTimersByTime(10 * 60_000);
+    });
+    expect(h.cloud.visibility).toHaveBeenCalledTimes(PARTNERS_RETRIES.length);
+    expect(r.queryByText(/not confirmed|visibility/)).toBeNull();
+    r.unmount();
 
+    const ended = setup();
+    jest.mocked(ended.cloud.hostWorkout).mockImplementation(async () => {
+      ended.publish({ phase: "active", snapshot: structuredClone(server) });
+    });
+    jest.mocked(ended.cloud.visibility).mockRejectedValue(new Error("offline"));
+    const e = renderWithTheme(
+      <TogetherCloudContainer {...ended.props} initialHost="friends" />,
+    );
+    await waitFor(() =>
+      expect(ended.cloud.visibility).toHaveBeenCalledTimes(1),
+    );
+    act(() => ended.publish({ snapshot: { ...server, sharingActive: false } }));
+    await act(async () => {
+      jest.advanceTimersByTime(PARTNERS_RETRIES[1]);
+    });
+    expect(ended.cloud.visibility).toHaveBeenCalledTimes(1);
+    e.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});
 it("does not publish a training-partner session before hosting is confirmed", async () => {
   const h = setup();
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() =>
-    expect(r.getByText(/Your session has not been confirmed/)).toBeTruthy(),
-  );
+  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
   expect(h.cloud.visibility).not.toHaveBeenCalled();
-  act(() => ui(r).onRetry());
-  await waitFor(() => expect(h.cloud.retry).toHaveBeenCalledTimes(1));
-  expect(h.cloud.hostWorkout).toHaveBeenCalledTimes(1);
 });
 
-it("shows the actual online invitation after confirmed Start and retries invitation failure without hosting twice", async () => {
+it("Start opens one sheet: the QR, code, Share and Copy, who's in and End", async () => {
   const h = setup();
   jest.mocked(h.cloud.hostWorkout).mockImplementation(async () => {
-    h.publish({ phase: "active", snapshot: server });
+    h.publish({
+      phase: "active",
+      snapshot: {
+        ...server,
+        code: "4KQ928",
+        participants: [server.participants[0]!],
+      },
+    });
   });
   jest.mocked(h.cloud.invite).mockRejectedValueOnce(new Error("network"));
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() =>
-    expect(r.getByText("Generate new invitation")).toBeTruthy(),
-  );
-  await waitFor(() =>
-    expect(r.getByText(/invitation is not ready/)).toBeTruthy(),
-  );
-  expect(r.queryByText("Invite people")).toBeNull();
+  await waitFor(() => expect(ui(r).mode).toBe("host"));
+  await act(async () => {});
+  // The QR could not be fetched: no error, a way to ask again, and the code.
+  expect(r.UNSAFE_queryAllByType(QRCode)).toHaveLength(0);
+  expect(r.getByTestId("together-session-code").props.children).toBe("4KQ-928");
+  expectNoClutter(r);
   await act(async () => {
-    fireEvent.press(r.getByText("Generate new invitation"));
+    fireEvent.press(r.getByText("Show QR code"));
   });
-  await waitFor(() => expect(r.getByText("Invite people")).toBeTruthy());
+  await waitFor(() => expect(r.UNSAFE_queryAllByType(QRCode)).toHaveLength(1));
   expect(h.cloud.hostWorkout).toHaveBeenCalledTimes(1);
   expect(h.cloud.invite).toHaveBeenCalledTimes(2);
   expect(r.UNSAFE_getByType(QRCode).props.value).toBe(
     "persistencemobile://together/join?connection=online&invitation=invite",
   );
-  // Canvas row 1b: a 200 pt code in its 14 pt white box, in a sheet sized to
-  // that content rather than a 55 % sheet that scrolled (TestFlight 31 Oct).
   expect(r.UNSAFE_getByType(QRCode).props).toEqual(
     expect.objectContaining({ size: 200, quietZone: 0 }),
   );
-  expect(mockSheetHeight).toHaveBeenLastCalledWith("content");
-  expect(
-    r.getByText(
-      "Online · internet required · training partners join straight in",
-    ),
-  ).toBeTruthy();
+  expect(mockSheetTitle).toHaveBeenLastCalledWith("Push");
+  expect(r.getByText("Who’s in · 1 of 4")).toBeTruthy();
+  expect(r.getByText("No one has joined yet.")).toBeTruthy();
   const share = jest
     .spyOn(Share, "share")
     .mockResolvedValue({ action: Share.sharedAction });
-  fireEvent.press(r.getByText("Share code"));
+  await act(async () => {
+    fireEvent.press(r.getByText("Share"));
+  });
   await waitFor(() =>
     expect(share).toHaveBeenCalledWith({
       url: "persistencemobile://together/join?connection=online&invitation=invite",
     }),
   );
   share.mockRestore();
-  fireEvent.press(r.getByLabelText("Close"));
-  expect(r.queryByText("Invite people")).toBeNull();
-  expect(h.cloud.getSnapshot().phase).toBe("active");
+  await act(async () => {
+    fireEvent.press(r.getByText("Copy code"));
+  });
+  expect(mockCopy).toHaveBeenCalledWith("4KQ928");
+  expect(r.getByText("Code copied")).toBeTruthy();
+  // Partners joining show up by name.
+  act(() =>
+    h.publish({
+      snapshot: {
+        ...h.state().snapshot!,
+        participants: [
+          server.participants[0]!,
+          { ...server.participants[1]!, displayName: "Kai" },
+          { ...server.participants[1]!, userId: "w", displayName: "Sam" },
+          { ...server.participants[1]!, userId: "x", displayName: "Ali" },
+        ],
+      },
+    }),
+  );
+  expect(ui(r).members.map((m) => m.name)).toEqual([
+    "You",
+    "Kai",
+    "Sam",
+    "Ali",
+  ]);
+  expect(r.getByText("Who’s in · 4 of 4")).toBeTruthy();
+  // End shared session goes to the existing confirm, which keeps the workout.
+  act(() => fireEvent.press(r.getByText("End shared session")));
+  expect(r.queryByTestId("together-sheet-host")).toBeNull();
+  expect(r.getByLabelText("End the live session?")).toBeTruthy();
   expect(h.cloud.cancel).not.toHaveBeenCalled();
-  // The strip: Invite reopens the invitation; the cog opens row 4's sheet.
+  // The strip: Invite reopens the sheet; the cog opens row 4's sheet.
   fireEvent.press(r.getByText("Invite"));
-  expect(r.getByText("Invite people")).toBeTruthy();
-  fireEvent.press(r.getByLabelText("Close"));
+  expect(r.getByTestId("together-sheet-host")).toBeTruthy();
   fireEvent.press(r.getByLabelText("Together settings"));
-  expect(
-    r.getByText(
-      "This session only. Defaults live in Train › Together › Settings.",
-    ),
-  ).toBeTruthy();
-  // Partners was chosen at Start.
   expect(
     r.UNSAFE_getByType(TogetherSharingPresenter).props.audience?.value,
   ).toBe("friends");
 });
-it("scans an online token but requires a deliberate Join and handles camera denial", async () => {
-  const h = setup();
-  mockCameraPermission
-    .mockResolvedValueOnce({ granted: false })
-    .mockResolvedValue({ granted: true });
-  const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
-  fireEvent.press(r.getByText("Open"));
-  fireEvent.press(r.getByText("Scan online invitation"));
-  await waitFor(() =>
-    expect(r.getByText(/Camera permission is needed/)).toBeTruthy(),
-  );
-  fireEvent.press(r.getByText("Scan online invitation"));
-  await waitFor(() =>
-    expect(r.getByTestId("together-online-qr-camera")).toBeTruthy(),
-  );
-  void act(() =>
-    r
-      .getByTestId("together-online-qr-camera")
-      .props.onBarcodeScanned({ data: "server-token" }),
-  );
-  expect(h.cloud.join).not.toHaveBeenCalled();
-  expect(ui(r).code).toBe("server-token");
-  await act(async () => ui(r).onJoin());
-  expect(h.cloud.join).toHaveBeenCalledWith(
-    { inviteToken: "server-token" },
-    h.draft,
-  );
-});
-it("does not publish a late generated invitation or scan after lifecycle interruption", async () => {
+it("does not publish a late generated invitation after lifecycle interruption", async () => {
   const h = setup();
   jest.mocked(h.cloud.hostWorkout).mockImplementation(async () => {
     h.publish({ phase: "active", snapshot: server });
@@ -1494,22 +1660,8 @@ it("does not publish a late generated invitation or scan after lifecycle interru
       expiresAt: new Date(Date.now() + 900_000).toISOString(),
     }),
   );
-  expect(r.queryByText("Scan to join")).toBeNull();
+  expect(r.UNSAFE_queryAllByType(QRCode)).toHaveLength(0);
   r.unmount();
-  const join = setup();
-  mockCameraPermission.mockResolvedValue({ granted: true });
-  const page = renderWithTheme(<TogetherCloudContainer {...join.props} />);
-  fireEvent.press(page.getByText("Open"));
-  fireEvent.press(page.getByText("Scan online invitation"));
-  await waitFor(() =>
-    expect(page.getByTestId("together-online-qr-camera")).toBeTruthy(),
-  );
-  const scan = page.getByTestId("together-online-qr-camera").props
-    .onBarcodeScanned;
-  act(() => listener.mock.calls.at(-1)![1]("background"));
-  void act(() => scan({ data: "late-secret" }));
-  expect(ui(page).code).toBe("");
-  expect(join.cloud.join).not.toHaveBeenCalled();
 });
 
 it("invalidates the single-use invitation after admission and after expiry", async () => {
@@ -1520,7 +1672,7 @@ it("invalidates the single-use invitation after admission and after expiry", asy
   const r = renderWithTheme(
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
-  await waitFor(() => expect(r.getByText("Invite people")).toBeTruthy());
+  await waitFor(() => expect(r.UNSAFE_queryAllByType(QRCode)).toHaveLength(1));
   act(() =>
     h.publish({
       snapshot: {
@@ -1532,17 +1684,17 @@ it("invalidates the single-use invitation after admission and after expiry", asy
       },
     }),
   );
-  await waitFor(() => expect(r.queryByText("Invite people")).toBeNull());
-  expect(r.getByText("Generate new invitation")).toBeTruthy();
+  await waitFor(() => expect(r.UNSAFE_queryAllByType(QRCode)).toHaveLength(0));
+  expect(r.getByText("Show QR code")).toBeTruthy();
   jest.mocked(h.cloud.invite).mockResolvedValue({
     tokenId: "next",
     token: "new-invite",
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
   });
   await act(async () => {
-    fireEvent.press(r.getByText("Generate new invitation"));
+    fireEvent.press(r.getByText("Show QR code"));
   });
-  await waitFor(() => expect(r.getByText("Invite people")).toBeTruthy());
+  await waitFor(() => expect(r.UNSAFE_queryAllByType(QRCode)).toHaveLength(1));
   expect(h.cloud.hostWorkout).toHaveBeenCalledTimes(1);
   // The QR appears on the invitation's own commit, one microtask before the
   // regenerate action releases `run`'s lock. A Share pressed in that gap is
@@ -1554,9 +1706,9 @@ it("invalidates the single-use invitation after admission and after expiry", asy
     .spyOn(Share, "share")
     .mockResolvedValue({ action: Share.sharedAction });
   await act(async () => {
-    fireEvent.press(r.getByText("Share code"));
+    fireEvent.press(r.getByText("Share"));
   });
-  await waitFor(() => expect(r.queryByText("Invite people")).toBeNull());
+  await waitFor(() => expect(r.UNSAFE_queryAllByType(QRCode)).toHaveLength(0));
   expect(share).not.toHaveBeenCalled();
   share.mockRestore();
   now.mockRestore();
@@ -1576,10 +1728,12 @@ it("removes the QR automatically when its server expiry is reached", async () =>
     const r = renderWithTheme(
       <TogetherCloudContainer {...h.props} initialHost="friends" />,
     );
-    await waitFor(() => expect(r.getByText("Invite people")).toBeTruthy());
+    await waitFor(() =>
+      expect(r.UNSAFE_queryAllByType(QRCode)).toHaveLength(1),
+    );
     act(() => jest.advanceTimersByTime(60_000));
-    expect(r.queryByText("Invite people")).toBeNull();
-    expect(r.getByText("Generate new invitation")).toBeTruthy();
+    expect(r.UNSAFE_queryAllByType(QRCode)).toHaveLength(0);
+    expect(r.getByText("Show QR code")).toBeTruthy();
     expect(h.cloud.invite).toHaveBeenCalledTimes(1);
     r.unmount();
   } finally {

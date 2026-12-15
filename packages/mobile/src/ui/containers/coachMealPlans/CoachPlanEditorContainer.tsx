@@ -236,7 +236,8 @@ export function CoachPlanEditorContainer() {
   return (
     <CoachPlanEditorPresenter
       isNew={isNew}
-      backLabel={clientName || "Library"}
+      // A saved plan is edited from its plan page (or a client's page).
+      backLabel={clientName || (isNew ? "Library" : "Plan")}
       clientLine={
         first
           ? [

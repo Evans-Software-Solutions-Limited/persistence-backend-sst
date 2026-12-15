@@ -2,6 +2,7 @@ import { Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "@tamagui/core";
+import { DatePickerField } from "@/ui/components/DatePickerField";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { IconCamera, IconChevronL } from "@/ui/components/icons";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
@@ -26,8 +27,12 @@ export type AddPhotoSlot = {
 
 export type AddProgressPhotosPresenterProps = {
   slots: readonly AddPhotoSlot[];
-  /** "Today, 27 Oct" */
+  /** "Today, 27 Oct" · "1 Jun 2026" */
   dateLabel: string;
+  /** The day the photos are saved under, `YYYY-MM-DD`. */
+  takenOn: string;
+  /** Latest day that can be picked (today): no future dates. */
+  maxDate: string;
   /** "82.4 kg", or "—" with no weight near today. */
   weightLabel: string;
   canSave: boolean;
@@ -36,6 +41,8 @@ export type AddProgressPhotosPresenterProps = {
   isSaving: boolean;
   onBack(): void;
   onTakePose(pose: ProgressPhotoPose): void;
+  /** Brad, 15 Dec: older photos are saved under the day they were taken. */
+  onChangeDate(takenOn: string): void;
   onSave(): void;
 };
 
@@ -124,7 +131,8 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
       >
         <Text fontFamily="$body" fontSize={14} lineHeight={20} color="$text2">
-          Take all three, same spot and light each time.
+          Take all three, same spot and light each time. Adding older photos?
+          Pick them from your library and set the day they were taken.
         </Text>
         <View flexDirection="row" gap={8} marginTop={14}>
           {p.slots.map((slot) => (
@@ -136,7 +144,45 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
           ))}
         </View>
         <View marginTop={14}>
-          <KeyValueRow label="Date" value={p.dateLabel} />
+          <View
+            flexDirection="row"
+            alignItems="center"
+            gap={10}
+            paddingVertical={4}
+            borderBottomWidth={1}
+            borderColor="$border"
+            testID="add-photos-date-row"
+          >
+            <Text
+              flex={1}
+              fontFamily="$display"
+              fontWeight="500"
+              fontSize={14}
+              color="$text"
+            >
+              Date
+            </Text>
+            <Text
+              fontFamily="$mono"
+              fontWeight="600"
+              fontSize={14}
+              color="$text"
+              testID="add-photos-date"
+            >
+              {p.dateLabel}
+            </Text>
+            <DatePickerField
+              variant="icon"
+              label="Day the photos were taken"
+              value={p.takenOn}
+              maximumDate={p.maxDate}
+              allowClear={false}
+              onChange={(day) => {
+                if (day) p.onChangeDate(day);
+              }}
+              testID="add-photos-date-picker"
+            />
+          </View>
           <KeyValueRow label="Weight that day" value={p.weightLabel} />
         </View>
         <Text

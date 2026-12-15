@@ -32,7 +32,6 @@ import {
   type YouTile,
 } from "@/ui/presenters/YouPresenter";
 import {
-  deltaText,
   liftRows,
   restLine,
   totalsStrip,
@@ -49,6 +48,7 @@ import {
 import type { RemoteMuscleVolume } from "@/domain/models/trainingReads";
 import { useYouRemote } from "@/ui/hooks/useYouRemote";
 import { buildMilestoneTiers } from "./buildMilestoneTiers";
+import { tileChange } from "@/domain/services/historyChart";
 import { useProgressPhotos } from "@/ui/hooks/useProgressPhotos";
 import { photoDateLabel } from "@/domain/services/progressPhotos.service";
 import { photoTiles } from "./progressPhotos/progressPhotoViews";
@@ -104,7 +104,9 @@ export type DatedReading = { date: string; value: number };
 
 /**
  * A body tile from dated readings, oldest first: the latest value, when it
- * was taken, and the change across `windowDays` ("+0.4 this week").
+ * was taken, the change across the last `windowDays` ("▼ 1.2 kg · 30
+ * days") and the readings that change covers, for the mini chart (the
+ * last few readings when there is nothing recent to compare).
  */
 export function bodyTile(
   readings: readonly DatedReading[],
@@ -112,27 +114,41 @@ export function bodyTile(
     unit: string;
     now: Date;
     windowDays: number;
-    period: string;
+    lowerIsBetter: boolean | null;
     convert?: (v: number) => number;
   },
 ): YouTile {
   const convert = p.convert ?? ((v: number) => v);
   const at = (r: DatedReading) => toLocalDate(r.date).getTime();
-  const sorted = [...readings].sort((a, b) => at(a) - at(b));
-  const last = sorted[sorted.length - 1];
-  if (!last) return { value: null, unit: p.unit, detail: null, series: [] };
+  const series = [...readings]
+    .sort((a, b) => at(a) - at(b))
+    .map((r) => ({ t: at(r), value: convert(r.value) }));
+  const last = series[series.length - 1];
+  const lastReading = readings.find((r) => at(r) === last?.t);
+  if (!last || !lastReading)
+    return {
+      value: null,
+      unit: p.unit,
+      detail: null,
+      change: null,
+      series: [],
+    };
   const since = p.now.getTime() - p.windowDays * 86_400_000;
-  const inWindow = sorted.filter((r) => at(r) >= since);
-  const when = whenLabel(last.date, p.now);
-  const delta =
-    inWindow.length > 1
-      ? convert(last.value) - convert(inWindow[0]!.value)
-      : null;
+  const before = series.filter((r) => r.t < since).at(-1);
+  const recent = series.filter((r) => r.t >= since);
+  // The chart draws what the change covers; with nothing recent to
+  // compare, the last few readings still show the shape.
+  const window = before ? [before, ...recent] : recent;
   return {
-    value: convert(last.value).toFixed(1),
+    value: last.value.toFixed(1),
     unit: p.unit,
-    detail: delta == null ? when : `${when} · ${deltaText(delta, p.period)}`,
-    series: sorted.map((r) => convert(r.value)),
+    detail: whenLabel(lastReading.date, p.now),
+    change: tileChange(series, p.now, {
+      unit: p.unit,
+      windowDays: p.windowDays,
+      lowerIsBetter: p.lowerIsBetter,
+    }),
+    series: window.length > 1 ? window : series.slice(-10),
   };
 }
 
@@ -333,15 +349,15 @@ export function YouContainer({
       weight: bodyTile(weights, {
         unit: weightUnit,
         now: at,
-        windowDays: 7,
-        period: "this week",
+        windowDays: 30,
+        lowerIsBetter: null,
         convert: (kg) => weightInUnit(kg, weightUnit),
       }),
       bodyFat: bodyTile(fats, {
         unit: "%",
         now: at,
         windowDays: 30,
-        period: "this month",
+        lowerIsBetter: true,
       }),
       steps: {
         today:
@@ -352,6 +368,7 @@ export function YouContainer({
           avg != null
             ? `Avg ${avg.toLocaleString("en-GB")} · last 7 days`
             : null,
+        average: avg,
         days: Array.from({ length: 7 }, (_, i) => {
           const v = days[days.length - 7 + i];
           return v == null || v <= 0 ? null : v;
@@ -474,6 +491,7 @@ export function YouContainer({
       onOpenBadges={() => push("/(app)/achievements")}
       onOpenWeight={() => push("/(app)/weight-history")}
       onOpenBodyFat={() => push("/(app)/body-fat-history")}
+      onOpenSteps={() => push("/(app)/steps-history")}
       onOpenHistory={() => push("/(app)/history")}
       onOpenRecap={() => push("/(app)/recap")}
       onOpenGallery={() => push("/(app)/progress-photos")}

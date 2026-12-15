@@ -29,6 +29,12 @@ export type UsePlanSwap = {
   readonly failure: PlanSwapFailure | null;
   readonly run: (input: PlanSwapInput) => Promise<void>;
   readonly reset: () => void;
+  /**
+   * Drop the call in flight, if any: its answer is ignored when it lands, and
+   * the hook is idle (and free for a new `run`) straight away. Used when the
+   * person closes the swap panel mid-request (Brad, 15 Dec).
+   */
+  readonly cancel: () => void;
 };
 
 function classify(status: number | undefined): PlanSwapFailure {
@@ -77,16 +83,20 @@ export function usePlanSwap(): UsePlanSwap {
   // Ref guard: a swap is one meal card's own request — see this file's
   // docstring in `state/plan-flow.ts` on why only one meal can be mid-swap.
   const inFlightRef = useRef(false);
+  /** Bumped by `cancel`; a call whose generation is stale is ignored. */
+  const generationRef = useRef(0);
 
   const run = useCallback(
     async (input: PlanSwapInput) => {
       if (inFlightRef.current) return;
       inFlightRef.current = true;
+      const generation = generationRef.current;
       setStage("swapping");
       setFailure(null);
       setResult(null);
       try {
         const response = await api.swapPlanMeal(input);
+        if (generation !== generationRef.current) return;
         if (!response.ok) {
           setFailure({
             ...classify(response.error.status),
@@ -98,7 +108,7 @@ export function usePlanSwap(): UsePlanSwap {
         setResult(response.value);
         setStage("ready");
       } finally {
-        inFlightRef.current = false;
+        if (generation === generationRef.current) inFlightRef.current = false;
       }
     },
     [api],
@@ -111,5 +121,13 @@ export function usePlanSwap(): UsePlanSwap {
     setFailure(null);
   }, []);
 
-  return { stage, result, failure, run, reset };
+  const cancel = useCallback(() => {
+    generationRef.current += 1;
+    inFlightRef.current = false;
+    setStage("idle");
+    setResult(null);
+    setFailure(null);
+  }, []);
+
+  return { stage, result, failure, run, reset, cancel };
 }

@@ -35,6 +35,14 @@ import {
 } from "../MealprintStatePresenter";
 import { MealprintWorkingPresenter } from "../MealprintWorkingPresenter";
 
+/** All the text under a rendered node, nested <Text> runs joined. */
+function textOf(node: { children: unknown[] } | string): string {
+  if (typeof node === "string") return node;
+  return node.children
+    .map((c) => textOf(c as { children: unknown[] } | string))
+    .join("");
+}
+
 const HALAL_CAVEAT =
   "Halal certification isn't in our food data, so Mealprint can only exclude pork and alcohol by ingredient. Check for certification yourself.";
 
@@ -444,16 +452,12 @@ function panel(over: Partial<SwapPanelVM> = {}): SwapPanelVM {
     onFeedback: jest.fn(),
     feedbackError: null,
     sentFor: null,
-    chips: [
-      { label: "High protein", on: true },
-      { label: "Lighter", on: false },
-    ],
-    onChip: jest.fn(),
     options: [
       {
         name: "Turkey chilli with rice",
         items: "Turkey · rice",
         kcal: 652,
+        macros: { proteinG: 48, carbsG: 70, fatG: 14 },
         delta: "+12 kcal",
         deltaQuiet: true,
       },
@@ -461,6 +465,7 @@ function panel(over: Partial<SwapPanelVM> = {}): SwapPanelVM {
         name: "Cod, sweet potato and peas",
         items: "Cod · sweet potato",
         kcal: 590,
+        macros: null,
         delta: "−50 kcal",
         deltaQuiet: false,
       },
@@ -492,6 +497,7 @@ function day(over: Partial<MealprintDayProps> = {}): MealprintDayProps {
           { name: "Blueberries", amount: null },
         ],
         kcal: 548,
+        macros: { proteinG: 32, carbsG: 45, fatG: 12 },
         flagged: false,
         swapped: true,
         portionLabel: "×1",
@@ -507,6 +513,7 @@ function day(over: Partial<MealprintDayProps> = {}): MealprintDayProps {
           { name: "Potatoes", amount: "200 g" },
         ],
         kcal: 640,
+        macros: null,
         flagged: true,
         swapped: false,
         portionLabel: "×1",
@@ -573,9 +580,18 @@ describe("MealprintDayPresenter (N19/N20)", () => {
     expect(getByText("Blueberries")).toBeTruthy();
     expect(
       getByLabelText(
-        "Breakfast: Protein oats with berries, 548 kcal. Oats 80 g, Whey 30 g, Blueberries",
+        "Breakfast: Protein oats with berries, 548 kcal, 32 g protein, 45 g carbs, 12 g fat. Oats 80 g, Whey 30 g, Blueberries",
       ),
     ).toBeTruthy();
+  });
+
+  it("shows each meal's P / C / F under its kcal, and kcal alone when unknown (15 Dec)", () => {
+    const { getByTestId, queryByTestId } = renderWithTheme(
+      <MealprintDayPresenter {...day()} />,
+    );
+    const macros = getByTestId("mealprint-day-meal-m1-macros");
+    expect(textOf(macros)).toBe("P 32 · C 45 · F 12");
+    expect(queryByTestId("mealprint-day-meal-m4-macros")).toBeNull();
   });
 
   it("calls out the macros the day misses, and nothing when it is close", () => {
@@ -663,11 +679,29 @@ describe("MealprintDayPresenter (N19/N20)", () => {
     expect(p.onRemove).toHaveBeenCalledWith("m1");
   });
 
-  it("the swap panel: feedback, chips, 3 options with the kcal difference, more and keep", () => {
-    const sw = panel({ sentFor: "Something warm" });
-    const { getByTestId, getByText, queryByText } = renderWithTheme(
-      <MealprintDayPresenter {...day({ swap: sw })} />,
+  it("the swap panel has no steer chips (15 Dec)", () => {
+    const { queryByText } = renderWithTheme(
+      <MealprintDayPresenter {...day({ swap: panel() })} />,
     );
+    for (const chip of [
+      "High protein",
+      "Quick to make",
+      "Lighter",
+      "No fish",
+    ]) {
+      expect(queryByText(chip)).toBeNull();
+    }
+  });
+
+  it("the swap panel: feedback, 3 options with the kcal difference, more and keep", () => {
+    const sw = panel({ sentFor: "Something warm" });
+    const {
+      getByTestId,
+      getByText,
+      getByLabelText,
+      queryByText,
+      queryByTestId,
+    } = renderWithTheme(<MealprintDayPresenter {...day({ swap: sw })} />);
     // Other meals shrink to one line while a panel is open.
     expect(queryByText("80 g")).toBeNull();
     expect(getByText("+12 kcal")).toBeTruthy();
@@ -680,12 +714,19 @@ describe("MealprintDayPresenter (N19/N20)", () => {
     fireEvent.changeText(getByTestId("mealprint-day-swap-feedback"), "no rice");
     expect(sw.onFeedback).toHaveBeenCalledWith("no rice");
     fireEvent.press(getByTestId("mealprint-day-swap-send"));
-    fireEvent.press(getByTestId("mealprint-day-swap-chip-Lighter"));
     fireEvent.press(getByTestId("mealprint-day-swap-option-1"));
     fireEvent.press(getByTestId("mealprint-day-swap-more"));
     fireEvent.press(getByTestId("mealprint-day-swap-close"));
     expect(sw.onSend).toHaveBeenCalled();
-    expect(sw.onChip).toHaveBeenCalledWith("Lighter");
+    expect(textOf(getByTestId("mealprint-day-swap-option-0-macros"))).toBe(
+      "P 48 · C 70 · F 14",
+    );
+    expect(queryByTestId("mealprint-day-swap-option-1-macros")).toBeNull();
+    expect(
+      getByLabelText(
+        "Turkey chilli with rice, 652 kcal, 48 g protein, 70 g carbs, 14 g fat, +12 kcal",
+      ),
+    ).toBeTruthy();
     expect(sw.onPick).toHaveBeenCalledWith(1);
     expect(sw.onMore).toHaveBeenCalled();
     expect(sw.onClose).toHaveBeenCalled();

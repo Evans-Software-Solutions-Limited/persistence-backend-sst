@@ -114,25 +114,15 @@ export function userMealNames(userMeals: readonly UserMeal[]): string {
 
 // -- Swap panel (N20) ----------------------------------------------------------
 
-/** The steer chips under the feedback box (canvas N20). */
-export const SWAP_STEER_CHIPS = [
-  "High protein",
-  "Quick to make",
-  "Lighter",
-  "No fish",
-] as const;
-
 /**
- * The swap's `steer`: the ticked chips then the typed feedback, cut to the
- * server's 200 characters. Undefined when there is nothing to say.
+ * The swap's `steer`: the typed feedback, cut to the server's 200
+ * characters. Undefined when there is nothing to say. (The canvas N20 steer
+ * chips were dropped, Brad 15 Dec: "No fish" made no sense on breakfast.)
  */
-export function swapSteer(
-  chips: readonly string[],
-  text: string,
-): string | undefined {
-  const parts = [...chips, text.trim()].filter((p) => p.length > 0);
-  if (parts.length === 0) return undefined;
-  return parts.join(", ").slice(0, MAX_STEER_LENGTH);
+export function swapSteer(text: string): string | undefined {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return undefined;
+  return trimmed.slice(0, MAX_STEER_LENGTH);
 }
 
 /** Meals already shown, in the shape `notWantedMeals` takes. */
@@ -367,6 +357,54 @@ export function mealItemsLine(meal: Pick<PlanGeneratedMeal, "items">): string {
   return mealIngredients(meal)
     .map(({ name, amount }) => (amount === null ? name : `${name} ${amount}`))
     .join(" · ");
+}
+
+/** A meal's protein, carbs and fat in whole grams. */
+export type MealMacroGrams = {
+  readonly proteinG: number;
+  readonly carbsG: number;
+  readonly fatG: number;
+};
+
+/**
+ * A meal's macros for its row (Brad, 15 Dec: "each meal has calories but not
+ * the macros"). The server's verified meal totals when present; otherwise the
+ * sum of its items (per-serving macros × servings); null when neither is
+ * known, so the row shows kcal alone rather than a made-up zero.
+ */
+export function mealMacroGrams(
+  meal: Pick<PlanGeneratedMeal, "items"> &
+    Partial<Pick<PlanGeneratedMeal, "proteinG" | "carbsG" | "fatG">>,
+): MealMacroGrams | null {
+  const known = (n: unknown): n is number =>
+    typeof n === "number" && Number.isFinite(n);
+  if (known(meal.proteinG) && known(meal.carbsG) && known(meal.fatG)) {
+    return {
+      proteinG: Math.round(meal.proteinG),
+      carbsG: Math.round(meal.carbsG),
+      fatG: Math.round(meal.fatG),
+    };
+  }
+  const items = meal.items ?? [];
+  if (
+    items.length === 0 ||
+    !items.every(
+      (i) =>
+        known(i.servings) &&
+        known(i.proteinG) &&
+        known(i.carbsG) &&
+        known(i.fatG),
+    )
+  ) {
+    return null;
+  }
+  const sum = (pick: (i: PlanGeneratedItem) => number) =>
+    Math.round(items.reduce((acc, i) => acc + pick(i) * i.servings, 0));
+  return {
+    proteinG: sum((i) => i.proteinG),
+    carbsG: sum((i) => i.carbsG),
+    fatG: sum((i) => i.fatG),
+  };
 }
 
 /** A macro further than this from its target is called out (the server's band). */

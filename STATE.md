@@ -1,5 +1,18 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-15 — Retest on build 40: Mealprint day, native keyboard key, one Train together sheet, coach plan page, safe areas, photo dates, history charts (PER-245)
+
+Deploy order: core first (new `PATCH /users/me/progress-photos/:setId`), then an app build. No migration, no new native dependency.
+
+- **Mealprint day:** swap on the open meal closes it at any time (`usePlanSwap.cancel()`; a cancelled request's answer is ignored, but it still counts toward the daily swap limit); each meal and option shows P/C/F (`mealMacroGrams`: server totals, else summed items); steer pills removed.
+- **Keyboard:** iOS 26 shows its own Next key on number pads, so `KeyboardToolbar` renders only on iOS < 26 (`needsKeyboardToolbar()`, `keyboardToolbarBottomOffset()`); the active session's last field says Done.
+- **Train together:** one sheet (`TogetherOnlineSheetPresenter` via `TogetherCloudContainer`): starting / start failed (Try again never hosts twice) / hosting (QR, code, Share, Copy, Who's in, join requests Let in/No, End) / guest / reconnecting. Partner visibility runs in the background with quiet retries (5/15/30/60 s) and no longer blocks the QR. The old Online panel, connection states, Retry connection, Join deliberately and Review my result are gone; Join screens lose the Online/internet labels and checklist. Brad kept join requests in the sheet, the Join this workout confirm and the End confirm.
+- **Fuel:** logging from the Plan tab switches Fuel to Log on that day (`showFuelSection("log", date)`). The 9 Dec "order" note was the Quick log field order, done in #676.
+- **Coach meal plans:** ⋯ menu on each plan row (Assign to a client, Edit plan, Add to my plans, Delete; long press still works; `useCoachPlanActions`); tapping a plan opens a read-only page `coach-meal-plans/view` (Edit in the header, Assign pinned at the bottom); editor and page respect insets.
+- **Safe areas:** `clearHomeIndicator()` for pinned footers (active session Finish, workout detail Start, body history Log, session summary, exercise pickers); auth screens pad top and bottom. Audit table in the PR.
+- **Progress photos:** Add photos has a date picker (EXIF default, no future days); the viewer has Change date (offline-safe `changeProgressPhotoSetDateCommand`, PATCH queued, 404 marked done); coach compare sides are tappable and stay put, swap button; athletes get `progress-photos-compare`.
+- **History:** Steps tile opens `steps-history`. Steps, Weight and Body fat history share `HistoryChart` (unit y axis on round steps, date ticks, points on real dates, y domain from 12 months so it doesn't move between 1M/3M/12M) and `HistoryList` (hairline rows with month headers, no cards), with a summary (change over range, low/high; steps average vs previous period). You tiles show the 30-day change and a min–max mini chart. No weight goal exists yet, so no goal line for weight.
+
 ### 2026-12-13 — Train together Online only; sheet above the workout; shopping list entry points (PER-245)
 
 Mobile only; no backend change, no migration, no new native dependency.

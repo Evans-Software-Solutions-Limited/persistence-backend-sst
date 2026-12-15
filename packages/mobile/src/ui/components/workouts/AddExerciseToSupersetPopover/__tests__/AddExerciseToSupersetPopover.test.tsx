@@ -1,5 +1,6 @@
 import { fireEvent } from "@testing-library/react-native";
 import React from "react";
+import { StyleSheet } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
@@ -416,5 +417,27 @@ describe("AddExerciseToSupersetPopover", () => {
     expect(await findByLabelText("Clear search")).toBeTruthy();
     fireEvent.press(await findByTestId("exercise-info-button-ex-bench"));
     expect(await findByLabelText("Back to list")).toBeTruthy();
+  });
+});
+
+describe("AddExerciseToSupersetPopover safe area (Brad, 15 Dec)", () => {
+  it("keeps the Add footer clear of the home indicator", async () => {
+    const { findByTestId } = renderWithTheme(
+      <AdapterProvider
+        adapters={makeAdapters(
+          new InMemoryStorageAdapter(),
+          new InMemoryApiAdapter(),
+        )}
+      >
+        <AddExerciseToSupersetPopover
+          visible={true}
+          onClose={jest.fn()}
+          onAddExercise={jest.fn()}
+        />
+      </AdapterProvider>,
+    );
+    // renderWithTheme's device has a 34pt home indicator: 34 + 8.
+    const footer = await findByTestId("superset-picker-footer");
+    expect(StyleSheet.flatten(footer.props.style).paddingBottom).toBe(42);
   });
 });

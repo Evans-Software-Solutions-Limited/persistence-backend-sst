@@ -2,11 +2,8 @@ import { fireEvent, within } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { muscleCredit } from "@persistence/training-metrics";
 import { bodyMapShading } from "@/domain/services/youPage";
-import {
-  sparklinePoints,
-  YouPresenter,
-  type YouPresenterProps,
-} from "../YouPresenter";
+import { color } from "@/ui/theme/tokens";
+import { YouPresenter, type YouPresenterProps } from "../YouPresenter";
 
 const handlers = () => ({
   onRefresh: jest.fn(),
@@ -16,6 +13,7 @@ const handlers = () => ({
   onOpenBadges: jest.fn(),
   onOpenWeight: jest.fn(),
   onOpenBodyFat: jest.fn(),
+  onOpenSteps: jest.fn(),
   onOpenHistory: jest.fn(),
   onOpenRecap: jest.fn(),
 });
@@ -66,18 +64,28 @@ function trainedProps(): YouPresenterProps {
     weight: {
       value: "82.4",
       unit: "kg",
-      detail: "Today · +0.4 this week",
-      series: [82, 82.2, 82.4],
+      detail: "Today",
+      change: { text: "▲ 0.4 kg · 30 days", direction: "up", tone: "neutral" },
+      series: [
+        { t: Date.UTC(2026, 9, 1), value: 82 },
+        { t: Date.UTC(2026, 9, 15), value: 82.2 },
+        { t: Date.UTC(2026, 9, 29), value: 82.4 },
+      ],
     },
     bodyFat: {
       value: "14.8",
       unit: "%",
-      detail: "22 Oct · −0.3 this month",
-      series: [15.1, 14.8],
+      detail: "22 Oct",
+      change: { text: "▼ 0.3 % · 30 days", direction: "down", tone: "good" },
+      series: [
+        { t: Date.UTC(2026, 9, 1), value: 15.1 },
+        { t: Date.UTC(2026, 9, 22), value: 14.8 },
+      ],
     },
     steps: {
       today: "8,240",
       detail: "Avg 7,840 · last 7 days",
+      average: 7840,
       days: [6900, 9800, null, 5400, 10100, 7240, 8240],
       accessibilityLabel: "Steps last 7 days",
     },
@@ -120,11 +128,12 @@ function newUserProps(): YouPresenterProps {
       rest: null,
     },
     lastSevenDays: { workouts: "0", volume: "0.0 t", time: "0h 00m" },
-    weight: { value: null, unit: "kg", detail: null, series: [] },
-    bodyFat: { value: null, unit: "%", detail: null, series: [] },
+    weight: { value: null, unit: "kg", detail: null, change: null, series: [] },
+    bodyFat: { value: null, unit: "%", detail: null, change: null, series: [] },
     steps: {
       today: null,
       detail: null,
+      average: null,
       days: Array(7).fill(null),
       accessibilityLabel: "Steps last 7 days: none",
     },
@@ -157,7 +166,8 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     expect(s.getByText("Hit their week · nice work")).toBeTruthy();
     expect(s.getByText("24.1 t")).toBeTruthy();
     expect(s.getByText("4h 05m")).toBeTruthy();
-    expect(s.getByText("Today · +0.4 this week")).toBeTruthy();
+    expect(s.getByText("▲ 0.4 kg · 30 days")).toBeTruthy();
+    expect(s.getByText("▼ 0.3 % · 30 days")).toBeTruthy();
     expect(s.getByText("Avg 7,840 · last 7 days")).toBeTruthy();
     expect(
       s.getAllByTestId("you-sparkline", { includeHiddenElements: true }),
@@ -188,6 +198,10 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     fireEvent.press(s.getByTestId("you-badges-all"));
     fireEvent.press(s.getByTestId("you-weight"));
     fireEvent.press(s.getByTestId("you-bodyfat"));
+    expect(s.getByRole("button", { name: "Steps history" })).toBe(
+      s.getByTestId("you-steps"),
+    );
+    fireEvent.press(s.getByTestId("you-steps"));
     fireEvent.press(s.getByTestId("you-history"));
     fireEvent.press(s.getByTestId("you-recap"));
     expect(p.onOpenDrawer).toHaveBeenCalled();
@@ -197,6 +211,7 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     expect(p.onOpenBadges).toHaveBeenCalled();
     expect(p.onOpenWeight).toHaveBeenCalled();
     expect(p.onOpenBodyFat).toHaveBeenCalled();
+    expect(p.onOpenSteps).toHaveBeenCalled();
     expect(p.onOpenHistory).toHaveBeenCalled();
     expect(p.onOpenRecap).toHaveBeenCalled();
   });
@@ -329,10 +344,37 @@ describe("YouPresenter — offline and loading", () => {
   });
 });
 
-describe("sparklinePoints", () => {
-  it("spreads readings across the tile, low at the bottom", () => {
-    expect(sparklinePoints([1, 2])).toBe("0,30 150,4");
-    expect(sparklinePoints([5, 5, 5])).toBe("0,30 75,30 150,30");
-    expect(sparklinePoints([1])).toBeNull();
+describe("YouPresenter — tiles that say something (Brad, 15 Dec)", () => {
+  it("shows when, the 30-day change in its tone, and the latest marked", () => {
+    const s = render(trainedProps());
+    const weight = s.getByTestId("you-weight");
+    expect(within(weight).getByText("Today")).toBeTruthy();
+    expect(s.getByTestId("you-weight-change").props.style.color).toBe(
+      color.$text2,
+    );
+    expect(s.getByTestId("you-bodyfat-change").props.style.color).toBe(
+      color.$success,
+    );
+    expect(
+      s.getAllByTestId("you-sparkline-latest", { includeHiddenElements: true }),
+    ).toHaveLength(2);
+    expect(weight.props.accessibilityLabel).toBe(
+      "Weight, 82.4 kg, Today, up 0.4 kg · 30 days",
+    );
+    expect(
+      s.getByTestId("you-steps-average-line", { includeHiddenElements: true }),
+    ).toBeTruthy();
+  });
+
+  it("says there's nothing to compare with one reading", () => {
+    const p = trainedProps();
+    const s = render({
+      ...p,
+      weight: { ...p.weight, change: null, series: [] },
+    });
+    expect(s.getByText("Nothing to compare · 30 days")).toBeTruthy();
+    expect(s.getByTestId("you-weight-change").props.style.color).toBe(
+      color.$text3,
+    );
   });
 });

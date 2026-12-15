@@ -166,6 +166,7 @@ export function PlanTabContainer({
   const openLogPlanMeal = usePlanSheets((s) => s.openLogPlanMeal);
   const logRequest = usePlanSheets((s) => s.logRequest);
   const clearLogRequest = usePlanSheets((s) => s.clearLogRequest);
+  const showFuelSection = usePlanSheets((s) => s.showFuelSection);
   const autoShown = usePlanSheets((s) => s.autoShown);
   // A notice belongs to one plan and shows only while that plan is on screen,
   // followed through a synced local id (Inspector Brad, #554).
@@ -240,16 +241,21 @@ export function PlanTabContainer({
       mealId: string | null,
       targetUserMealId?: string,
     ) => {
+      const day = localDayISO();
       const entries = await plans.addToDay(
         plan,
         mealId,
         userMeals.meals,
-        loggedAtNoonUtc(localDayISO()),
+        loggedAtNoonUtc(day),
         targetUserMealId,
       );
+      // Entries come back once they're in the local log, online or queued.
       if (entries.length === 0) return;
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       notifyMutated();
+      // Land on the Log for that day so the person sees what went in and can
+      // change it (Brad, 15 Dec).
+      showFuelSection("log", day);
       const meal = mealId ? plan.meals.find((m) => m.id === mealId) : null;
       setNoticeFor({
         planId: plan.id,
@@ -258,7 +264,7 @@ export function PlanTabContainer({
           : `Added ${plan.name} to today's log.`,
       });
     },
-    [plans, userMeals.meals, notifyMutated],
+    [plans, userMeals.meals, notifyMutated, showFuelSection],
   );
 
   // "Add to today" picks which of Your meals a plan meal goes in on a

@@ -389,12 +389,16 @@ export default function AppLayout() {
           options={{ headerShown: false }}
         />
         {/*
-          PER-137 progress photos: Y3 Gallery and Y3b Add photos (own top
-          bars), and the Y3c viewer full screen, portrait.
+          PER-137 progress photos: Y3 Gallery, Y3b Add photos and the
+          athlete's compare (own top bars), and the Y3c viewer full screen.
         */}
         <Stack.Screen name="progress-photos" options={{ headerShown: false }} />
         <Stack.Screen
           name="progress-photos-add"
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="progress-photos-compare"
           options={{ headerShown: false }}
         />
         <Stack.Screen

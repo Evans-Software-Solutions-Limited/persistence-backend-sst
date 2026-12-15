@@ -34,6 +34,15 @@ jest.mock("@/ui/hooks/useAdapters", () => ({
   }),
 }));
 
+type Props =
+  import("@/ui/presenters/BodyHistoryPresenter").BodyHistoryPresenterProps;
+const lastProps = () => mockPresenter.mock.calls.at(-1)![0] as Props;
+const daysAgo = (n: number) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 describe("BodyHistoryContainer", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -47,8 +56,38 @@ describe("BodyHistoryContainer", () => {
     renderWithTheme(<BodyHistoryContainer />);
     expect(mockUseGetBodyMeasurementHistory).toHaveBeenCalledWith(366);
     expect(mockPresenter).toHaveBeenCalledWith(
-      expect.objectContaining({ weightUnit: "kg", points: [] }),
+      expect.objectContaining({ range: "3m", hasEntries: false }),
     );
+  });
+
+  it("builds the selected range's view and keeps the y axis when it changes", () => {
+    mockUseGetBodyMeasurementHistory.mockImplementation(() => ({
+      data: [
+        { id: "a", date: daysAgo(200), weightKg: 84, bodyFat: null },
+        { id: "b", date: daysAgo(40), weightKg: 80, bodyFat: null },
+        { id: "c", date: daysAgo(2), weightKg: 79, bodyFat: null },
+      ] as never,
+      isLoading: false,
+      error: null,
+      refresh: jest.fn(async () => undefined),
+    }));
+    mockUseProfilePage.mockImplementation(() => ({
+      payload: { profile: { weightUnit: "kg" } },
+    }));
+    renderWithTheme(<BodyHistoryContainer />);
+    const first = lastProps();
+    expect(first.range).toBe("3m");
+    expect(first.hasEntries).toBe(true);
+    expect(first.view.summary.unit).toBe("kg");
+    expect(first.view.summary.change?.text).toBe("−5.0 kg in 3 months");
+    expect(first.view.sections.flatMap((x) => x.rows)).toHaveLength(2);
+
+    act(() => first.onRangeChange("1m"));
+    const next = lastProps();
+    expect(next.range).toBe("1m");
+    expect(next.view.sections.flatMap((x) => x.rows)).toHaveLength(1);
+    expect(next.view.summary.change?.text).toBe("−1.0 kg in a month");
+    expect(next.view.chart?.domain).toEqual(first.view.chart?.domain);
   });
 
   it("tracks the metric and refreshes after a successful history log", async () => {

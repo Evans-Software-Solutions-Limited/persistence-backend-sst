@@ -4,12 +4,17 @@ import type {
   ProgressPhotoSet,
 } from "@/domain/models/progressPhotos";
 import { EMPTY_PROGRESS_PHOTOS } from "@/domain/services/progressPhotos.service";
+import { InMemoryAuthAdapter } from "@/adapters/auth/__tests__/in-memory-auth.adapter";
+import { processSyncQueue } from "../sync.command";
 import {
+  changeProgressPhotoSetDateCommand,
   declinePhotoSharingCommand,
   deleteProgressPhotoSetCommand,
   deletingProgressPhotoSetIds,
   grantPhotoSharingCommand,
+  isGonePhotoSetDateChange,
   isLocalPhotoSetId,
+  queuedProgressPhotoSetDates,
   recordUploadedPhotoSet,
   resolvePhotoSetId,
   PHOTO_SHARING_ENDPOINT,
@@ -19,6 +24,8 @@ import {
   reconcileProgressPhotosRead,
   savePendingProgressPhotosCommand,
 } from "../progressPhotos.command";
+
+jest.mock("@/lib/sentry", () => ({ captureSyncFailure: jest.fn() }));
 
 const USER = "athlete-1";
 const NOW = new Date("2026-11-25T10:00:00.000Z");
@@ -34,10 +41,10 @@ function photo(pose: PendingProgressPhoto["pose"]): PendingProgressPhoto {
 }
 const THREE = [photo("front"), photo("side"), photo("back")];
 
-function serverSet(id: string): ProgressPhotoSet {
+function serverSet(id: string, takenOn = "2026-11-20"): ProgressPhotoSet {
   return {
     id,
-    takenOn: "2026-11-20",
+    takenOn,
     source: "self",
     status: "ready",
     createdAt: "2026-11-20T09:00:00.000Z",
@@ -166,6 +173,164 @@ describe("deleteProgressPhotoSetCommand", () => {
     const [entry] = storage.getPendingMutations();
     storage.markMutationPermanentlyFailed(entry!.id, "gone");
     expect(deletingProgressPhotoSetIds(storage).size).toBe(0);
+  });
+});
+
+describe("changeProgressPhotoSetDateCommand (Brad, 15 Dec: change the day)", () => {
+  const ids = (storage: InMemoryStorageAdapter) =>
+    storage.getCachedProgressPhotos(USER)?.sets.map((s) => [s.id, s.takenOn]);
+
+  it("moves an uploaded set at once, re-sorted, and queues one PATCH for repeated picks", () => {
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheProgressPhotos(USER, {
+      ...EMPTY_PROGRESS_PHOTOS,
+      sets: [serverSet("s1", "2026-11-20"), serverSet("s2", "2026-11-01")],
+    });
+    changeProgressPhotoSetDateCommand(storage, USER, "s1", "2026-06-01");
+    expect(ids(storage)).toEqual([
+      ["s2", "2026-11-01"],
+      ["s1", "2026-06-01"],
+    ]);
+    changeProgressPhotoSetDateCommand(storage, USER, "s1", "2026-05-31");
+    const queued = storage.getPendingMutations();
+    expect(queued).toHaveLength(1);
+    expect(queued[0]).toMatchObject({
+      entityType: PROGRESS_PHOTO_SET_ENTITY,
+      entityId: "s1",
+      method: "PATCH",
+      endpoint: "/users/me/progress-photos/s1",
+    });
+    expect(JSON.parse(queued[0]!.payload)).toEqual({ takenOn: "2026-05-31" });
+    expect(queuedProgressPhotoSetDates(storage)).toEqual(
+      new Map([["s1", "2026-05-31"]]),
+    );
+  });
+
+  it("a change made while the last one is being sent queues a second PATCH", () => {
+    const storage = new InMemoryStorageAdapter();
+    changeProgressPhotoSetDateCommand(storage, USER, "s1", "2026-06-01");
+    storage.markMutationInFlight(storage.getPendingMutations()[0]!.id);
+    changeProgressPhotoSetDateCommand(storage, USER, "s1", "2026-06-02");
+    expect(queuedProgressPhotoSetDates(storage)).toEqual(
+      new Map([["s1", "2026-06-02"]]),
+    );
+    expect(storage.getUncompletedMutations()).toHaveLength(2);
+  });
+
+  it("a set still on the phone just uploads with the new day", () => {
+    const storage = new InMemoryStorageAdapter();
+    const row = savePendingProgressPhotosCommand(storage, USER, {
+      takenOn: "2026-11-25",
+      photos: THREE,
+    });
+    changeProgressPhotoSetDateCommand(storage, USER, row.id, "2026-03-02");
+    expect(storage.getPendingProgressPhotoSet(row.id)?.takenOn).toBe(
+      "2026-03-02",
+    );
+    expect(storage.getPendingMutations()).toHaveLength(0);
+  });
+
+  it("follows a phone id to its uploaded set; an unknown phone id is a no-op", () => {
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheProgressPhotos(USER, {
+      ...EMPTY_PROGRESS_PHOTOS,
+      sets: [serverSet("s8")],
+    });
+    recordUploadedPhotoSet("local-up", "s8");
+    changeProgressPhotoSetDateCommand(storage, USER, "local-up", "2026-01-05");
+    expect(ids(storage)).toEqual([["s8", "2026-01-05"]]);
+    expect(storage.getPendingMutations()[0]).toMatchObject({ entityId: "s8" });
+    changeProgressPhotoSetDateCommand(
+      storage,
+      USER,
+      "local-none",
+      "2026-01-05",
+    );
+    expect(storage.getPendingMutations()).toHaveLength(1);
+  });
+
+  it("a read that lands before the PATCH syncs keeps the new day", () => {
+    const storage = new InMemoryStorageAdapter();
+    changeProgressPhotoSetDateCommand(storage, USER, "s1", "2026-06-01");
+    const value = reconcileProgressPhotosRead(
+      storage,
+      USER,
+      progressPhotosFromResponse({
+        sets: [serverSet("s1"), serverSet("s2", "2026-10-01")],
+        photoSharing: sharing,
+        asOf: "2026-11-25T10:00:00.000Z",
+      }),
+    );
+    expect(value.sets.map((s) => [s.id, s.takenOn])).toEqual([
+      ["s2", "2026-10-01"],
+      ["s1", "2026-06-01"],
+    ]);
+  });
+
+  it("ignores dead PATCHes and other entries when listing queued days", () => {
+    const storage = new InMemoryStorageAdapter();
+    changeProgressPhotoSetDateCommand(storage, USER, "s1", "2026-06-01");
+    deleteProgressPhotoSetCommand(storage, USER, "s2");
+    storage.markMutationPermanentlyFailed(
+      storage.getPendingMutations()[0]!.id,
+      "x",
+    );
+    expect(queuedProgressPhotoSetDates(storage).size).toBe(0);
+  });
+
+  it("the drain sends the PATCH, and resolves one for a set deleted elsewhere (404)", async () => {
+    const storage = new InMemoryStorageAdapter();
+    await storage.initialize();
+    const calls: { url: string; method: string; body?: string }[] = [];
+    (globalThis as Record<string, unknown>).fetch = jest.fn(
+      async (url: string, init: { method: string; body?: string }) => {
+        calls.push({ url, method: init.method, body: init.body });
+        const gone = url.endsWith("/gone");
+        const status = gone ? 404 : 200;
+        const json = gone
+          ? { code: "set_not_found" }
+          : { data: serverSet("s1", "2026-06-01") };
+        return {
+          ok: !gone,
+          status,
+          json: async () => json,
+          text: async () => JSON.stringify(json),
+        };
+      },
+    );
+    changeProgressPhotoSetDateCommand(storage, USER, "s1", "2026-06-01");
+    changeProgressPhotoSetDateCommand(storage, USER, "gone", "2026-06-01");
+    await processSyncQueue(
+      storage,
+      new InMemoryAuthAdapter(),
+      "https://api.test",
+    );
+    expect(calls.map((c) => [c.method, c.url, c.body])).toEqual([
+      [
+        "PATCH",
+        "https://api.test/users/me/progress-photos/s1",
+        JSON.stringify({ takenOn: "2026-06-01" }),
+      ],
+      [
+        "PATCH",
+        "https://api.test/users/me/progress-photos/gone",
+        JSON.stringify({ takenOn: "2026-06-01" }),
+      ],
+    ]);
+    expect(storage.getUncompletedMutations()).toEqual([]);
+    expect(storage.getFailedExhaustedEntries()).toEqual([]);
+  });
+
+  it("isGonePhotoSetDateChange is only a 404 on a photo day change", () => {
+    const patch = { entityType: PROGRESS_PHOTO_SET_ENTITY, method: "PATCH" };
+    expect(isGonePhotoSetDateChange(patch, 404)).toBe(true);
+    expect(isGonePhotoSetDateChange(patch, 500)).toBe(false);
+    expect(isGonePhotoSetDateChange({ ...patch, method: "DELETE" }, 404)).toBe(
+      false,
+    );
+    expect(
+      isGonePhotoSetDateChange({ entityType: "x", method: "PATCH" }, 404),
+    ).toBe(false);
   });
 });
 
