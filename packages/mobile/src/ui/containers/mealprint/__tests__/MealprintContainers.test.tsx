@@ -706,6 +706,7 @@ describe("Mealprint Whole day (N15 → N19/N20)", () => {
     expect(mockProbe.day!.swap!.options[0]).toMatchObject({
       delta: "+12 kcal",
       deltaQuiet: true,
+      macros: { proteinG: 40, carbsG: 60, fatG: 12 },
     });
     expect(mockProbe.day!.swap!.options[1]).toMatchObject({
       delta: "−60 kcal",
@@ -721,14 +722,11 @@ describe("Mealprint Whole day (N15 → N19/N20)", () => {
       api.swapPlanMealCalls[1]!.notWantedMeals!.map((m) => m.name),
     ).toEqual(["Bowl", "Chilli", "Cod", "Tikka"]);
 
-    act(() => mockProbe.day!.swap!.onChip("High protein"));
     act(() => mockProbe.day!.swap!.onFeedback("no rice"));
     await act(async () => mockProbe.day!.swap!.onSend());
     await waitFor(() => expect(api.swapPlanMealCalls).toHaveLength(3));
-    expect(api.swapPlanMealCalls[2]!.steer).toBe("High protein, no rice");
-    await waitFor(() =>
-      expect(mockProbe.day!.swap!.sentFor).toBe("High protein, no rice"),
-    );
+    expect(api.swapPlanMealCalls[2]!.steer).toBe("no rice");
+    await waitFor(() => expect(mockProbe.day!.swap!.sentFor).toBe("no rice"));
 
     await waitFor(() => expect(mockProbe.day!.swap!.loading).toBe(false));
     act(() => mockProbe.day!.swap!.onPick(1));
@@ -738,6 +736,7 @@ describe("Mealprint Whole day (N15 → N19/N20)", () => {
       name: "Cod",
       swapped: true,
       slot: "Lunch",
+      macros: { proteinG: 40, carbsG: 60, fatG: 12 },
     });
 
     act(() => mockProbe.day!.onUndo(lunch));
@@ -768,6 +767,121 @@ describe("Mealprint Whole day (N15 → N19/N20)", () => {
     );
     act(() => mockProbe.day!.onSwap(lunch));
     expect(mockProbe.day!.swap).toBeNull();
+  });
+
+  it("tapping Swap again while options load closes the panel and drops the late answer (15 Dec)", async () => {
+    const { api } = await generateDay([
+      genMeal("Oats", "Breakfast", "breakfast"),
+      genMeal("Bowl", "Lunch", "lunch"),
+    ]);
+    const lunch = idOf("Lunch");
+    let resolve!: (r: Awaited<ReturnType<typeof api.swapPlanMeal>>) => void;
+    const spy = jest
+      .spyOn(api, "swapPlanMeal")
+      .mockReturnValueOnce(new Promise((r) => (resolve = r)));
+    act(() => mockProbe.day!.onSwap(lunch));
+    expect(mockProbe.day!.swap).toMatchObject({
+      localId: lunch,
+      loading: true,
+    });
+    expect(mockProbe.day!.blockedLabel).toBe(
+      "Pick a replacement or keep the meal",
+    );
+    // Show 3 others and Send wait for the call in flight.
+    act(() => mockProbe.day!.swap!.onMore());
+    await act(async () => mockProbe.day!.swap!.onSend());
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    act(() => mockProbe.day!.onSwap(lunch));
+    expect(mockProbe.day!.swap).toBeNull();
+    expect(mockProbe.day!.blockedLabel).toBeNull();
+
+    await act(async () => {
+      resolve({
+        ok: true,
+        value: {
+          meal: swapMeal("Chilli", 612),
+          options: [swapMeal("Chilli", 612)],
+          emptyReason: null,
+          labelCheckRequired: true,
+        },
+      });
+      await Promise.resolve();
+    });
+    // The late answer neither reopens the panel nor touches the meal.
+    expect(mockProbe.day!.swap).toBeNull();
+    expect(mockProbe.day!.meals.find((m) => m.localId === lunch)).toMatchObject(
+      { name: "Bowl", swapped: false },
+    );
+
+    // Swap opens again straight away with a fresh request.
+    spy.mockRestore();
+    api.planSwapResult = {
+      meal: swapMeal("Cod", 540),
+      options: [swapMeal("Cod", 540)],
+      emptyReason: null,
+      labelCheckRequired: true,
+    };
+    await act(async () => mockProbe.day!.onSwap(lunch));
+    await waitFor(() =>
+      expect(mockProbe.day!.swap?.options.map((o) => o.name)).toEqual(["Cod"]),
+    );
+  });
+
+  it("Swap on another meal while options load moves the panel there", async () => {
+    const { api } = await generateDay([
+      genMeal("Oats", "Breakfast", "breakfast"),
+      genMeal("Bowl", "Lunch", "lunch"),
+    ]);
+    const lunch = idOf("Lunch");
+    const breakfast = idOf("Breakfast");
+    let resolveFirst!: (
+      r: Awaited<ReturnType<typeof api.swapPlanMeal>>,
+    ) => void;
+    const spy = jest
+      .spyOn(api, "swapPlanMeal")
+      .mockReturnValueOnce(new Promise((r) => (resolveFirst = r)))
+      .mockResolvedValueOnce({
+        ok: true,
+        value: {
+          meal: swapMeal("Eggs", 450),
+          options: [swapMeal("Eggs", 450)],
+          emptyReason: null,
+          labelCheckRequired: true,
+        },
+      });
+    act(() => mockProbe.day!.onSwap(lunch));
+    await act(async () => mockProbe.day!.onSwap(breakfast));
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(spy.mock.calls[1]![0]).toMatchObject({ logSlot: "breakfast" });
+    await waitFor(() =>
+      expect(mockProbe.day!.swap?.options.map((o) => o.name)).toEqual(["Eggs"]),
+    );
+    expect(mockProbe.day!.swap!.localId).toBe(breakfast);
+    // Lunch's late answer is ignored.
+    await act(async () => {
+      resolveFirst({
+        ok: true,
+        value: {
+          meal: swapMeal("Chilli", 612),
+          options: [swapMeal("Chilli", 612)],
+          emptyReason: null,
+          labelCheckRequired: true,
+        },
+      });
+      await Promise.resolve();
+    });
+    expect(mockProbe.day!.swap!.options.map((o) => o.name)).toEqual(["Eggs"]);
+    spy.mockRestore();
+  });
+
+  it("every meal row carries its macros", async () => {
+    await generateDay([genMeal("Oats", "Breakfast", "breakfast")]);
+    expect(mockProbe.day!.meals[0]!.macros).toEqual({
+      proteinG: 40,
+      carbsG: 70,
+      fatG: 15,
+    });
   });
 
   it("an older server without options still offers its one meal", async () => {
@@ -1227,7 +1341,7 @@ describe("Mealprint Whole day — Log all today (N22)", () => {
 });
 
 describe("Mealprint — the edges", () => {
-  it("Whole day: preferences, closing the cooking sheet, a chip off again, and the daily limit", async () => {
+  it("Whole day: preferences, closing the cooking sheet, and the daily limit", async () => {
     const { api } = await openDay([genMeal("Bowl", "Lunch", "lunch")]);
     act(() => mockProbe.home!.onPreferences());
     expect(mockPush).toHaveBeenCalledWith(
@@ -1247,9 +1361,6 @@ describe("Mealprint — the edges", () => {
     };
     await act(async () => mockProbe.day!.onSwap(idOf("Lunch")));
     await waitFor(() => expect(mockProbe.day!.swap?.options).toHaveLength(1));
-    act(() => mockProbe.day!.swap!.onChip("Lighter"));
-    act(() => mockProbe.day!.swap!.onChip("Lighter"));
-    expect(mockProbe.day!.swap!.chips.every((c) => !c.on)).toBe(true);
     // Tapping a meal while a swap is open does nothing.
     act(() => mockProbe.day!.onTapMeal(idOf("Lunch")));
     expect(mockProbe.day!.openId).toBeNull();

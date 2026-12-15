@@ -397,6 +397,63 @@ describe("usePlanSwap", () => {
   });
 });
 
+describe("usePlanSwap cancel (15 Dec)", () => {
+  const input = {
+    dayTarget: { kcal: 2200, proteinG: 160, carbsG: 220, fatG: 70 },
+    heldTotals: { kcal: 1600, proteinG: 115, carbsG: 160, fatG: 55 },
+    logSlot: "dinner" as const,
+    mealsPerDay: 4,
+  };
+  type SwapResponse = Awaited<ReturnType<InMemoryApiAdapter["swapPlanMeal"]>>;
+
+  it("goes idle at once, frees run() for a new call, and ignores the dropped answer", async () => {
+    const api = new InMemoryApiAdapter();
+    let resolveOld!: (r: SwapResponse) => void;
+    let resolveNew!: (r: SwapResponse) => void;
+    const spy = jest
+      .spyOn(api, "swapPlanMeal")
+      .mockReturnValueOnce(new Promise((r) => (resolveOld = r)))
+      .mockReturnValueOnce(new Promise((r) => (resolveNew = r)));
+    const { latest } = harness(api, usePlanSwap);
+    act(() => void latest().run(input));
+    expect(latest().stage).toBe("swapping");
+
+    act(() => latest().cancel());
+    expect(latest().stage).toBe("idle");
+
+    act(() => void latest().run(input));
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(latest().stage).toBe("swapping");
+
+    // The dropped call lands (even as an error): nothing changes.
+    await act(async () => {
+      resolveOld({
+        ok: false,
+        error: { kind: "api", code: "server", message: "x", status: 500 },
+      } as SwapResponse);
+      await Promise.resolve();
+    });
+    expect(latest().stage).toBe("swapping");
+    expect(latest().failure).toBeNull();
+    // The dropped call didn't free the guard the live call holds.
+    act(() => void latest().run(input));
+    expect(spy).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      resolveNew({
+        ok: true,
+        value: {
+          meal: null,
+          emptyReason: "no_candidates",
+          labelCheckRequired: true,
+        },
+      });
+      await Promise.resolve();
+    });
+    expect(latest().stage).toBe("ready");
+  });
+});
+
 describe("usePlanAccept", () => {
   it("accepts and writes the plan through to the cache", async () => {
     const api = new InMemoryApiAdapter();

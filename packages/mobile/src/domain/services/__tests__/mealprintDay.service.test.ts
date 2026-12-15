@@ -13,6 +13,7 @@ import {
   macroMissLine,
   mealIngredients,
   mealItemsLine,
+  mealMacroGrams,
   mealsForGenerate,
   notWantedFrom,
   planItemAmount,
@@ -179,12 +180,10 @@ describe("Your meals in generation", () => {
 });
 
 describe("swap panel (N20)", () => {
-  it("joins ticked chips and typed feedback into steer, max 200", () => {
-    expect(swapSteer([], "  ")).toBeUndefined();
-    expect(swapSteer(["High protein"], " no rice ")).toBe(
-      "High protein, no rice",
-    );
-    expect(swapSteer([], "x".repeat(300))).toHaveLength(200);
+  it("turns typed feedback into steer, trimmed, max 200", () => {
+    expect(swapSteer("  ")).toBeUndefined();
+    expect(swapSteer(" no rice ")).toBe("no rice");
+    expect(swapSteer("x".repeat(300))).toHaveLength(200);
   });
 
   it("turns shown meals into notWantedMeals", () => {
@@ -280,6 +279,43 @@ describe("amounts per ingredient (staging review, 11 Dec)", () => {
         { kcal: 2000, proteinG: 0, carbsG: 0, fatG: 0 },
         { kcal: 2000, proteinG: 0, carbsG: 0, fatG: 0 },
       ),
+    ).toBeNull();
+  });
+});
+
+describe("per-meal macros (Brad, 15 Dec)", () => {
+  it("uses the meal's own totals, rounded to whole grams", () => {
+    expect(
+      mealMacroGrams(meal({ proteinG: 31.6, carbsG: 45.4, fatG: 12.5 })),
+    ).toEqual({ proteinG: 32, carbsG: 45, fatG: 13 });
+  });
+
+  it("sums the items (per serving x servings) when the meal has no totals", () => {
+    const m = meal();
+    const { proteinG, carbsG, fatG, ...rest } = m;
+    void proteinG;
+    void carbsG;
+    void fatG;
+    // Oats 1 x (10/50/6) + compote 0.5 x (1/20/0).
+    expect(mealMacroGrams(rest)).toEqual({
+      proteinG: 11,
+      carbsG: 60,
+      fatG: 6,
+    });
+  });
+
+  it("is null when neither the meal nor every item knows its macros", () => {
+    const m = meal();
+    const partial = {
+      items: [
+        m.items[0]!,
+        { ...m.items[1]!, fatG: undefined as unknown as number },
+      ],
+    };
+    expect(mealMacroGrams(partial)).toBeNull();
+    expect(mealMacroGrams({ items: [] })).toBeNull();
+    expect(
+      mealMacroGrams({ ...meal({ proteinG: Number.NaN }), items: [] }),
     ).toBeNull();
   });
 });
