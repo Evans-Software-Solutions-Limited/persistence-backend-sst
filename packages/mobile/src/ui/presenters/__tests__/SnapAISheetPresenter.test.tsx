@@ -465,7 +465,7 @@ describe("SnapAISheetPresenter — photo and meal (PER-174)", () => {
 });
 
 describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
-  it("ticks each row; unticked rows aren't counted in the title", () => {
+  it("ticks each row; the title still counts unticked foods the AI found", () => {
     const v = render({
       stage: "confirm",
       items: [
@@ -474,7 +474,7 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
         item({ name: "Peas" }),
       ],
     });
-    expect(v.getByText("We found 2 foods")).toBeTruthy();
+    expect(v.getByText("We found 3 foods")).toBeTruthy();
     fireEvent.press(v.getByTestId("snap-confirm-item-1-tick"));
     expect(v.props.onToggle).toHaveBeenCalledWith(1);
   });

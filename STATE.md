@@ -1,5 +1,14 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-15 — Snap AI results: instant analysing state, tick foods, amount editor, fix a wrong food (PER-245)
+
+Mobile only; no backend change, no migration, no new native dependency.
+
+- **Delay before "analysing":** `captureSnapPhoto` downscaled (resize, compress, base64) before the sheet opened. It now calls `onPicked` as soon as the picker returns; `useSnapPhotoCapture` opens the sheet with a `{kind:"preparing", preview}` start (photo + Recognizing overlay) and hands over the photo when the downscale ends. A sheet closed meanwhile drops the result; a photo with no base64 shows "Couldn't read this photo".
+- **Amount pill:** opens `AiAmountEditorPresenter` (number field, g or the AI/food serving, ½×–2× of the estimate, live `MacroRing`, Done/back). Quick Add's describe list keeps its type-in field without the chevron.
+- **Tick foods:** each row has a tick (all on); unticked rows and their photo boxes dim and aren't logged; the Log button reads "Log N foods · X kcal" and is off with none ticked. The title counts every food the AI found.
+- **Fix a wrong food:** tapping a name opens "Fix this food" (existing food search pre-filled with the AI's name); a pick replaces the row at the AI's grams and logs by `foodId` ("Changed from …"), "Keep as AI estimate"/"Back to the AI estimate", "Rename to …" when nothing matches. Names wrap to two lines.
+
 ### 2026-12-15 — Retest on build 40: Mealprint day, native keyboard key, one Train together sheet, coach plan page, safe areas, photo dates, history charts (PER-245)
 
 Deploy order: core first (new `PATCH /users/me/progress-photos/:setId`), then an app build. No migration, no new native dependency.

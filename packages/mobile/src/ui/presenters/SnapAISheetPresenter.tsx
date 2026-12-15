@@ -631,7 +631,8 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
     testID = "snap-sheet",
   } = props;
   const reviewing = stage === "confirm" || stage === "added";
-  const foundCount = items.filter((i) => i.on && isFoundItem(i)).length;
+  // What the AI found, ticked or not; the Log button counts what's ticked.
+  const foundCount = items.filter(isFoundItem).length;
   const showPhoto = photo !== null && (reviewing || stage === "recognizing");
 
   return (
