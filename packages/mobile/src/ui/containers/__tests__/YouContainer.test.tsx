@@ -638,19 +638,23 @@ describe("YouContainer", () => {
       isAvailable: jest.fn(async () => false),
     });
     renderYou(adapters);
-    await waitFor(() => expect(mockProbe.last?.weight.series).toEqual([80.0]));
+    await waitFor(() =>
+      expect(mockProbe.last?.weight.series.map((x) => x.value)).toEqual([80.0]),
+    );
     act(() => {
       adapters.storage.cacheBodyTrend("user-1", [
         ...initial,
         { date: "2026-06-29T00:00:00.000Z", weightKg: 78.5, bodyFat: null },
       ]);
     });
-    expect(mockProbe.last?.weight.series).toEqual([80.0]);
+    expect(mockProbe.last?.weight.series.map((x) => x.value)).toEqual([80.0]);
     act(() => {
       mockFocus.cb?.();
     });
     await waitFor(() =>
-      expect(mockProbe.last?.weight.series).toEqual([80.0, 78.5]),
+      expect(mockProbe.last?.weight.series.map((x) => x.value)).toEqual([
+        80.0, 78.5,
+      ]),
     );
     expect(mockProbe.last?.weight.value).toBe("78.5");
   });
@@ -715,7 +719,9 @@ describe("YouContainer", () => {
     });
     renderYou(adapters);
     await waitFor(() =>
-      expect(mockProbe.last?.bodyFat.series).toEqual([20, 19.5]),
+      expect(mockProbe.last?.bodyFat.series.map((x) => x.value)).toEqual([
+        20, 19.5,
+      ]),
     );
     expect(mockProbe.last?.bodyFat.value).toBe("19.5");
   });
@@ -723,35 +729,76 @@ describe("YouContainer", () => {
 
 describe("bodyTile", () => {
   const now = new Date(2026, 9, 29, 12);
-  it("shows the latest reading, when, and the change over the window", () => {
+  const values = (t: { series: readonly { value: number }[] }) =>
+    t.series.map((x) => x.value);
+
+  it("shows the latest reading, when, and the 30-day change it charts", () => {
     const t = bodyTile(
       [
-        { date: new Date(2026, 9, 1).toISOString(), value: 81 },
+        { date: new Date(2026, 8, 1).toISOString(), value: 83 },
+        { date: new Date(2026, 8, 20).toISOString(), value: 81 },
         { date: new Date(2026, 9, 24).toISOString(), value: 82 },
         { date: new Date(2026, 9, 29, 7).toISOString(), value: 82.4 },
       ],
-      { unit: "kg", now, windowDays: 7, period: "this week" },
+      { unit: "kg", now, windowDays: 30, lowerIsBetter: null },
     );
-    expect(t).toEqual({
-      value: "82.4",
-      unit: "kg",
-      detail: "Today · +0.4 this week",
-      series: [81, 82, 82.4],
+    expect(t.value).toBe("82.4");
+    expect(t.unit).toBe("kg");
+    expect(t.detail).toBe("Today");
+    expect(t.change).toEqual({
+      text: "▲ 1.4 kg · 30 days",
+      direction: "up",
+      tone: "neutral",
+    });
+    // The reading before the window, then the window: not the 1 Sep one.
+    expect(values(t)).toEqual([81, 82, 82.4]);
+    expect(t.series[0]!.t).toBe(new Date(2026, 8, 20).getTime());
+  });
+
+  it("tones body fat: down is good", () => {
+    const t = bodyTile(
+      [
+        { date: "2026-10-01", value: 15.1 },
+        { date: "2026-10-22", value: 14.8 },
+      ],
+      { unit: "%", now, windowDays: 30, lowerIsBetter: true },
+    );
+    expect(t.change).toEqual({
+      text: "▼ 0.3 % · 30 days",
+      direction: "down",
+      tone: "good",
+    });
+    expect(t.detail).toBe("22 Oct");
+  });
+
+  it("drops the change with one reading, and handles none", () => {
+    const one = bodyTile(
+      [{ date: new Date(2026, 9, 22).toISOString(), value: 14.8 }],
+      { unit: "%", now, windowDays: 30, lowerIsBetter: true },
+    );
+    expect(one.detail).toBe("22 Oct");
+    expect(one.change).toBeNull();
+    expect(
+      bodyTile([], { unit: "%", now, windowDays: 30, lowerIsBetter: true }),
+    ).toEqual({
+      value: null,
+      unit: "%",
+      detail: null,
+      change: null,
+      series: [],
     });
   });
 
-  it("drops the change with one reading in the window, and handles none", () => {
-    expect(
-      bodyTile([{ date: new Date(2026, 9, 22).toISOString(), value: 14.8 }], {
-        unit: "%",
-        now,
-        windowDays: 30,
-        period: "this month",
-      }).detail,
-    ).toBe("22 Oct");
-    expect(
-      bodyTile([], { unit: "%", now, windowDays: 30, period: "this month" }),
-    ).toEqual({ value: null, unit: "%", detail: null, series: [] });
+  it("charts the last readings when nothing recent compares", () => {
+    const t = bodyTile(
+      [
+        { date: "2026-05-01", value: 80 },
+        { date: "2026-06-01", value: 79 },
+      ],
+      { unit: "kg", now, windowDays: 30, lowerIsBetter: null },
+    );
+    expect(t.change).toBeNull();
+    expect(values(t)).toEqual([80, 79]);
   });
 
   it("labels today's date-only weigh-in Today (Inspector Brad #541)", () => {
@@ -760,9 +807,10 @@ describe("bodyTile", () => {
         { date: "2026-10-27", value: 82 },
         { date: "2026-10-29", value: 82.4 },
       ],
-      { unit: "kg", now, windowDays: 7, period: "this week" },
+      { unit: "kg", now, windowDays: 30, lowerIsBetter: null },
     );
-    expect(t.detail).toBe("Today · +0.4 this week");
+    expect(t.detail).toBe("Today");
+    expect(t.change?.text).toBe("▲ 0.4 kg · 30 days");
   });
 
   it("converts to the athlete's unit", () => {
@@ -774,13 +822,13 @@ describe("bodyTile", () => {
       {
         unit: "lb",
         now,
-        windowDays: 7,
-        period: "this week",
+        windowDays: 30,
+        lowerIsBetter: null,
         convert: (kg) => kg * 2,
       },
     );
     expect(t.value).toBe("158.0");
-    expect(t.detail).toBe("Today · −2.0 this week");
+    expect(t.change?.text).toBe("▼ 2.0 lb · 30 days");
   });
 });
 

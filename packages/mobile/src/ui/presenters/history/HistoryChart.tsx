@@ -185,9 +185,7 @@ export function HistoryChart(p: HistoryChartProps) {
             strokeWidth={2}
           />
         ) : null}
-        {p.goal != null &&
-        p.goal >= p.domain.min &&
-        p.goal <= p.domain.max ? (
+        {p.goal != null && p.goal >= p.domain.min && p.goal <= p.domain.max ? (
           <Line
             testID="history-chart-goal"
             x1={plot.left}
@@ -247,9 +245,7 @@ export function HistoryChart(p: HistoryChartProps) {
           </Text>
         );
       })}
-      {p.goal != null &&
-      p.goal >= p.domain.min &&
-      p.goal <= p.domain.max ? (
+      {p.goal != null && p.goal >= p.domain.min && p.goal <= p.domain.max ? (
         <Text
           position="absolute"
           right={RIGHT}

@@ -1,11 +1,9 @@
 import {
-  averageSteps,
   hasSteps,
   STEPS_RANGE_DAYS,
-  stepsChartMax,
+  STEPS_READ_DAYS,
   stepsDays,
   stepsGoal,
-  todaySteps,
 } from "../stepsHistory";
 import {
   mergeHabitConfigs,
@@ -42,7 +40,7 @@ describe("stepsDays", () => {
         { date: startOf(2026, 11, 30), steps: 300 },
         { date: "not a date", steps: 999 },
       ],
-      STEPS_RANGE_DAYS["30d"],
+      STEPS_RANGE_DAYS["1m"],
       NOW,
     );
     expect(days).toHaveLength(30);
@@ -53,8 +51,9 @@ describe("stepsDays", () => {
   });
 
   it("gives every range its day count, and nothing for zero days", () => {
-    expect(stepsDays([], STEPS_RANGE_DAYS["7d"], NOW)).toHaveLength(7);
-    expect(stepsDays([], STEPS_RANGE_DAYS["90d"], NOW)).toHaveLength(90);
+    expect(stepsDays([], STEPS_RANGE_DAYS["3m"], NOW)).toHaveLength(90);
+    expect(stepsDays([], STEPS_RANGE_DAYS["12m"], NOW)).toHaveLength(365);
+    expect(STEPS_READ_DAYS).toBe(365);
     expect(stepsDays([], 0, NOW)).toEqual([]);
   });
 
@@ -67,42 +66,20 @@ describe("stepsDays", () => {
   });
 });
 
-describe("averageSteps / hasSteps / todaySteps", () => {
-  const days = [
-    { day: "a", steps: 1000 },
-    { day: "b", steps: null },
-    { day: "c", steps: 0 },
-    { day: "d", steps: 2001 },
-  ];
-
-  it("averages only days with steps, rounded", () => {
-    expect(averageSteps(days)).toBe(1501);
-  });
-
-  it("is null with no steps at all", () => {
+describe("hasSteps", () => {
+  it("knows when a range has any steps", () => {
     expect(
-      averageSteps([
-        { day: "a", steps: 0 },
+      hasSteps([
+        { day: "a", steps: 1000 },
         { day: "b", steps: null },
       ]),
-    ).toBeNull();
-    expect(averageSteps([])).toBeNull();
-  });
-
-  it("knows when a range has any steps", () => {
-    expect(hasSteps(days)).toBe(true);
+    ).toBe(true);
     expect(
       hasSteps([
         { day: "a", steps: 0 },
         { day: "b", steps: null },
       ]),
     ).toBe(false);
-  });
-
-  it("reads today from the last day", () => {
-    expect(todaySteps(days)).toBe(2001);
-    expect(todaySteps([{ day: "a", steps: null }])).toBeNull();
-    expect(todaySteps([])).toBeNull();
   });
 });
 
@@ -133,20 +110,5 @@ describe("stepsGoal", () => {
       stepsGoal(withSteps({ enabled: true, targetValue: 0, period: "daily" })),
     ).toBeNull();
     expect(stepsGoal([])).toBeNull();
-  });
-});
-
-describe("stepsChartMax", () => {
-  const days = [
-    { day: "a", steps: 6000 },
-    { day: "b", steps: null },
-  ];
-  it("tops out at the tallest day or the goal", () => {
-    expect(stepsChartMax(days, null)).toBe(6000);
-    expect(stepsChartMax(days, 10000)).toBe(10000);
-    expect(stepsChartMax(days, 4000)).toBe(6000);
-  });
-  it("never returns zero", () => {
-    expect(stepsChartMax([], null)).toBe(1);
   });
 });

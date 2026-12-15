@@ -8,7 +8,7 @@ import {
   fmtNumber,
   groupByMonth,
   HISTORY_RANGE_DAYS,
-  HISTORY_RANGE_SPAN,
+  HISTORY_RANGE_LAST,
   niceDomain,
   rangeWindow,
   rowDate,
@@ -107,8 +107,7 @@ export function bodyHistoryView(
   const unit = isWeight ? p.weightUnit : "%";
   const title = isWeight ? "Weight" : "Body fat";
   const lowerIsBetter = isWeight ? null : true;
-  const convert = (v: number) =>
-    isWeight ? weightInUnit(v, p.weightUnit) : v;
+  const convert = (v: number) => (isWeight ? weightInUnit(v, p.weightUnit) : v);
   const { entries, graphPoints } = prepareMetricHistory(points, p.metric);
   const series: TimedValue[] = graphPoints.map((point) => ({
     t: dayNoon(point.date),
@@ -126,11 +125,14 @@ export function bodyHistoryView(
   // The y axis comes from the whole 12 months so switching ranges never
   // rescales it: a longer range only adds history to the left.
   const yearValues = series.filter((s) => s.t >= yearStart).map((s) => s.value);
-  const domain = niceDomain(yearValues.length ? yearValues : series.map((s) => s.value), {
-    minSpan: isWeight ? (p.weightUnit === "lb" ? 4 : 2) : 2,
-  });
+  const domain = niceDomain(
+    yearValues.length ? yearValues : series.map((s) => s.value),
+    {
+      minSpan: isWeight ? (p.weightUnit === "lb" ? 4 : 2) : 2,
+    },
+  );
 
-  const span = HISTORY_RANGE_SPAN[p.range];
+  const span = HISTORY_RANGE_LAST[p.range];
   const latestText =
     summary.latest != null
       ? `latest ${withUnit(summary.latest, unit, 1)}`
@@ -215,10 +217,10 @@ export function stepsHistoryView(
   const window = rangeWindow(p.range, p.now);
 
   // Same y axis on every range: the tallest day in the year (or the goal).
-  const domain = niceDomain(
-    [...all.map((d) => d.steps ?? 0), p.goal ?? 0],
-    { minSpan: 2000, includeZero: true },
-  )!;
+  const domain = niceDomain([...all.map((d) => d.steps ?? 0), p.goal ?? 0], {
+    minSpan: 2000,
+    includeZero: true,
+  })!;
   const bars: HistoryBar[] =
     p.range === "1m"
       ? current.map((d, i) => ({
@@ -233,7 +235,7 @@ export function stepsHistoryView(
           value: b.average,
           highlight: i === list.length - 1,
         }));
-  const span = HISTORY_RANGE_SPAN[p.range];
+  const span = HISTORY_RANGE_LAST[p.range];
   const avgText =
     summary.average != null
       ? `average ${fmtNumber(summary.average)} a day`
@@ -273,7 +275,10 @@ export function stepsHistoryView(
   }));
 
   const facts = [
-    { label: "Today", value: today != null && today > 0 ? fmtNumber(today) : "—" },
+    {
+      label: "Today",
+      value: today != null && today > 0 ? fmtNumber(today) : "—",
+    },
     ...(summary.best
       ? [
           {

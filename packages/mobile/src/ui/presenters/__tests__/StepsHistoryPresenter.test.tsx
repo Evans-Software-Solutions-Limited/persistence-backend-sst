@@ -1,113 +1,162 @@
 import { fireEvent, within } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
+import type { HistoryRange, StepsDay } from "@/domain/services/historyChart";
+import { stepsHistoryView } from "../history/historyViews";
 import {
   StepsHistoryPresenter,
   type StepsHistoryPresenterProps,
 } from "../StepsHistoryPresenter";
 
-const days = [
-  { day: "2026-12-13", steps: 4000 },
-  { day: "2026-12-14", steps: null },
-  { day: "2026-12-15", steps: 9000 },
-];
+const NOW = new Date(2026, 11, 15, 18, 30); // Tue 15 Dec 2026
 
-function props(over: Partial<StepsHistoryPresenterProps> = {}) {
+/** 365 days ending today, oldest first. */
+function year(steps: (daysAgo: number) => number | null): StepsDay[] {
+  return Array.from({ length: 365 }, (_, i) => {
+    const ago = 364 - i;
+    const d = new Date(2026, 11, 15 - ago);
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return { day, steps: steps(ago) };
+  });
+}
+
+const sparse = year((ago) =>
+  ago === 0 ? 9000 : ago === 2 ? 4000 : ago === 100 ? 15000 : null,
+);
+
+function props(
+  over: Partial<StepsHistoryPresenterProps> & {
+    days?: StepsDay[];
+    goal?: number | null;
+  } = {},
+): StepsHistoryPresenterProps {
+  const { days = sparse, goal = null, ...rest } = over;
+  const range: HistoryRange = rest.range ?? "1m";
   return {
-    range: "7d",
+    range,
     status: "ready",
-    days,
-    today: 9000,
-    average: 6500,
-    goal: null,
+    view: stepsHistoryView(days, { range, goal, now: NOW }),
+    hasAny: days.some((d) => (d.steps ?? 0) > 0),
     onRangeChange: jest.fn(),
     onBack: jest.fn(),
     onRetry: jest.fn(),
     onConnect: jest.fn(),
-    ...over,
-  } satisfies StepsHistoryPresenterProps;
+    ...rest,
+  };
 }
 
 const render = (p: StepsHistoryPresenterProps) =>
   renderWithTheme(<StepsHistoryPresenter {...p} />);
 
+const yLabels = (s: ReturnType<typeof render>) =>
+  s
+    .getAllByTestId("history-chart-y-label", { includeHiddenElements: true })
+    .map((n) => n.props.children);
+
 describe("StepsHistoryPresenter", () => {
-  it("shows today, the period average, bars and days newest first", () => {
+  it("offers 1M / 3M / 12M like Weight history", () => {
+    const p = props();
+    const s = render(p);
+    expect(s.getByText("1M")).toBeTruthy();
+    expect(s.getByText("3M")).toBeTruthy();
+    fireEvent.press(s.getByText("12M"));
+    expect(p.onRangeChange).toHaveBeenCalledWith("12m");
+    fireEvent.press(s.getByLabelText("Back"));
+    expect(p.onBack).toHaveBeenCalled();
+  });
+
+  it("summarises the range: daily average, today and best day", () => {
     const s = render(props());
-    expect(s.getByText("Steps")).toBeTruthy();
+    const summary = s.getByTestId("steps-history-summary");
+    expect(within(summary).getByText("DAILY AVERAGE · 1M")).toBeTruthy();
+    expect(within(summary).getByText("6,500")).toBeTruthy();
+    expect(within(summary).getByText("9,000")).toBeTruthy();
+    expect(within(summary).getByText("9,000 · 15 Dec")).toBeTruthy();
+  });
+
+  it("labels the y axis in steps and keeps it on every range", () => {
+    const one = render(props({ range: "1m" }));
+    const labels = yLabels(one);
+    expect(labels).toEqual(["0", "5k", "10k", "15k", "20k"]);
+    // The 15,000-step day is 100 days back, outside 1M and 3M, but it still
+    // sets the axis so a longer range doesn't rescale.
+    expect(yLabels(render(props({ range: "3m" })))).toEqual(labels);
+    expect(yLabels(render(props({ range: "12m" })))).toEqual(labels);
+  });
+
+  it("draws daily bars on 1M and weekly averages on 12M", () => {
+    const one = render(props({ range: "1m" }));
     expect(
-      within(s.getByTestId("steps-today")).getByText("9,000"),
-    ).toBeTruthy();
+      one.getAllByTestId("history-chart-bar", { includeHiddenElements: true }),
+    ).toHaveLength(2);
     expect(
-      within(s.getByTestId("steps-average")).getByText("DAILY AVG · 7 DAYS"),
-    ).toBeTruthy();
+      one
+        .getAllByTestId("history-chart-x-label", {
+          includeHiddenElements: true,
+        })
+        .map((n) => n.props.children),
+    ).toEqual(["17 Nov", "24 Nov", "1 Dec", "8 Dec", "15 Dec"]);
+    const twelve = render(props({ range: "12m", days: year(() => 5000) }));
     expect(
-      within(s.getByTestId("steps-average")).getByText("6,500"),
-    ).toBeTruthy();
-    expect(
-      s.getAllByTestId("steps-history-bar", { includeHiddenElements: true }),
-    ).toHaveLength(3);
-    const rows = within(s.getByTestId("steps-history-list")).getAllByTestId(
-      /steps-history-row-/,
-    );
+      twelve.getAllByTestId("history-chart-bar", {
+        includeHiddenElements: true,
+      }),
+    ).toHaveLength(53);
+  });
+
+  it("lists days with steps as plain rows, newest first, not cards", () => {
+    const s = render(props());
+    const list = s.getByTestId("steps-history-list");
+    const rows = within(list).getAllByTestId(/steps-history-row-/);
     expect(rows.map((r) => r.props.testID)).toEqual([
       "steps-history-row-2026-12-15",
-      "steps-history-row-2026-12-14",
       "steps-history-row-2026-12-13",
     ]);
     expect(within(rows[0]!).getByText("Today")).toBeTruthy();
     expect(within(rows[0]!).getByText("9,000 steps")).toBeTruthy();
-    expect(within(rows[1]!).getByText("—")).toBeTruthy();
-    expect(within(rows[2]!).getByText("4,000 steps")).toBeTruthy();
-    expect(within(rows[2]!).getByText("Sun 13 Dec")).toBeTruthy();
-    // No goal set: no goal line or caption.
-    expect(s.queryByTestId("steps-history-goal")).toBeNull();
-    expect(
-      s.queryByTestId("steps-history-goal-line", {
-        includeHiddenElements: true,
+    expect(within(rows[1]!).getByText("Sun 13 Dec")).toBeTruthy();
+    // A hairline row on the screen, not a raised card.
+    expect(rows[0]!.props.style).toEqual(
+      expect.objectContaining({ borderBottomWidth: 1, paddingTop: 12 }),
+    );
+    expect(rows[0]!.props.style.borderRadius).toBeUndefined();
+  });
+
+  it("groups the list by month on 3M and 12M", () => {
+    const s = render(props({ range: "12m" }));
+    expect(s.getByText("December 2026")).toBeTruthy();
+    expect(s.getByText("September 2026")).toBeTruthy();
+    expect(s.queryByText("November 2026")).toBeNull();
+  });
+
+  it("compares with the previous period", () => {
+    const s = render(
+      props({
+        range: "1m",
+        days: year((ago) => (ago < 30 ? 9000 : 8000)),
       }),
-    ).toBeNull();
+    );
+    expect(s.getByText("up 13 % on the previous month")).toBeTruthy();
   });
 
-  it.each([
-    ["30d", "DAILY AVG · 30 DAYS"],
-    ["90d", "DAILY AVG · 90 DAYS"],
-  ] as const)("labels the %s range", (range, label) => {
-    const s = render(props({ range }));
-    expect(s.getByText(label)).toBeTruthy();
-    expect(
-      s.getByLabelText(`Daily steps, last ${range === "30d" ? 30 : 90} days`),
-    ).toBeTruthy();
-  });
-
-  it("draws many bars for a long range", () => {
-    const many = Array.from({ length: 90 }, (_, i) => ({
-      day: `d${i}`,
-      steps: i * 100,
-    }));
-    const s = render(props({ range: "90d", days: many }));
-    expect(
-      s.getAllByTestId("steps-history-bar", { includeHiddenElements: true }),
-    ).toHaveLength(90);
-  });
-
-  it("draws the habit goal as a line with a caption", () => {
+  it("draws the habit goal as a line and names it for screen readers", () => {
     const s = render(props({ goal: 10000 }));
-    expect(s.getByText("Goal 10,000 a day")).toBeTruthy();
     expect(
-      s.getByTestId("steps-history-goal-line", { includeHiddenElements: true }),
+      s.getByTestId("history-chart-goal", { includeHiddenElements: true }),
     ).toBeTruthy();
+    expect(s.getByText("Goal 10k")).toBeTruthy();
     expect(
-      s.getByLabelText("Daily steps, last 7 days, goal 10,000"),
+      s.getByLabelText(
+        "Steps, last month, daily, average 6,500 a day, today 9,000, goal 10,000",
+      ),
     ).toBeTruthy();
   });
 
-  it("switches range and goes back", () => {
-    const p = props();
-    const s = render(p);
-    fireEvent.press(s.getByText("30 days"));
-    expect(p.onRangeChange).toHaveBeenCalledWith("30d");
-    fireEvent.press(s.getByLabelText("Back"));
-    expect(p.onBack).toHaveBeenCalled();
+  it("says when the range has no steps but the year does", () => {
+    const s = render(
+      props({ days: year((ago) => (ago === 200 ? 3000 : null)) }),
+    );
+    expect(s.getByText("No steps in the last month")).toBeTruthy();
+    expect(s.queryByTestId("steps-history-list")).toBeNull();
   });
 
   it("shows the loader while reading, keeping the range control", () => {
@@ -136,21 +185,13 @@ describe("StepsHistoryPresenter", () => {
     expect(s.queryByTestId("steps-history-connect")).toBeNull();
   });
 
-  it("shows an empty state with no steps in the range", () => {
-    const s = render(
-      props({
-        range: "30d",
-        days: [{ day: "2026-12-15", steps: null }],
-        today: null,
-        average: null,
-      }),
-    );
+  it("shows an empty state with no steps in the year", () => {
+    const s = render(props({ days: year(() => null) }));
     expect(s.getByTestId("steps-history-empty")).toBeTruthy();
     expect(
-      s.getByText("Health has no steps for the last 30 days."),
+      s.getByText("Health has no steps for the last 12 months."),
     ).toBeTruthy();
     expect(s.queryByTestId("steps-history-chart")).toBeNull();
-    expect(s.getAllByText("—")).toHaveLength(2);
   });
 
   it("shows an error with retry", () => {

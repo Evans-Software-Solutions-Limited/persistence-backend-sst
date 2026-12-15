@@ -18,16 +18,22 @@ export const HISTORY_RANGE_DAYS: Record<HistoryRange, number> = {
   "12m": 365,
 };
 
-export const HISTORY_RANGE_OPTIONS: { value: HistoryRange; label: string }[] =
-  [
-    { value: "1m", label: "1M" },
-    { value: "3m", label: "3M" },
-    { value: "12m", label: "12M" },
-  ];
+export const HISTORY_RANGE_OPTIONS: { value: HistoryRange; label: string }[] = [
+  { value: "1m", label: "1M" },
+  { value: "3m", label: "3M" },
+  { value: "12m", label: "12M" },
+];
 
 /** "3 months", for "−2.4 kg in 3 months". */
 export const HISTORY_RANGE_SPAN: Record<HistoryRange, string> = {
   "1m": "a month",
+  "3m": "3 months",
+  "12m": "12 months",
+};
+
+/** "month", "3 months": for "the last month", "the last 3 months". */
+export const HISTORY_RANGE_LAST: Record<HistoryRange, string> = {
+  "1m": "month",
   "3m": "3 months",
   "12m": "12 months",
 };
@@ -186,7 +192,8 @@ export function niceStep(raw: number): number {
   if (!(raw > 0)) return 1;
   const mag = 10 ** Math.floor(Math.log10(raw));
   const norm = raw / mag;
-  const nice = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+  const nice =
+    norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
   return tidy(nice * mag);
 }
 
@@ -609,7 +616,8 @@ export function groupByMonth<T extends { t: number }>(
   items: readonly T[],
   byMonth: boolean,
 ): MonthGroup<T>[] {
-  if (!byMonth) return items.length ? [{ key: "all", title: null, items: [...items] }] : [];
+  if (!byMonth)
+    return items.length ? [{ key: "all", title: null, items: [...items] }] : [];
   const groups: MonthGroup<T>[] = [];
   for (const item of items) {
     const d = new Date(item.t);

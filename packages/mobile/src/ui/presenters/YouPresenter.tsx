@@ -738,7 +738,7 @@ function LineTile(p: {
         color={t.change ? TILE_TONE[t.change.tone] : "$text3"}
         testID={`${p.testID}-change`}
       >
-        {t.change?.text ?? (t.value ? "No change to compare · 30 days" : " ")}
+        {t.change?.text ?? (t.value ? "Nothing to compare · 30 days" : " ")}
       </Text>
       <MiniChart series={t.series} />
     </TileShell>

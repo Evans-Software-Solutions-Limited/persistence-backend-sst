@@ -105,7 +105,8 @@ export type DatedReading = { date: string; value: number };
 /**
  * A body tile from dated readings, oldest first: the latest value, when it
  * was taken, the change across the last `windowDays` ("▼ 1.2 kg · 30
- * days") and the readings that change covers, for the mini chart.
+ * days") and the readings that change covers, for the mini chart (the
+ * last few readings when there is nothing recent to compare).
  */
 export function bodyTile(
   readings: readonly DatedReading[],
@@ -125,10 +126,19 @@ export function bodyTile(
   const last = series[series.length - 1];
   const lastReading = readings.find((r) => at(r) === last?.t);
   if (!last || !lastReading)
-    return { value: null, unit: p.unit, detail: null, change: null, series: [] };
+    return {
+      value: null,
+      unit: p.unit,
+      detail: null,
+      change: null,
+      series: [],
+    };
   const since = p.now.getTime() - p.windowDays * 86_400_000;
   const before = series.filter((r) => r.t < since).at(-1);
   const recent = series.filter((r) => r.t >= since);
+  // The chart draws what the change covers; with nothing recent to
+  // compare, the last few readings still show the shape.
+  const window = before ? [before, ...recent] : recent;
   return {
     value: last.value.toFixed(1),
     unit: p.unit,
@@ -138,7 +148,7 @@ export function bodyTile(
       windowDays: p.windowDays,
       lowerIsBetter: p.lowerIsBetter,
     }),
-    series: before ? [before, ...recent] : recent,
+    series: window.length > 1 ? window : series.slice(-10),
   };
 }
 

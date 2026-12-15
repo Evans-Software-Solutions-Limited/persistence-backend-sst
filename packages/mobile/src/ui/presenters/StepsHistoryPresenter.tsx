@@ -19,7 +19,7 @@ import { EmptyState, ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconBack } from "@/ui/components/icons";
 import {
   HISTORY_RANGE_OPTIONS,
-  HISTORY_RANGE_SPAN,
+  HISTORY_RANGE_LAST,
   type HistoryRange,
 } from "@/domain/services/historyChart";
 import type { StepsHistoryStatus } from "@/ui/hooks/useStepsHistory";
@@ -142,7 +142,10 @@ function Body(p: StepsHistoryPresenterProps & { bottomInset: number }) {
       {p.hasAny && p.view.chart ? (
         <>
           <Card pad={16} radius={16} testID="steps-history-chart">
-            <HistorySummary {...p.view.summary} testID="steps-history-summary" />
+            <HistorySummary
+              {...p.view.summary}
+              testID="steps-history-summary"
+            />
             <View marginTop={14}>
               <HistoryChart
                 {...p.view.chart}
@@ -161,8 +164,7 @@ function Body(p: StepsHistoryPresenterProps & { bottomInset: number }) {
                   pointerEvents="none"
                 >
                   <Text color="$text3" fontSize={12}>
-                    No steps in the last{" "}
-                    {HISTORY_RANGE_SPAN[p.range].replace(/^a /, "")}
+                    No steps in the last {HISTORY_RANGE_LAST[p.range]}
                   </Text>
                 </View>
               ) : null}

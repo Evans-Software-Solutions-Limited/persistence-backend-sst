@@ -57,12 +57,10 @@ export function stepsDays(
   });
 }
 
-
 /** True when any day in the range has steps. */
 export function hasSteps(days: readonly StepsDay[]): boolean {
   return days.some((d) => d.steps != null && d.steps > 0);
 }
-
 
 /** The daily steps target from habit setup, or null when it isn't on. */
 export function stepsGoal(configs: readonly HabitConfig[]): number | null {
@@ -70,4 +68,3 @@ export function stepsGoal(configs: readonly HabitConfig[]): number | null {
   if (!steps || !steps.enabled || steps.period !== "daily") return null;
   return steps.targetValue > 0 ? steps.targetValue : null;
 }
-

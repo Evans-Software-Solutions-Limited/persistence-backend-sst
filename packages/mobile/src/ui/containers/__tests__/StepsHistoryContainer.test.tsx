@@ -70,45 +70,57 @@ beforeEach(() => {
 const render = () => renderWithTheme(<StepsHistoryContainer />);
 
 describe("StepsHistoryContainer", () => {
-  it("reads 7 days first and shows today and the average", async () => {
+  it("reads 12 months once and opens on 1M", async () => {
     const s = render();
     expect(s.getByTestId("steps-history-loader")).toBeTruthy();
     await waitFor(() =>
       expect(s.getByTestId("steps-history-list")).toBeTruthy(),
     );
     expect(mockHealth.getStepsLastNDays).toHaveBeenCalledTimes(1);
-    expect(mockHealth.getStepsLastNDays).toHaveBeenCalledWith(7);
-    expect(
-      within(s.getByTestId("steps-today")).getByText("8,000"),
-    ).toBeTruthy();
-    expect(
-      within(s.getByTestId("steps-average")).getByText("6,000"),
-    ).toBeTruthy();
+    expect(mockHealth.getStepsLastNDays).toHaveBeenCalledWith(365);
+    const summary = s.getByTestId("steps-history-summary");
+    expect(within(summary).getByText("DAILY AVERAGE · 1M")).toBeTruthy();
+    expect(within(summary).getByText("6,000")).toBeTruthy();
+    expect(within(summary).getByText("8,000")).toBeTruthy();
     expect(
       within(s.getByTestId("steps-history-list")).getAllByTestId(/row-/),
-    ).toHaveLength(7);
-    expect(s.queryByTestId("steps-history-goal")).toBeNull();
+    ).toHaveLength(2);
+    expect(
+      s.queryByTestId("history-chart-goal", { includeHiddenElements: true }),
+    ).toBeNull();
   });
 
   it.each([
-    ["30 days", 30],
-    ["90 days", 90],
-  ] as const)("reads %s on demand", async (label, n) => {
-    const s = render();
-    await waitFor(() =>
-      expect(s.getByTestId("steps-history-list")).toBeTruthy(),
-    );
-    fireEvent.press(s.getByText(label));
-    await waitFor(() =>
-      expect(mockHealth.getStepsLastNDays).toHaveBeenLastCalledWith(n),
-    );
-    await waitFor(() =>
+    ["3M", "3m"],
+    ["12M", "12m"],
+  ] as const)(
+    "switches to %s from the same read, with the same y axis",
+    async (label, range) => {
+      const s = render();
+      await waitFor(() =>
+        expect(s.getByTestId("steps-history-list")).toBeTruthy(),
+      );
+      const axis = () =>
+        s
+          .getAllByTestId("history-chart-y-label", {
+            includeHiddenElements: true,
+          })
+          .map((n) => n.props.children);
+      const before = axis();
+      fireEvent.press(s.getByText(label));
+      await waitFor(() =>
+        expect(
+          s.getByText(`DAILY AVERAGE · ${range.toUpperCase()}`),
+        ).toBeTruthy(),
+      );
+      expect(mockHealth.getStepsLastNDays).toHaveBeenCalledTimes(1);
+      expect(axis()).toEqual(before);
+      // Weekly averages: one bar for the week ending today.
       expect(
-        within(s.getByTestId("steps-history-list")).getAllByTestId(/row-/),
-      ).toHaveLength(n),
-    );
-    expect(s.getByText(`DAILY AVG · ${n} DAYS`)).toBeTruthy();
-  });
+        s.getAllByTestId("history-chart-bar", { includeHiddenElements: true }),
+      ).toHaveLength(1);
+    },
+  );
 
   it("draws the steps habit target as the goal", async () => {
     mockConfigs.value = mergeHabitConfigs([]).map((c) =>
@@ -117,7 +129,10 @@ describe("StepsHistoryContainer", () => {
         : c,
     );
     const s = render();
-    await waitFor(() => expect(s.getByText("Goal 10,000 a day")).toBeTruthy());
+    await waitFor(() => expect(s.getByText("Goal 10k")).toBeTruthy());
+    expect(
+      s.getByTestId("history-chart-goal", { includeHiddenElements: true }),
+    ).toBeTruthy();
   });
 
   it("sends a missing permission to Health settings and re-reads on return", async () => {

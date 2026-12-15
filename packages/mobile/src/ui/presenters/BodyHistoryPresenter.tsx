@@ -16,7 +16,7 @@ import { EmptyState, ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconBack, IconPlus } from "@/ui/components/icons";
 import {
   HISTORY_RANGE_OPTIONS,
-  HISTORY_RANGE_SPAN,
+  HISTORY_RANGE_LAST,
   type HistoryRange,
 } from "@/domain/services/historyChart";
 import type { ApiError } from "@/shared/errors";
@@ -145,7 +145,7 @@ export function BodyHistoryPresenter({
                         >
                           <Text color="$text3" fontSize={12}>
                             Nothing logged in the last{" "}
-                            {HISTORY_RANGE_SPAN[range].replace(/^a /, "")}
+                            {HISTORY_RANGE_LAST[range]}
                           </Text>
                         </View>
                       ) : null}
