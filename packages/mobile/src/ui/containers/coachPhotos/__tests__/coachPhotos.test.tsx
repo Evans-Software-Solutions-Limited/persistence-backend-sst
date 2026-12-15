@@ -1,5 +1,5 @@
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
-import { StyleSheet } from "react-native";
+import { ScrollView, StyleSheet } from "react-native";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -21,6 +21,7 @@ const mockParams: {
   name?: string;
   pose?: string;
   setId?: string;
+  mode?: string;
 } = {};
 /** Focus callbacks of mounted screens; calling them = coming back. */
 const mockFocus = new Set<() => void>();
@@ -366,8 +367,8 @@ describe("C3.4c photo compare (PER-138)", () => {
     const { api, render } = setup();
     api.coachClientPhotoSets.set(CLIENT, CANVAS);
     const view = render(<ClientPhotoCompareContainer />);
-    expect(await view.findByText("15 Sep ▾")).toBeTruthy();
-    expect(view.getByText("26 Oct ▾")).toBeTruthy();
+    expect(await view.findByLabelText(/^Left date: 15 Sep\./)).toBeTruthy();
+    expect(view.getByLabelText(/^Right date: 26 Oct\./)).toBeTruthy();
     expect(view.getByLabelText("Front · 15 Sep")).toBeTruthy();
     expect(view.getByLabelText("Front · 26 Oct")).toBeTruthy();
     expect(textOf(view.getByTestId("photo-compare-weight"))).toBe(
@@ -392,8 +393,8 @@ describe("C3.4c photo compare (PER-138)", () => {
     api.coachClientPhotoSets.set(CLIENT, CANVAS);
     const view = render(<ClientPhotoCompareContainer />);
     // No tap first: both pickers are on screen with the first and latest dates.
-    expect(await view.findByLabelText("Left date: 15 Sep")).toBeTruthy();
-    expect(view.getByLabelText("Right date: 26 Oct")).toBeTruthy();
+    expect(await view.findByLabelText(/^Left date: 15 Sep\./)).toBeTruthy();
+    expect(view.getByLabelText(/^Right date: 26 Oct\./)).toBeTruthy();
     expect(view.getByTestId("photo-compare-left")).toBeTruthy();
     expect(view.getByTestId("photo-compare-right")).toBeTruthy();
   });
@@ -413,93 +414,85 @@ describe("C3.4c photo compare (PER-138)", () => {
     expect(textOf(view.getByTestId("photo-compare-apart"))).toBe("1wkApart");
   });
 
-  it("switches pose, picks dates from the dropdowns and the thumbnails", async () => {
+  it("switches pose; each date opens a list in a sheet; a thumbnail fills the side last opened", async () => {
     const { api, render } = setup();
     api.coachClientPhotoSets.set(CLIENT, CANVAS);
     const view = render(<ClientPhotoCompareContainer />);
-    await view.findByText("15 Sep ▾");
-    fireEvent.press(view.getByTestId("photo-compare-pose-Side"));
-    expect(view.getByLabelText("Side · 15 Sep")).toBeTruthy();
-
-    fireEvent.press(view.getByTestId("photo-compare-left"));
-    fireEvent.press(view.getByTestId("photo-compare-left-dates-s28"));
-    expect(view.getByText("28 Sep ▾")).toBeTruthy();
-    expect(view.queryByTestId("photo-compare-left-dates")).toBeNull();
-
-    fireEvent.press(view.getByTestId("photo-compare-right"));
-    fireEvent.press(view.getByTestId("photo-compare-right-dates-s12"));
-    expect(view.getByText("12 Oct ▾")).toBeTruthy();
-    expect(textOf(view.getByTestId("photo-compare-apart"))).toBe("2wkApart");
-
-    // A thumbnail fills the side last chosen (the right).
-    fireEvent.press(view.getByTestId("photo-compare-thumb-s19"));
-    expect(view.getByText("28 Sep ▾")).toBeTruthy();
-    expect(view.getByText("19 Oct ▾")).toBeTruthy();
-    expect(
-      view.getByTestId("photo-compare-thumb-s19").props.accessibilityState,
-    ).toMatchObject({ selected: true });
-  });
-
-  it("Brad, 15 Dec: tapping each side picks its photo, and the sides swap", async () => {
-    const { api, render } = setup();
-    api.coachClientPhotoSets.set(CLIENT, CANVAS);
-    const view = render(<ClientPhotoCompareContainer />);
-    await view.findByText("15 Sep ▾");
-    const sideIds = () =>
+    await view.findByLabelText(/^Left date: 15 Sep\./);
+    const sideDates = () =>
       ["left", "right"].map(
         (slot) =>
           view
-            .getByTestId(`photo-compare-tile-${slot}`)
-            .props.accessibilityLabel.match(/· (\d+ \w+)\./)[1],
+            .getByTestId(`photo-compare-${slot}`)
+            .props.accessibilityLabel.match(/date: (\d+ \w+)\./)[1],
       );
-    expect(sideIds()).toEqual(["15 Sep", "26 Oct"]);
+    fireEvent.press(view.getByTestId("photo-compare-pose-Side"));
+    expect(view.getByLabelText("Side · 15 Sep")).toBeTruthy();
 
-    // Tap the left photo: it's chosen, its dates open, a date fills it.
-    fireEvent.press(view.getByTestId("photo-compare-tile-left"));
+    // A date opens its list (the sheet), and a pick closes it.
+    fireEvent.press(view.getByTestId("photo-compare-left"));
     expect(
-      view.getByTestId("photo-compare-tile-left").props.accessibilityState,
+      view.getByTestId("photo-compare-left").props.accessibilityState,
     ).toMatchObject({ selected: true, expanded: true });
-    fireEvent.press(view.getByTestId("photo-compare-left-dates-s05"));
-    expect(sideIds()).toEqual(["5 Oct", "26 Oct"]);
-    expect(view.getByLabelText("Front · 5 Oct")).toBeTruthy();
-
-    // Tap the right photo, then a thumbnail: it fills the right.
-    fireEvent.press(view.getByTestId("photo-compare-tile-right"));
+    expect(view.getByText("Left photo")).toBeTruthy();
     expect(
-      view.getByTestId("photo-compare-tile-right").props.accessibilityState,
+      view.getByTestId("photo-compare-left-dates-s15").props.accessibilityState,
     ).toMatchObject({ selected: true });
+    fireEvent.press(view.getByTestId("photo-compare-left-dates-s28"));
+    expect(sideDates()).toEqual(["28 Sep", "26 Oct"]);
     expect(
-      view.getByTestId("photo-compare-tile-left").props.accessibilityState,
-    ).toMatchObject({ selected: false });
-    fireEvent.press(view.getByTestId("photo-compare-thumb-s28"));
-    expect(sideIds()).toEqual(["5 Oct", "28 Sep"]);
-    // Placed, not sorted: the strip still reads oldest → newest.
-    expect(textOf(view.getByTestId("photo-compare-apart"))).toBe("1wkApart");
+      view.getByTestId("photo-compare-left").props.accessibilityState,
+    ).toMatchObject({ expanded: false });
+
+    fireEvent.press(view.getByTestId("photo-compare-right"));
+    fireEvent.press(view.getByTestId("photo-compare-right-dates-s12"));
+    expect(sideDates()).toEqual(["28 Sep", "12 Oct"]);
+    expect(textOf(view.getByTestId("photo-compare-apart"))).toBe("2wkApart");
+
+    // A thumbnail fills the side last opened (the right).
+    fireEvent.press(view.getByTestId("photo-compare-thumb-s19"));
+    expect(sideDates()).toEqual(["28 Sep", "19 Oct"]);
+    expect(
+      view.getByTestId("photo-compare-thumb-s19").props.accessibilityState,
+    ).toMatchObject({ selected: true });
 
     // The other side's date swaps them; so does ⇄.
-    fireEvent.press(view.getByTestId("photo-compare-thumb-s05"));
-    expect(sideIds()).toEqual(["28 Sep", "5 Oct"]);
+    fireEvent.press(view.getByTestId("photo-compare-thumb-s28"));
+    expect(sideDates()).toEqual(["19 Oct", "28 Sep"]);
     fireEvent.press(view.getByTestId("photo-compare-swap"));
-    expect(sideIds()).toEqual(["5 Oct", "28 Sep"]);
+    expect(sideDates()).toEqual(["28 Sep", "19 Oct"]);
+    // Placed, not sorted: the strip still reads oldest → newest.
+    expect(textOf(view.getByTestId("photo-compare-apart"))).toBe("3wkApart");
+  });
 
-    // Nothing over the photos takes the tap (no overlay, no box-none parent).
+  it("Brad, 15 Dec: the photos aren't buttons, and the page doesn't scroll", async () => {
+    const { api, render } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(<ClientPhotoCompareContainer />);
+    await view.findByLabelText(/^Left date: 15 Sep\./);
     for (const slot of ["left", "right"]) {
-      let node = view.getByTestId(`photo-compare-tile-${slot}`).parent;
-      while (node) {
-        expect(["none", "box-only"]).not.toContain(node.props.pointerEvents);
-        node = node.parent;
-      }
+      const tile = view.getByTestId(`photo-compare-tile-${slot}`);
+      expect(tile.props.accessibilityRole).toBeUndefined();
+      expect(tile.props.onClick).toBeUndefined();
     }
+    // The only scroller is the row of thumbnails, sideways.
+    const scrollers = view.UNSAFE_queryAllByType(ScrollView);
+    expect(scrollers).toHaveLength(1);
+    expect(scrollers[0]!.props.horizontal).toBe(true);
   });
 
   it("wipes between the two dates by dragging, or with accessibility actions", async () => {
     const { api, render } = setup();
     api.coachClientPhotoSets.set(CLIENT, CANVAS);
     const view = render(<ClientPhotoCompareContainer />);
-    await view.findByText("15 Sep ▾");
-    fireEvent.press(view.getByTestId("photo-compare-mode"));
-    fireEvent.press(view.getByTestId("photo-compare-modes-wipe"));
-    expect(view.getByText("Wipe ▾")).toBeTruthy();
+    await view.findByLabelText(/^Left date: 15 Sep\./);
+    expect(
+      view.getByTestId("photo-compare-mode-overview").props.accessibilityState,
+    ).toMatchObject({ selected: true });
+    fireEvent.press(view.getByTestId("photo-compare-mode-wipe"));
+    expect(
+      view.getByTestId("photo-compare-mode-wipe").props.accessibilityState,
+    ).toMatchObject({ selected: true });
     const wipe = view.getByTestId("photo-compare-wipe");
     fireEvent(wipe, "layout", {
       nativeEvent: { layout: { width: 350, height: 300, x: 0, y: 0 } },
@@ -517,9 +510,36 @@ describe("C3.4c photo compare (PER-138)", () => {
       nativeEvent: { actionName: "increment" },
     });
     expect(wipe.props.accessibilityValue).toMatchObject({ now: 100 });
-    fireEvent.press(view.getByTestId("photo-compare-mode"));
-    fireEvent.press(view.getByTestId("photo-compare-modes-side"));
+    fireEvent.press(view.getByTestId("photo-compare-mode-overview"));
     expect(view.queryByTestId("photo-compare-wipe")).toBeNull();
+  });
+
+  it("Side by side fills a landscape screen; a date opens its list; close goes back", async () => {
+    const { api, render } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(<ClientPhotoCompareContainer />);
+    await view.findByLabelText(/^Left date: 15 Sep\./);
+    fireEvent.press(view.getByTestId("photo-compare-mode-side"));
+    expect(view.getByTestId("photo-compare-landscape")).toBeTruthy();
+    expect(view.queryByTestId("photo-compare")).toBeNull();
+    expect(view.getByLabelText("Front · 15 Sep")).toBeTruthy();
+    expect(view.getByLabelText("Front · 26 Oct")).toBeTruthy();
+    fireEvent.press(view.getByTestId("photo-compare-landscape-pose-Back"));
+    expect(view.getByLabelText("Back · 26 Oct")).toBeTruthy();
+    fireEvent.press(view.getByTestId("photo-compare-landscape-right"));
+    fireEvent.press(view.getByTestId("photo-compare-right-dates-s19"));
+    expect(view.getByLabelText("Back · 19 Oct")).toBeTruthy();
+    fireEvent.press(view.getByTestId("photo-compare-landscape-close"));
+    expect(view.getByTestId("photo-compare")).toBeTruthy();
+    expect(view.queryByTestId("photo-compare-landscape")).toBeNull();
+  });
+
+  it("opens on Side by side when asked (a gallery photo)", async () => {
+    mockParams.mode = "side";
+    const { api, render } = setup();
+    api.coachClientPhotoSets.set(CLIENT, CANVAS);
+    const view = render(<ClientPhotoCompareContainer />);
+    expect(await view.findByTestId("photo-compare-landscape")).toBeTruthy();
   });
 
   it("one set: says compare needs two dates", async () => {
@@ -539,7 +559,7 @@ describe("C3.4c photo compare (PER-138)", () => {
     api.coachClientPhotoFailures.push(denied("ended"));
     const view = render(<ClientPhotoCompareContainer />);
     expect(await view.findByText("Coaching has ended")).toBeTruthy();
-    expect(view.queryByText("15 Sep ▾")).toBeNull();
+    expect(view.queryByLabelText(/^Left date: 15 Sep\./)).toBeNull();
   });
 
   it("offline with photos on the phone keeps comparing; with none, can retry", async () => {
@@ -555,7 +575,7 @@ describe("C3.4c photo compare (PER-138)", () => {
     });
     const view = first.render(<ClientPhotoCompareContainer />);
     expect(await view.findByTestId("photo-compare-offline")).toBeTruthy();
-    expect(view.getByText("15 Sep ▾")).toBeTruthy();
+    expect(view.getByLabelText(/^Left date: 15 Sep\./)).toBeTruthy();
     view.unmount();
 
     const second = setup();
@@ -570,7 +590,7 @@ describe("C3.4c photo compare (PER-138)", () => {
       await empty.findByTestId("photo-compare-state-offline_empty"),
     ).toBeTruthy();
     fireEvent.press(empty.getByTestId("photo-compare-retry"));
-    expect(await empty.findByText("15 Sep ▾")).toBeTruthy();
+    expect(await empty.findByLabelText(/^Left date: 15 Sep\./)).toBeTruthy();
   });
 });
 

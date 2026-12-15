@@ -153,7 +153,7 @@ export function EmptyPhotoRow(p: { marginTop?: number; testID?: string }) {
   );
 }
 
-/** Canvas Y3 `.btn`: the cyan "Add today's photos" button. */
+/** Canvas Y3 `.btn`: the cyan "Add photos" button (Brad, 15 Dec: not just today's). */
 export function AddPhotosButton(p: {
   onPress(): void;
   marginTop?: number;
@@ -179,7 +179,7 @@ export function AddPhotosButton(p: {
           lineHeight={18}
           color="$primaryInk"
         >
-          {"Add today's photos"}
+          {"Add photos"}
         </Text>
       </View>
     </Pressable>

@@ -14,6 +14,7 @@ import {
   type GallerySet,
 } from "@/domain/services/progressPhotos.service";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
+import { useLandscapeWhile } from "@/ui/hooks/useLandscapeWhile";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useProgressPhotos } from "@/ui/hooks/useProgressPhotos";
 import { PhotoComparePresenter } from "@/ui/presenters/coachPhotos/PhotoComparePresenter";
@@ -49,16 +50,25 @@ function sideOf(set: GallerySet, pose: ProgressPhotoPose) {
  * ?setId=&pose=` (Brad, 15 Dec: "comparing doesn't let me click side by
  * side"). The coach's compare (C3.4c) in the athlete's colours, over the
  * gallery's sets (cached, offline too). Opens on the first and latest sets,
- * or `setId` against the latest; tap a photo to choose its date, ⇄ swaps.
+ * or `setId` against the latest; a date opens its list, ⇄ swaps. `mode=side`
+ * opens straight on Side by side, landscape (a gallery photo's tap).
  */
 export function ProgressPhotoCompareContainer() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ setId?: string; pose?: string }>();
+  const params = useLocalSearchParams<{
+    setId?: string;
+    pose?: string;
+    mode?: string;
+  }>();
   const photos = useProgressPhotos();
   const weightUnit: WeightUnit =
     useProfilePage().payload?.profile.weightUnit ?? "kg";
   const [pose, setPose] = useState(poseFromLabel(params.pose));
-  const [mode, setMode] = useState<CompareMode>("side");
+  const [mode, setMode] = useState<CompareMode>(
+    params.mode === "side" ? "side" : "overview",
+  );
+  // Side by side fills a landscape screen.
+  useLandscapeWhile(mode === "side");
   const [wipe, setWipe] = useState(0.5);
   const [picked, setPicked] = useState<[string, string] | null>(null);
 

@@ -1,7 +1,6 @@
 import { useCallback, useState } from "react";
 import { Alert } from "react-native";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { lockLandscape, lockPortrait } from "@/lib/screenOrientation";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   changeProgressPhotoSetDateCommand,
   deleteProgressPhotoSetCommand,
@@ -58,9 +57,9 @@ const noop = () => undefined;
 
 /**
  * Y3c photo viewer — `/(app)/progress-photo-viewer?setId=&pose=` (PER-137).
- * Landscape only, for this page (Brad, 26 Nov): it turns the screen
- * landscape while focused and back to portrait on blur or unmount (a no-op
- * on a 1.2.0 binary). One dropdown switches pose and date, changes the
+ * Portrait (Brad, 15 Dec: landscape is for the compare's Side by side; the
+ * gallery opens this from a date's "Edit", or a tile with one date). One
+ * dropdown switches pose and date, changes the
  * set's day (Brad, 15 Dec, offline-safe); delete removes
  * the whole set (offline-safe) after a confirm.
  */
@@ -79,15 +78,6 @@ export function ProgressPhotoViewerContainer() {
     poseFromLabel(params.pose),
   );
   const [open, setOpen] = useState(false);
-
-  useFocusEffect(
-    useCallback(() => {
-      void lockLandscape();
-      return () => {
-        void lockPortrait();
-      };
-    }, []),
-  );
 
   const sets = photos.sets;
   // A phone set that uploaded while open keeps showing under its server id.

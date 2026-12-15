@@ -1,5 +1,15 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-15 — Progress photo compare views, gallery routing, chart press-and-hold (PER-245, PR #684)
+
+Mobile only. Brad's retest of the compare (with a reference landscape side-by-side screenshot):
+
+- **Compare (`PhotoComparePresenter`, coach and athlete):** `CompareMode` is now `overview | side | wipe`, picked by a segmented switch. Overview is the two photos on the page; Side by side is full screen, landscape (`useLandscapeWhile`, both containers): dates over each photo, pose chips bottom left, ⇄ bottom right, ✕ back to Overview. The photos are not buttons. Each date opens a real list in a `BottomSheet`, and the date last opened is the side a thumbnail fills. The page no longer scrolls (photos take the leftover height; only the thumbnail row scrolls sideways), so a wipe drag never scrolls the page. The weight / body fat / weeks strip stays.
+- **Gallery:** "Add photos" (not "Add today's photos", also on You). With two or more dates a tile opens the compare Side by side (`mode=side`) against the latest; each date's "Edit" opens the viewer (change date, delete). With one date a tile opens the viewer.
+- **Viewer:** portrait now; landscape is only the compare's Side by side.
+- **History charts (`HistoryChart`):** press and hold 250 ms (RNGH `activateAfterLongPress`) to scrub: guide line, highlighted dot/bar, a card with the value and unit and the date small in the corner (weekly steps: "w/c …", "Daily avg"); haptic on change; VoiceOver previous/next actions. Helpers in `domain/services/historyChart.ts`.
+- Device checks pending: landscape lock and layout, the sheet over landscape, the fixed-height page on an SE, and whether a vertical drift while scrubbing scrolls the page.
+
 ### 2026-12-15 — Snap amount editor: sheet stays put for the keyboard; keyboard done only closes it (PER-245, after #683)
 
 Mobile only. Brad's retest of #683: the keyboard lifted the whole Snap sheet although the amount editor sits well above it, and the keyboard's done key left the editor.

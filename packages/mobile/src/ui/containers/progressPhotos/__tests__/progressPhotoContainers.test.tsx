@@ -31,7 +31,7 @@ import { poseFromLabel } from "../progressPhotoViews";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-const mockParams: { setId?: string; pose?: string } = {};
+const mockParams: { setId?: string; pose?: string; mode?: string } = {};
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   useLocalSearchParams: () => mockParams,
@@ -149,6 +149,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   delete mockParams.setId;
   delete mockParams.pose;
+  delete mockParams.mode;
   mockExif.day = null;
   jest.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -173,9 +174,14 @@ describe("ProgressPhotosGalleryContainer (Y3)", () => {
     expect(s.getByText("Uploading")).toBeTruthy();
     expect(s.getByTestId("photo-gallery-pending-warning")).toBeTruthy();
 
+    // With two or more dates a photo opens Side by side; Edit the viewer.
     fireEvent.press(s.getByTestId("photo-set-s1-tiles-Side"));
     expect(mockPush).toHaveBeenLastCalledWith(
-      "/(app)/progress-photo-viewer?setId=s1&pose=side",
+      "/(app)/progress-photos-compare?setId=s1&pose=side&mode=side",
+    );
+    fireEvent.press(s.getByTestId("photo-set-s2-edit"));
+    expect(mockPush).toHaveBeenLastCalledWith(
+      "/(app)/progress-photo-viewer?setId=s2",
     );
     fireEvent.press(s.getByTestId("photo-gallery-add"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/progress-photos-add");
@@ -206,7 +212,10 @@ describe("ProgressPhotoCompareContainer (Brad, 15 Dec)", () => {
   const sideLabel = (
     s: ReturnType<ReturnType<typeof setup>["render"]>,
     slot: "left" | "right",
-  ) => s.getByTestId(`photo-compare-tile-${slot}`).props.accessibilityLabel;
+  ) =>
+    s
+      .getByTestId(`photo-compare-tile-${slot}`)
+      .findByProps({ accessibilityRole: "image" }).props.accessibilityLabel;
 
   it("compares the first and latest sets side by side; tapping each side changes it", async () => {
     const { api, render } = setup();
@@ -216,14 +225,8 @@ describe("ProgressPhotoCompareContainer (Brad, 15 Dec)", () => {
       serverSet("s3", "2026-09-27", 80.0, 16.0),
     ];
     const s = render(<ProgressPhotoCompareContainer />);
-    await waitFor(() =>
-      expect(sideLabel(s, "left")).toBe(
-        "Left photo, Front · 27 Sep. Choose another date",
-      ),
-    );
-    expect(sideLabel(s, "right")).toBe(
-      "Right photo, Front · 25 Oct. Choose another date",
-    );
+    await waitFor(() => expect(sideLabel(s, "left")).toBe("Front · 27 Sep"));
+    expect(sideLabel(s, "right")).toBe("Front · 25 Oct");
     expect(s.getByTestId("photo-compare-side-s3-image").props.source).toEqual({
       uri: "https://view.test/s3/front.jpg",
       cacheKey: "s3-front",
@@ -234,24 +237,23 @@ describe("ProgressPhotoCompareContainer (Brad, 15 Dec)", () => {
     expect(s.getByText("80.0→82.4")).toBeTruthy();
     expect(s.getByText("16.0→14.8")).toBeTruthy();
 
-    // Tap the left photo and choose 11 Oct for it.
-    fireEvent.press(s.getByTestId("photo-compare-tile-left"));
+    // Open the left date and choose 11 Oct for it.
+    fireEvent.press(s.getByTestId("photo-compare-left"));
     fireEvent.press(s.getByTestId("photo-compare-left-dates-s2"));
-    expect(sideLabel(s, "left")).toMatch(/· 11 Oct\./);
-    // Tap the right photo, then the 27 Sep thumbnail.
-    fireEvent.press(s.getByTestId("photo-compare-tile-right"));
+    expect(sideLabel(s, "left")).toMatch(/· 11 Oct$/);
+    // Open the right date, then the 27 Sep thumbnail fills the right.
+    fireEvent.press(s.getByTestId("photo-compare-right"));
     fireEvent.press(s.getByTestId("photo-compare-thumb-s3"));
-    expect(sideLabel(s, "right")).toMatch(/· 27 Sep\./);
+    expect(sideLabel(s, "right")).toMatch(/· 27 Sep$/);
     fireEvent.press(s.getByTestId("photo-compare-swap"));
-    expect(sideLabel(s, "left")).toMatch(/· 27 Sep\./);
-    expect(sideLabel(s, "right")).toMatch(/· 11 Oct\./);
+    expect(sideLabel(s, "left")).toMatch(/· 27 Sep$/);
+    expect(sideLabel(s, "right")).toMatch(/· 11 Oct$/);
 
     fireEvent.press(s.getByTestId("photo-compare-pose-Back"));
     expect(
       s.getByTestId("photo-compare-side-s3-image").props.source.cacheKey,
     ).toBe("s3-back");
-    fireEvent.press(s.getByTestId("photo-compare-mode"));
-    fireEvent.press(s.getByTestId("photo-compare-modes-wipe"));
+    fireEvent.press(s.getByTestId("photo-compare-mode-wipe"));
     const wipe = s.getByTestId("photo-compare-wipe");
     fireEvent(wipe, "layout", {
       nativeEvent: { layout: { width: 300, height: 300, x: 0, y: 0 } },
@@ -260,6 +262,25 @@ describe("ProgressPhotoCompareContainer (Brad, 15 Dec)", () => {
     expect(wipe.props.accessibilityValue).toMatchObject({ now: 20 });
     fireEvent.press(s.getByTestId("photo-compare-back"));
     expect(mockBack).toHaveBeenCalled();
+  });
+
+  it("turns landscape for Side by side and back to portrait for the others", async () => {
+    mockParams.mode = "side";
+    const { api, render } = setup();
+    api.progressPhotoSets = [
+      serverSet("s1", "2026-10-25", 82.4),
+      serverSet("s2", "2026-10-11", 81.9),
+    ];
+    mockOrientation.length = 0;
+    const s = render(<ProgressPhotoCompareContainer />);
+    expect(await s.findByTestId("photo-compare-landscape")).toBeTruthy();
+    expect(mockOrientation).toEqual(["landscape"]);
+    fireEvent.press(s.getByTestId("photo-compare-landscape-close"));
+    expect(s.getByTestId("photo-compare")).toBeTruthy();
+    expect(mockOrientation.at(-1)).toBe("portrait");
+    s.unmount();
+    expect(mockOrientation.at(-1)).toBe("portrait");
+    await act(async () => {});
   });
 
   it("opens on a chosen set against the latest, in the chosen pose", async () => {
@@ -272,11 +293,7 @@ describe("ProgressPhotoCompareContainer (Brad, 15 Dec)", () => {
       serverSet("s3", "2026-09-27", 80.0),
     ];
     const s = render(<ProgressPhotoCompareContainer />);
-    await waitFor(() =>
-      expect(sideLabel(s, "left")).toBe(
-        "Left photo, Side · 11 Oct. Choose another date",
-      ),
-    );
+    await waitFor(() => expect(sideLabel(s, "left")).toBe("Side · 11 Oct"));
   });
 
   it("needs two dates", async () => {
@@ -612,13 +629,12 @@ describe("ProgressPhotoViewerContainer (Y3c)", () => {
     );
   });
 
-  it("turns landscape while open and back to portrait on leaving", async () => {
+  it("stays portrait: landscape is only for the compare's Side by side", async () => {
     mockOrientation.length = 0;
     const { render } = setup();
     const s = render(<ProgressPhotoViewerContainer />);
-    expect(mockOrientation).toEqual(["landscape"]);
     s.unmount();
-    expect(mockOrientation).toEqual(["landscape", "portrait"]);
+    expect(mockOrientation).toEqual([]);
     await act(async () => {});
   });
 

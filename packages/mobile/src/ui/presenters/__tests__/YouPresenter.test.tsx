@@ -240,7 +240,7 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     });
     expect(s.getByText("Gallery")).toBeTruthy();
     expect(s.getByTestId("you-gallery-empty")).toBeTruthy();
-    expect(s.getByText("Add today's photos")).toBeTruthy();
+    expect(s.getByText("Add photos")).toBeTruthy();
     fireEvent.press(s.getByTestId("you-gallery-add"));
     expect(onAddPhotos).toHaveBeenCalled();
     // Without a handler the link isn't drawn.

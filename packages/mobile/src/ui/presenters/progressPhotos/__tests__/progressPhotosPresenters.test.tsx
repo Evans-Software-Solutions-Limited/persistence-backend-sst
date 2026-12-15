@@ -41,6 +41,7 @@ describe("ProgressPhotosGalleryPresenter (Y3)", () => {
     onBack: jest.fn(),
     onAdd: jest.fn(),
     onOpenPhoto: jest.fn(),
+    onEditSet: jest.fn(),
     onCompare: null,
     ...over,
   });
@@ -49,9 +50,12 @@ describe("ProgressPhotosGalleryPresenter (Y3)", () => {
     const p = props();
     const s = renderWithTheme(<ProgressPhotosGalleryPresenter {...p} />);
     expect(s.getByText("Gallery")).toBeTruthy();
-    expect(s.getByText("Add today's photos")).toBeTruthy();
+    expect(s.getByText("Add photos")).toBeTruthy();
     expect(s.getByText("25 Oct")).toBeTruthy();
     expect(s.getByText("81.9 kg")).toBeTruthy();
+    // Each date's Edit opens it to change its day or delete it.
+    fireEvent.press(s.getByTestId("photo-set-s2-edit"));
+    expect(p.onEditSet).toHaveBeenCalledWith("s2");
     expect(s.getAllByLabelText(/photo, 25 Oct\. Open/)).toHaveLength(3);
     // Images are cached by photo id, not the expiring link.
     const images = s.getAllByTestId("image");
@@ -90,11 +94,11 @@ describe("ProgressPhotosGalleryPresenter (Y3)", () => {
     expect(onCompare).toHaveBeenCalled();
   });
 
-  it("with no photos shows only Add today's photos", () => {
+  it("with no photos shows only Add photos", () => {
     const s = renderWithTheme(
       <ProgressPhotosGalleryPresenter {...props({ sets: [] })} />,
     );
-    expect(s.getByText("Add today's photos")).toBeTruthy();
+    expect(s.getByText("Add photos")).toBeTruthy();
     expect(s.queryAllByTestId("image")).toHaveLength(0);
     expect(s.getByTestId("photo-gallery-empty")).toBeTruthy();
     expect(s.getByLabelText("No progress photos yet")).toBeTruthy();

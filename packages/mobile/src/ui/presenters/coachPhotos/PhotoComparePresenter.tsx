@@ -2,13 +2,15 @@ import { useState } from "react";
 import {
   Pressable,
   ScrollView,
+  useWindowDimensions,
   type GestureResponderEvent,
   type LayoutChangeEvent,
 } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { IconCheck } from "@/ui/components/icons";
+import { BottomSheet } from "@/ui/components/foundation";
+import { IconCheck, IconChevronD, IconX } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import type { CompareMode } from "@/domain/models/coachProgressPhotos";
 import { BackLink, Note } from "@/ui/presenters/coachForms/kit";
@@ -27,17 +29,17 @@ import {
 } from "./ClientPhotosTabPresenter";
 
 /**
- * C3.4c on iPhone: pose tabs and both date pickers show as soon as it opens
- * (PER-158); side by side, or drag to wipe from one to the other. Weight,
- * body fat and time apart below, then every date as a thumbnail of the
- * chosen pose.
+ * C3.4c on iPhone: pose tabs and both dates show as soon as it opens
+ * (PER-158). Weight, body fat and time apart below, then every date as a
+ * thumbnail of the chosen pose. Used by the coach (C3.4c, purple) and by
+ * the athlete's own compare (cyan).
  *
- * Brad, 15 Dec ("comparing doesn't let me click side by side"): the photos
- * are placed where they are put, not re-sorted. Tap a photo (or the date
- * under it) to choose that side: it is highlighted, its date list opens,
- * and a thumbnail fills it. Picking the other side's date swaps the two, as
- * does ⇄. Used by the coach (C3.4c, purple) and by the athlete's own
- * compare (cyan).
+ * Brad, 15 Dec (second pass): one view switch with three views —
+ * Overview (the two photos on the page), Side by side (full screen,
+ * landscape: the container turns the screen) and Wipe. The photos aren't
+ * buttons; each date opens a real list in a sheet, and the date last
+ * opened is the side a thumbnail fills. The page never scrolls, so a drag
+ * on the wipe only moves the wipe.
  */
 
 export type CompareSide = {
@@ -102,7 +104,9 @@ const ACCENTS = {
 type Accent = (typeof ACCENTS)[keyof typeof ACCENTS];
 
 const POSES: PhotosPose[] = ["Front", "Side", "Back"];
+const MODES: CompareMode[] = ["overview", "side", "wipe"];
 const MODE_LABEL: Record<CompareMode, string> = {
+  overview: "Overview",
   side: "Side by side",
   wipe: "Wipe",
 };
@@ -111,58 +115,10 @@ const SLOT_LABEL: Record<CompareSlot, string> = {
   right: "Right",
 };
 const SLOTS: CompareSlot[] = ["left", "right"];
-const PHOTO_HEIGHT = 300;
-
-function OptionList(p: {
-  options: { id: string; label: string }[];
-  selected: string;
-  onPick(id: string): void;
-  accent: Accent;
-  testID: string;
-}) {
-  return (
-    <View
-      marginTop={6}
-      paddingHorizontal={12}
-      borderRadius={12}
-      backgroundColor="$surface2"
-      testID={p.testID}
-    >
-      {p.options.map((o) => {
-        const on = o.id === p.selected;
-        return (
-          <Pressable
-            key={o.id}
-            onPress={() => p.onPick(o.id)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected: on }}
-            testID={`${p.testID}-${o.id}`}
-          >
-            <View
-              flexDirection="row"
-              alignItems="center"
-              minHeight={44}
-              gap={8}
-            >
-              <Text
-                flex={1}
-                fontFamily="$body"
-                fontSize={14}
-                color={on ? p.accent.bright : "$text"}
-              >
-                {o.label}
-              </Text>
-              {on ? <IconCheck size={14} color={p.accent.hex} /> : null}
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
-}
 
 /** Drag across to move the line between the left and right photo. */
 function Wipe(p: {
+  height: number;
   left: CompareSide;
   right: CompareSide;
   pose: PhotosPose;
@@ -178,7 +134,7 @@ function Wipe(p: {
   const pct = Math.round(p.wipe * 100);
   return (
     <View
-      height={PHOTO_HEIGHT}
+      height={p.height}
       borderRadius={12}
       overflow="hidden"
       onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
@@ -213,7 +169,7 @@ function Wipe(p: {
         photo={p.right.photo}
         label={`${p.pose} · ${p.right.dateLabel}`}
         width={width || undefined}
-        height={PHOTO_HEIGHT}
+        height={p.height}
         radius={0}
       />
       <View
@@ -230,7 +186,7 @@ function Wipe(p: {
           photo={p.left.photo}
           label={`${p.pose} · ${p.left.dateLabel}`}
           width={width || undefined}
-          height={PHOTO_HEIGHT}
+          height={p.height}
           radius={0}
         />
       </View>
@@ -248,26 +204,206 @@ function Wipe(p: {
 }
 
 export function PhotoComparePresenter(p: PhotoCompareProps) {
-  const insets = useSafeAreaInsets();
   const accent = ACCENTS[p.accent ?? "trainer"];
-  const [menu, setMenu] = useState<"mode" | CompareSlot | null>(null);
-  // The side a thumbnail fills; tapping a photo or its date chooses it.
-  const [active, setActive] = useState<CompareSlot>("left");
-  const toggle = (m: "mode" | CompareSlot) =>
-    setMenu((cur) => (cur === m ? null : m));
-  const choose = (slot: CompareSlot) => {
-    setActive(slot);
-    toggle(slot);
-  };
+  // The side whose date list is open in the sheet, if any.
+  const [picking, setPicking] = useState<CompareSlot | null>(null);
+  // The side a thumbnail fills: the date last opened (the later photo first).
+  const [active, setActive] = useState<CompareSlot>("right");
   const ready = p.state === "ready" && p.left && p.right && p.strip;
-  const sideOf = (slot: CompareSlot) => (slot === "left" ? p.left! : p.right!);
+  const openDates = (slot: CompareSlot) => {
+    setActive(slot);
+    setPicking(slot);
+  };
+  const shown = picking ?? active;
+  const pickingSide = ready ? (shown === "left" ? p.left! : p.right!) : null;
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="photo-compare">
+    <View flex={1}>
+      {ready && p.mode === "side" ? (
+        <LandscapeCompare {...p} tone={accent} onOpenDates={openDates} />
+      ) : (
+        <ComparePage
+          {...p}
+          tone={accent}
+          ready={!!ready}
+          active={active}
+          picking={picking}
+          onOpenDates={openDates}
+        />
+      )}
+      {ready ? (
+        <BottomSheet
+          visible={picking !== null}
+          onClose={() => setPicking(null)}
+          title={`${SLOT_LABEL[shown]} photo`}
+          accent={p.accent ?? "trainer"}
+          height={60}
+          testID="photo-compare-date-sheet"
+        >
+          <View testID={`photo-compare-${shown}-dates`}>
+            {p.dates.map((d) => {
+              const on = d.id === pickingSide?.id;
+              return (
+                <Pressable
+                  key={d.id}
+                  onPress={() => {
+                    p.onPick(shown, d.id);
+                    setPicking(null);
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: on }}
+                  testID={`photo-compare-${shown}-dates-${d.id}`}
+                >
+                  <View
+                    flexDirection="row"
+                    alignItems="center"
+                    minHeight={48}
+                    gap={8}
+                    borderBottomWidth={1}
+                    borderBottomColor="rgba(255,255,255,0.06)"
+                  >
+                    <Text
+                      flex={1}
+                      fontFamily="$body"
+                      fontSize={15}
+                      color={on ? accent.bright : "$text"}
+                    >
+                      {d.dateLabel}
+                    </Text>
+                    {on ? <IconCheck size={16} color={accent.hex} /> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </BottomSheet>
+      ) : null}
+    </View>
+  );
+}
+
+/** Overview, Side by side, Wipe: a segmented switch, all three on show. */
+function ModeSwitch(p: {
+  mode: CompareMode;
+  accent: Accent;
+  onMode(mode: CompareMode): void;
+}) {
+  return (
+    <View
+      flexDirection="row"
+      height={36}
+      padding={3}
+      borderRadius={10}
+      backgroundColor="$surface2"
+      accessibilityRole="tablist"
+      testID="photo-compare-mode"
+    >
+      {MODES.map((m) => {
+        const on = m === p.mode;
+        return (
+          <Pressable
+            key={m}
+            style={{ flex: 1 }}
+            onPress={() => p.onMode(m)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            testID={`photo-compare-mode-${m}`}
+          >
+            <View
+              flex={1}
+              borderRadius={8}
+              alignItems="center"
+              justifyContent="center"
+              backgroundColor={on ? p.accent.dim : "transparent"}
+            >
+              <Text
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize={13}
+                color={on ? p.accent.bright : "$text2"}
+              >
+                {MODE_LABEL[m]}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A date that opens its list: the date and a chevron, as a real picker. */
+function DateButton(p: {
+  slot: CompareSlot;
+  side: CompareSide;
+  on: boolean;
+  open: boolean;
+  accent: Accent;
+  onPress(): void;
+}) {
+  return (
+    <Pressable
+      style={{ flex: 1 }}
+      onPress={p.onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${SLOT_LABEL[p.slot]} date: ${p.side.dateLabel}. Choose another date`}
+      accessibilityState={{ selected: p.on, expanded: p.open }}
+      testID={`photo-compare-${p.slot}`}
+    >
+      <View
+        height={40}
+        paddingHorizontal={12}
+        borderRadius={12}
+        backgroundColor="$surface2"
+        borderWidth={1}
+        borderColor={p.on ? p.accent.edge : "transparent"}
+        flexDirection="row"
+        alignItems="center"
+        justifyContent="center"
+        gap={6}
+      >
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={13}
+          color="$text"
+          numberOfLines={1}
+        >
+          {p.side.dateLabel}
+        </Text>
+        <IconChevronD size={14} color={color.$text3} />
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * Overview and Wipe: one screen that never scrolls. The photos take the
+ * room left over, so the wipe's drag is never a page scroll.
+ */
+function ComparePage(
+  p: PhotoCompareProps & {
+    tone: Accent;
+    ready: boolean;
+    active: CompareSlot;
+    picking: CompareSlot | null;
+    onOpenDates(slot: CompareSlot): void;
+  },
+) {
+  const insets = useSafeAreaInsets();
+  const accent = p.tone;
+  const [photoHeight, setPhotoHeight] = useState(0);
+  const sideOf = (slot: CompareSlot) => (slot === "left" ? p.left! : p.right!);
+  return (
+    <View
+      flex={1}
+      paddingTop={insets.top}
+      paddingBottom={Math.max(insets.bottom, 12)}
+      testID="photo-compare"
+    >
       <View
         flexDirection="row"
         alignItems="center"
-        justifyContent="space-between"
         paddingHorizontal={10}
         height={52}
       >
@@ -276,72 +412,27 @@ export function PhotoComparePresenter(p: PhotoCompareProps) {
           onPress={p.onBack}
           testID="photo-compare-back"
         />
-        {ready ? (
-          <Pressable
-            onPress={() => toggle("mode")}
-            accessibilityRole="button"
-            accessibilityLabel={`Compare view: ${MODE_LABEL[p.mode]}`}
-            testID="photo-compare-mode"
-          >
-            <View
-              height={36}
-              paddingHorizontal={14}
-              borderRadius={9999}
-              borderWidth={1}
-              borderColor={accent.edge}
-              backgroundColor={accent.dim}
-              justifyContent="center"
-            >
-              <Text
-                fontFamily="$body"
-                fontWeight="600"
-                fontSize={13}
-                color={accent.bright}
-              >
-                {`${MODE_LABEL[p.mode]} ▾`}
-              </Text>
-            </View>
-          </Pressable>
-        ) : null}
       </View>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingBottom: Math.max(insets.bottom, 16) + 104,
-        }}
-      >
-        {menu === "mode" ? (
-          <OptionList
-            options={(["side", "wipe"] as const).map((m) => ({
-              id: m,
-              label: MODE_LABEL[m],
-            }))}
-            selected={p.mode}
-            onPick={(id) => {
-              p.onMode(id as CompareMode);
-              setMenu(null);
-            }}
-            accent={accent}
-            testID="photo-compare-modes"
-          />
-        ) : null}
+      <View flex={1} paddingHorizontal={20}>
         {p.state === "loading" ? (
           <View paddingTop={24} alignItems="center">
             <LoadingSpinner size="sm" />
           </View>
-        ) : !ready ? (
+        ) : !p.ready ? (
           <CompareState {...p} state={p.state} accentColor={accent.base} />
         ) : (
           <>
             {p.offline ? (
               <Note testID="photo-compare-offline">{PHOTOS_OFFLINE_NOTE}</Note>
             ) : null}
+            <View marginTop={p.offline ? 10 : 0}>
+              <ModeSwitch mode={p.mode} accent={accent} onMode={p.onMode} />
+            </View>
             <View
               flexDirection="row"
               gap={4}
-              marginTop={p.offline ? 12 : 0}
-              marginBottom={12}
+              marginTop={6}
+              marginBottom={10}
               borderBottomWidth={1}
               borderBottomColor="rgba(255,255,255,0.08)"
               accessibilityRole="tablist"
@@ -376,164 +467,102 @@ export function PhotoComparePresenter(p: PhotoCompareProps) {
                 );
               })}
             </View>
-            {p.mode === "side" ? (
-              <View flexDirection="row" gap={8}>
-                {SLOTS.map((slot) => {
-                  const side = sideOf(slot);
-                  const on = active === slot;
-                  return (
-                    <Pressable
-                      key={slot}
-                      style={{ flex: 1 }}
-                      onPress={() => choose(slot)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${SLOT_LABEL[slot]} photo, ${p.pose} · ${side.dateLabel}. Choose another date`}
-                      accessibilityState={{
-                        selected: on,
-                        expanded: menu === slot,
-                      }}
-                      testID={`photo-compare-tile-${slot}`}
-                    >
+            <View
+              flex={1}
+              minHeight={140}
+              onLayout={(e: LayoutChangeEvent) =>
+                setPhotoHeight(e.nativeEvent.layout.height)
+              }
+              testID="photo-compare-photos"
+            >
+              {p.mode === "wipe" ? (
+                <Wipe
+                  height={photoHeight}
+                  left={p.left!}
+                  right={p.right!}
+                  pose={p.pose}
+                  wipe={p.wipe}
+                  accent={accent}
+                  onWipe={p.onWipe}
+                />
+              ) : (
+                <View flexDirection="row" gap={8}>
+                  {SLOTS.map((slot) => {
+                    const side = sideOf(slot);
+                    return (
                       <View
+                        key={slot}
+                        flex={1}
                         borderRadius={14}
                         borderWidth={2}
-                        borderColor={on ? accent.base : "transparent"}
+                        borderColor={
+                          p.active === slot ? accent.base : "transparent"
+                        }
+                        testID={`photo-compare-tile-${slot}`}
                       >
                         <CoachPhotoTile
                           photo={side.photo}
                           label={`${p.pose} · ${side.dateLabel}`}
-                          height={PHOTO_HEIGHT}
+                          height={Math.max(0, photoHeight - 4)}
                           radius={12}
                           testID={`photo-compare-side-${side.id}`}
                         />
                       </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : (
-              <Wipe
-                left={p.left!}
-                right={p.right!}
-                pose={p.pose}
-                wipe={p.wipe}
-                accent={accent}
-                onWipe={p.onWipe}
-              />
-            )}
-            <View flexDirection="row" gap={8} marginTop={8}>
-              {SLOTS.map((slot, i) => {
-                const side = sideOf(slot);
-                const on = active === slot;
-                const button = (
-                  <Pressable
-                    key={slot}
-                    style={{ flex: 1 }}
-                    onPress={() => choose(slot)}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${SLOT_LABEL[slot]} date: ${side.dateLabel}`}
-                    accessibilityState={{
-                      selected: on,
-                      expanded: menu === slot,
-                    }}
-                    testID={`photo-compare-${slot}`}
-                  >
-                    <View
-                      height={40}
-                      borderRadius={12}
-                      backgroundColor="$surface2"
-                      borderWidth={1}
-                      borderColor={on ? accent.edge : "transparent"}
-                      alignItems="center"
-                      justifyContent="center"
-                    >
-                      <Text
-                        fontFamily="$body"
-                        fontWeight="600"
-                        fontSize={13}
-                        color="$text"
-                      >
-                        {`${side.dateLabel} ▾`}
-                      </Text>
-                    </View>
-                  </Pressable>
-                );
-                if (i === 0) return button;
-                return [
-                  <Pressable
-                    key="swap"
-                    onPress={p.onSwap}
-                    accessibilityRole="button"
-                    accessibilityLabel="Swap the two photos"
-                    testID="photo-compare-swap"
-                  >
-                    <View
-                      width={44}
-                      height={40}
-                      borderRadius={12}
-                      backgroundColor="$surface2"
-                      alignItems="center"
-                      justifyContent="center"
-                    >
-                      <Text
-                        fontFamily="$body"
-                        fontWeight="700"
-                        fontSize={16}
-                        color={accent.bright}
-                      >
-                        ⇄
-                      </Text>
-                    </View>
-                  </Pressable>,
-                  button,
-                ];
-              })}
+                    );
+                  })}
+                </View>
+              )}
             </View>
-            {menu === "left" || menu === "right" ? (
-              <OptionList
-                options={p.dates.map((d) => ({
-                  id: d.id,
-                  label: d.dateLabel,
-                }))}
-                selected={sideOf(menu).id}
-                onPick={(id) => {
-                  p.onPick(menu, id);
-                  setMenu(null);
-                }}
+            <View flexDirection="row" gap={8} marginTop={8}>
+              <DateButton
+                slot="left"
+                side={p.left!}
+                on={p.active === "left"}
+                open={p.picking === "left"}
                 accent={accent}
-                testID={`photo-compare-${menu}-dates`}
+                onPress={() => p.onOpenDates("left")}
               />
-            ) : null}
-            <View marginTop={12}>
+              <SwapButton accent={accent} onSwap={p.onSwap} />
+              <DateButton
+                slot="right"
+                side={p.right!}
+                on={p.active === "right"}
+                open={p.picking === "right"}
+                accent={accent}
+                onPress={() => p.onOpenDates("right")}
+              />
+            </View>
+            <View marginTop={10}>
               <CompareStripRow strip={p.strip!} />
             </View>
             <PhotosEyebrow
               title={`All dates · ${p.thumbs.length} sets`}
-              marginTop={10}
+              marginTop={8}
             />
             <Text
               marginTop={-4}
-              marginBottom={8}
+              marginBottom={6}
               fontFamily="$body"
               fontSize={11.5}
               lineHeight={16}
               color="$text3"
               testID="photo-compare-hint"
             >
-              {`Tap a photo, then a date, to change it. Filling the ${SLOT_LABEL[active].toLowerCase()} photo.`}
+              {`Tap a date to change it. A thumbnail fills the ${SLOT_LABEL[p.active].toLowerCase()} photo.`}
             </Text>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
+              style={{ flexGrow: 0 }}
               contentContainerStyle={{ gap: 6 }}
             >
               {p.thumbs.map((t) => (
                 <Pressable
                   key={t.id}
-                  onPress={() => p.onPick(active, t.id)}
+                  onPress={() => p.onPick(p.active, t.id)}
                   accessibilityRole="button"
                   accessibilityState={{ selected: t.selected }}
-                  accessibilityLabel={`${t.dateLabel}: show on the ${SLOT_LABEL[active].toLowerCase()}`}
+                  accessibilityLabel={`${t.dateLabel}: show on the ${SLOT_LABEL[p.active].toLowerCase()}`}
                   testID={`photo-compare-thumb-${t.id}`}
                 >
                   <View
@@ -553,7 +582,7 @@ export function PhotoComparePresenter(p: PhotoCompareProps) {
               ))}
             </ScrollView>
             <Text
-              marginTop={10}
+              marginTop={8}
               fontFamily="$body"
               fontSize={11.5}
               lineHeight={16}
@@ -564,7 +593,183 @@ export function PhotoComparePresenter(p: PhotoCompareProps) {
             </Text>
           </>
         )}
-      </ScrollView>
+      </View>
+    </View>
+  );
+}
+
+function SwapButton(p: { accent: Accent; onSwap(): void }) {
+  return (
+    <Pressable
+      onPress={p.onSwap}
+      accessibilityRole="button"
+      accessibilityLabel="Swap the two photos"
+      testID="photo-compare-swap"
+    >
+      <View
+        width={44}
+        height={40}
+        borderRadius={12}
+        backgroundColor="$surface2"
+        alignItems="center"
+        justifyContent="center"
+      >
+        <Text
+          fontFamily="$body"
+          fontWeight="700"
+          fontSize={16}
+          color={p.accent.bright}
+        >
+          ⇄
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+/**
+ * Side by side: the two photos fill a landscape screen, each date over its
+ * photo (tap it for the date list), the pose bottom left, close top left.
+ * Close goes back to the Overview.
+ */
+function LandscapeCompare(
+  p: PhotoCompareProps & {
+    tone: Accent;
+    onOpenDates(slot: CompareSlot): void;
+  },
+) {
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const half = width / 2;
+  return (
+    <View
+      flex={1}
+      flexDirection="row"
+      backgroundColor="#000"
+      testID="photo-compare-landscape"
+    >
+      {SLOTS.map((slot) => {
+        const side = slot === "left" ? p.left! : p.right!;
+        return (
+          <View key={slot} width={half} height={height}>
+            <CoachPhotoTile
+              photo={side.photo}
+              label={`${p.pose} · ${side.dateLabel}`}
+              width={half}
+              height={height}
+              radius={0}
+              testID={`photo-compare-landscape-${slot}-photo`}
+            />
+            <View
+              position="absolute"
+              top={insets.top + 12}
+              left={0}
+              right={0}
+              alignItems="center"
+            >
+              <Pressable
+                onPress={() => p.onOpenDates(slot)}
+                accessibilityRole="button"
+                accessibilityLabel={`${SLOT_LABEL[slot]} date: ${side.dateLabel}. Choose another date`}
+                hitSlop={10}
+                testID={`photo-compare-landscape-${slot}`}
+              >
+                <View
+                  flexDirection="row"
+                  alignItems="center"
+                  gap={6}
+                  paddingHorizontal={12}
+                  height={32}
+                  borderRadius={9999}
+                  backgroundColor="rgba(0,0,0,0.45)"
+                >
+                  <Text
+                    fontFamily="$body"
+                    fontWeight="600"
+                    fontSize={15}
+                    color="#FFFFFF"
+                  >
+                    {side.dateLabel}
+                  </Text>
+                  <IconChevronD size={14} color="#FFFFFF" />
+                </View>
+              </Pressable>
+            </View>
+          </View>
+        );
+      })}
+      <View
+        position="absolute"
+        top={insets.top + 12}
+        left={Math.max(insets.left, 16)}
+      >
+        <Pressable
+          onPress={() => p.onMode("overview")}
+          accessibilityRole="button"
+          accessibilityLabel="Close side by side"
+          hitSlop={10}
+          testID="photo-compare-landscape-close"
+        >
+          <View
+            width={40}
+            height={40}
+            borderRadius={9999}
+            backgroundColor="rgba(0,0,0,0.45)"
+            alignItems="center"
+            justifyContent="center"
+          >
+            <IconX size={20} color="#FFFFFF" />
+          </View>
+        </Pressable>
+      </View>
+      <View
+        position="absolute"
+        bottom={Math.max(insets.bottom, 16)}
+        left={Math.max(insets.left, 16)}
+        flexDirection="row"
+        gap={6}
+        accessibilityRole="tablist"
+      >
+        {POSES.map((pose) => {
+          const on = pose === p.pose;
+          return (
+            <Pressable
+              key={pose}
+              onPress={() => p.onPose(pose)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              hitSlop={6}
+              testID={`photo-compare-landscape-pose-${pose}`}
+            >
+              <View
+                paddingHorizontal={10}
+                height={30}
+                borderRadius={9999}
+                justifyContent="center"
+                backgroundColor={on ? "rgba(0,0,0,0.6)" : "transparent"}
+              >
+                <Text
+                  fontFamily="$display"
+                  fontWeight="700"
+                  fontSize={13}
+                  letterSpacing={1}
+                  textTransform="uppercase"
+                  color={on ? "#FFFFFF" : "rgba(255,255,255,0.55)"}
+                >
+                  {pose}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      <View
+        position="absolute"
+        bottom={Math.max(insets.bottom, 16)}
+        right={Math.max(insets.right, 16)}
+      >
+        <SwapButton accent={p.tone} onSwap={p.onSwap} />
+      </View>
     </View>
   );
 }
