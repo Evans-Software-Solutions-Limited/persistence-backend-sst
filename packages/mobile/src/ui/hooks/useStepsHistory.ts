@@ -20,8 +20,8 @@ export type StepsHistoryState = {
 /**
  * Reads `days` of step history from the health port on demand, for the Steps
  * history screen. Separate from `useHealthData`'s 7-day read, which Home and
- * You keep as it is. Checks availability and the steps permission first, so
- * the screen can tell "not connected" apart from "no steps".
+ * You keep as it is. Checks availability and whether steps were ever asked
+ * for, so the screen can tell "not connected" apart from "no steps".
  */
 export function useStepsHistory(days: number): StepsHistoryState {
   const { health } = useAdapters();
@@ -41,8 +41,11 @@ export function useStepsHistory(days: number): StepsHistoryState {
           if (live()) setStatus("unavailable");
           return;
         }
+        // Only "never asked" stops here. iOS reports HealthKit *write*
+        // permission, never read, so "denied" can still read steps: try the
+        // read and let its permission_denied answer decide.
         const perms = await health.getPermissionStatus();
-        if (perms.steps !== "granted") {
+        if (perms.steps === "not_determined") {
           if (live()) setStatus("permission");
           return;
         }

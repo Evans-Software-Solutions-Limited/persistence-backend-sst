@@ -138,7 +138,7 @@ describe("StepsHistoryContainer", () => {
   it("sends a missing permission to Health settings and re-reads on return", async () => {
     mockHealth.getPermissionStatus.mockImplementation(async () => ({
       ...granted,
-      steps: "denied",
+      steps: "not_determined",
     }));
     const s = render();
     await waitFor(() =>

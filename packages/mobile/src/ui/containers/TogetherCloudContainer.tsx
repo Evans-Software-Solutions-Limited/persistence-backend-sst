@@ -389,9 +389,22 @@ export function TogetherCloudContainer(p: {
     installInvitation(result);
   };
   const initialHostConsumed = useRef(false);
+  /**
+   * Bumped when hosting is abandoned (Cancel, the app going to the
+   * background, unmount). Unlike `generation`, swiping the sheet away does
+   * not bump it: the session still starts and partners still see it.
+   */
+  const hostAbandoned = useRef(0);
+  useEffect(
+    () => () => {
+      hostAbandoned.current++;
+    },
+    [],
+  );
   useEffect(() => {
     const listener = AppState.addEventListener("change", (status) => {
       if (status === "background") {
+        hostAbandoned.current++;
         initialHostConsumed.current = true;
         generation.current++;
         locked.current = false;
@@ -408,9 +421,14 @@ export function TogetherCloudContainer(p: {
   const partnersTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
   );
+  // False once the host picks another audience: a pending retry must never
+  // queue "friends" behind the host's own later choice.
+  const partnersWanted = useRef(false);
   useEffect(() => () => clearTimeout(partnersTimer.current), []);
   const showToPartners = (sessionId: string, attempt = 0) => {
     clearTimeout(partnersTimer.current);
+    if (attempt === 0) partnersWanted.current = true;
+    if (!partnersWanted.current) return;
     void sendVisibility("friends").catch(() => {
       if (attempt >= PARTNERS_RETRIES.length - 1) return;
       partnersTimer.current = setTimeout(
@@ -418,6 +436,7 @@ export function TogetherCloudContainer(p: {
           const now = p.cloud.getSnapshot();
           if (
             isCurrent() &&
+            partnersWanted.current &&
             now.snapshot?.sessionId === sessionId &&
             now.snapshot.sharingActive
           )
@@ -436,6 +455,7 @@ export function TogetherCloudContainer(p: {
     run(
       async () => {
         const scope = generation.current;
+        const abandoned = hostAbandoned.current;
         setStartFailed(false);
         // A workout already promoted (an earlier attempt) is retried, never
         // hosted a second time.
@@ -445,16 +465,20 @@ export function TogetherCloudContainer(p: {
         )
           await p.cloud.retry();
         else await p.cloud.hostWorkout(personalDraft());
-        if (scope !== generation.current || !isCurrent()) return;
+        if (!isCurrent()) return;
         const hosted = p.cloud.getSnapshot();
         if (
           hosted.phase !== "active" ||
           hosted.snapshot?.hostId !== p.accountId
         ) {
-          setStartFailed(true);
+          if (scope === generation.current) setStartFailed(true);
           return;
         }
-        if (audience === "friends") showToPartners(hosted.snapshot.sessionId);
+        // Partners seeing the session belongs to the session, not the sheet:
+        // it still happens when the Starting sheet was swiped away.
+        if (audience === "friends" && abandoned === hostAbandoned.current)
+          showToPartners(hosted.snapshot.sessionId);
+        if (scope !== generation.current) return;
         await prepareInvitation().catch(() => {
           /* The sheet offers Show QR code; the session code still works. */
         });
@@ -821,6 +845,7 @@ export function TogetherCloudContainer(p: {
     setVisible(false);
   };
   const cancelSheet = () => {
+    hostAbandoned.current++;
     if (state.canDetachDraft && p.onRestorePersonal) {
       const restore = p.onRestorePersonal;
       run(async () => {
@@ -945,6 +970,11 @@ export function TogetherCloudContainer(p: {
                 // queued and shows; refused, the server's answer shows.
                 onChange: (value) => {
                   if (value === "open") return;
+                  // The host's choice wins over a quiet partners retry.
+                  if (value !== "friends") {
+                    partnersWanted.current = false;
+                    clearTimeout(partnersTimer.current);
+                  }
                   sendVisibility(value).catch(() => {});
                 },
               }

@@ -56,16 +56,21 @@ jest.mock("expo-clipboard", () => ({
 jest.mock("expo-crypto", () => ({ randomUUID: () => "uuid" }));
 const mockSheetHeight = jest.fn();
 const mockSheetTitle = jest.fn();
+let mockSheetClose: (() => void) | undefined;
 jest.mock("@/ui/components/foundation/BottomSheet", () => ({
   BottomSheet: (p: {
     visible: boolean;
+    onClose?: () => void;
     children: React.ReactNode;
     footer?: React.ReactNode;
     height?: unknown;
     title?: string;
   }) => {
     mockSheetHeight(p.height);
-    if (p.visible) mockSheetTitle(p.title);
+    if (p.visible) {
+      mockSheetTitle(p.title);
+      mockSheetClose = p.onClose;
+    }
     return p.visible ? (
       <>
         {p.children}
@@ -1425,6 +1430,67 @@ it("says nothing while partners can't see the session yet, and retries quietly i
   } finally {
     jest.useRealTimers();
   }
+});
+it("a pending partners retry never overrides the host's later Private choice", async () => {
+  jest.useFakeTimers();
+  try {
+    const h = setup(true);
+    jest.mocked(h.cloud.hostWorkout).mockImplementation(async () => {
+      h.publish({ phase: "active", snapshot: structuredClone(server) });
+    });
+    jest.mocked(h.cloud.visibility).mockRejectedValueOnce(new Error("offline"));
+    const r = renderWithTheme(
+      <TogetherCloudContainer {...h.props} initialHost="friends" />,
+    );
+    await waitFor(() => expect(h.cloud.visibility).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    // The host picks invite-only while the friends retry is still pending.
+    await act(async () =>
+      r
+        .UNSAFE_getByType(TogetherSharingPresenter)
+        .props.audience.onChange("invite-only"),
+    );
+    expect(jest.mocked(h.cloud.visibility).mock.calls.at(-1)?.[0]).toBe(
+      "private",
+    );
+    const sent = jest.mocked(h.cloud.visibility).mock.calls.length;
+    await act(async () => {
+      jest.advanceTimersByTime(10 * 60_000);
+    });
+    expect(jest.mocked(h.cloud.visibility).mock.calls.length).toBe(sent);
+    expect(jest.mocked(h.cloud.visibility).mock.calls.at(-1)?.[0]).toBe(
+      "private",
+    );
+    r.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+it("partners still see the session when the Starting sheet was swiped away", async () => {
+  const h = setup();
+  let finish!: () => void;
+  jest.mocked(h.cloud.hostWorkout).mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = () => {
+          h.publish({ phase: "active", snapshot: structuredClone(server) });
+          resolve();
+        };
+      }),
+  );
+  const r = renderWithTheme(
+    <TogetherCloudContainer {...h.props} initialHost="friends" />,
+  );
+  await waitFor(() => expect(h.cloud.hostWorkout).toHaveBeenCalledTimes(1));
+  // Swipe the Starting sheet down while the create is in flight.
+  act(() => mockSheetClose?.());
+  await act(async () => finish());
+  await waitFor(() =>
+    expect(jest.mocked(h.cloud.visibility).mock.calls[0]?.[0]).toBe("friends"),
+  );
+  // The QR is only fetched for an open sheet.
+  expect(h.cloud.invite).not.toHaveBeenCalled();
+  expect(r.queryByText(START_FAILED_COPY)).toBeNull();
 });
 it("gives up quietly after the last retry, and stops once sharing has ended", async () => {
   jest.useFakeTimers();

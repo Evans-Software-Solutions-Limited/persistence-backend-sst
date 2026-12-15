@@ -93,17 +93,23 @@ describe("useStepsHistory", () => {
     expect(mockHealth.getStepsLastNDays).not.toHaveBeenCalled();
   });
 
-  it.each(["denied", "not_determined"] as const)(
-    "reports a missing steps permission (%s) without reading",
-    async (status) => {
-      mockHealth.getPermissionStatus.mockImplementation(async () =>
-        perms(status),
-      );
-      const { result } = renderHook(() => useStepsHistory(7));
-      await waitFor(() => expect(result.current.status).toBe("permission"));
-      expect(mockHealth.getStepsLastNDays).not.toHaveBeenCalled();
-    },
-  );
+  it("reports a steps permission never asked for without reading", async () => {
+    mockHealth.getPermissionStatus.mockImplementation(async () =>
+      perms("not_determined"),
+    );
+    const { result } = renderHook(() => useStepsHistory(7));
+    await waitFor(() => expect(result.current.status).toBe("permission"));
+    expect(mockHealth.getStepsLastNDays).not.toHaveBeenCalled();
+  });
+
+  it("still reads when iOS reports steps 'denied' (that is write permission only)", async () => {
+    mockHealth.getPermissionStatus.mockImplementation(async () =>
+      perms("denied"),
+    );
+    const { result } = renderHook(() => useStepsHistory(7));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    expect(mockHealth.getStepsLastNDays).toHaveBeenCalledWith(7);
+  });
 
   it("maps a permission_denied read to the permission state", async () => {
     mockHealth.getStepsLastNDays.mockImplementation(async () =>
@@ -134,7 +140,7 @@ describe("useStepsHistory", () => {
 
   it.each([
     ["unavailable", "isAvailable", false],
-    ["permission", "getPermissionStatus", perms("denied")],
+    ["permission", "getPermissionStatus", perms("not_determined")],
     ["a throw", "isAvailable", new Error("late crash")],
   ] as const)(
     "ignores a stale %s answer after the range changed",
