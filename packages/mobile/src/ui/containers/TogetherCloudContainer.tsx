@@ -4,15 +4,14 @@ import {
 } from "@/ui/state/togetherEmptyRowsSeen";
 import type { WeightUnit } from "@/shared/utils";
 import { togetherInvitationLink } from "@/adapters/together/invitationLink";
-import { invitationPayload } from "@/application/together/invitation";
-import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresenter";
 import { Alert, AppState, Share, Platform } from "react-native";
-import { CameraView, useCameraPermissions } from "expo-camera";
 import { TogetherInvitationQr } from "@/ui/presenters/TogetherInvitationQr";
+import { TOGETHER_INVITE_QR } from "@/ui/presenters/TogetherInvitePresenter";
 import {
-  TOGETHER_INVITE_QR,
-  TogetherInvitePresenter,
-} from "@/ui/presenters/TogetherInvitePresenter";
+  TogetherOnlineSheetPresenter,
+  togetherOnlineSheetTitle,
+  type TogetherOnlineSheetMode,
+} from "@/ui/presenters/TogetherOnlineSheetPresenter";
 import {
   TogetherWorkoutRow,
   togetherMemberTone,
@@ -26,7 +25,6 @@ import {
   type ReactNode,
 } from "react";
 import { View, Text } from "@tamagui/core";
-import { router } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import { BottomSheet, Btn } from "@/ui/components/foundation";
 import type {
@@ -38,10 +36,7 @@ import type {
   TogetherSharedSnapshot,
   TogetherPreviousRow,
 } from "@/domain/ports/togetherShared.port";
-import {
-  TogetherCloudPresenter,
-  togetherCloudErrorCopy,
-} from "@/ui/presenters/TogetherCloudPresenter";
+import { togetherCloudErrorCopy } from "@/ui/presenters/TogetherCloudPresenter";
 import { useTogetherSettings } from "@/state/together-settings";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import { TogetherSharingPresenter } from "@/ui/presenters/TogetherSharingPresenter";
@@ -196,6 +191,8 @@ export function cloudSharedView(
  * tolerates a phone clock up to two hours off either way (PER-60).
  */
 const VISIBLE_FOR = 2 * 3600_000;
+/** Delays before each quiet attempt to show a new session to partners. */
+export const PARTNERS_RETRIES = [0, 5_000, 15_000, 30_000, 60_000] as const;
 
 export function TogetherCloudContainer(p: {
   cloud: TogetherCloudPort;
@@ -228,10 +225,10 @@ export function TogetherCloudContainer(p: {
         }
       : rawState;
   const [visible, setVisible] = useState(false),
-    [code, setCode] = useState(""),
-    [notice, setNotice] = useState(""),
     [busy, setBusy] = useState(false),
     [viewing, setViewing] = useState<string | null>(null);
+  /** The session itself could not be created: the one error the sheet shows. */
+  const [startFailed, setStartFailed] = useState(false);
   /** Canvas row 3: the strip's Leave or End sheet. */
   const [leaveOpen, setLeaveOpen] = useState(false);
   /** Canvas row 4: the strip's settings cog. */
@@ -259,20 +256,12 @@ export function TogetherCloudContainer(p: {
         new Date(Date.now() + VISIBLE_FOR).toISOString(),
     );
   const [toast, showToast] = useTogetherToast();
-  const [, requestCameraPermission] = useCameraPermissions();
-  const [scanning, setScanning] = useState(false);
-  const scanned = useRef(false);
-  const scanGeneration = useRef(0);
-  const [inviteView, setInviteView] = useState(false);
   const [invitation, setInvitation] = useState<{
     tokenId: string;
     token: string;
     expiresAt: string;
     members: string;
   } | null>(null);
-  const [friends, setFriends] = useState<
-    { sessionId: string; hostName: string; occupancy: number }[]
-  >([]);
   const generation = useRef(0),
     locked = useRef(false);
   useEffect(() => {
@@ -280,12 +269,8 @@ export function TogetherCloudContainer(p: {
     generation.current++;
     locked.current = false;
     setBusy(false);
-    setNotice("");
-    setCode("");
-    setFriends([]);
+    setStartFailed(false);
     setInvitation(null);
-    setInviteView(false);
-    setScanning(false);
     setViewing(null);
     setLeaveOpen(false);
     setSharingOpen(false);
@@ -309,19 +294,21 @@ export function TogetherCloudContainer(p: {
       throw new Error("workout-changed");
     return draft;
   };
-  const run = (action: () => Promise<unknown>) => {
+  const run = (
+    action: () => Promise<unknown>,
+    onError: () => void = () =>
+      showToast(
+        "Could not complete this action. Your personal workout is kept on this device.",
+      ),
+  ) => {
     if (!isCurrent() || locked.current) return;
     const scope = generation.current;
     locked.current = true;
     setBusy(true);
-    setNotice("");
     void Promise.resolve()
       .then(() => (scope === generation.current ? action() : undefined))
       .catch(() => {
-        if (scope === generation.current)
-          setNotice(
-            "Could not complete this action. Your personal workout is kept on this device.",
-          );
+        if (scope === generation.current) onError();
       })
       .finally(() => {
         if (scope === generation.current) {
@@ -337,10 +324,9 @@ export function TogetherCloudContainer(p: {
   const fire = (action: () => Promise<unknown>) => {
     if (!isCurrent()) return;
     const scope = generation.current;
-    setNotice("");
     void action().catch(() => {
       if (scope === generation.current)
-        setNotice(
+        showToast(
           "Could not update sharing. The switches show your last saved choices.",
         );
     });
@@ -392,7 +378,6 @@ export function TogetherCloudContainer(p: {
     const hosted = p.cloud.getSnapshot();
     if (hosted.phase !== "active" || hosted.snapshot?.hostId !== p.accountId)
       return;
-    setInviteView(true);
     const result = await p.cloud.invite();
     if (scope !== generation.current || !isCurrent()) return;
     const current = p.cloud.getSnapshot();
@@ -411,43 +396,78 @@ export function TogetherCloudContainer(p: {
         generation.current++;
         locked.current = false;
         setBusy(false);
-        setScanning(false);
       }
     });
     return () => listener.remove();
   }, []);
+  /**
+   * Makes a hosted session visible to training partners without a word to
+   * the athlete: a refusal is retried quietly a few times in the background
+   * (Brad, build 40). Stops when the session or the account changes.
+   */
+  const partnersTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  useEffect(() => () => clearTimeout(partnersTimer.current), []);
+  const showToPartners = (sessionId: string, attempt = 0) => {
+    clearTimeout(partnersTimer.current);
+    void sendVisibility("friends").catch(() => {
+      if (attempt >= PARTNERS_RETRIES.length - 1) return;
+      partnersTimer.current = setTimeout(
+        () => {
+          const now = p.cloud.getSnapshot();
+          if (
+            isCurrent() &&
+            now.snapshot?.sessionId === sessionId &&
+            now.snapshot.sharingActive
+          )
+            showToPartners(sessionId, attempt + 1);
+        },
+        PARTNERS_RETRIES[attempt + 1],
+      );
+    });
+  };
+  /**
+   * Start (or Try again): host the workout, then make it visible to partners
+   * in the background and fetch the QR. Only a session that could not be
+   * created is reported.
+   */
+  const startHosting = (audience: "friends" | "private") =>
+    run(
+      async () => {
+        const scope = generation.current;
+        setStartFailed(false);
+        // A workout already promoted (an earlier attempt) is retried, never
+        // hosted a second time.
+        if (
+          p.getWorkout()?.together ||
+          p.cloud.readDraft(p.accountId)?.together
+        )
+          await p.cloud.retry();
+        else await p.cloud.hostWorkout(personalDraft());
+        if (scope !== generation.current || !isCurrent()) return;
+        const hosted = p.cloud.getSnapshot();
+        if (
+          hosted.phase !== "active" ||
+          hosted.snapshot?.hostId !== p.accountId
+        ) {
+          setStartFailed(true);
+          return;
+        }
+        if (audience === "friends") showToPartners(hosted.snapshot.sessionId);
+        await prepareInvitation().catch(() => {
+          /* The sheet offers Show QR code; the session code still works. */
+        });
+      },
+      () => setStartFailed(true),
+    );
   useEffect(() => {
     if (!p.initialHost || initialHostConsumed.current) return;
     initialHostConsumed.current = true;
     setVisible(true);
     // A recovered Together checkpoint keeps its existing authority.
     if (p.getWorkout()?.together) return;
-    run(async () => {
-      const scope = generation.current;
-      await p.cloud.hostWorkout(personalDraft());
-      if (scope !== generation.current || !isCurrent()) return;
-      const hosted = p.cloud.getSnapshot();
-      if (
-        hosted.phase !== "active" ||
-        hosted.snapshot?.hostId !== p.accountId
-      ) {
-        setNotice(
-          "Your session has not been confirmed. Retry to recover it before making it visible to training partners.",
-        );
-        return;
-      }
-      if (p.initialHost === "friends")
-        try {
-          await sendVisibility("friends");
-        } catch {
-          if (scope === generation.current)
-            setNotice(
-              "Your session was created, but visibility to training partners is not confirmed. Retry or use Show to training partners. Your workout is safe.",
-            );
-        }
-      if (scope === generation.current && isCurrent())
-        await prepareInvitation();
-    });
+    startHosting(p.initialHost);
     // Consume an explicit account-bound detail-page action once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.initialHost]);
@@ -459,16 +479,9 @@ export function TogetherCloudContainer(p: {
   const attachedId = state.snapshot?.sessionId;
   useEffect(() => {
     if (!resumeId || attachedId) return;
-    let alive = true;
-    void p.cloud.retry().catch(() => {
-      if (alive)
-        setNotice(
-          "Could not reconnect. Your personal workout remains on this device.",
-        );
-    });
-    return () => {
-      alive = false;
-    };
+    // Reconnecting is automatic (the controller keeps polling); the strip
+    // and the sheet say "Reconnecting" and nothing more.
+    void p.cloud.retry().catch(() => {});
   }, [resumeId, attachedId, p.cloud]);
   const shared = cloudSharedView(state, p.accountId);
   rememberEmptyRows(state.snapshot?.sessionId, shared);
@@ -667,13 +680,6 @@ export function TogetherCloudContainer(p: {
         showToast(copy);
       }
     });
-  const review = (mode?: string) => {
-    setVisible(false);
-    router.push({
-      pathname: "/(app)/session/rate",
-      params: { localSessionId: current?.id, mode },
-    } as never);
-  };
   const hosting = state.snapshot?.hostId === p.accountId;
   const members = present.length;
   const seats = state.snapshot?.participants.length ?? members;
@@ -768,6 +774,70 @@ export function TogetherCloudContainer(p: {
               status: `Waiting for people · ${seats} of 4`,
               tone: "muted" as const,
             };
+  const requestBars =
+    hosting && state.snapshot?.sharingActive
+      ? state.requests.map((r) => (
+          <TogetherJoinRequestBar
+            key={r.requestId}
+            name={r.displayName ?? "Someone"}
+            busy={busy || (state.snapshot?.participants.length ?? 0) >= 4}
+            onAdmit={() => decide(r.requestId, "approve")}
+            onDeny={() => decide(r.requestId, "reject")}
+          />
+        ))
+      : null;
+  // The one Train together sheet (Brad, build 40): live session, waiting to
+  // be let in, starting, or a start that failed. A session whose sharing has
+  // ended has nothing to show.
+  const sheetMode: TogetherOnlineSheetMode | null = state.snapshot
+    ?.sharingActive
+    ? hosting
+      ? "host"
+      : "guest"
+    : state.phase === "pending-approval"
+      ? "waiting"
+      : state.snapshot
+        ? null
+        : startFailed || (!busy && state.phase === "unavailable")
+          ? "start-failed"
+          : "starting";
+  const sheetMembers = [...present]
+    .sort(
+      (a, b) =>
+        Number(b.userId === p.accountId) - Number(a.userId === p.accountId),
+    )
+    .map((x) => ({
+      id: x.userId,
+      name:
+        x.userId === p.accountId
+          ? "You"
+          : (x.displayName ??
+            `Athlete ${(state.snapshot?.participants ?? present).findIndex((y) => y.userId === x.userId) + 1}`),
+    }));
+  const closeSheet = () => {
+    generation.current++;
+    locked.current = false;
+    setBusy(false);
+    setVisible(false);
+  };
+  const cancelSheet = () => {
+    if (state.canDetachDraft && p.onRestorePersonal) {
+      const restore = p.onRestorePersonal;
+      run(async () => {
+        p.cloud.detachDraft(p.accountId, restore);
+        p.onLocal();
+      });
+      return;
+    }
+    closeSheet();
+    if (state.phase === "pending-approval") {
+      run(async () => {
+        await p.cloud.cancelJoin();
+      });
+      return;
+    }
+    p.cloud.cancel();
+  };
   // Your own avatar is the only way back, so a partner view never outlives
   // the strip (snapshot cleared) or the partner (they left the session).
   const partnerView =
@@ -814,14 +884,16 @@ export function TogetherCloudContainer(p: {
             state.snapshot?.participants.find((x) => x.userId === id)
               ?.previousValuesAvailable
           )
-            run(() => p.cloud.previous(id));
+            run(
+              () => p.cloud.previous(id),
+              () => {},
+            );
         }}
         onInvite={
           hosting && state.snapshot.sharingActive
             ? () => {
                 setVisible(true);
-                if (invitation) setInviteView(true);
-                else run(prepareInvitation);
+                if (!invitation) run(prepareInvitation, () => {});
               }
             : undefined
         }
@@ -829,17 +901,7 @@ export function TogetherCloudContainer(p: {
         endLabel={hosting ? "End" : "Leave"}
         onEnd={() => setLeaveOpen(true)}
       />
-      {hosting &&
-        state.snapshot.sharingActive &&
-        state.requests.map((r) => (
-          <TogetherJoinRequestBar
-            key={r.requestId}
-            name={r.displayName ?? "Someone"}
-            busy={busy || (state.snapshot?.participants.length ?? 0) >= 4}
-            onAdmit={() => decide(r.requestId, "approve")}
-            onDeny={() => decide(r.requestId, "reject")}
-          />
-        ))}
+      {requestBars}
     </>
   ) : (
     <View
@@ -849,7 +911,7 @@ export function TogetherCloudContainer(p: {
       alignItems="center"
     >
       <Text flex={1} color="$text2">
-        Remote Together
+        Train together
       </Text>
       <Btn size="sm" variant="soft" onPress={() => setVisible(true)}>
         Open
@@ -909,282 +971,70 @@ export function TogetherCloudContainer(p: {
       />
       <TogetherToast message={toast} />
       <BottomSheet
-        visible={visible}
-        onClose={() => {
-          generation.current++;
-          locked.current = false;
-          setBusy(false);
-          setVisible(false);
-          setScanning(false);
-        }}
-        title={
-          inviteView && state.phase === "active" && invitation
-            ? undefined
-            : "Train together"
-        }
-        eyebrow={
-          inviteView && state.phase === "active" && invitation
-            ? undefined
-            : "TRAIN TOGETHER"
-        }
-        height={
-          inviteView && state.phase === "active" && invitation
-            ? "content"
-            : "tall"
-        }
-        contentPadding={
-          inviteView && state.phase === "active" && invitation
-            ? { top: 4, bottom: 28 }
-            : undefined
-        }
-      >
-        {inviteView &&
-        state.phase === "active" &&
-        state.snapshot?.hostId === p.accountId ? (
-          invitation ? (
-            <TogetherInvitePresenter
-              qr={
-                <TogetherInvitationQr
-                  {...TOGETHER_INVITE_QR}
-                  value={togetherInvitationLink({
-                    connection: "online",
-                    invitation: invitation.token,
-                  })}
-                />
-              }
-              connection="online"
-              audience={p.initialHost === "private" ? "invite-only" : "friends"}
-              code={state.snapshot?.code ?? undefined}
-              notice={notice}
-              pendingCount={state.requests.length}
-              busy={busy}
-              onClose={() => {
-                generation.current++;
-                locked.current = false;
-                setBusy(false);
-                setVisible(false);
-              }}
-              onShare={() =>
-                run(() =>
-                  Share.share(
-                    Platform.OS === "ios"
-                      ? { url: liveInvitation() }
-                      : { message: liveInvitation() },
-                  ),
-                )
-              }
-            />
-          ) : (
-            <View gap={16}>
-              <Text fontFamily="$body" color="$text2">
-                {busy
-                  ? "Preparing your invitation…"
-                  : "Your session is active, but its invitation is not ready."}
-              </Text>
-              {!!notice && (
-                <Text fontFamily="$body" color="$text2">
-                  {notice}
-                </Text>
-              )}
-              <Btn full disabled={busy} onPress={() => run(prepareInvitation)}>
-                Generate new invitation
-              </Btn>
-              <Btn full variant="outline" onPress={() => setInviteView(false)}>
-                Session settings
-              </Btn>
-            </View>
-          )
-        ) : (
-          <>
-            {state.canDetachDraft && p.onRestorePersonal && (
-              <Btn
-                full
-                variant="outline"
-                onPress={() =>
-                  run(async () => {
-                    p.cloud.detachDraft(p.accountId, p.onRestorePersonal!);
-                    p.onLocal();
-                  })
-                }
-              >
-                Continue personally
-              </Btn>
-            )}
-            {!state.snapshot && (
-              <>
-                <Btn
-                  full
-                  variant="outline"
-                  disabled={busy}
-                  onPress={() =>
-                    run(async () => {
-                      const scope = generation.current;
-                      const permission = await requestCameraPermission();
-                      if (scope !== generation.current || !isCurrent()) return;
-                      if (!permission.granted) {
-                        setNotice(
-                          "Camera permission is needed to scan. You can paste the online invitation instead.",
-                        );
-                        return;
-                      }
-                      scanned.current = false;
-                      scanGeneration.current = scope;
-                      setScanning(true);
-                    })
-                  }
-                >
-                  Scan online invitation
-                </Btn>
-                {scanning && (
-                  <TogetherScannerPresenter
-                    onCancel={() => {
-                      generation.current++;
-                      setScanning(false);
-                    }}
-                    camera={
-                      <CameraView
-                        testID="together-online-qr-camera"
-                        style={{ flex: 1, width: "100%" }}
-                        barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
-                        onBarcodeScanned={({ data }) => {
-                          if (
-                            scanned.current ||
-                            scanGeneration.current !== generation.current ||
-                            !isCurrent()
-                          )
-                            return;
-                          scanned.current = true;
-                          setScanning(false);
-                          try {
-                            setCode(invitationPayload(data, "online"));
-                          } catch {
-                            setNotice(
-                              "This is not a valid online invitation. Try another QR or paste the link.",
-                            );
-                            return;
-                          }
-                          setNotice(
-                            "Online invitation scanned. Choose Join to request admission.",
-                          );
-                        }}
-                      />
-                    }
-                  />
-                )}
-              </>
-            )}
-            <TogetherCloudPresenter
-              state={state}
-              accountId={p.accountId}
-              workoutName={p.workoutName}
-              code={code}
-              onCode={setCode}
-              busy={busy}
-              notice={notice}
-              invitation={invitation?.token}
-              friends={friends}
-              onHost={() =>
-                run(async () => {
-                  const fresh = p.getWorkout();
-                  if (!fresh || fresh.userId !== p.accountId || fresh.together)
-                    throw new Error("workout-changed");
-                  const scope = generation.current;
-                  setScanning(false);
-                  await p.cloud.hostWorkout(fresh);
-                  if (scope === generation.current && isCurrent())
-                    await prepareInvitation();
-                })
-              }
-              onJoin={() =>
-                run(() => {
-                  setScanning(false);
-                  return p.cloud.join(
-                    { inviteToken: invitationPayload(code, "online") },
-                    personalDraft(),
-                  );
-                })
-              }
-              onFriends={() =>
-                run(async () => {
-                  const scope = generation.current;
-                  const result = await p.cloud.friends();
-                  if (!result.ok) throw new Error(result.error.message);
-                  if (scope === generation.current)
-                    setFriends(
-                      result.value.data.map((f) => ({
-                        sessionId: f.sessionId,
-                        hostName: f.host.displayName ?? "Training partner",
-                        occupancy: f.occupancy,
-                      })),
-                    );
-                })
-              }
-              onSelectFriend={(id) =>
-                run(() => p.cloud.join({ sessionId: id }, personalDraft()))
-              }
-              onInvite={() =>
-                run(async () => {
-                  const scope = generation.current;
-                  const result = await p.cloud.invite();
-                  if (scope !== generation.current) return;
-                  installInvitation(result);
-                  await Clipboard.setStringAsync(
-                    togetherInvitationLink({
-                      connection: "online",
-                      invitation: result.token,
-                    }),
-                  );
-                })
-              }
-              onRevoke={() =>
-                run(async () => {
-                  if (invitation)
-                    await p.cloud.revokeInvite(invitation.tokenId);
-                  setInvitation(null);
-                })
-              }
-              onDecision={(id, approved) =>
-                decide(id, approved ? "approve" : "reject")
-              }
-              onRetry={() => run(() => p.cloud.retry())}
-              onReview={() => review()}
-              onCancel={() => {
-                setScanning(false);
-                generation.current++;
-                locked.current = false;
-                setBusy(false);
-                if (state.phase === "pending-approval") {
-                  run(async () => {
-                    const cancelScope = generation.current;
-                    await p.cloud.cancelJoin();
-                    if (cancelScope === generation.current) setVisible(false);
-                  });
-                  return;
-                }
-                p.cloud.cancel();
-                setVisible(false);
-              }}
-              onLocal={
-                TOGETHER_NEARBY_ENABLED
-                  ? () => {
-                      setScanning(false);
-                      p.cloud.cancel();
-                      p.onLocal();
-                    }
-                  : undefined
-              }
-              onPartners={() => {
-                setScanning(false);
-                generation.current++;
-                locked.current = false;
-                setBusy(false);
-                setVisible(false);
-                router.push("/(app)/together/partners" as never);
-              }}
-              onVisible={() => run(() => sendVisibility("friends"))}
-            />
-          </>
+        visible={visible && sheetMode !== null}
+        onClose={closeSheet}
+        eyebrow="TRAIN TOGETHER"
+        title={togetherOnlineSheetTitle(
+          sheetMode ?? "starting",
+          state.snapshot?.plan.name ?? p.workoutName,
+          hostName === "the host" ? undefined : hostName,
         )}
+        height={sheetMode === "host" ? "tall" : "content"}
+        contentPadding={{ top: 4, bottom: 28 }}
+      >
+        <TogetherOnlineSheetPresenter
+          mode={sheetMode ?? "starting"}
+          workoutName={state.snapshot?.plan.name ?? p.workoutName}
+          hostName={hostName === "the host" ? undefined : hostName}
+          members={sheetMembers}
+          qr={
+            invitation ? (
+              <TogetherInvitationQr
+                {...TOGETHER_INVITE_QR}
+                value={togetherInvitationLink({
+                  connection: "online",
+                  invitation: invitation.token,
+                })}
+              />
+            ) : undefined
+          }
+          code={state.snapshot?.code ?? undefined}
+          reconnecting={state.phase === "reconnecting"}
+          busy={busy}
+          canRetry={!state.canDetachDraft}
+          requests={requestBars}
+          onShare={() =>
+            run(() =>
+              Share.share(
+                Platform.OS === "ios"
+                  ? { url: liveInvitation() }
+                  : { message: liveInvitation() },
+              ),
+            )
+          }
+          onCopy={() => {
+            const code = state.snapshot?.code;
+            if (!code) return;
+            void Clipboard.setStringAsync(code)
+              .then(() => showToast("Code copied"))
+              .catch(() => {});
+          }}
+          onShowQr={() => run(prepareInvitation)}
+          onEnd={() => {
+            closeSheet();
+            setLeaveOpen(true);
+          }}
+          onRetry={() => startHosting(p.initialHost ?? "friends")}
+          onCancel={cancelSheet}
+          onLocal={
+            TOGETHER_NEARBY_ENABLED
+              ? () => {
+                  p.cloud.cancel();
+                  p.onLocal();
+                }
+              : undefined
+          }
+        />
       </BottomSheet>
     </>
   );
