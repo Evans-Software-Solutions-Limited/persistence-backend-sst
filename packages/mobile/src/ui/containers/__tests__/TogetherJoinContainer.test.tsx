@@ -590,7 +590,7 @@ it("a pasted online link and a scanned QR select without a mode choice; camera d
   );
   fireEvent.press(r.getByText("Continue"));
   await waitFor(() => expect(r.getByText("Join this workout")).toBeTruthy());
-  expect(r.getByText("Online · internet required")).toBeTruthy();
+  expect(r.getByTestId("together-join-consent")).toBeTruthy();
   expect(mockLobby.selectInvite).not.toHaveBeenCalled();
   fireEvent.press(r.getByText("Ask the host and start"));
   await waitFor(() =>
@@ -804,7 +804,7 @@ it("a typed code nobody nearby answers to is previewed Online, then joins with t
   expect(r.getByText("Push A")).toBeTruthy();
   expect(r.getByText("2 of 4 · started 18 minutes ago")).toBeTruthy();
   expect(r.getByText("4 × 8")).toBeTruthy();
-  expect(r.getByText("Online · internet required")).toBeTruthy();
+  expect(r.getByTestId("together-join-consent")).toBeTruthy();
   fireEvent.press(r.getByText("Ask Kai and start"));
   await waitFor(() => expect(mockCloud.join).toHaveBeenCalled());
   expect(mockCloud.join.mock.calls[0][0]).toEqual({ code: "4KQ928" });

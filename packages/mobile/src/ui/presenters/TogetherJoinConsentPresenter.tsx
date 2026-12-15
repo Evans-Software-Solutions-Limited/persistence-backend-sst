@@ -8,10 +8,7 @@ import { TogetherBtn } from "./TogetherBtn";
 import { IconCheck, IconEyeOff } from "@/ui/components/icons";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { TogetherEyebrow } from "./TogetherEyebrow";
-import {
-  NEARBY_CONNECTION_LABEL,
-  ONLINE_CONNECTION_LABEL,
-} from "./TogetherConnectionChoice";
+import { NEARBY_CONNECTION_LABEL } from "./TogetherConnectionChoice";
 import { color } from "@/ui/theme/tokens";
 import type { TogetherPlanRow } from "@/domain/ports/togetherLobby.port";
 import { planRowLabel, startedAgo } from "@/adapters/together/planDetails";
@@ -153,14 +150,18 @@ export function TogetherJoinConsentPresenter(p: {
                 )}
               </View>
             </View>
-            <Text
-              fontFamily="$body"
-              fontSize={12}
-              lineHeight={17}
-              color="$text2"
-            >
-              {online ? ONLINE_CONNECTION_LABEL : NEARBY_CONNECTION_LABEL}
-            </Text>
+            {/* Online is the only way in while Nearby is off: no
+                connection line to read (Brad, build 40). */}
+            {!online && (
+              <Text
+                fontFamily="$body"
+                fontSize={12}
+                lineHeight={17}
+                color="$text2"
+              >
+                {NEARBY_CONNECTION_LABEL}
+              </Text>
+            )}
             {!!p.plan?.length && (
               <>
                 <TogetherEyebrow>The plan</TogetherEyebrow>

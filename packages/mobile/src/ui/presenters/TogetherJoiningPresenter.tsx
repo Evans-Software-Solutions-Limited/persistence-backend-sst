@@ -6,10 +6,7 @@ import { IconCheck, iconDefaults } from "@/ui/components/icons";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import {
-  NEARBY_CONNECTION_LABEL,
-  ONLINE_CONNECTION_LABEL,
-} from "./TogetherConnectionChoice";
+import { NEARBY_CONNECTION_LABEL } from "./TogetherConnectionChoice";
 import { color } from "@/ui/theme/tokens";
 
 /** Canvas row 1 "Joining": connecting, then waiting for a non-partner's host to let you in. */
@@ -79,13 +76,11 @@ export function TogetherJoiningPresenter(p: {
             tone="neutral"
           />
         </View>
-        <TogetherEyebrow>
-          {asking
-            ? "Not a training partner yet"
-            : online
-              ? ONLINE_CONNECTION_LABEL
-              : NEARBY_CONNECTION_LABEL}
-        </TogetherEyebrow>
+        {(asking || !online) && (
+          <TogetherEyebrow>
+            {asking ? "Not a training partner yet" : NEARBY_CONNECTION_LABEL}
+          </TogetherEyebrow>
+        )}
         <Text
           fontFamily="$display"
           fontWeight="700"
@@ -111,23 +106,26 @@ export function TogetherJoiningPresenter(p: {
           {asking
             ? `${first} sees your name and photo, nothing else. You can keep this open or cancel.`
             : online
-              ? "Needs internet. This usually takes a second or two."
+              ? "This usually takes a second or two."
               : "Keep Wi-Fi on. This can take up to 30 seconds."}
         </Text>
-        <View alignSelf="stretch">
-          <Card surface={0}>
-            <View gap={8}>
-              {item("done", `Found ${first}’s session`)}
-              {item(
-                "active",
-                asking
-                  ? `Asked ${first} to let you in`
-                  : `Checking it is really ${first}`,
-              )}
-              {item("todo", "Start your workout")}
-            </View>
-          </Card>
-        </View>
+        {/* Online: no step-by-step states (Brad, build 40). */}
+        {!online && (
+          <View alignSelf="stretch">
+            <Card surface={0}>
+              <View gap={8}>
+                {item("done", `Found ${first}’s session`)}
+                {item(
+                  "active",
+                  asking
+                    ? `Asked ${first} to let you in`
+                    : `Checking it is really ${first}`,
+                )}
+                {item("todo", "Start your workout")}
+              </View>
+            </Card>
+          </View>
+        )}
       </View>
       <View
         paddingHorizontal={20}

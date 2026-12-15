@@ -75,7 +75,8 @@ it("a cold start says where it came from; a non-partner asks the host; online na
   );
   expect(r.getByText(/Opened from Kai’s QR/)).toBeTruthy();
   expect(r.getByText("Ask Kai and start")).toBeTruthy();
-  expect(r.getByText("Online · internet required")).toBeTruthy();
+  // Online is the only way in: no connection line (Brad, build 40).
+  expect(r.queryByText("Online · internet required")).toBeNull();
   expect(r.getByText("Try again")).toBeTruthy();
   expect(r.queryByText(/of 4/)).toBeNull();
 });
@@ -108,7 +109,8 @@ it("Joining shows connecting, then waiting for a non-partner host, and cancels",
   );
   expect(r.getByText("Not a training partner yet")).toBeTruthy();
   expect(r.getByText("Waiting for Kai to let you in")).toBeTruthy();
-  expect(r.getByText("Asked Kai to let you in")).toBeTruthy();
+  // Online: no step-by-step checklist (Brad, build 40).
+  expect(r.queryByText("Asked Kai to let you in")).toBeNull();
   expect(
     r.getByText(/Kai sees your name and photo, nothing else/),
   ).toBeTruthy();
@@ -120,6 +122,8 @@ it("Joining shows connecting, then waiting for a non-partner host, and cancels",
       onCancel={onCancel}
     />,
   );
-  expect(r.getByText("Online · internet required")).toBeTruthy();
-  expect(r.getByText(/Needs internet/)).toBeTruthy();
+  expect(r.queryByText("Online · internet required")).toBeNull();
+  expect(r.queryByText(/Needs internet/)).toBeNull();
+  expect(r.getByText("This usually takes a second or two.")).toBeTruthy();
+  expect(r.queryByText("Found Tom’s session")).toBeNull();
 });
