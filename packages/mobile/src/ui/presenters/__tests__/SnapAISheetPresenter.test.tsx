@@ -1,4 +1,4 @@
-import { StyleSheet, Text, type TextStyle } from "react-native";
+import { Dimensions, StyleSheet, Text, type TextStyle } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import type { Food } from "@/domain/models/nutrition";
@@ -531,6 +531,9 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
   });
 
   it("the amount stage shows the editor", () => {
+    // An iPhone 16 Pro at default text size: the editor clears the keyboard.
+    const before = Dimensions.get("window");
+    Dimensions.set({ window: { ...before, height: 874, fontScale: 1 } });
     const onDone = jest.fn();
     const v = render({
       stage: "amount",
@@ -555,8 +558,7 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
     expect(v.getByTestId("snap-amount-input").props.value).toBe("150");
     fireEvent.press(v.getByTestId("snap-amount-done"));
     expect(onDone).toHaveBeenCalled();
-    // jest's window is 1334 tall: the editor clears the keyboard, so the
-    // sheet doesn't jump up for it.
+    // The sheet doesn't jump up for the keyboard; search still lifts.
     expect(v.getByTestId("gorhom-bottom-sheet").props.keyboardBehavior).toBe(
       "extend",
     );
@@ -564,13 +566,29 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
       render({ stage: "search" }).getByTestId("gorhom-bottom-sheet").props
         .keyboardBehavior,
     ).toBe("interactive");
+    // An iPhone 15 (852pt) lifts for the editor too.
+    Dimensions.set({ window: { ...before, height: 852, fontScale: 1 } });
+    expect(
+      render({
+        stage: "amount",
+        amountEditor: v.props.amountEditor,
+      }).getByTestId("gorhom-bottom-sheet").props.keyboardBehavior,
+    ).toBe("interactive");
+    Dimensions.set({ window: before });
   });
 
   it("a short screen still lifts the amount editor so Done stays visible", () => {
     expect(amountEditorClearsKeyboard(667)).toBe(false); // iPhone SE
     expect(amountEditorClearsKeyboard(812)).toBe(false); // iPhone mini
-    expect(amountEditorClearsKeyboard(852)).toBe(true); // iPhone 15/16
+    expect(amountEditorClearsKeyboard(852)).toBe(false); // iPhone 15/16
+    expect(amountEditorClearsKeyboard(874)).toBe(true); // iPhone 16 Pro
     expect(amountEditorClearsKeyboard(932)).toBe(true); // Pro Max
+    // Larger text makes the editor taller: tight screens lift again.
+    expect(amountEditorClearsKeyboard(874, 1.1)).toBe(false);
+    expect(amountEditorClearsKeyboard(932, 1.1)).toBe(true);
+    expect(amountEditorClearsKeyboard(932, 1.3)).toBe(false);
+    // Smaller text never counts for less than the default.
+    expect(amountEditorClearsKeyboard(852, 0.8)).toBe(false);
   });
 
   it("the fix stage: search results replace; Keep as AI estimate; back keeps", () => {

@@ -609,19 +609,29 @@ function SearchStage({
 
 /**
  * True when the amount editor's Done button clears the keyboard without the
- * sheet lifting. The 86% sheet puts Done's bottom edge near 14% of the screen
- * plus ~434pt; a number pad with its bar is up to ~300pt. That needs ~850pt
- * of screen. Shorter screens (iPhone SE, small Androids) keep the lift, so
- * Done is never under the keyboard.
+ * sheet lifting. The 86% sheet starts 14% down the screen; Done's bottom edge
+ * is ~434pt below that at default text size, and grows with the user's Text
+ * Size (`fontScale`). A number pad with its bar is up to ~300pt, and Done
+ * keeps a 16pt margin above it. Anything tighter keeps the lift, so Done is
+ * never under the keyboard: iPhone SE, mini and 15/16 lift; 16 Pro, Plus and
+ * Pro Max at default text stay put.
  */
-export const AMOUNT_EDITOR_CLEARS_KEYBOARD_AT = 850;
+const SHEET_TOP = 0.14;
+const EDITOR_BOTTOM_PT = 434;
+const NUMBER_PAD_PT = 300;
+const DONE_MARGIN_PT = 16;
 
-export function amountEditorClearsKeyboard(windowHeight: number): boolean {
-  return windowHeight >= AMOUNT_EDITOR_CLEARS_KEYBOARD_AT;
+export function amountEditorClearsKeyboard(
+  windowHeight: number,
+  fontScale = 1,
+): boolean {
+  const doneBottom =
+    windowHeight * SHEET_TOP + EDITOR_BOTTOM_PT * Math.max(1, fontScale);
+  return doneBottom + DONE_MARGIN_PT <= windowHeight - NUMBER_PAD_PT;
 }
 
 export function SnapAISheetPresenter(props: SnapAISheetProps) {
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, fontScale } = useWindowDimensions();
   const {
     visible,
     onClose,
@@ -658,7 +668,8 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
       // sheet stays put rather than jumping up (Brad, 15 Dec). A short screen
       // still lifts, so Done is never hidden.
       liftForKeyboard={
-        stage !== "amount" || !amountEditorClearsKeyboard(windowHeight)
+        stage !== "amount" ||
+        !amountEditorClearsKeyboard(windowHeight, fontScale)
       }
       testID={testID}
     >
