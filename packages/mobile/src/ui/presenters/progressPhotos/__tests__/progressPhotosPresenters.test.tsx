@@ -106,12 +106,15 @@ describe("AddProgressPhotosPresenter (Y3b)", () => {
       { pose: "back", label: "Back", photo: null, busy: false },
     ],
     dateLabel: "Today, 27 Oct",
+    takenOn: "2026-10-27",
+    maxDate: "2026-10-27",
     weightLabel: "82.4 kg",
     canSave: false,
     ctaLabel: "Add 2 more to save",
     isSaving: false,
     onBack: jest.fn(),
     onTakePose: jest.fn(),
+    onChangeDate: jest.fn(),
     onSave: jest.fn(),
     ...over,
   });
@@ -121,7 +124,9 @@ describe("AddProgressPhotosPresenter (Y3b)", () => {
     const s = renderWithTheme(<AddProgressPhotosPresenter {...p} />);
     expect(s.getByText("Add photos")).toBeTruthy();
     expect(
-      s.getByText("Take all three, same spot and light each time."),
+      s.getByText(
+        "Take all three, same spot and light each time. Adding older photos? Pick them from your library and set the day they were taken.",
+      ),
     ).toBeTruthy();
     expect(s.getByText("Front ✓")).toBeTruthy();
     expect(s.getByTestId("add-photo-image-front").props.source.uri).toBe(
@@ -152,6 +157,22 @@ describe("AddProgressPhotosPresenter (Y3b)", () => {
     expect(p.onBack).toHaveBeenCalled();
   });
 
+  it("sets the day the photos were taken from the date picker (Brad, 15 Dec)", () => {
+    const p = props({ dateLabel: "1 Jun 2026", takenOn: "2026-06-01" });
+    const s = renderWithTheme(<AddProgressPhotosPresenter {...p} />);
+    expect(s.getByTestId("add-photos-date").props.children).toBe("1 Jun 2026");
+    fireEvent.press(s.getByTestId("add-photos-date-picker"));
+    // No future days: the picker stops at today.
+    expect(
+      s.getByTestId("add-photos-date-picker-drawer-native").props.maximumDate,
+    ).toBe(new Date(2026, 9, 27, 12).getTime());
+    fireEvent(s.getByTestId("add-photos-date-picker-drawer-native"), "change", {
+      nativeEvent: { timestamp: new Date(2026, 4, 20, 12).getTime() },
+    });
+    fireEvent.press(s.getByTestId("add-photos-date-picker-drawer-confirm"));
+    expect(p.onChangeDate).toHaveBeenCalledWith("2026-05-20");
+  });
+
   it("saves once all three are taken, and shows progress while saving", () => {
     const p = props({ canSave: true, ctaLabel: "Save photos" });
     const s = renderWithTheme(<AddProgressPhotosPresenter {...p} />);
@@ -171,6 +192,8 @@ describe("ProgressPhotoViewerPresenter (Y3c, portrait)", () => {
     photo: { uri: "https://view.test/s1/front.jpg", cacheKey: "s1-front" },
     pose: "Front",
     dateLabel: "25 Oct 2026",
+    takenOn: "2026-10-25",
+    maxDate: "2026-12-15",
     data: [
       { value: "82.4 kg", label: "Weight" },
       { value: "14.8%", label: "Body fat" },
@@ -187,6 +210,7 @@ describe("ProgressPhotoViewerPresenter (Y3c, portrait)", () => {
     onSelectPose: jest.fn(),
     onSelectDate: jest.fn(),
     onAdd: jest.fn(),
+    onChangeDate: jest.fn(),
     onDelete: jest.fn(),
     ...over,
   });
@@ -255,6 +279,22 @@ describe("ProgressPhotoViewerPresenter (Y3c, portrait)", () => {
     expect(p.onDelete).not.toHaveBeenCalled();
     fireEvent.press(del);
     expect(p.onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("the open dropdown changes the set's day (Brad, 15 Dec)", () => {
+    const p = props({ open: true });
+    const s = renderWithTheme(<ProgressPhotoViewerPresenter {...p} />);
+    expect(s.getByText("Change date")).toBeTruthy();
+    fireEvent.press(s.getByTestId("photo-viewer-date-picker"));
+    fireEvent(
+      s.getByTestId("photo-viewer-date-picker-drawer-native"),
+      "change",
+      {
+        nativeEvent: { timestamp: new Date(2026, 5, 1, 12).getTime() },
+      },
+    );
+    fireEvent.press(s.getByTestId("photo-viewer-date-picker-drawer-confirm"));
+    expect(p.onChangeDate).toHaveBeenCalledWith("2026-06-01");
   });
 
   it("renders without a photo", () => {

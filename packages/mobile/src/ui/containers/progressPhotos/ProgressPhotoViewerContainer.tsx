@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { lockLandscape, lockPortrait } from "@/lib/screenOrientation";
 import {
+  changeProgressPhotoSetDateCommand,
   deleteProgressPhotoSetCommand,
   resolvePhotoSetId,
 } from "@/application/commands/progressPhotos.command";
@@ -12,7 +13,7 @@ import {
   weightVsLatestKg,
   type GallerySet,
 } from "@/domain/services/progressPhotos.service";
-import { weightInUnit, type WeightUnit } from "@/shared/utils";
+import { localDayISO, weightInUnit, type WeightUnit } from "@/shared/utils";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
@@ -59,7 +60,8 @@ const noop = () => undefined;
  * Y3c photo viewer — `/(app)/progress-photo-viewer?setId=&pose=` (PER-137).
  * Landscape only, for this page (Brad, 26 Nov): it turns the screen
  * landscape while focused and back to portrait on blur or unmount (a no-op
- * on a 1.2.0 binary). One dropdown switches pose and date; delete removes
+ * on a 1.2.0 binary). One dropdown switches pose and date, changes the
+ * set's day (Brad, 15 Dec, offline-safe); delete removes
  * the whole set (offline-safe) after a confirm.
  */
 export function ProgressPhotoViewerContainer() {
@@ -94,6 +96,17 @@ export function ProgressPhotoViewerContainer() {
   const latest = sets[0] ?? null;
 
   const reloadAll = photos.reloadAll;
+  const onChangeDate = useCallback(
+    (day: string) => {
+      if (!set || !userId || day > localDayISO()) return;
+      setOpen(false);
+      changeProgressPhotoSetDateCommand(storage, userId, set.id, day);
+      // Keep showing this set wherever it now sorts.
+      setSetId(set.id);
+      reloadAll();
+    },
+    [set, userId, storage, reloadAll],
+  );
   const onDelete = useCallback(() => {
     if (!set || !userId) return;
     // PER-184: Delete sits in the dropdown now; close it under the confirm.
@@ -124,6 +137,8 @@ export function ProgressPhotoViewerContainer() {
         photo={null}
         pose={POSE_LABEL[pose]}
         dateLabel=""
+        takenOn=""
+        maxDate={localDayISO()}
         data={[]}
         accessibilityLabel="No photos"
         open={false}
@@ -133,6 +148,7 @@ export function ProgressPhotoViewerContainer() {
         onSelectPose={noop}
         onSelectDate={noop}
         onAdd={() => router.push("/(app)/progress-photos-add" as never)}
+        onChangeDate={noop}
         onDelete={noop}
       />
     );
@@ -147,6 +163,8 @@ export function ProgressPhotoViewerContainer() {
       photo={photo ? { uri: photo.uri, cacheKey: photo.cacheKey } : null}
       pose={POSE_LABEL[pose]}
       dateLabel={dateLabel}
+      takenOn={set.takenOn}
+      maxDate={localDayISO()}
       data={viewerData(set, latest, unit)}
       accessibilityLabel={`${POSE_LABEL[pose]} photo, ${dateLabel}${weight ? `, ${weight}` : ""}`}
       open={open}
@@ -164,6 +182,7 @@ export function ProgressPhotoViewerContainer() {
         setOpen(false);
       }}
       onAdd={() => router.push("/(app)/progress-photos-add" as never)}
+      onChangeDate={onChangeDate}
       onDelete={onDelete}
     />
   );

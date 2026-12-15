@@ -290,3 +290,32 @@ export function weightNear(
   }
   return best?.kg ?? null;
 }
+
+const EXIF_DATE_KEYS = ["DateTimeOriginal", "DateTimeDigitized", "DateTime"];
+
+/**
+ * The day a photo was taken from its EXIF (`"2026:06:01 08:30:12"`, as the
+ * image picker returns it on iOS and Android), as `YYYY-MM-DD`. Null with
+ * no readable date, or one after `today` (a wrong camera clock): the Add
+ * photos date then stays as it was.
+ */
+export function exifTakenOn(
+  exif: Record<string, unknown> | null | undefined,
+  today: string,
+): string | null {
+  if (!exif) return null;
+  for (const key of EXIF_DATE_KEYS) {
+    const raw = exif[key];
+    if (typeof raw !== "string") continue;
+    const m = /^(\d{4})[:-](\d{2})[:-](\d{2})/.exec(raw.trim());
+    if (!m) continue;
+    const day = `${m[1]}-${m[2]}-${m[3]}`;
+    const at = new Date(`${day}T00:00:00Z`);
+    if (Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== day) {
+      continue;
+    }
+    if (day < "1970-01-01" || day > today) return null;
+    return day;
+  }
+  return null;
+}
