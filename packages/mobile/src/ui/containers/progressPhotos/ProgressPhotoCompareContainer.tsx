@@ -16,6 +16,7 @@ import {
 } from "@/domain/services/progressPhotos.service";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
 import { useLandscapeWhile } from "@/ui/hooks/useLandscapeWhile";
+import { useNoBackSwipeWhile } from "@/ui/hooks/useNoBackSwipeWhile";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useProgressPhotos } from "@/ui/hooks/useProgressPhotos";
 import { PhotoComparePresenter } from "@/ui/presenters/coachPhotos/PhotoComparePresenter";
@@ -67,6 +68,9 @@ export function ProgressPhotoCompareContainer() {
   const [mode, setMode] = useState<CompareMode>("overview");
   // Side by side fills a landscape screen.
   useLandscapeWhile(mode === "side");
+  // A drag on the wipe or a landscape photo moves the photo, never the
+  // screen back (Brad, 15 Dec). The back button still works.
+  useNoBackSwipeWhile(mode !== "overview");
   const [wipe, setWipe] = useState(0.5);
   const [picked, setPicked] = useState<[string, string] | null>(null);
 
