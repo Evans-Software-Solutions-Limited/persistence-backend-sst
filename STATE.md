@@ -4,7 +4,7 @@
 
 Mobile only. Brad's retest of #683: the keyboard lifted the whole Snap sheet although the amount editor sits well above it, and the keyboard's done key left the editor.
 
-- `BottomSheet` gains `liftForKeyboard` (default true). False sets gorhom `keyboardBehavior="extend"`, which keeps a single snap point where it is. The Snap sheet passes false on the amount stage only; search and fix still lift.
+- `BottomSheet` gains `liftForKeyboard` (default true). False sets gorhom `keyboardBehavior="extend"`, which keeps a single snap point where it is. The Snap sheet passes false on the amount stage only, and only on screens ≥ 850pt tall (`amountEditorClearsKeyboard`); shorter screens (iPhone SE, mini, small Androids) still lift so Done is never under the keyboard. Search and fix still lift.
 - `AiAmountEditorPresenter`: no `onSubmitEditing`; the done key just closes the keyboard, and the Done button leaves.
 - #683 review leads (all fixed before merge): re-tick after a fix, fix-stage back undid a correction, a second fix read slices as grams, in-sheet capture sent after close, fix on rows added from search.
 - Device check pending: gorhom is mocked in jest, so "stays put" is configuration-tested only.

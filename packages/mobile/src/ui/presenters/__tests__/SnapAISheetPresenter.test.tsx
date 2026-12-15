@@ -6,6 +6,7 @@ import {
   labelPlacement,
   tagPosition,
   SnapAISheetPresenter,
+  amountEditorClearsKeyboard,
   type SnapAISheetProps,
   type SnapDraftItem,
 } from "../SnapAISheetPresenter";
@@ -554,7 +555,8 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
     expect(v.getByTestId("snap-amount-input").props.value).toBe("150");
     fireEvent.press(v.getByTestId("snap-amount-done"));
     expect(onDone).toHaveBeenCalled();
-    // The editor is clear of the keyboard: the sheet doesn't jump up for it.
+    // jest's window is 1334 tall: the editor clears the keyboard, so the
+    // sheet doesn't jump up for it.
     expect(v.getByTestId("gorhom-bottom-sheet").props.keyboardBehavior).toBe(
       "extend",
     );
@@ -562,6 +564,13 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
       render({ stage: "search" }).getByTestId("gorhom-bottom-sheet").props
         .keyboardBehavior,
     ).toBe("interactive");
+  });
+
+  it("a short screen still lifts the amount editor so Done stays visible", () => {
+    expect(amountEditorClearsKeyboard(667)).toBe(false); // iPhone SE
+    expect(amountEditorClearsKeyboard(812)).toBe(false); // iPhone mini
+    expect(amountEditorClearsKeyboard(852)).toBe(true); // iPhone 15/16
+    expect(amountEditorClearsKeyboard(932)).toBe(true); // Pro Max
   });
 
   it("the fix stage: search results replace; Keep as AI estimate; back keeps", () => {

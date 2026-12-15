@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable } from "react-native";
+import { Pressable, useWindowDimensions } from "react-native";
 import { Image } from "expo-image";
 import { Text, View } from "@tamagui/core";
 import Animated, {
@@ -607,7 +607,21 @@ function SearchStage({
   );
 }
 
+/**
+ * True when the amount editor's Done button clears the keyboard without the
+ * sheet lifting. The 86% sheet puts Done's bottom edge near 14% of the screen
+ * plus ~434pt; a number pad with its bar is up to ~300pt. That needs ~850pt
+ * of screen. Shorter screens (iPhone SE, small Androids) keep the lift, so
+ * Done is never under the keyboard.
+ */
+export const AMOUNT_EDITOR_CLEARS_KEYBOARD_AT = 850;
+
+export function amountEditorClearsKeyboard(windowHeight: number): boolean {
+  return windowHeight >= AMOUNT_EDITOR_CLEARS_KEYBOARD_AT;
+}
+
 export function SnapAISheetPresenter(props: SnapAISheetProps) {
+  const { height: windowHeight } = useWindowDimensions();
   const {
     visible,
     onClose,
@@ -640,9 +654,12 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
       visible={visible}
       onClose={onClose}
       height={86}
-      // The amount editor sits at the top, well clear of the keyboard: the
-      // sheet stays put rather than jumping up (Brad, 15 Dec).
-      liftForKeyboard={stage !== "amount"}
+      // On a tall screen the amount editor sits clear of the keyboard: the
+      // sheet stays put rather than jumping up (Brad, 15 Dec). A short screen
+      // still lifts, so Done is never hidden.
+      liftForKeyboard={
+        stage !== "amount" || !amountEditorClearsKeyboard(windowHeight)
+      }
       testID={testID}
     >
       {showPhoto ? (
