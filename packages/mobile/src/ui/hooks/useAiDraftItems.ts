@@ -159,8 +159,8 @@ export function draftItemFromFood(food: Food): AiDraftItem {
 
 /**
  * Brad, 15 Dec: a found food corrected to `food` from search. It keeps the
- * AI's portion where it converts — grams for a weighed food (ml taken as
- * grams), or the AI's count when the food is counted in the same unit — else
+ * row's portion where it converts — grams for a weighed food (ml taken as
+ * grams), or the count when the food is counted in the same unit — else
  * the food's own serving. It keeps the AI's box and its tick, and remembers
  * the AI's own item (`aiOriginal`) so the fix can be undone. The result is
  * also the row's basis: later amount edits scale from the food.
@@ -172,13 +172,19 @@ export function draftItemReplacing(
 ): AiDraftItem {
   const base = draftItemFromFood(food);
   const unit = base.portionUnit ?? "g";
+  const same = (a: string) =>
+    a.trim().toLowerCase() === unit.trim().toLowerCase();
+  // The row's portion in the unit it really has: grams for an AI row, the
+  // AI's count for one portioned by count, the food's own unit for a row
+  // already fixed to a food (whose `quantity` is servings, not a count).
+  const shown = portionOf(current);
   let amount: number | null = null;
-  if (isWholeUnit(unit) && !current.byQuantity && current.estimatedGrams > 0) {
-    amount = current.estimatedGrams;
-  } else if (
-    current.quantity > 0 &&
-    current.unit.trim().toLowerCase() === unit.trim().toLowerCase()
+  if (
+    shown.amount > 0 &&
+    (same(shown.unit) || (isWholeUnit(shown.unit) && isWholeUnit(unit)))
   ) {
+    amount = shown.amount;
+  } else if (!current.foodId && current.quantity > 0 && same(current.unit)) {
     amount = current.quantity;
   }
   const portioned = amount === null ? base : withPortion(base, amount);

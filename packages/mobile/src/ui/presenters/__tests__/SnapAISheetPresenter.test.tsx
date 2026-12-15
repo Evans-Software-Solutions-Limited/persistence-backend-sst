@@ -586,8 +586,11 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
     expect(v.queryByTestId("snap-fix-rename")).toBeNull();
     expect(v.getByText("Keep as AI estimate")).toBeTruthy();
     fireEvent.press(v.getByTestId("snap-fix-keep"));
+    expect(v.props.onKeepAi).toHaveBeenCalledTimes(1);
+    // Back only returns to the review: it never undoes a correction.
     fireEvent.press(v.getByTestId("snap-search-back"));
-    expect(v.props.onKeepAi).toHaveBeenCalledTimes(2);
+    expect(v.props.onCloseSearch).toHaveBeenCalledTimes(1);
+    expect(v.props.onKeepAi).toHaveBeenCalledTimes(1);
   });
 
   it("the fix stage offers a rename when nothing is found", () => {

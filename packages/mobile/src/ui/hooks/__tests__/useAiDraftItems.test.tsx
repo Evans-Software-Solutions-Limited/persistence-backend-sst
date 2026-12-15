@@ -14,6 +14,7 @@ import {
   draftItemReplacing,
   draftItemsFromEstimate,
   useAiDraftItems,
+  withPortion,
 } from "@/ui/hooks/useAiDraftItems";
 
 jest.mock("@/adapters/api", () => ({
@@ -836,6 +837,38 @@ describe("Brad, 15 Dec: untick, correct, rename", () => {
     const lunch = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
       .lunch;
     expect(lunch?.map((e) => e.customName)).toContain("Grilled chicken breast");
+  });
+
+  it("fixing a fixed row again reads its portion in the food's unit", () => {
+    const SLICE: Food = {
+      ...STEAK,
+      id: "f-slice",
+      name: "Toast",
+      kcal: 80,
+      servingSize: 2,
+      servingUnit: "slice",
+    };
+    const RYE: Food = { ...SLICE, id: "f-rye", name: "Rye toast" };
+    const ai = draftItemsFromEstimate(estimate)[0]!; // 180 g
+    const toast = draftItemReplacing(ai, ai, SLICE); // its own 2 slices
+    expect(toast).toMatchObject({ estimatedGrams: 2, quantity: 1 });
+    // Not 2 g of steak: the slices don't convert, so steak's own serving.
+    expect(draftItemReplacing(toast, ai, STEAK)).toMatchObject({
+      estimatedGrams: 100,
+      kcal: 200,
+    });
+    // Slices to slices: 3 slices stay 3 slices (1.5 servings), not 1 slice.
+    const three = withPortion(toast, 3);
+    expect(draftItemReplacing(three, ai, RYE)).toMatchObject({
+      estimatedGrams: 3,
+      quantity: 1.5,
+      kcal: 120,
+    });
+    // A weighed fix to another weighed food keeps its grams.
+    const steak = withPortion(draftItemReplacing(ai, ai, STEAK), 150);
+    expect(draftItemReplacing(steak, ai, PACK)).toMatchObject({
+      estimatedGrams: 150,
+    });
   });
 
   it("a counted food takes the AI's count in the same unit, else its own serving", () => {

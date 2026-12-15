@@ -117,7 +117,7 @@ export type SnapAISheetProps = {
   isSearching: boolean;
   /** Adds the food to the draft and returns to the review rows. */
   onPickFood: (food: Food) => void;
-  /** Back to the review rows without adding anything. */
+  /** Back to the review rows without changing anything (search and fix). */
   onCloseSearch: () => void;
   /** Review rows: tick / untick, open the amount editor, open the fix. */
   onToggle: (index: number) => void;
@@ -704,7 +704,7 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
           results={props.results}
           isSearching={props.isSearching}
           onPickFood={props.onPickFood}
-          onCloseSearch={props.onKeepAi}
+          onCloseSearch={props.onCloseSearch}
           fix={{
             fixName: props.fixName,
             fixReplaced: props.fixReplaced,

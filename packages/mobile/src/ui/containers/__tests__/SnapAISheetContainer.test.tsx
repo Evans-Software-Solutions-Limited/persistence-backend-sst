@@ -1005,6 +1005,35 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     expect(api.estimateFromPhotoCalls[1]?.imageBase64).toBe("NEW");
   });
 
+  it("an in-sheet photo is not sent to the AI when the sheet closed during its downscale", async () => {
+    const { api } = mount();
+    api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    api.nextAiEstimateError = null;
+    let finish!: (v: unknown) => void;
+    manipulate.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    answerSheet(1);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mockProbe.last?.stage).toBe("recognizing");
+    act(() => useFuelSheets.getState().close());
+    await act(async () => {
+      finish({ uri: "file://m.jpg", base64: "NEW" });
+      await Promise.resolve();
+    });
+    expect(api.estimateFromPhotoCalls).toHaveLength(1);
+  });
+
   it("unticking a food drops it from the total and the log", async () => {
     const { api, storage } = mount();
     await openReview(api);
@@ -1147,6 +1176,19 @@ describe("SnapAISheetContainer — Brad, 15 Dec", () => {
     expect(mockProbe.last?.stage).toBe("confirm");
     expect(mockProbe.last?.items[0]?.foodId).toBeUndefined();
     expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+  });
+
+  it("back from fixing a corrected row keeps the correction", async () => {
+    const { api } = mount();
+    api.foods = [STEAK];
+    await openReview(api);
+    act(() => mockProbe.last!.onFixFood(0));
+    act(() => mockProbe.last!.onPickFood(STEAK));
+    act(() => mockProbe.last!.onFixFood(0));
+    act(() => mockProbe.last!.onCloseSearch());
+    expect(mockProbe.last?.stage).toBe("confirm");
+    expect(mockProbe.last?.items[0]?.foodId).toBe("f-steak");
+    expect(mockProbe.last?.fixReplaced).toBe(false);
   });
 
   it("Keep as AI estimate leaves an uncorrected row alone", async () => {

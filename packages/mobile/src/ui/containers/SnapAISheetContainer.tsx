@@ -125,6 +125,9 @@ export function SnapAISheetContainer() {
   const capturingRef = useRef(false);
   // The current open / estimate call; older responses are dropped.
   const requestIdRef = useRef(0);
+  // Bumped on every open and close: an in-sheet capture that outlives its
+  // open is dropped rather than sent to the AI.
+  const openRef = useRef(0);
 
   const { setItems } = draft;
 
@@ -176,8 +179,9 @@ export function SnapAISheetContainer() {
   );
 
   useEffect(() => {
-    // Any open or close makes in-flight estimates stale.
+    // Any open or close makes in-flight estimates and captures stale.
     requestIdRef.current += 1;
+    openRef.current += 1;
     if (!visible) return;
     setItems([]);
     setQuery("");
@@ -238,8 +242,16 @@ export function SnapAISheetContainer() {
     ) => {
       if (capturingRef.current) return;
       capturingRef.current = true;
+      const open = openRef.current;
+      // A picked photo shows only on the open it was picked from.
+      const onPicked = (preview: SnapPreview) => {
+        if (open === openRef.current) showPreparing(preview);
+      };
       try {
-        applyCapture(await capture(showPreparing));
+        const result = await capture(onPicked);
+        // Closed (or reopened) while the photo was downscaled: drop it.
+        if (open !== openRef.current) return;
+        applyCapture(result);
       } finally {
         capturingRef.current = false;
       }
@@ -286,7 +298,11 @@ export function SnapAISheetContainer() {
     [stage, fixIndex, addFood, replaceWithFood],
   );
 
-  const onCloseSearch = useCallback(() => setStage("confirm"), []);
+  // Back from search or a fix: the rows stay as they are.
+  const onCloseSearch = useCallback(() => {
+    setFixIndex(null);
+    setStage("confirm");
+  }, []);
 
   // Fix a wrong food: search pre-filled with the AI's name for it.
   const items = draft.items;
