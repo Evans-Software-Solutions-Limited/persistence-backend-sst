@@ -406,7 +406,7 @@ describe("QuickAddSheetPresenter — describeConfirm stage (shared AiDraftConfir
       describeTotalKcal: 140,
     });
     expect(getByTestId("quick-add-describe-confirm")).toBeTruthy();
-    expect(getByText("Log 1 · 140 kcal")).toBeTruthy();
+    expect(getByText("Log 1 food · 140 kcal")).toBeTruthy();
   });
 
   it("names the source and where the estimate came from; no Add missing", () => {

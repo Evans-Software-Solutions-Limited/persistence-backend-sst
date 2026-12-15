@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { useFuelSheets, type SnapPhoto } from "@/state/fuel-sheets";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useFuelSheets,
+  type SnapPhoto,
+  type SnapPreview,
+} from "@/state/fuel-sheets";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
 import { useSearchFoods } from "@/ui/hooks/useSearchFoods";
@@ -8,6 +12,16 @@ import {
   draftItemsFromEstimate,
   useAiDraftItems,
 } from "@/ui/hooks/useAiDraftItems";
+import {
+  amountChoices,
+  amountPreview,
+  amountUnits,
+  editedAmount,
+  openAmountEdit,
+  pickAmountMultiple,
+  switchAmountUnit,
+  type AmountEdit,
+} from "@/ui/hooks/aiDraftAmount";
 import {
   captureSnapPhoto,
   chooseAndCaptureSnapPhoto,
@@ -53,6 +67,14 @@ function photoView(photo: SnapPhoto): SnapPhotoView {
  * food joins the same draft (`addFood`) and the sheet returns to the review
  * rows, so it logs with the rest on "Log N · X kcal".
  *
+ * Brad, 15 Dec: the sheet shows the photo with "Recognizing…" the moment the
+ * camera or library returns it (a `preparing` start, or `onPicked` for an
+ * in-sheet capture), before the slow downscale and encode. Review rows can
+ * be unticked; the amount pill opens the `amount` stage (the typed amount is
+ * kept here and previewed live; Done puts it on the row); a food's name
+ * opens the `fix` stage, a search pre-filled with the AI's name, whose pick
+ * replaces the row (it then logs as that food).
+ *
  * Online-only: the AI call never enters the sync queue. The callers
  * (useMealQuickActions / QuickAddSheetContainer) gate the camera on online +
  * `aiGate.allowed`; this container defends independently against the offline
@@ -91,8 +113,11 @@ export function SnapAISheetContainer() {
   const slot = choice.meal.logSlot;
   const [photo, setPhoto] = useState<SnapPhotoView | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  // "Add missing" search (PER-175).
+  // "Add missing" and "fix" search (PER-175; Brad, 15 Dec).
   const [query, setQuery] = useState("");
+  // The row being fixed, and the amount being typed (Brad, 15 Dec).
+  const [fixIndex, setFixIndex] = useState<number | null>(null);
+  const [amountEdit, setAmountEdit] = useState<AmountEdit | null>(null);
   const search = useSearchFoods(query);
   // Retained so "Retry" can re-send the same photo without recapturing.
   const lastPhotoRef = useRef<SnapPhoto | null>(null);
@@ -102,6 +127,19 @@ export function SnapAISheetContainer() {
   const requestIdRef = useRef(0);
 
   const { setItems } = draft;
+
+  /** The picked photo, shown at once while it is downscaled (Brad, 15 Dec). */
+  const showPreparing = useCallback(
+    (preview: SnapPreview) => {
+      // Whatever was in flight is for an earlier photo now.
+      requestIdRef.current += 1;
+      setItems([]);
+      setErrorMessage(null);
+      setPhoto(preview);
+      setStage("recognizing");
+    },
+    [setItems],
+  );
 
   const runEstimate = useCallback(
     async (photo: SnapPhoto, mealType: MealSlot) => {
@@ -143,10 +181,16 @@ export function SnapAISheetContainer() {
     if (!visible) return;
     setItems([]);
     setQuery("");
+    setFixIndex(null);
+    setAmountEdit(null);
     setErrorMessage(null);
     setPhoto(null);
     lastPhotoRef.current = null;
-    if (snapStart?.kind === "photo") {
+    if (snapStart?.kind === "preparing") {
+      // The photo is still being downscaled: show it reading straight away.
+      setPhoto(snapStart.preview);
+      setStage("recognizing");
+    } else if (snapStart?.kind === "photo") {
       void runEstimate(snapStart.photo, slotFromStore);
     } else if (snapStart?.kind === "cameraUnavailable") {
       setErrorMessage(SNAP_CAMERA_UNAVAILABLE);
@@ -187,16 +231,20 @@ export function SnapAISheetContainer() {
   );
 
   const captureInSheet = useCallback(
-    async (capture: () => Promise<SnapCaptureResult>) => {
+    async (
+      capture: (
+        onPicked: (preview: SnapPreview) => void,
+      ) => Promise<SnapCaptureResult>,
+    ) => {
       if (capturingRef.current) return;
       capturingRef.current = true;
       try {
-        applyCapture(await capture());
+        applyCapture(await capture(showPreparing));
       } finally {
         capturingRef.current = false;
       }
     },
-    [applyCapture],
+    [applyCapture, showPreparing],
   );
 
   // "Choose another photo": the same one-tap choice, over the open sheet.
@@ -226,16 +274,110 @@ export function SnapAISheetContainer() {
     setStage("search");
   }, []);
 
-  const { addFood } = draft;
+  const { addFood, replaceWithFood, restoreAi, rename, basisAt, onEditGrams } =
+    draft;
   const onPickFood = useCallback(
     (food: Food) => {
-      addFood(food);
+      if (stage === "fix" && fixIndex !== null) replaceWithFood(fixIndex, food);
+      else addFood(food);
+      setFixIndex(null);
       setStage("confirm");
     },
-    [addFood],
+    [stage, fixIndex, addFood, replaceWithFood],
   );
 
   const onCloseSearch = useCallback(() => setStage("confirm"), []);
+
+  // Fix a wrong food: search pre-filled with the AI's name for it.
+  const items = draft.items;
+  const onFixFood = useCallback(
+    (index: number) => {
+      const item = items[index];
+      if (!item) return;
+      setFixIndex(index);
+      setQuery((item.aiOriginal ?? item).name);
+      setStage("fix");
+    },
+    [items],
+  );
+
+  const fixItem = fixIndex === null ? undefined : items[fixIndex];
+  const onKeepAi = useCallback(() => {
+    if (fixIndex !== null && fixItem?.aiOriginal) restoreAi(fixIndex);
+    setFixIndex(null);
+    setStage("confirm");
+  }, [fixIndex, fixItem, restoreAi]);
+
+  const onRename = useCallback(
+    (name: string) => {
+      if (fixIndex !== null) {
+        // A corrected row goes back to an estimate under the new name.
+        if (fixItem?.aiOriginal) restoreAi(fixIndex);
+        rename(fixIndex, name);
+      }
+      setFixIndex(null);
+      setStage("confirm");
+    },
+    [fixIndex, fixItem, restoreAi, rename],
+  );
+
+  // The amount editor.
+  const onOpenAmount = useCallback(
+    (index: number) => {
+      const item = items[index];
+      if (!item) return;
+      setAmountEdit(openAmountEdit(index, item));
+      setStage("amount");
+    },
+    [items],
+  );
+
+  const amountBasis =
+    amountEdit === null
+      ? undefined
+      : (basisAt(amountEdit.index) ?? items[amountEdit.index]);
+
+  const closeAmount = useCallback(() => {
+    setAmountEdit(null);
+    setStage("confirm");
+  }, []);
+
+  const onAmountDone = useCallback(() => {
+    if (amountEdit && amountBasis) {
+      const amount = editedAmount(amountBasis, amountEdit);
+      if (amount !== null) onEditGrams(amountEdit.index, amount);
+    }
+    closeAmount();
+  }, [amountEdit, amountBasis, onEditGrams, closeAmount]);
+
+  const amountEditor = useMemo(() => {
+    if (!amountEdit || !amountBasis) return null;
+    const preview = amountPreview(amountBasis, amountEdit);
+    return {
+      name: amountBasis.name,
+      text: amountEdit.text,
+      onChangeText: (text: string) =>
+        setAmountEdit((e) => (e ? { ...e, text } : e)),
+      units: amountUnits(amountBasis),
+      unitKey: amountEdit.unitKey,
+      onSelectUnit: (key: string) =>
+        setAmountEdit((e) => (e ? switchAmountUnit(amountBasis, e, key) : e)),
+      choices: amountChoices(amountBasis, amountEdit),
+      onPickChoice: (value: number) =>
+        setAmountEdit((e) =>
+          e ? pickAmountMultiple(amountBasis, e, value) : e,
+        ),
+      macros: {
+        kcal: preview.kcal,
+        proteinG: preview.proteinG,
+        carbsG: preview.carbsG,
+        fatG: preview.fatG,
+      },
+      canDone: editedAmount(amountBasis, amountEdit) !== null,
+      onDone: onAmountDone,
+      onCancel: closeAmount,
+    };
+  }, [amountEdit, amountBasis, onAmountDone, closeAmount]);
 
   const { confirm } = draft;
   const { target } = choice;
@@ -256,10 +398,10 @@ export function SnapAISheetContainer() {
       stage={stage}
       offline={!online}
       onRequestPermission={() =>
-        void captureInSheet(() => captureSnapPhoto("camera"))
+        void captureInSheet((onPicked) => captureSnapPhoto("camera", onPicked))
       }
       onPickFromLibrary={() =>
-        void captureInSheet(() => captureSnapPhoto("library"))
+        void captureInSheet((onPicked) => captureSnapPhoto("library", onPicked))
       }
       items={draft.items}
       onEditGrams={draft.onEditGrams}
@@ -280,6 +422,14 @@ export function SnapAISheetContainer() {
       isSearching={search.isSearching}
       onPickFood={onPickFood}
       onCloseSearch={onCloseSearch}
+      onToggle={draft.toggle}
+      onOpenAmount={onOpenAmount}
+      onFixFood={onFixFood}
+      amountEditor={amountEditor}
+      fixName={fixItem ? (fixItem.aiOriginal ?? fixItem).name : ""}
+      fixReplaced={fixItem?.aiOriginal !== undefined}
+      onKeepAi={onKeepAi}
+      onRename={onRename}
     />
   );
 }
