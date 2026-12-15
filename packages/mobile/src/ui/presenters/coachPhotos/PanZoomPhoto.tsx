@@ -39,7 +39,10 @@ export function PanZoomPhoto(p: {
   const zoom = useSharedValue(1);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
-  const start = useSharedValue({ zoom: 1, x: 0, y: 0 });
+  // Each gesture keeps its own starting point: they run together, so a
+  // shared one would make the photo jump when the second finger lands.
+  const panStart = useSharedValue({ x: 0, y: 0 });
+  const pinchStart = useSharedValue(1);
   const { width: fw, height: fh } = frame;
   const { width: pw, height: ph } = fitted;
 
@@ -49,24 +52,26 @@ export function PanZoomPhoto(p: {
       x.value = clampPan(x.value, panLimit(pw, zoom.value, fw));
       y.value = clampPan(y.value, panLimit(ph, zoom.value, fh));
     };
-    const save = () => {
-      "worklet";
-      start.value = { zoom: zoom.value, x: x.value, y: y.value };
-    };
     const pan = Gesture.Pan()
       .averageTouches(true)
-      .onStart(save)
+      .onStart(() => {
+        "worklet";
+        panStart.value = { x: x.value, y: y.value };
+      })
       .onUpdate((e: { translationX: number; translationY: number }) => {
         "worklet";
-        x.value = start.value.x + e.translationX;
-        y.value = start.value.y + e.translationY;
+        x.value = panStart.value.x + e.translationX;
+        y.value = panStart.value.y + e.translationY;
         hold();
       });
     const pinch = Gesture.Pinch()
-      .onStart(save)
+      .onStart(() => {
+        "worklet";
+        pinchStart.value = zoom.value;
+      })
       .onUpdate((e: { scale: number }) => {
         "worklet";
-        zoom.value = clampZoom(start.value.zoom * e.scale);
+        zoom.value = clampZoom(pinchStart.value * e.scale);
         hold();
       });
     const reset = Gesture.Tap()
@@ -78,7 +83,7 @@ export function PanZoomPhoto(p: {
         y.value = withTiming(0);
       });
     return Gesture.Simultaneous(pan, pinch, reset);
-  }, [fw, fh, pw, ph, start, x, y, zoom]);
+  }, [fw, fh, pw, ph, panStart, pinchStart, x, y, zoom]);
 
   const moved = useAnimatedStyle(() => ({
     transform: [

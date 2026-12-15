@@ -146,6 +146,29 @@ describe("PanZoomPhoto", () => {
     expect(moved()).toEqual({ translateX: 0, translateY: 0, scale: 1 });
   });
 
+  it("a pinch that starts mid-drag doesn't make the photo jump, and the other way round", () => {
+    const { moved, redraw } = show();
+    const drag = handlersOf(pan);
+    const zoom = handlersOf(pinch);
+    act(() => {
+      drag.start!();
+      drag.update!({ translationX: 0, translationY: -30 });
+      // A second finger lands: the pinch starts while the drag carries on.
+      zoom.start!();
+      drag.update!({ translationX: 0, translationY: -40 });
+    });
+    redraw();
+    expect(moved().translateY).toBe(-40);
+    act(() => {
+      zoom.update!({ scale: 2 });
+      // The drag starts again while the pinch is under way.
+      drag.start!();
+      zoom.update!({ scale: 2.5 });
+    });
+    redraw();
+    expect(moved().scale).toBe(2.5);
+  });
+
   it("with no photo yet, shows the plain tile", () => {
     const view = renderWithTheme(
       <PanZoomPhoto
