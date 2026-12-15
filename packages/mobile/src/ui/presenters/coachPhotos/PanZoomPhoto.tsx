@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   useAnimatedStyle,
@@ -84,6 +84,13 @@ export function PanZoomPhoto(p: {
       });
     return Gesture.Simultaneous(pan, pinch, reset);
   }, [fw, fh, pw, ph, panStart, pinchStart, x, y, zoom]);
+
+  // The real photo loading, or the screen turning, changes how far it can
+  // move: pull it back in so no gap shows before the next gesture.
+  useEffect(() => {
+    x.value = clampPan(x.value, panLimit(pw, zoom.value, fw));
+    y.value = clampPan(y.value, panLimit(ph, zoom.value, fh));
+  }, [fw, fh, pw, ph, x, y, zoom]);
 
   const moved = useAnimatedStyle(() => ({
     transform: [

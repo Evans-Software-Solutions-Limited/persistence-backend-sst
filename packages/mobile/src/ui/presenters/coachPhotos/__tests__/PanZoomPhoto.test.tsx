@@ -169,6 +169,23 @@ describe("PanZoomPhoto", () => {
     expect(moved().scale).toBe(2.5);
   });
 
+  it("pulls the photo back in when its real shape leaves less room", () => {
+    const { view, moved, redraw } = show();
+    const drag = handlersOf(pan);
+    act(() => {
+      drag.start!();
+      drag.update!({ translationX: 0, translationY: -80 });
+    });
+    redraw();
+    expect(moved().translateY).toBe(-80);
+    // A 4:3 photo matches the half's height: no room to move up or down.
+    fireEvent(view.getByTestId("half-image"), "load", {
+      source: { width: 1200, height: 900 },
+    });
+    redraw();
+    expect(moved().translateY).toBeCloseTo(0);
+  });
+
   it("with no photo yet, shows the plain tile", () => {
     const view = renderWithTheme(
       <PanZoomPhoto
