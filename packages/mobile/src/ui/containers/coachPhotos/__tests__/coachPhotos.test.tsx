@@ -489,6 +489,22 @@ describe("C3.4c photo compare (PER-138)", () => {
     expect(view.getByTestId("photo-compare-scroll").props.scrollEnabled).toBe(
       true,
     );
+    // While a finger is on the wipe the page holds still, then scrolls again.
+    fireEvent.press(view.getByTestId("photo-compare-mode-wipe"));
+    const wipe = view.getByTestId("photo-compare-wipe");
+    fireEvent(wipe, "responderGrant", { nativeEvent: { locationX: 10 } });
+    expect(view.getByTestId("photo-compare-scroll").props.scrollEnabled).toBe(
+      false,
+    );
+    fireEvent(wipe, "responderRelease");
+    expect(view.getByTestId("photo-compare-scroll").props.scrollEnabled).toBe(
+      true,
+    );
+    fireEvent(wipe, "responderGrant", { nativeEvent: { locationX: 10 } });
+    fireEvent(wipe, "responderTerminate");
+    expect(view.getByTestId("photo-compare-scroll").props.scrollEnabled).toBe(
+      true,
+    );
     // The thumbnails still scroll sideways on their own.
     const rows = view
       .UNSAFE_queryAllByType(ScrollView)

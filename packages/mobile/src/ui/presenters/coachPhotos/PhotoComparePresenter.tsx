@@ -125,6 +125,8 @@ function Wipe(p: {
   wipe: number;
   accent: Accent;
   onWipe(value: number): void;
+  /** True while a finger is on the wipe: the page holds still. */
+  onWiping?(on: boolean): void;
 }) {
   const [width, setWidth] = useState(0);
   const move = (e: GestureResponderEvent) => {
@@ -142,8 +144,13 @@ function Wipe(p: {
       onMoveShouldSetResponder={() => true}
       // The drag stays with the wipe; the page doesn't scroll from under it.
       onResponderTerminationRequest={() => false}
-      onResponderGrant={move}
+      onResponderGrant={(e) => {
+        p.onWiping?.(true);
+        move(e);
+      }}
       onResponderMove={move}
+      onResponderRelease={() => p.onWiping?.(false)}
+      onResponderTerminate={() => p.onWiping?.(false)}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={`Wipe between ${p.left.dateLabel} and ${p.right.dateLabel}`}
@@ -395,6 +402,9 @@ function ComparePage(
   const [photoHeight, setPhotoHeight] = useState(0);
   const [viewHeight, setViewHeight] = useState(0);
   const [contentHeight, setContentHeight] = useState(0);
+  // A native scroller can take a drifting drag from a child responder, so
+  // the page stops scrolling while a finger is on the wipe.
+  const [wiping, setWiping] = useState(false);
   const sideOf = (slot: CompareSlot) => (slot === "left" ? p.left! : p.right!);
   return (
     <View
@@ -421,7 +431,7 @@ function ComparePage(
         // Fixed when it fits, so a wipe drag never scrolls the page; it
         // scrolls only when the rows can't fit (a small phone, offline,
         // larger Text Size) so nothing is cut off. The wipe keeps its drag.
-        scrollEnabled={contentHeight > viewHeight + 1}
+        scrollEnabled={!wiping && contentHeight > viewHeight + 1}
         onLayout={(e: LayoutChangeEvent) =>
           setViewHeight(e.nativeEvent.layout.height)
         }
@@ -499,6 +509,7 @@ function ComparePage(
                   wipe={p.wipe}
                   accent={accent}
                   onWipe={p.onWipe}
+                  onWiping={setWiping}
                 />
               ) : (
                 <View flexDirection="row" gap={8}>
