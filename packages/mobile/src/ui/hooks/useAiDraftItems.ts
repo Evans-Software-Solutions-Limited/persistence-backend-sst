@@ -255,8 +255,11 @@ export function useAiDraftItems(): UseAiDraftItems {
       prev.map((it, i) => {
         if (i !== index) return it;
         const next = withPortion(originalsRef.current[index] ?? it, grams);
-        // An unticked row stays unticked whatever its portion.
-        return it.off ? { ...next, off: true, on: false } : next;
+        // The row's own tick wins over its basis (a fix saves the tick it
+        // had then): an unticked row stays unticked whatever its portion,
+        // and a re-ticked one stays ticked.
+        const off = it.off === true;
+        return { ...next, off, on: next.on && !off };
       }),
     );
   }, []);

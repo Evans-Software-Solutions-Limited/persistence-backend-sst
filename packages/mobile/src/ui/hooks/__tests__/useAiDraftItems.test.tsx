@@ -811,6 +811,33 @@ describe("Brad, 15 Dec: untick, correct, rename", () => {
     expect(result.current.items).toEqual(before);
   });
 
+  it("a row reticked after a fix while unticked logs and shows ticked after an amount edit", async () => {
+    const { result, storage } = setup();
+    act(() => result.current.toggle(0));
+    act(() => result.current.replaceWithFood(0, STEAK));
+    act(() => result.current.toggle(0));
+    act(() => result.current.onEditGrams(0, 50));
+    expect(result.current.items[0]).toMatchObject({
+      off: false,
+      on: true,
+      kcal: 100,
+    });
+    // Untick again, edit: stays out. Same after "Keep as AI estimate".
+    act(() => result.current.toggle(0));
+    act(() => result.current.onEditGrams(0, 80));
+    expect(result.current.items[0]).toMatchObject({ off: true, on: false });
+    act(() => result.current.restoreAi(0));
+    act(() => result.current.toggle(0));
+    act(() => result.current.onEditGrams(0, 100));
+    expect(result.current.items[0]).toMatchObject({ off: false, on: true });
+    await act(async () => {
+      expect(await result.current.confirm({ mealSlot: "lunch" })).toBe(2);
+    });
+    const lunch = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+      .lunch;
+    expect(lunch?.map((e) => e.customName)).toContain("Grilled chicken breast");
+  });
+
   it("a counted food takes the AI's count in the same unit, else its own serving", () => {
     const ai = {
       ...draftItemsFromEstimate(estimate)[0]!,
