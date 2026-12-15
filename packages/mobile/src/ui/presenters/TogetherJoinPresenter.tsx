@@ -126,6 +126,7 @@ export function TogetherJoinPresenter(p: {
                 : "Nearby · the host lets you in",
             )}
           {r.kind === "online" &&
+            p.search !== "online" &&
             stat(
               <Globe size={16} color={color.$text3} strokeWidth={1.75} />,
               "Online · internet required",
