@@ -1,10 +1,11 @@
+import type { ReactNode } from "react";
 import { Pressable, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { LinearGradient } from "expo-linear-gradient";
 import { Utensils } from "lucide-react-native";
 
 import { Btn } from "@/ui/components/foundation";
-import { IconPlus } from "@/ui/components/icons";
+import { IconMore, IconPlus } from "@/ui/components/icons";
 import { EditedElsewhere, OfflineNote } from "@/ui/presenters/coachForms/kit";
 
 export type MealsLibraryTab = "plans" | "recipes" | "meals";
@@ -27,9 +28,9 @@ export type CoachMealPlansLibraryProps = {
   conflict: boolean;
   onTab: (tab: MealsLibraryTab) => void;
   onNew: () => void;
-  /** Tap a plan: open the editor (canvas C1). */
+  /** Tap a plan: open its read-only page. */
   onPlan: (id: string) => void;
-  /** Long-press a plan: Send to a client / Delete. */
+  /** The row's ⋯ button (or a long press): the plan menu. */
   onPlanMenu: (id: string) => void;
   onRecipe: (id: string) => void;
   /** "Import a recipe from a link" (the athlete-side import, PER-56). */
@@ -43,8 +44,8 @@ const count = (list: readonly unknown[] | null) =>
 /**
  * C1 Library · Nutrition (iPhone, PER-197): Plans / Recipes / Meals filter
  * pills, then the rows. A plan row shows its kcal and "With N clients"; a
- * tap opens the editor, a long press offers Send and Delete. Recipes end
- * with "Import a recipe from a link".
+ * tap opens the plan, its ⋯ button (or a long press) opens the plan menu.
+ * Recipes end with "Import a recipe from a link".
  */
 export function CoachMealPlansLibraryPresenter(p: CoachMealPlansLibraryProps) {
   const list =
@@ -176,7 +177,11 @@ function FilterPill(p: {
   );
 }
 
-/** Canvas `.pr`: 48pt food tile, name and line, kcal (and plan pill) on the right. */
+/**
+ * Canvas `.pr`: 48pt food tile, name and line, kcal (and plan pill) on the
+ * right. A plan row ends with a ⋯ button beside (not inside) the row's own
+ * button, so VoiceOver reaches both.
+ */
 function LibraryRow(p: {
   row: LibraryRowView;
   onPress?: () => void;
@@ -185,14 +190,7 @@ function LibraryRow(p: {
 }) {
   const r = p.row;
   const body = (
-    <View
-      flexDirection="row"
-      alignItems="center"
-      gap={12}
-      paddingVertical={12}
-      borderBottomWidth={1}
-      borderBottomColor="rgba(255,255,255,0.07)"
-    >
+    <View flexDirection="row" alignItems="center" gap={12} paddingVertical={12}>
       <View
         width={48}
         height={48}
@@ -263,32 +261,79 @@ function LibraryRow(p: {
       </View>
     </View>
   );
-  if (!p.onPress) return <View testID={p.testID}>{body}</View>;
+  const frame = (children: ReactNode) => (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      borderBottomWidth={1}
+      borderBottomColor="rgba(255,255,255,0.07)"
+    >
+      {children}
+    </View>
+  );
+  if (!p.onPress)
+    return frame(
+      <View flex={1} testID={p.testID}>
+        {body}
+      </View>,
+    );
   const label = r.pill
     ? `${r.title}, ${r.subtitle}, ${r.kcal} kcal, ${r.pill.text}`
     : `${r.title}, ${r.subtitle}, ${r.kcal} kcal`;
+  return frame(
+    <>
+      <Pressable
+        style={{ flex: 1 }}
+        onPress={p.onPress}
+        onLongPress={p.onLongPress}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint={p.onLongPress ? "Opens the plan." : undefined}
+        accessibilityActions={
+          p.onLongPress
+            ? [{ name: "longpress", label: "More actions" }]
+            : undefined
+        }
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === "longpress") p.onLongPress?.();
+        }}
+        testID={p.testID}
+      >
+        {body}
+      </Pressable>
+      {p.onLongPress ? (
+        <MoreButton
+          label={`More actions for ${r.title}`}
+          onPress={p.onLongPress}
+          testID={`${p.testID}-more`}
+        />
+      ) : null}
+    </>,
+  );
+}
+
+/** The ⋯ (meatball) button: a 44pt target, the dots in the row's grey. */
+export function MoreButton(p: {
+  label: string;
+  onPress: () => void;
+  testID: string;
+}) {
   return (
     <Pressable
       onPress={p.onPress}
-      onLongPress={p.onLongPress}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={
-        p.onLongPress
-          ? "Opens the editor. Long press to send or delete."
-          : undefined
-      }
-      accessibilityActions={
-        p.onLongPress
-          ? [{ name: "longpress", label: "Send or delete" }]
-          : undefined
-      }
-      onAccessibilityAction={(e) => {
-        if (e.nativeEvent.actionName === "longpress") p.onLongPress?.();
-      }}
+      accessibilityLabel={p.label}
+      hitSlop={4}
       testID={p.testID}
+      style={{
+        width: 44,
+        height: 44,
+        marginRight: -10,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
     >
-      {body}
+      <IconMore size={20} color="#C2C2CE" strokeWidth={1.75} />
     </Pressable>
   );
 }

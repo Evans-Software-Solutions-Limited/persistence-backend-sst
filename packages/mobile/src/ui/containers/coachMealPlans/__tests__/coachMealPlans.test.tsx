@@ -5,6 +5,7 @@
  * is mocked so each test controls the library and sees what gets saved.
  */
 import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import type { CoachPlanAssignment } from "@/domain/models/coachMealPlans";
 import type {
   NutritionPlan,
@@ -109,6 +110,10 @@ function plan(id: string, name: string): NutritionPlan {
   p = addItemToMeal(p, `${id}-m1`, planItemFromRecipe(`${id}-i2`, RECIPE, 1));
   return { ...p, revision: 3 };
 }
+
+/** A node's style, flattened (insets land in `style`). */
+const flat = (node: { props: { style?: unknown } }) =>
+  StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
 
 const TRAIN = plan("plan-train", "Lean bulk · Training day");
 const REST = plan("plan-rest", "Lean bulk · Rest day");
@@ -254,17 +259,18 @@ describe("Library → Nutrition (C1, iPhone)", () => {
     expect(view.queryByTestId("coach-meals-import")).toBeNull();
   });
 
-  it("PER-197: a tap opens the editor; a long press offers Send and Delete (queued)", async () => {
+  it("15 Dec: a tap opens the plan page, not the editor; a long press still opens the menu (Delete queued)", async () => {
     const h = setupCoachForms();
     const view = h.render(<CoachMealPlansLibraryContainer />);
     fireEvent.press(view.getByTestId("coach-meals-row-plan-train"));
     expect(mockRouter.push).toHaveBeenCalledWith(
-      "/(app)/coach-meal-plans/edit?id=plan-train",
+      "/(app)/coach-meal-plans/view?id=plan-train",
+    );
+    expect(mockRouter.push).not.toHaveBeenCalledWith(
+      expect.stringContaining("/edit"),
     );
     expect(view.queryByTestId("plan-action-send")).toBeNull();
-    // The menu has no Edit: the tap is Edit.
     fireEvent(view.getByTestId("coach-meals-row-plan-rest"), "longPress");
-    expect(view.queryByTestId("plan-action-edit")).toBeNull();
     fireEvent.press(view.getByTestId("plan-action-delete"));
     expect(view.getByText("Delete Lean bulk · Rest day?")).toBeTruthy();
     fireEvent.press(view.getByTestId("plan-confirm"));
@@ -439,6 +445,65 @@ describe("Library → Nutrition (C1, iPhone)", () => {
   });
 });
 
+describe("Plan ⋯ menu (15 Dec, iPhone)", () => {
+  it("every plan row has a visible ⋯ button with the same actions as the long press", () => {
+    const h = setupCoachForms();
+    const view = h.render(<CoachMealPlansLibraryContainer />);
+    const more = view.getByLabelText("More actions for Lean bulk · Rest day");
+    expect(more.props.accessibilityRole).toBe("button");
+    expect(view.getByTestId("coach-meals-row-plan-train-more")).toBeTruthy();
+    fireEvent.press(more);
+    const sheet = view.getByTestId("plan-actions-sheet");
+    expect(within(sheet).getByText("Lean bulk · Rest day")).toBeTruthy();
+    expect(
+      view.getAllByTestId(/^plan-action-/).map((n) => n.props.testID as string),
+    ).toEqual([
+      "plan-action-send",
+      "plan-action-edit",
+      "plan-action-me",
+      "plan-action-delete",
+    ]);
+    expect(view.getByText("Assign to a client")).toBeTruthy();
+    // The ⋯ never opens the plan itself.
+    expect(mockRouter.push).not.toHaveBeenCalled();
+    fireEvent.press(view.getByTestId("plan-action-edit"));
+    expect(mockRouter.push).toHaveBeenCalledWith(
+      "/(app)/coach-meal-plans/edit?id=plan-rest",
+    );
+  });
+
+  it("recipes and saved meals have no ⋯ button", () => {
+    const h = setupCoachForms();
+    const view = h.render(<CoachMealPlansLibraryContainer />);
+    fireEvent.press(view.getByText("Recipes · 1"));
+    expect(view.queryByTestId(`coach-meals-row-${RECIPE.id}-more`)).toBeNull();
+    fireEvent.press(view.getByText("Meals · 1"));
+    expect(view.queryByTestId(`coach-meals-row-${MEAL.id}-more`)).toBeNull();
+  });
+
+  it("Assign is off offline and for a plan still waiting to sync", async () => {
+    const h = setupCoachForms({ online: false });
+    const view = h.render(<CoachMealPlansLibraryContainer />);
+    await view.findByTestId("coach-meals-offline");
+    fireEvent.press(view.getByTestId("coach-meals-row-plan-train-more"));
+    expect(view.getByText("Needs a connection")).toBeTruthy();
+    fireEvent.press(view.getByTestId("plan-action-send"));
+    expect(view.queryByText("Choose a client")).toBeNull();
+
+    const h2 = setupCoachForms();
+    mockPlans.cache = {
+      ...mockPlans.cache,
+      mine: [plan("local-new", "Draft plan")],
+    };
+    const v2 = h2.render(<CoachMealPlansLibraryContainer />);
+    fireEvent.press(v2.getByTestId("coach-meals-row-local-new-more"));
+    expect(v2.getByText("Waiting to sync")).toBeTruthy();
+    expect(
+      v2.getByTestId("plan-action-send").props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+  });
+});
+
 describe("#577 review fixes (iPhone)", () => {
   it("choosing another client starts a new send key; the same client keeps it", async () => {
     const h = setupCoachForms();
@@ -572,12 +637,30 @@ describe("Edit a plan (C3, iPhone)", () => {
     const avoider = view.getByTestId("coach-plan-keyboard");
     expect(avoider.props.behavior).toBe("padding");
     expect(within(avoider).getByTestId("coach-plan-save")).toBeTruthy();
-    // The scroll stops a focused field above Save (72pt footer + gap).
+    // The scroll stops a focused field above Save (72pt footer + the home
+    // indicator inset + gap).
     const scroll = avoider.findAll(
       (n) => typeof n.type === "string" && n.props.bottomOffset !== undefined,
     )[0];
-    expect(scroll.props.bottomOffset).toBe(72 + 24);
+    expect(scroll.props.bottomOffset).toBe(72 + 34 + 24);
     expect(within(scroll).getByTestId("coach-plan-name")).toBeTruthy();
+  });
+
+  it("15 Dec: sits below the status bar, Save above the home indicator", () => {
+    const h = setupCoachForms();
+    mockParams = { id: TRAIN.id };
+    const view = h.render(<CoachPlanEditorContainer />);
+    expect(flat(view.getByTestId("coach-plan-editor"))).toMatchObject({
+      paddingTop: 44,
+    });
+    expect(flat(view.getByTestId("coach-plan-footer"))).toMatchObject({
+      paddingBottom: 34 + 10,
+    });
+    expect(
+      within(view.getByTestId("coach-plan-footer")).getByTestId(
+        "coach-plan-save",
+      ),
+    ).toBeTruthy();
   });
 
   it("a new plan for a client is created, then their Nutrition tab opens Send", async () => {
@@ -649,7 +732,8 @@ describe("Edit a plan (C3, iPhone)", () => {
     fireEvent.changeText(view.getByTestId("coach-plan-name"), "Renamed");
     fireEvent.press(view.getByTestId("coach-plan-save"));
     expect(await view.findByText(SAVE_FAILED)).toBeTruthy();
-    fireEvent.press(view.getByText("Library"));
+    // A saved plan is edited from its plan page: Back says so.
+    fireEvent.press(view.getByLabelText("Back to Plan"));
     expect(mockRouter.back).toHaveBeenCalled();
     expect(usePlanDraft.getState().draft).toBeNull();
   });
