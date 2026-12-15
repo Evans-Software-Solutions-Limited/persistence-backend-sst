@@ -738,13 +738,7 @@ function Sparkline({ series }: { series: readonly number[] }) {
   );
 }
 
-function StepsTile({
-  steps,
-  onPress,
-}: {
-  steps: YouSteps;
-  onPress(): void;
-}) {
+function StepsTile({ steps, onPress }: { steps: YouSteps; onPress(): void }) {
   const max = Math.max(1, ...steps.days.map((d) => d ?? 0));
   return (
     <View marginTop={8}>
