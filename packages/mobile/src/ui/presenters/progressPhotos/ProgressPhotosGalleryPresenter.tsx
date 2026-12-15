@@ -18,10 +18,10 @@ import {
  * three, newest first, with that date's weight on the right. With two or
  * more dates, "Compare photos" opens the compare (Brad, 15 Dec).
  *
- * Brad, 15 Dec (second pass): a tile opens that date Side by side,
- * landscape, against the latest (the container decides; with one date it
- * is the viewer), and each date's "Edit" opens it to change its day or
- * delete it. Pure.
+ * Brad, 15 Dec (second pass): a tile opens the compare on that date
+ * against the latest (the container decides; with one date it is the
+ * viewer), and each date's "Edit" opens it to change its day or delete it.
+ * Pure.
  */
 
 export type GallerySetView = {

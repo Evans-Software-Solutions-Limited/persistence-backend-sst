@@ -38,7 +38,6 @@ export function ClientPhotoCompareContainer() {
     name?: string;
     pose?: string;
     setId?: string;
-    mode?: string;
   }>();
   const clientId = params.id ?? "";
   const online = useOnlineStatus();
@@ -46,9 +45,7 @@ export function ClientPhotoCompareContainer() {
     useProfilePage().payload?.profile.weightUnit ?? "kg";
   const photos = useCoachClientPhotos(clientId);
   const [pose, setPose] = useState(poseKey(params.pose));
-  const [mode, setMode] = useState<CompareMode>(
-    params.mode === "side" ? "side" : "overview",
-  );
+  const [mode, setMode] = useState<CompareMode>("overview");
   // Side by side fills a landscape screen.
   useLandscapeWhile(mode === "side");
   const [wipe, setWipe] = useState(0.5);

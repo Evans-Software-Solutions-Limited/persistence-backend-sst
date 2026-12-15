@@ -32,14 +32,15 @@ export function ProgressPhotosGalleryContainer() {
     }, [reloadAll, refresh]),
   );
 
-  // Brad, 15 Dec: a photo opens Side by side (landscape) against the
-  // latest; with one date there is nothing to compare, so the viewer.
+  // Brad, 15 Dec: a photo opens the compare (Overview) on that date
+  // against the latest; with one date there is nothing to compare, so the
+  // viewer.
   const canCompare = sets.length >= 2;
   const onOpenPhoto = useCallback(
     (setId: string, pose: PhotoPoseLabel) =>
       router.push(
         (canCompare
-          ? `/(app)/progress-photos-compare?setId=${encodeURIComponent(setId)}&pose=${pose.toLowerCase()}&mode=side`
+          ? `/(app)/progress-photos-compare?setId=${encodeURIComponent(setId)}&pose=${pose.toLowerCase()}`
           : `/(app)/progress-photo-viewer?setId=${encodeURIComponent(setId)}&pose=${pose.toLowerCase()}`) as never,
       ),
     [router, canCompare],

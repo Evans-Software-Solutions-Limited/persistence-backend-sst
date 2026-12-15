@@ -31,7 +31,7 @@ import { poseFromLabel } from "../progressPhotoViews";
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();
-const mockParams: { setId?: string; pose?: string; mode?: string } = {};
+const mockParams: { setId?: string; pose?: string } = {};
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, back: mockBack }),
   useLocalSearchParams: () => mockParams,
@@ -149,7 +149,6 @@ beforeEach(() => {
   jest.clearAllMocks();
   delete mockParams.setId;
   delete mockParams.pose;
-  delete mockParams.mode;
   mockExif.day = null;
   jest.spyOn(console, "warn").mockImplementation(() => {});
 });
@@ -174,10 +173,11 @@ describe("ProgressPhotosGalleryContainer (Y3)", () => {
     expect(s.getByText("Uploading")).toBeTruthy();
     expect(s.getByTestId("photo-gallery-pending-warning")).toBeTruthy();
 
-    // With two or more dates a photo opens Side by side; Edit the viewer.
+    // With two or more dates a photo opens the compare on that date; Edit
+    // opens the viewer.
     fireEvent.press(s.getByTestId("photo-set-s1-tiles-Side"));
     expect(mockPush).toHaveBeenLastCalledWith(
-      "/(app)/progress-photos-compare?setId=s1&pose=side&mode=side",
+      "/(app)/progress-photos-compare?setId=s1&pose=side",
     );
     fireEvent.press(s.getByTestId("photo-set-s2-edit"));
     expect(mockPush).toHaveBeenLastCalledWith(
@@ -264,8 +264,7 @@ describe("ProgressPhotoCompareContainer (Brad, 15 Dec)", () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it("turns landscape for Side by side and back to portrait for the others", async () => {
-    mockParams.mode = "side";
+  it("opens on the Overview; turns landscape for Side by side and back for the others", async () => {
     const { api, render } = setup();
     api.progressPhotoSets = [
       serverSet("s1", "2026-10-25", 82.4),
@@ -273,8 +272,14 @@ describe("ProgressPhotoCompareContainer (Brad, 15 Dec)", () => {
     ];
     mockOrientation.length = 0;
     const s = render(<ProgressPhotoCompareContainer />);
-    expect(await s.findByTestId("photo-compare-landscape")).toBeTruthy();
-    expect(mockOrientation).toEqual(["landscape"]);
+    expect(await s.findByTestId("photo-compare")).toBeTruthy();
+    expect(
+      s.getByTestId("photo-compare-mode-overview").props.accessibilityState,
+    ).toMatchObject({ selected: true });
+    expect(mockOrientation).toEqual(["portrait"]);
+    fireEvent.press(s.getByTestId("photo-compare-mode-side"));
+    expect(s.getByTestId("photo-compare-landscape")).toBeTruthy();
+    expect(mockOrientation.at(-1)).toBe("landscape");
     fireEvent.press(s.getByTestId("photo-compare-landscape-close"));
     expect(s.getByTestId("photo-compare")).toBeTruthy();
     expect(mockOrientation.at(-1)).toBe("portrait");

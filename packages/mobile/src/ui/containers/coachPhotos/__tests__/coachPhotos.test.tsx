@@ -21,7 +21,6 @@ const mockParams: {
   name?: string;
   pose?: string;
   setId?: string;
-  mode?: string;
 } = {};
 /** Focus callbacks of mounted screens; calling them = coming back. */
 const mockFocus = new Set<() => void>();
@@ -563,14 +562,6 @@ describe("C3.4c photo compare (PER-138)", () => {
     fireEvent.press(view.getByTestId("photo-compare-landscape-close"));
     expect(view.getByTestId("photo-compare")).toBeTruthy();
     expect(view.queryByTestId("photo-compare-landscape")).toBeNull();
-  });
-
-  it("opens on Side by side when asked (a gallery photo)", async () => {
-    mockParams.mode = "side";
-    const { api, render } = setup();
-    api.coachClientPhotoSets.set(CLIENT, CANVAS);
-    const view = render(<ClientPhotoCompareContainer />);
-    expect(await view.findByTestId("photo-compare-landscape")).toBeTruthy();
   });
 
   it("one set: says compare needs two dates", async () => {
