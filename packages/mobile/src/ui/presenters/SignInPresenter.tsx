@@ -1,4 +1,5 @@
 import { Platform, Pressable, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { View, Text as TamaguiText } from "@tamagui/core";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -42,6 +43,7 @@ export function SignInPresenter({
   oauthLoading,
   error,
 }: SignInPresenterProps) {
+  const insets = useSafeAreaInsets();
   const isAnyLoading = isLoading || oauthLoading !== null;
 
   const brandTitle = useBrandTitleStyle();
@@ -54,7 +56,15 @@ export function SignInPresenter({
   const footerStyle = useStaggeredEntry(5);
 
   return (
-    <View flex={1} testID="sign-in-screen">
+    <View
+      flex={1}
+      // Keep the centred form clear of the status bar / Dynamic Island and
+      // the home indicator when it fills the screen (safe-area audit, Brad
+      // 15 Dec).
+      paddingTop={insets.top}
+      paddingBottom={insets.bottom}
+      testID="sign-in-screen"
+    >
       <KeyboardAwareScroll
         style={styles.flex}
         contentContainerStyle={styles.scrollContent}

@@ -40,6 +40,7 @@ import {
   KeyboardToolbar,
 } from "@/ui/components/foundation/KeyboardToolbar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { ActiveSupersetRow } from "@/ui/components/session/ActiveSupersetRow";
 import { RestTimerDisplay } from "@/ui/components/session/RestTimerDisplay";
 import { SessionExerciseCard } from "@/ui/components/session/SessionExerciseCard";
@@ -512,7 +513,15 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           <KeyboardAwareScroll
             testID="active-session-list"
             style={styles.scroll}
-            contentContainerStyle={styles.scrollContent}
+            contentContainerStyle={[
+              styles.scrollContent,
+              {
+                paddingBottom:
+                  styles.scrollContent.paddingBottom +
+                  clearHomeIndicator(FINISH_BOTTOM, insets.bottom) -
+                  FINISH_BOTTOM,
+              },
+            ]}
             keyboardDismissMode="on-drag"
             keyboardShouldPersistTaps="handled"
             bottomOffset={keyboardToolbarBottomOffset()}
@@ -682,7 +691,15 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
           (`active-workout.jsx:110–112`). Discard moved to the header "End"
           pill (STORY-002). */}
       {!props.partnerView && (
-        <View style={styles.finishContainer} pointerEvents="box-none">
+        <View
+          style={[
+            styles.finishContainer,
+            // Clear the home indicator (safe-area audit, Brad 15 Dec).
+            { bottom: clearHomeIndicator(FINISH_BOTTOM, insets.bottom) },
+          ]}
+          pointerEvents="box-none"
+          testID="active-session-finish-bar"
+        >
           <Btn
             full
             variant="filled"
@@ -716,6 +733,12 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
     </View>
   );
 }
+
+/**
+ * The Finish CTA's gap above the bottom edge (the prototype's 24pt) where
+ * there is no home indicator; above the indicator otherwise.
+ */
+const FINISH_BOTTOM = 24;
 
 // Styles ported from legacy ActiveWorkoutScreen — same paddings,
 // borders, button geometry. Workouts-legacy theme keeps the colour
@@ -870,7 +893,7 @@ const styles = StyleSheet.create({
   },
   finishContainer: {
     position: "absolute",
-    bottom: 24,
+    bottom: FINISH_BOTTOM,
     left: 16,
     right: 16,
   },

@@ -1,5 +1,5 @@
 import { fireEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import React from "react";
 import {
   KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
@@ -982,5 +982,26 @@ describe("ActiveSessionPresenter keyboard keys (Brad, 15 Dec)", () => {
         "set-logger-weight",
       ).props.returnKeyType,
     ).toBe("done");
+  });
+});
+
+describe("ActiveSessionPresenter safe area (Brad, 15 Dec)", () => {
+  it("floats Finish above the home indicator and lets the list clear it", () => {
+    const { getByTestId } = renderWithTheme(
+      <ActiveSessionPresenter {...baseProps} />,
+    );
+    // renderWithTheme's device has a 34pt home indicator: 34 + 8 (was 24,
+    // which put the button's lower edge inside the indicator area).
+    expect(
+      StyleSheet.flatten(getByTestId("active-session-finish-bar").props.style)
+        .bottom,
+    ).toBe(42);
+    // The list's end clears the higher button by the same 18pt.
+    expect(
+      StyleSheet.flatten(
+        keyboardScroll(getByTestId("active-session-list")).props
+          .contentContainerStyle,
+      ).paddingBottom,
+    ).toBe(118);
   });
 });

@@ -1,7 +1,11 @@
 import { useMemo, useState } from "react";
 import { RefreshControl, ScrollView } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { Text, View } from "@tamagui/core";
 import {
   Btn,
@@ -80,6 +84,7 @@ export function BodyHistoryPresenter({
   onRefresh,
   onLog = () => {},
 }: BodyHistoryPresenterProps) {
+  const insets = useSafeAreaInsets();
   const [range, setRange] = useState<Range>("3m");
   const title = metric === "weight" ? "Weight" : "Body Fat";
   const unit = metric === "weight" ? weightUnit : "%";
@@ -309,9 +314,10 @@ export function BodyHistoryPresenter({
         )}
         {!isLoading || points.length > 0 ? (
           <View
+            testID={`${metric}-history-footer`}
             paddingHorizontal={16}
             paddingTop={10}
-            paddingBottom={14}
+            paddingBottom={clearHomeIndicator(14, insets.bottom)}
             backgroundColor="$bg"
             borderTopWidth={1}
             borderColor="$border"
