@@ -5,6 +5,8 @@ import {
   AiDraftConfirmPresenter,
   confidenceWords,
   formatPortion,
+  isFoundItem,
+  logLabel,
   type AiDraftConfirmProps,
   type AiDraftItem,
 } from "../AiDraftConfirmPresenter";
@@ -135,7 +137,7 @@ describe("AiDraftConfirmPresenter (N2b, PER-175)", () => {
 
   it("the cyan button reads Log N · total kcal", () => {
     const v = render();
-    expect(v.getByText("Log 3 · 498 kcal")).toBeTruthy();
+    expect(v.getByText("Log 3 foods · 498 kcal")).toBeTruthy();
     fireEvent.press(v.getByTestId("ai-draft-confirm-add"));
     expect(v.props.onConfirm).toHaveBeenCalled();
   });
@@ -145,7 +147,7 @@ describe("AiDraftConfirmPresenter (N2b, PER-175)", () => {
       items: [item(), item({ name: "Rice", estimatedGrams: 0, on: false })],
       totalKcal: 248,
     });
-    expect(v.getByText("Log 1 · 248 kcal")).toBeTruthy();
+    expect(v.getByText("Log 1 food · 248 kcal")).toBeTruthy();
   });
 
   it("disables Log when nothing will be logged", () => {
@@ -173,7 +175,7 @@ describe("AiDraftConfirmPresenter (N2b, PER-175)", () => {
     const v = render({ onAddMissing });
     fireEvent.press(v.getByTestId("ai-draft-confirm-add-missing"));
     expect(onAddMissing).toHaveBeenCalled();
-    expect(v.getByText("Log 3 · 498 kcal")).toBeTruthy();
+    expect(v.getByText("Log 3 foods · 498 kcal")).toBeTruthy();
   });
 
   it("typing a portion calls onEditGrams with the parsed number", () => {
@@ -311,5 +313,91 @@ describe("AiDraftConfirmPresenter (N2b, PER-175)", () => {
     const v = render({ testID: "custom-confirm" });
     expect(v.getByTestId("custom-confirm")).toBeTruthy();
     expect(v.getByTestId("custom-confirm-item-0")).toBeTruthy();
+  });
+});
+
+describe("AiDraftConfirmPresenter — Brad, 15 Dec", () => {
+  it("logLabel: Log 4 foods · 790 kcal, one food singular", () => {
+    expect(logLabel(4, 790)).toBe("Log 4 foods · 790 kcal");
+    expect(logLabel(1, 1234)).toBe("Log 1 food · 1,234 kcal");
+  });
+
+  it("without onToggle there's no tick; with it each row leads with one", () => {
+    expect(render().queryByTestId("ai-draft-confirm-item-0-tick")).toBeNull();
+    const v = render({
+      onToggle: jest.fn(),
+      items: [item(), item({ name: "Rice", off: true, on: false })],
+    });
+    const ticked = v.getByTestId("ai-draft-confirm-item-0-tick");
+    expect(ticked.props.accessibilityRole).toBe("checkbox");
+    expect(ticked.props.accessibilityState).toMatchObject({ checked: true });
+    expect(
+      v.getByTestId("ai-draft-confirm-item-1-tick").props.accessibilityState,
+    ).toMatchObject({ checked: false });
+    fireEvent.press(v.getByTestId("ai-draft-confirm-item-1-tick"));
+    expect(v.props.onToggle).toHaveBeenCalledWith(1);
+  });
+
+  it("an unticked row dims; the tick itself stays bright", () => {
+    const v = render({
+      onToggle: jest.fn(),
+      items: [item(), item({ name: "Rice", off: true, on: false })],
+    });
+    const dim = (i: number) =>
+      StyleSheet.flatten(
+        v.getByTestId(`ai-draft-confirm-item-${i}-body`).props.style,
+      ).opacity;
+    expect(dim(0)).toBe(1);
+    expect(dim(1)).toBe(0.45);
+  });
+
+  it("the ticks lock while logging", () => {
+    const v = render({ onToggle: jest.fn(), confirming: true });
+    expect(
+      v.getByTestId("ai-draft-confirm-item-0-tick").props.accessibilityState,
+    ).toMatchObject({ disabled: true });
+  });
+
+  it("with onOpenAmount the pill is a button showing amount, unit and ⌄", () => {
+    const v = render({ onOpenAmount: jest.fn() });
+    expect(
+      v.getByTestId("ai-draft-confirm-item-0-grams-value").props.children,
+    ).toBe("150 g");
+    fireEvent.press(v.getByTestId("ai-draft-confirm-item-2-grams"));
+    expect(v.props.onOpenAmount).toHaveBeenCalledWith(2);
+  });
+
+  it("with onFixFood the name is a button; names wrap to two lines", () => {
+    const long = "Grilled steak (medium-rare, sliced against the grain)";
+    const v = render({ onFixFood: jest.fn(), items: [item({ name: long })] });
+    expect(
+      v.getByTestId("ai-draft-confirm-item-0-name").props.numberOfLines,
+    ).toBe(2);
+    fireEvent.press(v.getByTestId("ai-draft-confirm-item-0-fix"));
+    expect(v.props.onFixFood).toHaveBeenCalledWith(0);
+    expect(render().queryByTestId("ai-draft-confirm-item-0-fix")).toBeNull();
+    // A food added from search has no fix; a fixed found food keeps it.
+    const added = item({ foodId: "f-oats" });
+    const fixed = item({ foodId: "f-steak", aiOriginal: item() });
+    const w = render({ onFixFood: jest.fn(), items: [added, fixed] });
+    expect(w.queryByTestId("ai-draft-confirm-item-0-fix")).toBeNull();
+    expect(w.getByTestId("ai-draft-confirm-item-1-fix")).toBeTruthy();
+  });
+
+  it("a corrected food says what the AI called it", () => {
+    const v = render({
+      items: [
+        item({ name: "Sirloin steak", foodId: "f-1", aiOriginal: item() }),
+      ],
+    });
+    expect(
+      v.getByTestId("ai-draft-confirm-item-0-confidence").props.children,
+    ).toBe("Changed from “Chicken breast, grilled”");
+  });
+
+  it("isFoundItem: AI rows and corrected rows, not ones added from search", () => {
+    expect(isFoundItem(item())).toBe(true);
+    expect(isFoundItem(item({ foodId: "f", aiOriginal: item() }))).toBe(true);
+    expect(isFoundItem(item({ foodId: "f" }))).toBe(false);
   });
 });

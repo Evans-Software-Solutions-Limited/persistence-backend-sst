@@ -53,6 +53,14 @@ function render(over: Partial<SnapAISheetProps> = {}) {
     isSearching: false,
     onPickFood: jest.fn(),
     onCloseSearch: jest.fn(),
+    onToggle: jest.fn(),
+    onOpenAmount: jest.fn(),
+    onFixFood: jest.fn(),
+    amountEditor: null,
+    fixName: "",
+    fixReplaced: false,
+    onKeepAi: jest.fn(),
+    onRename: jest.fn(),
     ...over,
   };
   return { ...renderWithTheme(<SnapAISheetPresenter {...props} />), props };
@@ -147,10 +155,13 @@ describe("SnapAISheetPresenter — confirm / added stages", () => {
     expect(props.onAddMissing).toHaveBeenCalled();
   });
 
-  it("editing grams calls onEditGrams", () => {
+  it("the amount pill is a button that opens the amount editor (Brad, 15 Dec)", () => {
     const { getByTestId, props } = render({ stage: "confirm" });
-    fireEvent.changeText(getByTestId("snap-confirm-item-0-grams"), "200");
-    expect(props.onEditGrams).toHaveBeenCalledWith(0, 200);
+    const pill = getByTestId("snap-confirm-item-0-grams");
+    expect(pill.props.accessibilityRole).toBe("button");
+    fireEvent.press(pill);
+    expect(props.onOpenAmount).toHaveBeenCalledWith(0);
+    expect(props.onEditGrams).not.toHaveBeenCalled();
   });
 
   it("confirming calls onConfirm", () => {
@@ -450,5 +461,194 @@ describe("SnapAISheetPresenter — photo and meal (PER-174)", () => {
     fireEvent.press(v.getByTestId("snap-confirm-meal-picker"));
     fireEvent.press(v.getByTestId("snap-confirm-meal-picker-option-m1"));
     expect(v.props.onMealChange).toHaveBeenCalledWith("m1");
+  });
+});
+
+describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
+  it("ticks each row; the title still counts unticked foods the AI found", () => {
+    const v = render({
+      stage: "confirm",
+      items: [
+        item(),
+        item({ name: "Rice", off: true, on: false }),
+        item({ name: "Peas" }),
+      ],
+    });
+    expect(v.getByText("We found 3 foods")).toBeTruthy();
+    fireEvent.press(v.getByTestId("snap-confirm-item-1-tick"));
+    expect(v.props.onToggle).toHaveBeenCalledWith(1);
+  });
+
+  it("counts a corrected food as found, but not one added from search", () => {
+    const v = render({
+      stage: "confirm",
+      items: [
+        item({ name: "Sirloin", foodId: "f-1", aiOriginal: item() }),
+        item({ name: "Oil", foodId: "f-2" }),
+      ],
+    });
+    expect(v.getByText("We found 1 food")).toBeTruthy();
+  });
+
+  it("tapping a food's name opens the fix", () => {
+    const v = render({ stage: "confirm" });
+    fireEvent.press(v.getByTestId("snap-confirm-item-0-fix"));
+    expect(v.props.onFixFood).toHaveBeenCalledWith(0);
+  });
+
+  it("dims an unticked food's box on the photo, and boxes a corrected one", () => {
+    const v = render({
+      stage: "confirm",
+      photo: { uri: "data:x", width: 400, height: 300 },
+      items: [
+        item({ box: { x: 0.1, y: 0.4, width: 0.2, height: 0.2 } }),
+        item({
+          name: "Rice",
+          off: true,
+          on: false,
+          box: { x: 0.5, y: 0.4, width: 0.2, height: 0.2 },
+        }),
+        item({
+          name: "Sirloin",
+          foodId: "f-1",
+          aiOriginal: item(),
+          box: { x: 0.3, y: 0.6, width: 0.2, height: 0.2 },
+        }),
+      ],
+    });
+    fireEvent(v.getByTestId("snap-photo"), "layout", {
+      nativeEvent: { layout: { width: 360, height: 300, x: 0, y: 0 } },
+    });
+    const opacity = (i: number) =>
+      StyleSheet.flatten(v.getByTestId(`snap-photo-box-${i}`).props.style)
+        .opacity;
+    expect(opacity(0)).toBe(1);
+    expect(opacity(1)).toBe(0.3);
+    expect(v.getByTestId("snap-photo-box-2-label").props.children).toBe(
+      "Sirloin",
+    );
+  });
+
+  it("the amount stage shows the editor", () => {
+    const onDone = jest.fn();
+    const v = render({
+      stage: "amount",
+      amountEditor: {
+        name: "Rice",
+        text: "150",
+        onChangeText: jest.fn(),
+        units: [{ key: "base", label: "g" }],
+        unitKey: "base",
+        onSelectUnit: jest.fn(),
+        choices: [{ label: "1×", value: 1, on: true }],
+        onPickChoice: jest.fn(),
+        macros: { kcal: 200, proteinG: 4, carbsG: 44, fatG: 0 },
+        canDone: true,
+        onDone,
+        onCancel: jest.fn(),
+      },
+    });
+    expect(v.getByTestId("snap-title").props.children).toBe(
+      "Change the amount",
+    );
+    expect(v.getByTestId("snap-amount-input").props.value).toBe("150");
+    fireEvent.press(v.getByTestId("snap-amount-done"));
+    expect(onDone).toHaveBeenCalled();
+  });
+
+  it("the fix stage: search results replace; Keep as AI estimate; back keeps", () => {
+    const steak = {
+      id: "f-steak",
+      name: "Sirloin steak",
+      brand: null,
+      barcode: null,
+      kcal: 200,
+      proteinG: 30,
+      carbsG: 0,
+      fatG: 9,
+      servingSize: 100,
+      servingUnit: "g",
+      servingQuantity: null,
+      source: "usda",
+      createdBy: null,
+    } satisfies Food;
+    const v = render({
+      stage: "fix",
+      query: "steak",
+      results: [steak],
+      fixName: "Grilled steak",
+    });
+    expect(v.getByTestId("snap-title").props.children).toBe("Fix this food");
+    const row = v.getByTestId("snap-search-result-f-steak");
+    expect(row.props.accessibilityLabel).toBe("Use Sirloin steak");
+    fireEvent.press(row);
+    expect(v.props.onPickFood).toHaveBeenCalledWith(steak);
+    expect(v.queryByTestId("snap-fix-rename")).toBeNull();
+    expect(v.getByText("Keep as AI estimate")).toBeTruthy();
+    fireEvent.press(v.getByTestId("snap-fix-keep"));
+    expect(v.props.onKeepAi).toHaveBeenCalledTimes(1);
+    // Back only returns to the review: it never undoes a correction.
+    fireEvent.press(v.getByTestId("snap-search-back"));
+    expect(v.props.onCloseSearch).toHaveBeenCalledTimes(1);
+    expect(v.props.onKeepAi).toHaveBeenCalledTimes(1);
+  });
+
+  it("the fix stage offers a rename when nothing is found", () => {
+    const v = render({
+      stage: "fix",
+      query: " Ribeye ",
+      results: [],
+      fixName: "Grilled steak",
+      fixReplaced: true,
+    });
+    expect(v.getByText("No foods found. Try a different search.")).toBeTruthy();
+    expect(v.getByText("Back to the AI estimate")).toBeTruthy();
+    fireEvent.press(v.getByTestId("snap-fix-rename"));
+    expect(v.props.onRename).toHaveBeenCalledWith("Ribeye");
+  });
+
+  it("no rename while searching, or to the AI's own name", () => {
+    expect(
+      render({
+        stage: "fix",
+        query: "ribeye",
+        isSearching: true,
+      }).queryByTestId("snap-fix-rename"),
+    ).toBeNull();
+    expect(
+      render({
+        stage: "fix",
+        query: "Grilled steak",
+        fixName: "Grilled steak",
+      }).queryByTestId("snap-fix-rename"),
+    ).toBeNull();
+  });
+
+  it("the Add missing search still adds", () => {
+    const v = render({
+      stage: "search",
+      query: "oil",
+      results: [
+        {
+          id: "f-oil",
+          name: "Olive oil",
+          brand: null,
+          barcode: null,
+          kcal: 90,
+          proteinG: 0,
+          carbsG: 0,
+          fatG: 10,
+          servingSize: 10,
+          servingUnit: "ml",
+          servingQuantity: null,
+          source: "usda",
+          createdBy: null,
+        },
+      ],
+    });
+    expect(
+      v.getByTestId("snap-search-result-f-oil").props.accessibilityLabel,
+    ).toBe("Add Olive oil");
+    expect(v.queryByTestId("snap-fix-actions")).toBeNull();
   });
 });

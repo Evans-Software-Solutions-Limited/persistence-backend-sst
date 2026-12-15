@@ -4,7 +4,7 @@ import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { NEUTRAL_HEX } from "@/ui/components/foundation/tones";
-import { IconChevronD, IconSearch } from "@/ui/components/icons";
+import { IconCheck, IconChevronD, IconSearch } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import type { AiFoodItem } from "@/domain/models/nutrition";
 import { MealPickerPresenter, type MealChoice } from "./MealPickerPresenter";
@@ -17,10 +17,17 @@ import { MealPickerPresenter, type MealChoice } from "./MealPickerPresenter";
  * summary card, checkboxes or "% sure" pills. Each row is the food name,
  * confidence in words (green "Likely · 92%", amber "Check this · 61%"), a
  * portion chip you type into, and kcal. A "Meal" field picks one of Your meals (PER-174). The
- * button is cyan, "Log 3 · 498 kcal"; with `onAddMissing` an outline
+ * button is cyan, "Log 3 foods · 498 kcal"; with `onAddMissing` an outline
  * "Add missing" sits beside it and opens food search. "AI estimate" names the
- * source. A portion typed down to 0 drops that food from the log (there is no
- * checkbox any more). Gold appears only on the Snap sheet's Premium+ eyebrow.
+ * source. A portion typed down to 0 drops that food from the log. Gold
+ * appears only on the Snap sheet's Premium+ eyebrow.
+ *
+ * Brad, 15 Dec (Snap): with `onToggle` each row leads with a tick (all ticked
+ * at first; an unticked row dims and isn't logged, and the button counts only
+ * ticked foods: "Log 4 foods · 790 kcal"); with `onOpenAmount` the portion
+ * pill is a button that opens the amount editor (the ⌄ only shows then;
+ * without it the pill is a plain field you type into); with `onFixFood` the
+ * name is a button that opens the correction search. Names wrap to two lines.
  *
  * Pure apart from the meal field's open/closed state: the AI call, the draft
  * and the log commands live in each entry point's container.
@@ -58,7 +65,22 @@ export type AiDraftItem = AiFoodItem & {
     carbsG: number;
     fatG: number;
   };
+  /** A searched food's own serving in `portionUnit` (e.g. 240 g), when it has
+   * one besides the per-100 basis — the amount editor's "serving" unit. */
+  foodServing?: number;
+  /** Brad, 15 Dec: unticked in the review rows — dimmed and not logged. */
+  off?: boolean;
+  /** Brad, 15 Dec: a found food corrected from search keeps the AI's own
+   * item here, so the fix can be undone ("Keep as AI estimate"). It logs as
+   * the chosen food (`foodId`), not as an AI estimate. */
+  aiOriginal?: AiDraftItem;
 };
+
+/** True for a row the AI found (as found, or corrected from search) — not
+ * one added through "Add missing". */
+export function isFoundItem(item: AiDraftItem): boolean {
+  return !item.foodId || item.aiOriginal !== undefined;
+}
 
 /** Grams and millilitres are typed and shown whole; anything else is a count
  * (slices, cups, glasses) and keeps up to 2 decimals. */
@@ -101,6 +123,12 @@ export type AiDraftConfirmProps = {
   mealKey: string;
   onMealChange: (key: string) => void;
   onConfirm: () => void;
+  /** Tick / untick row `index`; shows the leading tick when given. */
+  onToggle?: (index: number) => void;
+  /** Opens the amount editor for row `index`; the pill becomes a button. */
+  onOpenAmount?: (index: number) => void;
+  /** Opens the correction search for row `index`; the name becomes a button. */
+  onFixFood?: (index: number) => void;
   /** Shows the outline "Add missing" button, which opens food search. */
   onAddMissing?: () => void;
   /** Where the estimate came from, after "AI estimate · ". */
@@ -188,9 +216,108 @@ function PortionChip({
       <Text fontFamily="$body" fontWeight="600" fontSize={12} color="$text2">
         {unit}
       </Text>
-      <IconChevronD size={14} color={NEUTRAL_HEX.text2} />
     </View>
   );
+}
+
+/** The portion pill as a button: "120 g ⌄" opens the amount editor. */
+function PortionButton({
+  value,
+  unit,
+  name,
+  onPress,
+  disabled,
+  testID,
+}: {
+  value: number;
+  unit: string;
+  name: string;
+  onPress: () => void;
+  disabled: boolean;
+  testID: string;
+}) {
+  const shown = formatPortion(value, unit);
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={`Amount of ${name}: ${shown} ${unit}. Change`}
+      hitSlop={6}
+      testID={testID}
+    >
+      <View
+        flexDirection="row"
+        alignItems="center"
+        height={34}
+        paddingHorizontal={12}
+        gap={4}
+        borderRadius={9999}
+        borderWidth={1}
+        borderColor="rgba(255,255,255,0.10)"
+        backgroundColor="$surface"
+        testID={`${testID}-chip`}
+      >
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={12}
+          color="$text2"
+          testID={`${testID}-value`}
+        >
+          {`${shown} ${unit}`}
+        </Text>
+        <IconChevronD size={14} color={NEUTRAL_HEX.text2} />
+      </View>
+    </Pressable>
+  );
+}
+
+/** The leading tick: ticked rows are logged. */
+function RowTick({
+  ticked,
+  name,
+  onPress,
+  disabled,
+  testID,
+}: {
+  ticked: boolean;
+  name: string;
+  onPress: () => void;
+  disabled: boolean;
+  testID: string;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: ticked, disabled }}
+      accessibilityLabel={`Log ${name}`}
+      hitSlop={10}
+      testID={testID}
+    >
+      <View
+        width={24}
+        height={24}
+        borderRadius={7}
+        borderWidth={1.5}
+        borderColor={ticked ? color.$primary : "rgba(255,255,255,0.28)"}
+        backgroundColor={ticked ? color.$primary : "transparent"}
+        alignItems="center"
+        justifyContent="center"
+      >
+        {ticked ? (
+          <IconCheck size={15} strokeWidth={3} color="#042F39" />
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}
+
+/** "Log 4 foods · 790 kcal". */
+export function logLabel(count: number, kcal: number): string {
+  return `Log ${count} ${count === 1 ? "food" : "foods"} · ${intl(kcal)} kcal`;
 }
 
 export function AiDraftConfirmPresenter({
@@ -201,6 +328,9 @@ export function AiDraftConfirmPresenter({
   mealKey,
   onMealChange,
   onConfirm,
+  onToggle,
+  onOpenAmount,
+  onFixFood,
   onAddMissing,
   note,
   added = false,
@@ -223,7 +353,7 @@ export function AiDraftConfirmPresenter({
         ? "Logged ✓"
         : confirming
           ? "Logging…"
-          : `Log ${keptCount} · ${intl(totalKcal)} kcal`}
+          : logLabel(keptCount, totalKcal)}
     </Btn>
   );
 
@@ -243,72 +373,135 @@ export function AiDraftConfirmPresenter({
       </Text>
 
       <View>
-        {items.map((item, i) => (
-          <View
-            key={`${item.name}-${i}`}
-            flexDirection="row"
-            alignItems="center"
-            gap={12}
-            paddingVertical={10}
-            borderBottomWidth={1}
-            borderColor={HAIRLINE}
-            opacity={item.on ? 1 : 0.5}
-            testID={`${testID}-item-${i}`}
-          >
-            <View flex={1} minWidth={0} gap={2}>
-              <Text
-                fontFamily="$body"
-                fontWeight="500"
-                fontSize={15}
-                lineHeight={20}
-                color="$text"
-                numberOfLines={1}
-              >
-                {item.name}
-              </Text>
-              {item.foodId ? (
-                <Text
-                  fontFamily="$body"
-                  fontSize={12}
-                  lineHeight={16}
-                  color="$text3"
-                  testID={`${testID}-item-${i}-confidence`}
-                >
-                  Added from search
-                </Text>
-              ) : (
-                <Text
-                  fontFamily="$body"
-                  fontSize={12}
-                  lineHeight={16}
-                  color={item.confidence >= LIKELY ? "$success" : "$warning"}
-                  testID={`${testID}-item-${i}-confidence`}
-                >
-                  {confidenceWords(item.confidence)}
-                  {item.fixedKcal ? " · calories as estimated" : null}
-                </Text>
-              )}
-            </View>
-            <PortionChip
-              value={portionOf(item).amount}
-              unit={portionOf(item).unit}
-              name={item.name}
-              onChange={(g) => onEditGrams(i, g)}
-              testID={`${testID}-item-${i}-grams`}
-            />
+        {items.map((item, i) => {
+          const portion = portionOf(item);
+          const locked = added || confirming;
+          const nameText = (
             <Text
-              fontFamily="$mono"
-              fontWeight="600"
-              fontSize={14}
+              fontFamily="$body"
+              fontWeight="500"
+              fontSize={15}
+              lineHeight={20}
               color="$text"
-              minWidth={44}
-              textAlign="right"
-              testID={`${testID}-item-${i}-kcal`}
+              numberOfLines={2}
+              testID={`${testID}-item-${i}-name`}
             >
-              {intl(item.kcal)}
+              {item.name}
             </Text>
-          </View>
-        ))}
+          );
+          return (
+            <View
+              key={`${item.name}-${i}`}
+              flexDirection="row"
+              alignItems="center"
+              gap={12}
+              paddingVertical={10}
+              borderBottomWidth={1}
+              borderColor={HAIRLINE}
+              testID={`${testID}-item-${i}`}
+            >
+              {onToggle ? (
+                <RowTick
+                  ticked={!item.off}
+                  name={item.name}
+                  onPress={() => onToggle(i)}
+                  disabled={locked}
+                  testID={`${testID}-item-${i}-tick`}
+                />
+              ) : null}
+              <View
+                flex={1}
+                flexDirection="row"
+                alignItems="center"
+                gap={12}
+                opacity={item.on ? 1 : 0.45}
+                testID={`${testID}-item-${i}-body`}
+              >
+                <View flex={1} minWidth={0} gap={2}>
+                  {/* Only what the AI found can be fixed: a food added from
+                      search is already the food the user picked. */}
+                  {onFixFood && isFoundItem(item) ? (
+                    <Pressable
+                      onPress={() => onFixFood(i)}
+                      disabled={locked}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${item.name}. Change food`}
+                      testID={`${testID}-item-${i}-fix`}
+                    >
+                      {nameText}
+                    </Pressable>
+                  ) : (
+                    nameText
+                  )}
+                  {item.aiOriginal ? (
+                    <Text
+                      fontFamily="$body"
+                      fontSize={12}
+                      lineHeight={16}
+                      color="$text3"
+                      numberOfLines={1}
+                      testID={`${testID}-item-${i}-confidence`}
+                    >
+                      {`Changed from “${item.aiOriginal.name}”`}
+                    </Text>
+                  ) : item.foodId ? (
+                    <Text
+                      fontFamily="$body"
+                      fontSize={12}
+                      lineHeight={16}
+                      color="$text3"
+                      testID={`${testID}-item-${i}-confidence`}
+                    >
+                      Added from search
+                    </Text>
+                  ) : (
+                    <Text
+                      fontFamily="$body"
+                      fontSize={12}
+                      lineHeight={16}
+                      color={
+                        item.confidence >= LIKELY ? "$success" : "$warning"
+                      }
+                      testID={`${testID}-item-${i}-confidence`}
+                    >
+                      {confidenceWords(item.confidence)}
+                      {item.fixedKcal ? " · calories as estimated" : null}
+                    </Text>
+                  )}
+                </View>
+                {onOpenAmount ? (
+                  <PortionButton
+                    value={portion.amount}
+                    unit={portion.unit}
+                    name={item.name}
+                    onPress={() => onOpenAmount(i)}
+                    disabled={locked}
+                    testID={`${testID}-item-${i}-grams`}
+                  />
+                ) : (
+                  <PortionChip
+                    value={portion.amount}
+                    unit={portion.unit}
+                    name={item.name}
+                    onChange={(g) => onEditGrams(i, g)}
+                    testID={`${testID}-item-${i}-grams`}
+                  />
+                )}
+                <Text
+                  fontFamily="$mono"
+                  fontWeight="600"
+                  fontSize={14}
+                  color="$text"
+                  minWidth={44}
+                  textAlign="right"
+                  testID={`${testID}-item-${i}-kcal`}
+                >
+                  {intl(item.kcal)}
+                </Text>
+              </View>
+            </View>
+          );
+        })}
       </View>
 
       <MealPickerPresenter

@@ -11,14 +11,26 @@ import Animated, {
 import { BottomSheet, Btn, IconBtn } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
-import { IconBack, IconPlus, IconSparkles, IconX } from "@/ui/components/icons";
+import {
+  IconBack,
+  IconEdit,
+  IconPlus,
+  IconSparkles,
+  IconSwap,
+  IconX,
+} from "@/ui/components/icons";
 import { foodOwnServing, scaleFoodMacros } from "@/domain/services";
 import type { AiFoodItem, Food } from "@/domain/models/nutrition";
 import type { MealChoice } from "./MealPickerPresenter";
 import {
   AiDraftConfirmPresenter,
+  isFoundItem,
   type AiDraftItem,
 } from "./AiDraftConfirmPresenter";
+import {
+  AiAmountEditorPresenter,
+  type AiAmountEditorProps,
+} from "./AiAmountEditorPresenter";
 
 /**
  * <SnapAISheetPresenter> — M9.5 Tier B AI photo recognition sheet
@@ -42,6 +54,13 @@ import {
  * missing" switches to a `search` stage; a picked food joins the same draft
  * and the sheet returns to the review rows.
  *
+ * Brad, 15 Dec: each review row has a tick (unticked rows dim, on the photo
+ * too, and aren't logged or counted in the title); the "120 g ⌄" pill opens
+ * the `amount` stage (<AiAmountEditorPresenter>); tapping a food's name
+ * opens the `fix` stage, a search pre-filled with the AI's name whose pick
+ * replaces the row, with "Keep as AI estimate" and, when nothing is found, a
+ * quick rename.
+ *
  * Implements: specs/13-nutrition-tracking/design.md § Revised 2026-07-03
  *             › Mobile flow (SnapAISheet)
  *             specs/13-nutrition-tracking/tasks.md T-13.11.1
@@ -53,6 +72,8 @@ export type SnapStage =
   | "confirm"
   | "added"
   | "search"
+  | "amount"
+  | "fix"
   | "error";
 
 /** The photo as the sheet shows it: a data URI and its size, when known. */
@@ -96,8 +117,22 @@ export type SnapAISheetProps = {
   isSearching: boolean;
   /** Adds the food to the draft and returns to the review rows. */
   onPickFood: (food: Food) => void;
-  /** Back to the review rows without adding anything. */
+  /** Back to the review rows without changing anything (search and fix). */
   onCloseSearch: () => void;
+  /** Review rows: tick / untick, open the amount editor, open the fix. */
+  onToggle: (index: number) => void;
+  onOpenAmount: (index: number) => void;
+  onFixFood: (index: number) => void;
+  /** Amount stage: the editor, or null outside it. */
+  amountEditor: Omit<AiAmountEditorProps, "testID"> | null;
+  /** Fix stage: the AI's name for the row being fixed. */
+  fixName: string;
+  /** Fix stage: true when the row is already a corrected food. */
+  fixReplaced: boolean;
+  /** Fix stage: leave the row as the AI's estimate (undoing a correction). */
+  onKeepAi: () => void;
+  /** Fix stage: rename the AI estimate to the typed search. */
+  onRename: (name: string) => void;
   errorMessage: string | null;
   onRetry: () => void;
   onChooseAnother: () => void;
@@ -276,13 +311,14 @@ function SnapPhotoPanel({
           {recognizing
             ? null
             : items.map((item, i) =>
-                item.box && !item.foodId ? (
+                item.box && isFoundItem(item) ? (
                   <View
                     key={`${item.name}-${i}`}
                     position="absolute"
                     borderWidth={2}
                     borderColor={cyan}
                     borderRadius={10}
+                    opacity={item.on ? 1 : 0.3}
                     style={boxStyle(item.box)}
                     testID={`snap-photo-box-${i}`}
                   >
@@ -416,9 +452,11 @@ function foundTitle(count: number): string {
 function SearchResultRow({
   food,
   onPick,
+  replacing,
 }: {
   food: Food;
   onPick: (food: Food) => void;
+  replacing: boolean;
 }) {
   // PER-100: the food's own serving, as Quick add's search shows it.
   const serving = foodOwnServing(food);
@@ -428,7 +466,7 @@ function SearchResultRow({
       onPress={() => onPick(food)}
       testID={`snap-search-result-${food.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`Add ${food.name}`}
+      accessibilityLabel={`${replacing ? "Use" : "Add"} ${food.name}`}
     >
       <View
         flexDirection="row"
@@ -452,7 +490,11 @@ function SearchResultRow({
             {`${food.brand ? `${food.brand} · ` : ""}${serving.label} · ${kcal} kcal`}
           </Text>
         </View>
-        <IconPlus size={16} color={toneHex("primary").base} />
+        {replacing ? (
+          <IconSwap size={16} color={toneHex("primary").base} />
+        ) : (
+          <IconPlus size={16} color={toneHex("primary").base} />
+        )}
       </View>
     </Pressable>
   );
@@ -465,6 +507,7 @@ function SearchStage({
   isSearching,
   onPickFood,
   onCloseSearch,
+  fix,
 }: Pick<
   SnapAISheetProps,
   | "query"
@@ -473,7 +516,16 @@ function SearchStage({
   | "isSearching"
   | "onPickFood"
   | "onCloseSearch"
->) {
+> & {
+  /** The fix stage's extras; absent for "Add missing". */
+  fix?: Pick<
+    SnapAISheetProps,
+    "fixName" | "fixReplaced" | "onKeepAi" | "onRename"
+  >;
+}) {
+  const typed = query.trim();
+  const nothingFound =
+    typed.length >= 2 && !isSearching && results.length === 0;
   const hint =
     query.trim().length < 2
       ? "Type at least 2 characters to search."
@@ -513,10 +565,44 @@ function SearchStage({
       ) : (
         <View>
           {results.map((food) => (
-            <SearchResultRow key={food.id} food={food} onPick={onPickFood} />
+            <SearchResultRow
+              key={food.id}
+              food={food}
+              onPick={onPickFood}
+              replacing={fix !== undefined}
+            />
           ))}
         </View>
       )}
+      {fix ? (
+        <View gap={10} testID="snap-fix-actions">
+          {nothingFound && typed !== fix.fixName ? (
+            <Btn
+              variant="outline"
+              tone="primary"
+              size="md"
+              full
+              icon={<IconEdit size={16} />}
+              onPress={() => fix.onRename(typed)}
+              testID="snap-fix-rename"
+            >
+              {`Rename to “${typed}”`}
+            </Btn>
+          ) : null}
+          <Btn
+            variant="ghost"
+            tone="primary"
+            size="md"
+            full
+            onPress={fix.onKeepAi}
+            testID="snap-fix-keep"
+          >
+            {fix.fixReplaced
+              ? "Back to the AI estimate"
+              : "Keep as AI estimate"}
+          </Btn>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -545,6 +631,8 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
     testID = "snap-sheet",
   } = props;
   const reviewing = stage === "confirm" || stage === "added";
+  // What the AI found, ticked or not; the Log button counts what's ticked.
+  const foundCount = items.filter(isFoundItem).length;
   const showPhoto = photo !== null && (reviewing || stage === "recognizing");
 
   return (
@@ -568,12 +656,16 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
       <SnapHeader
         title={
           reviewing
-            ? foundTitle(items.filter((i) => !i.foodId).length)
+            ? foundTitle(foundCount)
             : stage === "search"
               ? "Add a missing food"
-              : stage === "recognizing"
-                ? "Finding the foods…"
-                : "Snap your meal"
+              : stage === "fix"
+                ? "Fix this food"
+                : stage === "amount"
+                  ? "Change the amount"
+                  : stage === "recognizing"
+                    ? "Finding the foods…"
+                    : "Snap your meal"
         }
       />
       <View height={14} />
@@ -605,6 +697,23 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
           onPickFood={props.onPickFood}
           onCloseSearch={props.onCloseSearch}
         />
+      ) : stage === "fix" ? (
+        <SearchStage
+          query={props.query}
+          onQueryChange={props.onQueryChange}
+          results={props.results}
+          isSearching={props.isSearching}
+          onPickFood={props.onPickFood}
+          onCloseSearch={props.onCloseSearch}
+          fix={{
+            fixName: props.fixName,
+            fixReplaced: props.fixReplaced,
+            onKeepAi: props.onKeepAi,
+            onRename: props.onRename,
+          }}
+        />
+      ) : stage === "amount" && props.amountEditor ? (
+        <AiAmountEditorPresenter {...props.amountEditor} testID="snap-amount" />
       ) : reviewing ? (
         <AiDraftConfirmPresenter
           items={items}
@@ -617,6 +726,9 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
           added={stage === "added"}
           confirming={confirming}
           onAddMissing={onAddMissing}
+          onToggle={props.onToggle}
+          onOpenAmount={props.onOpenAmount}
+          onFixFood={props.onFixFood}
           note="Portions are estimated from the photo. Check them before you log."
           testID="snap-confirm"
         />

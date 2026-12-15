@@ -15,6 +15,8 @@ import type {
   LogEntryInput,
 } from "@/domain/models/nutrition";
 import {
+  isWholeUnit,
+  portionOf,
   roundPortion,
   type AiDraftItem,
 } from "@/ui/presenters/AiDraftConfirmPresenter";
@@ -39,10 +41,13 @@ export type MealTarget = Pick<LogEntryInput, "mealSlot" | "userMealId">;
  * `aiConfidence`, so AI-estimated rows stay distinguishable from manual ones.
  *
  * PER-175 (canvas N2b): every food the AI found starts in the draft, "check
- * this" ones too (the button reads "Log 3 · 498 kcal"). There is no checkbox:
- * a portion typed down to 0 drops the food from the log. "Add missing" appends
- * a food picked from search (`addFood`); it logs as that food (`foodId`), not
- * as an AI estimate.
+ * this" ones too. "Add missing" appends a food picked from search
+ * (`addFood`); it logs as that food (`foodId`), not as an AI estimate.
+ *
+ * Brad, 15 Dec: each row can be unticked (`toggle`: dimmed, not logged; a
+ * portion of 0 also drops it), and a wrongly named food can be corrected
+ * from search (`replaceWithFood`: it then logs as that food, at the AI's
+ * gram estimate), put back (`restoreAi`) or renamed (`rename`).
  *
  * Implements: specs/13-nutrition-tracking/design.md § Revised 2026-07-03
  *             › Mobile flow (SnapAISheet)
@@ -128,6 +133,7 @@ export function draftItemFromFood(food: Food): AiDraftItem {
       : "g";
   const amount = portionAsShown(size * multiplier, unit);
   const quantity = amount / size;
+  const ownServing = foodOwnServing(food);
   return {
     name: food.name,
     quantity,
@@ -145,6 +151,50 @@ export function draftItemFromFood(food: Food): AiDraftItem {
       carbsG: food.carbsG,
       fatG: food.fatG,
     },
+    // A weighed food's own serving (e.g. 1 serving = 240 g), when it isn't
+    // just the per-100 basis: the amount editor offers it as a unit.
+    ...(massOrVolume && !ownServing.per100 ? { foodServing: amount } : {}),
+  };
+}
+
+/**
+ * Brad, 15 Dec: a found food corrected to `food` from search. It keeps the
+ * row's portion where it converts — grams for a weighed food (ml taken as
+ * grams), or the count when the food is counted in the same unit — else
+ * the food's own serving. It keeps the AI's box and its tick, and remembers
+ * the AI's own item (`aiOriginal`) so the fix can be undone. The result is
+ * also the row's basis: later amount edits scale from the food.
+ */
+export function draftItemReplacing(
+  current: AiDraftItem,
+  aiOriginal: AiDraftItem,
+  food: Food,
+): AiDraftItem {
+  const base = draftItemFromFood(food);
+  const unit = base.portionUnit ?? "g";
+  const same = (a: string) =>
+    a.trim().toLowerCase() === unit.trim().toLowerCase();
+  // The row's portion in the unit it really has: grams for an AI row, the
+  // AI's count for one portioned by count, the food's own unit for a row
+  // already fixed to a food (whose `quantity` is servings, not a count).
+  const shown = portionOf(current);
+  let amount: number | null = null;
+  if (
+    shown.amount > 0 &&
+    (same(shown.unit) || (isWholeUnit(shown.unit) && isWholeUnit(unit)))
+  ) {
+    amount = shown.amount;
+  } else if (!current.foodId && current.quantity > 0 && same(current.unit)) {
+    amount = current.quantity;
+  }
+  const portioned = amount === null ? base : withPortion(base, amount);
+  const off = current.off === true;
+  return {
+    ...portioned,
+    ...(current.box ? { box: current.box } : {}),
+    off,
+    on: portioned.on && !off,
+    aiOriginal,
   };
 }
 
@@ -156,6 +206,16 @@ export type UseAiDraftItems = {
   onEditGrams: (index: number, grams: number) => void;
   /** "Add missing": append a food picked from search. */
   addFood: (food: Food) => void;
+  /** Tick or untick a row: an unticked row is dimmed and not logged. */
+  toggle: (index: number) => void;
+  /** Correct a found food: the row becomes `food` (see `draftItemReplacing`). */
+  replaceWithFood: (index: number, food: Food) => void;
+  /** Undo a correction: the row is the AI's own item again. */
+  restoreAi: (index: number) => void;
+  /** Rename an AI row (search found nothing better); it stays an estimate. */
+  rename: (index: number, name: string) => void;
+  /** The row's basis (what amount edits scale from), or undefined. */
+  basisAt: (index: number) => AiDraftItem | undefined;
   /** True while a confirm is in flight — thread into the Add button's
    * `disabled` so a double-tap can't log the draft twice. */
   confirming: boolean;
@@ -200,10 +260,92 @@ export function useAiDraftItems(): UseAiDraftItems {
     setItemsState((prev) =>
       prev.map((it, i) => {
         if (i !== index) return it;
-        return withPortion(originalsRef.current[index] ?? it, grams);
+        const next = withPortion(originalsRef.current[index] ?? it, grams);
+        // The row's own tick wins over its basis (a fix saves the tick it
+        // had then): an unticked row stays unticked whatever its portion,
+        // and a re-ticked one stays ticked.
+        const off = it.off === true;
+        return { ...next, off, on: next.on && !off };
       }),
     );
   }, []);
+
+  const toggle = useCallback((index: number) => {
+    setItemsState((prev) =>
+      prev.map((it, i) => {
+        if (i !== index) return it;
+        const off = !it.off;
+        const { amount } = portionOf(it);
+        return { ...it, off, on: !off && amount > 0 };
+      }),
+    );
+  }, []);
+
+  // The rows as last rendered, so a row change can set the row and its basis
+  // together outside a state updater (updaters must stay pure).
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  /** Set row `index` and its basis together. */
+  const putRow = useCallback(
+    (index: number, make: (current: AiDraftItem) => AiDraftItem) => {
+      const current = itemsRef.current[index];
+      if (!current) return;
+      const next = make(current);
+      const originals = [...originalsRef.current];
+      originals[index] = next;
+      originalsRef.current = originals;
+      const rows = itemsRef.current.map((it, i) => (i === index ? next : it));
+      itemsRef.current = rows;
+      setItemsState(rows);
+    },
+    [],
+  );
+
+  const replaceWithFood = useCallback(
+    (index: number, food: Food) =>
+      putRow(index, (current) =>
+        draftItemReplacing(
+          current,
+          current.aiOriginal ?? originalsRef.current[index] ?? current,
+          food,
+        ),
+      ),
+    [putRow],
+  );
+
+  const restoreAi = useCallback(
+    (index: number) =>
+      putRow(index, (current) => {
+        const ai = current.aiOriginal;
+        if (!ai) return current;
+        const off = current.off === true;
+        return { ...ai, off, on: ai.on && !off };
+      }),
+    [putRow],
+  );
+
+  const rename = useCallback((index: number, name: string) => {
+    const trimmed = name.trim();
+    const current = itemsRef.current[index];
+    if (!trimmed || !current) return;
+    const basis = originalsRef.current[index];
+    if (basis) {
+      const originals = [...originalsRef.current];
+      originals[index] = { ...basis, name: trimmed };
+      originalsRef.current = originals;
+    }
+    const rows = itemsRef.current.map((it, i) =>
+      i === index ? { ...it, name: trimmed } : it,
+    );
+    itemsRef.current = rows;
+    setItemsState(rows);
+  }, []);
+
+  const basisAt = useCallback(
+    (index: number) => originalsRef.current[index],
+    [],
+  );
 
   const confirm = useCallback(
     async (target: MealTarget) => {
@@ -259,6 +401,11 @@ export function useAiDraftItems(): UseAiDraftItems {
     totalKcal: sumKeptAiItemsKcal(items),
     onEditGrams,
     addFood,
+    toggle,
+    replaceWithFood,
+    restoreAi,
+    rename,
+    basisAt,
     confirming,
     confirm,
   };

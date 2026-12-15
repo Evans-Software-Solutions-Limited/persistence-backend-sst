@@ -6,6 +6,8 @@ import { resizeToLongEdge } from "@/shared/utils";
 import {
   useFuelSheets,
   type SnapPhoto,
+  type SnapPreview,
+  type SnapSheetStart,
   type SnapStart,
 } from "@/state/fuel-sheets";
 import { pickImage, type ImageSource } from "./imagePicker";
@@ -87,9 +89,15 @@ export function chooseSnapSource(): Promise<ImageSource | null> {
  * returns `cameraDenied` so the sheet can show its denied stage. A downscale
  * that throws (HEIC or an unreadable file, out of memory) is
  * `photoUnreadable`, never a rejection: callers fire this with `void`.
+ *
+ * Brad, 15 Dec: `onPicked` runs the moment the camera or library hands back
+ * a photo, BEFORE the downscale and base64 encode (the slow part: seconds for
+ * a full-size library photo), so a caller can show the analysing state with
+ * the photo straight away.
  */
 export async function captureSnapPhoto(
   source: ImageSource,
+  onPicked?: (preview: SnapPreview) => void,
 ): Promise<SnapCaptureResult> {
   let picked: Awaited<ReturnType<typeof pickImage>>;
   try {
@@ -110,6 +118,7 @@ export async function captureSnapPhoto(
   }
   if (picked.status === "cancelled") return { status: "cancelled" };
   const { asset } = picked;
+  onPicked?.({ uri: asset.uri, width: asset.width, height: asset.height });
   let manipulated: ImageManipulator.ImageResult;
   try {
     manipulated = await ImageManipulator.manipulateAsync(
@@ -124,7 +133,9 @@ export async function captureSnapPhoto(
   } catch {
     return { status: "photoUnreadable" };
   }
-  if (!manipulated.base64) return { status: "cancelled" };
+  // The photo was picked (the sheet may already show it): no data to send
+  // is an unreadable photo, not a cancel.
+  if (!manipulated.base64) return { status: "photoUnreadable" };
   return {
     status: "photo",
     photo: {
@@ -137,10 +148,12 @@ export async function captureSnapPhoto(
 }
 
 /** The choice, then the camera or library. Cancelling the choice is `cancelled`. */
-export async function chooseAndCaptureSnapPhoto(): Promise<SnapCaptureResult> {
+export async function chooseAndCaptureSnapPhoto(
+  onPicked?: (preview: SnapPreview) => void,
+): Promise<SnapCaptureResult> {
   const source = await chooseSnapSource();
   if (!source) return { status: "cancelled" };
-  return captureSnapPhoto(source);
+  return captureSnapPhoto(source, onPicked);
 }
 
 /** What the sheet opens with for a capture result; null opens nothing. */
@@ -180,12 +193,38 @@ export function useSnapPhotoCapture(): {
     }
   }, []);
 
+  // Brad, 15 Dec: the sheet opens in its analysing state with the photo as
+  // soon as the camera or library returns it; the downscale runs behind it
+  // and then hands the sheet the photo to send (or the error). Closed in the
+  // meantime: the result is dropped, so it can't reopen the sheet.
   const start = useCallback(
     async (slot: MealSlot, userMealId?: string | null) => {
-      const snapStart = await capture();
-      if (snapStart) openSnap(snapStart, slot, userMealId);
+      if (busyRef.current) return;
+      busyRef.current = true;
+      try {
+        // A holder, not a `let`: TS can't see the callback's assignment.
+        const opened: { start: SnapSheetStart | null } = { start: null };
+        const result = await chooseAndCaptureSnapPhoto((preview) => {
+          const preparing: SnapSheetStart = { kind: "preparing", preview };
+          opened.start = preparing;
+          openSnap(preparing, slot, userMealId);
+        });
+        const snapStart = snapStartFrom(result);
+        const preparing = opened.start;
+        if (preparing) {
+          const now = useFuelSheets.getState();
+          if (now.sheet !== "snap" || now.snapStart !== preparing) return;
+          // Once picked, a capture ends in a photo or an error, never a
+          // cancel; the fallback keeps the loader from ever sticking.
+          openSnap(snapStart ?? { kind: "photoUnreadable" }, slot, userMealId);
+          return;
+        }
+        if (snapStart) openSnap(snapStart, slot, userMealId);
+      } finally {
+        busyRef.current = false;
+      }
     },
-    [capture, openSnap],
+    [openSnap],
   );
 
   return { start, capture };

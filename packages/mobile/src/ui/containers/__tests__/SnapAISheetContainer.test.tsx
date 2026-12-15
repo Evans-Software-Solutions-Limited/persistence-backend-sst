@@ -558,6 +558,9 @@ describe("SnapAISheetContainer", () => {
         estimatedGrams: 40,
         kcal: 120,
       });
+      // A food added from search is already the user's pick: no fix.
+      act(() => mockProbe.last!.onFixFood(1));
+      expect(mockProbe.last?.stage).toBe("confirm");
       expect(mockProbe.last?.totalKcal).toBe(420);
 
       await act(async () => {
@@ -834,5 +837,397 @@ describe("SnapAISheetContainer — photo and Your meals (PER-174)", () => {
       [];
     expect(snack.length).toBeGreaterThan(0);
     expect(snack.every((e) => e.userMealId === "m4")).toBe(true);
+  });
+});
+
+// Brad's staging feedback, 15 Dec.
+describe("SnapAISheetContainer — Brad, 15 Dec", () => {
+  const STEAK: Food = {
+    id: "f-steak",
+    name: "Sirloin steak, grilled",
+    brand: null,
+    barcode: null,
+    kcal: 200,
+    proteinG: 30,
+    carbsG: 0,
+    fatG: 9,
+    servingSize: 100,
+    servingUnit: "g",
+    servingQuantity: null,
+    source: "usda",
+    createdBy: null,
+  };
+  const TWO_FOODS = {
+    foods: [
+      {
+        name: "Grilled steak (medium-rare, sliced against the grain)",
+        quantity: 2,
+        unit: "slice",
+        estimatedGrams: 120,
+        kcal: 300,
+        proteinG: 30,
+        carbsG: 0,
+        fatG: 20,
+        confidence: 0.65,
+        box: { x: 0.1, y: 0.2, width: 0.3, height: 0.3 },
+      },
+      {
+        name: "Rice",
+        quantity: 150,
+        unit: "g",
+        estimatedGrams: 150,
+        kcal: 200,
+        proteinG: 4,
+        carbsG: 44,
+        fatG: 0,
+        confidence: 0.9,
+      },
+    ],
+    overallConfidence: 0.8,
+    notes: null,
+  };
+
+  beforeEach(() => {
+    mockProbe.last = null;
+    jest.clearAllMocks();
+    jest.restoreAllMocks();
+    picker.requestCameraPermissionsAsync.mockResolvedValue({
+      granted: true,
+    } as never);
+    picker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+      granted: true,
+    } as never);
+    picker.launchCameraAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file://captured.jpg", width: 4032, height: 3024 }],
+    } as never);
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file://library.jpg", width: 4032, height: 3024 }],
+    } as never);
+    manipulate.mockResolvedValue({
+      uri: "file://manipulated.jpg",
+      width: 1080,
+      height: 810,
+      base64: "BASE64DATA",
+    });
+    act(() =>
+      useFuelSheets.setState({
+        sheet: null,
+        slot: "breakfast",
+        date: localDayISO(),
+        rev: 0,
+        userMealId: null,
+        snapStart: null,
+      }),
+    );
+  });
+
+  async function openReview(api: { aiEstimate: unknown }, slot = "dinner") {
+    api.aiEstimate = TWO_FOODS;
+    act(() =>
+      useFuelSheets
+        .getState()
+        .openSnap(PHOTO_START, slot as "dinner" | "lunch"),
+    );
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+  }
+
+  it("the analysing state, with the picked photo, shows before the slow downscale resolves", async () => {
+    const { adapters } = mount();
+    let finish!: (v: unknown) => void;
+    manipulate.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    answerSheet(1);
+    const { result } = renderHook(() => useSnapPhotoCapture(), {
+      wrapper: ({ children }) => (
+        <Wrapper adapters={adapters}>{children}</Wrapper>
+      ),
+    });
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = result.current.start("lunch");
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    // The downscale hasn't finished, yet the sheet is up and reading.
+    expect(mockProbe.last?.visible).toBe(true);
+    expect(mockProbe.last?.stage).toBe("recognizing");
+    expect(mockProbe.last?.photo).toEqual({
+      uri: "file://library.jpg",
+      width: 4032,
+      height: 3024,
+    });
+    await act(async () => {
+      finish({
+        uri: "file://m.jpg",
+        width: 1080,
+        height: 810,
+        base64: "BASE64DATA",
+      });
+      await pending;
+    });
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+    expect(mockProbe.last?.photo?.uri).toBe(
+      "data:image/jpeg;base64,BASE64DATA",
+    );
+  });
+
+  it("an in-sheet photo shows the analysing state before its downscale resolves", async () => {
+    const { api } = mount();
+    api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    api.nextAiEstimateError = null;
+    let finish!: (v: unknown) => void;
+    manipulate.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    answerSheet(1);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mockProbe.last?.stage).toBe("recognizing");
+    expect(mockProbe.last?.photo?.uri).toBe("file://library.jpg");
+    expect(mockProbe.last?.errorMessage).toBeNull();
+    await act(async () => {
+      finish({ uri: "file://m.jpg", base64: "NEW" });
+    });
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("confirm"));
+    expect(api.estimateFromPhotoCalls[1]?.imageBase64).toBe("NEW");
+  });
+
+  it("an in-sheet photo is not sent to the AI when the sheet closed during its downscale", async () => {
+    const { api } = mount();
+    api.nextAiEstimateError = { status: 422, message: "ai_unreadable" };
+    act(() => useFuelSheets.getState().openSnap(PHOTO_START));
+    await waitFor(() => expect(mockProbe.last?.stage).toBe("error"));
+    api.nextAiEstimateError = null;
+    let finish!: (v: unknown) => void;
+    manipulate.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    answerSheet(1);
+    await act(async () => {
+      mockProbe.last!.onChooseAnother();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mockProbe.last?.stage).toBe("recognizing");
+    act(() => useFuelSheets.getState().close());
+    await act(async () => {
+      finish({ uri: "file://m.jpg", base64: "NEW" });
+      await Promise.resolve();
+    });
+    expect(api.estimateFromPhotoCalls).toHaveLength(1);
+  });
+
+  it("unticking a food drops it from the total and the log", async () => {
+    const { api, storage } = mount();
+    await openReview(api);
+    expect(mockProbe.last?.totalKcal).toBe(500);
+    act(() => mockProbe.last!.onToggle(0));
+    expect(mockProbe.last?.items[0]).toMatchObject({ off: true, on: false });
+    expect(mockProbe.last?.totalKcal).toBe(200);
+    await act(async () => {
+      await mockProbe.last!.onConfirm();
+    });
+    const dinner = storage.getCachedFuelToday(USER, localDayISO())
+      ?.entriesBySlot.dinner;
+    expect(dinner).toHaveLength(1);
+    expect(dinner?.[0]?.customName).toBe("Rice");
+  });
+
+  it("the amount pill opens the editor; units, quick choices and a live preview; Done updates the row", async () => {
+    const { api } = mount();
+    await openReview(api);
+    act(() => mockProbe.last!.onOpenAmount(0));
+    expect(mockProbe.last?.stage).toBe("amount");
+    let ed = mockProbe.last!.amountEditor!;
+    expect(ed.name).toBe(
+      "Grilled steak (medium-rare, sliced against the grain)",
+    );
+    expect(ed.text).toBe("120");
+    expect(ed.units).toEqual([
+      { key: "base", label: "g", perUnit: 1 },
+      { key: "serving", label: "slice", perUnit: 60 },
+    ]);
+    expect(ed.macros.kcal).toBe(300);
+    expect(ed.choices.find((c) => c.on)?.value).toBe(1);
+
+    act(() => ed.onChangeText("240"));
+    ed = mockProbe.last!.amountEditor!;
+    expect(ed.macros).toEqual({ kcal: 600, proteinG: 60, carbsG: 0, fatG: 40 });
+    expect(ed.choices.find((c) => c.on)?.value).toBe(2);
+    // Live preview only: the row is unchanged until Done.
+    expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+
+    act(() => ed.onSelectUnit("serving"));
+    ed = mockProbe.last!.amountEditor!;
+    expect(ed.unitKey).toBe("serving");
+    expect(ed.text).toBe("4");
+    act(() => ed.onPickChoice(0.5));
+    ed = mockProbe.last!.amountEditor!;
+    expect(ed.text).toBe("1");
+    expect(ed.macros.kcal).toBe(150);
+
+    act(() => ed.onChangeText(""));
+    expect(mockProbe.last!.amountEditor!.canDone).toBe(false);
+    act(() => mockProbe.last!.amountEditor!.onChangeText("3"));
+    act(() => mockProbe.last!.amountEditor!.onDone());
+    expect(mockProbe.last?.stage).toBe("confirm");
+    expect(mockProbe.last?.amountEditor).toBeNull();
+    expect(mockProbe.last?.items[0]).toMatchObject({
+      estimatedGrams: 180,
+      kcal: 450,
+    });
+    expect(mockProbe.last?.totalKcal).toBe(650);
+  });
+
+  it("back from the amount editor leaves the row as it was", async () => {
+    const { api } = mount();
+    await openReview(api);
+    act(() => mockProbe.last!.onOpenAmount(1));
+    act(() => mockProbe.last!.amountEditor!.onChangeText("10"));
+    act(() => mockProbe.last!.amountEditor!.onCancel());
+    expect(mockProbe.last?.stage).toBe("confirm");
+    expect(mockProbe.last?.items[1]?.kcal).toBe(200);
+    // An out-of-range row opens nothing.
+    act(() => mockProbe.last!.onOpenAmount(9));
+    expect(mockProbe.last?.stage).toBe("confirm");
+  });
+
+  it("an empty amount on Done changes nothing", async () => {
+    const { api } = mount();
+    await openReview(api);
+    act(() => mockProbe.last!.onOpenAmount(1));
+    act(() => mockProbe.last!.amountEditor!.onChangeText(""));
+    act(() => mockProbe.last!.amountEditor!.onDone());
+    expect(mockProbe.last?.items[1]?.kcal).toBe(200);
+  });
+
+  it("tapping a name opens search pre-filled with the AI's name; a pick replaces the row and logs as that food", async () => {
+    const { api, storage } = mount();
+    api.foods = [STEAK];
+    await openReview(api);
+    act(() => mockProbe.last!.onFixFood(0));
+    expect(mockProbe.last?.stage).toBe("fix");
+    expect(mockProbe.last?.query).toBe(
+      "Grilled steak (medium-rare, sliced against the grain)",
+    );
+    expect(mockProbe.last?.fixName).toBe(
+      "Grilled steak (medium-rare, sliced against the grain)",
+    );
+    expect(mockProbe.last?.fixReplaced).toBe(false);
+    act(() => mockProbe.last!.onQueryChange("steak"));
+    await waitFor(() =>
+      expect(mockProbe.last?.results.map((f) => f.id)).toEqual(["f-steak"]),
+    );
+    act(() => mockProbe.last!.onPickFood(mockProbe.last!.results[0]!));
+    expect(mockProbe.last?.stage).toBe("confirm");
+    expect(mockProbe.last?.items).toHaveLength(2);
+    expect(mockProbe.last?.items[0]).toMatchObject({
+      name: "Sirloin steak, grilled",
+      foodId: "f-steak",
+      estimatedGrams: 120,
+      kcal: 240,
+      box: TWO_FOODS.foods[0]!.box,
+    });
+    expect(mockProbe.last?.items[0]?.aiOriginal?.name).toBe(
+      "Grilled steak (medium-rare, sliced against the grain)",
+    );
+
+    await act(async () => {
+      await mockProbe.last!.onConfirm();
+    });
+    const dinner = storage.getCachedFuelToday(USER, localDayISO())
+      ?.entriesBySlot.dinner;
+    expect(dinner?.find((e) => e.foodId === "f-steak")).toMatchObject({
+      servings: 1.2,
+      aiEstimated: false,
+    });
+  });
+
+  it("fixing a corrected row again offers to go back to the AI estimate", async () => {
+    const { api } = mount();
+    api.foods = [STEAK];
+    await openReview(api);
+    act(() => mockProbe.last!.onFixFood(0));
+    act(() => mockProbe.last!.onPickFood(STEAK));
+    act(() => mockProbe.last!.onFixFood(0));
+    // The search opens on the AI's own name, not the chosen food's.
+    expect(mockProbe.last?.query).toBe(
+      "Grilled steak (medium-rare, sliced against the grain)",
+    );
+    expect(mockProbe.last?.fixReplaced).toBe(true);
+    act(() => mockProbe.last!.onKeepAi());
+    expect(mockProbe.last?.stage).toBe("confirm");
+    expect(mockProbe.last?.items[0]?.foodId).toBeUndefined();
+    expect(mockProbe.last?.items[0]?.kcal).toBe(300);
+  });
+
+  it("back from fixing a corrected row keeps the correction", async () => {
+    const { api } = mount();
+    api.foods = [STEAK];
+    await openReview(api);
+    act(() => mockProbe.last!.onFixFood(0));
+    act(() => mockProbe.last!.onPickFood(STEAK));
+    act(() => mockProbe.last!.onFixFood(0));
+    act(() => mockProbe.last!.onCloseSearch());
+    expect(mockProbe.last?.stage).toBe("confirm");
+    expect(mockProbe.last?.items[0]?.foodId).toBe("f-steak");
+    expect(mockProbe.last?.fixReplaced).toBe(false);
+  });
+
+  it("Keep as AI estimate leaves an uncorrected row alone", async () => {
+    const { api } = mount();
+    await openReview(api);
+    act(() => mockProbe.last!.onFixFood(1));
+    act(() => mockProbe.last!.onKeepAi());
+    expect(mockProbe.last?.stage).toBe("confirm");
+    expect(mockProbe.last?.items[1]?.name).toBe("Rice");
+    // An out-of-range row opens nothing.
+    act(() => mockProbe.last!.onFixFood(7));
+    expect(mockProbe.last?.stage).toBe("confirm");
+  });
+
+  it("rename keeps the AI estimate under the typed name, and it logs so", async () => {
+    const { api, storage } = mount();
+    api.foods = [STEAK];
+    await openReview(api);
+    // A corrected row renamed goes back to an estimate with the new name.
+    act(() => mockProbe.last!.onFixFood(0));
+    act(() => mockProbe.last!.onPickFood(STEAK));
+    act(() => mockProbe.last!.onFixFood(0));
+    act(() => mockProbe.last!.onRename("Ribeye"));
+    expect(mockProbe.last?.stage).toBe("confirm");
+    expect(mockProbe.last?.items[0]).toMatchObject({
+      name: "Ribeye",
+      kcal: 300,
+    });
+    expect(mockProbe.last?.items[0]?.foodId).toBeUndefined();
+    await act(async () => {
+      await mockProbe.last!.onConfirm();
+    });
+    const dinner = storage.getCachedFuelToday(USER, localDayISO())
+      ?.entriesBySlot.dinner;
+    expect(dinner?.find((e) => e.customName === "Ribeye")).toMatchObject({
+      aiEstimated: true,
+    });
   });
 });

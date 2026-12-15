@@ -11,8 +11,10 @@ import { useFuelSheets } from "@/state/fuel-sheets";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import {
   draftItemFromFood,
+  draftItemReplacing,
   draftItemsFromEstimate,
   useAiDraftItems,
+  withPortion,
 } from "@/ui/hooks/useAiDraftItems";
 
 jest.mock("@/adapters/api", () => ({
@@ -680,5 +682,239 @@ describe("useAiDraftItems — Your meals", () => {
       .snack;
     expect(snack).toHaveLength(2);
     expect(snack?.map((e) => e.userMealId)).toEqual(["meal-4", "meal-4"]);
+  });
+});
+
+describe("Brad, 15 Dec: untick, correct, rename", () => {
+  const STEAK: Food = {
+    id: "f-steak",
+    name: "Sirloin steak",
+    brand: null,
+    barcode: null,
+    kcal: 200,
+    proteinG: 30,
+    carbsG: 0,
+    fatG: 9,
+    servingSize: 100,
+    servingUnit: "g",
+    servingQuantity: null,
+    source: "usda",
+    createdBy: null,
+  };
+  const BAGEL: Food = {
+    ...STEAK,
+    id: "f-bagel",
+    name: "Bagel",
+    kcal: 250,
+    servingSize: 1,
+    servingUnit: "bagel",
+  };
+  const PACK: Food = { ...STEAK, id: "f-pack", servingQuantity: 240 };
+
+  function setup() {
+    const { adapters, storage } = makeAdapters();
+    const hook = renderHook(() => useAiDraftItems(), {
+      wrapper: wrapper(adapters),
+    });
+    act(() => hook.result.current.setItems(draftItemsFromEstimate(estimate)));
+    return { result: hook.result, storage };
+  }
+
+  it("draftItemFromFood keeps a weighed food's own serving for the editor", () => {
+    expect(draftItemFromFood(PACK).foodServing).toBe(240);
+    expect(draftItemFromFood(STEAK).foodServing).toBeUndefined();
+    expect(draftItemFromFood(BAGEL).foodServing).toBeUndefined();
+  });
+
+  it("toggle unticks and reticks; an unticked row isn't logged or counted", async () => {
+    const { result, storage } = setup();
+    act(() => result.current.toggle(0));
+    expect(result.current.items[0]).toMatchObject({ off: true, on: false });
+    expect(result.current.totalKcal).toBe(40);
+    // A portion typed on an unticked row keeps it unticked.
+    act(() => result.current.onEditGrams(0, 90));
+    expect(result.current.items[0]).toMatchObject({
+      off: true,
+      on: false,
+      kcal: 150,
+    });
+    await act(async () => {
+      expect(await result.current.confirm({ mealSlot: "lunch" })).toBe(1);
+    });
+    const lunch = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+      .lunch;
+    expect(lunch?.map((e) => e.customName)).toEqual(["Olive oil drizzle"]);
+    act(() => result.current.toggle(0));
+    expect(result.current.items[0]).toMatchObject({ off: false, on: true });
+    expect(result.current.totalKcal).toBe(190);
+  });
+
+  it("reticking a row at 0 g leaves it out until it has a portion", () => {
+    const { result } = setup();
+    act(() => result.current.onEditGrams(0, 0));
+    act(() => result.current.toggle(0));
+    act(() => result.current.toggle(0));
+    expect(result.current.items[0]).toMatchObject({ off: false, on: false });
+  });
+
+  it("replaceWithFood: the chosen food at the AI's grams, logging as that food", async () => {
+    const { result, storage } = setup();
+    act(() => result.current.onEditGrams(0, 150));
+    act(() => result.current.replaceWithFood(0, STEAK));
+    expect(result.current.items[0]).toMatchObject({
+      name: "Sirloin steak",
+      foodId: "f-steak",
+      estimatedGrams: 150,
+      quantity: 1.5,
+      kcal: 300,
+      on: true,
+    });
+    expect(result.current.items[0]?.aiOriginal?.name).toBe(
+      "Grilled chicken breast",
+    );
+    expect(result.current.basisAt(0)?.foodId).toBe("f-steak");
+    // A later amount edit scales from the food.
+    act(() => result.current.onEditGrams(0, 50));
+    expect(result.current.items[0]).toMatchObject({ kcal: 100 });
+    await act(async () => {
+      await result.current.confirm({ mealSlot: "dinner" });
+    });
+    const dinner = storage.getCachedFuelToday(USER, localDayISO())
+      ?.entriesBySlot.dinner;
+    expect(dinner?.find((e) => e.foodId === "f-steak")).toMatchObject({
+      servings: 0.5,
+      aiEstimated: false,
+    });
+  });
+
+  it("replacing twice keeps the AI's own item; restoreAi puts it back", () => {
+    const { result } = setup();
+    act(() => result.current.toggle(0));
+    act(() => result.current.replaceWithFood(0, STEAK));
+    expect(result.current.items[0]).toMatchObject({ off: true, on: false });
+    act(() => result.current.replaceWithFood(0, PACK));
+    expect(result.current.items[0]?.foodId).toBe("f-pack");
+    expect(result.current.items[0]?.aiOriginal?.name).toBe(
+      "Grilled chicken breast",
+    );
+    act(() => result.current.restoreAi(0));
+    expect(result.current.items[0]).toMatchObject({
+      name: "Grilled chicken breast",
+      kcal: 300,
+      off: true,
+      on: false,
+    });
+    expect(result.current.items[0]?.foodId).toBeUndefined();
+    // Nothing to restore: no change; an unknown row: no change.
+    const before = result.current.items;
+    act(() => result.current.restoreAi(1));
+    act(() => result.current.replaceWithFood(5, STEAK));
+    expect(result.current.items).toEqual(before);
+  });
+
+  it("a row reticked after a fix while unticked logs and shows ticked after an amount edit", async () => {
+    const { result, storage } = setup();
+    act(() => result.current.toggle(0));
+    act(() => result.current.replaceWithFood(0, STEAK));
+    act(() => result.current.toggle(0));
+    act(() => result.current.onEditGrams(0, 50));
+    expect(result.current.items[0]).toMatchObject({
+      off: false,
+      on: true,
+      kcal: 100,
+    });
+    // Untick again, edit: stays out. Same after "Keep as AI estimate".
+    act(() => result.current.toggle(0));
+    act(() => result.current.onEditGrams(0, 80));
+    expect(result.current.items[0]).toMatchObject({ off: true, on: false });
+    act(() => result.current.restoreAi(0));
+    act(() => result.current.toggle(0));
+    act(() => result.current.onEditGrams(0, 100));
+    expect(result.current.items[0]).toMatchObject({ off: false, on: true });
+    await act(async () => {
+      expect(await result.current.confirm({ mealSlot: "lunch" })).toBe(2);
+    });
+    const lunch = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+      .lunch;
+    expect(lunch?.map((e) => e.customName)).toContain("Grilled chicken breast");
+  });
+
+  it("fixing a fixed row again reads its portion in the food's unit", () => {
+    const SLICE: Food = {
+      ...STEAK,
+      id: "f-slice",
+      name: "Toast",
+      kcal: 80,
+      servingSize: 2,
+      servingUnit: "slice",
+    };
+    const RYE: Food = { ...SLICE, id: "f-rye", name: "Rye toast" };
+    const ai = draftItemsFromEstimate(estimate)[0]!; // 180 g
+    const toast = draftItemReplacing(ai, ai, SLICE); // its own 2 slices
+    expect(toast).toMatchObject({ estimatedGrams: 2, quantity: 1 });
+    // Not 2 g of steak: the slices don't convert, so steak's own serving.
+    expect(draftItemReplacing(toast, ai, STEAK)).toMatchObject({
+      estimatedGrams: 100,
+      kcal: 200,
+    });
+    // Slices to slices: 3 slices stay 3 slices (1.5 servings), not 1 slice.
+    const three = withPortion(toast, 3);
+    expect(draftItemReplacing(three, ai, RYE)).toMatchObject({
+      estimatedGrams: 3,
+      quantity: 1.5,
+      kcal: 120,
+    });
+    // A weighed fix to another weighed food keeps its grams.
+    const steak = withPortion(draftItemReplacing(ai, ai, STEAK), 150);
+    expect(draftItemReplacing(steak, ai, PACK)).toMatchObject({
+      estimatedGrams: 150,
+    });
+  });
+
+  it("a counted food takes the AI's count in the same unit, else its own serving", () => {
+    const ai = {
+      ...draftItemsFromEstimate(estimate)[0]!,
+      estimatedGrams: 0,
+      quantity: 2,
+      unit: "Bagel",
+      byQuantity: true,
+    };
+    expect(draftItemReplacing(ai, ai, BAGEL)).toMatchObject({
+      estimatedGrams: 2,
+      quantity: 2,
+      kcal: 500,
+    });
+    const piece = draftItemsFromEstimate(estimate)[0]!; // 1 piece, 180 g
+    expect(draftItemReplacing(piece, piece, BAGEL)).toMatchObject({
+      estimatedGrams: 1,
+      kcal: 250,
+    });
+    // A drink with no grams onto a weighed food: the food's own serving.
+    expect(draftItemReplacing(ai, ai, STEAK)).toMatchObject({
+      estimatedGrams: 100,
+      kcal: 200,
+    });
+    expect(draftItemReplacing(ai, ai, STEAK).box).toBeUndefined();
+  });
+
+  it("rename keeps an AI row an estimate under the new name; blank is ignored", async () => {
+    const { result, storage } = setup();
+    act(() => result.current.rename(0, "  Turkey breast "));
+    expect(result.current.items[0]?.name).toBe("Turkey breast");
+    expect(result.current.basisAt(0)?.name).toBe("Turkey breast");
+    // The basis keeps the new name through an amount edit.
+    act(() => result.current.onEditGrams(0, 90));
+    expect(result.current.items[0]?.name).toBe("Turkey breast");
+    act(() => result.current.rename(0, "   "));
+    act(() => result.current.rename(9, "Nope"));
+    expect(result.current.items[0]?.name).toBe("Turkey breast");
+    await act(async () => {
+      await result.current.confirm({ mealSlot: "snack" });
+    });
+    const snack = storage.getCachedFuelToday(USER, localDayISO())?.entriesBySlot
+      .snack;
+    expect(snack?.find((e) => e.customName === "Turkey breast")).toMatchObject({
+      aiEstimated: true,
+    });
   });
 });
