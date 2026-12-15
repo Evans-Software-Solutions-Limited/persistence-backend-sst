@@ -939,6 +939,102 @@ describe("design F test 5: nearest weight and body fat within 7 days", () => {
   });
 });
 
+// ─── Changing a set's day ───────────────────────────────────────────────────
+
+describe("PATCH /users/me/progress-photos/:setId: the day the photos were taken", () => {
+  const patch = (actor: string | null, id: string, body: unknown) =>
+    http("PATCH", `/users/me/progress-photos/${id}`, actor, body);
+
+  it("moves the set to an earlier day, re-reads that day's weight and re-sorts the list", async () => {
+    await db.insert(schema.bodyMeasurements).values([
+      {
+        userId: ATHLETE_A,
+        weightKg: "84.00",
+        measuredAt: new Date("2026-06-02T08:00:00Z"),
+      },
+    ]);
+    const older = await readySet(ATHLETE_A, "2026-11-01");
+    const moved = await readySet(ATHLETE_A, "2026-11-20");
+    expect(moved.weight).toBeNull();
+    // Changed after this point: a delta read from it must carry the move.
+    const before = new Date().toISOString();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+
+    const res = await patch(ATHLETE_A, moved.id, { takenOn: "2026-06-01" });
+    expect(res.status).toBe(200);
+    expect(res.json.data.id).toBe(moved.id);
+    expect(res.json.data.takenOn).toBe("2026-06-01");
+    expect(res.json.data.weight).toEqual({
+      kg: 84,
+      measuredAt: "2026-06-02T08:00:00.000Z",
+    });
+    expect(res.json.data.photos).toHaveLength(3);
+
+    const list = await http("GET", "/users/me/progress-photos", ATHLETE_A);
+    expect(list.json.data.sets.map((s: Json) => s.id)).toEqual([
+      older.id,
+      moved.id,
+    ]);
+    // A delta read since before the change carries the moved set only.
+    const delta = await http(
+      "GET",
+      `/users/me/progress-photos?since=${encodeURIComponent(before)}`,
+      ATHLETE_A,
+    );
+    expect(delta.json.data.sets.map((s: Json) => [s.id, s.takenOn])).toEqual([
+      [moved.id, "2026-06-01"],
+    ]);
+  });
+
+  it("refuses a future day, a non-date and a malformed body", async () => {
+    const set = await readySet(ATHLETE_A);
+    const future = new Date(Date.now() + 3 * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    for (const takenOn of [future, "2026-02-30", "yesterday"]) {
+      const res = await patch(ATHLETE_A, set.id, { takenOn });
+      expect(res.status).toBe(422);
+      expect(res.json.code).toBe("invalid_photo_set");
+      expect(res.json.errors[0].at).toBe("takenOn");
+    }
+    expect((await patch(ATHLETE_A, set.id, {})).status).toBe(422);
+    expect(
+      (await patch(ATHLETE_A, "not-a-uuid", { takenOn: "2026-11-01" })).status,
+    ).toBe(422);
+    const list = await http("GET", "/users/me/progress-photos", ATHLETE_A);
+    expect(list.json.data.sets[0].takenOn).toBe("2026-11-20");
+  });
+
+  it("only the owner can change it; a deleted or unknown set is 404; unauthenticated is 401", async () => {
+    const set = await readySet(ATHLETE_A);
+    const theirs = await patch(ATHLETE_B, set.id, { takenOn: "2026-10-01" });
+    expect(theirs.status).toBe(404);
+    expect(theirs.json.code).toBe("set_not_found");
+    // The coach can't change it either.
+    expect(
+      (await patch(COACH_C, set.id, { takenOn: "2026-10-01" })).status,
+    ).toBe(404);
+    expect((await patch(null, set.id, { takenOn: "2026-10-01" })).status).toBe(
+      401,
+    );
+    const mine = await http("GET", "/users/me/progress-photos", ATHLETE_A);
+    expect(mine.json.data.sets[0].takenOn).toBe("2026-11-20");
+
+    expect(
+      (await patch(ATHLETE_A, randomUUID(), { takenOn: "2026-10-01" })).status,
+    ).toBe(404);
+    await http("DELETE", `/users/me/progress-photos/${set.id}`, ATHLETE_A);
+    expect(
+      (await patch(ATHLETE_A, set.id, { takenOn: "2026-10-01" })).status,
+    ).toBe(404);
+  });
+
+  it("a set created for an earlier day keeps that day", async () => {
+    const set = await readySet(ATHLETE_A, "2025-03-14");
+    expect(set.takenOn).toBe("2025-03-14");
+  });
+});
+
 // ─── Isolation ──────────────────────────────────────────────────────────────
 
 describe("design F test 1: isolation", () => {

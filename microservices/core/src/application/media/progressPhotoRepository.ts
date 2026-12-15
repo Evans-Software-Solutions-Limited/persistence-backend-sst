@@ -515,6 +515,40 @@ export async function completeSet(
   return { ok: true, set: dto! };
 }
 
+export type UpdateDateResult =
+  | { ok: true; set: SetDTO }
+  | { ok: false; status: 404; code: "set_not_found" };
+
+/**
+ * `PATCH /users/me/progress-photos/:setId`: move the owner's set to another
+ * day (Brad, 15 Dec: older photos added later get the day they were taken).
+ * Only the owner's live set; bumps `updatedAt` so `?since=` reads pick it
+ * up. The weight and body fat follow the new day on the next read.
+ */
+export async function updateSetDate(
+  userId: string,
+  setId: string,
+  takenOn: string,
+  viewSeconds: number,
+  now = new Date(),
+): Promise<UpdateDateResult> {
+  const rows = await getDb()
+    .update(progressPhotoSets)
+    .set({ takenOn, updatedAt: now })
+    .where(
+      and(
+        eq(progressPhotoSets.id, setId),
+        eq(progressPhotoSets.userId, userId),
+        isNull(progressPhotoSets.deletedAt),
+      ),
+    )
+    .returning();
+  const set = rows[0];
+  if (!set) return { ok: false, status: 404, code: "set_not_found" };
+  const [dto] = await setDtos(userId, [set], viewSeconds, now);
+  return { ok: true, set: dto! };
+}
+
 export interface ListResult {
   sets: SetDTO[];
   deletedIds: string[];
