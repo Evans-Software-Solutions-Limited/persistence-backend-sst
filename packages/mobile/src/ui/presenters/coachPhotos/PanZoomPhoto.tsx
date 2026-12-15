@@ -62,7 +62,12 @@ export function PanZoomPhoto(p: {
       });
     const pinch = Gesture.Pinch().onChange((e: { scaleChange: number }) => {
       "worklet";
-      zoom.value = clampZoom(zoom.value * e.scaleChange);
+      // Scale the move with the zoom so the part in the middle of the
+      // frame stays put, then hold it in the frame.
+      const next = clampZoom(zoom.value * e.scaleChange);
+      x.value *= next / zoom.value;
+      y.value *= next / zoom.value;
+      zoom.value = next;
       hold();
     });
     const reset = Gesture.Tap()

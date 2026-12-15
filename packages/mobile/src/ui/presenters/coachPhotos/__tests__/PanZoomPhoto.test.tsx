@@ -130,6 +130,17 @@ describe("PanZoomPhoto", () => {
     expect(moved()).toMatchObject({ scale: 2, translateX: 10 });
   });
 
+  it("a pinch after a drag zooms in on the part dragged into view", () => {
+    const { moved, redraw } = show();
+    // Drag down to the limit to see the top of the photo, then zoom 2x.
+    act(() => handlersOf(pan).change!({ changeX: 0, changeY: 200 }));
+    act(() => handlersOf(pinch).change!({ scaleChange: 2 }));
+    redraw();
+    // The move doubles with the zoom, so the frame's middle stays put.
+    expect(moved().scale).toBe(2);
+    expect(moved().translateY).toBeCloseTo(2 * 91.67, 1);
+  });
+
   it("a pinch zooms in, then the drag reaches further; a double tap puts it back", () => {
     const { moved, redraw } = show();
     act(() => handlersOf(pinch).change!({ scaleChange: 2 }));
