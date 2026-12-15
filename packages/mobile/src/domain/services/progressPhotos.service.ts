@@ -88,6 +88,29 @@ export function withSet(
   };
 }
 
+/**
+ * Give sets a new day (set id → `YYYY-MM-DD`) and re-sort, newest first.
+ * The same cache back when nothing changes.
+ */
+export function withSetDates(
+  cache: ProgressPhotosCache | null,
+  dates: ReadonlyMap<string, string>,
+): ProgressPhotosCache {
+  const base = cache ?? EMPTY_PROGRESS_PHOTOS;
+  if (!base.sets.some((s) => (dates.get(s.id) ?? s.takenOn) !== s.takenOn)) {
+    return base;
+  }
+  return {
+    ...base,
+    sets: base.sets
+      .map((s) => {
+        const takenOn = dates.get(s.id);
+        return takenOn && takenOn !== s.takenOn ? { ...s, takenOn } : s;
+      })
+      .sort(byNewest),
+  };
+}
+
 export function withoutSet(
   cache: ProgressPhotosCache | null,
   setId: string,

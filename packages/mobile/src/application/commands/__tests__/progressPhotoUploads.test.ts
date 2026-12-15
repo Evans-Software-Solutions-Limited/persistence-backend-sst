@@ -6,6 +6,7 @@ import type {
 } from "@/domain/models/progressPhotos";
 import type { ApiError } from "@/shared/errors/result";
 import {
+  changeProgressPhotoSetDateCommand,
   deleteProgressPhotoSetCommand,
   savePendingProgressPhotosCommand,
 } from "../progressPhotos.command";
@@ -286,6 +287,34 @@ describe("processProgressPhotoUploads", () => {
       entityId: "set-1",
       method: "DELETE",
     });
+  });
+
+  it("uploads with the day picked, and moves the server copy when the day changes mid-upload", async () => {
+    const t = setup();
+    const saved = t.save();
+    changeProgressPhotoSetDateCommand(t.storage, USER, saved.id, "2026-09-01");
+    const create = jest.spyOn(t.api, "createProgressPhotoSet");
+    const complete = t.api.completeProgressPhotoSet.bind(t.api);
+    jest
+      .spyOn(t.api, "completeProgressPhotoSet")
+      .mockImplementation(async (id) => {
+        // Changed again after the create landed (server still has 1 Sep).
+        changeProgressPhotoSetDateCommand(
+          t.storage,
+          USER,
+          saved.id,
+          "2026-08-15",
+        );
+        return complete(id);
+      });
+    await t.run();
+    expect(create.mock.calls[0]![0].takenOn).toBe("2026-09-01");
+    expect(
+      t.storage.getCachedProgressPhotos(USER)!.sets.map((s) => s.takenOn),
+    ).toEqual(["2026-08-15"]);
+    const [patch] = t.storage.getPendingMutations();
+    expect(patch).toMatchObject({ entityId: "set-1", method: "PATCH" });
+    expect(JSON.parse(patch!.payload)).toEqual({ takenOn: "2026-08-15" });
   });
 
   it("doesn't show a set deleted during its uploads; its delete is queued", async () => {

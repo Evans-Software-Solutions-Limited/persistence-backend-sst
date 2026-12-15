@@ -9,6 +9,7 @@ import type { StoragePort } from "@/domain/ports/storage.port";
 import { isAutoResolvableSyncEntry } from "@/domain/ports/sync.types";
 import {
   mergeProgressPhotosResponse,
+  withSetDates,
   withSharingAnswered,
   withoutSet,
 } from "@/domain/services/progressPhotos.service";
@@ -24,6 +25,9 @@ import { newIdempotencyKey } from "@/shared/utils/idempotency";
  *   queues `DELETE /users/me/progress-photos/:id` on the JSON sync queue.
  *   A set still on the phone is just dropped (plus a DELETE if its create
  *   already reached the server).
+ * - **Changing a set's day** (Brad, 15 Dec) updates the cache at once and
+ *   queues `PATCH /users/me/progress-photos/:id { takenOn }`; a set still
+ *   on the phone just uploads with the new day.
  * - **The sharing prompt**'s "Share" queues
  *   `POST /users/me/progress-photos/sharing`; either answer is remembered
  *   on the phone so the athlete is asked once per coach.
@@ -148,6 +152,109 @@ export function deleteProgressPhotoSetCommand(
   enqueueProgressPhotoSetDelete(storage, setId);
 }
 
+/**
+ * Server set ids with a day change still waiting to sync, to the day the
+ * last queued change sets. A read that lands before the PATCH syncs still
+ * says the old day; these win over it.
+ */
+export function queuedProgressPhotoSetDates(
+  storage: StoragePort,
+): Map<string, string> {
+  const dates = new Map<string, string>();
+  for (const e of storage.getUncompletedMutations()) {
+    if (
+      e.entityType !== PROGRESS_PHOTO_SET_ENTITY ||
+      e.method !== "PATCH" ||
+      e.entityId === null ||
+      !isAutoResolvableSyncEntry(e)
+    ) {
+      continue;
+    }
+    const takenOn = (JSON.parse(e.payload) as { takenOn?: unknown }).takenOn;
+    if (typeof takenOn === "string") dates.set(e.entityId, takenOn);
+  }
+  return dates;
+}
+
+/**
+ * Queue the server's day change. A change still waiting (not yet sent) is
+ * rewritten in place, so picking a few days in a row sends one PATCH.
+ */
+export function enqueueProgressPhotoSetDate(
+  storage: StoragePort,
+  setId: string,
+  takenOn: string,
+): void {
+  const waiting = storage
+    .getUncompletedMutations()
+    .find(
+      (e) =>
+        e.entityType === PROGRESS_PHOTO_SET_ENTITY &&
+        e.method === "PATCH" &&
+        e.entityId === setId &&
+        e.status === "pending",
+    );
+  if (waiting) {
+    storage.updateMutationPayload(waiting.id, { takenOn });
+    return;
+  }
+  storage.enqueueMutation({
+    entityType: PROGRESS_PHOTO_SET_ENTITY,
+    entityId: setId,
+    operation: "update",
+    payload: { takenOn },
+    endpoint: `${PROGRESS_PHOTOS_ENDPOINT}/${encodeURIComponent(setId)}`,
+    method: "PATCH",
+  });
+}
+
+/**
+ * A queued day change for a set the server no longer has (404: deleted on
+ * another phone). Nothing left to move, so the drain resolves it.
+ */
+export function isGonePhotoSetDateChange(
+  entry: { entityType: string; method: string },
+  status: number,
+): boolean {
+  return (
+    entry.entityType === PROGRESS_PHOTO_SET_ENTITY &&
+    entry.method === "PATCH" &&
+    status === 404
+  );
+}
+
+/**
+ * Move a set to the day its photos were taken, offline-safe. A set still on
+ * the phone uploads with the new day (and, if its create already landed,
+ * the server copy is moved too once it completes); an uploaded set moves in
+ * the gallery at once and the change syncs.
+ */
+export function changeProgressPhotoSetDateCommand(
+  storage: StoragePort,
+  userId: string,
+  setId: string,
+  takenOn: string,
+): void {
+  if (isLocalPhotoSetId(setId)) {
+    const row = storage.getPendingProgressPhotoSet(setId);
+    if (row) {
+      storage.savePendingProgressPhotoSet({ ...row, takenOn });
+      return;
+    }
+    const serverId = uploadedPhotoSetIds.get(setId);
+    if (!serverId) return;
+    setId = serverId;
+  }
+  storage.cacheProgressPhotos(
+    userId,
+    withSetDates(
+      storage.getCachedProgressPhotos(userId),
+      new Map([[setId, takenOn]]),
+    ),
+  );
+  enqueueProgressPhotoSetDate(storage, setId, takenOn);
+}
+
 /** "Share": grant every active coach, now or when back online. */
 export function grantPhotoSharingCommand(
   storage: StoragePort,
@@ -208,8 +315,8 @@ export function progressPhotosFromResponse(
 }
 
 /**
- * Adopt a read: drop sets with a queued delete, keep this phone's prompt
- * answers, and keep a queued "Share" (until it syncs the server still
+ * Adopt a read: drop sets with a queued delete, keep a queued day change,
+ * keep this phone's prompt answers, and keep a queued "Share" (until it syncs the server still
  * says the coaches aren't sharing).
  */
 export function reconcileProgressPhotosRead(
@@ -232,11 +339,12 @@ export function reconcileProgressPhotosRead(
     },
     deletingProgressPhotoSetIds(storage),
   );
+  const dated = withSetDates(merged, queuedProgressPhotoSetDates(storage));
   const sharingQueued = storage
     .getUncompletedMutations()
     .some(
       (e) =>
         e.entityType === PHOTO_SHARING_ENTITY && isAutoResolvableSyncEntry(e),
     );
-  return sharingQueued ? withSharingAnswered(merged, [], true) : merged;
+  return sharingQueued ? withSharingAnswered(dated, [], true) : dated;
 }
