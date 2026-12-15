@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { resolvePhotoSetId } from "@/application/commands/progressPhotos.command";
 import type { CompareMode } from "@/domain/models/coachProgressPhotos";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
 import {
@@ -74,12 +75,15 @@ export function ProgressPhotoCompareContainer() {
 
   const sets = photos.sets;
   const latestId = sets[0]?.id ?? null;
+  // A phone set that uploaded while open keeps its place under its server id.
+  const openedId = params.setId ? resolvePhotoSetId(params.setId) : null;
   const pair = placedComparePair(
     sets,
-    picked ??
-      (params.setId && latestId && params.setId !== latestId
-        ? [params.setId, latestId]
-        : null),
+    picked
+      ? [resolvePhotoSetId(picked[0]), resolvePhotoSetId(picked[1])]
+      : openedId && latestId && openedId !== latestId
+        ? [openedId, latestId]
+        : null,
   );
   const ids: [string, string] | null = pair ? [pair[0].id, pair[1].id] : null;
   const strip = pair

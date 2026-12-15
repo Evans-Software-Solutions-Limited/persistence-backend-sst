@@ -283,6 +283,21 @@ describe("ProgressPhotoCompareContainer (Brad, 15 Dec)", () => {
     await act(async () => {});
   });
 
+  it("a phone set that uploaded keeps its place under its server id", async () => {
+    const { api, render } = setup();
+    api.progressPhotoSets = [
+      serverSet("s1", "2026-10-25", 82.4),
+      serverSet("s2", "2026-10-11", 81.9),
+      serverSet("s3", "2026-09-27", 80.0),
+    ];
+    recordUploadedPhotoSet("local-cmp", "s2");
+    mockParams.setId = "local-cmp";
+    const s = render(<ProgressPhotoCompareContainer />);
+    // Opened on the phone id: still 11 Oct, not the oldest set.
+    await waitFor(() => expect(sideLabel(s, "left")).toBe("Front · 11 Oct"));
+    expect(sideLabel(s, "right")).toBe("Front · 25 Oct");
+  });
+
   it("opens on a chosen set against the latest, in the chosen pose", async () => {
     mockParams.setId = "s2";
     mockParams.pose = "side";
