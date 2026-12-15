@@ -228,11 +228,34 @@ describe("captureSnapPhoto — permission, camera or library, downscale", () => 
     });
   });
 
-  it("no base64 from the downscale is cancelled", async () => {
+  it("no base64 from the downscale is an unreadable photo (it was picked)", async () => {
     manipulate.mockResolvedValue({ uri: "file://small.jpg" });
     await expect(captureSnapPhoto("camera")).resolves.toEqual({
-      status: "cancelled",
+      status: "photoUnreadable",
     });
+  });
+
+  it("onPicked hands over the picked file before the downscale starts", async () => {
+    const order: string[] = [];
+    manipulate.mockImplementation(async () => {
+      order.push("downscale");
+      return { uri: "file://small.jpg", base64: "B64" };
+    });
+    const onPicked = jest.fn(() => order.push("picked"));
+    await captureSnapPhoto("library", onPicked);
+    expect(onPicked).toHaveBeenCalledWith({
+      uri: "file://lib.jpg",
+      width: 4000,
+      height: 3000,
+    });
+    expect(order).toEqual(["picked", "downscale"]);
+  });
+
+  it("onPicked isn't called when nothing was picked", async () => {
+    picker.launchCameraAsync.mockResolvedValue({ canceled: true } as never);
+    const onPicked = jest.fn();
+    await captureSnapPhoto("camera", onPicked);
+    expect(onPicked).not.toHaveBeenCalled();
   });
 });
 
@@ -280,6 +303,79 @@ describe("useSnapPhotoCapture().start — one tap to the camera or library", () 
     expect(picker.launchImageLibraryAsync).toHaveBeenCalled();
     expect(picker.launchCameraAsync).not.toHaveBeenCalled();
     expect(useFuelSheets.getState().snapStart).toEqual(PHOTO);
+  });
+
+  it("Brad, 15 Dec: the sheet opens with the picked photo BEFORE the slow downscale resolves", async () => {
+    let finish!: (v: unknown) => void;
+    manipulate.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    answerSheet(1);
+    const { result } = renderHook(() => useSnapPhotoCapture());
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = result.current.start("lunch", "um-1");
+      // Let the choice and picker settle; the downscale is still running.
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(manipulate).toHaveBeenCalled();
+    let s = useFuelSheets.getState();
+    expect(s.sheet).toBe("snap");
+    expect(s.userMealId).toBe("um-1");
+    expect(s.snapStart).toEqual({
+      kind: "preparing",
+      preview: { uri: "file://lib.jpg", width: 4000, height: 3000 },
+    });
+    await act(async () => {
+      finish({ uri: "file://small.jpg", base64: "B64" });
+      await pending;
+    });
+    s = useFuelSheets.getState();
+    expect(s.sheet).toBe("snap");
+    expect(s.snapStart).toEqual(PHOTO);
+    expect(s.userMealId).toBe("um-1");
+  });
+
+  it("closing the sheet while the photo is prepared drops it: nothing reopens", async () => {
+    let finish!: (v: unknown) => void;
+    manipulate.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    answerSheet(0);
+    const { result } = renderHook(() => useSnapPhotoCapture());
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = result.current.start("lunch");
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(useFuelSheets.getState().sheet).toBe("snap");
+    act(() => useFuelSheets.getState().close());
+    await act(async () => {
+      finish({ uri: "file://small.jpg", base64: "B64" });
+      await pending;
+    });
+    expect(useFuelSheets.getState().sheet).toBeNull();
+    expect(useFuelSheets.getState().snapStart).toBeNull();
+  });
+
+  it("a photo that can't be encoded after opening shows the error, not a stuck loader", async () => {
+    manipulate.mockResolvedValue({ uri: "file://small.jpg" });
+    answerSheet(1);
+    await start();
+    expect(useFuelSheets.getState().sheet).toBe("snap");
+    expect(useFuelSheets.getState().snapStart).toEqual({
+      kind: "photoUnreadable",
+    });
   });
 
   it("Cancel at the choice opens nothing, not even the camera", async () => {

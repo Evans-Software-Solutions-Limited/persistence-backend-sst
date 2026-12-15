@@ -60,6 +60,19 @@ export type SnapStart =
   | { kind: "cameraUnavailable" }
   | { kind: "photoUnreadable" };
 
+/** The picked photo before its downscale: the picker's file, shown at once. */
+export type SnapPreview = { uri: string; width?: number; height?: number };
+
+/**
+ * What the Fuel Snap sheet opens with (Brad, 15 Dec): a `preparing` start
+ * opens the sheet in its analysing state with the picked photo the moment the
+ * camera or library returns, before the slow downscale and base64 encode;
+ * the capture then replaces it with the `photo` (or the error) it produced.
+ */
+export type SnapSheetStart =
+  | SnapStart
+  | { kind: "preparing"; preview: SnapPreview };
+
 export interface FuelSheetsState {
   sheet: FuelSheet;
   /** The meal slot a Scan / Quick-add / Snap flow logs into. */
@@ -87,12 +100,12 @@ export interface FuelSheetsState {
    * produced (PER-165, `useSnapPhotoCapture`). Gate-checked by the caller
    * before the camera opens (aiGate.allowed) — the store doesn't re-check. */
   openSnap: (
-    start: SnapStart,
+    start: SnapSheetStart,
     slot?: MealSlot,
     userMealId?: string | null,
   ) => void;
   /** What the open Snap sheet starts with. Cleared on close. */
-  snapStart: SnapStart | null;
+  snapStart: SnapSheetStart | null;
   /** PER-132: N2e Quick log, the empty name/calories/macros form. */
   openQuickLog: (slot?: MealSlot, userMealId?: string | null) => void;
   /** PER-132: N1b Your meals. */
