@@ -640,6 +640,9 @@ export function SnapAISheetPresenter(props: SnapAISheetProps) {
       visible={visible}
       onClose={onClose}
       height={86}
+      // The amount editor sits at the top, well clear of the keyboard: the
+      // sheet stays put rather than jumping up (Brad, 15 Dec).
+      liftForKeyboard={stage !== "amount"}
       testID={testID}
     >
       {showPhoto ? (

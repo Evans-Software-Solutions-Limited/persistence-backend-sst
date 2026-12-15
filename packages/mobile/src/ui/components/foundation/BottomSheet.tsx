@@ -106,6 +106,13 @@ export type BottomSheetProps = {
    * Quick log while the AI reads a photo. Default true.
    */
   dismissible?: boolean;
+  /**
+   * When false the sheet stays where it is while the keyboard is up (gorhom
+   * `extend`, which keeps a single snap point in place), for a short form at
+   * the top of a tall sheet that the keyboard never covers (Brad, 15 Dec:
+   * the Snap amount editor jumped up for nothing). Default true.
+   */
+  liftForKeyboard?: boolean;
   testID?: string;
 };
 
@@ -209,6 +216,7 @@ export function BottomSheet({
   scrollable = true,
   contentPadding,
   dismissible = true,
+  liftForKeyboard = true,
   testID,
 }: BottomSheetProps) {
   const ref = useRef<GorhomBottomSheet>(null);
@@ -387,7 +395,7 @@ export function BottomSheet({
       // gorhom lift the sheet itself, as it does on iOS. gorhom only reacts
       // when the focused input is a `BottomSheetTextInput`, which the
       // foundation `<TextInput>` renders automatically inside a sheet.
-      keyboardBehavior="interactive"
+      keyboardBehavior={liftForKeyboard ? "interactive" : "extend"}
       keyboardBlurBehavior="restore"
       android_keyboardInputMode="adjustPan"
       onClose={onClose}

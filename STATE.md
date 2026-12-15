@@ -1,5 +1,14 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-15 — Snap amount editor: sheet stays put for the keyboard; keyboard done only closes it (PER-245, after #683)
+
+Mobile only. Brad's retest of #683: the keyboard lifted the whole Snap sheet although the amount editor sits well above it, and the keyboard's done key left the editor.
+
+- `BottomSheet` gains `liftForKeyboard` (default true). False sets gorhom `keyboardBehavior="extend"`, which keeps a single snap point where it is. The Snap sheet passes false on the amount stage only; search and fix still lift.
+- `AiAmountEditorPresenter`: no `onSubmitEditing`; the done key just closes the keyboard, and the Done button leaves.
+- #683 review leads (all fixed before merge): re-tick after a fix, fix-stage back undid a correction, a second fix read slices as grams, in-sheet capture sent after close, fix on rows added from search.
+- Device check pending: gorhom is mocked in jest, so "stays put" is configuration-tested only.
+
 ### 2026-12-15 — Snap AI results: instant analysing state, tick foods, amount editor, fix a wrong food (PER-245)
 
 Mobile only; no backend change, no migration, no new native dependency.

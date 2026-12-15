@@ -554,6 +554,14 @@ describe("SnapAISheetPresenter — Brad, 15 Dec", () => {
     expect(v.getByTestId("snap-amount-input").props.value).toBe("150");
     fireEvent.press(v.getByTestId("snap-amount-done"));
     expect(onDone).toHaveBeenCalled();
+    // The editor is clear of the keyboard: the sheet doesn't jump up for it.
+    expect(v.getByTestId("gorhom-bottom-sheet").props.keyboardBehavior).toBe(
+      "extend",
+    );
+    expect(
+      render({ stage: "search" }).getByTestId("gorhom-bottom-sheet").props
+        .keyboardBehavior,
+    ).toBe("interactive");
   });
 
   it("the fix stage: search results replace; Keep as AI estimate; back keeps", () => {
