@@ -1,4 +1,5 @@
 import { Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   clearFooter,
   KeyboardAwareScroll,
@@ -117,15 +118,20 @@ function Stepper(p: {
   );
 }
 
-/** C3 Edit a plan (iPhone): macro wheel, meals and portions. */
+/**
+ * C3 Edit a plan (iPhone): macro wheel, meals and portions. The page sits
+ * below the status bar / Dynamic Island and Save above the home indicator
+ * (Brad, 15 Dec 2026: the safe area wasn't respected).
+ */
 export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
+  const insets = useSafeAreaInsets();
   return (
-    <View flex={1} testID="coach-plan-editor">
+    <View flex={1} paddingTop={insets.top} testID="coach-plan-editor">
       {/* Save is pinned below the scroll: the avoider lifts both above the
           keyboard, and the scroll keeps the focused field above Save. */}
       <KeyboardAvoider style={{ flex: 1 }} testID="coach-plan-keyboard">
         <KeyboardAwareScroll
-          bottomOffset={clearFooter(72)}
+          bottomOffset={clearFooter(72 + insets.bottom)}
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
           keyboardShouldPersistTaps="handled"
         >
@@ -348,7 +354,12 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
             </Btn>
           </View>
         </KeyboardAwareScroll>
-        <View paddingHorizontal={20} paddingVertical={10}>
+        <View
+          paddingHorizontal={20}
+          paddingTop={10}
+          paddingBottom={insets.bottom + 10}
+          testID="coach-plan-footer"
+        >
           <Btn
             variant="filled"
             tone="trainer"
