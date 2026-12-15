@@ -1,5 +1,8 @@
-import { useState } from "react";
-import type { LayoutChangeEvent } from "react-native";
+import { useCallback, useMemo, useRef, useState } from "react";
+import type { AccessibilityActionEvent, LayoutChangeEvent } from "react-native";
+import * as Haptics from "expo-haptics";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { runOnJS } from "react-native-reanimated";
 import Svg, {
   Circle,
   Defs,
@@ -13,10 +16,15 @@ import { Text, View } from "@tamagui/core";
 import {
   areaPath,
   axisLabel,
+  chartTargets,
+  chartTooltip,
+  nearestIndex,
   scaleX,
   scaleY,
   smoothPath,
   splitAtGaps,
+  stepIndex,
+  tooltipLeft,
   type Plot,
   type TimedValue,
   type XTick,
@@ -58,12 +66,20 @@ const RIGHT = 10;
 const GRID = "rgba(255,255,255,0.07)";
 const BAR = "rgba(34,211,238,0.45)";
 const LABEL_W = 64;
+const TOOLTIP_W = 140;
+/** Hold this long before a drag scrubs, so a scroll or swipe still works. */
+export const SCRUB_HOLD_MS = 250;
 
 /**
  * The history chart shared by Weight, Body fat and Steps history: a y axis
  * with units at round steps and light gridlines, date ticks, readings at
  * their real date across the window, a smooth line with a soft fill (or
- * daily / weekly bars), dots and a goal line. Pure.
+ * daily / weekly bars), dots and a goal line.
+ *
+ * Brad, 15 Dec: press and hold, then slide, to read a point: the reading
+ * (or bar) nearest the finger gets a guide line, a highlighted dot or bar
+ * and a card with its value and date; letting go hides it. The selection is
+ * local UI state; the maths lives in `historyChart.ts`.
  */
 export function HistoryChart(p: HistoryChartProps) {
   const [width, setWidth] = useState(320);
@@ -92,172 +108,315 @@ export function HistoryChart(p: HistoryChartProps) {
   );
   const last = runs.at(-1)?.at(-1);
 
-  return (
-    <View
-      height={HISTORY_CHART_HEIGHT}
-      onLayout={onLayout}
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={p.accessibilityLabel}
-      testID={p.testID ?? "history-chart"}
-    >
-      <Svg
-        width={width}
-        height={HISTORY_CHART_HEIGHT}
-        viewBox={`0 0 ${width} ${HISTORY_CHART_HEIGHT}`}
-      >
-        <Defs>
-          <LinearGradient id="historyFill" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={color.$primary} stopOpacity={0.28} />
-            <Stop offset="1" stopColor={color.$primary} stopOpacity={0} />
-          </LinearGradient>
-        </Defs>
-        {p.domain.ticks.map((v) => (
-          <Line
-            key={`grid-${v}`}
-            x1={plot.left}
-            x2={plot.left + plot.width}
-            y1={y(v)}
-            y2={y(v)}
-            stroke={GRID}
-            strokeWidth={1}
-          />
-        ))}
-        {(p.bars ?? []).map((b) =>
-          b.value != null && b.value > 0 ? (
-            <Rect
-              key={`bar-${b.from}`}
-              testID="history-chart-bar"
-              x={x(b.from) + 0.5}
-              width={Math.max(1, x(b.to) - x(b.from) - 1)}
-              y={y(b.value)}
-              height={Math.max(1, baseY - y(b.value))}
-              rx={1.5}
-              fill={b.highlight ? color.$primary : BAR}
-            />
-          ) : null,
-        )}
-        {runs.map((run, i) =>
-          run.length > 1 ? (
-            <Path
-              key={`area-${i}`}
-              d={areaPath(run, baseY)}
-              fill="url(#historyFill)"
-            />
-          ) : null,
-        )}
-        {runs.map((run, i) =>
-          run.length > 1 ? (
-            <Path
-              key={`line-${i}`}
-              testID="history-chart-line"
-              d={smoothPath(run)}
-              fill="none"
-              stroke={color.$primary}
-              strokeWidth={2.5}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          ) : null,
-        )}
-        {p.showDots
-          ? runs
-              .flat()
-              .map(([cx, cy], i) => (
-                <Circle
-                  key={`dot-${i}`}
-                  testID="history-chart-dot"
-                  cx={cx}
-                  cy={cy}
-                  r={2.75}
-                  fill={color.$primary}
-                />
-              ))
-          : null}
-        {last ? (
-          <Circle
-            testID="history-chart-latest"
-            cx={last[0]}
-            cy={last[1]}
-            r={4.5}
-            fill={color.$primary}
-            stroke={color.$bg}
-            strokeWidth={2}
-          />
-        ) : null}
-        {p.goal != null && p.goal >= p.domain.min && p.goal <= p.domain.max ? (
-          <Line
-            testID="history-chart-goal"
-            x1={plot.left}
-            x2={plot.left + plot.width}
-            y1={y(p.goal)}
-            y2={y(p.goal)}
-            stroke={color.$text3}
-            strokeWidth={1}
-            strokeDasharray="4 4"
-          />
-        ) : null}
-      </Svg>
+  const targets = chartTargets(p.points, p.bars, p.window);
+  const targetXs = targets.map((tg) => x(tg.t));
+  const [selected, setSelected] = useState<number | null>(null);
+  const selectedRef = useRef<number | null>(null);
+  const select = (i: number | null) => {
+    if (i === selectedRef.current) return;
+    selectedRef.current = i;
+    if (i != null) void Haptics.selectionAsync();
+    setSelected(i);
+  };
+  // The gesture is built once; it calls through to this render's geometry.
+  const scrubRef = useRef<(fingerX: number) => void>(() => undefined);
+  scrubRef.current = (fingerX) => select(nearestIndex(targetXs, fingerX));
+  const onScrub = useCallback((fingerX: number) => {
+    scrubRef.current(fingerX);
+  }, []);
+  const onRelease = useCallback(() => {
+    selectedRef.current = null;
+    setSelected(null);
+  }, []);
+  const gesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .activateAfterLongPress(SCRUB_HOLD_MS)
+        .onStart((e: { x: number }) => {
+          "worklet";
+          runOnJS(onScrub)(e.x);
+        })
+        .onUpdate((e: { x: number }) => {
+          "worklet";
+          runOnJS(onScrub)(e.x);
+        })
+        .onFinalize(() => {
+          "worklet";
+          runOnJS(onRelease)();
+        }),
+    [onScrub, onRelease],
+  );
 
-      {p.domain.ticks.map((v, i) => (
-        <Text
-          key={`y-${v}`}
-          position="absolute"
-          left={0}
-          width={gutter - 8}
-          top={y(v) - 7}
-          textAlign="right"
-          fontFamily="$mono"
-          fontSize={10}
-          lineHeight={14}
-          color="$text3"
-          testID="history-chart-y-label"
+  const target = selected != null ? targets[selected] : undefined;
+  const tip = target ? chartTooltip(target, p.unit) : null;
+  const tipX = target ? x(target.t) : 0;
+  const onAccessibilityAction = (e: AccessibilityActionEvent) => {
+    const name = e.nativeEvent.actionName;
+    if (name === "next" || name === "previous")
+      select(
+        stepIndex(
+          selectedRef.current,
+          name === "next" ? 1 : -1,
+          targets.length,
+        ),
+      );
+  };
+
+  return (
+    <GestureDetector gesture={gesture}>
+      <View
+        height={HISTORY_CHART_HEIGHT}
+        onLayout={onLayout}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={p.accessibilityLabel}
+        accessibilityValue={
+          tip ? { text: `${tip.value}, ${tip.date}` } : undefined
+        }
+        accessibilityActions={
+          targets.length
+            ? [
+                { name: "previous", label: "Previous reading" },
+                { name: "next", label: "Next reading" },
+              ]
+            : undefined
+        }
+        onAccessibilityAction={onAccessibilityAction}
+        testID={p.testID ?? "history-chart"}
+      >
+        <Svg
+          width={width}
+          height={HISTORY_CHART_HEIGHT}
+          viewBox={`0 0 ${width} ${HISTORY_CHART_HEIGHT}`}
         >
-          {labels[i]}
-        </Text>
-      ))}
-      {p.ticks.map((tick) => {
-        const cx = x(tick.t);
-        const left = Math.min(
-          Math.max(cx - LABEL_W / 2, plot.left - 4),
-          width - LABEL_W,
-        );
-        return (
+          <Defs>
+            <LinearGradient id="historyFill" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={color.$primary} stopOpacity={0.28} />
+              <Stop offset="1" stopColor={color.$primary} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          {p.domain.ticks.map((v) => (
+            <Line
+              key={`grid-${v}`}
+              x1={plot.left}
+              x2={plot.left + plot.width}
+              y1={y(v)}
+              y2={y(v)}
+              stroke={GRID}
+              strokeWidth={1}
+            />
+          ))}
+          {(p.bars ?? []).map((b) =>
+            b.value != null && b.value > 0 ? (
+              <Rect
+                key={`bar-${b.from}`}
+                testID="history-chart-bar"
+                x={x(b.from) + 0.5}
+                width={Math.max(1, x(b.to) - x(b.from) - 1)}
+                y={y(b.value)}
+                height={Math.max(1, baseY - y(b.value))}
+                rx={1.5}
+                fill={b.highlight ? color.$primary : BAR}
+              />
+            ) : null,
+          )}
+          {runs.map((run, i) =>
+            run.length > 1 ? (
+              <Path
+                key={`area-${i}`}
+                d={areaPath(run, baseY)}
+                fill="url(#historyFill)"
+              />
+            ) : null,
+          )}
+          {runs.map((run, i) =>
+            run.length > 1 ? (
+              <Path
+                key={`line-${i}`}
+                testID="history-chart-line"
+                d={smoothPath(run)}
+                fill="none"
+                stroke={color.$primary}
+                strokeWidth={2.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ) : null,
+          )}
+          {p.showDots
+            ? runs
+                .flat()
+                .map(([cx, cy], i) => (
+                  <Circle
+                    key={`dot-${i}`}
+                    testID="history-chart-dot"
+                    cx={cx}
+                    cy={cy}
+                    r={2.75}
+                    fill={color.$primary}
+                  />
+                ))
+            : null}
+          {last ? (
+            <Circle
+              testID="history-chart-latest"
+              cx={last[0]}
+              cy={last[1]}
+              r={4.5}
+              fill={color.$primary}
+              stroke={color.$bg}
+              strokeWidth={2}
+            />
+          ) : null}
+          {p.goal != null &&
+          p.goal >= p.domain.min &&
+          p.goal <= p.domain.max ? (
+            <Line
+              testID="history-chart-goal"
+              x1={plot.left}
+              x2={plot.left + plot.width}
+              y1={y(p.goal)}
+              y2={y(p.goal)}
+              stroke={color.$text3}
+              strokeWidth={1}
+              strokeDasharray="4 4"
+            />
+          ) : null}
+          {target ? (
+            <Line
+              testID="history-chart-guide"
+              x1={tipX}
+              x2={tipX}
+              y1={plot.top}
+              y2={baseY}
+              stroke={color.$text3}
+              strokeWidth={1}
+            />
+          ) : null}
+          {target?.from != null && target.to != null ? (
+            <Rect
+              testID="history-chart-selected-bar"
+              x={x(target.from) + 0.5}
+              width={Math.max(1, x(target.to) - x(target.from) - 1)}
+              y={y(target.value)}
+              height={Math.max(1, baseY - y(target.value))}
+              rx={1.5}
+              fill={color.$primaryBright}
+            />
+          ) : target ? (
+            <Circle
+              testID="history-chart-selected"
+              cx={tipX}
+              cy={y(target.value)}
+              r={5.5}
+              fill={color.$primaryBright}
+              stroke={color.$bg}
+              strokeWidth={2}
+            />
+          ) : null}
+        </Svg>
+
+        {p.domain.ticks.map((v, i) => (
           <Text
-            key={`x-${tick.t}`}
+            key={`y-${v}`}
             position="absolute"
-            left={left}
-            width={LABEL_W}
-            bottom={0}
-            textAlign={
-              left > cx - LABEL_W / 2
-                ? "left"
-                : left < cx - LABEL_W / 2
-                  ? "right"
-                  : "center"
-            }
+            left={0}
+            width={gutter - 8}
+            top={y(v) - 7}
+            textAlign="right"
+            fontFamily="$mono"
             fontSize={10}
             lineHeight={14}
             color="$text3"
-            testID="history-chart-x-label"
+            testID="history-chart-y-label"
           >
-            {tick.label}
+            {labels[i]}
           </Text>
-        );
-      })}
-      {p.goal != null && p.goal >= p.domain.min && p.goal <= p.domain.max ? (
-        <Text
-          position="absolute"
-          right={RIGHT}
-          top={y(p.goal) - 15}
-          fontSize={10}
-          lineHeight={14}
-          color="$text3"
-          testID="history-chart-goal-label"
-        >
-          {`Goal ${axisLabel(p.goal, p.unit)}`}
-        </Text>
-      ) : null}
-    </View>
+        ))}
+        {p.ticks.map((tick) => {
+          const cx = x(tick.t);
+          const left = Math.min(
+            Math.max(cx - LABEL_W / 2, plot.left - 4),
+            width - LABEL_W,
+          );
+          return (
+            <Text
+              key={`x-${tick.t}`}
+              position="absolute"
+              left={left}
+              width={LABEL_W}
+              bottom={0}
+              textAlign={
+                left > cx - LABEL_W / 2
+                  ? "left"
+                  : left < cx - LABEL_W / 2
+                    ? "right"
+                    : "center"
+              }
+              fontSize={10}
+              lineHeight={14}
+              color="$text3"
+              testID="history-chart-x-label"
+            >
+              {tick.label}
+            </Text>
+          );
+        })}
+        {p.goal != null && p.goal >= p.domain.min && p.goal <= p.domain.max ? (
+          <Text
+            position="absolute"
+            right={RIGHT}
+            top={y(p.goal) - 15}
+            fontSize={10}
+            lineHeight={14}
+            color="$text3"
+            testID="history-chart-goal-label"
+          >
+            {`Goal ${axisLabel(p.goal, p.unit)}`}
+          </Text>
+        ) : null}
+        {tip ? (
+          <View
+            position="absolute"
+            top={2}
+            left={tooltipLeft(tipX, TOOLTIP_W, { min: 0, max: width })}
+            width={TOOLTIP_W}
+            paddingHorizontal={10}
+            paddingVertical={7}
+            borderRadius={10}
+            borderWidth={1}
+            borderColor="$border2"
+            backgroundColor="$surface3"
+            pointerEvents="none"
+            testID="history-chart-tooltip"
+          >
+            <Text
+              alignSelf="flex-end"
+              fontSize={10}
+              lineHeight={13}
+              color="$text3"
+              testID="history-chart-tooltip-date"
+            >
+              {tip.date}
+            </Text>
+            <Text
+              fontFamily="$mono"
+              fontSize={15}
+              lineHeight={20}
+              fontWeight="600"
+              color="$text"
+              testID="history-chart-tooltip-value"
+            >
+              {tip.value}
+            </Text>
+            {tip.note ? (
+              <Text fontSize={10} lineHeight={13} color="$text3">
+                {tip.note}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
+    </GestureDetector>
   );
 }
