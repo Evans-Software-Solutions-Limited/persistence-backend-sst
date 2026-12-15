@@ -837,6 +837,9 @@ export function TogetherCloudContainer(p: {
       return;
     }
     p.cloud.cancel();
+    // Back to the strip: leaving this container mounted with nothing in
+    // flight would reopen on "Starting…" with no way out.
+    p.onLocal();
   };
   // Your own avatar is the only way back, so a partner view never outlives
   // the strip (snapshot cleared) or the partner (they left the session).

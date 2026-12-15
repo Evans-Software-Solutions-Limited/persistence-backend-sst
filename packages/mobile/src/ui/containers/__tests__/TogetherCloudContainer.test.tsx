@@ -258,6 +258,8 @@ it("Open with nothing confirmed yet shows one line and a way out, no join or par
   expect(mockSheetTitle).toHaveBeenLastCalledWith("Train together");
   act(() => fireEvent.press(r.getByText("Cancel · keep my workout")));
   expect(h.cloud.cancel).toHaveBeenCalledTimes(1);
+  // Cancelling returns to the strip, so the sheet can't reopen stuck on Starting.
+  expect(h.props.onLocal).toHaveBeenCalledTimes(1);
   expect(r.queryByText("Starting a shared session…")).toBeNull();
   expect(h.cloud.join).not.toHaveBeenCalled();
   expect(h.cloud.friends).not.toHaveBeenCalled();
