@@ -99,83 +99,66 @@ describe("PanZoomPhoto", () => {
   it("a drag moves the photo up and down only as far as it overflows", () => {
     const { moved, redraw } = show();
     const drag = handlersOf(pan);
-    act(() => {
-      drag.start!();
-      drag.update!({ translationX: 60, translationY: -40 });
-    });
+    act(() => drag.change!({ changeX: 60, changeY: -40 }));
     redraw();
     // No spare width, so it doesn't move sideways.
     expect(moved()).toMatchObject({ translateX: 0, translateY: -40 });
-    act(() => {
-      drag.start!();
-      drag.update!({ translationX: 0, translationY: -500 });
-    });
+    act(() => drag.change!({ changeX: 0, changeY: -500 }));
     redraw();
     expect(moved().translateY).toBeCloseTo(-91.67, 1);
   });
 
-  it("a pinch zooms in, then the drag reaches further; a double tap puts it back", () => {
+  it("a finger that runs past the edge moves the photo back as soon as it turns", () => {
     const { moved, redraw } = show();
-    act(() => {
-      handlersOf(pinch).start!();
-      handlersOf(pinch).update!({ scale: 2 });
-    });
-    redraw();
-    expect(moved().scale).toBe(2);
     const drag = handlersOf(pan);
     act(() => {
-      drag.start!();
-      drag.update!({ translationX: 999, translationY: 0 });
+      drag.change!({ changeX: 0, changeY: 300 });
+      drag.change!({ changeX: 0, changeY: -20 });
     });
+    redraw();
+    expect(moved().translateY).toBeCloseTo(91.67 - 20, 1);
+  });
+
+  it("sideways drift it couldn't show doesn't appear when a pinch makes room", () => {
+    const { moved, redraw } = show();
+    act(() => {
+      handlersOf(pan).change!({ changeX: 200, changeY: 0 });
+      handlersOf(pinch).change!({ scaleChange: 2 });
+      handlersOf(pan).change!({ changeX: 10, changeY: 0 });
+    });
+    redraw();
+    expect(moved()).toMatchObject({ scale: 2, translateX: 10 });
+  });
+
+  it("a pinch zooms in, then the drag reaches further; a double tap puts it back", () => {
+    const { moved, redraw } = show();
+    act(() => handlersOf(pinch).change!({ scaleChange: 2 }));
+    redraw();
+    expect(moved().scale).toBe(2);
+    act(() => handlersOf(pan).change!({ changeX: 999, changeY: 0 }));
     redraw();
     // Twice as wide as the half: 215 to spare each side.
     expect(moved().translateX).toBe(215);
-    act(() => {
-      handlersOf(pinch).start!();
-      handlersOf(pinch).update!({ scale: 0.1 });
-    });
+    act(() => handlersOf(pinch).change!({ scaleChange: 0.1 }));
     redraw();
     // Back to the fitted photo, which pulls the move in with it.
     expect(moved()).toMatchObject({ scale: 1, translateX: 0 });
     act(() => {
-      handlersOf(pinch).start!();
-      handlersOf(pinch).update!({ scale: 3 });
+      // Past the closest zoom, then back: it zooms out straight away.
+      handlersOf(pinch).change!({ scaleChange: 10 });
+      handlersOf(pinch).change!({ scaleChange: 0.5 });
     });
+    redraw();
+    expect(moved().scale).toBe(2);
     act(() => handlersOf(tap).end!());
     redraw();
     expect(moved()).toEqual({ translateX: 0, translateY: 0, scale: 1 });
   });
 
-  it("a pinch that starts mid-drag doesn't make the photo jump, and the other way round", () => {
-    const { moved, redraw } = show();
-    const drag = handlersOf(pan);
-    const zoom = handlersOf(pinch);
-    act(() => {
-      drag.start!();
-      drag.update!({ translationX: 0, translationY: -30 });
-      // A second finger lands: the pinch starts while the drag carries on.
-      zoom.start!();
-      drag.update!({ translationX: 0, translationY: -40 });
-    });
-    redraw();
-    expect(moved().translateY).toBe(-40);
-    act(() => {
-      zoom.update!({ scale: 2 });
-      // The drag starts again while the pinch is under way.
-      drag.start!();
-      zoom.update!({ scale: 2.5 });
-    });
-    redraw();
-    expect(moved().scale).toBe(2.5);
-  });
-
   it("pulls the photo back in when its real shape leaves less room", () => {
     const { view, moved, redraw } = show();
     const drag = handlersOf(pan);
-    act(() => {
-      drag.start!();
-      drag.update!({ translationX: 0, translationY: -80 });
-    });
+    act(() => drag.change!({ changeX: 0, changeY: -80 }));
     redraw();
     expect(moved().translateY).toBe(-80);
     // A 4:3 photo matches the half's height: no room to move up or down.

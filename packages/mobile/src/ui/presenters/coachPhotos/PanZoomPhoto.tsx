@@ -39,10 +39,6 @@ export function PanZoomPhoto(p: {
   const zoom = useSharedValue(1);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
-  // Each gesture keeps its own starting point: they run together, so a
-  // shared one would make the photo jump when the second finger lands.
-  const panStart = useSharedValue({ x: 0, y: 0 });
-  const pinchStart = useSharedValue(1);
   const { width: fw, height: fh } = frame;
   const { width: pw, height: ph } = fitted;
 
@@ -52,28 +48,23 @@ export function PanZoomPhoto(p: {
       x.value = clampPan(x.value, panLimit(pw, zoom.value, fw));
       y.value = clampPan(y.value, panLimit(ph, zoom.value, fh));
     };
+    // Each step's change is added to where the photo is now, then held in
+    // the frame: a finger that runs past an edge doesn't build up distance
+    // it must come back through, and drag and pinch never fight over a
+    // shared starting point.
     const pan = Gesture.Pan()
       .averageTouches(true)
-      .onStart(() => {
+      .onChange((e: { changeX: number; changeY: number }) => {
         "worklet";
-        panStart.value = { x: x.value, y: y.value };
-      })
-      .onUpdate((e: { translationX: number; translationY: number }) => {
-        "worklet";
-        x.value = panStart.value.x + e.translationX;
-        y.value = panStart.value.y + e.translationY;
+        x.value += e.changeX;
+        y.value += e.changeY;
         hold();
       });
-    const pinch = Gesture.Pinch()
-      .onStart(() => {
-        "worklet";
-        pinchStart.value = zoom.value;
-      })
-      .onUpdate((e: { scale: number }) => {
-        "worklet";
-        zoom.value = clampZoom(pinchStart.value * e.scale);
-        hold();
-      });
+    const pinch = Gesture.Pinch().onChange((e: { scaleChange: number }) => {
+      "worklet";
+      zoom.value = clampZoom(zoom.value * e.scaleChange);
+      hold();
+    });
     const reset = Gesture.Tap()
       .numberOfTaps(2)
       .onEnd(() => {
@@ -83,7 +74,7 @@ export function PanZoomPhoto(p: {
         y.value = withTiming(0);
       });
     return Gesture.Simultaneous(pan, pinch, reset);
-  }, [fw, fh, pw, ph, panStart, pinchStart, x, y, zoom]);
+  }, [fw, fh, pw, ph, x, y, zoom]);
 
   // The real photo loading, or the screen turning, changes how far it can
   // move: pull it back in so no gap shows before the next gesture.

@@ -106,6 +106,7 @@ jest.mock("react-native-gesture-handler", () => {
     fn.onEnd = record("end");
     fn.onFinalize = record("finalize");
     fn.onUpdate = record("update");
+    fn.onChange = record("change");
     fn.activateAfterLongPress = () => fn;
     fn.minDuration = () => fn;
     fn.maxDuration = () => fn;
