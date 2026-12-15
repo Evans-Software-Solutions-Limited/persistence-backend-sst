@@ -465,7 +465,7 @@ describe("C3.4c photo compare (PER-138)", () => {
     expect(textOf(view.getByTestId("photo-compare-apart"))).toBe("3wkApart");
   });
 
-  it("Brad, 15 Dec: the photos aren't buttons, and the page doesn't scroll", async () => {
+  it("Brad, 15 Dec: the photos aren't buttons; the page scrolls only when it can't fit", async () => {
     const { api, render } = setup();
     api.coachClientPhotoSets.set(CLIENT, CANVAS);
     const view = render(<ClientPhotoCompareContainer />);
@@ -475,10 +475,25 @@ describe("C3.4c photo compare (PER-138)", () => {
       expect(tile.props.accessibilityRole).toBeUndefined();
       expect(tile.props.onClick).toBeUndefined();
     }
-    // The only scroller is the row of thumbnails, sideways.
-    const scrollers = view.UNSAFE_queryAllByType(ScrollView);
-    expect(scrollers).toHaveLength(1);
-    expect(scrollers[0]!.props.horizontal).toBe(true);
+    // Everything fits: the page is fixed, so a wipe drag can't scroll it.
+    const page = view.getByTestId("photo-compare-scroll");
+    fireEvent(page, "layout", {
+      nativeEvent: { layout: { width: 390, height: 700, x: 0, y: 0 } },
+    });
+    fireEvent(page, "contentSizeChange", 390, 700);
+    expect(view.getByTestId("photo-compare-scroll").props.scrollEnabled).toBe(
+      false,
+    );
+    // The rows don't fit (a small phone, larger text): it scrolls.
+    fireEvent(page, "contentSizeChange", 390, 760);
+    expect(view.getByTestId("photo-compare-scroll").props.scrollEnabled).toBe(
+      true,
+    );
+    // The thumbnails still scroll sideways on their own.
+    const rows = view
+      .UNSAFE_queryAllByType(ScrollView)
+      .filter((x) => x.props.horizontal);
+    expect(rows).toHaveLength(1);
   });
 
   it("wipes between the two dates by dragging, or with accessibility actions", async () => {

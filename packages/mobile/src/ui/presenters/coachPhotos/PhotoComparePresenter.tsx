@@ -38,8 +38,8 @@ import {
  * Overview (the two photos on the page), Side by side (full screen,
  * landscape: the container turns the screen) and Wipe. The photos aren't
  * buttons; each date opens a real list in a sheet, and the date last
- * opened is the side a thumbnail fills. The page never scrolls, so a drag
- * on the wipe only moves the wipe.
+ * opened is the side a thumbnail fills. The page only scrolls when its rows
+ * can't fit, and a drag on the wipe only moves the wipe.
  */
 
 export type CompareSide = {
@@ -393,6 +393,8 @@ function ComparePage(
   const insets = useSafeAreaInsets();
   const accent = p.tone;
   const [photoHeight, setPhotoHeight] = useState(0);
+  const [viewHeight, setViewHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
   const sideOf = (slot: CompareSlot) => (slot === "left" ? p.left! : p.right!);
   return (
     <View
@@ -413,7 +415,20 @@ function ComparePage(
           testID="photo-compare-back"
         />
       </View>
-      <View flex={1} paddingHorizontal={20}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20 }}
+        // Fixed when it fits, so a wipe drag never scrolls the page; it
+        // scrolls only when the rows can't fit (a small phone, offline,
+        // larger Text Size) so nothing is cut off. The wipe keeps its drag.
+        scrollEnabled={contentHeight > viewHeight + 1}
+        onLayout={(e: LayoutChangeEvent) =>
+          setViewHeight(e.nativeEvent.layout.height)
+        }
+        onContentSizeChange={(_w: number, h: number) => setContentHeight(h)}
+        showsVerticalScrollIndicator={false}
+        testID="photo-compare-scroll"
+      >
         {p.state === "loading" ? (
           <View paddingTop={24} alignItems="center">
             <LoadingSpinner size="sm" />
@@ -593,7 +608,7 @@ function ComparePage(
             </Text>
           </>
         )}
-      </View>
+      </ScrollView>
     </View>
   );
 }
