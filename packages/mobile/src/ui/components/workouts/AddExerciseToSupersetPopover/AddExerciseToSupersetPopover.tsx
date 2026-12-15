@@ -33,7 +33,11 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { AddExerciseList } from "../AddExercisePopover/AddExerciseList";
 import { ExerciseDetailsModal } from "../AddExercisePopover/ExerciseDetailsModal";
 import { toPickerExerciseRow } from "../AddExercisePopover/picker-row";
@@ -235,6 +239,7 @@ function AddExerciseToSupersetPopoverPresenter({
   isLoading,
   existingExerciseIds,
 }: AddExerciseToSupersetPopoverPresenterProps) {
+  const insets = useSafeAreaInsets();
   const hasSelection = selectedExerciseId !== null;
   // AddExerciseList accepts an `selectedExerciseIds: string[]` array;
   // adapt the single-select shape inline.
@@ -349,7 +354,15 @@ function AddExerciseToSupersetPopoverPresenter({
 
           {/* Single Add button — disabled until exactly one row is
             selected. Legacy AddExerciseToSupersetView line 132-138. */}
-          <View style={styles.modalFooter}>
+          <View
+            style={[
+              styles.modalFooter,
+              // The page sheet reaches the bottom edge: clear the home
+              // indicator (safe-area audit, Brad 15 Dec).
+              { paddingBottom: clearHomeIndicator(24, insets.bottom) },
+            ]}
+            testID="superset-picker-footer"
+          >
             <TouchableOpacity
               style={[
                 styles.footerButton,

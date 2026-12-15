@@ -1,8 +1,17 @@
 import { fireEvent } from "@testing-library/react-native";
 import { AccessibilityInfo } from "react-native";
 import { WorkoutFormBody } from "../WorkoutFormBody";
-import { KeyboardToolbar } from "@/ui/components/foundation/KeyboardToolbar";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
+  KEYBOARD_TOOLBAR_THEME,
+  KeyboardToolbar,
+} from "@/ui/components/foundation/KeyboardToolbar";
+import { KEYBOARD_AWARE_BOTTOM_OFFSET } from "@/ui/components/foundation/KeyboardAwareScroll";
+import {
+  keyboardScroll,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
+import { withPlatform } from "../../../../__tests__/platform-utils";
 import { reorderableTestApi } from "../../../../__tests__/reorderable-test-api";
 import type { WorkoutFormState } from "@/ui/hooks/useWorkoutForm";
 
@@ -217,14 +226,35 @@ describe("WorkoutFormBody drag reorder", () => {
   });
 });
 
+/** The library toolbar actually drawn (host node carrying our theme). */
+const drawnToolbars = (root: ReturnType<typeof renderBody>["UNSAFE_root"]) =>
+  root.findAll(
+    (n) =>
+      typeof n.type === "string" && n.props.theme === KEYBOARD_TOOLBAR_THEME,
+  );
+
 describe("WorkoutFormBody keyboard (Brad, 11 Dec)", () => {
-  it("puts the Prev / Next / Done toolbar over the keyboard and keeps taps live", () => {
-    const { UNSAFE_getAllByType, getByTestId } = renderBody();
-    expect(UNSAFE_getAllByType(KeyboardToolbar)).toHaveLength(1);
-    expect(
-      getByTestId("workout-form-scroll").props.keyboardShouldPersistTaps,
-    ).toBe("handled");
-  });
+  it("puts the Prev / Next / Done toolbar over the keyboard on iOS < 26 and keeps taps live", () =>
+    withPlatform({ OS: "ios", Version: "18.4" }, () => {
+      const { UNSAFE_getAllByType, UNSAFE_root, getByTestId } = renderBody();
+      expect(UNSAFE_getAllByType(KeyboardToolbar)).toHaveLength(1);
+      expect(drawnToolbars(UNSAFE_root)).toHaveLength(1);
+      expect(
+        getByTestId("workout-form-scroll").props.keyboardShouldPersistTaps,
+      ).toBe("handled");
+      expect(
+        keyboardScroll(getByTestId("workout-form-scroll")).props.bottomOffset,
+      ).toBe(KEYBOARD_TOOLBAR_BOTTOM_OFFSET);
+    }));
+
+  it("leaves it to the native Next / Done key on iOS 26 (Brad, 15 Dec)", () =>
+    withPlatform({ OS: "ios", Version: "26.1" }, () => {
+      const { UNSAFE_root, getByTestId } = renderBody();
+      expect(drawnToolbars(UNSAFE_root)).toHaveLength(0);
+      expect(
+        keyboardScroll(getByTestId("workout-form-scroll")).props.bottomOffset,
+      ).toBe(KEYBOARD_AWARE_BOTTOM_OFFSET);
+    }));
 
   it("Next on the name moves on without closing the keyboard", () => {
     const { KeyboardController } = jest.requireMock(

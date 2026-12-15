@@ -1,10 +1,14 @@
 import { fireEvent, within } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import React from "react";
 import {
   KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
+  KEYBOARD_TOOLBAR_THEME,
   KeyboardToolbar,
 } from "@/ui/components/foundation/KeyboardToolbar";
+import { KEYBOARD_AWARE_BOTTOM_OFFSET } from "@/ui/components/foundation/KeyboardAwareScroll";
+import type { ExerciseSet } from "@/domain/models/session";
+import { withPlatform } from "../../../../__tests__/platform-utils";
 import {
   ActiveSessionPresenter,
   retrospectiveDayValue,
@@ -730,7 +734,11 @@ describe("ActiveSessionPresenter (vertical scroll, legacy parity)", () => {
     );
 
     expect(getByText("ENVIRONMENT")).toBeTruthy();
-    fireEvent.changeText(getByTestId("retrospective-workout-duration"), "45");
+    const duration = getByTestId("retrospective-workout-duration");
+    // Next hops on from the duration pad to the following field.
+    expect(duration.props.returnKeyType).toBe("next");
+    expect(duration.props.selectTextOnFocus).toBe(true);
+    fireEvent.changeText(duration, "45");
     expect(onRetrospectiveDurationChange).toHaveBeenCalledWith(2_700);
     fireEvent.press(getByTestId("session-environment-outdoor"));
     expect(onActivityEnvironmentChange).toHaveBeenCalledWith("outdoor");
@@ -797,23 +805,203 @@ describe("ActiveSessionPresenter (vertical scroll, legacy parity)", () => {
       expect(within(avoider).getByTestId("active-session-list")).toBeTruthy();
       // The set list scrolls the focused weight/reps field above the
       // keyboard (react-native-keyboard-controller, window coordinates).
+      // Android keyboards have their own Next / Done key, so there is no
+      // toolbar to clear: the usual gap only.
       expect(
         keyboardScroll(getByTestId("active-session-list")).props.bottomOffset,
-      ).toBe(KEYBOARD_TOOLBAR_BOTTOM_OFFSET);
+      ).toBe(KEYBOARD_AWARE_BOTTOM_OFFSET);
     } finally {
       (PlatformModule as { OS: string }).OS = originalOS;
     }
   });
-  it("puts the Prev / Next / Done toolbar over the keyboard (Brad, 11 Dec: number pads have no Next)", () => {
-    const { UNSAFE_getAllByType, getByTestId } = renderWithTheme(
+  it("puts the Prev / Next / Done toolbar over the keyboard on iOS < 26 (Brad, 11 Dec: number pads have no Next)", () =>
+    withPlatform({ OS: "ios", Version: "18.6" }, () => {
+      const { UNSAFE_getAllByType, UNSAFE_root, getByTestId } = renderWithTheme(
+        <ActiveSessionPresenter {...baseProps} />,
+      );
+      expect(UNSAFE_getAllByType(KeyboardToolbar)).toHaveLength(1);
+      expect(drawnToolbars(UNSAFE_root)).toHaveLength(1);
+      // Taps on another set's field go to that field instead of only
+      // closing the keyboard.
+      const list = keyboardScroll(getByTestId("active-session-list"));
+      expect(list.props.keyboardShouldPersistTaps).toBe("handled");
+      expect(list.props.bottomOffset).toBe(KEYBOARD_TOOLBAR_BOTTOM_OFFSET);
+    }));
+
+  it("uses iOS 26's native Next key instead of the custom bar (Brad, 15 Dec)", () =>
+    withPlatform({ OS: "ios", Version: "26.2" }, () => {
+      const { UNSAFE_root, getByTestId } = renderWithTheme(
+        <ActiveSessionPresenter {...baseProps} />,
+      );
+      expect(drawnToolbars(UNSAFE_root)).toHaveLength(0);
+      expect(
+        keyboardScroll(getByTestId("active-session-list")).props.bottomOffset,
+      ).toBe(KEYBOARD_AWARE_BOTTOM_OFFSET);
+    }));
+});
+
+/** The library toolbar actually drawn (host node carrying our theme). */
+function drawnToolbars(
+  root: ReturnType<typeof renderWithTheme>["UNSAFE_root"],
+) {
+  return root.findAll(
+    (n) =>
+      typeof n.type === "string" && n.props.theme === KEYBOARD_TOOLBAR_THEME,
+  );
+}
+
+const buildSet = (
+  sessionExerciseId: string,
+  setNumber: number,
+): ExerciseSet => ({
+  id: `${sessionExerciseId}-s${setNumber}`,
+  sessionExerciseId,
+  setNumber,
+  weightKg: null,
+  reps: null,
+  rpe: null,
+  durationSeconds: null,
+  distanceMeters: null,
+  isCompleted: false,
+  completedAt: null,
+});
+
+describe("ActiveSessionPresenter keyboard keys (Brad, 15 Dec)", () => {
+  it("every set field says Next except the last one on screen, which says Done", () => {
+    const { KeyboardController } = jest.requireMock(
+      "react-native-keyboard-controller",
+    );
+    const { getByTestId } = renderWithTheme(
+      <ActiveSessionPresenter
+        {...baseProps}
+        exercises={[
+          buildExercise({
+            id: "se-1",
+            sets: [buildSet("se-1", 1), buildSet("se-1", 2)],
+          }),
+          buildExercise({
+            id: "se-2",
+            exerciseId: "ex-row",
+            exerciseName: "Row",
+            sortOrder: 1,
+            sets: [buildSet("se-2", 1), buildSet("se-2", 2)],
+          }),
+        ]}
+      />,
+    );
+    const first = within(getByTestId("session-exercise-se-1"));
+    const last = within(getByTestId("session-exercise-se-2"));
+    // The first card's last set hands on to the next card.
+    for (const weight of first.getAllByTestId("set-logger-weight")) {
+      expect(weight.props.returnKeyType).toBe("next");
+      expect(weight.props.blurOnSubmit).toBe(false);
+    }
+    const [lastCardFirst, lastCardLast] =
+      last.getAllByTestId("set-logger-weight");
+    expect(lastCardFirst.props.returnKeyType).toBe("next");
+    KeyboardController.setFocusTo.mockClear();
+    fireEvent(lastCardFirst, "submitEditing");
+    expect(KeyboardController.setFocusTo).toHaveBeenCalledWith("next");
+    // Nothing after it: Done closes the keyboard.
+    expect(lastCardLast.props.returnKeyType).toBe("done");
+    expect(lastCardLast.props.blurOnSubmit).toBe(true);
+    expect(lastCardLast.props.onSubmitEditing).toBeUndefined();
+    // Reps always hop to the weight beside it.
+    for (const reps of last.getAllByTestId("set-logger-reps")) {
+      expect(reps.props.returnKeyType).toBe("next");
+      expect(reps.props.selectTextOnFocus).toBe(true);
+    }
+  });
+
+  it("a superset drawn last ends on Done at its last round's last peer", () => {
+    const { getByTestId } = renderWithTheme(
+      <ActiveSessionPresenter
+        {...baseProps}
+        exercises={[
+          buildExercise({ id: "se-1", sets: [buildSet("se-1", 1)] }),
+          buildExercise({
+            id: "se-2",
+            exerciseId: "ex-row",
+            exerciseName: "Row",
+            sortOrder: 1,
+            supersetGroup: 1,
+            sets: [buildSet("se-2", 1), buildSet("se-2", 2)],
+          }),
+          buildExercise({
+            id: "se-3",
+            exerciseId: "ex-curl",
+            exerciseName: "Curl",
+            sortOrder: 2,
+            supersetGroup: 1,
+            sets: [buildSet("se-3", 1), buildSet("se-3", 2)],
+          }),
+        ]}
+      />,
+    );
+    const key = (id: string) => getByTestId(id).props.returnKeyType;
+    expect(
+      within(getByTestId("session-exercise-se-1")).getByTestId(
+        "set-logger-weight",
+      ).props.returnKeyType,
+    ).toBe("next");
+    expect(key("superset-row-se-2-1-weight")).toBe("next");
+    expect(key("superset-row-se-3-1-weight")).toBe("next");
+    expect(key("superset-row-se-2-2-weight")).toBe("next");
+    expect(key("superset-row-se-3-2-weight")).toBe("done");
+    expect(
+      getByTestId("superset-row-se-3-2-weight").props.onSubmitEditing,
+    ).toBeUndefined();
+  });
+
+  it("a superset followed by another card keeps Next throughout", () => {
+    const { getByTestId } = renderWithTheme(
+      <ActiveSessionPresenter
+        {...baseProps}
+        exercises={[
+          buildExercise({ id: "se-2", supersetGroup: 1 }),
+          buildExercise({
+            id: "se-3",
+            exerciseId: "ex-curl",
+            sortOrder: 1,
+            supersetGroup: 1,
+          }),
+          buildExercise({
+            id: "se-4",
+            exerciseId: "ex-dip",
+            sortOrder: 2,
+            sets: [buildSet("se-4", 1)],
+          }),
+        ]}
+      />,
+    );
+    expect(getByTestId("superset-row-se-3-1-weight").props.returnKeyType).toBe(
+      "next",
+    );
+    expect(
+      within(getByTestId("session-exercise-se-4")).getByTestId(
+        "set-logger-weight",
+      ).props.returnKeyType,
+    ).toBe("done");
+  });
+});
+
+describe("ActiveSessionPresenter safe area (Brad, 15 Dec)", () => {
+  it("floats Finish above the home indicator and lets the list clear it", () => {
+    const { getByTestId } = renderWithTheme(
       <ActiveSessionPresenter {...baseProps} />,
     );
-    expect(UNSAFE_getAllByType(KeyboardToolbar)).toHaveLength(1);
-    // Taps on another set's field go to that field instead of only
-    // closing the keyboard.
+    // renderWithTheme's device has a 34pt home indicator: 34 + 8 (was 24,
+    // which put the button's lower edge inside the indicator area).
     expect(
-      keyboardScroll(getByTestId("active-session-list")).props
-        .keyboardShouldPersistTaps,
-    ).toBe("handled");
+      StyleSheet.flatten(getByTestId("active-session-finish-bar").props.style)
+        .bottom,
+    ).toBe(42);
+    // The list's end clears the higher button by the same 18pt.
+    expect(
+      StyleSheet.flatten(
+        keyboardScroll(getByTestId("active-session-list")).props
+          .contentContainerStyle,
+      ).paddingBottom,
+    ).toBe(118);
   });
 });

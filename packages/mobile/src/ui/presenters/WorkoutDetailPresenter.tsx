@@ -24,7 +24,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { LoadoutEntryCard } from "@/ui/presenters/loadout/LoadoutEntryCard";
 import { SavedSetupsSection } from "@/ui/presenters/loadout/SavedSetupsSection";
 import {
@@ -189,6 +193,10 @@ export function WorkoutDetailPresenter({
   onOpenLoadout,
   onOpenVariation,
 }: WorkoutDetailPresenterProps) {
+  // The Start footer's bottom padding, clear of the home indicator (safe-area
+  // audit, Brad 15 Dec); the scroll grows by the same amount to clear it.
+  const insets = useSafeAreaInsets();
+  const footerPad = clearHomeIndicator(FOOTER_BOTTOM, insets.bottom);
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
       <View style={styles.header}>
@@ -241,6 +249,7 @@ export function WorkoutDetailPresenter({
           <ScrollView
             contentContainerStyle={[
               styles.scrollContent,
+              { paddingBottom: SCROLL_BOTTOM + footerPad - FOOTER_BOTTOM },
               togetherEntry ? styles.scrollContentWithTogether : undefined,
             ]}
             showsVerticalScrollIndicator={false}
@@ -303,7 +312,10 @@ export function WorkoutDetailPresenter({
             ]}
           >
             {togetherEntry}
-            <View style={styles.footerActions}>
+            <View
+              style={[styles.footerActions, { paddingBottom: footerPad }]}
+              testID="workout-detail-footer-actions"
+            >
               <TouchableOpacity
                 style={styles.startButton}
                 onPress={() => onStartWorkout(workout.id)}
@@ -629,6 +641,11 @@ function SupersetBlockRow({
   );
 }
 
+/** The Start footer's designed bottom padding (no home indicator). */
+const FOOTER_BOTTOM = 18;
+/** The scroll's bottom padding that clears that footer. */
+const SCROLL_BOTTOM = 104;
+
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
@@ -660,7 +677,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 104,
+    paddingBottom: SCROLL_BOTTOM,
     gap: 14,
   },
   loadingContainer: {
@@ -1051,7 +1068,7 @@ const styles = StyleSheet.create({
   footerActions: {
     paddingHorizontal: 16,
     paddingTop: 14,
-    paddingBottom: 18,
+    paddingBottom: FOOTER_BOTTOM,
   },
   startButton: {
     backgroundColor: color.$primary,

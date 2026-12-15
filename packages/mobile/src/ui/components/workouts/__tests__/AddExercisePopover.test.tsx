@@ -1,5 +1,6 @@
 import { fireEvent, waitFor, within } from "@testing-library/react-native";
 import React from "react";
+import { StyleSheet } from "react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
 import type { AuthSession } from "@/domain/ports/auth.port";
@@ -457,5 +458,26 @@ describe("AddExercisePopover", () => {
     expect(getByLabelText("Clear search")).toBeTruthy();
     fireEvent.press(getByTestId("exercise-info-button-a"));
     expect(getByLabelText("Back to list")).toBeTruthy();
+  });
+});
+
+describe("AddExercisePopover safe area (Brad, 15 Dec)", () => {
+  it("keeps the Add footer clear of the home indicator", () => {
+    const { getByTestId } = renderWithTheme(
+      withAdapters(
+        makeAdapters(new InMemoryApiAdapter(), new InMemoryStorageAdapter()),
+        <AddExercisePopover
+          visible
+          onClose={jest.fn()}
+          onAddExercises={jest.fn()}
+          onAddSuperset={jest.fn()}
+        />,
+      ),
+    );
+    // renderWithTheme's device has a 34pt home indicator: 34 + 8.
+    expect(
+      StyleSheet.flatten(getByTestId("add-exercises-footer").props.style)
+        .paddingBottom,
+    ).toBe(42);
   });
 });

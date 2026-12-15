@@ -348,3 +348,21 @@ it("keeps Together and Start workout inside one non-overlapping footer", () => {
   expect(onTogether).toHaveBeenCalledTimes(1);
   expect(controls.getByTestId("workout-detail-start")).toBeTruthy();
 });
+
+it("keeps Start workout clear of the home indicator (safe-area audit, Brad 15 Dec)", () => {
+  // renderWithTheme's device has a 34pt home indicator: 34 + 8, and the
+  // scroll grows by the same 24pt so its end still clears the footer.
+  const r = renderDetail();
+  expect(
+    StyleSheet.flatten(
+      r.getByTestId("workout-detail-footer-actions").props.style,
+    ).paddingBottom,
+  ).toBe(42);
+  const scroll = r.UNSAFE_root.findAll(
+    (n) =>
+      typeof n.type === "string" && n.props.contentContainerStyle !== undefined,
+  )[0];
+  expect(
+    StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom,
+  ).toBe(128);
+});

@@ -24,6 +24,7 @@ import type {
 import type { UserMeal } from "@/domain/models/userMeals";
 import { useFuelSheets } from "@/state/fuel-sheets";
 import { usePlanSheets } from "@/state/plan-sheets";
+import { localDayISO } from "@/shared/utils";
 import {
   PlanTabContainer,
   firstName,
@@ -210,6 +211,8 @@ beforeEach(() => {
     autoShown: [],
     planMeal: null,
     logRequest: null,
+    fuelSection: null,
+    fuelDate: null,
   });
   mockPlans = {
     cache: { ...emptyPlansCache(), mine: [plan("p1", "u1")] },
@@ -447,10 +450,21 @@ describe("PlanTabContainer", () => {
     );
     expect(usePlanSheets.getState().logRequest).toBeNull();
     expect(mockProbe.tab!.notice).toBe("Added Bagel and Egg to today's log.");
+    // Fuel goes to the Log on the day it logged to, so the entries can be
+    // changed (Brad, 15 Dec).
+    expect(usePlanSheets.getState()).toMatchObject({
+      fuelSection: "log",
+      fuelDate: localDayISO(),
+    });
+    usePlanSheets.getState().showFuelSection(null);
     await act(async () => mockProbe.tab!.onLogAll());
     expect(mockProbe.tab!.notice).toBe("Added Cut week to today's log.");
+    expect(usePlanSheets.getState().fuelSection).toBe("log");
+    usePlanSheets.getState().showFuelSection(null);
+    // Nothing logged: stay on the Plan.
     mockPlans.addToDay.mockResolvedValueOnce([]);
     await act(async () => mockProbe.tab!.onLogAll());
+    expect(usePlanSheets.getState().fuelSection).toBeNull();
     expect(mutated).toBeDefined();
   });
 

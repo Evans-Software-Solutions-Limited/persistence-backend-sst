@@ -99,6 +99,11 @@ export type SessionExerciseCardProps = {
   /** Partner rows: delivery state per set id. */
   syncStateBySetId?: Readonly<Record<string, SetSyncState>>;
   onCommitSet?: (setId: string) => void;
+  /**
+   * This card is the last on screen, so its last set's second field is the
+   * screen's last input (Done instead of Next).
+   */
+  lastOnScreen?: boolean;
 };
 
 const formatRepsLabel = (
@@ -284,6 +289,10 @@ export function SessionExerciseCard(props: SessionExerciseCardProps) {
               trackingMode={trackingMode}
               onChange={(patch) => props.onUpdateSet(set.id, patch)}
               onRemove={() => props.onRemoveSet(set.id)}
+              lastField={
+                props.lastOnScreen === true &&
+                idx === props.exercise.sets.length - 1
+              }
               onFillPrevious={() => {
                 if (previousForSet) {
                   props.onUpdateSet(set.id, {

@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { SignUpPresenter } from "../SignUpPresenter";
@@ -188,5 +189,17 @@ describe("SignUpPresenter", () => {
     // The Google button beside it IS still app-drawn, which proves the two
     // assertions above are specific to the Apple row rather than vacuous.
     expect(queryByText("Continue with Google")).toBeTruthy();
+  });
+});
+
+describe("SignUpPresenter safe area (Brad, 15 Dec)", () => {
+  it("keeps the form inside the status bar and home indicator insets", () => {
+    const { getByTestId } = renderWithTheme(
+      <SignUpPresenter {...defaultProps} />,
+    );
+    // renderWithTheme's device: 44pt top, 34pt bottom.
+    expect(
+      StyleSheet.flatten(getByTestId("sign-up-screen").props.style),
+    ).toMatchObject({ paddingTop: 44, paddingBottom: 34 });
   });
 });

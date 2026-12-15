@@ -11,7 +11,7 @@ import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import {
   focusNextInput,
-  KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
+  keyboardToolbarBottomOffset,
   KeyboardToolbar,
 } from "@/ui/components/foundation/KeyboardToolbar";
 import {
@@ -680,7 +680,7 @@ export function WorkoutFormBody({
                 contentContainerStyle={{ paddingBottom: 24 }}
                 keyboardDismissMode="on-drag"
                 keyboardShouldPersistTaps="handled"
-                bottomOffset={KEYBOARD_TOOLBAR_BOTTOM_OFFSET}
+                bottomOffset={keyboardToolbarBottomOffset()}
               >
                 {formHeader}
                 {rows.map((row) => (
