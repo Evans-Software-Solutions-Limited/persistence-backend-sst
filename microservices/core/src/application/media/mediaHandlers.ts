@@ -15,6 +15,7 @@ import {
   createSet,
   deleteSet,
   listSets,
+  updateSetDate,
   validatePoses,
   validTakenOn,
 } from "./progressPhotoRepository";
@@ -193,6 +194,38 @@ export const progressPhotosHandler = authed()
           };
     },
     { params: t.Object({ setId: uuid }) },
+  )
+  .patch(
+    "/users/me/progress-photos/:setId",
+    async (ctx) => {
+      const { takenOn } = ctx.body;
+      if (!validTakenOn(takenOn)) {
+        ctx.set.status = 422;
+        return {
+          code: "invalid_photo_set",
+          message: "Choose the day the photos were taken",
+          errors: [
+            {
+              at: "takenOn",
+              message: "must be a date (YYYY-MM-DD), not in the future",
+            },
+          ],
+        };
+      }
+      const result = await updateSetDate(
+        getUser(ctx).sub,
+        ctx.params.setId,
+        takenOn,
+        OWNER_VIEW_SECONDS,
+      );
+      if (result.ok) return { data: result.set };
+      ctx.set.status = result.status;
+      return { code: result.code, message: "Photo set not found" };
+    },
+    {
+      params: t.Object({ setId: uuid }),
+      body: t.Object({ takenOn: t.String({ maxLength: 10 }) }),
+    },
   )
   .delete(
     "/users/me/progress-photos/:setId",

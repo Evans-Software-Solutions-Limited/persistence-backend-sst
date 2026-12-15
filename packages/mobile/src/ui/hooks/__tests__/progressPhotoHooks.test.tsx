@@ -417,6 +417,57 @@ describe("prepareProgressPhoto / useProgressPhotoCapture", () => {
     fetchSpy.mockRestore();
   });
 
+  it("captureDated asks for the EXIF and returns the day the photo was taken (Brad, 15 Dec)", async () => {
+    const { wrapper } = setup();
+    const { result } = renderHook(() => useProgressPhotoCapture(), { wrapper });
+    picker.requestMediaLibraryPermissionsAsync.mockResolvedValue({
+      granted: true,
+    } as never);
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [
+        {
+          uri: "file:///lib.jpg",
+          width: 100,
+          height: 200,
+          exif: { DateTimeOriginal: "2025:03:14 09:26:53" },
+        },
+      ],
+    } as never);
+    manipulate.mockResolvedValue({
+      uri: "file:///out.jpg",
+      width: 100,
+      height: 200,
+    });
+    const fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      status: 200,
+      blob: async () => new Blob(["ab"]),
+    } as never);
+    answer("Photo Library");
+    const out = await result.current.captureDated("side");
+    expect(out?.takenOn).toBe("2025-03-14");
+    expect(out?.photo).toMatchObject({ pose: "side", uri: "file:///out.jpg" });
+    expect(picker.launchImageLibraryAsync).toHaveBeenLastCalledWith({
+      mediaTypes: ["images"],
+      quality: 1,
+      exif: true,
+    });
+
+    // No EXIF date: null (the screen keeps its date); cancel: null.
+    picker.launchImageLibraryAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: "file:///lib.jpg", width: 100, height: 200 }],
+    } as never);
+    answer("Photo Library");
+    await expect(result.current.captureDated("side")).resolves.toMatchObject({
+      takenOn: null,
+    });
+    answer("Cancel");
+    await expect(result.current.captureDated("side")).resolves.toBeNull();
+    fetchSpy.mockRestore();
+  });
+
   it("picks from the library, and resolves null on cancel, dismiss or refusal", async () => {
     const { wrapper } = setup();
     const { result } = renderHook(() => useProgressPhotoCapture(), { wrapper });

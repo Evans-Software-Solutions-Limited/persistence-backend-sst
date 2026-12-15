@@ -58,7 +58,9 @@ import {
   withSet,
 } from "@/domain/services/progressPhotos.service";
 import {
+  enqueueProgressPhotoSetDate,
   enqueueProgressPhotoSetDelete,
+  isGonePhotoSetDateChange,
   recordUploadedPhotoSet,
 } from "./progressPhotos.command";
 import { readLocalFile } from "@/shared/utils/localFile";
@@ -1663,6 +1665,16 @@ export async function processSyncQueue(
         continue;
       }
 
+      // A queued photo day change for a set deleted elsewhere (404).
+      if (
+        err instanceof SyncHttpError &&
+        isGonePhotoSetDateChange(entry, err.status)
+      ) {
+        storage.markMutationCompleted(entry.id);
+        succeeded++;
+        continue;
+      }
+
       // PER-144: an athlete's queued answer the server won't take any more
       // (the session was cancelled or has started, or they aren't booked).
       if (
@@ -2295,9 +2307,15 @@ async function uploadPendingPhotoSet(
       ? scheduleRetry(storage, current, done.error.message, now)
       : markFailed(storage, current, "rejected", done.error.message);
   }
+  // The day was changed after the create landed: move the server copy.
+  let uploaded = done.value;
+  if (current.takenOn !== uploaded.takenOn) {
+    enqueueProgressPhotoSetDate(storage, serverSetId, current.takenOn);
+    uploaded = { ...uploaded, takenOn: current.takenOn };
+  }
   storage.cacheProgressPhotos(
     userId,
-    withSet(storage.getCachedProgressPhotos(userId), done.value),
+    withSet(storage.getCachedProgressPhotos(userId), uploaded),
   );
   // Keep the phone id → server id link so a delete (or a viewer) still
   // holding the phone id reaches the uploaded set (Inspector Brad, #567).

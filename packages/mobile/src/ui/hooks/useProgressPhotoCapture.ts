@@ -5,6 +5,8 @@ import type {
   PendingProgressPhoto,
   ProgressPhotoPose,
 } from "@/domain/models/progressPhotos";
+import { exifTakenOn } from "@/domain/services/progressPhotos.service";
+import { localDayISO } from "@/shared/utils";
 import { readLocalFile } from "@/shared/utils/localFile";
 import { compressImageForUpload } from "@/shared/utils/uploadImage";
 import { chooseImageSource, pickImage } from "./imagePicker";
@@ -44,30 +46,57 @@ export async function prepareProgressPhoto(
   };
 }
 
+/** A taken or picked photo, with the day its EXIF says it was taken. */
+export type DatedProgressPhoto = {
+  photo: PendingProgressPhoto;
+  /** `YYYY-MM-DD` from the photo's EXIF, or null (none, or in the future). */
+  takenOn: string | null;
+};
+
 /**
  * PER-137 (Y3b): take one pose through the app's photo-picking flow (the
  * same Camera / Photo Library alert and system picker as the profile
  * picture, `imagePicker.ts`), then convert it. Resolves null when the
- * athlete cancels or refuses permission.
+ * athlete cancels or refuses permission. `captureDated` also reads the
+ * photo's EXIF date (Brad, 15 Dec: older photos keep the day they were
+ * taken).
  */
 export function useProgressPhotoCapture(): {
   capture(pose: ProgressPhotoPose): Promise<PendingProgressPhoto | null>;
+  captureDated(pose: ProgressPhotoPose): Promise<DatedProgressPhoto | null>;
 } {
-  const capture = useCallback(async (pose: ProgressPhotoPose) => {
-    const source = await chooseImageSource(`${POSE_NAME[pose]} photo`);
-    if (!source) return null;
-    const picked = await pickImage(source);
-    if (picked.status === "denied") {
-      Alert.alert(
-        "Permission required",
-        source === "camera"
-          ? "We need camera access to take your progress photos."
-          : "We need photo-library access to choose your progress photos.",
-      );
-      return null;
-    }
-    if (picked.status === "cancelled") return null;
-    return prepareProgressPhoto(pose, picked.asset);
-  }, []);
-  return { capture };
+  const pick = useCallback(
+    async (
+      pose: ProgressPhotoPose,
+      exif: boolean,
+    ): Promise<DatedProgressPhoto | null> => {
+      const source = await chooseImageSource(`${POSE_NAME[pose]} photo`);
+      if (!source) return null;
+      const picked = await pickImage(source, exif ? { exif: true } : {});
+      if (picked.status === "denied") {
+        Alert.alert(
+          "Permission required",
+          source === "camera"
+            ? "We need camera access to take your progress photos."
+            : "We need photo-library access to choose your progress photos.",
+        );
+        return null;
+      }
+      if (picked.status === "cancelled") return null;
+      return {
+        photo: await prepareProgressPhoto(pose, picked.asset),
+        takenOn: exif ? exifTakenOn(picked.asset.exif, localDayISO()) : null,
+      };
+    },
+    [],
+  );
+  const capture = useCallback(
+    async (pose: ProgressPhotoPose) => (await pick(pose, false))?.photo ?? null,
+    [pick],
+  );
+  const captureDated = useCallback(
+    (pose: ProgressPhotoPose) => pick(pose, true),
+    [pick],
+  );
+  return { capture, captureDated };
 }

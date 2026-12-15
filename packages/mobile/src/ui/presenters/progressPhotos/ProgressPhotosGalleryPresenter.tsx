@@ -1,4 +1,4 @@
-import { RefreshControl, ScrollView } from "react-native";
+import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { IconCamera, IconChevronL } from "@/ui/components/icons";
@@ -16,7 +16,8 @@ import {
  * <ProgressPhotosGalleryPresenter> — canvas Y3 Gallery (PER-137): back,
  * "Gallery", a cyan camera button; "Add today's photos"; then each date's
  * set of three, newest first, with that date's weight on the right. A tile
- * opens the Y3c viewer on that pose. Pure.
+ * opens the Y3c viewer on that pose. With two or more dates, "Compare
+ * photos" opens the side-by-side compare (Brad, 15 Dec). Pure.
  */
 
 export type GallerySetView = {
@@ -40,6 +41,8 @@ export type ProgressPhotosGalleryPresenterProps = {
   onBack(): void;
   onAdd(): void;
   onOpenPhoto(setId: string, pose: PhotoPoseLabel): void;
+  /** Opens the side-by-side compare; null with fewer than two dates. */
+  onCompare: (() => void) | null;
 };
 
 export function ProgressPhotosGalleryPresenter(
@@ -80,6 +83,34 @@ export function ProgressPhotosGalleryPresenter(
         }
       >
         <AddPhotosButton onPress={p.onAdd} testID="photo-gallery-add" />
+        {p.onCompare && (
+          <Pressable
+            onPress={p.onCompare}
+            accessibilityRole="button"
+            testID="photo-gallery-compare"
+          >
+            <View
+              height={48}
+              marginTop={10}
+              borderRadius={14}
+              borderWidth={1}
+              borderColor="rgba(34,211,238,0.45)"
+              backgroundColor="$primaryDim"
+              alignItems="center"
+              justifyContent="center"
+            >
+              <Text
+                fontFamily="$display"
+                fontWeight="600"
+                fontSize={15}
+                lineHeight={18}
+                color="$primaryBright"
+              >
+                Compare photos
+              </Text>
+            </View>
+          </Pressable>
+        )}
 
         {p.pendingWarning && (
           <Text

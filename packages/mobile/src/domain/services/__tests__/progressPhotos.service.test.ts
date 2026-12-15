@@ -6,6 +6,7 @@ import type {
 import {
   coachesToAskAboutSharing,
   EMPTY_PROGRESS_PHOTOS,
+  exifTakenOn,
   gallerySets,
   mergeProgressPhotosResponse,
   nextUploadDelayMs,
@@ -15,6 +16,7 @@ import {
   weightVsLatestKg,
   withoutSet,
   withSet,
+  withSetDates,
   withSharingAnswered,
 } from "../progressPhotos.service";
 
@@ -171,6 +173,80 @@ describe("withSet / withoutSet", () => {
     expect(replaced.sets.find((s) => s.id === "a")?.weight).toBeNull();
     expect(withoutSet(replaced, "b").sets.map((s) => s.id)).toEqual(["a"]);
     expect(withoutSet(null, "x").sets).toEqual([]);
+  });
+});
+
+describe("withSetDates (Brad, 15 Dec: change the day)", () => {
+  it("moves sets to their new day and re-sorts, newest first", () => {
+    const cache = withSet(
+      withSet(null, set("a", "2026-10-11")),
+      set("b", "2026-10-25"),
+    );
+    const moved = withSetDates(cache, new Map([["b", "2026-06-01"]]));
+    expect(moved.sets.map((s) => [s.id, s.takenOn])).toEqual([
+      ["a", "2026-10-11"],
+      ["b", "2026-06-01"],
+    ]);
+    // The rest of the set is kept.
+    expect(moved.sets[1]!.photos).toHaveLength(3);
+  });
+
+  it("returns the same cache when nothing changes", () => {
+    const cache = withSet(null, set("a", "2026-10-11"));
+    expect(withSetDates(cache, new Map())).toBe(cache);
+    expect(withSetDates(cache, new Map([["a", "2026-10-11"]]))).toBe(cache);
+    expect(withSetDates(cache, new Map([["x", "2026-01-01"]]))).toBe(cache);
+    expect(withSetDates(null, new Map([["x", "2026-01-01"]])).sets).toEqual([]);
+  });
+});
+
+describe("exifTakenOn", () => {
+  const TODAY = "2026-12-15";
+
+  it("reads the original date, then digitized, then the file date", () => {
+    expect(
+      exifTakenOn(
+        {
+          DateTimeOriginal: "2026:06:01 08:30:12",
+          DateTimeDigitized: "2026:06:02 08:30:12",
+          DateTime: "2026:06:03 08:30:12",
+        },
+        TODAY,
+      ),
+    ).toBe("2026-06-01");
+    expect(
+      exifTakenOn({ DateTimeDigitized: "2025:12:31 23:59:59" }, TODAY),
+    ).toBe("2025-12-31");
+    expect(exifTakenOn({ DateTime: "2026-03-04 10:00:00" }, TODAY)).toBe(
+      "2026-03-04",
+    );
+    // An unreadable original falls back to the next date.
+    expect(
+      exifTakenOn(
+        { DateTimeOriginal: "0000:00:00 00:00:00", DateTime: "2026:02:01" },
+        TODAY,
+      ),
+    ).toBe("2026-02-01");
+  });
+
+  it("is null with no EXIF, no date, a bad date, a future date or before 1970", () => {
+    expect(exifTakenOn(null, TODAY)).toBeNull();
+    expect(exifTakenOn(undefined, TODAY)).toBeNull();
+    expect(exifTakenOn({}, TODAY)).toBeNull();
+    expect(exifTakenOn({ DateTimeOriginal: 20260601 }, TODAY)).toBeNull();
+    expect(exifTakenOn({ DateTimeOriginal: "yesterday" }, TODAY)).toBeNull();
+    expect(
+      exifTakenOn({ DateTimeOriginal: "2026:02:30 10:00:00" }, TODAY),
+    ).toBeNull();
+    expect(
+      exifTakenOn({ DateTimeOriginal: "2026:12:16 00:00:01" }, TODAY),
+    ).toBeNull();
+    expect(
+      exifTakenOn({ DateTimeOriginal: "1969:12:31 00:00:01" }, TODAY),
+    ).toBeNull();
+    expect(
+      exifTakenOn({ DateTimeOriginal: "2026:12:15 23:00:00" }, TODAY),
+    ).toBe(TODAY);
   });
 });
 
