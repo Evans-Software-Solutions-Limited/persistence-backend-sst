@@ -474,6 +474,7 @@ export function YouContainer({
       onOpenBadges={() => push("/(app)/achievements")}
       onOpenWeight={() => push("/(app)/weight-history")}
       onOpenBodyFat={() => push("/(app)/body-fat-history")}
+      onOpenSteps={() => push("/(app)/steps-history")}
       onOpenHistory={() => push("/(app)/history")}
       onOpenRecap={() => push("/(app)/recap")}
       onOpenGallery={() => push("/(app)/progress-photos")}

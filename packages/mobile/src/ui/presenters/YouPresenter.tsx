@@ -127,6 +127,7 @@ export type YouPresenterProps = {
   onOpenBadges(): void;
   onOpenWeight(): void;
   onOpenBodyFat(): void;
+  onOpenSteps(): void;
   onOpenHistory(): void;
   onOpenRecap(): void;
   onOpenGallery?: () => void;
@@ -254,7 +255,7 @@ export function YouPresenter(p: YouPresenterProps) {
             testID="you-bodyfat"
           />
         </View>
-        <StepsTile steps={p.steps} />
+        <StepsTile steps={p.steps} onPress={p.onOpenSteps} />
 
         <View marginTop={22}>
           <NavRow
@@ -737,11 +738,16 @@ function Sparkline({ series }: { series: readonly number[] }) {
   );
 }
 
-function StepsTile({ steps }: { steps: YouSteps }) {
+function StepsTile({ steps, onPress }: { steps: YouSteps; onPress(): void }) {
   const max = Math.max(1, ...steps.days.map((d) => d ?? 0));
   return (
     <View marginTop={8}>
-      <TileShell minHeight={104} testID="you-steps" label="Steps">
+      <TileShell
+        onPress={onPress}
+        minHeight={104}
+        testID="you-steps"
+        label="Steps history"
+      >
         <View
           flexDirection="row"
           justifyContent="space-between"

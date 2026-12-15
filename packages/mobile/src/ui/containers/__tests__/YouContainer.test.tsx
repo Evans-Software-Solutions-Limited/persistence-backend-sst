@@ -187,6 +187,7 @@ describe("YouContainer", () => {
     const cases: [() => void, string][] = [
       [p.onOpenWeight, "/(app)/weight-history"],
       [p.onOpenBodyFat, "/(app)/body-fat-history"],
+      [p.onOpenSteps, "/(app)/steps-history"],
       [p.onOpenHistory, "/(app)/history"],
       [p.onOpenRecap, "/(app)/recap"],
       [p.onOpenBadges, "/(app)/achievements"],
