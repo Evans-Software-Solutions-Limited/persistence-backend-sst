@@ -17,13 +17,9 @@ import {
   CoachMealPlansLibraryPresenter,
   type MealsLibraryTab,
 } from "@/ui/presenters/coachMealPlans/CoachMealPlansLibraryPresenter";
-import {
-  ActionsSheetPresenter,
-  ConfirmSheetPresenter,
-} from "@/ui/presenters/coachMealPlans/CoachPlanSheets";
 import { Note } from "@/ui/presenters/coachForms/kit";
-import { CoachPlanSendContainer } from "./CoachPlanSendContainer";
 import { CoachRecipeShareContainer } from "./CoachRecipeShareContainer";
+import { useCoachPlanActions } from "./useCoachPlanActions";
 
 const portionKcal = (total: number | null, servings: number) =>
   kcalText((total ?? 0) / (servings > 0 ? servings : 1));
@@ -43,12 +39,13 @@ export function mealSubline(meal: Pick<Meal, "items" | "itemCount">): string {
 /**
  * C1 Library · Nutrition (iPhone, PER-135 / PER-197). The coach's plans are
  * their own plans on this phone (PER-133 cache and queue), so they show and
- * edit offline; Delete queues too. Send and recipe share need a connection.
- * A tap on a plan opens the editor; a long press offers Send, Add to my
- * plans (a copy in the coach's own Fuel plans, offline too) and Delete.
- * "With N clients" is the plans read's `clientCounts` (cached with it).
- * "Import a recipe from a link" is the athlete-side import (PER-56): the
- * recipe lands in the coach's own recipes.
+ * edit offline; Delete queues too. Assign and recipe share need a connection.
+ * A tap on a plan opens its read-only page (Brad, 15 Dec 2026: not the
+ * editor); each row's ⋯ button (and its long press, kept as a shortcut)
+ * opens the plan menu: Assign to a client, Edit plan, Add to my plans and
+ * Delete (`useCoachPlanActions`). "With N clients" is the plans read's
+ * `clientCounts` (cached with it). "Import a recipe from a link" is the
+ * athlete-side import (PER-56): the recipe lands in the coach's own recipes.
  */
 export function CoachMealPlansLibraryContainer() {
   const online = useOnlineStatus();
@@ -57,23 +54,24 @@ export function CoachMealPlansLibraryContainer() {
   const meals = useGetMeals();
   const clients = useGetTrainerClients();
   const [tab, setTab] = useState<MealsLibraryTab>("plans");
-  const [menuId, setMenuId] = useState<string | null>(null);
-  const [sendId, setSendId] = useState<string | null>(null);
-  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [shareId, setShareId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const actions = useCoachPlanActions({
+    plans,
+    onEdit: (id) =>
+      router.push(
+        `/(app)/coach-meal-plans/edit?id=${encodeURIComponent(id)}` as never,
+      ),
+    onToast: setToast,
+  });
 
   const mine = visibleMyPlans(plans.cache);
-  const byId = (id: string | null) => mine.find((p) => p.id === id) ?? null;
-  const menuPlan = byId(menuId);
-  const sendPlan = byId(sendId);
-  const deletePlan = byId(deleteId);
   const sharing = (recipes.data ?? []).find((r) => r.id === shareId) ?? null;
   const conflictId = plans.cache.conflictPlanIds[0] ?? null;
   const clientCounts = plans.cache.clientCounts ?? {};
-  const openEditor = (id: string) =>
+  const openPlan = (id: string) =>
     router.push(
-      `/(app)/coach-meal-plans/edit?id=${encodeURIComponent(id)}` as never,
+      `/(app)/coach-meal-plans/view?id=${encodeURIComponent(id)}` as never,
     );
 
   return (
@@ -115,8 +113,8 @@ export function CoachMealPlansLibraryContainer() {
         conflict={!!conflictId}
         onTab={setTab}
         onNew={() => router.push("/(app)/coach-meal-plans/edit" as never)}
-        onPlan={openEditor}
-        onPlanMenu={setMenuId}
+        onPlan={openPlan}
+        onPlanMenu={actions.openMenu}
         onRecipe={setShareId}
         onImport={() => router.push("/(app)/fuel/recipe-import" as never)}
         onDismissConflict={() => conflictId && plans.clearConflict(conflictId)}
@@ -126,67 +124,7 @@ export function CoachMealPlansLibraryContainer() {
           {toast}
         </Note>
       ) : null}
-      <ActionsSheetPresenter
-        visible={!!menuPlan}
-        title={menuPlan?.name ?? ""}
-        actions={[
-          {
-            key: "send",
-            title: "Send to a client",
-            subtitle: online ? "With a note, no days" : "Needs a connection",
-            disabled: !online,
-          },
-          {
-            key: "me",
-            title: "Add to my plans",
-            subtitle: "A copy for your own Fuel plan",
-          },
-          { key: "delete", title: "Delete", danger: true },
-        ]}
-        onAction={(key) => {
-          const id = menuId;
-          setMenuId(null);
-          if (key === "send") setSendId(id);
-          else if (key === "me") {
-            // "Me": the coach's own copy. Plans made for clients stay out of
-            // the coach's own Fuel plans (staging, Dec 2026); a copy goes in.
-            const plan = byId(id);
-            if (plan)
-              void plans.duplicate(plan).then((copy) => {
-                if (copy) setToast("Added to your plans");
-              });
-          } else setDeleteId(id);
-        }}
-        onClose={() => setMenuId(null)}
-      />
-      <ConfirmSheetPresenter
-        visible={!!deletePlan}
-        title={deletePlan ? `Delete ${deletePlan.name}?` : ""}
-        body="It leaves your library, and clients you sent it to stop seeing it. Food they have already logged stays in their diary."
-        confirmLabel="Delete"
-        busy={false}
-        onConfirm={() => {
-          const id = deleteId;
-          setDeleteId(null);
-          if (id) void plans.remove(id);
-        }}
-        onClose={() => setDeleteId(null)}
-      />
-      {sendPlan ? (
-        <CoachPlanSendContainer
-          mode="send"
-          plan={sendPlan}
-          client={null}
-          clients={clients.data ?? []}
-          onDone={(m) => {
-            setSendId(null);
-            setToast(m);
-            // The send changed this plan's "With N clients".
-            void plans.refresh();
-          }}
-          onClose={() => setSendId(null)}
-        />
-      ) : null}
+      {actions.sheets}
       {sharing ? (
         <CoachRecipeShareContainer
           recipe={sharing}
