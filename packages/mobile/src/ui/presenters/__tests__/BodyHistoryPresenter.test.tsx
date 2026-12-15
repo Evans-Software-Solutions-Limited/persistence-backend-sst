@@ -1,4 +1,5 @@
 import { fireEvent } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import {
   BodyHistoryPresenter,
@@ -111,5 +112,16 @@ describe("BodyHistoryPresenter", () => {
     fireEvent.press(getByTestId("log-bodyFat-button"));
     expect(onLog).toHaveBeenCalledTimes(1);
     expect(queryByLabelText(/more|overflow/i)).toBeNull();
+  });
+});
+
+describe("BodyHistoryPresenter safe area (Brad, 15 Dec)", () => {
+  it("keeps the Log button clear of the home indicator", () => {
+    const { getByTestId } = render();
+    // renderWithTheme's device has a 34pt home indicator: 34 + 8.
+    expect(
+      StyleSheet.flatten(getByTestId("weight-history-footer").props.style)
+        .paddingBottom,
+    ).toBe(42);
   });
 });

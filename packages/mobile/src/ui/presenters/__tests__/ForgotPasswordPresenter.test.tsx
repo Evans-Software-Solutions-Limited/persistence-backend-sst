@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { ForgotPasswordPresenter } from "../ForgotPasswordPresenter";
@@ -95,5 +96,17 @@ describe("ForgotPasswordPresenter", () => {
     );
     fireEvent.press(getByTestId("back-to-sign-in"));
     expect(onBackToSignIn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ForgotPasswordPresenter safe area (Brad, 15 Dec)", () => {
+  it("keeps the form inside the status bar and home indicator insets", () => {
+    const { getByTestId } = renderWithTheme(
+      <ForgotPasswordPresenter {...defaultProps} />,
+    );
+    // renderWithTheme's device: 44pt top, 34pt bottom.
+    expect(
+      StyleSheet.flatten(getByTestId("forgot-password-screen").props.style),
+    ).toMatchObject({ paddingTop: 44, paddingBottom: 34 });
   });
 });

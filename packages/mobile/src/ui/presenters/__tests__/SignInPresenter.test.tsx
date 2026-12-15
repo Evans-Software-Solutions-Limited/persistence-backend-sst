@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent, within } from "@testing-library/react-native";
 import {
   keyboardScroll,
@@ -163,5 +164,17 @@ describe("SignInPresenter", () => {
     // The Google button beside it IS still app-drawn, which proves the two
     // assertions above are specific to the Apple row rather than vacuous.
     expect(queryByText("Continue with Google")).toBeTruthy();
+  });
+});
+
+describe("SignInPresenter safe area (Brad, 15 Dec)", () => {
+  it("keeps the form inside the status bar and home indicator insets", () => {
+    const { getByTestId } = renderWithTheme(
+      <SignInPresenter {...defaultProps} />,
+    );
+    // renderWithTheme's device: 44pt top, 34pt bottom.
+    expect(
+      StyleSheet.flatten(getByTestId("sign-in-screen").props.style),
+    ).toMatchObject({ paddingTop: 44, paddingBottom: 34 });
   });
 });

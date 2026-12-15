@@ -380,6 +380,40 @@ describe("FuelContainer", () => {
     expect(mockProbe.last!.section).toBe("log");
   });
 
+  it("opens the Log on the day a Plan-tab log went to (Brad, 15 Dec)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheFuelToday(USER, localDayISO(), makeFuel());
+    render(
+      <Wrapper adapters={adapters}>
+        <FuelContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.hasData).toBe(true));
+    // On Plan, browsing an earlier day.
+    const earlier = addDaysISO(localDayISO(), -3);
+    act(() => mockProbe.last!.onSection("plan"));
+    act(() => mockProbe.last!.onSelectDay(earlier));
+    await waitFor(() => expect(mockProbe.last!.selectedDate).toBe(earlier));
+    act(() => usePlanSheets.getState().showFuelSection("log", localDayISO()));
+    await waitFor(() => expect(mockProbe.last!.section).toBe("log"));
+    expect(mockProbe.last!.selectedDate).toBe(localDayISO());
+    expect(usePlanSheets.getState()).toMatchObject({
+      fuelSection: null,
+      fuelDate: null,
+    });
+    // A future day is clamped to today, like every other day pick.
+    act(() => mockProbe.last!.onSelectDay(earlier));
+    await waitFor(() => expect(mockProbe.last!.selectedDate).toBe(earlier));
+    act(() =>
+      usePlanSheets
+        .getState()
+        .showFuelSection("log", addDaysISO(localDayISO(), 2)),
+    );
+    await waitFor(() =>
+      expect(mockProbe.last!.selectedDate).toBe(localDayISO()),
+    );
+  });
+
   it("fires the goal-hit haptic when a log moves the day into the target band", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheFuelToday(USER, localDayISO(), makeFuel());

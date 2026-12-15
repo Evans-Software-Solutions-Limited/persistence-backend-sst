@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { View } from "@tamagui/core";
 import Animated, { FadeIn } from "react-native-reanimated";
@@ -24,13 +25,22 @@ export function ForgotPasswordPresenter({
   error,
   isSuccess,
 }: ForgotPasswordPresenterProps) {
+  const insets = useSafeAreaInsets();
   const headerStyle = useStaggeredEntry(0);
   const formStyle = useStaggeredEntry(1);
   const ctaStyle = useStaggeredEntry(2);
   const footerStyle = useStaggeredEntry(3);
 
   return (
-    <View flex={1} testID="forgot-password-screen">
+    <View
+      flex={1}
+      // Keep the centred form clear of the status bar / Dynamic Island and
+      // the home indicator when it fills the screen (safe-area audit, Brad
+      // 15 Dec).
+      paddingTop={insets.top}
+      paddingBottom={insets.bottom}
+      testID="forgot-password-screen"
+    >
       <KeyboardAvoider style={styles.flex}>
         <View flex={1} justifyContent="center" paddingHorizontal="$xl">
           {/* Header */}

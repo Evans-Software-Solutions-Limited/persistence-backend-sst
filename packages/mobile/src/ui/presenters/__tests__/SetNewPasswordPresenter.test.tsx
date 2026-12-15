@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { SetNewPasswordPresenter } from "../SetNewPasswordPresenter";
@@ -75,5 +76,17 @@ describe("SetNewPasswordPresenter", () => {
       <SetNewPasswordPresenter {...defaultProps} isSuccess />,
     );
     expect(getByText(/signing you in/i)).toBeTruthy();
+  });
+});
+
+describe("SetNewPasswordPresenter safe area (Brad, 15 Dec)", () => {
+  it("keeps the form inside the status bar and home indicator insets", () => {
+    const { getByTestId } = renderWithTheme(
+      <SetNewPasswordPresenter {...defaultProps} />,
+    );
+    // renderWithTheme's device: 44pt top, 34pt bottom.
+    expect(
+      StyleSheet.flatten(getByTestId("set-new-password-screen").props.style),
+    ).toMatchObject({ paddingTop: 44, paddingBottom: 34 });
   });
 });

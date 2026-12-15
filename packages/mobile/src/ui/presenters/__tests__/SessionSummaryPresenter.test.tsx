@@ -6,6 +6,7 @@
 
 import { act, fireEvent } from "@testing-library/react-native";
 import React from "react";
+import { StyleSheet } from "react-native";
 import Carousel from "react-native-reanimated-carousel";
 import type { ExerciseSet, WorkoutSession } from "@/domain/models/session";
 import {
@@ -576,5 +577,16 @@ describe("opened from History (Y2b, PER-141)", () => {
     const q = renderSummary();
     expect(q.queryByTestId("session-summary-title")).toBeNull();
     expect(q.getByTestId("summary-continue")).toBeTruthy();
+  });
+});
+
+describe("safe area (Brad, 15 Dec)", () => {
+  it("keeps the buttons clear of the home indicator", () => {
+    const q = renderSummary();
+    // renderWithTheme's device has a 34pt home indicator: 34 + 8.
+    expect(
+      StyleSheet.flatten(q.getByTestId("summary-footer").props.style)
+        .paddingBottom,
+    ).toBe(42);
   });
 });

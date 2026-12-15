@@ -20,7 +20,11 @@ import React, {
 import { Modal, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { AddExerciseList } from "./AddExerciseList";
 import { ExerciseDetailsModal } from "./ExerciseDetailsModal";
 import { toPickerExerciseRow } from "./picker-row";
@@ -253,6 +257,7 @@ function AddExercisePopoverPresenter({
   isLoading,
   existingExerciseIds,
 }: AddExercisePopoverPresenterProps) {
+  const insets = useSafeAreaInsets();
   const hasAtLeastOne = selectedExerciseIds.length >= 1;
   const hasAtLeastTwo = selectedExerciseIds.length >= 2;
 
@@ -380,7 +385,15 @@ function AddExercisePopoverPresenter({
           />
 
           {/* Sticky footer — Add + Superset CTAs */}
-          <View style={styles.modalFooter}>
+          <View
+            style={[
+              styles.modalFooter,
+              // The page sheet reaches the bottom edge: clear the home
+              // indicator (safe-area audit, Brad 15 Dec).
+              { paddingBottom: clearHomeIndicator(24, insets.bottom) },
+            ]}
+            testID="add-exercises-footer"
+          >
             <TouchableOpacity
               style={[
                 styles.footerButton,
