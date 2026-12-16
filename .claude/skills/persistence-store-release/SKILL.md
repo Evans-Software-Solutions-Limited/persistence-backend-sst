@@ -23,7 +23,12 @@ stop that happening again and to get both stores staged the same way each time.
    he asked to ship is fine.
 4. **Subscription copy and prices.** Shortened subscription copy is confirmed
    with Brad before saving. Every price saved is read back from the page.
-5. **Play uploads are drafts.** The production submit profile uses
+5. **Mobile changes only.** Notes list only what changed in the app
+   (`packages/mobile`). Backend, coach-web, infra and tooling changes stay out,
+   even when they affect the app's results, so testers are not told about
+   things the new build did not change. When one commit changes both server
+   and app, describe only the app part.
+6. **Play uploads are drafts.** The production submit profile uses
    `track: production, releaseStatus: draft`. Never use a tool that cannot set
    draft (the Expo MCP `build_submit` has no release-status option).
 
@@ -45,9 +50,11 @@ stop that happening again and to get both stores staged the same way each time.
 1. **Find the builds.** Expo `build_list` with `buildProfile: production`.
    Note each platform's app version, build number and git commit, and the
    previous production release's commit (the last version live in each store).
-2. **List the changes.** `git log --format='%h %s' PREV..NEW` (fetch enough
-   depth first). Drop backend-only, coach-web-only, test, docs and tooling
-   commits unless they change what the app user sees.
+2. **List the changes.** `git log --format='%h %s' PREV..NEW -- packages/mobile`
+   (fetch enough depth first). Commits that do not touch `packages/mobile` are
+   out (rule 5). For each candidate line, check with
+   `git show --stat COMMIT -- packages/mobile` that the app code really
+   changed for that feature, not only the server.
 3. **Classify each user-visible change** as shared, iOS-only or Android-only:
    - `git log PREV..NEW -- packages/mobile/android packages/mobile/ios
      packages/mobile/plugins packages/mobile/modules packages/mobile/app.json
