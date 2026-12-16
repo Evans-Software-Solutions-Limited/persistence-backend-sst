@@ -77,12 +77,16 @@ stop that happening again and to get both stores staged the same way each time.
    Brad before saving anything (rule 4).
 7. **Stage iOS** in App Store Connect: open the app's iOS version for the new
    app version (create it if missing), select the production build, paste
-   What's New, update review notes if the reviewer flow changed (staging demo
-   data exists for app review), save. Read the page back to confirm the build
+   What's New, save. A new version copies the previous App Review notes:
+   rewrite their top (version, build, what's new, any permission changes) and
+   keep the ATT, sign-in, account deletion and test-account sections. Check
+   the release option (manual vs automatic) and tell Brad which is set. Read the page back to confirm the build
    number and text. Stop before Add for Review.
 8. **Stage Android** in Play Console: Production > Create new release (or edit
    the draft), add the AAB (upload by hand while `GOOGLE_PLAY_SUBMIT_ENABLED`
-   is off), paste the en-GB notes, save as draft. Read back the version code
+   is off; never pick an older bundle from the library), paste the en-GB
+   notes, save as draft. Play pre-fills a placeholder `<en-GB>` block: replace
+   the whole box, not append. Read back the version code
    and notes. Stop before review/rollout.
 9. **Report** to Brad: build numbers per store, notes as saved, anything still
    needing him (subscription copy, final submit and rollout buttons).
