@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   DISTANCE_METERS_MAX,
+  REPS_MAX,
   WEIGHT_KG_MAX,
+  storableSetCount,
   storableSetValue,
 } from "../setValueSchemas";
 
@@ -95,5 +97,21 @@ describe("storableSetValue keeps the text Postgres can read", () => {
       "62.5",
     );
     expect(storableSetValue("000", WEIGHT_KG_MAX)).toBe("0");
+  });
+});
+
+describe("storableSetCount", () => {
+  it.each([
+    [0, 0],
+    [8, 8],
+    [REPS_MAX, REPS_MAX],
+    [REPS_MAX + 1, null],
+    [-1, null],
+    [8.5, null],
+    [Number.NaN, null],
+    [null, null],
+    [undefined, null],
+  ])("stores %p as %p", (value, expected) => {
+    expect(storableSetCount(value, REPS_MAX)).toBe(expected);
   });
 });

@@ -5,7 +5,12 @@ import {
   requireAuth,
   getUser,
 } from "@persistence/api-utils/auth/supabaseAuth";
-import { weightKgSchema, distanceMetersSchema } from "../setValueSchemas";
+import {
+  distanceMetersSchema,
+  durationSecondsSchema,
+  repsSchema,
+  weightKgSchema,
+} from "../setValueSchemas";
 
 export const setsUpdateHandler = new Elysia()
   .derive(async ({ headers }) => ({
@@ -116,9 +121,9 @@ export const setsUpdateHandler = new Elysia()
         setId: t.String(),
       }),
       body: t.Object({
-        reps: t.Optional(t.Number()),
+        reps: t.Optional(repsSchema),
         weightKg: t.Optional(weightKgSchema),
-        durationSeconds: t.Optional(t.Number()),
+        durationSeconds: t.Optional(durationSecondsSchema),
         distanceMeters: t.Optional(distanceMetersSchema),
         rpe: t.Optional(t.Number()),
         restAfterSeconds: t.Optional(t.Number()),

@@ -163,6 +163,8 @@ describe("SetsUpdateHandler", () => {
   it.each([
     ["weightKg above numeric(6,2)", { weightKg: "10000" }],
     ["distanceMeters above numeric(8,2)", { distanceMeters: 1000000.01 }],
+    ["reps above the limit", { reps: 10001 }],
+    ["durationSeconds above 24 hours", { durationSeconds: 86401 }],
   ])("should 422 %s without touching the repository", async (_label, body) => {
     const { setsUpdateHandler } = await import("../setsUpdateHandler");
     const response = await setsUpdateHandler.handle(

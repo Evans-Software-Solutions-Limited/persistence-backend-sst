@@ -86,6 +86,8 @@ describe("trainersMeRecordClientSessionHandler", () => {
   it.each([
     ["weightKg above numeric(6,2)", { weightKg: 10000 }],
     ["distanceMeters above numeric(8,2)", { distanceMeters: "1000000" }],
+    ["impossible reps", { reps: 100000000 }],
+    ["an impossible duration", { durationSeconds: 100000000 }],
   ])("delegates %s instead of rejecting the workout", async (_label, set) => {
     const { trainersMeRecordClientSessionHandler } =
       await import("../trainersMeRecordClientSessionHandler");

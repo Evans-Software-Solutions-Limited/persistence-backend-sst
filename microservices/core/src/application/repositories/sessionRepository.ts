@@ -18,7 +18,10 @@ import { getDb } from "@persistence/db/client";
 import { PersonalRecordsRepository } from "./personalRecordsRepository";
 import {
   DISTANCE_METERS_MAX,
+  DURATION_SECONDS_MAX,
+  REPS_MAX,
   WEIGHT_KG_MAX,
+  storableSetCount,
   storableSetValue,
 } from "../sessions/sets/setValueSchemas";
 import type {
@@ -817,11 +820,14 @@ export class SessionRepository {
           await tx.insert(exerciseSets).values({
             sessionExerciseId: exerciseRow.id,
             setNumber: set.setNumber,
-            reps: set.reps ?? null,
             // An impossible value is saved blank rather than failing the
-            // whole workout (see `storableSetValue`).
+            // whole workout (see `storableSetValue` / `storableSetCount`).
+            reps: storableSetCount(set.reps, REPS_MAX),
             weightKg: storableSetValue(set.weightKg, WEIGHT_KG_MAX),
-            durationSeconds: set.durationSeconds ?? null,
+            durationSeconds: storableSetCount(
+              set.durationSeconds,
+              DURATION_SECONDS_MAX,
+            ),
             distanceMeters: storableSetValue(
               set.distanceMeters,
               DISTANCE_METERS_MAX,

@@ -354,6 +354,8 @@ describe("sessionsRecordHandler", () => {
       ],
       ["negative distanceMeters", { distanceMeters: -5 }],
       ["the production 35532 kg set", { weightKg: 35532 }],
+      ["impossible reps", { reps: 100000000 }],
+      ["an impossible duration", { durationSeconds: 100000000 }],
     ])("records the workout anyway for %s", async (_label, set) => {
       const response = await postRecord(set);
       expect(response.status).toBe(201);
