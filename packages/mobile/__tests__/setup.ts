@@ -106,18 +106,22 @@ jest.mock("react-native-gesture-handler", () => {
     fn.onEnd = record("end");
     fn.onFinalize = record("finalize");
     fn.onUpdate = record("update");
+    fn.onChange = record("change");
     fn.activateAfterLongPress = () => fn;
     fn.minDuration = () => fn;
     fn.maxDuration = () => fn;
     fn.maxDistance = () => fn;
     fn.shouldCancelWhenOutside = () => fn;
     fn.enabled = () => fn;
+    fn.numberOfTaps = () => fn;
+    fn.averageTouches = () => fn;
     return fn;
   };
   return {
     __esModule: true,
     Gesture: {
       Pan: builder,
+      Pinch: builder,
       Tap: builder,
       LongPress: builder,
       Simultaneous: (...gestures: any[]) => gestures[0],

@@ -32,7 +32,11 @@ import { poseFromLabel } from "../progressPhotoViews";
 const mockPush = jest.fn();
 const mockBack = jest.fn();
 const mockParams: { setId?: string; pose?: string } = {};
+/** The compare screen's own options: the back swipe is off off the Overview. */
+const mockSetOptions = jest.fn();
+const backSwipe = () => mockSetOptions.mock.calls.at(-1)?.[0]?.gestureEnabled;
 jest.mock("expo-router", () => ({
+  useNavigation: () => ({ setOptions: mockSetOptions }),
   useRouter: () => ({ push: mockPush, back: mockBack }),
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (cb: () => void) => {
@@ -277,12 +281,17 @@ describe("ProgressPhotoCompareContainer (Brad, 15 Dec)", () => {
       s.getByTestId("photo-compare-mode-overview").props.accessibilityState,
     ).toMatchObject({ selected: true });
     expect(mockOrientation).toEqual(["portrait"]);
+    expect(backSwipe()).toBe(true);
     fireEvent.press(s.getByTestId("photo-compare-mode-side"));
     expect(s.getByTestId("photo-compare-landscape")).toBeTruthy();
     expect(mockOrientation.at(-1)).toBe("landscape");
+    expect(backSwipe()).toBe(false);
     fireEvent.press(s.getByTestId("photo-compare-landscape-close"));
     expect(s.getByTestId("photo-compare")).toBeTruthy();
     expect(mockOrientation.at(-1)).toBe("portrait");
+    expect(backSwipe()).toBe(true);
+    fireEvent.press(s.getByTestId("photo-compare-mode-wipe"));
+    expect(backSwipe()).toBe(false);
     s.unmount();
     expect(mockOrientation.at(-1)).toBe("portrait");
     await act(async () => {});

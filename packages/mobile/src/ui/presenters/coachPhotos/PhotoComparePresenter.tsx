@@ -14,6 +14,7 @@ import { IconCheck, IconChevronD, IconX } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import type { CompareMode } from "@/domain/models/coachProgressPhotos";
 import { BackLink, Note } from "@/ui/presenters/coachForms/kit";
+import { PanZoomPhoto } from "./PanZoomPhoto";
 import {
   CoachPhotoTile,
   CompareStripRow,
@@ -656,7 +657,9 @@ function SwapButton(p: { accent: Accent; onSwap(): void }) {
 /**
  * Side by side: the two photos fill a landscape screen, each date over its
  * photo (tap it for the date list), the pose bottom left, close top left.
- * Close goes back to the Overview.
+ * Close goes back to the Overview. Each photo can be dragged, pinched and
+ * double-tapped back, since a portrait photo doesn't fit a landscape half
+ * (Brad, 15 Dec).
  */
 function LandscapeCompare(
   p: PhotoCompareProps & {
@@ -678,16 +681,17 @@ function LandscapeCompare(
         const side = slot === "left" ? p.left! : p.right!;
         return (
           <View key={slot} width={half} height={height}>
-            <CoachPhotoTile
+            <PanZoomPhoto
+              key={`${side.id}-${p.pose}`}
               photo={side.photo}
               label={`${p.pose} · ${side.dateLabel}`}
               width={half}
               height={height}
-              radius={0}
               testID={`photo-compare-landscape-${slot}-photo`}
             />
             <View
               position="absolute"
+              pointerEvents="box-none"
               top={insets.top + 12}
               left={0}
               right={0}
@@ -726,6 +730,7 @@ function LandscapeCompare(
       })}
       <View
         position="absolute"
+        pointerEvents="box-none"
         top={insets.top + 12}
         left={Math.max(insets.left, 16)}
       >
@@ -750,6 +755,7 @@ function LandscapeCompare(
       </View>
       <View
         position="absolute"
+        pointerEvents="box-none"
         bottom={Math.max(insets.bottom, 16)}
         left={Math.max(insets.left, 16)}
         flexDirection="row"
@@ -791,6 +797,7 @@ function LandscapeCompare(
       </View>
       <View
         position="absolute"
+        pointerEvents="box-none"
         bottom={Math.max(insets.bottom, 16)}
         right={Math.max(insets.right, 16)}
       >

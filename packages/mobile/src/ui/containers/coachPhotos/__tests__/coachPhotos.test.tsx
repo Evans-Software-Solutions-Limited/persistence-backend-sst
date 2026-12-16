@@ -24,7 +24,11 @@ const mockParams: {
 } = {};
 /** Focus callbacks of mounted screens; calling them = coming back. */
 const mockFocus = new Set<() => void>();
+/** The compare screen's own options: the back swipe is off off the Overview. */
+const mockSetOptions = jest.fn();
+const backSwipe = () => mockSetOptions.mock.calls.at(-1)?.[0]?.gestureEnabled;
 jest.mock("expo-router", () => ({
+  useNavigation: () => ({ setOptions: mockSetOptions }),
   useRouter: () => ({ push: mockPush, back: mockBack }),
   useLocalSearchParams: () => mockParams,
   useFocusEffect: (cb: () => void) => {
@@ -519,10 +523,13 @@ describe("C3.4c photo compare (PER-138)", () => {
     expect(
       view.getByTestId("photo-compare-mode-overview").props.accessibilityState,
     ).toMatchObject({ selected: true });
+    expect(backSwipe()).toBe(true);
     fireEvent.press(view.getByTestId("photo-compare-mode-wipe"));
     expect(
       view.getByTestId("photo-compare-mode-wipe").props.accessibilityState,
     ).toMatchObject({ selected: true });
+    // Brad, 15 Dec: a drag on the wipe must never swipe back a screen.
+    expect(backSwipe()).toBe(false);
     const wipe = view.getByTestId("photo-compare-wipe");
     fireEvent(wipe, "layout", {
       nativeEvent: { layout: { width: 350, height: 300, x: 0, y: 0 } },
@@ -542,6 +549,7 @@ describe("C3.4c photo compare (PER-138)", () => {
     expect(wipe.props.accessibilityValue).toMatchObject({ now: 100 });
     fireEvent.press(view.getByTestId("photo-compare-mode-overview"));
     expect(view.queryByTestId("photo-compare-wipe")).toBeNull();
+    expect(backSwipe()).toBe(true);
   });
 
   it("Side by side fills a landscape screen; a date opens its list; close goes back", async () => {
@@ -552,6 +560,7 @@ describe("C3.4c photo compare (PER-138)", () => {
     fireEvent.press(view.getByTestId("photo-compare-mode-side"));
     expect(view.getByTestId("photo-compare-landscape")).toBeTruthy();
     expect(view.queryByTestId("photo-compare")).toBeNull();
+    expect(backSwipe()).toBe(false);
     expect(view.getByLabelText("Front · 15 Sep")).toBeTruthy();
     expect(view.getByLabelText("Front · 26 Oct")).toBeTruthy();
     fireEvent.press(view.getByTestId("photo-compare-landscape-pose-Back"));

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AppState, Linking, Platform } from "react-native";
+import { AppState, Linking, Platform, StyleSheet, View } from "react-native";
 import { requireOptionalNativeModule } from "expo";
 import Constants from "expo-constants";
 import { Sentry, isSentryEnabled } from "@/lib/sentry";
@@ -106,7 +106,11 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
   if (!ready)
     return (
       <ThemeProvider>
-        <PLogoDrawLoader />
+        {/* Nothing above this fills the screen yet, so the loader gets its
+            own full-screen centred box (it sat top-left, Brad 15 Dec). */}
+        <View style={styles.checking} testID="app-update-checking">
+          <PLogoDrawLoader />
+        </View>
       </ThemeProvider>
     );
   if (!updateRequired(native?.nativeApplicationVersion, minimum, nativeReady))
@@ -138,3 +142,7 @@ export function AppUpdateGate({ children }: { children: ReactNode }) {
     </ThemeProvider>
   );
 }
+
+const styles = StyleSheet.create({
+  checking: { flex: 1, alignItems: "center", justifyContent: "center" },
+});

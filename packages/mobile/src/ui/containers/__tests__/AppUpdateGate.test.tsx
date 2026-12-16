@@ -97,6 +97,14 @@ it("withholds application bootstrap until the release policy resolves, then allo
   const r = show();
   expect(r.queryByText("Private workout")).toBeNull();
   expect(r.getByText("Checking app")).toBeTruthy();
+  // The first-launch loader fills the screen and sits in its centre.
+  expect(r.getByTestId("app-update-checking").props.style).toEqual(
+    expect.objectContaining({
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    }),
+  );
   await act(async () => {});
   act(() => foreground("active"));
   expect(fetchPolicy).toHaveBeenCalledTimes(1);

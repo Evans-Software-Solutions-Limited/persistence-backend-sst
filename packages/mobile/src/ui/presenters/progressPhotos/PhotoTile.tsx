@@ -50,8 +50,11 @@ export function PhotoImage(p: {
   uri: string;
   cacheKey: string;
   fit?: "cover" | "contain";
+  /** The photo's own pixel size once it has loaded. */
+  onSize?(width: number, height: number): void;
   testID?: string;
 }) {
+  const onSize = p.onSize;
   return (
     <Image
       source={{ uri: p.uri, cacheKey: p.cacheKey }}
@@ -60,6 +63,9 @@ export function PhotoImage(p: {
       transition={150}
       style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
       accessible={false}
+      onLoad={
+        onSize ? (e) => onSize(e.source.width, e.source.height) : undefined
+      }
       testID={p.testID}
     />
   );
