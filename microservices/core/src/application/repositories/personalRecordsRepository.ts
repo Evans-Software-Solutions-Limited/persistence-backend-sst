@@ -93,6 +93,9 @@ const COMPUTED_RECORD_TYPES = [
   "longest_distance",
 ] as const;
 
+/** Largest value `personal_records.value` (numeric(10,2)) can hold. */
+const RECORD_VALUE_MAX = 99_999_999.99;
+
 function isBetterRecordValue(
   recordType: RecordType,
   candidate: number,
@@ -212,7 +215,13 @@ function candidatesForSets(
       });
     }
   }
-  return candidates;
+  // A value the column cannot hold is never a record. Writing it raises
+  // `22003 numeric field overflow`, which rolls back the caller's whole
+  // workout (Sentry PERSISTENCE-BACKEND-C). New sets are bounded on the way
+  // in; this covers rows stored before those bounds existed.
+  return candidates.filter(
+    (c) => parseFloat(c.value.toFixed(2)) <= RECORD_VALUE_MAX,
+  );
 }
 
 /** Collapses a candidate list to one winner per `${exerciseId}|${recordType}`. */

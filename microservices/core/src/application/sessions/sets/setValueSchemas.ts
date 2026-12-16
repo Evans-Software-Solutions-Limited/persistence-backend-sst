@@ -27,6 +27,18 @@ import { t } from "elysia";
 export const WEIGHT_KG_MAX = 9999.99;
 export const DISTANCE_METERS_MAX = 999999.99;
 
+/**
+ * Bounds for the two integer columns. The columns themselves take any int4,
+ * but `personal_records.value` is numeric(10,2) and holds weight × reps
+ * (`max_volume`) and the duration (`best_time`), so an absurd count overflowed
+ * there and rolled the whole workout back (Sentry PERSISTENCE-BACKEND-C,
+ * 2026-12-16). REPS_MAX matches Train Together's `setSchema`; with
+ * WEIGHT_KG_MAX the largest volume is 99,999,900, which fits.
+ */
+export const REPS_MAX = 10_000;
+/** 24 hours for one set. */
+export const DURATION_SECONDS_MAX = 86_400;
+
 const WEIGHT_KG_PATTERN = "^(?:\\d{1,4}(?:\\.\\d{1,2})?|\\.\\d{1,2})$";
 const DISTANCE_METERS_PATTERN = "^(?:\\d{1,6}(?:\\.\\d{1,2})?|\\.\\d{1,2})$";
 
@@ -34,6 +46,13 @@ export const weightKgSchema = t.Union([
   t.Number({ minimum: 0, maximum: WEIGHT_KG_MAX }),
   t.String({ pattern: WEIGHT_KG_PATTERN }),
 ]);
+
+export const repsSchema = t.Integer({ minimum: 0, maximum: REPS_MAX });
+
+export const durationSecondsSchema = t.Integer({
+  minimum: 0,
+  maximum: DURATION_SECONDS_MAX,
+});
 
 export const distanceMetersSchema = t.Union([
   t.Number({ minimum: 0, maximum: DISTANCE_METERS_MAX }),
@@ -54,6 +73,19 @@ export const distanceMetersSchema = t.Union([
  * 422 schemas above.
  */
 export const recordedSetValueSchema = t.Union([t.Number(), t.String()]);
+
+/**
+ * The record path's counterpart of {@link storableSetValue} for reps and
+ * duration: the value, or null when it is not a whole number in 0..max. One
+ * impossible count is saved blank so the rest of the workout still saves.
+ */
+export function storableSetCount(
+  value: number | null | undefined,
+  max: number,
+): number | null {
+  if (value === null || value === undefined) return null;
+  return Number.isInteger(value) && value >= 0 && value <= max ? value : null;
+}
 
 const PLAIN_DECIMAL = /^(?:\d+(?:\.\d*)?|\.\d+)$/;
 

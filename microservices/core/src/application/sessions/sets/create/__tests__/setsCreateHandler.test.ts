@@ -126,6 +126,11 @@ describe("SetsCreateHandler", () => {
     ["negative weightKg", { weightKg: -0.5 }],
     ["distanceMeters above numeric(8,2)", { distanceMeters: 1000000 }],
     ["distanceMeters non-numeric string", { distanceMeters: "far" }],
+    // PERSISTENCE-BACKEND-C: these overflow personal_records, not the set row.
+    ["reps above the limit", { reps: 10001 }],
+    ["fractional reps", { reps: 8.5 }],
+    ["negative reps", { reps: -1 }],
+    ["durationSeconds above 24 hours", { durationSeconds: 86401 }],
   ])("should 422 %s without touching the repository", async (_label, body) => {
     const { setsCreateHandler } = await import("../setsCreateHandler");
     const response = await setsCreateHandler.handle(

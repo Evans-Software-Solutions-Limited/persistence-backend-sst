@@ -1,5 +1,15 @@
 # Project memory · persistence-backend-sst
 
+### 2026-12-16 — Workout save 500: personal record overflow (Sentry PERSISTENCE-BACKEND-C; branch `fix/personal-record-overflow`)
+
+Core only. No migration, no mobile change.
+
+- **Symptom:** `POST /sessions/record` returned 500 in production (6 events, 16:02–16:04 UTC), `numeric field overflow` on the `personal_records` upsert. PR detection shares the workout's transaction, so the whole workout failed to save.
+- **Cause:** `personal_records.value` is `numeric(10,2)`. Weight and distance were bounded (#510, #532) but reps and duration were not, so weight × reps (`max_volume`) or a duration (`best_time`) could reach 100,000,000. Sentry redacts params, so which one fired is not confirmed. Not a 1.28.0 regression: that code is the same in 1.27.0.
+- **Fix:** `REPS_MAX` 10,000 (same as Train Together's `setSchema`) and `DURATION_SECONDS_MAX` 86,400 in `setValueSchemas.ts`. `recordSession` saves a count outside them (or fractional/negative) as blank via `storableSetCount`; set create/update answer 422. `candidatesForSets` drops any record value the column cannot hold, which covers rows stored before the bounds and the Together recovery path.
+- **Tests:** `recordSessionOverflow.integration.test.ts` (PGlite, real column types) fails with the production error on the old code.
+- **Follow-up, not done:** the mobile reps and duration inputs have no limit.
+
 ### 2026-12-15 — Centred first-launch loader; landscape photos move and zoom; no back swipe off the compare Overview (PER-245, after #684)
 
 Mobile only. Brad's retest after #684:
