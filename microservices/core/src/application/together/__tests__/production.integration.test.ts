@@ -4119,21 +4119,28 @@ describe("an ended Online session no longer locks the host out (PER-248)", () =>
     expect(history[0].userId).toBe(a);
     expect(await db.select().from(schema.exerciseSets)).toHaveLength(1);
   });
-  it("a recording that cannot be saved yet refuses as pending and keeps the sets for the next try", async () => {
+  it("a recording that cannot be saved refuses as pending and leaves the private workout as it was", async () => {
     const s = await create();
     await run(a, s.sessionId, cmd(a, s.plan.exercises[0].planExerciseId));
     await repo.stopSharing(a, s.sessionId, key());
-    vi.spyOn(TogetherRepository.prototype, "processJob").mockRejectedValueOnce(
-      new Error("down"),
-    );
+    vi.spyOn(
+      TogetherRepository.prototype as unknown as {
+        recordIn: () => Promise<void>;
+      },
+      "recordIn",
+    ).mockRejectedValueOnce(new Error("down"));
     const refused = await start();
     expect(refused.status).toBe(409);
     expect(await refused.json()).toMatchObject({
       error: { code: "RESULT_PENDING" },
     });
-    expect((await member(s.sessionId, a)).status).toBe("finalizing");
-    expect(await db.select().from(schema.togetherJobs)).toHaveLength(1);
+    // The finish rolled back with the refused start: still private, sets kept.
+    const kept = await member(s.sessionId, a);
+    expect(kept.status).toBe("active");
+    expect(kept.execution.exercises[0].sets).toHaveLength(1);
+    expect(await db.select().from(schema.togetherJobs)).toHaveLength(0);
     expect(await db.select().from(schema.workoutSessions)).toHaveLength(0);
+    expect(await db.select().from(schema.togetherSessions)).toHaveLength(1);
     expect((await start()).status).toBe(200);
     expect((await member(s.sessionId, a)).status).toBe("saved");
     expect(await db.select().from(schema.exerciseSets)).toHaveLength(1);
@@ -4403,6 +4410,42 @@ describe("an ended Online session no longer locks the host out (PER-248)", () =>
     expect(await db.select().from(schema.exerciseSets)).toHaveLength(2);
     expect((await member(other.sessionId, b)).status).toBe("active");
   });
+  it("a guest still in the host's live session is refused, and their workout untouched", async () => {
+    const s = await pair();
+    await run(b, s.sessionId, cmd(b, s.plan.exercises[0].planExerciseId));
+    const refused = await start(b);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({
+      error: { code: "ACTIVE_SESSION_EXISTS" },
+    });
+    expect((await member(s.sessionId, b)).status).toBe("active");
+  });
+  it.each(["stopped sharing", "was removed", "lost collaboration"])(
+    "a guest who %s can start their own session while the host's stays live; their sets are recorded",
+    async (exit) => {
+      const s = await pair();
+      await run(b, s.sessionId, cmd(b, s.plan.exercises[0].planExerciseId));
+      if (exit === "stopped sharing")
+        await repo.stopSharing(b, s.sessionId, key());
+      else if (exit === "was removed")
+        await repo.removeParticipant(a, s.sessionId, b, key(), {
+          expectedRevision: (await repo.snapshot(a, s.sessionId)).revision,
+        });
+      else
+        await db
+          .update(schema.togetherSessions)
+          .set({ collaborationRevoked: true })
+          .where(eq(schema.togetherSessions.id, s.sessionId));
+      expect((await session(s.sessionId)).state).toBe("active");
+      expect((await start(b)).status).toBe(200);
+      expect((await member(s.sessionId, b)).status).toBe("saved");
+      expect(await db.select().from(schema.exerciseSets)).toHaveLength(1);
+      // The host carries on in their session, untouched and still open.
+      expect((await member(s.sessionId, a)).status).toBe("active");
+      expect((await session(s.sessionId)).state).toBe("active");
+      await run(a, s.sessionId, cmd(a, s.plan.exercises[0].planExerciseId));
+    },
+  );
   it("a guest stuck in an ended session can join someone else's", async () => {
     const s = await pair();
     await repo.stopSharing(a, s.sessionId, key());

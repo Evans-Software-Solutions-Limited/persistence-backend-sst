@@ -6,7 +6,7 @@ import {
   togetherEvents as events,
 } from "@persistence/db";
 import { getDb } from "@persistence/db/client";
-import { withActors, requireTogether } from "./shared";
+import { withActors, requireTogether, type TogetherTx } from "./shared";
 import {
   SessionRepository,
   type RecordSessionInput,
@@ -22,119 +22,131 @@ export async function processTogetherJob(id: string, userId: string) {
     .where(eq(participants.sessionId, id));
   await withActors(
     known.map((p) => p.userId),
-    async (tx) => {
-      const [s] = await tx
-        .select()
-        .from(sessions)
-        .where(eq(sessions.id, id))
-        .for("update");
-      const [job] = await tx
-        .select()
-        .from(jobs)
-        .where(and(eq(jobs.sessionId, id), eq(jobs.userId, userId)))
-        .for("update");
-      requireTogether(s && job, "NOT_FOUND", 404);
-      if (job.status === "saved") return;
-      const [p] = await tx
-        .select()
-        .from(participants)
-        .where(
-          and(eq(participants.sessionId, id), eq(participants.userId, userId)),
-        );
-      requireTogether(
-        p?.status === "finalizing" && p.frozenPlan,
-        "INVALID_STATE",
-        409,
-      );
-      const recordedExercises: RecordSessionInput["exercises"] = [];
-      for (const plan of p.frozenPlan.exercises) {
-        const ex = p.execution.exercises.find(
-          (e) => e.planExerciseId === plan.planExerciseId,
-        );
-        const sets = ex?.sets.filter((s) => s.completed) ?? [];
-        if (!sets.length) continue;
-        const exerciseId = await materializeTogetherExercise(
+    (tx) => recordTogetherJob(tx, id, userId),
+  );
+  await recordTogetherEffects(id, userId);
+}
+/**
+ * Records a finalizing participant's workout to history inside `tx`. The
+ * caller holds the owner's actor lock (PER-248: a start or join records the
+ * owner's leftover inside its own transaction); the session row is locked
+ * here.
+ * Volume and streak effects stay with the worker (`effectsDone` is false).
+ */
+export async function recordTogetherJob(
+  tx: TogetherTx,
+  id: string,
+  userId: string,
+) {
+  const [s] = await tx
+    .select()
+    .from(sessions)
+    .where(eq(sessions.id, id))
+    .for("update");
+  const [job] = await tx
+    .select()
+    .from(jobs)
+    .where(and(eq(jobs.sessionId, id), eq(jobs.userId, userId)))
+    .for("update");
+  requireTogether(s && job, "NOT_FOUND", 404);
+  if (job.status === "saved") return;
+  const [p] = await tx
+    .select()
+    .from(participants)
+    .where(
+      and(eq(participants.sessionId, id), eq(participants.userId, userId)),
+    );
+  requireTogether(
+    p?.status === "finalizing" && p.frozenPlan,
+    "INVALID_STATE",
+    409,
+  );
+  const recordedExercises: RecordSessionInput["exercises"] = [];
+  for (const plan of p.frozenPlan.exercises) {
+    const ex = p.execution.exercises.find(
+      (e) => e.planExerciseId === plan.planExerciseId,
+    );
+    const sets = ex?.sets.filter((s) => s.completed) ?? [];
+    if (!sets.length) continue;
+    const exerciseId = await materializeTogetherExercise(
+      tx,
+      userId,
+      ex?.substituteExerciseId ?? plan.exerciseId,
+      p.exerciseDefinitions[ex?.substituteExerciseId ?? plan.exerciseId],
+    );
+    const originalExerciseId = ex?.substituteExerciseId
+      ? await materializeTogetherExercise(
           tx,
           userId,
-          ex?.substituteExerciseId ?? plan.exerciseId,
-          p.exerciseDefinitions[ex?.substituteExerciseId ?? plan.exerciseId],
-        );
-        const originalExerciseId = ex?.substituteExerciseId
-          ? await materializeTogetherExercise(
-              tx,
-              userId,
-              plan.exerciseId,
-              p.exerciseDefinitions[plan.exerciseId],
-            )
-          : null;
-        recordedExercises.push({
-          exerciseId,
-          category:
-            p.exerciseDefinitions[ex?.substituteExerciseId ?? plan.exerciseId]
-              .category,
-          isSubstituted: !!ex?.substituteExerciseId,
-          originalExerciseId,
-          sortOrder: plan.order,
-          sets: sets.map((set, i) => ({
-            setNumber: i + 1,
-            reps: set.reps,
-            weightKg: set.weightKg,
-            isCompleted: true,
-            completedAt: job.completedAt.toISOString(),
-          })),
-        });
-      }
-      const payload: RecordSessionInput = {
-        clientSessionId: job.clientRecordId,
-        name: p.frozenPlan.name,
-        startedAt: (p.originalStartedAt ?? s.createdAt).toISOString(),
+          plan.exerciseId,
+          p.exerciseDefinitions[plan.exerciseId],
+        )
+      : null;
+    recordedExercises.push({
+      exerciseId,
+      category:
+        p.exerciseDefinitions[ex?.substituteExerciseId ?? plan.exerciseId]
+          .category,
+      isSubstituted: !!ex?.substituteExerciseId,
+      originalExerciseId,
+      sortOrder: plan.order,
+      sets: sets.map((set, i) => ({
+        setNumber: i + 1,
+        reps: set.reps,
+        weightKg: set.weightKg,
+        isCompleted: true,
         completedAt: job.completedAt.toISOString(),
-        status: "completed",
-        exercises: recordedExercises,
-      };
-      const prs = new PersonalRecordsRepository();
-      await new SessionRepository().recordSession(
-        userId,
-        payload,
-        (uid, sid, tx) => prs.recordPRsForSession(uid, sid, tx),
-        undefined,
-        {
-          transaction: tx,
-          togetherFinalization: true,
-          afterRecord: async (uid, historyId, recordTx) => {
-            await recordTx
-              .update(participants)
-              .set({
-                status: "saved",
-                historyId,
-                exerciseDefinitions: p.exerciseDefinitions,
-              })
-              .where(
-                and(
-                  eq(participants.sessionId, id),
-                  eq(participants.userId, uid),
-                ),
-              );
-            await recordTx
-              .update(jobs)
-              .set({ status: "saved" })
-              .where(and(eq(jobs.sessionId, id), eq(jobs.userId, uid)));
-            if (!p.removedFromRoster) {
-              await recordTx
-                .update(sessions)
-                .set({ revision: s.revision + 1 })
-                .where(eq(sessions.id, id));
-              await recordTx.insert(events).values({
-                sessionId: id,
-                revision: s.revision + 1,
-                event: { type: "completion_saved", userId: uid },
-              });
-            }
-          },
-        },
-      );
+      })),
+    });
+  }
+  const payload: RecordSessionInput = {
+    clientSessionId: job.clientRecordId,
+    name: p.frozenPlan.name,
+    startedAt: (p.originalStartedAt ?? s.createdAt).toISOString(),
+    completedAt: job.completedAt.toISOString(),
+    status: "completed",
+    exercises: recordedExercises,
+  };
+  const prs = new PersonalRecordsRepository();
+  await new SessionRepository().recordSession(
+    userId,
+    payload,
+    (uid, sid, tx) => prs.recordPRsForSession(uid, sid, tx),
+    undefined,
+    {
+      transaction: tx,
+      togetherFinalization: true,
+      afterRecord: async (uid, historyId, recordTx) => {
+        await recordTx
+          .update(participants)
+          .set({
+            status: "saved",
+            historyId,
+            exerciseDefinitions: p.exerciseDefinitions,
+          })
+          .where(
+            and(eq(participants.sessionId, id), eq(participants.userId, uid)),
+          );
+        await recordTx
+          .update(jobs)
+          .set({ status: "saved" })
+          .where(and(eq(jobs.sessionId, id), eq(jobs.userId, uid)));
+        if (!p.removedFromRoster) {
+          await recordTx
+            .update(sessions)
+            .set({ revision: s.revision + 1 })
+            .where(eq(sessions.id, id));
+          await recordTx.insert(events).values({
+            sessionId: id,
+            revision: s.revision + 1,
+            event: { type: "completion_saved", userId: uid },
+          });
+        }
+      },
     },
   );
+}
+async function recordTogetherEffects(id: string, userId: string) {
   await withActors([userId], async (tx) => {
     const [job] = await tx
       .select()
