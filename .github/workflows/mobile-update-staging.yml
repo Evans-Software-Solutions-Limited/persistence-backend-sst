@@ -79,7 +79,10 @@ jobs:
         # Supabase or API URL, it must be the staging one; a production or
         # known-dead value aborts.
         run: |
-          store="$(eas env:list preview 2>/dev/null || true)"
+          # Fail closed: an unreadable store must not pass the checks below.
+          if ! store="$(eas env:list preview)"; then
+            echo "::error::Could not read the EAS 'preview' env store — aborting rather than publishing unverified config."; exit 1
+          fi
           echo "$store" | grep -E '^EXPO_PUBLIC_(SUPABASE_URL|API_URL)=' || true
           if echo "$store" | grep -qE '^EXPO_PUBLIC_(SUPABASE_URL|API_URL)=.*(opcvjypsoivaxerahbal|//api\.persistence\.|dfeyebgdktfteqlacmru)'; then
             echo "::error::EAS 'preview' store contains a production or dead URL — aborting."; exit 1
