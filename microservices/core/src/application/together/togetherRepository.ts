@@ -51,6 +51,22 @@ function secretToken(actor: string, route: string, key: string) {
     .digest("base64url");
 }
 const MAX_PARTICIPANTS = 4;
+/**
+ * Raised by free() once a create or join has passed every check, when this
+ * account's leftover from an ended session has completed sets to record (or a
+ * recording still pending). Recording needs its own transaction, so
+ * `settling()` rolls the request back, records the leftover and runs the
+ * request again (PER-248). Never reaches a route.
+ */
+class SettleRequired extends Error {
+  readonly userId: string;
+  constructor(userId: string) {
+    super("settle-required");
+    this.userId = userId;
+  }
+}
+const hasCompletedSet = (p: Participant) =>
+  p.execution.exercises.some((e) => e.sets.some((set) => set.completed));
 type JoinRequest = typeof requests.$inferSelect;
 type Session = typeof sessions.$inferSelect;
 type Participant = typeof participants.$inferSelect;
@@ -527,11 +543,11 @@ export class TogetherRepository {
   /**
    * PER-248: closing or expiring a session leaves each athlete's own workout
    * `active` on purpose, so they can carry on privately and Finish it later.
-   * Once the athlete starts or joins another session that continuation is
-   * over, so it is finished here and its completed sets recorded, in their
-   * own transactions, before the new seat is taken. This is what releases an
-   * account stuck before the fix, with no data migration. A recording that
-   * fails here stays queued for the worker, as any Finish would.
+   * Once a new session or seat is actually being taken, that continuation is
+   * over: it is finished and its completed sets recorded, in their own
+   * transactions. Only `settling()` calls this, after the request has passed
+   * every check, so a refused request never ends a private workout. This is
+   * what releases an account stuck before the fix, with no data migration.
    */
   private async settleEnded(uid: string) {
     const pending = await withActors([uid], async (tx) => {
@@ -549,31 +565,55 @@ export class TogetherRepository {
       try {
         await this.processJob(sessionId, uid);
       } catch {
-        /* Left for the recording worker; free() then reports it pending. */
+        /* Left for the recording worker; the retry reports it pending. */
       }
     }
   }
   /**
-   * One live Together session per account. Only a session that is still open
-   * and unexpired refuses with ACTIVE_SESSION_EXISTS. An ended session's
-   * leftover membership is finished here (callers settle it first; this
-   * covers a race), and a finished workout whose recording is still pending
-   * refuses with RESULT_PENDING until it is saved: its work is never dropped.
+   * Runs a create or join; when it reaches the point of taking `uid`'s seat
+   * and finds a leftover to record, records it and runs the request once
+   * more. A recording that still cannot be saved refuses with RESULT_PENDING
+   * and keeps its work for the worker.
    */
-  private async free(tx: TogetherTx, uid: string) {
+  private async settling<T>(uid: string, run: () => Promise<T>): Promise<T> {
+    try {
+      return await run();
+    } catch (error) {
+      if (!(error instanceof SettleRequired) || error.userId !== uid)
+        throw error;
+    }
+    await this.settleEnded(uid);
+    try {
+      return await run();
+    } catch (error) {
+      if (error instanceof SettleRequired)
+        throw new TogetherError("RESULT_PENDING", 409, "Result pending");
+      throw error;
+    }
+  }
+  /**
+   * One live Together session per account. Only a session that is still open
+   * and unexpired refuses, with ACTIVE_SESSION_EXISTS. With `take` (called
+   * immediately before the new membership is written, after every other
+   * check), a leftover in an ended session is finished: an empty one here, in
+   * the same transaction; one with sets to record via SettleRequired.
+   */
+  private async free(tx: TogetherTx, uid: string, take = true) {
     const rows = await this.unfinished(tx, uid);
     requireTogether(
       rows.every((r) => r.ended),
       "ACTIVE_SESSION_EXISTS",
       409,
     );
-    for (const { member } of rows)
-      if (member.status === "active") await this.finishEnded(tx, member);
-    requireTogether(
-      rows.every((r) => r.member.status === "finished_empty"),
-      "RESULT_PENDING",
-      409,
-    );
+    if (!take) return;
+    if (
+      rows.some(
+        ({ member }) =>
+          member.status === "finalizing" || hasCompletedSet(member),
+      )
+    )
+      throw new SettleRequired(uid);
+    for (const { member } of rows) await this.finishEnded(tx, member);
   }
   private async emit(tx: TogetherTx, s: Session, event: unknown) {
     s.revision++;
@@ -595,7 +635,18 @@ export class TogetherRepository {
       ownExecution: TogetherExecution;
     },
   ) {
-    await this.settleEnded(actor);
+    return this.settling(actor, () => this.createOnce(actor, key, body));
+  }
+  private async createOnce(
+    actor: string,
+    key: string,
+    body: {
+      clientDraftId: string;
+      startedAt?: string;
+      plan: TogetherPlan;
+      ownExecution: TogetherExecution;
+    },
+  ) {
     return withActors([actor], async (tx) => {
       await assertTogetherPaid(tx, actor);
       // A phone a little ahead of this server is clamped to now (PER-60).
@@ -625,7 +676,8 @@ export class TogetherRepository {
             return { sessionId: old.id };
           }
 
-          await this.free(tx, actor);
+          // Every refusal comes first; free() takes the seat last (PER-248).
+          await this.free(tx, actor, false);
           const solo = await tx
             .select()
             .from(workoutSessions)
@@ -648,6 +700,7 @@ export class TogetherRepository {
                 await this.definitions(tx, [e.substituteExerciseId], [actor]),
               );
           }
+          await this.free(tx, actor);
           // PER-60: a six-character join code, unique among active sessions.
           let code = newSessionCode();
           for (let attempt = 0; attempt < 5; attempt++) {
@@ -817,7 +870,7 @@ export class TogetherRepository {
       "SESSION_FULL",
       409,
     );
-    await this.free(tx, r.userId);
+    await this.free(tx, r.userId, false);
     if (r.inviteId) {
       const [invite] = await tx
         .select()
@@ -871,6 +924,8 @@ export class TogetherRepository {
             {},
             member.userId,
           );
+    // Every refusal above comes first; only now is the seat taken (PER-248).
+    await this.free(tx, r.userId);
     const [p] = await tx
       .insert(participants)
       .values({
@@ -934,136 +989,139 @@ export class TogetherRepository {
       : [];
     const id = invite?.sessionId ?? coded?.id ?? body.sessionId;
     requireTogether(id, "NOT_FOUND", 404);
-    await this.settleEnded(actor);
-    return this.transaction(actor, id, async (tx, s, ps) => {
-      // A code is checked before anything else, so a Training partners
-      // session's code gives a non-partner the same answer as a wrong code,
-      // not a paywall or block error that shows the session exists (PER-60).
-      if (body.code && !invite)
+    // A friend is admitted at once (approveJoin), which may need settling.
+    return this.settling(actor, () =>
+      this.transaction(actor, id, async (tx, s, ps) => {
+        // A code is checked before anything else, so a Training partners
+        // session's code gives a non-partner the same answer as a wrong code,
+        // not a paywall or block error that shows the session exists (PER-60).
+        if (body.code && !invite)
+          requireTogether(
+            s.code === body.code &&
+              s.state === "active" &&
+              !!s.hostId &&
+              (s.audience !== "friends" ||
+                (await areFriends(tx, actor, s.hostId))),
+            "NOT_FOUND",
+            404,
+          );
         requireTogether(
-          s.code === body.code &&
-            s.state === "active" &&
-            !!s.hostId &&
-            (s.audience !== "friends" ||
-              (await areFriends(tx, actor, s.hostId))),
-          "NOT_FOUND",
-          404,
-        );
-      requireTogether(
-        s.hostId &&
-          s.hostId !== actor &&
-          (await this.live(tx, s, ps)) &&
-          (await this.canJoinMembers(tx, ps, actor)),
-        "FORBIDDEN",
-        403,
-      );
-      requireTogether(
-        !ps.some((p) => p.userId === actor && p.removedFromRoster),
-        "FORBIDDEN",
-        403,
-      );
-      await assertTogetherPaid(tx, actor);
-      requireTogether(s.hostId, "FORBIDDEN", 403);
-      await assertTogetherPaid(tx, s.hostId);
-      if (body.inviteToken) {
-        const [current] = await tx
-          .select()
-          .from(invites)
-          .where(eq(invites.tokenHash, hashTogether(body.inviteToken)));
-        requireTogether(
-          current &&
-            !current.revoked &&
-            !current.revokedFor.includes(actor) &&
-            (current.audience !== "friends" ||
-              (await areFriends(tx, actor, s.hostId))) &&
-            ((!current.consumed && current.expiresAt > new Date()) ||
-              ps.some((p) => p.userId === actor && !p.leftAt)),
-          "INVITE_EXPIRED",
-          410,
-        );
-      } else if (body.code) {
-        // The code opens a private session to whoever holds it (non-partners
-        // wait for the host, below). A Training partners session respects
-        // its audience: for anyone else the code finds nothing (PER-60).
-        requireTogether(
-          s.code === body.code &&
-            s.state === "active" &&
-            (s.audience !== "friends" ||
-              (await areFriends(tx, actor, s.hostId))),
-          "NOT_FOUND",
-          404,
-        );
-      } else {
-        requireTogether(
-          s.audience !== "private" &&
-            this.listed(s) &&
-            (s.audience !== "friends" ||
-              (await areFriends(tx, actor, s.hostId))),
+          s.hostId &&
+            s.hostId !== actor &&
+            (await this.live(tx, s, ps)) &&
+            (await this.canJoinMembers(tx, ps, actor)),
           "FORBIDDEN",
           403,
         );
-      }
-      const joined = await replayMutation(
-        tx,
-        actor,
-        "join",
-        key,
-        body,
-        async () => {
-          await enforceRateLimit(tx, actor, "join");
-          await this.free(tx, actor);
-          requireTogether(
-            ps.filter((p) => !p.removedFromRoster).length < MAX_PARTICIPANTS,
-            "SESSION_FULL",
-            409,
-          );
-          const [existing] = await tx
+        requireTogether(
+          !ps.some((p) => p.userId === actor && p.removedFromRoster),
+          "FORBIDDEN",
+          403,
+        );
+        await assertTogetherPaid(tx, actor);
+        requireTogether(s.hostId, "FORBIDDEN", 403);
+        await assertTogetherPaid(tx, s.hostId);
+        if (body.inviteToken) {
+          const [current] = await tx
             .select()
-            .from(requests)
-            .where(
-              and(
-                eq(requests.sessionId, id),
-                eq(requests.userId, actor),
-                eq(requests.status, "pending"),
-              ),
+            .from(invites)
+            .where(eq(invites.tokenHash, hashTogether(body.inviteToken)));
+          requireTogether(
+            current &&
+              !current.revoked &&
+              !current.revokedFor.includes(actor) &&
+              (current.audience !== "friends" ||
+                (await areFriends(tx, actor, s.hostId))) &&
+              ((!current.consumed && current.expiresAt > new Date()) ||
+                ps.some((p) => p.userId === actor && !p.leftAt)),
+            "INVITE_EXPIRED",
+            410,
+          );
+        } else if (body.code) {
+          // The code opens a private session to whoever holds it (non-partners
+          // wait for the host, below). A Training partners session respects
+          // its audience: for anyone else the code finds nothing (PER-60).
+          requireTogether(
+            s.code === body.code &&
+              s.state === "active" &&
+              (s.audience !== "friends" ||
+                (await areFriends(tx, actor, s.hostId))),
+            "NOT_FOUND",
+            404,
+          );
+        } else {
+          requireTogether(
+            s.audience !== "private" &&
+              this.listed(s) &&
+              (s.audience !== "friends" ||
+                (await areFriends(tx, actor, s.hostId))),
+            "FORBIDDEN",
+            403,
+          );
+        }
+        const joined = await replayMutation(
+          tx,
+          actor,
+          "join",
+          key,
+          body,
+          async () => {
+            await enforceRateLimit(tx, actor, "join");
+            // A pending request takes no seat: only a live session refuses it.
+            await this.free(tx, actor, false);
+            requireTogether(
+              ps.filter((p) => !p.removedFromRoster).length < MAX_PARTICIPANTS,
+              "SESSION_FULL",
+              409,
             );
-          const [r] = existing
-            ? await tx
+            const [existing] = await tx
+              .select()
+              .from(requests)
+              .where(
+                and(
+                  eq(requests.sessionId, id),
+                  eq(requests.userId, actor),
+                  eq(requests.status, "pending"),
+                ),
+              );
+            const [r] = existing
+              ? await tx
+                  .update(requests)
+                  .set({
+                    inviteId: invite?.id ?? null,
+                    viaCode: !invite && !!body.code,
+                    consentVersion: body.consentVersion,
+                    originalStartedAt: startedAt ?? null,
+                  })
+                  .where(eq(requests.id, existing.id))
+                  .returning()
+              : await tx
+                  .insert(requests)
+                  .values({
+                    sessionId: id,
+                    userId: actor,
+                    inviteId: invite?.id,
+                    viaCode: !invite && !!body.code,
+                    consentVersion: body.consentVersion,
+                    originalStartedAt: startedAt ?? null,
+                  })
+                  .returning();
+            if (await areFriends(tx, actor, s.hostId!)) {
+              await this.approveJoin(tx, s, ps, r);
+              await tx
                 .update(requests)
-                .set({
-                  inviteId: invite?.id ?? null,
-                  viaCode: !invite && !!body.code,
-                  consentVersion: body.consentVersion,
-                  originalStartedAt: startedAt ?? null,
-                })
-                .where(eq(requests.id, existing.id))
-                .returning()
-            : await tx
-                .insert(requests)
-                .values({
-                  sessionId: id,
-                  userId: actor,
-                  inviteId: invite?.id,
-                  viaCode: !invite && !!body.code,
-                  consentVersion: body.consentVersion,
-                  originalStartedAt: startedAt ?? null,
-                })
-                .returning();
-          if (await areFriends(tx, actor, s.hostId!)) {
-            await this.approveJoin(tx, s, ps, r);
-            await tx
-              .update(requests)
-              .set({ status: "approved" })
-              .where(eq(requests.id, r.id));
-            await this.emit(tx, s, { type: "membership_changed" });
-            return { requestId: r.id, status: "approved" };
-          }
-          if (!existing) await this.emit(tx, s, { type: "join_requested" });
-          return { requestId: r.id, status: "pending" };
-        },
-      );
-      return { ...joined, sessionId: id };
-    });
+                .set({ status: "approved" })
+                .where(eq(requests.id, r.id));
+              await this.emit(tx, s, { type: "membership_changed" });
+              return { requestId: r.id, status: "approved" };
+            }
+            if (!existing) await this.emit(tx, s, { type: "join_requested" });
+            return { requestId: r.id, status: "pending" };
+          },
+        );
+        return { ...joined, sessionId: id };
+      }),
+    );
   }
   /** Workout name, start and plan rows for the consent card (PER-60). */
   private planRows(s: Session, ps: Participant[]) {
@@ -1295,59 +1353,66 @@ export class TogetherRepository {
       .from(requests)
       .where(and(eq(requests.id, requestId), eq(requests.sessionId, id)));
     requireTogether(r, "NOT_FOUND", 404);
-    return this.transaction(
-      actor,
-      id,
-      async (tx, s, ps) => {
-        requireTogether(
-          s.hostId === actor &&
-            this.member(ps, actor).status === "active" &&
-            (await this.live(tx, s, ps)) &&
-            (await canInteract(tx, actor, r.userId)),
-          "FORBIDDEN",
-          403,
-        );
-        await assertTogetherPaid(tx, actor);
-        await assertTogetherPaid(tx, r.userId);
-        await replayMutation(
-          tx,
-          actor,
-          `decision:${requestId}`,
-          key,
-          body,
-          async () => {
-            const [current] = await tx
-              .select()
-              .from(requests)
-              .where(eq(requests.id, requestId));
-            requireTogether(current.status === "pending", "INVALID_STATE", 409);
-            if (s.revision !== body.expectedRevision)
-              throw new TogetherError(
-                "VERSION_CONFLICT",
+    // Approving takes the guest's seat, which may need their leftover settled.
+    return this.settling(r.userId, () =>
+      this.transaction(
+        actor,
+        id,
+        async (tx, s, ps) => {
+          requireTogether(
+            s.hostId === actor &&
+              this.member(ps, actor).status === "active" &&
+              (await this.live(tx, s, ps)) &&
+              (await canInteract(tx, actor, r.userId)),
+            "FORBIDDEN",
+            403,
+          );
+          await assertTogetherPaid(tx, actor);
+          await assertTogetherPaid(tx, r.userId);
+          await replayMutation(
+            tx,
+            actor,
+            `decision:${requestId}`,
+            key,
+            body,
+            async () => {
+              const [current] = await tx
+                .select()
+                .from(requests)
+                .where(eq(requests.id, requestId));
+              requireTogether(
+                current.status === "pending",
+                "INVALID_STATE",
                 409,
-                "Session changed",
-                s.revision,
               );
-            if (body.decision === "approve") {
-              await this.approveJoin(tx, s, ps, current);
-            }
-            await tx
-              .update(requests)
-              .set({
-                status: body.decision === "approve" ? "approved" : "rejected",
-              })
-              .where(eq(requests.id, requestId));
-            await this.emit(tx, s, { type: "membership_changed" });
-            return { decided: true };
-          },
-        );
-        const currentMembers = await tx
-          .select()
-          .from(participants)
-          .where(eq(participants.sessionId, id));
-        return this.snapshotIn(tx, s, currentMembers, actor);
-      },
-      [r.userId],
+              if (s.revision !== body.expectedRevision)
+                throw new TogetherError(
+                  "VERSION_CONFLICT",
+                  409,
+                  "Session changed",
+                  s.revision,
+                );
+              if (body.decision === "approve") {
+                await this.approveJoin(tx, s, ps, current);
+              }
+              await tx
+                .update(requests)
+                .set({
+                  status: body.decision === "approve" ? "approved" : "rejected",
+                })
+                .where(eq(requests.id, requestId));
+              await this.emit(tx, s, { type: "membership_changed" });
+              return { decided: true };
+            },
+          );
+          const currentMembers = await tx
+            .select()
+            .from(participants)
+            .where(eq(participants.sessionId, id));
+          return this.snapshotIn(tx, s, currentMembers, actor);
+        },
+        [r.userId],
+      ),
     );
   }
   async removeParticipant(

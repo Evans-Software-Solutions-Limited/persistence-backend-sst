@@ -4193,6 +4193,216 @@ describe("an ended Online session no longer locks the host out (PER-248)", () =>
     expect(history).toHaveLength(1);
     expect(await db.select().from(schema.exerciseSets)).toHaveLength(1);
   });
+  /**
+   * Inspector lead on #689: a refused start or join must not end a private
+   * workout. b trains on privately in a's closed session with one set logged.
+   */
+  async function privateLeftover() {
+    const s = await pair();
+    await run(b, s.sessionId, cmd(b, s.plan.exercises[0].planExerciseId));
+    await repo.stopSharing(a, s.sessionId, key());
+    return s;
+  }
+  async function expectUntouched(sessionId: string) {
+    const row = await member(sessionId, b);
+    expect(row.status).toBe("active");
+    expect(row.execution.exercises[0].sets).toHaveLength(1);
+    expect(row.execution.exercises[0].sets[0].completed).toBe(true);
+    expect(await db.select().from(schema.togetherJobs)).toHaveLength(0);
+    expect(await db.select().from(schema.workoutSessions)).toHaveLength(0);
+    return row;
+  }
+  /** The private workout still carries on: the next set is accepted. */
+  async function stillLogs(sessionId: string) {
+    const row = await expectUntouched(sessionId);
+    await run(
+      b,
+      sessionId,
+      cmd(b, row.execution.exercises[0].planExerciseId, 1),
+    );
+  }
+  async function hostedByC() {
+    const other = await repo.create(c, key(), {
+      clientDraftId: key(),
+      plan: plan(),
+      ownExecution: { exercises: [] },
+    });
+    const invite = await repo.invite(c, other.sessionId, key(), {
+      expiresInMinutes: 15,
+    });
+    return { sessionId: other.sessionId, invite };
+  }
+  const joinBody = (token: string) => ({
+    inviteToken: token,
+    consentVersion: "together-v1" as const,
+    consentAccepted: true as const,
+  });
+  it("a refused start leaves the private workout and its sets alone", async () => {
+    const s = await privateLeftover();
+    // Paywall.
+    await db
+      .delete(schema.userSubscriptions)
+      .where(eq(schema.userSubscriptions.userId, b));
+    const unpaid = await start(b);
+    expect(await unpaid.json()).toMatchObject({
+      error: { code: "PAID_REQUIRED" },
+    });
+    await expectUntouched(s.sessionId);
+    await db.insert(schema.userSubscriptions).values({
+      userId: b,
+      tierName: "premium",
+      paymentStatus: "active" as never,
+      startsAt: new Date(0),
+    });
+    // A plan the server refuses.
+    const invalid = await http("/together/sessions", b, "POST", {
+      clientDraftId: key(),
+      plan: {
+        name: "Session",
+        exercises: [
+          {
+            planExerciseId: key(),
+            exerciseId: randomUUID(),
+            order: 0,
+            targetSets: 3,
+          },
+        ],
+      },
+      ownExecution: { exercises: [] },
+    });
+    expect(invalid.status).toBeGreaterThanOrEqual(400);
+    expect(invalid.status).toBeLessThan(500);
+    await expectUntouched(s.sessionId);
+    // The rate limit.
+    await db
+      .insert(schema.togetherRateLimits)
+      .values({
+        actorId: b,
+        bucket: "together-http",
+        windowStart: new Date(),
+        attempts: 120,
+      })
+      .onConflictDoUpdate({
+        target: [
+          schema.togetherRateLimits.actorId,
+          schema.togetherRateLimits.bucket,
+        ],
+        set: { windowStart: new Date(), attempts: 120 },
+      });
+    expect((await start(b)).status).toBe(429);
+    await stillLogs(s.sessionId);
+  });
+  it("a refused join (full, paywall, invalid invite, rate limit) leaves the private workout alone", async () => {
+    const s = await privateLeftover();
+    const other = await hostedByC();
+    // Full: three more athletes already in c's session.
+    const extra = [randomUUID(), randomUUID(), randomUUID()];
+    await db
+      .insert(schema.profiles)
+      .values(extra.map((id) => ({ id, fullName: "X" })));
+    await db.insert(schema.userSubscriptions).values(
+      extra.map((userId) => ({
+        userId,
+        tierName: "premium",
+        paymentStatus: "active" as never,
+        startsAt: new Date(0),
+      })),
+    );
+    await db.insert(schema.togetherParticipants).values(
+      extra.map((userId) => ({
+        sessionId: other.sessionId,
+        userId,
+        execution: { exercises: [] },
+        exerciseDefinitions: {},
+        consentVersion: "together-v1",
+      })),
+    );
+    await expect(
+      repo.requestJoin(b, key(), joinBody(other.invite.token)),
+    ).rejects.toMatchObject({ code: "SESSION_FULL" });
+    await expectUntouched(s.sessionId);
+    await db
+      .delete(schema.togetherParticipants)
+      .where(eq(schema.togetherParticipants.sessionId, other.sessionId));
+    await db.insert(schema.togetherParticipants).values({
+      sessionId: other.sessionId,
+      userId: c,
+      execution: { exercises: [] },
+      exerciseDefinitions: {},
+      consentVersion: "together-v1",
+    });
+    // Invalid invite.
+    await expect(
+      repo.requestJoin(b, key(), joinBody("not-a-real-invite")),
+    ).rejects.toMatchObject({ status: 404 });
+    await expectUntouched(s.sessionId);
+    // Paywall.
+    await db
+      .delete(schema.userSubscriptions)
+      .where(eq(schema.userSubscriptions.userId, b));
+    await expect(
+      repo.requestJoin(b, key(), joinBody(other.invite.token)),
+    ).rejects.toMatchObject({ code: "PAID_REQUIRED" });
+    await expectUntouched(s.sessionId);
+    await db.insert(schema.userSubscriptions).values({
+      userId: b,
+      tierName: "premium",
+      paymentStatus: "active" as never,
+      startsAt: new Date(0),
+    });
+    // Rate limit.
+    await db
+      .insert(schema.togetherRateLimits)
+      .values({
+        actorId: b,
+        bucket: "join",
+        windowStart: new Date(),
+        attempts: 1000,
+      })
+      .onConflictDoUpdate({
+        target: [
+          schema.togetherRateLimits.actorId,
+          schema.togetherRateLimits.bucket,
+        ],
+        set: { windowStart: new Date(), attempts: 1000 },
+      });
+    await expect(
+      repo.requestJoin(b, key(), joinBody(other.invite.token)),
+    ).rejects.toMatchObject({ status: 429 });
+    await stillLogs(s.sessionId);
+  });
+  it("a pending request keeps the private workout; a refused approval too; an accepted one records it", async () => {
+    const s = await privateLeftover();
+    const other = await hostedByC();
+    const request = await repo.requestJoin(
+      b,
+      key(),
+      joinBody(other.invite.token),
+    );
+    expect(request.status).toBe("pending");
+    await expectUntouched(s.sessionId);
+    // The invite is revoked before the host approves: refused, nothing ended.
+    await repo.revokeInvite(c, other.sessionId, other.invite.tokenId, key());
+    await expect(
+      repo.decide(c, other.sessionId, request.requestId, key(), {
+        decision: "approve",
+        expectedRevision: (await repo.snapshot(c, other.sessionId)).revision,
+      }),
+    ).rejects.toMatchObject({ code: "INVITE_EXPIRED" });
+    await stillLogs(s.sessionId);
+    // A fresh request, approved: the leftover is recorded, then b is let in.
+    const invite = await repo.invite(c, other.sessionId, key(), {
+      expiresInMinutes: 15,
+    });
+    const again = await repo.requestJoin(b, key(), joinBody(invite.token));
+    await repo.decide(c, other.sessionId, again.requestId, key(), {
+      decision: "approve",
+      expectedRevision: (await repo.snapshot(c, other.sessionId)).revision,
+    });
+    expect((await member(s.sessionId, b)).status).toBe("saved");
+    expect(await db.select().from(schema.exerciseSets)).toHaveLength(2);
+    expect((await member(other.sessionId, b)).status).toBe("active");
+  });
   it("a guest stuck in an ended session can join someone else's", async () => {
     const s = await pair();
     await repo.stopSharing(a, s.sessionId, key());
