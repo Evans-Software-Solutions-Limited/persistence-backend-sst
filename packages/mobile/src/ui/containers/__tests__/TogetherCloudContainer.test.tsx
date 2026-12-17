@@ -173,6 +173,9 @@ function setup(active = false) {
     detachDraft: jest.fn(),
     readDraft: jest.fn(() => null),
     hasLiveAttempt: jest.fn(() => false),
+    checkLiveAttempt: jest.fn(async (userId: string) =>
+      cloud.hasLiveAttempt(userId),
+    ),
     retry: jest.fn(async () => {}),
     invite: jest.fn(async () => ({
       tokenId: "token-id",
@@ -1515,7 +1518,7 @@ describe("Start after a dead Online attempt (PER-248, PERSISTENCE-MOBILE-K)", ()
     });
     controller.setAccount(account);
     return {
-      api,
+      api: Object.assign(api, { latest: () => latest }),
       controller,
       close: () => {
         controller.dispose();
@@ -1563,6 +1566,82 @@ describe("Start after a dead Online attempt (PER-248, PERSISTENCE-MOBILE-K)", ()
       expect(h.controller.readDraft(account)).toBeNull();
       expect(h.api.create).not.toHaveBeenCalled();
       expect(h.api.visibility).not.toHaveBeenCalled();
+      r.unmount();
+    } finally {
+      h.close();
+    }
+  });
+  const render = (h: ReturnType<typeof harness>, initialHost?: "private") =>
+    renderWithTheme(
+      <TogetherCloudContainer
+        cloud={h.controller}
+        accountId={account}
+        workoutName="Push"
+        getWorkout={() => h.controller.readDraft(account)}
+        onLocal={jest.fn()}
+        initialHost={initialHost}
+      />,
+    );
+  it.each([
+    ["ended and known on this device", true],
+    ["ended on the server only", false],
+  ])(
+    "Start again in the same workout after the session %s sends create (PER-250)",
+    async (_label, known) => {
+      mockNearby.enabled = false;
+      const h = harness();
+      try {
+        await h.controller.hostWorkout(workout("same-workout"));
+        expect(h.api.create).toHaveBeenCalledTimes(1);
+        const r = render(h);
+        const previous = h.controller.getSnapshot().snapshot!.sessionId;
+        // The host pressed End: sharing stops, the workout carries on.
+        const ended = h.api.snapshot.mock.results.length;
+        const old = h.api.latest()!;
+        h.api.snapshot.mockImplementation(async (id?: string) => ({
+          ok: true,
+          value:
+            id === previous ? { ...old, sharingActive: false } : h.api.latest(),
+        }));
+        if (known) await act(async () => h.controller.refresh());
+        expect(h.controller.hasLiveAttempt(account)).toBe(!known);
+        r.rerender(
+          <TogetherCloudContainer
+            cloud={h.controller}
+            accountId={account}
+            workoutName="Push"
+            getWorkout={() => h.controller.readDraft(account)}
+            onLocal={jest.fn()}
+            initialHost="private"
+          />,
+        );
+        await waitFor(() => expect(h.api.create).toHaveBeenCalledTimes(2));
+        await waitFor(() =>
+          expect(h.controller.getSnapshot().phase).toBe("active"),
+        );
+        expect(h.controller.getSnapshot().snapshot!.sessionId).not.toBe(
+          previous,
+        );
+        expect(h.controller.readDraft(account)?.id).toBe("same-workout");
+        expect(h.api.snapshot.mock.results.length).toBeGreaterThan(ended);
+        expect(mockReport).not.toHaveBeenCalled();
+        r.unmount();
+      } finally {
+        h.close();
+      }
+    },
+  );
+  it("Start in a session still open keeps it: nothing new is created (PER-250)", async () => {
+    mockNearby.enabled = false;
+    const h = harness();
+    try {
+      await h.controller.hostWorkout(workout("same-workout"));
+      const r = render(h, "private");
+      await act(async () => {});
+      await act(async () => {});
+      expect(h.api.create).toHaveBeenCalledTimes(1);
+      expect(h.controller.hasLiveAttempt(account)).toBe(true);
+      expect(mockReport).not.toHaveBeenCalled();
       r.unmount();
     } finally {
       h.close();

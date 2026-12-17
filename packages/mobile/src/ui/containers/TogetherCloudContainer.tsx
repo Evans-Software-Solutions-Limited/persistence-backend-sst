@@ -481,9 +481,10 @@ export function TogetherCloudContainer(p: {
         setStartFailed(false);
         setStartFailedCode(undefined);
         // A live earlier attempt is retried, never hosted a second time. A
-        // dead one (discarded, finished, or refused for good with nothing
-        // pending) is hosted afresh: retrying it sends nothing (PER-248).
-        if (p.cloud.hasLiveAttempt(p.accountId)) await p.cloud.retry();
+        // dead one (discarded, finished, refused for good with nothing
+        // pending, or a session the server reports ended) is hosted afresh:
+        // retrying it sends nothing (PER-248, PER-250).
+        if (await p.cloud.checkLiveAttempt(p.accountId)) await p.cloud.retry();
         else await p.cloud.hostWorkout(personalDraft());
         if (!isCurrent()) return;
         const hosted = p.cloud.getSnapshot();
@@ -515,9 +516,22 @@ export function TogetherCloudContainer(p: {
     if (!p.initialHost || initialHostConsumed.current) return;
     initialHostConsumed.current = true;
     setVisible(true);
-    // A recovered Together checkpoint keeps its existing authority.
-    if (p.getWorkout()?.together) return;
-    startHosting(p.initialHost);
+    // A recovered Together checkpoint keeps its existing authority while
+    // its session lasts; once the server reports it ended, Start hosts the
+    // same workout afresh (PER-250). Another transport's is never hosted.
+    const marker = p.getWorkout()?.together;
+    const audience = p.initialHost;
+    if (marker && marker.transport !== "cloud") return;
+    if (marker && p.cloud.hasLiveAttempt(p.accountId)) {
+      void p.cloud
+        .checkLiveAttempt(p.accountId)
+        .then((live) => {
+          if (!live && isCurrent()) startHosting(audience);
+        })
+        .catch(() => {});
+      return;
+    }
+    startHosting(audience);
     // Consume an explicit account-bound detail-page action once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.initialHost]);

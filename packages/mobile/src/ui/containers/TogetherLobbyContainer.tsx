@@ -561,7 +561,10 @@ export function TogetherLobbyContainer({
     if (initialHostAudience !== "open" && initialHostConnection === "online") {
       consumedHostIntent.current = true;
       onConsumeHostIntent?.();
-      if (cloud && getWorkout && !getWorkout()?.together) {
+      // A cloud workout goes to the Online sheet, which keeps a session
+      // that lasts and hosts afresh once it has ended (PER-250).
+      const marker = getWorkout?.()?.together;
+      if (cloud && getWorkout && (!marker || marker.transport === "cloud")) {
         setHostOnline(
           initialHostAudience === "friends" ? "friends" : "private",
         );

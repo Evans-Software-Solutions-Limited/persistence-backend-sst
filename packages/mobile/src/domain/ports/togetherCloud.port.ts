@@ -305,6 +305,12 @@ export interface TogetherCloudPort {
    * pending) is false: Start hosts afresh (PER-248).
    */
   hasLiveAttempt(userId: string): boolean;
+  /**
+   * hasLiveAttempt, confirmed with the server for a hosted session: one it
+   * reports ended is marked dead (PER-250). A slow or failed read falls back
+   * to hasLiveAttempt and is never surfaced.
+   */
+  checkLiveAttempt(userId: string): Promise<boolean>;
   detachDraft(
     userId: string,
     persistPersonal: (draft: WorkoutSession) => void,

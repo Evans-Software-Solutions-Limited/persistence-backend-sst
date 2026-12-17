@@ -55,6 +55,12 @@ interface Durable {
   discarded?: boolean;
   retirementKey?: string;
   retired?: boolean;
+  /**
+   * The server reported this account's session over for sharing: closed,
+   * expired, stopped or left (PER-250). The workout carries on solo; a new
+   * Start hosts afresh instead of retrying it.
+   */
+  sessionEnded?: boolean;
   retainedLocalChanges?: boolean;
   projectionConflict?: boolean;
   desiredPlanHash?: string;
@@ -466,6 +472,9 @@ export class TogetherCloudController implements TogetherCloudPort {
    */
   private live(stored: Durable | null): boolean {
     if (!stored || stored.detached || stored.discarded) return false;
+    // A session known to be over is never resent to, even with edits still
+    // queued for it: the workout carries them into the next one (PER-250).
+    if (stored.sessionId && this.ended(stored)) return false;
     if (stored.pending.length) return true;
     // A join the server ended for good never admitted this account: there
     // is no session to reconnect to.
@@ -474,8 +483,57 @@ export class TogetherCloudController implements TogetherCloudPort {
       return false;
     return !!stored.sessionId;
   }
+  /** Over for sharing as last reported, or past its end on this clock. */
+  private ended(stored: Durable): boolean {
+    if (stored.sessionEnded) return true;
+    const endsAt =
+      stored.own?.sessionId === stored.sessionId
+        ? Date.parse(stored.own?.endsAt ?? "")
+        : NaN;
+    return endsAt <= (this.options.now ?? Date.now)();
+  }
   hasLiveAttempt(userId: string) {
     return userId === this.account && this.live(this.load());
+  }
+  /**
+   * hasLiveAttempt, confirmed with the server for a hosted session (PER-250):
+   * a session the server reports closed, expired, gone or without this
+   * account as an active member is marked ended, so Start hosts afresh. A
+   * slow or failed read changes nothing and is never surfaced.
+   */
+  async checkLiveAttempt(userId: string, timeoutMs = 2500) {
+    if (!this.hasLiveAttempt(userId)) return false;
+    const stored = this.load()!;
+    const id = stored.sessionId;
+    if (!id || !stored.draft) return true;
+    const { generation } = this.context();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const result = await Promise.race([
+      this.options.api.snapshot(id).catch(() => null),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      }),
+    ]);
+    clearTimeout(timer);
+    if (!result || generation !== this.generation || userId !== this.account)
+      return true;
+    const own = result.ok
+      ? result.value.participants.find((p) => p.userId === userId)
+      : undefined;
+    const over = result.ok
+      ? result.value.state === "closed" ||
+        !result.value.sharingActive ||
+        own?.status !== "active"
+      : result.error.status === 404 ||
+        result.error.togetherCode === "NOT_FOUND" ||
+        result.error.code === "not_found";
+    if (!over) return true;
+    const fresh = this.load();
+    if (fresh?.sessionId === id) {
+      fresh.sessionEnded = true;
+      this.persist(fresh);
+    }
+    return this.hasLiveAttempt(userId);
   }
   readDraft(userId: string) {
     if (userId !== this.account) return null;
@@ -784,6 +842,7 @@ export class TogetherCloudController implements TogetherCloudPort {
       (stored.own?.sessionId === snapshot.sessionId
         ? stored.own.audience
         : undefined);
+    if (!snapshot.sharingActive) stored.sessionEnded = true;
     stored.own = {
       ...copy(snapshot),
       ...(audience ? { audience } : {}),

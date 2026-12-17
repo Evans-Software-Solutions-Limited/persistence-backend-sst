@@ -1942,6 +1942,86 @@ describe("cloud authoritative personal checkpoint", () => {
       27,
     );
   });
+  describe("Start again in the same workout after the session ended (PER-250)", () => {
+    const logSet = () => {
+      const local = controller.readDraft(userId)!;
+      local.exercises[0].sets[0] = {
+        ...local.exercises[0].sets[0],
+        weightKg: 110,
+        reps: 3,
+        isCompleted: true,
+      };
+      controller.saveDraft(userId, local);
+    };
+    const startAgain = async (previous: string) => {
+      const workout = controller.readDraft(userId)!;
+      expect(workout.status).toBe("in_progress");
+      expect(workout.together?.sessionId).toBe(previous);
+      expect(controller.hasLiveAttempt(userId)).toBe(false);
+      server = snapshot();
+      await controller.hostWorkout(workout);
+      expect(api.create).toHaveBeenCalledTimes(2);
+      expect(controller.getSnapshot().phase).toBe("active");
+      expect(controller.getSnapshot().snapshot!.sessionId).not.toBe(previous);
+      const hosted = controller.readDraft(userId)!;
+      expect(hosted.id).toBe("local-own");
+      expect(hosted.together?.sessionId).toBe(server.sessionId);
+      expect(server.participants[0].execution!.exercises[0].sets).toEqual([
+        expect.objectContaining({ weightKg: 110, reps: 3 }),
+      ]);
+    };
+    it.each([
+      ["closed (End)", { state: "closed" as const, sharingActive: false }],
+      [
+        "expired",
+        {
+          sharingActive: false,
+          endsAt: new Date(Date.now() - 60_000).toISOString(),
+        },
+      ],
+      ["left (stop sharing)", { sharingActive: false }],
+    ])(
+      "a session the server reports %s is dead: Start hosts afresh with the logged sets",
+      async (_label, ended) => {
+        await controller.hostWorkout(draft());
+        logSet();
+        await controller.publishOwnDraft();
+        const previous = server.sessionId;
+        Object.assign(server, ended);
+        await controller.refresh();
+        expect(controller.getSnapshot().phase).toBe("private");
+        await startAgain(previous);
+      },
+    );
+    it("a session past its end on this device's clock is dead without asking the server", async () => {
+      let clock = Date.now();
+      controller.dispose();
+      controller = new TogetherCloudController({
+        api,
+        db: adapter(db),
+        randomUUID,
+        now: () => clock,
+      });
+      controller.setAccount(userId);
+      server.endsAt = new Date(clock + 4 * 3600_000).toISOString();
+      await controller.hostWorkout(draft());
+      logSet();
+      await controller.publishOwnDraft();
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+      clock += 4 * 3600_000 + 1;
+      const reads = jest.mocked(api.snapshot).mock.calls.length;
+      await startAgain(server.sessionId);
+      expect(api.snapshot).toHaveBeenCalledTimes(reads + 1);
+    });
+    it("a session still open and shared stays live", async () => {
+      await controller.hostWorkout(draft());
+      await controller.refresh();
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+      await expect(
+        controller.hostWorkout(controller.readDraft(userId)!),
+      ).rejects.toThrow("cloud-authority-conflict");
+    });
+  });
   it("permission metadata missing from server never creates an implicit numeric consent", async () => {
     await controller.hostWorkout(draft());
     delete server.participants[0].numbersConsent;
@@ -2596,6 +2676,136 @@ describe("cloud authoritative personal checkpoint", () => {
     },
   );
 
+  describe("Start checks the server before retrying a hosted session (PER-250)", () => {
+    const hosted = async () => {
+      await controller.hostWorkout(draft());
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+      return server.sessionId;
+    };
+    const hostsAfresh = async (previous: string) => {
+      server = snapshot();
+      await controller.hostWorkout(controller.readDraft(userId)!);
+      expect(api.create).toHaveBeenCalledTimes(2);
+      expect(controller.getSnapshot().snapshot!.sessionId).not.toBe(previous);
+      expect(controller.getSnapshot().phase).toBe("active");
+    };
+    it("open, with this account active: still live, nothing marked", async () => {
+      await hosted();
+      expect(await controller.checkLiveAttempt(userId)).toBe(true);
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+    });
+    it.each([
+      ["closed", () => Object.assign(server, { state: "closed" })],
+      [
+        "expired or stopped",
+        () => Object.assign(server, { sharingActive: false }),
+      ],
+      [
+        "without this account as an active member",
+        () => (server.participants[0].status = "finalizing"),
+      ],
+      [
+        "without this account at all",
+        () => (server.participants[0].userId = other),
+      ],
+      [
+        "gone (404)",
+        () =>
+          jest.mocked(api.snapshot).mockResolvedValueOnce(
+            fail({
+              kind: "api" as const,
+              code: "not_found" as const,
+              status: 404,
+              message: "gone",
+              togetherCode: "NOT_FOUND",
+            }),
+          ),
+      ],
+    ])(
+      "reported %s while this device still thinks it is live: marked dead, Start hosts afresh",
+      async (_label, end) => {
+        const previous = await hosted();
+        end();
+        expect(await controller.checkLiveAttempt(userId)).toBe(false);
+        expect(controller.hasLiveAttempt(userId)).toBe(false);
+        server.participants[0].userId = userId;
+        await hostsAfresh(previous);
+      },
+    );
+    it("offline or a failed read keeps today's retry, and says nothing", async () => {
+      await hosted();
+      const phase = controller.getSnapshot().phase;
+      jest
+        .mocked(api.snapshot)
+        .mockResolvedValueOnce(
+          fail({ kind: "api", code: "network", message: "offline" }),
+        )
+        .mockRejectedValueOnce(new Error("socket"))
+        .mockResolvedValueOnce(
+          fail({
+            kind: "api" as const,
+            code: "server" as const,
+            status: 500,
+            message: "boom",
+          }),
+        );
+      for (let i = 0; i < 3; i++)
+        expect(await controller.checkLiveAttempt(userId)).toBe(true);
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+      expect(controller.getSnapshot()).toMatchObject({
+        phase,
+        error: undefined,
+      });
+    });
+    it("a slow read is abandoned after the timeout and keeps retry", async () => {
+      await hosted();
+      jest
+        .mocked(api.snapshot)
+        .mockImplementationOnce(() => new Promise(() => {}));
+      const started = Date.now();
+      expect(await controller.checkLiveAttempt(userId, 20)).toBe(true);
+      expect(Date.now() - started).toBeLessThan(1000);
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+    });
+    it("an account switch during the read changes nothing", async () => {
+      await hosted();
+      let answer!: (value: unknown) => void;
+      jest
+        .mocked(api.snapshot)
+        .mockImplementationOnce(
+          () => new Promise((resolve) => (answer = resolve)) as never,
+        );
+      const check = controller.checkLiveAttempt(userId);
+      controller.setAccount(other);
+      answer(ok({ ...copy(server), state: "closed" }));
+      expect(await check).toBe(true);
+      controller.setAccount(userId);
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+    });
+    it("asks nothing for a dead record, an unadmitted start, or a joined session", async () => {
+      const reads = () => jest.mocked(api.snapshot).mock.calls.length;
+      expect(await controller.checkLiveAttempt(userId)).toBe(false);
+      expect(await controller.checkLiveAttempt(other)).toBe(false);
+      jest
+        .mocked(api.create)
+        .mockResolvedValueOnce(
+          fail({ kind: "api", code: "network", message: "offline" }),
+        );
+      await expect(controller.hostWorkout(draft())).rejects.toThrow();
+      const before = reads();
+      // A pending create has no session to ask about: still retried.
+      expect(await controller.checkLiveAttempt(userId)).toBe(true);
+      expect(reads()).toBe(before);
+    });
+    it("a joined session is not checked with the server", async () => {
+      await controller.join({ sessionId: server.sessionId });
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+      const before = jest.mocked(api.snapshot).mock.calls.length;
+      server.state = "closed";
+      expect(await controller.checkLiveAttempt(userId)).toBe(true);
+      expect(api.snapshot).toHaveBeenCalledTimes(before);
+    });
+  });
   describe("online realtime socket (PER-64)", () => {
     type Socket = CloudSocketLike & { url: string; close: jest.Mock };
     let sockets: Socket[];
