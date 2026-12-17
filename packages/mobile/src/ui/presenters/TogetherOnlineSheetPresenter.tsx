@@ -29,11 +29,24 @@ export const STILL_IN_SESSION_COPY =
   "You’re still in another Together session. Finish or leave it, then try again.";
 
 /**
+ * The session this athlete asked to join closed or expired before they were
+ * let in (PER-248, Brad 17 Dec): say so, rather than offering to start one.
+ */
+export const SESSION_ENDED_COPY =
+  "That session has ended. Your workout is still yours to finish.";
+
+/** Codes after which Try again has nothing to try: the session is gone. */
+export const SESSION_ENDED_CODES = ["cloud-join-unavailable"] as const;
+
+/**
  * The failure line written for a server code, or undefined for the generic
  * START_FAILED_COPY. Only a code with its own line is here.
  */
 export function togetherStartFailedCopy(code?: string): string | undefined {
-  return code === "ACTIVE_SESSION_EXISTS" ? STILL_IN_SESSION_COPY : undefined;
+  if (code === "ACTIVE_SESSION_EXISTS") return STILL_IN_SESSION_COPY;
+  if ((SESSION_ENDED_CODES as readonly string[]).includes(code ?? ""))
+    return SESSION_ENDED_COPY;
+  return undefined;
 }
 
 export interface TogetherOnlineSheetMember {

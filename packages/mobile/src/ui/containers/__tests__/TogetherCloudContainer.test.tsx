@@ -13,6 +13,7 @@ import {
   cloudSharedView,
 } from "../TogetherCloudContainer";
 import {
+  SESSION_ENDED_COPY,
   START_FAILED_COPY,
   STILL_IN_SESSION_COPY,
   TogetherOnlineSheetPresenter,
@@ -800,6 +801,46 @@ it("still being in another session says so in place of Check your connection, wi
     copy: "specific",
   });
 });
+it.each([
+  ["with no workout to release", false],
+  ["with a workout to release", true],
+])(
+  "a join whose session ended says so and offers no Try again, %s (PER-248)",
+  (_label, releasable) => {
+    const h = setup();
+    act(() =>
+      h.publish({
+        phase: "unavailable",
+        error: "cloud-join-unavailable",
+        canDetachDraft: releasable,
+      }),
+    );
+    const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
+    fireEvent.press(r.getByText("Open"));
+    expect(ui(r).mode).toBe("start-failed");
+    expect(r.getByText(SESSION_ENDED_COPY)).toBeTruthy();
+    expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+    expect(r.queryByText("Try again")).toBeNull();
+    expect(r.getByText("Cancel · keep my workout")).toBeTruthy();
+    expect(h.cloud.hostWorkout).not.toHaveBeenCalled();
+    expect(h.cloud.retry).not.toHaveBeenCalled();
+  },
+);
+it("a refused join keeps the generic line (PER-248)", () => {
+  const h = setup();
+  act(() =>
+    h.publish({
+      phase: "unavailable",
+      error: "cloud-join-rejected",
+      canDetachDraft: true,
+    }),
+  );
+  const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
+  fireEvent.press(r.getByText("Open"));
+  expect(r.getByText(START_FAILED_COPY)).toBeTruthy();
+  expect(r.queryByText(SESSION_ENDED_COPY)).toBeNull();
+  expect(r.queryByText("Try again")).toBeNull();
+});
 it("after a restart, a refusal the controller kept still shows its own line (PER-248)", () => {
   const h = setup();
   act(() =>
@@ -1503,7 +1544,11 @@ describe("Start after a dead Online attempt (PER-248, PERSISTENCE-MOBILE-K)", ()
         />,
       );
       fireEvent.press(r.getByText("Open"));
+      // Told plainly that the session ended; nothing offers to start one.
+      expect(r.getByText(SESSION_ENDED_COPY)).toBeTruthy();
+      expect(r.queryByText(START_FAILED_COPY)).toBeNull();
       expect(r.queryByText("Try again")).toBeNull();
+      expect(ui(r).canRetry).toBe(false);
       // Even a stray retry never hosts or shares this workout.
       await act(async () => ui(r).onRetry());
       await act(async () => {});

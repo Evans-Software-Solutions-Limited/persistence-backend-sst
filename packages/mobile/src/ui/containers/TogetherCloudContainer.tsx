@@ -11,6 +11,7 @@ import {
   TogetherOnlineSheetPresenter,
   togetherOnlineSheetTitle,
   togetherStartFailedCopy,
+  SESSION_ENDED_CODES,
   type TogetherOnlineSheetMode,
 } from "@/ui/presenters/TogetherOnlineSheetPresenter";
 import { reportTogetherFailure } from "@/diagnostics/together/togetherReport";
@@ -1059,7 +1060,12 @@ export function TogetherCloudContainer(p: {
           code={state.snapshot?.code ?? undefined}
           reconnecting={state.phase === "reconnecting"}
           busy={busy}
-          canRetry={!state.canDetachDraft}
+          canRetry={
+            !state.canDetachDraft &&
+            !(SESSION_ENDED_CODES as readonly string[]).includes(
+              startFailedCode ?? state.error ?? "",
+            )
+          }
           failedCopy={togetherStartFailedCopy(startFailedCode ?? state.error)}
           requests={requestBars}
           onShare={() =>
