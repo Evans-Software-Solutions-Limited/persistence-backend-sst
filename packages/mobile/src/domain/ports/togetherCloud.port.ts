@@ -298,6 +298,13 @@ export interface TogetherCloudPort {
   discardDraft?(userId: string, localSessionId: string): void;
   stopSharing?(): Promise<void>;
   readDraft(userId: string): WorkoutSession | null;
+  /**
+   * Whether this account's on-device record is an attempt worth retrying
+   * (something pending, or a session still in progress). A dead record
+   * (discarded, detached, finished, or refused for good with nothing
+   * pending) is false: Start hosts afresh (PER-248).
+   */
+  hasLiveAttempt(userId: string): boolean;
   detachDraft(
     userId: string,
     persistPersonal: (draft: WorkoutSession) => void,

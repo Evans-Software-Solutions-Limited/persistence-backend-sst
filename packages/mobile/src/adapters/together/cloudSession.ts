@@ -444,6 +444,24 @@ export class TogetherCloudController implements TogetherCloudPort {
     stored.pending = [];
     this.persist(stored);
   }
+  /**
+   * A record still worth resending or reconnecting to: something waits in
+   * the outbox, or this account holds a session whose workout is still in
+   * progress. A discarded, detached or finished record, or one the server
+   * refused for good with nothing left to send, is dead: Start hosts afresh
+   * instead of retrying it (PER-248, PERSISTENCE-MOBILE-K).
+   */
+  private live(stored: Durable | null): boolean {
+    if (!stored || stored.detached || stored.discarded) return false;
+    if (stored.pending.length) return true;
+    if (stored.joinStatus === "rejected") return false;
+    if (stored.personal && stored.personal.status !== "in_progress")
+      return false;
+    return !!stored.sessionId;
+  }
+  hasLiveAttempt(userId: string) {
+    return userId === this.account && this.live(this.load());
+  }
   readDraft(userId: string) {
     if (userId !== this.account) return null;
     const stored = this.load();
@@ -801,6 +819,22 @@ export class TogetherCloudController implements TogetherCloudPort {
   }
   async hostWorkout(session: WorkoutSession) {
     if (session.userId !== this.account) throw new Error("cloud-account");
+    if (session.together) {
+      // Only the in-progress workout of a dead record (refused for good,
+      // nothing pending, no session) may be hosted again; its stale marker
+      // is replaced by the new attempt's. Anything else stays refused.
+      const old = this.load();
+      if (
+        this.live(old) ||
+        old?.detached ||
+        old?.discarded ||
+        old?.personal?.id !== session.id ||
+        old.personal.status !== "in_progress"
+      )
+        throw new Error("cloud-authority-conflict");
+      session = copy(session);
+      delete session.together;
+    }
     const { draft, mapping } = promoteCloudDraft(
       session,
       this.options.randomUUID,
@@ -815,13 +849,16 @@ export class TogetherCloudController implements TogetherCloudPort {
     if (this.load()?.discarded) await this.retireDiscarded();
     this.guard(context);
     const old = this.load();
+    // A live attempt is retried, never replaced. A dead one is replaced, but
+    // only by the same workout while it is still in progress, so its logged
+    // sets travel into the new attempt rather than being dropped.
     if (
-      old &&
-      !old.detached &&
-      !old.discarded &&
-      (old.pending.length ||
-        old.personal?.status === "in_progress" ||
-        old.own?.completion.status === "active")
+      this.live(old) ||
+      (old &&
+        !old.detached &&
+        !old.discarded &&
+        old.personal?.status === "in_progress" &&
+        old.personal.id !== draft.personalDraft?.id)
     )
       throw new Error("cloud-workout-exists");
     if (draft.personalDraft && draft.personalDraft.userId !== this.account)

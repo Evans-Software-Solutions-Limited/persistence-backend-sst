@@ -1653,6 +1653,147 @@ describe("cloud authoritative personal checkpoint", () => {
       expect(controller.getSnapshot().phase).toBe("active");
     },
   );
+  describe("Start after a dead attempt sends create (PER-248, PERSISTENCE-MOBILE-K)", () => {
+    const refusal = (togetherCode: string, status = 409) =>
+      fail({
+        kind: "api" as const,
+        code: "server" as const,
+        status,
+        message: togetherCode,
+        togetherCode,
+      });
+    const next = () => {
+      const d = draft();
+      d.id = "next-workout";
+      d.exercises[0].sessionId = d.id;
+      return d;
+    };
+    it("a discarded and retired record is not retried: hosting sends create and goes active", async () => {
+      jest
+        .mocked(api.create)
+        .mockResolvedValueOnce(
+          fail({ kind: "api", code: "network", message: "offline" }),
+        );
+      await expect(controller.hostWorkout(draft())).rejects.toThrow();
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+      controller.discardDraft(userId, draft().id);
+      // Retirement settles the old admission; afterwards nothing is left.
+      await controller.retry();
+      expect(api.discard).toHaveBeenCalledTimes(1);
+      // The record still carries the old marker, which used to force retry.
+      expect(controller.readDraft(userId)?.together).toBeDefined();
+      expect(controller.hasLiveAttempt(userId)).toBe(false);
+      const sent = jest.mocked(api.create).mock.calls.length;
+      await controller.retry();
+      expect(api.create).toHaveBeenCalledTimes(sent);
+      expect(controller.getSnapshot().phase).toBe("idle");
+      await controller.hostWorkout(next());
+      expect(api.create).toHaveBeenCalledTimes(sent + 1);
+      expect(controller.getSnapshot().phase).toBe("active");
+      expect(controller.readDraft(userId)).toMatchObject({
+        id: "next-workout",
+        status: "in_progress",
+      });
+      expect(api.discard).toHaveBeenCalledTimes(1);
+    });
+    it("a refused record keeps the athlete's logged sets and hosts the same workout again", async () => {
+      const create = api.create;
+      api.create = jest.fn(async () => refusal("ACTIVE_SESSION_EXISTS"));
+      await expect(controller.hostWorkout(draft())).rejects.toThrow(
+        "ACTIVE_SESSION_EXISTS",
+      );
+      // A set logged after the refusal stays on the device.
+      const base = new InMemoryStorageAdapter();
+      const storage = withTogetherCloudWorkout(base, controller, base);
+      const logged = storage.getActiveSession(userId)!;
+      logged.exercises[0].sets[0] = {
+        ...logged.exercises[0].sets[0],
+        weightKg: 100,
+        reps: 5,
+        isCompleted: true,
+      };
+      controller.saveDraft(userId, logged);
+      const workout = storage.getActiveSession(userId)!;
+      // The workout the screen holds still carries the refused attempt's marker.
+      expect(workout.together?.transport).toBe("cloud");
+      expect(controller.hasLiveAttempt(userId)).toBe(false);
+      api.create = create;
+      await controller.retry();
+      expect(api.create).not.toHaveBeenCalled();
+      // A different workout would drop the logged sets: refused.
+      await expect(controller.hostWorkout(next())).rejects.toThrow(
+        "cloud-workout-exists",
+      );
+      await controller.hostWorkout(workout);
+      expect(api.create).toHaveBeenCalledTimes(1);
+      expect(controller.getSnapshot().phase).toBe("active");
+      const hosted = controller.readDraft(userId)!;
+      expect(hosted.id).toBe("local-own");
+      expect(hosted.notes).toBe("Keep notes");
+      expect(hosted.exercises[0].sets[0]).toMatchObject({
+        weightKg: 100,
+        reps: 5,
+      });
+      expect(server.participants[0].execution!.exercises[0].sets).toEqual([
+        expect.objectContaining({ weightKg: 100, reps: 5 }),
+      ]);
+      expect(hosted.together?.sessionId).toBe(server.sessionId);
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+    });
+    it("a first-attempt refusal with no personal draft hosts afresh", async () => {
+      api.join = jest.fn(async () => refusal("SESSION_FULL"));
+      await expect(
+        controller.join({ sessionId: server.sessionId }),
+      ).rejects.toThrow("SESSION_FULL");
+      expect(controller.readDraft(userId)).toBeNull();
+      expect(controller.hasLiveAttempt(userId)).toBe(false);
+      await controller.hostWorkout(draft());
+      expect(api.create).toHaveBeenCalledTimes(1);
+      expect(controller.getSnapshot().phase).toBe("active");
+    });
+    it("a live attempt is retried and never hosted twice", async () => {
+      jest
+        .mocked(api.create)
+        .mockResolvedValueOnce(
+          fail({ kind: "api", code: "network", message: "offline" }),
+        );
+      await expect(controller.hostWorkout(draft())).rejects.toThrow();
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+      expect(controller.hasLiveAttempt(other)).toBe(false);
+      await expect(controller.hostWorkout(next())).rejects.toThrow(
+        "cloud-workout-exists",
+      );
+      await expect(
+        controller.hostWorkout(controller.readDraft(userId)!),
+      ).rejects.toThrow("cloud-authority-conflict");
+      await controller.retry();
+      expect(api.create).toHaveBeenCalledTimes(2);
+      expect(controller.getSnapshot().phase).toBe("active");
+      // Admitted: still live, so Start keeps retrying this session.
+      expect(controller.hasLiveAttempt(userId)).toBe(true);
+      await expect(controller.hostWorkout(next())).rejects.toThrow(
+        "cloud-workout-exists",
+      );
+      await expect(
+        controller.hostWorkout(controller.readDraft(userId)!),
+      ).rejects.toThrow("cloud-authority-conflict");
+      expect(api.create).toHaveBeenCalledTimes(2);
+    });
+    it("a finished session is not live; a workout marked by another transport is never hosted", async () => {
+      await controller.hostWorkout(draft());
+      server.participants[0].status = "saved";
+      server.completion.status = "saved";
+      await controller.refresh();
+      expect(controller.readDraft(userId)?.status).toBe("completed");
+      expect(controller.hasLiveAttempt(userId)).toBe(false);
+      await expect(
+        controller.hostWorkout({
+          ...next(),
+          together: { sessionId: "nearby", executionId: "nearby" },
+        }),
+      ).rejects.toThrow("cloud-authority-conflict");
+    });
+  });
   it("rejects foreign session and missing owner replies without replacing authoritative own draft", async () => {
     await controller.hostWorkout(draft());
     const original = server.sessionId;

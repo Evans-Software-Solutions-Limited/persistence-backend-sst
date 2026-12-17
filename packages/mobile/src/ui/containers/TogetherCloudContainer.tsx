@@ -290,11 +290,13 @@ export function TogetherCloudContainer(p: {
     identity.current.cloud === p.cloud;
   const personalDraft = () => {
     const draft = p.getWorkout();
+    // A workout still carrying a dead attempt's marker is handed to the
+    // controller, which alone decides whether it may be hosted again.
     if (
       !isCurrent() ||
       !draft ||
       draft.userId !== p.accountId ||
-      draft.together
+      (draft.together && p.cloud.hasLiveAttempt(p.accountId))
     )
       throw new Error("workout-changed");
     return draft;
@@ -477,13 +479,10 @@ export function TogetherCloudContainer(p: {
         const abandoned = hostAbandoned.current;
         setStartFailed(false);
         setStartFailedCode(undefined);
-        // A workout already promoted (an earlier attempt) is retried, never
-        // hosted a second time.
-        if (
-          p.getWorkout()?.together ||
-          p.cloud.readDraft(p.accountId)?.together
-        )
-          await p.cloud.retry();
+        // A live earlier attempt is retried, never hosted a second time. A
+        // dead one (discarded, finished, or refused for good with nothing
+        // pending) is hosted afresh: retrying it sends nothing (PER-248).
+        if (p.cloud.hasLiveAttempt(p.accountId)) await p.cloud.retry();
         else await p.cloud.hostWorkout(personalDraft());
         if (!isCurrent()) return;
         const hosted = p.cloud.getSnapshot();
