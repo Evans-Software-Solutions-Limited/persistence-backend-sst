@@ -1,0 +1,107 @@
+name: Mobile OTA Update (Staging channel)
+
+# MANUAL ONLY. Publishes a JS-only over-the-air update to the `staging` EAS
+# Update channel, reaching existing staging TestFlight installs on their next
+# launch. Run via Actions → this workflow → Run workflow.
+#
+# This mirrors mobile-update-production.yml, but for staging only. It uses the
+# `staging` GitHub environment (the same EXPO_TOKEN the staging build uses), the
+# `build.staging.env` block of eas.json, and the EAS `preview` server-side env
+# store (the environment the staging build profile uses). Every guard runs the
+# other way round from the production workflow: any production URL aborts the
+# run, so this workflow can never publish production config.
+#
+# Native/binary changes still go through mobile-build-staging.yml. OTA only
+# ships JS/asset changes compatible with the installed runtimeVersion
+# (policy: appVersion).
+
+on:
+  workflow_dispatch:
+    inputs:
+      message:
+        description: "Update message (shown in EAS dashboard / update history)"
+        required: true
+        type: string
+
+concurrency:
+  group: mobile-update-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  update:
+    name: Publish OTA to staging channel
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: packages/mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup
+        uses: ./.github/actions/setup
+
+      - name: Install Expo + EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Load staging client config from eas.json
+        # Exports the committed `build.staging.env` block (the same block
+        # `eas build --profile staging` uses) into the shell for the export.
+        run: |
+          jq -r '.build.staging.env | to_entries[] | "\(.key)=\(.value)"' eas.json >> "$GITHUB_ENV"
+
+      - name: Guard — eas.json config is staging
+        run: |
+          echo "Supabase: $EXPO_PUBLIC_SUPABASE_URL"
+          echo "API:      $EXPO_PUBLIC_API_URL"
+          case "$EXPO_PUBLIC_SUPABASE_URL" in
+            *opcvjypsoivaxerahbal*) echo "::error::eas.json staging EXPO_PUBLIC_SUPABASE_URL is the PRODUCTION project — aborting."; exit 1 ;;
+            https://nxkhlrvjxotyjulodxzk.supabase.co*) : ;;
+            *) echo "::error::eas.json EXPO_PUBLIC_SUPABASE_URL is not the staging project ($EXPO_PUBLIC_SUPABASE_URL) — aborting."; exit 1 ;;
+          esac
+          case "$EXPO_PUBLIC_API_URL" in
+            https://api.staging.persistence.evans-software-solutions.com*) : ;;
+            *) echo "::error::eas.json EXPO_PUBLIC_API_URL is not the staging api ($EXPO_PUBLIC_API_URL) — aborting."; exit 1 ;;
+          esac
+          echo "eas.json config verified."
+
+      - name: Guard — EAS server-side preview env store is not production
+        # `eas update --environment preview` inlines EXPO_PUBLIC_* from the EAS
+        # server-side store, which overrides eas.json. If the store defines the
+        # Supabase or API URL, it must be the staging one; a production or
+        # known-dead value aborts.
+        run: |
+          store="$(eas env:list preview 2>/dev/null || true)"
+          echo "$store" | grep -E '^EXPO_PUBLIC_(SUPABASE_URL|API_URL)=' || true
+          if echo "$store" | grep -qE '^EXPO_PUBLIC_(SUPABASE_URL|API_URL)=.*(opcvjypsoivaxerahbal|//api\.persistence\.|dfeyebgdktfteqlacmru)'; then
+            echo "::error::EAS 'preview' store contains a production or dead URL — aborting."; exit 1
+          fi
+          if echo "$store" | grep -qE '^EXPO_PUBLIC_SUPABASE_URL=' && ! echo "$store" | grep -qE '^EXPO_PUBLIC_SUPABASE_URL=https://nxkhlrvjxotyjulodxzk\.supabase\.co/?[[:space:]]*$'; then
+            echo "::error::EAS 'preview' store EXPO_PUBLIC_SUPABASE_URL is not the staging project — aborting."; exit 1
+          fi
+          if echo "$store" | grep -qE '^EXPO_PUBLIC_API_URL=' && ! echo "$store" | grep -qE '^EXPO_PUBLIC_API_URL=https://api\.staging\.persistence\.evans-software-solutions\.com/?[[:space:]]*$'; then
+            echo "::error::EAS 'preview' store EXPO_PUBLIC_API_URL is not the staging api — aborting."; exit 1
+          fi
+          echo "EAS preview env store verified."
+
+      - name: Publish OTA update
+        env:
+          # The bundle overflows Node's default heap during `expo export`
+          # (see mobile-update-production.yml).
+          NODE_OPTIONS: --max-old-space-size=8192
+          # Passed via env so an arbitrary message can't break quoting.
+          UPDATE_MESSAGE: ${{ inputs.message }}
+        run: |
+          eas update \
+            --channel staging \
+            --environment preview \
+            --message "$UPDATE_MESSAGE" \
+            --non-interactive
