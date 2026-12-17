@@ -13,6 +13,7 @@ import {
   cloudSharedView,
 } from "../TogetherCloudContainer";
 import {
+  SESSION_ENDED_COPY,
   START_FAILED_COPY,
   STILL_IN_SESSION_COPY,
   TogetherOnlineSheetPresenter,
@@ -171,6 +172,10 @@ function setup(active = false) {
     remove: jest.fn(async () => {}),
     detachDraft: jest.fn(),
     readDraft: jest.fn(() => null),
+    hasLiveAttempt: jest.fn(() => false),
+    checkLiveAttempt: jest.fn(async (userId: string) =>
+      cloud.hasLiveAttempt(userId),
+    ),
     retry: jest.fn(async () => {}),
     invite: jest.fn(async () => ({
       tokenId: "token-id",
@@ -799,6 +804,46 @@ it("still being in another session says so in place of Check your connection, wi
     copy: "specific",
   });
 });
+it.each([
+  ["with no workout to release", false],
+  ["with a workout to release", true],
+])(
+  "a join whose session ended says so and offers no Try again, %s (PER-248)",
+  (_label, releasable) => {
+    const h = setup();
+    act(() =>
+      h.publish({
+        phase: "unavailable",
+        error: "cloud-join-unavailable",
+        canDetachDraft: releasable,
+      }),
+    );
+    const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
+    fireEvent.press(r.getByText("Open"));
+    expect(ui(r).mode).toBe("start-failed");
+    expect(r.getByText(SESSION_ENDED_COPY)).toBeTruthy();
+    expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+    expect(r.queryByText("Try again")).toBeNull();
+    expect(r.getByText("Cancel · keep my workout")).toBeTruthy();
+    expect(h.cloud.hostWorkout).not.toHaveBeenCalled();
+    expect(h.cloud.retry).not.toHaveBeenCalled();
+  },
+);
+it("a refused join keeps the generic line (PER-248)", () => {
+  const h = setup();
+  act(() =>
+    h.publish({
+      phase: "unavailable",
+      error: "cloud-join-rejected",
+      canDetachDraft: true,
+    }),
+  );
+  const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
+  fireEvent.press(r.getByText("Open"));
+  expect(r.getByText(START_FAILED_COPY)).toBeTruthy();
+  expect(r.queryByText(SESSION_ENDED_COPY)).toBeNull();
+  expect(r.queryByText("Try again")).toBeNull();
+});
 it("after a restart, a refusal the controller kept still shows its own line (PER-248)", () => {
   const h = setup();
   act(() =>
@@ -815,10 +860,7 @@ it("Try again retries a workout an earlier attempt already handed over, rather t
     <TogetherCloudContainer {...h.props} initialHost="friends" />,
   );
   await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
-  jest.mocked(h.cloud.readDraft).mockReturnValue({
-    ...h.draft,
-    together: { sessionId: "draft", executionId: "draft", transport: "cloud" },
-  });
+  jest.mocked(h.cloud.hasLiveAttempt).mockReturnValue(true);
   jest.mocked(h.cloud.retry).mockImplementationOnce(async () => {
     h.publish({ phase: "active", snapshot: structuredClone(server) });
   });
@@ -826,6 +868,30 @@ it("Try again retries a workout an earlier attempt already handed over, rather t
   await waitFor(() => expect(ui(r).mode).toBe("host"));
   expect(h.cloud.retry).toHaveBeenCalledTimes(1);
   expect(h.cloud.hostWorkout).toHaveBeenCalledTimes(1);
+});
+it("Try again hands a refused attempt's workout back to the controller to host again, never to retry (PER-248)", async () => {
+  const h = setup();
+  jest
+    .mocked(h.cloud.hostWorkout)
+    .mockRejectedValueOnce(new Error("ACTIVE_SESSION_EXISTS"));
+  const r = renderWithTheme(
+    <TogetherCloudContainer {...h.props} initialHost="private" />,
+  );
+  await waitFor(() => expect(ui(r).mode).toBe("start-failed"));
+  // The refused record still marks the workout, with nothing left to send.
+  h.draft.together = {
+    sessionId: "refused",
+    executionId: "refused",
+    transport: "cloud",
+  };
+  jest.mocked(h.cloud.hostWorkout).mockImplementationOnce(async () => {
+    h.publish({ phase: "active", snapshot: structuredClone(server) });
+  });
+  await act(async () => ui(r).onRetry());
+  await waitFor(() => expect(ui(r).mode).toBe("host"));
+  expect(h.cloud.retry).not.toHaveBeenCalled();
+  expect(h.cloud.hostWorkout).toHaveBeenCalledTimes(2);
+  expect(h.cloud.hostWorkout).toHaveBeenLastCalledWith(h.draft);
 });
 it("Nearby on: the sheet keeps its way back to Nearby", async () => {
   const h = setup();
@@ -1318,6 +1384,307 @@ it("discards queued actions and errors when the account changes before execution
   await act(async () => {});
   expect(h.cloud.retry).not.toHaveBeenCalled();
   expect(h.cloud.hostWorkout).not.toHaveBeenCalled();
+});
+
+describe("Start after a dead Online attempt (PER-248, PERSISTENCE-MOBILE-K)", () => {
+  const account = randomUUID(),
+    exerciseId = randomUUID();
+  const workout = (id: string): WorkoutSession => ({
+    id,
+    userId: account,
+    name: "Push",
+    workoutId: null,
+    status: "in_progress",
+    startedAt: "2026-12-17T10:00:00.000Z",
+    completedAt: null,
+    notes: null,
+    exercises: [
+      {
+        id: `${id}-exercise`,
+        sessionId: id,
+        exerciseId,
+        exerciseName: "Bench",
+        category: "strength",
+        sortOrder: 0,
+        supersetGroup: null,
+        isSubstituted: false,
+        originalExerciseId: null,
+        notes: null,
+        sets: [],
+      },
+    ],
+  });
+  const harness = () => {
+    const db = new DatabaseSync(":memory:");
+    const created = (body: {
+      plan: CloudSnapshot["plan"];
+      ownExecution: NonNullable<
+        CloudSnapshot["participants"][number]["execution"]
+      >;
+    }): CloudSnapshot => ({
+      sessionId: randomUUID(),
+      state: "active",
+      sharingActive: true,
+      continuation: null,
+      hostId: account,
+      revision: 1,
+      planVersion: 1,
+      plan: body.plan,
+      participants: [
+        {
+          userId: account,
+          status: "active",
+          ownRevision: 0,
+          delegationGeneration: 0,
+          allowPartnerLogging: false,
+          execution: body.ownExecution,
+          numbersAvailable: true,
+          previousValuesAvailable: true,
+          numbersConsent: { version: 0, recipientIds: [] },
+          previousConsent: { version: 0, recipientIds: [] },
+          exerciseCatalog: {},
+        },
+      ],
+      completion: {
+        status: "active",
+        historyId: null,
+        ownRevision: 0,
+        recoveryMayBePending: false,
+      },
+    });
+    let latest: CloudSnapshot | undefined;
+    const requestId = randomUUID(),
+      guestOf = randomUUID();
+    const api = {
+      create: jest.fn(
+        async (_key: string, body: Parameters<typeof created>[0]) => {
+          latest = created(body);
+          return {
+            ok: true,
+            value: {
+              sessionId: latest.sessionId,
+              revision: 1,
+              snapshot: latest,
+            },
+          };
+        },
+      ),
+      snapshot: jest.fn(async () => ({ ok: true, value: latest })),
+      requests: jest.fn(async () => ({
+        ok: true,
+        value: { data: [], nextCursor: null },
+      })),
+      discard: jest.fn(async () => ({ ok: true, value: { retired: true } })),
+      join: jest.fn(async () => ({
+        ok: true,
+        value: { requestId, sessionId: guestOf, status: "pending" },
+      })),
+      joinStatus: jest.fn(async () => ({
+        ok: true,
+        value: { requestId, sessionId: guestOf, status: "unavailable" },
+      })),
+      visibility: jest.fn(async () => ({ ok: true, value: {} })),
+      invite: jest.fn(async () => ({
+        ok: true,
+        value: {
+          tokenId: randomUUID(),
+          token: "invite",
+          expiresAt: new Date(Date.now() + 900_000).toISOString(),
+        },
+      })),
+    };
+    const controller = new TogetherCloudController({
+      api: api as unknown as TogetherCloudApi,
+      randomUUID,
+      pollMs: 3_600_000,
+      db: {
+        execSync: (sql) => db.exec(sql),
+        runSync: (sql, params) => db.prepare(sql).run(...params),
+        getFirstSync: <T,>(sql: string, params: (string | number | null)[]) =>
+          (db.prepare(sql).get(...params) as T) ?? null,
+        getAllSync: <T,>(sql: string, params: (string | number | null)[]) =>
+          db.prepare(sql).all(...params) as T[],
+        withTransactionSync: (fn) => {
+          db.exec("BEGIN");
+          try {
+            fn();
+            db.exec("COMMIT");
+          } catch (error) {
+            db.exec("ROLLBACK");
+            throw error;
+          }
+        },
+      },
+    });
+    controller.setAccount(account);
+    return {
+      api: Object.assign(api, { latest: () => latest }),
+      controller,
+      close: () => {
+        controller.dispose();
+        db.close();
+      },
+    };
+  };
+  it("a guest whose join went unavailable is never made a host: Try again is not offered and the workout stays personal", async () => {
+    mockNearby.enabled = false;
+    const h = harness();
+    try {
+      const open = workout("guest-workout");
+      await expect(
+        h.controller.join({ sessionId: randomUUID() }, open),
+      ).rejects.toThrow("cloud-join-unavailable");
+      const restore = jest.fn();
+      const onLocal = jest.fn();
+      const r = renderWithTheme(
+        <TogetherCloudContainer
+          cloud={h.controller}
+          accountId={account}
+          workoutName="Push"
+          getWorkout={() => h.controller.readDraft(account) ?? open}
+          onLocal={onLocal}
+          onRestorePersonal={restore}
+        />,
+      );
+      fireEvent.press(r.getByText("Open"));
+      // Told plainly that the session ended; nothing offers to start one.
+      expect(r.getByText(SESSION_ENDED_COPY)).toBeTruthy();
+      expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+      expect(r.queryByText("Try again")).toBeNull();
+      expect(ui(r).canRetry).toBe(false);
+      // Even a stray retry never hosts or shares this workout.
+      await act(async () => ui(r).onRetry());
+      await act(async () => {});
+      expect(h.api.create).not.toHaveBeenCalled();
+      expect(h.api.visibility).not.toHaveBeenCalled();
+      fireEvent.press(r.getByText("Cancel · keep my workout"));
+      await waitFor(() => expect(onLocal).toHaveBeenCalledTimes(1));
+      expect(restore).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "guest-workout" }),
+      );
+      expect(restore.mock.calls[0][0].together).toBeUndefined();
+      expect(h.controller.readDraft(account)).toBeNull();
+      expect(h.api.create).not.toHaveBeenCalled();
+      expect(h.api.visibility).not.toHaveBeenCalled();
+      r.unmount();
+    } finally {
+      h.close();
+    }
+  });
+  const render = (h: ReturnType<typeof harness>, initialHost?: "private") =>
+    renderWithTheme(
+      <TogetherCloudContainer
+        cloud={h.controller}
+        accountId={account}
+        workoutName="Push"
+        getWorkout={() => h.controller.readDraft(account)}
+        onLocal={jest.fn()}
+        initialHost={initialHost}
+      />,
+    );
+  it.each([
+    ["ended and known on this device", true],
+    ["ended on the server only", false],
+  ])(
+    "Start again in the same workout after the session %s sends create (PER-250)",
+    async (_label, known) => {
+      mockNearby.enabled = false;
+      const h = harness();
+      try {
+        await h.controller.hostWorkout(workout("same-workout"));
+        expect(h.api.create).toHaveBeenCalledTimes(1);
+        const r = render(h);
+        const previous = h.controller.getSnapshot().snapshot!.sessionId;
+        // The host pressed End: sharing stops, the workout carries on.
+        const ended = h.api.snapshot.mock.results.length;
+        const old = h.api.latest()!;
+        h.api.snapshot.mockImplementation(async (id?: string) => ({
+          ok: true,
+          value:
+            id === previous ? { ...old, sharingActive: false } : h.api.latest(),
+        }));
+        if (known) await act(async () => h.controller.refresh());
+        expect(h.controller.hasLiveAttempt(account)).toBe(!known);
+        r.rerender(
+          <TogetherCloudContainer
+            cloud={h.controller}
+            accountId={account}
+            workoutName="Push"
+            getWorkout={() => h.controller.readDraft(account)}
+            onLocal={jest.fn()}
+            initialHost="private"
+          />,
+        );
+        await waitFor(() => expect(h.api.create).toHaveBeenCalledTimes(2));
+        await waitFor(() =>
+          expect(h.controller.getSnapshot().phase).toBe("active"),
+        );
+        expect(h.controller.getSnapshot().snapshot!.sessionId).not.toBe(
+          previous,
+        );
+        expect(h.controller.readDraft(account)?.id).toBe("same-workout");
+        expect(h.api.snapshot.mock.results.length).toBeGreaterThan(ended);
+        expect(mockReport).not.toHaveBeenCalled();
+        r.unmount();
+      } finally {
+        h.close();
+      }
+    },
+  );
+  it("Start in a session still open keeps it: nothing new is created (PER-250)", async () => {
+    mockNearby.enabled = false;
+    const h = harness();
+    try {
+      await h.controller.hostWorkout(workout("same-workout"));
+      const r = render(h, "private");
+      await act(async () => {});
+      await act(async () => {});
+      expect(h.api.create).toHaveBeenCalledTimes(1);
+      expect(h.controller.hasLiveAttempt(account)).toBe(true);
+      expect(mockReport).not.toHaveBeenCalled();
+      r.unmount();
+    } finally {
+      h.close();
+    }
+  });
+  it("a discarded, retired record does not fail with phase-idle: Start sends create", async () => {
+    mockNearby.enabled = false;
+    const h = harness();
+    try {
+      h.api.create.mockResolvedValueOnce(
+        fail({ kind: "api", code: "network", message: "offline" }) as never,
+      );
+      await expect(
+        h.controller.hostWorkout(workout("old-workout")),
+      ).rejects.toThrow();
+      h.controller.discardDraft(account, "old-workout");
+      await h.controller.retry();
+      expect(h.controller.readDraft(account)?.together).toBeDefined();
+      const sent = h.api.create.mock.calls.length;
+      const current = workout("new-workout");
+      const r = renderWithTheme(
+        <TogetherCloudContainer
+          cloud={h.controller}
+          accountId={account}
+          workoutName="Push"
+          getWorkout={() =>
+            h.controller.readDraft(account)?.id === current.id
+              ? h.controller.readDraft(account)
+              : current
+          }
+          onLocal={jest.fn()}
+          initialHost="private"
+        />,
+      );
+      await waitFor(() => expect(ui(r).mode).toBe("host"));
+      expect(h.api.create).toHaveBeenCalledTimes(sent + 1);
+      expect(h.controller.getSnapshot().phase).toBe("active");
+      expect(mockReport).not.toHaveBeenCalled();
+      r.unmount();
+    } finally {
+      h.close();
+    }
+  });
 });
 
 it("restores a personal workout through the real controller after terminal initial admission failure", async () => {

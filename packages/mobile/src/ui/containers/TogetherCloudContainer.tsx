@@ -11,6 +11,7 @@ import {
   TogetherOnlineSheetPresenter,
   togetherOnlineSheetTitle,
   togetherStartFailedCopy,
+  SESSION_ENDED_CODES,
   type TogetherOnlineSheetMode,
 } from "@/ui/presenters/TogetherOnlineSheetPresenter";
 import { reportTogetherFailure } from "@/diagnostics/together/togetherReport";
@@ -290,11 +291,13 @@ export function TogetherCloudContainer(p: {
     identity.current.cloud === p.cloud;
   const personalDraft = () => {
     const draft = p.getWorkout();
+    // A workout still carrying a dead attempt's marker is handed to the
+    // controller, which alone decides whether it may be hosted again.
     if (
       !isCurrent() ||
       !draft ||
       draft.userId !== p.accountId ||
-      draft.together
+      (draft.together && p.cloud.hasLiveAttempt(p.accountId))
     )
       throw new Error("workout-changed");
     return draft;
@@ -477,13 +480,11 @@ export function TogetherCloudContainer(p: {
         const abandoned = hostAbandoned.current;
         setStartFailed(false);
         setStartFailedCode(undefined);
-        // A workout already promoted (an earlier attempt) is retried, never
-        // hosted a second time.
-        if (
-          p.getWorkout()?.together ||
-          p.cloud.readDraft(p.accountId)?.together
-        )
-          await p.cloud.retry();
+        // A live earlier attempt is retried, never hosted a second time. A
+        // dead one (discarded, finished, refused for good with nothing
+        // pending, or a session the server reports ended) is hosted afresh:
+        // retrying it sends nothing (PER-248, PER-250).
+        if (await p.cloud.checkLiveAttempt(p.accountId)) await p.cloud.retry();
         else await p.cloud.hostWorkout(personalDraft());
         if (!isCurrent()) return;
         const hosted = p.cloud.getSnapshot();
@@ -515,9 +516,22 @@ export function TogetherCloudContainer(p: {
     if (!p.initialHost || initialHostConsumed.current) return;
     initialHostConsumed.current = true;
     setVisible(true);
-    // A recovered Together checkpoint keeps its existing authority.
-    if (p.getWorkout()?.together) return;
-    startHosting(p.initialHost);
+    // A recovered Together checkpoint keeps its existing authority while
+    // its session lasts; once the server reports it ended, Start hosts the
+    // same workout afresh (PER-250). Another transport's is never hosted.
+    const marker = p.getWorkout()?.together;
+    const audience = p.initialHost;
+    if (marker && marker.transport !== "cloud") return;
+    if (marker && p.cloud.hasLiveAttempt(p.accountId)) {
+      void p.cloud
+        .checkLiveAttempt(p.accountId)
+        .then((live) => {
+          if (!live && isCurrent()) startHosting(audience);
+        })
+        .catch(() => {});
+      return;
+    }
+    startHosting(audience);
     // Consume an explicit account-bound detail-page action once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.initialHost]);
@@ -1060,7 +1074,12 @@ export function TogetherCloudContainer(p: {
           code={state.snapshot?.code ?? undefined}
           reconnecting={state.phase === "reconnecting"}
           busy={busy}
-          canRetry={!state.canDetachDraft}
+          canRetry={
+            !state.canDetachDraft &&
+            !(SESSION_ENDED_CODES as readonly string[]).includes(
+              startFailedCode ?? state.error ?? "",
+            )
+          }
           failedCopy={togetherStartFailedCopy(startFailedCode ?? state.error)}
           requests={requestBars}
           onShare={() =>

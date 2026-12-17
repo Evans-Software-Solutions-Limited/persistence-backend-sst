@@ -55,6 +55,12 @@ interface Durable {
   discarded?: boolean;
   retirementKey?: string;
   retired?: boolean;
+  /**
+   * The server reported this account's session over for sharing: closed,
+   * expired, stopped or left (PER-250). The workout carries on solo; a new
+   * Start hosts afresh instead of retrying it.
+   */
+  sessionEnded?: boolean;
   retainedLocalChanges?: boolean;
   projectionConflict?: boolean;
   desiredPlanHash?: string;
@@ -155,6 +161,23 @@ const definitiveRejection = (error: TogetherOfflineApiError): boolean => {
     "INVALID_SCHEMA",
   ].includes(error.togetherCode ?? "");
 };
+/**
+ * The server ended this join for good ("rejected", "unavailable", or any
+ * outcome but waiting or approved): this account was never admitted.
+ */
+const joinEnded = (stored: Durable): boolean =>
+  !!stored.joinStatus &&
+  stored.joinStatus !== "pending" &&
+  stored.joinStatus !== "approved";
+/**
+ * A personal workout whose admission ended for good, with nothing left to
+ * send: it is released back to the athlete, private, by detachDraft.
+ */
+const releasable = (stored: Durable | null): boolean =>
+  !!stored?.personal &&
+  !stored.own &&
+  !stored.pending.length &&
+  joinEnded(stored);
 const empty = (): TogetherCloudState => ({
   phase: "idle",
   requests: [],
@@ -198,11 +221,7 @@ export class TogetherCloudController implements TogetherCloudPort {
     this.state = {
       ...next,
       snapshot: this.withIntent(next.snapshot, stored),
-      canDetachDraft:
-        !!stored?.personal &&
-        !stored.own &&
-        !stored.pending.length &&
-        stored.joinStatus === "rejected",
+      canDetachDraft: !stored?.detached && releasable(stored),
     };
     for (const listener of this.listeners) {
       try {
@@ -444,6 +463,87 @@ export class TogetherCloudController implements TogetherCloudPort {
     stored.pending = [];
     this.persist(stored);
   }
+  /**
+   * A record still worth resending or reconnecting to: something waits in
+   * the outbox, or this account holds a session whose workout is still in
+   * progress. A discarded, detached or finished record, or one the server
+   * refused or ended for good with nothing left to send, is dead: Start hosts afresh
+   * instead of retrying it (PER-248, PERSISTENCE-MOBILE-K).
+   */
+  private live(stored: Durable | null): boolean {
+    if (!stored || stored.detached || stored.discarded) return false;
+    // Queued actions are sent (or refused for good) before anything else,
+    // even for a session known to be over (PER-250).
+    if (stored.pending.length) return true;
+    if (stored.sessionId && this.ended(stored)) return false;
+    // A join the server ended for good never admitted this account: there
+    // is no session to reconnect to.
+    if (joinEnded(stored)) return false;
+    if (stored.personal && stored.personal.status !== "in_progress")
+      return false;
+    return !!stored.sessionId;
+  }
+  /** Over for sharing as last reported, or past its end on this clock. */
+  private ended(stored: Durable): boolean {
+    if (stored.sessionEnded) return true;
+    const endsAt =
+      stored.own?.sessionId === stored.sessionId
+        ? Date.parse(stored.own?.endsAt ?? "")
+        : NaN;
+    return endsAt <= (this.options.now ?? Date.now)();
+  }
+  hasLiveAttempt(userId: string) {
+    return userId === this.account && this.live(this.load());
+  }
+  /**
+   * hasLiveAttempt, confirmed with the server for a hosted session (PER-250):
+   * a session the server reports closed, expired, gone or without this
+   * account as an active member is marked ended, so Start hosts afresh. A
+   * slow or failed read changes nothing and is never surfaced.
+   */
+  async checkLiveAttempt(userId: string, timeoutMs = 2500) {
+    if (!this.hasLiveAttempt(userId)) return false;
+    const stored = this.load()!;
+    const id = stored.sessionId;
+    if (!id || !stored.draft) return true;
+    if (this.ended(stored)) return this.settleEnded(userId);
+    const { generation } = this.context();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const result = await Promise.race([
+      this.options.api.snapshot(id).catch(() => null),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), timeoutMs);
+      }),
+    ]);
+    clearTimeout(timer);
+    if (!result || generation !== this.generation || userId !== this.account)
+      return true;
+    const own = result.ok
+      ? result.value.participants.find((p) => p.userId === userId)
+      : undefined;
+    const over = result.ok
+      ? result.value.state === "closed" ||
+        !result.value.sharingActive ||
+        own?.status !== "active"
+      : result.error.status === 404 ||
+        result.error.togetherCode === "NOT_FOUND" ||
+        result.error.code === "not_found";
+    if (!over) return true;
+    const fresh = this.load();
+    if (fresh?.sessionId !== id) return this.hasLiveAttempt(userId);
+    fresh.sessionEnded = true;
+    this.persist(fresh);
+    return this.settleEnded(userId);
+  }
+  /**
+   * An ended session is let go only once its queued actions are sent or
+   * refused for good (drain drops those); offline they stay, and so does the
+   * session, for today's retry.
+   */
+  private async settleEnded(userId: string) {
+    if (this.load()?.pending.length) await this.drain().catch(() => {});
+    return this.hasLiveAttempt(userId);
+  }
   readDraft(userId: string) {
     if (userId !== this.account) return null;
     const stored = this.load();
@@ -460,12 +560,7 @@ export class TogetherCloudController implements TogetherCloudPort {
     const context = this.context();
     if (userId !== this.account) throw new Error("cloud-account");
     const stored = this.load();
-    if (
-      !stored?.personal ||
-      stored.own ||
-      stored.pending.length ||
-      stored.joinStatus !== "rejected"
-    )
+    if (!stored?.personal || stored.detached || !releasable(stored))
       throw new Error("cloud-cannot-detach");
     stored.detached = true;
     delete stored.personal.together;
@@ -756,6 +851,7 @@ export class TogetherCloudController implements TogetherCloudPort {
       (stored.own?.sessionId === snapshot.sessionId
         ? stored.own.audience
         : undefined);
+    if (!snapshot.sharingActive) stored.sessionEnded = true;
     stored.own = {
       ...copy(snapshot),
       ...(audience ? { audience } : {}),
@@ -801,9 +897,38 @@ export class TogetherCloudController implements TogetherCloudPort {
   }
   async hostWorkout(session: WorkoutSession) {
     if (session.userId !== this.account) throw new Error("cloud-account");
+    if (session.together) {
+      // Only the in-progress workout of a dead host attempt (refused for
+      // good, nothing pending, no session) may be hosted again; its stale
+      // marker is replaced by the new attempt's. A dead join is never turned
+      // into a hosted session: it is released with detachDraft instead.
+      const old = this.load();
+      if (
+        this.live(old) ||
+        !old?.draft ||
+        old.detached ||
+        old.discarded ||
+        old?.personal?.id !== session.id ||
+        old.personal.status !== "in_progress"
+      )
+        throw new Error("cloud-authority-conflict");
+      session = copy(session);
+      delete session.together;
+    }
+    // PER-250: the same workout restarting keeps its set identities, so the
+    // server settles the old session unrecorded only when every set it holds
+    // is carried over.
+    const old = this.load();
+    const restart =
+      !!old?.draft &&
+      !!old.sessionId &&
+      !old.detached &&
+      !old.discarded &&
+      old.personal?.id === session.id;
     const { draft, mapping } = promoteCloudDraft(
       session,
       this.options.randomUUID,
+      restart ? old!.mapping.sets : {},
     );
     await this.host(draft, mapping);
   }
@@ -815,18 +940,36 @@ export class TogetherCloudController implements TogetherCloudPort {
     if (this.load()?.discarded) await this.retireDiscarded();
     this.guard(context);
     const old = this.load();
+    // A live attempt is retried, never replaced. A dead host attempt is
+    // replaced, but only by the same workout while it is still in progress,
+    // so its logged sets travel into the new attempt rather than being
+    // dropped. A dead join's open workout is released, never hosted.
     if (
-      old &&
-      !old.detached &&
-      !old.discarded &&
-      (old.pending.length ||
-        old.personal?.status === "in_progress" ||
-        old.own?.completion.status === "active")
+      this.live(old) ||
+      (old &&
+        !old.detached &&
+        !old.discarded &&
+        old.personal?.status === "in_progress" &&
+        (!old.draft || old.personal.id !== draft.personalDraft?.id))
     )
       throw new Error("cloud-workout-exists");
     if (draft.personalDraft && draft.personalDraft.userId !== this.account)
       throw new Error("cloud-account");
-    const { personalDraft, ...body } = copy(draft);
+    // PER-250: the same workout restarting after its session ended names that
+    // session, so the server settles it without recording: the new session
+    // carries every set and records them once.
+    const replacesSessionId =
+      old &&
+      !old.detached &&
+      !old.discarded &&
+      old.draft &&
+      old.sessionId &&
+      old.personal?.status === "in_progress" &&
+      old.personal.id === draft.personalDraft?.id
+        ? old.sessionId
+        : undefined;
+    const { personalDraft, ...rest } = copy(draft);
+    const body = replacesSessionId ? { ...rest, replacesSessionId } : rest;
     const record: Durable = {
       draft: copy(draft),
       personal: personalDraft,
@@ -1087,7 +1230,16 @@ export class TogetherCloudController implements TogetherCloudPort {
             (next.method === "consent" ||
               next.method === "delegation" ||
               next.method === "visibility" ||
-              next.method === "decide") &&
+              next.method === "decide" ||
+              // PER-250: once the session is over, anything it refuses for
+              // good is dropped, so nothing queued for it can hold Start
+              // forever. Own edits stay in the full workout, which the next
+              // session carries. A version conflict keeps its own handling.
+              (!initialAdmission &&
+                next.method !== "cancelJoin" &&
+                !!stored.sessionId &&
+                this.ended(stored) &&
+                response.error.togetherCode !== "VERSION_CONFLICT")) &&
             definitiveRejection(response.error)
           ) {
             // The server will never take this sharing change or admission
@@ -1100,6 +1252,10 @@ export class TogetherCloudController implements TogetherCloudPort {
             if (requestHash(dropped.pending[0]) !== requestHash(next))
               throw new Error("cloud-outbox-conflict");
             dropped.pending.shift();
+            // A refused own edit stays in the full personal workout: the
+            // server's older values must never be merged back over it.
+            if (next.method === "command" && next.own)
+              dropped.retainedLocalChanges = true;
             this.persist(dropped);
             const droppedKey = requestHash(next);
             if (this.mutationResults.has(droppedKey))
@@ -1309,7 +1465,7 @@ export class TogetherCloudController implements TogetherCloudPort {
         ? { together: stored.personal.together }
         : {}),
     };
-    if (!stored.own && stored.joinStatus === "rejected") {
+    if (!stored.own && joinEnded(stored)) {
       // A definitive non-admission stays personal until explicit detachment.
       // Keep new local edits without rebuilding an impossible cloud outbox.
       this.persist(stored);

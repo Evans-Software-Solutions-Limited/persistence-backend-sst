@@ -54,6 +54,17 @@ const MAX_PARTICIPANTS = 4;
 type JoinRequest = typeof requests.$inferSelect;
 type Session = typeof sessions.$inferSelect;
 type Participant = typeof participants.$inferSelect;
+/** Every completed set of `old` is completed in `next`, by set id (PER-250). */
+const carried = (old: TogetherExecution, next: TogetherExecution) => {
+  const sets = new Set(
+    next.exercises.flatMap((e) =>
+      e.sets.filter((set) => set.completed).map((set) => set.setId),
+    ),
+  );
+  return old.exercises.every((e) =>
+    e.sets.every((set) => !set.completed || sets.has(set.setId)),
+  );
+};
 const memberWhere = (id: string, uid: string) =>
   and(eq(participants.sessionId, id), eq(participants.userId, uid));
 export async function canReportTogether(
@@ -514,13 +525,18 @@ export class TogetherRepository {
    * job, an empty one is `finished_empty`. Once nobody is left active in the
    * session it is closed, as Finish does.
    */
-  private async finishEnded(tx: TogetherTx, member: Participant) {
+  private async finishEnded(
+    tx: TogetherTx,
+    member: Participant,
+    recorded = true,
+  ) {
     const [s] = await tx
       .select()
       .from(sessions)
       .where(eq(sessions.id, member.sessionId))
       .for("update");
-    await this.finalizeParticipant(tx, s, member);
+    if (recorded) await this.finalizeParticipant(tx, s, member);
+    else await this.releaseUnrecorded(tx, s, member);
     const open = await tx
       .select({ userId: participants.userId })
       .from(participants)
@@ -535,6 +551,37 @@ export class TogetherRepository {
         .update(sessions)
         .set({ state: "closed" })
         .where(eq(sessions.id, s.id));
+  }
+  /**
+   * PER-250: the same workout restarted in a new session that carries every
+   * set. Its old membership is settled as `finished_empty` (finished, nothing
+   * recorded), as discard does, so the new session's Finish records those
+   * sets once. Only this member's own row changes.
+   */
+  private async releaseUnrecorded(
+    tx: TogetherTx,
+    s: Session,
+    member: Participant,
+  ) {
+    member.status = "finished_empty";
+    member.frozenPlan ??= s.plan;
+    member.allowPartnerLogging = false;
+    member.delegationGeneration++;
+    await tx
+      .update(participants)
+      .set({
+        status: member.status,
+        frozenPlan: member.frozenPlan,
+        allowPartnerLogging: false,
+        delegationGeneration: member.delegationGeneration,
+      })
+      .where(memberWhere(s.id, member.userId));
+    if (!member.removedFromRoster)
+      await this.emit(tx, s, {
+        type: "participant_finished",
+        userId: member.userId,
+        status: member.status,
+      });
   }
   /** Records a finalizing workout inside `tx` (lazy, as processJob is). */
   private async recordIn(tx: TogetherTx, id: string, uid: string) {
@@ -556,8 +603,20 @@ export class TogetherRepository {
    * workout, and a later failure rolls the finish back with it. A recording
    * that fails refuses with RESULT_PENDING, leaving the leftover as it was.
    * This also releases accounts stuck before the fix, with no migration.
+   *
+   * PER-250: `replaces` names the session a new start replaces with the same
+   * workout, and the execution it starts with. That one leftover, when it is
+   * this account's ended `active` membership and every completed set it holds
+   * is carried into the new execution (by set id), is settled without
+   * recording, so the sets are recorded once. Anything less is recorded as
+   * above: a duplicate entry is better than a lost set.
    */
-  private async free(tx: TogetherTx, uid: string, take = true) {
+  private async free(
+    tx: TogetherTx,
+    uid: string,
+    take = true,
+    replaces?: { sessionId?: string; execution: TogetherExecution },
+  ) {
     const rows = await this.unfinished(tx, uid);
     requireTogether(
       rows.every((r) => r.ended),
@@ -566,7 +625,15 @@ export class TogetherRepository {
     );
     if (!take) return;
     for (const { member } of rows) {
-      if (member.status === "active") await this.finishEnded(tx, member);
+      if (member.status === "active")
+        await this.finishEnded(
+          tx,
+          member,
+          !(
+            replaces?.sessionId === member.sessionId &&
+            carried(member.execution, replaces.execution)
+          ),
+        );
       if (member.status !== "finalizing") continue;
       try {
         await tx.transaction((inner) =>
@@ -595,6 +662,8 @@ export class TogetherRepository {
       startedAt?: string;
       plan: TogetherPlan;
       ownExecution: TogetherExecution;
+      /** PER-250: the ended session this same workout restarts from. */
+      replacesSessionId?: string;
     },
   ) {
     return withActors([actor], async (tx) => {
@@ -650,7 +719,10 @@ export class TogetherRepository {
                 await this.definitions(tx, [e.substituteExerciseId], [actor]),
               );
           }
-          await this.free(tx, actor);
+          await this.free(tx, actor, true, {
+            sessionId: body.replacesSessionId,
+            execution,
+          });
           // PER-60: a six-character join code, unique among active sessions.
           let code = newSessionCode();
           for (let attempt = 0; attempt < 5; attempt++) {

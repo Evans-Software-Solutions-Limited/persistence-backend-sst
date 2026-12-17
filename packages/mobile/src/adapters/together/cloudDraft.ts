@@ -149,6 +149,11 @@ export function cloudProjection(
 export function promoteCloudDraft(
   session: WorkoutSession,
   randomUUID: () => string,
+  /**
+   * PER-250: the set identities a restarted workout already had, so the
+   * server can see every set it holds is carried into the new session.
+   */
+  sets: CloudMapping["sets"] = {},
 ): { draft: CloudDraft; mapping: CloudMapping } {
   validateCloudDraft(session);
   if (session.together) throw new Error("cloud-authority-conflict");
@@ -156,7 +161,7 @@ export function promoteCloudDraft(
     exercises: Object.fromEntries(
       session.exercises.map((e) => [e.id, randomUUID()]),
     ),
-    sets: {},
+    sets: { ...sets },
   };
   const plan: CloudPlan = {
     name: session.name,

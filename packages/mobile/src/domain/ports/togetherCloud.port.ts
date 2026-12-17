@@ -62,6 +62,8 @@ export interface CloudDraft {
   ownExecution: CloudExecution;
   startedAt?: string;
   personalDraft?: WorkoutSession;
+  /** PER-250: the ended session this same workout restarts from. */
+  replacesSessionId?: string;
 }
 export interface CloudCommand {
   commandId: string;
@@ -298,6 +300,19 @@ export interface TogetherCloudPort {
   discardDraft?(userId: string, localSessionId: string): void;
   stopSharing?(): Promise<void>;
   readDraft(userId: string): WorkoutSession | null;
+  /**
+   * Whether this account's on-device record is an attempt worth retrying
+   * (something pending, or a session still in progress). A dead record
+   * (discarded, detached, finished, or refused for good with nothing
+   * pending) is false: Start hosts afresh (PER-248).
+   */
+  hasLiveAttempt(userId: string): boolean;
+  /**
+   * hasLiveAttempt, confirmed with the server for a hosted session: one it
+   * reports ended is marked dead (PER-250). A slow or failed read falls back
+   * to hasLiveAttempt and is never surfaced.
+   */
+  checkLiveAttempt(userId: string): Promise<boolean>;
   detachDraft(
     userId: string,
     persistPersonal: (draft: WorkoutSession) => void,

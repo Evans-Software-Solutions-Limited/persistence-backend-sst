@@ -1454,6 +1454,36 @@ it("routes a training-partners detail intent independently of local credential p
   expect(h.lobby.host).not.toHaveBeenCalled();
 });
 
+it.each([
+  ["an Online workout", "cloud" as const, true],
+  ["a Nearby workout", undefined, false],
+])(
+  "a training-partners detail intent on %s goes to the Online sheet only for Online (PER-250)",
+  async (_label, transport, routed) => {
+    const h = sharingHarness(),
+      cloud = {} as TogetherCloudPort;
+    const consume = jest.fn();
+    mountShared(h, {
+      cloud,
+      getWorkout: () => ({
+        ...personal(),
+        together: { sessionId: "ended", executionId: "ended", transport },
+      }),
+      initialHostAudience: "friends",
+      initialHostConnection: "online",
+      onConsumeHostIntent: consume,
+    });
+    await act(async () => {});
+    expect(consume).toHaveBeenCalledTimes(1);
+    const hosted = mockCloud.mock.calls.some(
+      ([props]) =>
+        (props as { initialHost?: string }).initialHost === "friends",
+    );
+    expect(hosted).toBe(routed);
+    expect(h.lobby.host).not.toHaveBeenCalled();
+  },
+);
+
 it("hosts partners locally by default without contacting cloud", async () => {
   const h = sharingHarness();
   const r = mountShared(h, { cloud: {} as TogetherCloudPort });
