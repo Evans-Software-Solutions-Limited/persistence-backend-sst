@@ -478,17 +478,102 @@ export class TogetherRepository {
       e.everAcknowledged = e.sets.some((set) => set.completed);
     }
   }
-  private async free(tx: TogetherTx, uid: string) {
+  /** Memberships that still hold this account's one unfinished seat. */
+  private async unfinished(tx: TogetherTx, uid: string) {
     const rows = await tx
-      .select()
+      .select({ member: participants, session: sessions })
       .from(participants)
+      .innerJoin(sessions, eq(sessions.id, participants.sessionId))
       .where(
         and(
           eq(participants.userId, uid),
           inArray(participants.status, ["active", "finalizing"]),
         ),
       );
-    requireTogether(!rows.length, "ACTIVE_SESSION_EXISTS", 409);
+    const now = new Date();
+    return rows.map(({ member, session }) => ({
+      member,
+      ended: session.state === "closed" || session.expiresAt <= now,
+    }));
+  }
+  /**
+   * Finish a membership left `active` in a session that has closed or expired
+   * exactly as Finish does: completed sets go to `finalizing` with a recording
+   * job, an empty one is `finished_empty`. Once nobody is left active in the
+   * session it is closed, as Finish does.
+   */
+  private async finishEnded(tx: TogetherTx, member: Participant) {
+    const [s] = await tx
+      .select()
+      .from(sessions)
+      .where(eq(sessions.id, member.sessionId))
+      .for("update");
+    await this.finalizeParticipant(tx, s, member);
+    const open = await tx
+      .select({ userId: participants.userId })
+      .from(participants)
+      .where(
+        and(
+          eq(participants.sessionId, s.id),
+          eq(participants.status, "active"),
+        ),
+      );
+    if (!open.length && s.state !== "closed")
+      await tx
+        .update(sessions)
+        .set({ state: "closed" })
+        .where(eq(sessions.id, s.id));
+  }
+  /**
+   * PER-248: closing or expiring a session leaves each athlete's own workout
+   * `active` on purpose, so they can carry on privately and Finish it later.
+   * Once the athlete starts or joins another session that continuation is
+   * over, so it is finished here and its completed sets recorded, in their
+   * own transactions, before the new seat is taken. This is what releases an
+   * account stuck before the fix, with no data migration. A recording that
+   * fails here stays queued for the worker, as any Finish would.
+   */
+  private async settleEnded(uid: string) {
+    const pending = await withActors([uid], async (tx) => {
+      const ended = (await this.unfinished(tx, uid)).filter((r) => r.ended);
+      for (const { member } of ended)
+        if (member.status === "active") await this.finishEnded(tx, member);
+      return ended.map(({ member }) => member.sessionId);
+    });
+    for (const sessionId of pending) {
+      const [member] = await getDb()
+        .select({ status: participants.status })
+        .from(participants)
+        .where(memberWhere(sessionId, uid));
+      if (member?.status !== "finalizing") continue;
+      try {
+        await this.processJob(sessionId, uid);
+      } catch {
+        /* Left for the recording worker; free() then reports it pending. */
+      }
+    }
+  }
+  /**
+   * One live Together session per account. Only a session that is still open
+   * and unexpired refuses with ACTIVE_SESSION_EXISTS. An ended session's
+   * leftover membership is finished here (callers settle it first; this
+   * covers a race), and a finished workout whose recording is still pending
+   * refuses with RESULT_PENDING until it is saved: its work is never dropped.
+   */
+  private async free(tx: TogetherTx, uid: string) {
+    const rows = await this.unfinished(tx, uid);
+    requireTogether(
+      rows.every((r) => r.ended),
+      "ACTIVE_SESSION_EXISTS",
+      409,
+    );
+    for (const { member } of rows)
+      if (member.status === "active") await this.finishEnded(tx, member);
+    requireTogether(
+      rows.every((r) => r.member.status === "finished_empty"),
+      "RESULT_PENDING",
+      409,
+    );
   }
   private async emit(tx: TogetherTx, s: Session, event: unknown) {
     s.revision++;
@@ -510,6 +595,7 @@ export class TogetherRepository {
       ownExecution: TogetherExecution;
     },
   ) {
+    await this.settleEnded(actor);
     return withActors([actor], async (tx) => {
       await assertTogetherPaid(tx, actor);
       // A phone a little ahead of this server is clamped to now (PER-60).
@@ -848,6 +934,7 @@ export class TogetherRepository {
       : [];
     const id = invite?.sessionId ?? coded?.id ?? body.sessionId;
     requireTogether(id, "NOT_FOUND", 404);
+    await this.settleEnded(actor);
     return this.transaction(actor, id, async (tx, s, ps) => {
       // A code is checked before anything else, so a Training partners
       // session's code gives a non-partner the same answer as a wrong code,

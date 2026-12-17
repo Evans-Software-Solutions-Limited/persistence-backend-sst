@@ -1038,22 +1038,32 @@ export class TogetherCloudController implements TogetherCloudPort {
           ) => Promise<Result<unknown, TogetherOfflineApiError>>;
           const response = await method(...(next.args as never[]));
           this.guard(context);
-          if (
-            firstAdmissionAttempt &&
+          // PER-248: the server refuses a second unfinished session before
+          // writing anything, and a create or join it did commit replays its
+          // receipt instead, so this refusal is final on any attempt. Resending
+          // it would only fail the same way for as long as the other session
+          // lasts.
+          const stillInAnotherSession =
+            initialAdmission &&
             !response.ok &&
-            ([401, 402, 403, 404, 422].includes(response.error.status ?? 0) ||
-              ["unauthorized", "entitlement_denied", "not_found"].includes(
-                response.error.code,
-              ) ||
-              [
-                "SESSION_FULL",
-                "NOT_FOUND",
-                "INVALID_SCHEMA",
-                "FORBIDDEN",
-                "INVITE_EXPIRED",
-                "PAID_REQUIRED",
-                "INVALID_STATE",
-              ].includes(response.error.togetherCode ?? ""))
+            response.error.togetherCode === "ACTIVE_SESSION_EXISTS";
+          if (
+            stillInAnotherSession ||
+            (firstAdmissionAttempt &&
+              !response.ok &&
+              ([401, 402, 403, 404, 422].includes(response.error.status ?? 0) ||
+                ["unauthorized", "entitlement_denied", "not_found"].includes(
+                  response.error.code,
+                ) ||
+                [
+                  "SESSION_FULL",
+                  "NOT_FOUND",
+                  "INVALID_SCHEMA",
+                  "FORBIDDEN",
+                  "INVITE_EXPIRED",
+                  "PAID_REQUIRED",
+                  "INVALID_STATE",
+                ].includes(response.error.togetherCode ?? "")))
           ) {
             const rejected = this.load()!;
             if (requestHash(rejected.pending[0]) !== requestHash(next))

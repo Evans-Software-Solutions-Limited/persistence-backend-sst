@@ -14,6 +14,7 @@ import {
 } from "../TogetherCloudContainer";
 import {
   START_FAILED_COPY,
+  STILL_IN_SESSION_COPY,
   TogetherOnlineSheetPresenter,
 } from "../../presenters/TogetherOnlineSheetPresenter";
 import { TogetherPartnerPresenter } from "../../presenters/TogetherPartnerPresenter";
@@ -45,6 +46,11 @@ beforeEach(() => {
 });
 
 jest.mock("react-native-qrcode-svg", () => "QRCode");
+const mockReport = jest.fn();
+jest.mock("@/diagnostics/together/togetherReport", () => ({
+  reportTogetherFailure: (...a: unknown[]) => mockReport(...a),
+}));
+beforeEach(() => mockReport.mockReset());
 const mockPush = jest.fn(),
   mockCopy = jest.fn();
 jest.mock("expo-router", () => ({
@@ -738,6 +744,69 @@ it("a session that can't be created says one plain line; Try again starts it, ne
     expect.any(String),
   );
   expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+});
+it("a failed Online start is reported to Sentry with its code and no personal data (PER-248)", async () => {
+  const h = setup();
+  jest.mocked(h.cloud.hostWorkout).mockRejectedValueOnce(new Error("network"));
+  const r = renderWithTheme(
+    <TogetherCloudContainer {...h.props} initialHost="friends" />,
+  );
+  await waitFor(() => expect(r.getByText(START_FAILED_COPY)).toBeTruthy());
+  expect(mockReport).toHaveBeenCalledTimes(1);
+  expect(mockReport).toHaveBeenCalledWith({
+    mode: "online",
+    stage: "host",
+    code: "network",
+    copy: "fallback",
+  });
+  // A start the server answered without a session reports its code too.
+  jest.mocked(h.cloud.hostWorkout).mockImplementationOnce(async () => {
+    h.publish({ phase: "unavailable", error: "PAID_REQUIRED" });
+  });
+  await act(async () => fireEvent.press(r.getByText("Try again")));
+  await waitFor(() => expect(mockReport).toHaveBeenCalledTimes(2));
+  expect(mockReport).toHaveBeenLastCalledWith({
+    mode: "online",
+    stage: "host",
+    code: "PAID_REQUIRED",
+    copy: "fallback",
+  });
+  // Neither the account nor the workout rides along.
+  expect(JSON.stringify(mockReport.mock.calls)).not.toMatch(/"u"|Push/);
+});
+it("still being in another session says so in place of Check your connection, without Try again (PER-248)", async () => {
+  const h = setup();
+  jest.mocked(h.cloud.hostWorkout).mockImplementationOnce(async () => {
+    h.publish({
+      phase: "unavailable",
+      error: "ACTIVE_SESSION_EXISTS",
+      canDetachDraft: true,
+    });
+    throw new Error("ACTIVE_SESSION_EXISTS");
+  });
+  const r = renderWithTheme(
+    <TogetherCloudContainer {...h.props} initialHost="friends" />,
+  );
+  await waitFor(() => expect(r.getByText(STILL_IN_SESSION_COPY)).toBeTruthy());
+  expect(ui(r).mode).toBe("start-failed");
+  expect(r.queryByText(START_FAILED_COPY)).toBeNull();
+  expect(r.queryByText("Try again")).toBeNull();
+  expect(r.getByText("Cancel · keep my workout")).toBeTruthy();
+  expect(mockReport).toHaveBeenCalledWith({
+    mode: "online",
+    stage: "host",
+    code: "ACTIVE_SESSION_EXISTS",
+    copy: "specific",
+  });
+});
+it("after a restart, a refusal the controller kept still shows its own line (PER-248)", () => {
+  const h = setup();
+  act(() =>
+    h.publish({ phase: "unavailable", error: "ACTIVE_SESSION_EXISTS" }),
+  );
+  const r = renderWithTheme(<TogetherCloudContainer {...h.props} />);
+  fireEvent.press(r.getByText("Open"));
+  expect(r.getByText(STILL_IN_SESSION_COPY)).toBeTruthy();
 });
 it("Try again retries a workout an earlier attempt already handed over, rather than hosting it twice", async () => {
   const h = setup();

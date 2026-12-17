@@ -1587,6 +1587,51 @@ describe("cloud authoritative personal checkpoint", () => {
     expect(controller.getSnapshot().canDetachDraft).toBe(true);
     expect(controller.detachDraft(userId, () => {}).notes).toBe("Keep notes");
   });
+  it.each([
+    ["the first attempt", false],
+    ["a retry after a lost reply", true],
+  ])(
+    "still being in another live session refuses hosting for good on %s (PER-248)",
+    async (_label, lostFirst) => {
+      const create = api.create;
+      api.create = jest.fn(async () =>
+        fail({
+          kind: "api" as const,
+          code: "server" as const,
+          status: 409,
+          message: "active session",
+          togetherCode: "ACTIVE_SESSION_EXISTS",
+        }),
+      );
+      if (lostFirst)
+        jest
+          .mocked(api.create)
+          .mockResolvedValueOnce(
+            fail({ kind: "api", code: "network", message: "lost" }),
+          );
+      await expect(controller.hostWorkout(draft())).rejects.toThrow(
+        lostFirst ? "network" : "ACTIVE_SESSION_EXISTS",
+      );
+      if (lostFirst)
+        await expect(controller.retry()).rejects.toThrow(
+          "ACTIVE_SESSION_EXISTS",
+        );
+      const calls = jest.mocked(api.create).mock.calls.length;
+      expect(controller.getSnapshot()).toMatchObject({
+        phase: "unavailable",
+        error: "ACTIVE_SESSION_EXISTS",
+        canDetachDraft: true,
+      });
+      // Nothing is left to resend: Try again never repeats the refused create.
+      await controller.retry();
+      expect(api.create).toHaveBeenCalledTimes(calls);
+      // The workout comes back whole, and hosting works once the other ends.
+      expect(controller.detachDraft(userId, () => {}).notes).toBe("Keep notes");
+      api.create = create;
+      await controller.hostWorkout(draft());
+      expect(controller.getSnapshot().phase).toBe("active");
+    },
+  );
   it("rejects foreign session and missing owner replies without replacing authoritative own draft", async () => {
     await controller.hostWorkout(draft());
     const original = server.sessionId;
