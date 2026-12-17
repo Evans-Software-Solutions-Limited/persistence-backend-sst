@@ -24,6 +24,18 @@ export type TogetherOnlineSheetMode =
 export const START_FAILED_COPY =
   "Couldn’t start a shared session. Check your connection.";
 
+/** The server refused because this account is still in a live session (PER-248). */
+export const STILL_IN_SESSION_COPY =
+  "You’re still in another Together session. Finish or leave it, then try again.";
+
+/**
+ * The failure line written for a server code, or undefined for the generic
+ * START_FAILED_COPY. Only a code with its own line is here.
+ */
+export function togetherStartFailedCopy(code?: string): string | undefined {
+  return code === "ACTIVE_SESSION_EXISTS" ? STILL_IN_SESSION_COPY : undefined;
+}
+
 export interface TogetherOnlineSheetMember {
   id: string;
   name: string;
@@ -59,6 +71,8 @@ export function TogetherOnlineSheetPresenter(p: {
   /** Shown while the connection drops; the app reconnects on its own. */
   reconnecting?: boolean;
   busy?: boolean;
+  /** The failure line, when the reason is known; START_FAILED_COPY otherwise. */
+  failedCopy?: string;
   /**
    * Try again is offered unless the server refused the session for good (the
    * athlete can only carry on alone then). Defaults to true.
@@ -102,7 +116,7 @@ export function TogetherOnlineSheetPresenter(p: {
           accessibilityLiveRegion="polite"
         >
           {failed
-            ? START_FAILED_COPY
+            ? (p.failedCopy ?? START_FAILED_COPY)
             : p.reconnecting
               ? "Reconnecting…"
               : "Starting a shared session…"}

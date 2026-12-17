@@ -478,17 +478,104 @@ export class TogetherRepository {
       e.everAcknowledged = e.sets.some((set) => set.completed);
     }
   }
-  private async free(tx: TogetherTx, uid: string) {
+  /** Memberships that still hold this account's one unfinished seat. */
+  private async unfinished(tx: TogetherTx, uid: string) {
     const rows = await tx
-      .select()
+      .select({ member: participants, session: sessions })
       .from(participants)
+      .innerJoin(sessions, eq(sessions.id, participants.sessionId))
       .where(
         and(
           eq(participants.userId, uid),
           inArray(participants.status, ["active", "finalizing"]),
         ),
       );
-    requireTogether(!rows.length, "ACTIVE_SESSION_EXISTS", 409);
+    const now = new Date();
+    // Out of the shared session: it closed or expired, collaboration was
+    // revoked for good (live() never restores it), or this member left it
+    // (stopped sharing, left or was removed: `leftAt`/`removedFromRoster`).
+    // What remains is private continuation only they can reach. A member
+    // who pressed Finish (`finalizing`) is done in any session, live or not:
+    // only their recording is outstanding, and free() records it in-request.
+    return rows.map(({ member, session }) => ({
+      member,
+      ended:
+        member.status === "finalizing" ||
+        session.state === "closed" ||
+        session.expiresAt <= now ||
+        session.collaborationRevoked ||
+        !!member.leftAt ||
+        member.removedFromRoster,
+    }));
+  }
+  /**
+   * Finish a membership left `active` in a session that has closed or expired
+   * exactly as Finish does: completed sets go to `finalizing` with a recording
+   * job, an empty one is `finished_empty`. Once nobody is left active in the
+   * session it is closed, as Finish does.
+   */
+  private async finishEnded(tx: TogetherTx, member: Participant) {
+    const [s] = await tx
+      .select()
+      .from(sessions)
+      .where(eq(sessions.id, member.sessionId))
+      .for("update");
+    await this.finalizeParticipant(tx, s, member);
+    const open = await tx
+      .select({ userId: participants.userId })
+      .from(participants)
+      .where(
+        and(
+          eq(participants.sessionId, s.id),
+          eq(participants.status, "active"),
+        ),
+      );
+    if (!open.length && s.state !== "closed")
+      await tx
+        .update(sessions)
+        .set({ state: "closed" })
+        .where(eq(sessions.id, s.id));
+  }
+  /** Records a finalizing workout inside `tx` (lazy, as processJob is). */
+  private async recordIn(tx: TogetherTx, id: string, uid: string) {
+    const { recordTogetherJob } = await import("./recording");
+    await recordTogetherJob(tx, id, uid);
+  }
+  /**
+   * One live Together session per account. Only a membership still `active`
+   * in a live shared session refuses, with ACTIVE_SESSION_EXISTS; a finished
+   * one (`finalizing`) waiting on the recording worker does not.
+   *
+   * PER-248: closing a session, stopping sharing, leaving the roster or
+   * expiry leave the athlete's own workout `active` on purpose, so they can
+   * carry on privately and Finish later. With `take`, called immediately
+   * before the new membership is written and after every other check, that
+   * leftover is over: it is finished exactly as Finish does
+   * (`finalizeParticipant`) and its completed sets recorded to history, all in
+   * this same transaction. A refused request therefore never ends a private
+   * workout, and a later failure rolls the finish back with it. A recording
+   * that fails refuses with RESULT_PENDING, leaving the leftover as it was.
+   * This also releases accounts stuck before the fix, with no migration.
+   */
+  private async free(tx: TogetherTx, uid: string, take = true) {
+    const rows = await this.unfinished(tx, uid);
+    requireTogether(
+      rows.every((r) => r.ended),
+      "ACTIVE_SESSION_EXISTS",
+      409,
+    );
+    if (!take) return;
+    for (const { member } of rows) {
+      if (member.status === "active") await this.finishEnded(tx, member);
+      if (member.status !== "finalizing") continue;
+      try {
+        await tx.transaction((inner) =>
+          this.recordIn(inner, member.sessionId, uid),
+        );
+      } catch {
+        throw new TogetherError("RESULT_PENDING", 409, "Result pending");
+      }
+    }
   }
   private async emit(tx: TogetherTx, s: Session, event: unknown) {
     s.revision++;
@@ -539,7 +626,8 @@ export class TogetherRepository {
             return { sessionId: old.id };
           }
 
-          await this.free(tx, actor);
+          // Every refusal comes first; free() takes the seat last (PER-248).
+          await this.free(tx, actor, false);
           const solo = await tx
             .select()
             .from(workoutSessions)
@@ -562,6 +650,7 @@ export class TogetherRepository {
                 await this.definitions(tx, [e.substituteExerciseId], [actor]),
               );
           }
+          await this.free(tx, actor);
           // PER-60: a six-character join code, unique among active sessions.
           let code = newSessionCode();
           for (let attempt = 0; attempt < 5; attempt++) {
@@ -731,7 +820,7 @@ export class TogetherRepository {
       "SESSION_FULL",
       409,
     );
-    await this.free(tx, r.userId);
+    await this.free(tx, r.userId, false);
     if (r.inviteId) {
       const [invite] = await tx
         .select()
@@ -785,6 +874,8 @@ export class TogetherRepository {
             {},
             member.userId,
           );
+    // Every refusal above comes first; only now is the seat taken (PER-248).
+    await this.free(tx, r.userId);
     const [p] = await tx
       .insert(participants)
       .values({
@@ -924,7 +1015,8 @@ export class TogetherRepository {
         body,
         async () => {
           await enforceRateLimit(tx, actor, "join");
-          await this.free(tx, actor);
+          // A pending request takes no seat: only a live session refuses it.
+          await this.free(tx, actor, false);
           requireTogether(
             ps.filter((p) => !p.removedFromRoster).length < MAX_PARTICIPANTS,
             "SESSION_FULL",

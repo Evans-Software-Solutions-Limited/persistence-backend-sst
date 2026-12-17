@@ -10,8 +10,10 @@ import { TOGETHER_INVITE_QR } from "@/ui/presenters/TogetherInvitePresenter";
 import {
   TogetherOnlineSheetPresenter,
   togetherOnlineSheetTitle,
+  togetherStartFailedCopy,
   type TogetherOnlineSheetMode,
 } from "@/ui/presenters/TogetherOnlineSheetPresenter";
+import { reportTogetherFailure } from "@/diagnostics/together/togetherReport";
 import {
   TogetherWorkoutRow,
   togetherMemberTone,
@@ -229,6 +231,8 @@ export function TogetherCloudContainer(p: {
     [viewing, setViewing] = useState<string | null>(null);
   /** The session itself could not be created: the one error the sheet shows. */
   const [startFailed, setStartFailed] = useState(false);
+  /** The code that start failed with, for its line (PER-248). */
+  const [startFailedCode, setStartFailedCode] = useState<string>();
   /** Canvas row 3: the strip's Leave or End sheet. */
   const [leaveOpen, setLeaveOpen] = useState(false);
   /** Canvas row 4: the strip's settings cog. */
@@ -270,6 +274,7 @@ export function TogetherCloudContainer(p: {
     locked.current = false;
     setBusy(false);
     setStartFailed(false);
+    setStartFailedCode(undefined);
     setInvitation(null);
     setViewing(null);
     setLeaveOpen(false);
@@ -296,7 +301,7 @@ export function TogetherCloudContainer(p: {
   };
   const run = (
     action: () => Promise<unknown>,
-    onError: () => void = () =>
+    onError: (error: unknown) => void = () =>
       showToast(
         "Could not complete this action. Your personal workout is kept on this device.",
       ),
@@ -307,8 +312,8 @@ export function TogetherCloudContainer(p: {
     setBusy(true);
     void Promise.resolve()
       .then(() => (scope === generation.current ? action() : undefined))
-      .catch(() => {
-        if (scope === generation.current) onError();
+      .catch((error: unknown) => {
+        if (scope === generation.current) onError(error);
       })
       .finally(() => {
         if (scope === generation.current) {
@@ -447,6 +452,20 @@ export function TogetherCloudContainer(p: {
     });
   };
   /**
+   * Every Online start that fails reaches Sentry (PER-248), not only the
+   * lobby's: the server code, never personal data. The athlete sees a line
+   * written for the code when there is one, else the generic line.
+   */
+  const reportStartFailure = (code: string) => {
+    setStartFailedCode(code);
+    reportTogetherFailure({
+      mode: "online",
+      stage: "host",
+      code,
+      copy: togetherStartFailedCopy(code) ? "specific" : "fallback",
+    });
+  };
+  /**
    * Start (or Try again): host the workout, then make it visible to partners
    * in the background and fetch the QR. Only a session that could not be
    * created is reported.
@@ -457,6 +476,7 @@ export function TogetherCloudContainer(p: {
         const scope = generation.current;
         const abandoned = hostAbandoned.current;
         setStartFailed(false);
+        setStartFailedCode(undefined);
         // A workout already promoted (an earlier attempt) is retried, never
         // hosted a second time.
         if (
@@ -471,6 +491,7 @@ export function TogetherCloudContainer(p: {
           hosted.phase !== "active" ||
           hosted.snapshot?.hostId !== p.accountId
         ) {
+          reportStartFailure(hosted.error ?? `phase-${hosted.phase}`);
           if (scope === generation.current) setStartFailed(true);
           return;
         }
@@ -483,7 +504,12 @@ export function TogetherCloudContainer(p: {
           /* The sheet offers Show QR code; the session code still works. */
         });
       },
-      () => setStartFailed(true),
+      (error) => {
+        reportStartFailure(
+          error instanceof Error && error.message ? error.message : "unknown",
+        );
+        setStartFailed(true);
+      },
     );
   useEffect(() => {
     if (!p.initialHost || initialHostConsumed.current) return;
@@ -1035,6 +1061,7 @@ export function TogetherCloudContainer(p: {
           reconnecting={state.phase === "reconnecting"}
           busy={busy}
           canRetry={!state.canDetachDraft}
+          failedCopy={togetherStartFailedCopy(startFailedCode ?? state.error)}
           requests={requestBars}
           onShare={() =>
             run(() =>
