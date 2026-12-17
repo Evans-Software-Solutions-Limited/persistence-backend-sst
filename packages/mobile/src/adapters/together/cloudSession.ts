@@ -472,10 +472,10 @@ export class TogetherCloudController implements TogetherCloudPort {
    */
   private live(stored: Durable | null): boolean {
     if (!stored || stored.detached || stored.discarded) return false;
-    // A session known to be over is never resent to, even with edits still
-    // queued for it: the workout carries them into the next one (PER-250).
-    if (stored.sessionId && this.ended(stored)) return false;
+    // Queued actions are sent (or refused for good) before anything else,
+    // even for a session known to be over (PER-250).
     if (stored.pending.length) return true;
+    if (stored.sessionId && this.ended(stored)) return false;
     // A join the server ended for good never admitted this account: there
     // is no session to reconnect to.
     if (joinEnded(stored)) return false;
@@ -506,6 +506,7 @@ export class TogetherCloudController implements TogetherCloudPort {
     const stored = this.load()!;
     const id = stored.sessionId;
     if (!id || !stored.draft) return true;
+    if (this.ended(stored)) return this.settleEnded(userId);
     const { generation } = this.context();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const result = await Promise.race([
@@ -529,10 +530,18 @@ export class TogetherCloudController implements TogetherCloudPort {
         result.error.code === "not_found";
     if (!over) return true;
     const fresh = this.load();
-    if (fresh?.sessionId === id) {
-      fresh.sessionEnded = true;
-      this.persist(fresh);
-    }
+    if (fresh?.sessionId !== id) return this.hasLiveAttempt(userId);
+    fresh.sessionEnded = true;
+    this.persist(fresh);
+    return this.settleEnded(userId);
+  }
+  /**
+   * An ended session is let go only once its queued actions are sent or
+   * refused for good (drain drops those); offline they stay, and so does the
+   * session, for today's retry.
+   */
+  private async settleEnded(userId: string) {
+    if (this.load()?.pending.length) await this.drain().catch(() => {});
     return this.hasLiveAttempt(userId);
   }
   readDraft(userId: string) {
@@ -935,7 +944,21 @@ export class TogetherCloudController implements TogetherCloudPort {
       throw new Error("cloud-workout-exists");
     if (draft.personalDraft && draft.personalDraft.userId !== this.account)
       throw new Error("cloud-account");
-    const { personalDraft, ...body } = copy(draft);
+    // PER-250: the same workout restarting after its session ended names that
+    // session, so the server settles it without recording: the new session
+    // carries every set and records them once.
+    const replacesSessionId =
+      old &&
+      !old.detached &&
+      !old.discarded &&
+      old.draft &&
+      old.sessionId &&
+      old.personal?.status === "in_progress" &&
+      old.personal.id === draft.personalDraft?.id
+        ? old.sessionId
+        : undefined;
+    const { personalDraft, ...rest } = copy(draft);
+    const body = replacesSessionId ? { ...rest, replacesSessionId } : rest;
     const record: Durable = {
       draft: copy(draft),
       personal: personalDraft,
@@ -1196,7 +1219,16 @@ export class TogetherCloudController implements TogetherCloudPort {
             (next.method === "consent" ||
               next.method === "delegation" ||
               next.method === "visibility" ||
-              next.method === "decide") &&
+              next.method === "decide" ||
+              // PER-250: an own edit the ended session refuses for good is
+              // dropped; the full workout carries it into the next session.
+              (next.method === "command" &&
+                next.own &&
+                stored.sessionId === next.args[0] &&
+                this.ended(stored) &&
+                ["FORBIDDEN", "NOT_FOUND", "INVALID_STATE"].includes(
+                  response.error.togetherCode ?? "",
+                ))) &&
             definitiveRejection(response.error)
           ) {
             // The server will never take this sharing change or admission
@@ -1209,6 +1241,9 @@ export class TogetherCloudController implements TogetherCloudPort {
             if (requestHash(dropped.pending[0]) !== requestHash(next))
               throw new Error("cloud-outbox-conflict");
             dropped.pending.shift();
+            // A refused own edit stays in the full personal workout: the
+            // server's older values must never be merged back over it.
+            if (next.method === "command") dropped.retainedLocalChanges = true;
             this.persist(dropped);
             const droppedKey = requestHash(next);
             if (this.mutationResults.has(droppedKey))

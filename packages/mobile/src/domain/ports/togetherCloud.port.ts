@@ -62,6 +62,8 @@ export interface CloudDraft {
   ownExecution: CloudExecution;
   startedAt?: string;
   personalDraft?: WorkoutSession;
+  /** PER-250: the ended session this same workout restarts from. */
+  replacesSessionId?: string;
 }
 export interface CloudCommand {
   commandId: string;

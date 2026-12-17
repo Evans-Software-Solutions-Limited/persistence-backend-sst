@@ -1689,6 +1689,10 @@ describe("cloud authoritative personal checkpoint", () => {
       expect(controller.getSnapshot().phase).toBe("idle");
       await controller.hostWorkout(next());
       expect(api.create).toHaveBeenCalledTimes(sent + 1);
+      // A different workout replaces nothing.
+      expect(jest.mocked(api.create).mock.calls.at(-1)![1]).not.toHaveProperty(
+        "replacesSessionId",
+      );
       expect(controller.getSnapshot().phase).toBe("active");
       expect(controller.readDraft(userId)).toMatchObject({
         id: "next-workout",
@@ -1726,6 +1730,10 @@ describe("cloud authoritative personal checkpoint", () => {
       );
       await controller.hostWorkout(workout);
       expect(api.create).toHaveBeenCalledTimes(1);
+      // The refused start had no session: nothing to replace.
+      expect(jest.mocked(api.create).mock.calls[0][1]).not.toHaveProperty(
+        "replacesSessionId",
+      );
       expect(controller.getSnapshot().phase).toBe("active");
       const hosted = controller.readDraft(userId)!;
       expect(hosted.id).toBe("local-own");
@@ -1961,6 +1969,13 @@ describe("cloud authoritative personal checkpoint", () => {
       server = snapshot();
       await controller.hostWorkout(workout);
       expect(api.create).toHaveBeenCalledTimes(2);
+      // The server settles the old session unrecorded: sets recorded once.
+      expect(jest.mocked(api.create).mock.calls[1][1]).toMatchObject({
+        replacesSessionId: previous,
+      });
+      expect(jest.mocked(api.create).mock.calls[0][1]).not.toHaveProperty(
+        "replacesSessionId",
+      );
       expect(controller.getSnapshot().phase).toBe("active");
       expect(controller.getSnapshot().snapshot!.sessionId).not.toBe(previous);
       const hosted = controller.readDraft(userId)!;
@@ -2013,6 +2028,57 @@ describe("cloud authoritative personal checkpoint", () => {
       await startAgain(server.sessionId);
       expect(api.snapshot).toHaveBeenCalledTimes(reads + 1);
     });
+    it.each([
+      ["sent", () => undefined, 1],
+      [
+        "refused for good",
+        () =>
+          jest.mocked(api.command).mockResolvedValueOnce(
+            fail({
+              kind: "api" as const,
+              code: "server" as const,
+              status: 403,
+              message: "left",
+              togetherCode: "FORBIDDEN",
+            }),
+          ),
+        0,
+      ],
+    ])(
+      "edits queued for an ended session are %s before Start hosts afresh",
+      async (_label, answer, applied) => {
+        await controller.hostWorkout(draft());
+        const previous = server.sessionId;
+        const send = jest.mocked(api.command).getMockImplementation()!;
+        jest
+          .mocked(api.command)
+          .mockImplementation(async () =>
+            fail({ kind: "api", code: "network", message: "offline" }),
+          );
+        logSet();
+        await controller.publishOwnDraft().catch(() => {});
+        expect(controller.getSnapshot().pendingCount).toBe(1);
+        server.sharingActive = false;
+        await controller.refresh();
+        // Known ended, but the queued edit keeps it live until it is settled.
+        expect(controller.hasLiveAttempt(userId)).toBe(true);
+        // Offline: kept, and so is today's retry.
+        expect(await controller.checkLiveAttempt(userId)).toBe(true);
+        expect(controller.getSnapshot().pendingCount).toBe(1);
+        jest.mocked(api.command).mockImplementation(send);
+        answer();
+        const logged = () =>
+          server.participants[0].execution!.exercises.some((e) =>
+            e.sets.some((set) => set.weightKg === 110),
+          );
+        expect(logged()).toBe(false);
+        expect(await controller.checkLiveAttempt(userId)).toBe(false);
+        expect(controller.getSnapshot().pendingCount).toBe(0);
+        expect(logged()).toBe(applied === 1);
+        expect(jest.mocked(api.command).mock.calls.at(-1)![0]).toBe(previous);
+        await startAgain(previous);
+      },
+    );
     it("a session still open and shared stays live", async () => {
       await controller.hostWorkout(draft());
       await controller.refresh();

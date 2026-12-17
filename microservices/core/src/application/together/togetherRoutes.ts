@@ -211,6 +211,7 @@ export const togetherRoutes = new Elysia({ name: "togetherRoutes" })
         startedAt: t.Optional(t.String({ format: "date-time" })),
         plan: planSchema,
         ownExecution: executionSchema,
+        replacesSessionId: t.Optional(uuidSchema),
       }),
     },
   )

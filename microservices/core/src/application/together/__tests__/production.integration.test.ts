@@ -4501,3 +4501,114 @@ describe("an ended Online session no longer locks the host out (PER-248)", () =>
     expect((await member(s.sessionId, a)).status).toBe("active");
   });
 });
+describe("a same-workout restart after the session ended records its sets once (PER-250)", () => {
+  const member = async (sessionId: string, userId: string) =>
+    (
+      await db
+        .select()
+        .from(schema.togetherParticipants)
+        .where(eq(schema.togetherParticipants.sessionId, sessionId))
+    ).find((p) => p.userId === userId)!;
+  /** The whole workout so far, as the app carries it into the new session. */
+  const restart = (
+    actor: string,
+    replacesSessionId?: string,
+    sets = [set()],
+  ) => {
+    const p = plan();
+    return http("/together/sessions", actor, "POST", {
+      clientDraftId: key(),
+      plan: p,
+      ownExecution: {
+        exercises: [
+          {
+            planExerciseId: p.exercises[0].planExerciseId,
+            skipped: false,
+            sets,
+          },
+        ],
+      },
+      ...(replacesSessionId ? { replacesSessionId } : {}),
+    });
+  };
+  const counts = async () => ({
+    jobs: (await db.select().from(schema.togetherJobs)).length,
+    history: (await db.select().from(schema.workoutSessions)).length,
+    sets: (await db.select().from(schema.exerciseSets)).length,
+  });
+  it("the old leftover is settled unrecorded and the new session's Finish records the sets once", async () => {
+    const s = await create();
+    await run(a, s.sessionId, cmd(a, s.plan.exercises[0].planExerciseId));
+    await repo.stopSharing(a, s.sessionId, key());
+    const next = await restart(a, s.sessionId);
+    expect(next.status).toBe(200);
+    const { data } = (await next.json()) as { data: { sessionId: string } };
+    expect((await member(s.sessionId, a)).status).toBe("finished_empty");
+    expect(await counts()).toEqual({ jobs: 0, history: 0, sets: 0 });
+    await repo.finish(a, data.sessionId, key(), { expectedOwnRevision: 0 });
+    await repo.processJob(data.sessionId, a);
+    expect(await counts()).toMatchObject({ history: 1, sets: 1 });
+  });
+  it("an id that does not match the leftover keeps PER-248: the leftover is recorded", async () => {
+    const s = await create();
+    await run(a, s.sessionId, cmd(a, s.plan.exercises[0].planExerciseId));
+    await repo.stopSharing(a, s.sessionId, key());
+    expect((await restart(a, randomUUID())).status).toBe(200);
+    expect((await member(s.sessionId, a)).status).toBe("saved");
+    expect(await counts()).toEqual({ jobs: 1, history: 1, sets: 1 });
+  });
+  it("no id keeps PER-248, and only the caller's own membership is settled", async () => {
+    const s = await pair();
+    await run(a, s.sessionId, cmd(a, s.plan.exercises[0].planExerciseId));
+    await run(b, s.sessionId, cmd(b, s.plan.exercises[0].planExerciseId));
+    await repo.stopSharing(a, s.sessionId, key());
+    // b replaces its own membership: a's is untouched, nothing recorded.
+    expect((await restart(b, s.sessionId)).status).toBe(200);
+    expect((await member(s.sessionId, b)).status).toBe("finished_empty");
+    const kept = await member(s.sessionId, a);
+    expect(kept.status).toBe("active");
+    expect(kept.execution.exercises[0].sets).toHaveLength(1);
+    expect(await counts()).toEqual({ jobs: 0, history: 0, sets: 0 });
+    // a starts with no id: its leftover is recorded as before.
+    expect((await restart(a)).status).toBe(200);
+    expect((await member(s.sessionId, a)).status).toBe("saved");
+    const history = await db.select().from(schema.workoutSessions);
+    expect(history.map((h) => h.userId)).toEqual([a]);
+  });
+  it("naming someone else's session settles nothing there and records the caller's own leftover", async () => {
+    const s = await pair();
+    await run(b, s.sessionId, cmd(b, s.plan.exercises[0].planExerciseId));
+    await repo.stopSharing(a, s.sessionId, key());
+    const mine = await restart(a, s.sessionId, []);
+    expect(mine.status).toBe(200);
+    const { data } = (await mine.json()) as { data: { sessionId: string } };
+    // b names a's new live session, which it is not in.
+    expect((await restart(b, data.sessionId)).status).toBe(200);
+    expect((await member(data.sessionId, a)).status).toBe("active");
+    expect(await member(data.sessionId, b)).toBeUndefined();
+    expect((await member(s.sessionId, b)).status).toBe("saved");
+    expect(await counts()).toMatchObject({ history: 1, sets: 1 });
+  });
+  it("a membership still live refuses with ACTIVE_SESSION_EXISTS, changing nothing", async () => {
+    const s = await create();
+    await run(a, s.sessionId, cmd(a, s.plan.exercises[0].planExerciseId));
+    const refused = await restart(a, s.sessionId);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({
+      error: { code: "ACTIVE_SESSION_EXISTS" },
+    });
+    expect((await member(s.sessionId, a)).status).toBe("active");
+    expect(await counts()).toEqual({ jobs: 0, history: 0, sets: 0 });
+  });
+  it("rejects a malformed replaced session id", async () => {
+    const p = plan();
+    const bad = await http("/together/sessions", a, "POST", {
+      clientDraftId: key(),
+      plan: p,
+      ownExecution: { exercises: [] },
+      replacesSessionId: "not-a-session",
+    });
+    expect(bad.status).toBeGreaterThanOrEqual(400);
+    expect(bad.status).toBeLessThan(500);
+  });
+});
