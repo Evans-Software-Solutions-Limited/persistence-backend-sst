@@ -1409,6 +1409,8 @@ describe("Start after a dead Online attempt (PER-248, PERSISTENCE-MOBILE-K)", ()
       },
     });
     let latest: CloudSnapshot | undefined;
+    const requestId = randomUUID(),
+      guestOf = randomUUID();
     const api = {
       create: jest.fn(
         async (_key: string, body: Parameters<typeof created>[0]) => {
@@ -1429,6 +1431,15 @@ describe("Start after a dead Online attempt (PER-248, PERSISTENCE-MOBILE-K)", ()
         value: { data: [], nextCursor: null },
       })),
       discard: jest.fn(async () => ({ ok: true, value: { retired: true } })),
+      join: jest.fn(async () => ({
+        ok: true,
+        value: { requestId, sessionId: guestOf, status: "pending" },
+      })),
+      joinStatus: jest.fn(async () => ({
+        ok: true,
+        value: { requestId, sessionId: guestOf, status: "unavailable" },
+      })),
+      visibility: jest.fn(async () => ({ ok: true, value: {} })),
       invite: jest.fn(async () => ({
         ok: true,
         value: {
@@ -1471,6 +1482,47 @@ describe("Start after a dead Online attempt (PER-248, PERSISTENCE-MOBILE-K)", ()
       },
     };
   };
+  it("a guest whose join went unavailable is never made a host: Try again is not offered and the workout stays personal", async () => {
+    mockNearby.enabled = false;
+    const h = harness();
+    try {
+      const open = workout("guest-workout");
+      await expect(
+        h.controller.join({ sessionId: randomUUID() }, open),
+      ).rejects.toThrow("cloud-join-unavailable");
+      const restore = jest.fn();
+      const onLocal = jest.fn();
+      const r = renderWithTheme(
+        <TogetherCloudContainer
+          cloud={h.controller}
+          accountId={account}
+          workoutName="Push"
+          getWorkout={() => h.controller.readDraft(account) ?? open}
+          onLocal={onLocal}
+          onRestorePersonal={restore}
+        />,
+      );
+      fireEvent.press(r.getByText("Open"));
+      expect(r.queryByText("Try again")).toBeNull();
+      // Even a stray retry never hosts or shares this workout.
+      await act(async () => ui(r).onRetry());
+      await act(async () => {});
+      expect(h.api.create).not.toHaveBeenCalled();
+      expect(h.api.visibility).not.toHaveBeenCalled();
+      fireEvent.press(r.getByText("Cancel · keep my workout"));
+      await waitFor(() => expect(onLocal).toHaveBeenCalledTimes(1));
+      expect(restore).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "guest-workout" }),
+      );
+      expect(restore.mock.calls[0][0].together).toBeUndefined();
+      expect(h.controller.readDraft(account)).toBeNull();
+      expect(h.api.create).not.toHaveBeenCalled();
+      expect(h.api.visibility).not.toHaveBeenCalled();
+      r.unmount();
+    } finally {
+      h.close();
+    }
+  });
   it("a discarded, retired record does not fail with phase-idle: Start sends create", async () => {
     mockNearby.enabled = false;
     const h = harness();

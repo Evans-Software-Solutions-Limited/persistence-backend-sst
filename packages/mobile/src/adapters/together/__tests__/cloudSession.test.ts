@@ -1751,40 +1751,71 @@ describe("cloud authoritative personal checkpoint", () => {
       expect(api.create).toHaveBeenCalledTimes(1);
       expect(controller.getSnapshot().phase).toBe("active");
     });
-    it.each([
-      ["rejected", false],
-      ["unavailable", false],
-      ["rejected", true],
-      ["unavailable", true],
-    ] as const)(
-      "a join the server ended %s (workout open: %s) is not live: Start hosts afresh",
-      async (status, withWorkout) => {
-        const requestId = randomUUID();
-        api.join = jest.fn(async () =>
-          ok({
-            requestId,
-            sessionId: server.sessionId,
-            status: "pending" as const,
-          }),
-        );
-        api.joinStatus = jest.fn(async () =>
-          ok({ requestId, sessionId: server.sessionId, status }),
-        );
-        await expect(
-          controller.join(
-            { sessionId: server.sessionId },
-            withWorkout ? draft() : undefined,
-          ),
-        ).rejects.toThrow(`cloud-join-${status}`);
+    const endJoin = async (
+      status: "rejected" | "unavailable",
+      personal?: WorkoutSession,
+    ) => {
+      const requestId = randomUUID();
+      api.join = jest.fn(async () =>
+        ok({
+          requestId,
+          sessionId: server.sessionId,
+          status: "pending" as const,
+        }),
+      );
+      api.joinStatus = jest.fn(async () =>
+        ok({ requestId, sessionId: server.sessionId, status }),
+      );
+      await expect(
+        controller.join({ sessionId: server.sessionId }, personal),
+      ).rejects.toThrow(`cloud-join-${status}`);
+    };
+    it.each(["rejected", "unavailable"] as const)(
+      "a join the server ended %s with no workout open is not live: Start hosts afresh",
+      async (status) => {
+        await endJoin(status);
         // The join had a session id, but this account was never admitted.
         expect(controller.hasLiveAttempt(userId)).toBe(false);
-        const workout = controller.readDraft(userId) ?? draft();
-        expect(!!workout.together).toBe(withWorkout);
+        expect(controller.readDraft(userId)).toBeNull();
+        expect(controller.getSnapshot().canDetachDraft).toBe(false);
         server = snapshot();
-        await controller.hostWorkout(workout);
+        await controller.hostWorkout(draft());
         expect(api.create).toHaveBeenCalledTimes(1);
         expect(controller.getSnapshot().phase).toBe("active");
-        expect(controller.readDraft(userId)?.notes).toBe("Keep notes");
+      },
+    );
+    it.each(["rejected", "unavailable"] as const)(
+      "a join the server ended %s with a workout open is released, never hosted",
+      async (status) => {
+        await endJoin(status, draft());
+        expect(controller.hasLiveAttempt(userId)).toBe(false);
+        const marked = controller.readDraft(userId)!;
+        expect(marked.together?.transport).toBe("cloud");
+        // The guest asked to join, not to host: both ways in are refused.
+        await expect(controller.hostWorkout(marked)).rejects.toThrow(
+          "cloud-authority-conflict",
+        );
+        const { together: _marker, ...unmarked } = marked;
+        await expect(controller.hostWorkout(unmarked)).rejects.toThrow(
+          "cloud-workout-exists",
+        );
+        expect(api.create).not.toHaveBeenCalled();
+        // It goes back to the athlete as a private personal workout.
+        expect(controller.getSnapshot().canDetachDraft).toBe(true);
+        const kept = jest.fn();
+        const released = controller.detachDraft(userId, kept);
+        expect(released.together).toBeUndefined();
+        expect(released.notes).toBe("Keep notes");
+        expect(kept).toHaveBeenCalledWith(released);
+        expect(controller.readDraft(userId)).toBeNull();
+        expect(controller.getSnapshot()).toMatchObject({
+          phase: "idle",
+          canDetachDraft: false,
+        });
+        expect(() => controller.detachDraft(userId, kept)).toThrow(
+          "cloud-cannot-detach",
+        );
+        expect(api.create).not.toHaveBeenCalled();
       },
     );
     it.each(["pending", "approved"] as const)(
