@@ -84,6 +84,14 @@ jobs:
             echo "::error::Could not read the EAS 'preview' env store — aborting rather than publishing unverified config."; exit 1
           fi
           echo "$store" | grep -E '^EXPO_PUBLIC_(SUPABASE_URL|API_URL)=' || true
+          # Format-independent: a production or dead URL anywhere in the listing aborts.
+          if echo "$store" | grep -qE 'opcvjypsoivaxerahbal|//api\.persistence\.evans-software-solutions\.com|dfeyebgdktfteqlacmru'; then
+            echo "::error::EAS 'preview' store mentions a production or dead URL — aborting."; exit 1
+          fi
+          # Fail closed on format drift: output with no NAME=value lines can't be verified.
+          if ! echo "$store" | grep -qE '^[A-Z_][A-Z0-9_]*='; then
+            echo "::error::EAS 'preview' env store output has no NAME=value lines (CLI format change, or an empty store) — aborting."; exit 1
+          fi
           if echo "$store" | grep -qE '^EXPO_PUBLIC_(SUPABASE_URL|API_URL)=.*(opcvjypsoivaxerahbal|//api\.persistence\.|dfeyebgdktfteqlacmru)'; then
             echo "::error::EAS 'preview' store contains a production or dead URL — aborting."; exit 1
           fi
