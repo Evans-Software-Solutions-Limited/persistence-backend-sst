@@ -54,6 +54,17 @@ const MAX_PARTICIPANTS = 4;
 type JoinRequest = typeof requests.$inferSelect;
 type Session = typeof sessions.$inferSelect;
 type Participant = typeof participants.$inferSelect;
+/** Every completed set of `old` is completed in `next`, by set id (PER-250). */
+const carried = (old: TogetherExecution, next: TogetherExecution) => {
+  const sets = new Set(
+    next.exercises.flatMap((e) =>
+      e.sets.filter((set) => set.completed).map((set) => set.setId),
+    ),
+  );
+  return old.exercises.every((e) =>
+    e.sets.every((set) => !set.completed || sets.has(set.setId)),
+  );
+};
 const memberWhere = (id: string, uid: string) =>
   and(eq(participants.sessionId, id), eq(participants.userId, uid));
 export async function canReportTogether(
@@ -594,15 +605,17 @@ export class TogetherRepository {
    * This also releases accounts stuck before the fix, with no migration.
    *
    * PER-250: `replaces` names the session a new start replaces with the same
-   * workout. That one leftover, when it is this account's ended `active`
-   * membership, is settled without recording (the new session carries its
-   * sets); every other leftover is settled as above.
+   * workout, and the execution it starts with. That one leftover, when it is
+   * this account's ended `active` membership and every completed set it holds
+   * is carried into the new execution (by set id), is settled without
+   * recording, so the sets are recorded once. Anything less is recorded as
+   * above: a duplicate entry is better than a lost set.
    */
   private async free(
     tx: TogetherTx,
     uid: string,
     take = true,
-    replaces?: string,
+    replaces?: { sessionId?: string; execution: TogetherExecution },
   ) {
     const rows = await this.unfinished(tx, uid);
     requireTogether(
@@ -613,7 +626,14 @@ export class TogetherRepository {
     if (!take) return;
     for (const { member } of rows) {
       if (member.status === "active")
-        await this.finishEnded(tx, member, member.sessionId !== replaces);
+        await this.finishEnded(
+          tx,
+          member,
+          !(
+            replaces?.sessionId === member.sessionId &&
+            carried(member.execution, replaces.execution)
+          ),
+        );
       if (member.status !== "finalizing") continue;
       try {
         await tx.transaction((inner) =>
@@ -699,7 +719,10 @@ export class TogetherRepository {
                 await this.definitions(tx, [e.substituteExerciseId], [actor]),
               );
           }
-          await this.free(tx, actor, true, body.replacesSessionId);
+          await this.free(tx, actor, true, {
+            sessionId: body.replacesSessionId,
+            execution,
+          });
           // PER-60: a six-character join code, unique among active sessions.
           let code = newSessionCode();
           for (let attempt = 0; attempt < 5; attempt++) {

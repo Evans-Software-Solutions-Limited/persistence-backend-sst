@@ -915,9 +915,20 @@ export class TogetherCloudController implements TogetherCloudPort {
       session = copy(session);
       delete session.together;
     }
+    // PER-250: the same workout restarting keeps its set identities, so the
+    // server settles the old session unrecorded only when every set it holds
+    // is carried over.
+    const old = this.load();
+    const restart =
+      !!old?.draft &&
+      !!old.sessionId &&
+      !old.detached &&
+      !old.discarded &&
+      old.personal?.id === session.id;
     const { draft, mapping } = promoteCloudDraft(
       session,
       this.options.randomUUID,
+      restart ? old!.mapping.sets : {},
     );
     await this.host(draft, mapping);
   }
@@ -1220,15 +1231,15 @@ export class TogetherCloudController implements TogetherCloudPort {
               next.method === "delegation" ||
               next.method === "visibility" ||
               next.method === "decide" ||
-              // PER-250: an own edit the ended session refuses for good is
-              // dropped; the full workout carries it into the next session.
-              (next.method === "command" &&
-                next.own &&
-                stored.sessionId === next.args[0] &&
+              // PER-250: once the session is over, anything it refuses for
+              // good is dropped, so nothing queued for it can hold Start
+              // forever. Own edits stay in the full workout, which the next
+              // session carries. A version conflict keeps its own handling.
+              (!initialAdmission &&
+                next.method !== "cancelJoin" &&
+                !!stored.sessionId &&
                 this.ended(stored) &&
-                ["FORBIDDEN", "NOT_FOUND", "INVALID_STATE"].includes(
-                  response.error.togetherCode ?? "",
-                ))) &&
+                response.error.togetherCode !== "VERSION_CONFLICT")) &&
             definitiveRejection(response.error)
           ) {
             // The server will never take this sharing change or admission
@@ -1243,7 +1254,8 @@ export class TogetherCloudController implements TogetherCloudPort {
             dropped.pending.shift();
             // A refused own edit stays in the full personal workout: the
             // server's older values must never be merged back over it.
-            if (next.method === "command") dropped.retainedLocalChanges = true;
+            if (next.method === "command" && next.own)
+              dropped.retainedLocalChanges = true;
             this.persist(dropped);
             const droppedKey = requestHash(next);
             if (this.mutationResults.has(droppedKey))

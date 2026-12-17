@@ -4536,11 +4536,16 @@ describe("a same-workout restart after the session ended records its sets once (
     history: (await db.select().from(schema.workoutSessions)).length,
     sets: (await db.select().from(schema.exerciseSets)).length,
   });
+  /** A logged set, as the command that logged it carries it. */
+  const logged = (body: TogetherCommand) =>
+    (body.operation as { set: ReturnType<typeof set> }).set;
   it("the old leftover is settled unrecorded and the new session's Finish records the sets once", async () => {
     const s = await create();
-    await run(a, s.sessionId, cmd(a, s.plan.exercises[0].planExerciseId));
+    const first = cmd(a, s.plan.exercises[0].planExerciseId);
+    await run(a, s.sessionId, first);
     await repo.stopSharing(a, s.sessionId, key());
-    const next = await restart(a, s.sessionId);
+    // The app carries the set with the identity it already had.
+    const next = await restart(a, s.sessionId, [logged(first)]);
     expect(next.status).toBe(200);
     const { data } = (await next.json()) as { data: { sessionId: string } };
     expect((await member(s.sessionId, a)).status).toBe("finished_empty");
@@ -4549,6 +4554,27 @@ describe("a same-workout restart after the session ended records its sets once (
     await repo.processJob(data.sessionId, a);
     expect(await counts()).toMatchObject({ history: 1, sets: 1 });
   });
+  it.each([
+    ["a set the server holds that the new session lacks", false],
+    ["a set the new session has only as not completed", true],
+  ])(
+    "%s is recorded with the leftover rather than lost",
+    async (_label, uncompleted) => {
+      const s = await create();
+      const first = cmd(a, s.plan.exercises[0].planExerciseId);
+      // A partner-logged or conflicting set the phone never merged.
+      const extra = cmd(a, s.plan.exercises[0].planExerciseId, 1);
+      await run(a, s.sessionId, first);
+      await run(a, s.sessionId, extra);
+      await repo.stopSharing(a, s.sessionId, key());
+      const carriedSets = uncompleted
+        ? [logged(first), { ...logged(extra), completed: false }]
+        : [logged(first)];
+      expect((await restart(a, s.sessionId, carriedSets)).status).toBe(200);
+      expect((await member(s.sessionId, a)).status).toBe("saved");
+      expect(await counts()).toEqual({ jobs: 1, history: 1, sets: 2 });
+    },
+  );
   it("an id that does not match the leftover keeps PER-248: the leftover is recorded", async () => {
     const s = await create();
     await run(a, s.sessionId, cmd(a, s.plan.exercises[0].planExerciseId));
@@ -4560,10 +4586,11 @@ describe("a same-workout restart after the session ended records its sets once (
   it("no id keeps PER-248, and only the caller's own membership is settled", async () => {
     const s = await pair();
     await run(a, s.sessionId, cmd(a, s.plan.exercises[0].planExerciseId));
-    await run(b, s.sessionId, cmd(b, s.plan.exercises[0].planExerciseId));
+    const bs = cmd(b, s.plan.exercises[0].planExerciseId);
+    await run(b, s.sessionId, bs);
     await repo.stopSharing(a, s.sessionId, key());
     // b replaces its own membership: a's is untouched, nothing recorded.
-    expect((await restart(b, s.sessionId)).status).toBe(200);
+    expect((await restart(b, s.sessionId, [logged(bs)])).status).toBe(200);
     expect((await member(s.sessionId, b)).status).toBe("finished_empty");
     const kept = await member(s.sessionId, a);
     expect(kept.status).toBe("active");

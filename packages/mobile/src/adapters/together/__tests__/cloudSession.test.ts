@@ -1966,9 +1966,21 @@ describe("cloud authoritative personal checkpoint", () => {
       expect(workout.status).toBe("in_progress");
       expect(workout.together?.sessionId).toBe(previous);
       expect(controller.hasLiveAttempt(userId)).toBe(false);
+      const held = server.participants[0]
+        .execution!.exercises.flatMap((e) => e.sets)
+        .filter((set) => set.completed)
+        .map((set) => set.setId);
       server = snapshot();
       await controller.hostWorkout(workout);
       expect(api.create).toHaveBeenCalledTimes(2);
+      // Each set the old session holds keeps its identity in the new one, so
+      // the server can see it is carried over.
+      const sent = jest
+        .mocked(api.create)
+        .mock.calls[1][1].ownExecution.exercises.flatMap((e) => e.sets)
+        .filter((set) => set.completed)
+        .map((set) => set.setId);
+      for (const id of held) expect(sent).toContain(id);
       // The server settles the old session unrecorded: sets recorded once.
       expect(jest.mocked(api.create).mock.calls[1][1]).toMatchObject({
         replacesSessionId: previous,
@@ -2079,6 +2091,132 @@ describe("cloud authoritative personal checkpoint", () => {
         await startAgain(previous);
       },
     );
+    const refusedForGood = fail({
+      kind: "api" as const,
+      code: "server" as const,
+      status: 403,
+      message: "over",
+      togetherCode: "FORBIDDEN",
+    });
+    const queue = (action: {
+      method: string;
+      args: unknown[];
+      own?: boolean;
+    }) => {
+      const row = db
+        .prepare(
+          "SELECT payload FROM together_cloud_workout WHERE account_id = ?",
+        )
+        .get(userId) as { payload: string };
+      const stored = JSON.parse(row.payload);
+      stored.pending.push(action);
+      db.prepare(
+        "UPDATE together_cloud_workout SET payload = ? WHERE account_id = ?",
+      ).run(JSON.stringify(stored), userId);
+    };
+    it.each([
+      [
+        "a plan edit",
+        "command",
+        (id: string) => [
+          id,
+          randomUUID(),
+          {
+            commandId: randomUUID(),
+            expectedVersion: 0,
+            target: { kind: "plan" },
+            operation: { type: "rename" },
+          },
+        ],
+      ],
+      [
+        "a partner-logging command",
+        "command",
+        (id: string) => [
+          id,
+          randomUUID(),
+          {
+            commandId: randomUUID(),
+            expectedVersion: 0,
+            target: { kind: "execution", athleteId: other },
+            operation: { type: "rest", endsAt: null },
+          },
+        ],
+      ],
+      ["an invite", "invite", (id: string) => [id, randomUUID()]],
+      ["a removal", "remove", (id: string) => [id, other, randomUUID(), 1]],
+      ["stop sharing", "stopSharing", (id: string) => [id, randomUUID()]],
+      ["a finish", "finish", (id: string) => [id, randomUUID(), 0, false]],
+      [
+        "a close",
+        "close",
+        (id: string) => [
+          id,
+          randomUUID(),
+          { mode: "save_own", expectedRevision: 1, expectedOwnRevision: 0 },
+        ],
+      ],
+    ] as const)(
+      "%s the ended session refuses for good never holds Start: it hosts afresh",
+      async (_label, method, args) => {
+        await controller.hostWorkout(draft());
+        logSet();
+        await controller.publishOwnDraft();
+        const previous = server.sessionId;
+        (api as unknown as Record<string, jest.Mock>)[method] = jest.fn(
+          async () => refusedForGood,
+        );
+        queue({ method, args: args(previous) as unknown as unknown[] });
+        expect(controller.hasLiveAttempt(userId)).toBe(true);
+        // Ended on the server; this device has not heard yet.
+        server.sharingActive = false;
+        expect(await controller.checkLiveAttempt(userId)).toBe(false);
+        expect(
+          (api as unknown as Record<string, jest.Mock>)[method],
+        ).toHaveBeenCalledTimes(1);
+        expect(controller.getSnapshot().pendingCount).toBe(0);
+        await startAgain(previous);
+      },
+    );
+    it("an ended session's queued action that cannot be sent (offline or 5xx) keeps today's retry", async () => {
+      await controller.hostWorkout(draft());
+      const previous = server.sessionId;
+      server.sharingActive = false;
+      await controller.refresh();
+      expect(controller.hasLiveAttempt(userId)).toBe(false);
+      (api as unknown as Record<string, jest.Mock>).invite = jest
+        .fn()
+        .mockResolvedValueOnce(
+          fail({ kind: "api", code: "network", message: "offline" }),
+        )
+        .mockResolvedValueOnce(
+          fail({
+            kind: "api" as const,
+            code: "server" as const,
+            status: 503,
+            message: "busy",
+          }),
+        )
+        .mockResolvedValueOnce(refusedForGood);
+      queue({ method: "invite", args: [previous, randomUUID()] });
+      const queued = () =>
+        JSON.parse(
+          (
+            db
+              .prepare(
+                "SELECT payload FROM together_cloud_workout WHERE account_id = ?",
+              )
+              .get(userId) as { payload: string }
+          ).payload,
+        ).pending.length;
+      expect(await controller.checkLiveAttempt(userId)).toBe(true);
+      expect(queued()).toBe(1);
+      expect(await controller.checkLiveAttempt(userId)).toBe(true);
+      expect(queued()).toBe(1);
+      // Back online, refused for good: let go.
+      expect(await controller.checkLiveAttempt(userId)).toBe(false);
+      expect(queued()).toBe(0);
+    });
     it("a session still open and shared stays live", async () => {
       await controller.hostWorkout(draft());
       await controller.refresh();
