@@ -4179,14 +4179,42 @@ describe("an ended Online session no longer locks the host out (PER-248)", () =>
     expect((await session(s.sessionId)).state).toBe("active");
     expect(await db.select().from(schema.togetherSessions)).toHaveLength(1);
   });
-  it("a guest's pending recording in a live session still refuses, as before", async () => {
+  it("a guest who finished while the host trains on has the recording saved, then starts", async () => {
     const s = await pair();
     await run(b, s.sessionId, cmd(b, s.plan.exercises[0].planExerciseId));
     await repo.finish(b, s.sessionId, key(), { expectedOwnRevision: 1 });
     expect((await member(s.sessionId, b)).status).toBe("finalizing");
     expect((await session(s.sessionId)).state).toBe("active");
-    expect((await start(b)).status).toBe(409);
+    // Before the worker runs: recorded in-request, then the start goes ahead.
+    expect((await start(b)).status).toBe(200);
+    expect((await member(s.sessionId, b)).status).toBe("saved");
+    expect(await db.select().from(schema.exerciseSets)).toHaveLength(1);
+    expect((await member(s.sessionId, a)).status).toBe("active");
+    expect((await session(s.sessionId)).state).toBe("active");
+  });
+  it("a finished guest whose recording fails gets RESULT_PENDING, the job kept for the worker", async () => {
+    const s = await pair();
+    await run(b, s.sessionId, cmd(b, s.plan.exercises[0].planExerciseId));
+    await repo.finish(b, s.sessionId, key(), { expectedOwnRevision: 1 });
+    vi.spyOn(
+      TogetherRepository.prototype as unknown as {
+        recordIn: () => Promise<void>;
+      },
+      "recordIn",
+    ).mockRejectedValueOnce(new Error("down"));
+    const refused = await start(b);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({
+      error: { code: "RESULT_PENDING" },
+    });
     expect((await member(s.sessionId, b)).status).toBe("finalizing");
+    const [job] = await db.select().from(schema.togetherJobs);
+    expect(job.status).not.toBe("saved");
+    expect(await db.select().from(schema.workoutSessions)).toHaveLength(0);
+    await repo.processJob(s.sessionId, b);
+    expect((await member(s.sessionId, b)).status).toBe("saved");
+    expect((await start(b)).status).toBe(200);
+    expect(await db.select().from(schema.workoutSessions)).toHaveLength(1);
   });
   it("a finished workout still being recorded in an ended session is saved, then the start goes ahead", async () => {
     const s = await create();

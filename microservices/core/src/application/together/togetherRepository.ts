@@ -494,10 +494,13 @@ export class TogetherRepository {
     // Out of the shared session: it closed or expired, collaboration was
     // revoked for good (live() never restores it), or this member left it
     // (stopped sharing, left or was removed: `leftAt`/`removedFromRoster`).
-    // What remains is private continuation only they can reach.
+    // What remains is private continuation only they can reach. A member
+    // who pressed Finish (`finalizing`) is done in any session, live or not:
+    // only their recording is outstanding, and free() records it in-request.
     return rows.map(({ member, session }) => ({
       member,
       ended:
+        member.status === "finalizing" ||
         session.state === "closed" ||
         session.expiresAt <= now ||
         session.collaborationRevoked ||
@@ -539,8 +542,9 @@ export class TogetherRepository {
     await recordTogetherJob(tx, id, uid);
   }
   /**
-   * One live Together session per account. Only a membership still in a live
-   * shared session refuses, with ACTIVE_SESSION_EXISTS.
+   * One live Together session per account. Only a membership still `active`
+   * in a live shared session refuses, with ACTIVE_SESSION_EXISTS; a finished
+   * one (`finalizing`) waiting on the recording worker does not.
    *
    * PER-248: closing a session, stopping sharing, leaving the roster or
    * expiry leave the athlete's own workout `active` on purpose, so they can

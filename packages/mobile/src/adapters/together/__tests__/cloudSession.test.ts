@@ -1587,6 +1587,27 @@ describe("cloud authoritative personal checkpoint", () => {
     expect(controller.getSnapshot().canDetachDraft).toBe(true);
     expect(controller.detachDraft(userId, () => {}).notes).toBe("Keep notes");
   });
+  it("a result still being recorded (RESULT_PENDING) keeps the start queued and sends it again (PER-248)", async () => {
+    const create = api.create;
+    api.create = jest.fn(async () =>
+      fail({
+        kind: "api" as const,
+        code: "server" as const,
+        status: 409,
+        message: "pending",
+        togetherCode: "RESULT_PENDING",
+      }),
+    );
+    await expect(controller.hostWorkout(draft())).rejects.toThrow(
+      "RESULT_PENDING",
+    );
+    expect(controller.getSnapshot().canDetachDraft).toBe(false);
+    expect(controller.getSnapshot().pendingCount).toBeGreaterThan(0);
+    api.create = create;
+    await controller.retry();
+    expect(api.create).toHaveBeenCalledTimes(1);
+    expect(controller.getSnapshot().phase).toBe("active");
+  });
   it.each([
     ["the first attempt", false],
     ["a retry after a lost reply", true],
