@@ -32,8 +32,7 @@ export const STILL_IN_SESSION_COPY =
  * The session this athlete asked to join closed or expired before they were
  * let in (PER-248, Brad 17 Dec): say so, rather than offering to start one.
  */
-export const SESSION_ENDED_COPY =
-  "That session has ended. Your workout is still yours to finish.";
+export const SESSION_ENDED_COPY = "This session is no longer available.";
 
 /** Codes after which Try again has nothing to try: the session is gone. */
 export const SESSION_ENDED_CODES = ["cloud-join-unavailable"] as const;

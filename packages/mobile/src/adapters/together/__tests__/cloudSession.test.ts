@@ -1816,6 +1816,11 @@ describe("cloud authoritative personal checkpoint", () => {
           "cloud-cannot-detach",
         );
         expect(api.create).not.toHaveBeenCalled();
+        // A later Start of its own hosts normally.
+        server = snapshot();
+        await controller.hostWorkout(released);
+        expect(api.create).toHaveBeenCalledTimes(1);
+        expect(controller.getSnapshot().phase).toBe("active");
       },
     );
     it.each(["pending", "approved"] as const)(
