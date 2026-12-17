@@ -448,13 +448,21 @@ export class TogetherCloudController implements TogetherCloudPort {
    * A record still worth resending or reconnecting to: something waits in
    * the outbox, or this account holds a session whose workout is still in
    * progress. A discarded, detached or finished record, or one the server
-   * refused for good with nothing left to send, is dead: Start hosts afresh
+   * refused or ended for good with nothing left to send, is dead: Start hosts afresh
    * instead of retrying it (PER-248, PERSISTENCE-MOBILE-K).
    */
   private live(stored: Durable | null): boolean {
     if (!stored || stored.detached || stored.discarded) return false;
     if (stored.pending.length) return true;
-    if (stored.joinStatus === "rejected") return false;
+    // A join the server ended for good ("rejected", "unavailable", or any
+    // other outcome but waiting or approved) never admitted this account:
+    // there is no session to reconnect to.
+    if (
+      stored.joinStatus &&
+      stored.joinStatus !== "pending" &&
+      stored.joinStatus !== "approved"
+    )
+      return false;
     if (stored.personal && stored.personal.status !== "in_progress")
       return false;
     return !!stored.sessionId;

@@ -1751,6 +1751,61 @@ describe("cloud authoritative personal checkpoint", () => {
       expect(api.create).toHaveBeenCalledTimes(1);
       expect(controller.getSnapshot().phase).toBe("active");
     });
+    it.each([
+      ["rejected", false],
+      ["unavailable", false],
+      ["rejected", true],
+      ["unavailable", true],
+    ] as const)(
+      "a join the server ended %s (workout open: %s) is not live: Start hosts afresh",
+      async (status, withWorkout) => {
+        const requestId = randomUUID();
+        api.join = jest.fn(async () =>
+          ok({
+            requestId,
+            sessionId: server.sessionId,
+            status: "pending" as const,
+          }),
+        );
+        api.joinStatus = jest.fn(async () =>
+          ok({ requestId, sessionId: server.sessionId, status }),
+        );
+        await expect(
+          controller.join(
+            { sessionId: server.sessionId },
+            withWorkout ? draft() : undefined,
+          ),
+        ).rejects.toThrow(`cloud-join-${status}`);
+        // The join had a session id, but this account was never admitted.
+        expect(controller.hasLiveAttempt(userId)).toBe(false);
+        const workout = controller.readDraft(userId) ?? draft();
+        expect(!!workout.together).toBe(withWorkout);
+        server = snapshot();
+        await controller.hostWorkout(workout);
+        expect(api.create).toHaveBeenCalledTimes(1);
+        expect(controller.getSnapshot().phase).toBe("active");
+        expect(controller.readDraft(userId)?.notes).toBe("Keep notes");
+      },
+    );
+    it.each(["pending", "approved"] as const)(
+      "a join still %s is live and is retried",
+      async (status) => {
+        api.join = jest.fn(async () =>
+          ok({
+            requestId: randomUUID(),
+            sessionId: server.sessionId,
+            status,
+          }),
+        );
+        api.joinStatus = jest.fn(async () =>
+          ok({ requestId: randomUUID(), sessionId: server.sessionId, status }),
+        );
+        await controller.join({ sessionId: server.sessionId }).catch(() => {});
+        expect(controller.hasLiveAttempt(userId)).toBe(true);
+        await expect(controller.hostWorkout(draft())).rejects.toThrow();
+        expect(api.create).not.toHaveBeenCalled();
+      },
+    );
     it("a live attempt is retried and never hosted twice", async () => {
       jest
         .mocked(api.create)
