@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isCoachApiError } from "../api/coachApi";
@@ -43,6 +43,13 @@ export function MealPlansLibraryContainer() {
   const [mealEdit, setMealEdit] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // Hide the toast after 2.5 s. The timer is cleared when the toast changes or
+  // the page unmounts, so it never sets state on an unmounted page.
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   // One read for the plans and their client counts. The key sits under
   // `libraryPlans`, so every meal-plan refresh refetches it too; the plans it
@@ -88,7 +95,6 @@ export function MealPlansLibraryContainer() {
     // A send changes who has the plan: refetch the list's client counts.
     void queryClient.invalidateQueries({ queryKey: coachKeys.libraryPlans });
     setToast(message);
-    window.setTimeout(() => setToast(null), 2500);
   }
 
   return (
@@ -159,7 +165,6 @@ export function MealPlansLibraryContainer() {
                 ? "Recipe saved"
                 : `${r.name} added to your recipes`,
             );
-            window.setTimeout(() => setToast(null), 2500);
           }}
         />
       )}
@@ -173,7 +178,6 @@ export function MealPlansLibraryContainer() {
             setToast(
               editingMeal ? "Meal saved" : `${m.name} added to your meals`,
             );
-            window.setTimeout(() => setToast(null), 2500);
           }}
         />
       )}

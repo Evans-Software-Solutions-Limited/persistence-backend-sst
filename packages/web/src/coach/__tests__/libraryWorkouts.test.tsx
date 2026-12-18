@@ -185,6 +185,41 @@ describe("C12e Library → Workouts", () => {
     );
   });
 
+  it("the toast hides after 2.5 s, and closing the page cancels its timer", async () => {
+    const library = fakeLibraryApi({
+      workouts: vi.fn().mockResolvedValue(WORKOUTS),
+      createWorkout: vi
+        .fn()
+        .mockResolvedValue(workout({ id: "w-copy", name: "Copy of Upper A" })),
+    });
+    const setSpy = vi.spyOn(window, "setTimeout");
+    const clearSpy = vi.spyOn(window, "clearTimeout");
+    try {
+      openList(library);
+      fireEvent.click(await screen.findByRole("button", { name: "Duplicate" }));
+      expect(await screen.findByText("Created Copy of Upper A")).toBeTruthy();
+      const toastTimer = setSpy.mock.results.find(
+        (_r, i) => setSpy.mock.calls[i]![1] === 2500,
+      )?.value as number | undefined;
+      expect(toastTimer).toBeDefined();
+      // Closing the page before 2.5 s clears the toast's timer.
+      cleanup();
+      expect(clearSpy).toHaveBeenCalledWith(toastTimer);
+    } finally {
+      setSpy.mockRestore();
+      clearSpy.mockRestore();
+    }
+
+    // Left open, the toast goes after 2.5 s.
+    openList(library);
+    fireEvent.click(await screen.findByRole("button", { name: "Duplicate" }));
+    expect(await screen.findByText("Created Copy of Upper A")).toBeTruthy();
+    await waitFor(
+      () => expect(screen.queryByText("Created Copy of Upper A")).toBeNull(),
+      { timeout: 4000 },
+    );
+  });
+
   it("Duplicate failures: offline, the plan's limit, anything else", async () => {
     const library = fakeLibraryApi({
       workouts: vi.fn().mockResolvedValue(WORKOUTS),

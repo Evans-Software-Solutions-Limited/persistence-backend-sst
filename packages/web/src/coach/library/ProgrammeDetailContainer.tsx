@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { isCoachApiError } from "../api/coachApi";
@@ -27,10 +27,16 @@ export function ProgrammeDetailContainer() {
   const [removeBusy, setRemoveBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // Hide the toast after 2.5 s. The timer is cleared when the toast changes or
+  // the page unmounts, so it never sets state on an unmounted page.
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   function show(message: string) {
     setToast(message);
-    window.setTimeout(() => setToast(null), 2500);
   }
 
   if (!detail.data) {

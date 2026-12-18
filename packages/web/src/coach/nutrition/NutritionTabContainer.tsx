@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isCoachApiError } from "../api/coachApi";
@@ -60,6 +60,13 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
   const [sharing, setSharing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // Hide the toast after 2.5 s. The timer is cleared when the toast changes or
+  // the page unmounts, so it never sets state on an unmounted page.
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 2500);
+    return () => window.clearTimeout(t);
+  }, [toast]);
   // PER-205: Edit targets for a plan (its assignment id), or "own".
   const [targetsFor, setTargetsFor] = useState<string | null>(null);
   // PER-205: "Sent 2 days ago" is counted from when the tab opened.
@@ -96,7 +103,6 @@ export function NutritionTabContainer({ client }: { client: RosterClient }) {
     setSharing(false);
     setTargetsFor(null);
     setToast(message);
-    window.setTimeout(() => setToast(null), 2500);
   }
 
   const loadError =
