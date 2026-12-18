@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.28.1](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.28.0...persistence-v1.28.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **coach-web:** cancel toast timers when the page closes ([#692](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/692)) ([9f1db07](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/9f1db07da17baf4f03d8f73063abc3523aa3cc73))
+* **core:** workout save fails when a personal record overflows (PERSISTENCE-BACKEND-C) ([#687](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/687)) ([755fd64](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/755fd64e18ac9079afb67259c3d7e290e4e7f387))
+* **together:** an ended Online session no longer locks the host out (PER-248) ([#689](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/689)) ([9bc7a1b](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/9bc7a1b5f9e34f49a13c008b00c5477209b2ff75))
+* **together:** Online Together start never sent after a failed, cancelled or ended attempt (PER-248, PER-250) ([#691](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/issues/691)) ([8ee724c](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/commit/8ee724cc066baab8ef68c4fc6bee005972bd08ad))
+
 ## [1.28.0](https://github.com/Evans-Software-Solutions-Limited/persistence-backend-sst/compare/persistence-v1.27.0...persistence-v1.28.0) (2026-12-16)
 
 
