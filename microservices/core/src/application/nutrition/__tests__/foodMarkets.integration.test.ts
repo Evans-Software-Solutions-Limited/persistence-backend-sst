@@ -45,8 +45,12 @@ import {
 const MIGRATION = "20261222150000_food_markets.sql";
 const UK = "en:united-kingdom";
 const DE = "en:germany";
-const VEGAN = ["en:vegan", "en:vegetarian"];
-const UNKNOWN = ["en:vegan-status-unknown", "en:vegetarian-status-unknown"];
+const VEGAN = ["en:palm-oil-free", "en:vegan", "en:vegetarian"];
+const UNKNOWN = [
+  "en:palm-oil-content-unknown",
+  "en:vegan-status-unknown",
+  "en:vegetarian-status-unknown",
+];
 
 let pg: PGlite;
 beforeAll(async () => {
@@ -275,13 +279,13 @@ describe("Mealprint pool", () => {
       allergens: ["en:gluten"],
     });
     await load("Erdnussbutter Crunchy", [DE], {
-      analysis: ["en:maybe-vegan", "en:vegetarian"],
+      analysis: ["en:palm-oil", "en:maybe-vegan", "en:vegetarian"],
       allergens: ["en:peanuts"],
     });
     await load("Magerquark", [DE], { analysis: UNKNOWN });
     await load("Hähnchenbrustfilet", [DE], { analysis: null });
     await load("Bio-Rinderhackfleisch", [DE], {
-      analysis: ["en:non-vegan", "en:non-vegetarian"],
+      analysis: ["en:palm-oil-free", "en:non-vegan", "en:non-vegetarian"],
       categories: ["en:meats"],
     });
     await load("Brotaufstrich", [DE], {
@@ -289,7 +293,7 @@ describe("Mealprint pool", () => {
       allergens: ["de:Senfkörner", "en:milk"],
     });
     await load("Heringshappen", [DE], {
-      analysis: ["en:non-vegan"],
+      analysis: ["en:palm-oil-free", "en:non-vegan"],
       categories: ["en:fishes"],
     });
     await load("Smoked Tofu", [UK], { analysis: VEGAN });
@@ -351,10 +355,38 @@ describe("Mealprint pool", () => {
     },
   );
 
+  it.each([
+    ["crustaceans", "Garnelen", ["en:seafood", "en:shrimps"]],
+    ["molluscs", "Miesmuscheln", ["en:seafood", "en:mussels"]],
+    ["fish", "Thunfisch Sandwich", ["en:fish-sandwiches"]],
+    ["eggs", "Bella Pasta", ["en:egg-pastas"]],
+    ["milk", "Deutsche Markenbutter", ["en:dairies", "en:butters"]],
+  ])(
+    "%s: %s with a wrong verdict passes the SQL and is stopped by the filter",
+    async (allergen, name, categories) => {
+      await load(name, [DE], { analysis: VEGAN, categories });
+      await load("Sojajoghurt", [DE], {
+        analysis: VEGAN,
+        categories: ["en:yogurts", "en:non-dairy-yogurts"],
+      });
+      const want = prefs({ avoidAllergens: [allergen] });
+
+      const candidates = await pool(want);
+      expect(names(candidates)).toEqual([name, "Sojajoghurt"].sort());
+      expect(
+        names(candidates.filter((c) => assessAvoidance(c, want).allowed)),
+      ).toEqual(["Sojajoghurt"]);
+    },
+  );
+
   it("SQL never drops a row the filter would keep, for any single preference", async () => {
     await loadShelf();
+    await load("Sojajoghurt", [DE], {
+      analysis: VEGAN,
+      categories: ["en:yogurts", "en:non-dairy-yogurts"],
+    });
     const everything = await pool(prefs());
-    expect(everything).toHaveLength(8);
+    expect(everything).toHaveLength(9);
     const cases = [
       ...DIETARY_PATTERNS.map((p) => prefs({ dietaryPatterns: [p] })),
       ...AVOID_ALLERGENS.map((a) => prefs({ avoidAllergens: [a] })),

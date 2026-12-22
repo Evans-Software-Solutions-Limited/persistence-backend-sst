@@ -12,7 +12,7 @@
  *
  * Names are never used for allergens, in either market. In Germany an allergen
  * list also has to be one OFF could actually build: see
- * {@link INGREDIENTS_UNREAD_TAG}.
+ * {@link INGREDIENTS_UNREAD_TAG} and {@link INGREDIENTS_READ_MARKER}.
  */
 
 import {
@@ -74,6 +74,8 @@ const MEAT_AND_SEAFOOD_CATEGORIES = [
   "en:poultry-sandwiches",
   "en:salads-with-meat",
   "en:salads-with-fish",
+  "en:lards",
+  "en:gelatin",
 ] as const;
 
 const DAIRY_CATEGORIES = [
@@ -81,6 +83,21 @@ const DAIRY_CATEGORIES = [
   "en:cheeses",
   "en:milks",
   "en:yogurts",
+  "en:butters",
+  "en:ghee",
+  "en:milk-chocolates",
+] as const;
+
+const EGG_CATEGORIES = [
+  "en:eggs",
+  "en:chicken-eggs",
+  "en:eggs-and-their-products",
+  "en:egg-preparations",
+  "en:egg-salads",
+  "en:egg-pastas",
+  "en:egg-noodles",
+  "en:omelettes",
+  "en:spanish-omelettes",
 ] as const;
 
 /**
@@ -90,6 +107,15 @@ const DAIRY_CATEGORIES = [
  * it is on nearly 90% of the German dairy products that have no milk tag.
  */
 export const INGREDIENTS_UNREAD_TAG = "en:vegan-status-unknown";
+
+/**
+ * In every OFF palm-oil tag ("en:palm-oil-free", "en:may-contain-palm-oil").
+ * OFF adds one whenever it had ingredients to read, so a row without one got its
+ * verdict from a label and its empty allergen list means nothing. In the
+ * 22 Dec 2026 dump that is 8,057 German rows, and only 6 of the 258 vegan breads,
+ * pastas, biscuits and cakes among them list gluten, against 83% of the others.
+ */
+export const INGREDIENTS_READ_MARKER = "palm-oil";
 
 const GLUTEN_CATEGORIES = [
   "en:breads",
@@ -120,9 +146,28 @@ export const GERMAN_ALLERGEN_CONFLICT_CATEGORIES: Readonly<
   Record<AllergenKey, readonly string[]>
 > = {
   milk: DAIRY_CATEGORIES,
-  eggs: ["en:eggs", "en:chicken-eggs", "en:mayonnaises"],
-  fish: ["en:fishes", "en:fishes-and-their-products"],
-  crustaceans: ["en:crustaceans", "en:shrimps", "en:prawns"],
+  eggs: [
+    ...EGG_CATEGORIES,
+    "en:mayonnaises",
+    "en:remoulade-sauces",
+    "en:hollandaise-sauce",
+  ],
+  fish: [
+    "en:fishes",
+    "en:fishes-and-their-products",
+    "en:fish-eggs",
+    "en:fish-sandwiches",
+    "en:meals-with-fish",
+    "en:salads-with-fish",
+    "en:nuoc-mam-sauce",
+    "en:fish-oils",
+  ],
+  crustaceans: [
+    "en:crustaceans",
+    "en:shrimps",
+    "en:prawns",
+    "en:prawn-crackers",
+  ],
   molluscs: ["en:mollusc", "en:molluscs", "en:mussels", "en:oyster-sauces"],
   gluten: GLUTEN_CATEGORIES,
   peanuts: [
@@ -178,26 +223,53 @@ export const GERMAN_ALLERGEN_CONFLICT_CATEGORIES: Readonly<
 };
 
 /**
- * The only allergens a vegan verdict can rule out. Peanut butter is vegan and
- * still peanuts, so every other allergen keeps its category check.
+ * Parent of all fish and shellfish, so on its own it doesn't say which. A row
+ * with nothing more exact is excluded for all three; salmon, which also carries
+ * `en:fishes`, stays available to someone avoiding only shellfish.
  */
-export const ANIMAL_ALLERGENS: ReadonlySet<AllergenKey> = new Set([
-  "milk",
-  "eggs",
-  "fish",
-  "crustaceans",
-  "molluscs",
-]);
+export const SEAFOOD_CATEGORY = "en:seafood";
+export const SEAFOOD_ALLERGENS = ["fish", "crustaceans", "molluscs"] as const;
 
-/** Category roots that contradict a verdict, matched as whole tags. */
+/**
+ * Categories that explain an allergen's category away, and only together with a
+ * vegan verdict: soya yoghurt is filed under `en:yogurts` as well as
+ * `en:non-dairy-yogurts`. A verdict alone is not enough, because the dump has
+ * them on feta, butter and skyr. No allergen outside this list has an excuse.
+ *
+ * Measured 22 Dec 2026. `en:vegan-products` and `en:plant-based-foods` are left
+ * out because real dairy carries them, and `en:egg-free-mayonnaises` because a
+ * product containing egg does.
+ */
+export const GERMAN_SUBSTITUTE_CATEGORIES: Readonly<
+  Partial<Record<AllergenKey, readonly string[]>>
+> = {
+  milk: [
+    "en:dairy-substitutes",
+    "en:milk-substitutes",
+    "en:cheese-substitutes",
+    "en:non-dairy-yogurts",
+    "en:non-dairy-desserts",
+    "en:plant-based-creams",
+    "en:plant-milk-chocolates",
+  ],
+  eggs: ["en:plant-based-mayonnaises"],
+};
+
+/**
+ * Category roots that contradict a verdict, matched as whole tags.
+ * `en:animal-fats` is for vegans alone: butter is filed under it. Mayonnaise is
+ * not here because most of it with a vegan verdict is vegan mayonnaise.
+ */
 export const GERMAN_PATTERN_CONFLICT_CATEGORIES: Readonly<
   Record<DietaryPattern, readonly string[]>
 > = {
   vegan: [
     ...MEAT_AND_SEAFOOD_CATEGORIES,
     ...DAIRY_CATEGORIES,
-    "en:eggs",
+    ...EGG_CATEGORIES,
+    "en:animal-fats",
     "en:honeys",
+    "en:bee-products",
   ],
   vegetarian: MEAT_AND_SEAFOOD_CATEGORIES,
   pescatarian: MEAT_AND_SEAFOOD_CATEGORIES,

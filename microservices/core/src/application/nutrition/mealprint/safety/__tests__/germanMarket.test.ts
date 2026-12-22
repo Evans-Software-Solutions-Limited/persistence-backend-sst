@@ -189,6 +189,9 @@ describe("German catalogue: patterns come from tags", () => {
     ["Tortellini Carne", ["en:pastas", "en:pasta-stuffed-with-meat"]],
     ["Lasagne Bolognese", ["en:lasagnas", "en:meat-lasagnas"]],
     ["Gänseleber", ["en:foies-gras"]],
+    // 26 rows in the dump; the ones with a verdict are mis-filed butter.
+    ["Butterschmalz", ["en:animal-fats", "en:lards"]],
+    ["Blattgelatine", ["en:cooking-helpers", "en:gelatin"]],
   ];
   it.each(
     (
@@ -211,12 +214,36 @@ describe("German catalogue: patterns come from tags", () => {
       ["Veganer Räucherlax", ["en:fish-analogues", "en:salmon-analogues"]],
       ["Vegane Salami", ["en:meat-alternatives", "en:salami-substitutes"]],
       ["Gemüsebrühe", ["en:broths", "en:vegetable-broths"]],
-      ["Butterschmalz", ["en:animal-fats", "en:lards"]],
+      ["Zwiebelschmalz", ["en:vegetable-fats", "en:vegan-onion-schmalz"]],
     ] as const) {
       const row = product(name, VEGAN, [], [...tags]);
       expect(allowed(row, pattern("vegan")), name).toBe(true);
       expect(allowed(row, pattern("vegetarian")), name).toBe(true);
     }
+  });
+
+  it.each([
+    ["Rindertalg", ["en:fats", "en:animal-fats"]],
+    ["Weidebutter", ["en:animal-fats", "en:butters"]],
+    ["Ghee", ["en:clarified-butter", "en:ghee"]],
+    ["Bella Pasta", ["en:pastas", "en:egg-pastas"]],
+    ["Vollmilchschokolade", ["en:chocolates", "en:milk-chocolates"]],
+    ["Propolis", ["en:bee-products"]],
+  ])("vegan alone: a wrong verdict doesn't let %s through", (name, tags) => {
+    expect(
+      assessAvoidance(product(name, VEGAN, [], tags), pattern("vegan")),
+    ).toMatchObject({ allowed: false, rule: "pattern_tag", cause: "vegan" });
+  });
+
+  it("still offers butter to vegetarians, though it is an animal fat", () => {
+    const butter = product(
+      "Weidebutter",
+      ["en:palm-oil-free", "en:non-vegan", "en:vegetarian"],
+      ["en:milk"],
+      ["en:dairies", "en:animal-fats", "en:butters"],
+    );
+    expect(allowed(butter, pattern("vegetarian"))).toBe(true);
+    expect(allowed(butter, pattern("vegan"))).toBe(false);
   });
 
   it("vetoes a pattern on a readable allergen tag beside an unreadable one", () => {
@@ -271,7 +298,7 @@ describe("German catalogue: allergens fail closed", () => {
   it("excludes a product whose category gives the allergen away", () => {
     const heringshappen = product(
       "Heringshappen",
-      ["en:non-vegan", "en:vegetarian-status-unknown"],
+      ["en:palm-oil-free", "en:non-vegan", "en:vegetarian-status-unknown"],
       [],
       ["en:seafood", "en:fishes"],
     );
@@ -301,22 +328,120 @@ describe("German catalogue: allergens fail closed", () => {
     crustaceans: "en:shrimps",
     molluscs: "en:mussels",
   };
-  const ANIMAL = ["milk", "eggs", "fish", "crustaceans", "molluscs"];
+  const READ_NON_VEGAN = ["en:palm-oil-free", "en:non-vegan"];
 
   it.each(AVOID_ALLERGENS)(
-    "%s: a vegan verdict explains the category away only if it is animal-derived",
+    "%s: no verdict explains the category away by itself",
     (key) => {
-      const row = (analysis: string[]) =>
-        product("Erdnüsse geröstet", analysis, [], [GIVEAWAYS[key]]);
-      expect(allowed(row(VEGAN), avoiding(key))).toBe(ANIMAL.includes(key));
-      expect(allowed(row(["en:non-vegan"]), avoiding(key))).toBe(false);
+      for (const analysis of [VEGAN, READ_NON_VEGAN]) {
+        expect(
+          assessAvoidance(
+            product("Mischung", analysis, [], [GIVEAWAYS[key]]),
+            avoiding(key),
+          ),
+        ).toMatchObject({ allowed: false, rule: "allergen_tag", cause: key });
+      }
     },
   );
+
+  it.each<[AllergenKey, string, string[]]>([
+    ["crustaceans", "Garnelen", ["en:seafood", "en:crustaceans", "en:shrimps"]],
+    ["crustaceans", "Krabbenchips", ["en:snacks", "en:prawn-crackers"]],
+    ["molluscs", "Miesmuscheln", ["en:seafood", "en:mollusc", "en:mussels"]],
+    ["fish", "Thunfisch Sandwich", ["en:sandwiches", "en:fish-sandwiches"]],
+    ["fish", "Kalles Original", ["en:spreads", "en:fish-eggs", "en:caviars"]],
+    ["fish", "Pizza Tonno", ["en:meals", "en:meals-with-fish"]],
+    ["fish", "Thunfischsalat", ["en:salads-with-fish", "en:tuna-salads"]],
+    ["fish", "Fischsauce", ["en:sauces", "en:nuoc-mam-sauce"]],
+    ["fish", "Fischöl", ["en:fats", "en:fish-oils"]],
+    ["eggs", "Bella Pasta", ["en:pastas", "en:egg-pastas"]],
+    ["eggs", "Ei-Aufstrich", ["en:spreads", "en:egg-salads"]],
+    ["eggs", "Rührei", ["en:eggs-and-their-products"]],
+    ["eggs", "Remoulade", ["en:sauces", "en:remoulade-sauces"]],
+    ["eggs", "Sauce Hollandaise", ["en:sauces", "en:hollandaise-sauce"]],
+    ["milk", "Deutsche Markenbutter", ["en:dairies", "en:butters"]],
+    ["milk", "Ghee", ["en:clarified-butter", "en:ghee"]],
+    ["milk", "Vollmilchschokolade", ["en:milk-chocolates"]],
+  ])("%s: %s is excluded, whatever its verdict", (key, name, tags) => {
+    expect(
+      assessAvoidance(product(name, VEGAN, [], tags), avoiding(key)),
+    ).toMatchObject({ allowed: false, rule: "allergen_tag", cause: key });
+  });
+
+  it.each(["fish", "crustaceans", "molluscs"] as const)(
+    "%s: excludes a product filed under seafood and nothing more exact",
+    (key) => {
+      expect(
+        assessAvoidance(
+          product("Meeresfrüchte", VEGAN, [], ["en:seafood"]),
+          avoiding(key),
+        ),
+      ).toMatchObject({ cause: key, evidence: "en:seafood" });
+    },
+  );
+
+  it("doesn't hide salmon from someone avoiding only shellfish", () => {
+    const salmon = product(
+      "Lachsfilet",
+      READ_NON_VEGAN,
+      ["en:fish"],
+      ["en:seafood", "en:fishes"],
+    );
+    expect(allowed(salmon, avoiding("crustaceans", "molluscs"))).toBe(true);
+    expect(allowed(salmon, avoiding("fish"))).toBe(false);
+  });
+
+  it.each<[AllergenKey, string, string[]]>([
+    ["milk", "Sojajoghurt", ["en:yogurts", "en:non-dairy-yogurts"]],
+    ["milk", "Barista Hafer", ["en:milks", "en:milk-substitutes"]],
+    ["milk", "Veganer Block", ["en:cheeses", "en:cheese-substitutes"]],
+    [
+      "milk",
+      "Tropical Coconut",
+      ["en:milk-chocolates", "en:plant-milk-chocolates"],
+    ],
+    ["eggs", "Vegan Mayo", ["en:mayonnaises", "en:plant-based-mayonnaises"]],
+  ])(
+    "%s: keeps %s, which needs both the verdict and the substitute category",
+    (key, name, tags) => {
+      const root = [tags[0]!];
+      const judge = (analysis: string[], categories: string[]) =>
+        allowed(product(name, analysis, [], categories), avoiding(key));
+      expect(judge(VEGAN, tags)).toBe(true);
+      expect(judge(VEGAN, root), "verdict alone").toBe(false);
+      expect(judge(READ_NON_VEGAN, tags), "category alone").toBe(false);
+    },
+  );
+
+  it.each(AVOID_ALLERGENS)(
+    "%s: a verdict without read ingredients proves nothing",
+    (key) => {
+      // 8,057 rows carry a verdict but no ingredients, and no palm-oil tag.
+      expect(
+        assessAvoidance(
+          product("Lasagneblätter", ["en:vegan", "en:vegetarian"]),
+          avoiding(key),
+        ),
+      ).toMatchObject({ allowed: false, rule: "allergen_unknown" });
+    },
+  );
+
+  it("needs read ingredients for dairy-free and gluten-free too", () => {
+    const row = product("Lasagneblätter", ["en:vegan", "en:vegetarian"]);
+    expect(allowed(row, pattern("dairy_free"))).toBe(false);
+    expect(allowed(row, pattern("gluten_free"))).toBe(false);
+    expect(allowed(row, pattern("vegan"))).toBe(true);
+  });
 
   it("still finds the peanuts when milk is avoided as well", () => {
     expect(
       assessAvoidance(
-        product("Erdnüsse geröstet", VEGAN, [], ["en:yogurts", "en:peanuts"]),
+        product(
+          "Erdnussjoghurt",
+          VEGAN,
+          [],
+          ["en:yogurts", "en:non-dairy-yogurts", "en:peanuts"],
+        ),
         avoiding("milk", "peanuts"),
       ),
     ).toMatchObject({ allowed: false, cause: "peanuts" });
@@ -329,15 +454,6 @@ describe("German catalogue: allergens fail closed", () => {
         pattern("gluten_free"),
       ),
     ).toBe(false);
-  });
-
-  it("keeps a vegan yoghurt filed under yoghurts for someone avoiding milk", () => {
-    expect(
-      allowed(
-        product("Sojajoghurt", VEGAN, ["en:soybeans"], ["en:yogurts"]),
-        avoiding("milk"),
-      ),
-    ).toBe(true);
   });
 
   it("leaves the UK market exactly as it was", () => {

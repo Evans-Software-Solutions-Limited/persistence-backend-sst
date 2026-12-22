@@ -25,12 +25,15 @@ import {
   type TokenQualifier,
 } from "../preferences/vocabulary";
 import {
-  ANIMAL_ALLERGENS,
   GERMAN_ALLERGEN_CONFLICT_CATEGORIES,
   GERMAN_PATTERN_ANALYSIS_TAG,
   GERMAN_PATTERN_CONFLICT_CATEGORIES,
+  GERMAN_SUBSTITUTE_CATEGORIES,
   GERMAN_VERDICT_SETTLES_PATTERN,
+  INGREDIENTS_READ_MARKER,
   INGREDIENTS_UNREAD_TAG,
+  SEAFOOD_ALLERGENS,
+  SEAFOOD_CATEGORY,
   matchGermanAxisNames,
 } from "./germanMarket";
 
@@ -408,10 +411,17 @@ function germanPatternEvidence(
   return tagsUsable && ingredientsWereRead(subject);
 }
 
-/** Did OFF recognise the ingredients its allergen list was built from? */
+/**
+ * Did OFF have ingredients to build the allergen list from, and recognise them?
+ * The SQL checks only the second half, so it fetches a few rows this drops.
+ */
 function ingredientsWereRead(subject: AvoidanceSubject): boolean {
   const tags = subject.ingredientsAnalysisTags;
-  return tags != null && !tags.includes(INGREDIENTS_UNREAD_TAG);
+  return (
+    tags != null &&
+    !tags.includes(INGREDIENTS_UNREAD_TAG) &&
+    tags.some((tag) => tag.includes(INGREDIENTS_READ_MARKER))
+  );
 }
 
 /** German market: an avoided allergen the row's own category gives away. */
@@ -419,16 +429,33 @@ function contradictedAllergen(
   subject: AvoidanceSubject,
   avoided: readonly AllergenKey[],
 ): { cause: AllergenKey; evidence: string } | null {
+  const categories = new Set(subject.categoryTags);
   const isVegan =
     subject.ingredientsAnalysisTags?.includes("en:vegan") ?? false;
+  const conflictFor = (key: AllergenKey) =>
+    GERMAN_ALLERGEN_CONFLICT_CATEGORIES[key].find((tag) => categories.has(tag));
+  const isUnspecifiedSeafood =
+    categories.has(SEAFOOD_CATEGORY) &&
+    SEAFOOD_ALLERGENS.every((key) => conflictFor(key) === undefined);
+
   for (const cause of avoided) {
-    // Soya yoghurt sits under `en:yogurts` too, so a vegan verdict explains the
-    // category away, but only for what comes from an animal.
-    if (isVegan && ANIMAL_ALLERGENS.has(cause)) continue;
-    const evidence = GERMAN_ALLERGEN_CONFLICT_CATEGORIES[cause].find((tag) =>
-      subject.categoryTags?.includes(tag),
-    );
+    // A verdict never clears a category alone: it is wrong too often.
+    const isSubstitute =
+      isVegan &&
+      (GERMAN_SUBSTITUTE_CATEGORIES[cause]?.some((tag) =>
+        categories.has(tag),
+      ) ??
+        false);
+    if (isSubstitute) continue;
+
+    const evidence = conflictFor(cause);
     if (evidence !== undefined) return { cause, evidence };
+    if (
+      isUnspecifiedSeafood &&
+      SEAFOOD_ALLERGENS.some((key) => key === cause)
+    ) {
+      return { cause, evidence: SEAFOOD_CATEGORY };
+    }
   }
   return null;
 }
@@ -545,7 +572,7 @@ export function assessAvoidance(
           allowed: false,
           rule: "allergen_unknown",
           cause: avoidedAllergens.join(","),
-          evidence: INGREDIENTS_UNREAD_TAG,
+          evidence: "ingredients were not read",
         };
       }
       const conflict = contradictedAllergen(subject, avoidedAllergens);
