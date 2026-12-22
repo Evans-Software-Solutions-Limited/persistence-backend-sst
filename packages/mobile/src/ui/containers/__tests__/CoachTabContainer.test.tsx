@@ -1329,6 +1329,22 @@ describe("Coach tab: Your plan from <coach> (PER-170, C2e / C11k)", () => {
     );
   });
 
+  it("offline: a namesake coach's cached programme isn't shown as this one's", async () => {
+    await withNoRelationshipRead();
+    const utils = setup({
+      server: [],
+      cached: [
+        ELLIE,
+        { ...ELLIE, relationshipId: "rel-9", trainerId: "coach-9" },
+      ],
+      online: false,
+      failApi: true,
+      cachedHome: homeWith({ ...LEAN_BULK, assignedById: "coach-9" }),
+    });
+    await act(async () => {});
+    expect(utils.queryByTestId("coach-tab-plan-programme")).toBeNull();
+  });
+
   it("focus and pull to refresh re-read the programme and the plans", async () => {
     const utils = setup({
       server: [ELLIE],

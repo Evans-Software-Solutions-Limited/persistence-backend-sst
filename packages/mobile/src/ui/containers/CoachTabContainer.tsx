@@ -115,7 +115,11 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   const refreshSessions = sessions.refresh;
   const refreshHistory = history.refresh;
   // PER-170: the selected coach's programme and meal plan.
-  const plan = useCoachTabPlan({ coach: selected, online });
+  const otherCoaches = useMemo(
+    () => coaches.filter((c) => c.id !== selected?.id),
+    [coaches, selected?.id],
+  );
+  const plan = useCoachTabPlan({ coach: selected, otherCoaches, online });
   const refreshPlan = plan.refresh;
   const programmeName = plan.vm.programme?.title;
   const shown = useMemo(
@@ -232,7 +236,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
         selected ? (
           <TrainOverviewContainer
             coach={selected}
-            otherCoaches={coaches.filter((c) => c.id !== selected.id)}
+            otherCoaches={otherCoaches}
             pulls={pulls}
           />
         ) : null
