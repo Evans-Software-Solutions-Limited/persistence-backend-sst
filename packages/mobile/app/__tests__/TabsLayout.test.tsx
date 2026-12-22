@@ -413,6 +413,7 @@ describe("tab-bar safe-area contract (Phase 14.8)", () => {
   it.each([
     ["a home indicator", 34, 28],
     ["no home indicator", 0, 16],
+    ["an iPad's home indicator", 20, 32],
   ])("floats the bar clear of the edge with %s", (_name, inset, gap) => {
     const { getByTestId } = renderNavTabBar(inset);
     expect(getByTestId("nav-tab-bar-safe-area").props.style.paddingBottom).toBe(
