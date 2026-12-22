@@ -455,19 +455,22 @@ const JOINING_WORDS: ReadonlySet<string> = new Set([
  * Split a name where a new component starts, so that a claim about one part
  * can't vouch for another: "Hähnchen mit veganer Mayo" is still chicken.
  *
- * A part with nothing but a claim in it belongs to the part before:
- * "Schnitzel (vegan)".
+ * A claim standing alone after a comma, bracket or dash belongs to the part
+ * before: "Schnitzel (vegan)". One that is an alternative doesn't: "Burger
+ * Rind/vegan" and "Burger Rind, vegan oder Käse" may still be beef.
  */
 function nameParts(name: string, markers: readonly string[]): string[][] {
   const text = normaliseFoodText(name)
     // Hyphenated only. "Gelatine-frei" is one word; the "frei" in "Hähnchen
     // frei von Antibiotika" and "Eier frei laufender Hühner" says nothing
-    // about the word before it.
-    .replace(/([a-z0-9])-frei/gu, "$1frei")
+    // about the word before it. Nor does "Ei-Freilandhaltung", so "frei" or an
+    // inflection of it has to end the word.
+    .replace(/([a-z0-9])-frei(?=(?:e[mnrs]?)?\b)/gu, "$1frei")
+    .replace(/[;:/|+&]/gu, " oder ")
     .replace(/auf pflanzenbasis/gu, "aufpflanzenbasis")
     .replace(/plant[ -]based/gu, "plantbased");
   const parts: string[][] = [];
-  for (const chunk of text.split(/[,;:/|+&()[\]]|\s[-–]\s/u)) {
+  for (const chunk of text.split(/[,()[\]]|\s[-–]\s/u)) {
     let part: string[] = [];
     const chunkParts = [part];
     for (const word of chunk.split(/[^a-z0-9]+/u)) {
@@ -481,6 +484,7 @@ function nameParts(name: string, markers: readonly string[]): string[][] {
     }
     const [first, ...others] = chunkParts;
     const onlyAClaim =
+      others.length === 0 &&
       first.length > 0 &&
       first.every(
         (word) =>

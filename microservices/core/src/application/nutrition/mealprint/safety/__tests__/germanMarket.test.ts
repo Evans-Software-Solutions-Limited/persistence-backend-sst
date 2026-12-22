@@ -326,6 +326,16 @@ describe("German names on a person's own foods", () => {
     ["Milch frei von Gentechnik", "dairy_free"],
     ["Eier frei laufender Hühner", "vegan"],
     ["Lachs frei Haus", "vegetarian"],
+    // "-frei" can also start a longer word.
+    ["Bio Ei-Freilandhaltung", "vegan"],
+    ["Gans-Freiland Keule", "vegetarian"],
+    // A claim that is one of several alternatives doesn't cover the others.
+    ["Burger Rind/vegan", "vegetarian"],
+    ["Burger Rind + vegan", "vegetarian"],
+    ["Burger Rind & vegetarisch", "vegetarian"],
+    ["Burger Rind|vegan", "vegetarian"],
+    ["Burger Rind oder vegan", "vegetarian"],
+    ["Burger Rind, vegan oder Käse", "vegetarian"],
   ] as const)("%s doesn't fit %s", (name, p) => {
     expect(assessAvoidance(own(name), pattern(p))).toMatchObject({
       allowed: false,
@@ -338,6 +348,9 @@ describe("German names on a person's own foods", () => {
     ["Vegane Bratwurst", "vegan"],
     ["Bio Räuchertofu", "vegan"],
     ["Schnitzel (vegan)", "vegan"],
+    ["Schnitzel [vegan]", "vegan"],
+    ["Schnitzel - vegan", "vegan"],
+    ["Ei-freie Nudeln", "vegan"],
     ["Schinkenwürstchen, vegetarisch", "vegetarian"],
     ["Bolognese auf Pflanzenbasis", "vegan"],
     ["Vegane Bratwurst mit Paprika", "vegan"],
