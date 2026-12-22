@@ -50,7 +50,7 @@ export function Privacy() {
       <section className="legal">
         <span className="kicker c-accent legal-kicker">Legal</span>
         <h1>Privacy Policy</h1>
-        <p className="legal-updated">Last updated: 8 December 2026</p>
+        <p className="legal-updated">Last updated: 22 December 2026</p>
 
         <p>
           Persistence ("we", "us", "our") is a fitness-tracking application
@@ -370,6 +370,10 @@ export function Privacy() {
           </li>
           <li>
             <strong>Expo</strong> — delivery of push notifications.
+          </li>
+          <li>
+            <strong>Stream (GetStream.io)</strong> — storage and delivery of the
+            messages you exchange with your coach or clients.
           </li>
           <li>
             <strong>Amazon Web Services (AWS)</strong> — hosting, and the AI

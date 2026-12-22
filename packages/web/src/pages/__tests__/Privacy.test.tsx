@@ -235,7 +235,7 @@ describe("Privacy", () => {
 
   it("discloses grant and optional-contribution retention", () => {
     renderPage(<Privacy />);
-    expect(screen.getByText("Last updated: 8 December 2026")).toBeTruthy();
+    expect(screen.getByText("Last updated: 22 December 2026")).toBeTruthy();
     expect(
       screen.getByText(/Administrative access grants and contributions/),
     ).toBeTruthy();
