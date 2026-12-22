@@ -10,6 +10,8 @@ import { usePendingTogetherJoin } from "@/state/pending-together-join";
 import { useTogetherSettings } from "@/state/together-settings";
 import { useOnePhoneWaitingStore } from "@/state/one-phone-waiting";
 import { usePasswordRecovery } from "@/state/password-recovery";
+import { keptPartnerCode } from "@/state/partner-code";
+import { keptWorkoutUse } from "@/state/workout-use";
 import { unregisterDeviceCommand } from "@/application/notifications";
 import { useAdapters } from "./useAdapters";
 
@@ -252,6 +254,8 @@ export function useAuth(): AuthState {
     useTogetherSettings.getState().reset();
     useOnePhoneWaitingStore.getState().reset();
     usePasswordRecovery.getState().reset();
+    void keptPartnerCode.clear();
+    void keptWorkoutUse.clear();
   }, [storage]);
 
   const signOut = useCallback(async () => {

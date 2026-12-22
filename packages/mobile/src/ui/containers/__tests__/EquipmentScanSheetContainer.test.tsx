@@ -11,10 +11,8 @@ import { fail, ok } from "@/shared/errors";
 import type { Adapters } from "@/shared/types";
 import { useLoadoutFlow } from "@/state/loadout-flow";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
-import {
-  EquipmentScanSheetContainer,
-  classifyScanError,
-} from "@/ui/containers/EquipmentScanSheetContainer";
+import { EquipmentScanSheetContainer } from "@/ui/containers/EquipmentScanSheetContainer";
+import { classifyScanError } from "@/ui/hooks/useEquipmentScan";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 
 /**

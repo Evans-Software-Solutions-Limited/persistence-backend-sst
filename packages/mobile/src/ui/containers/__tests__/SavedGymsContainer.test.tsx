@@ -1,4 +1,4 @@
-import { fireEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import React from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
@@ -9,7 +9,10 @@ import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { SavedGymsContainer } from "@/ui/containers/SavedGymsContainer";
 import { summariseKit } from "@/ui/presenters/loadout/SavedGymsPresenter";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 
 /**
  * Same convention as every other heavy container suite here (ProfileContainer,
@@ -21,12 +24,19 @@ import { renderWithTheme } from "../../../../__tests__/test-utils";
  */
 jest.setTimeout(20_000);
 
-const mockRouterBack = jest.fn();
-jest.mock("expo-router", () => ({
-  __esModule: true,
-  router: { push: jest.fn(), back: (...a: unknown[]) => mockRouterBack(...a) },
-  useRouter: () => ({ push: jest.fn(), back: mockRouterBack }),
-}));
+const mockPush = jest.fn();
+const mockFocus: { run: (() => void) | null } = { run: null };
+jest.mock("expo-router", () => {
+  const { useEffect } = jest.requireActual("react");
+  return {
+    __esModule: true,
+    useRouter: () => ({ push: mockPush }),
+    useFocusEffect: (effect: () => void) => {
+      mockFocus.run = effect;
+      useEffect(effect, [effect]);
+    },
+  };
+});
 
 const EQUIPMENT: ReferenceEntry[] = [
   {
@@ -106,14 +116,46 @@ function seedGym(api: InMemoryApiAdapter) {
 describe("SavedGymsContainer", () => {
   beforeEach(() => jest.clearAllMocks());
 
-  it("lists gyms with a kit summary", async () => {
+  it("shows the P loader while the first read is out", async () => {
+    const api = new InMemoryApiAdapter();
+    jest.spyOn(api, "getSavedGyms").mockReturnValue(new Promise(() => {}));
+    const { findByTestId, getByText, queryByTestId } = renderScreen(api);
+    await findByTestId("saved-gyms-loading");
+    getByText("Loading your gyms");
+    expect(queryByTestId("saved-gyms-create")).toBeNull();
+  });
+
+  it("lists gyms with their kit, and a tap opens the editor", async () => {
     const api = new InMemoryApiAdapter();
     seedGym(api);
-    const { findByTestId, getByText } = renderScreen(api);
+    const view = renderScreen(api);
 
+    fireEvent.press(await view.findByTestId("saved-gym-gym-1"));
+    expect(mockPush).toHaveBeenCalledWith("/(app)/gyms/gym-1");
+    view.getByText("Hotel gym");
+    view.getByText("Dumbbells, cable");
+    view.getByText(/Your gyms/);
+    expect(rawTextOutsideText(view)).toEqual([]);
+  });
+
+  it("New gym opens the editor", async () => {
+    const { findByTestId } = renderScreen(new InMemoryApiAdapter());
+    fireEvent.press(await findByTestId("saved-gyms-create"));
+    expect(mockPush).toHaveBeenCalledWith("/(app)/gyms/new");
+  });
+
+  it("re-reads the list on the way back from the editor", async () => {
+    const api = new InMemoryApiAdapter();
+    seedGym(api);
+    const spy = jest.spyOn(api, "getSavedGyms");
+    const { findByTestId, findByText } = renderScreen(api);
     await findByTestId("saved-gym-gym-1");
-    getByText("Hotel gym");
-    getByText("Dumbbells · Cable");
+    // Once on mount: the first focus must not read it again.
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    api.savedGyms = [{ ...api.savedGyms[0], name: "Garage gym" }];
+    act(() => mockFocus.run?.());
+    await findByText("Garage gym");
   });
 
   it("shows an empty state, which now pitches rather than instructs", async () => {
@@ -137,260 +179,6 @@ describe("SavedGymsContainer", () => {
     expect(await findByTestId("saved-gyms-error")).toBeTruthy();
   });
 
-  it("renames a gym and re-reads the list", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const { findByTestId, getByText } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    fireEvent.changeText(
-      await findByTestId("saved-gym-gym-1-name"),
-      "Garage gym",
-    );
-    fireEvent.press(await findByTestId("saved-gym-gym-1-save"));
-
-    await waitFor(() => getByText("Garage gym"));
-    expect(api.savedGyms[0].name).toBe("Garage gym");
-  });
-
-  it("TRIMS the name before saving", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const { findByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    fireEvent.changeText(
-      await findByTestId("saved-gym-gym-1-name"),
-      "  Garage gym  ",
-    );
-    fireEvent.press(await findByTestId("saved-gym-gym-1-save"));
-
-    // The server's uniqueness check is on `lower(btrim(name))`, so an untrimmed
-    // name stores padding that the duplicate check cannot see — two gyms that
-    // read identically and one 409 the user cannot explain.
-    await waitFor(() => expect(api.savedGyms[0].name).toBe("Garage gym"));
-  });
-
-  it("edits a gym's equipment", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const { findByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    fireEvent.press(await findByTestId("saved-gym-gym-1-equip-eq-barbell"));
-    fireEvent.press(await findByTestId("saved-gym-gym-1-save"));
-
-    // A gym you cannot correct has to be deleted and rebuilt the first time the
-    // real gym adds a rack — the opposite of the reuse `saved_gyms` exists for.
-    await waitFor(() =>
-      expect(api.savedGyms[0].equipmentTypeIds).toContain("eq-barbell"),
-    );
-  });
-
-  it("keeps the editor OPEN with a field error on a duplicate name (409)", async () => {
-    const api = new InMemoryApiAdapter();
-    api.savedGyms = [
-      {
-        id: "gym-1",
-        name: "Hotel gym",
-        equipmentTypeIds: ["eq-dumbbell"],
-        createdAt: null,
-        updatedAt: null,
-      },
-      {
-        id: "gym-2",
-        name: "Garage",
-        equipmentTypeIds: ["eq-barbell"],
-        createdAt: null,
-        updatedAt: null,
-      },
-    ];
-    const { findByTestId, getByText } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    fireEvent.changeText(await findByTestId("saved-gym-gym-1-name"), "Garage");
-    fireEvent.press(await findByTestId("saved-gym-gym-1-save"));
-
-    // Recoverable and likely, so it is a field prompt — not a toast over a
-    // closed editor with the typed value thrown away.
-    expect(await findByTestId("saved-gym-gym-1-edit-error")).toBeTruthy();
-    getByText("You already have a gym with that name.");
-    expect(await findByTestId("saved-gym-gym-1-name")).toBeTruthy();
-  });
-
-  it("refuses to save a blank name without calling the API", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const update = jest.spyOn(api, "updateSavedGym");
-    const { findByTestId, getByText } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    fireEvent.changeText(await findByTestId("saved-gym-gym-1-name"), "   ");
-    fireEvent.press(await findByTestId("saved-gym-gym-1-save"));
-
-    getByText("Give this gym a name.");
-    expect(update).not.toHaveBeenCalled();
-  });
-
-  it("blocks saving a gym with no equipment", async () => {
-    const api = new InMemoryApiAdapter();
-    api.savedGyms = [
-      {
-        id: "gym-1",
-        name: "Hotel gym",
-        equipmentTypeIds: ["eq-dumbbell"],
-        createdAt: null,
-        updatedAt: null,
-      },
-    ];
-    const update = jest.spyOn(api, "updateSavedGym");
-    const { findByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    fireEvent.press(await findByTestId("saved-gym-gym-1-equip-eq-dumbbell"));
-
-    const save = await findByTestId("saved-gym-gym-1-save");
-    expect(save.props.accessibilityState.disabled).toBe(true);
-    fireEvent.press(save);
-    // An empty gym makes every loadable row unresolved on anything adapted
-    // against it.
-    expect(update).not.toHaveBeenCalled();
-  });
-
-  it("surfaces a non-409 save failure on the same field", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    jest
-      .spyOn(api, "updateSavedGym")
-      .mockResolvedValue(fail({ kind: "api", code: "network", message: "" }));
-    const { findByTestId, getByText } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    fireEvent.press(await findByTestId("saved-gym-gym-1-save"));
-
-    await findByTestId("saved-gym-gym-1-edit-error");
-    getByText(
-      "Couldn't save those changes. Check your connection and try again.",
-    );
-  });
-
-  it("cancels an edit without touching the gym", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const update = jest.spyOn(api, "updateSavedGym");
-    const { findByTestId, queryByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    fireEvent.press(await findByTestId("saved-gym-gym-1-cancel"));
-
-    await waitFor(() =>
-      expect(queryByTestId("saved-gym-gym-1-editor")).toBeNull(),
-    );
-    expect(update).not.toHaveBeenCalled();
-  });
-
-  it("asks before deleting, and says variations survive", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const { findByTestId, getByText } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete"));
-    await findByTestId("saved-gym-gym-1-confirm-delete");
-    // AC-7.3 — `source_gym_id` goes null and each variation keeps its stored kit
-    // summary. "Delete" next to a name the user sees on three saved workouts
-    // otherwise reads like it takes those with it.
-    getByText(
-      "Workout variations you saved with this gym are kept — they just stop being linked to it.",
-    );
-  });
-
-  it("keeps the gym when the delete is cancelled", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const remove = jest.spyOn(api, "deleteSavedGym");
-    const { findByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete"));
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete-cancel"));
-
-    expect(await findByTestId("saved-gym-gym-1")).toBeTruthy();
-    expect(remove).not.toHaveBeenCalled();
-  });
-
-  it("drops the row the instant delete is confirmed, before the server answers", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    // Never settles, so nothing but the optimistic hide can remove the row.
-    jest.spyOn(api, "deleteSavedGym").mockReturnValue(new Promise(() => {}));
-    const { findByTestId, queryByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete"));
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete-confirm"));
-
-    // ⚠ Clearing `pendingDeleteId` alone swaps the confirm card back for the
-    // ROW, and `remove()` needs two sequential round trips before the list
-    // re-reads — so without the optimistic hide the row the user just deleted
-    // reappears for that whole window, reading as "the delete didn't work".
-    expect(queryByTestId("saved-gym-gym-1")).toBeNull();
-  });
-
-  it("puts the row BACK when the delete fails", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    jest
-      .spyOn(api, "deleteSavedGym")
-      .mockResolvedValue(fail({ kind: "api", code: "network", message: "" }));
-    const { findByTestId, findByText } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete"));
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete-confirm"));
-
-    // Hiding it permanently would show a gym they still have as gone — and the
-    // next refresh would resurrect it anyway.
-    expect(await findByTestId("saved-gym-gym-1")).toBeTruthy();
-    expect(await findByText(/Couldn't delete that gym/)).toBeTruthy();
-  });
-
-  it("clears a failed delete's banner once a later edit succeeds", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const remove = jest
-      .spyOn(api, "deleteSavedGym")
-      .mockResolvedValue(fail({ kind: "api", code: "network", message: "" }));
-    const { findByTestId, findByText, queryByText } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete"));
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete-confirm"));
-    await findByText(/Couldn't delete that gym/);
-    remove.mockRestore();
-
-    // Back online, renaming a DIFFERENT thing entirely. The delete banner
-    // outranks `loadError` and is otherwise only cleared by starting another
-    // delete, so it would hang over a screen where nothing is wrong.
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    fireEvent.changeText(await findByTestId("saved-gym-gym-1-name"), "Garage");
-    fireEvent.press(await findByTestId("saved-gym-gym-1-save"));
-
-    await waitFor(() =>
-      expect(queryByText(/Couldn't delete that gym/)).toBeNull(),
-    );
-  });
-
-  it("deletes on confirmation and the list re-reads", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const { findByTestId, queryByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete"));
-    fireEvent.press(await findByTestId("saved-gym-gym-1-delete-confirm"));
-
-    // ⚠ The CAUSE first, then the effect. Asserting only that the row vanished
-    // raced a two-round-trip chain (delete, then refresh) against `waitFor`'s
-    // 1 s default, which held locally and failed on a loaded CI runner.
-    await waitFor(() => expect(api.savedGyms).toHaveLength(0));
-    await waitFor(() => expect(queryByTestId("saved-gym-gym-1")).toBeNull());
-  });
-
   it("refreshes the equipment list when the cached one predates `category`", async () => {
     const api = new InMemoryApiAdapter();
     seedGym(api);
@@ -406,184 +194,27 @@ describe("SavedGymsContainer", () => {
     await waitFor(() => expect(spy).toHaveBeenCalled());
     expect(spy.mock.calls.map((call) => call[0])).toContain("equipment");
   });
-
-  it("falls back to the canonical name when a chip has no displayName", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const { findByTestId, getByText } = renderScreen(api, [
-      // `displayName` is nullable — equipment rows have no such column today.
-      {
-        id: "eq-dumbbell",
-        name: "dumbbells",
-        displayName: null,
-        category: null,
-      },
-    ]);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    getByText("dumbbells");
-    // An uncategorised row lands in Other and stays SELECTABLE rather than
-    // vanishing from the picker.
-    getByText("OTHER");
-  });
-
-  /**
-   * ⚠ Creation (AC-7.2a). Before the Train-hub move a gym could only be born as
-   * a by-product of adapting a workout — `createSavedGym` had exactly two call
-   * sites and both were in `LoadoutFlowContainer` — so a hub tab with no creator
-   * would have been a dead end on a new account.
-   */
-  it("creates a gym from the segment, with no workout involved", async () => {
-    const api = new InMemoryApiAdapter();
-    api.savedGyms = [];
-    const { findByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gyms-create"));
-    fireEvent.changeText(
-      await findByTestId("saved-gym-new-name"),
-      "  Garage  ",
-    );
-    fireEvent.press(await findByTestId("saved-gym-new-equip-eq-barbell"));
-    fireEvent.press(await findByTestId("saved-gym-new-save"));
-
-    await waitFor(() => expect(api.savedGyms).toHaveLength(1));
-    // Trimmed for the same reason a rename is: the server's uniqueness check is
-    // on `lower(btrim(name))`, so stored padding is invisible to it.
-    expect(api.savedGyms[0].name).toBe("Garage");
-    expect(api.savedGyms[0].equipmentTypeIds).toEqual(["eq-barbell"]);
-  });
-
-  it("will not create a gym with no equipment", async () => {
-    const api = new InMemoryApiAdapter();
-    api.savedGyms = [];
-    const { findByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gyms-create"));
-    fireEvent.changeText(await findByTestId("saved-gym-new-name"), "Empty");
-    const save = await findByTestId("saved-gym-new-save");
-    expect(save.props.accessibilityState.disabled).toBe(true);
-
-    fireEvent.press(save);
-    // Same rule the editor already enforces: an empty gym makes every loadable
-    // row unresolved on anything adapted against it.
-    expect(api.savedGyms).toHaveLength(0);
-  });
-
-  it("keeps the CREATE card open with a field error on a duplicate name (409)", async () => {
-    const api = new InMemoryApiAdapter();
-    api.savedGyms = [
-      {
-        id: "gym-1",
-        name: "Garage",
-        equipmentTypeIds: ["eq-dumbbell"],
-        createdAt: null,
-        updatedAt: null,
-      },
-    ];
-    const { findByTestId, getByText } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gyms-create"));
-    fireEvent.changeText(await findByTestId("saved-gym-new-name"), "garage");
-    fireEvent.press(await findByTestId("saved-gym-new-equip-eq-barbell"));
-    fireEvent.press(await findByTestId("saved-gym-new-save"));
-
-    // A duplicate is as likely creating as renaming, and as recoverable — the
-    // card has to stay open with the typed value so the name can be adjusted.
-    await waitFor(() => getByText("You already have a gym with that name."));
-    await findByTestId("saved-gym-new-editor");
-    expect(api.savedGyms).toHaveLength(1);
-  });
-
-  /**
-   * ⚠ The create dead end. `EquipmentChipGrid` renders nothing for empty groups
-   * and the save button is disabled at zero selected, so an empty equipment
-   * catalogue gave a name field, no chips and a permanently greyed "Create gym"
-   * with nothing explaining why. Unreachable before creation existed — an
-   * existing gym always opens with its kit pre-selected — and now the primary CTA
-   * of the tab a new account lands on.
-   */
-  it("explains itself when the equipment catalogue could not be loaded", async () => {
-    const api = new InMemoryApiAdapter();
-    api.savedGyms = [];
-    const { findByTestId } = renderScreen(api, []);
-
-    fireEvent.press(await findByTestId("saved-gyms-create"));
-    await findByTestId("saved-gym-new-equip-empty");
-    const save = await findByTestId("saved-gym-new-save");
-    expect(save.props.accessibilityState.disabled).toBe(true);
-  });
-
-  it("actually reissues the equipment fetch from the failure copy", async () => {
-    const api = new InMemoryApiAdapter();
-    api.savedGyms = [];
-    const refresh = jest.spyOn(api, "getReferenceList");
-    const { findByTestId } = renderScreen(api, []);
-
-    fireEvent.press(await findByTestId("saved-gyms-create"));
-    await findByTestId("saved-gym-new-equip-empty");
-    const before = refresh.mock.calls.length;
-
-    // ⚠ `useReferenceLists` latches its auto-refresh per mount, so before this
-    // button the copy said "try again" with nothing that could — reopening the
-    // editor showed the same message and issued no request.
-    fireEvent.press(await findByTestId("saved-gym-new-equip-retry"));
-    await waitFor(() =>
-      expect(refresh.mock.calls.length).toBeGreaterThan(before),
-    );
-  });
-
-  it("hides the create button while an existing gym is being edited", async () => {
-    const api = new InMemoryApiAdapter();
-    seedGym(api);
-    const { findByTestId, queryByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gym-gym-1-edit"));
-    // Left visible, tapping it during an in-flight save swapped `editing` for a
-    // fresh draft that the settling save then wrote into — wiping what had been
-    // typed, or captioning the new card with the OTHER gym's 409.
-    expect(queryByTestId("saved-gyms-create")).toBeNull();
-  });
-
-  it("offers the create button again once the draft is cancelled", async () => {
-    const api = new InMemoryApiAdapter();
-    api.savedGyms = [];
-    const { findByTestId, queryByTestId } = renderScreen(api);
-
-    fireEvent.press(await findByTestId("saved-gyms-create"));
-    expect(queryByTestId("saved-gyms-create")).toBeNull();
-
-    fireEvent.press(await findByTestId("saved-gym-new-cancel"));
-    await findByTestId("saved-gyms-create");
-    expect(queryByTestId("saved-gym-new-editor")).toBeNull();
-  });
-
-  it("no longer renders a back button — it is hub body content, not a screen", async () => {
-    const api = new InMemoryApiAdapter();
-    const { findByTestId, queryByTestId } = renderScreen(api);
-    await findByTestId("saved-gyms");
-    // `TrainHubContainer` owns the chrome and has already applied `insets.top`.
-    expect(queryByTestId("saved-gyms-back")).toBeNull();
-    expect(mockRouterBack).not.toHaveBeenCalled();
-  });
 });
 
 describe("summariseKit", () => {
   const names = new Map([
-    ["eq-1", "Dumbbells"],
-    ["eq-2", "Barbell"],
-    ["eq-3", "Cable"],
-    ["eq-4", "Bench"],
+    ["eq-1", "Barbell"],
+    ["eq-2", "Dumbbells"],
+    ["eq-3", "EZ bar"],
+    ["eq-4", "TRX"],
+    ["eq-5", "Cable machine"],
+    ["eq-6", "Rower"],
   ]);
 
-  it("lists up to three names", () => {
-    expect(summariseKit(["eq-1", "eq-2"], names)).toBe("Dumbbells · Barbell");
+  it("lists five names as one sentence, keeping initialisms", () => {
+    expect(summariseKit(["eq-1", "eq-2", "eq-3", "eq-4", "eq-5"], names)).toBe(
+      "Barbell, dumbbells, EZ bar, TRX, cable machine",
+    );
   });
 
-  it("summarises the tail beyond three", () => {
-    // A commercial gym has 24 items; listing them would push the row to six
-    // lines and tell the user nothing extra.
-    expect(summariseKit(["eq-1", "eq-2", "eq-3", "eq-4"], names)).toBe(
-      "Dumbbells · Barbell · Cable +1 more",
+  it("counts the rest", () => {
+    expect(summariseKit([...names.keys()], names)).toMatch(
+      /, cable machine \+1$/,
     );
   });
 
