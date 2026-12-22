@@ -3,7 +3,7 @@ import { Text, View } from "@tamagui/core";
 import { WorkoutCarouselCard } from "@/ui/components/composite/WorkoutCarouselCard";
 
 /**
- * <WorkoutCarouselPresenter> — Home "TODAY" workouts carousel (home.jsx:181
+ * <WorkoutCarouselPresenter> — Home's "Workouts" carousel (home.jsx:181
  * `WorkoutCarousel`). Horizontal scroll of the signed-off
  * <WorkoutCarouselCard> (260pt tiles, first promoted). Pure; the container
  * maps `useWorkouts().mine` → items and wires navigation.
@@ -15,6 +15,7 @@ export type WorkoutCarouselItem = {
   mins: number;
   sub: string;
   chips: string[];
+  coachAssigned?: boolean;
 };
 
 export type WorkoutCarouselProps = {
@@ -87,6 +88,7 @@ export function WorkoutCarouselPresenter({
           mins={w.mins}
           sub={w.sub}
           chips={w.chips}
+          coachAssigned={w.coachAssigned}
           primary={i === 0}
           onPress={() => onOpenWorkout(w.id)}
           testID={`${testID}-card-${i}`}

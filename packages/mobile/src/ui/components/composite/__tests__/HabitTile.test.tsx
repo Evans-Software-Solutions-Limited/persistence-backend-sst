@@ -1,3 +1,4 @@
+import { StyleSheet } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
@@ -88,6 +89,36 @@ describe("HabitTile", () => {
     expect(getByTestId("tile").props.accessibilityLabel).toBe(
       "Workout done today",
     );
+  });
+
+  it("outlines today in a solid line and fills it once done, with a ring", () => {
+    const cellOf = (el: ReturnType<typeof renderWithTheme>) =>
+      StyleSheet.flatten(el.getByTestId("tile-cell").props.style) as Record<
+        string,
+        unknown
+      >;
+    const open = renderWithTheme(
+      <HabitTile state="today" tone="primary" size={20} testID="tile" />,
+    );
+    expect(cellOf(open)).toMatchObject({
+      borderTopWidth: 1.5,
+      backgroundColor: "rgba(34,211,238,0.10)",
+    });
+    expect(cellOf(open).borderStyle).not.toBe("dashed");
+    expect(open.queryByTestId("tile-ring")).toBeNull();
+    open.unmount();
+
+    const done = renderWithTheme(
+      <HabitTile state="done" tone="primary" current testID="tile" />,
+    );
+    expect(done.getByTestId("tile-ring")).toBeTruthy();
+    done.unmount();
+
+    // A day already gone keeps no ring.
+    const past = renderWithTheme(
+      <HabitTile state="done" tone="primary" testID="tile" />,
+    );
+    expect(past.queryByTestId("tile-ring")).toBeNull();
   });
 
   it("press style toggles opacity", () => {

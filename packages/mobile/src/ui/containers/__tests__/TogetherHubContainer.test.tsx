@@ -108,7 +108,7 @@ it("composes Start and Join without any discovery, and shows partners with their
   await waitFor(() =>
     expect(r.getByText("Training now · Push A · 2 of 4 · Online")).toBeTruthy(),
   );
-  expect(r.getByText("Training partners · 2")).toBeTruthy();
+  expect(r.getByText(/^Training partners\s+2$/)).toBeTruthy();
   expect(r.queryByText("Pending")).toBeNull();
   // Nearby is off (TOGETHER_NEARBY_ENABLED): the hub says nothing about it.
   expect(r.queryByText(/[Nn]earby/)).toBeNull();
@@ -175,7 +175,7 @@ it("keeps the hub usable without native discovery or the social api", async () =
   const r = renderWithTheme(<TogetherHubContainer />);
   await act(async () => {});
   expect(r.getByLabelText("Start a session")).toBeTruthy();
-  expect(r.getByText("Training partners · 0")).toBeTruthy();
+  expect(r.getByText(/^Training partners\s+0$/)).toBeTruthy();
 });
 it("walks every page of partners and sessions, refuses looping cursors, and names the month", async () => {
   mockFriends

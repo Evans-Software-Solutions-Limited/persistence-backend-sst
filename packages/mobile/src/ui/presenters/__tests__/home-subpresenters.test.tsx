@@ -1,9 +1,7 @@
 import { renderWithTheme, fireEvent } from "../../../../__tests__/test-utils";
 import { TodayHeroPresenter } from "../TodayHeroPresenter";
-import { WeeklyVolumePresenter } from "../WeeklyVolumePresenter";
 import { PRCarouselPresenter, relativeDate } from "../PRCarouselPresenter";
 import { HabitsGridPresenter } from "../HabitsGridPresenter";
-import type { WeeklyVolume } from "@/domain/models/progress";
 
 describe("relativeDate", () => {
   const now = new Date("2026-06-10T12:00:00.000Z").getTime();
@@ -20,68 +18,37 @@ describe("relativeDate", () => {
 
 describe("TodayHeroPresenter", () => {
   it("renders a non-gated fuel ring with real values", () => {
-    const { getByTestId } = renderWithTheme(
+    const { getByTestId, getByLabelText, getByText } = renderWithTheme(
       <TodayHeroPresenter
         rings={{
           move: { current: 7420, target: 10000, pct: 0.74, unit: "steps" },
           train: { current: 8400, target: 20000, pct: 0.42, unit: "kg" },
           fuel: { current: 1840, target: 2100, pct: 0.88, unit: "kcal" },
         }}
-        micro={{ streak: 23, water: "6/8", strain: 32, sleep: "7h" }}
       />,
     );
     expect(getByTestId("today-hero")).toBeTruthy();
+    // The average of all three: (74 + 42 + 88) / 3.
+    expect(getByLabelText("68% of goals")).toBeTruthy();
+    expect(getByText("OF GOALS")).toBeTruthy();
+    expect(getByLabelText("MOVE 7,420 / 10,000 steps, 74%")).toBeTruthy();
   });
 
   it("renders a gated fuel ring", () => {
-    const { getByTestId } = renderWithTheme(
+    const { getByTestId, getByLabelText, getByText } = renderWithTheme(
       <TodayHeroPresenter
         rings={{
-          move: { current: 0, target: 10000, pct: 0, unit: "steps" },
-          train: { current: 0, target: 20000, pct: 0, unit: "kg" },
+          move: { current: 6000, target: 10000, pct: 0.6, unit: "steps" },
+          train: { current: 200, target: 500, pct: 0.4, unit: "kcal" },
           fuel: "gated",
         }}
-        micro={{ streak: 0, water: null, strain: null, sleep: null }}
       />,
     );
     expect(getByTestId("today-hero")).toBeTruthy();
-  });
-});
-
-describe("WeeklyVolumePresenter", () => {
-  const base: WeeklyVolume = {
-    days: [
-      { date: "2026-06-08", volumeKg: 600, isToday: false, isRest: false },
-      { date: "2026-06-09", volumeKg: 0, isToday: false, isRest: true },
-      { date: "2026-06-10", volumeKg: 900, isToday: true, isRest: false },
-    ],
-    totalKg: 14820,
-    deltaPct: 12,
-    workouts: { completed: 4, target: 5 },
-  };
-  it("renders with a positive delta", () => {
-    const { getByTestId } = renderWithTheme(
-      <WeeklyVolumePresenter weeklyVolume={base} />,
-    );
-    expect(getByTestId("weekly-volume")).toBeTruthy();
-  });
-  it("renders with a negative delta and null delta", () => {
-    renderWithTheme(
-      <WeeklyVolumePresenter weeklyVolume={{ ...base, deltaPct: -8 }} />,
-    );
-    const { getByTestId } = renderWithTheme(
-      <WeeklyVolumePresenter weeklyVolume={{ ...base, deltaPct: null }} />,
-    );
-    expect(getByTestId("weekly-volume")).toBeTruthy();
-  });
-  it("shows logged workouts without inventing a target when Gym is not configured", () => {
-    const { getByText, queryByText } = renderWithTheme(
-      <WeeklyVolumePresenter
-        weeklyVolume={{ ...base, workouts: { completed: 4, target: null } }}
-      />,
-    );
-    expect(getByText("WORKOUTS LOGGED")).toBeTruthy();
-    expect(queryByText("/5")).toBeNull();
+    // Fuel stays out of the average while it's off, and shows no target.
+    expect(getByLabelText("50% of goals")).toBeTruthy();
+    expect(getByText("--")).toBeTruthy();
+    expect(getByLabelText("FUEL -- kcal, 0%")).toBeTruthy();
   });
 });
 
@@ -113,7 +80,7 @@ describe("HabitsGridPresenter", () => {
     expect(getByTestId("habits-grid")).toBeTruthy();
   });
 
-  it("shows an empty grid (locked cells + setup hint) when there are no habits", () => {
+  it("shows only the setup hint when there are no habits", () => {
     const { getByTestId, getByText } = renderWithTheme(
       <HabitsGridPresenter habits={[]} weekDates={WEEK} />,
     );
@@ -130,27 +97,7 @@ describe("HabitsGridPresenter", () => {
         onManageHabits={onManageHabits}
       />,
     );
-    fireEvent.press(getByTestId("habits-grid-pressable"));
-    expect(onManageHabits).toHaveBeenCalled();
-  });
-
-  it("shows a persistent Manage affordance once habits exist (STORY-007 7.2)", () => {
-    const onManageHabits = jest.fn();
-    const { getByTestId } = renderWithTheme(
-      <HabitsGridPresenter
-        habits={[
-          {
-            id: "g1",
-            label: "Water",
-            tone: "primary",
-            days: [false, false, false, false, false, false, false],
-          },
-        ]}
-        weekDates={WEEK}
-        onManageHabits={onManageHabits}
-      />,
-    );
-    fireEvent.press(getByTestId("habits-grid-pressable"));
+    fireEvent.press(getByTestId("habits-grid-empty"));
     expect(onManageHabits).toHaveBeenCalled();
   });
 

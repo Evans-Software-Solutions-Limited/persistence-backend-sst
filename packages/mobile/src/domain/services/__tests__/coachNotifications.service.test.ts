@@ -29,7 +29,6 @@ import {
   shortDate,
   shortTime,
   stripCells,
-  todayBadge,
   todayFilterCounts,
   unreadByType,
   whoOf,
@@ -612,18 +611,6 @@ describe("describeToday (C2b)", () => {
     // No cap (lapsed or unknown plan), or a zero cap: just the count.
     expect(stripCells(7, 14, {}, null)[1]?.of).toBeNull();
     expect(stripCells(7, 14, {}, 0)[1]?.of).toBeNull();
-  });
-
-  it("the queue row badge follows the event kind", () => {
-    expect(todayBadge("check_in_completed")).toBe("answers");
-    expect(todayBadge("form_completed")).toBe("answers");
-    expect(todayBadge("form_missed")).toBe("missed");
-    expect(todayBadge("training_behind")).toBe("training");
-    expect(todayBadge("programme_ending")).toBe("programme");
-    expect(todayBadge("client_accepted")).toBe("client");
-    expect(todayBadge("invite_expired")).toBe("client");
-    expect(todayBadge("message_received")).toBe("message");
-    expect(todayBadge("odd_kind")).toBeNull();
   });
 
   it("the next booking: not ended, not cancelled, soonest", () => {

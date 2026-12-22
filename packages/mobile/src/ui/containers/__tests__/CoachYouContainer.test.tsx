@@ -1,9 +1,7 @@
 import { act, render, waitFor } from "@testing-library/react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
-import type { YouRemoteSource } from "@/application/queries/youRemote";
 import type { AuthSession } from "@/domain/ports/auth.port";
-import type { RemoteMuscleVolume } from "@/domain/models/trainingReads";
 import {
   addItemToMeal,
   emptyPlanMeal,
@@ -111,38 +109,6 @@ function makeAdapters() {
   return { api, storage, adapters };
 }
 
-/** The BE-H1 seam answering the last 7 days with these totals. */
-function remoteWeek(): YouRemoteSource & { calls: number } {
-  const week = {
-    days: 7,
-    from: "2026-11-30",
-    to: "2026-12-06",
-    timezone: "Europe/London",
-    bodyType: "female",
-    muscles: [],
-    trainNext: [],
-    rest: [],
-    totals: {
-      workouts: 3,
-      volumeKg: 14_200,
-      durationSeconds: 11_400,
-      sets: 40,
-    },
-    topLifts: [],
-    sessionIds: [],
-  } as unknown as RemoteMuscleVolume;
-  const r = {
-    calls: 0,
-    historyMonth: async () => ({ status: "unavailable" as const }),
-    recap: async () => ({ status: "unavailable" as const }),
-    lastSevenDays: async () => {
-      r.calls += 1;
-      return { status: "ok" as const, data: week };
-    },
-  };
-  return r;
-}
-
 function seedFull(api: InMemoryApiAdapter) {
   api.coachPractice = makePractice();
   api.coachToday = {
@@ -212,10 +178,10 @@ function seedFull(api: InMemoryApiAdapter) {
 }
 
 /** Render, then let the mount reads settle. */
-async function renderYou(adapters: Adapters, remote: YouRemoteSource) {
+async function renderYou(adapters: Adapters) {
   const view = render(
     <AdapterProvider adapters={adapters}>
-      <CoachYouContainer remote={remote} now={() => NOW} />
+      <CoachYouContainer now={() => NOW} />
     </AdapterProvider>,
   );
   await act(async () => {});
@@ -234,11 +200,10 @@ beforeEach(() => {
 });
 
 describe("CoachYouContainer (C2c)", () => {
-  it("builds the page from the practice read, Today, Home, plans and the week", async () => {
+  it("builds the page from the practice read, Today, Home, and plans", async () => {
     const { adapters, api } = makeAdapters();
     seedFull(api);
-    const remote = remoteWeek();
-    await renderYou(adapters, remote);
+    await renderYou(adapters);
     await waitFor(() => expect(last().practice.state).toBe("ok"));
     await waitFor(() => expect(last().mealPlan).not.toBeNull());
     await waitFor(() => expect(last().programme).not.toBeNull());
@@ -249,7 +214,6 @@ describe("CoachYouContainer (C2c)", () => {
         ]),
       }),
     );
-    await waitFor(() => expect(last().week[0]?.value).toBe("3"));
 
     const p = last();
     expect(p.name).toBe("Ellie Hart");
@@ -273,27 +237,14 @@ describe("CoachYouContainer (C2c)", () => {
       name: "Upper A",
       workoutId: "w-upper",
     });
-    expect(p.programme).toEqual({
-      text: "Strength block · week 3 of 8",
-      setBy: "you",
-    });
-    expect(p.week.map((c) => `${c.value}${c.unit ?? ""}`)).toEqual([
-      "3",
-      "14.2t",
-      "3:10h",
-    ]);
-    expect(p.mealPlan).toMatchObject({
-      planId: "plan-1",
-      macros: "2,500 kcal · 180 g protein",
-      setBy: "you",
-    });
-    expect(remote.calls).toBeGreaterThan(0);
+    expect(p.programme).toBe("Strength block week 3 of 8");
+    expect(p.mealPlan).toBe("Training day plan");
   });
 
   it("keeps the practice read for offline use", async () => {
     const { adapters, api, storage } = makeAdapters();
     api.coachPractice = makePractice();
-    await renderYou(adapters, remoteWeek());
+    await renderYou(adapters);
     await waitFor(() => expect(last().practice.state).toBe("ok"));
     expect(storage.getCachedCoachPractice(USER)?.seats.limit).toBe(20);
   });
@@ -304,7 +255,7 @@ describe("CoachYouContainer (C2c)", () => {
       USER,
       makePractice({ activeClients: { count: 3, previous: 3 } }),
     );
-    await renderYou(adapters, remoteWeek());
+    await renderYou(adapters);
     await waitFor(() =>
       expect(last().practice).toMatchObject({
         state: "ok",
@@ -321,7 +272,7 @@ describe("CoachYouContainer (C2c)", () => {
       code: "not_found",
       message: "no route",
     };
-    await renderYou(adapters, remoteWeek());
+    await renderYou(adapters);
     expect(mockProbe.all[0]?.practice.state).toBe("loading");
     await waitFor(() => expect(last().practice.state).toBe("error"));
     const before = api.coachPracticeCalls;
@@ -336,7 +287,7 @@ describe("CoachYouContainer (C2c)", () => {
   it("falls back to the profile name, then the email", async () => {
     mockProfile.fullName = "Ellie Hart";
     const a = makeAdapters();
-    await renderYou(a.adapters, remoteWeek());
+    await renderYou(a.adapters);
     expect(last().name).toBe("Ellie Hart");
     expect(last().initials).toBe("EH");
     expect(last().line).toBeNull();
@@ -344,21 +295,14 @@ describe("CoachYouContainer (C2c)", () => {
     mockProbe.all = [];
     mockProfile.fullName = null;
     const b = makeAdapters();
-    await renderYou(b.adapters, remoteWeek());
+    await renderYou(b.adapters);
     await waitFor(() => expect(last().initials).toBe("C"));
     expect(last().name).toBe("Coach");
   });
 
-  it("shows pounds for an imperial coach", async () => {
-    mockProfile.weightUnit = "lb";
-    const { adapters } = makeAdapters();
-    await renderYou(adapters, remoteWeek());
-    await waitFor(() => expect(last().week[1]?.unit).toBe("lb"));
-  });
-
   it("starts the booked workout, behind the free-tier lock", async () => {
     const { adapters } = makeAdapters();
-    await renderYou(adapters, remoteWeek());
+    await renderYou(adapters);
     act(() => last().onStart("w-upper"));
     expect(mockRouterPush).toHaveBeenCalledWith(
       "/(app)/session?workoutId=w-upper",
@@ -374,7 +318,7 @@ describe("CoachYouContainer (C2c)", () => {
     const { adapters } = makeAdapters();
     useCoachLibrarySegment.setState({ segment: "Workouts" });
     useCoachLibraryTab.setState({ segment: "forms" });
-    await renderYou(adapters, remoteWeek());
+    await renderYou(adapters);
     act(() => last().onPlanTraining());
     expect(useCoachLibrarySegment.getState().segment).toBe("Programmes");
     expect(useCoachLibraryTab.getState().segment).toBe("programmes");
@@ -388,9 +332,9 @@ describe("CoachYouContainer (C2c)", () => {
     );
   });
 
-  it("wires athlete mode, notification settings and the meal plan", async () => {
+  it("wires athlete mode and notification settings", async () => {
     const { adapters } = makeAdapters();
-    await renderYou(adapters, remoteWeek());
+    await renderYou(adapters);
     act(() => last().onOpenAthleteMode());
     expect(mockSwitchMode).toHaveBeenCalledWith("athlete", "index");
     act(() => last().onOpenNotifications());
@@ -398,16 +342,12 @@ describe("CoachYouContainer (C2c)", () => {
       pathname: "/(app)/coach-notifications/settings",
       params: { from: "you" },
     });
-    act(() => last().onOpenMealPlan("plan 1"));
-    expect(mockRouterPush).toHaveBeenLastCalledWith(
-      "/(app)/fuel/plan-edit?id=plan%201",
-    );
   });
 
   it("pull to refresh reads the practice again", async () => {
     const { adapters, api } = makeAdapters();
     api.coachPractice = makePractice();
-    await renderYou(adapters, remoteWeek());
+    await renderYou(adapters);
     await waitFor(() => expect(last().practice.state).toBe("ok"));
     const before = api.coachPracticeCalls;
     await act(async () => {
@@ -419,7 +359,7 @@ describe("CoachYouContainer (C2c)", () => {
   it("reads the practice again when the tab comes back into focus", async () => {
     const { adapters, api } = makeAdapters();
     api.coachPractice = makePractice();
-    await renderYou(adapters, remoteWeek());
+    await renderYou(adapters);
     await waitFor(() => expect(last().practice.state).toBe("ok"));
     const before = api.coachPracticeCalls;
     await act(async () => {
@@ -428,7 +368,7 @@ describe("CoachYouContainer (C2c)", () => {
     await waitFor(() => expect(api.coachPracticeCalls).toBeGreaterThan(before));
   });
 
-  it("runs on the real clock and the live BE-H1 seam by default", async () => {
+  it("runs on the real clock by default", async () => {
     const { adapters, api } = makeAdapters();
     api.coachPractice = makePractice();
     render(
@@ -439,10 +379,5 @@ describe("CoachYouContainer (C2c)", () => {
     await waitFor(() => expect(last().practice.state).toBe("ok"));
     // No booking today in the default Today read, so no session.
     expect(last().session).toBeNull();
-    expect(last().week.map((c) => c.key)).toEqual([
-      "workouts",
-      "volume",
-      "time",
-    ]);
   });
 });
