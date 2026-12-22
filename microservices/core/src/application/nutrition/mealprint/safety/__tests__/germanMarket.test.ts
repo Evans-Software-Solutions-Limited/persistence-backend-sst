@@ -372,6 +372,60 @@ describe("German names on a person's own foods", () => {
     expect(allowed(own(name), pattern(p))).toBe(true);
   });
 
+  it.each([
+    "bzw.",
+    "bzw",
+    "beziehungsweise",
+    "or",
+    "od.",
+    "oder",
+    "und/oder",
+    "sowie",
+    "wahlweise",
+    "alternativ",
+    "respektive",
+    "resp.",
+    "statt",
+    "anstatt",
+    "plus",
+    "inkl.",
+    "samt",
+    "nebst",
+    "neben",
+    "auch",
+    "vs.",
+    "instead of",
+    "\\",
+    "•",
+    "·",
+  ])("'%s' keeps a claim away from the other option, either way round", (w) => {
+    for (const name of [`Burger Rind ${w} vegan`, `Vegan ${w} Rind Burger`]) {
+      expect(allowed(own(name), pattern("vegetarian")), name).toBe(false);
+    }
+  });
+
+  it.each([
+    // Not on any list: an unknown word before the claim is not a yes.
+    "Burger Rind halb vegan",
+    "Hähnchen Bowl Tofu vegan",
+    "Burger Rind–vegan",
+    "Burger Rind vegan möglich",
+    "Burger Rind (auch vegan)",
+    "Burger Rind, optional vegan",
+  ])("%s may still be meat", (name) => {
+    expect(allowed(own(name), pattern("vegetarian"))).toBe(false);
+  });
+
+  it.each([
+    "Schnitzel vegan",
+    "Hähnchen Schnitzel vegan",
+    "Schnitzel 200g vegan",
+    "Vegane Mini Bratwurst",
+    "Bratwurst vegetarisch vegan",
+  ])("%s is still meat-free", (name) => {
+    expect(allowed(own(name), pattern("vegetarian"))).toBe(true);
+  });
+
   it("does not read lactose-free milk as dairy-free", () => {
     expect(allowed(own("Laktosefreie Milch"), pattern("dairy_free"))).toBe(
       false,

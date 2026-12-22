@@ -433,12 +433,20 @@ const DENYING_WORDS: ReadonlySet<string> = new Set([
   "not",
 ]);
 
-/** Words that start a new part of a name: "Hähnchen | mit veganer Soße". */
+/**
+ * Words that start a new part of a name: "Hähnchen | mit veganer Soße",
+ * "Vegan | bzw. Rind". Abbreviations are listed without their dot. This list
+ * can't be complete, so {@link isClearedAt} doesn't lean on it alone.
+ */
 const JOINING_WORDS: ReadonlySet<string> = new Set([
   "mit",
+  "m",
   "und",
+  "u",
   "in",
+  "im",
   "an",
+  "am",
   "auf",
   "aus",
   "fur",
@@ -446,9 +454,51 @@ const JOINING_WORDS: ReadonlySet<string> = new Set([
   "zum",
   "zur",
   "von",
+  "vom",
+  "bei",
+  "beim",
+  "nach",
   "oder",
+  "od",
+  "o",
+  "bzw",
+  "beziehungsweise",
+  "respektive",
+  "resp",
+  "sowie",
+  "wahlweise",
+  "alternativ",
+  "alternative",
+  "entweder",
+  "statt",
+  "anstatt",
+  "anstelle",
+  "plus",
+  "samt",
+  "nebst",
+  "neben",
+  "inkl",
+  "inklusive",
+  "dazu",
+  "auch",
+  "vs",
+  "versus",
   "with",
   "and",
+  "or",
+  "of",
+  "for",
+  "either",
+  "instead",
+  "alternatively",
+]);
+
+/** "vegan möglich", "vegan optional": available that way, not made that way. */
+const OPTIONAL_WORDS: ReadonlySet<string> = new Set([
+  "moglich",
+  "optional",
+  "option",
+  "erhaltlich",
 ]);
 
 /**
@@ -460,17 +510,18 @@ const JOINING_WORDS: ReadonlySet<string> = new Set([
  * Rind/vegan" and "Burger Rind, vegan oder Käse" may still be beef.
  */
 function nameParts(name: string, markers: readonly string[]): string[][] {
-  const text = normaliseFoodText(name)
+  // Separators first: normalising strips "·" as if it were an accent.
+  const separated = name.replace(/[;:/\\|+&•·]|(?<=\S)[–—](?=\S)/gu, " oder ");
+  const text = normaliseFoodText(separated)
     // Hyphenated only. "Gelatine-frei" is one word; the "frei" in "Hähnchen
     // frei von Antibiotika" and "Eier frei laufender Hühner" says nothing
     // about the word before it. Nor does "Ei-Freilandhaltung", so "frei" or an
     // inflection of it has to end the word.
     .replace(/([a-z0-9])-frei(?=(?:e[mnrs]?)?\b)/gu, "$1frei")
-    .replace(/[;:/|+&]/gu, " oder ")
     .replace(/auf pflanzenbasis/gu, "aufpflanzenbasis")
     .replace(/plant[ -]based/gu, "plantbased");
   const parts: string[][] = [];
-  for (const chunk of text.split(/[,()[\]]|\s[-–]\s/u)) {
+  for (const chunk of text.split(/[,()[\]]|\s[-–—]\s/u)) {
     let part: string[] = [];
     const chunkParts = [part];
     for (const word of chunk.split(/[^a-z0-9]+/u)) {
@@ -498,12 +549,30 @@ function nameParts(name: string, markers: readonly string[]): string[][] {
   return parts;
 }
 
-function isCleared(part: readonly string[], markers: readonly string[]) {
-  return part.some(
-    (word, index) =>
-      markers.some((marker) => word.includes(marker)) &&
-      !(index > 0 && DENYING_WORDS.has(part[index - 1])),
-  );
+/**
+ * Does a claim in `part` cover the food word at `index`?
+ *
+ * Before it, anywhere: "Vegane Mini Bratwurst". After it, only directly:
+ * "Schnitzel vegan", or with nothing between but amounts and more words for the
+ * same food ("Hähnchen Schnitzel 200g vegan"). Any other word in between may
+ * mean the claim is about something else, so it doesn't count.
+ */
+function isClearedAt(
+  part: readonly string[],
+  index: number,
+  axis: GermanNameAxis,
+): boolean {
+  const isClaim = (i: number) =>
+    axis.clearedBy.some((marker) => part[i].includes(marker)) &&
+    !(i > 0 && DENYING_WORDS.has(part[i - 1])) &&
+    !OPTIONAL_WORDS.has(part[i + 1]);
+
+  for (let i = 0; i <= index; i++) if (isClaim(i)) return true;
+  for (let i = index + 1; i < part.length; i++) {
+    if (isClaim(i)) return true;
+    if (!/^\d/u.test(part[i]) && !matchesStem(part[i], axis)) return false;
+  }
+  return false;
 }
 
 /**
@@ -520,12 +589,12 @@ export function matchGermanAxisNames(
   for (const { key } of axes) {
     const axis = GERMAN_NAME_AXES[key];
     for (const part of nameParts(name, axis.clearedBy)) {
-      if (isCleared(part, axis.clearedBy)) continue;
       const hit = part.find(
         (word, index) =>
           !(index > 0 && NEGATING_WORDS.has(part[index - 1])) &&
           !word.endsWith("frei") &&
-          matchesStem(word, axis),
+          matchesStem(word, axis) &&
+          !isClearedAt(part, index, axis),
       );
       if (hit !== undefined) return hit;
     }
