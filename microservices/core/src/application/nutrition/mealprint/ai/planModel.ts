@@ -550,6 +550,7 @@ export async function composeDayPlan(
       },
     ],
     tool_choice: { type: "tool", name: TOOL_NAME },
+    effort: "low",
   };
 
   const startedAt = Date.now();
@@ -604,11 +605,7 @@ export async function composeDayPlan(
     }),
   }));
 
-  const usage = (
-    response as unknown as {
-      usage?: { input_tokens?: number; output_tokens?: number };
-    }
-  ).usage;
+  const { usage } = response;
 
   return {
     meals: usable,

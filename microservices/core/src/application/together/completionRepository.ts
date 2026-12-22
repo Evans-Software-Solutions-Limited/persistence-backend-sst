@@ -44,7 +44,8 @@ export class TogetherCompletionRepository {
   private enabled() {
     requireTogether(togetherEnabled(), "NOT_FOUND", 404);
   }
-  private async definitions(
+  /** Checks the content and captures definitions the actor may see. */
+  async definitions(
     tx: TogetherTx,
     actor: string,
     plan: TogetherPlan,
@@ -204,6 +205,29 @@ export class TogetherCompletionRepository {
       effectsPending: true as const,
       sharingActive: false as const,
     };
+  }
+  /**
+   * Saves an accepted one-phone workout (PER-253) through the same reviewed
+   * result as `reviewCloud`. The caller holds the owner's lock and receipt; the
+   * sent workout's id is the stable identity, so it is recorded once.
+   */
+  saveSentWorkout(
+    tx: TogetherTx,
+    owner: string,
+    sentWorkoutId: string,
+    input: {
+      plan: TogetherPlan;
+      execution: TogetherExecution;
+      definitions: Record<string, TogetherExerciseDefinition>;
+      startedAt: Date;
+      completedAt: Date;
+    },
+  ) {
+    return this.save(tx, owner, sentWorkoutId, {
+      ...input,
+      revision: 1,
+      clientRecordId: sentWorkoutId,
+    });
   }
   async completeOffline(
     actor: string,

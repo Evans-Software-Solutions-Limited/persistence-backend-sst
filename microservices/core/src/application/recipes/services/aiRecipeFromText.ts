@@ -6,7 +6,7 @@ const MODEL =
   process.env.AI_TEXT_MODEL_ID ?? "eu.anthropic.claude-haiku-4-5-20251001-v1:0";
 
 // This surface deliberately has no tools, URLs, images or conversation history.
-// The shared client supplies AWS credentials and disables SDK retries.
+// The shared client picks the provider and disables SDK retries.
 export type RecipeTextClient = {
   messages: {
     create: (
@@ -14,6 +14,7 @@ export type RecipeTextClient = {
         model: string;
         max_tokens: number;
         system: string;
+        effort: "low";
         messages: Array<{ role: "user"; content: string }>;
       },
       options: { timeout: number },
@@ -85,19 +86,22 @@ export async function extractRecipeFromText(
         model: MODEL,
         max_tokens: 900,
         system: SYSTEM,
+        effort: "low",
         messages: [
           { role: "user", content: JSON.stringify({ webpageText: safe }) },
         ],
       },
       { timeout: 12_000 },
     );
+    // Models that think return a thinking block ahead of the answer.
+    const answer = response.content.filter((b) => b.type !== "thinking");
     if (
       response.stop_reason !== "end_turn" ||
-      response.content.length !== 1 ||
-      response.content[0].type !== "text"
+      answer.length !== 1 ||
+      answer[0].type !== "text"
     )
       return null;
-    const raw: unknown = JSON.parse(response.content[0].text ?? "");
+    const raw: unknown = JSON.parse(answer[0].text ?? "");
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const obj = raw as Record<string, unknown>;
     if (Object.keys(obj).sort().join(",") !== "ingredients,name,steps")

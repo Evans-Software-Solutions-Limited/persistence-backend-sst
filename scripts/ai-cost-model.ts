@@ -25,18 +25,19 @@
  * the total rests on estimates, and `TokenProfile` documents where the guess came
  * from. Treat an estimated figure as an order of magnitude, not a number to quote.
  *
- * The right fix is to read actuals out of `ai_usage_log` (which records
- * request/response byte sizes and duration per inference) or off the AWS bill, and
- * replace the profiles with measurements. Until then this model's job is to answer
- * "is any tier structurally underpriced?", which it can do on estimates, rather
- * than "what is our exact COGS", which it cannot.
+ * `--usage` replaces those estimates with what calls really cost: it averages
+ * `ai_usage_log.cost_usd` per endpoint over the last 30 days (PER-104) and prices
+ * every endpoint that has recorded calls from it. Read-only; it selects totals per
+ * endpoint and model, never a user id:
+ *
+ *   DATABASE_URL=... bun run scripts/ai-cost-model.ts --usage
  */
 
+import { and, avg, count, gte, isNotNull } from "drizzle-orm";
 import {
   AI_COSTS,
-  PRICE_PER_MTOK,
   costPerCall,
-  type ModelTier,
+  type AiCostKey,
   type TokenProfile,
 } from "@persistence/subscription-catalog/ai-costs";
 
@@ -46,8 +47,76 @@ import {
 // enforcement cannot drift (spec-29 task 1.1). Edit them in
 // `packages/subscription-catalog/src/aiCosts.ts`.
 
-export { PRICE_PER_MTOK, costPerCall };
-export type { ModelTier, TokenProfile };
+export { costPerCall };
+export type { TokenProfile };
+
+// ─── Inputs: what calls really cost ──────────────────────────────────────────
+
+/** Recorded calls to one endpoint on one model. */
+export type UsageActual = {
+  readonly endpoint: string;
+  readonly provider: string | null;
+  readonly model: string | null;
+  readonly calls: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly costUsd: number;
+};
+
+/** Averages per endpoint and model over the last `days`, from `ai_usage_log`. */
+export async function readUsageActuals(
+  days: number = 30,
+): Promise<UsageActual[]> {
+  // Imported here so the offline report needs no database client.
+  const { getDb } = await import("@persistence/db/client");
+  const { aiUsageLog } = await import("@persistence/db/schema");
+  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  const rows = await getDb()
+    .select({
+      endpoint: aiUsageLog.endpoint,
+      provider: aiUsageLog.provider,
+      model: aiUsageLog.model,
+      calls: count(),
+      inputTokens: avg(aiUsageLog.inputTokens),
+      outputTokens: avg(aiUsageLog.outputTokens),
+      costUsd: avg(aiUsageLog.costUsd),
+    })
+    .from(aiUsageLog)
+    .where(and(isNotNull(aiUsageLog.costUsd), gte(aiUsageLog.createdAt, since)))
+    .groupBy(aiUsageLog.endpoint, aiUsageLog.provider, aiUsageLog.model);
+  return rows.map((row) => ({
+    ...row,
+    calls: Number(row.calls),
+    inputTokens: Number(row.inputTokens),
+    outputTokens: Number(row.outputTokens),
+    costUsd: Number(row.costUsd),
+  }));
+}
+
+/** Mean recorded cost per call for a modelled endpoint; undefined if none. */
+export function actualCostPerCall(
+  key: string,
+  actuals: readonly UsageActual[],
+): number | undefined {
+  const { usageEndpoint } = AI_COSTS[key as AiCostKey];
+  const rows = actuals.filter((row) => row.endpoint === usageEndpoint);
+  const calls = rows.reduce((sum, row) => sum + row.calls, 0);
+  if (calls === 0) return undefined;
+  return rows.reduce((sum, row) => sum + row.costUsd * row.calls, 0) / calls;
+}
+
+function unitCost(
+  endpoint: AiEndpoint,
+  actuals: readonly UsageActual[],
+): { usd: number; measured: boolean } {
+  const actual = actualCostPerCall(endpoint.key, actuals);
+  return actual === undefined
+    ? {
+        usd: costPerCall(endpoint.profile),
+        measured: endpoint.profile.measured,
+      }
+    : { usd: actual, measured: true };
+}
 
 // ─── Inputs: the endpoints ───────────────────────────────────────────────────
 
@@ -487,6 +556,8 @@ export function tierCost(
    * more than their commission spread.
    */
   vatRate: number = IAP_VAT_RATE,
+  /** Recorded costs, used instead of an endpoint's estimate where present. */
+  actuals: readonly UsageActual[] = [],
 ): TierCost {
   const gross = tier.priceMonthly * USD_PER_GBP;
   // ⚠ VAT comes off FIRST, then commission. Apple's proceeds are a share of the
@@ -500,14 +571,14 @@ export function tierCost(
     // zeroes in the breakdown reads as "free", not "unreachable".
     .filter((endpoint) => bindingCeiling(tier, endpoint) > 0)
     .map((endpoint) => {
-      const perCallUsd = costPerCall(endpoint.profile);
+      const { usd: perCallUsd, measured } = unitCost(endpoint, actuals);
       const ceiling = bindingCeiling(tier, endpoint);
       return {
         label: endpoint.label,
         ceiling,
         perCallUsd,
         worstCaseUsd: perCallUsd * ceiling * DAYS,
-        measured: endpoint.profile.measured,
+        measured,
       };
     });
 
@@ -526,7 +597,7 @@ export function tierCost(
         sum +
         // Typical use is also capped by what binds — a 2-client coach cannot make
         // more summaries per day than they have clients to make them about.
-        costPerCall(endpoint.profile) *
+        unitCost(endpoint, actuals).usd *
           Math.min(endpoint.typicalPerDay, bindingCeiling(tier, endpoint)) *
           DAYS,
       0,
@@ -595,8 +666,13 @@ function pct(n: number): string {
   return `${(n * 100).toFixed(0)}%`;
 }
 
-export function report(): string {
+export function report(actuals: readonly UsageActual[] = []): string {
   const lines: string[] = [];
+  const costOf = (tier: Tier) =>
+    tierCost(tier, APPLE_COMMISSION, IAP_VAT_RATE, actuals);
+  const measured = AI_ENDPOINTS.filter(
+    (e) => unitCost(e, actuals).measured,
+  ).length;
 
   lines.push("AI + infrastructure cost per subscriber");
   lines.push(
@@ -604,7 +680,7 @@ export function report(): string {
     `⚠ VAT comes off BEFORE commission and applies whether or not we are VAT registered — see IAP_VAT_RATE. The web rail is quoted at ${pct(WEB_RAIL_VAT_RATE)} VAT (we are MoR, below the threshold).`,
   );
   lines.push(
-    `⚠ Only ${AI_ENDPOINTS.filter((e) => e.profile.measured).length} of ${AI_ENDPOINTS.length} unit costs are MEASURED; the other ${AI_ENDPOINTS.filter((e) => !e.profile.measured).length} are derived from declared token profiles.`,
+    `⚠ Only ${measured} of ${AI_ENDPOINTS.length} unit costs are MEASURED; the other ${AI_ENDPOINTS.length - measured} are derived from declared token profiles.`,
   );
   lines.push("");
 
@@ -616,7 +692,7 @@ export function report(): string {
   );
 
   for (const tier of TIERS) {
-    const cost = tierCost(tier);
+    const cost = costOf(tier);
     const worstShare =
       cost.netRevenueUsd === 0 ? NaN : cost.worstCaseAiUsd / cost.netRevenueUsd;
     const typicalShare =
@@ -673,7 +749,7 @@ export function report(): string {
       `  ${tier.label.padEnd(20)} monthly net ${usd(tierCost(tier).netRevenueUsd).padStart(8)}` +
         ` · annual net/mo ${usd(annual ?? NaN).padStart(8)}` +
         ` · ceiling ${usd(budgetCeilingUsd(tier)).padStart(7)}` +
-        ` · typical ${usd(tierCost(tier).typicalAiUsd).padStart(6)}`,
+        ` · typical ${usd(costOf(tier).typicalAiUsd).padStart(6)}`,
     );
   }
 
@@ -690,7 +766,7 @@ export function report(): string {
   lines.push("");
   lines.push("Worst-case AI breakdown, by tier:");
   for (const tier of TIERS) {
-    const cost = tierCost(tier);
+    const cost = costOf(tier);
     if (cost.perEndpoint.length === 0) {
       lines.push(`  ${tier.label}: no AI endpoints reachable`);
       continue;
@@ -705,11 +781,36 @@ export function report(): string {
     }
   }
 
+  if (actuals.length > 0) {
+    lines.push("");
+    lines.push("Recorded averages per call (ai_usage_log):");
+    for (const row of [...actuals].sort((a, b) =>
+      a.endpoint.localeCompare(b.endpoint),
+    )) {
+      lines.push(
+        `  ${row.endpoint.padEnd(44)} ${row.provider ?? "?"} ${row.model ?? "?"} · ${row.calls} calls · ${Math.round(row.inputTokens)} in / ${Math.round(row.outputTokens)} out · $${row.costUsd.toFixed(6)}`,
+      );
+    }
+  }
+
   return lines.join("\n");
 }
 
 // `require.main` is undefined under vitest's ESM loader, so the report only prints
 // when the file is executed directly.
 if (typeof require !== "undefined" && require.main === module) {
-  console.log(report());
+  if (process.argv.includes("--usage")) {
+    readUsageActuals()
+      .then((actuals) => {
+        console.log(report(actuals));
+        if (actuals.length === 0) console.log("\nNo recorded costs yet.");
+        process.exit(0);
+      })
+      .catch((error: unknown) => {
+        console.error(error);
+        process.exit(1);
+      });
+  } else {
+    console.log(report());
+  }
 }
