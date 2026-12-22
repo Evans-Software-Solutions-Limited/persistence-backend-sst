@@ -17,7 +17,7 @@ describe("PrivacyPolicyPresenter", () => {
       <PrivacyPolicyPresenter onBack={jest.fn()} />,
     );
     expect(getByText("Privacy Policy")).toBeTruthy();
-    expect(getByText("Last Updated: 8 December 2026")).toBeTruthy();
+    expect(getByText("Last Updated: 22 December 2026")).toBeTruthy();
   });
 
   it("renders all fourteen section titles verbatim", () => {
@@ -240,7 +240,7 @@ describe("PrivacyPolicyPresenter", () => {
     const { getByText } = renderWithTheme(
       <PrivacyPolicyPresenter onBack={jest.fn()} />,
     );
-    expect(getByText("Last Updated: 8 December 2026")).toBeTruthy();
+    expect(getByText("Last Updated: 22 December 2026")).toBeTruthy();
     expect(
       getByText(/Administrative access grants and contributions/),
     ).toBeTruthy();

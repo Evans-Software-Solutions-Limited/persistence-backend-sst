@@ -67,7 +67,7 @@ export function PrivacyPolicyPresenter({
       />
 
       <ScrollView style={styles.content} testID="privacy-policy-scroll">
-        <Text style={styles.lastUpdated}>Last Updated: 8 December 2026</Text>
+        <Text style={styles.lastUpdated}>Last Updated: 22 December 2026</Text>
 
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>1. Who we are</Text>
@@ -381,6 +381,10 @@ export function PrivacyPolicyPresenter({
           </Text>
           <Text style={styles.listItem}>
             • Expo — delivery of push notifications.
+          </Text>
+          <Text style={styles.listItem}>
+            • Stream (GetStream.io) — storage and delivery of the messages you
+            exchange with your coach or clients.
           </Text>
           <Text style={styles.listItem}>
             • Amazon Web Services (AWS) — hosting, and the AI processing behind
