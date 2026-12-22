@@ -6,15 +6,19 @@ import type {
 import {
   nearbyPermissions,
   requestNearbyPermissions,
-  withNearbyPermissionPrompt,
+  nearbyPermissionPrompt,
 } from "../nearbyPermissions";
 
 const P = PermissionsAndroid.PERMISSIONS;
 const GRANTED = PermissionsAndroid.RESULTS.GRANTED;
 
 it("asks for what Nearby needs on each Android version", () => {
-  expect(nearbyPermissions(30)).toEqual([P.ACCESS_FINE_LOCATION]);
+  expect(nearbyPermissions(30)).toEqual([
+    P.ACCESS_COARSE_LOCATION,
+    P.ACCESS_FINE_LOCATION,
+  ]);
   expect(nearbyPermissions(32)).toEqual([
+    P.ACCESS_COARSE_LOCATION,
     P.ACCESS_FINE_LOCATION,
     P.BLUETOOTH_SCAN,
     P.BLUETOOTH_CONNECT,
@@ -45,6 +49,14 @@ it("shows the system prompt and needs every permission granted", async () => {
   await expect(requestNearbyPermissions(34, android as never)).resolves.toBe(
     false,
   );
+  // "Approximate" on Android 12: Nearby needs precise, so it is a refusal.
+  requestMultiple.mockResolvedValueOnce({
+    ...Object.fromEntries(nearbyPermissions(32).map((p) => [p, GRANTED])),
+    [P.ACCESS_FINE_LOCATION]: PermissionsAndroid.RESULTS.DENIED,
+  });
+  await expect(requestNearbyPermissions(32, android as never)).resolves.toBe(
+    false,
+  );
 });
 
 function native() {
@@ -63,10 +75,11 @@ function native() {
   } satisfies TogetherLanNative;
 }
 
-it("asks before Nearby advertises or searches, and refuses to start without the grant", async () => {
+it("asks before Nearby advertises or searches, and a refusal stops only the Google module", async () => {
   const inner = native();
   const request = jest.fn(async () => true);
-  const wrapped = withNearbyPermissionPrompt(inner, request);
+  const prompt = nearbyPermissionPrompt(request);
+  const wrapped = prompt.before(prompt.googleOnly(inner));
   await wrapped.startHost("lobby");
   await wrapped.startDiscovery();
   expect(request).toHaveBeenCalledTimes(2);
@@ -82,6 +95,11 @@ it("asks before Nearby advertises or searches, and refuses to start without the 
   });
   expect(inner.startDiscovery).toHaveBeenCalledTimes(1);
   expect(inner.startHost).toHaveBeenCalledTimes(1);
+  // What needs no permission starts whatever the answer was.
+  const lan = native();
+  request.mockResolvedValueOnce(false);
+  await prompt.before(lan).startDiscovery();
+  expect(lan.startDiscovery).toHaveBeenCalledTimes(1);
   // Everything else passes straight through.
   await wrapped.connect("e");
   await wrapped.send("p", "f");
@@ -97,10 +115,9 @@ it("asks before Nearby advertises or searches, and refuses to start without the 
 it("does not start Nearby when it was stopped while the prompt was up", async () => {
   const inner = native();
   let grant!: (value: boolean) => void;
-  const wrapped = withNearbyPermissionPrompt(
-    inner,
+  const wrapped = nearbyPermissionPrompt(
     () => new Promise((resolve) => (grant = resolve)),
-  );
+  ).before(inner);
   const starting = wrapped.startDiscovery();
   await wrapped.stop();
   grant(true);

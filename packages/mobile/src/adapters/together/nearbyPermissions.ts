@@ -9,7 +9,9 @@ import { holdBackground } from "./promptLifecycle";
 export function nearbyPermissions(sdk: number): Permission[] {
   const p = PermissionsAndroid.PERMISSIONS;
   return [
-    ...(sdk <= 32 ? [p.ACCESS_FINE_LOCATION] : []),
+    // Android 12 can ignore a request for precise location that leaves out
+    // approximate. Nearby needs precise: "Approximate" alone is a refusal.
+    ...(sdk <= 32 ? [p.ACCESS_COARSE_LOCATION, p.ACCESS_FINE_LOCATION] : []),
     ...(sdk >= 31
       ? [p.BLUETOOTH_SCAN, p.BLUETOOTH_CONNECT, p.BLUETOOTH_ADVERTISE]
       : []),
@@ -36,53 +38,70 @@ export async function requestNearbyPermissions(
  * Asks for the Nearby permissions with the system prompt before Nearby
  * advertises or searches. Testers on Android were never asked and Nearby
  * found nobody; asking here, in JS, makes the prompt part of the flow
- * whatever the native module does. A refusal fails the start with
- * `permission_denied`, which the lobby explains.
+ * whatever the native module does.
  *
- * Wrap everything that Nearby starts, not the Google module alone: nothing
- * may be on the air while the prompt is open (`promptLifecycle`).
+ * Two wrappers share the one answer, because the prompt and the refusal
+ * reach different things:
+ * - `before` goes around everything Nearby starts: nothing may be on the air
+ *   while the prompt is open (`promptLifecycle`).
+ * - `googleOnly` goes around the Google module, the only part that needs the
+ *   permissions. A refusal fails it with `permission_denied` and leaves the
+ *   LAN transport to run without it.
  */
-export function withNearbyPermissionPrompt(
-  native: TogetherLanNative,
+export function nearbyPermissionPrompt(
   request: () => Promise<boolean>,
   hold: () => () => boolean = holdBackground,
-): TogetherLanNative {
+) {
   // A stop while the prompt is up must not start Nearby when it closes.
   let generation = 0;
+  let granted = false;
   const ask = async () => {
     const asked = ++generation;
     const release = hold();
-    let granted = false;
+    let answer = false;
     try {
-      granted = await request();
+      answer = await request();
     } catch {
-      granted = false;
+      answer = false;
     }
     // Left for real while the prompt was up: the lobby has just been told.
     const background = release();
     if (background || asked !== generation)
       throw Object.assign(new Error("Nearby stopped"), { code: "cancelled" });
+    granted = answer;
+  };
+  const check = async () => {
     if (!granted)
       throw Object.assign(new Error("Nearby permissions were not granted"), {
         code: "permission_denied",
       });
   };
-  return {
+  const startAfter = (
+    native: TogetherLanNative,
+    first: () => Promise<void>,
+    stop: () => Promise<void>,
+  ): TogetherLanNative => ({
     async startHost(lobbyId) {
-      await ask();
+      await first();
       await native.startHost(lobbyId);
     },
     async startDiscovery() {
-      await ask();
+      await first();
       await native.startDiscovery();
     },
     connect: (endpointId) => native.connect(endpointId),
     send: (peerId, frame) => native.send(peerId, frame),
     disconnect: (peerId) => native.disconnect(peerId),
-    stop: () => {
-      generation++;
-      return native.stop();
-    },
+    stop,
     addListener: (event, listener) => native.addListener(event, listener),
+  });
+  return {
+    before: (native: TogetherLanNative) =>
+      startAfter(native, ask, () => {
+        generation++;
+        return native.stop();
+      }),
+    googleOnly: (native: TogetherLanNative) =>
+      startAfter(native, check, () => native.stop()),
   };
 }

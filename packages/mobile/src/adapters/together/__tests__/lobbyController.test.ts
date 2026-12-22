@@ -1,5 +1,5 @@
 import { AppState } from "react-native";
-import { withNearbyPermissionPrompt } from "../nearbyPermissions";
+import { nearbyPermissionPrompt } from "../nearbyPermissions";
 import { togetherAppState } from "../promptLifecycle";
 import type { WorkoutSession } from "../../../domain/models/session";
 import { bindTogetherLobby } from "../bindTogetherLobby";
@@ -171,13 +171,15 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
           callbacks.push(callback as never);
           return { remove: () => {} };
         });
+      const prompt = nearbyPermissionPrompt(
+        () => new Promise((resolve) => answer.push(resolve)),
+      );
       const value = setup(1, {
-        nearby: withNearbyPermissionPrompt(
+        nearby: prompt.before(
           dualTransport(
-            { name: "nearby", native: google },
+            { name: "nearby", native: prompt.googleOnly(google) },
             { name: "lan", native: lan },
           ),
-          () => new Promise((resolve) => answer.push(resolve)),
         ),
       });
       const session = { userId: id(1) } as never;
@@ -246,10 +248,8 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       expect(phone.controller.getSnapshot().phase).toBe("hosting");
       phone.unbind();
     });
-    it.each(["browse", "host"] as const)(
-      "a refusal says so (%s)",
-      async (what) => {
-        const phone = await android();
+    describe.each(["browse", "host"] as const)("a refusal (%s)", (what) => {
+      const refuse = async (phone: Awaited<ReturnType<typeof android>>) => {
         const work =
           what === "host"
             ? phone.controller.host("Strength A")
@@ -260,14 +260,34 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
         phone.answer(false);
         await work;
         await settle();
+      };
+      it("carries on over the same Wi-Fi without Google Nearby", async () => {
+        const phone = await android();
+        await refuse(phone);
+        const snapshot = phone.controller.getSnapshot();
+        expect(snapshot.phase).toBe(what === "host" ? "hosting" : "browsing");
+        expect(snapshot.error).toBeUndefined();
+        expect(phone.radio()).toBe(1);
+        expect(
+          phone.google.startHost.mock.calls.length +
+            phone.google.startDiscovery.mock.calls.length,
+        ).toBe(0);
+        phone.unbind();
+      });
+      it("says so when Wi-Fi cannot start either", async () => {
+        const phone = await android();
+        phone.lan.startHost.mockRejectedValue(new Error("lan_unavailable"));
+        phone.lan.startDiscovery.mockRejectedValue(
+          new Error("lan_unavailable"),
+        );
+        await refuse(phone);
         expect(phone.controller.getSnapshot()).toMatchObject({
           phase: "unavailable",
           error: "permission_denied",
         });
-        expect(phone.radio()).toBe(0);
         phone.unbind();
-      },
-    );
+      });
+    });
     it("leaving the app for real with the prompt up never starts the radio", async () => {
       const phone = await android();
       const browsing = phone.controller.browse();

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { nearbyPermissions } from "../../../src/adapters/together/nearbyPermissions";
 /** Source contract only: SDK compilation and physical deadline/reconnect evidence remain owner gates. */
 it("binds an iOS write timeout to its original peer while always rejecting that write", () => {
   const source = readFileSync(
@@ -19,6 +20,44 @@ it("binds an iOS write timeout to its original peer while always rejecting that 
     /if let self, let peer, self\.peers\[id\] === peer\s*\{\s*self\.drop\(id, "write_timeout"\)\s*\}\s*promise\.reject\("write_timeout"/,
   );
   expect(timer).toContain("guard !settled else { return }; settled = true");
+});
+
+it("the prompt, the native check and the manifest name the same Android permissions", () => {
+  const android = join(__dirname, "../android/src/main");
+  const kotlin = readFileSync(
+    join(android, "java/expo/modules/togethernearby/TogetherNearbyModule.kt"),
+    "utf8",
+  );
+  const list = kotlin.slice(
+    kotlin.indexOf("private fun permissions("),
+    kotlin.indexOf("}.toTypedArray()"),
+  );
+  const checked = (sdk: number) =>
+    list.split("\n").flatMap((line) => {
+      const rule = /SDK_INT (<=|>=) (\d+)/.exec(line);
+      if (!rule) return [];
+      const at = Number(rule[2]);
+      return (rule[1] === "<=" ? sdk <= at : sdk >= at)
+        ? [...line.matchAll(/"(android\.permission\.\w+)"/g)].map((m) => m[1])
+        : [];
+    });
+  const manifest = readFileSync(join(android, "AndroidManifest.xml"), "utf8");
+  const declared = (sdk: number) =>
+    [...manifest.matchAll(/<uses-permission [^>]*>/g)].flatMap(([tag]) => {
+      const max = /maxSdkVersion="(\d+)"/.exec(tag)?.[1];
+      return max && sdk > Number(max)
+        ? []
+        : [/android:name="([^"]+)"/.exec(tag)![1]];
+    });
+  for (const sdk of [28, 30, 31, 32, 33, 36]) {
+    expect(checked(sdk)).toEqual(nearbyPermissions(sdk));
+    expect(declared(sdk)).toEqual(
+      expect.arrayContaining(nearbyPermissions(sdk)),
+    );
+  }
+  expect(declared(33)).not.toContain(
+    "android.permission.ACCESS_COARSE_LOCATION",
+  );
 });
 
 it("captures permission requirements before prompting and tolerates destroyed context during cleanup", () => {

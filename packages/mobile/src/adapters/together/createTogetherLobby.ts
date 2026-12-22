@@ -79,6 +79,17 @@ export function createTogetherLobby(
           Date.now,
           (e) => sdkErrors.observe("nearby", e),
         );
+      let prompt:
+        | ReturnType<
+            typeof import("./nearbyPermissions").nearbyPermissionPrompt
+          >
+        | undefined;
+      if (nearby && platform === "android") {
+        const { nearbyPermissionPrompt, requestNearbyPermissions } =
+          require("./nearbyPermissions") as typeof import("./nearbyPermissions");
+        prompt = nearbyPermissionPrompt(() => requestNearbyPermissions());
+        nearby = prompt.googleOnly(nearby);
+      }
       // One "Nearby" for every phone: both transports advertise and search,
       // so an iPhone and an Android phone find each other on whichever they
       // share. Before this, iOS ran LAN only and Android Nearby only.
@@ -100,13 +111,7 @@ export function createTogetherLobby(
             : dualTransport(named.nearby, named.lan);
       }
       // Around both transports, so neither is on the air while Android asks.
-      if (nearby && togetherNearby && platform === "android") {
-        const { withNearbyPermissionPrompt, requestNearbyPermissions } =
-          require("./nearbyPermissions") as typeof import("./nearbyPermissions");
-        nearby = withNearbyPermissionPrompt(nearby, () =>
-          requestNearbyPermissions(),
-        );
-      }
+      if (prompt && nearby) nearby = prompt.before(nearby);
       const controller = new TogetherLobbyController({
         enabled: true,
         provisioning,

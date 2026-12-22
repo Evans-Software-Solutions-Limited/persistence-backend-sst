@@ -121,7 +121,7 @@ class TogetherNearbyModule : Module() {
     "error" to (message ?: ConnectionsStatusCodes.getStatusCodeString(code)),
     "domain" to "com.google.android.gms.nearby", "errorCode" to code)
   private fun permissions(targetSdk: Int): Array<String> = buildList {
-    if (Build.VERSION.SDK_INT <= 32) add("android.permission.ACCESS_FINE_LOCATION")
+    if (Build.VERSION.SDK_INT <= 32) addAll(listOf("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"))
     if (Build.VERSION.SDK_INT >= 31) addAll(listOf("android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_ADVERTISE"))
     if (Build.VERSION.SDK_INT >= 33) add("android.permission.NEARBY_WIFI_DEVICES")
     if (Build.VERSION.SDK_INT >= 37 && targetSdk >= 37) add("android.permission.ACCESS_LOCAL_NETWORK")

@@ -9,7 +9,7 @@ import { AppState } from "react-native";
  * While that one request is open, `background` is held back from Together's
  * lobby and its two screens. It is delivered when the request settles if the
  * app has not come back by then. No radio starts until the request settles
- * (`withNearbyPermissionPrompt`), so a prompt nobody answers leaves nothing
+ * (`nearbyPermissionPrompt`), so a prompt nobody answers leaves nothing
  * running. A timeout could not promise that: Android stops JS timers while
  * the app is paused.
  *
