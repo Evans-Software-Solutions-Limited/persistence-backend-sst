@@ -42,6 +42,19 @@ describe("HabitTile", () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it("a plus stands in for the tick, and stays filled once done", () => {
+    const { getByTestId, rerender, queryByTestId } = renderWithTheme(
+      <HabitTile state="done" tone="primary" plus testID="tile" />,
+    );
+    const filled = StyleSheet.flatten(getByTestId("tile-cell").props.style);
+    expect(getByTestId("tile-plus")).toBeTruthy();
+    rerender(<HabitTile state="done" tone="primary" testID="tile" />);
+    expect(queryByTestId("tile-plus")).toBeNull();
+    expect(
+      StyleSheet.flatten(getByTestId("tile-cell").props.style).backgroundColor,
+    ).toBe(filled.backgroundColor);
+  });
+
   it("never becomes interactive when locked, even with onPress", () => {
     const onPress = jest.fn();
     const { getByTestId } = renderWithTheme(

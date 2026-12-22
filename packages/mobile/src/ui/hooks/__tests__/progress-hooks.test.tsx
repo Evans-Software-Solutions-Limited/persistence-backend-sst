@@ -448,6 +448,27 @@ describe("Progress/Home read hooks (cache-first + refresh)", () => {
     expect(gym?.days.filter(Boolean)).toHaveLength(1);
   });
 
+  it("keeps the habit setup on a phone without one, so logging can tick it", async () => {
+    const water = { ...defaultHabitConfig("water"), goalId: "g-water" };
+    const { api, storage, wrapper } = setup();
+    api.habitConfigs = [{ ...water, enabled: true, pending: null }];
+    const first = renderHook(() => useGetHabits(), { wrapper });
+    await waitFor(() => expect(first.result.current.habits).toHaveLength(1));
+    expect(storage.getHabitConfigs(USER)).toMatchObject([
+      { category: "water", goalId: "g-water", enabled: true },
+    ]);
+    first.unmount();
+
+    // A copy already there may hold unsent edits: the read leaves it alone.
+    storage.cacheHabitConfigs(USER, [
+      { ...water, enabled: true, targetValue: 3 },
+    ]);
+    const again = renderHook(() => useGetHabits(), { wrapper });
+    await act(async () => {});
+    expect(again.result.current.habits).toHaveLength(1);
+    expect(storage.getHabitConfigs(USER)[0]?.targetValue).toBe(3);
+  });
+
   it("never persists a derived-id row to the offline cache", async () => {
     const { api, storage, wrapper } = setup();
     const today = localDayISO();

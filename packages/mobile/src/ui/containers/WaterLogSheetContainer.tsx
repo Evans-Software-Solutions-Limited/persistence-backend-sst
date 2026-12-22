@@ -3,7 +3,8 @@ import * as Haptics from "expo-haptics";
 import { useDashboard } from "@/ui/hooks/useDashboard";
 import { useGetWaterToday } from "@/ui/hooks/useGetWaterToday";
 import { useSetWater } from "@/ui/hooks/useSetWater";
-import { localDayISO, preferredVolumeUnit } from "@/shared/utils";
+import { useToday } from "@/ui/hooks/useToday";
+import { preferredVolumeUnit } from "@/shared/utils";
 import { WaterLogSheetPresenter } from "@/ui/presenters/WaterLogSheetPresenter";
 import { useHomeSheets } from "@/state/home-sheets";
 
@@ -19,7 +20,7 @@ export function WaterLogSheetContainer() {
   // shared store rather than props — same as the Fuel sheets and the drawer.
   const visible = useHomeSheets((s) => s.sheet === "water");
   const onClose = useHomeSheets((s) => s.close);
-  const date = localDayISO();
+  const date = useToday();
   // Root-mounted (feedback_sheets_mount_at_root), so gate both reads on
   // `visible` — otherwise they fire on every cold launch regardless of
   // whether this sheet was ever opened (launch fan-out reduction).
@@ -41,17 +42,26 @@ export function WaterLogSheetContainer() {
   // (userId/auth resolves async, so serverCups can arrive after first paint) —
   // but stop the moment the user edits, so a background useGetFuelToday refresh
   // landing mid-edit can't discard their in-progress taps.
-  const wasVisible = useRef(false);
+  //
+  // Opening re-reads the phone's copy of the day first: this sheet stays
+  // mounted, so what it last read misses anything logged since (here or in
+  // Fuel), and the next tap would write a total built on the old number. A new
+  // day counts as opening afresh, so yesterday's cups never carry over.
+  const reloadWater = water.reload;
+  const openDate = useRef<string | null>(null);
   const dirty = useRef(false);
   useEffect(() => {
     if (!visible) {
-      wasVisible.current = false;
+      openDate.current = null;
       return;
     }
-    if (!wasVisible.current) dirty.current = false; // fresh open
-    wasVisible.current = true;
+    if (openDate.current !== date) {
+      openDate.current = date;
+      dirty.current = false;
+      reloadWater();
+    }
     if (!dirty.current) setCups(serverCups);
-  }, [visible, serverCups]);
+  }, [visible, date, serverCups, reloadWater]);
 
   const onSetCups = useCallback(
     (next: number) => {

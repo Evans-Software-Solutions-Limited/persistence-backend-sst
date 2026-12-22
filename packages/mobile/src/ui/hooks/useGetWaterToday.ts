@@ -9,6 +9,8 @@ export type WaterTodayState = {
   isRefreshing: boolean;
   error: ApiError | null;
   refresh: () => Promise<void>;
+  /** Re-read the phone's own copy of the day, without the network. */
+  reload: () => void;
 };
 
 /**
@@ -38,5 +40,6 @@ export function useGetWaterToday(
     isRefreshing: fuel.isRefreshing,
     error: fuel.error,
     refresh: fuel.refresh,
+    reload: fuel.reload,
   };
 }

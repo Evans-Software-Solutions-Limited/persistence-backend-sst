@@ -11,6 +11,7 @@ import type { Adapters } from "@/shared/types";
 import type { HomePresenterProps } from "@/ui/presenters/HomePresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
+import { setWaterCommand } from "@/application/commands/nutrition.command";
 import { useHomeSheets } from "@/state/home-sheets";
 import { useUserMode } from "@/state/user-mode";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
@@ -604,6 +605,54 @@ describe("HomeContainer (V2)", () => {
     });
     expect(readSpy.mock.calls.length).toBe(readsAfterWater);
     readSpy.mockRestore();
+  });
+
+  it("offline after a restart, logging water ticks today as the sheet closes", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    api.shouldFail = true;
+    storage.cacheHabitConfigs(USER, [
+      {
+        category: "water",
+        enabled: true,
+        goalId: "g-water",
+        assignedByCoach: false,
+        assignedByName: null,
+        locked: false,
+        targetValue: 2,
+        unit: "l",
+        period: "daily",
+        completionRule: "value_gte",
+        daysPerWeek: 7,
+        tolerancePct: null,
+        pending: null,
+      },
+    ]);
+    useHomeSheets.setState({ sheet: null, habitsRev: 0 });
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    const row = () => mockProbe.last?.habits.find((h) => h.id === "g-water");
+    await waitFor(() => expect(row()?.category).toBe("water"));
+    const today = mockProbe.last!.weekDates.indexOf(localDayISO());
+    expect(row()?.days[today]).toBe(false);
+
+    act(() => mockProbe.last?.onLogHabit.water?.());
+    expect(useHomeSheets.getState().sheet).toBe("water");
+    await act(async () => {
+      setWaterCommand(
+        { storage, userId: USER, idFactory: () => "w1" },
+        localDayISO(),
+        8,
+      );
+      useHomeSheets.getState().close();
+    });
+    expect(row()?.days[today]).toBe(true);
+
+    act(() => mockProbe.last?.onLogHabit.sleep?.());
+    expect(useHomeSheets.getState().sheet).toBe("sleep");
+    act(() => useHomeSheets.getState().close());
   });
 
   it("onSignOut escape hatch invokes auth.signOut (route out of a stuck error state)", async () => {

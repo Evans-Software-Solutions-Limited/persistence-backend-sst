@@ -2,7 +2,7 @@ import { View } from "@tamagui/core";
 import { Pressable } from "react-native";
 
 import { toneTokens } from "../foundation/tones";
-import { IconCheck } from "../icons";
+import { IconCheck, IconPlus } from "../icons";
 
 /**
  * <HabitTile> — 36x36 daily-check cell.
@@ -23,6 +23,8 @@ export type HabitTileProps = {
   label?: string;
   /** Today's cell: once done, it keeps a thin ring in its tone. */
   current?: boolean;
+  /** A plus in place of the tick (or of an empty cell): tap to log more. */
+  plus?: boolean;
   /** Cell edge in pt. Default 36; the Home grid passes a denser size to match
    *  the prototype's tiny-square grid (home.jsx HabitsGrid ≈ 18). */
   size?: number;
@@ -52,6 +54,7 @@ export function HabitTile({
   tone,
   label,
   current = false,
+  plus = false,
   size = DEFAULT_SIZE,
   onPress,
   testID,
@@ -109,7 +112,14 @@ export function HabitTile({
           testID={testID ? `${testID}-ring` : undefined}
         />
       ) : null}
-      {isDone ? (
+      {plus ? (
+        <IconPlus
+          size={iconSize}
+          strokeWidth={size <= 24 ? 3 : 2}
+          color={isDone ? INK : t.base}
+          testID={testID ? `${testID}-plus` : undefined}
+        />
+      ) : isDone ? (
         <IconCheck
           size={iconSize}
           strokeWidth={size <= 24 ? 3 : 2}
