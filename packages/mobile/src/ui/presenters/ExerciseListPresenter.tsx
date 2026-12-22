@@ -10,9 +10,9 @@ import {
   ExerciseFilterBar,
   type QuickFilterId,
 } from "@/ui/components/ExerciseFilterBar";
+import { PageButton } from "@/ui/components/composite/Flat";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { ExerciseCard } from "@/ui/components/exercises/ExerciseCard";
-import { Btn } from "@/ui/components/foundation/Btn";
 import { IconPlus } from "@/ui/components/icons";
 import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
 
@@ -21,16 +21,9 @@ import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
  * under <TrainHubContainer> (the hub owns the eyebrow/title + the Segmented
  * switcher).
  *
- * Create: a full-width primary "Create Exercise" button opens the body, like
- * "Create Workout" (Workouts) and "New gym" (Gyms), with the same 8pt top
- * inset. It used to be a small soft "Create" in the hub header, so the
- * Exercises tab was the only one without the primary create button.
- *
- * Layout source: ~/Downloads/handoff/design-source/prototype-hubs.jsx:95–146
- * (`TrainExercisesContent`): <SearchBar> + a leading filter <IconBtn> +
- * horizontal <FilterChip> rail + a list of library <ExerciseCard>s. The
- * skeleton / stale / empty / error affordances are preserved offline UX (the
- * static prototype mock doesn't depict them).
+ * PER-247 (canvas T5): "Create exercise" as a soft button, search, the filter
+ * chips, then flat rows between hairlines. The skeleton, stale line, empty and
+ * error states are the ones it had.
  */
 
 export type ExerciseListPresenterProps = {
@@ -78,10 +71,6 @@ function keyExtractor(exercise: Exercise): string {
   return exercise.id;
 }
 
-function Separator() {
-  return <View height={8} />;
-}
-
 export function ExerciseListPresenter({
   exercises,
   searchInput,
@@ -106,11 +95,12 @@ export function ExerciseListPresenter({
   const insets = useSafeAreaInsets();
 
   const renderItem = useCallback(
-    ({ item }: { item: Exercise }) => (
+    ({ item, index }: { item: Exercise; index: number }) => (
       <ExerciseCard
         exercise={item}
         onPress={onSelectExercise}
         onLongPress={onLongPressExercise}
+        first={index === 0}
         testID={`exercise-card-${item.id}`}
       />
     ),
@@ -170,18 +160,16 @@ export function ExerciseListPresenter({
       {/* One 12pt rhythm: create → search → chips → list (no stacked
           paddings, which left a tall gap above the chips). */}
       <View paddingHorizontal={16} paddingTop={8} paddingBottom={12} gap={12}>
-        <Btn
-          full
-          variant="filled"
-          tone="primary"
-          size="lg"
-          icon={<IconPlus size={16} />}
+        <PageButton
+          look="soft"
+          icon={IconPlus}
           onPress={onCreateExercise}
           testID="create-exercise-cta"
         >
-          Create Exercise
-        </Btn>
+          Create exercise
+        </PageButton>
         <SearchBar
+          tall
           testID="exercise-search"
           placeholder="Search exercises"
           value={searchInput}
@@ -272,7 +260,6 @@ export function ExerciseListPresenter({
                 testID="exercise-list-refresh-control"
               />
             }
-            ItemSeparatorComponent={Separator}
             contentContainerStyle={{
               paddingHorizontal: 16,
               paddingBottom: 48 + insets.bottom,

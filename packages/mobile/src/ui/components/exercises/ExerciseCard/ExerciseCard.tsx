@@ -4,41 +4,51 @@ import { memo } from "react";
 import { Pressable } from "react-native";
 
 import { exerciseMedia } from "@/domain/services/exerciseMedia.service";
+import type { Exercise, ExerciseDifficulty } from "@/domain/models/exercise";
+import { FLAT_HAIRLINE, RowChevron } from "@/ui/components/composite/Flat";
 import { IconPlay } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
-import type { Exercise, ExerciseDifficulty } from "@/domain/models/exercise";
-import { Pill } from "@/ui/components/foundation/Pill";
-import type { PillTone } from "@/ui/components/foundation/tones";
 
 /**
- * <ExerciseCard> — Train > Exercises library card.
- * Source: ~/Downloads/handoff/design-source/prototype-hubs.jsx:128–143
- * (`TrainExercisesContent`) + screens/library.jsx:145–165.
+ * <ExerciseCard> — a row of Train › Library › Exercises (PER-247, canvas T5):
+ * the name (MINE beside your own), "Quads, glutes · Barbell, rack", then the
+ * difficulty. A flat row between hairlines; it was a card.
  *
- * `$surface2` card with a fixed 3pt `$primary` left-border (the prototype's
- * border is always primary — NOT muscle-derived, which also sidesteps the
- * UUID-vs-enum issue). Header = name + difficulty pill; body = description;
- * footer = primary-muscle pill + neutral equipment pills. An exercise with a
- * demonstration image (photo or GIF) shows it as a 56pt thumbnail on the
- * left; with only a video, a small play tile marks that a demo exists.
- * Muscle/equipment
- * text reads the adapter-resolved `*Labels` (the raw groups are DB UUIDs).
+ * An exercise with a demonstration image (photo or GIF) shows it as a 56pt
+ * thumbnail on the left; with only a video, a small play tile marks that a
+ * demo exists. Muscle and equipment text reads the adapter-resolved `*Labels`
+ * (the raw groups are DB UUIDs).
  *
- * This is the LIBRARY card — distinct from the root `@/ui/components/
+ * This is the LIBRARY row — distinct from the root `@/ui/components/
  * ExerciseCard` still used by the active-session surfaces.
  */
 
-const DIFFICULTY_TONE: Record<ExerciseDifficulty, PillTone> = {
-  beginner: "success",
-  intermediate: "gold",
-  advanced: "error",
-  expert: "error",
+const DIFFICULTY: Record<ExerciseDifficulty, { ink: string; fill: string }> = {
+  beginner: { ink: color.$success, fill: "rgba(52,211,153,0.12)" },
+  intermediate: { ink: color.$primary, fill: "rgba(34,211,238,0.10)" },
+  advanced: { ink: color.$ember, fill: "rgba(251,146,60,0.12)" },
+  expert: { ink: "#F87171", fill: "rgba(248,113,113,0.10)" },
 };
 
-/** Capitalise the enum for the pill label (e.g. "beginner" -> "Beginner");
- * the <Pill> renders it uppercase visually. */
-function difficultyLabel(difficulty: ExerciseDifficulty): string {
-  return difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+/** "Quads, glutes": lower case after the first, but "EZ bar" keeps its EZ. */
+function listed(labels: readonly string[]): string {
+  return labels
+    .map((label, i) =>
+      i === 0
+        ? label
+        : label
+            .split(" ")
+            .map((w) => (/^.+[A-Z]/.test(w) ? w : w.toLowerCase()))
+            .join(" "),
+    )
+    .join(", ");
+}
+
+/** Both of two muscles; the first and "+2" of three (canvas "Quads +2"). */
+export function muscleLine(labels: readonly string[]): string {
+  return labels.length > 2
+    ? `${labels[0]} +${labels.length - 1}`
+    : listed(labels);
 }
 
 /** Pressable feedback — dim to 0.9 while pressed. Extracted so both press
@@ -52,6 +62,8 @@ export type ExerciseCardProps = {
   onPress: (id: string) => void;
   /** Owner-only long-press → destructive-delete confirm (AC 7.17). */
   onLongPress?: (id: string) => void;
+  /** The list's first row draws no hairline above it. */
+  first?: boolean;
   testID?: string;
 };
 
@@ -59,20 +71,17 @@ function ExerciseCardBase({
   exercise,
   onPress,
   onLongPress,
+  first = false,
   testID,
 }: ExerciseCardProps) {
   // `*Labels` are parallel-indexed with the UUID arrays; the adapter emits
-  // "" for ids it couldn't resolve (partial reference-cache hydration). Drop
-  // those empties — otherwise we'd render ghost pills (and collide on key=""),
-  // and a leading unresolved muscle would hide an otherwise-renderable [1].
-  const muscle = (exercise.primaryMuscleGroupLabels ?? []).find(
-    (l) => l.length > 0,
-  );
-  const equipment = (exercise.equipmentLabels ?? [])
-    .filter((e) => e.length > 0)
-    .slice(0, 2);
-  const hasTags = Boolean(muscle) || equipment.length > 0;
+  // "" for ids it couldn't resolve (partial reference-cache hydration).
+  const known = (labels?: readonly string[]) =>
+    (labels ?? []).filter((l) => l.length > 0);
+  const muscles = muscleLine(known(exercise.primaryMuscleGroupLabels));
+  const equipment = listed(known(exercise.equipmentLabels).slice(0, 2));
   const media = exerciseMedia(exercise);
+  const tone = DIFFICULTY[exercise.difficulty];
 
   return (
     <Pressable
@@ -80,19 +89,25 @@ function ExerciseCardBase({
       onLongPress={onLongPress ? () => onLongPress(exercise.id) : undefined}
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`Open ${exercise.name}`}
+      accessibilityLabel={[
+        `Open ${exercise.name}`,
+        exercise.isCustom ? "yours" : "",
+        exercise.difficulty,
+        muscles,
+        equipment,
+      ]
+        .filter(Boolean)
+        .join(", ")}
       style={cardPressStyle}
     >
       <View
-        backgroundColor="$surface2"
-        borderWidth={1}
-        borderColor="$border"
-        borderLeftWidth={3}
-        borderLeftColor="$primary"
-        borderRadius={14}
-        padding={14}
         flexDirection="row"
+        alignItems="center"
         gap={12}
+        paddingVertical={12}
+        minHeight={52}
+        borderTopWidth={first ? 0 : 1}
+        style={{ borderTopColor: FLAT_HAIRLINE }}
       >
         {media.imageUrl ? (
           <Image
@@ -119,60 +134,74 @@ function ExerciseCardBase({
             <IconPlay size={18} color={color.$text2} />
           </View>
         ) : null}
-        <View flex={1}>
-          <View
-            flexDirection="row"
-            justifyContent="space-between"
-            alignItems="flex-start"
-            gap={8}
-          >
+        <View flex={1} minWidth={0}>
+          <View flexDirection="row" alignItems="center" gap={6}>
             <Text
-              flex={1}
+              flexShrink={1}
               fontFamily="$display"
-              fontWeight="700"
-              fontSize={15}
+              fontWeight="600"
+              fontSize={14}
+              lineHeight={18}
               color="$text"
-              numberOfLines={1}
               testID={testID ? `${testID}-name` : undefined}
             >
               {exercise.name}
             </Text>
-            <Pill tone={DIFFICULTY_TONE[exercise.difficulty]} size="xs">
-              {difficultyLabel(exercise.difficulty)}
-            </Pill>
+            {exercise.isCustom ? (
+              <View
+                borderWidth={1}
+                borderRadius={5}
+                paddingHorizontal={5}
+                paddingVertical={2}
+                style={{ borderColor: "rgba(34,211,238,0.4)" }}
+              >
+                <Text
+                  fontFamily="$display"
+                  fontWeight="600"
+                  fontSize={9.5}
+                  lineHeight={11}
+                  letterSpacing={0.6}
+                  color="$primary"
+                >
+                  MINE
+                </Text>
+              </View>
+            ) : null}
           </View>
-
-          {exercise.description ? (
+          {muscles || equipment ? (
             <Text
               fontFamily="$body"
               fontSize={12}
               lineHeight={17}
               color="$text3"
-              numberOfLines={2}
-              marginTop={6}
+              testID={testID ? `${testID}-detail` : undefined}
             >
-              {exercise.description}
+              {muscles ? <Text color="$text2">{muscles}</Text> : null}
+              {muscles && equipment ? " · " : null}
+              {equipment || null}
             </Text>
           ) : null}
-
-          {hasTags ? (
-            <View flexDirection="row" gap={6} marginTop={8} flexWrap="wrap">
-              {/* Muscle + equipment tags stay neutral/subtle — the difficulty
-                pill is the card's single colour accent (mirrors the subtle
-                single-accent treatment on the Workouts rows). */}
-              {muscle ? (
-                <Pill tone="neutral" size="xs">
-                  {muscle}
-                </Pill>
-              ) : null}
-              {equipment.map((e, i) => (
-                <Pill key={`${i}-${e}`} tone="neutral" size="xs">
-                  {e}
-                </Pill>
-              ))}
-            </View>
-          ) : null}
         </View>
+        <View
+          borderRadius={5}
+          paddingHorizontal={6}
+          paddingVertical={3}
+          flexShrink={0}
+          style={{ backgroundColor: tone.fill }}
+        >
+          <Text
+            fontFamily="$display"
+            fontWeight="600"
+            fontSize={10}
+            lineHeight={12}
+            letterSpacing={0.6}
+            textTransform="uppercase"
+            style={{ color: tone.ink }}
+          >
+            {exercise.difficulty}
+          </Text>
+        </View>
+        <RowChevron />
       </View>
     </Pressable>
   );

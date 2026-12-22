@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import type { Exercise } from "@/domain/models/exercise";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { ExerciseListPresenter } from "../ExerciseListPresenter";
@@ -130,25 +130,25 @@ describe("ExerciseListPresenter", () => {
     expect(onClearFilters).toHaveBeenCalledTimes(1);
   });
 
-  it("leads with a full-width Create Exercise button, like Workouts and Gyms", () => {
+  it("leads with a full-width Create exercise button", () => {
     const onCreateExercise = jest.fn();
     const { getByTestId, getByText } = renderWithTheme(
       <ExerciseListPresenter
         {...makeProps({ onCreateExercise, exercises: [makeExercise()] })}
       />,
     );
-    expect(getByText("Create Exercise")).toBeTruthy();
+    expect(getByText("Create exercise")).toBeTruthy();
     fireEvent.press(getByTestId("create-exercise-cta"));
     expect(onCreateExercise).toHaveBeenCalledTimes(1);
   });
 
   it("shows the default empty state when there are no filters", () => {
     const onCreateExercise = jest.fn();
-    const { getByTestId, getByText } = renderWithTheme(
+    const { getByTestId } = renderWithTheme(
       <ExerciseListPresenter {...makeProps({ onCreateExercise })} />,
     );
-    expect(getByTestId("exercise-list-empty")).toBeTruthy();
-    fireEvent.press(getByText("Create exercise"));
+    const empty = within(getByTestId("exercise-list-empty"));
+    fireEvent.press(empty.getByText("Create exercise"));
     expect(onCreateExercise).toHaveBeenCalled();
   });
 
