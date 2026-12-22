@@ -1,0 +1,316 @@
+import type { ComponentType, ReactNode } from "react";
+import { Pressable } from "react-native";
+import { Text, View } from "@tamagui/core";
+
+import { color } from "@/ui/theme/tokens";
+import { IconChevronR } from "../icons";
+
+/**
+ * The flat layout shared by Home, Gyms, Together and the coach screens
+ * (PER-247, canvas page "Content · no tiles"): sections open with an 18pt
+ * heading, rows sit straight on the page between hairlines, and an action in
+ * a row is plain coloured text. No cards.
+ */
+
+export type FlatTone =
+  | "primary"
+  | "trainer"
+  | "gold"
+  | "danger"
+  | "neutral"
+  | "muted";
+
+const INK: Record<FlatTone, string> = {
+  primary: color.$primary,
+  trainer: color.$accentTrainer,
+  gold: color.$gold,
+  danger: "#F87171",
+  neutral: color.$text2,
+  muted: color.$text3,
+};
+
+const FILL: Record<FlatTone, string> = {
+  primary: "rgba(34,211,238,0.10)",
+  trainer: "rgba(167,139,250,0.14)",
+  gold: "rgba(245,197,24,0.12)",
+  danger: "rgba(248,113,113,0.10)",
+  neutral: color.$surface2,
+  muted: color.$surface2,
+};
+
+export const FLAT_HAIRLINE = "rgba(255,255,255,0.07)";
+
+/** Canvas `.fh`: heading, optional count or note, optional link. */
+export function SectionHeading(p: {
+  title: string;
+  /** Mono text beside the title: a count, "2 due today", "October". */
+  meta?: string | number | null;
+  link?: {
+    label: string;
+    onPress(): void;
+    tone?: FlatTone;
+    accessibilityLabel?: string;
+    testID?: string;
+  } | null;
+  /** Plain text on the right, where there is no link. */
+  note?: ReactNode;
+  testID?: string;
+}) {
+  return (
+    <View
+      flexDirection="row"
+      alignItems="baseline"
+      justifyContent="space-between"
+      gap={8}
+      testID={p.testID}
+    >
+      <Text
+        flex={1}
+        fontFamily="$display"
+        fontWeight="700"
+        fontSize={18}
+        lineHeight={22}
+        letterSpacing={-0.3}
+        color="$text"
+        accessibilityRole="header"
+      >
+        {p.title}
+        {p.meta !== undefined && p.meta !== null ? (
+          <Text
+            fontFamily="$mono"
+            fontWeight="500"
+            fontSize={12}
+            letterSpacing={0}
+            color="$text3"
+          >
+            {`  ${p.meta}`}
+          </Text>
+        ) : null}
+      </Text>
+      {p.link ? (
+        <Pressable
+          onPress={p.link.onPress}
+          accessibilityRole="button"
+          accessibilityLabel={p.link.accessibilityLabel}
+          hitSlop={14}
+          testID={p.link.testID}
+        >
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={16}
+            style={{ color: INK[p.link.tone ?? "primary"] }}
+          >
+            {p.link.label}
+          </Text>
+        </Pressable>
+      ) : (
+        (p.note ?? null)
+      )}
+    </View>
+  );
+}
+
+type GlyphProps = { size?: number; color?: string; strokeWidth?: number };
+
+/** Canvas `.fi`: a 36pt tinted square with an icon. */
+export function RowIcon(p: {
+  icon: ComponentType<GlyphProps>;
+  tone?: FlatTone;
+}) {
+  const tone = p.tone ?? "primary";
+  const Icon = p.icon;
+  return (
+    <View
+      width={36}
+      height={36}
+      borderRadius={10}
+      flexShrink={0}
+      alignItems="center"
+      justifyContent="center"
+      style={{ backgroundColor: FILL[tone] }}
+    >
+      <Icon size={18} color={INK[tone]} strokeWidth={1.75} />
+    </View>
+  );
+}
+
+/** Canvas `.btxt`: an action drawn as coloured text. */
+export function TextAction(p: {
+  children: string;
+  onPress(): void;
+  tone?: FlatTone;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      onPress={p.onPress}
+      disabled={p.disabled}
+      accessibilityRole="button"
+      accessibilityLabel={p.accessibilityLabel}
+      accessibilityState={{ disabled: !!p.disabled }}
+      hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+      testID={p.testID}
+      style={({ pressed }) => ({
+        opacity: p.disabled ? 0.45 : pressed ? 0.7 : 1,
+      })}
+    >
+      <View height={32} paddingHorizontal={4} justifyContent="center">
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={13}
+          style={{ color: INK[p.tone ?? "primary"] }}
+        >
+          {p.children}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+export function RowChevron() {
+  return <IconChevronR size={18} color={color.$text3} strokeWidth={1.75} />;
+}
+
+/**
+ * Canvas `.fl`: leading slot, title over detail, trailing slot. Pressable
+ * with `onPress`; a chevron then shows unless `trailing` is given (`null`
+ * for none). Trailing buttons sit outside the row's own press area, so a
+ * screen reader reaches each one.
+ */
+export function FlatRow(p: {
+  title: string;
+  detail?: string | null;
+  /** The small uppercase line above the title. */
+  eyebrow?: string | null;
+  /** A pill or marker after the title. */
+  badge?: ReactNode;
+  leading?: ReactNode;
+  trailing?: ReactNode;
+  /** The first row of a list draws no hairline above it. */
+  first?: boolean;
+  titleTone?: FlatTone;
+  detailTone?: "muted" | "warning";
+  detailLines?: number;
+  onPress?: () => void;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+  testID?: string;
+}) {
+  const body = (
+    <View flex={1} flexDirection="row" alignItems="center" gap={12}>
+      {p.leading}
+      <View flex={1} minWidth={0}>
+        {p.eyebrow ? (
+          <Text
+            fontFamily="$display"
+            fontWeight="600"
+            fontSize={9.5}
+            lineHeight={14}
+            letterSpacing={1.7}
+            textTransform="uppercase"
+            color="$text3"
+            numberOfLines={1}
+          >
+            {p.eyebrow}
+          </Text>
+        ) : null}
+        <View flexDirection="row" alignItems="center" gap={8}>
+          <Text
+            flexShrink={1}
+            fontFamily="$display"
+            fontWeight="600"
+            fontSize={14}
+            lineHeight={18}
+            style={{ color: p.titleTone ? INK[p.titleTone] : color.$text }}
+          >
+            {p.title}
+          </Text>
+          {p.badge ?? null}
+        </View>
+        {p.detail ? (
+          <Text
+            fontFamily="$body"
+            fontSize={12}
+            lineHeight={17}
+            color={p.detailTone === "warning" ? "$warning" : "$text3"}
+            numberOfLines={p.detailLines}
+          >
+            {p.detail}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={12}
+      paddingVertical={12}
+      minHeight={52}
+      borderTopWidth={p.first ? 0 : 1}
+      style={{ borderTopColor: FLAT_HAIRLINE }}
+      testID={p.onPress ? undefined : p.testID}
+    >
+      {p.onPress ? (
+        <Pressable
+          onPress={p.onPress}
+          disabled={p.disabled}
+          accessibilityRole="button"
+          accessibilityLabel={
+            p.accessibilityLabel ??
+            (p.detail ? `${p.title}. ${p.detail}` : p.title)
+          }
+          accessibilityState={{ disabled: !!p.disabled }}
+          hitSlop={{ top: 12, bottom: 12 }}
+          testID={p.testID}
+          style={({ pressed }) => ({
+            flex: 1,
+            flexDirection: "row",
+            alignItems: "center",
+            opacity: p.disabled ? 0.45 : pressed ? 0.7 : 1,
+          })}
+        >
+          {body}
+          {p.trailing === undefined ? <RowChevron /> : null}
+        </Pressable>
+      ) : (
+        body
+      )}
+      {p.trailing ?? null}
+    </View>
+  );
+}
+
+/** Canvas `.av` in a row: initials on a plain disc. */
+export function InitialsDisc(p: {
+  initials: string;
+  size?: number;
+  background?: string;
+}) {
+  const size = p.size ?? 36;
+  return (
+    <View
+      width={size}
+      height={size}
+      borderRadius={9999}
+      flexShrink={0}
+      alignItems="center"
+      justifyContent="center"
+      style={{ backgroundColor: p.background ?? color.$surface3 }}
+    >
+      <Text
+        fontFamily="$display"
+        fontWeight="700"
+        fontSize={size >= 48 ? 17 : size >= 40 ? 12 : 11}
+        color="$text"
+      >
+        {p.initials}
+      </Text>
+    </View>
+  );
+}

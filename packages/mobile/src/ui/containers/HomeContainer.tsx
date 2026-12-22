@@ -18,14 +18,16 @@ import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
 import { useUserMode } from "@/state/user-mode";
-import { localDayISO, timeGreeting } from "@/shared/utils";
+import { timeGreeting } from "@/shared/utils";
 import type { RingDatum } from "@/domain/models/progress";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
-import { useFuelSheets } from "@/state/fuel-sheets";
 import { HomePresenter } from "@/ui/presenters/HomePresenter";
-import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
-import { useMyCoachSessions } from "@/ui/hooks/useCoachCalendar";
-import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSection";
+import {
+  useRefreshWorkoutHistory,
+  useWorkoutUse,
+} from "@/ui/hooks/useWorkoutUse";
+import { longDay } from "@/domain/services/coachCalendar.service";
+import { useHomeCoach } from "./home/useHomeCoach";
 
 /**
  * V2 Home container (06-progress-goals, STORY-001/002). Wires the cache-first
@@ -51,13 +53,16 @@ export function HomeContainer() {
   const workoutsState = useWorkouts();
   const loadoutGate = useLoadoutGate();
   const profile = useProfilePage();
-  const openQuickAdd = useFuelSheets((s) => s.openQuickAdd);
-  const setFuelActiveDate = useFuelSheets((s) => s.setDate);
+  const userId = session?.userId ?? null;
+  const coach = useHomeCoach({
+    userId,
+    enabled: mode === "athlete",
+    home: home.data,
+  });
 
-  // Home carousel: own workouts, then coach-assigned, then templates while
-  // the "Show template workouts" preference is on (a new account has none of
-  // its own, so without templates the section stayed empty). The preference
-  // is re-read on focus, as on Train > Workouts.
+  // Home carousel: coach-assigned, then own by use, then templates while the
+  // "Show template workouts" preference is on and there is neither. The
+  // preference is re-read on focus, as on Train > Workouts.
   const [showTemplateWorkouts, setShowTemplateWorkouts] = useState(() =>
     session?.userId ? readShowTemplateWorkouts(storage, session.userId) : true,
   );
@@ -70,6 +75,15 @@ export function HomeContainer() {
       }
     }, [storage, session?.userId]),
   );
+  const myWorkoutIds = useMemo(
+    () => workoutsState.mine.workouts.map((w) => w.id),
+    [workoutsState.mine.workouts],
+  );
+  const { use: workoutUse, reload: reloadWorkoutUse } = useWorkoutUse(
+    userId,
+    myWorkoutIds,
+  );
+  const plans = coach.plans;
   const workoutItems = useMemo(
     () =>
       homeCarouselWorkouts({
@@ -78,8 +92,12 @@ export function HomeContainer() {
         templates: workoutsState.default.workouts,
         showTemplates: showTemplateWorkouts,
         loadoutAllowed: loadoutGate.allowed,
+        use: workoutUse,
+        plans,
       }),
     [
+      workoutUse,
+      plans,
       loadoutGate.allowed,
       showTemplateWorkouts,
       workoutsState.mine.workouts,
@@ -87,6 +105,11 @@ export function HomeContainer() {
       workoutsState.default.workouts,
     ],
   );
+  const shownOwnIds = useMemo(() => {
+    const own = new Set(myWorkoutIds);
+    return workoutItems.map((w) => w.id).filter((id) => own.has(id));
+  }, [myWorkoutIds, workoutItems]);
+  useRefreshWorkoutHistory(userId, shownOwnIds, reloadWorkoutUse);
   // Loading posture: actively fetching, OR stale with no error yet (cold
   // start). Crucially NOT "stale && empty" — useWorkouts leaves `isStale: true`
   // when a fetch FAILS (it only clears on success), so that would spin the
@@ -195,18 +218,15 @@ export function HomeContainer() {
   const user = useMemo(() => ({ name: firstName }), [firstName]);
   const greeting = timeGreeting();
 
-  // Per-section staggered entry (hero, workouts, habits, quicklog, volume,
-  // prs, coach).
+  // Per-section staggered entry (rings, coach, workouts, habits, PRs).
   const s0 = useStaggeredEntry(0);
   const s1 = useStaggeredEntry(1);
   const s2 = useStaggeredEntry(2);
   const s3 = useStaggeredEntry(3);
   const s4 = useStaggeredEntry(4);
-  const s5 = useStaggeredEntry(5);
-  const s6 = useStaggeredEntry(6);
   const animationStyles = useMemo(
-    () => [s0, s1, s2, s3, s4, s5, s6],
-    [s0, s1, s2, s3, s4, s5, s6],
+    () => [s0, s1, s2, s3, s4],
+    [s0, s1, s2, s3, s4],
   );
 
   // Pull out the stable refresh callbacks so onRefresh memoises on THOSE, not
@@ -218,24 +238,11 @@ export function HomeContainer() {
   const refreshHabits = habitsState.refresh;
   const reloadHabits = habitsState.reload;
   const refreshWorkouts = workoutsState.refresh;
-  // PER-144: upcoming sessions with the athlete's coaches (only while
-  // coached). Home asks for the coaches list itself in athlete mode: reading
-  // only the cache left the sessions hidden whenever nothing else had filled
-  // it yet (a fresh sign-in, a newly accepted coach).
-  const myCoaches = useMyCoaches({ enabled: mode === "athlete" });
-  const coached = mode === "athlete" && myCoaches.coaches.length > 0;
-  const mySessions = useMyCoachSessions({ enabled: coached });
-  const coachSessions = useMyCoachSessionsSection({
-    sessions: mySessions,
-    showCoach: true,
-    enabled: coached,
-    testID: "home-coach-sessions",
-  });
-  const refreshCoachSessions = coachSessions.refresh;
+  const refreshCoach = coach.refresh;
   const onRefresh = useCallback(() => {
-    refreshCoachSessions();
+    refreshCoach();
     void Promise.all([refreshHome(), refreshHabits(), refreshWorkouts()]);
-  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoachSessions]);
+  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoach]);
 
   // Escape hatch for a stuck Home error state (see HomePresenter's
   // `error && !home` branch): when the initial load fails hard (e.g. a 401
@@ -260,13 +267,13 @@ export function HomeContainer() {
   // SILENT so it refreshes in the background without flashing the pull-to-
   // refresh spinner on every tab return.
   const onFocusRefresh = useCallback(() => {
-    refreshCoachSessions();
+    refreshCoach();
     void Promise.all([
       refreshHome({ silent: true }),
       refreshHabits({ silent: true }),
       refreshWorkouts({ silent: true }),
     ]);
-  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoachSessions]);
+  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoach]);
   useRefreshOnFocus(onFocusRefresh);
 
   // Steps has no explicit "log" action — it reflects into the Steps habit
@@ -325,34 +332,23 @@ export function HomeContainer() {
     router.push("/(app)/habits-setup" as never);
   }, [router]);
 
-  // "Your programme" card → the read-only athlete programme view (its full
-  // workout list, each startable). Athlete-scoped route, not the coach editor.
-  const activeProgrammeId = homeData?.activeProgramme?.programId ?? null;
-  const onOpenProgramme = useCallback(() => {
-    if (!activeProgrammeId) return;
-    router.push(`/(app)/programs/view/${activeProgrammeId}` as never);
-  }, [router, activeProgrammeId]);
+  // "Your plan ›": the plan lives on the athlete's Coach tab, opened on this
+  // coach. PER-242 moves it to Train › Plan and points this there.
+  const onOpenPlan = useCallback(
+    (relationshipId: string) => {
+      router.push(
+        `/(app)/(tabs)/coach?coachId=${encodeURIComponent(relationshipId)}&nav=${Date.now()}` as never,
+      );
+    },
+    [router],
+  );
+  const onFillInForm = useCallback(
+    (requestId: string) => {
+      router.push(`/(app)/forms/${requestId}` as never);
+    },
+    [router],
+  );
 
-  const noop = useCallback(() => {}, []);
-  // The three quick-log sheets are root-mounted (siblings of the tab Stack) so
-  // they overlay the tab bar and gorhom measures the window rather than the
-  // shorter tab scene. Home only opens them; the sheets close themselves.
-  const openWeighIn = useHomeSheets((s) => s.openWeighIn);
-  const openWater = useHomeSheets((s) => s.openWater);
-  const openSleep = useHomeSheets((s) => s.openSleep);
-
-  // Quick-log: "Log meal" jumps to the Fuel tab and opens the add-food sheet;
-  // "Water" opens the water-log sheet (logs to the M9 water log). Home has no
-  // day-nav concept — it always means "today" — so force the shared sheet
-  // store's active day to today right before opening (QA-20 defence in
-  // depth): the Fuel tab may already be mounted with an OLDER day left over
-  // from a previous session's day-nav, and this quick-log must never
-  // silently inherit that.
-  const onOpenMealLog = useCallback(() => {
-    router.push("/(app)/(tabs)/fuel" as never);
-    setFuelActiveDate(localDayISO());
-    openQuickAdd("breakfast");
-  }, [router, openQuickAdd, setFuelActiveDate]);
   // Logging water/sleep reflects into the habit completion cache synchronously
   // (reflectWaterHabit / reflectSleepHabit). Re-point the read-only grid at that
   // cache once the sheet closes so the tick shows immediately — no
@@ -373,17 +369,15 @@ export function HomeContainer() {
         scrollRef={scrollRef}
         user={user}
         greeting={greeting}
+        dateLabel={longDay(new Date())}
         home={homeData}
-        activeProgramme={homeData?.activeProgramme ?? null}
-        todaysTraining={homeData?.todaysTraining ?? []}
+        coachSections={coach.sections}
         workouts={workoutItems}
         workoutsLoading={workoutsLoading}
         habits={habitsState.habits}
         weekDates={habitsState.weekDates}
         recentPRs={home.data?.recentPRs ?? []}
         weightUnit={profile.payload?.profile.weightUnit ?? "kg"}
-        showCoachPeek={mode === "coach"}
-        coachPeek={undefined}
         isLoading={
           (home.isRefreshing || (home.isStale && home.error === null)) &&
           home.data === null
@@ -396,14 +390,10 @@ export function HomeContainer() {
         onOpenWorkout={onOpenWorkout}
         onOpenWorkoutsList={onOpenWorkoutsList}
         onOpenTab={onOpenTab}
-        onOpenWeighIn={() => openWeighIn()}
-        onOpenMealLog={onOpenMealLog}
-        onLogWater={openWater}
-        onOpenSleep={openSleep}
         onManageHabits={onManageHabits}
-        onOpenProgramme={onOpenProgramme}
-        onOpenCoach={noop}
-        coachSessions={coachSessions.element}
+        onOpenPlan={onOpenPlan}
+        onFillInForm={onFillInForm}
+        onAnswerSession={coach.onAnswer}
       />
     </>
   );

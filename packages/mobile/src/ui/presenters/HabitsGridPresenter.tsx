@@ -1,21 +1,18 @@
+import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { Card } from "@/ui/components/foundation";
 import { HabitTile, type HabitTone } from "@/ui/components/composite";
 import { localDayISO } from "@/shared/utils";
 
 /**
- * <HabitsGridPresenter> — Home Mon→Sun habit grid (06-progress-goals,
- * STORY-004; home.jsx:227–268). Dense 18pt <HabitTile> cells. `weekDates` is
- * the 7 YYYY-MM-DD of the current week, Monday-first.
+ * <HabitsGridPresenter> — Home's Mon→Sun habit grid (06-progress-goals
+ * STORY-004; PER-247, canvas H2: straight on the page, no card).
+ * `weekDates` is the seven YYYY-MM-DD of the current week, Monday first.
  *
- * READ-ONLY: the grid is a reflection of what the user has actually logged —
- * it is NOT a manual toggle surface. Every habit category now ticks from its
- * real logging flow (water/sleep/steps reflect on log; gym/calories derive
- * server-side), so a cell is filled iff the day's habit was genuinely hit.
- * Cells are non-interactive; the card opens the habit-setup screen. Today is
- * highlighted wherever it falls; days
- * after today read as locked (upcoming), days before today without a
- * completion read as missed.
+ * READ-ONLY: the grid reflects what was actually logged. Every habit ticks
+ * from its own logging flow (water, sleep and steps on log; gym and calories
+ * on the server), so a tile is filled only when the day's habit was hit.
+ * "Manage" beside the section's heading opens the habit setup screen. Days
+ * after today read as locked; days before today without a tick as missed.
  */
 
 export type HabitVM = {
@@ -28,12 +25,7 @@ export type HabitVM = {
 export type HabitsGridProps = {
   habits: HabitVM[];
   weekDates: string[]; // 7 YYYY-MM-DD, Monday-first
-  /**
-   * Navigate to the habit-setup screen (18-habit-setup STORY-007). Drives the
-   * empty-state CTA and the persistent "Manage" affordance in the header. When
-   * omitted the affordances render as plain (non-pressable) text — keeps older
-   * callers that predate the setup screen unbroken.
-   */
+  /** Opens habit setup from the empty state (18-habit-setup STORY-007). */
   onManageHabits?: () => void;
   testID?: string;
 };
@@ -42,9 +34,8 @@ const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 const letterFor = (iso: string) =>
   DOW[new Date(`${iso}T00:00:00.000Z`).getUTCDay()] ?? "";
 
-// Dense, prototype-style cell (home.jsx HabitsGrid ≈ 18pt squares), not the
-// 36pt design-system default. Header letters share the width so columns align.
-const CELL = 18;
+const LABEL_WIDTH = 84;
+const CELL = 20;
 
 export function HabitsGridPresenter({
   habits,
@@ -53,110 +44,89 @@ export function HabitsGridPresenter({
   testID = "habits-grid",
 }: HabitsGridProps) {
   const todayISO = localDayISO();
-  return (
-    <Card
-      pad={14}
-      radius={16}
-      testID={testID}
-      onPress={onManageHabits}
-      accessibilityLabel={onManageHabits ? "Manage habits" : undefined}
-    >
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        marginBottom={10}
-        paddingHorizontal={4}
+  if (habits.length === 0) {
+    const text = (
+      <Text
+        fontFamily="$display"
+        fontSize={13}
+        lineHeight={18}
+        fontWeight="600"
+        color="$primary"
       >
-        <View flexDirection="row" alignItems="center" gap={8}>
-          <Text fontSize={13} fontWeight="600" color="$text2">
-            Habits
+        Get started by setting your habits
+      </Text>
+    );
+    return onManageHabits ? (
+      <Pressable
+        onPress={onManageHabits}
+        accessibilityRole="button"
+        hitSlop={13}
+        testID={`${testID}-empty`}
+      >
+        {text}
+      </Pressable>
+    ) : (
+      <View testID={`${testID}-empty`}>{text}</View>
+    );
+  }
+  return (
+    <View gap={9} testID={testID}>
+      <View flexDirection="row" alignItems="center">
+        <View width={LABEL_WIDTH} />
+        {weekDates.map((iso) => (
+          <Text
+            key={iso}
+            flex={1}
+            textAlign="center"
+            fontFamily="$mono"
+            fontWeight="600"
+            fontSize={10}
+            lineHeight={12}
+            color={iso === todayISO ? "$primary" : "$text3"}
+          >
+            {letterFor(iso)}
           </Text>
-          {/* Persistent "Manage" affordance once habits exist (STORY-007 7.2). */}
-          {onManageHabits && habits.length > 0 ? (
-            <Text fontSize={11} fontWeight="600" color="$primary">
-              Manage
-            </Text>
-          ) : null}
-        </View>
-        <View flexDirection="row" gap={8}>
-          {weekDates.map((iso) => (
-            <Text
-              key={iso}
-              width={CELL}
-              textAlign="center"
-              fontSize={10}
-              fontWeight="600"
-              letterSpacing={0.5}
-              color={iso === todayISO ? "$primary" : "$text3"}
-            >
-              {letterFor(iso)}
-            </Text>
-          ))}
-        </View>
+        ))}
       </View>
-
-      {habits.length === 0 ? (
-        // Empty-state CTA → the habit-setup screen (18-habit-setup STORY-007
-        // 7.1). Pressable when a handler is wired; plain text otherwise.
-        <View
-          paddingTop={16}
-          paddingBottom={8}
-          alignItems="center"
-          borderTopWidth={1}
-          borderColor="$border"
-          testID="habits-grid-empty"
-        >
-          <Text fontSize={13} fontWeight="600" color="$primary">
-            Get started by setting your habits
-          </Text>
-        </View>
-      ) : null}
-
       {habits.map((h) => (
-        <View
-          key={h.id}
-          flexDirection="row"
-          alignItems="center"
-          paddingVertical={4}
-          paddingHorizontal={4}
-          borderTopWidth={1}
-          borderColor="$border"
-        >
-          <Text flex={1} fontSize={13} fontWeight="500" color="$text">
+        <View key={h.id} flexDirection="row" alignItems="center">
+          <Text
+            width={LABEL_WIDTH}
+            paddingRight={6}
+            fontFamily="$display"
+            fontWeight="500"
+            fontSize={13}
+            lineHeight={16}
+            color="$text"
+            numberOfLines={1}
+          >
             {h.label}
           </Text>
-          <View flexDirection="row" gap={8}>
-            {h.days.map((done, i) => {
-              const iso = weekDates[i];
-              // YYYY-MM-DD compares lexicographically = chronologically.
-              const isToday = iso === todayISO;
-              const isFuture = iso > todayISO;
-              const state = done
-                ? "done"
-                : isToday
-                  ? "today"
-                  : isFuture
-                    ? "locked" // upcoming day this week — not "missed"
-                    : "missed";
-              // READ-ONLY: no onPress — the grid reflects logged activity, it
-              // is not a toggle surface. Habits are hit via their own logging
-              // flows (water/sleep/steps reflect on log; gym/calories derive).
-              return (
+          {h.days.map((done, i) => {
+            const iso = weekDates[i]!;
+            // YYYY-MM-DD compares lexicographically = chronologically.
+            const state = done
+              ? "done"
+              : iso === todayISO
+                ? "today"
+                : iso > todayISO
+                  ? "locked"
+                  : "missed";
+            return (
+              <View key={iso} flex={1} alignItems="center">
                 <HabitTile
-                  key={weekDates[i]}
                   state={state}
                   tone={h.tone}
                   size={CELL}
-                  accessibilityLabel={`${h.label} ${weekDates[i]} ${
+                  accessibilityLabel={`${h.label} ${iso} ${
                     done ? "done" : "not done"
                   }`}
                 />
-              );
-            })}
-          </View>
+              </View>
+            );
+          })}
         </View>
       ))}
-    </Card>
+    </View>
   );
 }

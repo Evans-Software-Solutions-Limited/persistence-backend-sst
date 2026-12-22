@@ -2,10 +2,12 @@ import { fireEvent } from "@testing-library/react-native";
 import {
   expectOneVisibleGlow,
   inScreenLayout,
+  rawTextOutsideText,
   renderWithTheme,
 } from "../../../../__tests__/test-utils";
 import { HomePresenter, type HomePresenterProps } from "../HomePresenter";
 import type { HomePayload } from "@/domain/models/progress";
+import type { HomeCoachSection } from "@/domain/services/homeCoach.service";
 
 function makeHome(overrides: Partial<HomePayload> = {}): HomePayload {
   return {
@@ -51,7 +53,9 @@ function render(overrides: Partial<HomePresenterProps> = {}) {
   const props: HomePresenterProps = {
     user: { name: "Alex" },
     greeting: "Morning",
+    dateLabel: "Wed 16 Dec",
     home: makeHome(),
+    coachSections: [],
     workouts: [
       { id: "w1", title: "Push Day", mins: 45, sub: "Chest + tris", chips: [] },
     ],
@@ -74,7 +78,6 @@ function render(overrides: Partial<HomePresenterProps> = {}) {
       "2026-06-10",
     ],
     recentPRs: makeHome().recentPRs,
-    showCoachPeek: false,
     isLoading: false,
     isRefreshing: false,
     onRefresh: jest.fn(),
@@ -82,12 +85,10 @@ function render(overrides: Partial<HomePresenterProps> = {}) {
     onOpenWorkout: jest.fn(),
     onOpenWorkoutsList: jest.fn(),
     onOpenTab: jest.fn(),
-    onOpenWeighIn: jest.fn(),
-    onOpenMealLog: jest.fn(),
-    onLogWater: jest.fn(),
-    onOpenSleep: jest.fn(),
     onManageHabits: jest.fn(),
-    onOpenCoach: jest.fn(),
+    onOpenPlan: jest.fn(),
+    onFillInForm: jest.fn(),
+    onAnswerSession: jest.fn(),
     ...overrides,
   };
   return { ...renderWithTheme(<HomePresenter {...props} />), props };
@@ -100,20 +101,35 @@ describe("HomePresenter (V2)", () => {
     expectOneVisibleGlow(view, "athlete");
   });
 
-  it("renders the hero, habits, quick-log, volume + PR sections from cache", () => {
-    const { getByTestId } = render();
-    expect(getByTestId("home-scroll")).toBeTruthy();
-    expect(getByTestId("home-hero")).toBeTruthy();
-    expect(getByTestId("home-habits")).toBeTruthy();
-    expect(getByTestId("home-quicklog")).toBeTruthy();
-    expect(getByTestId("home-volume")).toBeTruthy();
-    expect(getByTestId("home-prs")).toBeTruthy();
-  });
-
-  it("wires the quick-log strip's Sleep tile to onOpenSleep", () => {
-    const { getByText, props } = render();
-    fireEvent.press(getByText("Sleep"));
-    expect(props.onOpenSleep).toHaveBeenCalledTimes(1);
+  it("orders the page: date, rings, workouts, habits, PRs, and nothing else", () => {
+    const view = render();
+    expect(view.getByText("Wed 16 Dec · today")).toBeTruthy();
+    const order: string[] = [];
+    const walk = (node: unknown): void => {
+      if (Array.isArray(node)) return node.forEach(walk);
+      if (!node || typeof node !== "object") return;
+      const el = node as { props?: { testID?: string }; children?: unknown };
+      if (el.props?.testID) order.push(el.props.testID);
+      walk(el.children);
+    };
+    walk(view.toJSON());
+    const sections = [
+      "home-date",
+      "home-hero",
+      "home-workouts",
+      "home-habits",
+      "home-prs",
+    ];
+    expect(order.filter((id) => sections.includes(id))).toEqual(sections);
+    for (const gone of [
+      "home-quicklog",
+      "home-volume",
+      "home-active-programme",
+      "home-todays-training",
+      "home-coach",
+    ])
+      expect(view.queryByTestId(gone)).toBeNull();
+    expect(rawTextOutsideText(view)).toEqual([]);
   });
 
   it("renders the time-of-day greeting + first name as the title", () => {
@@ -158,16 +174,6 @@ describe("HomePresenter (V2)", () => {
     expect(props.onSignOut).toHaveBeenCalledTimes(1);
   });
 
-  it("gates the CoachQuickPeek behind showCoachPeek + coachPeek data", () => {
-    const { queryByTestId } = render({ showCoachPeek: false });
-    expect(queryByTestId("home-coach-peek")).toBeNull();
-    const { getByTestId } = render({
-      showCoachPeek: true,
-      coachPeek: { clientCount: 8, needAttention: 3, newPRs: 1 },
-    });
-    expect(getByTestId("home-coach-peek")).toBeTruthy();
-  });
-
   it("keeps the PR section but shows an empty state when there are no recent PRs", () => {
     const { getByTestId, queryByTestId } = render({ recentPRs: [] });
     expect(getByTestId("home-prs")).toBeTruthy();
@@ -175,13 +181,26 @@ describe("HomePresenter (V2)", () => {
     expect(queryByTestId("pr-carousel")).toBeNull();
   });
 
-  it("threads weightUnit='lb' into WeeklyVolume + the PR carousel (device-QA #8b)", () => {
-    const { getByText, getAllByText } = render({ weightUnit: "lb" });
-    // WeeklyVolume total: 14,820 kg -> 32,673 lb (volumeInUnit).
-    expect(getByText("32,673")).toBeTruthy();
-    // Recent-PR carousel value: 85 kg (1rm) -> 187.4 lb (weightInUnit).
+  it("says there are no PRs yet, with no link to follow", () => {
+    const { getByText, queryByText } = render({ recentPRs: [] });
+    expect(
+      getByText("No PRs yet. Finish a session to set your first."),
+    ).toBeTruthy();
+    expect(queryByText("All")).toBeNull();
+  });
+
+  it("opens You from the PR carousel's All, in the person's weight unit", () => {
+    const { getByText, props } = render({ weightUnit: "lb" });
+    // 85 kg (1rm) reads as 187.4 lb.
     expect(getByText("187.4")).toBeTruthy();
-    expect(getAllByText("lb").length).toBeGreaterThan(0);
+    fireEvent.press(getByText("All"));
+    expect(props.onOpenTab).toHaveBeenCalledWith("you");
+  });
+
+  it("Manage opens the habit setup", () => {
+    const { getByTestId, props } = render();
+    fireEvent.press(getByTestId("home-habits-manage"));
+    expect(props.onManageHabits).toHaveBeenCalledTimes(1);
   });
 
   it("renders the workouts carousel + fires onOpenWorkout on a card press", () => {
@@ -204,132 +223,133 @@ describe("HomePresenter (V2)", () => {
     expect(onOpenWorkoutsList).toHaveBeenCalledTimes(1);
   });
 
-  // -- 19-programs F2: "Your programme" card + "Today's training" section --
+  // -- PER-247: "From <coach>" (canvas H1, H3) --
 
-  it("hides the programme card + today's training by default (no live plan)", () => {
-    const { queryByTestId } = render();
-    expect(queryByTestId("home-active-programme")).toBeNull();
-    expect(queryByTestId("home-todays-training")).toBeNull();
-  });
-
-  it("renders the 'Your programme' card when a live programme is present", () => {
-    const { getByTestId, getByText } = render({
-      activeProgramme: {
-        assignmentId: "pa1",
-        programId: "p1",
-        name: "Strength Foundations",
-        week: 4,
-        totalWeeks: 12,
-        endDate: "2026-08-01",
-        startDate: "2026-05-01",
+  const jordan: HomeCoachSection = {
+    relationshipId: "rel-1",
+    coachName: "Jordan Reed",
+    title: "From Jordan",
+    due: "2 due today",
+    items: [
+      {
+        kind: "form",
+        id: "f1",
+        title: "Weekly check-in",
+        detail: "Due today · 6 questions",
+        late: false,
       },
-    });
-    expect(getByTestId("home-active-programme")).toBeTruthy();
-    expect(getByTestId("home-programme-card")).toBeTruthy();
-    expect(getByText("Strength Foundations")).toBeTruthy();
-    expect(getByText("Week 4 / 12")).toBeTruthy();
-  });
-
-  it("shows coach attribution on the programme card when assignedByName is set", () => {
-    const { getByTestId, getByText } = render({
-      activeProgramme: {
-        assignmentId: "pa1",
-        programId: "p1",
-        name: "Strength Foundations",
-        week: 4,
-        totalWeeks: 12,
-        endDate: "2026-08-01",
-        startDate: "2026-05-01",
-        assignedByName: "Bradley Evans",
+      {
+        kind: "session",
+        id: "s1",
+        title: "Session today · 17:30",
+        detail: "In person · Lower Body B",
+        answer: "invited",
+        cancelled: false,
+        canAnswer: true,
       },
-    });
-    expect(getByTestId("home-programme-card-coach")).toBeTruthy();
-    expect(getByText("Bradley Evans")).toBeTruthy();
+    ],
+    next: null,
+  };
+  const withSession = (over: object): HomeCoachSection => ({
+    ...jordan,
+    items: [{ ...jordan.items[1]!, ...over } as (typeof jordan.items)[number]],
   });
 
-  it("renders 'Today's training' rows with attribution badge + due label, and opens the workout", () => {
-    const onOpenWorkout = jest.fn();
-    const { getByTestId, getByText } = render({
-      onOpenWorkout,
-      todayISO: "2026-06-10",
-      todaysTraining: [
+  it("lists what a coach has due, each with its action", () => {
+    const view = render({ coachSections: [jordan] });
+    expect(view.getByText(/From Jordan/)).toBeTruthy();
+    expect(view.getByText(/2 due today/)).toBeTruthy();
+    expect(view.getByText("Due today · 6 questions")).toBeTruthy();
+    fireEvent.press(view.getByLabelText("Fill in Weekly check-in"));
+    expect(view.props.onFillInForm).toHaveBeenCalledWith("f1");
+    fireEvent.press(view.getByText("Accept"));
+    expect(view.props.onAnswerSession).toHaveBeenLastCalledWith(
+      "s1",
+      "accepted",
+    );
+    fireEvent.press(view.getByText("Decline"));
+    expect(view.props.onAnswerSession).toHaveBeenLastCalledWith(
+      "s1",
+      "declined",
+    );
+    fireEvent.press(view.getByText("Your plan ›"));
+    expect(view.props.onOpenPlan).toHaveBeenCalledWith("rel-1");
+    expect(rawTextOutsideText(view)).toEqual([]);
+  });
+
+  it("shows the answer given, and offers only the other one", () => {
+    const accepted = render({
+      coachSections: [withSession({ answer: "accepted" })],
+    });
+    expect(
+      accepted.getByText("Accepted · In person · Lower Body B"),
+    ).toBeTruthy();
+    expect(accepted.queryByText("Accept")).toBeNull();
+    fireEvent.press(accepted.getByText("Can't make it"));
+    expect(accepted.props.onAnswerSession).toHaveBeenCalledWith(
+      "s1",
+      "declined",
+    );
+    accepted.unmount();
+
+    const declined = render({
+      coachSections: [withSession({ answer: "declined" })],
+    });
+    expect(declined.queryByText("Decline")).toBeNull();
+    expect(declined.getByText("Accept")).toBeTruthy();
+  });
+
+  it("offers no answer once a session is cancelled or has started", () => {
+    const cancelled = render({
+      coachSections: [withSession({ cancelled: true })],
+    });
+    expect(
+      cancelled.getByText("Cancelled · In person · Lower Body B"),
+    ).toBeTruthy();
+    expect(cancelled.queryByText("Accept")).toBeNull();
+    cancelled.unmount();
+    const started = render({
+      coachSections: [withSession({ canAnswer: false })],
+    });
+    expect(started.queryByText("Accept")).toBeNull();
+    expect(started.queryByText("Decline")).toBeNull();
+  });
+
+  it("shows one row that opens the plan when nothing is due", () => {
+    const view = render({
+      coachSections: [
         {
-          assignmentId: "wa1",
-          workoutId: "w9",
-          name: "Upper Body",
-          estimatedDurationMinutes: 45,
-          dueDate: "2026-06-10",
-          assignedByType: "personal_trainer",
+          ...jordan,
+          due: null,
+          items: [],
+          next: "Next in your plan: Lower Body B",
         },
       ],
     });
-    expect(getByTestId("home-todays-training")).toBeTruthy();
-    expect(getByText("Upper Body")).toBeTruthy();
-    expect(getByText("Set by coach")).toBeTruthy();
-    expect(getByText("45 min · Today")).toBeTruthy();
-    fireEvent.press(getByTestId("todays-training-w9"));
-    expect(onOpenWorkout).toHaveBeenCalledWith("w9");
+    expect(view.getByText("Nothing due today")).toBeTruthy();
+    expect(view.getByText("Next in your plan: Lower Body B")).toBeTruthy();
+    expect(view.getByText("JR")).toBeTruthy();
+    // One link, in the row; the heading has none.
+    expect(view.getAllByText("Your plan ›")).toHaveLength(1);
+    fireEvent.press(view.getByText("Your plan ›"));
+    expect(view.props.onOpenPlan).toHaveBeenCalledWith("rel-1");
   });
 
-  it("labels an overdue occurrence and omits the badge for self/ad-hoc rows", () => {
-    const { getByText, queryByText } = render({
-      todayISO: "2026-06-10",
-      todaysTraining: [
+  it("marks a coach's workouts with the violet pill, never the others", () => {
+    const { getAllByText } = render({
+      workouts: [
         {
-          assignmentId: "wa2",
-          workoutId: "w2",
-          name: "Legs",
-          estimatedDurationMinutes: null,
-          dueDate: "2026-06-08",
-          assignedByType: null,
+          id: "w1",
+          title: "Lower Body B",
+          mins: 50,
+          sub: "Next in Strength block · 3 exercises",
+          chips: [],
+          coachAssigned: true,
         },
+        { id: "w2", title: "Push A", mins: 55, sub: "", chips: ["Most used"] },
       ],
     });
-    expect(getByText("Overdue")).toBeTruthy();
-    expect(queryByText("Set by coach")).toBeNull();
-  });
-
-  it("names the coach on a today's-training row when assignedByName is resolved", () => {
-    const { getByTestId, getByText, queryByText } = render({
-      todayISO: "2026-06-10",
-      todaysTraining: [
-        {
-          assignmentId: "wa3",
-          workoutId: "w3",
-          name: "Upper Body",
-          estimatedDurationMinutes: 45,
-          dueDate: "2026-06-10",
-          assignedByType: "personal_trainer",
-          assignedByName: "Bradley Evans",
-        },
-      ],
-    });
-    expect(getByTestId("todays-training-w3-coach")).toBeTruthy();
-    expect(getByText("Bradley Evans")).toBeTruthy();
-    // The generic role pill is replaced by the named line.
-    expect(queryByText("Set by coach")).toBeNull();
-  });
-
-  it("suppresses attribution when the assigner is no longer classified as a coach", () => {
-    // Role reverted to `user` (the 403-trap edge): a name may still resolve
-    // server-side, but assignedByType is null → neither the named line nor the
-    // pill renders (both paths gate on assignedByType).
-    const { queryByTestId, queryByText } = render({
-      todayISO: "2026-06-10",
-      todaysTraining: [
-        {
-          assignmentId: "wa4",
-          workoutId: "w4",
-          name: "Upper Body",
-          estimatedDurationMinutes: 45,
-          dueDate: "2026-06-10",
-          assignedByType: null,
-          assignedByName: "Bradley Evans",
-        },
-      ],
-    });
-    expect(queryByTestId("todays-training-w4-coach")).toBeNull();
-    expect(queryByText("Bradley Evans")).toBeNull();
-    expect(queryByText("Set by coach")).toBeNull();
+    expect(getAllByText("Coach assigned")).toHaveLength(1);
+    expect(getAllByText("Most used")).toHaveLength(1);
   });
 });
