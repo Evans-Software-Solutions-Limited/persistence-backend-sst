@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import * as SecureStore from "expo-secure-store";
 import { loadDeviceSigningSeed } from "../expoDeviceSecret";
 jest.mock("expo-secure-store", () => ({

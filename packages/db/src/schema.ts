@@ -224,6 +224,10 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   // from their coach (never pushed). Added in
   // 20261210120100_coach_message_notification_type.sql.
   "coach_message",
+  // One-phone partner workouts (PER-253): a workout a partner logged for you,
+  // its reminders, and the outcome of one you sent (`data.action`). Added in
+  // 20261222092000_sent_workout_notification_type.sql.
+  "sent_workout",
 ]);
 
 // M4 (06-progress-goals) — streak engine period types. cross-cuts § 3.1.
@@ -4275,6 +4279,7 @@ export * from "./socialSchema";
 export * from "./coachSessionsSchema";
 
 export * from "./togetherOfflineSchema";
+export * from "./togetherSentSchema";
 // PER-121 (design F): progress photos and private media.
 export * from "./progressPhotosSchema";
 // PER-122 (design I): coach resources library and assignments.

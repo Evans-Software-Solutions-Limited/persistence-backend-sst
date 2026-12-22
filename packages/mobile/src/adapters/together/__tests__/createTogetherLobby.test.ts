@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import type { TogetherProvisioningPort } from "@/domain/ports/togetherProvisioning.port";
 const mockLoads: string[] = [];
 const mockClose = jest.fn();

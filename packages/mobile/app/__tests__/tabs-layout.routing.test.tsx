@@ -1,0 +1,163 @@
+/**
+ * PER-164: the tab layout on SDK 58's router.
+ *
+ * Expo Router 58 changed what it hands a custom `tabBar` (no `navigation`, no
+ * `state.routeNames`). TabsLayout.test.tsx drives <NavTabBar> with hand-made
+ * props; this drives the real layout in a real router, so a change to that
+ * contract fails here.
+ */
+
+// See coach-client-tab-bar.routing.test.tsx for these three.
+jest.mock("@testing-library/react-native", () =>
+  jest.requireActual("testing-library-react-native-14"),
+);
+jest.mock("react-native/Libraries/Core/Devtools/getDevServer", () => () => ({
+  url: "http://localhost:8081/",
+  fullBundleUrl: "http://localhost:8081/index.bundle?platform=ios",
+  bundleLoadedFromServer: true,
+}));
+jest.mock("react-native-reanimated/mock", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View, Text } = require("react-native");
+  const Animated = {
+    View,
+    Text,
+    call: () => {},
+    createAnimatedComponent: <T,>(component: T) => component,
+  };
+  return {
+    __esModule: true,
+    default: Animated,
+    ...Animated,
+    Easing: { bezier: () => (t: number) => t },
+    interpolateColor: (_p: number, _in: number[], out: string[]) => out[1],
+    useAnimatedStyle: (fn: () => object) => fn(),
+    useReducedMotion: () => true,
+    useSharedValue: (value: number) => ({ value }),
+    withTiming: (value: number) => value,
+  };
+});
+jest.mock("@/ui/hooks/useChat", () => ({
+  useChatThreads: () => ({ threads: [] }),
+}));
+jest.mock("@/ui/hooks/useChatSession", () => ({ useChatSession: () => {} }));
+jest.mock("@/ui/hooks/useAthleteForms", () => ({
+  useAthleteForms: () => ({ data: null, requests: [], locals: [] }),
+}));
+const mockCoaches = { coaches: [{ relationshipId: "r-1" }] };
+jest.mock("@/ui/hooks/useMyCoaches", () => ({
+  useMyCoaches: () => mockCoaches,
+}));
+jest.mock("@/ui/components/ScreenBackground", () => ({
+  screenBackgroundLayout:
+    () =>
+    ({ children }: { children: unknown }) =>
+      children,
+}));
+
+// eslint-disable-next-line import/first
+import { router, Stack, useLocalSearchParams } from "expo-router";
+// eslint-disable-next-line import/first
+import {
+  act,
+  fireEvent,
+  renderRouter,
+  screen,
+} from "expo-router/testing-library";
+// eslint-disable-next-line import/first
+import { Text } from "react-native";
+// eslint-disable-next-line import/first
+import { SafeAreaProvider } from "react-native-safe-area-context";
+// eslint-disable-next-line import/first
+import { TamaguiProvider } from "@tamagui/core";
+// eslint-disable-next-line import/first
+import config from "../../tamagui.config";
+// eslint-disable-next-line import/first
+import { useUserMode } from "../../src/state/user-mode";
+// eslint-disable-next-line import/first
+import TabsLayout from "../(app)/(tabs)/_layout";
+// eslint-disable-next-line import/first
+import ProgramsTab from "../(app)/(tabs)/programs";
+
+const metrics = {
+  frame: { x: 0, y: 0, width: 390, height: 844 },
+  insets: { top: 44, left: 0, right: 0, bottom: 34 },
+};
+
+function Root() {
+  return (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <TamaguiProvider config={config} defaultTheme="dark">
+        <Stack screenOptions={{ headerShown: false }} />
+      </TamaguiProvider>
+    </SafeAreaProvider>
+  );
+}
+
+const page = (label: string) =>
+  function Page() {
+    const params = useLocalSearchParams();
+    return <Text testID={`page-${label}`}>{JSON.stringify(params)}</Text>;
+  };
+
+const TREE = {
+  _layout: Root,
+  "(app)/_layout": () => <Stack screenOptions={{ headerShown: false }} />,
+  "(app)/(tabs)/_layout": TabsLayout,
+  "(app)/(tabs)/index": page("index"),
+  "(app)/(tabs)/you": page("you"),
+  "(app)/(tabs)/train": page("train"),
+  "(app)/(tabs)/fuel": page("fuel"),
+  "(app)/(tabs)/coach": page("coach"),
+  "(app)/(tabs)/clients": page("clients"),
+  "(app)/(tabs)/library": page("library"),
+  "(app)/(tabs)/messages": page("messages"),
+  "(app)/(tabs)/programs": ProgramsTab,
+};
+
+const setMode = (mode: "athlete" | "coach") =>
+  useUserMode.setState({ mode, isTrainerEligible: mode === "coach" });
+
+const tap = (tab: string) =>
+  act(async () => {
+    fireEvent.press(screen.getByTestId(`tabbar-tab-${tab}`));
+  });
+
+afterEach(() => setMode("athlete"));
+
+it("switches tabs from the bar", async () => {
+  setMode("athlete");
+  const app = await renderRouter(TREE, { initialUrl: "/" });
+  expect(app.getPathname()).toBe("/");
+  await tap("train");
+  expect(app.getPathname()).toBe("/train");
+  expect(screen.getByTestId("page-train")).toBeTruthy();
+  await tap("you");
+  expect(app.getPathname()).toBe("/you");
+});
+
+it("a tab tap opens the tab without the params of an earlier link", async () => {
+  setMode("athlete");
+  const app = await renderRouter(TREE, { initialUrl: "/" });
+  await act(async () => router.push("/coach?sessionId=s-1"));
+  expect(app.getSearchParams()).toEqual({ sessionId: "s-1" });
+  await tap("index");
+  await tap("coach");
+  expect(app.getPathname()).toBe("/coach");
+  expect(app.getSearchParams()).toEqual({});
+});
+
+it("the hidden Programs route still lands on Library → Programmes", async () => {
+  setMode("coach");
+  const app = await renderRouter(TREE, { initialUrl: "/programs" });
+  expect(app.getPathname()).toBe("/library");
+  expect(app.getSearchParams()).toEqual({ segment: "programmes" });
+});
+
+it("leaves a tab the new mode does not have for Home", async () => {
+  setMode("coach");
+  const app = await renderRouter(TREE, { initialUrl: "/clients" });
+  expect(app.getPathname()).toBe("/clients");
+  await act(async () => setMode("athlete"));
+  expect(app.getPathname()).toBe("/");
+});

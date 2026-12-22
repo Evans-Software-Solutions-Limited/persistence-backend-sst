@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react";
-import { Pressable } from "react-native";
+import { Pressable, type TextInputInstance } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 
@@ -508,7 +508,7 @@ export function FieldInput(p: {
   maxLength?: number;
   testID?: string;
   /** Keyboard chaining (a form's Next/Done): the input, its return key. */
-  inputRef?: Ref<TextInput>;
+  inputRef?: Ref<TextInputInstance>;
   returnKeyType?: "next" | "done";
   onSubmitEditing?: () => void;
   blurOnSubmit?: boolean;

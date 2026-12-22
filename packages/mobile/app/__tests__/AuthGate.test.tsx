@@ -66,6 +66,7 @@ jest.mock("expo-router", () => ({
   useRouter: () => ({ replace: mockReplace }),
   useSegments: () => mockUseSegments(),
   useGlobalSearchParams: () => mockUseGlobalSearchParams(),
+  enableLegacyHeaderAppearance: jest.fn(),
 }));
 
 // Mock AppProviders to avoid Supabase/SQLite initialization

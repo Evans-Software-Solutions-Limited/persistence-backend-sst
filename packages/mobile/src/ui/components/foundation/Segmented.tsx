@@ -5,6 +5,7 @@ import {
   ScrollView,
   StyleSheet,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
 } from "react-native";
 
 import { toneTokens } from "./tones";
@@ -130,7 +131,7 @@ export function Segmented({
    * segment's width until it has been measured. See the docblock for why the
    * mount case cannot be an effect and why the map is keyed to the option set.
    */
-  const scrollRef = useRef<ScrollView | null>(null);
+  const scrollRef = useRef<ScrollViewInstance | null>(null);
   const offsetsRef = useRef<Map<string, number>>(new Map());
   const didInitialScrollRef = useRef(false);
   /** Read inside `onSegmentLayout` without making the callback re-identify. */

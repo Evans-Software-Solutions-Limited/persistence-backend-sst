@@ -1,5 +1,10 @@
 import { useEffect, useRef } from "react";
-import { Pressable, ScrollView } from "react-native";
+import {
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  type TextInputInstance,
+} from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { Image } from "expo-image";
@@ -300,8 +305,8 @@ function Attachment(p: { label: string; onRemove(): void; testID: string }) {
 
 export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
   const insets = useSafeAreaInsets();
-  const scroll = useRef<ScrollView>(null);
-  const input = useRef<TextInput>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
+  const input = useRef<TextInputInstance>(null);
   const c = p.composer;
   // Nothing to send: no text, photo or link waiting in the composer.
   const canSend =

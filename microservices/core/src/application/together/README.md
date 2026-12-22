@@ -21,6 +21,10 @@ setup and rollback; `RECOVERY-PROOF.md` records tests and remaining release gate
   outbox/finalizer recovery. SQS accelerates recovery; the cron sweep is a backstop.
 - `featureRoutes.ts`: separately typed `TogetherApi`, mounted by the Hono parent
   alongside the existing core API. Disabled routes cannot affect solo routes.
+- `sentWorkout*.ts` / `onePhone*.ts`: one-phone partner workouts (PER-253). A
+  partner's half waits for them, is saved only by their accept through
+  `completionRepository.ts`, and expires after 2 days (`sentWorkoutSweep.ts`).
+  See `specs/milestones/TRAIN-TOGETHER/ONE-PHONE-BACKEND-BRIEF.md`.
 - `templates*`, adjacent `social/` and `places/`: independent plan copies, shared
   privacy/safety primitives and Geoapify adapter.
 - `offlineIdentity.ts` / `offlineRepository.ts`: signed device credentials,

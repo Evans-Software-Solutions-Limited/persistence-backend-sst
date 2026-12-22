@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ScrollView } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
 import { useAuth } from "@/ui/hooks/useAuth";
@@ -187,7 +187,7 @@ export function YouContainer({
   const openDrawer = useDrawer((s) => s.openDrawer);
   const router = useRouter();
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTopOnTabPress(scrollRef);
   // Pull any coach-logged weights into HealthKit on open (weight-sync flow).
   useHealthWeightSync();

@@ -24,7 +24,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   textShare = jest
     .spyOn(Share, "share")
-    .mockResolvedValue({ action: "sharedAction" });
+    .mockResolvedValue({ action: "sharedAction", activityType: undefined });
 });
 
 function native(over: Partial<ImageShareNative> = {}): ImageShareNative {

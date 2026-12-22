@@ -650,7 +650,7 @@ describe("AcceptInviteContainer", () => {
     it("opens the privacy policy", async () => {
       const spy = jest
         .spyOn(Linking, "openURL")
-        .mockImplementation(async () => true);
+        .mockImplementation(async () => {});
       const utils = await renderFlow();
       await previewCode(utils, "ELLIE1");
       fireEvent.press(utils.getByTestId("invite-preview-privacy"));

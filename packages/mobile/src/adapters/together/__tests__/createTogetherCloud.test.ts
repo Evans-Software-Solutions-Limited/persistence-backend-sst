@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import type { TogetherCloudApi } from "@/domain/ports/togetherCloud.port";
 const mockLoads: string[] = [];
 const mockClose = jest.fn();

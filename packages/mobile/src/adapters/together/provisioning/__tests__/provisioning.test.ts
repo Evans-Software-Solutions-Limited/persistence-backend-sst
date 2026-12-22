@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";

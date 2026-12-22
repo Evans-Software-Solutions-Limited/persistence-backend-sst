@@ -233,7 +233,7 @@ function PersonaChooser({
 
   return (
     <SafeAreaView style={styles.safeArea} testID="subscription-persona-chooser">
-      <StatusBar barStyle="light-content" backgroundColor={color.$bg} />
+      <StatusBar barStyle="light-content" />
       <Header title="Welcome" onBack={onBack} />
       <ScrollView contentContainerStyle={styles.personaContent}>
         <Text style={styles.eyebrow}>WELCOME TO PERSISTENCE</Text>
@@ -676,7 +676,7 @@ function PlansScreen(props: IOSPurchaseFlowPresenterProps) {
         : "monthly";
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={color.$bg} />
+      <StatusBar barStyle="light-content" />
       <Header
         title={trainer ? "Coach plans" : "Choose your plan"}
         onBack={props.onBack}
@@ -890,7 +890,7 @@ function ManageScreen(props: IOSPurchaseFlowPresenterProps) {
 
   return (
     <SafeAreaView style={styles.safeArea} testID="subscription-manage-screen">
-      <StatusBar barStyle="light-content" backgroundColor={color.$bg} />
+      <StatusBar barStyle="light-content" />
       <Header title="Subscription" onBack={props.onBack} />
       <ScrollView contentContainerStyle={styles.manageContent}>
         <View style={styles.manageHero}>
@@ -1495,7 +1495,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   processingOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 100,
     alignItems: "center",
     justifyContent: "center",

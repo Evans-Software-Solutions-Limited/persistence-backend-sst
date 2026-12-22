@@ -45,22 +45,27 @@ jest.mock("expo-router", () => {
     // Render the custom tabBar with a minimal navigation state so the
     // visible-tab assertions can exercise it. The route names mirror the
     // registered screens; index 0 is active.
+    const names = [
+      "index",
+      "you",
+      "train",
+      "fuel",
+      "clients",
+      "programs",
+      "library",
+      "messages",
+    ];
+    const navigation = { navigate: jest.fn() };
     const tabBarNode = props.tabBar
       ? props.tabBar({
           state: {
             index: 0,
-            routeNames: [
-              "index",
-              "you",
-              "train",
-              "fuel",
-              "clients",
-              "programs",
-              "library",
-              "messages",
-            ],
+            routes: names.map((name) => ({ name, key: name })),
           },
-          navigation: { navigate: jest.fn() },
+          descriptors: Object.fromEntries(
+            names.map((name) => [name, { navigation }]),
+          ),
+          emitter: { emit: jest.fn() },
         })
       : null;
     return React.createElement(
@@ -443,8 +448,9 @@ describe("tab-bar safe-area contract (Phase 14.8)", () => {
 
   function renderNavTabBar(insetBottom: number) {
     const props = {
-      state: { index: 0, routeNames: ["index", "you", "train", "fuel"] },
-      navigation: { navigate: jest.fn() },
+      state: { index: 0, routes: [{ name: "index", key: "index-key" }] },
+      descriptors: { "index-key": { navigation: { navigate: jest.fn() } } },
+      emitter: { emit: jest.fn() },
     } as never;
     return render(
       <SafeAreaProvider
@@ -501,10 +507,14 @@ describe("NavTabBar — tabPress contract + stranded-route guard (review #87)", 
     const props = {
       state: {
         index: activeIndex,
-        routeNames,
         routes: routeNames.map((name) => ({ name, key: `${name}-key` })),
       },
-      navigation,
+      descriptors: {
+        [`${routeNames[activeIndex]}-key`]: {
+          navigation: { navigate: navigation.navigate },
+        },
+      },
+      emitter: { emit: navigation.emit },
     } as never;
     const utils = render(
       <SafeAreaProvider initialMetrics={safeAreaMetrics}>

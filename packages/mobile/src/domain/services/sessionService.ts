@@ -357,6 +357,25 @@ export function markLoggedSetsCompleted(
 }
 
 /**
+ * True when any set holds something the athlete entered. Looser than "logged"
+ * (`markLoggedSetsCompleted`): reps with no weight yet still count, so a
+ * half-filled set is never mistaken for an untouched one.
+ */
+export function hasEnteredSetData(session: WorkoutSession): boolean {
+  return session.exercises.some((ex) =>
+    ex.sets.some(
+      (set) =>
+        set.isCompleted ||
+        set.weightKg != null ||
+        set.reps != null ||
+        set.durationSeconds != null ||
+        set.distanceMeters != null ||
+        set.rpe != null,
+    ),
+  );
+}
+
+/**
  * Substitute an exercise mid-session, in place.
  *
  * Mirrors legacy `useActiveWorkout.swapExercise` (lines 928-992):

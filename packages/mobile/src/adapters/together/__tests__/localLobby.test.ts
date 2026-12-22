@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { emptyRowRoom } from "../workoutCheckpoint";
 import { completeTogetherSession } from "@/application/commands/session/complete-together-session.command";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";

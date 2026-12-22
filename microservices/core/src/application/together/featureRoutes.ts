@@ -1,5 +1,6 @@
 import Elysia from "elysia";
 import { togetherRoutes } from "./togetherRoutes";
+import { sentWorkoutRoutes } from "./sentWorkoutRoutes";
 import { socialHandler } from "../social/socialHandler";
 import { placesHandler } from "../places/placesHandler";
 import { templatesHandler } from "./templatesHandler";
@@ -46,6 +47,7 @@ export const togetherFeatureRoutes = new Elysia({
       await wakeTogether();
   })
   .use(togetherRoutes)
+  .use(sentWorkoutRoutes)
   .use(socialHandler)
   .use(placesHandler)
   .use(templatesHandler);

@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { DatabaseSync } from "node:sqlite";
 import {
   AUDIT_OPERATION_COUNTS,

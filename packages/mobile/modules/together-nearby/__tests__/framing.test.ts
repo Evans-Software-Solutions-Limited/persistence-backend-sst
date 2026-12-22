@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { frameNearby } from "../framing";
 import type { TogetherLanEvent, TogetherLanNative } from "../../together-lan";
 function setup() {

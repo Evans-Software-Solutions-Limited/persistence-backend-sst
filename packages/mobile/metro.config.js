@@ -1,6 +1,13 @@
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 const path = require("path");
 
+// Expo SDK 56+ replaces the global `fetch` with `expo/fetch`. That one throws
+// "Unsupported BodyInit type" for the `{ uri }` bodies Android photo uploads
+// stream from disk (src/shared/utils/localFile.ts), so keep React Native's.
+// Set here because every bundle (EAS build, OTA update, `expo start`) loads
+// this file before Metro's workers start and inline `EXPO_PUBLIC_*`.
+process.env.EXPO_PUBLIC_USE_RN_FETCH = "1";
+
 const projectRoot = __dirname;
 const monorepoRoot = path.resolve(projectRoot, "../..");
 

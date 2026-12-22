@@ -1,5 +1,5 @@
 import { forwardRef } from "react";
-import type { ScrollView } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 import {
   KeyboardAwareScrollView,
   type KeyboardAwareScrollViewProps,
@@ -40,7 +40,7 @@ export function clearFooter(footerHeight: number): number {
 }
 
 export const KeyboardAwareScroll = forwardRef<
-  ScrollView,
+  ScrollViewInstance,
   KeyboardAwareScrollProps
 >(function KeyboardAwareScroll(
   {

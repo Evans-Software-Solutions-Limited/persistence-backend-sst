@@ -135,9 +135,10 @@ it("strips identifiers and free text from breadcrumbs, keeping codes, phases, co
 it("shares the formatted log and tolerates a dismissed share sheet", async () => {
   const log = new TogetherLog(10, () => 5);
   log.record("lobby", "phase hosting");
-  const share = jest
-    .spyOn(Share, "share")
-    .mockResolvedValueOnce({ action: Share.sharedAction });
+  const share = jest.spyOn(Share, "share").mockResolvedValueOnce({
+    action: Share.sharedAction,
+    activityType: undefined,
+  });
   await shareTogetherLog(log);
   expect(share).toHaveBeenCalledWith({ message: log.format() });
   share.mockRejectedValueOnce(new Error("dismissed"));

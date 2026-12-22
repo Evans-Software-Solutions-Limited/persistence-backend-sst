@@ -8,7 +8,9 @@ require_relative '../../../node_modules/react-native/scripts/react_native_pods'
 URL = 'https://github.com/google/nearby.git'.freeze
 REVISION = '8b96295426de02266e59efb7b28d6846704c8c97'.freeze
 PRODUCT = 'NearbyConnections'.freeze
-SPM_IMPORT = '${SYMROOT}/${CONFIGURATION}${EFFECTIVE_PLATFORM_NAME}/'.freeze
+# RN 0.88 builds a static pod with a Swift package straight into the shared
+# products directory, so its imports resolve without an extra search path.
+PRODUCTS_DIR = '${PODS_CONFIGURATION_BUILD_DIR}'.freeze
 PODSPEC = File.expand_path('../ios/TogetherNearby.podspec', __dir__)
 
 # Each fixture represents a new CocoaPods process. Use the real registration
@@ -44,12 +46,21 @@ end
 def fixture
   Dir.mktmpdir('together-nearby-rn-spm') do |directory|
     pods = Pod::Project.new(File.join(directory, 'Pods.xcodeproj'))
-    nearby = pods.new_target(:static_library, 'TogetherNearby', :ios, '15.1')
-    other = pods.new_target(:static_library, 'OtherPod', :ios, '15.1')
+    nearby = pods.new_target(:static_library, 'TogetherNearby', :ios, '16.4')
+    other = pods.new_target(:static_library, 'OtherPod', :ios, '16.4')
     nearby.add_build_configuration('Staging', :release)
     app = Xcodeproj::Project.new(File.join(directory, 'App.xcodeproj'))
-    target = app.new_target(:application, 'App', :ios, '15.1')
-    aggregate = Struct.new(:user_project, :user_targets).new(app, [target])
+    target = app.new_target(:application, 'App', :ios, '16.4')
+    xcconfig = Xcodeproj::Config.new(
+      'OTHER_SWIFT_FLAGS' => "$(inherited) -Xcc -fmodule-map-file=#{PRODUCTS_DIR}/TogetherNearby/TogetherNearby.modulemap",
+      'OTHER_CFLAGS' => "$(inherited) -fmodule-map-file=#{PRODUCTS_DIR}/OtherModule/OtherModule.modulemap"
+    )
+    aggregate_class = Struct.new(:user_project, :user_targets, :xcconfigs, :directory) do
+      def xcconfig_path(name)
+        Pathname.new(directory) + "Pods-App.#{name}.xcconfig"
+      end
+    end
+    aggregate = aggregate_class.new(app, [target], { 'Release' => xcconfig }, directory)
     installer = Struct.new(:pods_project, :aggregate_targets).new(pods, [aggregate])
     yield installer, nearby, other, target
   end
@@ -102,15 +113,17 @@ end
     active_products = target.package_product_dependencies.select { |p| p.package&.uuid == registered.first.uuid }
     assert(active_products.map(&:product_name) == [PRODUCT], 'RN did not link Nearby product to its pod')
     target.build_configurations.each do |config|
+      assert(config.build_settings['CONFIGURATION_BUILD_DIR'] == PRODUCTS_DIR,
+             "pod not built into the shared products directory in #{config.name}")
       raw = config.build_settings['SWIFT_INCLUDE_PATHS']
       paths = raw.is_a?(String) ? Shellwords.split(raw) : Array(raw)
-      assert(paths.include?(SPM_IMPORT), "missing RN import directory in #{config.name}")
-      assert(paths.include?('$(inherited)'), 'missing inherited imports')
       assert(!existing_paths || paths.include?('/custom modules'), 'lost custom imports')
-      assert(paths.count(SPM_IMPORT) == 1, 'duplicate RN import directory')
-      assert(config.build_settings['CONFIGURATION_BUILD_DIR'] == '$(PODS_CONFIGURATION_BUILD_DIR)/TogetherNearby',
-             'changed CocoaPods output directory')
     end
+    aggregate_config = Xcodeproj::Config.new(installer.aggregate_targets.first.xcconfig_path('Release')).to_hash
+    assert(aggregate_config['OTHER_SWIFT_FLAGS'].include?("#{PRODUCTS_DIR}/TogetherNearby.modulemap"),
+           'app still points at the old Nearby module map')
+    assert(aggregate_config['OTHER_CFLAGS'].include?("#{PRODUCTS_DIR}/OtherModule/OtherModule.modulemap"),
+           'moved the module map of an unrelated pod')
     other_target = reopened.targets.find { |t| t.name == 'OtherPod' }
     assert(other_target.package_product_dependencies.any? { |p| p.product_name == 'OtherProduct' && refs.include?(p.package) },
            'lost another RN-registered dependency')

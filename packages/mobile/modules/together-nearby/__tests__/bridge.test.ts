@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { requireOptionalNativeModule } from "expo";
 jest.mock("expo", () => ({ requireOptionalNativeModule: jest.fn() }));
 function load() {

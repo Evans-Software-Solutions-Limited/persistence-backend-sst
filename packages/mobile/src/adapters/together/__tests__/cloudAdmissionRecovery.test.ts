@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { DatabaseSync } from "node:sqlite";
 import { randomUUID } from "node:crypto";
 import { TogetherCloudController } from "../cloudSession";

@@ -3,7 +3,7 @@ import { Dimensions, View, type StyleProp, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
 import {
   GestureDetector,
-  ScrollView as GestureScrollView,
+  LegacyScrollView as GestureScrollView,
 } from "react-native-gesture-handler";
 import {
   DropProvider,
