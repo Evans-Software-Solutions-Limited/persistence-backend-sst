@@ -947,7 +947,8 @@ describe("FuelTargetsContainer — reopening restores the calculator (PER-97)", 
     storage.cacheProfilePage("user-1", makeProfilePagePayload());
     const read = jest.spyOn(api, "getNutritionTarget").mockResolvedValue({
       ok: false,
-      error: { kind: "api", code: "network", message: "offline" },
+      // Not retried, so the read settles with its error straight away.
+      error: { kind: "api", code: "unauthorized", message: "signed out" },
     });
     render(
       <AdapterProvider adapters={adapters}>
@@ -956,7 +957,16 @@ describe("FuelTargetsContainer — reopening restores the calculator (PER-97)", 
     );
     await waitFor(() => expect(read).toHaveBeenCalled());
     await act(async () => {});
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(mockProbe.last?.kcal).not.toBeNull();
     expect(mockProbe.last?.hasChanges).toBe(false);
+
+    await act(async () => {
+      await mockProbe.last?.onSave();
+    });
+    expect(storage.getCachedNutritionTarget("user-1")).toBeNull();
+    expect(mockBack).not.toHaveBeenCalled();
+
     act(() => mockProbe.last?.onWaterCupsChange(9));
     expect(mockProbe.last?.hasChanges).toBe(true);
   });
