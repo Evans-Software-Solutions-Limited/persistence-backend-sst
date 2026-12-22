@@ -13,6 +13,12 @@ jest.mock("expo-router", () => ({
   useRouter: () => mockRouter,
   useSegments: () => mockSegments,
 }));
+let mockNearby = true;
+jest.mock("@/domain/models/togetherNearby", () => ({
+  get TOGETHER_NEARBY_ENABLED() {
+    return mockNearby;
+  },
+}));
 
 // eslint-disable-next-line import/first
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
@@ -276,10 +282,14 @@ describe("athlete actions (FA7)", () => {
     await waitFor(() => expect(v.getByText("Your 1 workout")).toBeTruthy());
   });
 
-  it("Train together opens Together, and doesn't promise Nearby while it's off", async () => {
+  it.each([
+    [true, "Nearby or online, up to 4 people"],
+    [false, "Online, up to 4 people"],
+  ])("Train together opens Together (Nearby on: %s)", async (on, line) => {
+    mockNearby = on;
     const v = setup("athlete");
     openPanel(v);
-    expect(v.getByText("Online, up to 4 people")).toBeTruthy();
+    expect(v.getByText(line)).toBeTruthy();
     await pressAction(v, "train-together");
     expect(useTrainSegment.getState().segment).toBe("Together");
     expect(mockRouter.dismissTo).toHaveBeenCalledWith("/(app)/(tabs)/train");
