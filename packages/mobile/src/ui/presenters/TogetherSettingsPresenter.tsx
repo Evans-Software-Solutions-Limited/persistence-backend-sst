@@ -48,6 +48,8 @@ export function TogetherSettingsPresenter(p: {
   onBlocked(): void;
   busy?: boolean;
   notice?: string;
+  /** "On one phone" (PER-254). */
+  onePhone?: ReactNode;
   onBack(): void;
 }) {
   const insets = useSafeAreaInsets();
@@ -229,6 +231,7 @@ export function TogetherSettingsPresenter(p: {
             )}
           </Card>
         </View>
+        {p.onePhone}
         <Card surface={0} padX={14} padY={4}>
           {row(
             "Let people find me by name",
