@@ -7,8 +7,8 @@ import {
   workoutMeta,
 } from "../TogetherStartContainer";
 import { useTogetherSettings } from "@/state/together-settings";
-// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
-// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
+// fallback, so the Online-only flow stays covered: those tests set
 // mockNearby.enabled = false.
 const mockNearby = { enabled: true };
 jest.mock("@/domain/models/togetherNearby", () => ({
@@ -316,7 +316,7 @@ it("workoutMeta reads naturally for one exercise and without a duration", () => 
   expect(workoutMeta(2, 0)).toBe("2 exercises");
 });
 
-describe("One phone (PER-254)", () => {
+describe.each([true, false])("One phone (PER-254), Nearby on: %s", (on) => {
   const LABEL = "One phone · log for your partners";
   const LINE =
     "Up to three training partners. Each one saves their own half later.";
@@ -325,7 +325,7 @@ describe("One phone (PER-254)", () => {
     supersetGroup,
   });
   beforeEach(() => {
-    mockNearby.enabled = false;
+    mockNearby.enabled = on;
     mockWorkouts.mine.workouts = [
       {
         ...workout("push", "Push A", 55),
@@ -349,6 +349,10 @@ describe("One phone (PER-254)", () => {
       r.getByRole("radio", { name: LABEL }).props.accessibilityState.checked;
     expect(choice()).toBe(false);
     expect(r.queryByText(LINE)).toBeNull();
+    expect(
+      !!r.queryByRole("radio", { name: "Nearby · no internet needed" }),
+    ).toBe(on);
+    expect(!!r.queryByText("Who can join")).toBe(on);
     fireEvent.press(r.getByRole("radio", { name: LABEL }));
     expect(choice()).toBe(true);
     expect(r.getByText(LINE)).toBeTruthy();

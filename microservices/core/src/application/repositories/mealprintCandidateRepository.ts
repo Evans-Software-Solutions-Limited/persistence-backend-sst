@@ -75,6 +75,8 @@ export interface MealprintCandidate {
   /** ⚠ `null` = UNKNOWN. Never `[]`. Fed straight to `avoidanceFilter`. */
   allergenTags: string[] | null;
   categoryTags: string[] | null;
+  /** OFF vegan / vegetarian verdicts; missing or `null` = none (PER-246). */
+  ingredientsAnalysisTags?: string[] | null;
   /** TRUE for the caller's own rows — used for the like/own bias in the prompt. */
   isOwn: boolean;
 }
@@ -100,6 +102,10 @@ export interface CuratedQueryInput {
   forbiddenAllergenTags: string[];
   /** When true, rows with UNKNOWN (`NULL`) allergen tags are excluded in SQL. */
   requireKnownAllergens: boolean;
+  /** OFF analysis tags the row must carry, all of them. Empty = no constraint. */
+  requiredAnalysisTags: string[];
+  /** OFF analysis tags that rule a row out, as does having none. */
+  excludedAnalysisTags: string[];
   limit?: number;
 }
 
@@ -177,6 +183,23 @@ export class MealprintCandidateRepository {
       conditions.push(isNotNull(foods.allergenTags));
     }
 
+    if (input.requiredAnalysisTags.length > 0) {
+      // Containment, not overlap: vegan AND vegetarian both have to hold. A row
+      // with NULL tags fails `@>`, which is the fail-closed direction and what
+      // `assessAvoidance` does with it too.
+      conditions.push(
+        sql`${foods.ingredientsAnalysisTags} @> ${textArray(input.requiredAnalysisTags)}`,
+      );
+    }
+
+    if (input.excludedAnalysisTags.length > 0) {
+      // No `IS NULL OR` here, unlike the allergen exclusion below: NULL means
+      // nobody read the ingredients, which `assessAvoidance` also rejects.
+      conditions.push(
+        sql`NOT (${foods.ingredientsAnalysisTags} && ${textArray(input.excludedAnalysisTags)})`,
+      );
+    }
+
     if (input.forbiddenAllergenTags.length > 0) {
       // Coarse exclusion. Interpretability and pattern rules are JS's job.
       //
@@ -235,6 +258,7 @@ export class MealprintCandidateRepository {
         servingQuantity: foods.servingQuantity,
         allergenTags: foods.allergenTags,
         categoryTags: foods.categoryTags,
+        ingredientsAnalysisTags: foods.ingredientsAnalysisTags,
       })
       .from(foods)
       .where(this.buildCuratedWhere(input))
@@ -274,6 +298,7 @@ export class MealprintCandidateRepository {
         servingQuantity: foods.servingQuantity,
         allergenTags: foods.allergenTags,
         categoryTags: foods.categoryTags,
+        ingredientsAnalysisTags: foods.ingredientsAnalysisTags,
       })
       .from(foods)
       .where(
@@ -482,6 +507,7 @@ export class MealprintCandidateRepository {
               servingQuantity: foods.servingQuantity,
               allergenTags: foods.allergenTags,
               categoryTags: foods.categoryTags,
+              ingredientsAnalysisTags: foods.ingredientsAnalysisTags,
               createdBy: foods.createdBy,
             })
             .from(foods)
@@ -636,6 +662,7 @@ function toFoodCandidate(
     servingQuantity: string | null;
     allergenTags: string[] | null;
     categoryTags: string[] | null;
+    ingredientsAnalysisTags: string[] | null;
   },
   isOwn: boolean,
 ): MealprintCandidate {
@@ -664,6 +691,7 @@ function toFoodCandidate(
     maxServings: MAX_FOOD_SERVINGS,
     allergenTags: row.allergenTags,
     categoryTags: row.categoryTags,
+    ingredientsAnalysisTags: row.ingredientsAnalysisTags,
     isOwn,
   };
 }

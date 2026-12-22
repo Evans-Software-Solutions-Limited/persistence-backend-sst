@@ -8,7 +8,6 @@ import {
 import {
   COACH_TAB_HREFS,
   COACH_TABS,
-  coachTabBarHeight,
   coachTabsWithUnread,
   isCoachTabId,
   showsCoachTabBar,
@@ -64,13 +63,6 @@ describe("isCoachTabId", () => {
   it("rejects ids that aren't coach tabs", () => {
     expect(isCoachTabId("train")).toBe(false);
     expect(isCoachTabId("toString")).toBe(false);
-  });
-});
-
-describe("coachTabBarHeight", () => {
-  it("is the 60pt bar, the bottom inset and the 8pt float gap", () => {
-    expect(coachTabBarHeight(34)).toBe(102);
-    expect(coachTabBarHeight(0)).toBe(68);
   });
 });
 

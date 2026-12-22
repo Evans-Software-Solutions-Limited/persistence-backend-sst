@@ -262,6 +262,8 @@ export default function TabsLayout() {
 }
 ```
 
+> **Revised 2026-12-22 (PER-242, canvas FINAL · Athlete / Coach):** the bar is 66pt with a curved dip between the second and third of four tabs (straight with any other number), and a mode pill, ATHLETE or COACH, on its bottom edge in both modes. This replaces the COACH chrome dot.
+
 The `<TabBar>` foundation primitive owns all visual concerns (glass blur, accent shift, COACH chrome dot, active pill animation). This layout owns only the routing tree.
 
 ### Route registration pattern
@@ -435,6 +437,8 @@ The container's children (`WorkoutsListContainer`, `ExerciseListContainer`) are 
 
 ## `<ProfileDrawer>` mount-point
 
+> **Revised 2026-12-22 (PER-242, canvas FA9 / FC8):** the drawer is a `<SideMenu>` that opens from the left, not a `<BottomSheet>`. Its mount point, state and rows are unchanged.
+
 ```tsx
 // app/(app)/_layout.tsx
 import { Stack } from "expo-router";
@@ -582,7 +586,7 @@ Lifespan: 6 months from the Phase 2 nav-restructure ship date. Phase 5 cleanup (
 
 ## Tab bar safe-area + ActiveWorkoutBar interaction
 
-Tab bar visual height: 60pt (per `<TabBar>` content) + `insets.bottom` padding.
+Tab bar visual height: 66pt plus the gap under it. Both live in `src/ui/navigation/tabBarGeometry.ts` (revised 2026-12-22, PER-242).
 
 When `useActiveWorkout().workout !== null && expanded === false`, the `<ActiveWorkoutBar>` (owned by `05-active-session`) floats at `bottom: tabBarHeight + 12`. The bar overlaps content but not the tab bar itself.
 

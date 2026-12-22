@@ -52,17 +52,6 @@ export function isCoachTabId(id: string): id is CoachTabId {
   return Object.prototype.hasOwnProperty.call(COACH_TAB_HREFS, id);
 }
 
-// Tab-bar geometry, kept in lockstep with `app/(app)/(tabs)/_layout.tsx`
-// (`TAB_BAR_CONTENT_HEIGHT` 60 + `TAB_BAR_BOTTOM_GAP` 8). Mirrored here so
-// presenters don't pull the route tree into their import graph.
-export const COACH_TAB_BAR_CONTENT_HEIGHT = 60;
-export const COACH_TAB_BAR_BOTTOM_GAP = 8;
-
-/** The bar's full height: content + safe-area bottom inset + float gap. */
-export function coachTabBarHeight(insetBottom: number): number {
-  return COACH_TAB_BAR_CONTENT_HEIGHT + insetBottom + COACH_TAB_BAR_BOTTOM_GAP;
-}
-
 /**
  * PER-185 (canvas C3b, C3.xb): the client screen is a stack route outside
  * the tabs, so it draws the coach tab bar itself. Only the client screen:

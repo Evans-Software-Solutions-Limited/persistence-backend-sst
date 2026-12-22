@@ -47,16 +47,11 @@ import {
 import { EndConfirmDialogPresenter } from "@/ui/presenters/EndConfirmDialogPresenter";
 import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { showsCoachTabBar } from "@/ui/navigation/coachTabs";
+import {
+  ACTIVE_WORKOUT_BAR_GAP,
+  tabBarHeight,
+} from "@/ui/navigation/tabBarGeometry";
 
-// Tab-bar geometry contract — kept in lockstep with `14-navigation`'s
-// `app/(app)/(tabs)/_layout.tsx` (`TAB_BAR_CONTENT_HEIGHT` 60 +
-// `TAB_BAR_BOTTOM_GAP` 8) + `ACTIVE_WORKOUT_BAR_GAP` 12. Mirrored locally
-// rather than imported so this presentation module doesn't pull the route
-// tree (Tabs/navigator) into its graph — the same reason the legacy
-// ActiveSessionBanner hardcoded `60 + insets.bottom`.
-const TAB_BAR_CONTENT_HEIGHT = 60;
-const TAB_BAR_BOTTOM_GAP = 8;
-const ACTIVE_WORKOUT_BAR_GAP = 12;
 // Extra lift on top of the shared GAP so the pill's cyan glow (a soft halo
 // around the bar) clears the tab bar instead of bleeding onto it. The GAP is
 // the geometric contract with 14-navigation; this is a glow-only presentation
@@ -212,10 +207,8 @@ export function ActiveWorkoutOverlay() {
 
   // On a tab screen the bar floats above the tab bar; on a pushed-over screen
   // (no tab bar) it sits just above the home indicator. Same floating pill.
-  const tabBarHeight =
-    TAB_BAR_CONTENT_HEIGHT + insets.bottom + TAB_BAR_BOTTOM_GAP;
   const bottom =
-    (inTabs ? tabBarHeight : insets.bottom) +
+    (inTabs ? tabBarHeight(insets.bottom) : insets.bottom) +
     ACTIVE_WORKOUT_BAR_GAP +
     BAR_GLOW_CLEARANCE;
 
