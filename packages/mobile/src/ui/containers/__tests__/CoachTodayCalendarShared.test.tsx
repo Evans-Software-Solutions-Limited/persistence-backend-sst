@@ -1,4 +1,5 @@
 import { act, fireEvent } from "@testing-library/react-native";
+import { queueCancelSessionCommand } from "@/application/commands/coachCalendar.command";
 import type { CoachSession } from "@/domain/models/coachCalendar";
 import type { MySubscription } from "@/domain/models/subscription";
 import { session } from "@/domain/services/__tests__/coachCalendarFixtures";
@@ -275,6 +276,29 @@ describe("Coach Today and Calendar share what the phone holds", () => {
     await settle();
     expect(spanFrom()).toBe(new Date(2026, 10, 16).toISOString());
     expect(onToday(v)).toBeNull();
+  });
+
+  it("offline: discarding a failed cancel puts the session straight back", async () => {
+    const t = setUp();
+    const v = t.view();
+    await settle();
+    t.api.shouldFail = true;
+    act(() => {
+      queueCancelSessionCommand(
+        { storage: t.storage, userId: ME },
+        tonight(),
+        "this",
+      );
+    });
+    expect(onToday(v)).toBeNull();
+    // What the sync screen does; SQLite reports the queue's change itself.
+    const [row] = t.storage.getUncompletedMutations();
+    act(() => {
+      t.storage.markMutationPermanentlyFailed(row!.id, "HTTP 422");
+      t.storage.discardEntries([row!.id]);
+      t.storage.emitChange("sync_queue");
+    });
+    expect(onToday(v)).toBeTruthy();
   });
 
   it("signing out clears both", async () => {

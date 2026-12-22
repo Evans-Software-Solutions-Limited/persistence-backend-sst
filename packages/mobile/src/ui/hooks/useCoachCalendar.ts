@@ -3,6 +3,7 @@ import { getApiBaseUrl } from "@/adapters/api";
 import {
   COACH_CALENDAR_TABLES,
   MY_COACH_SESSIONS_TABLES,
+  SYNC_QUEUE_TABLES,
 } from "@/adapters/storage/tables";
 import {
   COACH_SESSION_ENTITY,
@@ -14,6 +15,7 @@ import {
   queueCancelSessionCommand,
   queueCreateSessionCommand,
   queueEditSessionCommand,
+  readCoachCalendar,
   reconcileAroundToday,
   reconcileCoachCalendar,
   reconcileMySessions,
@@ -94,7 +96,7 @@ function useCalendarRead(
   // The writes answered before this read was sent; one read runs at a time.
   const mark = useRef(0);
   return useCachedResource<CoachCalendarCache>({
-    read: (s, uid) => ({ value: s.getCachedCoachCalendar(uid), isStale: true }),
+    read: (s, uid) => ({ value: readCoachCalendar(s, uid), isStale: true }),
     fetcher: (api) => {
       mark.current = calendarReadMark();
       return api.getCoachCalendar(
@@ -105,7 +107,8 @@ function useCalendarRead(
     reconcile: (s, uid, v) => reconcile(s, uid, v, mark.current),
     pendingWrites: (s, uid) => liveEntries(s, COACH_SESSION_ENTITY, uid),
     write: (s, uid, v) => s.cacheCoachCalendar(uid, v),
-    tables: COACH_CALENDAR_TABLES,
+    // The queue too: discarding a write there undoes it here.
+    tables: [...COACH_CALENDAR_TABLES, ...SYNC_QUEUE_TABLES],
   });
 }
 

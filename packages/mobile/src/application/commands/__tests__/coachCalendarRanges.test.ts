@@ -1,4 +1,5 @@
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
+import type { SyncQueueEntry } from "@/domain/ports/storage.port";
 import type {
   CoachCalendarRange,
   CoachSession,
@@ -18,6 +19,7 @@ import {
   applyCoachSessionRefusal,
   applyCoachSessionSyncSuccess,
   calendarReadMark,
+  readCoachCalendar,
   queueCancelSessionCommand,
   queueCreateSessionCommand,
   queueEditSessionCommand,
@@ -286,6 +288,12 @@ const refuse = (row: number, current: CoachSession) =>
     409,
     JSON.stringify({ code: "revision_conflict", current }),
   );
+/** Answered with no copies (a cancel, or a lost answer), then cleaned up. */
+const synced = (row: SyncQueueEntry) => {
+  applyCoachSessionSyncSuccess(storage, row, null);
+  storage.markMutationCompleted(row.id);
+  storage.pruneCompletedMutations();
+};
 const cache = () => storage.getCachedCoachCalendar(U)!;
 const notes = () => shown((s) => s.notes ?? s.id);
 const all = weekly;
@@ -413,7 +421,7 @@ describe("a write answered while a read is on its way", () => {
     const series = weekly({ notes: "x", revision: 2 }).slice(1);
     applyCoachSessionSyncSuccess(storage, edit!, { data: series[0], series });
     storage.markMutationCompleted(edit!.id);
-    storage.markMutationCompleted(cancel!.id);
+    synced(cancel!);
     landed();
     expect(notes()).toEqual(["-", "x", "x", "x", "x", "x"]);
     expect(cache().queued).toBeUndefined();
@@ -449,7 +457,7 @@ describe("a write answered while a read is on its way", () => {
       if (how === "online") rememberCancelled(deps(), all()[1]!, "series");
       else {
         queueCancelSessionCommand(deps(), all()[1]!, "series");
-        storage.markMutationCompleted(rows()[0]!.id);
+        synced(rows()[0]!);
       }
       readFar(all());
       expect(shown()).toEqual(["w0", "-", "-", "-", "-", "-"]);
@@ -463,7 +471,7 @@ describe("a write answered while a read is on its way", () => {
   it("a refused edit doesn't linger behind one whose answer was lost", () => {
     queueEditSessionCommand(deps(), all()[0]!, { notes: "a" }, "series", null);
     queueEditSessionCommand(deps(), all()[3]!, { notes: "b" }, "series", null);
-    storage.markMutationCompleted(rows()[0]!.id);
+    synced(rows()[0]!);
     refuse(0, { ...all()[3]!, notes: "theirs", revision: 4 });
     expect(notes()).toEqual(["a", "a", "a", "theirs", "a", "a"]);
   });
@@ -477,7 +485,7 @@ describe("a write answered while a read is on its way", () => {
   it("an answer that couldn't be read keeps what the phone shows", () => {
     queueEditSessionCommand(deps(), all()[2]!, { notes: "x" }, "series", null);
     queueEditSessionCommand(deps(), all()[4]!, { notes: "y" }, "this", null);
-    storage.markMutationCompleted(rows()[0]!.id);
+    synced(rows()[0]!);
     landed();
     expect(notes()).toEqual(["w0", "w1", "x", "x", "y", "x"]);
   });
@@ -603,14 +611,17 @@ describe("several queued writes", () => {
     expect(cache().conflict).toBeUndefined();
   });
 
-  it("a write discarded from the queue goes with the next read", () => {
+  it("a write discarded from the queue is undone at once", () => {
     queueEditSessionCommand(deps(), all()[0]!, { notes: "a" }, "series", null);
     queueEditSessionCommand(deps(), all()[2]!, { notes: "b" }, "this", null);
     storage.discardEntries([rows()[0]!.id]);
+    // On screen before anything rewrites the row, and the row is untouched.
+    const row = JSON.stringify(cache());
+    expect(
+      readCoachCalendar(storage, U)!.sessions.map((s) => s.notes ?? s.id),
+    ).toEqual(["w0", "w1", "b", "w3", "w4", "w5"]);
+    expect(JSON.stringify(cache())).toBe(row);
     readNear(all());
-    // Not taken as answered: a read sent before it was discarded wins too.
-    expect(notes().slice(0, 3)).toEqual(["w0", "w1", "b"]);
-    readFar(all());
     expect(notes()).toEqual(["w0", "w1", "b", "w3", "w4", "w5"]);
   });
 
@@ -661,16 +672,30 @@ describe("several queued writes", () => {
         expect(new Set(places())).toEqual(new Set(["Studio A"]));
       });
 
-      it("the only write goes with the next read", () => {
+      it("the only write is undone at once", () => {
         queueEditSessionCommand(deps(), all()[1]!, { notes: "a" }, scope, null);
         storage.discardEntries([rows()[0]!.id]);
-        readNear(all());
-        readFar(all());
+        storage.cacheCoachCalendar(U, readCoachCalendar(storage, U)!);
         expect(notes()).toEqual(["w0", "w1", "w2", "w3", "w4", "w5"]);
         expect(cache().queued).toBeUndefined();
       });
     },
   );
+
+  it("reads as stored while nothing has been discarded", () => {
+    queueCancelSessionCommand(deps(), all()[1]!, "series");
+    expect(readCoachCalendar(storage, U)).toEqual(cache());
+    storage.clearAll();
+    expect(readCoachCalendar(storage, U)).toBeNull();
+  });
+
+  it("a completed write the phone failed to save is still folded in", () => {
+    queueCancelSessionCommand(deps(), all()[1]!, "series");
+    storage.markMutationCompleted(rows()[0]!.id);
+    rememberSessions(deps(), [{ ...all()[0]!, notes: "x", revision: 2 }]);
+    expect(notes()).toEqual(["x", "-", "-", "-", "-", "-"]);
+    expect(cache().queued).toBeUndefined();
+  });
 
   it("a queued series cancel reaches weeks read after it", () => {
     storage.clearAll();
