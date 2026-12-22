@@ -6,6 +6,7 @@ import { SemiCircleSlider } from "@/ui/components/workouts/SemiCircleSlider";
 import { IconDumbbell, IconWarning } from "@/ui/components/icons";
 import { volumeInUnit, type WeightUnit } from "@/shared/utils/units";
 import { color } from "@/ui/theme/tokens";
+import { useSheetDismiss } from "@/ui/hooks/useSheetDismiss";
 import { TogetherBtn } from "../TogetherBtn";
 import {
   getDifficultyColor,
@@ -39,10 +40,11 @@ export function EffortSheet(p: {
     if (p.visible) setDraft(p.value ?? 1);
   }, [p.visible, p.value]);
   const hex = getDifficultyColor(draft);
+  const dismissed = useSheetDismiss(p.visible, p.onClose);
   return (
     <BottomSheet
       visible={p.visible}
-      onClose={p.onClose}
+      onClose={dismissed}
       height="content"
       contentPadding={PADDING}
       testID="sent-workout-effort-sheet"
@@ -118,10 +120,13 @@ export function OverlapSheet(p: {
 }) {
   const { overlap } = p;
   const name = overlap?.name?.trim() || "Workout";
+  // "Don't save" swaps this for the next sheet, which its late close must not shut.
+  const visible = p.visible && !!overlap;
+  const dismissed = useSheetDismiss(visible, p.onClose);
   return (
     <BottomSheet
-      visible={p.visible && !!overlap}
-      onClose={p.onClose}
+      visible={visible}
+      onClose={dismissed}
       height="content"
       contentPadding={PADDING}
       testID="sent-workout-overlap-sheet"
@@ -182,10 +187,11 @@ export function DeclineSheet(p: {
   onDecline(): void;
   onClose(): void;
 }) {
+  const dismissed = useSheetDismiss(p.visible, p.onClose);
   return (
     <BottomSheet
       visible={p.visible}
-      onClose={p.onClose}
+      onClose={dismissed}
       height="content"
       contentPadding={PADDING}
       testID="sent-workout-decline-sheet"

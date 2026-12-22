@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { useSegments } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAppForeground } from "@/ui/hooks/useAppForeground";
@@ -25,10 +25,17 @@ function useOnTogetherScreen(): boolean {
 }
 
 function PartnerRequests({ userId }: { userId: string }) {
-  const { offer, busy, failed, accept, dismiss } =
+  const { offer, busy, failed, accept, dismiss, check } =
     usePartnerRequestOffer(userId);
   const here = useOnTogetherScreen();
   const show = PARTNER_REQUEST_SCREENS === "any" || here;
+  // Back on a Together screen, a request hidden by leaving is offered again,
+  // unless it was answered or withdrawn meanwhile.
+  const shown = useRef(show);
+  useEffect(() => {
+    if (show && !shown.current) void check();
+    shown.current = show;
+  }, [show, check]);
   return (
     <PartnerRequestSheet
       offer={show ? offer : null}

@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Text, View } from "@tamagui/core";
 import type { PartnerRequestOffer } from "@/ui/hooks/usePartnerRequestOffer";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
+import { useSheetDismiss } from "@/ui/hooks/useSheetDismiss";
 import { TogetherAthleteAvatar } from "../TogetherAthleteAvatar";
 import { TogetherBtn } from "../TogetherBtn";
 import { TogetherEyebrow } from "../TogetherEyebrow";
@@ -19,10 +20,12 @@ export function PartnerRequestSheet(p: {
   const last = useRef(p.offer);
   if (p.offer) last.current = p.offer;
   const person = last.current;
+  // Leaving the Together screens hides it too: that isn't "Not now".
+  const dismissed = useSheetDismiss(!!p.offer, p.onNotNow);
   return (
     <BottomSheet
       visible={!!p.offer}
-      onClose={p.onNotNow}
+      onClose={dismissed}
       height="content"
       contentPadding={{ top: 4, bottom: 28 }}
       testID="partner-request-sheet"

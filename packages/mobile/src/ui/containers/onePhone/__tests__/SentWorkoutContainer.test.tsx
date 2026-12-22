@@ -1,9 +1,10 @@
 import React from "react";
-import { act, fireEvent, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, waitFor, within } from "@testing-library/react-native";
 import {
   rawTextOutsideText,
   renderWithTheme,
 } from "../../../../../__tests__/test-utils";
+import { SHEET_SLIDE_MS } from "../../../../../__tests__/closing-sheet-mock";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { useOnePhoneWaitingStore } from "@/state/one-phone-waiting";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
@@ -31,6 +32,11 @@ let mockFocus: (() => void) | undefined;
 let mockKeys = 0;
 const mockUpgrade = jest.fn();
 const mockInvalidate = jest.fn();
+jest.mock("@gorhom/bottom-sheet", () =>
+  jest
+    .requireActual("../../../../../__tests__/closing-sheet-mock")
+    .closingSheetMock(),
+);
 jest.mock("expo-crypto", () => ({ randomUUID: () => `key-${++mockKeys}` }));
 jest.mock("expo-router", () => ({
   useFocusEffect: (cb: () => void) => {
@@ -240,6 +246,31 @@ describe("a workout at the same time (P8)", () => {
     expect(rawTextOutsideText(r)).toEqual([]);
     await press(r, "sent-workout-save-anyway");
     expect(mockApi!.accept).toHaveBeenCalledTimes(1);
+  });
+  it("keeps the Don’t save question open while the first sheet slides away", async () => {
+    const r = await open();
+    const slide = () =>
+      act(() => new Promise<void>((d) => setTimeout(d, SHEET_SLIDE_MS * 1.5)));
+    await press(r, "sent-workout-save");
+    // The sheet's own button, not the page's.
+    await act(
+      async () =>
+        void fireEvent.press(
+          within(r.getByTestId("sent-workout-overlap-sheet")).getByText(
+            "Don’t save",
+          ),
+        ),
+    );
+    await slide();
+    expect(sheetOpen(r, "sent-workout-overlap-sheet")).toBe(false);
+    expect(sheetOpen(r, "sent-workout-decline-sheet")).toBe(true);
+    // A swipe still closes it.
+    await act(async () =>
+      fireEvent.press(r.getAllByTestId("sheet-swipe-down").at(-1)!),
+    );
+    await slide();
+    expect(sheetOpen(r, "sent-workout-decline-sheet")).toBe(false);
+    expect(mockApi!.decline).not.toHaveBeenCalled();
   });
   it("can be left alone, or not saved", async () => {
     const r = await open();

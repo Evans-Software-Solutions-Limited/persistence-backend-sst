@@ -185,5 +185,5 @@ export function usePartnerRequestOffer(userId: string) {
     }
   }, [offer, social, close]);
 
-  return { offer, busy, failed, accept, dismiss };
+  return { offer, busy, failed, accept, dismiss, check };
 }
