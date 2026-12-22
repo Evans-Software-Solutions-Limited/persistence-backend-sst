@@ -3,7 +3,7 @@ import type { HomePayload } from "@/domain/models/progress";
 import type { SessionAnswer } from "@/domain/models/coachCalendar";
 import {
   homeCoachSections,
-  isFromCoach,
+  homeWorkFromCoach,
   type HomeCoachPlan,
   type HomeCoachSection,
 } from "@/domain/services/homeCoach.service";
@@ -39,7 +39,7 @@ export type HomeCoach = {
  * caches, so they show offline and answers queue. The programme is the
  * coach's relationship read, whose Next moves on as soon as a workout ends;
  * without that read (offline after a restart) the cached Home payload stands
- * in, for a programme this coach set.
+ * in, for the programme and workouts known to be this coach's.
  */
 export function useHomeCoach(input: {
   userId: string | null;
@@ -81,7 +81,11 @@ export function useHomeCoach(input: {
       const relationship = relationships.data.find(
         (r) => r.trainerId === coach.trainerId,
       );
-      const programme = home?.activeProgramme ?? null;
+      const cached = homeWorkFromCoach(
+        home,
+        coach,
+        list.filter((c) => c.trainerId !== coach.trainerId),
+      );
       const source = relationship
         ? relationship.assignment?.activeProgramme
           ? {
@@ -90,10 +94,10 @@ export function useHomeCoach(input: {
               readAt: readSentAt(relationships.data),
             }
           : null
-        : programme && isFromCoach(programme, coach)
+        : cached.programme
           ? {
-              name: programme.name,
-              rows: home?.todaysTraining ?? [],
+              name: cached.programme.name,
+              rows: cached.rows,
               readAt: homeReadSentAt(userId) ?? storage.getHomeAge(userId),
             }
           : null;
