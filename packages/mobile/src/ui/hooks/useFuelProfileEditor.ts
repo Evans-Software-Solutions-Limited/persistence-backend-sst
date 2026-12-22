@@ -32,6 +32,7 @@ export type FuelProfileEditorState = {
 export function useFuelProfileEditor(
   profile: Profile | null,
   weightKg: number | null,
+  onSaved?: () => void,
 ) {
   const { storage, auth } = useAdapters();
   const { session } = useAuth();
@@ -155,6 +156,7 @@ export function useFuelProfileEditor(
         weightKg: nextWeight ?? ownSaved?.weightKg,
       });
       close();
+      onSaved?.();
       void processSyncQueue(storage, auth, getApiBaseUrl()).catch(() => {
         /* Accepted offline writes remain queued. */
       });

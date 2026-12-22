@@ -1,5 +1,5 @@
 import { fireEvent } from "@testing-library/react-native";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, StyleSheet } from "react-native";
 import { WorkoutFormBody } from "../WorkoutFormBody";
 import {
   KEYBOARD_TOOLBAR_BOTTOM_OFFSET,
@@ -195,10 +195,12 @@ describe("WorkoutFormBody drag reorder", () => {
       .mockImplementation(jest.fn());
     const { getByTestId } = renderBody({ onReorderExercise });
 
-    expect(getByTestId("workout-form-screen").props.style).toMatchObject({
-      paddingTop: 44,
-      paddingBottom: 34,
-    });
+    const screen = getByTestId("workout-form-screen");
+    expect(StyleSheet.flatten(screen.props.style).paddingTop).toBe(44);
+    // The page and the keyboard toolbar below it clear the home indicator.
+    let outer = screen.parent;
+    while (outer && typeof outer.type !== "string") outer = outer.parent;
+    expect(StyleSheet.flatten(outer?.props.style).paddingBottom).toBe(34);
     fireEvent.press(getByTestId("reorder-exercises"));
 
     reorderableTestApi.dragStart("superset-lead");

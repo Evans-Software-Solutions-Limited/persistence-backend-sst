@@ -145,8 +145,23 @@ export function FuelTargetsContainer({
     setMacroMode(restored.macroMode);
     if (restored.customSplit) setCustomSplit(restored.customSplit);
   }, [storedInputs, target.data]);
+  // Save shows once the athlete changes something on this screen, details
+  // included (PER-242, canvas FA10). Numbers that merely differ from the saved
+  // target don't count: a coach may have set it, or another device, and saving
+  // unprompted would replace theirs with this calculator's. The exception is a
+  // first target, once the server confirms there is none; a failed read
+  // doesn't, since one may exist.
+  const [edited, setEdited] = useState(false);
+  const markEdited = useCallback(() => setEdited(true), []);
+  const hasNoTarget =
+    target.data === null &&
+    !target.isRefreshing &&
+    !target.isStale &&
+    target.error === null;
+  const hasChanges = edited || hasNoTarget;
   const touchInputs = useCallback(() => {
     inputsTouchedRef.current = true;
+    setEdited(true);
   }, []);
 
   // One-shot: carry over the water goal from an existing target once it's
@@ -169,6 +184,7 @@ export function FuelTargetsContainer({
 
   const onWaterCupsChange = useCallback((cups: number) => {
     waterHydratedRef.current = true;
+    setEdited(true);
     setWaterCups(cups);
   }, []);
 
@@ -189,6 +205,7 @@ export function FuelTargetsContainer({
   const quickProfile = useFuelProfileEditor(
     profile,
     latestWeightKg ?? profile?.weightKg ?? null,
+    markEdited,
   );
   const age = computeAge(quickProfile.profile?.dateOfBirth ?? null);
   const gender = quickProfile.profile?.gender ?? null;
@@ -316,10 +333,11 @@ export function FuelTargetsContainer({
   }, [onboarding, router]);
 
   const onSave = useCallback(async () => {
-    // Guarded by the presenter's disabled Save button too (incomplete
-    // profile / invalid split), but re-checked here since this is the actual
+    // Guarded by the presenter too (no Save bar without a change; Save is
+    // disabled on an incomplete profile / invalid split), but re-checked here since this is the actual
     // write boundary.
     if (
+      !hasChanges ||
       preview.kcal === null ||
       preview.macroGrams === null ||
       !macroSplitSumsTo100(preview.macroSplit)
@@ -364,6 +382,7 @@ export function FuelTargetsContainer({
       setIsSaving(false);
     }
   }, [
+    hasChanges,
     preview,
     waterCups,
     macroMode,
@@ -387,6 +406,7 @@ export function FuelTargetsContainer({
     <FuelTargetsPresenter
       isLoadingInitial={isLoadingInitial}
       isSaving={isSaving}
+      hasChanges={hasChanges}
       errorMessage={errorMessage}
       onCancel={onCancel}
       onSave={() => void onSave()}
@@ -404,7 +424,10 @@ export function FuelTargetsContainer({
           <WeighInSheetContainer
             visible
             onClose={quickProfile.close}
-            onSaved={body.reload}
+            onSaved={() => {
+              markEdited();
+              body.reload();
+            }}
           />
         ) : quickProfile.editor ? (
           <FuelProfileEditor

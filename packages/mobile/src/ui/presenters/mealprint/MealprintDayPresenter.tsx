@@ -1,3 +1,4 @@
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { Pressable } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
@@ -14,7 +15,6 @@ import {
 } from "@/ui/components/icons";
 import { MAX_STEER_LENGTH } from "@/domain/models/mealprint";
 import type { MealMacroGrams } from "@/domain/services/mealprintDay.service";
-import { BackBtn, RoundIconBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import {
   AMBER,
   AiCaveats,
@@ -477,16 +477,16 @@ export function MealprintDayPresenter(p: MealprintDayProps) {
   return (
     <MealprintPage
       testID={testID}
-      left={<BackBtn onPress={p.onBack} testID={`${testID}-back`} />}
-      eyebrow="Mealprint · your day"
-      right={
-        <RoundIconBtn
+      title="Mealprint · your day"
+      onBack={p.onBack}
+      backTestID={`${testID}-back`}
+      action={
+        <HeaderIconButton
+          icon={IconBasket}
           label="Shopping list"
           onPress={p.onOpenShoppingList}
           testID={`${testID}-open-shopping`}
-        >
-          <IconBasket size={18} color="#F4F4F8" />
-        </RoundIconBtn>
+        />
       }
       footer={
         <>

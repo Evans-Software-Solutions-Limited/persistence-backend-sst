@@ -1,7 +1,6 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Btn, HeaderBar, IconBtn } from "@/ui/components/foundation";
-import { IconBack } from "@/ui/components/icons";
+import { Btn } from "@/ui/components/foundation";
 
 /**
  * <RecipeSnapPresenter> — Snap-a-recipe-photo (recipes.jsx `SnapRecipePhoto`,
@@ -98,21 +97,14 @@ export function RecipeSnapPresenter({
   testID = "recipe-snap-screen",
 }: RecipeSnapPresenterProps) {
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]} testID={testID}>
-      <HeaderBar
-        eyebrow="PHOTO · AI"
-        title="Snap a recipe"
-        leading={
-          <IconBtn
-            icon={<IconBack size={22} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Back"
-            testID="recipe-snap-back"
-          />
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      bottomInset
+      title="Snap a recipe"
+      onBack={onBack}
+      backTestID="recipe-snap-back"
+      testID={testID}
+    >
       <View flex={1} padding={16} gap={14}>
         {stage === "permission" ? (
           <PermissionStage
@@ -168,6 +160,6 @@ export function RecipeSnapPresenter({
           </View>
         )}
       </View>
-    </SafeAreaView>
+    </ScreenShell>
   );
 }

@@ -1,3 +1,5 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import type { ReactNode } from "react";
 import { Modal, Pressable, RefreshControl, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,7 +16,7 @@ import type {
   FeedTone,
   FeedTypeId,
 } from "@/domain/services/coachNotifications.service";
-import { BackButton, Chip, HeaderIcon, Initials, NoteLine, Title } from "./kit";
+import { Chip, Initials, NoteLine } from "./kit";
 
 /**
  * <CoachNotificationsPresenter> — the coach's Notifications on iPhone
@@ -233,7 +235,6 @@ function Group(p: {
 export function CoachNotificationsPresenter(
   p: CoachNotificationsPresenterProps,
 ) {
-  const insets = useSafeAreaInsets();
   let body: ReactNode;
   if (p.isLoading) {
     body = (
@@ -382,44 +383,38 @@ export function CoachNotificationsPresenter(
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-notes">
+    <ScreenShell
+      template="pushed"
+      title="Notifications"
+      onBack={p.onBack}
+      backLabel="Back to Today"
+      backTestID="coach-notes-back"
+      action={
+        <HeaderIconButton
+          icon={IconSearch}
+          label="Filter notifications"
+          onPress={p.onOpenFilter}
+          testID="coach-notes-filter"
+        />
+      }
+      testID="coach-notes"
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 60,
+        }}
         refreshControl={
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
       >
-        {/* C10k nav row: back to Today, then the round header buttons. */}
-        <View
-          flexDirection="row"
-          alignItems="center"
-          height={52}
-          marginHorizontal={-10}
-          paddingHorizontal={10}
-          gap={6}
-        >
-          <View flex={1}>
-            <BackButton
-              label="Today"
-              onPress={p.onBack}
-              testID="coach-notes-back"
-            />
-          </View>
-          <HeaderIcon
-            label="Filter notifications"
-            onPress={p.onOpenFilter}
-            testID="coach-notes-filter"
-          >
-            <IconSearch size={16} color="#F4F4F8" />
-          </HeaderIcon>
-        </View>
-        <Title size="lg">Notifications</Title>
         {p.notice ? (
           <NoteLine text={p.notice} testID="coach-notes-notice" />
         ) : null}
         {body}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 

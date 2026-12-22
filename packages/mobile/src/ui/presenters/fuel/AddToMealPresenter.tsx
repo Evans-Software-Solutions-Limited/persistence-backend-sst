@@ -1,8 +1,9 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Btn } from "@/ui/components/foundation";
-import { IconBack, IconCheck } from "@/ui/components/icons";
+import { IconCheck } from "@/ui/components/icons";
 import {
   FuelQuickActionsPresenter,
   type FuelQuickActionsProps,
@@ -152,39 +153,19 @@ export function AddToMealPresenter({
     tab === "recent" ? recentGroups.length === 0 : rows.length === 0;
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <View
-        flexDirection="row"
-        alignItems="center"
-        gap={8}
-        paddingHorizontal={12}
-        paddingVertical={8}
-      >
-        <Pressable
-          onPress={onBack}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-          testID={`${testID}-back`}
-          style={{ width: 44, height: 44, justifyContent: "center" }}
-        >
-          <IconBack size={22} color="#F4F4F8" />
-        </Pressable>
-        <Text
-          flex={1}
-          fontFamily="$display"
-          fontSize={22}
-          fontWeight="800"
-          color="$text"
-          numberOfLines={1}
-          accessibilityRole="header"
-          testID={`${testID}-title`}
-        >
-          Add to {mealName}
-        </Text>
-      </View>
-
+    <ScreenShell
+      template="pushed"
+      title={`Add to ${mealName}`}
+      onBack={onBack}
+      backTestID={`${testID}-back`}
+      testID={testID}
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 140,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         <FuelQuickActionsPresenter
@@ -309,6 +290,6 @@ export function AddToMealPresenter({
           {addLabel}
         </Btn>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

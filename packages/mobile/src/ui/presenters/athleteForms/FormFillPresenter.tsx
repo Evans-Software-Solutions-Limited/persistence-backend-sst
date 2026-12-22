@@ -1,3 +1,5 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, type ScrollViewInstance } from "react-native";
 import {
@@ -5,11 +7,10 @@ import {
   KeyboardAwareScroll,
 } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
 import { Btn } from "@/ui/components/foundation/Btn";
-import { BackLink, Note } from "@/ui/presenters/coachForms/kit";
+import { Note } from "@/ui/presenters/coachForms/kit";
 import {
   NO_LONGER_NEEDED,
   type AnswerValue,
@@ -59,32 +60,6 @@ export type FormFillPresenterProps = {
 
 /** Space kept above a question scrolled to. */
 const SCROLL_MARGIN = 16;
-
-function TopBar(p: { saved: boolean; onClose(): void }) {
-  return (
-    <View
-      flexDirection="row"
-      alignItems="center"
-      justifyContent="space-between"
-      paddingHorizontal={10}
-      height={52}
-    >
-      <BackLink label="Coach" onPress={p.onClose} testID="form-fill-close" />
-      {p.saved ? (
-        <Text
-          fontFamily="$body"
-          fontWeight="500"
-          fontSize={12}
-          color="$text3"
-          paddingRight={10}
-          testID="form-fill-saved"
-        >
-          Saved
-        </Text>
-      ) : null}
-    </View>
-  );
-}
 
 /**
  * C4f "Filled for you": an eyebrow, then one hairline key/value row per
@@ -254,9 +229,9 @@ function Message(p: { title: string; onClose(): void; testID: string }) {
 }
 
 function FormPage(p: FormFillPresenterProps) {
-  const insets = useSafeAreaInsets();
   const total = p.questions.length;
   const progress = total > 0 ? p.answered / total : 0;
+  const insets = useSafeAreaInsets();
   const footerPad = Math.max(insets.bottom, 12) + 22;
   const [footerHeight, setFooterHeight] = useState(8 + 52 + footerPad);
 
@@ -293,7 +268,11 @@ function FormPage(p: FormFillPresenterProps) {
       <KeyboardAwareScroll
         ref={scrollRef}
         bottomOffset={clearFooter(footerHeight)}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 24,
+        }}
         keyboardShouldPersistTaps="handled"
         testID="form-fill"
       >
@@ -368,10 +347,28 @@ function FormPage(p: FormFillPresenterProps) {
 }
 
 export function FormFillPresenter(p: FormFillPresenterProps) {
-  const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <TopBar saved={p.state === "form" && p.saved} onClose={p.onClose} />
+    <ScreenShell
+      template="pushed"
+      title="Form"
+      onBack={p.onClose}
+      backLabel="Back to Coach"
+      backTestID="form-fill-close"
+      action={
+        p.state === "form" && p.saved ? (
+          <Text
+            fontFamily="$body"
+            fontWeight="500"
+            fontSize={12}
+            color="$text3"
+            paddingRight={10}
+            testID="form-fill-saved"
+          >
+            Saved
+          </Text>
+        ) : undefined
+      }
+    >
       {p.state === "loading" ? (
         <View flex={1} testID="form-fill-loading" />
       ) : p.state === "waiting" ? (
@@ -395,6 +392,6 @@ export function FormFillPresenter(p: FormFillPresenterProps) {
       ) : (
         <FormPage {...p} />
       )}
-    </View>
+    </ScreenShell>
   );
 }

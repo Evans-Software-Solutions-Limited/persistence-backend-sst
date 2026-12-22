@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
@@ -5,14 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { IconShare } from "@/ui/components/icons";
 import { Note } from "@/ui/presenters/coachForms/kit";
-import {
-  ErrorLine,
-  GhostButton,
-  PageTitle,
-  PrimaryButton,
-  Steps,
-  TopBar,
-} from "./kit";
+import { ErrorLine, GhostButton, PrimaryButton, Steps } from "./kit";
 
 /**
  * C11h — Add client · 3 Invite. The personal code just for this client
@@ -51,13 +45,21 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
   const insets = useSafeAreaInsets();
   const live = p.invite.kind === "code" ? p.invite : null;
   return (
-    <View flex={1} paddingTop={insets.top} testID="invite-step">
-      <TopBar backLabel="Back" onBack={p.onBack} testID="invite" />
+    <ScreenShell
+      template="pushed"
+      title={`Invite ${p.clientFirst}`}
+      onBack={p.onBack}
+      backTestID="invite-back"
+      testID="invite-step"
+    >
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 24,
+        }}
       >
-        <PageTitle>{`Invite ${p.clientFirst}`}</PageTitle>
         <View marginTop={4} marginBottom={14}>
           <Steps states={["done", "done", "current"]} />
         </View>
@@ -177,6 +179,6 @@ export function InviteStepPresenter(p: InviteStepPresenterProps) {
         />
       </View>
       {p.declaration}
-    </View>
+    </ScreenShell>
   );
 }

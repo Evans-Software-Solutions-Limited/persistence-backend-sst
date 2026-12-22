@@ -14,11 +14,11 @@ import {
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconWarning } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
-import { PlanTopBar } from "@/ui/presenters/fuel/plans/PlanChrome";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 
 /**
  * Shared pieces of the Mealprint screens (PER-134, canvas N4 · N15–N27):
- * full screens with back, an eyebrow and one pinned footer; hero mono
+ * full screens with the shared header and one pinned footer; hero mono
  * numbers and hairline stat rows; the amber safety caveat. Pure.
  */
 
@@ -35,54 +35,87 @@ export const fmtKcal = (n: number) => Math.round(n).toLocaleString("en-GB");
 
 /** The page: top bar, a scrolling body and a pinned footer. */
 export function MealprintPage({
-  left,
-  eyebrow,
-  right,
+  title,
+  onBack,
+  backLabel,
+  backTestID,
+  onClose,
+  closeTestID,
+  action,
   footer,
   children,
   scroll = true,
   testID,
 }: {
-  left: ReactNode;
-  eyebrow: string;
-  right?: ReactNode;
+  title: string;
+  /** The finished screens have nowhere to go back to: they close instead. */
+  onBack?: () => void;
+  backLabel?: string;
+  backTestID?: string;
+  onClose?: () => void;
+  closeTestID?: string;
+  action?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
   scroll?: boolean;
   testID: string;
 }) {
   const insets = useSafeAreaInsets();
-  return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <PlanTopBar left={left} eyebrow={eyebrow} right={right} />
-      <KeyboardAvoider style={{ flex: 1 }}>
-        {scroll ? (
-          <KeyboardAwareScroll
-            bottomOffset={footer ? clearFooter(80 + insets.bottom) : undefined}
-            style={{ flex: 1 }}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            {children}
-          </KeyboardAwareScroll>
-        ) : (
-          <View flex={1} paddingHorizontal={20}>
-            {children}
-          </View>
-        )}
-        {footer ? (
-          <View
-            paddingHorizontal={20}
-            paddingTop={12}
-            paddingBottom={insets.bottom + 16}
-            gap={10}
-          >
-            {footer}
-          </View>
-        ) : null}
-      </KeyboardAvoider>
-    </View>
+  const page = (
+    <KeyboardAvoider style={{ flex: 1 }}>
+      {scroll ? (
+        <KeyboardAwareScroll
+          bottomOffset={footer ? clearFooter(80 + insets.bottom) : undefined}
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 12,
+            paddingBottom: 24,
+          }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </KeyboardAwareScroll>
+      ) : (
+        <View flex={1} paddingHorizontal={20}>
+          {children}
+        </View>
+      )}
+      {footer ? (
+        <View
+          paddingHorizontal={20}
+          paddingTop={12}
+          paddingBottom={insets.bottom + 16}
+          gap={10}
+        >
+          {footer}
+        </View>
+      ) : null}
+    </KeyboardAvoider>
+  );
+  return onClose ? (
+    <ScreenShell
+      template="sheet"
+      title={title}
+      onClose={onClose}
+      closeTestID={closeTestID}
+      testID={testID}
+    >
+      {page}
+    </ScreenShell>
+  ) : (
+    <ScreenShell
+      template="pushed"
+      title={title}
+      onBack={onBack}
+      backLabel={backLabel}
+      backTestID={backTestID}
+      action={action}
+      testID={testID}
+    >
+      {page}
+    </ScreenShell>
   );
 }
 

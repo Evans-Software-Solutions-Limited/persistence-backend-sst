@@ -1,14 +1,16 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useDiscardWorkout } from "@/ui/hooks/useDiscardWorkout";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView } from "react-native";
-import { View } from "@tamagui/core";
 import { router, useLocalSearchParams } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useActiveWorkout } from "@/state/active-workout";
-import { TogetherRecoveryPresenter } from "@/ui/presenters/TogetherRecoveryPresenter";
+import {
+  togetherRecoveryTitle,
+  TogetherRecoveryPresenter,
+} from "@/ui/presenters/TogetherRecoveryPresenter";
 
 export function TogetherRecoveryContainer() {
   const params = useLocalSearchParams<{ localSessionId?: string | string[] }>();
@@ -34,7 +36,6 @@ export function TogetherRecoveryContainer() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [unavailable, setUnavailable] = useState(false);
-  const insets = useSafeAreaInsets();
   const confirmDiscard = useDiscardWorkout(userId, localSessionId);
   useEffect(() => {
     mounted.current = true;
@@ -160,7 +161,12 @@ export function TogetherRecoveryContainer() {
     }
   };
   return (
-    <View flex={1} paddingTop={insets.top} paddingBottom={insets.bottom}>
+    <ScreenShell
+      template="pushed"
+      bottomInset
+      title={togetherRecoveryTitle(review)}
+      onBack={() => router.back()}
+    >
       <ScrollView contentContainerStyle={{ padding: 20 }}>
         <TogetherRecoveryPresenter
           weightUnit={weightUnit}
@@ -175,10 +181,9 @@ export function TogetherRecoveryContainer() {
           onReview={() => invoke(false)}
           onSave={() => invoke(true)}
           onDiscard={confirmDiscard}
-          onBack={() => router.back()}
           onDone={done}
         />
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

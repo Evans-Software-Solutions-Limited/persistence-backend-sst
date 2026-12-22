@@ -1,9 +1,8 @@
 /**
  * SessionHeader — active-session header.
  *
- * 05.3 re-skin to the prototype (`active-workout.jsx:16–42`): a chevron-down
- * minimise button (left), a centred workout name with a live mono elapsed
- * timer beneath it, and an "End" pill (right). Elapsed time is wall-clock
+ * The app's header row (PER-242) with a chevron-down minimise button, the
+ * workout name over a live mono elapsed timer, and "End". Elapsed time is wall-clock
  * derived from `startedAt` (survives backgrounding) — the 1s interval only
  * drives re-render.
  *
@@ -15,9 +14,15 @@
  *       ~/Downloads/handoff/design-source/screens/active-workout.jsx:16–42
  */
 import React, { useEffect, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import { Text, View } from "react-native";
+import {
+  HEADER_MAX_FONT_SCALE,
+  HeaderBackButton,
+  HeaderBar,
+  HeaderTextButton,
+} from "@/ui/components/foundation/HeaderBar";
 import { styles } from "./styles";
-import { IconChevronD, IconTimer } from "@/ui/components/icons";
+import { IconTimer } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 
 export type SessionHeaderProps = {
@@ -60,36 +65,46 @@ export function SessionHeader(props: SessionHeaderProps) {
   }, [props.startedAt]);
 
   return (
-    <View style={styles.container} testID="session-header">
-      <TouchableOpacity
-        onPress={props.onMinimize}
-        style={styles.minimizeButton}
-        testID="session-minimize"
-        accessibilityLabel="Minimise workout"
-      >
-        <IconChevronD size={16} color={color.$text2} />
-      </TouchableOpacity>
-
-      <View style={styles.centerSection}>
-        <Text style={styles.workoutName} numberOfLines={1}>
-          {props.sessionName}
-        </Text>
-        <View style={styles.timerSection}>
-          <IconTimer size={11} color={color.$primary} />
-          <Text style={styles.timer} testID="session-header-elapsed">
-            {formatDuration(elapsed)}
+    <HeaderBar
+      testID="session-header"
+      leading={
+        <HeaderBackButton
+          kind="minimise"
+          onPress={props.onMinimize}
+          label="Minimise workout"
+          testID="session-minimize"
+        />
+      }
+      title={
+        <View style={styles.centerSection}>
+          <Text
+            style={styles.workoutName}
+            numberOfLines={1}
+            maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
+          >
+            {props.sessionName}
           </Text>
+          <View style={styles.timerSection}>
+            <IconTimer size={11} color={color.$primary} />
+            <Text
+              style={styles.timer}
+              maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
+              testID="session-header-elapsed"
+            >
+              {formatDuration(elapsed)}
+            </Text>
+          </View>
         </View>
-      </View>
-
-      <TouchableOpacity
-        onPress={props.onEnd}
-        style={styles.endButton}
-        testID="session-end"
-        accessibilityLabel="End workout"
-      >
-        <Text style={styles.endButtonText}>End</Text>
-      </TouchableOpacity>
-    </View>
+      }
+      trailing={
+        <HeaderTextButton
+          label="End"
+          tone="quiet"
+          onPress={props.onEnd}
+          accessibilityLabel="End workout"
+          testID="session-end"
+        />
+      }
+    />
   );
 }

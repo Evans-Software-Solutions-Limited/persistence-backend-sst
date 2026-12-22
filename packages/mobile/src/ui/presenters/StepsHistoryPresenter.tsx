@@ -1,22 +1,13 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ScrollView } from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { HistoryChart } from "./history/HistoryChart";
 import { HistoryList } from "./history/HistoryList";
 import { HistorySummary } from "./history/HistorySummary";
 import type { HistoryScreenView } from "./history/historyViews";
-import {
-  Btn,
-  Card,
-  HeaderBar,
-  IconBtn,
-  Segmented,
-} from "@/ui/components/foundation";
+import { Btn, Card, Segmented } from "@/ui/components/foundation";
 import { EmptyState, ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { IconBack } from "@/ui/components/icons";
 import {
   HISTORY_RANGE_OPTIONS,
   HISTORY_RANGE_LAST,
@@ -48,20 +39,7 @@ export function StepsHistoryPresenter(p: StepsHistoryPresenterProps) {
 
   return (
     <View flex={1} testID="steps-history-screen">
-      <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-        <HeaderBar
-          eyebrow="ACTIVITY"
-          title="Steps"
-          large
-          leading={
-            <IconBtn
-              icon={<IconBack size={20} />}
-              tone="ghost"
-              onPress={p.onBack}
-              accessibilityLabel="Back"
-            />
-          }
-        />
+      <ScreenShell template="pushed" title="Steps" onBack={p.onBack}>
         {showRange ? (
           <View paddingHorizontal={16} paddingBottom={14}>
             <Segmented
@@ -74,7 +52,7 @@ export function StepsHistoryPresenter(p: StepsHistoryPresenterProps) {
           </View>
         ) : null}
         <Body {...p} bottomInset={insets.bottom} />
-      </SafeAreaView>
+      </ScreenShell>
     </View>
   );
 }

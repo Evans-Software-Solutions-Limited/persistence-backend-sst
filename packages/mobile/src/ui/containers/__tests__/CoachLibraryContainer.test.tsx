@@ -70,6 +70,14 @@ beforeEach(() => {
   );
 });
 
+/** The open section's tab, in the strip under the "Library" header. */
+const selectedSection = (view: {
+  getAllByRole: (
+    role: "tab",
+    o: object,
+  ) => { props: Record<string, unknown> }[];
+}) => view.getAllByRole("tab", { selected: true })[0]!.props.accessibilityLabel;
+
 describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
   it("opens on Forms and groups the cached library offline, with N/M counts", async () => {
     const h = setupCoachForms({ online: false });
@@ -101,9 +109,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
     });
     h.api.shouldFail = true;
     const view = h.render(<CoachLibraryContainer />);
-    expect(view.getByTestId("coach-library-title").props.children).toBe(
-      "Forms",
-    );
+    expect(selectedSection(view)).toBe("Forms");
     expect(view.getByText("Starter forms · when they join")).toBeTruthy();
     expect(view.getByText("Repeating")).toBeTruthy();
     expect(view.getByText("Not sent yet")).toBeTruthy();
@@ -170,9 +176,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
 
     fireEvent.press(view.getByTestId("coach-library-segment-exercises"));
     expect(view.getByTestId("exercises-list")).toBeTruthy();
-    expect(view.getByTestId("coach-library-title").props.children).toBe(
-      "Exercises",
-    );
+    expect(selectedSection(view)).toBe("Exercises");
     fireEvent.press(view.getByTestId("coach-library-new-exercise"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/exercises/create");
 
@@ -210,9 +214,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
       ]);
       h.api.shouldFail = true;
       const view = h.render(<CoachLibraryContainer />);
-      expect(view.getByTestId("coach-library-title").props.children).toBe(
-        "Workouts",
-      );
+      expect(selectedSection(view)).toBe("Workouts");
       expect(
         view.queryByTestId("coach-library-placeholder-workouts"),
       ).toBeNull();
@@ -322,9 +324,7 @@ describe("CoachLibraryContainer (K shell Library tab, C10g)", () => {
     mockParams.segment = "programmes";
     const view = h.render(<CoachLibraryContainer />);
     expect(view.getByTestId("programmes-list")).toBeTruthy();
-    expect(view.getByTestId("coach-library-title").props.children).toBe(
-      "Programmes",
-    );
+    expect(selectedSection(view)).toBe("Programmes");
   });
 
   describe("library-wide search (PER-198, C5c)", () => {

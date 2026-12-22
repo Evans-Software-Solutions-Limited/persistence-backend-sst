@@ -388,11 +388,9 @@ describe("CoachYouContainer (C2c)", () => {
     );
   });
 
-  it("wires Settings, athlete mode, notification settings and the meal plan", async () => {
+  it("wires athlete mode, notification settings and the meal plan", async () => {
     const { adapters } = makeAdapters();
     await renderYou(adapters, remoteWeek());
-    act(() => last().onOpenSettings());
-    expect(useDrawer.getState().open).toBe(true);
     act(() => last().onOpenAthleteMode());
     expect(mockSwitchMode).toHaveBeenCalledWith("athlete", "index");
     act(() => last().onOpenNotifications());

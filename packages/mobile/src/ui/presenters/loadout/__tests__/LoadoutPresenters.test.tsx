@@ -436,20 +436,20 @@ describe("LoadoutScaffold", () => {
     expect(getByLabelText("Close Loadout")).toBeTruthy();
   });
 
-  it("renders the eyebrow, trailing slot and footer when supplied", () => {
+  it("renders the title, trailing slot and footer when supplied", () => {
     const { getByText } = renderWithTheme(
       <LoadoutScaffold
         title="Pick equipment"
-        eyebrow="LOADOUT"
         onBack={jest.fn()}
-        trailing={<>{null}</>}
-        footer={<>{null}</>}
+        trailing={<Text>Skip</Text>}
+        footer={<Text>Save gym</Text>}
       >
         {null}
       </LoadoutScaffold>,
     );
-    getByText("LOADOUT");
     getByText("Pick equipment");
+    getByText("Skip");
+    getByText("Save gym");
   });
 
   it("lifts the footer (the manual step's gym name) above the keyboard", () => {
@@ -480,14 +480,17 @@ describe("LoadoutScaffold", () => {
     // `paddingTop: 0`, which is the whole bug.
     const { getByTestId } = renderWithTheme(
       <LoadoutScaffold title="Set up Loadout" testID="scaffold">
-        {null}
+        <Text>body</Text>
       </LoadoutScaffold>,
     );
 
-    expect(flattenStyle(getByTestId("scaffold"))).toMatchObject({
-      paddingTop: 44,
-      paddingBottom: 34,
-    });
+    const scaffold = getByTestId("scaffold");
+    expect(flattenStyle(scaffold).paddingTop).toBe(44);
+    expect(
+      scaffold
+        .findAll((n) => typeof n.type === "string")
+        .some((n) => flattenStyle(n).paddingBottom === 34),
+    ).toBe(true);
   });
 });
 

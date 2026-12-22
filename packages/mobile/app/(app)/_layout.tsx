@@ -32,7 +32,8 @@ import { useNotificationBadge } from "../../src/ui/hooks/useNotificationBadge";
 import { useNotificationDeepLink } from "../../src/ui/hooks/useNotificationDeepLink";
 import { useOfflineDataBootstrap } from "../../src/ui/hooks/useOfflineDataBootstrap";
 import { useSyncWorker } from "../../src/ui/hooks/useSyncWorker";
-import { colorPalette, color } from "../../src/ui/theme";
+import { color } from "../../src/ui/theme";
+import { stackHeader } from "@/ui/navigation/StackHeader";
 import { screenBackgroundLayout } from "../../src/ui/components/ScreenBackground";
 import { useProgressPhotoUploadWorker } from "@/ui/hooks/useProgressPhotoUploadWorker";
 
@@ -121,9 +122,7 @@ export default function AppLayout() {
           // genuinely want the native header opt in with `headerShown: true`
           // (exercises/filters, sync-blocked, coming-soon below).
           headerShown: false,
-          headerStyle: { backgroundColor: colorPalette.neutral1000 },
-          headerTintColor: colorPalette.neutral0,
-          headerTitleStyle: { fontWeight: "600" },
+          header: stackHeader,
           contentStyle: { backgroundColor: color.$bg },
         }}
         screenLayout={SCREEN_LAYOUT}
@@ -186,7 +185,8 @@ export default function AppLayout() {
           options={{
             title: "Filters",
             presentation: "modal",
-            headerShown: true,
+            // The nested stack draws the header.
+            headerShown: false,
           }}
         />
         <Stack.Screen

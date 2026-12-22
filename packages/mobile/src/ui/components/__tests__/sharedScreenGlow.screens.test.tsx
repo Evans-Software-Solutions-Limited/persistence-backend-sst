@@ -52,7 +52,7 @@ describe("athlete screens show the cyan glow", () => {
   it("Mealprint (MealprintChrome's root was opaque $bg)", () => {
     const view = renderWithTheme(
       inScreenLayout(
-        <MealprintPage left={null} eyebrow="Mealprint" testID="mealprint-page">
+        <MealprintPage title="Mealprint" onBack={noop} testID="mealprint-page">
           <Text>Day plan</Text>
         </MealprintPage>,
       ),
@@ -146,7 +146,6 @@ describe("coach-mode screens show the violet glow", () => {
           filter="all"
           rows={[]}
           moreLabel={null}
-          unreadCount={0}
           notice={null}
           isLoading={false}
           loadError={null}
@@ -154,9 +153,7 @@ describe("coach-mode screens show the violet glow", () => {
           onRefresh={noop}
           onFilter={noop}
           onShowMore={noop}
-          onOpenNotifications={noop}
           onShowCalendar={noop}
-          onInviteClient={noop}
           onOpenPerson={noop}
           onAction={noop}
         />,

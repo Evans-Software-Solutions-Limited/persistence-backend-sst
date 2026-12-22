@@ -1,18 +1,12 @@
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Btn, Card, Pill } from "@/ui/components/foundation";
 import {
-  Btn,
-  Card,
-  HeaderBar,
-  IconBtn,
-  Pill,
-} from "@/ui/components/foundation";
-import {
-  IconBack,
   IconPlus,
   IconSearch,
   IconSparkles,
@@ -378,47 +372,22 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
     macroTotal.fatG > 0;
 
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]} testID={testID}>
-      <HeaderBar
-        eyebrow={mode === "edit" ? "EDIT" : "MANUAL"}
-        title={mode === "edit" ? "Edit recipe" : "New recipe"}
-        leading={
-          <IconBtn
-            icon={<IconBack size={22} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Back"
-            testID="recipe-create-back"
-          />
-        }
-        trailing={
-          <Pressable
-            onPress={onSave}
-            disabled={!canSave || isSaving}
-            testID="recipe-create-save"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: !canSave || isSaving }}
-            style={{ opacity: !canSave || isSaving ? 0.45 : 1 }}
-          >
-            <View
-              paddingHorizontal={14}
-              paddingVertical={6}
-              borderRadius={9}
-              backgroundColor="$gold"
-            >
-              <Text
-                fontFamily="$display"
-                fontWeight="700"
-                fontSize={12.5}
-                color="$goldInk"
-              >
-                {isSaving ? "Saving…" : "Save"}
-              </Text>
-            </View>
-          </Pressable>
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      bottomInset
+      title={mode === "edit" ? "Edit recipe" : "New recipe"}
+      onBack={onBack}
+      backTestID="recipe-create-back"
+      action={
+        <HeaderTextButton
+          label={isSaving ? "Saving…" : "Save"}
+          onPress={onSave}
+          disabled={!canSave || isSaving}
+          testID="recipe-create-save"
+        />
+      }
+      testID={testID}
+    >
       <KeyboardAwareScroll
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: 16, paddingBottom: 140, gap: 14 }}
@@ -607,6 +576,6 @@ export function RecipeCreatePresenter(props: RecipeCreatePresenterProps) {
           ) : null}
         </Card>
       </KeyboardAwareScroll>
-    </SafeAreaView>
+    </ScreenShell>
   );
 }

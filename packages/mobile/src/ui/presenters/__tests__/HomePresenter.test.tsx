@@ -49,8 +49,8 @@ function makeHome(overrides: Partial<HomePayload> = {}): HomePayload {
 
 function render(overrides: Partial<HomePresenterProps> = {}) {
   const props: HomePresenterProps = {
-    user: { name: "Alex", initials: "AL" },
-    greeting: "Good morning",
+    user: { name: "Alex" },
+    greeting: "Morning",
     home: makeHome(),
     workouts: [
       { id: "w1", title: "Push Day", mins: 45, sub: "Chest + tris", chips: [] },
@@ -79,8 +79,6 @@ function render(overrides: Partial<HomePresenterProps> = {}) {
     isRefreshing: false,
     onRefresh: jest.fn(),
     onSignOut: jest.fn(),
-    onOpenDrawer: jest.fn(),
-    onOpenNotifications: jest.fn(),
     onOpenWorkout: jest.fn(),
     onOpenWorkoutsList: jest.fn(),
     onOpenTab: jest.fn(),
@@ -120,19 +118,19 @@ describe("HomePresenter (V2)", () => {
 
   it("renders the time-of-day greeting + first name as the title", () => {
     const { getByText } = render({
-      greeting: "Good morning",
-      user: { name: "Alex", initials: "AL" },
+      greeting: "Morning",
+      user: { name: "Alex" },
     });
-    expect(getByText(/Good morning/)).toBeTruthy();
+    expect(getByText(/Morning/)).toBeTruthy();
     expect(getByText("Alex")).toBeTruthy(); // colored-name node
   });
 
   it("falls back to just the greeting when the name isn't loaded", () => {
     const { getByText, queryByText } = render({
-      greeting: "Good evening",
-      user: { name: null, initials: "?" },
+      greeting: "Evening",
+      user: { name: null },
     });
-    expect(getByText("Good evening")).toBeTruthy();
+    expect(getByText("Evening")).toBeTruthy();
     expect(queryByText(/,\s*$/)).toBeNull(); // no dangling "greeting, "
   });
 
@@ -204,13 +202,6 @@ describe("HomePresenter (V2)", () => {
     const { getByText } = render({ onOpenWorkoutsList });
     fireEvent.press(getByText("View all"));
     expect(onOpenWorkoutsList).toHaveBeenCalledTimes(1);
-  });
-
-  it("renders the header bell and fires onOpenNotifications on press", () => {
-    const onOpenNotifications = jest.fn();
-    const { getByTestId } = render({ onOpenNotifications });
-    fireEvent.press(getByTestId("home-bell"));
-    expect(onOpenNotifications).toHaveBeenCalledTimes(1);
   });
 
   // -- 19-programs F2: "Your programme" card + "Today's training" section --

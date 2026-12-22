@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import React, { useEffect, useState } from "react";
 import {
@@ -37,7 +38,7 @@ import type {
   WorkoutFormExercise,
   WorkoutFormState,
 } from "@/ui/hooks/useWorkoutForm";
-import { Btn, Field, HeaderBar, IconBtn } from "@/ui/components/foundation";
+import { Btn, Field } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { color } from "@/ui/theme/tokens";
 import {
@@ -46,7 +47,6 @@ import {
   IconPlus,
   IconUser,
   IconUsers,
-  IconX,
 } from "@/ui/components/icons";
 
 /**
@@ -621,25 +621,17 @@ export function WorkoutFormBody({
       <View
         style={{
           flex: 1,
-          paddingTop: insets.top,
           paddingBottom: insets.bottom,
         }}
-        testID="workout-form-screen"
       >
-        <View flex={1}>
-          <HeaderBar
-            title={headerTitle}
-            leading={
-              <IconBtn
-                icon={<IconX size={17} />}
-                tone="neutral"
-                onPress={onCancel}
-                accessibilityLabel="Cancel"
-                testID={backTestID}
-              />
-            }
-          />
-
+        <ScreenShell
+          testID="workout-form-screen"
+          template="sheet"
+          title={headerTitle}
+          onClose={onCancel}
+          closeLabel="Cancel"
+          closeTestID={backTestID}
+        >
           <KeyboardAvoider style={{ flex: 1 }}>
             {showReorder ? (
               <RNView
@@ -731,7 +723,7 @@ export function WorkoutFormBody({
               </Btn>
             </View>
           </View>
-        </View>
+        </ScreenShell>
 
         {/* Prev / Next / Done above the keyboard, so the per-set rep
             fields (number pads, no return key on iOS) can be walked

@@ -66,6 +66,10 @@ import { TamaguiProvider } from "@tamagui/core";
 import config from "../../tamagui.config";
 // eslint-disable-next-line import/first
 import { useDrawer } from "../../src/state/drawer";
+// PER-242: the header's own data (name, unread counts) has its own test.
+jest.mock("../../src/ui/navigation/TabChrome", () => ({
+  TabChromeProvider: ({ children }: { children: unknown }) => children,
+}));
 // PER-126: no coaches here, so the athlete IA stays four tabs.
 jest.mock("../../src/ui/hooks/useMyCoaches", () => ({
   useMyCoaches: () => ({ coaches: [] }),

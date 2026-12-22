@@ -51,7 +51,6 @@ export function LoadoutCollectStep({
   return (
     <LoadoutScaffold
       title="Set up Loadout"
-      eyebrow="LOADOUT"
       onBack={onBack}
       backIcon="close"
       backLabel="Close Loadout"

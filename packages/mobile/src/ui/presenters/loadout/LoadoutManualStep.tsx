@@ -56,7 +56,6 @@ export function LoadoutManualStep({
   return (
     <LoadoutScaffold
       title="Pick equipment"
-      eyebrow="LOADOUT"
       onBack={onBack}
       testID="loadout-manual"
       trailing={

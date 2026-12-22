@@ -13,7 +13,6 @@ export interface TogetherRecoveryPresenterProps {
   exerciseNames: Readonly<Record<string, string>>;
   onReview(): void;
   onSave(): void;
-  onBack(): void;
   onDone(): void;
   onDiscard?(): void;
   /** The athlete's weight-display preference (PER-98); defaults to kg. */
@@ -24,6 +23,20 @@ const Copy = ({ children }: { children: React.ReactNode }) => (
     {children}
   </Text>
 );
+/** The review page's header title. */
+export function togetherRecoveryTitle(
+  review: { status: string } | null | undefined,
+): string {
+  switch (review?.status) {
+    case "finished_empty":
+      return "Workout finished";
+    case "saved":
+      return "Workout saved";
+    default:
+      return "Review your workout";
+  }
+}
+
 /** Reviewed recovery heading/card/action layout; explicit review replaces prototype auto-save. */
 export function TogetherRecoveryPresenter(p: TogetherRecoveryPresenterProps) {
   const saved =
@@ -40,24 +53,6 @@ export function TogetherRecoveryPresenter(p: TogetherRecoveryPresenterProps) {
       : volume.toLocaleString();
   return (
     <View gap={16} testID="together-recovery">
-      <Btn variant="ghost" onPress={p.onBack}>
-        Back
-      </Btn>
-      <Text
-        fontFamily="$display"
-        fontSize={10}
-        letterSpacing={2}
-        color="$text3"
-      >
-        MY TOGETHER WORKOUT
-      </Text>
-      <Text fontFamily="$display" fontSize={28} color="$text">
-        {saved
-          ? p.review?.status === "finished_empty"
-            ? "Workout finished"
-            : "Workout saved"
-          : "Review your workout"}
-      </Text>
       <Copy>{p.name}</Copy>
       <Card>
         <View gap={12}>

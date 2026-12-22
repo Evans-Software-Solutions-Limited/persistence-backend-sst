@@ -1,12 +1,11 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import type { ReactNode } from "react";
 import { ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Btn, Card, HeaderBar, IconBtn } from "@/ui/components/foundation";
+import { Btn, Card } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import {
-  IconBack,
   IconBolt,
   IconHealth,
   IconHeart,
@@ -127,7 +126,6 @@ export function HealthSettingsPresenter({
   onInstallProvider,
   testID = "health-settings",
 }: HealthSettingsPresenterProps) {
-  const insets = useSafeAreaInsets();
   const connected = isAvailable && permissionStatus.steps === "granted";
   const isHealthConnect = provider === "health_connect";
   const providerName = isHealthConnect ? "Health Connect" : "Apple Health";
@@ -136,20 +134,14 @@ export function HealthSettingsPresenter({
     : APPLE_TROUBLESHOOTING;
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <HeaderBar
-        title="Health & integrations"
-        leading={
-          <IconBtn
-            icon={<IconBack {...iconDefaults({ size: 20 })} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Go back"
-            testID="health-settings-back"
-          />
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      title="Health & integrations"
+      onBack={onBack}
+      backLabel="Go back"
+      backTestID="health-settings-back"
+      testID={testID}
+    >
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 48, gap: 16 }}
         testID="health-settings-scroll"
@@ -351,6 +343,6 @@ export function HealthSettingsPresenter({
           </Card>
         ) : null}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

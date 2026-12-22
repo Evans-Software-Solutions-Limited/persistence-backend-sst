@@ -14,7 +14,6 @@ import { initialsOf } from "@/shared/utils";
 import type { WeightUnit } from "@/shared/utils";
 import { useCoachLibraryTab } from "@/state/coach-library-tab";
 import { useCoachLibrarySegment } from "@/ui/hooks/useCoachLibrarySegment";
-import { useDrawer } from "@/state/drawer";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useCoachPractice } from "@/ui/hooks/useCoachPractice";
 import { useCoachToday } from "@/ui/hooks/useCoachNotifications";
@@ -68,7 +67,6 @@ export function CoachYouContainer({
   const week = useOwnTrainingWeek(userId, remote);
   const capGate = useWorkoutTotalCapGate();
   const { switchMode } = useModeSwitch();
-  const openDrawer = useDrawer((s) => s.openDrawer);
 
   const unit: WeightUnit = profile.payload?.profile.weightUnit ?? "kg";
   const p = practice.data;
@@ -163,7 +161,6 @@ export function CoachYouContainer({
       mealPlan={mealPlan}
       isRefreshing={practice.isRefreshing}
       onRefresh={onRefresh}
-      onOpenSettings={openDrawer}
       onOpenAthleteMode={() => void switchMode("athlete", "index")}
       onStart={onStart}
       onPlanTraining={() => openLibrary("programmes")}

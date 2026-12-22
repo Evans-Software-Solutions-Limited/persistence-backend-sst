@@ -148,6 +148,17 @@ beforeEach(() => {
   });
 });
 
+/** Whether a segment's option under the header is the open one. */
+const selected = (
+  getByTestId: (id: string) => { props: Record<string, unknown> },
+  segment: string,
+) =>
+  (
+    getByTestId(`train-segment-option-${segment}`).props.accessibilityState as {
+      selected?: boolean;
+    }
+  ).selected;
+
 describe("TrainHubContainer", () => {
   it("embeds Together on Train and preserves the selected segment on return", () => {
     const r = renderWithTheme(<TrainHubContainer />);
@@ -175,8 +186,7 @@ describe("TrainHubContainer", () => {
     const { getByTestId, queryByText, queryByLabelText } = renderWithTheme(
       <TrainHubContainer />,
     );
-    const header = within(getByTestId("train-header"));
-    expect(header.getByText("Training")).toBeTruthy();
+    expect(selected(getByTestId, "Training")).toBe(true);
     expect(getByTestId("overview-body")).toBeTruthy();
     // Training has neither the Create button nor the Workouts search action.
     expect(queryByText("Create")).toBeNull();
@@ -192,11 +202,11 @@ describe("TrainHubContainer", () => {
     expect(queryByTestId("workouts-body")).toBeNull();
   });
 
-  it("renders the TRAIN eyebrow + Workouts title + workouts body by default", () => {
+  it("titles the tab Train, whichever segment is open (PER-242)", () => {
     const { getByTestId } = renderWithTheme(<TrainHubContainer />);
     const header = within(getByTestId("train-header"));
-    expect(header.getByText("TRAIN")).toBeTruthy();
-    expect(header.getByText("Workouts")).toBeTruthy();
+    expect(header.getByText("Train")).toBeTruthy();
+    expect(selected(getByTestId, "Workouts")).toBe(true);
     expect(getByTestId("workouts-body")).toBeTruthy();
   });
 
@@ -217,13 +227,14 @@ describe("TrainHubContainer", () => {
 
     fireEvent.press(getByTestId("train-segment-option-Exercises"));
 
-    const header = within(getByTestId("train-header"));
-    expect(header.getByText("Exercises")).toBeTruthy();
+    expect(selected(getByTestId, "Exercises")).toBe(true);
     expect(getByTestId("exercises-body")).toBeTruthy();
     expect(queryByTestId("workouts-body")).toBeNull();
     // Like Workouts and Gyms, the primary create button is in the body
     // ("Create Exercise", ExerciseListPresenter), not a header action.
-    expect(header.queryByText("Create")).toBeNull();
+    expect(
+      within(getByTestId("train-header")).queryByText("Create"),
+    ).toBeNull();
     expect(getByText("Exercises body")).toBeTruthy();
     expect(mockSetItem).toHaveBeenCalledWith(
       "persistence.train.segment",
@@ -245,8 +256,7 @@ describe("TrainHubContainer", () => {
       <TrainHubContainer />,
     );
 
-    const header = within(getByTestId("train-header"));
-    expect(header.getByText("Workouts")).toBeTruthy();
+    expect(selected(getByTestId, "Workouts")).toBe(true);
     expect(getByTestId("workouts-body")).toBeTruthy();
     expect(queryByTestId("exercises-body")).toBeNull();
     // One-shot drained.
@@ -264,8 +274,7 @@ describe("TrainHubContainer", () => {
 
     const { getByTestId } = renderWithTheme(<TrainHubContainer />);
 
-    const header = within(getByTestId("train-header"));
-    expect(header.getByText("Exercises")).toBeTruthy();
+    expect(selected(getByTestId, "Exercises")).toBe(true);
     expect(getByTestId("exercises-body")).toBeTruthy();
   });
 
@@ -316,8 +325,7 @@ describe("TrainHubContainer", () => {
     );
 
     // Body + title fall back to Workouts, not the empty Training overview.
-    const header = within(getByTestId("train-header"));
-    expect(header.getByText("Workouts")).toBeTruthy();
+    expect(selected(getByTestId, "Workouts")).toBe(true);
     expect(getByTestId("workouts-body")).toBeTruthy();
     expect(queryByTestId("overview-body")).toBeNull();
     // The redirect is persisted so later launches land on Workouts directly.

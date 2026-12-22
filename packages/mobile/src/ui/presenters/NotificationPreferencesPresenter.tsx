@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import { Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -9,10 +10,8 @@ import {
   type NotificationCategory,
   type NotificationPreferences,
 } from "@/domain/models/notification-preferences";
-import { HeaderBar } from "@/ui/components/foundation/HeaderBar";
-import { IconBtn } from "@/ui/components/foundation/IconBtn";
 import { Section } from "@/ui/components/composite/Section";
-import { IconAlert, IconBack } from "@/ui/components/icons";
+import { IconAlert } from "@/ui/components/icons";
 import { NotificationPreferenceRow } from "@/ui/components/notifications/NotificationPreferenceRow";
 import { color } from "@/ui/theme/tokens";
 
@@ -47,19 +46,7 @@ export function NotificationPreferencesPresenter({
   const insets = useSafeAreaInsets();
 
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <HeaderBar
-        title="Notifications"
-        leading={
-          <IconBtn
-            icon={<IconBack size={18} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Back"
-          />
-        }
-      />
-
+    <ScreenShell template="pushed" title="Notifications" onBack={onBack}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 16,
@@ -108,6 +95,6 @@ export function NotificationPreferencesPresenter({
           </Section>
         ))}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

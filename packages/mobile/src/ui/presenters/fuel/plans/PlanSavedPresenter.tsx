@@ -1,8 +1,8 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Btn } from "@/ui/components/foundation";
 import { IconBasket, IconCalendar } from "@/ui/components/icons";
-import { CloseBtn, PlanTopBar } from "./PlanChrome";
 
 /**
  * <PlanSavedPresenter> — canvas N33 "Saved" (PER-133): "Saved to your
@@ -76,12 +76,13 @@ export function PlanSavedPresenter({
 }: PlanSavedProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <PlanTopBar
-        left={null}
-        eyebrow="New plan"
-        right={<CloseBtn onPress={onClose} testID={`${testID}-close`} />}
-      />
+    <ScreenShell
+      template="sheet"
+      title="New plan"
+      onClose={onClose}
+      closeTestID={`${testID}-close`}
+      testID={testID}
+    >
       <View flex={1} paddingHorizontal={20}>
         <View
           marginTop={40}
@@ -188,6 +189,6 @@ export function PlanSavedPresenter({
           Add to shopping list
         </Btn>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

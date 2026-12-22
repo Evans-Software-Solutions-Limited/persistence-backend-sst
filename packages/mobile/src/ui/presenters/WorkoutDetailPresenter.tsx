@@ -1,3 +1,6 @@
+import { IconEdit } from "@/ui/components/icons";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { color } from "@/ui/theme/tokens";
 import type {
@@ -24,10 +27,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { LoadoutEntryCard } from "@/ui/presenters/loadout/LoadoutEntryCard";
 import { SavedSetupsSection } from "@/ui/presenters/loadout/SavedSetupsSection";
@@ -198,37 +198,23 @@ export function WorkoutDetailPresenter({
   const insets = useSafeAreaInsets();
   const footerPad = clearHomeIndicator(FOOTER_BOTTOM, insets.bottom);
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={onClose}
-          style={styles.iconButton}
-          testID="workout-detail-back"
-          accessibilityRole="button"
-          accessibilityLabel="Close"
-          hitSlop={8}
-        >
-          <Ionicons name="arrow-back" size={24} color={color.$text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {workout?.name ?? "Workout"}
-        </Text>
-        {workout && isOwner ? (
-          <TouchableOpacity
+    <ScreenShell
+      template="pushed"
+      title={workout?.name ?? "Workout"}
+      onBack={onClose}
+      backLabel="Close"
+      backTestID="workout-detail-back"
+      action={
+        workout && isOwner ? (
+          <HeaderIconButton
+            icon={IconEdit}
+            label="Edit workout"
             onPress={onEdit}
-            style={styles.iconButton}
             testID="workout-detail-edit"
-            accessibilityRole="button"
-            accessibilityLabel="Edit workout"
-            hitSlop={8}
-          >
-            <Ionicons name="create-outline" size={22} color={color.$primary} />
-          </TouchableOpacity>
-        ) : (
-          <View style={styles.headerSpacer} />
-        )}
-      </View>
-
+          />
+        ) : undefined
+      }
+    >
       {isLoading && !workout ? (
         <View style={styles.loadingContainer} testID="workout-detail-loading">
           <PLogoDrawLoader />
@@ -328,7 +314,7 @@ export function WorkoutDetailPresenter({
           </View>
         </>
       ) : null}
-    </SafeAreaView>
+    </ScreenShell>
   );
 }
 
@@ -647,34 +633,6 @@ const FOOTER_BOTTOM = 18;
 const SCROLL_BOTTOM = 104;
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: color.$surface3,
-  },
-  iconButton: {
-    padding: 8,
-    minWidth: 40,
-  },
-  headerTitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: color.$text,
-    fontWeight: "600",
-    flex: 1,
-    textAlign: "center",
-  },
-  headerSpacer: {
-    width: 40,
-  },
   scrollContent: {
     padding: 16,
     paddingBottom: SCROLL_BOTTOM,

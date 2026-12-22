@@ -1,10 +1,9 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { Btn, HeaderBar, IconBtn } from "@/ui/components/foundation";
+import { Btn } from "@/ui/components/foundation";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { toneHex } from "@/ui/components/foundation/tones";
-import { IconBack } from "@/ui/components/icons";
 import { WarnNote } from "./coaching/coachingKit";
 
 /**
@@ -43,23 +42,10 @@ export function AcceptInvitePresenter({
   onBack,
   isOffline,
 }: AcceptInvitePresenterProps) {
-  const insets = useSafeAreaInsets();
   const submitDisabled = code.trim() === "" || isSubmitting || isOffline;
 
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <HeaderBar
-        eyebrow="COACHING"
-        title="Enter code"
-        leading={
-          <IconBtn
-            icon={<IconBack size={20} />}
-            tone="neutral"
-            onPress={onBack}
-            accessibilityLabel="Back"
-          />
-        }
-      />
+    <ScreenShell template="pushed" title="Enter code" onBack={onBack}>
       <View paddingHorizontal={20} gap={16}>
         <Text fontFamily="$body" fontSize={13} color="$text2">
           {
@@ -132,6 +118,6 @@ export function AcceptInvitePresenter({
           Join
         </Btn>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

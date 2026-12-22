@@ -1,8 +1,6 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderBar, IconBtn } from "@/ui/components/foundation";
-import { IconBack, iconDefaults } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 
 // [08-profile-settings shell refresh 2026]
@@ -49,23 +47,14 @@ export type PrivacyPolicyPresenterProps = {
 export function PrivacyPolicyPresenter({
   onBack,
 }: PrivacyPolicyPresenterProps) {
-  const insets = useSafeAreaInsets();
-
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <HeaderBar
-        title="Privacy Policy"
-        leading={
-          <IconBtn
-            icon={<IconBack {...iconDefaults({ size: 20 })} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Go back"
-            testID="privacy-policy-back"
-          />
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      title="Privacy Policy"
+      onBack={onBack}
+      backLabel="Go back"
+      backTestID="privacy-policy-back"
+    >
       <ScrollView style={styles.content} testID="privacy-policy-scroll">
         <Text style={styles.lastUpdated}>Last Updated: 8 December 2026</Text>
 
@@ -599,14 +588,11 @@ export function PrivacyPolicyPresenter({
           </Text>
         </View>
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   content: {
     flex: 1,
     padding: 16,

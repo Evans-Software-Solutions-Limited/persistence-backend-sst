@@ -1,15 +1,16 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { useRef, useState } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import Carousel, {
   type ICarouselInstance,
 } from "react-native-reanimated-carousel";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { IconShareUp, IconX } from "@/ui/components/icons";
+import { IconShareUp } from "@/ui/components/icons";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading, RecapPeriod } from "@/domain/services/youPage";
 import { color } from "@/ui/theme/tokens";
-import { IconButton, LiftRow, type LiftRowData } from "./you/youKit";
+import { LiftRow, type LiftRowData } from "./you/youKit";
 import { carouselPan } from "@/ui/components/carouselPan";
 
 /**
@@ -74,7 +75,6 @@ const PAGE_LABEL: Record<RecapPage["id"], string> = {
 };
 
 export function RecapPresenter(p: RecapPresenterProps) {
-  const insets = useSafeAreaInsets();
   const [index, setIndex] = useState(0);
   const [size, setSize] = useState<{ width: number; height: number } | null>(
     null,
@@ -88,17 +88,10 @@ export function RecapPresenter(p: RecapPresenterProps) {
   };
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="recap-screen">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        paddingHorizontal={16}
-        height={52}
-      >
-        <IconButton label="Close" onPress={p.onClose} testID="recap-close">
-          <IconX size={20} color={color.$text} />
-        </IconButton>
+    <ScreenShell
+      template="sheet"
+      card
+      title={
         <View
           flexDirection="row"
           gap={2}
@@ -144,15 +137,19 @@ export function RecapPresenter(p: RecapPresenterProps) {
             );
           })}
         </View>
-        <IconButton
+      }
+      onClose={p.onClose}
+      closeTestID="recap-close"
+      action={
+        <HeaderIconButton
+          icon={IconShareUp}
           label="Share this page"
           onPress={() => p.onShare(p.pages[current]!)}
           testID="recap-share"
-        >
-          <IconShareUp size={20} color={color.$text} />
-        </IconButton>
-      </View>
-
+        />
+      }
+      testID="recap-screen"
+    >
       <View
         flex={1}
         onLayout={(e) => {
@@ -233,7 +230,7 @@ export function RecapPresenter(p: RecapPresenterProps) {
           ))}
         </View>
       </View>
-    </View>
+    </ScreenShell>
   );
 }
 
