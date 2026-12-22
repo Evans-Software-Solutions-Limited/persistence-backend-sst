@@ -171,7 +171,7 @@ The prototype is gospel for visual + IA decisions. `01-design-system`'s `<TabBar
 | Downstream spec         | What it can do once 14 lands                                                                                               |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | `04-workout-management` | Workouts list + Exercises list mount under the Train hub via Segmented                                                     |
-| `05-active-session`     | ActiveWorkoutOverlay's minimised bar can position relative to the new tab bar height                                       |
+| `05-active-session`     | The P in the tab bar carries the running workout (PER-242; it replaced the minimised bar)                                  |
 | `06-progress-goals`     | Home + You/Progress screens mount under their tab slots; CoachQuickPeek on Home reads `useUserMode().mode === 'coach'`     |
 | `08-profile-settings`   | ProfileDrawer mounts in the drawer slot exposed here; mode-switch card calls `useUserMode().switchTo()`                    |
 | `10-trainer-features`   | Coach Home, Clients, Programs mount under their coach-mode tab slots; the Clients tab badge reads from `useTrainerClients` |

@@ -61,6 +61,24 @@
 14. (Optional) Enable the OS **Reduce Motion** setting and repeat 11/13 → the
     accent jumps to the target colour with no transition (still correct).
 
+## P and the quick actions (PER-242)
+
+- Athlete: tap **P** → Empty workout, From a saved workout, Train together,
+  Log food, Weigh in, Talk to log. The page dims, the bar stays lit, P becomes
+  an X. Each action opens its page or sheet; Talk to log does nothing. Tapping
+  the top of P, above the bar, works too.
+- Start a workout and leave it with the chevron → no floating bar; P has a ring
+  and a ticking clock. Tap P → the workout, its clock and **Open workout** on
+  top, with only the three start actions greyed out. Open it, End it → P goes
+  back to normal.
+- With Fuel open on yesterday, P → Log food → the food lands on today.
+- Coach: P is violet, on the tabs and on a client's page. Train a client now and
+  Log a client's weight ask for the client first. **Athlete mode** from a
+  client's page lands on the tabs, and Back doesn't return to the client.
+- Android: Back closes the panel. VoiceOver / TalkBack: P says what it does, and
+  the clock while a workout runs.
+- Fuel → Mealprint with a workout running → nothing covers its button (PER-257).
+
 ## Non-eligible account
 
 15. Sign in with a free/premium (non-trainer) account → open the drawer → the

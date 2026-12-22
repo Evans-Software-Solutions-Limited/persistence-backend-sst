@@ -30,6 +30,10 @@ const capturedNavigatorConfigs: {
   tabBar: unknown;
 }[] = [];
 
+// PER-242: P reads the phone's running workout; `QuickActionsBar` tests that.
+jest.mock("@/ui/hooks/useRunningWorkout", () => ({
+  useRunningWorkout: () => null,
+}));
 jest.mock("expo-router", () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const React = require("react");
@@ -88,7 +92,7 @@ jest.mock("expo-router", () => {
     return null;
   }
   Tabs.Screen = TabsScreen;
-  return { Tabs };
+  return { Tabs, useSegments: () => ["(app)", "(tabs)"] };
 });
 
 // Drive the mode by hand.
@@ -142,6 +146,8 @@ jest.mock("../../src/ui/hooks/useOnePhoneWaiting", () => ({
 
 // eslint-disable-next-line import/first
 import { fireEvent, render, within } from "@testing-library/react-native";
+// eslint-disable-next-line import/first
+import { StyleSheet } from "react-native";
 // eslint-disable-next-line import/first
 import { SafeAreaProvider } from "react-native-safe-area-context";
 // eslint-disable-next-line import/first
@@ -442,9 +448,10 @@ describe("tab-bar safe-area contract (Phase 14.8)", () => {
     ["an iPad's home indicator", 20, 32],
   ])("floats the bar clear of the edge with %s", (_name, inset, gap) => {
     const { getByTestId } = renderNavTabBar(inset);
-    expect(getByTestId("nav-tab-bar-safe-area").props.style.paddingBottom).toBe(
-      gap,
-    );
+    expect(
+      StyleSheet.flatten(getByTestId("nav-tab-bar-safe-area").props.style)
+        .paddingBottom,
+    ).toBe(gap);
     expect(getByTestId("nav-tab-bar")).toBeTruthy();
   });
 });
