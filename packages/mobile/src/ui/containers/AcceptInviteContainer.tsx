@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Alert, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useAcceptInviteCode } from "@/ui/hooks/useTrainerInviteCodes";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
@@ -173,13 +174,13 @@ export function AcceptInviteContainer() {
       if (result.ok) {
         const data = result.value;
         if (data.relationshipStatus === "active") {
-          // Personal code: connected now. Load the coach before landing on the
-          // Coach tab, which only shows while someone coaches you.
+          // Personal code: connected now. Load the coach before landing on
+          // Train › Plan, which only shows while someone coaches you.
           setFinishing(true);
           await myCoaches.refresh({ silent: true });
-          // The Coach tab exists only once the coach is cached (every
+          // Plan shows the coach only once they're cached (every
           // `useMyCoaches` re-reads synchronously on write). If that read
-          // failed, land on You rather than be bounced Home by the tab guard.
+          // failed, land on You.
           const userId = session?.userId;
           const cached = userId ? storage.getCachedMyCoaches(userId) : null;
           const hasCoach =
@@ -188,12 +189,12 @@ export function AcceptInviteContainer() {
             ) ?? false;
           // Open on the coach just accepted (with an existing coach it would be
           // the last chip), as a fresh navigation (Inspector Brad, #547).
-          // The Coach tab is athlete-mode only; a trainer still in coach mode
+          // Train is athlete-mode only; a trainer still in coach mode
           // (QR / deep link) would be bounced Home too (Inspector Brad, #547).
           router.replace(
-            hasCoach && useUserMode.getState().mode === "athlete"
-              ? `/(app)/(tabs)/coach?coachId=${encodeURIComponent(data.relationshipId)}&nav=${Date.now()}`
-              : "/(app)/(tabs)/you",
+            (hasCoach && useUserMode.getState().mode === "athlete"
+              ? trainPlanRoute({ coachId: data.relationshipId })
+              : "/(app)/(tabs)/you") as never,
           );
           Alert.alert(`You're connected with ${data.trainerName}`);
           return;

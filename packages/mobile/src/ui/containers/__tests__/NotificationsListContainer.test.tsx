@@ -242,7 +242,7 @@ describe("NotificationsListContainer", () => {
     const { getByTestId } = renderContainer(api, storage);
     fireEvent.press(getByTestId("tap"));
     expect(mockPush).toHaveBeenCalledWith(
-      "/(app)/(tabs)/coach?sessionId=sess-9",
+      "/(app)/(tabs)/train?sessionId=sess-9",
     );
   });
 

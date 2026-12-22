@@ -323,7 +323,7 @@ describe("AcceptInviteContainer", () => {
       ]);
       expect(mockReplace).toHaveBeenCalledWith(
         expect.stringMatching(
-          /^\/\(app\)\/\(tabs\)\/coach\?coachId=rel-ellie&nav=\d+$/,
+          /^\/\(app\)\/\(tabs\)\/train\?coachId=rel-ellie&nav=\d+$/,
         ),
       );
       expect(alertSpy).toHaveBeenCalledWith("You're connected with Ellie Hart");
@@ -457,7 +457,7 @@ describe("AcceptInviteContainer", () => {
       });
       expect(mockReplace).toHaveBeenCalledWith("/(app)/(tabs)/you");
       expect(mockReplace).not.toHaveBeenCalledWith(
-        expect.stringContaining("/(app)/(tabs)/coach"),
+        expect.stringContaining("/(app)/(tabs)/train"),
       );
       expect(alertSpy).toHaveBeenCalledWith("You're connected with Ellie Hart");
     });
@@ -479,7 +479,7 @@ describe("AcceptInviteContainer", () => {
       });
 
       expect(mockReplace).not.toHaveBeenCalledWith(
-        expect.stringContaining("/(app)/(tabs)/coach"),
+        expect.stringContaining("/(app)/(tabs)/train"),
       );
       expect(alertSpy).toHaveBeenCalledWith(
         "Request sent",

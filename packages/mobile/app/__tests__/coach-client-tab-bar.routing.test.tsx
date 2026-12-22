@@ -38,9 +38,6 @@ jest.mock("react-native-reanimated/mock", () => {
     withTiming: (value: number) => value,
   };
 });
-jest.mock("@/ui/hooks/useChat", () => ({
-  useChatThreads: () => ({ threads: [] }),
-}));
 
 // eslint-disable-next-line import/first
 import { router, Stack, Tabs } from "expo-router";
@@ -100,14 +97,12 @@ const TREE = {
       <Tabs.Screen name="index" />
       <Tabs.Screen name="clients" />
       <Tabs.Screen name="library" />
-      <Tabs.Screen name="messages" />
       <Tabs.Screen name="you" />
     </Tabs>
   ),
   "(app)/(tabs)/index": page("today"),
   "(app)/(tabs)/clients": page("clients"),
   "(app)/(tabs)/library": page("library"),
-  "(app)/(tabs)/messages": page("messages"),
   "(app)/(tabs)/you": page("you"),
   "(app)/clients/[id]/index": ClientScreen,
   "(app)/clients/[id]/habits": page("habits"),

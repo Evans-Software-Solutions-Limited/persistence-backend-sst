@@ -3,6 +3,7 @@
  * commands feed in what Stream and the cache hold, and the screens render
  * what comes out.
  */
+import type { MyCoach } from "@/domain/models/myCoaching";
 import {
   CHAT_LINK_KINDS,
   CHAT_MESSAGE_LIMIT,
@@ -496,6 +497,26 @@ export function inboxRows(
 /** Threads with something unread (the Messages badge, C2). */
 export function unreadThreadCount(threads: readonly ChatThread[]): number {
   return threads.filter((t) => t.unread > 0).length;
+}
+
+/**
+ * PER-242: the unread messages an athlete has from the coaches they have now,
+ * shown on Train and on its Plan tab. A thread they can't open from Plan (the
+ * coaching ended, or that coach turned Messages off) isn't counted, so the
+ * number can always be cleared.
+ */
+export function unreadFromCoaches(
+  threads: readonly ChatThread[],
+  coaches: readonly MyCoach[],
+): number {
+  const open = new Set(
+    coaches
+      .filter((c) => c.features?.messages !== false)
+      .map((c) => c.trainerId),
+  );
+  return threads
+    .filter((t) => open.has(t.otherParty.id))
+    .reduce((n, t) => n + t.unread, 0);
 }
 
 export type ComposerAccess = { canSend: boolean; notice: string | null };

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { ScreenShell } from "@/ui/components/ScreenShell";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import {
   IconApple,
@@ -19,9 +18,9 @@ import type {
 } from "@/domain/services/coachTabPlan.service";
 
 /**
- * <CoachTabPresenter> — the athlete's Coach tab (PER-126): canvas C2e, and
- * C11k straight after accepting. The tab exists only while someone coaches
- * the athlete (the tab layout hides it otherwise).
+ * <CoachTabPresenter> — the body of Train › Plan while someone coaches the
+ * athlete (PER-242; the Coach tab before, PER-126): canvas C2e, and C11k
+ * straight after accepting. The Train hub draws the header.
  *
  * Several coaches (PER-101): one chip per coach above the header, only when
  * there are two or more (Brad, 23 Nov — one coach looks exactly like C2e).
@@ -29,8 +28,10 @@ import type {
  *
  * Order (PER-180, C2e and C10p): header → "To fill in" (`forms`, PER-130)
  * → the latest message (`messages`, PER-136) → "Done" (`formsDone`,
- * PER-154) → "Your plan from <coach>" (PER-170: the programme row opens
- * Train, the meal-plan row opens Fuel's plan) → Resources (PER-143).
+ * PER-154) → the training this coach set (`training`: what Train's old
+ * Training page showed) → "Your plan from <coach>" (PER-170: the programme
+ * row opens the whole programme, the meal-plan row opens Fuel's plan) →
+ * Resources (PER-143).
  *
  * Two sections have no canvas frame and follow the canvas ones: upcoming
  * sessions (`sessions`, PER-144) straight after "Done", so a session a push
@@ -72,6 +73,8 @@ export type CoachTabPresenterProps = {
   messages?: ReactNode;
   /** PER-144: upcoming sessions with this coach, with accept and decline. */
   sessions?: ReactNode;
+  /** PER-242: programme, today's training, targets, goal and briefs. */
+  training?: ReactNode;
   /** PER-170: "Your plan from <coach>"; absent hides the section. */
   plan?: CoachTabPlanVM | null;
   onOpenProgramme?(): void;
@@ -83,14 +86,8 @@ export type CoachTabPresenterProps = {
 };
 
 export function CoachTabPresenter(p: CoachTabPresenterProps) {
-  const shell = (children: ReactNode) => (
-    <ScreenShell template="tab" title="Your coach">
-      {children}
-    </ScreenShell>
-  );
-
   if (!p.selected) {
-    return shell(
+    return (
       <View
         flex={1}
         alignItems="center"
@@ -100,12 +97,12 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
         {p.isLoading ? (
           <LoadingSpinner accessibilityLabel="Loading your coach" />
         ) : null}
-      </View>,
+      </View>
     );
   }
 
   const coach = p.selected;
-  return shell(
+  return (
     <ScrollView
       contentContainerStyle={{
         paddingHorizontal: 20,
@@ -190,6 +187,8 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
 
       {p.sessions}
 
+      {p.training}
+
       {p.plan ? (
         <CoachTabPlanSection
           firstName={coachMention(coach.firstName)}
@@ -208,7 +207,7 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
       )}
 
       {p.sharing}
-    </ScrollView>,
+    </ScrollView>
   );
 }
 
@@ -273,7 +272,7 @@ function CoachChip(p: {
 
 /**
  * C2e / C11k "Your plan from Ellie": the programme row (violet glyph, name,
- * "Week 6 of 12 · Next: Upper B", "Train ›") and the meal-plan row
+ * "Week 6 of 12 · Next: Upper B") and the meal-plan row
  * ("Training day meals", "2,500 kcal · 180 g protein", "Fuel ›"). A row
  * that isn't there is left out, as C11k leaves out the meal plan.
  */
@@ -317,18 +316,19 @@ function CoachTabPlanSection(p: {
   );
 }
 
-/** Canvas `.row` with a violet glyph and a grey destination ("Train ›"). */
+/** Canvas `.row` with a violet glyph; the meal plan names where it opens. */
 function PlanRow(p: {
   row: CoachPlanRow;
   kind: "programme" | "mealPlan";
   onPress?(): void;
 }) {
-  const where = p.kind === "programme" ? "Train" : "Fuel";
+  // The programme's own page opens over this one, so it names no other tab.
+  const where = p.kind === "programme" ? null : "Fuel";
   return (
     <Pressable
       onPress={p.onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${p.row.title}, ${p.row.meta}. Open in ${where}`}
+      accessibilityLabel={`${p.row.title}, ${p.row.meta}${where ? `. Open in ${where}` : ""}`}
       testID={`coach-tab-plan-${p.kind}`}
     >
       <View
@@ -365,9 +365,11 @@ function PlanRow(p: {
             {p.row.meta}
           </Text>
         </View>
-        <Text fontFamily="$body" fontSize={13} color="$text3">
-          {where}
-        </Text>
+        {where ? (
+          <Text fontFamily="$body" fontSize={13} color="$text3">
+            {where}
+          </Text>
+        ) : null}
         <IconChevronR size={16} color="#5C5C68" />
       </View>
     </Pressable>

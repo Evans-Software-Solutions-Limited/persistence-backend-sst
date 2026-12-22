@@ -19,8 +19,8 @@ import { isSequenceProgramme } from "@/domain/services/programmeOrder.service";
 import { ProgrammeInOrderPresenter } from "@/ui/presenters/ProgrammeInOrderPresenter";
 
 /**
- * <TrainOverviewPresenter> — the Train tab's "Training" overview segment (M16).
- * Leads the Train hub with the athlete's coach-assigned plan: active programme →
+ * <TrainOverviewPresenter> — the training part of Train › Plan (M16):
+ * the athlete's coach-assigned plan: active programme →
  * today's training schedule → your daily/weekly targets.
  *
  * PER-140: a programme with no dates (`sequence`) shows in programme order
@@ -61,6 +61,8 @@ export type TrainOverviewPresenterProps = {
   } | null;
   /** PER-184: Next's exercise count for C2f's day line, once read. */
   nextExerciseCount?: number | null;
+  /** PER-242: a section of the coach's page, which scrolls and refreshes. */
+  embedded?: boolean;
 };
 
 export function TrainOverviewPresenter({
@@ -76,9 +78,209 @@ export function TrainOverviewPresenter({
   todayISO,
   coaching = null,
   nextExerciseCount = null,
+  embedded = false,
 }: TrainOverviewPresenterProps) {
   const sequence = isSequenceProgramme(activeProgramme);
   const showOrder = sequence || inOrder.length > 0;
+  const content = (
+    <View
+      paddingHorizontal={embedded ? 0 : 16}
+      paddingTop={embedded ? 22 : 4}
+      gap={16}
+      testID="train-overview"
+    >
+      {coaching ? (
+        <Card pad={16} radius={16} accent="trainer" testID="train-coach-card">
+          <Text
+            fontFamily="$display"
+            fontWeight="700"
+            fontSize={17}
+            color="$text"
+          >
+            Coaching with {coaching.coachName}
+          </Text>
+          <Text fontFamily="$body" fontSize={12} color="$text3" marginTop={3}>
+            {coaching.coachRole === "physiotherapist"
+              ? "Physiotherapist"
+              : "Coach"}{" "}
+            · Your assigned setup
+          </Text>
+        </Card>
+      ) : null}
+      {/* PER-140: a programme with no dates, in order with Next (C2f). */}
+      {showOrder ? (
+        <ProgrammeInOrderPresenter
+          programme={sequence ? activeProgramme : null}
+          // "From Ellie" only while a coach coaches you: a programme you
+          // set yourself ("Me", C2d) reads without it.
+          coachName={coaching?.coachName ?? null}
+          inOrder={inOrder}
+          onStart={onStartWorkout ?? onOpenWorkout}
+          onOpenWorkout={onOpenWorkout}
+          onOpenProgramme={sequence ? onOpenProgramme : undefined}
+          nextExerciseCount={nextExerciseCount}
+        />
+      ) : null}
+
+      {/* Active (dated) programme — hidden when the athlete has no live plan. */}
+      {activeProgramme && !sequence ? (
+        <View testID="train-active-programme">
+          <ProgrammeCard
+            programName={activeProgramme.name}
+            week={activeProgramme.week}
+            totalWeeks={activeProgramme.totalWeeks}
+            coachName={activeProgramme.assignedByName ?? null}
+            accent="primary"
+            onPress={onOpenProgramme}
+            testID="train-programme-card"
+          />
+        </View>
+      ) : null}
+
+      {/* Today's training — shared with Home; hidden when empty. */}
+      <TodaysTrainingSection
+        items={todaysTraining}
+        onOpenWorkout={onOpenWorkout}
+        todayISO={todayISO}
+        testID="train-todays-training"
+      />
+
+      {coaching && todaysTraining.length === 0 && !showOrder ? (
+        <CoachingEmpty
+          title="No upcoming workouts"
+          body="Your coach hasn't scheduled another workout yet."
+          testID="train-workouts-empty"
+        />
+      ) : null}
+
+      {/* Your Targets — the informative sheet of what the coach has set. */}
+      {habits.length > 0 ? (
+        <Card pad={0} radius={16} testID="train-targets-card">
+          <View padding={16} paddingBottom={12}>
+            <Text
+              fontFamily="$display"
+              fontWeight="700"
+              fontSize={18}
+              color="$text"
+            >
+              Your targets
+            </Text>
+            <Text
+              fontFamily="$body"
+              fontSize={12.5}
+              color="$text3"
+              marginTop={4}
+            >
+              What your coach has set for you to aim for each week.
+            </Text>
+          </View>
+          {habits.map((h) => (
+            <HabitTargetRow key={h.category} habit={h} />
+          ))}
+        </Card>
+      ) : coaching ? (
+        <CoachingEmpty
+          title="No habits assigned"
+          body="Your coach hasn't set any habit targets yet."
+          testID="train-habits-empty"
+        />
+      ) : null}
+
+      {coaching?.nutritionTarget ? (
+        <Card pad={16} radius={16} testID="train-nutrition-target">
+          <Text
+            fontFamily="$display"
+            fontWeight="700"
+            fontSize={17}
+            color="$text"
+          >
+            Nutrition target
+          </Text>
+          <Text fontFamily="$mono" fontSize={20} color="$primary" marginTop={8}>
+            {coaching.nutritionTarget.dailyKcal} kcal
+          </Text>
+          <Text fontFamily="$body" fontSize={12} color="$text3" marginTop={3}>
+            {coaching.nutritionTarget.proteinG}g protein ·{" "}
+            {coaching.nutritionTarget.carbsG}g carbs ·{" "}
+            {coaching.nutritionTarget.fatG}g fat
+          </Text>
+        </Card>
+      ) : coaching ? (
+        <CoachingEmpty
+          title="No nutrition target"
+          body="Your coach hasn't set a nutrition target yet."
+          testID="train-nutrition-empty"
+        />
+      ) : null}
+
+      {coaching?.activeGoal ? (
+        <Card pad={16} radius={16} testID="train-active-goal">
+          <Text
+            fontFamily="$display"
+            fontWeight="700"
+            fontSize={17}
+            color="$text"
+          >
+            Active goal
+          </Text>
+          <Text fontFamily="$body" fontSize={14} color="$text2" marginTop={6}>
+            {coaching.activeGoal.title}
+          </Text>
+        </Card>
+      ) : coaching ? (
+        <CoachingEmpty
+          title="No active goal"
+          body="Your coach hasn't assigned a goal yet."
+          testID="train-goal-empty"
+        />
+      ) : null}
+
+      {coaching?.visibleBriefs.length ? (
+        <Card pad={0} radius={16} testID="train-visible-briefs">
+          <View padding={16} paddingBottom={10}>
+            <Text
+              fontFamily="$display"
+              fontWeight="700"
+              fontSize={17}
+              color="$text"
+            >
+              Coach briefs
+            </Text>
+          </View>
+          {coaching.visibleBriefs.map((brief) => (
+            <View
+              key={brief.id}
+              paddingHorizontal={16}
+              paddingVertical={12}
+              borderTopWidth={1}
+              borderColor="$border"
+            >
+              {brief.title ? (
+                <Text fontFamily="$display" fontWeight="600" color="$text">
+                  {brief.title}
+                </Text>
+              ) : null}
+              <Text
+                fontFamily="$body"
+                fontSize={13}
+                color="$text2"
+                marginTop={brief.title ? 4 : 0}
+              >
+                {brief.content}
+              </Text>
+            </View>
+          ))}
+        </Card>
+      ) : coaching ? (
+        <CoachingEmpty
+          title="No coach briefs"
+          body="Messages and plan notes your coach shares will appear here."
+          testID="train-briefs-empty"
+        />
+      ) : null}
+    </View>
+  );
+  if (embedded) return content;
   return (
     <ScrollView
       testID="train-overview-scroll"
@@ -87,202 +289,7 @@ export function TrainOverviewPresenter({
         <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
       }
     >
-      <View paddingHorizontal={16} paddingTop={4} gap={16}>
-        {coaching ? (
-          <Card pad={16} radius={16} accent="trainer" testID="train-coach-card">
-            <Text
-              fontFamily="$display"
-              fontWeight="700"
-              fontSize={17}
-              color="$text"
-            >
-              Coaching with {coaching.coachName}
-            </Text>
-            <Text fontFamily="$body" fontSize={12} color="$text3" marginTop={3}>
-              {coaching.coachRole === "physiotherapist"
-                ? "Physiotherapist"
-                : "Coach"}{" "}
-              · Your assigned setup
-            </Text>
-          </Card>
-        ) : null}
-        {/* PER-140: a programme with no dates, in order with Next (C2f). */}
-        {showOrder ? (
-          <ProgrammeInOrderPresenter
-            programme={sequence ? activeProgramme : null}
-            // "From Ellie" only while a coach coaches you: a programme you
-            // set yourself ("Me", C2d) reads without it.
-            coachName={coaching?.coachName ?? null}
-            inOrder={inOrder}
-            onStart={onStartWorkout ?? onOpenWorkout}
-            onOpenWorkout={onOpenWorkout}
-            onOpenProgramme={sequence ? onOpenProgramme : undefined}
-            nextExerciseCount={nextExerciseCount}
-          />
-        ) : null}
-
-        {/* Active (dated) programme — hidden when the athlete has no live plan. */}
-        {activeProgramme && !sequence ? (
-          <View testID="train-active-programme">
-            <ProgrammeCard
-              programName={activeProgramme.name}
-              week={activeProgramme.week}
-              totalWeeks={activeProgramme.totalWeeks}
-              coachName={activeProgramme.assignedByName ?? null}
-              accent="primary"
-              onPress={onOpenProgramme}
-              testID="train-programme-card"
-            />
-          </View>
-        ) : null}
-
-        {/* Today's training — shared with Home; hidden when empty. */}
-        <TodaysTrainingSection
-          items={todaysTraining}
-          onOpenWorkout={onOpenWorkout}
-          todayISO={todayISO}
-          testID="train-todays-training"
-        />
-
-        {coaching && todaysTraining.length === 0 && !showOrder ? (
-          <CoachingEmpty
-            title="No upcoming workouts"
-            body="Your coach hasn't scheduled another workout yet."
-            testID="train-workouts-empty"
-          />
-        ) : null}
-
-        {/* Your Targets — the informative sheet of what the coach has set. */}
-        {habits.length > 0 ? (
-          <Card pad={0} radius={16} testID="train-targets-card">
-            <View padding={16} paddingBottom={12}>
-              <Text
-                fontFamily="$display"
-                fontWeight="700"
-                fontSize={18}
-                color="$text"
-              >
-                Your targets
-              </Text>
-              <Text
-                fontFamily="$body"
-                fontSize={12.5}
-                color="$text3"
-                marginTop={4}
-              >
-                What your coach has set for you to aim for each week.
-              </Text>
-            </View>
-            {habits.map((h) => (
-              <HabitTargetRow key={h.category} habit={h} />
-            ))}
-          </Card>
-        ) : coaching ? (
-          <CoachingEmpty
-            title="No habits assigned"
-            body="Your coach hasn't set any habit targets yet."
-            testID="train-habits-empty"
-          />
-        ) : null}
-
-        {coaching?.nutritionTarget ? (
-          <Card pad={16} radius={16} testID="train-nutrition-target">
-            <Text
-              fontFamily="$display"
-              fontWeight="700"
-              fontSize={17}
-              color="$text"
-            >
-              Nutrition target
-            </Text>
-            <Text
-              fontFamily="$mono"
-              fontSize={20}
-              color="$primary"
-              marginTop={8}
-            >
-              {coaching.nutritionTarget.dailyKcal} kcal
-            </Text>
-            <Text fontFamily="$body" fontSize={12} color="$text3" marginTop={3}>
-              {coaching.nutritionTarget.proteinG}g protein ·{" "}
-              {coaching.nutritionTarget.carbsG}g carbs ·{" "}
-              {coaching.nutritionTarget.fatG}g fat
-            </Text>
-          </Card>
-        ) : coaching ? (
-          <CoachingEmpty
-            title="No nutrition target"
-            body="Your coach hasn't set a nutrition target yet."
-            testID="train-nutrition-empty"
-          />
-        ) : null}
-
-        {coaching?.activeGoal ? (
-          <Card pad={16} radius={16} testID="train-active-goal">
-            <Text
-              fontFamily="$display"
-              fontWeight="700"
-              fontSize={17}
-              color="$text"
-            >
-              Active goal
-            </Text>
-            <Text fontFamily="$body" fontSize={14} color="$text2" marginTop={6}>
-              {coaching.activeGoal.title}
-            </Text>
-          </Card>
-        ) : coaching ? (
-          <CoachingEmpty
-            title="No active goal"
-            body="Your coach hasn't assigned a goal yet."
-            testID="train-goal-empty"
-          />
-        ) : null}
-
-        {coaching?.visibleBriefs.length ? (
-          <Card pad={0} radius={16} testID="train-visible-briefs">
-            <View padding={16} paddingBottom={10}>
-              <Text
-                fontFamily="$display"
-                fontWeight="700"
-                fontSize={17}
-                color="$text"
-              >
-                Coach briefs
-              </Text>
-            </View>
-            {coaching.visibleBriefs.map((brief) => (
-              <View
-                key={brief.id}
-                paddingHorizontal={16}
-                paddingVertical={12}
-                borderTopWidth={1}
-                borderColor="$border"
-              >
-                {brief.title ? (
-                  <Text fontFamily="$display" fontWeight="600" color="$text">
-                    {brief.title}
-                  </Text>
-                ) : null}
-                <Text
-                  fontFamily="$body"
-                  fontSize={13}
-                  color="$text2"
-                  marginTop={brief.title ? 4 : 0}
-                >
-                  {brief.content}
-                </Text>
-              </View>
-            ))}
-          </Card>
-        ) : coaching ? (
-          <CoachingEmpty
-            title="No coach briefs"
-            body="Messages and plan notes your coach shares will appear here."
-            testID="train-briefs-empty"
-          />
-        ) : null}
-      </View>
+      {content}
     </ScrollView>
   );
 }

@@ -27,8 +27,14 @@ const deviceCalls = (
     .map((c) => (op === "release" ? c.token : `${c.userId}:${c.token}`));
 
 const mockPush = jest.fn();
+const mockRouter = {
+  push: mockPush,
+  back: jest.fn(),
+  replace: jest.fn(),
+  canGoBack: jest.fn(() => true),
+};
 jest.mock("expo-router", () => ({
-  useRouter: () => ({ push: mockPush }),
+  useRouter: () => mockRouter,
   useFocusEffect: (cb: () => void | (() => void)) => {
     const React = jest.requireActual("react") as typeof import("react");
     React.useEffect(() => cb(), [cb]);
@@ -57,6 +63,16 @@ const TWO = [
 ];
 
 describe("ChatInboxContainer (C6c)", () => {
+  it("PER-242: a page with a back button, or Today when nothing is under it", async () => {
+    const v = chatHarness({ channels: TWO }).render(<ChatInboxContainer />);
+    await act(async () => {});
+    fireEvent.press(v.getByLabelText("Back"));
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+    mockRouter.canGoBack.mockReturnValueOnce(false);
+    fireEvent.press(v.getByLabelText("Back"));
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(app)/(tabs)");
+  });
+
   it("connects, lists threads newest first with unread, and opens one", async () => {
     const h = chatHarness({ channels: TWO });
     h.chat.summaries = [

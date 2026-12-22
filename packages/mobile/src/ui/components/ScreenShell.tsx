@@ -11,15 +11,15 @@ import {
   HeaderIconButton,
   type HeaderTabsProps,
 } from "./foundation/HeaderBar";
-import { IconBell } from "./icons";
+import { IconBell, IconMessage } from "./icons";
 
 /**
  * <ScreenShell> — the one page layout (PER-242): the top safe area, the
  * shared 52pt header, then the page. Three templates:
  *
  * - `tab`: a tab root. Avatar (opens the menu) · title or section tabs ·
- *   the tab's own icons · bell. The avatar and bell come from
- *   {@link useTabChrome}, so a tab only passes what is its own.
+ *   the tab's own icons · Messages (coach mode) · bell. The avatar, Messages
+ *   and the bell come from {@link useTabChrome}, so a tab only passes what is its own.
  * - `pushed`: a page over the tabs. Back · centred title · one action.
  * - `sheet`: a page presented as a modal. The same row, closed with a cross.
  *
@@ -171,6 +171,19 @@ function TabShellHeader({ title, tabs, actions, headerTestID }: TabShellProps) {
       trailing={
         <>
           {actions}
+          {chrome.messages ? (
+            <HeaderIconButton
+              icon={IconMessage}
+              label={
+                chrome.messages.unread > 0
+                  ? `Messages, ${chrome.messages.unread} unread`
+                  : "Messages"
+              }
+              badge={chrome.messages.unread}
+              onPress={chrome.messages.onOpen}
+              testID="header-messages"
+            />
+          ) : null}
           <HeaderIconButton
             icon={IconBell}
             label={
