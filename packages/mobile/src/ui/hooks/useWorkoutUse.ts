@@ -15,6 +15,7 @@ import { useCacheRevision } from "./useCacheRevision";
 
 /** How far back the phone's training log is read to count workouts. */
 const LOG_DAYS = 180;
+const logStart = () => Date.now() - LOG_DAYS * 86_400_000;
 const USE_TABLES = [...TRAINING_LOG_TABLES, ...WORKOUT_TABLES] as const;
 /** `GET /workouts` answers with this many; a full page may have more behind it. */
 const LIST_PAGE = 20;
@@ -69,8 +70,8 @@ const finishedSessions = (api: ApiPort) =>
  * used"), with any much-used ones the 20-row workouts list leaves out.
  *
  * The counts come from the server's list of finished workouts, so they are
- * right on a new phone; workouts finished here since then are added from the
- * phone's log. They are kept on the phone and read again when 5 minutes old
+ * right on a new phone; workouts in the phone's log that the list didn't have
+ * (still to upload, or finished since) are added by session id. They are kept on the phone and read again when 5 minutes old
  * (like the workouts list). Until they have been read once, `use` is empty,
  * so nothing is called most used on part of the history.
  */
@@ -151,7 +152,11 @@ export function useWorkoutUse(
           for (const w of more) storage.cacheWorkoutDetail(userId, w);
           moreIds = more.map((w) => w.id);
         }
-        const value = { syncedAt, counts, moreIds };
+        const from = logStart();
+        const sessionIds = sessions
+          .filter((s) => Date.parse(s.startedAt) >= from)
+          .map((s) => s.id);
+        const value = { syncedAt, sessionIds, counts, moreIds };
         setKept({ userId, record: value });
         await keptWorkoutUse.write(userId, value);
       };
@@ -180,29 +185,16 @@ export function useWorkoutUse(
       .flatMap(
         (id) => storage.getCachedWorkoutDetail(userId, id)?.workout ?? [],
       );
-    const from = new Date(Date.now() - LOG_DAYS * 86_400_000).toISOString();
-    const here: Record<string, WorkoutUse> = {};
-    const since: Record<string, WorkoutUse> = {};
-    for (const s of storage.getTrainingLog(userId, { from })) {
-      if (!s.workoutId) continue;
-      countIn(here, s.workoutId, s.completedAt);
-      if (
-        Date.parse(s.completedAt ?? s.startedAt) > Date.parse(record.syncedAt)
-      )
-        countIn(since, s.workoutId, s.completedAt);
-    }
+    const from = new Date(logStart()).toISOString();
+    const counted = new Set(record.sessionIds);
+    const counts = { ...record.counts };
+    for (const s of storage.getTrainingLog(userId, { from }))
+      if (s.workoutId && !counted.has(s.id))
+        countIn(counts, s.workoutId, s.completedAt);
     const use = new Map<string, WorkoutUse>();
     for (const { id } of [...mine, ...more]) {
-      const server = record.counts[id];
-      const count = Math.max(
-        here[id]?.count ?? 0,
-        (server?.count ?? 0) + (since[id]?.count ?? 0),
-      );
-      if (count > 0)
-        use.set(id, {
-          count,
-          lastAt: later(server?.lastAt ?? null, here[id]?.lastAt ?? null),
-        });
+      const seen = counts[id];
+      if (seen) use.set(id, seen);
     }
     return { use, mine: [...mine, ...more], refresh };
   }, [storage, userId, mine, record, ready, revision, refresh]);

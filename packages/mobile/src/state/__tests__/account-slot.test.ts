@@ -36,6 +36,7 @@ describe("account slots", () => {
       null,
       { syncedAt: "x" },
       { syncedAt: "x", counts: {} },
+      { syncedAt: "x", counts: {}, moreIds: null },
     ]) {
       holds(bad);
       expect(await keptWorkoutUse.read("u")).toBeNull();

@@ -106,7 +106,7 @@ describe("useWorkoutUse", () => {
     await act(async () => {});
     expect(result.current.use.size).toBe(0);
     api.shouldFail = false;
-    api.sessions = [done("push", 1), done("push", 8)];
+    api.sessions = [done("push", 1, { id: "s1" }), done("push", 8)];
     await act(async () => result.current.refresh());
     expect(result.current.use.get("push")?.count).toBe(2);
   });
@@ -114,12 +114,54 @@ describe("useWorkoutUse", () => {
   it("adds what was finished here since, and counts nothing twice", async () => {
     const { api, log, show } = setup();
     log("s1", "push", ago(1));
-    api.sessions = [done("push", 1), done("push", 8)];
+    api.sessions = [done("push", 1, { id: "s1" }), done("push", 8)];
     const { result } = show([own("push")]);
     await waitFor(() => expect(result.current.use.get("push")?.count).toBe(2));
     const now = new Date(Date.now() + 1000).toISOString();
     log("s2", "push", now);
     expect(result.current.use.get("push")).toEqual({ count: 3, lastAt: now });
+  });
+
+  it("counts a workout finished before the read but not uploaded yet, once", async () => {
+    const { api, storage, log, show } = setup();
+    // More history on the server than in the phone's log.
+    const older = Array.from({ length: 11 }, (_, i) =>
+      done("push", 200 + i * 7),
+    );
+    api.sessions = older;
+    log("local-1", "push", ago(0.01));
+    const { result } = show([own("push")]);
+    await waitFor(() => expect(result.current.use.get("push")?.count).toBe(12));
+
+    // It uploads: the log takes the server's id, and the next read has it.
+    api.sessions = [done("push", 0.01, { id: "srv-new" }), ...older];
+    act(() => {
+      storage.linkTrainingLogSessionId("local-1", "srv-new");
+      storage.emitChange("training_log");
+    });
+    await act(async () => result.current.refresh(true));
+    expect(result.current.use.get("push")?.count).toBe(12);
+  });
+
+  it("counts a workout finished and uploaded during the read once", async () => {
+    const { api, log, sessions, show } = setup();
+    let answer: (() => void) | null = null;
+    sessions.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      return { ok: true, value: api.sessions };
+    });
+    const { result } = show([own("push")]);
+    await waitFor(() => expect(answer).not.toBeNull());
+    const at = new Date(Date.now() + 1000).toISOString();
+    api.sessions = [
+      done("push", 0, { id: "srv-mid", startedAt: at, completedAt: at }),
+      done("push", 3),
+    ];
+    log("srv-mid", "push", at);
+    await act(async () => answer!());
+    expect(result.current.use.get("push")).toEqual({ count: 2, lastAt: at });
   });
 
   it("keeps the counts across a restart, reads again only when old or pulled", async () => {
