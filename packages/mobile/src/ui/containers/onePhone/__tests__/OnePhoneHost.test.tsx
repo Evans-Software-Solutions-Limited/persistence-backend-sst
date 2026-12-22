@@ -1,11 +1,12 @@
 import React from "react";
-import { AppState, Text } from "react-native";
+import { AppState, BackHandler, Text } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, fireEvent } from "@testing-library/react-native";
 import {
   rawTextOutsideText,
   renderWithTheme,
 } from "../../../../../__tests__/test-utils";
+import { SHEET_SLIDE_MS } from "../../../../../__tests__/closing-sheet-mock";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import {
   editRow,
@@ -72,6 +73,11 @@ jest.mock("@react-native-async-storage/async-storage", () => {
     },
   };
 });
+jest.mock("@gorhom/bottom-sheet", () =>
+  jest
+    .requireActual("../../../../../__tests__/closing-sheet-mock")
+    .closingSheetMock(),
+);
 jest.mock("expo-crypto", () => ({ randomUUID: () => `key-${++mockKeys}` }));
 jest.mock("expo-router", () => ({ useSegments: () => mockSegments }));
 jest.mock("@/ui/hooks/useAdapters", () => ({
@@ -392,5 +398,83 @@ describe("partners' halves of my own workout", () => {
     await tick(ONE_PHONE_RETRY_MS * 3);
     expect(mockOnePhone.send).toHaveBeenCalledTimes(before + 2);
     expect(state().sent[0]!.partners[0]!.status).toBe("waiting");
+  });
+});
+
+describe("how the request sheet closes", () => {
+  const SEEN = `together.partner-request.seen.v1:${ME}`;
+  const go = async (r: View, ...segments: string[]) => {
+    mockSegments = segments;
+    r.rerender(<OnePhoneHost />);
+    await tick(0);
+  };
+  const leave = (r: View) => go(r, "(app)", "(tabs)", "home");
+  const comeBack = (r: View) => go(r, "(app)", "together", "partners");
+
+  it("leaving the Together screens isn't Not now: it's offered again on return", async () => {
+    const r = await mount();
+    await leave(r);
+    await tick(SHEET_SLIDE_MS * 2);
+    expect(visible(r)).toBe(false);
+    expect(await AsyncStorage.getItem(SEEN)).toBeNull();
+    await comeBack(r);
+    expect(visible(r)).toBe(true);
+    expect(r.getByText("Accept")).toBeTruthy();
+    // Still there after the app is killed, too.
+    await leave(r);
+    await tick(SHEET_SLIDE_MS * 2);
+    r.unmount();
+    mockSegments = ["(app)", "together", "partners"];
+    expect(visible(await mount())).toBe(true);
+  });
+  it("survives a return while it is still sliding away", async () => {
+    const r = await mount();
+    await leave(r);
+    await tick(SHEET_SLIDE_MS / 2);
+    await comeBack(r);
+    await tick(SHEET_SLIDE_MS * 2);
+    expect(visible(r)).toBe(true);
+    expect(await AsyncStorage.getItem(SEEN)).toBeNull();
+  });
+  it("a close held from an earlier showing can't answer for the person", async () => {
+    const r = await mount();
+    const held = r.UNSAFE_getByType(BottomSheet).props.onClose as () => void;
+    await leave(r);
+    await act(async () => held());
+    await comeBack(r);
+    await act(async () => held());
+    expect(visible(r)).toBe(true);
+    expect(await AsyncStorage.getItem(SEEN)).toBeNull();
+  });
+  it("isn't offered on return once it was withdrawn", async () => {
+    const r = await mount();
+    await leave(r);
+    await tick(SHEET_SLIDE_MS * 2);
+    mockSocial.requests.mockResolvedValue(page([]));
+    await comeBack(r);
+    expect(visible(r)).toBe(false);
+  });
+  it.each<[string, (r: View) => void]>([
+    ["a swipe down", (r) => fireEvent.press(r.getByTestId("sheet-swipe-down"))],
+    ["a tap outside", (r) => fireEvent.press(r.getByTestId("sheet-backdrop"))],
+    ["Not now", (r) => fireEvent.press(r.getByText("Not now"))],
+  ])("%s means Not now, for good", async (_name, closeIt) => {
+    const r = await mount();
+    await act(async () => closeIt(r));
+    await tick(SHEET_SLIDE_MS * 2);
+    expect(visible(r)).toBe(false);
+    expect(await AsyncStorage.getItem(SEEN)).toBe('["r1"]');
+    await leave(r);
+    await comeBack(r);
+    expect(visible(r)).toBe(false);
+  });
+  it("Android back means Not now", async () => {
+    const listen = jest.spyOn(BackHandler, "addEventListener");
+    const r = await mount();
+    const back = listen.mock.calls.at(-1)![1] as () => boolean;
+    await act(async () => void back());
+    expect(visible(r)).toBe(false);
+    expect(await AsyncStorage.getItem(SEEN)).toBe('["r1"]');
+    listen.mockRestore();
   });
 });

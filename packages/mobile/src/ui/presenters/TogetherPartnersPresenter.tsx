@@ -14,6 +14,7 @@ import {
   PartnerOptions,
   type PartnerOnePhone,
 } from "./onePhone/PartnerOptions";
+import { useSheetDismiss } from "@/ui/hooks/useSheetDismiss";
 import { TogetherBtn } from "./TogetherBtn";
 import type {
   SocialPerson,
@@ -150,6 +151,10 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
   const isFriend = p.friends.some((f) => f.userId === p.selected?.userId);
   const friend = isFriend ? p.selected : null;
   const stranger = isFriend ? null : p.selected;
+  // Both sheets share one selection, so one closing must not clear the other's.
+  const unselect = () => p.onSelect(null);
+  const friendDismissed = useSheetDismiss(friend !== null, unselect);
+  const strangerDismissed = useSheetDismiss(stranger !== null, unselect);
   const report = p.reporting ? (
     <>
       <Text fontFamily="$body" color="$text">
@@ -516,7 +521,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
       </BottomSheet>
       <BottomSheet
         visible={friend !== null}
-        onClose={() => p.onSelect(null)}
+        onClose={friendDismissed}
         height="content"
         contentPadding={{ top: 4, bottom: 28 }}
         testID="together-partner-options-sheet"
@@ -539,7 +544,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
       </BottomSheet>
       <BottomSheet
         visible={stranger !== null}
-        onClose={() => p.onSelect(null)}
+        onClose={strangerDismissed}
         title={stranger ? name(stranger) : "Training partner"}
         height="default"
       >

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, ScrollView } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
+import { useSheetDismiss } from "@/ui/hooks/useSheetDismiss";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet } from "@/ui/components/foundation";
 import {
@@ -483,10 +484,11 @@ export function AddPartnerSheet(p: {
   onShareLink(): void;
   onClose(): void;
 }) {
+  const dismissed = useSheetDismiss(p.visible, p.onClose);
   return (
     <BottomSheet
       visible={p.visible}
-      onClose={p.onClose}
+      onClose={dismissed}
       height="content"
       contentPadding={{ top: 4, bottom: 28 }}
       testID="one-phone-add-sheet"

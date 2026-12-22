@@ -169,7 +169,36 @@ it("reviews authorized plan and own code in separate sheets", () => {
   r.UNSAFE_getAllByType(BottomSheet).forEach((s) => s.props.onClose());
   expect(p.onCloseCode).toHaveBeenCalled();
   expect(p.onOffer).toHaveBeenCalledWith(null);
-  expect(p.onSelect).toHaveBeenCalledWith(null);
+});
+it("closing a person's sheet clears them, but its late close never clears the next person", () => {
+  const p = props();
+  const stranger = { userId: "ana", displayName: "Ana", avatarUrl: null };
+  const show = (selected: typeof person | null) => (
+    <TogetherPartnersPresenter {...p} selected={selected} />
+  );
+  const r = renderWithTheme(show(null));
+  for (const [first, next] of [
+    [person, stranger],
+    [stranger, person],
+  ]) {
+    r.rerender(show(first!));
+    const open = () =>
+      r
+        .UNSAFE_getAllByType(BottomSheet)
+        .find((sheet) => sheet.props.visible as boolean)!.props
+        .onClose as () => void;
+    const held = open();
+    held();
+    expect(p.onSelect).toHaveBeenCalledTimes(1);
+    expect(p.onSelect).toHaveBeenCalledWith(null);
+    jest.mocked(p.onSelect).mockClear();
+    r.rerender(show(next!));
+    held();
+    expect(p.onSelect).not.toHaveBeenCalled();
+    open()();
+    expect(p.onSelect).toHaveBeenCalledTimes(1);
+    jest.mocked(p.onSelect).mockClear();
+  }
 });
 it("names anonymous profiles honestly without calling them friends", () => {
   const p = props();
