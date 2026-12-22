@@ -16,6 +16,7 @@ const complete: OffProduct = {
   allergens_tags: ["en:gluten"],
   categories_tags: ["en:breakfast-cereals", "en:oat-flakes"],
   ingredients_text: "Wholegrain rolled oats",
+  ingredients_analysis_tags: ["en:Vegan", "en:vegetarian"],
   nutriments: {
     "energy-kcal_100g": 379,
     "energy-kj_100g": 1585,
@@ -41,10 +42,20 @@ describe("mapOffProductToFood", () => {
       allergenTags: ["en:gluten"],
       categoryTags: ["en:breakfast-cereals", "en:oat-flakes"],
       localeTags: ["en:united-kingdom", "en:france"],
+      ingredientsAnalysisTags: ["en:vegan", "en:vegetarian"],
       nutritionDataValid: true,
       nutritionDataIssue: null,
       source: "openfoodfacts",
     });
+  });
+
+  it("maps a product with no analysis to NULL, never an empty verdict list", () => {
+    expect(
+      mapOffProductToFood({
+        ...complete,
+        ingredients_analysis_tags: undefined,
+      })?.ingredientsAnalysisTags,
+    ).toBeNull();
   });
 
   it("carries a null servingQuantity when serving_quantity is absent / non-positive", () => {

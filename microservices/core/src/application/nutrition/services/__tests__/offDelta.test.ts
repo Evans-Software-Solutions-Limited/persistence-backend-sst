@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+import { LOCALE_OFF_TAG } from "../../mealprint/preferences/vocabulary";
 import { parseNdjson, runOffDeltaRefresh } from "../offDelta";
 
 const product = (code: string) =>
@@ -37,6 +38,32 @@ describe("runOffDeltaRefresh", () => {
     expect(summary.upserted).toBe(2);
     // batchSize 1 → two upsert calls
     expect(upsert).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps UK and German products and drops the rest, as the nightly cron asks", async () => {
+    const upsert = vi.fn(async (rows: { barcode: string }[]) => rows.length);
+    const sold = (code: string, ...countries: string[]) =>
+      JSON.stringify({
+        ...JSON.parse(product(code)),
+        countries_tags: countries,
+      });
+    await runOffDeltaRefresh({
+      listDeltaFiles: async () => ["d.jsonl.gz"],
+      fetchDeltaNdjson: async () =>
+        [
+          sold("1", "en:united-kingdom"),
+          sold("2", "en:germany"),
+          sold("3", "en:france"),
+          sold("4", "en:france", "en:germany"),
+        ].join("\n"),
+      upsert,
+      map: { countriesAllow: Object.values(LOCALE_OFF_TAG) },
+    });
+    expect(upsert.mock.calls[0][0].map((r) => r.barcode)).toEqual([
+      "1",
+      "2",
+      "4",
+    ]);
   });
 
   it("drops products that fail the mapper filter", async () => {

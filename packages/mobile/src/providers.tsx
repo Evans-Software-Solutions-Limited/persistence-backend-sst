@@ -3,6 +3,7 @@ import { bindTogetherCloud } from "@/adapters/together/bindTogetherCloud";
 import { withTogetherCloudWorkout } from "@/adapters/storage/withTogetherCloudWorkout";
 import { withTogetherWorkout } from "@/adapters/storage/withTogetherWorkout";
 import { createTogetherLobby } from "@/adapters/together/createTogetherLobby";
+import { togetherAppState } from "@/adapters/together/promptLifecycle";
 import { bindTogetherLobby } from "@/adapters/together/bindTogetherLobby";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { AppState, Platform } from "react-native";
@@ -179,7 +180,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       bindTogetherLobby(
         adapters.auth,
         adapters.netInfo,
-        AppState,
+        togetherAppState,
         adapters.togetherLobby,
       ),
     [adapters],

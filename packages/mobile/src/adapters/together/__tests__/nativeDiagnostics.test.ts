@@ -131,3 +131,27 @@ it("records every event except frame contents and keeps SDK log events out of th
   expect(JSON.stringify(record.mock.calls)).not.toContain("secret payload");
   expect(sub.remove).toBeDefined();
 });
+
+it("hands SDK log lines to its observer and never to the session", () => {
+  const native = raw();
+  const onLog = jest.fn();
+  const listener = jest.fn();
+  withNativeDiagnostics(
+    native,
+    { record: jest.fn() },
+    "nearby",
+    Date.now,
+    onLog,
+  ).addListener("onEvent", listener);
+  const line: TogetherLanEvent = {
+    type: "log",
+    message: "connection failed",
+    data: { domain: "com.google.android.gms.nearby", errorCode: 8012 },
+  };
+  native.emit(line);
+  native.emit({ type: "disconnected", peerId: "p" });
+  expect(onLog.mock.calls).toEqual([[line]]);
+  expect(listener.mock.calls).toEqual([
+    [{ type: "disconnected", peerId: "p" }],
+  ]);
+});
