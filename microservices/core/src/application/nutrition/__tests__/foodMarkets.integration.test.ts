@@ -325,6 +325,32 @@ describe("Mealprint pool", () => {
     ]);
   });
 
+  it.each(["vegan", "vegetarian", "pescatarian", "kosher", "halal"])(
+    "%s: shellfish with a wrong verdict passes the SQL and is stopped by the filter",
+    async (p) => {
+      await load("Garnelen", [DE], {
+        analysis: VEGAN,
+        categories: ["en:seafood", "en:crustaceans", "en:shrimps"],
+      });
+      await load("Miesmuscheln", [DE], {
+        analysis: VEGAN,
+        categories: ["en:seafood", "en:mollusc", "en:mussels"],
+      });
+      await load("Bio Räuchertofu", [DE], { analysis: VEGAN });
+      const want = prefs({ dietaryPatterns: [p] });
+
+      const candidates = await pool(want);
+      expect(names(candidates)).toEqual([
+        "Bio Räuchertofu",
+        "Garnelen",
+        "Miesmuscheln",
+      ]);
+      expect(
+        names(candidates.filter((c) => assessAvoidance(c, want).allowed)),
+      ).toEqual(["Bio Räuchertofu"]);
+    },
+  );
+
   it("SQL never drops a row the filter would keep, for any single preference", async () => {
     await loadShelf();
     const everything = await pool(prefs());

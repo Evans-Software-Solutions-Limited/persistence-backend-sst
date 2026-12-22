@@ -164,6 +164,61 @@ describe("German catalogue: patterns come from tags", () => {
     ).toBe(true);
   });
 
+  // Each row claims to be vegan and lists no allergens, so the category is the
+  // only thing left that says otherwise.
+  const ANIMAL_PRODUCTS: [string, string[]][] = [
+    ["Garnelen", ["en:seafood", "en:crustaceans", "en:shrimps"]],
+    ["Meeresfrüchtemischung", ["en:frozen-foods", "en:seafood"]],
+    ["Miesmuscheln", ["en:seafood", "en:mollusc", "en:mussels"]],
+    // The same roots without their parent, and OFF's other spelling.
+    ["Flusskrebse", ["en:crustaceans"]],
+    ["Miesmuscheln Natur", ["en:mollusc"]],
+    ["Austern", ["en:molluscs"]],
+    ["Kalles Original", ["en:spreads", "en:fish-eggs", "en:caviars"]],
+    ["Bio Rinderbrühe", ["en:broths", "en:beef-broth"]],
+    ["Hühnerbrühe", ["en:broths", "en:meat-broths", "en:poultry-broth"]],
+    ["Chili con Carne", ["en:meals", "en:meals-with-meat"]],
+    ["Pizza Tonno", ["en:meals", "en:meals-with-fish", "en:tuna-pizzas"]],
+    ["Pizza Salami", ["en:pizzas", "en:pizzas-with-meat"]],
+    ["Gulaschsuppe", ["en:soups", "en:meat-and-vegetable-soups"]],
+    ["Putenbrust-Ei Sandwich", ["en:sandwiches-with-meat-and-vegetables"]],
+    ["Thunfisch Sandwich", ["en:sandwiches", "en:fish-sandwiches"]],
+    ["Hähnchen Sandwich", ["en:sandwiches", "en:poultry-sandwiches"]],
+    ["Geflügelsalat", ["en:prepared-salads", "en:salads-with-meat"]],
+    ["Thunfischsalat", ["en:prepared-salads", "en:salads-with-fish"]],
+    ["Tortellini Carne", ["en:pastas", "en:pasta-stuffed-with-meat"]],
+    ["Lasagne Bolognese", ["en:lasagnas", "en:meat-lasagnas"]],
+    ["Gänseleber", ["en:foies-gras"]],
+  ];
+  it.each(
+    (
+      ["vegan", "vegetarian", "pescatarian", "kosher", "halal"] as const
+    ).flatMap((p) =>
+      ANIMAL_PRODUCTS.map(([name, tags]) => [p, name, tags] as const),
+    ),
+  )("%s: a wrong verdict doesn't let %s through", (p, name, tags) => {
+    expect(
+      assessAvoidance(product(name, VEGAN, [], tags), pattern(p)),
+    ).toMatchObject({ allowed: false, rule: "pattern_tag", cause: p });
+  });
+
+  it("keeps vegan fish and meat substitutes, and vegetable broth", () => {
+    for (const [name, tags] of [
+      [
+        "Vegane Backfisch",
+        ["en:meat-analogues", "en:breaded-fish-substitutes"],
+      ],
+      ["Veganer Räucherlax", ["en:fish-analogues", "en:salmon-analogues"]],
+      ["Vegane Salami", ["en:meat-alternatives", "en:salami-substitutes"]],
+      ["Gemüsebrühe", ["en:broths", "en:vegetable-broths"]],
+      ["Butterschmalz", ["en:animal-fats", "en:lards"]],
+    ] as const) {
+      const row = product(name, VEGAN, [], [...tags]);
+      expect(allowed(row, pattern("vegan")), name).toBe(true);
+      expect(allowed(row, pattern("vegetarian")), name).toBe(true);
+    }
+  });
+
   it("vetoes a pattern on a readable allergen tag beside an unreadable one", () => {
     expect(
       assessAvoidance(

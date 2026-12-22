@@ -39,13 +39,41 @@ export const GERMAN_PATTERN_ANALYSIS_TAG: Readonly<
 export const GERMAN_VERDICT_SETTLES_PATTERN: ReadonlySet<DietaryPattern> =
   new Set(["vegan", "vegetarian", "pescatarian", "kosher"]);
 
-const MEAT_AND_FISH_CATEGORIES = [
+/**
+ * Meat, fish and shellfish, and dishes named after them. OFF's verdict is
+ * sometimes wrong: in the 22 Dec 2026 dump a tuna sandwich, a cod roe spread
+ * and a beef broth are all tagged vegetarian. A root is listed if a product
+ * like that sits under it, or if the UK's category check rejects it.
+ *
+ * `en:seafood` also holds seaweed and agar, so those are excluded too: some
+ * shellfish products carry no narrower tag.
+ */
+const MEAT_AND_SEAFOOD_CATEGORIES = [
   "en:meats",
   "en:meats-and-their-products",
   "en:prepared-meats",
   "en:poultries",
   "en:fishes",
   "en:fishes-and-their-products",
+  "en:seafood",
+  "en:crustaceans",
+  "en:mollusc",
+  "en:molluscs",
+  "en:fish-eggs",
+  "en:foies-gras",
+  "en:meat-broths",
+  "en:beef-broth",
+  "en:meals-with-meat",
+  "en:meals-with-fish",
+  "en:pizzas-with-meat",
+  "en:meat-lasagnas",
+  "en:pasta-stuffed-with-meat",
+  "en:meat-and-vegetable-soups",
+  "en:sandwiches-with-meat-and-vegetables",
+  "en:fish-sandwiches",
+  "en:poultry-sandwiches",
+  "en:salads-with-meat",
+  "en:salads-with-fish",
 ] as const;
 
 const DAIRY_CATEGORIES = [
@@ -166,15 +194,15 @@ export const GERMAN_PATTERN_CONFLICT_CATEGORIES: Readonly<
   Record<DietaryPattern, readonly string[]>
 > = {
   vegan: [
-    ...MEAT_AND_FISH_CATEGORIES,
+    ...MEAT_AND_SEAFOOD_CATEGORIES,
     ...DAIRY_CATEGORIES,
     "en:eggs",
     "en:honeys",
   ],
-  vegetarian: MEAT_AND_FISH_CATEGORIES,
-  pescatarian: MEAT_AND_FISH_CATEGORIES,
-  halal: MEAT_AND_FISH_CATEGORIES,
-  kosher: MEAT_AND_FISH_CATEGORIES,
+  vegetarian: MEAT_AND_SEAFOOD_CATEGORIES,
+  pescatarian: MEAT_AND_SEAFOOD_CATEGORIES,
+  halal: MEAT_AND_SEAFOOD_CATEGORIES,
+  kosher: MEAT_AND_SEAFOOD_CATEGORIES,
   dairy_free: DAIRY_CATEGORIES,
   gluten_free: GLUTEN_CATEGORIES,
 };
