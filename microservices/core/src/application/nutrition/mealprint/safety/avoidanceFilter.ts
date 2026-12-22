@@ -25,6 +25,7 @@ import {
   type TokenQualifier,
 } from "../preferences/vocabulary";
 import {
+  ANIMAL_ALLERGENS,
   GERMAN_ALLERGEN_CONFLICT_CATEGORIES,
   GERMAN_PATTERN_ANALYSIS_TAG,
   GERMAN_PATTERN_CONFLICT_CATEGORIES,
@@ -418,9 +419,13 @@ function contradictedAllergen(
   subject: AvoidanceSubject,
   avoided: readonly AllergenKey[],
 ): { cause: AllergenKey; evidence: string } | null {
-  if (subject.ingredientsAnalysisTags?.includes("en:vegan")) return null;
+  const isVegan =
+    subject.ingredientsAnalysisTags?.includes("en:vegan") ?? false;
   for (const cause of avoided) {
-    const evidence = GERMAN_ALLERGEN_CONFLICT_CATEGORIES[cause]?.find((tag) =>
+    // Soya yoghurt sits under `en:yogurts` too, so a vegan verdict explains the
+    // category away, but only for what comes from an animal.
+    if (isVegan && ANIMAL_ALLERGENS.has(cause)) continue;
+    const evidence = GERMAN_ALLERGEN_CONFLICT_CATEGORIES[cause].find((tag) =>
       subject.categoryTags?.includes(tag),
     );
     if (evidence !== undefined) return { cause, evidence };

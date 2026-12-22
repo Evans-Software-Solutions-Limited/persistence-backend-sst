@@ -63,19 +63,103 @@ const DAIRY_CATEGORIES = [
  */
 export const INGREDIENTS_UNREAD_TAG = "en:vegan-status-unknown";
 
+const GLUTEN_CATEGORIES = [
+  "en:breads",
+  "en:pastas",
+  "en:noodles",
+  "en:biscuits",
+  "en:cakes",
+  "en:pastries",
+  "en:pizzas",
+  "en:mueslis",
+  "en:breaded-products",
+  "en:wheat-flours",
+  "en:bulgur",
+  "en:seitan",
+  "en:beers",
+] as const;
+
 /**
- * Categories that contradict a missing allergen tag, unless OFF calls the
- * product vegan (soya yoghurt sits under `en:yogurts` too). Only allergens with
- * a category of their own can be cross-checked this way.
+ * Categories that contradict a missing allergen tag. Every allergen has an
+ * entry, so none can skip the check unnoticed. In the 22 Dec 2026 dump, where
+ * the ingredients were read, most of these carry the allergen's tag on at least
+ * 85% of their products. OFF repeats ancestors on the row, so roots are enough.
+ *
+ * Deliberately blunt: gluten-free bread is filed under `en:breads`, and nothing
+ * on the row proves the claim, so it is excluded too.
  */
 export const GERMAN_ALLERGEN_CONFLICT_CATEGORIES: Readonly<
-  Partial<Record<AllergenKey, readonly string[]>>
+  Record<AllergenKey, readonly string[]>
 > = {
   milk: DAIRY_CATEGORIES,
+  eggs: ["en:eggs", "en:chicken-eggs", "en:mayonnaises"],
   fish: ["en:fishes", "en:fishes-and-their-products"],
-  eggs: ["en:eggs"],
-  peanuts: ["en:peanuts", "en:peanut-butters"],
+  crustaceans: ["en:crustaceans", "en:shrimps", "en:prawns"],
+  molluscs: ["en:mollusc", "en:molluscs", "en:mussels", "en:oyster-sauces"],
+  gluten: GLUTEN_CATEGORIES,
+  peanuts: [
+    "en:peanuts",
+    "en:peanut-butters",
+    "en:peanut-sauces",
+    "en:peanut-bars",
+    "en:peanut-oils",
+    "en:chocolate-covered-peanuts",
+    "en:mixed-nuts",
+    "en:roasted-nuts",
+  ],
+  nuts: [
+    "en:nuts",
+    "en:almonds",
+    "en:hazelnuts",
+    "en:walnuts",
+    "en:cashew-nuts",
+    "en:pistachios",
+    "en:marzipan",
+    "en:hazelnut-spreads",
+    "en:almond-butters",
+    "en:cashew-butters",
+    "en:nut-based-drinks",
+    "en:nut-flours",
+    "en:chocolates-with-hazelnuts",
+    "en:chocolates-with-almonds",
+    "en:nougats",
+  ],
+  soybeans: [
+    "en:soy-beans",
+    "en:plain-tofu",
+    "en:smoked-tofu",
+    "en:tofu",
+    "en:tempeh",
+    "en:soy-based-drinks",
+    "en:soy-milk-yogurts",
+    "en:soy-desserts",
+    "en:soy-sauces",
+    "en:textured-soy-protein",
+    "en:meat-analogues-from-soy-or-wheat-proteins",
+  ],
+  sesame: ["en:sesame", "en:tahini", "en:sesame-oils", "en:hummus", "en:halva"],
+  celery: ["en:celery", "en:mixtures-of-vegetables-for-broth"],
+  mustard: [
+    "en:mustards",
+    "en:mustard-sauces",
+    "en:sauces-with-mustard",
+    "en:remoulade-sauces",
+  ],
+  lupin: ["en:lupin-beans", "en:pickled-lupin-beans"],
+  sulphites: ["en:wines", "en:wine-vinegars", "en:dried-apricots"],
 };
+
+/**
+ * The only allergens a vegan verdict can rule out. Peanut butter is vegan and
+ * still peanuts, so every other allergen keeps its category check.
+ */
+export const ANIMAL_ALLERGENS: ReadonlySet<AllergenKey> = new Set([
+  "milk",
+  "eggs",
+  "fish",
+  "crustaceans",
+  "molluscs",
+]);
 
 /** Category roots that contradict a verdict, matched as whole tags. */
 export const GERMAN_PATTERN_CONFLICT_CATEGORIES: Readonly<
@@ -92,7 +176,7 @@ export const GERMAN_PATTERN_CONFLICT_CATEGORIES: Readonly<
   halal: MEAT_AND_FISH_CATEGORIES,
   kosher: MEAT_AND_FISH_CATEGORIES,
   dairy_free: DAIRY_CATEGORIES,
-  gluten_free: [],
+  gluten_free: GLUTEN_CATEGORIES,
 };
 
 /**
@@ -108,11 +192,13 @@ interface GermanNameAxis {
   wholeWord: readonly string[];
   /** Removed from the word before matching: "Kokosmilch" is not dairy. */
   except: readonly string[];
-  /** Anywhere in the name, these clear the axis: "Veganer Aufschnitt". */
+  /** These clear the axis for their own part of the name (see `nameParts`). */
   clearedBy: readonly string[];
 }
 
-const PLANT_BASED = ["vegan", "pflanzlich", "plantbased"] as const;
+// Not "pflanzlich": it mostly means "vegetable", as in "Thunfisch in
+// pflanzlichem Öl". The cost is that "Pflanzliche Bolognese" is excluded.
+const PLANT_BASED = ["vegan", "plantbased", "aufpflanzenbasis"] as const;
 const MEAT_FREE = [
   ...PLANT_BASED,
   "vegetar",
@@ -339,6 +425,83 @@ const NEGATING_WORDS: ReadonlySet<string> = new Set([
   "keinen",
 ]);
 
+/** "nicht vegan" is not a claim to be vegan. */
+const DENYING_WORDS: ReadonlySet<string> = new Set([
+  ...NEGATING_WORDS,
+  "nicht",
+  "non",
+  "not",
+]);
+
+/** Words that start a new part of a name: "Hähnchen | mit veganer Soße". */
+const JOINING_WORDS: ReadonlySet<string> = new Set([
+  "mit",
+  "und",
+  "in",
+  "an",
+  "auf",
+  "aus",
+  "fur",
+  "zu",
+  "zum",
+  "zur",
+  "von",
+  "oder",
+  "with",
+  "and",
+]);
+
+/**
+ * Split a name where a new component starts, so that a claim about one part
+ * can't vouch for another: "Hähnchen mit veganer Mayo" is still chicken.
+ *
+ * A part with nothing but a claim in it belongs to the part before:
+ * "Schnitzel (vegan)".
+ */
+function nameParts(name: string, markers: readonly string[]): string[][] {
+  const text = normaliseFoodText(name)
+    // Hyphenated only. "Gelatine-frei" is one word; the "frei" in "Hähnchen
+    // frei von Antibiotika" and "Eier frei laufender Hühner" says nothing
+    // about the word before it.
+    .replace(/([a-z0-9])-frei/gu, "$1frei")
+    .replace(/auf pflanzenbasis/gu, "aufpflanzenbasis")
+    .replace(/plant[ -]based/gu, "plantbased");
+  const parts: string[][] = [];
+  for (const chunk of text.split(/[,;:/|+&()[\]]|\s[-–]\s/u)) {
+    let part: string[] = [];
+    const chunkParts = [part];
+    for (const word of chunk.split(/[^a-z0-9]+/u)) {
+      if (word === "") continue;
+      if (JOINING_WORDS.has(word)) {
+        part = [];
+        chunkParts.push(part);
+      } else {
+        part.push(word);
+      }
+    }
+    const [first, ...others] = chunkParts;
+    const onlyAClaim =
+      first.length > 0 &&
+      first.every(
+        (word) =>
+          DENYING_WORDS.has(word) ||
+          markers.some((marker) => word.startsWith(marker)),
+      );
+    if (onlyAClaim && parts.length > 0) parts[parts.length - 1].push(...first);
+    else parts.push(first);
+    parts.push(...others);
+  }
+  return parts;
+}
+
+function isCleared(part: readonly string[], markers: readonly string[]) {
+  return part.some(
+    (word, index) =>
+      markers.some((marker) => word.includes(marker)) &&
+      !(index > 0 && DENYING_WORDS.has(part[index - 1])),
+  );
+}
+
 /**
  * The first German word in `name` that belongs to one of `axes`, or `null`.
  *
@@ -350,30 +513,30 @@ export function matchGermanAxisNames(
   name: string,
   axes: readonly NameAxis[],
 ): string | null {
-  const words = normaliseFoodText(name)
-    .split(/[^a-z0-9]+/u)
-    .filter((word) => word.length > 0);
-  const compactName = words.join("");
-
   for (const { key } of axes) {
     const axis = GERMAN_NAME_AXES[key];
-    if (axis.clearedBy.some((marker) => compactName.includes(marker))) continue;
-
-    for (const [index, word] of words.entries()) {
-      if (index > 0 && NEGATING_WORDS.has(words[index - 1])) continue;
-      // "eifrei", "fleischfrei"; and "gelatine-frei", which splits in two.
-      if (word.endsWith("frei") || words[index + 1] === "frei") continue;
-
-      const rest = axis.except.reduce(
-        (text, exception) => text.replace(exception, " "),
-        word,
+    for (const part of nameParts(name, axis.clearedBy)) {
+      if (isCleared(part, axis.clearedBy)) continue;
+      const hit = part.find(
+        (word, index) =>
+          !(index > 0 && NEGATING_WORDS.has(part[index - 1])) &&
+          !word.endsWith("frei") &&
+          matchesStem(word, axis),
       );
-      const matches =
-        axis.anywhere.some((stem) => rest.includes(stem)) ||
-        axis.wordStart.some((stem) => rest.startsWith(stem)) ||
-        axis.wholeWord.includes(rest);
-      if (matches) return word;
+      if (hit !== undefined) return hit;
     }
   }
   return null;
+}
+
+function matchesStem(word: string, axis: GermanNameAxis): boolean {
+  const rest = axis.except.reduce(
+    (text, exception) => text.replaceAll(exception, " "),
+    word,
+  );
+  return (
+    axis.anywhere.some((stem) => rest.includes(stem)) ||
+    axis.wordStart.some((stem) => rest.startsWith(stem)) ||
+    axis.wholeWord.includes(rest)
+  );
 }

@@ -227,6 +227,53 @@ describe("German catalogue: allergens fail closed", () => {
     expect(allowed(heringshappen, avoiding("peanuts"))).toBe(true);
   });
 
+  // One real category per allergen, on a row OFF calls vegan with an empty list.
+  const GIVEAWAYS: Record<AllergenKey, string> = {
+    peanuts: "en:peanuts",
+    nuts: "en:almonds",
+    soybeans: "en:soy-based-drinks",
+    gluten: "en:breads",
+    sesame: "en:tahini",
+    celery: "en:celery",
+    mustard: "en:mustards",
+    lupin: "en:lupin-beans",
+    sulphites: "en:wines",
+    milk: "en:yogurts",
+    eggs: "en:mayonnaises",
+    fish: "en:fishes",
+    crustaceans: "en:shrimps",
+    molluscs: "en:mussels",
+  };
+  const ANIMAL = ["milk", "eggs", "fish", "crustaceans", "molluscs"];
+
+  it.each(AVOID_ALLERGENS)(
+    "%s: a vegan verdict explains the category away only if it is animal-derived",
+    (key) => {
+      const row = (analysis: string[]) =>
+        product("Erdnüsse geröstet", analysis, [], [GIVEAWAYS[key]]);
+      expect(allowed(row(VEGAN), avoiding(key))).toBe(ANIMAL.includes(key));
+      expect(allowed(row(["en:non-vegan"]), avoiding(key))).toBe(false);
+    },
+  );
+
+  it("still finds the peanuts when milk is avoided as well", () => {
+    expect(
+      assessAvoidance(
+        product("Erdnüsse geröstet", VEGAN, [], ["en:yogurts", "en:peanuts"]),
+        avoiding("milk", "peanuts"),
+      ),
+    ).toMatchObject({ allowed: false, cause: "peanuts" });
+  });
+
+  it("applies the gluten categories to the gluten-free pattern too", () => {
+    expect(
+      allowed(
+        product("American Sandwich", VEGAN, [], ["en:breads"]),
+        pattern("gluten_free"),
+      ),
+    ).toBe(false);
+  });
+
   it("keeps a vegan yoghurt filed under yoghurts for someone avoiding milk", () => {
     expect(
       allowed(
@@ -262,6 +309,23 @@ describe("German names on a person's own foods", () => {
     ["Garnelenpfanne", "vegetarian"],
     ["Schinkennudeln", "halal"],
     ["Rotweinkuchen", "halal"],
+    // "pflanzlich" is about the oil or fat.
+    ["Thunfisch in pflanzlichem Öl", "vegetarian"],
+    ["Sardinen pflanzliches Öl", "vegetarian"],
+    ["Milchschokolade mit pflanzlichen Fetten", "vegan"],
+    // A claim about one part says nothing about the rest.
+    ["Hähnchen mit veganer Mayo", "vegetarian"],
+    ["Rinderhack und vegetarische Bällchen", "vegetarian"],
+    ["Vegane Pizza mit Mozzarella", "vegan"],
+    ["Käsebrot, glutenfreie Kekse", "gluten_free"],
+    ["Schweinebraten mit Halal-Rind", "halal"],
+    ["Joghurt, nicht vegan", "vegan"],
+    ["Weizenbrot (nicht glutenfrei)", "gluten_free"],
+    // "frei" is about what follows, not the word before.
+    ["Hähnchenbrust frei von Antibiotika", "vegetarian"],
+    ["Milch frei von Gentechnik", "dairy_free"],
+    ["Eier frei laufender Hühner", "vegan"],
+    ["Lachs frei Haus", "vegetarian"],
   ] as const)("%s doesn't fit %s", (name, p) => {
     expect(assessAvoidance(own(name), pattern(p))).toMatchObject({
       allowed: false,
@@ -273,6 +337,12 @@ describe("German names on a person's own foods", () => {
   it.each([
     ["Vegane Bratwurst", "vegan"],
     ["Bio Räuchertofu", "vegan"],
+    ["Schnitzel (vegan)", "vegan"],
+    ["Schinkenwürstchen, vegetarisch", "vegetarian"],
+    ["Bolognese auf Pflanzenbasis", "vegan"],
+    ["Vegane Bratwurst mit Paprika", "vegan"],
+    ["Milch-freier Drink", "dairy_free"],
+    ["Schinken-frei", "vegetarian"],
     ["Haferdrink mit Ananas-Kokos", "vegan"],
     ["Kokosmilch", "dairy_free"],
     ["Erdnussbutter Crunchy", "vegan"],
