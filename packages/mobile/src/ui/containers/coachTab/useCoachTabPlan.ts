@@ -15,6 +15,7 @@ import {
   type CoachTabPlanVM,
   type Known,
 } from "@/domain/services/coachTabPlan.service";
+import { homeWorkFromCoach } from "@/domain/services/homeCoach.service";
 import {
   homeReadSentAt,
   isUnsettledRead,
@@ -29,7 +30,6 @@ import { useCacheRevision } from "@/ui/hooks/useCacheRevision";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
-import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 
 /** How far back the training log is read for workouts done offline (as Train). */
 const RECENT_DAYS = 14;
@@ -55,9 +55,11 @@ export type CoachTabPlan = {
  */
 export function useCoachTabPlan(input: {
   coach: { trainerId: string; name: string; firstName: string } | null;
+  /** The athlete's other coaches, to tell two with the same name apart. */
+  otherCoaches: readonly { name: string }[];
   online: boolean;
 }): CoachTabPlan {
-  const { coach, online } = input;
+  const { coach, otherCoaches, online } = input;
   const router = useRouter();
   const { storage } = useAdapters();
   const { session } = useAuth();
@@ -123,13 +125,13 @@ export function useCoachTabPlan(input: {
     // The relationship read isn't here: the cached Home payload, only when
     // its programme is this coach's.
     const home = userId ? storage.getCachedHome(userId) : null;
-    const hp = home?.activeProgramme ?? null;
-    if (hp && hp.assignedByName === coach.name) {
+    const theirs = homeWorkFromCoach(home, coach, otherCoaches);
+    if (theirs.programme) {
       return {
         state: "known",
         value: {
-          programme: hp,
-          rows: home!.todaysTraining,
+          programme: theirs.programme,
+          rows: theirs.rows,
           readAt: homeReadSentAt(userId!) ?? storage.getHomeAge(userId!),
           fullOrder: false,
         },
@@ -143,6 +145,7 @@ export function useCoachTabPlan(input: {
     };
   }, [
     coach,
+    otherCoaches,
     relationships.data,
     relationships.isLoading,
     relationships.error,
@@ -214,13 +217,16 @@ export function useCoachTabPlan(input: {
     [refreshRelationships, refreshPlans],
   );
 
-  // Train → Training, where Next and Start live (C2f).
+  // The whole programme, read-only. Next and Start are on this page already
+  // (PER-242: the row used to open Train, which is now where it sits).
+  const programId =
+    source.state === "known"
+      ? (source.value?.programme.programId ?? null)
+      : null;
   const onOpenProgramme = useCallback(() => {
-    const train = useTrainSegment.getState();
-    train.setPendingSegment("Training");
-    train.setSegment("Training");
-    router.push("/(app)/(tabs)/train" as never);
-  }, [router]);
+    if (!programId) return;
+    router.push(`/(app)/programs/view/${programId}` as never);
+  }, [router, programId]);
 
   // Fuel → Plan on this coach's plan (a waiting one opens its C6 sheet there).
   const planId = fromCoach?.plan.id ?? null;

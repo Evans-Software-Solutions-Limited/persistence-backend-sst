@@ -5,6 +5,7 @@ import {
   findPastResponse,
   pastResponseView,
 } from "@/domain/services/athleteFormHistory.service";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAthleteFormHistory } from "@/ui/hooks/useAthleteFormHistory";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
@@ -60,7 +61,7 @@ export function PastFormResponseContainer() {
 
   const close = () => {
     if (router.canGoBack()) router.back();
-    else router.replace("/(app)/(tabs)/coach");
+    else router.replace(trainPlanRoute() as never);
   };
 
   return (

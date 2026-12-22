@@ -5,6 +5,7 @@ import {
   healthScreeningCopy,
   type AthleteFormRequest,
 } from "@/domain/models/athleteForms";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { firstName } from "@/domain/models/myCoaching";
 import {
   joinHeadline,
@@ -40,7 +41,7 @@ export function JoiningFormsContainer() {
 
   const close = () => {
     if (router.canGoBack()) router.back();
-    else router.replace("/(app)/(tabs)/coach");
+    else router.replace(trainPlanRoute() as never);
   };
 
   if (list.length === 0) return null;

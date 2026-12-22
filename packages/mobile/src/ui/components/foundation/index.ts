@@ -36,6 +36,7 @@ export {
   HeaderTabs,
   HeaderTabStrip,
   HeaderTextButton,
+  SubTabs,
   HEADER_HEIGHT,
 } from "./HeaderBar";
 export type {

@@ -96,6 +96,18 @@ describe("useTrainSegment", () => {
     expect(mockSetItem).toHaveBeenCalledWith(KEY, "Exercises");
   });
 
+  it("remembers the library page, saved or chosen, until sign-out", async () => {
+    mockGetItem.mockResolvedValue("Gyms");
+    const { useTrainSegment } = await loadFresh();
+    const library = () => useTrainSegment.getState().librarySegment;
+    expect(library()).toBe("Gyms");
+    useTrainSegment.getState().setSegment("Exercises");
+    useTrainSegment.getState().setSegment("Together");
+    expect(library()).toBe("Exercises");
+    useTrainSegment.getState().reset();
+    expect(library()).toBe("Workouts");
+  });
+
   it("setSegment swallows a failed persist (fire-and-forget)", async () => {
     mockGetItem.mockResolvedValue(null);
     const { useTrainSegment } = await loadFresh();

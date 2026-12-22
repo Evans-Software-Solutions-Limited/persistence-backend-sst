@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useForm } from "react-hook-form";
 
 import type { ChatLink } from "@/domain/models/chat";
@@ -65,7 +66,8 @@ export function linkRoute(
   }
   if (link.kind === "workout") return { pathname: "/(app)/(tabs)/train" };
   if (link.kind === "meal_plan") return { pathname: "/(app)/(tabs)/fuel" };
-  return { pathname: "/(app)/(tabs)/coach" };
+  // Forms are on Train › Plan (PER-242: the Coach tab before).
+  return { pathname: trainPlanRoute() };
 }
 
 /** The coach's workouts, meal plans and forms, for the link picker. */

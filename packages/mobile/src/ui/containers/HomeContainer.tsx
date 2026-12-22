@@ -26,6 +26,7 @@ import { HomeWaitingSection } from "./onePhone/OnePhoneSections";
 import { useRefreshOnePhoneWaiting } from "@/ui/hooks/useOnePhoneWaiting";
 import { useWorkoutUse } from "@/ui/hooks/useWorkoutUse";
 import { longDay } from "@/domain/services/coachCalendar.service";
+import { trainPlanRoute } from "@/ui/navigation/trainPlan";
 import { useHomeCoach } from "./home/useHomeCoach";
 
 /**
@@ -334,13 +335,10 @@ export function HomeContainer() {
     router.push("/(app)/habits-setup" as never);
   }, [router]);
 
-  // "Your plan ›": the plan lives on the athlete's Coach tab, opened on this
-  // coach. PER-242 moves it to Train › Plan and points this there.
+  // "Your plan ›": Train › Plan, opened on this coach.
   const onOpenPlan = useCallback(
     (relationshipId: string) => {
-      router.push(
-        `/(app)/(tabs)/coach?coachId=${encodeURIComponent(relationshipId)}&nav=${Date.now()}` as never,
-      );
+      router.push(trainPlanRoute({ coachId: relationshipId }) as never);
     },
     [router],
   );

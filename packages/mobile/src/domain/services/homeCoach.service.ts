@@ -10,6 +10,7 @@ import {
 } from "@/domain/models/myCoaching";
 import type {
   ActiveProgramme,
+  HomePayload,
   TodaysTrainingItem,
 } from "@/domain/models/progress";
 import { coachFormsView } from "./athleteForms.service";
@@ -73,6 +74,37 @@ export function isFromCoach(
   return programme.assignedById
     ? programme.assignedById === coach.trainerId
     : !!programme.assignedByName && programme.assignedByName === coach.name;
+}
+
+/**
+ * What the Home payload holds from this coach, for Train › Plan without the
+ * relationship read. Home mixes everyone's work, the athlete's own included,
+ * so only what is known to be this coach's comes back. A name proves nothing
+ * when another of the athlete's coaches (`others`) shares it.
+ */
+export function homeWorkFromCoach(
+  home: Pick<HomePayload, "activeProgramme" | "todaysTraining"> | null,
+  coach: Pick<MyCoach, "trainerId" | "name">,
+  others: readonly Pick<MyCoach, "name">[],
+): { programme: ActiveProgramme | null; rows: TodaysTrainingItem[] } {
+  const nameIsTheirs = !others.some((c) => c.name === coach.name);
+  const theirs = (
+    p: Pick<ActiveProgramme, "assignedById" | "assignedByName">,
+  ) => (!!p.assignedById || nameIsTheirs) && isFromCoach(p, coach);
+  const active = home?.activeProgramme ?? null;
+  const programme = active && theirs(active) ? active : null;
+  // Rows carry no id for who set them, or for their programme; only a
+  // `sequence` programme names one of them, its Next. So a dated programme
+  // known by id can show here without its workouts, when the coach has no name
+  // or shares it. That's deliberate: showing someone else's work is worse, and
+  // the relationship read puts it right once online.
+  const nextId = active?.nextAssignmentId ?? null;
+  const rows = (home?.todaysTraining ?? []).filter((row) =>
+    nextId !== null && row.assignmentId === nextId
+      ? programme !== null
+      : theirs({ assignedByName: row.assignedByName }),
+  );
+  return { programme, rows };
 }
 
 /** "In person · Studio A · Lower Body B", "Video call · 45 min". */
