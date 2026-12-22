@@ -10,6 +10,11 @@ import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { Card } from "@/ui/components/foundation/Card";
 import { Segmented } from "@/ui/components/foundation/Segmented";
+import {
+  PartnerOptions,
+  type PartnerOnePhone,
+} from "./onePhone/PartnerOptions";
+import { TogetherBtn } from "./TogetherBtn";
 import type {
   SocialPerson,
   TemplateOffer,
@@ -54,6 +59,8 @@ export interface TogetherPartnersPresenterProps {
   reporting: boolean;
   onReporting(value: boolean): void;
   selected: PartnerRow | null;
+  /** The selected partner's one-phone choices (PER-254). */
+  onePhone?: PartnerOnePhone;
   selectedOffer: TemplateOffer | null;
   discoverable: boolean | null;
   onTab(value: string): void;
@@ -139,6 +146,37 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
         </Text>
       </View>
     </Pressable>
+  );
+  const isFriend = p.friends.some((f) => f.userId === p.selected?.userId);
+  const friend = isFriend ? p.selected : null;
+  const stranger = isFriend ? null : p.selected;
+  const report = p.reporting ? (
+    <>
+      <Text fontFamily="$body" color="$text">
+        Report privately to the Persistence team
+      </Text>
+      {(["harassment", "spam", "unsafe", "other"] as const).map((reason) => (
+        <Btn
+          key={reason}
+          variant="ghost"
+          disabled={disabled}
+          onPress={() => p.onReport(p.selected!.userId, reason)}
+        >
+          Report {reason}
+        </Btn>
+      ))}
+      <Btn variant="ghost" onPress={() => p.onReporting(false)}>
+        Cancel report
+      </Btn>
+    </>
+  ) : (
+    <Btn
+      variant="ghost"
+      disabled={disabled}
+      onPress={() => p.onReporting(true)}
+    >
+      Report
+    </Btn>
   );
   const page = (
     <View flex={1} testID="together-partners-root">
@@ -477,16 +515,39 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
         </View>
       </BottomSheet>
       <BottomSheet
-        visible={p.selected !== null}
+        visible={friend !== null}
         onClose={() => p.onSelect(null)}
-        title={p.selected ? name(p.selected) : "Training partner"}
+        height="content"
+        contentPadding={{ top: 4, bottom: 28 }}
+        testID="together-partner-options-sheet"
+      >
+        {friend && (
+          <View gap={14}>
+            <PartnerOptions
+              person={friend}
+              onePhone={p.onePhone}
+              disabled={disabled}
+              onRemove={() => p.onRemove(friend.userId)}
+              onBlock={() => p.onBlock(friend.userId)}
+            />
+            {report}
+            <TogetherBtn variant="quiet" onPress={() => p.onSelect(null)}>
+              Done
+            </TogetherBtn>
+          </View>
+        )}
+      </BottomSheet>
+      <BottomSheet
+        visible={stranger !== null}
+        onClose={() => p.onSelect(null)}
+        title={stranger ? name(stranger) : "Training partner"}
         height="default"
       >
-        {p.selected && (
+        {stranger && (
           <View gap={16}>
-            {p.selected.avatarUrl ? (
+            {stranger.avatarUrl ? (
               <Image
-                source={{ uri: p.selected.avatarUrl }}
+                source={{ uri: stranger.avatarUrl }}
                 style={{
                   width: 72,
                   height: 72,
@@ -495,7 +556,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                 }}
                 contentFit="cover"
                 cachePolicy="memory-disk"
-                accessibilityLabel={name(p.selected)}
+                accessibilityLabel={name(stranger)}
               />
             ) : (
               <View
@@ -508,11 +569,11 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
                 alignSelf="center"
               >
                 <Text color="$primary" fontSize={24}>
-                  {name(p.selected).slice(0, 1)}
+                  {name(stranger).slice(0, 1)}
                 </Text>
               </View>
             )}
-            {!p.selected.displayName?.trim() && (
+            {!stranger.displayName?.trim() && (
               <Copy>
                 This person has not added a display name yet. Confirm their
                 identity with them before accepting.
@@ -522,52 +583,11 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
               Name and photo only. Being partners shares no history, body
               metrics, food or coaching in either direction.
             </Copy>
-            {p.friends.some((f) => f.userId === p.selected!.userId) && (
-              <>
-                <Btn
-                  variant="outline"
-                  disabled={disabled}
-                  onPress={() => p.onRemove(p.selected!.userId)}
-                >
-                  Remove partner
-                </Btn>
-                <Copy>Bilateral. Cancels unused invites and plan offers.</Copy>
-              </>
-            )}
-            {p.reporting ? (
-              <>
-                <Text fontFamily="$body" color="$text">
-                  Report privately to the Persistence team
-                </Text>
-                {(["harassment", "spam", "unsafe", "other"] as const).map(
-                  (reason) => (
-                    <Btn
-                      key={reason}
-                      variant="ghost"
-                      disabled={disabled}
-                      onPress={() => p.onReport(p.selected!.userId, reason)}
-                    >
-                      Report {reason}
-                    </Btn>
-                  ),
-                )}
-                <Btn variant="ghost" onPress={() => p.onReporting(false)}>
-                  Cancel report
-                </Btn>
-              </>
-            ) : (
-              <Btn
-                variant="ghost"
-                disabled={disabled}
-                onPress={() => p.onReporting(true)}
-              >
-                Report
-              </Btn>
-            )}
+            {report}
             <Btn
               variant="outline"
               disabled={disabled}
-              onPress={() => p.onBlock(p.selected!.userId)}
+              onPress={() => p.onBlock(stranger.userId)}
             >
               Block
             </Btn>

@@ -31,6 +31,7 @@ import type {
   NotificationsPort,
   NotificationError,
   NotificationResponseInfo,
+  ReceivedNotificationInfo,
 } from "@/domain/ports/notifications.port";
 import { fail, ok, type Result } from "@/shared/errors";
 
@@ -306,10 +307,16 @@ export class ExpoNotificationsAdapter implements NotificationsPort {
     };
   }
 
-  addNotificationReceivedListener(listener: () => void): () => void {
-    const sub = Notifications.addNotificationReceivedListener(() => {
-      listener();
-    });
+  addNotificationReceivedListener(
+    listener: (info?: ReceivedNotificationInfo) => void,
+  ): () => void {
+    const sub = Notifications.addNotificationReceivedListener(
+      (notification) => {
+        const data = notification.request?.content?.data;
+        const type = data?.notification_type ?? data?.type;
+        listener({ type: typeof type === "string" ? type : null });
+      },
+    );
     return () => sub.remove();
   }
 

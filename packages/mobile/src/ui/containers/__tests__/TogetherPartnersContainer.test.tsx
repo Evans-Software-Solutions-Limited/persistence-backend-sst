@@ -13,6 +13,8 @@ import {
   TogetherPartnersPresenter,
   type TogetherPartnersPresenterProps,
 } from "../../presenters/TogetherPartnersPresenter";
+import { usePartnerRequests } from "@/state/partner-requests";
+import { fakeApi } from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
 import type { TogetherSocialApi } from "@/domain/ports/togetherSocial.port";
 let mockPermission: { granted: boolean } | null = { granted: false };
 const mockRequestPermission = jest.fn(async () => ({ granted: true }));
@@ -28,9 +30,10 @@ jest.mock("expo-crypto", () => ({
 }));
 let mockUser: string | null = "u";
 let mockApi: TogetherSocialApi | undefined;
+let mockOnePhone: ReturnType<typeof fakeApi> | undefined;
 jest.mock("@/ui/hooks/useAdapters", () => ({
   useAdapters: () => ({
-    api: { togetherSocial: mockApi },
+    api: { togetherSocial: mockApi, onePhone: mockOnePhone },
     storage: { getCachedProfilePage: () => null },
   }),
 }));
@@ -719,4 +722,71 @@ it("opens the code sheet with the code prepared when arriving from the hub's My 
   } finally {
     mockParams = {};
   }
+});
+
+describe("one phone (PER-254)", () => {
+  afterEach(() => {
+    mockOnePhone = undefined;
+  });
+  const qrVisible = () => usePartnerRequests.getState().ownQrVisible;
+
+  it("says when my own QR is on screen, and when it closes or I leave", async () => {
+    setup();
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await waitFor(() => expect(props(r).loading).toBe(false));
+    expect(qrVisible()).toBe(false);
+    await act(async () => props(r).onShowCode());
+    await waitFor(() => expect(props(r).ownCode).toBeTruthy());
+    expect(qrVisible()).toBe(true);
+    act(() => props(r).onCloseCode());
+    expect(qrVisible()).toBe(false);
+    await act(async () => props(r).onShowCode());
+    await waitFor(() => expect(qrVisible()).toBe(true));
+    r.unmount();
+    expect(qrVisible()).toBe(false);
+  });
+
+  it("reads both lists again once a request is answered in its sheet", async () => {
+    const api = setup();
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await waitFor(() => expect(props(r).loading).toBe(false));
+    expect(api.friends).toHaveBeenCalledTimes(1);
+    await act(async () => usePartnerRequests.getState().answered());
+    expect(api.friends).toHaveBeenCalledTimes(2);
+    expect(api.requests).toHaveBeenCalledTimes(2);
+  });
+
+  it("mutes a partner and shares numbers from their row, only once chosen", async () => {
+    setup();
+    mockOnePhone = fakeApi();
+    const mia = { userId: "f", displayName: "Mia", avatarUrl: null };
+    mockOnePhone.previousNumbers.mockResolvedValue(
+      ok([
+        {
+          person: mia,
+          allowed: false,
+          allowedSince: null,
+          sharesWithMe: false,
+        },
+      ]),
+    );
+    const r = renderWithTheme(<TogetherPartnersContainer />);
+    await waitFor(() => expect(props(r).loading).toBe(false));
+    expect(props(r).onePhone).toBeUndefined();
+    act(() => props(r).onSelect(mia));
+    await waitFor(() => expect(props(r).onePhone).toBeTruthy());
+    expect(props(r).onePhone).toMatchObject({
+      muted: null,
+      numbers: { allowed: false },
+    });
+    await act(async () => props(r).onePhone!.onMute(true));
+    expect(mockOnePhone.setMuted).toHaveBeenCalledWith(
+      "f",
+      expect.any(String),
+      true,
+    );
+    expect(props(r).onePhone!.muted).toMatchObject({ person: mia });
+    await act(async () => props(r).onePhone!.onNumbers(true));
+    expect(props(r).onePhone!.numbers).toMatchObject({ allowed: true });
+  });
 });

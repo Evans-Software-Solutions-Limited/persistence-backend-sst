@@ -25,6 +25,8 @@ import { useFuelSheets } from "@/state/fuel-sheets";
 import { HomePresenter } from "@/ui/presenters/HomePresenter";
 import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
 import { useMyCoachSessions } from "@/ui/hooks/useCoachCalendar";
+import { HomeWaitingSection } from "./onePhone/OnePhoneSections";
+import { useRefreshOnePhoneWaiting } from "@/ui/hooks/useOnePhoneWaiting";
 import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSection";
 
 /**
@@ -232,10 +234,18 @@ export function HomeContainer() {
     testID: "home-coach-sessions",
   });
   const refreshCoachSessions = coachSessions.refresh;
+  const refreshWaiting = useRefreshOnePhoneWaiting();
   const onRefresh = useCallback(() => {
     refreshCoachSessions();
+    refreshWaiting();
     void Promise.all([refreshHome(), refreshHabits(), refreshWorkouts()]);
-  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoachSessions]);
+  }, [
+    refreshHome,
+    refreshHabits,
+    refreshWorkouts,
+    refreshCoachSessions,
+    refreshWaiting,
+  ]);
 
   // Escape hatch for a stuck Home error state (see HomePresenter's
   // `error && !home` branch): when the initial load fails hard (e.g. a 401
@@ -404,6 +414,7 @@ export function HomeContainer() {
         onOpenProgramme={onOpenProgramme}
         onOpenCoach={noop}
         coachSessions={coachSessions.element}
+        waitingForYou={mode === "athlete" ? <HomeWaitingSection /> : null}
       />
     </>
   );

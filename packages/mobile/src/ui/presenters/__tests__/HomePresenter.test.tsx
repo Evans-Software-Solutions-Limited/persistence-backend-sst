@@ -1,3 +1,4 @@
+import { Text } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import {
   expectOneVisibleGlow,
@@ -332,4 +333,15 @@ describe("HomePresenter (V2)", () => {
     expect(queryByText("Bradley Evans")).toBeNull();
     expect(queryByText("Set by coach")).toBeNull();
   });
+});
+
+it("PER-254: draws Waiting for you under the rings and above Workouts", () => {
+  const r = render({ waitingForYou: <Text>waiting-section</Text> });
+  const drawn = r.UNSAFE_root.findAll((n) => typeof n.type === "string");
+  const at = (text: string) =>
+    drawn.findIndex(
+      (n) => n.props.testID === text || n.props.children === text,
+    );
+  expect(at("waiting-section")).toBeGreaterThan(at("home-hero"));
+  expect(at("waiting-section")).toBeLessThan(at("home-workouts"));
 });

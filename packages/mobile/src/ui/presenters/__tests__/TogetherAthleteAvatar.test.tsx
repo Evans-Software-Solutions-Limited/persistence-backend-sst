@@ -59,3 +59,13 @@ it("sizes initials like the canvas: 10 at 22, 11 at 26–28, 13 at 36, a third a
   expect(togetherInitialsSize(36)).toBe(13);
   expect(togetherInitialsSize(72)).toBe(24);
 });
+
+it("shows a photo when there is one, and initials when not (PER-254)", () => {
+  const r = renderWithTheme(
+    <TogetherAthleteAvatar name="Kemi Obi" avatarUrl="https://x.test/k.jpg" />,
+  );
+  expect(r.getByTestId("image")).toBeTruthy();
+  expect(r.queryByText("KO")).toBeNull();
+  r.rerender(<TogetherAthleteAvatar name="Kemi Obi" avatarUrl={null} />);
+  expect(r.getByText("KO")).toBeTruthy();
+});

@@ -88,7 +88,7 @@ it("uses deliberate request decisions and actual partner profile actions", () =>
   expect(p.onDiscoverable).toHaveBeenCalledWith(true);
   r.rerender(<TogetherPartnersPresenter {...p} selected={person} />);
   fireEvent.press(r.getByText("Remove partner"));
-  fireEvent.press(r.getByText("Block"));
+  fireEvent.press(r.getByText("Block Mia"));
   fireEvent.press(r.getByText("Report"));
   expect(p.onReporting).toHaveBeenCalledWith(true);
   r.rerender(<TogetherPartnersPresenter {...p} selected={person} reporting />);
@@ -186,7 +186,7 @@ it("names anonymous profiles honestly without calling them friends", () => {
   expect(r.getByText("Name and photo only")).toBeTruthy();
 });
 
-it("keeps the header fixed and all four drawers outside the scrolling list, with code actions pinned", () => {
+it("keeps the header fixed and all five drawers outside the scrolling list, with code actions pinned", () => {
   const r = renderWithTheme(
     <TogetherPartnersPresenter
       {...props()}
@@ -199,7 +199,7 @@ it("keeps the header fixed and all four drawers outside the scrolling list, with
     scroll.findAllByProps({ testID: "together-partners-header" }),
   ).toHaveLength(0);
   const sheets = r.UNSAFE_getAllByType(BottomSheet);
-  expect(sheets).toHaveLength(4);
+  expect(sheets).toHaveLength(5);
   for (const sheet of sheets) {
     let parent = sheet.parent;
     while (parent) {
@@ -253,7 +253,16 @@ it("renders partner photos with expo-image at the same size and shape (PER-163)"
     cachePolicy: "memory-disk",
     accessibilityLabel: "Mia",
   });
-  const sheet = photos.find((i) => i.props.style?.width === 72);
+  // A partner's sheet (PER-254, canvas S5); then somebody who isn't one yet.
+  expect(photos.find((i) => i.props.style?.width === 52)?.props).toMatchObject({
+    source: { uri: "https://cdn.example/mia.jpg" },
+    contentFit: "cover",
+    cachePolicy: "memory-disk",
+  });
+  r.rerender(<TogetherPartnersPresenter {...p} friends={[]} />);
+  const sheet = r
+    .getAllByTestId("image")
+    .find((i) => i.props.style?.width === 72);
   expect(sheet?.props).toMatchObject({
     source: { uri: "https://cdn.example/mia.jpg" },
     style: { width: 72, height: 72, borderRadius: 36, alignSelf: "center" },
@@ -304,4 +313,48 @@ it("opens the QR scanner in its own sheet, not inline in the scrolling list", ()
   }
   sheet.props.onClose();
   expect(p.onCancelScan).toHaveBeenCalled();
+});
+
+it("offers a partner's one-phone choices, and only the server's rows (PER-254)", () => {
+  const p = props();
+  const onePhone = {
+    muted: null,
+    numbers: {
+      person,
+      allowed: false,
+      allowedSince: null,
+      sharesWithMe: false,
+    },
+    busy: false,
+    onMute: jest.fn(),
+    onNumbers: jest.fn(),
+  };
+  const r = renderWithTheme(
+    <TogetherPartnersPresenter {...p} selected={person} />,
+  );
+  expect(r.queryByText("Mute workouts from Mia")).toBeNull();
+  r.rerender(
+    <TogetherPartnersPresenter {...p} selected={person} onePhone={onePhone} />,
+  );
+  fireEvent.press(r.getByText("Mute workouts from Mia"));
+  expect(onePhone.onMute).toHaveBeenCalledWith(true);
+  const numbers = r.getByLabelText("Show my previous numbers");
+  expect(numbers.props.accessibilityState.checked).toBe(false);
+  fireEvent.press(numbers);
+  expect(onePhone.onNumbers).toHaveBeenCalledWith(true);
+  r.rerender(
+    <TogetherPartnersPresenter
+      {...p}
+      selected={person}
+      onePhone={{
+        ...onePhone,
+        muted: { person, mutedSince: "2026-12-09T12:00:00Z" },
+        notice: "Nope",
+      }}
+    />,
+  );
+  expect(r.getByText("Muted 9 Dec")).toBeTruthy();
+  expect(r.getByText("Nope")).toBeTruthy();
+  fireEvent.press(r.getByText("Unmute"));
+  expect(onePhone.onMute).toHaveBeenLastCalledWith(false);
 });

@@ -12,6 +12,7 @@ import { AssignProgramSheet } from "../../src/ui/presenters/coach/AssignProgramS
 import { AssignWorkoutSheet } from "../../src/ui/presenters/coach/AssignWorkoutSheet";
 import { EditNutritionTargetsSheet } from "../../src/ui/presenters/coach/EditNutritionTargetsSheet";
 import { GoalSheet } from "../../src/ui/presenters/GoalSheet";
+import { OnePhoneHost } from "../../src/ui/containers/onePhone/OnePhoneHost";
 import { ProfileDrawerContainer } from "../../src/ui/containers/ProfileDrawerContainer";
 import { QuickAddSheetContainer } from "../../src/ui/containers/QuickAddSheetContainer";
 import { ScanBarcodeSheetContainer } from "../../src/ui/containers/ScanBarcodeSheetContainer";
@@ -427,6 +428,8 @@ export default function AppLayout() {
         Spec: specs/05-active-session/design.md § <ActiveWorkoutBarPresenter>
       */}
       <ActiveWorkoutOverlay />
+      {/* PER-254: a partner request's sheet, and the waiting workouts list. */}
+      <OnePhoneHost />
       {/*
         Home's three quick-log sheets (Weigh in, Water, Sleep). Root-mounted
         (siblings of the Stack) so they overlay the tab bar; each reads

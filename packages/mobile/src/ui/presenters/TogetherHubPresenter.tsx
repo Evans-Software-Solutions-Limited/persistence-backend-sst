@@ -31,6 +31,10 @@ export function TogetherHubPresenter(p: {
   onPartner(userId: string): void;
   onJoinOnline(sessionId: string): void;
   refreshing: boolean;
+  /** Workouts a partner logged for me (PER-254); drawn above everything. */
+  waitingForYou?: ReactNode;
+  /** One line at the foot of the page. */
+  footnote?: ReactNode;
   onRefresh(): void;
   error?: string;
   activeWorkout?: boolean;
@@ -126,6 +130,8 @@ export function TogetherHubPresenter(p: {
       }}
       testID="together-hub-content"
     >
+      {/* Above the access gate: a waiting workout can still be read. */}
+      {p.waitingForYou}
       {p.accessState !== "allowed" ? (
         <Card testID="together-access-gate">
           <View gap={12}>
@@ -296,6 +302,7 @@ export function TogetherHubPresenter(p: {
                 ? "A partner’s session shows here when it’s Online. Nearby sessions show in Join a session, after a search."
                 : "A partner’s session shows here while they’re training."}
             </Text>
+            {p.footnote}
           </View>
         </>
       )}

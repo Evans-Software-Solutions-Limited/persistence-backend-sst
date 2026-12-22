@@ -105,6 +105,8 @@ export type HomePresenterProps = {
   todayISO?: string;
   /** PER-144: upcoming sessions with the athlete's coaches; null hides it. */
   coachSessions?: ReactNode;
+  /** "Waiting for you" (PER-254), under the rings. */
+  waitingForYou?: ReactNode;
 };
 
 export function HomePresenter(props: HomePresenterProps) {
@@ -206,6 +208,10 @@ export function HomePresenter(props: HomePresenterProps) {
             <TodayHeroPresenter rings={home.rings} micro={home.micro} />
           </Animated.View>
         )}
+
+        {/* PER-254: workouts a partner logged for this athlete. Hidden when
+            none wait. */}
+        {props.waitingForYou ?? null}
 
         {/* "Your programme" card — hidden when the athlete has no live plan
             (specs/19-programs STORY-005 AC 5.1). Above the training section. */}

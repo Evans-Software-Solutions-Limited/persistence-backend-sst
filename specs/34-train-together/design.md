@@ -350,7 +350,8 @@ single 4-second retry; a second failure or a user pull surfaces the error.
 ### D18. One-phone partner workouts (PER-253, 22 December 2026)
 
 Implements AC21–25. Execution contract:
-[ONE-PHONE-BACKEND-BRIEF](../milestones/TRAIN-TOGETHER/ONE-PHONE-BACKEND-BRIEF.md).
+[ONE-PHONE-BACKEND-BRIEF](../milestones/TRAIN-TOGETHER/ONE-PHONE-BACKEND-BRIEF.md);
+app: [ONE-PHONE-FRONTEND-BRIEF](../milestones/TRAIN-TOGETHER/ONE-PHONE-FRONTEND-BRIEF.md).
 
 A sent workout is its own record, not a live session with an absent member. A
 session member must have paid access and may hold only one unfinished session

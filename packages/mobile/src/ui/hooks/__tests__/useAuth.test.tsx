@@ -1,3 +1,5 @@
+import { useOnePhoneWaitingStore } from "@/state/one-phone-waiting";
+import { waitingRow } from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
 import { renderHook, act, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { useAuth } from "../useAuth";
@@ -90,10 +92,16 @@ describe("useAuth", () => {
     });
     expect(result.current.session).not.toBeNull();
 
+    useOnePhoneWaitingStore.setState({ userId: "u", items: [waitingRow()] });
     await act(async () => {
       await result.current.signOut();
     });
     expect(result.current.session).toBeNull();
+    // PER-254: one person's waiting workouts never stay for the next account.
+    expect(useOnePhoneWaitingStore.getState()).toMatchObject({
+      userId: null,
+      items: [],
+    });
   });
 
   it("unregisters this device's push token BEFORE revoking the session", async () => {

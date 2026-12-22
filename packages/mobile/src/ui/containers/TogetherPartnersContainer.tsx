@@ -16,6 +16,8 @@ import { randomUUID } from "expo-crypto";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useOnePhoneSharing } from "@/ui/hooks/useOnePhoneSharing";
+import { usePartnerRequests } from "@/state/partner-requests";
 import {
   TogetherPartnersPresenter,
   type PartnerRow,
@@ -244,6 +246,22 @@ function PartnersAccount({
     }
   }
   reloadRef.current = load;
+  // PER-254: while this person's own QR shows, someone may be scanning it.
+  const qrShowing = codeVisible && ownCode !== null;
+  useEffect(() => {
+    if (!qrShowing) return;
+    usePartnerRequests.getState().setOwnQrVisible(true);
+    return () => usePartnerRequests.getState().setOwnQrVisible(false);
+  }, [qrShowing]);
+  // A request answered from its sheet changes both lists.
+  const answered = usePartnerRequests((s) => s.revision);
+  const seenAnswered = useRef(answered);
+  useEffect(() => {
+    if (seenAnswered.current === answered) return;
+    seenAnswered.current = answered;
+    void reloadRef.current();
+  }, [answered]);
+  const sharing = useOnePhoneSharing();
   useEffect(() => {
     mounted.current = true;
     const version = searchVersion;
@@ -519,6 +537,25 @@ function PartnersAccount({
       reporting={reporting}
       onReporting={setReporting}
       selected={selected}
+      onePhone={
+        selected && sharing.settings
+          ? {
+              muted:
+                sharing.settings.muted.find(
+                  (m) => m.person.userId === selected.userId,
+                ) ?? null,
+              numbers:
+                sharing.permissions?.find(
+                  (row) => row.person.userId === selected.userId,
+                ) ?? null,
+              busy: sharing.busy,
+              notice: sharing.notice,
+              onMute: (muted) => sharing.setMuted(selected, muted),
+              onNumbers: (allowed) =>
+                sharing.setPreviousNumbers(selected, allowed),
+            }
+          : undefined
+      }
       selectedOffer={selectedOffer}
       discoverable={discoverable}
       onTab={(value) => {

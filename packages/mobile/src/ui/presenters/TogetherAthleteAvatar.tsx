@@ -1,5 +1,6 @@
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
+import { Image } from "expo-image";
 import { color } from "@/ui/theme/tokens";
 
 /** Me is primary; partners take the info, success and gold rings in seat order (PER-60). `neutral` is the canvas `.av` (list rows). */
@@ -53,6 +54,8 @@ export function TogetherAthleteAvatar(p: {
   onPress?(): void;
   accessibilityLabel?: string;
   accessibilityRole?: "button" | "tab";
+  /** Their photo, when the server sent one; initials otherwise. */
+  avatarUrl?: string | null;
 }) {
   const size = p.size ?? 26;
   const tone = p.tone ?? "primary";
@@ -70,15 +73,25 @@ export function TogetherAthleteAvatar(p: {
       alignItems="center"
       justifyContent="center"
       testID="together-athlete-avatar"
+      overflow={p.avatarUrl ? "hidden" : undefined}
     >
-      <Text
-        fontFamily="$display"
-        fontWeight="600"
-        fontSize={togetherInitialsSize(size)}
-        style={{ color: neutral ? color.$text : ring }}
-      >
-        {togetherInitials(p.name)}
-      </Text>
+      {p.avatarUrl ? (
+        <Image
+          source={{ uri: p.avatarUrl }}
+          style={{ width: size, height: size }}
+          contentFit="cover"
+          cachePolicy="memory-disk"
+        />
+      ) : (
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={togetherInitialsSize(size)}
+          style={{ color: neutral ? color.$text : ring }}
+        >
+          {togetherInitials(p.name)}
+        </Text>
+      )}
     </View>
   );
   const ringed = p.selected ? (
