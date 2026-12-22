@@ -1,5 +1,8 @@
 import { fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import {
   RequestsPresenter,
   roleLabel,
@@ -56,8 +59,9 @@ describe("roleLabel", () => {
 
 describe("RequestsPresenter", () => {
   it("shows the blocking loader only when loading with no data", () => {
-    const { getByTestId } = render({ requests: [], isLoading: true });
-    expect(getByTestId("requests-loader")).toBeTruthy();
+    const view = render({ requests: [], isLoading: true });
+    expect(view.getByTestId("requests-loader")).toBeTruthy();
+    expect(rawTextOutsideText(view)).toEqual([]);
   });
 
   it("shows the error state only when errored with no data", () => {

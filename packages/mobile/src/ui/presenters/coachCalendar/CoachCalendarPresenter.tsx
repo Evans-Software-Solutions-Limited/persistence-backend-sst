@@ -9,7 +9,10 @@ import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconChevronD, IconChevronR, IconPlus } from "@/ui/components/icons";
 import { NoteLine } from "@/ui/presenters/coachNotifications/kit";
-import { TodayTabs } from "@/ui/presenters/coachNotifications/TodayTabs";
+import {
+  TodayDate,
+  TodayShell,
+} from "@/ui/presenters/coachNotifications/TodayTabs";
 import { Note } from "@/ui/presenters/coachForms/kit";
 import { AgendaPillView, type PillKind } from "./calendarKit";
 
@@ -407,7 +410,13 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
   }
 
   return (
-    <View flex={1} testID="coach-calendar">
+    <TodayShell
+      active="calendar"
+      onSelect={(view) =>
+        view === "queue" ? p.onShowQueue() : p.onShowToday()
+      }
+      testID="coach-calendar"
+    >
       <ScrollView
         testID="calendar-scroll"
         contentContainerStyle={{
@@ -419,13 +428,7 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
       >
-        <TodayTabs
-          dateLabel={p.dayLabel}
-          active="calendar"
-          onSelect={(view) =>
-            view === "queue" ? p.onShowQueue() : p.onShowToday()
-          }
-        />
+        <TodayDate label={p.dayLabel} />
         {p.notice ? (
           <NoteLine text={p.notice} testID="calendar-notice" />
         ) : null}
@@ -467,6 +470,6 @@ export function CoachCalendarPresenter(p: CoachCalendarPresenterProps) {
           </View>
         </Pressable>
       </View>
-    </View>
+    </TodayShell>
   );
 }

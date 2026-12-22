@@ -21,6 +21,7 @@ import {
   IconHome,
   IconMessage,
 } from "../../../src/ui/components/icons";
+import { TabChromeProvider } from "../../../src/ui/navigation/TabChrome";
 import { coachTabsWithUnread } from "../../../src/ui/navigation/coachTabs";
 
 /** The props Expo Router hands the custom `tabBar` render callback. */
@@ -257,46 +258,51 @@ export default function TabsLayout() {
   );
 
   return (
-    <Tabs
-      screenOptions={TAB_SCREEN_OPTIONS}
-      screenLayout={TAB_SCREEN_LAYOUT}
-      tabBar={renderTabBar}
-    >
-      {/* Always-registered athlete tabs. */}
-      <Tabs.Screen name="index" options={HOME_OPTIONS} />
-      <Tabs.Screen name="you" options={YOU_OPTIONS} />
+    // The avatar and bell every tab root's header shows (PER-242).
+    <TabChromeProvider>
+      <Tabs
+        screenOptions={TAB_SCREEN_OPTIONS}
+        screenLayout={TAB_SCREEN_LAYOUT}
+        tabBar={renderTabBar}
+      >
+        {/* Always-registered athlete tabs. */}
+        <Tabs.Screen name="index" options={HOME_OPTIONS} />
+        <Tabs.Screen name="you" options={YOU_OPTIONS} />
 
-      {/* Athlete-only routes — hidden in coach mode. */}
-      <Tabs.Screen
-        name="train"
-        options={mode === "coach" ? TRAIN_HIDDEN_OPTIONS : TRAIN_OPTIONS}
-      />
-      <Tabs.Screen
-        name="fuel"
-        options={mode === "coach" ? FUEL_HIDDEN_OPTIONS : FUEL_OPTIONS}
-      />
-      {/* Athlete-only, and only while coached (PER-126). */}
-      <Tabs.Screen
-        name="coach"
-        options={showCoachTab ? COACH_TAB_OPTIONS : COACH_TAB_HIDDEN_OPTIONS}
-      />
+        {/* Athlete-only routes — hidden in coach mode. */}
+        <Tabs.Screen
+          name="train"
+          options={mode === "coach" ? TRAIN_HIDDEN_OPTIONS : TRAIN_OPTIONS}
+        />
+        <Tabs.Screen
+          name="fuel"
+          options={mode === "coach" ? FUEL_HIDDEN_OPTIONS : FUEL_OPTIONS}
+        />
+        {/* Athlete-only, and only while coached (PER-126). */}
+        <Tabs.Screen
+          name="coach"
+          options={showCoachTab ? COACH_TAB_OPTIONS : COACH_TAB_HIDDEN_OPTIONS}
+        />
 
-      {/* Coach-only routes — hidden in athlete mode. */}
-      <Tabs.Screen
-        name="clients"
-        options={mode === "coach" ? CLIENTS_OPTIONS : CLIENTS_HIDDEN_OPTIONS}
-      />
-      <Tabs.Screen
-        name="library"
-        options={mode === "coach" ? LIBRARY_OPTIONS : LIBRARY_HIDDEN_OPTIONS}
-      />
-      <Tabs.Screen
-        name="messages"
-        options={mode === "coach" ? MESSAGES_OPTIONS : MESSAGES_HIDDEN_OPTIONS}
-      />
-      {/* PER-129: the old Programs tab, kept so its route still resolves;
-          it redirects to Library → Programmes. */}
-      <Tabs.Screen name="programs" options={PROGRAMS_HIDDEN_OPTIONS} />
-    </Tabs>
+        {/* Coach-only routes — hidden in athlete mode. */}
+        <Tabs.Screen
+          name="clients"
+          options={mode === "coach" ? CLIENTS_OPTIONS : CLIENTS_HIDDEN_OPTIONS}
+        />
+        <Tabs.Screen
+          name="library"
+          options={mode === "coach" ? LIBRARY_OPTIONS : LIBRARY_HIDDEN_OPTIONS}
+        />
+        <Tabs.Screen
+          name="messages"
+          options={
+            mode === "coach" ? MESSAGES_OPTIONS : MESSAGES_HIDDEN_OPTIONS
+          }
+        />
+        {/* PER-129: the old Programs tab, kept so its route still resolves;
+            it redirects to Library → Programmes. */}
+        <Tabs.Screen name="programs" options={PROGRAMS_HIDDEN_OPTIONS} />
+      </Tabs>
+    </TabChromeProvider>
   );
 }

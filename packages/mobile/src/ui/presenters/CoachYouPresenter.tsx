@@ -1,14 +1,13 @@
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import {
   IconApple,
   IconBell,
   IconChevronR,
   IconDumbbell,
   IconPlay,
-  IconSettings,
 } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import type {
@@ -17,12 +16,12 @@ import type {
   PracticeDelta,
   YouCell,
 } from "@/domain/services/coachYou.service";
-import { IconButton } from "./you/youKit";
 
 /**
  * <CoachYouPresenter> — the coach's iPhone You (canvas C2c, PER-216):
  *
- *   profile header (initials, name, plan · seats, Settings) →
+ *   app header (PER-242, canvas FC4: settings are behind its avatar) →
+ *   who you are (initials, name, plan · seats) →
  *   Your practice · <month> (Active, adherence per area, Retention,
  *   Records) → Your training (today's own session with Start, the
  *   programme line, the last 7 days, Plan my training / meals, the meal
@@ -55,7 +54,6 @@ export type CoachYouPresenterProps = {
   mealPlan: MealPlanRow | null;
   isRefreshing: boolean;
   onRefresh: () => void;
-  onOpenSettings: () => void;
   onOpenAthleteMode: () => void;
   onStart: (workoutId: string) => void;
   onPlanTraining: () => void;
@@ -482,13 +480,12 @@ function Training(p: CoachYouPresenterProps) {
 }
 
 export function CoachYouPresenter(p: CoachYouPresenterProps) {
-  const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-you">
+    <ScreenShell template="tab" title="You" testID="coach-you">
       <ScrollView
         testID="coach-you-scroll"
         contentContainerStyle={{
-          paddingTop: 8,
+          paddingTop: 16,
           paddingHorizontal: 20,
           paddingBottom: 140,
         }}
@@ -542,13 +539,6 @@ export function CoachYouPresenter(p: CoachYouPresenterProps) {
               </Text>
             ) : null}
           </View>
-          <IconButton
-            label="Settings"
-            onPress={p.onOpenSettings}
-            testID="coach-you-settings"
-          >
-            <IconSettings size={18} color={color.$text} />
-          </IconButton>
         </View>
 
         <Practice practice={p.practice} />
@@ -565,6 +555,6 @@ export function CoachYouPresenter(p: CoachYouPresenterProps) {
           testID="coach-you-notifications"
         />
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

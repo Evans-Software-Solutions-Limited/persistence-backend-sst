@@ -1,16 +1,11 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { useState } from "react";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { Btn, Card, HeaderBar, IconBtn } from "@/ui/components/foundation";
+import { Btn, Card } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
-import {
-  IconBack,
-  IconCheck,
-  IconMinus,
-  IconPlus,
-} from "@/ui/components/icons";
+import { IconCheck, IconMinus, IconPlus } from "@/ui/components/icons";
 import { KG_PER_LB } from "@/shared/utils";
 
 /**
@@ -55,7 +50,6 @@ export function LogClientWeightPresenter({
   onBack,
   defaultUnit = "kg",
 }: LogClientWeightProps) {
-  const insets = useSafeAreaInsets();
   const fmt = (v: number) => v.toFixed(1);
   const toDisplay = (kgValue: number, u: Unit) =>
     u === "kg" ? kgValue : kgValue / KG_PER_LB;
@@ -107,19 +101,7 @@ export function LogClientWeightPresenter({
   };
 
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <HeaderBar
-        eyebrow="COACHING"
-        title="Log weight"
-        leading={
-          <IconBtn
-            icon={<IconBack size={20} />}
-            tone="neutral"
-            onPress={onBack}
-            accessibilityLabel="Back"
-          />
-        }
-      />
+    <ScreenShell template="pushed" title="Log weight" onBack={onBack}>
       {/* Scrolls the focused field (and Log) above the keyboard: the weight
           pads have no return key, so the button must be reachable with the
           keyboard up. */}
@@ -303,6 +285,6 @@ export function LogClientWeightPresenter({
           </Btn>
         </View>
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }

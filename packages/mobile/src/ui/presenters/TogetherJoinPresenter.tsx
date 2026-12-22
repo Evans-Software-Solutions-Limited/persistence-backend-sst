@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
@@ -7,7 +8,6 @@ import { Globe, QrCode, Radio, ShieldCheck } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "@/ui/components/foundation";
 import { IconSearch, IconWifiOff, iconDefaults } from "@/ui/components/icons";
-import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import { TogetherEyebrow } from "./TogetherEyebrow";
@@ -155,12 +155,17 @@ export function TogetherJoinPresenter(p: {
   const elapsed = p.elapsedSeconds ?? 0;
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}`;
   return (
-    <View flex={1} paddingTop={insets.top} testID="together-join-screen">
+    <ScreenShell
+      template="pushed"
+      title="Join a session"
+      onBack={p.onBack}
+      testID="together-join-screen"
+    >
       <KeyboardAwareScroll
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: 0,
+          paddingTop: 16,
           paddingBottom: insets.bottom + 30,
           gap: 16,
         }}
@@ -176,19 +181,7 @@ export function TogetherJoinPresenter(p: {
         }
         testID="together-join-scroll"
       >
-        <TogetherBackButton onPress={p.onBack} />
         <View gap={6}>
-          <TogetherEyebrow>Train together</TogetherEyebrow>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={32}
-            lineHeight={38}
-            letterSpacing={-1}
-            color="$text"
-          >
-            Join a session
-          </Text>
           <Text fontFamily="$body" fontSize={13} lineHeight={19} color="$text2">
             Enter the code they shared, or scan their QR.
           </Text>
@@ -526,6 +519,6 @@ export function TogetherJoinPresenter(p: {
           </View>
         )}
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }

@@ -28,8 +28,22 @@ export type {
 } from "./Segmented";
 export { TabBar } from "./TabBar";
 export type { TabBarProps, TabSpec, TabBarMode, TabBarIcon } from "./TabBar";
-export { HeaderBar } from "./HeaderBar";
-export type { HeaderBarProps } from "./HeaderBar";
+export {
+  HeaderAvatar,
+  HeaderBackButton,
+  HeaderBar,
+  HeaderIconButton,
+  HeaderTabs,
+  HeaderTabStrip,
+  HeaderTextButton,
+  HEADER_HEIGHT,
+} from "./HeaderBar";
+export type {
+  HeaderAccent,
+  HeaderBarProps,
+  HeaderTab,
+  HeaderTabsProps,
+} from "./HeaderBar";
 export { BottomSheet } from "./BottomSheet";
 export type {
   BottomSheetProps,

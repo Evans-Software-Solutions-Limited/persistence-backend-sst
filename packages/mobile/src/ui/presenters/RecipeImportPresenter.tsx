@@ -1,9 +1,9 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Btn, Card, HeaderBar, IconBtn } from "@/ui/components/foundation";
-import { IconArrowR, IconBack, IconInfo } from "@/ui/components/icons";
+import { Btn, Card } from "@/ui/components/foundation";
+import { IconArrowR, IconInfo } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 
 /**
@@ -68,21 +68,14 @@ export function RecipeImportPresenter({
   testID = "recipe-import-screen",
 }: RecipeImportPresenterProps) {
   return (
-    <SafeAreaView style={{ flex: 1 }} edges={["top", "bottom"]} testID={testID}>
-      <HeaderBar
-        eyebrow="FROM URL"
-        title="Import recipe"
-        leading={
-          <IconBtn
-            icon={<IconBack size={22} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Back"
-            testID="recipe-import-back"
-          />
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      bottomInset
+      title="Import recipe"
+      onBack={onBack}
+      backTestID="recipe-import-back"
+      testID={testID}
+    >
       <KeyboardAwareScroll
         keyboardShouldPersistTaps="handled"
         // PER-68: the pasted-recipe fields stack 120pt multiline boxes down
@@ -372,6 +365,6 @@ export function RecipeImportPresenter({
           </View>
         )}
       </KeyboardAwareScroll>
-    </SafeAreaView>
+    </ScreenShell>
   );
 }

@@ -1,3 +1,4 @@
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { Pressable } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
@@ -16,11 +17,7 @@ import {
   type SuggestOccasion,
   type SuggestShape,
 } from "@/domain/models/mealprint";
-import {
-  BackBtn,
-  RoundIconBtn,
-  SheetTitle,
-} from "@/ui/presenters/fuel/plans/PlanChrome";
+import { SheetTitle } from "@/ui/presenters/fuel/plans/PlanChrome";
 import {
   HeroNumber,
   Hint,
@@ -337,16 +334,16 @@ export function MealprintHomePresenter(p: MealprintHomeProps) {
   return (
     <MealprintPage
       testID={testID}
-      left={<BackBtn onPress={p.onBack} testID={`${testID}-back`} />}
-      eyebrow="Mealprint"
-      right={
-        <RoundIconBtn
+      title="Mealprint"
+      onBack={p.onBack}
+      backTestID={`${testID}-back`}
+      action={
+        <HeaderIconButton
+          icon={IconSettings}
           label="Food preferences"
           onPress={p.onPreferences}
           testID={`${testID}-preferences`}
-        >
-          <IconSettings size={18} color="#F4F4F8" />
-        </RoundIconBtn>
+        />
       }
       footer={
         <>

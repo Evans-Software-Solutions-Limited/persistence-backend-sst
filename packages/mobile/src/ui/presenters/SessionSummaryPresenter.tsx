@@ -10,6 +10,8 @@
  * Share (top right on the canvas) needs a native build and lands later.
  */
 
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { useEffect, useRef, useState, type Ref } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import Carousel, {
@@ -30,7 +32,7 @@ import {
   activityDistanceFromMeters,
   activityDistanceUnit,
 } from "@/shared/utils/activityUnits";
-import { IconMedal, IconShareUp, IconX } from "@/ui/components/icons";
+import { IconMedal, IconShareUp } from "@/ui/components/icons";
 import { PLogoMark } from "@/ui/components/brand/PLogoMark";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import { color } from "@/ui/theme/tokens";
@@ -174,39 +176,16 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
   );
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="session-summary-screen">
-      <View
-        flexDirection="row"
-        justifyContent="space-between"
-        paddingHorizontal={16}
-      >
-        <RoundButton
-          label="Close summary"
-          onPress={p.onClose}
-          testID="session-summary-close"
-        >
-          <IconX size={20} color={color.$text} />
-        </RoundButton>
-        {!!p.title && (
-          <Text
-            flex={1}
-            alignSelf="center"
-            textAlign="center"
-            numberOfLines={1}
-            paddingHorizontal={8}
-            fontFamily="$display"
-            fontWeight="600"
-            fontSize={11}
-            lineHeight={14}
-            letterSpacing={2.6}
-            textTransform="uppercase"
-            color="$text3"
-            testID="session-summary-title"
-          >
-            {p.title}
-          </Text>
-        )}
-        <RoundButton
+    <ScreenShell
+      template="sheet"
+      card
+      title={p.title}
+      onClose={p.onClose}
+      closeLabel="Close summary"
+      closeTestID="session-summary-close"
+      action={
+        <HeaderIconButton
+          icon={IconShareUp}
           label="Share this page"
           onPress={() =>
             p.onShare(
@@ -221,10 +200,10 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
             )
           }
           testID="session-summary-share"
-        >
-          <IconShareUp size={20} color={color.$text} />
-        </RoundButton>
-      </View>
+        />
+      }
+      testID="session-summary-screen"
+    >
       <View
         ref={p.shareTarget}
         collapsable={false}
@@ -311,37 +290,7 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
           )}
         </View>
       </View>
-    </View>
-  );
-}
-
-/** Canvas `.ibtn`: a 44pt round icon button on a faint fill. */
-export function RoundButton(p: {
-  label: string;
-  onPress(): void;
-  children: React.ReactNode;
-  testID?: string;
-}) {
-  return (
-    <Pressable
-      onPress={p.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={p.label}
-      testID={p.testID}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={999}
-        backgroundColor="$border"
-        borderWidth={1}
-        borderColor="$border2"
-        alignItems="center"
-        justifyContent="center"
-      >
-        {p.children}
-      </View>
-    </Pressable>
+    </ScreenShell>
   );
 }
 

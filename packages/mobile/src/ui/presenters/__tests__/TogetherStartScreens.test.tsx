@@ -78,7 +78,7 @@ it("Start a shared session asks mode and audience once and starts the chosen wor
     onBack: jest.fn(),
   };
   const r = renderWithTheme(<TogetherStartSessionPresenter {...p} />);
-  expect(r.getByText("Start a shared session")).toBeTruthy();
+  expect(r.getByText("Train together")).toBeTruthy();
   expect(r.getByText("Starts Lower Body B now. Up to 4 people.")).toBeTruthy();
   fireEvent.press(r.getByText("Change"));
   expect(p.onChangeWorkout).toHaveBeenCalled();

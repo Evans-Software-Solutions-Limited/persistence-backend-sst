@@ -1,10 +1,10 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import { IconChevronL } from "@/ui/components/icons";
 import {
   sharingAreasNote,
   type SharingArea,
@@ -58,52 +58,24 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
   const canAccept = p.agreed && !p.isSubmitting && !p.isOffline && !p.isExpired;
 
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <View
-        height={52}
-        paddingHorizontal={10}
-        flexDirection="row"
-        alignItems="center"
-      >
-        <Pressable
-          onPress={p.onCancel}
-          accessibilityRole="button"
-          accessibilityLabel="Cancel"
-          hitSlop={4}
-          testID="invite-preview-cancel"
-          style={{
-            minHeight: 44,
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 2,
-          }}
-        >
-          <IconChevronL size={20} color="#C2C2CE" />
-          <Text
-            fontFamily="$body"
-            fontWeight="500"
-            fontSize={14}
-            color="$text2"
-          >
-            Cancel
-          </Text>
-        </Pressable>
-      </View>
-
+    <ScreenShell
+      template="pushed"
+      title="Coaching invite"
+      onBack={p.onCancel}
+      backLabel="Cancel"
+      backTestID="invite-preview-cancel"
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 16,
+          paddingBottom: 140,
+        }}
         testID="invite-preview"
       >
         <View alignItems="center" gap={8}>
           <CoachAvatar initials={p.initials} size={64} fontSize={20} />
-          <Text
-            fontFamily="$body"
-            fontWeight="600"
-            fontSize={12.5}
-            color="$accentTrainer"
-          >
-            Coaching invite
-          </Text>
+
           <Text
             fontFamily="$display"
             fontWeight="800"
@@ -258,7 +230,7 @@ export function InvitePreviewPresenter(p: InvitePreviewPresenterProps) {
           </View>
         </View>
       </View>
-    </View>
+    </ScreenShell>
   );
 }
 

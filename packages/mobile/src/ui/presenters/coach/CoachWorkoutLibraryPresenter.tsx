@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
 import { color } from "@/ui/theme/tokens";
 import type { Workout } from "@/domain/models/workout";
@@ -11,7 +12,6 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 /**
  * Coach Workout library (pure presenter). Lists every workout the coach has
@@ -148,55 +148,21 @@ export function CoachWorkoutLibraryPresenter({
   }
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"]}>
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={onBack}
-          style={styles.iconButton}
-          testID="coach-library-back"
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <Ionicons name="arrow-back" size={24} color={color.$text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          Workout library
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
+    <ScreenShell
+      template="pushed"
+      title="Workout library"
+      onBack={onBack}
+      backLabel="Go back"
+      backTestID="coach-library-back"
+    >
       {content}
-    </SafeAreaView>
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: color.$surface3,
-  },
-  iconButton: {
-    padding: 8,
-    minWidth: 40,
-  },
-  headerTitle: {
-    fontSize: 16,
-    lineHeight: 24,
-    color: color.$text,
-    fontWeight: "600",
-    flex: 1,
-    textAlign: "center",
-  },
-  headerSpacer: {
-    width: 40,
   },
   centre: {
     flex: 1,

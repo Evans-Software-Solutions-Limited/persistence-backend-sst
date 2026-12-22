@@ -1,6 +1,6 @@
-import { Pressable, ScrollView } from "react-native";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   CoachAvatar,
@@ -91,46 +91,32 @@ function Row(p: {
 }
 
 export function ClientPreviewPresenter(p: ClientPreviewPresenterProps) {
-  const insets = useSafeAreaInsets();
   const coachFirst = p.coachName.split(" ")[0] ?? p.coachName;
   return (
-    <View flex={1} paddingTop={insets.top} testID="client-preview">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        gap={8}
-        paddingHorizontal={20}
-        height={52}
+    <ScreenShell
+      template="sheet"
+      title="Preview"
+      onClose={p.onClose}
+      closeTestID="preview-close"
+      testID="client-preview"
+    >
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 40,
+        }}
       >
         <Text
-          flex={1}
           fontFamily="$body"
           fontWeight="600"
           fontSize={14}
           color="$text2"
+          marginBottom={16}
         >
           {`Preview: what ${p.clientFirst} sees when they accept`}
         </Text>
-        <Pressable
-          onPress={p.onClose}
-          accessibilityRole="button"
-          testID="preview-close"
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <Text
-            fontFamily="$body"
-            fontWeight="600"
-            fontSize={14}
-            color="$accentTrainer"
-          >
-            Close
-          </Text>
-        </Pressable>
-      </View>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
-      >
         <Eyebrow>Your coach</Eyebrow>
         <View flexDirection="row" alignItems="center" gap={12} marginTop={8}>
           <CoachAvatar
@@ -215,6 +201,6 @@ export function ClientPreviewPresenter(p: ClientPreviewPresenterProps) {
           ) : null}
         </View>
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

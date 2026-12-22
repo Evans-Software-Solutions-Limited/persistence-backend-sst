@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import {
   IconApple,
@@ -83,10 +83,14 @@ export type CoachTabPresenterProps = {
 };
 
 export function CoachTabPresenter(p: CoachTabPresenterProps) {
-  const insets = useSafeAreaInsets();
+  const shell = (children: ReactNode) => (
+    <ScreenShell template="tab" title="Your coach">
+      {children}
+    </ScreenShell>
+  );
 
   if (!p.selected) {
-    return (
+    return shell(
       <View
         flex={1}
         alignItems="center"
@@ -96,119 +100,115 @@ export function CoachTabPresenter(p: CoachTabPresenterProps) {
         {p.isLoading ? (
           <LoadingSpinner accessibilityLabel="Loading your coach" />
         ) : null}
-      </View>
+      </View>,
     );
   }
 
   const coach = p.selected;
-  return (
-    <View flex={1} paddingTop={insets.top}>
-      <ScrollView
-        contentContainerStyle={{
-          paddingHorizontal: 20,
-          paddingTop: 8,
-          paddingBottom: 120,
-        }}
-        refreshControl={
-          <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
-        }
-        testID="coach-tab"
-      >
-        {p.coaches.length > 1 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
-            testID="coach-tab-chips"
-          >
-            {p.coaches.map((c) => (
-              <CoachChip
-                key={c.id}
-                coach={c}
-                selected={c.id === coach.id}
-                onPress={() => p.onSelect(c.id)}
-              />
-            ))}
-          </ScrollView>
-        )}
-
-        <Eyebrow>Your coach</Eyebrow>
-        <View
-          flexDirection="row"
-          alignItems="center"
-          gap={12}
-          marginTop={8}
-          testID="coach-tab-header"
+  return shell(
+    <ScrollView
+      contentContainerStyle={{
+        paddingHorizontal: 20,
+        paddingTop: 16,
+        paddingBottom: 120,
+      }}
+      refreshControl={
+        <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
+      }
+      testID="coach-tab"
+    >
+      {p.coaches.length > 1 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 8, paddingBottom: 16 }}
+          testID="coach-tab-chips"
         >
-          <CoachAvatar initials={coach.initials} size={52} fontSize={17} />
-          <View flex={1}>
-            <Text
-              fontFamily="$display"
-              fontWeight="800"
-              fontSize={24}
-              lineHeight={30}
-              letterSpacing={-0.5}
-              color="$text"
-              accessibilityRole="header"
-            >
-              {coach.name}
-            </Text>
-            <Text fontFamily="$body" fontSize={12.5} color="$text3">
-              {coach.subtitle}
-            </Text>
-          </View>
-          {p.onMessage ? (
-            <Pressable
-              onPress={p.onMessage}
-              accessibilityRole="button"
-              accessibilityLabel={`Message ${coachMention(coach.firstName)}`}
-              testID="coach-tab-message"
-            >
-              <View
-                width={44}
-                height={44}
-                borderRadius={9999}
-                borderWidth={1}
-                borderColor="rgba(255,255,255,0.08)"
-                backgroundColor="rgba(255,255,255,0.06)"
-                alignItems="center"
-                justifyContent="center"
-                testID="coach-tab-message-button"
-              >
-                <IconMessage size={18} color="#C4B5FD" />
-              </View>
-            </Pressable>
-          ) : null}
+          {p.coaches.map((c) => (
+            <CoachChip
+              key={c.id}
+              coach={c}
+              selected={c.id === coach.id}
+              onPress={() => p.onSelect(c.id)}
+            />
+          ))}
+        </ScrollView>
+      )}
+
+      <View
+        flexDirection="row"
+        alignItems="center"
+        gap={12}
+        testID="coach-tab-header"
+      >
+        <CoachAvatar initials={coach.initials} size={52} fontSize={17} />
+        <View flex={1}>
+          <Text
+            fontFamily="$display"
+            fontWeight="800"
+            fontSize={24}
+            lineHeight={30}
+            letterSpacing={-0.5}
+            color="$text"
+            accessibilityRole="header"
+          >
+            {coach.name}
+          </Text>
+          <Text fontFamily="$body" fontSize={12.5} color="$text3">
+            {coach.subtitle}
+          </Text>
         </View>
-
-        {p.forms}
-
-        {p.messages}
-
-        {p.formsDone}
-
-        {p.sessions}
-
-        {p.plan ? (
-          <CoachTabPlanSection
-            firstName={coachMention(coach.firstName)}
-            plan={p.plan}
-            onOpenProgramme={p.onOpenProgramme}
-            onOpenMealPlan={p.onOpenMealPlan}
-          />
+        {p.onMessage ? (
+          <Pressable
+            onPress={p.onMessage}
+            accessibilityRole="button"
+            accessibilityLabel={`Message ${coachMention(coach.firstName)}`}
+            testID="coach-tab-message"
+          >
+            <View
+              width={44}
+              height={44}
+              borderRadius={9999}
+              borderWidth={1}
+              borderColor="rgba(255,255,255,0.08)"
+              backgroundColor="rgba(255,255,255,0.06)"
+              alignItems="center"
+              justifyContent="center"
+              testID="coach-tab-message-button"
+            >
+              <IconMessage size={18} color="#C4B5FD" />
+            </View>
+          </Pressable>
         ) : null}
+      </View>
 
-        {p.resources !== undefined && (
-          <CoachTabResources
-            firstName={coachMention(coach.firstName)}
-            rows={p.resources}
-            onOpen={p.onOpenResource ?? (() => {})}
-          />
-        )}
+      {p.forms}
 
-        {p.sharing}
-      </ScrollView>
-    </View>
+      {p.messages}
+
+      {p.formsDone}
+
+      {p.sessions}
+
+      {p.plan ? (
+        <CoachTabPlanSection
+          firstName={coachMention(coach.firstName)}
+          plan={p.plan}
+          onOpenProgramme={p.onOpenProgramme}
+          onOpenMealPlan={p.onOpenMealPlan}
+        />
+      ) : null}
+
+      {p.resources !== undefined && (
+        <CoachTabResources
+          firstName={coachMention(coach.firstName)}
+          rows={p.resources}
+          onOpen={p.onOpenResource ?? (() => {})}
+        />
+      )}
+
+      {p.sharing}
+    </ScrollView>,
   );
 }
 

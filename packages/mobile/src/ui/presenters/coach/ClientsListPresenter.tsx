@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { Card } from "@/ui/components/foundation";
+import { Card, HeaderIconButton } from "@/ui/components/foundation";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { IconPlus, IconUsers, iconDefaults } from "@/ui/components/icons";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
@@ -21,7 +21,7 @@ import { ClientRowArea, type ClientRowSlots } from "./ClientRowArea";
 
 /**
  * <ClientsListPresenter> — the coach Clients tab roster, canvas C8c
- * (PER-188): "14 OF 20 SEATS" eyebrow, "Clients" and a round violet "+" →
+ * (PER-188): the app header with "Invite client" → "14 OF 20 SEATS" eyebrow →
  * search → one row of filter pills with counts (All · Need attention · To
  * review · Ending) → the rows flat on the screen background with hairlines.
  *
@@ -93,36 +93,6 @@ export type ClientsListPresenterProps = {
   /** PER-151: the expanded row's Message button opens the client's thread. */
   onMessageClient?: (clientId: string) => void;
 };
-
-/** C8c's 44px round header button (violet for the coach "+"). */
-function InviteButton(p: { onPress(): void; disabled: boolean }) {
-  return (
-    <Pressable
-      onPress={p.onPress}
-      disabled={p.disabled}
-      accessibilityRole="button"
-      accessibilityLabel="Invite client"
-      accessibilityState={{ disabled: p.disabled }}
-      hitSlop={4}
-      testID="clients-invite-btn"
-      style={{ opacity: p.disabled ? 0.4 : 1 }}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={9999}
-        borderWidth={1}
-        borderColor="rgba(167,139,250,0.4)"
-        backgroundColor="rgba(167,139,250,0.14)"
-        alignItems="center"
-        justifyContent="center"
-        testID="clients-invite-circle"
-      >
-        <IconPlus size={18} strokeWidth={2.2} color="#C4B5FD" />
-      </View>
-    </Pressable>
-  );
-}
 
 function EmptyState({
   title,
@@ -203,7 +173,6 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
   const rosterNow = useMemo(() => Date.now(), [clients]);
   const now = nowProp ?? rosterNow;
 
-  const insets = useSafeAreaInsets();
   // PER-151: one expanded row at a time (UI state only).
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const toggleExpand = useCallback(
@@ -219,8 +188,28 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
   // Pill counts are over the WHOLE roster, independent of the search.
   const counts = useMemo(() => filterCounts(clients, now), [clients, now]);
 
+  // Canvas FC2. No seat left: the + is off and the note below says why.
+  const shell = (children: ReactNode) => (
+    <ScreenShell
+      template="tab"
+      title="Clients"
+      actions={
+        <HeaderIconButton
+          icon={IconPlus}
+          label="Invite client"
+          onPress={onInvite}
+          disabled={atCap}
+          testID="clients-invite-btn"
+        />
+      }
+      testID={testID}
+    >
+      {children}
+    </ScreenShell>
+  );
+
   if (isLoading && clients.length === 0) {
-    return (
+    return shell(
       <View
         flex={1}
         alignItems="center"
@@ -228,11 +217,11 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
         testID="clients-loader"
       >
         <PLogoDrawLoader />
-      </View>
+      </View>,
     );
   }
   if (error && clients.length === 0) {
-    return (
+    return shell(
       <View flex={1} testID="clients-error-state">
         <ErrorState
           message="Couldn't load your clients."
@@ -240,181 +229,164 @@ export function ClientsListPresenter(props: ClientsListPresenterProps) {
           secondaryLabel="Switch to athlete mode"
           onSecondary={onSwitchToAthlete}
         />
-      </View>
+      </View>,
     );
   }
 
   const hasAnyClients = clients.length > 0;
 
-  return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <ScrollView
-        testID="clients-scroll"
-        contentContainerStyle={{ paddingBottom: 140 }}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
-        }
-      >
-        <View paddingHorizontal={20} paddingTop={8}>
-          <Text
-            fontFamily="$body"
-            fontWeight="600"
-            fontSize={11}
-            lineHeight={14}
-            letterSpacing={2.6}
-            color="$text3"
-            testID="clients-eyebrow"
-          >
-            {seatsEyebrow(activeCount, clientLimit)}
-          </Text>
-          <View flexDirection="row" alignItems="center" gap={8}>
-            <Text
-              flex={1}
-              fontFamily="$display"
-              fontWeight="800"
-              fontSize={34}
-              lineHeight={40}
-              letterSpacing={-1}
-              color="$text"
-              accessibilityRole="header"
-            >
-              Clients
-            </Text>
-            <InviteButton onPress={onInvite} disabled={atCap} />
-          </View>
-        </View>
-
-        <View paddingHorizontal={20} gap={10} marginTop={10}>
-          {atCap ? (
-            <Card
-              pad={16}
-              radius={14}
-              testID="clients-no-seats-warning"
-              style={{ gap: 6 }}
-            >
-              <Text
-                fontFamily="$display"
-                fontWeight="700"
-                fontSize={14}
-                color="$text"
-              >
-                No client seats available
-              </Text>
-              <Text
-                fontFamily="$body"
-                fontSize={13}
-                color="$text3"
-                lineHeight={18}
-              >
-                Remove a client or change your subscription to invite more.
-              </Text>
-              {onUpgrade ? (
-                <Pressable
-                  onPress={onUpgrade}
-                  accessibilityRole="button"
-                  accessibilityLabel="Change subscription"
-                  testID="clients-no-seats-upgrade"
-                  style={({ pressed }) => ({
-                    opacity: pressed ? 0.7 : 1,
-                    marginTop: 4,
-                  })}
-                >
-                  <Text
-                    fontFamily="$display"
-                    fontWeight="600"
-                    fontSize={13}
-                    color="#A78BFA"
-                  >
-                    Change subscription
-                  </Text>
-                </Pressable>
-              ) : null}
-            </Card>
-          ) : null}
-
-          <SearchBar
-            placeholder="Search clients"
-            value={searchQuery}
-            onChangeText={onSearchChange}
-            testID="clients-search"
-          />
-        </View>
-
-        {/* One row of filter pills with counts; scrolls sideways. */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
-          style={{ marginTop: 10, flexGrow: 0 }}
-          testID="clients-filters"
+  return shell(
+    <ScrollView
+      testID="clients-scroll"
+      contentContainerStyle={{ paddingBottom: 140 }}
+      keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
+      }
+    >
+      <View paddingHorizontal={20} paddingTop={16}>
+        <Text
+          fontFamily="$body"
+          fontWeight="600"
+          fontSize={11}
+          lineHeight={14}
+          letterSpacing={2.6}
+          color="$text3"
+          testID="clients-eyebrow"
         >
-          {CLIENT_FILTERS.map((f) => (
-            <Chip
-              key={f.id}
-              label={f.label}
-              count={counts[f.id]}
-              on={filter === f.id}
-              onPress={() => onFilterChange(f.id)}
-              testID={`clients-filter-${f.id}`}
-            />
-          ))}
-        </ScrollView>
+          {seatsEyebrow(activeCount, clientLimit)}
+        </Text>
+      </View>
 
-        <View paddingHorizontal={20} gap={14} marginTop={6}>
-          {props.invitedSection ?? null}
+      <View paddingHorizontal={20} gap={10} marginTop={10}>
+        {atCap ? (
+          <Card
+            pad={16}
+            radius={14}
+            testID="clients-no-seats-warning"
+            style={{ gap: 6 }}
+          >
+            <Text
+              fontFamily="$display"
+              fontWeight="700"
+              fontSize={14}
+              color="$text"
+            >
+              No client seats available
+            </Text>
+            <Text
+              fontFamily="$body"
+              fontSize={13}
+              color="$text3"
+              lineHeight={18}
+            >
+              Remove a client or change your subscription to invite more.
+            </Text>
+            {onUpgrade ? (
+              <Pressable
+                onPress={onUpgrade}
+                accessibilityRole="button"
+                accessibilityLabel="Change subscription"
+                testID="clients-no-seats-upgrade"
+                style={({ pressed }) => ({
+                  opacity: pressed ? 0.7 : 1,
+                  marginTop: 4,
+                })}
+              >
+                <Text
+                  fontFamily="$display"
+                  fontWeight="600"
+                  fontSize={13}
+                  color="#A78BFA"
+                >
+                  Change subscription
+                </Text>
+              </Pressable>
+            ) : null}
+          </Card>
+        ) : null}
 
-          {/* Client list. */}
-          {!hasAnyClients ? (
-            <EmptyState
-              title="No clients yet"
-              body="Invite your first client with the + button to start coaching."
-              testID="clients-empty"
-            />
-          ) : filtered.length === 0 ? (
-            <EmptyState
-              title="Nothing here"
-              body="No clients match those filters."
-              testID="clients-empty-filtered"
-            />
-          ) : (
-            <View testID="clients-list">
-              {filtered.map((client, i) => (
-                <ClientRow
-                  key={client.id}
-                  client={client}
-                  isLast={i === filtered.length - 1}
-                  onPress={onOpenClient}
-                  now={now}
-                  testID={`client-row-${client.id}`}
-                  onAccept={onAcceptClient}
-                  onDecline={onDeclineClient}
-                  busy={
-                    client.relationshipId != null &&
-                    (pendingActionIds?.has(client.relationshipId) ?? false)
-                  }
-                  onToggleExpand={
-                    client.status === "active" ? toggleExpand : undefined
-                  }
-                  expanded={expandedId === client.id}
-                  expandedArea={
-                    expandedId === client.id ? (
-                      <ClientRowArea
-                        clientId={client.id}
-                        name={client.name}
-                        slots={props.rowSlots?.(client.id)}
-                        onOpen={onOpenClient}
-                        onMessage={props.onMessageClient}
-                      />
-                    ) : null
-                  }
-                />
-              ))}
-            </View>
-          )}
-        </View>
+        <SearchBar
+          placeholder="Search clients"
+          value={searchQuery}
+          onChangeText={onSearchChange}
+          testID="clients-search"
+        />
+      </View>
+
+      {/* One row of filter pills with counts; scrolls sideways. */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+        style={{ marginTop: 10, flexGrow: 0 }}
+        testID="clients-filters"
+      >
+        {CLIENT_FILTERS.map((f) => (
+          <Chip
+            key={f.id}
+            label={f.label}
+            count={counts[f.id]}
+            on={filter === f.id}
+            onPress={() => onFilterChange(f.id)}
+            testID={`clients-filter-${f.id}`}
+          />
+        ))}
       </ScrollView>
-    </View>
+
+      <View paddingHorizontal={20} gap={14} marginTop={6}>
+        {props.invitedSection ?? null}
+
+        {/* Client list. */}
+        {!hasAnyClients ? (
+          <EmptyState
+            title="No clients yet"
+            body="Invite your first client with the + button to start coaching."
+            testID="clients-empty"
+          />
+        ) : filtered.length === 0 ? (
+          <EmptyState
+            title="Nothing here"
+            body="No clients match those filters."
+            testID="clients-empty-filtered"
+          />
+        ) : (
+          <View testID="clients-list">
+            {filtered.map((client, i) => (
+              <ClientRow
+                key={client.id}
+                client={client}
+                isLast={i === filtered.length - 1}
+                onPress={onOpenClient}
+                now={now}
+                testID={`client-row-${client.id}`}
+                onAccept={onAcceptClient}
+                onDecline={onDeclineClient}
+                busy={
+                  client.relationshipId != null &&
+                  (pendingActionIds?.has(client.relationshipId) ?? false)
+                }
+                onToggleExpand={
+                  client.status === "active" ? toggleExpand : undefined
+                }
+                expanded={expandedId === client.id}
+                expandedArea={
+                  expandedId === client.id ? (
+                    <ClientRowArea
+                      clientId={client.id}
+                      name={client.name}
+                      slots={props.rowSlots?.(client.id)}
+                      onOpen={onOpenClient}
+                      onMessage={props.onMessageClient}
+                    />
+                  ) : null
+                }
+              />
+            ))}
+          </View>
+        )}
+      </View>
+    </ScrollView>,
   );
 }

@@ -1,3 +1,5 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
 import { useEffect, useRef } from "react";
 import {
   Pressable,
@@ -12,7 +14,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
 import {
-  IconChevronL,
   IconClipboard,
   IconDumbbell,
   IconApple,
@@ -326,66 +327,24 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
       keyboardVerticalOffset={-insets.bottom}
       testID="chat-thread-keyboard"
     >
-      <View flex={1} paddingTop={insets.top} testID="chat-thread">
-        <View
-          flexDirection="row"
-          alignItems="center"
-          justifyContent="space-between"
-          paddingHorizontal={10}
-          height={52}
-        >
-          <Pressable
-            onPress={p.onBack}
-            accessibilityRole="button"
-            accessibilityLabel={`Back to ${p.backLabel}`}
-            testID="chat-thread-back"
-          >
-            <View
-              flexDirection="row"
-              alignItems="center"
-              gap={2}
-              minHeight={44}
-              paddingRight={6}
-            >
-              <IconChevronL size={16} color="#C2C2CE" />
-              <Text
-                fontFamily="$body"
-                fontWeight="500"
-                fontSize={14}
-                color="$text2"
-              >
-                {p.backLabel}
-              </Text>
-            </View>
-          </Pressable>
-          {p.action ? (
-            <Pressable
+      <ScreenShell
+        template="pushed"
+        title="Messages"
+        onBack={p.onBack}
+        backLabel={`Back to ${p.backLabel}`}
+        backTestID="chat-thread-back"
+        action={
+          p.action ? (
+            <HeaderTextButton
+              label={p.action.label}
+              tone="trainer"
               onPress={p.action.onPress}
-              accessibilityRole="button"
               testID="chat-thread-action"
-            >
-              <View
-                height={36}
-                paddingHorizontal={14}
-                borderRadius={9999}
-                borderWidth={1}
-                borderColor="$accentTrainer"
-                backgroundColor="$accentTrainerDim"
-                alignItems="center"
-                justifyContent="center"
-              >
-                <Text
-                  fontFamily="$body"
-                  fontWeight="600"
-                  fontSize={13}
-                  color="$accentTrainerBright"
-                >
-                  {p.action.label}
-                </Text>
-              </View>
-            </Pressable>
-          ) : null}
-        </View>
+            />
+          ) : undefined
+        }
+        testID="chat-thread"
+      >
         {p.connectionNote ? (
           <View
             flexDirection="row"
@@ -623,7 +582,7 @@ export function ChatThreadPresenter(p: ChatThreadPresenterProps) {
             </View>
           </View>
         )}
-      </View>
+      </ScreenShell>
     </KeyboardAvoider>
   );
 }

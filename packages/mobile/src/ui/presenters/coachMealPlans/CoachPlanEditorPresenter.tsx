@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -13,7 +14,6 @@ import type {
 } from "@/domain/services/nutritionPlans.service";
 import { Btn } from "@/ui/components/foundation";
 import {
-  BackLink,
   EditedElsewhere,
   FieldInput,
   FieldLabel,
@@ -126,25 +126,25 @@ function Stepper(p: {
 export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-plan-editor">
+    <ScreenShell
+      template="pushed"
+      title={p.isNew ? "New meal plan" : "Edit meal plan"}
+      onBack={p.onBack}
+      backLabel={`Back to ${p.backLabel}`}
+      testID="coach-plan-editor"
+    >
       {/* Save is pinned below the scroll: the avoider lifts both above the
           keyboard, and the scroll keeps the focused field above Save. */}
       <KeyboardAvoider style={{ flex: 1 }} testID="coach-plan-keyboard">
         <KeyboardAwareScroll
           bottomOffset={clearFooter(72 + insets.bottom)}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 40 }}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 12,
+            paddingBottom: 40,
+          }}
           keyboardShouldPersistTaps="handled"
         >
-          <BackLink label={p.backLabel} onPress={p.onBack} />
-          <Text
-            fontFamily="$heading"
-            fontWeight="700"
-            fontSize={24}
-            color="$text"
-            marginTop={8}
-          >
-            {p.isNew ? "New meal plan" : "Edit meal plan"}
-          </Text>
           {p.clientLine ? (
             <Text
               fontFamily="$body"
@@ -373,6 +373,6 @@ export function CoachPlanEditorPresenter(p: CoachPlanEditorProps) {
           </Btn>
         </View>
       </KeyboardAvoider>
-    </View>
+    </ScreenShell>
   );
 }

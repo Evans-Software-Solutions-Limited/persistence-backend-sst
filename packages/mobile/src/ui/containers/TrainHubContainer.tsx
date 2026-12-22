@@ -1,15 +1,13 @@
-import { Text, View } from "@tamagui/core";
-import { Pressable } from "react-native";
+import { View } from "@tamagui/core";
 import { QrCode, Settings } from "lucide-react-native";
-import { color } from "@/ui/theme/tokens";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useEffect } from "react";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useGetHome } from "@/ui/hooks/useGetHome";
-import { Segmented } from "@/ui/components/foundation";
+import { HeaderIconButton, Segmented } from "@/ui/components/foundation";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ExerciseListContainer } from "@/ui/containers/ExerciseListContainer";
 import { WorkoutsListContainer } from "@/ui/containers/WorkoutsListContainer";
 import { TrainOverviewContainer } from "@/ui/containers/TrainOverviewContainer";
@@ -24,13 +22,8 @@ import { GymsSegmentContainer } from "@/ui/containers/GymsSegmentContainer";
  *       specs/14-navigation/requirements.md STORY-005 (AC 5.1, 5.3–5.6)
  *       specs/04-workout-management/requirements.md (revised 2026-06-01)
  *
- * Owns the hub CHROME — the eyebrow ("TRAIN"), the segment-driven title, the
- * contextual top-right action, and the <Segmented> switcher. The header is an
- * inline flex-end row matching ~/Downloads/handoff/design-source/
- * prototype-hubs.jsx:15–33 (`TrainHubScreen`) — eyebrow + 32pt title on the
- * left, the contextual action bottom-aligned on the right. (The shared
- * <HeaderBar large> is the iOS-large-title pattern — leading-on-top + title
- * below — which is wrong for a hub; the prototype hubs use their own header.)
+ * Owns the hub CHROME: the app header ("Train", PER-242) with Together's two
+ * icons while that segment is open, and the <Segmented> switcher under it.
  *
  * The list BODIES (WorkoutsListContainer / ExerciseListContainer) are owned by
  * `04-workout-management`.
@@ -92,105 +85,37 @@ export function TrainHubContainer() {
     }, [consumePendingSegment, setSegment]),
   );
 
-  // The hub applies the top safe-area inset itself so the header doesn't
-  // overlap the status bar (battery/clock).
-  const insets = useSafeAreaInsets();
+  // Together's own two buttons (canvas row 1): My code, then settings.
+  const actions =
+    effectiveSegment === "Together" ? (
+      <>
+        <HeaderIconButton
+          icon={QrCode}
+          label="My code"
+          onPress={() =>
+            router.push({
+              pathname: "/(app)/together/partners",
+              params: { code: "1" },
+            } as never)
+          }
+        />
+        <HeaderIconButton
+          icon={Settings}
+          label="Together settings"
+          onPress={() => router.push("/(app)/together/settings" as never)}
+        />
+      </>
+    ) : null;
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="train-hub">
-      {/* Hub header — inline flex-end row (prototype-hubs.jsx:15–33). */}
-      <View
-        testID="train-header"
-        paddingHorizontal={20}
-        paddingTop={8}
-        paddingBottom={12}
-        flexDirection="row"
-        alignItems="flex-end"
-        justifyContent="space-between"
-      >
-        <View flex={1}>
-          <Text
-            fontFamily="$display"
-            fontSize={10.5}
-            fontWeight="600"
-            letterSpacing={1.7}
-            textTransform="uppercase"
-            color="$text3"
-            marginBottom={4}
-          >
-            TRAIN
-          </Text>
-          {/* The Together hub carries its own title ("Train together", canvas
-              row 1), so the chrome keeps only the eyebrow there. */}
-          {effectiveSegment !== "Together" && (
-            <Text
-              fontFamily="$display"
-              fontWeight="700"
-              fontSize={32}
-              letterSpacing={-0.96}
-              color="$text"
-            >
-              {effectiveSegment}
-            </Text>
-          )}
-        </View>
-        {effectiveSegment === "Together" ? (
-          // Canvas row 1 hub: My code, then Together settings (44pt, 8 apart).
-          <View flexDirection="row" gap={8}>
-            {(
-              [
-                [
-                  "My code",
-                  <QrCode
-                    key="qr"
-                    size={20}
-                    color={color.$text2}
-                    strokeWidth={1.75}
-                  />,
-                  () =>
-                    router.push({
-                      pathname: "/(app)/together/partners",
-                      params: { code: "1" },
-                    } as never),
-                ],
-                [
-                  "Together settings",
-                  <Settings
-                    key="cog"
-                    size={20}
-                    color={color.$text2}
-                    strokeWidth={1.75}
-                  />,
-                  () => router.push("/(app)/together/settings" as never),
-                ],
-              ] as const
-            ).map(([label, icon, onPress]) => (
-              <Pressable
-                key={label}
-                accessibilityRole="button"
-                accessibilityLabel={label}
-                onPress={onPress}
-                style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
-              >
-                <View
-                  width={44}
-                  height={44}
-                  borderRadius={10}
-                  backgroundColor="$surface2"
-                  borderWidth={1}
-                  borderColor="$border"
-                  alignItems="center"
-                  justifyContent="center"
-                >
-                  {icon}
-                </View>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-      </View>
-
-      <View paddingHorizontal={16} paddingBottom={12}>
+    <ScreenShell
+      template="tab"
+      title="Train"
+      actions={actions}
+      testID="train-hub"
+      headerTestID="train-header"
+    >
+      <View paddingHorizontal={16} paddingVertical={12}>
         <Segmented
           // Gyms is shown to EVERYONE, entitled or not — AC-7.2b makes the
           // segment an advertising surface, and its own body renders the pitch.
@@ -231,6 +156,6 @@ export function TrainHubContainer() {
           <ExerciseListContainer />
         )}
       </View>
-    </View>
+    </ScreenShell>
   );
 }

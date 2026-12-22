@@ -5,7 +5,6 @@ import {
   ScrollView,
   type ScrollViewInstance,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
   Circle,
   Defs,
@@ -15,6 +14,8 @@ import Svg, {
 } from "react-native-svg";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation";
 import {
   IconBolt,
   IconCalendar,
@@ -43,13 +44,11 @@ import {
 } from "./progressPhotos/PhotoTile";
 import {
   Eyebrow,
-  IconButton,
   LiftRow,
   NavRow,
   SectionHead,
   SHADE_SWATCHES,
   Strip,
-  TopBar,
   type LiftRowData,
 } from "./you/youKit";
 
@@ -57,7 +56,7 @@ import {
  * <YouPresenter> — the athlete You page, canvas Y1 → Y1b → Y1c as one
  * scroll (PER-141, signed off 18 Nov; note `yn1`):
  *
- *   header · coaches · gallery · badges · muscles last 7 days ·
+ *   app header (PER-242, canvas FA5) · coaches · gallery · badges · muscles last 7 days ·
  *   last 7 days strip · weight / body fat / steps tiles · History ·
  *   top lifts last 7 days · See a recap
  *
@@ -124,7 +123,6 @@ export type YouSteps = {
 };
 
 export type YouPresenterProps = {
-  initials: string;
   coaches: readonly YouCoach[];
   gallery: YouGallery | null;
   badges: readonly YouBadge[];
@@ -141,7 +139,6 @@ export type YouPresenterProps = {
   error?: ApiError | null;
 
   onRefresh(): void;
-  onOpenDrawer(): void;
   onOpenSettings(): void;
   onOpenCoach?: (id: string) => void;
   onOpenAcceptInvite(): void;
@@ -158,10 +155,26 @@ export type YouPresenterProps = {
 };
 
 export function YouPresenter(p: YouPresenterProps) {
-  const insets = useSafeAreaInsets();
+  const shell = (children: ReactNode) => (
+    <ScreenShell
+      template="tab"
+      title="You"
+      actions={
+        <HeaderIconButton
+          icon={IconSettings}
+          label="Settings"
+          onPress={p.onOpenSettings}
+          testID="you-settings"
+        />
+      }
+      testID="you-screen"
+    >
+      {children}
+    </ScreenShell>
+  );
 
   if (p.isLoading && !p.hasData) {
-    return (
+    return shell(
       <View
         flex={1}
         alignItems="center"
@@ -169,176 +182,145 @@ export function YouPresenter(p: YouPresenterProps) {
         testID="you-loader"
       >
         <PLogoDrawLoader />
-      </View>
+      </View>,
     );
   }
   if (p.error && !p.hasData) {
-    return (
+    return shell(
       <View flex={1} testID="you-error-state">
         <ErrorState
           message="Couldn't load your progress."
           onRetry={p.onRefresh}
         />
-      </View>
+      </View>,
     );
   }
 
   const earned = p.badges.filter((b) => b.earned).length;
 
-  return (
-    <View flex={1} paddingTop={insets.top} testID="you-screen">
-      <TopBar
-        left={
-          <IconButton
-            label="Profile"
-            onPress={p.onOpenDrawer}
-            tint="primary"
-            testID="you-profile"
-          >
-            <Text
-              fontFamily="$display"
-              fontWeight="700"
-              fontSize={14}
-              color="$primary"
-            >
-              {p.initials}
-            </Text>
-          </IconButton>
-        }
-        title="You"
-        right={
-          <IconButton
-            label="Settings"
-            onPress={p.onOpenSettings}
-            testID="you-settings"
-          >
-            <IconSettings size={20} color={color.$text} />
-          </IconButton>
-        }
+  return shell(
+    <ScrollView
+      ref={p.scrollRef}
+      testID="you-scroll"
+      contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+      refreshControl={
+        <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
+      }
+    >
+      <Coaching {...p} />
+
+      {p.gallery && (
+        <GalleryRow
+          gallery={p.gallery}
+          onOpenGallery={p.onOpenGallery}
+          onOpenPhoto={p.onOpenGalleryPhoto}
+          onAddPhotos={p.onAddPhotos}
+        />
+      )}
+
+      <SectionHead
+        title="Badges"
+        link={{
+          label: `${earned} of ${p.badges.length} · See all`,
+          onPress: p.onOpenBadges,
+          testID: "you-badges-all",
+        }}
       />
-      <ScrollView
-        ref={p.scrollRef}
-        testID="you-scroll"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
-        refreshControl={
-          <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
-        }
-      >
-        <Coaching {...p} />
+      <View flexDirection="row" gap={6} marginTop={8} testID="you-badges">
+        {p.badges.map((b) => (
+          <Badge key={b.label} badge={b} />
+        ))}
+      </View>
 
-        {p.gallery && (
-          <GalleryRow
-            gallery={p.gallery}
-            onOpenGallery={p.onOpenGallery}
-            onOpenPhoto={p.onOpenGalleryPhoto}
-            onAddPhotos={p.onAddPhotos}
-          />
-        )}
+      <SectionHead title="Muscles · last 7 days" />
+      <Muscles muscles={p.muscles} />
 
-        <SectionHead
-          title="Badges"
-          link={{
-            label: `${earned} of ${p.badges.length} · See all`,
-            onPress: p.onOpenBadges,
-            testID: "you-badges-all",
-          }}
+      <SectionHead title="Last 7 days" />
+      <Strip
+        testID="you-last7"
+        items={[
+          { value: p.lastSevenDays.workouts, label: "Workouts" },
+          { value: p.lastSevenDays.volume, label: "Volume" },
+          { value: p.lastSevenDays.time, label: "Time" },
+        ]}
+      />
+
+      <View flexDirection="row" gap={8} marginTop={12}>
+        <LineTile
+          label="Weight"
+          tile={p.weight}
+          onPress={p.onOpenWeight}
+          testID="you-weight"
         />
-        <View flexDirection="row" gap={6} marginTop={8} testID="you-badges">
-          {p.badges.map((b) => (
-            <Badge key={b.label} badge={b} />
-          ))}
-        </View>
-
-        <SectionHead title="Muscles · last 7 days" />
-        <Muscles muscles={p.muscles} />
-
-        <SectionHead title="Last 7 days" />
-        <Strip
-          testID="you-last7"
-          items={[
-            { value: p.lastSevenDays.workouts, label: "Workouts" },
-            { value: p.lastSevenDays.volume, label: "Volume" },
-            { value: p.lastSevenDays.time, label: "Time" },
-          ]}
+        <LineTile
+          label="Body fat"
+          tile={p.bodyFat}
+          onPress={p.onOpenBodyFat}
+          testID="you-bodyfat"
         />
+      </View>
+      <StepsTile steps={p.steps} onPress={p.onOpenSteps} />
 
-        <View flexDirection="row" gap={8} marginTop={12}>
-          <LineTile
-            label="Weight"
-            tile={p.weight}
-            onPress={p.onOpenWeight}
-            testID="you-weight"
-          />
-          <LineTile
-            label="Body fat"
-            tile={p.bodyFat}
-            onPress={p.onOpenBodyFat}
-            testID="you-bodyfat"
-          />
-        </View>
-        <StepsTile steps={p.steps} onPress={p.onOpenSteps} />
+      <View marginTop={22}>
+        <NavRow
+          borderTop
+          leading={<IconCalendar size={20} color={color.$primary} />}
+          title="History"
+          subtitle="Every day you logged: workouts, food, steps, weight, habits"
+          onPress={p.onOpenHistory}
+          testID="you-history"
+        />
+      </View>
 
-        <View marginTop={22}>
-          <NavRow
-            borderTop
-            leading={<IconCalendar size={20} color={color.$primary} />}
-            title="History"
-            subtitle="Every day you logged: workouts, food, steps, weight, habits"
-            onPress={p.onOpenHistory}
-            testID="you-history"
-          />
-        </View>
-
-        {/* The canvas draws no empty state: no lifts, no section (PER-183). */}
-        {p.topLifts.length > 0 && (
-          <>
-            <SectionHead title="Top lifts · last 7 days" />
-            <View marginTop={4} testID="you-top-lifts">
-              {p.topLifts.map((l) => (
-                <LiftRow key={l.key} lift={l} testID={`you-lift-${l.rank}`} />
-              ))}
-            </View>
-          </>
-        )}
-
-        <Pressable
-          onPress={p.onOpenRecap}
-          accessibilityRole="button"
-          testID="you-recap"
-          style={{ marginTop: 22 }}
-        >
-          <View
-            height={52}
-            borderRadius={14}
-            backgroundColor="$primary"
-            flexDirection="row"
-            alignItems="center"
-            justifyContent="center"
-            gap={8}
-          >
-            <IconSparkles size={16} color={color.$primaryInk} />
-            <Text
-              fontFamily="$display"
-              fontWeight="600"
-              fontSize={15}
-              lineHeight={18}
-              color="$primaryInk"
-            >
-              See a recap
-            </Text>
+      {/* The canvas draws no empty state: no lifts, no section (PER-183). */}
+      {p.topLifts.length > 0 && (
+        <>
+          <SectionHead title="Top lifts · last 7 days" />
+          <View marginTop={4} testID="you-top-lifts">
+            {p.topLifts.map((l) => (
+              <LiftRow key={l.key} lift={l} testID={`you-lift-${l.rank}`} />
+            ))}
           </View>
-        </Pressable>
-        <Text
-          fontFamily="$body"
-          fontSize={12}
-          color="$text3"
-          marginTop={8}
-          textAlign="center"
+        </>
+      )}
+
+      <Pressable
+        onPress={p.onOpenRecap}
+        accessibilityRole="button"
+        testID="you-recap"
+        style={{ marginTop: 22 }}
+      >
+        <View
+          height={52}
+          borderRadius={14}
+          backgroundColor="$primary"
+          flexDirection="row"
+          alignItems="center"
+          justifyContent="center"
+          gap={8}
         >
-          This week, this month or 3 months · shareable
-        </Text>
-      </ScrollView>
-    </View>
+          <IconSparkles size={16} color={color.$primaryInk} />
+          <Text
+            fontFamily="$display"
+            fontWeight="600"
+            fontSize={15}
+            lineHeight={18}
+            color="$primaryInk"
+          >
+            See a recap
+          </Text>
+        </View>
+      </Pressable>
+      <Text
+        fontFamily="$body"
+        fontSize={12}
+        color="$text3"
+        marginTop={8}
+        textAlign="center"
+      >
+        This week, this month or 3 months · shareable
+      </Text>
+    </ScrollView>,
   );
 }
 

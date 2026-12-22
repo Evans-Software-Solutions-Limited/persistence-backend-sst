@@ -11,7 +11,7 @@ import {
 import { Btn } from "@/ui/components/foundation";
 import type { Question } from "@/domain/models/coachForms";
 import { QUESTION_TYPE_LABELS } from "@/domain/services/coachForms.service";
-import { BackLink, Note } from "@/ui/presenters/coachForms/kit";
+import { Note } from "@/ui/presenters/coachForms/kit";
 
 /**
  * PER-125 shared pieces for the iPhone add-client boards (C11f–s, C11i).
@@ -21,69 +21,6 @@ import { BackLink, Note } from "@/ui/presenters/coachForms/kit";
 
 export const UPDATED_ELSEWHERE =
   "Updated on another device. You're seeing the latest version.";
-
-/** The 52pt bar above each board: back label left, quiet action right. */
-export function TopBar(p: {
-  backLabel: string;
-  onBack: () => void;
-  right?: { label: string; onPress: () => void; testID?: string } | null;
-  testID?: string;
-}) {
-  return (
-    <View
-      flexDirection="row"
-      alignItems="center"
-      justifyContent="space-between"
-      paddingHorizontal={10}
-      height={52}
-      testID={p.testID}
-    >
-      <BackLink
-        label={p.backLabel}
-        onPress={p.onBack}
-        testID={p.testID ? `${p.testID}-back` : undefined}
-      />
-      {p.right ? (
-        <Pressable
-          onPress={p.right.onPress}
-          accessibilityRole="button"
-          testID={p.right.testID}
-          style={{
-            minHeight: 44,
-            justifyContent: "center",
-            paddingHorizontal: 8,
-          }}
-        >
-          <Text
-            fontFamily="$body"
-            fontWeight="500"
-            fontSize={14}
-            color="$text2"
-          >
-            {p.right.label}
-          </Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-export function PageTitle(p: { children: string; size?: 26 | 28 }) {
-  const size = p.size ?? 28;
-  return (
-    <Text
-      fontFamily="$display"
-      fontWeight="800"
-      fontSize={size}
-      lineHeight={size + 6}
-      letterSpacing={size === 28 ? -0.7 : -0.6}
-      color="$text"
-      accessibilityRole="header"
-    >
-      {p.children}
-    </Text>
-  );
-}
 
 /** A section page's grey line under the title. */
 export function PageSub(p: { children: string }) {

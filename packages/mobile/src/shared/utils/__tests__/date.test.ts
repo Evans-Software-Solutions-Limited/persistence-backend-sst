@@ -12,13 +12,13 @@ import {
 describe("timeGreeting", () => {
   const at = (h: number) => new Date(2026, 5, 10, h, 0, 0); // local hour h
   it("picks the greeting by local hour", () => {
-    expect(timeGreeting(at(6))).toBe("Good morning"); // 06:00
-    expect(timeGreeting(at(11))).toBe("Good morning"); // 11:59-ish
-    expect(timeGreeting(at(12))).toBe("Good afternoon"); // noon
-    expect(timeGreeting(at(17))).toBe("Good afternoon");
-    expect(timeGreeting(at(18))).toBe("Good evening");
-    expect(timeGreeting(at(23))).toBe("Good evening");
-    expect(timeGreeting(at(4))).toBe("Good evening"); // pre-dawn
+    expect(timeGreeting(at(6))).toBe("Morning"); // 06:00
+    expect(timeGreeting(at(11))).toBe("Morning"); // 11:59-ish
+    expect(timeGreeting(at(12))).toBe("Afternoon"); // noon
+    expect(timeGreeting(at(17))).toBe("Afternoon");
+    expect(timeGreeting(at(18))).toBe("Evening");
+    expect(timeGreeting(at(23))).toBe("Evening");
+    expect(timeGreeting(at(4))).toBe("Evening"); // pre-dawn
   });
 });
 

@@ -1,10 +1,9 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Btn } from "@/ui/components/foundation";
 import {
-  BackLink,
   EditedElsewhere,
   EyebrowHead,
   ListRow,
@@ -44,15 +43,22 @@ export type FormPagePresenterProps = {
 };
 
 export function FormPagePresenter(p: FormPagePresenterProps) {
-  const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="form-page">
-      <View paddingHorizontal={10} height={52} justifyContent="center">
-        <BackLink label="Forms" onPress={p.onBack} testID="form-page-back" />
-      </View>
+    <ScreenShell
+      template="pushed"
+      title="Form"
+      onBack={p.onBack}
+      backLabel="Back to Forms"
+      backTestID="form-page-back"
+      testID="form-page"
+    >
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 120,
+        }}
         refreshControl={
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
@@ -157,6 +163,6 @@ export function FormPagePresenter(p: FormPagePresenterProps) {
           </>
         )}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

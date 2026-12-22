@@ -1,10 +1,10 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
 import { Pressable } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Btn } from "@/ui/components/foundation";
 import { IconPlus, IconX } from "@/ui/components/icons";
 import {
   MAX_OPTIONS,
@@ -21,7 +21,6 @@ import {
   questionSubtitle,
 } from "@/domain/services/coachForms.service";
 import {
-  BackLink,
   ChoiceChips,
   EditedElsewhere,
   FieldInput,
@@ -65,28 +64,24 @@ export type FormEditorPresenterProps = {
 };
 
 export function FormEditorPresenter(p: FormEditorPresenterProps) {
-  const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="form-editor">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        paddingHorizontal={10}
-        height={52}
-      >
-        <BackLink label="Forms" onPress={p.onBack} testID="form-editor-back" />
-        <Btn
-          variant="filled"
+    <ScreenShell
+      template="pushed"
+      title={p.isNew ? "New form" : "Edit form"}
+      onBack={p.onBack}
+      backLabel="Back to Forms"
+      backTestID="form-editor-back"
+      action={
+        <HeaderTextButton
+          label={p.isNew ? "Save form" : "Save changes"}
           tone="trainer"
-          size="sm"
-          disabled={p.saving}
           onPress={p.onSave}
+          disabled={p.saving}
           testID="form-editor-save"
-        >
-          {p.isNew ? "Save form" : "Save changes"}
-        </Btn>
-      </View>
+        />
+      }
+      testID="form-editor"
+    >
       <KeyboardAwareScroll
         style={{ flex: 1 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 160 }}
@@ -202,7 +197,7 @@ export function FormEditorPresenter(p: FormEditorPresenterProps) {
           logs. They can still change the answer before sending.
         </Text>
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }
 

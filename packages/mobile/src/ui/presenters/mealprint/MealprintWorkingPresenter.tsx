@@ -2,7 +2,6 @@ import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { Skeleton } from "@/ui/components/Skeleton";
 import { IconSparkles } from "@/ui/components/icons";
-import { BackBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import { BigIcon, MealprintPage } from "./MealprintChrome";
 
 /**
@@ -31,8 +30,9 @@ export function MealprintWorkingPresenter({
     <MealprintPage
       testID={testID}
       scroll={false}
-      left={<BackBtn onPress={onBack} testID={`${testID}-back`} />}
-      eyebrow="Mealprint"
+      title="Mealprint"
+      onBack={onBack}
+      backTestID={`${testID}-back`}
       footer={
         <Btn
           variant="outline"

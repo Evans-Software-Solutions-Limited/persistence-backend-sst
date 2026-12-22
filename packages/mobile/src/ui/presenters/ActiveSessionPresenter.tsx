@@ -25,7 +25,6 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   AccessibilityInfo,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -453,6 +452,15 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
       style={[styles.container, { paddingTop: insets.top }]}
       testID="active-session-screen"
     >
+      {/* Reordering has its own bar with Done. */}
+      {showReorder && !props.partnerView ? null : (
+        <SessionHeader
+          startedAt={props.startedAt}
+          sessionName={props.sessionName}
+          onMinimize={props.onMinimize}
+          onEnd={props.onDiscard}
+        />
+      )}
       {/* SetLogger TextInputs sit inside the ScrollView; without an
           explicit KeyboardAvoidingView wrapper the keyboard slides over
           the active weight/reps field and the user can't see what they're
@@ -467,12 +475,6 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             keyboardShouldPersistTaps="handled"
             bottomOffset={keyboardToolbarBottomOffset()}
           >
-            <SessionHeader
-              startedAt={props.startedAt}
-              sessionName={props.sessionName}
-              onMinimize={props.onMinimize}
-              onEnd={props.onDiscard}
-            />
             {props.togetherRow}
             {props.partnerView}
           </KeyboardAwareScroll>
@@ -527,12 +529,6 @@ export function ActiveSessionPresenter(props: ActiveSessionPresenterProps) {
             bottomOffset={keyboardToolbarBottomOffset()}
           >
             <>
-              <SessionHeader
-                startedAt={props.startedAt}
-                sessionName={props.sessionName}
-                onMinimize={props.onMinimize}
-                onEnd={props.onDiscard}
-              />
               {props.togetherRow}
               {props.withClient && (
                 <TrainerBannerPresenter

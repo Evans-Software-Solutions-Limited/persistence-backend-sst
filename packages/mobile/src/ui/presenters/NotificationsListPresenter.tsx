@@ -1,3 +1,5 @@
+import { HeaderIconButton } from "@/ui/components/foundation";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import { useCallback } from "react";
 import { RefreshControl, ScrollView } from "react-native";
@@ -6,10 +8,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { Notification } from "@/domain/models/notification";
 import type { NotificationGroup } from "@/application/notifications/grouping";
-import { HeaderBar } from "@/ui/components/foundation/HeaderBar";
-import { IconBtn } from "@/ui/components/foundation/IconBtn";
 import { Section } from "@/ui/components/composite/Section";
-import { IconBack, IconCheck } from "@/ui/components/icons";
+import { IconCheck } from "@/ui/components/icons";
 import { NotificationRowPresenter } from "@/ui/components/notifications/NotificationRow";
 import { color } from "@/ui/theme/tokens";
 
@@ -100,31 +100,23 @@ export function NotificationsListPresenter({
   );
 
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <HeaderBar
-        large
-        title="Notifications"
-        eyebrow={`${unreadCount} UNREAD`}
-        leading={
-          <IconBtn
-            icon={<IconBack size={18} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Back"
+    <ScreenShell
+      template="pushed"
+      title="Notifications"
+      onBack={onBack}
+      action={
+        unreadCount > 0 ? (
+          <HeaderIconButton
+            icon={IconCheck}
+            onPress={onMarkAllRead}
+            label="Mark all read"
           />
-        }
-        trailing={
-          unreadCount > 0 ? (
-            <IconBtn
-              icon={<IconCheck size={18} />}
-              tone="ghost"
-              onPress={onMarkAllRead}
-              accessibilityLabel="Mark all read"
-            />
-          ) : undefined
-        }
-      />
-
+        ) : undefined
+      }
+    >
+      <View paddingHorizontal={16} paddingTop={12}>
+        <Section eyebrow={`${unreadCount} UNREAD`} />
+      </View>
       {data.length === 0 ? (
         // Empty state: FlashList v2 won't honour `flexGrow` in
         // contentContainerStyle, so it can't centre an empty child. Fall back
@@ -190,6 +182,6 @@ export function NotificationsListPresenter({
           contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         />
       )}
-    </View>
+    </ScreenShell>
   );
 }

@@ -1,3 +1,5 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
 import { useState, type ReactNode } from "react";
 import { Pressable } from "react-native";
 import {
@@ -54,10 +56,8 @@ import {
   ErrorLine,
   LibraryPicker,
   PageSub,
-  PageTitle,
   QuestionsToggle,
   SavesHint,
-  TopBar,
   UpdatedElsewhere,
 } from "./kit";
 
@@ -83,24 +83,32 @@ export function SectionPage(p: {
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoider style={{ flex: 1 }}>
-      <View flex={1} paddingTop={insets.top} testID={p.testID}>
-        <TopBar
-          backLabel={p.backLabel}
-          onBack={p.onBack}
-          right={{
-            label: "Cancel",
-            onPress: p.onCancel,
-            testID: "section-cancel",
-          }}
-          testID="section"
-        />
+      <ScreenShell
+        template="pushed"
+        title={p.title}
+        onBack={p.onBack}
+        backLabel={`Back to ${p.backLabel}`}
+        backTestID="section-back"
+        action={
+          <HeaderTextButton
+            label="Cancel"
+            tone="quiet"
+            onPress={p.onCancel}
+            testID="section-cancel"
+          />
+        }
+        testID={p.testID}
+      >
         <KeyboardAwareScroll
           bottomOffset={clearFooter(36 + Math.max(insets.bottom, 16))}
           style={{ flex: 1 }}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 12,
+            paddingBottom: 24,
+          }}
           keyboardShouldPersistTaps="handled"
         >
-          <PageTitle size={26}>{p.title}</PageTitle>
           <PageSub>{p.sub}</PageSub>
           {p.conflict ? (
             <UpdatedElsewhere
@@ -116,7 +124,7 @@ export function SectionPage(p: {
         <View paddingTop={8} paddingBottom={Math.max(insets.bottom, 16) + 8}>
           <SavesHint />
         </View>
-      </View>
+      </ScreenShell>
     </KeyboardAvoider>
   );
 }

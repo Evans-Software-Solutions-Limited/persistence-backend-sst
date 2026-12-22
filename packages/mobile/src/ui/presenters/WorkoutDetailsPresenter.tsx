@@ -8,18 +8,18 @@
  * workout in history can open it unchanged.
  */
 
-import { ScrollView, StyleSheet } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
+import { Platform, ScrollView, StyleSheet } from "react-native";
 import { Text, View } from "@tamagui/core";
 import {
   muscleShare,
   type WorkoutSummaryModel,
 } from "@/domain/services/workoutSummary";
 import { weightInUnit, type WeightUnit } from "@/shared/utils";
-import { IconChevronL, IconShareUp } from "@/ui/components/icons";
+import { IconShareUp } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import { tint } from "@/ui/theme/tint";
-import { RoundButton } from "./SessionSummaryPresenter";
 import {
   clock,
   distanceText,
@@ -46,7 +46,6 @@ const COLUMNS = [34, 1.2, 0.8, 0.8, 1] as const;
 const NO_MUSCLES = muscleShare([]);
 
 export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
-  const insets = useSafeAreaInsets();
   const unit = p.weightUnit ?? "kg";
   const m = p.model;
   const meta = [
@@ -58,20 +57,16 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
     p.partners?.length ? `with ${p.partners.join(", ")}` : null,
   ].filter(Boolean);
   return (
-    <View flex={1} paddingTop={insets.top} testID="workout-details-screen">
-      <View
-        flexDirection="row"
-        justifyContent="space-between"
-        paddingHorizontal={16}
-      >
-        <RoundButton
-          label="Back to summary"
-          onPress={p.onBack}
-          testID="workout-details-back"
-        >
-          <IconChevronL size={20} color={color.$text} />
-        </RoundButton>
-        <RoundButton
+    <ScreenShell
+      template="pushed"
+      topInset={Platform.OS === "android"}
+      title="Workout details"
+      onBack={p.onBack}
+      backLabel="Back to summary"
+      backTestID="workout-details-back"
+      action={
+        <HeaderIconButton
+          icon={IconShareUp}
           label="Share workout"
           onPress={() =>
             p.onShare(
@@ -85,10 +80,10 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
             )
           }
           testID="workout-details-share"
-        >
-          <IconShareUp size={20} color={color.$text} />
-        </RoundButton>
-      </View>
+        />
+      }
+      testID="workout-details-screen"
+    >
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.content}
@@ -251,7 +246,7 @@ export function WorkoutDetailsPresenter(p: WorkoutDetailsPresenterProps) {
           </View>
         ))}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 

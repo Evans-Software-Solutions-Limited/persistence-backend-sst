@@ -192,7 +192,6 @@ export function YouContainer({
   // Pull any coach-logged weights into HealthKit on open (weight-sync flow).
   useHealthWeightSync();
 
-  const fullName = profile.payload?.profile.fullName ?? null;
   const achievements = useGetAchievements();
   const body = useGetBodyMeasurements(30);
   const health = useHealthData();
@@ -458,7 +457,6 @@ export function YouContainer({
   return (
     <YouPresenter
       scrollRef={scrollRef}
-      initials={initialsOf(fullName ?? session?.email ?? "") || "?"}
       coaches={coaches}
       gallery={gallery}
       badges={badges}
@@ -475,7 +473,6 @@ export function YouContainer({
       isRefreshing={achievements.isRefreshing}
       error={null}
       onRefresh={onRefresh}
-      onOpenDrawer={openDrawer}
       onOpenSettings={openDrawer}
       // Only once the coaching list is cached: before that the tab layout has
       // no Coach tab, and its guard would bounce the tap to Home.

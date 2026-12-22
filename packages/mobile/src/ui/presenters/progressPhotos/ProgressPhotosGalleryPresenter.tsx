@@ -1,9 +1,9 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import { IconCamera, IconChevronL } from "@/ui/components/icons";
+import { IconCamera } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
-import { IconButton, TopBar } from "../you/youKit";
 import {
   AddPhotosButton,
   EmptyPhotoRow,
@@ -54,32 +54,28 @@ export type ProgressPhotosGalleryPresenterProps = {
 export function ProgressPhotosGalleryPresenter(
   p: ProgressPhotosGalleryPresenterProps,
 ) {
-  const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="photo-gallery-screen">
-      <TopBar
-        left={
-          <IconButton
-            label="Back"
-            onPress={p.onBack}
-            testID="photo-gallery-back"
-          >
-            <IconChevronL size={20} color={color.$text} />
-          </IconButton>
-        }
-        title="Gallery"
-        right={
-          <IconButton
-            label="Add photos"
-            onPress={p.onAdd}
-            testID="photo-gallery-add-icon"
-          >
-            <IconCamera size={20} color={color.$primary} />
-          </IconButton>
-        }
-      />
+    <ScreenShell
+      template="pushed"
+      title="Gallery"
+      onBack={p.onBack}
+      backTestID="photo-gallery-back"
+      action={
+        <HeaderIconButton
+          icon={IconCamera}
+          label="Add photos"
+          onPress={p.onAdd}
+          testID="photo-gallery-add-icon"
+        />
+      }
+      testID="photo-gallery-screen"
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 60,
+        }}
         refreshControl={
           <RefreshControl
             refreshing={p.isRefreshing}
@@ -182,6 +178,6 @@ export function ProgressPhotosGalleryPresenter(
           </View>
         ))}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
