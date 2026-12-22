@@ -5,13 +5,14 @@ import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-s
 import type { AuthSession } from "@/domain/ports/auth.port";
 import type { MyCoachSession } from "@/domain/models/coachCalendar";
 import type { HealthPort } from "@/domain/ports/health.port";
-import { ok } from "@/shared/errors";
+import { fail, ok } from "@/shared/errors";
 import { localDayISO } from "@/shared/utils";
 import type { Adapters } from "@/shared/types";
 import type { HomePresenterProps } from "@/ui/presenters/HomePresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
 import { setWaterCommand } from "@/application/commands/nutrition.command";
+import { useHealthSync } from "@/state/health-sync";
 import { useHomeSheets } from "@/state/home-sheets";
 import { useUserMode } from "@/state/user-mode";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
@@ -220,6 +221,64 @@ describe("HomeContainer (V2)", () => {
     );
     expect(mockProbe.last?.home?.rings.train.pct).toBeCloseTo(0.82, 4);
     expect(mockProbe.last?.home?.rings.train.unit).toBe("kcal");
+  });
+
+  it("a ring without a target shows no progress, and one unread stays as sent", async () => {
+    const { adapters, api } = makeAdapters({
+      isAvailable: async () => true,
+      getPermissionStatus: async () => ({
+        steps: "granted",
+        calories: "denied",
+        bodyWeight: "granted",
+        heartRate: "granted",
+        sleep: "granted",
+      }),
+      getStepsToday: async () => ok(500),
+      getActiveCaloriesToday: async () =>
+        fail({ kind: "health", code: "unavailable", message: "no" } as never),
+    });
+    const train = { current: 77, target: 500, pct: 0.154, unit: "kcal" };
+    api.nextRings = {
+      ...api.nextRings,
+      move: { current: 0, target: 0, pct: 0, unit: "steps" },
+      train,
+    };
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() =>
+      expect(mockProbe.last?.home?.rings.move.current).toBe(500),
+    );
+    expect(mockProbe.last?.home?.rings.move.pct).toBe(0);
+    expect(mockProbe.last?.home?.rings.train).toEqual(train);
+  });
+
+  it("reads Health again at once after access is granted elsewhere", async () => {
+    let steps = 0;
+    const { adapters } = makeAdapters({
+      isAvailable: async () => true,
+      getPermissionStatus: async () => ({
+        steps: "granted",
+        calories: "granted",
+        bodyWeight: "granted",
+        heartRate: "granted",
+        sleep: "granted",
+      }),
+      getStepsToday: async () => ok(steps),
+    });
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.home).toBeTruthy());
+    steps = 1234;
+    await act(async () => useHealthSync.getState().markConnected());
+    await waitFor(() =>
+      expect(mockProbe.last?.home?.rings.move.current).toBe(1234),
+    );
   });
 
   it("leaves both rings on the backend values when health is unavailable", async () => {
