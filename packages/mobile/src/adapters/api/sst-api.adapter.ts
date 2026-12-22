@@ -974,7 +974,9 @@ export class SSTApiAdapter implements ApiPort {
   }
 
   // -- Sessions --
-  async getSessions(params?: PaginationParams) {
+  async getSessions(
+    params?: PaginationParams & { status?: ApiSession["status"] },
+  ) {
     return this.requestEnvelope<ApiSession[]>("/sessions", { params });
   }
 

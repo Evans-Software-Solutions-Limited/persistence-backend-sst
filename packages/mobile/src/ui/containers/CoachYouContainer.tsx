@@ -2,16 +2,14 @@ import { router } from "expo-router";
 import { useCallback, useMemo } from "react";
 import {
   coachLine,
-  mealPlanRow,
+  mealPlanName,
   monthName,
   ownSessionToday,
   practiceCells,
   practiceDelta,
   programmeLine,
-  weekCells,
 } from "@/domain/services/coachYou.service";
 import { initialsOf } from "@/shared/utils";
-import type { WeightUnit } from "@/shared/utils";
 import { useCoachLibraryTab } from "@/state/coach-library-tab";
 import { useCoachLibrarySegment } from "@/ui/hooks/useCoachLibrarySegment";
 import { useAuth } from "@/ui/hooks/useAuth";
@@ -20,12 +18,9 @@ import { useCoachToday } from "@/ui/hooks/useCoachNotifications";
 import { useGetHome } from "@/ui/hooks/useGetHome";
 import { useModeSwitch } from "@/ui/hooks/useModeSwitch";
 import { useNutritionPlans } from "@/ui/hooks/useNutritionPlans";
-import { useOwnTrainingWeek } from "@/ui/hooks/useOwnTrainingWeek";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
 import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
-import { useYouRemote } from "@/ui/hooks/useYouRemote";
-import type { YouRemoteSource } from "@/application/queries/youRemote";
 import {
   CoachYouPresenter,
   type PracticeView,
@@ -42,33 +37,26 @@ const ignore = () => {};
  *     cache-first. Adherence per area comes from Today's strip (the one
  *     shared calculation), never blended.
  *   - Your training: today's own booking from Today's schedule, the
- *     programme line from Home (`activeProgramme`), the last 7 days from the
- *     phone's training log (or the BE-H1 seam), and the meal plan Fuel →
- *     Plan opens on.
+ *     programme line from Home (`activeProgramme`), and the name of the meal
+ *     plan Fuel → Plan opens on.
  *   - Settings (gear) opens the profile drawer (account settings);
  *     Settings → Notifications opens the coach notification settings.
  *   - Plan my training / meals open Library → Programmes / Meals, where the
  *     coach assigns to "Me" (C2d).
  */
 export function CoachYouContainer({
-  remote: remoteProp,
   now = () => new Date(),
-}: { remote?: YouRemoteSource; now?: () => Date } = {}) {
+}: { now?: () => Date } = {}) {
   const { session } = useAuth();
-  const userId = session?.userId ?? null;
-  const live = useYouRemote();
-  const remote = remoteProp ?? live;
 
   const practice = useCoachPractice();
   const today = useCoachToday();
   const home = useGetHome();
   const plans = useNutritionPlans();
   const profile = useProfilePage();
-  const week = useOwnTrainingWeek(userId, remote);
   const capGate = useWorkoutTotalCapGate();
   const { switchMode } = useModeSwitch();
 
-  const unit: WeightUnit = profile.payload?.profile.weightUnit ?? "kg";
   const p = practice.data;
   const name =
     p?.trainer.name.trim() ||
@@ -102,8 +90,8 @@ export function CoachYouContainer({
     ? ownSessionToday(today.data.schedule, at)
     : null;
   const active = home.data?.activeProgramme ?? null;
-  const programme = active ? programmeLine(active, userId) : null;
-  const mealPlan = mealPlanRow(plans.cache);
+  const programme = active ? programmeLine(active) : null;
+  const mealPlan = mealPlanName(plans.cache);
 
   const refreshPractice = practice.refresh;
   const refreshToday = today.refresh;
@@ -157,7 +145,6 @@ export function CoachYouContainer({
       practice={practiceView}
       session={ownSession}
       programme={programme}
-      week={weekCells(week, unit)}
       mealPlan={mealPlan}
       isRefreshing={practice.isRefreshing}
       onRefresh={onRefresh}
@@ -165,11 +152,6 @@ export function CoachYouContainer({
       onStart={onStart}
       onPlanTraining={() => openLibrary("programmes")}
       onPlanMeals={() => openLibrary("meals")}
-      onOpenMealPlan={(planId) =>
-        router.push(
-          `/(app)/fuel/plan-edit?id=${encodeURIComponent(planId)}` as never,
-        )
-      }
       onOpenNotifications={() =>
         router.push({
           ...coachNotificationRoutes.settings(),

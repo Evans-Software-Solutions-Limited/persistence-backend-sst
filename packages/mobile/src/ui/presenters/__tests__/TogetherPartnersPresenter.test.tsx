@@ -1,13 +1,30 @@
 import React from "react";
 import { ScrollView, StyleSheet } from "react-native";
 import { act, fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../__tests__/test-utils";
+import {
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../__tests__/test-utils";
 import {
   TogetherPartnersPresenter,
   type TogetherPartnersPresenterProps,
 } from "../TogetherPartnersPresenter";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
-const person = { userId: "mia", displayName: "Mia", avatarUrl: null };
+
+const mia = { userId: "mia", displayName: "Mia Osei", avatarUrl: null };
+const kemi = {
+  userId: "kemi",
+  displayName: "Kemi Obi",
+  avatarUrl: null,
+  requestId: "in",
+};
+const alex = {
+  userId: "alex",
+  displayName: "Alex Morgan",
+  avatarUrl: null,
+  requestId: "out",
+  outgoing: true,
+};
 const offer = {
   id: "offer",
   senderId: "mia",
@@ -16,38 +33,41 @@ const offer = {
   createdAt: "2026-10-01",
   revoked: false,
 };
-function props(): TogetherPartnersPresenterProps {
+function props(
+  over: Partial<TogetherPartnersPresenterProps> = {},
+): TogetherPartnersPresenterProps {
   return {
     tab: "Partners",
-    query: "",
+    onTab: jest.fn(),
+    onCancelScan: jest.fn(),
+    codeReady: false,
+    codeOffered: true,
+    onRetryCode: jest.fn(),
+    onCopyLink: jest.fn(),
+    onShareLink: jest.fn(),
+    onScan: jest.fn(),
+    finding: false,
+    onFinding: jest.fn(),
     code: "",
-    codeVisible: false,
-    ownCode: null,
+    onCode: jest.fn(),
+    codeValid: false,
+    onResolve: jest.fn(),
+    query: "",
+    onQuery: jest.fn(),
+    onSearch: jest.fn(),
     busy: false,
     loading: false,
     available: true,
     error: "",
     notice: "",
-    friends: [person],
-    requests: [{ ...person, requestId: "request" }],
+    friends: [mia],
+    requests: [kemi, alex],
     results: [],
     offers: [offer],
     reporting: false,
     onReporting: jest.fn(),
     selected: null,
     selectedOffer: null,
-    discoverable: false,
-    onTab: jest.fn(),
-    onQuery: jest.fn(),
-    onCode: jest.fn(),
-    onResolve: jest.fn(),
-    onShowCode: jest.fn(),
-    onCloseCode: jest.fn(),
-    onNewCode: jest.fn(),
-    onCopyCode: jest.fn(),
-    onShareCode: jest.fn(),
-    onScan: jest.fn(),
-    onSearch: jest.fn(),
     onRefresh: jest.fn(),
     onBack: jest.fn(),
     onSelect: jest.fn(),
@@ -56,148 +76,185 @@ function props(): TogetherPartnersPresenterProps {
     onRemove: jest.fn(),
     onBlock: jest.fn(),
     onReport: jest.fn(),
-    onDiscoverable: jest.fn(),
     onOffer: jest.fn(),
     onCopy: jest.fn(),
+    ...over,
   };
 }
-it("uses deliberate request decisions and actual partner profile actions", () => {
+const render = (p: TogetherPartnersPresenterProps) =>
+  renderWithTheme(<TogetherPartnersPresenter {...p} />);
+
+it("answers an invitation, opens options for a partner, and reviews a shared plan (G2)", () => {
   const p = props();
-  const r = renderWithTheme(<TogetherPartnersPresenter {...p} />);
-  fireEvent.press(r.getByText("Accept"));
-  fireEvent.press(r.getByText("No"));
-  expect(p.onDecide).toHaveBeenNthCalledWith(1, "request", "accept");
-  expect(p.onDecide).toHaveBeenNthCalledWith(2, "request", "reject");
-  fireEvent.press(r.getByLabelText("View Mia"));
-  expect(p.onSelect).toHaveBeenCalledWith(person);
-  fireEvent.press(r.getByText("Review Push"));
+  const r = render(p);
+  expect(r.getByText(/^Wants to be a partner\s+1$/)).toBeTruthy();
+  fireEvent.press(r.getByLabelText("Accept Kemi Obi"));
+  fireEvent.press(r.getByLabelText("Decline Kemi Obi"));
+  expect(p.onDecide).toHaveBeenNthCalledWith(1, "in", "accept");
+  expect(p.onDecide).toHaveBeenNthCalledWith(2, "in", "reject");
+  fireEvent.press(r.getByLabelText("View Kemi Obi"));
+  expect(p.onSelect).toHaveBeenLastCalledWith(kemi);
+
+  // Somebody you invited waits with your partners.
+  expect(r.getByText(/^Partners\s+2$/)).toBeTruthy();
+  expect(r.getByText("Invitation sent")).toBeTruthy();
+  fireEvent.press(r.getByLabelText("Options for Mia Osei"));
+  expect(p.onSelect).toHaveBeenLastCalledWith(mia);
+  fireEvent.press(r.getByLabelText("Review Push"));
   expect(p.onOffer).toHaveBeenCalledWith(offer);
+
+  fireEvent.press(r.getByLabelText("Add"));
+  expect(p.onTab).toHaveBeenCalledWith("Add");
   fireEvent.press(r.getByLabelText("Go back"));
+  expect(p.onBack).toHaveBeenCalled();
   void act(() =>
     r.UNSAFE_getByType(ScrollView).props.refreshControl.props.onRefresh(),
   );
   expect(p.onRefresh).toHaveBeenCalled();
-  expect(r.queryByText("Refresh")).toBeNull();
-  fireEvent.press(r.getByLabelText("My code and QR"));
-  expect(p.onShowCode).toHaveBeenCalled();
-  fireEvent(
-    r.getByLabelText("Let people find me by name"),
-    "valueChange",
-    true,
-  );
-  expect(p.onDiscoverable).toHaveBeenCalledWith(true);
-  r.rerender(<TogetherPartnersPresenter {...p} selected={person} />);
+  expect(rawTextOutsideText(r)).toEqual([]);
+});
+
+it("shows the P loader on a first load, and keeps the list during a refresh", () => {
+  const first = render(props({ friends: [], requests: [], loading: true }));
+  expect(first.getByLabelText("Loading training partners")).toBeTruthy();
+  expect(first.queryByText("No training partners yet.")).toBeNull();
+  first.unmount();
+  const again = render(props({ loading: true, refreshing: true }));
+  expect(again.queryByLabelText("Loading training partners")).toBeNull();
+  expect(again.getByText("Mia Osei")).toBeTruthy();
+  again.unmount();
+  const none = render(props({ friends: [], requests: [], offers: [] }));
+  expect(none.getByText("No training partners yet.")).toBeTruthy();
+  expect(none.queryByText(/Wants to be a partner/)).toBeNull();
+  expect(none.queryByText(/Shared workout plans/)).toBeNull();
+});
+
+it("removes, blocks and reports from the partner sheet (G3)", () => {
+  const p = props({ selected: mia });
+  const r = render(p);
   fireEvent.press(r.getByText("Remove partner"));
-  fireEvent.press(r.getByText("Block"));
+  expect(p.onRemove).toHaveBeenCalledWith("mia");
+  fireEvent.press(r.getByText("Block Mia"));
+  expect(p.onBlock).toHaveBeenCalledWith("mia");
   fireEvent.press(r.getByText("Report"));
   expect(p.onReporting).toHaveBeenCalledWith(true);
-  r.rerender(<TogetherPartnersPresenter {...p} selected={person} reporting />);
+  expect(rawTextOutsideText(r)).toEqual([]);
+
+  r.rerender(<TogetherPartnersPresenter {...p} reporting />);
+  expect(r.queryByText("Block Mia")).toBeNull();
   fireEvent.press(r.getByText("Report spam"));
-  fireEvent.press(r.getByText("Cancel report"));
-  fireEvent.press(r.getByText("Done"));
-  expect(p.onRemove).toHaveBeenCalledWith("mia");
-  expect(p.onBlock).toHaveBeenCalledWith("mia");
   expect(p.onReport).toHaveBeenCalledWith("mia", "spam");
-  expect(p.onSelect).toHaveBeenLastCalledWith(null);
-});
-it("has no actionable fake rows, distinguishes outgoing invitations and disables unknown preference", () => {
-  const p = props();
-  const r = renderWithTheme(
-    <TogetherPartnersPresenter
-      {...p}
-      friends={[]}
-      requests={[{ ...person, outgoing: true, requestId: "sent" }]}
-      discoverable={null}
-      available={false}
-      error="Offline"
-      notice="On this device"
-      loading
-    />,
-  );
-  expect(r.queryByText("Accept")).toBeNull();
-  expect(r.getByText("Invitation sent")).toBeTruthy();
-  expect(r.getByLabelText("Let people find me by name").props.disabled).toBe(
-    true,
-  );
-  fireEvent.press(r.getByLabelText("My code and QR"));
-  expect(p.onShowCode).not.toHaveBeenCalled();
-  r.rerender(<TogetherPartnersPresenter {...p} friends={[]} loading={false} />);
-  expect(r.getByText(/No training partners yet/)).toBeTruthy();
-});
-it("name and code search remain separate from the deliberate invitation", () => {
-  const p = props();
-  const r = renderWithTheme(
-    <TogetherPartnersPresenter
-      {...p}
-      tab="Add"
-      query="Mia"
-      code={"a".repeat(32)}
-      results={[{ ...person, avatarUrl: "https://example.com/avatar.png" }]}
-    />,
-  );
-  fireEvent.changeText(r.getByLabelText("Find by name"), "Tom");
-  fireEvent(r.getByLabelText("Find by name"), "submitEditing");
-  fireEvent.changeText(r.getByLabelText("Partner code"), "b".repeat(32));
-  fireEvent.press(r.getByText("Find by code"));
-  fireEvent.press(r.getByText("Scan QR"));
-  expect(p.onRequest).not.toHaveBeenCalled();
-  fireEvent.press(r.getByText("Invite as training partner"));
-  expect(p.onRequest).toHaveBeenCalledWith("mia");
-  expect(p.onQuery).toHaveBeenCalledWith("Tom");
-  expect(p.onSearch).toHaveBeenCalled();
-  expect(p.onResolve).toHaveBeenCalled();
-  expect(p.onScan).toHaveBeenCalled();
-});
-it("reviews authorized plan and own code in separate sheets", () => {
-  const p = props();
-  const r = renderWithTheme(
-    <TogetherPartnersPresenter
-      {...p}
-      selectedOffer={offer}
-      codeVisible
-      ownCode={{ code: "a".repeat(32), expiresAt: "2026-10-12T00:00:00Z" }}
-    />,
-  );
-  fireEvent.press(r.getByText("Save my own copy"));
-  fireEvent.press(r.getByText("New code"));
-  fireEvent.press(r.getByText("Copy my code"));
-  fireEvent.press(r.getByText("Share"));
-  expect(p.onCopy).toHaveBeenCalledWith("offer");
-  expect(p.onNewCode).toHaveBeenCalled();
-  expect(p.onCopyCode).toHaveBeenCalled();
-  expect(p.onShareCode).toHaveBeenCalled();
-  r.UNSAFE_getAllByType(BottomSheet).forEach((s) => s.props.onClose());
-  expect(p.onCloseCode).toHaveBeenCalled();
-  expect(p.onOffer).toHaveBeenCalledWith(null);
+  fireEvent.press(r.getByText("Cancel report"));
+  expect(p.onReporting).toHaveBeenLastCalledWith(false);
+  fireEvent.press(r.getByText("Done"));
   expect(p.onSelect).toHaveBeenCalledWith(null);
 });
-it("names anonymous profiles honestly without calling them friends", () => {
-  const p = props();
-  const r = renderWithTheme(
-    <TogetherPartnersPresenter
-      {...p}
-      tab="Add"
-      friends={[]}
-      results={[{ userId: "unknown", displayName: null, avatarUrl: null }]}
-    />,
+
+it("offers no Remove for someone who isn't a partner, and is honest about a missing name", () => {
+  const r = render(props({ selected: { ...kemi, displayName: null } }));
+  expect(r.queryByText("Remove partner")).toBeNull();
+  expect(r.getByText("Block")).toBeTruthy();
+  expect(r.getByText(/has not added a display name yet/)).toBeTruthy();
+});
+
+it("shows your QR with Share and Copy link, and the two ways to find someone (G4)", () => {
+  const p = props({
+    tab: "Add",
+    codeReady: true,
+    qr: <React.Fragment key="qr" />,
+  });
+  const r = render(p);
+  expect(
+    r.getByText("They scan this with Persistence to add you."),
+  ).toBeTruthy();
+  fireEvent.press(r.getByText("Share"));
+  fireEvent.press(r.getByText("Copy link"));
+  fireEvent.press(r.getByText("Scan their QR"));
+  fireEvent.press(r.getByText("Find by name"));
+  expect(p.onShareLink).toHaveBeenCalledTimes(1);
+  expect(p.onCopyLink).toHaveBeenCalledTimes(1);
+  expect(p.onScan).toHaveBeenCalledTimes(1);
+  expect(p.onFinding).toHaveBeenCalledWith(true);
+  expect(rawTextOutsideText(r)).toEqual([]);
+});
+
+it("holds Share and Copy until the code is ready, and offers a retry when it failed", () => {
+  const p = props({ tab: "Add", busy: true });
+  const r = render(p);
+  expect(r.getByLabelText("Preparing your code")).toBeTruthy();
+  fireEvent.press(r.getByText("Share"));
+  fireEvent.press(r.getByText("Copy link"));
+  expect(p.onShareLink).not.toHaveBeenCalled();
+  expect(p.onCopyLink).not.toHaveBeenCalled();
+  r.rerender(<TogetherPartnersPresenter {...p} busy={false} error="Offline" />);
+  expect(r.getByRole("alert")).toBeTruthy();
+  fireEvent.press(r.getByText("Try again"));
+  expect(p.onRetryCode).toHaveBeenCalledTimes(1);
+});
+
+it("searches by name or code in its sheet, apart from the deliberate invitation", () => {
+  const tom = { userId: "tom", displayName: "Tom", avatarUrl: null };
+  const p = props({
+    tab: "Add",
+    finding: true,
+    query: "Tom",
+    code: "a".repeat(32),
+    codeValid: true,
+    results: [tom, mia],
+    notice: "Showing the first matches.",
+  });
+  const r = render(p);
+  // Once, in the sheet: not again on the page behind it.
+  expect(r.getAllByText("Showing the first matches.")).toHaveLength(1);
+  fireEvent.changeText(r.getByPlaceholderText(/Search for/), "Tomas");
+  fireEvent(r.getByPlaceholderText(/Search for/), "submitEditing");
+  fireEvent.press(r.getByText("Search"));
+  expect(p.onQuery).toHaveBeenCalledWith("Tomas");
+  expect(p.onSearch).toHaveBeenCalledTimes(2);
+  fireEvent.changeText(r.getByLabelText("Partner code"), "b");
+  fireEvent.press(r.getByText("Find by code"));
+  expect(p.onCode).toHaveBeenCalledWith("b");
+  expect(p.onResolve).toHaveBeenCalledTimes(1);
+  expect(p.onRequest).not.toHaveBeenCalled();
+  expect(r.getByText("Name and photo only")).toBeTruthy();
+  // Mia is already a partner.
+  expect(r.queryByLabelText(/^Invite Mia/)).toBeNull();
+  fireEvent.press(r.getByLabelText("Invite Tom as a training partner"));
+  expect(p.onRequest).toHaveBeenCalledWith("tom");
+});
+
+it("names anonymous profiles honestly", () => {
+  const r = render(
+    props({
+      tab: "Add",
+      results: [{ userId: "unknown", displayName: null, avatarUrl: null }],
+    }),
   );
   expect(r.getByText("Training partner")).toBeTruthy();
   expect(r.queryByText(/unknown/)).toBeNull();
-  expect(r.getByText("Name and photo only")).toBeTruthy();
 });
 
-it("keeps the header fixed and all four drawers outside the scrolling list, with code actions pinned", () => {
-  const r = renderWithTheme(
-    <TogetherPartnersPresenter
-      {...props()}
-      codeVisible
-      ownCode={{ code: "a".repeat(32), expiresAt: "2026-10-12" }}
-    />,
-  );
+it("disables every change while unavailable", () => {
+  const p = props({ available: false, error: "Offline" });
+  const r = render(p);
+  fireEvent.press(r.getByLabelText("Accept Kemi Obi"));
+  fireEvent.press(r.getByLabelText("Review Push"));
+  expect(p.onDecide).not.toHaveBeenCalled();
+  expect(p.onOffer).not.toHaveBeenCalled();
+});
+
+it("saves an authorised plan as your own copy", () => {
+  const p = props({ selectedOffer: offer });
+  const r = render(p);
+  fireEvent.press(r.getByText("Save my own copy"));
+  expect(p.onCopy).toHaveBeenCalledWith("offer");
+});
+
+it("keeps the tabs and all four sheets outside the scrolling list", () => {
+  const camera = <React.Fragment key="camera" />;
+  const p = props({ tab: "Add", scanner: camera });
+  const r = render(p);
   const scroll = r.UNSAFE_getByType(ScrollView);
-  expect(
-    scroll.findAllByProps({ testID: "together-partners-header" }),
-  ).toHaveLength(0);
   const sheets = r.UNSAFE_getAllByType(BottomSheet);
   expect(sheets).toHaveLength(4);
   for (const sheet of sheets) {
@@ -207,101 +264,33 @@ it("keeps the header fixed and all four drawers outside the scrolling list, with
       parent = parent.parent;
     }
   }
-  const codeSheet = sheets.find((sheet) => sheet.props.title === "Your code")!;
-  expect(codeSheet.props.footer).toBeTruthy();
+  const scan = sheets.find(
+    (s) => s.props.testID === "together-partner-scan-sheet",
+  )!;
+  expect(scan.props.visible).toBe(true);
+  expect(scan.props.children).toBe(camera);
+  sheets.forEach((s) => s.props.onClose());
+  expect(p.onCancelScan).toHaveBeenCalled();
+  expect(p.onFinding).toHaveBeenCalledWith(false);
+  expect(p.onSelect).toHaveBeenCalledWith(null);
+  expect(p.onOffer).toHaveBeenCalledWith(null);
   expect(
     StyleSheet.flatten(r.getByTestId("together-partners-root").props.style),
   ).toEqual(expect.objectContaining({ flex: 1 }));
 });
-it("keeps an accepted outgoing partner labelled as a partner and omits the embedded profile tile", () => {
-  const p = props();
-  const r = renderWithTheme(
-    <TogetherPartnersPresenter
-      {...p}
-      embedded
-      friends={[{ ...person, outgoing: true }]}
-      requests={[]}
-      onEditProfile={jest.fn()}
-      ownName="Brad"
-      loading
-    />,
-  );
-  expect(r.queryByText("Invitation sent")).toBeNull();
-  expect(r.getByText("Training partner")).toBeTruthy();
-  expect(r.queryByText("Edit my profile")).toBeNull();
-  expect(r.getByText("My QR")).toBeTruthy();
-  expect(
-    r.UNSAFE_getByType(ScrollView).props.refreshControl.props.refreshing,
-  ).toBe(false);
-  r.rerender(<TogetherPartnersPresenter {...p} refreshing />);
-  expect(
-    r.UNSAFE_getByType(ScrollView).props.refreshControl.props.refreshing,
-  ).toBe(true);
-});
 
-it("renders partner photos with expo-image at the same size and shape (PER-163)", () => {
-  const withPhoto = { ...person, avatarUrl: "https://cdn.example/mia.jpg" };
-  const p = { ...props(), friends: [withPhoto], selected: withPhoto };
-  const r = renderWithTheme(<TogetherPartnersPresenter {...p} />);
-  // The expo-image mock forwards its props onto a View (testID "image").
+it("draws partner photos with expo-image (PER-163)", () => {
+  const photo = { ...mia, avatarUrl: "https://cdn.example/mia.jpg" };
+  const r = render(props({ friends: [photo], selected: photo }));
   const photos = r.getAllByTestId("image");
-  const row = photos.find((i) => i.props.style?.width === 44);
-  expect(row?.props).toMatchObject({
-    source: { uri: "https://cdn.example/mia.jpg" },
-    style: { width: 44, height: 44, borderRadius: 22 },
-    contentFit: "cover",
-    cachePolicy: "memory-disk",
-    accessibilityLabel: "Mia",
-  });
-  const sheet = photos.find((i) => i.props.style?.width === 72);
-  expect(sheet?.props).toMatchObject({
-    source: { uri: "https://cdn.example/mia.jpg" },
-    style: { width: 72, height: 72, borderRadius: 36, alignSelf: "center" },
-    contentFit: "cover",
-    cachePolicy: "memory-disk",
-    accessibilityLabel: "Mia",
-  });
-});
-it("shows the QR with Copy and Share but never the raw partner code", () => {
-  const code = "ABCDEFGHIJKLMNOPQRSTUVWXYZ012345";
-  const r = renderWithTheme(
-    <TogetherPartnersPresenter
-      {...props()}
-      codeVisible
-      ownCode={{ code, expiresAt: "2026-10-12T00:00:00Z" }}
-      qr={<React.Fragment />}
-    />,
-  );
-  expect(r.queryByText(code)).toBeNull();
-  expect(r.queryByText(new RegExp(code.slice(0, 8)))).toBeNull();
-  expect(r.getByText("Copy my code")).toBeTruthy();
-  expect(r.getByText("Share")).toBeTruthy();
-});
-it("opens the QR scanner in its own sheet, not inline in the scrolling list", () => {
-  const p = { ...props(), onCancelScan: jest.fn() };
-  const camera = <React.Fragment key="camera" />;
-  const closed = renderWithTheme(
-    <TogetherPartnersPresenter {...p} tab="Add" />,
-  );
-  const hidden = closed
-    .UNSAFE_getAllByType(BottomSheet)
-    .find((sheet) => sheet.props.testID === "together-partner-scan-sheet")!;
-  expect(hidden.props.visible).toBe(false);
-  closed.unmount();
-  const r = renderWithTheme(
-    <TogetherPartnersPresenter {...p} tab="Add" scanner={camera} />,
-  );
-  const sheet = r
-    .UNSAFE_getAllByType(BottomSheet)
-    .find((s) => s.props.testID === "together-partner-scan-sheet")!;
-  expect(sheet.props.visible).toBe(true);
-  expect(sheet.props.children).toBe(camera);
-  const scroll = r.UNSAFE_getByType(ScrollView);
-  let parent = sheet.parent;
-  while (parent) {
-    expect(parent).not.toBe(scroll);
-    parent = parent.parent;
-  }
-  sheet.props.onClose();
-  expect(p.onCancelScan).toHaveBeenCalled();
+  for (const size of [36, 52])
+    expect(
+      photos.find((i) => i.props.style?.width === size)?.props,
+    ).toMatchObject({
+      source: { uri: "https://cdn.example/mia.jpg" },
+      style: { width: size, height: size, borderRadius: size / 2 },
+      contentFit: "cover",
+      cachePolicy: "memory-disk",
+      accessibilityLabel: "Mia Osei",
+    });
 });
