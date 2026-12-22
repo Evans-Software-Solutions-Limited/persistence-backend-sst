@@ -105,11 +105,7 @@ export function TogetherHubPresenter(p: {
                 first
                 leading={<RowIcon icon={IconDumbbell} />}
                 title="Start a session"
-                detail={
-                  p.nearby
-                    ? "Pick a workout, then Nearby or Online"
-                    : "Pick a workout, then share your code"
-                }
+                detail="Pick a workout, then how you train together"
                 onPress={p.onStart}
                 accessibilityLabel="Start a session"
               />

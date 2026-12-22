@@ -54,7 +54,9 @@ it("shows start and join, partners with Online sessions, add and settings (canva
   fireEvent.press(r.getByLabelText("View Brad Evans"));
   expect(p.onPartner).toHaveBeenCalledWith("brad");
   // Nearby is off: no Nearby copy anywhere on the hub.
-  expect(r.getByText("Pick a workout, then share your code")).toBeTruthy();
+  expect(
+    r.getByText("Pick a workout, then how you train together"),
+  ).toBeTruthy();
   expect(r.getByText("Enter a code or scan a QR")).toBeTruthy();
   fireEvent.press(r.getByText("Add a partner"));
   expect(p.onAddPartner).toHaveBeenCalledTimes(1);
@@ -68,7 +70,9 @@ it("shows start and join, partners with Online sessions, add and settings (canva
 });
 it("keeps the Nearby copy for when Nearby comes back (TOGETHER_NEARBY_ENABLED)", () => {
   const r = renderWithTheme(<TogetherHubPresenter {...props()} nearby />);
-  expect(r.getByText("Pick a workout, then Nearby or Online")).toBeTruthy();
+  expect(
+    r.getByText("Pick a workout, then how you train together"),
+  ).toBeTruthy();
   expect(
     r.getByText("Scan a QR, enter a code, or find one nearby"),
   ).toBeTruthy();

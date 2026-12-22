@@ -5,6 +5,11 @@ import { useCameraPermissions } from "expo-camera";
 import { randomUUID } from "expo-crypto";
 import type { OnePhonePerson } from "@/domain/services/onePhoneSession";
 import { partnerCodeFrom } from "@/domain/services/partnerLink";
+import {
+  isPartnerCodeLive,
+  keptPartnerCode,
+  type PartnerCode,
+} from "@/state/partner-code";
 import { usePartnerRequests } from "@/state/partner-requests";
 import { useAdapters } from "./useAdapters";
 import { useAppForeground } from "./useAppForeground";
@@ -53,9 +58,7 @@ export function useAddPartner(p: {
   const { api } = useAdapters();
   const social = api.togetherSocial;
   const [visible, setVisible] = useState(false);
-  const [code, setCode] = useState<{ code: string; expiresAt: string } | null>(
-    null,
-  );
+  const [code, setCode] = useState<PartnerCode | null>(null);
   const [scanning, setScanning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
@@ -82,16 +85,26 @@ export function useAddPartner(p: {
     setVisible(true);
     setNotice("");
     if (!social || lock.current) return;
-    if (code && Date.parse(code.expiresAt) > Date.now()) return;
+    if (code && isPartnerCodeLive(code)) return;
+    const { userId } = latest.current;
     lock.current = true;
-    void once(latest.current.userId, "person-code", (key) =>
-      social.personCode(key),
-    ).then((next) => {
+    void (async () => {
+      // Issuing a code cancels the last one and any link shared with it, so
+      // the one Training partners kept is used while it lasts.
+      const kept = await keptPartnerCode.read(userId);
+      const next =
+        kept ??
+        (await once(userId, "person-code", (key) => social.personCode(key)));
       lock.current = false;
       if (!mounted.current) return;
-      if (next) setCode(next);
-      else setNotice(ADD_PARTNER_ERRORS.code);
-    });
+      // An answer replayed after it expired is not a code to show.
+      if (!next || !isPartnerCodeLive(next)) {
+        setCode(null);
+        return setNotice(ADD_PARTNER_ERRORS.code);
+      }
+      setCode(next);
+      if (!kept) void keptPartnerCode.write(userId, next);
+    })();
   }, [social, code]);
   const close = useCallback(() => {
     setVisible(false);

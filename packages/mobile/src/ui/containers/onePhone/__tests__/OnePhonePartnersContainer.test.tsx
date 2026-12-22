@@ -11,6 +11,7 @@ import {
   startOnePhone,
 } from "@/domain/services/onePhoneSession";
 import { useOnePhoneSessionStore as store } from "@/state/one-phone-session";
+import { keptPartnerCode } from "@/state/partner-code";
 import { usePartnerRequests } from "@/state/partner-requests";
 import { INVITED_POLL_MS } from "@/ui/hooks/useAddPartner";
 import {
@@ -469,6 +470,37 @@ describe("adding a partner in place (A3–A4b)", () => {
     await press(r, "Add a training partner");
     expect(mockSocial.personCode).toHaveBeenCalledTimes(1);
     expect(rawTextOutsideText(r)).toEqual([]);
+  });
+  it("shares one code with Training partners, so neither cancels the other's link", async () => {
+    // The one Training partners issued and kept.
+    const kept = "b".repeat(32);
+    await keptPartnerCode.write(ME, {
+      code: kept,
+      expiresAt: new Date(Date.now() + 9e6).toISOString(),
+    });
+    const r = await mount();
+    await press(r, "Add a training partner");
+    expect(r.getByText(`QR ${kept}`)).toBeTruthy();
+    expect(mockSocial.personCode).not.toHaveBeenCalled();
+    r.unmount();
+
+    // With none kept, the one issued here is kept for both.
+    await keptPartnerCode.clear();
+    await press(await mount(), "Add a training partner");
+    expect(mockSocial.personCode).toHaveBeenCalledTimes(1);
+    expect((await keptPartnerCode.read(ME))?.code).toBe(CODE);
+  });
+  it("never shows or keeps a code that had expired when it came", async () => {
+    mockSocial.personCode.mockResolvedValueOnce(
+      ok({ code: CODE, expiresAt: new Date(Date.now() - 1).toISOString() }),
+    );
+    const r = await mount();
+    await press(r, "Add a training partner");
+    expect(r.queryByText(`QR ${CODE}`)).toBeNull();
+    expect(r.getByText(/Could not confirm that change/)).toBeTruthy();
+    expect(
+      await AsyncStorage.getItem("persistence.together.partner-code.v1"),
+    ).toBeNull();
   });
   it("retries a code that didn't arrive under the same key", async () => {
     mockSocial.personCode.mockResolvedValueOnce(refuse());
