@@ -101,3 +101,15 @@ describe.each(["athlete", "coach"] as const)("in %s mode", (mode) => {
     client.clear();
   });
 });
+
+it("Messages at /chat opens over the tabs, with Back and no menu", async () => {
+  useUserMode.setState({ mode: "coach" });
+  const Messages = (
+    jest.requireActual("../(app)/chat/index") as { default: ComponentType }
+  ).default;
+  const view = chatHarness().render(<Messages />);
+  await act(async () => {});
+  expect(view.getByTestId("chat-inbox")).toBeTruthy();
+  expect(view.getByLabelText("Back")).toBeTruthy();
+  expect(view.queryByTestId("header-avatar")).toBeNull();
+});

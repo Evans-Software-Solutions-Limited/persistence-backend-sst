@@ -146,6 +146,13 @@ describe("JoiningFormsContainer (C10q)", () => {
     expect(useTrainSegment.getState().segment).toBe("Training");
   });
 
+  it("a coach with no name is 'Your coach'", async () => {
+    const form = joining("j1", "New client", 4);
+    const utils = setup([{ ...form, coach: { ...form.coach, name: null } }]);
+    await act(async () => {});
+    expect(utils.getByText("From Your coach · before you start")).toBeTruthy();
+  });
+
   it("nothing to show without joining forms", async () => {
     const utils = setup([]);
     await act(async () => {});
