@@ -6,6 +6,7 @@ import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useGetAchievements } from "@/ui/hooks/useGetAchievements";
+import { useGetRecentPRs } from "@/ui/hooks/useGetRecentPRs";
 import { useGetBodyMeasurements } from "@/ui/hooks/useGetBodyMeasurements";
 import { useHealthData } from "@/ui/hooks/useHealthData";
 import { useHealthWeightSync } from "@/ui/hooks/useHealthWeightSync";
@@ -194,6 +195,7 @@ export function YouContainer({
   useHealthWeightSync();
 
   const achievements = useGetAchievements();
+  const recentPRs = useGetRecentPRs();
   const body = useGetBodyMeasurements(30);
   const health = useHealthData();
   const relationships = useClientRelationships();
@@ -391,6 +393,7 @@ export function YouContainer({
   );
 
   const refreshAchievements = achievements.refresh;
+  const refreshPRs = recentPRs.refresh;
   const refreshBody = body.refresh;
   const reloadBody = body.reload;
   const refreshHealth = health.refresh;
@@ -417,6 +420,7 @@ export function YouContainer({
     reloadLog();
     void Promise.all([
       refreshAchievements(),
+      refreshPRs(),
       refreshBody(),
       refreshHealth(),
       refreshRelationships(),
@@ -426,6 +430,7 @@ export function YouContainer({
   }, [
     reloadLog,
     refreshAchievements,
+    refreshPRs,
     refreshBody,
     refreshHealth,
     refreshRelationships,
@@ -442,6 +447,7 @@ export function YouContainer({
       void refreshRelationships({ silent: true });
       void refreshMyCoaches({ silent: true });
       void refreshAchievements({ silent: true });
+      void refreshPRs({ silent: true });
       reloadPhotos();
       void refreshPhotos({ silent: true });
     }, [
@@ -450,6 +456,7 @@ export function YouContainer({
       refreshRelationships,
       refreshMyCoaches,
       refreshAchievements,
+      refreshPRs,
       reloadPhotos,
       refreshPhotos,
     ]),
@@ -463,6 +470,8 @@ export function YouContainer({
       badges={badges}
       muscles={week.muscles}
       lastSevenDays={totalsStrip(week.totals, weightUnit)}
+      recentPRs={recentPRs.data ?? []}
+      weightUnit={weightUnit}
       weight={tiles.weight}
       bodyFat={tiles.bodyFat}
       steps={tiles.steps}
@@ -484,6 +493,7 @@ export function YouContainer({
       }
       onOpenAcceptInvite={() => push("/(app)/accept-invite")}
       onOpenBadges={() => push("/(app)/achievements")}
+      onOpenPRHistory={() => push("/(app)/achievements")}
       onOpenWeight={() => push("/(app)/weight-history")}
       onOpenBodyFat={() => push("/(app)/body-fat-history")}
       onOpenSteps={() => push("/(app)/steps-history")}

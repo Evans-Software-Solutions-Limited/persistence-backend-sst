@@ -26,6 +26,8 @@ import {
   IconSettings,
   IconSparkles,
 } from "@/ui/components/icons";
+import type { PersonalRecord } from "@/domain/models/record";
+import type { WeightUnit } from "@/shared/utils";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading } from "@/domain/services/youPage";
 import {
@@ -42,6 +44,7 @@ import {
   type PhotoPoseLabel,
   type PhotoTileView,
 } from "./progressPhotos/PhotoTile";
+import { RecentPRsSection } from "./RecentPRsSection";
 import {
   Eyebrow,
   LiftRow,
@@ -54,9 +57,11 @@ import {
 
 /**
  * <YouPresenter> — the athlete You page, canvas Y1 → Y1b → Y1c as one
- * scroll (PER-141, signed off 18 Nov; note `yn1`):
+ * scroll (PER-141, signed off 18 Nov; note `yn1`), with Recent PRs after
+ * Badges (PER-247, canvas Y1):
  *
- *   app header (PER-242, canvas FA5) · coaches · gallery · badges · muscles last 7 days ·
+ *   app header (PER-242, canvas FA5) · coaches · gallery · badges · recent PRs ·
+ *   muscles last 7 days ·
  *   last 7 days strip · weight / body fat / steps tiles · History ·
  *   top lifts last 7 days · See a recap
  *
@@ -126,6 +131,8 @@ export type YouPresenterProps = {
   coaches: readonly YouCoach[];
   gallery: YouGallery | null;
   badges: readonly YouBadge[];
+  recentPRs: PersonalRecord[];
+  weightUnit: WeightUnit;
   muscles: YouMuscles;
   lastSevenDays: { workouts: string; volume: string; time: string };
   weight: YouTile;
@@ -143,6 +150,7 @@ export type YouPresenterProps = {
   onOpenCoach?: (id: string) => void;
   onOpenAcceptInvite(): void;
   onOpenBadges(): void;
+  onOpenPRHistory(): void;
   onOpenWeight(): void;
   onOpenBodyFat(): void;
   onOpenSteps(): void;
@@ -230,6 +238,16 @@ export function YouPresenter(p: YouPresenterProps) {
         {p.badges.map((b) => (
           <Badge key={b.label} badge={b} />
         ))}
+      </View>
+
+      <View marginTop={22}>
+        <RecentPRsSection
+          prs={p.recentPRs}
+          weightUnit={p.weightUnit}
+          linkLabel="PR history"
+          onOpenAll={p.onOpenPRHistory}
+          testID="you-prs"
+        />
       </View>
 
       <SectionHead title="Muscles · last 7 days" />

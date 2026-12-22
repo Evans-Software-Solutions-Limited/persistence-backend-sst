@@ -1,20 +1,13 @@
 import { Text, View } from "@tamagui/core";
-import { LinearGradient } from "expo-linear-gradient";
-import { Card, MultiRing, Stat } from "@/ui/components/foundation";
+import { MultiRing } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
-import { MicroPill, RingLegend } from "@/ui/components/composite";
-import {
-  IconFlame,
-  IconDroplet,
-  IconBolt,
-  IconClock,
-} from "@/ui/components/icons";
 
 /**
- * <TodayHeroPresenter> — Home 3-ring hero (06-progress-goals, STORY-001;
- * home.jsx:83–120). MultiRing (Move=$primary · Train=$ember · Fuel=$gold) with
- * a centred TODAY% (avg of non-gated rings) + a 4-up micro-pill strip.
- * Fuel is "gated" until M9 → 0% fill + "--".
+ * <TodayHeroPresenter> — Home's three rings (06-progress-goals STORY-001;
+ * PER-247, canvas H1): Move, Train and Fuel straight on the page, with no
+ * card, glow or stat row. The centre is the average of the rings that are
+ * on, labelled "OF GOALS". Each legend line reads "6,210 / 8,000 steps 78%".
+ * Fuel can be "gated": no fill, "--" and no target.
  */
 
 export type RingDatumVM = {
@@ -30,167 +23,138 @@ export type TodayHeroProps = {
     train: RingDatumVM;
     fuel: RingDatumVM | "gated";
   };
-  micro: {
-    streak: number;
-    water: string | null;
-    strain: number | null;
-    sleep: string | null;
-  };
   testID?: string;
 };
 
+const RING_SIZE = 112;
 const fmt = (n: number) => n.toLocaleString("en-US");
+const percent = (pct: number) =>
+  Math.round(Math.min(1, Math.max(0, pct)) * 100);
+
+function LegendRow(p: {
+  label: string;
+  color: string;
+  ring: RingDatumVM | null;
+}) {
+  const value = p.ring ? fmt(p.ring.current) : "--";
+  const goal = p.ring ? `/ ${fmt(p.ring.target)} ${p.ring.unit}` : "kcal";
+  const pct = `${percent(p.ring?.pct ?? 0)}%`;
+  return (
+    <View
+      flexDirection="row"
+      alignItems="center"
+      gap={6}
+      accessible
+      accessibilityLabel={`${p.label} ${value} ${goal}, ${pct}`}
+    >
+      <View
+        width={8}
+        height={8}
+        borderRadius={9999}
+        style={{ backgroundColor: p.color }}
+      />
+      <Text
+        width={44}
+        paddingLeft={2}
+        fontFamily="$display"
+        fontWeight="600"
+        fontSize={10}
+        lineHeight={12}
+        letterSpacing={1.2}
+        color="$text3"
+      >
+        {p.label}
+      </Text>
+      <Text
+        fontFamily="$mono"
+        fontWeight="700"
+        fontSize={17}
+        lineHeight={20}
+        color="$text"
+      >
+        {value}
+      </Text>
+      <Text
+        flex={1}
+        fontFamily="$body"
+        fontSize={12}
+        lineHeight={16}
+        color="$text3"
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+      >
+        {goal}
+      </Text>
+      <Text fontFamily="$mono" fontSize={12} lineHeight={16} color="$text3">
+        {pct}
+      </Text>
+    </View>
+  );
+}
 
 export function TodayHeroPresenter({
   rings,
-  micro,
   testID = "today-hero",
 }: TodayHeroProps) {
   const fuel = rings.fuel === "gated" ? null : rings.fuel;
-  // Centre %: average of the NON-GATED rings (per the file header). Kept a
-  // local recompute rather than the server's `rings.todayPct` (prototype-first
-  // by decision), but Fuel is included once it ships (M9) so the label isn't
-  // silently low — e.g. Move 60 / Train 60 / Fuel 100 reads 73%, not 60%.
-  // While Fuel is gated `fuel` is null and this stays the Move/Train average.
-  const ringPcts = [
-    rings.move.pct,
-    rings.train.pct,
-    ...(fuel ? [fuel.pct] : []),
-  ];
-  const todayPct = Math.round(
-    (ringPcts.reduce((a, b) => a + b, 0) / ringPcts.length) * 100,
-  );
+  // Worked out here rather than read from the server's `rings.todayPct`, so
+  // the centre follows the HealthKit overlay. Fuel counts only once it's on.
+  const on = [rings.move.pct, rings.train.pct, ...(fuel ? [fuel.pct] : [])];
+  const today = Math.round((on.reduce((a, b) => a + b, 0) / on.length) * 100);
 
   return (
-    <Card pad={0} radius={20} testID={testID}>
-      <View
-        flexDirection="row"
-        gap={18}
-        alignItems="center"
-        padding={20}
-        paddingBottom={18}
-        position="relative"
+    <View flexDirection="row" gap={18} alignItems="center" testID={testID}>
+      <MultiRing
+        size={RING_SIZE}
+        stroke={8}
+        glow={false}
+        accessibilityLabel={`${today}% of goals`}
+        rings={[
+          { pct: rings.move.pct, color: toneHex("primary").base },
+          { pct: rings.train.pct, color: toneHex("ember").base },
+          { pct: fuel?.pct ?? 0, color: toneHex("gold").base },
+        ]}
       >
-        {/* Hero glow — the prototype's two radial washes (home.jsx:87:
-            cyan `120% 100% at 100% 0%` @0.10 + gold `140% 100% at 0% 100%`
-            @0.06). RN has no radial gradient, so approximate with two diagonal
-            `expo-linear-gradient`s (same tool/idiom as WorkoutCarouselCard):
-            cyan from the top-right corner, gold from the bottom-left. */}
-        <LinearGradient
-          colors={["rgba(34,211,238,0.10)", "rgba(34,211,238,0)"]}
-          locations={[0, 0.5]}
-          start={{ x: 1, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-          }}
-          pointerEvents="none"
-        />
-        <LinearGradient
-          colors={["rgba(245,197,24,0)", "rgba(245,197,24,0.06)"]}
-          locations={[0.4, 1]}
-          start={{ x: 1, y: 0 }}
-          end={{ x: 0, y: 1 }}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-          }}
-          pointerEvents="none"
-        />
-        <MultiRing
-          size={120}
-          stroke={9}
-          rings={[
-            { pct: rings.move.pct, color: toneHex("primary").base },
-            { pct: rings.train.pct, color: toneHex("ember").base },
-            { pct: fuel?.pct ?? 0, color: toneHex("gold").base },
-          ]}
-        >
-          <View alignItems="center" justifyContent="center">
-            <Text
-              fontSize={9}
-              fontWeight="600"
-              letterSpacing={1.5}
-              color="$text3"
-            >
-              TODAY
+        <View alignItems="center" justifyContent="center">
+          <Text
+            fontFamily="$mono"
+            fontWeight="700"
+            fontSize={22}
+            lineHeight={24}
+            letterSpacing={-1}
+            color="$text"
+          >
+            {today}
+            <Text fontFamily="$mono" fontSize={11} color="$text3">
+              %
             </Text>
-            <Stat value={todayPct} unit="%" size="md" align="center" />
-          </View>
-        </MultiRing>
-
-        {/* Legend rows are display-only for now — the rings card is not
-            interactive (per Brad 2026-06-21). A single tap → detail-stats page
-            may replace this later; until then no per-ring navigation. */}
-        <View flex={1} gap={12}>
-          <RingLegend
-            color={toneHex("primary").base}
-            label="MOVE"
-            value={fmt(rings.move.current)}
-            sub={rings.move.unit}
-            pct={rings.move.pct}
-          />
-          <RingLegend
-            color={toneHex("ember").base}
-            label="TRAIN"
-            value={fmt(rings.train.current)}
-            sub={rings.train.unit}
-            pct={rings.train.pct}
-          />
-          <RingLegend
-            color={toneHex("gold").base}
-            label="FUEL"
-            value={fuel ? fmt(fuel.current) : "--"}
-            sub={fuel?.unit ?? "kcal"}
-            pct={fuel?.pct ?? 0}
-          />
+          </Text>
+          <Text
+            fontFamily="$display"
+            fontWeight="600"
+            fontSize={8.5}
+            lineHeight={11}
+            letterSpacing={0.2}
+            color="$text3"
+          >
+            OF GOALS
+          </Text>
         </View>
+      </MultiRing>
+      <View flex={1} gap={9}>
+        <LegendRow
+          label="MOVE"
+          color={toneHex("primary").base}
+          ring={rings.move}
+        />
+        <LegendRow
+          label="TRAIN"
+          color={toneHex("ember").base}
+          ring={rings.train}
+        />
+        <LegendRow label="FUEL" color={toneHex("gold").base} ring={fuel} />
       </View>
-
-      <View
-        flexDirection="row"
-        gap={6}
-        padding={14}
-        paddingVertical={10}
-        borderTopWidth={1}
-        borderColor="$border"
-      >
-        <MicroPill
-          icon={<IconFlame size={14} color={toneHex("ember").base} />}
-          value={String(micro.streak)}
-          label="streak"
-          tone="ember"
-        />
-        <MicroPill
-          icon={<IconDroplet size={14} color={toneHex("primary").base} />}
-          value={micro.water ?? "—"}
-          label="water"
-          tone="primary"
-        />
-        <MicroPill
-          icon={<IconBolt size={14} color={toneHex("trainer").base} />}
-          value={micro.strain != null ? String(micro.strain) : "—"}
-          label="strain"
-          tone="trainer"
-        />
-        <MicroPill
-          icon={<IconClock size={14} color={toneHex("success").base} />}
-          value={micro.sleep ?? "—"}
-          label="sleep"
-          tone="success"
-        />
-      </View>
-    </Card>
+    </View>
   );
 }

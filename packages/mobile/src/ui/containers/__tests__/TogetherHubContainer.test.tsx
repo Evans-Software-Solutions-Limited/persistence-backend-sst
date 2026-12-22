@@ -7,6 +7,14 @@ import {
   loadPartners,
   partnersSince,
 } from "../TogetherHubContainer";
+import {
+  fakeApi,
+  ok as okValue,
+  waitingRow,
+} from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
+import { useOnePhoneWaitingStore } from "@/state/one-phone-waiting";
+import { TogetherHubPresenter } from "../../presenters/TogetherHubPresenter";
+let mockOnePhone: ReturnType<typeof fakeApi> | undefined;
 let mockHasLobby = true;
 let mockUser = "u",
   mockAllowed = true,
@@ -32,7 +40,10 @@ const mockCloud = {
 const mockSocial = { friends: (cursor?: string) => mockSocialFriends(cursor) };
 jest.mock("@/ui/hooks/useAdapters", () => ({
   useAdapters: () => ({
-    api: { togetherSocial: mockHasSocial ? mockSocial : undefined },
+    api: {
+      togetherSocial: mockHasSocial ? mockSocial : undefined,
+      onePhone: mockOnePhone,
+    },
     storage: { getActiveSession: () => mockActive },
     togetherLobby: mockHasLobby ? mockLobby : undefined,
     togetherCloud: mockCloud,
@@ -108,7 +119,7 @@ it("composes Start and Join without any discovery, and shows partners with their
   await waitFor(() =>
     expect(r.getByText("Training now · Push A · 2 of 4 · Online")).toBeTruthy(),
   );
-  expect(r.getByText("Training partners · 2")).toBeTruthy();
+  expect(r.getByText(/^Training partners\s+2$/)).toBeTruthy();
   expect(r.queryByText("Pending")).toBeNull();
   // Nearby is off (TOGETHER_NEARBY_ENABLED): the hub says nothing about it.
   expect(r.queryByText(/[Nn]earby/)).toBeNull();
@@ -175,7 +186,7 @@ it("keeps the hub usable without native discovery or the social api", async () =
   const r = renderWithTheme(<TogetherHubContainer />);
   await act(async () => {});
   expect(r.getByLabelText("Start a session")).toBeTruthy();
-  expect(r.getByText("Training partners · 0")).toBeTruthy();
+  expect(r.getByText(/^Training partners\s+0$/)).toBeTruthy();
 });
 it("walks every page of partners and sessions, refuses looping cursors, and names the month", async () => {
   mockFriends
@@ -221,4 +232,30 @@ it("walks every page of partners and sessions, refuses looping cursors, and name
   );
   expect(partnersSince("nope")).toBeUndefined();
   expect(partnersSince(undefined)).toBeUndefined();
+});
+
+it("shows a waiting workout even once Train together has ended, and re-reads on focus and pull (PER-254)", async () => {
+  mockAllowed = false;
+  mockUser = "u";
+  mockOnePhone = fakeApi();
+  mockOnePhone.waiting.mockResolvedValue(
+    okValue([
+      waitingRow({ expiresAt: new Date(Date.now() + 3.6e7).toISOString() }),
+    ]),
+  );
+  useOnePhoneWaitingStore.getState().reset();
+  const r = renderWithTheme(<TogetherHubContainer />);
+  await waitFor(() => expect(r.getByText("Waiting for you · 1")).toBeTruthy());
+  fireEvent.press(r.getByText("Lower Body B"));
+  expect(mockPush).toHaveBeenCalledWith(
+    expect.stringContaining("/together/sent-workouts/"),
+  );
+  expect(mockOnePhone.waiting).toHaveBeenCalledTimes(1);
+  await act(async () =>
+    r.UNSAFE_getByType(TogetherHubPresenter).props.onRefresh(),
+  );
+  expect(mockOnePhone.waiting).toHaveBeenCalledTimes(2);
+  mockOnePhone = undefined;
+  mockAllowed = true;
+  useOnePhoneWaitingStore.getState().reset();
 });

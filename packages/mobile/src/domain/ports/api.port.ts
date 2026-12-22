@@ -1,6 +1,7 @@
 import type { UploadFile } from "@/domain/models/uploadFile";
 import type { TogetherCloudApi } from "./togetherCloud.port";
 import type { SharingAreas } from "@/domain/models/sharingAreas";
+import type { OnePhoneApi } from "./onePhone.port";
 import type { TogetherSocialApi } from "./togetherSocial.port";
 import type { TogetherOfflineApi } from "./togetherOfflineApi.port";
 import type { DashboardPayload } from "@/domain/models/dashboard";
@@ -248,6 +249,7 @@ export interface ApiPort extends ReferralsPort {
   togetherOffline?: TogetherOfflineApi;
   togetherCloud?: TogetherCloudApi;
   togetherSocial?: TogetherSocialApi;
+  onePhone?: OnePhoneApi;
   /** Health check */
   healthCheck(): Promise<Result<{ status: string }, ApiError>>;
 
@@ -351,7 +353,7 @@ export interface ApiPort extends ReferralsPort {
 
   // -- Sessions --
   getSessions(
-    params?: PaginationParams,
+    params?: PaginationParams & { status?: ApiSession["status"] },
   ): Promise<Result<ApiSession[], ApiError>>;
   getSession(
     id: string,
@@ -2802,6 +2804,8 @@ export type ApiSession = {
   personalRecords?: readonly import("./storage.port").RecordResponseSummaryPR[];
   workoutsThisMonth?: number | null;
   id: string;
+  /** The id the phone that recorded it gave it (`RecordSessionInput`). */
+  clientSessionId?: string | null;
   userId: string;
   workoutId: string | null;
   name: string | null;

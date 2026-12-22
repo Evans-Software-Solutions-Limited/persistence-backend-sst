@@ -1,7 +1,6 @@
 /**
  * PER-216 (canvas C2c): what the coach's iPhone You screen says. Every
- * number comes from a server read or the phone's own training log; nothing
- * here recalculates one.
+ * number comes from a server read; nothing here recalculates one.
  *
  * Adherence is shown per area (Training x/y, Calories x/y) where the canvas
  * draws one "Adherence" cell, and its "+3% vs Sep" headline is the active
@@ -22,8 +21,6 @@ import {
   isFollowedCoachPlan,
 } from "./nutritionPlans.service";
 import { programmeWeek } from "./programmeOrder.service";
-import type { TrainingTotals } from "./youPage";
-import { volumeInUnit, type WeightUnit } from "@/shared/utils";
 
 const MONTHS = [
   "January",
@@ -52,8 +49,6 @@ export type YouCell = {
   /** "/14" after a count, "%" or "t" after a number; null for none. */
   unit: string | null;
   label: string;
-  /** The canvas paints records gold. */
-  gold?: boolean;
   /**
    * The cell's time window when it differs from its strip's: Training and
    * Calories count the last 7 days (Today's strip) under a month heading.
@@ -126,7 +121,6 @@ export function practiceCells(
       value: String(p.records.count),
       unit: null,
       label: "Records",
-      gold: true,
     },
   );
   return cells;
@@ -174,97 +168,20 @@ export function ownSessionToday(
   };
 }
 
-/**
- * "Strength block · week 3 of 8", and who set it: "you" when the coach
- * assigned it (by id, so a rename can't change it), the assigner's name
- * otherwise, null with nobody to name. Week progress only, never dates.
- */
-export function programmeLine(
-  p: ActiveProgramme,
-  userId: string | null,
-): { text: string; setBy: string | null } {
+/** "Strength block week 3 of 8". Week progress only, never dates. */
+export function programmeLine(p: ActiveProgramme): string {
   const { week, of } = programmeWeek(p);
-  const text = `${p.name} · ${of === null ? `week ${week}` : `week ${week} of ${of}`}`;
-  if (userId !== null && p.assignedById === userId) {
-    return { text, setBy: "you" };
-  }
-  return { text, setBy: p.assignedByName?.trim() || null };
+  return `${p.name} ${of === null ? `week ${week}` : `week ${week} of ${of}`}`;
 }
-
-const en = (n: number, digits = 0) =>
-  n.toLocaleString("en-GB", {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
-
-/** "3:10" from seconds (hours and minutes). */
-export function hoursMinutes(seconds: number): string {
-  const mins = Math.max(0, Math.round(seconds / 60));
-  return `${Math.floor(mins / 60)}:${String(mins % 60).padStart(2, "0")}`;
-}
-
-/** The coach's own last 7 days (C2c strip): workouts, volume and time. */
-export function weekCells(t: TrainingTotals, unit: WeightUnit): YouCell[] {
-  return [
-    {
-      key: "workouts",
-      value: String(t.workouts),
-      unit: null,
-      label: "Workouts",
-    },
-    unit === "lb"
-      ? {
-          key: "volume",
-          value: en(volumeInUnit(t.volumeKg, unit)),
-          unit: "lb",
-          label: "Volume",
-        }
-      : {
-          key: "volume",
-          value: en(t.volumeKg / 1000, 1),
-          unit: "t",
-          label: "Volume",
-        },
-    {
-      key: "time",
-      value: hoursMinutes(t.durationSeconds),
-      unit: "h",
-      label: "Time",
-    },
-  ];
-}
-
-export type MealPlanRow = {
-  planId: string;
-  name: string;
-  /** "2,500 kcal · 180 g protein" */
-  macros: string;
-  /** "you", or the coach's first name. */
-  setBy: string;
-  /** Only the coach's own plans open in the builder. */
-  editable: boolean;
-};
 
 /**
- * The C2c "Training day plan" row: the meal plan Fuel → Plan opens on
- * (`defaultPlanId`), with its calories and protein and who set it. Null with
- * no plan, or when the only one is a coach's plan the person said Not now to.
+ * The meal plan Fuel → Plan opens on (`defaultPlanId`). Null with no plan, or
+ * when the only one is a coach's plan the person said Not now to.
  */
-export function mealPlanRow(cache: NutritionPlansCache): MealPlanRow | null {
+export function mealPlanName(cache: NutritionPlansCache): string | null {
   const id = defaultPlanId(cache);
   const ref = id ? findPlan(cache, id) : null;
   if (!ref) return null;
   if (ref.kind === "coach" && !isFollowedCoachPlan(ref.fromCoach)) return null;
-  const { plan } = ref;
-  const macros = `${en(Math.round(plan.totals.kcal))} kcal · ${en(Math.round(plan.totals.proteinG))} g protein`;
-  return {
-    planId: plan.id,
-    name: plan.name,
-    macros,
-    setBy:
-      ref.kind === "mine"
-        ? "you"
-        : ref.fromCoach.coach.name.trim().split(/\s+/)[0] || "your coach",
-    editable: ref.kind === "mine",
-  };
+  return ref.plan.name;
 }

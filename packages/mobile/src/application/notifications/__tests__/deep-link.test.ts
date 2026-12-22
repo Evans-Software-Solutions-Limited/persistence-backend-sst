@@ -270,3 +270,28 @@ describe("PER-154: form push deep links", () => {
     expect(resolveNotificationRoute(link)).toBe(HOME_ROUTE);
   });
 });
+
+describe("PER-254: a workout a partner logged for me", () => {
+  const id = "33333333-3333-4333-8333-333333333333";
+  const route = `/(app)/together/sent-workouts/${id}`;
+  it.each(["persistencemobile", "persistencemobile-staging"])(
+    "opens its review from a tap and from the OS (%s)",
+    (scheme) => {
+      const link = `${scheme}://together/sent-workouts/${id}`;
+      expect(resolveNotificationRoute(link, "sent_workout", id)).toBe(route);
+      expect(redirectSystemPathForDeepLink(link)).toBe(route);
+      expect(
+        redirectSystemPathForDeepLink(`/together/sent-workouts/${id}`),
+      ).toBe(route);
+    },
+  );
+  it("sends the sender's own notice, and a bad id, Home", () => {
+    for (const path of [`sent/${id}`, "sent", "..", ""])
+      expect(
+        resolveNotificationRoute(
+          `persistencemobile://together/sent-workouts/${path}`,
+          "sent_workout",
+        ),
+      ).toBe(HOME_ROUTE);
+  });
+});
