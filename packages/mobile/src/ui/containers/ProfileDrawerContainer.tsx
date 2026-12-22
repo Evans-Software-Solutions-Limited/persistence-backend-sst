@@ -21,9 +21,9 @@ import { ProfileDrawerPresenter } from "@/ui/presenters/ProfileDrawerPresenter";
  *       + § Revised 2026-05-31 § G (authoritative plumbing — real hooks)
  *       specs/14-navigation/design.md § <ProfileDrawer> mount-point
  *
- * Mounted ALWAYS at (app)/_layout.tsx (14-navigation); the <BottomSheet>'s
+ * Mounted ALWAYS at (app)/_layout.tsx (14-navigation); the <SideMenu>'s
  * `visible` prop (from useDrawer().open) drives the slide animation so a
- * parent-driven close animates DOWN rather than unmounting.
+ * parent-driven close slides OUT rather than unmounting.
  */
 export function ProfileDrawerContainer() {
   const open = useDrawer((s) => s.open);
@@ -127,9 +127,9 @@ export function ProfileDrawerContainer() {
   // in-memory zustand with no reset on auth change, so an open drawer survives
   // the session teardown: signing back in within the 30-day window routes to
   // `(app)/restore-account`, where this drawer is permanently mounted, and it
-  // would render 88%-tall over the one screen the user needs to recover their
+  // would render over the one screen the user needs to recover their
   // account. `onSignOut` below closes for the same reason. The native alerts
-  // render above the sheet regardless, so closing first costs nothing.
+  // render above the menu regardless, so closing first costs nothing.
   const onDeleteAccount = useCallback(() => {
     closeDrawer();
     deleteAccountFlow();

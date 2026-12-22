@@ -6,8 +6,8 @@ import { create } from "zustand";
  * Spec: specs/14-navigation/design.md § Drawer-state slice
  *       specs/14-navigation/requirements.md STORY-004 (AC 4.1, 4.5)
  *
- * The avatar in every screen header calls `openDrawer()`; the backdrop
- * tap + the drawer's close button call `closeDrawer()`. No AsyncStorage —
+ * The avatar in every screen header calls `openDrawer()`; a tap outside
+ * the menu, a swipe left and Android back call `closeDrawer()`. No AsyncStorage —
  * a cold launch always starts with the drawer closed (AC 4.5).
  */
 

@@ -7,12 +7,12 @@ import { unreadThreadCount } from "@/domain/services/chat.service";
 import { TabBar } from "@/ui/components/foundation/TabBar";
 import { useChatThreads } from "@/ui/hooks/useChat";
 import {
-  COACH_TAB_BAR_BOTTOM_GAP,
   COACH_TAB_HREFS,
   coachTabsWithUnread,
   isCoachTabId,
   type CoachTabId,
 } from "@/ui/navigation/coachTabs";
+import { tabBarBottomGap } from "@/ui/navigation/tabBarGeometry";
 
 /**
  * <CoachStackTabBar> — PER-185 (canvas C3b, C3.xb): the coach tab bar on a
@@ -26,7 +26,7 @@ import {
  * link with nothing beneath, replaces the screen with the tab).
  *
  * Pinned to the bottom of its parent, floating clear of the home indicator
- * like the tab layout's bar (`insets.bottom + 8`).
+ * like the tab layout's bar (`tabBarBottomGap`).
  */
 export function CoachStackTabBar({
   active = "clients",
@@ -51,7 +51,7 @@ export function CoachStackTabBar({
       left={0}
       right={0}
       bottom={0}
-      paddingBottom={insets.bottom + COACH_TAB_BAR_BOTTOM_GAP}
+      paddingBottom={tabBarBottomGap(insets.bottom)}
       pointerEvents="box-none"
       testID="coach-stack-tab-bar"
     >

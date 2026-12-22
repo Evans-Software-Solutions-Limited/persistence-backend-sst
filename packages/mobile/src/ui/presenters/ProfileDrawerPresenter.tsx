@@ -2,7 +2,7 @@ import { Text, View } from "@tamagui/core";
 import { useState } from "react";
 import { Platform, Pressable } from "react-native";
 
-import { Avatar, BottomSheet, Card, Pill } from "@/ui/components/foundation";
+import { Avatar, Card, Pill, SideMenu } from "@/ui/components/foundation";
 import type { PillTone } from "@/ui/components/foundation/tones";
 import { DrawerRow } from "@/ui/components/composite";
 import { DrawerSection } from "@/ui/components/profile/DrawerSection";
@@ -31,6 +31,9 @@ import { SignOutConfirmDialog } from "./SignOutConfirmDialog";
  *       + § Revised 2026-05-31 (real hooks / routes / tall height)
  *       specs/08-profile-settings/requirements.md STORY-001/002/004/005/006/007
  * Source: extra.jsx:7–108.
+ *
+ * PER-242 (canvas FA9 / FC8): it opens from the left as a <SideMenu>. The rows
+ * and the mode-switch card are as they were in the bottom sheet.
  *
  * Pure presenter — the container (ProfileDrawerContainer) owns all data +
  * navigation + the sign-out mutation. The mode-switch card renders when
@@ -206,7 +209,7 @@ export function ProfileDrawerPresenter({
   // pull-to-refresh, so a permanent loader was a dead end after logout→login).
   if (!profile) {
     return (
-      <BottomSheet visible={visible} onClose={onClose} height="tall">
+      <SideMenu visible={visible} onClose={onClose} testID="profile-menu">
         <View
           flexDirection="row"
           alignItems="center"
@@ -261,12 +264,12 @@ export function ProfileDrawerPresenter({
           </View>
         ) : null}
         <DeleteAccountSection onPress={onDeleteAccount} />
-      </BottomSheet>
+      </SideMenu>
     );
   }
 
   return (
-    <BottomSheet visible={visible} onClose={onClose} height="tall">
+    <SideMenu visible={visible} onClose={onClose} testID="profile-menu">
       {/* Identity block — extra.jsx:30–41 */}
       <View flexDirection="row" alignItems="center" gap={14} marginBottom={16}>
         <Avatar
@@ -450,7 +453,9 @@ export function ProfileDrawerPresenter({
           no such row) — required by the guideline, not a redesign. */}
       <DeleteAccountSection onPress={onDeleteAccount} />
 
-      {/* Sign out — extra.jsx:98–104 */}
+      {/* Sign out — extra.jsx:98–104. Sits at the foot of the menu when the
+          rows leave room (canvas FA9). */}
+      <View flexGrow={1} />
       <Pressable
         onPress={() => setConfirmSignOut(true)}
         accessibilityRole="button"
@@ -495,6 +500,6 @@ export function ProfileDrawerPresenter({
           onConfirm={onSignOut}
         />
       ) : null}
-    </BottomSheet>
+    </SideMenu>
   );
 }
