@@ -341,8 +341,7 @@ export class SentWorkoutRepository {
     key: string,
     body: { execution: TogetherExecution; ratings: SentWorkoutRatings },
   ) {
-    let notice: PendingNotice | undefined;
-    const result = await withActors([actor], async (tx) => {
+    return withActors([actor], async (tx) => {
       await assertActorActive(tx, actor);
       const row = await this.own(tx, actor, id);
       // Saved once: a repeat returns that save, even if access has since ended.
@@ -403,7 +402,6 @@ export class SentWorkoutRepository {
             !earlier &&
             (await sharesPreviousNumbers(tx, actor, row.senderId)) === null;
           await this.resolve(tx, row, "saved", saved.historyId);
-          notice = await noticeForSender(tx, row, "saved");
           return {
             id,
             status: "saved" as const,
@@ -413,8 +411,6 @@ export class SentWorkoutRepository {
         },
       );
     });
-    await pushNotice(notice);
-    return result;
   }
 
   async decline(actor: string, id: string, key: string) {

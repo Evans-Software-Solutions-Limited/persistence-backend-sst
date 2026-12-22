@@ -122,7 +122,7 @@ async function invalidate(
         ),
       ),
     );
-  await clearOnePhonePair(tx, actor, target);
+  await clearOnePhonePair(tx, actor, target, reason);
   // Lazy import keeps common social policy usable by session authorization.
   const { revokePair } = await import("../together/togetherRepository");
   await revokePair(tx, actor, target, reason);

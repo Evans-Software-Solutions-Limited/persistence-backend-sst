@@ -67,9 +67,14 @@ recipients.
 ## Notifications
 
 One new type, `sent_workout`, with `data.action`: `received`, `reminder`,
-`last_reminder` (recipient), `saved`, `not_saved`, `expired` (sender). A reminder
+`last_reminder` (recipient), `not_saved`, `expired` (sender). A save sends the
+sender nothing; they see it in the status (Brad, 22 December). A reminder
 replaces the recipient's earlier row instead of stacking. Links use the custom
 scheme so builds without the screens open Home.
+
+A block, either way round, deletes every `sent_workout` notification between the
+two, settled workouts included, because they carry a name. Removing a partner only
+deletes those of waiting workouts (Brad, 22 December).
 
 ## Tests
 

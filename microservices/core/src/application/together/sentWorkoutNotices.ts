@@ -14,7 +14,8 @@ import type { TogetherTx } from "./shared";
 
 type SentWorkout = typeof togetherSentWorkouts.$inferSelect;
 export type RecipientNotice = "received" | "reminder" | "last_reminder";
-export type SenderNotice = "saved" | "not_saved" | "expired";
+/** A save sends the sender nothing: they see it in the workout's status. */
+export type SenderNotice = "not_saved" | "expired";
 /** Written in the transaction, pushed by the caller once it has committed. */
 export interface PendingNotice {
   userId: string;
@@ -95,7 +96,6 @@ export function senderCopy(
 ): { title: string; message: string } {
   return {
     title: {
-      saved: `${recipient} saved your workout`,
       not_saved: `${recipient} didn’t save your workout`,
       expired: `${recipient} didn’t save your workout in time`,
     }[action],

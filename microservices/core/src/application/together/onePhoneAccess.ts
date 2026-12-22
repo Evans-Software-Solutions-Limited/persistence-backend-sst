@@ -49,33 +49,37 @@ export async function canReceiveOnePhoneWorkout(
 
 /**
  * Removing or blocking a partner: workouts waiting between the two go, with
- * their notifications, and previous numbers stop both ways. A mute stays, so
- * adding the person again doesn't quietly undo it. Caller holds both locks.
+ * their notifications, and previous numbers stop both ways. A block also takes
+ * the notifications of settled workouts, since they name the other person. A
+ * mute stays, so adding the person again doesn't quietly undo it. Caller holds
+ * both locks.
  */
-export async function clearOnePhonePair(tx: TogetherTx, a: string, b: string) {
-  const gone = await tx
-    .delete(sent)
-    .where(
-      and(
-        eq(sent.status, "waiting"),
-        or(
-          and(eq(sent.senderId, a), eq(sent.recipientId, b)),
-          and(eq(sent.senderId, b), eq(sent.recipientId, a)),
-        ),
+export async function clearOnePhonePair(
+  tx: TogetherTx,
+  a: string,
+  b: string,
+  reason: "block" | "friend_removed",
+) {
+  const between = or(
+    and(eq(sent.senderId, a), eq(sent.recipientId, b)),
+    and(eq(sent.senderId, b), eq(sent.recipientId, a)),
+  );
+  const waiting = and(eq(sent.status, "waiting"), between);
+  // Before the workouts go: the notifications are found through them.
+  await tx.delete(notifications).where(
+    and(
+      inArray(notifications.userId, [a, b]),
+      eq(notifications.relatedEntityType, SENT_WORKOUT_ENTITY),
+      inArray(
+        notifications.relatedEntityId,
+        tx
+          .select({ id: sent.id })
+          .from(sent)
+          .where(reason === "block" ? between : waiting),
       ),
-    )
-    .returning({ id: sent.id });
-  if (gone.length)
-    await tx.delete(notifications).where(
-      and(
-        inArray(notifications.userId, [a, b]),
-        eq(notifications.relatedEntityType, SENT_WORKOUT_ENTITY),
-        inArray(
-          notifications.relatedEntityId,
-          gone.map((row) => row.id),
-        ),
-      ),
-    );
+    ),
+  );
+  await tx.delete(sent).where(waiting);
   await tx
     .update(permissions)
     .set({ previousNumbersSince: null })

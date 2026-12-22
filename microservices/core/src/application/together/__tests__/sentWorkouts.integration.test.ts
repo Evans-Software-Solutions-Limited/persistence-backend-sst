@@ -295,6 +295,8 @@ const notices = (userId: string) =>
         eq(schema.notifications.type, "sent_workout"),
       ),
     );
+const pushedTo = (userId: string) =>
+  push.mock.calls.filter((c) => (c as unknown[])[0] === userId);
 const history = (userId: string) =>
   db
     .select()
@@ -748,14 +750,10 @@ describe("accepting", () => {
         .where(eq(schema.userStreaks.userId, recipient)),
     ).toHaveLength(1);
 
-    // The sender hears the outcome and can't reach the corrections.
-    expect(await notices(sender)).toMatchObject([
-      {
-        title: "Jo saved your workout",
-        message: "Lower Body B",
-        data: { action: "saved", clientWorkoutId: body.clientWorkoutId },
-      },
-    ]);
+    // The sender isn't notified of a save. The status says so, and they can't
+    // reach the corrections.
+    expect(await notices(sender)).toEqual([]);
+    expect(pushedTo(sender)).toEqual([]);
     const status = await call(
       sender,
       "GET",
@@ -1293,9 +1291,12 @@ describe("blocking and removing a partner", () => {
       expect(await row(theirs.id)).toBeUndefined();
       expect((await row(saved.id)).status).toBe("saved");
       expect((await row(unrelated.id)).status).toBe("waiting");
+      // Only a block takes the settled workout's notification too.
       expect(
         (await notices(recipient)).map((n) => n.relatedEntityId).sort(),
-      ).toEqual([saved.id, unrelated.id].sort());
+      ).toEqual(
+        (action === "block" ? [unrelated.id] : [saved.id, unrelated.id]).sort(),
+      );
       const [permission] = await db
         .select()
         .from(schema.togetherPartnerPermissions);
@@ -1307,6 +1308,60 @@ describe("blocking and removing a partner", () => {
           (p: { person: { userId: string } }) => p.person.userId,
         ),
       ).toEqual([stranger]);
+    },
+  );
+
+  it.each(["sender", "recipient"] as const)(
+    "leaves neither person a notification naming the other when the %s blocks",
+    async (blocker) => {
+      const respond = async (
+        workout: { id: string; body: ReturnType<typeof half> },
+        actor: string,
+        how: "accept" | "decline",
+      ) =>
+        expect(
+          (
+            await call(
+              actor,
+              "POST",
+              `${W}/${workout.id}/${how}`,
+              how === "accept" ? accepted(workout.body) : {},
+            )
+          ).status,
+        ).toBe(200);
+      const saved = await send();
+      await respond(saved, recipient, "accept");
+      const declined = await send();
+      await respond(declined, recipient, "decline");
+      const declinedBack = await send(half(sender), recipient);
+      await respond(declinedBack, sender, "decline");
+      const expired = await send();
+      await db
+        .update(schema.togetherSentWorkouts)
+        .set({ expiresAt: new Date(Date.now() - 1000) })
+        .where(eq(schema.togetherSentWorkouts.id, expired.id));
+      await sweepSentWorkouts();
+      await send();
+      await befriend(stranger, recipient);
+      await befriend(stranger, sender);
+      const toRecipient = await send(half(), stranger);
+      const toSender = await send(half(sender), stranger);
+
+      const about = async (userId: string) =>
+        (await notices(userId)).map((n) => n.relatedEntityId).sort();
+      expect(await about(recipient)).toHaveLength(6);
+      expect(await about(sender)).toHaveLength(4);
+
+      const [actor, target] =
+        blocker === "sender" ? [sender, recipient] : [recipient, sender];
+      await social.block(actor, target, key(), true);
+      // Workouts with someone else keep theirs.
+      expect(await about(recipient)).toEqual([toRecipient.id]);
+      expect(await about(sender)).toEqual([toSender.id]);
+      // The workouts themselves, and what they became, are kept.
+      expect((await row(saved.id)).status).toBe("saved");
+      expect((await row(declined.id)).status).toBe("declined");
+      expect((await row(expired.id)).status).toBe("expired");
     },
   );
 
