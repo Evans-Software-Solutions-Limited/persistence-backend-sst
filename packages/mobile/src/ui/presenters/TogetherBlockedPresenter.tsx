@@ -1,11 +1,10 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "@/ui/components/foundation";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
-import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
-import { TogetherEyebrow } from "./TogetherEyebrow";
 
 export interface TogetherBlockedPerson {
   userId: string;
@@ -22,29 +21,22 @@ export function TogetherBlockedPresenter(p: {
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="together-blocked">
+    <ScreenShell
+      template="pushed"
+      title="Blocked people"
+      onBack={p.onBack}
+      testID="together-blocked"
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: 0,
+          paddingTop: 16,
           paddingBottom: insets.bottom + 30,
           gap: 14,
         }}
       >
-        <TogetherBackButton onPress={p.onBack} />
         <View gap={6}>
-          <TogetherEyebrow>Together settings</TogetherEyebrow>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={32}
-            lineHeight={38}
-            letterSpacing={-1}
-            color="$text"
-          >
-            Blocked people
-          </Text>
           <Text fontFamily="$body" fontSize={13} lineHeight={19} color="$text2">
             They can’t find you, join your sessions or send requests. Unblocking
             never restores a partnership.
@@ -117,6 +109,6 @@ export function TogetherBlockedPresenter(p: {
           </Text>
         )}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

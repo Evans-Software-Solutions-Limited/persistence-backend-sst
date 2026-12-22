@@ -245,7 +245,7 @@ it("shows unavailable capability honestly and permits back", () => {
   const r = renderWithTheme(<TogetherCloudRecoveryContainer />);
   fireEvent.press(r.getByText("Review my result"));
   expect(r.getByText(/unavailable/)).toBeTruthy();
-  fireEvent.press(r.getByText("Back"));
+  fireEvent.press(r.getByLabelText("Back"));
   expect(mockBack).toHaveBeenCalledTimes(1);
 });
 it("keeps a saved partial draft active and preserves a newer personal workout", async () => {

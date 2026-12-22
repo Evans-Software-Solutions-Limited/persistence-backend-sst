@@ -1,12 +1,11 @@
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View, useTheme } from "@tamagui/core";
 import { Pressable, ScrollView, Switch, RefreshControl } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Image } from "expo-image";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { QrCode } from "lucide-react-native";
-import { HeaderBar } from "@/ui/components/foundation/HeaderBar";
-import { IconBtn } from "@/ui/components/foundation/IconBtn";
-import { IconBack, iconDefaults } from "@/ui/components/icons";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { Card } from "@/ui/components/foundation/Card";
@@ -141,35 +140,8 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
       </View>
     </Pressable>
   );
-  return (
+  const page = (
     <View flex={1} testID="together-partners-root">
-      {!p.embedded && (
-        <View paddingTop={insets.top} flexShrink={0}>
-          <HeaderBar
-            large
-            eyebrow="Train together"
-            title="Training partners"
-            testID="together-partners-header"
-            leading={
-              <IconBtn
-                icon={<IconBack {...iconDefaults({ size: 20 })} />}
-                tone="ghost"
-                onPress={p.onBack}
-                accessibilityLabel="Go back"
-              />
-            }
-            trailing={
-              <IconBtn
-                icon={<QrCode {...iconDefaults({ size: 20 })} />}
-                tone="ghost"
-                disabled={disabled}
-                onPress={p.onShowCode}
-                accessibilityLabel="My code and QR"
-              />
-            }
-          />
-        </View>
-      )}
       <ScrollView
         style={{ flex: 1 }}
         refreshControl={
@@ -627,5 +599,26 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
         )}
       </BottomSheet>
     </View>
+  );
+
+  if (p.embedded) return page;
+  return (
+    <ScreenShell
+      template="pushed"
+      title="Training partners"
+      onBack={p.onBack}
+      backLabel="Go back"
+      action={
+        <HeaderIconButton
+          icon={QrCode}
+          disabled={disabled}
+          onPress={p.onShowCode}
+          label="My code and QR"
+        />
+      }
+      headerTestID="together-partners-header"
+    >
+      {page}
+    </ScreenShell>
   );
 }

@@ -1,11 +1,11 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { IconChevronL, IconChevronR } from "@/ui/components/icons";
 import { MuscleMap } from "@/ui/components/summary/MuscleMap";
 import type { BodyMapShading, CalendarCell } from "@/domain/services/youPage";
 import { color } from "@/ui/theme/tokens";
-import { Eyebrow, IconButton, KeyValueRow, TopBar } from "./you/youKit";
+import { Eyebrow, IconButton, KeyValueRow } from "./you/youKit";
 
 /**
  * <HistoryPresenter> — Y2 History (PER-141, note `yn1`): a month calendar
@@ -60,21 +60,21 @@ export type HistoryPresenterProps = {
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 export function HistoryPresenter(p: HistoryPresenterProps) {
-  const insets = useSafeAreaInsets();
   const d = p.day;
   return (
-    <View flex={1} paddingTop={insets.top} testID="history-screen">
-      <TopBar
-        left={
-          <IconButton label="Back" onPress={p.onBack} testID="history-back">
-            <IconChevronL size={20} color={color.$text} />
-          </IconButton>
-        }
-        title="History"
-        right={<View width={44} />}
-      />
+    <ScreenShell
+      template="pushed"
+      title="History"
+      onBack={p.onBack}
+      backTestID="history-back"
+      testID="history-screen"
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 60,
+        }}
       >
         <View
           flexDirection="row"
@@ -285,7 +285,7 @@ export function HistoryPresenter(p: HistoryPresenterProps) {
           </View>
         </View>
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 

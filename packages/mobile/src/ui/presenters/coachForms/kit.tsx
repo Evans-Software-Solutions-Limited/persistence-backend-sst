@@ -3,7 +3,7 @@ import { Pressable, type TextInputInstance } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { Text, View } from "@tamagui/core";
 
-import { IconBack, IconChevronR, IconX } from "@/ui/components/icons";
+import { IconChevronR, IconX } from "@/ui/components/icons";
 import { DAY_CHIPS } from "@/domain/services/coachForms.service";
 import { EDITED_ELSEWHERE } from "@/domain/models/coachForms";
 
@@ -683,29 +683,5 @@ export function ChoiceChips<T extends string>(p: {
         );
       })}
     </View>
-  );
-}
-
-/** Back link (canvas: chevron + "Forms" / "Clients"). */
-export function BackLink(p: {
-  label: string;
-  onPress: () => void;
-  testID?: string;
-}) {
-  return (
-    <Pressable
-      onPress={p.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Back to ${p.label}`}
-      testID={p.testID}
-      style={{ minHeight: 44, justifyContent: "center" }}
-    >
-      <View flexDirection="row" alignItems="center" gap={2}>
-        <IconBack size={18} color="#C2C2CE" />
-        <Text fontFamily="$body" fontWeight="500" fontSize={14} color="$text2">
-          {p.label}
-        </Text>
-      </View>
-    </Pressable>
   );
 }

@@ -44,40 +44,6 @@ export function IconButton(p: {
   );
 }
 
-/** Canvas `.top`: left button, centred 19pt title, right slot. */
-export function TopBar(p: {
-  left: ReactNode;
-  title: ReactNode;
-  right: ReactNode;
-}) {
-  return (
-    <View
-      flexDirection="row"
-      alignItems="center"
-      justifyContent="space-between"
-      paddingHorizontal={16}
-      height={52}
-    >
-      {p.left}
-      {typeof p.title === "string" ? (
-        <Text
-          fontFamily="$display"
-          fontWeight="700"
-          fontSize={19}
-          lineHeight={24}
-          color="$text"
-          accessibilityRole="header"
-        >
-          {p.title}
-        </Text>
-      ) : (
-        p.title
-      )}
-      {p.right}
-    </View>
-  );
-}
-
 /** Canvas `.eb3`: 12pt, 3pt tracking, uppercase, text3. */
 export function Eyebrow(p: {
   children: string;

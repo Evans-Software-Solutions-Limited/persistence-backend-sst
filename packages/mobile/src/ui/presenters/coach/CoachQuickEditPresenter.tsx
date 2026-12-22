@@ -1,13 +1,10 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
 import { Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
-import {
-  IconChevronL,
-  IconChevronR,
-  IconPlus,
-  IconSwap,
-} from "@/ui/components/icons";
+import { IconChevronR, IconPlus, IconSwap } from "@/ui/components/icons";
 import type {
   ApplyOption,
   ApplyScope,
@@ -54,63 +51,26 @@ export type CoachQuickEditPresenterProps = {
 export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-quick-edit">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        paddingHorizontal={10}
-        height={52}
-      >
-        <Pressable
-          onPress={p.onBack}
-          accessibilityRole="button"
-          accessibilityLabel="Back to Training"
-          hitSlop={8}
-          testID="coach-quick-edit-back"
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <View flexDirection="row" alignItems="center" gap={2}>
-            <IconChevronL size={16} color="#C2C2CE" />
-            <Text
-              fontFamily="$body"
-              fontWeight="500"
-              fontSize={14}
-              color="$text2"
-            >
-              Training
-            </Text>
-          </View>
-        </Pressable>
-        <Pressable
+    <ScreenShell
+      template="pushed"
+      title="Edit workout"
+      onBack={p.onBack}
+      backLabel="Back to Training"
+      backTestID="coach-quick-edit-back"
+      action={
+        <HeaderTextButton
+          label="Done"
+          tone="trainer"
           onPress={p.onDone}
-          accessibilityRole="button"
           testID="coach-quick-edit-done"
-        >
-          <View
-            height={36}
-            paddingHorizontal={14}
-            borderRadius={9999}
-            borderWidth={1}
-            borderColor="rgba(167,139,250,0.45)"
-            backgroundColor="$accentTrainerDim"
-            justifyContent="center"
-          >
-            <Text
-              fontFamily="$body"
-              fontWeight="600"
-              fontSize={13}
-              color="$accentTrainerBright"
-            >
-              Done
-            </Text>
-          </View>
-        </Pressable>
-      </View>
-
+        />
+      }
+      testID="coach-quick-edit"
+    >
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 20,
+          paddingTop: 12,
           paddingBottom: insets.bottom + 40,
         }}
       >
@@ -237,7 +197,7 @@ export function CoachQuickEditPresenter(p: CoachQuickEditPresenterProps) {
         )}
       </ScrollView>
       {p.sheet ?? null}
-    </View>
+    </ScreenShell>
   );
 }
 

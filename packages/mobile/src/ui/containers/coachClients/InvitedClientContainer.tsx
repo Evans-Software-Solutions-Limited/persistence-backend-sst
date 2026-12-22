@@ -1,8 +1,9 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Text, View } from "@tamagui/core";
+import { Text } from "@tamagui/core";
 
 import {
   checklistCount,
@@ -22,7 +23,6 @@ import {
   useInviteActions,
 } from "@/ui/hooks/useCoachClientProfiles";
 import { InvitedClientPresenter } from "@/ui/presenters/coachClients/InvitedClientPresenter";
-import { TopBar } from "@/ui/presenters/coachClients/kit";
 import { DeclarationSheetContainer } from "./DeclarationSheetContainer";
 import { coachClientRoutes } from "./routes";
 import { useSetupLibrary } from "./useSetupLibrary";
@@ -76,17 +76,23 @@ export function InvitedClientContainer() {
 
   if (!detail) {
     return (
-      <View flex={1} testID="invited-missing">
-        <TopBar backLabel="Clients" onBack={() => router.back()} />
+      <ScreenShell
+        template="pushed"
+        title="Client"
+        onBack={() => router.back()}
+        backLabel="Back to Clients"
+        testID="invited-missing"
+      >
         <Text
           paddingHorizontal={20}
+          paddingTop={12}
           fontFamily="$body"
           fontSize={14}
           color="$text3"
         >
           {profile.isRefreshing ? "Loading…" : "We couldn't find this client."}
         </Text>
-      </View>
+      </ScreenShell>
     );
   }
   if (detail.status === "active" && detail.clientId) {

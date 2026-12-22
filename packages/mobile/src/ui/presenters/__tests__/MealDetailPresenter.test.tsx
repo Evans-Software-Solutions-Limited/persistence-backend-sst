@@ -63,11 +63,10 @@ const flat = (style: unknown) =>
   (StyleSheet.flatten(style as never) ?? {}) as Record<string, unknown>;
 
 describe("MealDetailPresenter (N13)", () => {
-  it('has no "Meal" header bar; the hero carries the eyebrow and 34px title', () => {
-    const { getByTestId, queryByTestId, queryByText } = render();
-    expect(queryByTestId("meal-detail-header")).toBeNull();
+  it("the header says what the page is; the hero carries the eyebrow and 34px title", () => {
+    const { getByRole, getByTestId, queryByText } = render();
+    expect(getByRole("header", { name: "Meal" })).toBeTruthy();
     expect(queryByText("SAVED")).toBeNull();
-    expect(queryByText("Meal")).toBeNull();
     expect(getByTestId("meal-detail-eyebrow").props.children).toBe(
       "Saved meal · 4 foods",
     );

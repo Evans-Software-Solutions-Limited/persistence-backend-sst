@@ -90,16 +90,16 @@ export function dayLabel(dayIso: string, today: Date = new Date()): string {
 }
 
 /**
- * timeGreeting — "Good morning" / "Good afternoon" / "Good evening" for the
+ * timeGreeting — "Morning" / "Afternoon" / "Evening" for the
  * given local time (defaults to now). Matches the Home header greeting
  * (home.jsx HomeHeader). Boundaries: morning [05:00, 12:00), afternoon
  * [12:00, 18:00), evening otherwise.
  */
 export function timeGreeting(d: Date = new Date()): string {
   const h = d.getHours();
-  if (h >= 5 && h < 12) return "Good morning";
-  if (h >= 12 && h < 18) return "Good afternoon";
-  return "Good evening";
+  if (h >= 5 && h < 12) return "Morning";
+  if (h >= 12 && h < 18) return "Afternoon";
+  return "Evening";
 }
 
 /**

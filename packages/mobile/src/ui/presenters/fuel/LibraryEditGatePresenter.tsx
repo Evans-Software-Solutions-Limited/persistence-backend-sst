@@ -1,9 +1,7 @@
-import { Pressable } from "react-native";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState, PLogoDrawLoader } from "@/ui/components";
-import { HeaderBar } from "@/ui/components/foundation";
-import { IconBack, IconInfo } from "@/ui/components/icons";
+import { IconInfo } from "@/ui/components/icons";
 
 /**
  * What the Edit recipe / Edit meal page shows until the form can open: a
@@ -23,23 +21,14 @@ export function LibraryEditGatePresenter({
   onBack: () => void;
   testID?: string;
 }) {
-  const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <HeaderBar
-        title={title}
-        leading={
-          <Pressable
-            onPress={onBack}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            testID={`${testID}-back`}
-            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          >
-            <IconBack size={18} color="#B8B8C4" />
-          </Pressable>
-        }
-      />
+    <ScreenShell
+      template="pushed"
+      title={title}
+      onBack={onBack}
+      backTestID={`${testID}-back`}
+      testID={testID}
+    >
       {state === "loading" ? (
         <View flex={1} alignItems="center" justifyContent="center">
           <PLogoDrawLoader />
@@ -52,6 +41,6 @@ export function LibraryEditGatePresenter({
           testID={`${testID}-unavailable`}
         />
       )}
-    </View>
+    </ScreenShell>
   );
 }

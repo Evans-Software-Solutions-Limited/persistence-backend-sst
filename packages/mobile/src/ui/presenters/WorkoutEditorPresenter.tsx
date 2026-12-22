@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
@@ -10,7 +11,6 @@ import {
   WorkoutFormBody,
   type WorkoutSetEditorProps,
 } from "@/ui/presenters/WorkoutFormBody";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 /**
  * <WorkoutEditorPresenter> — v3 restyle onto the foundation kit + prototype
@@ -63,7 +63,14 @@ export function WorkoutEditorPresenter({
 }: WorkoutEditorPresenterProps) {
   if (isLoading) {
     return (
-      <SafeAreaView style={{ flex: 1 }}>
+      <ScreenShell
+        template="sheet"
+        title="Edit Workout"
+        onClose={onGoBackFromError}
+        closeLabel="Cancel"
+        closeTestID="editor-back-button"
+        bottomInset
+      >
         <View
           flex={1}
           alignItems="center"
@@ -75,13 +82,20 @@ export function WorkoutEditorPresenter({
             Loading workout…
           </Text>
         </View>
-      </SafeAreaView>
+      </ScreenShell>
     );
   }
 
   if (loadError) {
     return (
-      <SafeAreaView style={{ flex: 1 }}>
+      <ScreenShell
+        template="sheet"
+        title="Edit Workout"
+        onClose={onGoBackFromError}
+        closeLabel="Cancel"
+        closeTestID="editor-back-button"
+        bottomInset
+      >
         <View
           flex={1}
           alignItems="center"
@@ -117,7 +131,7 @@ export function WorkoutEditorPresenter({
             Go Back
           </Btn>
         </View>
-      </SafeAreaView>
+      </ScreenShell>
     );
   }
 

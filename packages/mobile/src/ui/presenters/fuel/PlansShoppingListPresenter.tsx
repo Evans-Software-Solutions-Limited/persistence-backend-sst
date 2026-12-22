@@ -1,15 +1,11 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CalendarCheck } from "lucide-react-native";
 import { Btn } from "@/ui/components/foundation";
-import {
-  IconCheck,
-  IconChevronL,
-  IconPlus,
-  IconTrash,
-} from "@/ui/components/icons";
+import { IconCheck, IconPlus, IconTrash } from "@/ui/components/icons";
 
 /**
  * <PlansShoppingListPresenter> — canvas N23 "Shopping list · new scope"
@@ -74,40 +70,6 @@ export type PlansShoppingListProps = {
   sheet?: ReactNode;
   testID?: string;
 };
-
-function RoundBtn({
-  label,
-  onPress,
-  testID,
-  children,
-}: {
-  label: string;
-  onPress: () => void;
-  testID: string;
-  children: ReactNode;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      testID={testID}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={9999}
-        backgroundColor="rgba(255,255,255,0.06)"
-        borderWidth={1}
-        borderColor="rgba(255,255,255,0.08)"
-        alignItems="center"
-        justifyContent="center"
-      >
-        {children}
-      </View>
-    </Pressable>
-  );
-}
 
 function Row({
   row,
@@ -238,7 +200,6 @@ export function PlansShoppingListPresenter({
   sheet,
   testID = "plans-shopping",
 }: PlansShoppingListProps) {
-  const insets = useSafeAreaInsets();
   const pct = total > 0 ? Math.min(100, (done / total) * 100) : 0;
 
   let body: ReactNode;
@@ -429,33 +390,21 @@ export function PlansShoppingListPresenter({
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <View
-        height={52}
-        paddingHorizontal={16}
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-      >
-        <RoundBtn label="Back" onPress={onBack} testID={`${testID}-back`}>
-          <IconChevronL size={20} color="#F4F4F8" strokeWidth={1.75} />
-        </RoundBtn>
-        <Text
-          fontFamily="$body"
-          fontSize={11}
-          lineHeight={14}
-          fontWeight="600"
-          letterSpacing={2.6}
-          textTransform="uppercase"
-          color="$text3"
-          accessibilityRole="header"
-        >
-          Shopping list
-        </Text>
-        <RoundBtn label="Add a plan" onPress={onAdd} testID={`${testID}-add`}>
-          <IconPlus size={20} color="#F4F4F8" strokeWidth={1.75} />
-        </RoundBtn>
-      </View>
+    <ScreenShell
+      template="pushed"
+      title="Shopping list"
+      onBack={onBack}
+      backTestID={`${testID}-back`}
+      action={
+        <HeaderIconButton
+          icon={IconPlus}
+          label="Add a plan"
+          onPress={onAdd}
+          testID={`${testID}-add`}
+        />
+      }
+      testID={testID}
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -474,6 +423,6 @@ export function PlansShoppingListPresenter({
         {body}
       </ScrollView>
       {sheet}
-    </View>
+    </ScreenShell>
   );
 }

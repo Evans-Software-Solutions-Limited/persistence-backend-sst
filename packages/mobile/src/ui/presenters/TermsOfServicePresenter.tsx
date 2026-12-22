@@ -1,8 +1,6 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { HeaderBar, IconBtn } from "@/ui/components/foundation";
-import { IconBack, iconDefaults } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 
 // [08-profile-settings shell refresh 2026]
@@ -25,23 +23,14 @@ export type TermsOfServicePresenterProps = {
 export function TermsOfServicePresenter({
   onBack,
 }: TermsOfServicePresenterProps) {
-  const insets = useSafeAreaInsets();
-
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <HeaderBar
-        title="Terms of Service"
-        leading={
-          <IconBtn
-            icon={<IconBack {...iconDefaults({ size: 20 })} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Go back"
-            testID="terms-of-service-back"
-          />
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      title="Terms of Service"
+      onBack={onBack}
+      backLabel="Go back"
+      backTestID="terms-of-service-back"
+    >
       <ScrollView style={styles.content} testID="terms-of-service-scroll">
         <Text style={styles.lastUpdated}>Last Updated: January 2025</Text>
 
@@ -128,14 +117,11 @@ export function TermsOfServicePresenter({
           </Text>
         </View>
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   content: {
     flex: 1,
     padding: 16,

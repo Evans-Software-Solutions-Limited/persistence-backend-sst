@@ -47,7 +47,9 @@
  *       specs/26-mealprint-meal-planning/design.md § 4
  */
 
-import { Pressable, ScrollView } from "react-native";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { Pressable } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
@@ -57,7 +59,7 @@ import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
-import { Btn, HeaderBar } from "@/ui/components/foundation";
+import { Btn } from "@/ui/components/foundation";
 import { EffortRadio } from "./MealprintHomePresenter";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { IconAlert, IconCheck, IconX } from "@/ui/components/icons";
@@ -210,15 +212,19 @@ export function MealprintPreferencesPresenter({
 
   if (isLoadingInitial) {
     return (
-      <View
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
-        paddingTop={insets.top}
+      <ScreenShell
+        template="pushed"
+        title={isWizard ? "Set up Mealprint" : "Food preferences"}
+        onBack={onCancel}
+        backLabel="Go back"
+        backTestID="mealprint-preferences-dismiss"
         testID={testID}
       >
-        <PLogoDrawLoader />
-      </View>
+        <View flex={1} alignItems="center" justifyContent="center">
+          {" "}
+          <PLogoDrawLoader />
+        </View>{" "}
+      </ScreenShell>
     );
   }
 
@@ -226,22 +232,14 @@ export function MealprintPreferencesPresenter({
   // is a delete button for the user's allergen list.
   if (loadFailed) {
     return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        <HeaderBar
-          title={isWizard ? "Set up Mealprint" : "Food preferences"}
-          leading={
-            <Pressable
-              onPress={onCancel}
-              testID="mealprint-preferences-dismiss"
-              accessibilityRole="button"
-              accessibilityLabel="Go back"
-            >
-              <Text fontFamily="$body" fontSize={14} color="$text3">
-                Back
-              </Text>
-            </Pressable>
-          }
-        />
+      <ScreenShell
+        template="pushed"
+        title={isWizard ? "Set up Mealprint" : "Food preferences"}
+        onBack={onCancel}
+        backLabel="Go back"
+        backTestID="mealprint-preferences-dismiss"
+        testID={testID}
+      >
         <View
           flex={1}
           alignItems="center"
@@ -281,50 +279,29 @@ export function MealprintPreferencesPresenter({
             Try again
           </Btn>
         </View>
-      </View>
+      </ScreenShell>
     );
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <HeaderBar
-        title={isWizard ? "Set up Mealprint" : "Food preferences"}
-        leading={
-          <Pressable
-            onPress={onCancel}
-            disabled={isSaving}
-            testID="mealprint-preferences-dismiss"
-            accessibilityRole="button"
-            accessibilityLabel={
-              isWizard ? "Cancel setup" : "Cancel editing food preferences"
-            }
-          >
-            <Text fontFamily="$body" fontSize={14} color="$text3">
-              Cancel
-            </Text>
-          </Pressable>
-        }
-        trailing={
-          <Pressable
-            onPress={onSave}
-            disabled={isSaving}
-            testID="mealprint-preferences-save"
-            accessibilityRole="button"
-            accessibilityLabel="Save food preferences"
-            accessibilityState={{ disabled: isSaving }}
-          >
-            <Text
-              fontFamily="$display"
-              fontWeight="700"
-              fontSize={14}
-              color={isSaving ? "$text4" : "$primary"}
-            >
-              {isSaving ? "Saving…" : "Save"}
-            </Text>
-          </Pressable>
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      title={isWizard ? "Set up Mealprint" : "Food preferences"}
+      onBack={onCancel}
+      backLabel={isWizard ? "Cancel setup" : "Cancel editing food preferences"}
+      backDisabled={isSaving}
+      backTestID="mealprint-preferences-dismiss"
+      action={
+        <HeaderTextButton
+          label={isSaving ? "Saving…" : "Save"}
+          accessibilityLabel="Save food preferences"
+          onPress={onSave}
+          disabled={isSaving}
+          testID="mealprint-preferences-save"
+        />
+      }
+      testID={testID}
+    >
       {/* ⚠ The KeyboardAvoidingView must WRAP both the scroll view and the
           pinned footer, and the footer must be INSIDE it.
           `CreateExercisePresenter` documents the same requirement verbatim: iOS
@@ -587,7 +564,7 @@ export function MealprintPreferencesPresenter({
           </View>
         ) : null}
       </KeyboardAvoider>
-    </View>
+    </ScreenShell>
   );
 }
 

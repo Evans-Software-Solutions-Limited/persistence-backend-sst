@@ -803,6 +803,59 @@ describe("FuelTargetsContainer — reopening restores the calculator (PER-97)", 
     setItem.mockImplementation(async () => undefined);
   });
 
+  it("offers Save when no target is saved yet, since the numbers shown aren't stored (PER-242)", async () => {
+    const { adapters, storage } = makeAdapters();
+    storage.cacheProfilePage("user-1", makeProfilePagePayload());
+    render(
+      <AdapterProvider adapters={adapters}>
+        <FuelTargetsContainer />
+      </AdapterProvider>,
+    );
+    await waitFor(() => expect(mockProbe.last?.hasChanges).toBe(true));
+  });
+
+  it("offers no Save on reopening a saved target, until something changes (PER-242)", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheProfilePage("user-1", makeProfilePagePayload());
+    const open = () =>
+      render(
+        <AdapterProvider adapters={adapters}>
+          <FuelTargetsContainer />
+        </AdapterProvider>,
+      );
+    const first = open();
+    await waitFor(() => expect(mockProbe.last?.kcal).not.toBeNull());
+    act(() => mockProbe.last?.onActivityChange("very"));
+    expect(mockProbe.last?.hasChanges).toBe(true);
+    await act(async () => {
+      await mockProbe.last?.onSave();
+    });
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    first.unmount();
+    // The server has it now too.
+    api.nutritionTarget = storage.getCachedNutritionTarget("user-1");
+    expect(api.nutritionTarget).not.toBeNull();
+
+    mockProbe.last = null as FuelTargetsPresenterProps | null;
+    const second = open();
+    await waitFor(() => expect(mockProbe.last?.activityId).toBe("very"));
+    await act(async () => {});
+    expect(mockProbe.last?.hasChanges).toBe(false);
+    act(() => mockProbe.last?.onWaterCupsChange(9));
+    expect(mockProbe.last?.hasChanges).toBe(true);
+    second.unmount();
+
+    // A new weight moves the calculated numbers off the saved ones.
+    storage.cacheProfilePage(
+      "user-1",
+      makeProfilePagePayload({ weightKg: 90 }),
+    );
+    mockProbe.last = null as FuelTargetsPresenterProps | null;
+    open();
+    await waitFor(() => expect(mockProbe.last?.activityId).toBe("very"));
+    await waitFor(() => expect(mockProbe.last?.hasChanges).toBe(true));
+  });
+
   it("reopens on the activity, goal, macro mode and split saved last time", async () => {
     const { adapters, storage } = makeAdapters();
     storage.cacheProfilePage("user-1", makeProfilePagePayload());

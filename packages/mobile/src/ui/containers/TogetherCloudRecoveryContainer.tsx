@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useDiscardWorkout } from "@/ui/hooks/useDiscardWorkout";
 import {
@@ -15,7 +16,10 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useActiveWorkout } from "@/state/active-workout";
 import { TogetherAdmissionRecoveryPresenter } from "@/ui/presenters/TogetherAdmissionRecoveryPresenter";
-import { TogetherRecoveryPresenter } from "@/ui/presenters/TogetherRecoveryPresenter";
+import {
+  togetherRecoveryTitle,
+  TogetherRecoveryPresenter,
+} from "@/ui/presenters/TogetherRecoveryPresenter";
 import type { TogetherWorkoutReview } from "@/domain/ports/togetherWorkout.port";
 import type { TogetherCloudState } from "@/domain/ports/togetherCloud.port";
 const EMPTY: TogetherCloudState = {
@@ -156,78 +160,84 @@ export function TogetherCloudRecoveryContainer() {
       }
     });
   return (
-    <ScrollView
-      contentContainerStyle={{
-        padding: 20,
-        paddingTop: insets.top + 16,
-        paddingBottom: insets.bottom + 24,
-      }}
+    <ScreenShell
+      template="pushed"
+      title={togetherRecoveryTitle(review)}
+      onBack={() => router.back()}
     >
-      <View gap={16}>
-        {params.mode === "finish_all" && (
-          <Text fontFamily="$body" color="$text2">
-            End for everyone saves only the work already acknowledged by the
-            server. Unsent work remains on each athlete’s phone for their own
-            review.
-          </Text>
-        )}
-        {state.pendingCount > 0 && (
-          <Text fontFamily="$body" color="$text2">
-            {state.pendingCount}{" "}
-            {state.pendingCount === 1 ? "change is" : "changes are"} still
-            waiting to sync. Review must account for your local work before
-            finishing.
-          </Text>
-        )}
-        {valid && !state.snapshot ? (
-          <TogetherAdmissionRecoveryPresenter
-            canContinuePersonally={!!state.canDetachDraft}
-            busy={busy}
-            error={error}
-            onContinuePersonally={() =>
-              run(async () => {
-                cloud!.detachDraft(userId!, (personal) => {
-                  if (!current() || personal.userId !== userId)
-                    throw new Error("account-changed");
-                  const existing = storage.getLatestSession(userId!);
-                  if (existing && existing.id !== personal.id)
-                    throw new Error("workout-changed");
-                  storage.cacheActiveSession(userId!, personal);
-                });
-                if (current()) router.back();
-              })
-            }
-            onRetry={() =>
-              run(async () => {
-                await cloud!.retry();
-              })
-            }
-            onDiscard={confirmDiscard}
-            onBack={() => router.back()}
-          />
-        ) : (
-          <TogetherRecoveryPresenter
-            weightUnit={weightUnit}
-            name={draft?.name ?? "My workout"}
-            available={valid}
-            review={review}
-            busy={busy}
-            error={
-              valid
-                ? error
-                : "This account’s cloud workout is unavailable. Your saved local work has not been deleted."
-            }
-            exerciseNames={Object.fromEntries(
-              draft?.exercises.map((e) => [e.exerciseId, e.exerciseName]) ?? [],
-            )}
-            onReview={prepare}
-            onSave={save}
-            onDiscard={confirmDiscard}
-            onBack={() => router.back()}
-            onDone={done}
-          />
-        )}
-      </View>
-    </ScrollView>
+      <ScrollView
+        contentContainerStyle={{
+          padding: 20,
+          paddingTop: 16,
+          paddingBottom: insets.bottom + 24,
+        }}
+      >
+        <View gap={16}>
+          {params.mode === "finish_all" && (
+            <Text fontFamily="$body" color="$text2">
+              End for everyone saves only the work already acknowledged by the
+              server. Unsent work remains on each athlete’s phone for their own
+              review.
+            </Text>
+          )}
+          {state.pendingCount > 0 && (
+            <Text fontFamily="$body" color="$text2">
+              {state.pendingCount}{" "}
+              {state.pendingCount === 1 ? "change is" : "changes are"} still
+              waiting to sync. Review must account for your local work before
+              finishing.
+            </Text>
+          )}
+          {valid && !state.snapshot ? (
+            <TogetherAdmissionRecoveryPresenter
+              canContinuePersonally={!!state.canDetachDraft}
+              busy={busy}
+              error={error}
+              onContinuePersonally={() =>
+                run(async () => {
+                  cloud!.detachDraft(userId!, (personal) => {
+                    if (!current() || personal.userId !== userId)
+                      throw new Error("account-changed");
+                    const existing = storage.getLatestSession(userId!);
+                    if (existing && existing.id !== personal.id)
+                      throw new Error("workout-changed");
+                    storage.cacheActiveSession(userId!, personal);
+                  });
+                  if (current()) router.back();
+                })
+              }
+              onRetry={() =>
+                run(async () => {
+                  await cloud!.retry();
+                })
+              }
+              onDiscard={confirmDiscard}
+              onBack={() => router.back()}
+            />
+          ) : (
+            <TogetherRecoveryPresenter
+              weightUnit={weightUnit}
+              name={draft?.name ?? "My workout"}
+              available={valid}
+              review={review}
+              busy={busy}
+              error={
+                valid
+                  ? error
+                  : "This account’s cloud workout is unavailable. Your saved local work has not been deleted."
+              }
+              exerciseNames={Object.fromEntries(
+                draft?.exercises.map((e) => [e.exerciseId, e.exerciseName]) ??
+                  [],
+              )}
+              onReview={prepare}
+              onSave={save}
+              onDiscard={confirmDiscard}
+              onDone={done}
+            />
+          )}
+        </View>
+      </ScrollView>
+    </ScreenShell>
   );
 }

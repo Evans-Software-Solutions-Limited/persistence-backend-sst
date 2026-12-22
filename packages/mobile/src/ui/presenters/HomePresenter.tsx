@@ -6,14 +6,14 @@ import {
 } from "react-native";
 import Animated from "react-native-reanimated";
 import { Text, View } from "@tamagui/core";
-import { Avatar, HeaderBar, IconBtn, Pill } from "@/ui/components/foundation";
+import { Pill } from "@/ui/components/foundation";
 import {
   ProgrammeCard,
   Section,
   TodaysTrainingSection,
 } from "@/ui/components/composite";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { IconBell } from "@/ui/components/icons";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ApiError } from "@/shared/errors";
 import type {
   ActiveProgramme,
@@ -46,8 +46,9 @@ import {
  */
 
 export type HomePresenterProps = {
-  user: { name: string | null; initials: string };
-  /** Time-of-day greeting, e.g. "Good morning" (container-computed). */
+  /** First name for the header greeting; null until the profile loads. */
+  user: { name: string | null };
+  /** Time-of-day greeting, e.g. "Morning" (container-computed). */
   greeting: string;
   home: HomePayload | null;
   /**
@@ -79,16 +80,10 @@ export type HomePresenterProps = {
   onRefresh: () => void;
   /**
    * Escape hatch for the "couldn't load your home" state. When the initial
-   * load fails with nothing cached, the header (and therefore the drawer
-   * avatar — the only in-screen route to sign-out) is not rendered, so a
-   * persistent failure (e.g. a hard 401 that Retry can't clear) strands the
-   * user with no way out. This signs them out back to the login screen.
+   * load fails with nothing cached and Retry can't clear it (e.g. a hard
+   * 401), this signs them out back to the login screen from the error itself.
    */
   onSignOut: () => void;
-  onOpenDrawer: () => void;
-  onOpenNotifications: () => void;
-  /** Unread-notification count for the header bell badge. 0/undefined hides it. */
-  notificationCount?: number;
   onOpenWorkout: (workoutId: string) => void;
   /** Open the Train tab pinned to the Workouts segment (workouts "View all"). */
   onOpenWorkoutsList: () => void;
@@ -133,9 +128,6 @@ export function HomePresenter(props: HomePresenterProps) {
     animationStyles = [],
     onRefresh,
     onSignOut,
-    onOpenDrawer,
-    onOpenNotifications,
-    notificationCount,
     onOpenWorkout,
     onOpenWorkoutsList,
     onOpenTab,
@@ -152,8 +144,29 @@ export function HomePresenter(props: HomePresenterProps) {
 
   const style = (i: number) => animationStyles[i] ?? {};
 
+  // Canvas FA1: "Morning, Brad", the name in cyan. The route clears the
+  // status bar, because the sync banners sit above this page.
+  const shell = (children: ReactNode) => (
+    <ScreenShell
+      template="tab"
+      topInset={false}
+      title={
+        user.name ? (
+          <>
+            {`${greeting}, `}
+            <Text color="$primary">{user.name}</Text>
+          </>
+        ) : (
+          greeting
+        )
+      }
+    >
+      {children}
+    </ScreenShell>
+  );
+
   if (isLoading && !home) {
-    return (
+    return shell(
       <View
         flex={1}
         alignItems="center"
@@ -161,11 +174,11 @@ export function HomePresenter(props: HomePresenterProps) {
         testID="home-loader"
       >
         <PLogoDrawLoader />
-      </View>
+      </View>,
     );
   }
   if (error && !home) {
-    return (
+    return shell(
       <View flex={1} testID="home-error-state">
         <ErrorState
           message="Couldn't load your home."
@@ -174,11 +187,11 @@ export function HomePresenter(props: HomePresenterProps) {
           onSecondary={onSignOut}
           testID="home-error"
         />
-      </View>
+      </View>,
     );
   }
 
-  return (
+  return shell(
     <ScrollView
       ref={scrollRef}
       testID="home-scroll"
@@ -187,33 +200,7 @@ export function HomePresenter(props: HomePresenterProps) {
         <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
       }
     >
-      <HeaderBar
-        large
-        eyebrow="TODAY"
-        title={
-          user.name ? (
-            <>
-              {`${greeting}, `}
-              <Text color="$primary">{user.name}</Text>
-            </>
-          ) : (
-            greeting
-          )
-        }
-        leading={<Avatar initials={user.initials} onPress={onOpenDrawer} />}
-        trailing={
-          <IconBtn
-            icon={<IconBell size={18} />}
-            tone="ghost"
-            onPress={onOpenNotifications}
-            badgeCount={notificationCount}
-            accessibilityLabel="Notifications"
-            testID="home-bell"
-          />
-        }
-      />
-
-      <View paddingHorizontal={16} gap={16}>
+      <View paddingHorizontal={16} paddingTop={16} gap={16}>
         {home && (
           <Animated.View style={style(0)} testID="home-hero">
             <TodayHeroPresenter rings={home.rings} micro={home.micro} />
@@ -361,6 +348,6 @@ export function HomePresenter(props: HomePresenterProps) {
           </Animated.View>
         )}
       </View>
-    </ScrollView>
+    </ScrollView>,
   );
 }

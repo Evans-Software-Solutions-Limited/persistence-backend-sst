@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
@@ -5,7 +6,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "@/ui/components/foundation";
 import { IconChevronR } from "@/ui/components/icons";
 import { TogetherAudienceSegment } from "./TogetherAudienceSegment";
-import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 import { TogetherSwitch } from "./TogetherSwitch";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
@@ -124,30 +124,21 @@ export function TogetherSettingsPresenter(p: {
   );
   const chevron = <IconChevronR size={16} color={color.$text3} />;
   return (
-    <View flex={1} paddingTop={insets.top} testID="together-settings">
+    <ScreenShell
+      template="pushed"
+      title="Settings"
+      onBack={p.onBack}
+      testID="together-settings"
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: 0,
+          paddingTop: 16,
           paddingBottom: insets.bottom + 30,
           gap: 14,
         }}
       >
-        <TogetherBackButton onPress={p.onBack} />
-        <View gap={4}>
-          <TogetherEyebrow>Train together</TogetherEyebrow>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={32}
-            lineHeight={38}
-            letterSpacing={-1}
-            color="$text"
-          >
-            Settings
-          </Text>
-        </View>
         {p.live && (
           <View gap={8} testID="together-settings-live">
             <View
@@ -286,6 +277,6 @@ export function TogetherSettingsPresenter(p: {
           </Text>
         )}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

@@ -1,7 +1,7 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherAudienceOptions } from "./TogetherAudienceOptions";
 import {
@@ -40,29 +40,20 @@ export function TogetherStartSessionPresenter(p: {
 }) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="together-start-session">
+    <ScreenShell
+      template="pushed"
+      title="Train together"
+      onBack={p.onBack}
+      testID="together-start-session"
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: 0,
+          paddingTop: 16,
           gap: 14,
         }}
       >
-        <TogetherBackButton onPress={p.onBack} />
-        <View gap={6}>
-          <TogetherEyebrow>Start a shared session</TogetherEyebrow>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={32}
-            lineHeight={38}
-            letterSpacing={-1}
-            color="$text"
-          >
-            Train together
-          </Text>
-        </View>
         <View accessibilityLabel={`Workout: ${p.workoutName}`}>
           <View
             flexDirection="row"
@@ -153,6 +144,6 @@ export function TogetherStartSessionPresenter(p: {
           Start workout together
         </TogetherBtn>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

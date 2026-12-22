@@ -1,25 +1,19 @@
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView } from "react-native";
 import { Image } from "expo-image";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { Exercise, ExerciseDifficulty } from "@/domain/models/exercise";
 import type {
   ExercisePerformanceSummary,
   PerformanceEstimate,
 } from "@/domain/models/exercisePerformance";
-import {
-  Btn,
-  Card,
-  HeaderBar,
-  IconBtn,
-  Pill,
-} from "@/ui/components/foundation";
+import { Btn, Card, Pill } from "@/ui/components/foundation";
 import type { PillTone } from "@/ui/components/foundation";
 import {
   IconAlert,
-  IconBack,
   IconDumbbell,
   IconEdit,
   IconPlay,
@@ -102,35 +96,23 @@ export function ExerciseDetailPresenter({
   personalRecords = [],
 }: ExerciseDetailProps) {
   return (
-    <SafeAreaView
-      style={{ flex: 1 }}
-      edges={["top", "bottom"]}
+    <ScreenShell
+      template="pushed"
+      title="Exercise"
+      bottomInset
+      onBack={onClose}
+      action={
+        isOwner && exercise ? (
+          <HeaderIconButton
+            icon={IconEdit}
+            onPress={onEdit}
+            label="Edit exercise"
+            testID="exercise-detail-edit"
+          />
+        ) : null
+      }
       testID="exercise-detail-screen"
     >
-      {/* Minimal header — just Back + (owner) Edit. The name lives in the body
-          alongside the level pill, so we don't repeat it as a centred title. */}
-      <HeaderBar
-        leading={
-          <IconBtn
-            icon={<IconBack size={22} />}
-            tone="ghost"
-            onPress={onClose}
-            accessibilityLabel="Back"
-          />
-        }
-        trailing={
-          isOwner && exercise ? (
-            <IconBtn
-              icon={<IconEdit size={20} />}
-              tone="ghost"
-              onPress={onEdit}
-              accessibilityLabel="Edit exercise"
-              testID="exercise-detail-edit"
-            />
-          ) : null
-        }
-      />
-
       {isLoading && !exercise ? (
         <View
           flex={1}
@@ -300,7 +282,7 @@ export function ExerciseDetailPresenter({
           </Text>
         </View>
       )}
-    </SafeAreaView>
+    </ScreenShell>
   );
 }
 

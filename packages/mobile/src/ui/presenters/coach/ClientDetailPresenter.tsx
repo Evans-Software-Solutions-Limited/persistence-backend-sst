@@ -1,18 +1,14 @@
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useRef, type ReactNode } from "react";
 import {
   RefreshControl,
   ScrollView,
-  Pressable,
   type ScrollViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import {
-  IconCalendar,
-  IconChevronD,
-  IconChevronL,
-  IconMessage,
-} from "@/ui/components/icons";
+import { IconCalendar, IconChevronD, IconMessage } from "@/ui/components/icons";
 import {
   clientHeaderView,
   type ClientHeaderView,
@@ -209,29 +205,80 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
 
   if (isLoading && detail === null) {
     return (
-      <View
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
+      <ScreenShell
+        template="pushed"
+        title="Client"
+        onBack={onBack}
+        backLabel="Back to clients"
+        backTestID="client-detail-back"
         testID="client-detail-loader"
       >
-        <PLogoDrawLoader />
+        <View flex={1} alignItems="center" justifyContent="center">
+          {" "}
+          <PLogoDrawLoader />
+        </View>{" "}
         {props.bottomBar}
-      </View>
+      </ScreenShell>
     );
   }
   if (error && detail === null) {
     return (
-      <View flex={1} testID="client-detail-error-state">
+      <ScreenShell
+        template="pushed"
+        title="Client"
+        onBack={onBack}
+        backLabel="Back to clients"
+        backTestID="client-detail-back"
+        testID="client-detail-error-state"
+      >
         <ErrorState message="Couldn't load this client." onRetry={onRefresh} />
         {props.bottomBar}
-      </View>
+      </ScreenShell>
     );
   }
 
+  const messageName = (
+    detail?.client.name?.trim() ||
+    clientName?.trim() ||
+    "New client"
+  ).split(/\s+/)[0];
+
   return (
     <SheetPresenceContext.Provider value={sheets.register}>
-      <View flex={1} paddingTop={insets.top} testID="client-detail">
+      <ScreenShell
+        template="pushed"
+        title="Client"
+        onBack={onBack}
+        backLabel="Back to clients"
+        backTestID="client-detail-back"
+        action={
+          <>
+            {!props.tabBody && props.onSchedule ? (
+              <HeaderIconButton
+                icon={IconCalendar}
+                label="Schedule a session"
+                onPress={props.onSchedule}
+                testID="client-detail-schedule"
+              />
+            ) : null}
+            <HeaderIconButton
+              icon={IconMessage}
+              label={`Message ${messageName}`}
+              onPress={() => props.onMessage?.()}
+              testID="client-detail-message"
+            />
+            {!props.tabBody ? (
+              <HeaderIconButton
+                icon={IconChevronD}
+                label="More: remove client"
+                onPress={onRemoveClient}
+                testID="client-detail-more"
+              />
+            ) : null}
+          </>
+        }
+        testID="client-detail"
+      >
         <ScrollView
           ref={scrollRef}
           testID="client-detail-scroll"
@@ -266,10 +313,6 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
             }
             // PER-189: the compact header on every tab but Overview.
             compact={!!props.tabBody}
-            onBack={onBack}
-            onRemoveClient={onRemoveClient}
-            onMessage={props.onMessage}
-            onSchedule={props.onSchedule}
           />
           {props.tabStrip}
 
@@ -376,7 +419,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
           </View>
         ) : null}
         {sheets.anyOpen ? null : props.bottomBar}
-      </View>
+      </ScreenShell>
     </SheetPresenceContext.Provider>
   );
 }
@@ -394,37 +437,6 @@ const BAR_SCROLL_GAP = 32;
 const BAR_FOOTER_GAP = 24;
 
 // ── ClientHeader ────────────────────────────────────────────────────────────
-
-/** PER-189: the canvas' 44pt round header button (`.ibtn`). */
-function HeaderBtn(p: {
-  icon: ReactNode;
-  label: string;
-  testID: string;
-  onPress?: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={p.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={p.label}
-      testID={p.testID}
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={9999}
-        backgroundColor="rgba(255,255,255,0.06)"
-        borderWidth={1}
-        borderColor="rgba(255,255,255,0.08)"
-        alignItems="center"
-        justifyContent="center"
-      >
-        {p.icon}
-      </View>
-    </Pressable>
-  );
-}
 
 /** PER-189: the canvas' client avatar: violet tint, 2pt violet ring. */
 function ClientAvatar(p: { initials: string; size: number }) {
@@ -489,19 +501,11 @@ function ClientHeader({
   fallbackName,
   view,
   compact,
-  onBack,
-  onRemoveClient,
-  onMessage,
-  onSchedule,
 }: {
   detail: ClientDetail | null;
   fallbackName: string | null;
   view: ClientHeaderView;
   compact: boolean;
-  onBack: () => void;
-  onRemoveClient: () => void;
-  onMessage?: () => void;
-  onSchedule?: () => void;
 }) {
   // QA-15 (device-QA batch, BRIEF-7): a `??` chain doesn't catch an empty
   // string (onboarding may not have set a name yet), so fall back explicitly
@@ -514,62 +518,12 @@ function ClientHeader({
     detail?.client.initials?.trim() ||
     (fallbackName ? initialsOf(fallbackName) : "") ||
     "?";
-  const first = name.split(/\s+/)[0];
 
   return (
-    <View testID={compact ? "client-header-compact" : "client-header-full"}>
-      <View
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-        paddingHorizontal={10}
-        height={52}
-      >
-        <Pressable
-          onPress={onBack}
-          accessibilityRole="button"
-          accessibilityLabel="Back to clients"
-          testID="client-detail-back"
-          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-        >
-          <View flexDirection="row" alignItems="center" gap={2} minHeight={44}>
-            <IconChevronL size={16} color="#C2C2CE" />
-            <Text
-              fontFamily="$body"
-              fontWeight="500"
-              fontSize={14}
-              color="$text2"
-            >
-              Clients
-            </Text>
-          </View>
-        </Pressable>
-        <View flexDirection="row" gap={6}>
-          {!compact && onSchedule ? (
-            <HeaderBtn
-              icon={<IconCalendar size={16} color="#F4F4F8" />}
-              label="Schedule a session"
-              testID="client-detail-schedule"
-              onPress={onSchedule}
-            />
-          ) : null}
-          <HeaderBtn
-            icon={<IconMessage size={16} color="#F4F4F8" />}
-            label={`Message ${first}`}
-            testID="client-detail-message"
-            onPress={onMessage}
-          />
-          {!compact ? (
-            <HeaderBtn
-              icon={<IconChevronD size={16} color="#F4F4F8" />}
-              label="More: remove client"
-              testID="client-detail-more"
-              onPress={onRemoveClient}
-            />
-          ) : null}
-        </View>
-      </View>
-
+    <View
+      paddingTop={16}
+      testID={compact ? "client-header-compact" : "client-header-full"}
+    >
       {compact ? (
         <View
           flexDirection="row"

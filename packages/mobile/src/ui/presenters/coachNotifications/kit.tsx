@@ -1,7 +1,6 @@
-import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { IconBack, IconWifiOff } from "@/ui/components/icons";
+import { IconWifiOff } from "@/ui/components/icons";
 
 /**
  * Small shared pieces for the iPhone coach Today (C2b), Notifications
@@ -115,49 +114,6 @@ export function NoteLine(p: {
   );
 }
 
-export function BackButton(p: {
-  label: string;
-  onPress(): void;
-  testID: string;
-}) {
-  return (
-    <Pressable
-      onPress={p.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={`Back to ${p.label}`}
-      testID={p.testID}
-    >
-      <View flexDirection="row" alignItems="center" gap={4} paddingVertical={6}>
-        <IconBack size={18} color="#C2C2CE" />
-        <Text fontFamily="$body" fontSize={13.5} color="$text2">
-          {p.label}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-/**
- * The page title. `lg` is the canvas `.h1` (34/40, PER-187) that C10k and
- * C6e use; the default stays 30/36 for the other screens.
- */
-export function Title(p: { children: string; size?: "lg" }) {
-  const lg = p.size === "lg";
-  return (
-    <Text
-      fontFamily="$display"
-      fontWeight="800"
-      fontSize={lg ? 34 : 30}
-      lineHeight={lg ? 40 : 36}
-      letterSpacing={lg ? -1 : -0.8}
-      color="$text"
-      accessibilityRole="header"
-    >
-      {p.children}
-    </Text>
-  );
-}
-
 export function Eyebrow(p: { children: string; color?: string }) {
   return (
     <Text
@@ -170,66 +126,5 @@ export function Eyebrow(p: { children: string; color?: string }) {
     >
       {p.children}
     </Text>
-  );
-}
-
-/** A 44pt round header button (canvas `.ibtn`), optionally with a badge. */
-export function HeaderIcon(p: {
-  label: string;
-  onPress(): void;
-  testID: string;
-  tone?: "ghost" | "trainer";
-  badge?: number;
-  children: ReactNode;
-}) {
-  const trainer = p.tone === "trainer";
-  return (
-    <Pressable
-      onPress={p.onPress}
-      accessibilityRole="button"
-      accessibilityLabel={p.label}
-      hitSlop={4}
-      testID={p.testID}
-    >
-      <View
-        width={44}
-        height={44}
-        borderRadius={9999}
-        borderWidth={1}
-        borderColor={trainer ? "rgba(167,139,250,0.4)" : "$border"}
-        backgroundColor={
-          trainer ? "rgba(167,139,250,0.14)" : "rgba(255,255,255,0.06)"
-        }
-        alignItems="center"
-        justifyContent="center"
-        testID={`${p.testID}-circle`}
-      >
-        {p.children}
-        {p.badge && p.badge > 0 ? (
-          <View
-            position="absolute"
-            top={-3}
-            right={-3}
-            minWidth={18}
-            height={18}
-            paddingHorizontal={5}
-            borderRadius={9999}
-            backgroundColor="$accentTrainer"
-            alignItems="center"
-            justifyContent="center"
-            testID={`${p.testID}-badge`}
-          >
-            <Text
-              fontFamily="$mono"
-              fontWeight="700"
-              fontSize={10}
-              color="$accentTrainerInk"
-            >
-              {p.badge > 99 ? "99+" : p.badge}
-            </Text>
-          </View>
-        ) : null}
-      </View>
-    </Pressable>
   );
 }

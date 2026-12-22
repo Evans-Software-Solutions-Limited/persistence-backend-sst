@@ -1,10 +1,9 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Btn, HeaderBar, IconBtn } from "@/ui/components/foundation";
-import { IconBack, iconDefaults } from "@/ui/components/icons";
+import { Btn } from "@/ui/components/foundation";
 import { color } from "@/ui/theme/tokens";
 
 // [08-profile-settings shell refresh 2026]
@@ -44,23 +43,14 @@ export function ContactSupportPresenter({
   onOpenDirectEmail,
   onBack,
 }: ContactSupportPresenterProps) {
-  const insets = useSafeAreaInsets();
-
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <HeaderBar
-        title="Contact Support"
-        leading={
-          <IconBtn
-            icon={<IconBack {...iconDefaults({ size: 20 })} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Go back"
-            testID="contact-support-back"
-          />
-        }
-      />
-
+    <ScreenShell
+      template="pushed"
+      title="Contact Support"
+      onBack={onBack}
+      backLabel="Go back"
+      backTestID="contact-support-back"
+    >
       {/* PER-68: the multiline message and Send sit low in this scroller and
           nothing avoided the keyboard; Send also took two taps while it was
           up (the first only dismissed it). */}
@@ -139,14 +129,11 @@ export function ContactSupportPresenter({
           </Text>
         </View>
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   content: {
     flex: 1,
     padding: 16,

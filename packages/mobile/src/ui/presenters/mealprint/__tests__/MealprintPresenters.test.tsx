@@ -581,7 +581,7 @@ describe("MealprintPreferencesPresenter", () => {
         })}
       />,
     );
-    expect(wizard.queryByText("Cancel")).toBeTruthy();
+    expect(wizard.getByLabelText("Cancel setup")).toBeTruthy();
     expect(wizard.queryByText("Skip for now")).toBeTruthy();
     fireEvent.press(wizard.getByTestId("mealprint-preferences-dismiss"));
     expect(onCancel).toHaveBeenCalledTimes(1);
@@ -593,7 +593,9 @@ describe("MealprintPreferencesPresenter", () => {
     const editor = renderWithTheme(
       <MealprintPreferencesPresenter {...prefProps({ mode: "editor" })} />,
     );
-    expect(editor.queryByText("Cancel")).toBeTruthy();
+    expect(
+      editor.getByLabelText("Cancel editing food preferences"),
+    ).toBeTruthy();
     expect(editor.queryByTestId("mealprint-preferences-skip")).toBeNull();
     expect(editor.queryByTestId("mealprint-preferences-intro")).toBeNull();
   });

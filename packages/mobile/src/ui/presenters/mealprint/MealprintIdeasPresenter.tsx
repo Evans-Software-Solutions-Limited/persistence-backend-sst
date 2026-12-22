@@ -1,3 +1,4 @@
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
@@ -7,7 +8,6 @@ import {
   IconSettings,
   IconSparkles,
 } from "@/ui/components/icons";
-import { BackBtn, RoundIconBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import {
   AiCaveats,
   MACRO_COLOURS,
@@ -69,16 +69,16 @@ export function MealprintIdeasPresenter({
   return (
     <MealprintPage
       testID={testID}
-      left={<BackBtn onPress={onBack} testID={`${testID}-back`} />}
-      eyebrow={`Mealprint · ${ideas.length} ${ideas.length === 1 ? "idea" : "ideas"}`}
-      right={
-        <RoundIconBtn
+      title={`Mealprint · ${ideas.length} ${ideas.length === 1 ? "idea" : "ideas"}`}
+      onBack={onBack}
+      backTestID={`${testID}-back`}
+      action={
+        <HeaderIconButton
+          icon={IconSettings}
           label="Food preferences"
           onPress={onPreferences}
           testID={`${testID}-preferences`}
-        >
-          <IconSettings size={18} color="#F4F4F8" />
-        </RoundIconBtn>
+        />
       }
       footer={
         <>

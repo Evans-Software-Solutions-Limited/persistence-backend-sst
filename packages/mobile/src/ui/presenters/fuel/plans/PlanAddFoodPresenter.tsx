@@ -1,3 +1,5 @@
+import { HEADER_MAX_FONT_SCALE } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
@@ -14,7 +16,7 @@ import {
   IconPlus,
   IconSearch,
 } from "@/ui/components/icons";
-import { BackBtn, Chip, Eyebrow, SheetTitle } from "./PlanChrome";
+import { Chip, Eyebrow, SheetTitle } from "./PlanChrome";
 
 /**
  * <PlanAddFoodPresenter> — canvas N30 "Add to a meal" in plan mode
@@ -147,15 +149,9 @@ export function PlanAddFoodPresenter({
 }: PlanAddFoodProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <View
-        height={52}
-        paddingHorizontal={16}
-        flexDirection="row"
-        alignItems="center"
-        justifyContent="space-between"
-      >
-        <BackBtn onPress={onBack} testID={`${testID}-back`} />
+    <ScreenShell
+      template="pushed"
+      title={
         <Pressable
           onPress={onOpenMealPicker}
           accessibilityRole="button"
@@ -164,21 +160,32 @@ export function PlanAddFoodPresenter({
         >
           <View flexDirection="row" alignItems="center" gap={4} minHeight={44}>
             <Text
-              fontFamily="$body"
-              fontSize={19}
-              fontWeight="700"
+              fontFamily="$display"
+              fontWeight="600"
+              fontSize={17}
+              lineHeight={22}
+              letterSpacing={-0.4}
               color="$text"
+              numberOfLines={1}
+              flexShrink={1}
+              maxFontSizeMultiplier={HEADER_MAX_FONT_SCALE}
             >
               {mealName}
             </Text>
             <IconChevronD size={16} color="#8A8A98" />
           </View>
         </Pressable>
-        <View width={44} />
-      </View>
-
+      }
+      onBack={onBack}
+      backTestID={`${testID}-back`}
+      testID={testID}
+    >
       <KeyboardAwareScroll
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 150 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 150,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         <View
@@ -400,6 +407,6 @@ export function PlanAddFoodPresenter({
           ))}
         </View>
       </BottomSheet>
-    </View>
+    </ScreenShell>
   );
 }

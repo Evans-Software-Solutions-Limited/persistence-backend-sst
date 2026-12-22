@@ -112,7 +112,7 @@ it("picks a workout (today's programme first), asks mode and audience once, then
   expect(r.getAllByRole("radio", { name: "Choose Push A" })).toHaveLength(1);
   expect(r.queryByRole("radio", { name: "Choose Loadout" })).toBeNull();
   fireEvent.press(r.getByRole("radio", { name: "Choose Lower Body B" }));
-  expect(r.getByText("Start a shared session")).toBeTruthy();
+  expect(r.getByText("Train together")).toBeTruthy();
   expect(r.getByText("3 exercises · about 50 min")).toBeTruthy();
   // Presets from Together settings: Nearby and Training partners.
   expect(
@@ -176,7 +176,7 @@ describe("Nearby off", () => {
     const r = renderWithTheme(<TogetherStartContainer />);
     await act(async () => {});
     fireEvent.press(r.getByRole("radio", { name: "Choose Lower Body B" }));
-    expect(r.getByText("Start a shared session")).toBeTruthy();
+    expect(r.getByText("Train together")).toBeTruthy();
     expect(r.queryByText("How you connect")).toBeNull();
     expect(r.queryByText("Who can join")).toBeNull();
     expect(r.queryByText(/Nearby|Open nearby/)).toBeNull();
@@ -205,7 +205,7 @@ it("opens on the setup step with the workout from the detail page selected", asy
   mockParams = { workoutId: "push" };
   const r = renderWithTheme(<TogetherStartContainer />);
   await act(async () => {});
-  expect(r.getByText("Start a shared session")).toBeTruthy();
+  expect(r.getByText("Train together")).toBeTruthy();
   expect(r.getByText("Push A")).toBeTruthy();
   fireEvent.press(r.getByLabelText("Back"));
   expect(mockBack).toHaveBeenCalledTimes(1);

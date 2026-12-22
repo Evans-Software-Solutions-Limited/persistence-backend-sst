@@ -1,16 +1,11 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { Card } from "@/ui/components/foundation";
 import { toneHex } from "@/ui/components/foundation/tones";
 import { ProgrammeCard } from "@/ui/components/composite";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
-import {
-  IconBack,
-  IconChevronR,
-  IconClock,
-  IconDumbbell,
-} from "@/ui/components/icons";
+import { IconChevronR, IconClock, IconDumbbell } from "@/ui/components/icons";
 import type { AthleteProgramDetail } from "@/domain/models/program";
 import type { ApiError } from "@/shared/errors";
 
@@ -45,38 +40,50 @@ export function AthleteProgramPresenter({
   onBack,
   onOpenWorkout,
 }: AthleteProgramPresenterProps) {
-  const insets = useSafeAreaInsets();
-
   if (isLoading && program === null) {
     return (
-      <View
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
+      <ScreenShell
+        template="pushed"
+        title="Programme"
+        onBack={onBack}
+        backTestID="athlete-program-back"
         testID="athlete-program-loader"
       >
-        <PLogoDrawLoader />
-      </View>
+        <View flex={1} alignItems="center" justifyContent="center">
+          {" "}
+          <PLogoDrawLoader />
+        </View>{" "}
+      </ScreenShell>
     );
   }
   if (error && program === null) {
     return (
-      <View flex={1} paddingTop={insets.top} testID="athlete-program-error">
-        <BackRow onBack={onBack} />
+      <ScreenShell
+        template="pushed"
+        title="Programme"
+        onBack={onBack}
+        backTestID="athlete-program-back"
+        testID="athlete-program-error"
+      >
         <ErrorState
           message="Couldn't load this programme."
           onRetry={onRefresh}
         />
-      </View>
+      </ScreenShell>
     );
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="athlete-program">
-      <BackRow onBack={onBack} />
+    <ScreenShell
+      template="pushed"
+      title="Programme"
+      onBack={onBack}
+      backTestID="athlete-program-back"
+      testID="athlete-program"
+    >
       <ScrollView
         testID="athlete-program-scroll"
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingTop: 16, paddingBottom: 120 }}
         refreshControl={
           <RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} />
         }
@@ -187,33 +194,6 @@ export function AthleteProgramPresenter({
           </View>
         </View>
       </ScrollView>
-    </View>
-  );
-}
-
-function BackRow({ onBack }: { onBack: () => void }) {
-  return (
-    <View
-      flexDirection="row"
-      alignItems="center"
-      paddingHorizontal={16}
-      paddingTop={8}
-      paddingBottom={12}
-    >
-      <Pressable
-        onPress={onBack}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-        testID="athlete-program-back"
-        style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-      >
-        <View flexDirection="row" alignItems="center" gap={4} padding={6}>
-          <IconBack size={18} color="#C2C2CE" />
-          <Text fontFamily="$body" fontSize={13.5} color="$text2">
-            Back
-          </Text>
-        </View>
-      </Pressable>
-    </View>
+    </ScreenShell>
   );
 }

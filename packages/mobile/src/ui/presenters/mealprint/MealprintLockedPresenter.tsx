@@ -1,7 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { IconCheck, IconCrown } from "@/ui/components/icons";
-import { BackBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import { MealprintPage, MealprintTitle } from "./MealprintChrome";
 
 /**
@@ -32,8 +31,9 @@ export function MealprintLockedPresenter({
   return (
     <MealprintPage
       testID={testID}
-      left={<BackBtn onPress={onBack} testID={`${testID}-back`} />}
-      eyebrow="Mealprint"
+      title="Mealprint"
+      onBack={onBack}
+      backTestID={`${testID}-back`}
       footer={
         <>
           <Btn

@@ -1,20 +1,14 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useState } from "react";
 import { Pressable } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Btn } from "@/ui/components/foundation";
 import { IconCheck, IconChevronD } from "@/ui/components/icons";
 import type { CompareRow } from "@/domain/services/coachForms.service";
 import { REPLY_MAX } from "@/domain/models/coachForms";
-import {
-  BackLink,
-  FieldInput,
-  FieldLabel,
-  OfflineNote,
-  StatusPill,
-} from "./kit";
+import { FieldInput, FieldLabel, OfflineNote, StatusPill } from "./kit";
 
 /**
  * Review a response (C3.3 on iPhone): each answer against any earlier
@@ -43,20 +37,23 @@ export type FormResponsePresenterProps = {
 };
 
 export function FormResponsePresenter(p: FormResponsePresenterProps) {
-  const insets = useSafeAreaInsets();
   const [choosing, setChoosing] = useState(false);
   return (
-    <View flex={1} paddingTop={insets.top} testID="form-response">
-      <View paddingHorizontal={10} height={52} justifyContent="center">
-        <BackLink
-          label="Check-ins"
-          onPress={p.onBack}
-          testID="form-response-back"
-        />
-      </View>
+    <ScreenShell
+      template="pushed"
+      title="Check-in"
+      onBack={p.onBack}
+      backLabel="Back to Check-ins"
+      backTestID="form-response-back"
+      testID="form-response"
+    >
       <KeyboardAwareScroll
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 140,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         {!p.found ? (
@@ -304,6 +301,6 @@ export function FormResponsePresenter(p: FormResponsePresenterProps) {
           </>
         )}
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }

@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useState } from "react";
 import {
   Pressable,
@@ -13,7 +14,7 @@ import { BottomSheet } from "@/ui/components/foundation";
 import { IconCheck, IconChevronD, IconX } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 import type { CompareMode } from "@/domain/models/coachProgressPhotos";
-import { BackLink, Note } from "@/ui/presenters/coachForms/kit";
+import { Note } from "@/ui/presenters/coachForms/kit";
 import { PanZoomPhoto } from "./PanZoomPhoto";
 import {
   CoachPhotoTile,
@@ -398,7 +399,6 @@ function ComparePage(
     onOpenDates(slot: CompareSlot): void;
   },
 ) {
-  const insets = useSafeAreaInsets();
   const accent = p.tone;
   const [photoHeight, setPhotoHeight] = useState(0);
   const [viewHeight, setViewHeight] = useState(0);
@@ -408,24 +408,14 @@ function ComparePage(
   const [wiping, setWiping] = useState(false);
   const sideOf = (slot: CompareSlot) => (slot === "left" ? p.left! : p.right!);
   return (
-    <View
-      flex={1}
-      paddingTop={insets.top}
-      paddingBottom={Math.max(insets.bottom, 12)}
+    <ScreenShell
+      template="pushed"
+      title="Compare photos"
+      onBack={p.onBack}
+      backLabel={`Back to ${p.clientName}`}
+      backTestID="photo-compare-back"
       testID="photo-compare"
     >
-      <View
-        flexDirection="row"
-        alignItems="center"
-        paddingHorizontal={10}
-        height={52}
-      >
-        <BackLink
-          label={p.clientName}
-          onPress={p.onBack}
-          testID="photo-compare-back"
-        />
-      </View>
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20 }}
@@ -621,7 +611,7 @@ function ComparePage(
           </>
         )}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 

@@ -87,7 +87,7 @@ describe("FormFillPresenter · one page (Brad, Dec 2026)", () => {
     );
     expect(
       getAllByRole("header").map((h) => h.props.children as string),
-    ).toEqual(["Energy this week", "Sessions done", "Weight"]);
+    ).toEqual(["Form", "Energy this week", "Sessions done", "Weight"]);
     expect(getByText("Morning, before breakfast.")).toBeTruthy();
     expect(getByTestId("form-fill-answer-0-scale")).toBeTruthy();
     expect(getByTestId("form-fill-answer-1-number").props.value).toBe("4");

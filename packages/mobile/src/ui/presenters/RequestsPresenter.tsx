@@ -1,15 +1,9 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { RefreshControl, ScrollView } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-import {
-  Avatar,
-  Btn,
-  Card,
-  HeaderBar,
-  IconBtn,
-} from "@/ui/components/foundation";
+import { Avatar, Btn, Card } from "@/ui/components/foundation";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { IconBack, IconUser } from "@/ui/components/icons";
+import { IconUser } from "@/ui/components/icons";
 import { initialsOf } from "@/shared/utils";
 import type { ApiError } from "@/shared/errors";
 import type { ClientTrainerRelationship } from "@/domain/models/clientRelationship";
@@ -136,46 +130,41 @@ export function RequestsPresenter(props: RequestsPresenterProps) {
     onConsentConfirm,
     isConsentSubmitting,
   } = props;
-  const insets = useSafeAreaInsets();
   const hasAny = requests.length > 0;
 
   if (isLoading && !hasAny) {
     return (
-      <View
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
+      <ScreenShell
+        template="pushed"
+        title="Requests"
+        onBack={onBack}
         testID="requests-loader"
       >
-        <PLogoDrawLoader />
-      </View>
+        <View flex={1} alignItems="center" justifyContent="center">
+          {" "}
+          <PLogoDrawLoader />
+        </View>{" "}
+      </ScreenShell>
     );
   }
   if (error && !hasAny) {
     return (
-      <View flex={1} testID="requests-error-state">
+      <ScreenShell
+        template="pushed"
+        title="Requests"
+        onBack={onBack}
+        testID="requests-error-state"
+      >
         <ErrorState
           message="Couldn't load your requests."
           onRetry={onRefresh}
         />
-      </View>
+      </ScreenShell>
     );
   }
 
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <HeaderBar
-        eyebrow="TRAINING"
-        title="Requests"
-        leading={
-          <IconBtn
-            icon={<IconBack size={20} />}
-            tone="neutral"
-            onPress={onBack}
-            accessibilityLabel="Back"
-          />
-        }
-      />
+    <ScreenShell template="pushed" title="Requests" onBack={onBack}>
       <ScrollView
         testID="requests-scroll"
         contentContainerStyle={{ padding: 20, paddingBottom: 140, gap: 12 }}
@@ -224,6 +213,6 @@ export function RequestsPresenter(props: RequestsPresenterProps) {
         confirmLabel="Accept"
         testIDPrefix="requests"
       />
-    </View>
+    </ScreenShell>
   );
 }

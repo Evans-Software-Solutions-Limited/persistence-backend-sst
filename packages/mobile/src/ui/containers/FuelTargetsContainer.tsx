@@ -145,8 +145,11 @@ export function FuelTargetsContainer({
     setMacroMode(restored.macroMode);
     if (restored.customSplit) setCustomSplit(restored.customSplit);
   }, [storedInputs, target.data]);
+  /** The athlete changed something on this screen. */
+  const [edited, setEdited] = useState(false);
   const touchInputs = useCallback(() => {
     inputsTouchedRef.current = true;
+    setEdited(true);
   }, []);
 
   // One-shot: carry over the water goal from an existing target once it's
@@ -169,6 +172,7 @@ export function FuelTargetsContainer({
 
   const onWaterCupsChange = useCallback((cups: number) => {
     waterHydratedRef.current = true;
+    setEdited(true);
     setWaterCups(cups);
   }, []);
 
@@ -378,6 +382,24 @@ export function FuelTargetsContainer({
     customSplit,
   ]);
 
+  // Save shows once there is something to save (PER-242): an edit here, no
+  // target saved yet, or numbers that no longer match the saved target (a new
+  // weigh-in moves them). Held until both reads land, so it never flashes up
+  // over the defaults and goes again.
+  const settled =
+    storedInputs !== undefined &&
+    (target.data !== null ||
+      (!target.isRefreshing && !target.isStale) ||
+      target.error !== null);
+  const hasChanges =
+    edited ||
+    (settled &&
+      (target.data === null ||
+        preview.kcal !== target.data.dailyKcal ||
+        preview.macroGrams?.proteinG !== target.data.proteinG ||
+        preview.macroGrams.carbsG !== target.data.carbsG ||
+        preview.macroGrams.fatG !== target.data.fatG));
+
   const isLoadingInitial =
     (profilePage.isRefreshing ||
       (profilePage.isStale && profilePage.error === null)) &&
@@ -387,6 +409,7 @@ export function FuelTargetsContainer({
     <FuelTargetsPresenter
       isLoadingInitial={isLoadingInitial}
       isSaving={isSaving}
+      hasChanges={hasChanges}
       errorMessage={errorMessage}
       onCancel={onCancel}
       onSave={() => void onSave()}

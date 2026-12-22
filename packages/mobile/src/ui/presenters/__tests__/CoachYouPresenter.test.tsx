@@ -58,7 +58,6 @@ function props(
     },
     isRefreshing: false,
     onRefresh: jest.fn(),
-    onOpenSettings: jest.fn(),
     onOpenAthleteMode: jest.fn(),
     onStart: jest.fn(),
     onPlanTraining: jest.fn(),
@@ -73,16 +72,12 @@ const flat = (el: { props: { style?: unknown } }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
 
 describe("CoachYouPresenter (C2c)", () => {
-  it("draws the profile header with the plan and seats, and Settings", () => {
+  it("draws the profile header with the plan and seats", () => {
     const p = props();
-    const { getByText, getByTestId } = renderWithTheme(
-      <CoachYouPresenter {...p} />,
-    );
+    const { getByText } = renderWithTheme(<CoachYouPresenter {...p} />);
     expect(getByText("Ellie Hart")).toBeTruthy();
     expect(getByText("EH")).toBeTruthy();
     expect(getByText("Coach Pro · 14 of 20 clients")).toBeTruthy();
-    fireEvent.press(getByTestId("coach-you-settings"));
-    expect(p.onOpenSettings).toHaveBeenCalled();
   });
 
   it("leaves the old dashboard behind", () => {
