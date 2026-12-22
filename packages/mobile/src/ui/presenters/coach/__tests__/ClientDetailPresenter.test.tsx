@@ -559,11 +559,11 @@ describe("ClientDetailPresenter — coach tab bar (C3b, C3.xb, PER-185)", () => 
     expect(ids.indexOf("bar")).toBeGreaterThan(
       ids.indexOf("client-detail-scroll"),
     );
-    // Bar 60 + inset 34 + gap 8 = 102, plus 32 of room.
+    // Bar 66 + 28 under it on a 34pt inset = 94, plus 32 of room.
     const scroll = UNSAFE_getByType(ScrollView);
     expect(
       StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom,
-    ).toBe(134);
+    ).toBe(126);
   });
 
   it("lifts a tab's footer above the bar (C3.8b)", () => {
@@ -575,12 +575,12 @@ describe("ClientDetailPresenter — coach tab bar (C3b, C3.xb, PER-185)", () => 
     const footer = StyleSheet.flatten(
       getByTestId("client-detail-tab-footer").props.style,
     );
-    // Above the 102pt bar, clear of its COACH tag; without it, 34 + 12.
-    expect(footer.bottom).toBe(126);
+    // 24 above the 94pt bar; without it, 34 + 12.
+    expect(footer.bottom).toBe(118);
     const scroll = UNSAFE_getByType(ScrollView);
     expect(
       StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom,
-    ).toBe(206);
+    ).toBe(198);
   });
 
   it("keeps the footer over the home indicator without the bar", () => {

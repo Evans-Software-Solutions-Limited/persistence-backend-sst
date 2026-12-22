@@ -41,12 +41,13 @@
 ## Drawer + mode switch (trainer account)
 
 9. From any screen, tap the **avatar** in the header → the ProfileDrawer
-   slides up over the tab tree with a backdrop blur. _(STORY-004 AC 4.2–4.4)_
-10. Tap the backdrop → the drawer slides down and closes. Relaunch the app →
+   slides in from the left over a dimmed page. _(STORY-004 AC 4.2–4.4)_
+10. Tap outside it, swipe it left, or press Android back → the drawer
+    slides out and closes. Relaunch the app →
     the drawer is closed (not persisted). _(STORY-004 AC 4.5)_
 11. Open the drawer → tap **Switch to Coach** → the drawer closes, the tab-bar
     accent animates **cyan → violet over ~200ms**, the tab spec swaps, the
-    COACH dot appears, and you land on a tab that exists in coach mode (the
+    pill on the bar changes from ATHLETE to COACH, and you land on a tab that exists in coach mode (the
     equivalent of where you were; Train→Clients, Fuel→Programs, else Home).
     No flash of the wrong tabs. _(STORY-003 AC 3.7 — T-14.6.4)_
 12. Coach tab bar shows exactly: **Home · Clients · Programs · You** (no Fuel).

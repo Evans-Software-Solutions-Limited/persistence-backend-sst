@@ -409,10 +409,10 @@ export default function AppLayout() {
       </Stack>
       {/*
         ProfileDrawerContainer is ALWAYS mounted (sibling of the Stack) — its
-        internal <BottomSheet> uses the `visible` prop (sourced from
+        internal <SideMenu> uses the `visible` prop (sourced from
         useDrawer().open) to drive its own slide-in/out animation.
         Conditionally mounting on `open` would unmount the tree the instant
-        the user dismisses, killing the slide-down exit. The avatar in every
+        the user dismisses, killing the slide-out exit. The avatar in every
         screen header opens it via useDrawer().openDrawer.
 
         Spec: specs/14-navigation/design.md § <ProfileDrawer> mount-point
