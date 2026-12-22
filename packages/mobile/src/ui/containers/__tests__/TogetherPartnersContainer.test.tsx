@@ -14,7 +14,10 @@ import {
   type TogetherPartnersPresenterProps,
 } from "../../presenters/TogetherPartnersPresenter";
 import { usePartnerRequests } from "@/state/partner-requests";
-import { fakeApi } from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
+import {
+  fakeApi,
+  refuse,
+} from "@/ui/presenters/onePhone/__tests__/onePhoneFixtures";
 import type { TogetherSocialApi } from "@/domain/ports/togetherSocial.port";
 let mockPermission: { granted: boolean } | null = { granted: false };
 const mockRequestPermission = jest.fn(async () => ({ granted: true }));
@@ -928,5 +931,70 @@ describe("one phone (PER-254)", () => {
     expect(props(r).onePhone!.muted).toMatchObject({ person: mia });
     await act(async () => props(r).onePhone!.onNumbers(true));
     expect(props(r).onePhone!.numbers).toMatchObject({ allowed: true });
+  });
+
+  describe("a change that is refused", () => {
+    const mia = { userId: "f", displayName: "Mia", avatarUrl: null };
+    const sam = { userId: "s", displayName: "Sam", avatarUrl: null };
+    const FAILED = /Could not change that/;
+    const refused = refuse(undefined, "network");
+    const open = async () => {
+      const api = setup();
+      (api.friends as jest.Mock).mockResolvedValue(
+        page([
+          friend,
+          { ...friend, id: "r2", friendId: "s", initiatedBy: "s", person: sam },
+        ]),
+      );
+      mockOnePhone = fakeApi();
+      const r = renderWithTheme(<TogetherPartnersContainer />);
+      await waitFor(() => expect(props(r).friends).toHaveLength(2));
+      act(() => props(r).onSelect(mia));
+      await waitFor(() => expect(props(r).onePhone).toBeTruthy());
+      return r;
+    };
+
+    it("says so on that partner's sheet, and on nobody else's", async () => {
+      const r = await open();
+      mockOnePhone!.setMuted.mockResolvedValue(refused as never);
+      await act(async () => props(r).onePhone!.onMute(true));
+      expect(r.getByText(FAILED)).toBeTruthy();
+      expect(props(r).onePhone!.muted).toBeNull();
+      act(() => props(r).onSelect(null));
+      act(() => props(r).onSelect(sam));
+      expect(r.queryByText(FAILED)).toBeNull();
+    });
+    it("doesn't repeat an old error when the same sheet is opened again", async () => {
+      const r = await open();
+      mockOnePhone!.setMuted.mockResolvedValue(refused as never);
+      await act(async () => props(r).onePhone!.onMute(true));
+      act(() => props(r).onSelect(null));
+      act(() => props(r).onSelect(mia));
+      expect(r.queryByText(FAILED)).toBeNull();
+    });
+    it.each([
+      ["another partner's sheet is open", sam],
+      ["the sheet is closed", null],
+    ])("stays quiet when it comes back once %s", async (_when, next) => {
+      const r = await open();
+      let answer!: (value: never) => void;
+      mockOnePhone!.setMuted.mockReturnValue(
+        new Promise((done) => (answer = done)) as never,
+      );
+      act(() => props(r).onePhone!.onMute(true));
+      act(() => props(r).onSelect(null));
+      if (next) {
+        act(() => props(r).onSelect(next));
+        // One change at a time: this sheet waits, but blames nobody.
+        expect(props(r).onePhone!.busy).toBe(true);
+      }
+      await act(async () => answer(refused as never));
+      expect(r.queryByText(FAILED)).toBeNull();
+      if (next) expect(props(r).onePhone!.busy).toBe(false);
+      act(() => props(r).onSelect(mia));
+      expect(r.queryByText(FAILED)).toBeNull();
+      // And it did move back.
+      expect(props(r).onePhone!.muted).toBeNull();
+    });
   });
 });

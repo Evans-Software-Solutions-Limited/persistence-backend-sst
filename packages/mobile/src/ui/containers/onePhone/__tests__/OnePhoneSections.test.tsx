@@ -25,11 +25,14 @@ import {
 } from "../OnePhoneSections";
 
 let mockUser: string | null = ME;
+let mockFocus: () => void;
 let mockApi: ReturnType<typeof fakeApi> | undefined;
 jest.mock("expo-crypto", () => ({ randomUUID: () => "key" }));
 jest.mock("expo-router", () => ({
-  useFocusEffect: (cb: () => void) =>
-    jest.requireActual("react").useEffect(cb, [cb]),
+  useFocusEffect: (cb: () => void) => {
+    mockFocus = cb;
+    jest.requireActual("react").useEffect(cb, [cb]);
+  },
   router: { back: jest.fn(), push: jest.fn(), dismissTo: jest.fn() },
 }));
 jest.mock("@/ui/hooks/useAdapters", () => ({
@@ -152,7 +155,40 @@ it("puts a switch back when the change is refused", async () => {
       .checked,
   ).toBe(true);
   expect(r.getByText(/Could not change that/)).toBeTruthy();
+  // Coming back to the page later, the old error is gone.
+  await act(async () => mockFocus());
+  expect(r.queryByText(/Could not change that/)).toBeNull();
 });
+
+it.each([
+  ["Muted partners", MutedPartnersContainer, "setMuted"],
+  ["Previous numbers", PreviousNumbersContainer, "setPreviousNumbers"],
+] as const)(
+  "%s lists everyone, so it shows whichever change was refused",
+  async (_name, Page, call) => {
+    mockApi!.settings.mockResolvedValue(
+      ok({
+        partnersCanLogForMe: true,
+        muted: [
+          {
+            person: { userId: SENDER, displayName: "Sam", avatarUrl: null },
+            mutedSince: "2026-12-09T12:00:00Z",
+          },
+        ],
+      }),
+    );
+    mockApi![call].mockResolvedValue(refuse(undefined, "network") as never);
+    const r = renderWithTheme(<Page />);
+    const control = await waitFor(() =>
+      call === "setMuted"
+        ? r.getByText("Unmute")
+        : r.getByLabelText(/my previous numbers$/),
+    );
+    await act(async () => void fireEvent.press(control));
+    expect(mockApi![call]).toHaveBeenCalledTimes(1);
+    expect(r.getByText(/Could not change that/)).toBeTruthy();
+  },
+);
 
 it("offers no switch until the settings are read, and none without the port", async () => {
   mockApi!.settings.mockRejectedValue(new Error("offline"));

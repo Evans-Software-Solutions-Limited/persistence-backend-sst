@@ -578,7 +578,7 @@ function PartnersAccount({
                   (row) => row.person.userId === selected.userId,
                 ) ?? null,
               busy: sharing.busy,
-              notice: sharing.notice,
+              notice: sharing.noticeFor(selected.userId),
               onMute: (muted) => sharing.setMuted(selected, muted),
               onNumbers: (allowed) =>
                 sharing.setPreviousNumbers(selected, allowed),
@@ -609,6 +609,8 @@ function PartnersAccount({
       onBack={() => router.back()}
       onSelect={(value) => {
         setReporting(false);
+        // An error from an earlier visit isn't this one's.
+        sharing.clearNotice();
         setSelected(value);
       }}
       onRequest={(id) =>
