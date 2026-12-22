@@ -845,7 +845,8 @@ describe("FuelTargetsContainer — reopening restores the calculator (PER-97)", 
     expect(mockProbe.last?.hasChanges).toBe(true);
     second.unmount();
 
-    // A new weight moves the calculated numbers off the saved ones.
+    // A weigh-in since then moves the calculated numbers off the saved ones,
+    // but it isn't a change made here.
     storage.cacheProfilePage(
       "user-1",
       makeProfilePagePayload({ weightKg: 90 }),
@@ -853,7 +854,111 @@ describe("FuelTargetsContainer — reopening restores the calculator (PER-97)", 
     mockProbe.last = null as FuelTargetsPresenterProps | null;
     open();
     await waitFor(() => expect(mockProbe.last?.activityId).toBe("very"));
-    await waitFor(() => expect(mockProbe.last?.hasChanges).toBe(true));
+    await act(async () => {});
+    expect(mockProbe.last?.kcal).not.toBe(api.nutritionTarget?.dailyKcal);
+    expect(mockProbe.last?.hasChanges).toBe(false);
+  });
+
+  describe("a target this device's calculator didn't set (PER-242)", () => {
+    const openOn = async (setBy: { id: string; name: string } | null) => {
+      const { adapters, api, storage } = makeAdapters();
+      storage.cacheProfilePage("user-1", makeProfilePagePayload());
+      api.nutritionTarget = {
+        userId: "user-1",
+        dailyKcal: 1975,
+        proteinG: 171,
+        carbsG: 203,
+        fatG: 53,
+        waterCups: 8,
+        preset: null,
+        setByUserId: setBy?.id ?? null,
+        setByName: setBy?.name ?? null,
+        updatedAt: "2026-10-01T00:00:00.000Z",
+      };
+      render(
+        <AdapterProvider adapters={adapters}>
+          <FuelTargetsContainer />
+        </AdapterProvider>,
+      );
+      await waitFor(() =>
+        expect(storage.getCachedNutritionTarget("user-1")).not.toBeNull(),
+      );
+      await act(async () => {});
+      // The numbers on screen do differ from the saved ones.
+      expect(mockProbe.last?.kcal).not.toBeNull();
+      expect(mockProbe.last?.kcal).not.toBe(1975);
+      return { storage };
+    };
+    const savedKcal = (storage: InMemoryStorageAdapter) =>
+      storage.getCachedNutritionTarget("user-1")?.dailyKcal;
+
+    it.each([
+      ["coach-set", { id: "coach-1", name: "Jordan" }],
+      ["saved on another device or by hand", null],
+    ])("%s: no Save, and no write, until an edit", async (_name, setBy) => {
+      const { storage } = await openOn(setBy);
+      expect(mockProbe.last?.trainerName).toBe(setBy?.name ?? null);
+      expect(mockProbe.last?.hasChanges).toBe(false);
+
+      await act(async () => {
+        await mockProbe.last?.onSave();
+      });
+      expect(savedKcal(storage)).toBe(1975);
+      expect(mockBack).not.toHaveBeenCalled();
+
+      act(() => mockProbe.last?.onGoalChange(-10));
+      expect(mockProbe.last?.hasChanges).toBe(true);
+      const kcal = mockProbe.last?.kcal;
+      await act(async () => {
+        await mockProbe.last?.onSave();
+      });
+      expect(savedKcal(storage)).toBe(kcal);
+    });
+
+    it("your details count as an edit once saved, not when opened", async () => {
+      await openOn(null);
+      act(() => mockProbe.last?.onEditProfileField?.("height"));
+      const editor = () =>
+        (
+          mockProbe.last?.profileEditor as React.ReactElement<
+            import("@/ui/presenters/FuelProfileEditor").FuelProfileEditorProps
+          >
+        ).props;
+      act(() => editor().onChange("190"));
+      expect(mockProbe.last?.hasChanges).toBe(false);
+      await act(async () => editor().onSave());
+      expect(mockProbe.last?.hasChanges).toBe(true);
+    });
+
+    it("so does a weigh-in logged from this screen", async () => {
+      await openOn(null);
+      act(() => mockProbe.last?.onEditProfileField?.("weight"));
+      const sheet = mockProbe.last?.profileEditor as React.ReactElement<
+        import("../WeighInSheetContainer").WeighInSheetContainerProps
+      >;
+      expect(mockProbe.last?.hasChanges).toBe(false);
+      act(() => sheet.props.onSaved?.());
+      expect(mockProbe.last?.hasChanges).toBe(true);
+    });
+  });
+
+  it("a target that couldn't be loaded isn't taken for no target (PER-242)", async () => {
+    const { adapters, api, storage } = makeAdapters();
+    storage.cacheProfilePage("user-1", makeProfilePagePayload());
+    const read = jest.spyOn(api, "getNutritionTarget").mockResolvedValue({
+      ok: false,
+      error: { kind: "api", code: "network", message: "offline" },
+    });
+    render(
+      <AdapterProvider adapters={adapters}>
+        <FuelTargetsContainer />
+      </AdapterProvider>,
+    );
+    await waitFor(() => expect(read).toHaveBeenCalled());
+    await act(async () => {});
+    expect(mockProbe.last?.hasChanges).toBe(false);
+    act(() => mockProbe.last?.onWaterCupsChange(9));
+    expect(mockProbe.last?.hasChanges).toBe(true);
   });
 
   it("reopens on the activity, goal, macro mode and split saved last time", async () => {

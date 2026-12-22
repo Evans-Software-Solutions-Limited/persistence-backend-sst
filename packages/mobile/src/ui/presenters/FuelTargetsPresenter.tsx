@@ -82,7 +82,7 @@ import {
 export type FuelTargetsPresenterProps = {
   isLoadingInitial: boolean;
   isSaving: boolean;
-  /** Something here isn't saved yet: shows the Save bar. */
+  /** There is something to save: shows the Save bar. */
   hasChanges: boolean;
   errorMessage: string | null;
   onCancel: () => void;
