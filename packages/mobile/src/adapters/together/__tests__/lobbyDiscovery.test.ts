@@ -275,6 +275,29 @@ describe("bounded anonymous network browser lifecycle", () => {
       expect(errors).toHaveBeenCalledTimes(1);
     },
   );
+  it("a probe that opened carries on when its connect promise rejects late", async () => {
+    let reject!: (error: Error) => void;
+    jest
+      .mocked(native.connect)
+      .mockImplementationOnce(() => new Promise((_, no) => (reject = no)));
+    await browser.start();
+    discover();
+    connect();
+    reject(new Error("connect_failed"));
+    await settle();
+    const challenge = JSON.parse(
+      jest.mocked(native.send).mock.calls.at(-1)![1],
+    ).nonce;
+    emit({
+      type: "frame",
+      peerId: "peer",
+      frame: signSummary(pin, identity, "Still here", 1, challenge, now),
+    });
+    await settle();
+    expect(changes).toHaveBeenLastCalledWith([
+      expect.objectContaining({ workoutName: "Still here" }),
+    ]);
+  });
   it("losing a connected probe preserves verified hosts and safely advances after disconnect", async () => {
     await browser.start();
     discover("verified");

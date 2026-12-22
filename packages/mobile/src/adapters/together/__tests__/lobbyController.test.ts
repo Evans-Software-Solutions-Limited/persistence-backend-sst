@@ -8,6 +8,11 @@ import type {
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, randomUUID } from "node:crypto";
 import {
+  dualTransport,
+  FALLBACK_AFTER_MS,
+  SECONDARY_DISCOVERY_DELAY_MS,
+} from "../dualTransport";
+import {
   BROWSE_DEADLINE_MS,
   CONNECT_RETRY_MS,
   REJOIN_RETRY_MS,
@@ -1549,6 +1554,98 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
       expect(guest.controller.getSnapshot().error).toBeUndefined();
       expect(guest.native.connect).toHaveBeenCalledTimes(1);
       expect(report).not.toHaveBeenCalled();
+    });
+    it.each(["event first", "rejection first"])(
+      "one failure told twice, by the native event and by the connect promise, is one failed connect (%s)",
+      async (order) => {
+        const { guest, find, fail } = await joining();
+        let reject!: (error: Error) => void;
+        guest.native.connect.mockImplementationOnce(
+          () => new Promise((_, no) => (reject = no)),
+        );
+        find("one");
+        if (order === "event first") fail("p1");
+        reject(new Error("connect_failed"));
+        await settle();
+        if (order === "rejection first") fail("p1");
+        await settle();
+        expect(guest.controller.getSnapshot().phase).toBe("searching");
+        await jest.advanceTimersByTimeAsync(CONNECT_RETRY_MS);
+        expect(guest.native.connect).toHaveBeenCalledTimes(2);
+        expect(guest.controller.getSnapshot().phase).toBe("connecting");
+      },
+    );
+    it("a connect that failed and rejects late does not disturb the next one", async () => {
+      const { guest, find, fail } = await joining();
+      let reject!: (error: Error) => void;
+      guest.native.connect.mockImplementationOnce(
+        () => new Promise((_, no) => (reject = no)),
+      );
+      find("one");
+      fail("p1");
+      find("two");
+      reject(new Error("connect_failed"));
+      await settle();
+      expect(guest.controller.getSnapshot().phase).toBe("connecting");
+      guest.native.emit({ type: "connected", peerId: "p2", incoming: false });
+      await settle();
+      expect(guest.controller.getSnapshot().phase).toBe("connecting");
+      expect(guest.native.connect.mock.calls).toEqual([["one"], ["two"]]);
+    });
+    describe.each([
+      ["lan", "nearby"],
+      ["nearby", "lan"],
+    ] as const)("%s wins the race and %s rejects late", (winner, loser) => {
+      it.each([
+        ["pending-approval", false],
+        ["joined", true],
+      ] as const)("a guest in %s keeps its session", async (phase, friend) => {
+        const sides = { lan: new Native(), nearby: new Native() };
+        const report = jest.fn();
+        const host = setup(),
+          guest = setup(2, {
+            report,
+            native: dualTransport(
+              { name: "lan", native: sides.lan },
+              { name: "nearby", native: sides.nearby },
+            ),
+          });
+        if (friend)
+          jest
+            .mocked(guest.provisioning.friendship)
+            .mockResolvedValue(ok(friendship(2)));
+        await host.controller.host("A");
+        await guest.controller.selectInvite(
+          host.controller.getSnapshot().invitation!,
+        );
+        await guest.controller.join();
+        const lobbyId = host.controller.getSnapshot().sessionId!;
+        const peerId = guest.identity.deviceId;
+        const won = sides[winner];
+        let reject!: (error: Error) => void;
+        sides[loser].connect.mockImplementationOnce(
+          () => new Promise((_, no) => (reject = no)),
+        );
+        host.native.targets.set(peerId, { native: won, peerId: "host" });
+        won.targets.set("host", { native: host.native, peerId });
+        // The loser is found first and hangs; the winner is tried beside it.
+        sides[loser].emit({ type: "discovered", endpointId: "a", lobbyId });
+        await jest.advanceTimersByTimeAsync(SECONDARY_DISCOVERY_DELAY_MS);
+        won.emit({ type: "discovered", endpointId: "b", lobbyId });
+        await jest.advanceTimersByTimeAsync(FALLBACK_AFTER_MS);
+        expect(won.connect).toHaveBeenCalledWith("b");
+        host.native.emit({ type: "connected", peerId, incoming: true });
+        won.emit({ type: "connected", peerId: "host", incoming: false });
+        await settle();
+        expect(guest.controller.getSnapshot().phase).toBe(phase);
+        reject(new Error("connect_failed"));
+        await settle();
+        expect(guest.controller.getSnapshot()).toMatchObject({ phase });
+        expect(guest.controller.getSnapshot().error).toBeUndefined();
+        expect(won.stop).not.toHaveBeenCalled();
+        expect(won.disconnect).not.toHaveBeenCalled();
+        expect(report).not.toHaveBeenCalled();
+      });
     });
     it("a closure without a code counts as a failed connect", async () => {
       const { guest, find } = await joining();

@@ -527,8 +527,9 @@ export class TogetherLobbyBrowser {
     }
     const active = this.probe(endpoint);
     void this.options.native.connect(endpoint.endpointId).catch(() => {
-      // A rejected connect left no socket behind.
-      if (this.active === active) this.unreachable(active, false);
+      // A rejected connect left no socket behind, unless it had opened.
+      if (this.active === active && !active.peerId)
+        this.unreachable(active, false);
     });
   }
   /** Opens the probe slot, over an open connection when there is one. */

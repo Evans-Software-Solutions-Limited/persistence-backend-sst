@@ -140,6 +140,13 @@ export function dualTransport(
         current.settle = undefined;
       },
       (error) => {
+        if (attempt !== current) {
+          // Over already: the other transport opened, a newer connect replaced
+          // it, or a stop ended it. Only a caller still waiting is told.
+          current.settle?.reject(error);
+          current.settle = undefined;
+          return;
+        }
         if (current.pending.get(name) === endpointId)
           attemptFailed(current, name, error);
       },

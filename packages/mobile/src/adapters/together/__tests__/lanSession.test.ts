@@ -311,6 +311,32 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     });
   });
 
+  it("a connect that opened is still admitted when its promise rejects during the handshake", async () => {
+    const host = setup(1),
+      guest = setup(2);
+    await host.session.startHost();
+    await guest.session.startDiscovery();
+    host.native.targets.set("peer", { native: guest.native, peerId: "peer" });
+    guest.native.targets.set("peer", { native: host.native, peerId: "peer" });
+    let reject!: (error: Error) => void;
+    guest.native.connect.mockImplementationOnce(
+      () => new Promise<void>((_resolve, failure) => (reject = failure)),
+    );
+    guest.native.emit({
+      type: "discovered",
+      endpointId: "peer",
+      lobbyId: pin.sessionId,
+    });
+    const connecting = guest.session.connect("peer", request(2, true));
+    host.native.emit({ type: "connected", peerId: "peer", incoming: true });
+    guest.native.emit({ type: "connected", peerId: "peer", incoming: false });
+    reject(new Error("connect_failed"));
+    await expect(connecting).resolves.toBeUndefined();
+    await settle();
+    expect(guest.events).toContainEqual({ type: "admitted", peerId: "peer" });
+    expect(guest.events.filter((event) => event.type === "error")).toEqual([]);
+  });
+
   it("does not disconnect a replacement peer when an old approval send rejects", async () => {
     const host = setup(1),
       guest = setup(2);

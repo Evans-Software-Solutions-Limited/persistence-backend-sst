@@ -1274,6 +1274,14 @@ export class TogetherLobbyController implements TogetherLobbyPort {
     generation: number,
   ) {
     if (!this.current(generation)) return;
+    // The same failure told again, by the native event after the rejection:
+    // the next try is already waiting.
+    if (
+      !this.search.expired &&
+      this.snapshot.phase === "searching" &&
+      !TERMINAL.has(togetherErrorCode(error))
+    )
+      return;
     if (
       this.search.expired ||
       this.snapshot.phase !== "connecting" ||

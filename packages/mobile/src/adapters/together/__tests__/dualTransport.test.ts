@@ -332,6 +332,90 @@ describe("a failed connect falls back to the other transport", () => {
     ]);
   });
 
+  describe("a connect promise that rejects after its attempt is over", () => {
+    const late = () => {
+      let reject!: (error: Error) => void;
+      const promise = new Promise<void>((_, no) => (reject = no));
+      return { promise, reject: () => reject(new Error("connect_failed")) };
+    };
+    const flush = () => jest.advanceTimersByTimeAsync(0);
+    /** `loser` hangs, so the other transport is tried beside it and opens. */
+    async function raced(loser: "lan" | "nearby") {
+      const t = setup();
+      const [lost, won] =
+        loser === "lan" ? [t.lan, t.nearby] : [t.nearby, t.lan];
+      const winner = loser === "lan" ? "nearby" : "lan";
+      const hanging = late();
+      lost.native.connect.mockReturnValueOnce(hanging.promise);
+      await t.dual.startDiscovery();
+      t.lan.emit({ type: "discovered", endpointId: "e", lobbyId: LOBBY });
+      t.nearby.emit({ type: "discovered", endpointId: "e", lobbyId: LOBBY });
+      const connecting = t.dual.connect(`${loser}:e`);
+      jest.advanceTimersByTime(FALLBACK_AFTER_MS);
+      won.emit({ type: "connected", peerId: "w", incoming: false });
+      await connecting;
+      return { ...t, lost, won, winner, hanging };
+    }
+    it.each(["lan", "nearby"] as const)(
+      "%s lost the race: its rejection says nothing and the open connection carries on",
+      async (loser) => {
+        const { dual, won, winner, hanging, events } = await raced(loser);
+        hanging.reject();
+        await flush();
+        expect(connected(events)).toEqual([
+          { type: "connected", peerId: `${winner}:w`, incoming: false },
+        ]);
+        await dual.send(`${winner}:w`, "x");
+        won.emit({ type: "disconnected", peerId: "w" });
+        expect(connected(events).at(-1)).toEqual({
+          type: "disconnected",
+          peerId: `${winner}:w`,
+        });
+      },
+    );
+    it.each(["lan", "nearby"] as const)(
+      "%s lost the race: its rejection leaves a newer attempt running, which can still fail over and open",
+      async (loser) => {
+        const { dual, lost, won, winner, hanging, events } = await raced(loser);
+        won.emit({ type: "disconnected", peerId: "w" });
+        await dual.connect(`${winner}:e`);
+        const attempts = lost.native.connect.mock.calls.length;
+        hanging.reject();
+        await flush();
+        expect(connected(events).filter((e) => e.type === "error")).toEqual([]);
+        // The newer attempt is still the live one: its own failure falls back.
+        won.emit({ type: "disconnected", peerId: "w2" });
+        expect(lost.native.connect).toHaveBeenCalledTimes(attempts + 1);
+        lost.emit({ type: "connected", peerId: "again", incoming: false });
+        expect(connected(events).at(-1)).toEqual({
+          type: "connected",
+          peerId: `${loser}:again`,
+          incoming: false,
+        });
+      },
+    );
+    it("a connect cut short by a stop is still rejected to its caller, and leaves the next run's attempt alone", async () => {
+      const { lan, dual, events } = setup();
+      const hanging = late();
+      lan.native.connect.mockReturnValueOnce(hanging.promise);
+      await dual.startDiscovery();
+      lan.emit({ type: "discovered", endpointId: "l", lobbyId: LOBBY });
+      const first = dual.connect("lan:l");
+      await dual.stop();
+      await dual.startDiscovery();
+      lan.emit({ type: "discovered", endpointId: "l", lobbyId: LOBBY });
+      await dual.connect("lan:l");
+      hanging.reject();
+      await expect(first).rejects.toThrow("connect_failed");
+      lan.emit({ type: "connected", peerId: "p", incoming: false });
+      lan.emit({ type: "error", code: "read_failed", peerId: "p" });
+      expect(connected(events)).toEqual([
+        { type: "connected", peerId: "lan:p", incoming: false },
+        { type: "error", code: "read_failed", peerId: "lan:p" },
+      ]);
+    });
+  });
+
   it("offers the other transport's copy at once after the first could not connect", async () => {
     const { lan, nearby, dual, events } = setup();
     await dual.startDiscovery();

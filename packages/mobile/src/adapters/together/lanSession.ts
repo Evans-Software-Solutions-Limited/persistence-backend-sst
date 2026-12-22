@@ -203,7 +203,8 @@ export class TogetherLanSession {
     )
       throw new Error("Unknown or busy lobby endpoint");
     this.expectOwnIdentity(request);
-    this.request = JSON.parse(JSON.stringify(request));
+    const mine: LocalJoinRequest = JSON.parse(JSON.stringify(request));
+    this.request = mine;
     this.connecting = true;
     this.connectDeadline = setTimeout(() => {
       this.emit({ type: "error", code: "connect_timeout" });
@@ -216,6 +217,9 @@ export class TogetherLanSession {
       await this.options.native!.connect(endpointId);
     } catch (error) {
       if (generation === this.generation) {
+        // An event already told how this connect ended (it opened, or it
+        // failed and may have been followed by another): that stands.
+        if (!this.connecting || this.request !== mine) return;
         clearTimeout(this.connectDeadline);
         this.connecting = false;
         this.request = undefined;
