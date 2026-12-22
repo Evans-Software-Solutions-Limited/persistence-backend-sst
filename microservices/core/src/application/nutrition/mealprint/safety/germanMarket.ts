@@ -558,8 +558,8 @@ const HYPHENATED_CLAIM = new RegExp(
   `(\\p{L})-(${FREE_FROM}|haltig${INFLECTION})(?![\\p{L}\\p{N}-])`,
   "giu",
 );
-/** What can join a noun to "frei": "hühnerfrei", "schweinefleischfrei". */
-const COMPOUND_JOIN = /^(?:e|en|er|n|s)?(?:fleisch)?$/u;
+/** What can join a noun to "frei": "schweinefrei", "hühnerfrei". */
+const COMPOUND_JOIN = /^(?:e|en|er|n|s)?$/u;
 
 /** Units that can be glued to a number: "500g", "2x", "3er". */
 const UNITS: readonly string[] = [
@@ -681,9 +681,10 @@ function isNegated(words: readonly NameWord[], index: number): boolean {
 }
 
 /**
- * "Gelatinefreie": the word says it has none of the ingredient. "frei" speaks
- * only for what it is attached to, so "Milchzuckerfrei" (lactose-free) and
- * "Käsesahnefrei" are still dairy, and "nicht gelatinefrei" is no claim at all.
+ * "Gelatinefreie": the word says it has none of the ingredient. It counts only
+ * when everything before "frei" is one listed stem. Anything else there, known
+ * or not, leaves the match standing: "Käsesahnefrei" may still hold cheese, and
+ * "Milchzuckerfrei" is only lactose-free. "Nicht gelatinefrei" is no claim.
  */
 function isFreeFrom(
   words: readonly NameWord[],
@@ -698,31 +699,17 @@ function isFreeFrom(
       (reading) =>
         FREE_FROM_END.test(reading) &&
         spellings(reading.replace(FREE_FROM_END, "")).some((ingredient) =>
-          isOnlyStem(ingredient, axis),
+          isListedStem(ingredient, axis),
         ),
     )
   );
 }
 
-/** Ends with a stem, and nothing before that stem belongs to the axis too. */
-function isOnlyStem(word: string, axis: GermanNameAxis): boolean {
-  const ingredient = withoutExceptions(word, axis);
-  return (
-    axis.anywhere.some((stem) => {
-      const start = ingredient.lastIndexOf(stem);
-      return (
-        start !== -1 &&
-        COMPOUND_JOIN.test(ingredient.slice(start + stem.length)) &&
-        !spellings(ingredient.slice(0, start)).some((earlier) =>
-          matchesStem(earlier, axis),
-        )
-      );
-    }) ||
-    [...axis.wordStart, ...axis.wholeWord].some(
-      (stem) =>
-        ingredient.startsWith(stem) &&
-        COMPOUND_JOIN.test(ingredient.slice(stem.length)),
-    )
+/** Exactly one stem, plus at most a joining ending. */
+function isListedStem(word: string, axis: GermanNameAxis): boolean {
+  return [...axis.anywhere, ...axis.wordStart, ...axis.wholeWord].some(
+    (stem) =>
+      word.startsWith(stem) && COMPOUND_JOIN.test(word.slice(stem.length)),
   );
 }
 

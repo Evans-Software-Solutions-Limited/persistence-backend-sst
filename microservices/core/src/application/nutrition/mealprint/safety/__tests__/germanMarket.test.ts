@@ -681,6 +681,9 @@ describe("German names on a person's own foods", () => {
     ["Käsekokosmilchfrei", "dairy_free"],
     ["Putensalamischweinefrei", "vegetarian"],
     ["Haehnchenschweinefrei", "vegetarian"],
+    ["Pastaemmentalersahnefrei", "dairy_free"],
+    ["Tofueigelbmayonnaisefrei", "vegan"],
+    ["Schweinefleischfrei", "halal"],
     ["Käsesahnefrei", "dairy_free"],
     ["Lachsgarnelenfrei", "vegetarian"],
     ["Dinkelbrotglutenfrei", "gluten_free"],
@@ -730,8 +733,8 @@ describe("German names on a person's own foods", () => {
     ["Gelatinefreie Gummibärchen", "vegetarian"],
     ["Speck-freie Erbsensuppe", "vegetarian"],
     ["Speckfreie Erbsensuppe", "vegetarian"],
-    ["Schweinefleischfrei", "halal"],
-    ["Schweinefleischfreier Eintopf", "halal"],
+    ["Schweinefreier Eintopf", "halal"],
+    ["Milchfreier Drink", "dairy_free"],
     ["Hühnerfreies Frikassee", "vegetarian"],
     ["Haehnchenfreie Suppe", "vegetarian"],
     ["Weizenfreie Suppe", "gluten_free"],
@@ -972,6 +975,49 @@ describe("a claim clears only the word directly beside it", () => {
           expectHit(`${claim} ${other} ${stem}`);
           expectHit(`${stem} ${other} ${claim}`);
           expectHit(`${stem} ${claim} ${other}`);
+        }
+      }
+    }
+    expect(wrong.slice(0, 20)).toEqual([]);
+  });
+});
+
+/**
+ * "a", "o" or "u" before a stem starting with "e" looks like a typed-out umlaut
+ * ("Pastaemmentaler"), so each prefix ends in one of them.
+ */
+describe("a joined -frei clears one listed stem and nothing longer", () => {
+  const PREFIXES = ["Pasta", "Mango", "Tofu"];
+  const FREE = ["frei", "freie", "freiem", "freien", "freier", "freies"];
+
+  it.each(Object.keys(GERMAN_NAME_AXES))("%s", (key) => {
+    const axis = GERMAN_NAME_AXES[key];
+    const matches = (name: string) =>
+      matchGermanAxisNames(name, [{ key } as NameAxis]) !== null;
+    const stems = [...axis.anywhere, ...axis.wordStart, ...axis.wholeWord];
+    const wrong: string[] = [];
+
+    for (const stem of stems) {
+      for (const free of FREE) {
+        for (const join of ["", "e", "en", "er", "n", "s"]) {
+          if (matches(`${stem}${join}${free}`)) {
+            wrong.push(`should clear: ${stem}${join}${free}`);
+          }
+        }
+      }
+    }
+
+    for (const stem of axis.anywhere) {
+      for (const prefix of PREFIXES) {
+        // Reading "ae" as an umlaut must not lose the stem.
+        if (!matches(`${prefix}${stem}`)) {
+          wrong.push(`should match: ${prefix}${stem}`);
+        }
+        for (const free of FREE) {
+          for (const last of ["", ...stems]) {
+            const word = `${prefix}${stem}${last}${free}`;
+            if (!matches(word)) wrong.push(`should match: ${word}`);
+          }
         }
       }
     }
