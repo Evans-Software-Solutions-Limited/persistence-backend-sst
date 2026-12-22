@@ -21,6 +21,10 @@ import {
   requireTogether,
   type TogetherTx,
 } from "../together/shared";
+import {
+  canReceiveOnePhoneWorkout,
+  clearOnePhonePair,
+} from "../together/onePhoneAccess";
 import { nextPage, pagePosition } from "./pagination";
 import {
   NotificationRepository,
@@ -118,6 +122,7 @@ async function invalidate(
         ),
       ),
     );
+  await clearOnePhonePair(tx, actor, target);
   // Lazy import keeps common social policy usable by session authorization.
   const { revokePair } = await import("../together/togetherRepository");
   await revokePair(tx, actor, target, reason);
@@ -281,7 +286,21 @@ export const socialRepository = {
             .from(profiles)
             .where(and(eq(profiles.id, other), isNull(profiles.deletedAt)))
             .limit(1);
-          if (person) visible.push({ ...row, person });
+          if (person)
+            visible.push({
+              ...row,
+              person,
+              // One yes or no, never why (PER-253).
+              ...(status === "accepted"
+                ? {
+                    canReceiveOnePhoneWorkout: await canReceiveOnePhoneWorkout(
+                      tx,
+                      other,
+                      actor,
+                    ),
+                  }
+                : {}),
+            });
         }
       return {
         data: visible,

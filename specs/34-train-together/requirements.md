@@ -160,3 +160,15 @@ switch workouts and open explicit numeric/PREV/logging sharing controls from the
 start. Discard confirmation matches the existing workout design and preserves
 account/workout identity guards. Verify an idle connected session and logging on
 two foreground phones; capture any disconnect code/lifecycle and retain own work.
+
+### One-phone partner workouts — 22 December 2026 (PER-251 / PER-253)
+
+Approved by Brad on 17–21 December (scope proposal, decisions 1–6, PER-252 designs).
+AC12 is unchanged: only the owner of a workout puts it in their history. Here the
+owner does that by accepting it.
+
+- **AC21 — Send:** An athlete with Train together access logs for up to three accepted training partners on one phone. Each partner's half is sent to that partner and waits for them. A Free athlete cannot send. A resend never creates a second workout.
+- **AC22 — Receive:** The recipient sees the whole workout, can correct sets and ratings, then saves it or doesn't. Saving needs Train together access at that moment; seeing it never does. It is saved once, dated to when it took place, and only then counts toward records, streaks, volume and coach views. A workout overlapping one the recipient already logged is flagged.
+- **AC23 — Expiry:** A workout waits 2 days from when the server receives it. The recipient is reminded at about 24 hours and again a few hours before it is removed.
+- **AC24 — Sender's view:** The sender sees one status per partner: waiting, saved, not saved or expired. They never see corrections, history or why something was not saved. A send refused because the partner turned logging off or muted them reads as not saved.
+- **AC25 — Control:** "Partners can log for me" is on by default. Muting is per person and the muted person is not told. Sharing previous numbers is a standing permission per pair and per direction, off by default. Removing or blocking a partner deletes workouts waiting between the two and clears that permission both ways.
