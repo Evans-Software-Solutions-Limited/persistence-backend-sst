@@ -23,8 +23,7 @@ export const LEAVE_COACH_BODY =
   "Their assigned workouts, programmes, meal plans, resources and check-ins will be removed from your plan. Your upcoming sessions with them will be cancelled, and you'll no longer see your messages with them. You'll keep everything you've logged, and any habits and goals they set. They'll no longer see your data, except past messages and any exit form you answer.";
 
 /** Their coach ended it first, or an earlier attempt landed: already left. */
-const alreadyEnded = (e: ApiError) =>
-  e.code === "not_found" || e.status === 404;
+const alreadyEnded = (e: ApiError) => e.code === "not_found";
 
 /** Reads with no hook on the Plan page that leaving also changes. */
 async function refreshAround(
