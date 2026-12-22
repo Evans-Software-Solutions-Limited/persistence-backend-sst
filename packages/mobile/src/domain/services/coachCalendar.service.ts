@@ -244,46 +244,23 @@ export function rangeCovers(
   );
 }
 
-/** Whichever range on the phone holds every day of `[from, to)`. */
+/**
+ * What the phone holds for `[from, to)`, or null when neither the weeks last
+ * browsed nor the weeks around today cover all of it.
+ */
 export function cachedRange(
   cache: CoachCalendarCache | null,
   from: Date,
   to: Date,
 ): CoachCalendarRange | null {
-  if (rangeCovers(cache, from, to)) return cache;
-  const near = cache?.aroundToday ?? null;
-  return rangeCovers(near, from, to) ? near : null;
-}
-
-/**
- * `kept` with a later read of other days laid over it. It still spans the
- * same days; those the read also spans now say what the read says.
- */
-export function overlayRange(
-  kept: CoachCalendarRange,
-  read: CoachCalendarRange,
-): CoachCalendarRange {
-  const within = (r: CoachCalendarRange, iso: string) =>
-    iso >= r.from && iso < r.to;
-  const sessionIds = new Set(read.sessions.map((s) => s.id));
-  const requestIds = new Set(read.formsDue.map((f) => f.requestId));
-  return {
-    from: kept.from,
-    to: kept.to,
-    asOf: kept.asOf,
-    sessions: mergeSessions(
-      kept.sessions.filter(
-        (s) => !sessionIds.has(s.id) && !within(read, s.startsAt),
-      ),
-      read.sessions.filter((s) => within(kept, s.startsAt)),
-    ),
-    formsDue: [
-      ...kept.formsDue.filter(
-        (f) => !requestIds.has(f.requestId) && !within(read, f.dueAt),
-      ),
-      ...read.formsDue.filter((f) => within(kept, f.dueAt)),
-    ].sort((a, b) => a.dueAt.localeCompare(b.dueAt)),
-  };
+  if (!cache) return null;
+  const { sessions, formsDue, asOf } = cache;
+  const span = [cache, cache.today].find((s) =>
+    rangeCovers(s ?? null, from, to),
+  );
+  return span
+    ? { from: span.from, to: span.to, sessions, formsDue, asOf }
+    : null;
 }
 
 // ── Sessions ─────────────────────────────────────────────────────────────────

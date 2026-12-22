@@ -92,10 +92,13 @@ function setUp(opts: { online?: boolean } = {}) {
     });
     return result;
   });
-  const view = () => h.render(<CoachTodayTabsContainer now={() => NOW} />);
+  const clock = { now: NOW };
+  const view = () =>
+    h.render(<CoachTodayTabsContainer now={() => clock.now} />);
   return {
     ...h,
     view,
+    clock,
     waiting,
     hold: (on: boolean) => {
       holding = on;
@@ -259,13 +262,28 @@ describe("Coach Today and Calendar share what the phone holds", () => {
     expect(v.getByLabelText("Wed 25 Nov, 1 session")).toBeTruthy();
   });
 
+  it("left open past midnight on Sunday, Today's weeks move on", async () => {
+    const t = setUp();
+    const v = t.view();
+    await settle();
+    expect(onToday(v)).toBeTruthy();
+    const spanFrom = () => t.storage.getCachedCoachCalendar(ME)?.today?.from;
+    expect(spanFrom()).toBe(new Date(2026, 10, 9).toISOString());
+    // Mon 30 Nov, a week the calendar hasn't browsed.
+    t.clock.now = new Date(2026, 10, 30, 0, 1);
+    act(() => t.storage.emitChange("cached_coach_calendar"));
+    await settle();
+    expect(spanFrom()).toBe(new Date(2026, 10, 16).toISOString());
+    expect(onToday(v)).toBeNull();
+  });
+
   it("signing out clears both", async () => {
     const t = setUp();
     const v = t.view();
     await settle();
     await openCalendar(v);
     await pageToFarOff(v);
-    expect(t.storage.getCachedCoachCalendar(ME)?.aroundToday).toBeTruthy();
+    expect(t.storage.getCachedCoachCalendar(ME)?.today).toBeTruthy();
     v.unmount();
     await t.storage.clearAll();
     expect(t.storage.getCachedCoachCalendar(ME)).toBeNull();

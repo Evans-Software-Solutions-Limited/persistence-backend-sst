@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { getApiBaseUrl } from "@/adapters/api";
 import {
   COACH_CALENDAR_TABLES,
@@ -7,6 +7,7 @@ import {
 import {
   COACH_SESSION_ENTITY,
   MY_SESSION_ANSWER_ENTITY,
+  calendarReadMark,
   hasQueuedWrites,
   liveEntries,
   queueAnswerCommand,
@@ -34,6 +35,7 @@ import type {
 import type { CoachSessionWriteError } from "@/domain/ports/api.port";
 import {
   calendarWindow,
+  dayKey,
   weekStart,
 } from "@/domain/services/coachCalendar.service";
 import type { ApiError } from "@/shared/errors";
@@ -63,14 +65,24 @@ export function useCoachCalendar(
 }
 
 /**
- * The weeks around `day` for Coach Today, kept apart from the weeks the
- * calendar shows (`CoachCalendarCache.aroundToday`): whichever screen's read
+ * The weeks around `day` for Coach Today, a span of its own beside the weeks
+ * the calendar shows (`CoachCalendarCache.today`): whichever screen's read
  * lands last, neither takes away what the other needs.
  */
 export function useCoachCalendarToday(
   day: Date,
 ): CachedResourceState<CoachCalendarCache> {
-  return useCalendarRead(weekStart(day), reconcileAroundToday);
+  const calendar = useCalendarRead(weekStart(day), reconcileAroundToday);
+  // Left open past midnight: the weeks around today follow the day.
+  const { refresh } = calendar;
+  const key = dayKey(day);
+  const read = useRef(key);
+  useEffect(() => {
+    if (read.current === key) return;
+    read.current = key;
+    void refresh({ silent: true, waitForInFlight: true }).catch(() => {});
+  }, [key, refresh]);
+  return calendar;
 }
 
 function useCalendarRead(
@@ -79,14 +91,18 @@ function useCalendarRead(
 ): CachedResourceState<CoachCalendarCache> {
   const range = useRef(calendarWindow(week));
   range.current = calendarWindow(week);
+  // The writes answered before this read was sent; one read runs at a time.
+  const mark = useRef(0);
   return useCachedResource<CoachCalendarCache>({
     read: (s, uid) => ({ value: s.getCachedCoachCalendar(uid), isStale: true }),
-    fetcher: (api) =>
-      api.getCoachCalendar(
+    fetcher: (api) => {
+      mark.current = calendarReadMark();
+      return api.getCoachCalendar(
         range.current.from.toISOString(),
         range.current.to.toISOString(),
-      ),
-    reconcile,
+      );
+    },
+    reconcile: (s, uid, v) => reconcile(s, uid, v, mark.current),
     pendingWrites: (s, uid) => liveEntries(s, COACH_SESSION_ENTITY, uid),
     write: (s, uid, v) => s.cacheCoachCalendar(uid, v),
     tables: COACH_CALENDAR_TABLES,
