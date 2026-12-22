@@ -9,7 +9,6 @@ import { usePlanSheets } from "@/state/plan-sheets";
 import {
   IconApple,
   IconList,
-  IconMessage,
   IconPlus,
   IconScales,
   IconUsers,
@@ -114,13 +113,6 @@ export function useAthleteQuickActions(running: boolean): QuickActionRow[] {
       title: "Weigh in",
       subtitle: "Log today's weight",
       onPress: () => useHomeSheets.getState().openWeighIn(),
-    },
-    // Placeholder only: nothing behind it yet.
-    {
-      id: "talk-to-log",
-      icon: IconMessage,
-      title: "Talk to log",
-      subtitle: "Being scoped",
     },
   ];
 }

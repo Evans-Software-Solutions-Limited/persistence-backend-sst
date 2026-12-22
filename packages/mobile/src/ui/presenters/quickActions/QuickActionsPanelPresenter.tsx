@@ -12,8 +12,7 @@ export type QuickActionRow = {
   isNew?: boolean;
   /** Can't be used right now (a start action while a workout runs). */
   disabled?: boolean;
-  /** Absent on a placeholder: a dashed row that does nothing. */
-  onPress?: () => void;
+  onPress: () => void;
 };
 
 export type QuickActionsRunning = {
@@ -50,7 +49,6 @@ function Row({
   first: boolean;
 }) {
   const tone = TONE[mode];
-  const placeholder = !row.onPress;
   const Icon = row.icon;
   const body = (
     <View
@@ -69,16 +67,9 @@ function Row({
         borderRadius={10}
         alignItems="center"
         justifyContent="center"
-        backgroundColor={placeholder ? "transparent" : tone.tile}
-        borderWidth={placeholder ? 1 : 0}
-        borderStyle="dashed"
-        borderColor="rgba(255,255,255,0.22)"
+        backgroundColor={tone.tile}
       >
-        <Icon
-          size={20}
-          color={placeholder ? color.$text3 : tone.accent}
-          strokeWidth={1.75}
-        />
+        <Icon size={20} color={tone.accent} strokeWidth={1.75} />
       </View>
       <View flex={1} gap={2}>
         <View flexDirection="row" alignItems="center" gap={6}>
@@ -88,7 +79,7 @@ function Row({
             fontWeight="600"
             fontSize={14}
             lineHeight={18}
-            color={placeholder ? "$text2" : "$text"}
+            color="$text"
           >
             {row.title}
           </Text>
@@ -119,23 +110,12 @@ function Row({
           </Text>
         ) : null}
       </View>
-      {placeholder ? null : <IconChevronR size={16} color={color.$text3} />}
+      <IconChevronR size={16} color={color.$text3} />
     </View>
   );
   const label = [row.title, row.isNew ? "New" : null, row.subtitle]
     .filter(Boolean)
     .join(", ");
-  if (placeholder) {
-    return (
-      <View
-        accessible
-        accessibilityLabel={label}
-        testID={`quick-action-${row.id}`}
-      >
-        {body}
-      </View>
-    );
-  }
   return (
     <Pressable
       testID={`quick-action-${row.id}`}

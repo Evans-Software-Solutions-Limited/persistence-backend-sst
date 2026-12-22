@@ -64,8 +64,8 @@
 ## P and the quick actions (PER-242)
 
 - Athlete: tap **P** → Empty workout, From a saved workout, Train together,
-  Log food, Weigh in, Talk to log. The page dims, the bar stays lit, P becomes
-  an X. Each action opens its page or sheet; Talk to log does nothing. Tapping
+  Log food, Weigh in. The page dims, the bar stays lit, P becomes
+  an X. Each action opens its page or sheet. Tapping
   the top of P, above the bar, works too.
 - Start a workout and leave it with the chevron → no floating bar; P has a ring
   and a ticking clock. Tap P → the workout, its clock and **Open workout** on

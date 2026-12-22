@@ -202,7 +202,7 @@ describe("P and the panel", () => {
 });
 
 describe("athlete actions (FA7)", () => {
-  it("lists the six, with no water or sleep", () => {
+  it("lists the five, with no water, sleep or Talk to log", () => {
     const v = setup("athlete");
     openPanel(v);
     const rows = v
@@ -215,9 +215,8 @@ describe("athlete actions (FA7)", () => {
       "quick-action-train-together",
       "quick-action-log-food",
       "quick-action-weigh-in",
-      "quick-action-talk-to-log",
     ]);
-    expect(v.queryByText(/water|sleep/i)).toBeNull();
+    expect(v.queryByText(/water|sleep|talk to log|scoped/i)).toBeNull();
     expect(v.queryByTestId("quick-actions-athlete-mode")).toBeNull();
   });
 
@@ -315,16 +314,6 @@ describe("athlete actions (FA7)", () => {
     openPanel(v);
     await pressAction(v, "weigh-in");
     expect(useHomeSheets.getState().sheet).toBe("weighIn");
-  });
-
-  it("Talk to log does nothing", () => {
-    const v = setup("athlete");
-    openPanel(v);
-    fireEvent.press(v.getByTestId("quick-action-talk-to-log"));
-    expect(v.getByTestId("quick-actions-panel")).toBeTruthy();
-    expect(
-      v.getByTestId("quick-action-talk-to-log").props.accessibilityRole,
-    ).toBeUndefined();
   });
 });
 
