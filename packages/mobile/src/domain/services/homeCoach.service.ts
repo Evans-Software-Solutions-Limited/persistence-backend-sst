@@ -93,7 +93,11 @@ export function homeWorkFromCoach(
   ) => (!!p.assignedById || nameIsTheirs) && isFromCoach(p, coach);
   const active = home?.activeProgramme ?? null;
   const programme = active && theirs(active) ? active : null;
-  // Rows carry no id for who set them, but a programme names its Next.
+  // Rows carry no id for who set them, or for their programme; only a
+  // `sequence` programme names one of them, its Next. So a dated programme
+  // known by id can show here without its workouts, when the coach has no name
+  // or shares it. That's deliberate: showing someone else's work is worse, and
+  // the relationship read puts it right once online.
   const nextId = active?.nextAssignmentId ?? null;
   const rows = (home?.todaysTraining ?? []).filter((row) =>
     nextId !== null && row.assignmentId === nextId
