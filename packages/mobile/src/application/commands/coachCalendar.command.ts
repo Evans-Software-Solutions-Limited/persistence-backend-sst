@@ -17,6 +17,7 @@ import {
   isLocalSessionId,
   localSessions,
   mergeSessions,
+  overlayRange,
   scopeIds,
 } from "@/domain/services/coachCalendar.service";
 
@@ -121,6 +122,29 @@ export function sessionEndpoint(id: string, scope: SessionScope): string {
   return `${SESSIONS_ENDPOINT}/${encodeURIComponent(id)}?scope=${scope}`;
 }
 
+/** Every session on the phone, in the browsed weeks or those around today. */
+function heldSessions(cached: CoachCalendarCache | null): CoachSession[] {
+  if (!cached) return [];
+  const ids = new Set(cached.sessions.map((s) => s.id));
+  const near = cached.aroundToday?.sessions ?? [];
+  return [...cached.sessions, ...near.filter((s) => !ids.has(s.id))];
+}
+
+/** Changes both ranges the phone keeps, so Today and Calendar agree. */
+function changeSessions(
+  cached: CoachCalendarCache,
+  change: (sessions: CoachSession[]) => CoachSession[],
+): CoachCalendarCache {
+  const near = cached.aroundToday;
+  return {
+    ...cached,
+    sessions: change(cached.sessions),
+    ...(near
+      ? { aroundToday: { ...near, sessions: change(near.sessions) } }
+      : {}),
+  };
+}
+
 function writeSessions(
   deps: CoachCalendarDeps,
   change: (sessions: CoachSession[]) => CoachSession[],
@@ -128,10 +152,7 @@ function writeSessions(
   const { storage, userId } = deps;
   const cached = storage.getCachedCoachCalendar(userId);
   if (!cached) return;
-  storage.cacheCoachCalendar(userId, {
-    ...cached,
-    sessions: change(cached.sessions),
-  });
+  storage.cacheCoachCalendar(userId, changeSessions(cached, change));
 }
 
 // ── What the screens show and allow ─────────────────────────────────────────
@@ -202,7 +223,7 @@ export function hasQueuedWrites(
 ): boolean {
   const live = liveEntries(storage, COACH_SESSION_ENTITY, userId);
   if (live.length === 0) return false;
-  const sessions = storage.getCachedCoachCalendar(userId)?.sessions ?? [];
+  const sessions = heldSessions(storage.getCachedCoachCalendar(userId));
   const queued = queuedSessionIds(live, sessions);
   const reach = scope === "series" ? seriesFrom(sessions, target) : [];
   return [target, ...reach].some((s) => queued.has(s.id));
@@ -303,7 +324,7 @@ export function queueEditSessionCommand(
   opts: { maybeSent?: boolean } = {},
 ): void {
   const { storage, userId } = deps;
-  const before = storage.getCachedCoachCalendar(userId)?.sessions ?? [];
+  const before = heldSessions(storage.getCachedCoachCalendar(userId));
   const bases = scope === "series" ? laterRevisions(before, session) : null;
   writeSessions(deps, (sessions) =>
     applyPatch(sessions, session.id, patch, scope, {
@@ -405,7 +426,7 @@ export function queueCancelSessionCommand(
   }
   const cached = storage.getCachedCoachCalendar(userId);
   const touched = cached
-    ? scopeIds(cached.sessions, session, scope)
+    ? scopeIds(heldSessions(cached), session, scope)
     : new Set([session.id]);
   const stale = liveEntries(storage, COACH_SESSION_ENTITY, userId)
     .filter(
@@ -637,8 +658,7 @@ export function applyCoachSessionRefusal(
   const cached = storage.getCachedCoachCalendar(userId);
   if (cached) {
     storage.cacheCoachCalendar(userId, {
-      ...cached,
-      sessions: mergeSessions(cached.sessions, [current]),
+      ...changeSessions(cached, (all) => mergeSessions(all, [current])),
       conflict: true,
     });
   }
@@ -707,7 +727,7 @@ function movedWith(
   const cached = storage.getCachedCoachCalendar(userId);
   const bases = cached?.seriesBases?.[String(entry.id)];
   if (!cached || !bases) return [];
-  return cached.sessions
+  return heldSessions(cached)
     .filter((s) => bases[s.id] === s.revision && !s.cancelledAt)
     .map((s) => ({ ...s, revision: s.revision + 1 }));
 }
@@ -715,42 +735,74 @@ function movedWith(
 // ── Reads keep queued intent ───────────────────────────────────────────────
 
 /**
+ * The phone's copy changed after this read was taken, so the read would undo
+ * it: a write answered while a slower read was on its way. `asOf` passes it
+ * within minutes, so nothing the server disagrees with is kept for long.
+ */
+function newerThanRead(
+  mine: CoachSession,
+  read: CoachCalendarRange,
+  theirs: CoachSession | undefined,
+): boolean {
+  const changed = Date.parse(mine.updatedAt);
+  if (!(changed > Date.parse(read.asOf))) return false;
+  if (!theirs) return true;
+  return mine.revision === theirs.revision
+    ? changed > Date.parse(theirs.updatedAt)
+    : mine.revision > theirs.revision;
+}
+
+/**
  * A calendar read keeps the phone's copy of every session with a write still
  * queued (it's newer), including the later occurrences a queued "this and
  * later" edit or cancel reaches, and sessions booked offline that the server
- * hasn't seen, when they fall in the range read.
+ * hasn't seen, when they fall in the range read. A write answered while the
+ * read was on its way is kept too.
  */
-export function reconcileCoachCalendar(
+function keepOurs(
   storage: StoragePort,
   userId: string,
+  cached: CoachCalendarCache,
   server: CoachCalendarRange,
-): CoachCalendarCache {
-  const cached = storage.getCachedCoachCalendar(userId);
+): {
+  read: CoachCalendarRange;
+  notes: Pick<CoachCalendarCache, "conflict" | "seriesBases">;
+} {
+  const held = heldSessions(cached);
   const live = liveEntries(storage, COACH_SESSION_ENTITY, userId);
-  const conflict = {
-    ...(cached?.conflict ? { conflict: true } : {}),
-    ...(cached?.seriesBases ? { seriesBases: cached.seriesBases } : {}),
-  };
-  if (!cached || live.length === 0) return { ...server, ...conflict };
-  const pending = queuedSessionIds(live, cached.sessions);
-  const touched = (s: CoachSession) =>
-    pending.has(s.id) ||
-    (isLocalSessionId(s.id) && pending.has(localBase(s.id)));
-  const mine = cached.sessions.filter(touched);
+  const conflict = cached.conflict ? { conflict: true } : {};
+  const pending = queuedSessionIds(live, held);
+  const theirs = new Map(server.sessions.map((s) => [s.id, s]));
+  const mine = held.filter(
+    (s) =>
+      pending.has(s.id) ||
+      (isLocalSessionId(s.id) && pending.has(localBase(s.id))) ||
+      newerThanRead(s, server, theirs.get(s.id)),
+  );
   const mineIds = new Set(mine.map((s) => s.id));
   const inRange = mine.filter(
     (s) => s.startsAt >= server.from && s.startsAt < server.to,
   );
   // A queued session the phone doesn't hold keeps the server's copy.
   const fresh = server.sessions.filter((s) => !mineIds.has(s.id));
-  const sessions = mergeSessions(fresh, inRange);
+  const read = {
+    ...server,
+    sessions: mine.length ? mergeSessions(fresh, inRange) : server.sessions,
+  };
+  if (live.length === 0) {
+    const { seriesBases } = cached;
+    return {
+      read,
+      notes: { ...conflict, ...(seriesBases && { seriesBases }) },
+    };
+  }
   // A series edit not sent yet can't be on the server, so the occurrences
   // this read brings in are noted at the revisions it read.
   const seriesBases = { ...cached.seriesBases };
   for (const e of live) {
     if (e.method !== "PATCH" || e.dispatchCount > 0) continue;
     if (!e.endpoint.endsWith("scope=series")) continue;
-    const target = cached.sessions.find((s) => s.id === sessionOf(e));
+    const target = held.find((s) => s.id === sessionOf(e));
     if (!target) continue;
     const key = String(e.id);
     seriesBases[key] = {
@@ -758,7 +810,51 @@ export function reconcileCoachCalendar(
       ...laterRevisions(fresh, target),
     };
   }
-  return { ...server, sessions, ...conflict, seriesBases };
+  return { read, notes: { ...conflict, seriesBases } };
+}
+
+/** Whether a range spans the day it is now, by the server's clock. */
+const spansNow = (r: CoachCalendarRange, asOf: string) =>
+  Date.parse(r.from) <= Date.parse(asOf) && Date.parse(asOf) < Date.parse(r.to);
+
+/**
+ * The calendar read the weeks it shows. They replace the weeks it showed
+ * before; the weeks around today stay, with any days both hold brought up to
+ * date. The first time it leaves today's weeks, those become the ones kept.
+ */
+export function reconcileCoachCalendar(
+  storage: StoragePort,
+  userId: string,
+  server: CoachCalendarRange,
+): CoachCalendarCache {
+  const cached = storage.getCachedCoachCalendar(userId);
+  if (!cached) return { ...server };
+  const { read, notes } = keepOurs(storage, userId, cached, server);
+  const near = cached.aroundToday;
+  const keep =
+    !(near && spansNow(near, server.asOf)) && spansNow(cached, server.asOf)
+      ? cached
+      : near;
+  return {
+    ...read,
+    ...notes,
+    ...(keep ? { aroundToday: overlayRange(keep, read) } : {}),
+  };
+}
+
+/**
+ * Coach Today read the weeks around today. The weeks the calendar shows stay,
+ * with any days both hold brought up to date.
+ */
+export function reconcileAroundToday(
+  storage: StoragePort,
+  userId: string,
+  server: CoachCalendarRange,
+): CoachCalendarCache {
+  const cached = storage.getCachedCoachCalendar(userId);
+  if (!cached) return { ...server, aroundToday: server };
+  const { read, notes } = keepOurs(storage, userId, cached, server);
+  return { ...overlayRange(cached, read), ...notes, aroundToday: read };
 }
 
 /** The athlete's read keeps answers still waiting to be sent. */

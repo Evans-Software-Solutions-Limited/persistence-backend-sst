@@ -13,6 +13,7 @@ import {
   queueCancelSessionCommand,
   queueCreateSessionCommand,
   queueEditSessionCommand,
+  reconcileAroundToday,
   reconcileCoachCalendar,
   reconcileMySessions,
   rememberCancelled,
@@ -31,7 +32,10 @@ import type {
   SessionScope,
 } from "@/domain/models/coachCalendar";
 import type { CoachSessionWriteError } from "@/domain/ports/api.port";
-import { calendarWindow } from "@/domain/services/coachCalendar.service";
+import {
+  calendarWindow,
+  weekStart,
+} from "@/domain/services/coachCalendar.service";
 import type { ApiError } from "@/shared/errors";
 import { useAdapters } from "./useAdapters";
 import { useAuth } from "./useAuth";
@@ -55,6 +59,24 @@ import {
 export function useCoachCalendar(
   week: Date,
 ): CachedResourceState<CoachCalendarCache> {
+  return useCalendarRead(week, reconcileCoachCalendar);
+}
+
+/**
+ * The weeks around `day` for Coach Today, kept apart from the weeks the
+ * calendar shows (`CoachCalendarCache.aroundToday`): whichever screen's read
+ * lands last, neither takes away what the other needs.
+ */
+export function useCoachCalendarToday(
+  day: Date,
+): CachedResourceState<CoachCalendarCache> {
+  return useCalendarRead(weekStart(day), reconcileAroundToday);
+}
+
+function useCalendarRead(
+  week: Date,
+  reconcile: typeof reconcileCoachCalendar,
+): CachedResourceState<CoachCalendarCache> {
   const range = useRef(calendarWindow(week));
   range.current = calendarWindow(week);
   return useCachedResource<CoachCalendarCache>({
@@ -64,7 +86,7 @@ export function useCoachCalendar(
         range.current.from.toISOString(),
         range.current.to.toISOString(),
       ),
-    reconcile: reconcileCoachCalendar,
+    reconcile,
     pendingWrites: (s, uid) => liveEntries(s, COACH_SESSION_ENTITY, uid),
     write: (s, uid, v) => s.cacheCoachCalendar(uid, v),
     tables: COACH_CALENDAR_TABLES,

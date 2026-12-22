@@ -582,6 +582,45 @@ describe("CoachTodayContainer: sessions booked today", () => {
     },
   );
 
+  it.each(["a pull", "coming back to the tab", "marking done"])(
+    "a request that throws on %s leaves the queue as it was",
+    async (how) => {
+      const h = setUp();
+      h.api.calendarSessions = today();
+      const v = h.render(
+        <CoachTodayContainer
+          now={() => NOW}
+          onShowCalendar={mockShowCalendar}
+        />,
+      );
+      await settle();
+      const calendar = jest
+        .spyOn(h.api, "getCoachCalendar")
+        .mockRejectedValue(new Error("boom"));
+      const feed = jest
+        .spyOn(h.api, "getCoachNotifications")
+        .mockRejectedValue(new Error("boom"));
+      const unhandled = jest.fn();
+      process.on("unhandledRejection", unhandled);
+      try {
+        const [scroll] = v.UNSAFE_root.findAll((n) => !!n.props.refreshControl);
+        await act(async () => {
+          if (how === "a pull") scroll!.props.refreshControl.props.onRefresh();
+          else if (how === "marking done")
+            fireEvent.press(v.getByTestId("coach-today-action-t1"));
+          else mockFocus();
+        });
+        await act(() => new Promise((done) => setTimeout(done, 20)));
+        expect(feed).toHaveBeenCalled();
+        if (how !== "marking done") expect(calendar).toHaveBeenCalled();
+        expect(unhandled).not.toHaveBeenCalled();
+      } finally {
+        process.off("unhandledRejection", unhandled);
+      }
+      expect(labels(v).slice(0, 2)).toEqual(["session-priya", "session-tom"]);
+    },
+  );
+
   it("offline: the calendar on the phone still gives today's sessions", async () => {
     const h = setUp(false);
     h.storage.cacheCoachToday(ME, h.api.coachToday!);

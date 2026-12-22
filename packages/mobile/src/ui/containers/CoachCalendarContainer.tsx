@@ -10,6 +10,7 @@ import {
   addDays,
   agendaForDay,
   bookedAttendees,
+  cachedRange,
   canChange,
   clock,
   dayDots,
@@ -130,17 +131,20 @@ export function CoachCalendarContainer({
   const [toast, setToast] = useState<string | null>(null);
 
   const refresh = calendar.refresh;
-  const data = calendar.data;
+  // This week from the weeks last browsed or, coming from Today, the weeks
+  // around it.
+  const shown = cachedRange(calendar.data, week, addDays(week, 7));
+  const data = shown ?? calendar.data;
   // A week the cache doesn't hold (with a week either side) reads again.
   const weekKey = dayKey(week);
   const lastWeek = useRef(weekKey);
   useEffect(() => {
     if (lastWeek.current === weekKey) return;
     lastWeek.current = weekKey;
-    if (!rangeCovers(data, addDays(week, -7), addDays(week, 14))) {
+    if (!rangeCovers(calendar.data, addDays(week, -7), addDays(week, 14))) {
       void refresh({ silent: true, waitForInFlight: true });
     }
-    // Only a change of week reads again; `data` changing must not.
+    // Only a change of week reads again; the cache changing must not.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [weekKey]);
   useRefreshOnFocus(
@@ -150,7 +154,7 @@ export function CoachCalendarContainer({
   );
 
   const at = now();
-  const visible = rangeCovers(data, week, addDays(week, 7));
+  const visible = shown !== null;
 
   const days: CalendarDayVM[] = weekDays(week).map((d) => {
     const count = visible
@@ -259,7 +263,7 @@ export function CoachCalendarContainer({
             ? "You're offline. This is the calendar as last loaded."
             : null
         }
-        conflict={data?.conflict === true}
+        conflict={calendar.data?.conflict === true}
         toast={toast}
         isLoading={!visible && calendar.error === null}
         loadError={

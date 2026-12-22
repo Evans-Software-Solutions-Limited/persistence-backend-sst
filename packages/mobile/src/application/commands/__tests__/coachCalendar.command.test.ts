@@ -27,6 +27,7 @@ import {
   queueCancelSessionCommand,
   queueCreateSessionCommand,
   queueEditSessionCommand,
+  reconcileAroundToday,
   reconcileCoachCalendar,
   reconcileMySessions,
   rememberCancelled,
@@ -453,6 +454,95 @@ describe("reads keep queued intent", () => {
       "y:server",
     ]);
     expect(liveEntries(storage, COACH_SESSION_ENTITY, U)).toHaveLength(4);
+  });
+});
+
+/** PER-247: the browsed weeks and the weeks around today, in one row. */
+describe("the weeks around today", () => {
+  const near = () => calendar([session(), session({ id: "x" })]);
+  /** Weeks later: 9 Nov to 14 Dec. */
+  const later = (sessions: CoachSession[] = []) => ({
+    from: new Date(2026, 10, 9).toISOString(),
+    to: new Date(2026, 11, 14).toISOString(),
+    sessions,
+    formsDue: [],
+    asOf: at(27, 9),
+  });
+  const cached = () => storage.getCachedCoachCalendar(U)!;
+  const ids = (r?: { sessions: CoachSession[] }) =>
+    r?.sessions.map((s) => s.id);
+
+  it("a row an older version wrote becomes them when the calendar leaves", () => {
+    storage.cacheCoachCalendar(U, near());
+    const out = reconcileCoachCalendar(storage, U, later());
+    expect(out.from).toBe(later().from);
+    expect(ids(out.aroundToday)).toEqual(["s1", "x"]);
+    expect(out.aroundToday).not.toHaveProperty("aroundToday");
+  });
+
+  it("replaces them once they have passed", () => {
+    const old = { ...later([session({ id: "old" })]), from: at(1, 0) };
+    storage.cacheCoachCalendar(U, {
+      ...near(),
+      aroundToday: { ...old, to: at(5, 0) },
+    });
+    const out = reconcileCoachCalendar(storage, U, later());
+    expect(ids(out.aroundToday)).toEqual(["s1", "x"]);
+  });
+
+  it("Today's first read fills both; later ones leave the browsed weeks", () => {
+    storage.cacheCoachCalendar(U, reconcileAroundToday(storage, U, near()));
+    expect(ids(cached())).toEqual(["s1", "x"]);
+    storage.cacheCoachCalendar(U, {
+      ...cached(),
+      ...later([session({ id: "dec", startsAt: later().from })]),
+    });
+    const out = reconcileAroundToday(storage, U, calendar());
+    expect(ids(out)).toEqual(["dec"]);
+    expect(ids(out.aroundToday)).toEqual(["s1"]);
+  });
+
+  it("a local edit, cancel and refusal reach both", () => {
+    storage.cacheCoachCalendar(U, { ...near(), aroundToday: near() });
+    rememberSessions(deps(), [session({ notes: "new", revision: 2 })]);
+    rememberCancelled(deps(), session({ id: "x" }), "this");
+    for (const r of [cached(), cached().aroundToday!]) {
+      expect(r.sessions.find((s) => s.id === "s1")!.notes).toBe("new");
+      expect(r.sessions.find((s) => s.id === "x")!.cancelledAt).toBeTruthy();
+    }
+  });
+
+  it("a session only Today holds still counts as queued, and is kept", () => {
+    storage.cacheCoachCalendar(U, { ...later(), aroundToday: near() });
+    queueEditSessionCommand(deps(), session(), { notes: "mine" }, "this", null);
+    expect(hasQueuedWrites(storage, U, session(), "this")).toBe(true);
+    const out = reconcileAroundToday(storage, U, near());
+    expect(out.aroundToday!.sessions.find((s) => s.id === "s1")!.notes).toBe(
+      "mine",
+    );
+  });
+
+  it("a read taken before a write was answered doesn't undo it", () => {
+    storage.cacheCoachCalendar(U, near());
+    // Answered after the read was taken (09:00): an edit and a booking.
+    rememberSessions(deps(), [
+      session({ notes: "new", revision: 2, updatedAt: at(27, 10) }),
+      session({ id: "booked", startsAt: at(29, 7), updatedAt: at(27, 10) }),
+    ]);
+    const stale = reconcileAroundToday(storage, U, near()).aroundToday!;
+    expect(ids(stale)).toEqual(["x", "s1", "booked"]);
+    expect(stale.sessions.find((s) => s.id === "s1")!.notes).toBe("new");
+
+    // Later reads have the last word: both changed or went since.
+    const after = { ...calendar([session({ revision: 3 })]), asOf: at(27, 12) };
+    const out = reconcileAroundToday(storage, U, after).aroundToday!;
+    expect(out.sessions).toEqual([session({ revision: 3 })]);
+    // As does another device's newer copy, however recent ours is.
+    const theirs = { ...near(), sessions: [session({ revision: 3 })] };
+    expect(
+      reconcileAroundToday(storage, U, theirs).aroundToday!.sessions[0]!
+        .revision,
+    ).toBe(3);
   });
 });
 

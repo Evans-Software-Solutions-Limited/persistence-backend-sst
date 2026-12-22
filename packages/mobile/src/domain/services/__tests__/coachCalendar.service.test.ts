@@ -1,5 +1,6 @@
 import {
   at,
+  formDue,
   formDue as form,
   mySession as mine,
   session,
@@ -35,6 +36,8 @@ import {
   repeatStarts,
   scopeIds,
   seriesWeekdays,
+  cachedRange,
+  overlayRange,
   sessionTitle,
   startOfDay,
   upcomingSessions,
@@ -485,5 +488,60 @@ describe("repeats on several weekdays (PER-195)", () => {
     expect(seriesWeekdays(session({ startsAt: thu.startsAt }), [mon])).toEqual([
       4,
     ]);
+  });
+});
+
+describe("overlayRange and cachedRange (PER-247)", () => {
+  const range = (from: number, to: number, over = {}) => ({
+    from: at(from, 0),
+    to: at(to, 0),
+    sessions: [],
+    formsDue: [],
+    asOf: at(1, 0),
+    ...over,
+  });
+
+  it("lays a later read over the days both hold", () => {
+    const kept = range(12, 28, {
+      sessions: [
+        session({ id: "before", startsAt: at(13, 7) }),
+        session({ id: "gone", startsAt: at(21, 7) }),
+        session({ id: "moved", startsAt: at(14, 7) }),
+      ],
+      formsDue: [
+        formDue({ requestId: "before", dueAt: at(13, 20) }),
+        formDue({ requestId: "gone", dueAt: at(21, 20) }),
+      ],
+    });
+    const read = range(20, 31, {
+      sessions: [
+        session({ id: "moved", startsAt: at(22, 7) }),
+        session({ id: "beyond", startsAt: at(29, 7) }),
+      ],
+      formsDue: [
+        formDue({ requestId: "new", dueAt: at(23, 20) }),
+        formDue({ requestId: "beyond", dueAt: at(29, 20) }),
+      ],
+    });
+    const out = overlayRange(kept, read);
+    expect([out.from, out.to]).toEqual([kept.from, kept.to]);
+    expect(out.sessions.map((s) => s.id)).toEqual(["before", "moved"]);
+    expect(out.sessions[1]!.startsAt).toBe(at(22, 7));
+    expect(out.formsDue.map((f) => f.requestId)).toEqual(["before", "new"]);
+  });
+
+  it("finds whichever range holds the days asked for", () => {
+    const near = range(12, 28);
+    const cache = { ...range(28, 31), aroundToday: near };
+    expect(cachedRange(cache, new Date(at(29, 0)), new Date(at(30, 0)))).toBe(
+      cache,
+    );
+    expect(cachedRange(cache, new Date(at(13, 0)), new Date(at(14, 0)))).toBe(
+      near,
+    );
+    expect(cachedRange(cache, new Date(at(1, 0)), new Date(at(2, 0)))).toBe(
+      null,
+    );
+    expect(cachedRange(null, new Date(), new Date())).toBeNull();
   });
 });

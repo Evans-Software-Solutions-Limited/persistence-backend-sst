@@ -13,12 +13,16 @@ import {
   whoTarget,
   type TodayFilterId,
 } from "@/domain/services/coachNotifications.service";
-import { weekStart } from "@/domain/services/coachCalendar.service";
+import {
+  addDays,
+  cachedRange,
+  startOfDay,
+} from "@/domain/services/coachCalendar.service";
 import {
   describeTodaySession,
   sessionsForToday,
 } from "@/domain/services/coachTodaySessions.service";
-import { useCoachCalendar } from "@/ui/hooks/useCoachCalendar";
+import { useCoachCalendarToday } from "@/ui/hooks/useCoachCalendar";
 import {
   useCoachFeed,
   useCoachNotificationMarks,
@@ -58,7 +62,9 @@ export function CoachTodayContainer({
   useMinuteTick();
   const at = now();
   const today = useCoachToday();
-  const calendar = useCoachCalendar(weekStart(at));
+  const calendar = useCoachCalendarToday(at);
+  const day = startOfDay(at);
+  const booking = cachedRange(calendar.data, day, addDays(day, 1));
   // The header's bell reads the feed (TabChrome). It's here only so a pull, a
   // refocus or a done mark refetches it, into the cache the bell watches.
   const feed = useCoachFeed({ enabled: false });
@@ -95,7 +101,7 @@ export function CoachTodayContainer({
   useRefreshOnFocus(onFocusRefresh);
 
   const data = today.data;
-  const booked = data ? sessionsForToday(calendar.data, data.schedule, at) : [];
+  const booked = data ? sessionsForToday(booking, data.schedule, at) : [];
   const total = (data?.counts.total ?? 0) + booked.length;
   const filters = data
     ? todayFilterCounts(data.counts.byKind, total, booked.length)

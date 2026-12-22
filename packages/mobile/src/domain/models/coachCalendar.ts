@@ -79,10 +79,18 @@ export type CoachCalendarRange = {
 
 /**
  * What the phone keeps (`cached_coach_calendar`, one row per coach): the
- * last range read, plus a note that a queued edit lost to a change made on
- * another device, so the calendar can say so once.
+ * last range the calendar read, plus a note that a queued edit lost to a
+ * change made on another device, so the calendar can say so once.
  */
 export type CoachCalendarCache = CoachCalendarRange & {
+  /**
+   * The weeks around today (PER-247). Coach Today reads these, so paging the
+   * calendar far ahead can't take today's sessions away, and Today's read
+   * can't take away the week the calendar shows. Days both ranges hold agree:
+   * a read or a local edit changes both. Absent until Today has read, or in
+   * a row an older version wrote.
+   */
+  aroundToday?: CoachCalendarRange;
   conflict?: boolean;
   /**
    * Per queued "this and later" edit that may already be on the server
