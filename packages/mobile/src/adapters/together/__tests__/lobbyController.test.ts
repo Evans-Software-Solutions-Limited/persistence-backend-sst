@@ -21,6 +21,7 @@ import {
   TogetherLobbyController,
   type TogetherLobbyControllerOptions,
 } from "../lobbyController";
+import { withNativeDiagnostics } from "../nativeDiagnostics";
 import { createLobbyInvitation, readLobbyInvitation } from "../lobbyInvitation";
 import type { TogetherJournalDatabase } from "../../storage/togetherJournal";
 import type {
@@ -915,6 +916,56 @@ describe("reviewed lobby coordinator, real cryptography and SQLite, simulated na
     jest.advanceTimersByTime(SEARCH_DEADLINE_MS);
     await settle();
     expect(guest.controller.getSnapshot().error).toBe("host_unreachable");
+  });
+  describe("an installed build with older native Together modules", () => {
+    const start = {
+      host: (c: TogetherLobbyController) => c.host("A"),
+      search: (c: TogetherLobbyController) => c.browse(),
+      join: async (c: TogetherLobbyController) => {
+        await c.selectInvite(invitation());
+        await c.join();
+      },
+    };
+    /** A module that loads but has none of today's methods. */
+    const bare = (name: string) => ({
+      name,
+      native: withNativeDiagnostics(
+        {
+          addListener: () => ({ remove: () => {} }),
+        } as unknown as TogetherLanNative,
+        { record: jest.fn() },
+        name,
+      ),
+    });
+    it.each(["host", "search", "join"] as const)(
+      "%s ends as unavailable, never a crash, when the modules are missing",
+      async (action) => {
+        const { controller } = setup(2, { native: null, nearby: null });
+        await expect(start[action](controller)).resolves.toBeUndefined();
+        await settle();
+        expect(controller.getSnapshot()).toMatchObject({
+          phase: "unavailable",
+          error: expect.stringMatching(/requires a compatible native build/),
+        });
+      },
+    );
+    it.each(["host", "search", "join"] as const)(
+      "%s ends as unavailable, never a crash, when their methods are missing",
+      async (action) => {
+        const { controller } = setup(2, {
+          nearby: dualTransport(bare("lan"), bare("nearby")),
+        });
+        await expect(start[action](controller)).resolves.toBeUndefined();
+        await settle();
+        expect(controller.getSnapshot()).toMatchObject({
+          phase: "unavailable",
+          error: expect.any(String),
+        });
+        // The app carries on: the failure can be dismissed.
+        await controller.cancel().catch(() => {});
+        expect(controller.getSnapshot().phase).toBe("idle");
+      },
+    );
   });
   it("rejects invalid friendship authorization and own invitations before sharing", async () => {
     const guest = setup(2);
