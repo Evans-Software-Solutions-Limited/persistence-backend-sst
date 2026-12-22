@@ -662,6 +662,13 @@ export function assessAvoidance(
       if (GERMAN_VERDICT_SETTLES_PATTERN.has(pattern)) continue;
     }
 
+    // Shared by 2b, 2c and 2d: `en:cheese-substitutes` contains "cheese" and
+    // "Kokosjoghurt" contains "joghurt", so any of the three would undo the
+    // exception above.
+    const axes = isDairySubstitute
+      ? rule.nameAxes.filter((axis) => axis.key !== "dairy")
+      : rule.nameAxes;
+
     // 2b. CATEGORY tags, over EVERY axis of the pattern, UNCONDITIONALLY.
     //     A category tag is independent evidence and an allergen tag's silence
     //     does not refute it — see `matchesAxisCategories` for the partial-tagging
@@ -672,11 +679,7 @@ export function assessAvoidance(
       subjectTokens,
       compactName,
       categoryTags,
-      // `en:cheese-substitutes` contains "cheese", so this would undo the
-      // exception above. The name is still checked.
-      isDairySubstitute
-        ? rule.nameAxes.filter((axis) => axis.key !== "dairy")
-        : rule.nameAxes,
+      axes,
     );
     if (categoryHit !== null) {
       return {
@@ -714,7 +717,7 @@ export function assessAvoidance(
       subjectTokens,
       compactName,
       categoryTags,
-      rule.nameAxes,
+      axes,
     );
     if (nameHit !== null) {
       return {
@@ -727,7 +730,7 @@ export function assessAvoidance(
 
     // 2d. German names, for the rows whose verdict is still their name.
     if (isGermanMarket) {
-      const germanHit = matchGermanAxisNames(subject.name, rule.nameAxes);
+      const germanHit = matchGermanAxisNames(subject.name, axes);
       if (germanHit !== null) {
         return {
           allowed: false,

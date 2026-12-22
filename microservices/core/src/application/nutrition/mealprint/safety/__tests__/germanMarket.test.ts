@@ -284,6 +284,72 @@ describe("German catalogue: patterns come from tags", () => {
       });
     });
 
+    it.each([
+      ["Kokosjoghurt", "en:non-dairy-yogurts"],
+      ["Soja Joghurt", "en:non-dairy-yogurts"],
+      ["Skyr Alternative", "en:non-dairy-yogurts"],
+      ["Frischkäse Alternative", "en:cheese-substitutes"],
+      // English words are checked separately from German ones.
+      ["Cheddar Style Slices", "en:cheese-substitutes"],
+      ["Vegetable Cheese Slices", "en:cheese-substitutes"],
+    ])("dairy_free: a dairy word in the name doesn't hide %s", (name, tag) => {
+      const judge = (
+        analysis: string[],
+        allergens: string[],
+        categories: string[],
+      ) =>
+        allowed(
+          product(name, analysis, allergens, categories),
+          pattern("dairy_free"),
+        );
+      expect(judge(VEGAN, [], [tag])).toBe(true);
+      expect(judge(VEGAN, ["en:milk"], [tag]), "milk tag").toBe(false);
+      expect(judge(VEGAN, [], []), "no substitute").toBe(false);
+      expect(judge(["en:palm-oil-free"], [], [tag]), "no verdict").toBe(false);
+      expect(judge(["en:vegan"], [], [tag]), "never read").toBe(false);
+      expect(
+        judge(["en:palm-oil-content-unknown", "en:vegan"], [], [tag]),
+        "partly read",
+      ).toBe(false);
+    });
+
+    it.each(["Skyr", "Butter", "Weidebutter", "Cheddar"])(
+      "dairy_free: still rejects %s with a wrong verdict and no substitute category",
+      (name) => {
+        expect(
+          assessAvoidance(product(name, VEGAN), pattern("dairy_free")),
+        ).toMatchObject({ allowed: false, rule: "pattern_name" });
+      },
+    );
+
+    it.each<[DietaryPattern, string]>([
+      ["halal", "Frischkäse Alternative Schinken"],
+      ["halal", "Käse Alternative in Weinsauce"],
+      ["gluten_free", "Cheese Alternative Bread"],
+    ])("%s: still rejects %s on the rest of its name", (p, name) => {
+      const row = product(name, VEGAN, [], ["en:cheese-substitutes"]);
+      expect(assessAvoidance(row, pattern("dairy_free", p))).toMatchObject({
+        allowed: false,
+        rule: "pattern_name",
+        cause: p,
+      });
+    });
+
+    it.each(["en:meats", "en:fishes", "en:egg-pastas", "en:honeys"])(
+      "vegan and dairy_free together: still rejects %s",
+      (tag) => {
+        const row = product(
+          "Frischkäse Alternative",
+          VEGAN,
+          [],
+          ["en:cheese-substitutes", tag],
+        );
+        expect(
+          assessAvoidance(row, pattern("dairy_free", "vegan")),
+        ).toMatchObject({ allowed: false, cause: "vegan", evidence: tag });
+      },
+    );
+
     it("doesn't excuse a milk tag on the allergen list", () => {
       const row = product(
         "Sojajoghurt",
