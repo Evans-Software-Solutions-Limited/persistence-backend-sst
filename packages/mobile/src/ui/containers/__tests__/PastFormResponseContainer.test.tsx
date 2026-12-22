@@ -3,6 +3,7 @@
  * coach's reply and the answers, from the cached history so it opens
  * offline; photos load their view link when online.
  */
+import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { act, fireEvent } from "@testing-library/react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNetInfoAdapter";
@@ -174,6 +175,7 @@ describe("PastFormResponseContainer", () => {
     const utils = setup({ cached: HISTORY });
     await act(async () => {});
     fireEvent.press(utils.getByTestId("past-close"));
-    expect(mockRouter.replace).toHaveBeenCalledWith("/(app)/(tabs)/coach");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(app)/(tabs)/train");
+    expect(useTrainSegment.getState().segment).toBe("Training");
   });
 });

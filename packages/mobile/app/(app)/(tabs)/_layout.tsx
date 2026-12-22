@@ -6,11 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useUserMode } from "../../../src/state/user-mode";
 import { useMyCoaches } from "../../../src/ui/hooks/useMyCoaches";
-import { useAthleteForms } from "../../../src/ui/hooks/useAthleteForms";
-import { dueCount } from "../../../src/domain/services/athleteForms.service";
-import { unreadThreadCount } from "../../../src/domain/services/chat.service";
+import { useTrainCounts } from "../../../src/ui/hooks/useTrainCounts";
 import { useChatSession } from "../../../src/ui/hooks/useChatSession";
-import { useChatThreads } from "../../../src/ui/hooks/useChat";
 import { color } from "../../../src/ui/theme";
 import { TabBar, type TabSpec } from "../../../src/ui/components/foundation";
 import { screenBackgroundLayout } from "../../../src/ui/components/ScreenBackground";
@@ -19,10 +16,9 @@ import {
   IconChart,
   IconDumbbell,
   IconHome,
-  IconMessage,
 } from "../../../src/ui/components/icons";
 import { TabChromeProvider } from "../../../src/ui/navigation/TabChrome";
-import { coachTabsWithUnread } from "../../../src/ui/navigation/coachTabs";
+import { COACH_TABS } from "../../../src/ui/navigation/coachTabs";
 import { tabBarBottomGap } from "../../../src/ui/navigation/tabBarGeometry";
 
 /** The props Expo Router hands the custom `tabBar` render callback. */
@@ -40,10 +36,10 @@ type NavTabBarProps = Parameters<
  *       specs/14-navigation/tasks.md T-14.4.1–T-14.4.4
  *
  * Reads `useUserMode().mode` and swaps the visible tab spec:
- *   athlete → Home · Train · Fuel · You (+ Coach while coached, PER-126)
- *   coach   → Today · Clients · Library · Messages · You (K shell, PER-129)
+ *   athlete → Home · Train · Fuel · You
+ *   coach   → Today · Clients · Library · You (PER-242)
  *
- * All six tab routes stay registered as <Tabs.Screen> regardless of mode;
+ * All tab routes stay registered as <Tabs.Screen> regardless of mode;
  * the mode determines which are VISIBLE. Cross-mode routes get `href: null`
  * (hides the icon while keeping the route navigable from deep links +
  * programmatic router.replace). This generalises the M10.5 Wave 2 Clients-tab
@@ -63,39 +59,27 @@ export const ATHLETE_TABS: TabSpec[] = [
 ];
 
 /**
- * PER-126 (C2e): a 5th athlete tab, Coach, only while someone coaches the
- * athlete: Home · Train · Fuel · Coach · You. Badge = forms due across
- * coaches (C11k), hidden at zero.
+ * PER-242: Train's badge is everything waiting inside it (unread messages from
+ * a coach on Plan), hidden at zero.
  */
-export function athleteTabsWithCoach(dueForms: number): TabSpec[] {
-  return [
-    ATHLETE_TABS[0]!,
-    ATHLETE_TABS[1]!,
-    ATHLETE_TABS[2]!,
-    {
-      id: "coach",
-      icon: IconMessage,
-      label: "Coach",
-      ...(dueForms > 0 ? { badge: String(dueForms) } : {}),
-    },
-    ATHLETE_TABS[3]!,
-  ];
+export function athleteTabsWithCount(waiting: number): TabSpec[] {
+  if (waiting <= 0) return ATHLETE_TABS;
+  const badge = waiting > 99 ? "99+" : String(waiting);
+  return ATHLETE_TABS.map((t) => (t.id === "train" ? { ...t, badge } : t));
 }
 
 // PER-185: the coach tabs (and their icons) live in src/ui/navigation, so the
 // client screens outside the tabs can draw the same bar.
-export {
-  COACH_TABS,
-  coachTabsWithUnread,
-} from "../../../src/ui/navigation/coachTabs";
+export { COACH_TABS } from "../../../src/ui/navigation/coachTabs";
 
 /**
- * Hidden routes that redirect to a visible tab on their own (the old Programs
- * tab → Library). The stranded-route guard leaves them alone so it doesn't
- * race their redirect back to Today.
+ * Old tab routes that go to their new place on their own: the athlete's Coach
+ * tab → Train › Plan, the coach's Programs → Library and Messages → its page
+ * over the tabs. The stranded-route guard leaves them alone so it doesn't race
+ * their redirect to Home.
  */
 const SELF_REDIRECTING_ROUTES: Record<"athlete" | "coach", readonly string[]> =
-  { athlete: [], coach: ["programs"] };
+  { athlete: ["coach"], coach: ["programs", "messages"] };
 
 // React Navigation treats these values as navigator configuration, not ordinary
 // presentational props. Keep their identities stable across unrelated parent
@@ -120,9 +104,7 @@ const CLIENTS_HIDDEN_OPTIONS = { title: "Clients", href: null } as const;
 const PROGRAMS_HIDDEN_OPTIONS = { title: "Programs", href: null } as const;
 const LIBRARY_OPTIONS = { title: "Library" } as const;
 const LIBRARY_HIDDEN_OPTIONS = { title: "Library", href: null } as const;
-const MESSAGES_OPTIONS = { title: "Messages" } as const;
 const MESSAGES_HIDDEN_OPTIONS = { title: "Messages", href: null } as const;
-const COACH_TAB_OPTIONS = { title: "Coach" } as const;
 const COACH_TAB_HIDDEN_OPTIONS = { title: "Coach", href: null } as const;
 
 /**
@@ -145,7 +127,7 @@ export function NavTabBar({
   const focusedRoute = state.routes[state.index]!;
   const activeRoute = focusedRoute.name;
   // Not `props.navigateToTab`: it re-sends the tab's old params, and a tab tap
-  // has always cleared them (Coach's `?sessionId=`, Clients' `?clientId=`).
+  // has always cleared them (Train's `?sessionId=`, Clients' `?clientId=`).
   const { navigation } = descriptors[focusedRoute.key]!;
   const activeInTabs =
     tabs.some((t) => t.id === activeRoute) ||
@@ -197,36 +179,21 @@ export function NavTabBar({
 
 export default function TabsLayout() {
   const mode = useUserMode((s) => s.mode);
-  // Cache-first, so the Coach tab survives offline; ending coaching drops the
-  // coach from the cache, and the tab goes with the last one.
   const { coaches } = useMyCoaches({ enabled: mode === "athlete" });
-  const showCoachTab = mode === "athlete" && coaches.length > 0;
-  // PER-130: the badge counts the forms still to fill in on this phone
-  // (cached, so a form sent offline drops off at once); the server's count
-  // until the list has been read.
-  const forms = useAthleteForms({ enabled: showCoachTab });
-  const dueForms = forms.data
-    ? dueCount(forms.requests, forms.locals)
-    : coaches.reduce((n, c) => n + (c.due?.forms ?? 0), 0);
+  const isCoached = mode === "athlete" && coaches.length > 0;
   // PER-136: one Stream connection while the tabs are up, for coaches and
   // coached athletes. Athletes who aren't coaches also register for Stream's
   // own pushes; coaches get message pushes from coach events instead.
   const isTrainerEligible = useUserMode((s) => s.isTrainerEligible);
   useChatSession({
-    enabled: mode === "coach" || showCoachTab,
+    enabled: mode === "coach" || isCoached,
     registerPush: mode === "athlete" && !isTrainerEligible,
   });
-  const chatThreads = useChatThreads();
-  const unreadChats =
-    mode === "coach" ? unreadThreadCount(chatThreads.threads) : 0;
+  const counts = useTrainCounts(coaches);
+  const waiting = counts.plan + counts.together;
   const tabs = useMemo(
-    () =>
-      mode === "coach"
-        ? coachTabsWithUnread(unreadChats)
-        : showCoachTab
-          ? athleteTabsWithCoach(dueForms)
-          : ATHLETE_TABS,
-    [mode, showCoachTab, dueForms, unreadChats],
+    () => (mode === "coach" ? COACH_TABS : athleteTabsWithCount(waiting)),
+    [mode, waiting],
   );
   const renderTabBar = useCallback(
     (props: NavTabBarProps) => (
@@ -256,11 +223,9 @@ export default function TabsLayout() {
           name="fuel"
           options={mode === "coach" ? FUEL_HIDDEN_OPTIONS : FUEL_OPTIONS}
         />
-        {/* Athlete-only, and only while coached (PER-126). */}
-        <Tabs.Screen
-          name="coach"
-          options={showCoachTab ? COACH_TAB_OPTIONS : COACH_TAB_HIDDEN_OPTIONS}
-        />
+        {/* PER-242: the old Coach tab, kept so its links still work; it
+            redirects to Train › Plan. */}
+        <Tabs.Screen name="coach" options={COACH_TAB_HIDDEN_OPTIONS} />
 
         {/* Coach-only routes — hidden in athlete mode. */}
         <Tabs.Screen
@@ -271,12 +236,8 @@ export default function TabsLayout() {
           name="library"
           options={mode === "coach" ? LIBRARY_OPTIONS : LIBRARY_HIDDEN_OPTIONS}
         />
-        <Tabs.Screen
-          name="messages"
-          options={
-            mode === "coach" ? MESSAGES_OPTIONS : MESSAGES_HIDDEN_OPTIONS
-          }
-        />
+        {/* PER-242: the old Messages tab; it opens the Messages page. */}
+        <Tabs.Screen name="messages" options={MESSAGES_HIDDEN_OPTIONS} />
         {/* PER-129: the old Programs tab, kept so its route still resolves;
             it redirects to Library → Programmes. */}
         <Tabs.Screen name="programs" options={PROGRAMS_HIDDEN_OPTIONS} />

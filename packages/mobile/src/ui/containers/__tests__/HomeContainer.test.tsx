@@ -875,10 +875,12 @@ describe("HomeContainer (V2)", () => {
       </Wrapper>,
     );
     await waitFor(() => expect(mockProbe.last).not.toBeNull());
+    act(() => useTrainSegment.getState().setSegment("Workouts"));
     act(() => mockProbe.last?.onOpenPlan("rel-1"));
     expect(mockPush).toHaveBeenLastCalledWith(
-      expect.stringMatching(/^\/\(app\)\/\(tabs\)\/coach\?coachId=rel-1&nav=/),
+      expect.stringMatching(/^\/\(app\)\/\(tabs\)\/train\?coachId=rel-1&nav=/),
     );
+    expect(useTrainSegment.getState().segment).toBe("Training");
     act(() => mockProbe.last?.onFillInForm("f1"));
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/forms/f1");
   });

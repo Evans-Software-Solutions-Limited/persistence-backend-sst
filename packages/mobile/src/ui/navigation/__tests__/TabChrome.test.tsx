@@ -33,7 +33,13 @@ jest.mock("@/ui/hooks/useCoachNotifications", () => ({
   }),
 }));
 
+let mockThreads: { unread: number }[] = [];
+jest.mock("@/ui/hooks/useChat", () => ({
+  useChatThreads: () => ({ threads: mockThreads }),
+}));
+
 beforeEach(() => {
+  mockThreads = [];
   mockPush.mockClear();
   mockName = "Bradley Evans";
   mockEmail = "alex@example.com";
@@ -67,6 +73,21 @@ it("switching to coach swaps the count and the list the bell opens", () => {
   expect(mockPush).toHaveBeenCalledWith({
     pathname: "/(app)/coach-notifications",
   });
+});
+
+it("coach: Messages opens the inbox, counting the threads with something new", () => {
+  mockThreads = [{ unread: 3 }, { unread: 0 }, { unread: 1 }];
+  useUserMode.setState({ mode: "coach" });
+  const v = render();
+  fireEvent.press(v.getByLabelText("Messages, 2 unread"));
+  expect(mockPush).toHaveBeenCalledWith("/(app)/chat");
+  mockThreads = [];
+  expect(render().getByLabelText("Messages")).toBeTruthy();
+});
+
+it("athlete: no Messages button on every tab (it's on Train › Plan)", () => {
+  mockThreads = [{ unread: 3 }];
+  expect(render().queryByTestId("header-messages")).toBeNull();
 });
 
 it("coach with no feed read yet: no count", () => {

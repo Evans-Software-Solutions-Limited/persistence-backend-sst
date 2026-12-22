@@ -4,6 +4,7 @@
  * offline, photos uploaded first (needs a connection), 409 "This check-in
  * is no longer needed" and 422 errors on the questions.
  */
+import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { ScrollView } from "react-native";
 import { act, fireEvent, waitFor } from "@testing-library/react-native";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -609,7 +610,8 @@ describe("FormFillContainer (C4f)", () => {
     const noBack = setup({});
     await act(async () => {});
     fireEvent.press(noBack.getByTestId("form-fill-close"));
-    expect(mockRouter.replace).toHaveBeenCalledWith("/(app)/(tabs)/coach");
+    expect(mockRouter.replace).toHaveBeenCalledWith("/(app)/(tabs)/train");
+    expect(useTrainSegment.getState().segment).toBe("Training");
   });
 
   it("a form waiting to send opens read-only, with no Send (Inspector Brad, #571)", async () => {

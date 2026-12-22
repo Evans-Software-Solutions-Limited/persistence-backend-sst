@@ -1,3 +1,4 @@
+import type { MyCoach } from "@/domain/models/myCoaching";
 import type {
   ChatMessage,
   ChatOutboxItem,
@@ -33,6 +34,7 @@ import {
   sharedItems,
   timeline,
   toStreamAttachments,
+  unreadFromCoaches,
   unreadThreadCount,
   withQuickReply,
 } from "../chat.service";
@@ -738,5 +740,26 @@ describe("messagePrompt / clientWeekLabel (blank names)", () => {
       expect(messagePrompt(p as never, "coach")).toBe("Message your client");
       expect(clientWeekLabel(p as never)).toBe("Client’s week");
     }
+  });
+});
+
+describe("unreadFromCoaches (PER-242)", () => {
+  const thread = (id: string, unread: number) =>
+    ({ otherParty: { id }, unread }) as ChatThread;
+  const coach = (trainerId: string, messages?: boolean) =>
+    ({
+      trainerId,
+      ...(messages === undefined ? {} : { features: { messages } }),
+    }) as MyCoach;
+
+  it("adds up the messages from coaches who have Messages on", () => {
+    expect(
+      unreadFromCoaches(
+        [thread("a", 2), thread("b", 1), thread("off", 4), thread("gone", 8)],
+        [coach("a", true), coach("b", true), coach("off", false)],
+      ),
+    ).toBe(3);
+    expect(unreadFromCoaches([], [coach("a", true)])).toBe(0);
+    expect(unreadFromCoaches([thread("a", 2)], [])).toBe(0);
   });
 });

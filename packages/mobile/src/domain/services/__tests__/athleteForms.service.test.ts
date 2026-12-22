@@ -9,7 +9,6 @@ import {
   clockTime,
   coachFormsView,
   dayTime,
-  dueCount,
   dueLine,
   hasPhotoQuestion,
   joinHeadline,
@@ -399,15 +398,6 @@ describe("coachFormsView", () => {
       "You’re offline. 2 forms are saved on this phone and send when you’re back.",
     );
     expect(offlineLine([])).toMatch(/^You’re offline. Forms you fill in/);
-  });
-
-  it("badge count across coaches", () => {
-    expect(
-      dueCount(
-        [req("a"), req("b"), req("c", { coach: { id: "m", name: null } })],
-        [loc("a", { closed: true })],
-      ),
-    ).toBe(2);
   });
 });
 

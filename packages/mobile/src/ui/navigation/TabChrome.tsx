@@ -11,7 +11,10 @@ import { useRouter } from "expo-router";
 import { useDrawer } from "@/state/drawer";
 import { useUserMode } from "@/state/user-mode";
 import { initialsOf } from "@/shared/utils";
+import { CHAT_ROUTE } from "@/application/notifications/chatPushRoute";
+import { unreadThreadCount } from "@/domain/services/chat.service";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useChatThreads } from "@/ui/hooks/useChat";
 import { useCoachFeed } from "@/ui/hooks/useCoachNotifications";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useUnreadNotificationCount } from "@/ui/hooks/useUnreadNotificationCount";
@@ -32,6 +35,11 @@ export type TabChrome = {
   initials: string;
   /** Unread notifications for the current mode. */
   unread: number;
+  /**
+   * The coach's Messages button (canvas FC1), on every coach tab. Null in
+   * athlete mode, where Train › Plan has its own.
+   */
+  messages: { unread: number; onOpen: () => void } | null;
   onOpenMenu: () => void;
   onOpenNotifications: () => void;
 };
@@ -40,6 +48,7 @@ const INERT: TabChrome = {
   mode: "athlete",
   initials: "–",
   unread: 0,
+  messages: null,
   onOpenMenu: () => {},
   onOpenNotifications: () => {},
 };
@@ -70,6 +79,13 @@ function CoachUnread({ onCount }: CounterProps) {
   return null;
 }
 
+/** Threads with something new, as the old Messages tab counted them. */
+function CoachMessagesUnread({ onCount }: CounterProps) {
+  const count = unreadThreadCount(useChatThreads().threads);
+  useEffect(() => onCount(count), [count, onCount]);
+  return null;
+}
+
 export function TabChromeProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const mode = useUserMode((s) => s.mode);
@@ -80,6 +96,7 @@ export function TabChromeProvider({ children }: { children: ReactNode }) {
   const initials = initialsOf(fullName ?? session?.email ?? "");
   const [athleteUnread, setAthleteUnread] = useState(0);
   const [coachUnread, setCoachUnread] = useState(0);
+  const [messagesUnread, setMessagesUnread] = useState(0);
   const unread = mode === "coach" ? coachUnread : athleteUnread;
 
   const value = useMemo<TabChrome>(
@@ -87,6 +104,13 @@ export function TabChromeProvider({ children }: { children: ReactNode }) {
       mode,
       initials,
       unread,
+      messages:
+        mode === "coach"
+          ? {
+              unread: messagesUnread,
+              onOpen: () => router.push(CHAT_ROUTE as never),
+            }
+          : null,
       onOpenMenu,
       onOpenNotifications: () =>
         router.push(
@@ -95,13 +119,16 @@ export function TabChromeProvider({ children }: { children: ReactNode }) {
             : "/(app)/notifications") as never,
         ),
     }),
-    [mode, initials, unread, onOpenMenu, router],
+    [mode, initials, unread, messagesUnread, onOpenMenu, router],
   );
 
   return (
     <TabChromeContext.Provider value={value}>
       {mode === "coach" ? (
-        <CoachUnread onCount={setCoachUnread} />
+        <>
+          <CoachUnread onCount={setCoachUnread} />
+          <CoachMessagesUnread onCount={setMessagesUnread} />
+        </>
       ) : (
         <AthleteUnread onCount={setAthleteUnread} />
       )}
