@@ -137,7 +137,7 @@ operational runs against the pooled `DATABASE_URL`.
 
 **Preferred — CI dispatch** (uses the env's `DATABASE_URL` secret, no local pooled
 string needed): GitHub → Actions → **Seed Database** → Run workflow → pick
-`environment` (`staging` / `Production`) + `dataset` (`exercises` / `foods` / `both`).
+`environment` (`staging` / `Production`) + `dataset` (`exercises` / `workouts` / `both`).
 Idempotent, so safe to re-run.
 
 Or locally with the project's **transaction-pooler** `DATABASE_URL`:
@@ -145,37 +145,15 @@ Or locally with the project's **transaction-pooler** `DATABASE_URL`:
 ```bash
 # Exercise library + muscle_groups/equipment_types/accessibility_tags (idempotent)
 DATABASE_URL='<pooled-conn-string>' bun run seed:exercises
-
-# OFF UK foods (~146k). ⚠ See serving_quantity note below BEFORE running.
-DATABASE_URL='<pooled-conn-string>' bun run seed:foods
 ```
 
 Catalog data seeded **by migrations** (no script needed): `subscription_tiers`,
 `goal_types`, `muscle_categories`, `achievements`, `subscription_price_history`.
 
-**⚠ `serving_quantity` on the foods seed.** The committed
-`packages/seed/data/off-uk.jsonl.gz` (Jun 28) predates the `serving_quantity`
-feature and does **not** carry the field — seeding from it lands `serving_quantity`
-NULL (exactly why the old project is 100% NULL). This runbook ships a fix to
-`refreshOffDump.sh` + the seed header so a **regenerated** dump carries it. To seed
-prod with it populated from day 1:
-**CI:** GitHub → Actions → **Refresh OFF Foods Dump** → Run workflow. It regenerates
-the gz and pushes a `chore/refresh-off-dump-*` branch for you to PR + merge. Then run
-the foods seed. (Best-effort — see the workflow header caveats.)
-
-**Local (reliable):**
-
-```bash
-brew install duckdb           # ~10 GB free disk for the ~7.6 GB dump
-bun run --filter @persistence/seed refresh:foods   # regenerates off-uk.jsonl.gz WITH serving_quantity
-# commit the regenerated packages/seed/data/off-uk.jsonl.gz, then:
-DATABASE_URL='<prod-pooled>' bun run seed:foods
-```
-
-> ⚠ Claude could not run DuckDB in-sandbox — when you first run the refresh,
-> confirm the OFF parquet exposes a top-level `serving_quantity` column (the query
-> `TRY_CAST`s it, so a rename/absence yields NULL rather than an error, but verify a
-> sample of the output rows actually has non-null `serving_quantity`).
+**Foods (UK and Germany).** GitHub → Actions → **Load Foods (Open Food Facts)** →
+Run workflow → pick `environment` and `markets`. It downloads the Open Food Facts dump
+and upserts straight into that environment's `foods` table; no food data lives in the
+repo. Run it after the migrations. Running it by hand: see `packages/seed/README.md`.
 
 ---
 

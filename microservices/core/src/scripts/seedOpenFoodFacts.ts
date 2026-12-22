@@ -1,41 +1,22 @@
 /**
- * One-shot Open Food Facts seed (M9, 13-nutrition-tracking; DATA_SOURCING.md
- * § 5). Bulk-loads a CURATED subset of OFF into `foods` so common barcodes
- * resolve locally (offline + no live-API rate limit) from day 1.
+ * Open Food Facts loader (M9, 13-nutrition-tracking; DATA_SOURCING.md § 5).
+ * Bulk-loads one market's slice of OFF into `foods` so common barcodes resolve
+ * locally and food search and Mealprint have a catalogue.
  *
- * This is OPERATIONAL tooling — run once on a machine with the OFF dump, NOT in
- * a Lambda. The heavy filtering is done by DuckDB against the OFF Parquet dump;
- * this script is the thin glue that maps the filtered NDJSON to `foods` rows
- * (via the unit-tested offMapper) and upserts them idempotently in batches.
+ * Operational tooling, NOT a Lambda. `packages/seed/src/loadOffMarkets.sh` does
+ * the download and the heavy filtering (DuckDB over the OFF Parquet dump), then
+ * runs this per market; this script maps the filtered NDJSON to `foods` rows
+ * (via the unit-tested offMapper) and upserts them in batches.
  *
- * Usage:
- *   1. Download the OFF Parquet dump (https://world.openfoodfacts.org/data).
- *   2. Filter to the curated slice with DuckDB, e.g.:
- *        duckdb -c "COPY (
- *          SELECT code, product_name, brands, countries_tags,
- *                 allergens_tags, categories_tags, ingredients_text,
- *                 data_quality_tags, data_quality_errors_tags,
- *                 data_quality_warnings_tags,
- *                 nutriments,
- *                 TRY_CAST(serving_quantity AS DOUBLE) AS serving_quantity
- *          FROM 'food.parquet'
- *          WHERE code IS NOT NULL
- *            AND (nutriments->>'energy-kcal_100g' IS NOT NULL
- *              OR nutriments->>'energy-kj_100g' IS NOT NULL)
- *            AND list_contains(countries_tags, 'en:united-kingdom')
- *        ) TO 'off-uk.jsonl' (FORMAT JSON);"
- *   3. DATABASE_URL=... bun run microservices/core/src/scripts/seedOpenFoodFacts.ts off-uk.jsonl
+ *   DATABASE_URL=... bun run microservices/core/src/scripts/seedOpenFoodFacts.ts off-de.jsonl
  *
  * Idempotent: re-running refreshes existing rows (upsert on barcode).
  *
- * ⚠ **Mealprint (spec-26) requires a RE-RUN of this seed, and the three tag
- * columns in the projection above are why.** `allergens_tags`,
- * `categories_tags` and `ingredients_text` were added to the SELECT for
- * spec-26; a run using the OLD projection maps every tag column to NULL, and
- * `avoidanceFilter` treats a NULL `allergen_tags` as unknown-and-therefore-
- * unsafe. So an out-of-date projection does not merely skip an enrichment — it
- * leaves ~144k curated foods excluded from every allergen-filtered candidate
- * pool, which presents to the user as "Mealprint can't find anything I can eat".
+ * ⚠ The tag columns are load-bearing (spec-26, PER-246). A slice projected
+ * without `allergens_tags`, `categories_tags`, `ingredients_text` or
+ * `ingredients_analysis_tags` maps them to NULL, and `avoidanceFilter` treats
+ * NULL as unknown-and-therefore-unsafe, so filtered candidate pools come back
+ * empty: "Mealprint can't find anything I can eat".
  *
  * Both kcal and kJ plus OFF quality tags are required: contradictory records
  * are stored as quarantined rows and excluded from search, logging, and
@@ -61,7 +42,7 @@ async function main(): Promise<void> {
   if (!path) {
     console.error(
       "usage: bun run seedOpenFoodFacts.ts <off-products.jsonl>\n" +
-        "(produce the NDJSON via a DuckDB query over the OFF Parquet dump — see file header)",
+        "(packages/seed/src/loadOffMarkets.sh produces it from the OFF Parquet dump)",
     );
     process.exit(1);
   }
@@ -76,6 +57,10 @@ async function main(): Promise<void> {
   let mapped = 0;
   let upserted = 0;
   let batch: OffFoodRow[] = [];
+  // Reported per run so a bad dump shows up in the workflow log.
+  const invalid = new Map<string, number>();
+  let vegan = 0;
+  let vegetarian = 0;
 
   const flush = async (): Promise<void> => {
     if (batch.length === 0) return;
@@ -96,6 +81,14 @@ async function main(): Promise<void> {
     const row = mapOffProductToFood(product as never);
     if (!row) continue;
     mapped += 1;
+    if (!row.nutritionDataValid) {
+      const issue = row.nutritionDataIssue ?? "unknown";
+      invalid.set(issue, (invalid.get(issue) ?? 0) + 1);
+    }
+    if (row.ingredientsAnalysisTags?.includes("en:vegan")) vegan += 1;
+    if (row.ingredientsAnalysisTags?.includes("en:vegetarian")) {
+      vegetarian += 1;
+    }
     batch.push(row);
     if (batch.length >= BATCH_SIZE) await flush();
   }
@@ -103,6 +96,9 @@ async function main(): Promise<void> {
 
   console.log(
     `[off-seed] done — read=${read} mapped=${mapped} upserted=${upserted}`,
+  );
+  console.log(
+    `[off-seed] invalid=${JSON.stringify(Object.fromEntries(invalid))} vegan=${vegan} vegetarian=${vegetarian}`,
   );
   // postgres.js holds the connection open and keeps the event loop alive;
   // exit explicitly so the script (and `seed:foods`) terminates cleanly.

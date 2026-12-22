@@ -281,6 +281,27 @@ describe("POST /nutrition/ai/plan-generate", () => {
     expect(composeDayPlanMock).not.toHaveBeenCalled();
   });
 
+  it("draws a German user's pool from Germany, on tag verdicts", async () => {
+    prefMocks.get.mockResolvedValue({
+      ...PREFS,
+      locale: "de-DE",
+      dietaryPatterns: ["vegan"],
+      avoidAllergens: ["milk"],
+    });
+    await app.handle(post());
+    expect(
+      candidateMocks.listCuratedCandidates.mock.calls[0]![0],
+    ).toMatchObject({
+      locale: "de-DE",
+      requireKnownAllergens: true,
+      requiredAnalysisTags: ["en:vegan"],
+      excludedAnalysisTags: [
+        "en:vegan-status-unknown",
+        "en:palm-oil-content-unknown",
+      ],
+    });
+  });
+
   it("returns an empty draft (no_candidates) rather than calling the model on an empty pool", async () => {
     candidateMocks.listCuratedCandidates.mockResolvedValue([]);
     const res = await app.handle(post());

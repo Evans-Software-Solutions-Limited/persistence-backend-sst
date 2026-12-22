@@ -59,6 +59,8 @@ const BEFORE = [
   "20260714120000_foods_serving_quantity.sql",
   "20260803120000_foods_mealprint_tags.sql",
   "20260807185359_off_energy_trust_boundary.sql",
+  // PER-246: ingredients_analysis_tags and the nutrition market.
+  "20261222150000_food_markets.sql",
   "20261120143109_your_meals_entry_idempotency.sql",
   "20261121000100_nutrition_target_history.sql",
   "20261121000118_meal_plans_coach_assignments.sql",

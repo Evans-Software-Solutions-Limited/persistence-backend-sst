@@ -1,5 +1,6 @@
 import { initSentry, wrapLambda } from "./shared/sentry";
 import { gunzipSync } from "node:zlib";
+import { LOCALE_OFF_TAG } from "./application/nutrition/mealprint/preferences/vocabulary";
 import { runOffDeltaRefresh } from "./application/nutrition/services/offDelta";
 import { FoodRepository } from "./application/repositories/foodRepository";
 
@@ -57,8 +58,8 @@ async function baseHandler(): Promise<{
     },
     upsert: (rows) => repo.upsertManyFromOff(rows),
     maxFiles: 1,
-    // Curated locale — start UK; widen by editing this list (DATA_SOURCING § 5).
-    map: { countriesAllow: ["en:united-kingdom"] },
+    // Every supported market (PER-246: UK and Germany).
+    map: { countriesAllow: Object.values(LOCALE_OFF_TAG) },
   });
 
   console.log(`[off-delta-cron:summary] ${JSON.stringify(summary)}`);
