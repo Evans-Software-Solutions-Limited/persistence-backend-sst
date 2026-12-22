@@ -25,12 +25,14 @@ import {
   type TokenQualifier,
 } from "../preferences/vocabulary";
 import {
+  DAIRY_CATEGORIES,
   GERMAN_ALLERGEN_CONFLICT_CATEGORIES,
   GERMAN_PATTERN_ANALYSIS_TAG,
   GERMAN_PATTERN_CONFLICT_CATEGORIES,
   GERMAN_SUBSTITUTE_CATEGORIES,
   GERMAN_VERDICT_SETTLES_PATTERN,
-  INGREDIENTS_READ_MARKER,
+  INGREDIENTS_PARTLY_READ_TAG,
+  INGREDIENTS_READ_TAGS,
   INGREDIENTS_UNREAD_TAG,
   SEAFOOD_ALLERGENS,
   SEAFOOD_CATEGORY,
@@ -413,14 +415,33 @@ function germanPatternEvidence(
 
 /**
  * Did OFF have ingredients to build the allergen list from, and recognise them?
- * The SQL checks only the second half, so it fetches a few rows this drops.
+ * The SQL can't see a missing tag, so it fetches a few rows this drops.
  */
 function ingredientsWereRead(subject: AvoidanceSubject): boolean {
   const tags = subject.ingredientsAnalysisTags;
   return (
     tags != null &&
     !tags.includes(INGREDIENTS_UNREAD_TAG) &&
-    tags.some((tag) => tag.includes(INGREDIENTS_READ_MARKER))
+    tags.some((tag) => INGREDIENTS_READ_TAGS.has(tag))
+  );
+}
+
+/**
+ * Is this a plant-based stand-in for `key`, such as soya yoghurt for milk? OFF
+ * files those under the real thing as well. The verdict alone is not enough: it
+ * is wrong too often.
+ */
+function isConfirmedSubstitute(
+  subject: AvoidanceSubject,
+  key: AllergenKey,
+): boolean {
+  return (
+    ingredientsWereRead(subject) &&
+    (subject.ingredientsAnalysisTags?.includes("en:vegan") ?? false) &&
+    (GERMAN_SUBSTITUTE_CATEGORIES[key]?.some((tag) =>
+      subject.categoryTags?.includes(tag),
+    ) ??
+      false)
   );
 }
 
@@ -430,8 +451,6 @@ function contradictedAllergen(
   avoided: readonly AllergenKey[],
 ): { cause: AllergenKey; evidence: string } | null {
   const categories = new Set(subject.categoryTags);
-  const isVegan =
-    subject.ingredientsAnalysisTags?.includes("en:vegan") ?? false;
   const conflictFor = (key: AllergenKey) =>
     GERMAN_ALLERGEN_CONFLICT_CATEGORIES[key].find((tag) => categories.has(tag));
   const isUnspecifiedSeafood =
@@ -439,14 +458,7 @@ function contradictedAllergen(
     SEAFOOD_ALLERGENS.every((key) => conflictFor(key) === undefined);
 
   for (const cause of avoided) {
-    // A verdict never clears a category alone: it is wrong too often.
-    const isSubstitute =
-      isVegan &&
-      (GERMAN_SUBSTITUTE_CATEGORIES[cause]?.some((tag) =>
-        categories.has(tag),
-      ) ??
-        false);
-    if (isSubstitute) continue;
+    if (isConfirmedSubstitute(subject, cause)) continue;
 
     const evidence = conflictFor(cause);
     if (evidence !== undefined) return { cause, evidence };
@@ -585,6 +597,8 @@ export function assessAvoidance(
   // ── 2. Dietary patterns ───────────────────────────────────────────────────
   const patterns = preferences.dietaryPatterns.filter(isDietaryPattern);
   let partialEnforcementOnly = false;
+  const isDairySubstitute =
+    needsTagVerdict && isConfirmedSubstitute(subject, "milk");
 
   for (const pattern of patterns) {
     const rule = DIETARY_PATTERN_RULES[pattern];
@@ -624,8 +638,14 @@ export function assessAvoidance(
       // OFF has "Salami Klassik" tagged vegetarian. Whole tags, not substrings,
       // because OFF repeats every ancestor on the row, and `en:meats` is never
       // an ancestor of tofu's `en:meat-alternatives`.
-      const conflict = GERMAN_PATTERN_CONFLICT_CATEGORIES[pattern].find((tag) =>
-        categoryTags.includes(tag),
+      // Only the dairy tags can be explained away, so meat, egg or honey on the
+      // same row still counts.
+      const conflict = GERMAN_PATTERN_CONFLICT_CATEGORIES[pattern].find(
+        (tag) =>
+          categoryTags.includes(tag) &&
+          !(
+            isDairySubstitute && DAIRY_CATEGORIES.some((dairy) => dairy === tag)
+          ),
       );
       if (conflict !== undefined) {
         return {
@@ -652,7 +672,11 @@ export function assessAvoidance(
       subjectTokens,
       compactName,
       categoryTags,
-      rule.nameAxes,
+      // `en:cheese-substitutes` contains "cheese", so this would undo the
+      // exception above. The name is still checked.
+      isDairySubstitute
+        ? rule.nameAxes.filter((axis) => axis.key !== "dairy")
+        : rule.nameAxes,
     );
     if (categoryHit !== null) {
       return {
@@ -849,7 +873,7 @@ export function curatedPoolConstraints(
     requiredAnalysisTags: [...analysisTags],
     excludedAnalysisTags:
       locale === "de-DE" && requireKnownAllergens
-        ? [INGREDIENTS_UNREAD_TAG]
+        ? [INGREDIENTS_UNREAD_TAG, INGREDIENTS_PARTLY_READ_TAG]
         : [],
   };
 }

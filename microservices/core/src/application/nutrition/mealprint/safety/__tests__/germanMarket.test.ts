@@ -235,6 +235,67 @@ describe("German catalogue: patterns come from tags", () => {
     ).toMatchObject({ allowed: false, rule: "pattern_tag", cause: "vegan" });
   });
 
+  describe("plant-based dairy filed under dairy", () => {
+    const SUBSTITUTES: [string, string[]][] = [
+      ["Tropical Coconut", ["en:milk-chocolates", "en:plant-milk-chocolates"]],
+      ["Sojajoghurt", ["en:yogurts", "en:non-dairy-yogurts"]],
+      ["Barista Hafer", ["en:milks", "en:milk-substitutes"]],
+      ["Veganer Block", ["en:cheeses", "en:cheese-substitutes"]],
+    ];
+    const cases = (["vegan", "dairy_free"] as const).flatMap((p) =>
+      SUBSTITUTES.map(([name, tags]) => [p, name, tags] as const),
+    );
+
+    it.each(cases)(
+      "%s: keeps %s only with verdict, substitute category and read ingredients",
+      (p, name, tags) => {
+        const judge = (analysis: string[], categories: readonly string[]) =>
+          allowed(product(name, analysis, [], [...categories]), pattern(p));
+        expect(judge(VEGAN, tags)).toBe(true);
+        expect(judge(VEGAN, [tags[0]!]), "no substitute").toBe(false);
+        expect(
+          judge(["en:palm-oil-free", "en:non-vegan"], tags),
+          "no verdict",
+        ).toBe(false);
+        expect(judge(["en:vegan"], tags), "never read").toBe(false);
+        expect(
+          judge(["en:palm-oil-content-unknown", "en:vegan"], tags),
+          "partly read",
+        ).toBe(false);
+      },
+    );
+
+    it.each([
+      "en:meats",
+      "en:fishes",
+      "en:egg-pastas",
+      "en:honeys",
+      "en:animal-fats",
+    ])("doesn't excuse %s on the same row", (tag) => {
+      const row = product(
+        "Sojajoghurt",
+        VEGAN,
+        [],
+        ["en:yogurts", "en:non-dairy-yogurts", tag],
+      );
+      expect(assessAvoidance(row, pattern("vegan"))).toMatchObject({
+        allowed: false,
+        evidence: tag,
+      });
+    });
+
+    it("doesn't excuse a milk tag on the allergen list", () => {
+      const row = product(
+        "Sojajoghurt",
+        VEGAN,
+        ["en:milk"],
+        ["en:yogurts", "en:non-dairy-yogurts"],
+      );
+      expect(allowed(row, pattern("vegan"))).toBe(false);
+      expect(allowed(row, pattern("dairy_free"))).toBe(false);
+    });
+  });
+
   it("still offers butter to vegetarians, though it is an animal fat", () => {
     const butter = product(
       "Weidebutter",
@@ -410,6 +471,48 @@ describe("German catalogue: allergens fail closed", () => {
       expect(judge(VEGAN, tags)).toBe(true);
       expect(judge(VEGAN, root), "verdict alone").toBe(false);
       expect(judge(READ_NON_VEGAN, tags), "category alone").toBe(false);
+    },
+  );
+
+  // "Mehrkorn Baguettes" and "Naan bread" are in the dump like this, with a
+  // vegan verdict and no gluten tag.
+  const PARTLY_READ = [
+    "en:palm-oil-content-unknown",
+    "en:vegan",
+    "en:vegetarian",
+  ];
+
+  it.each(AVOID_ALLERGENS)(
+    "%s: a list from partly recognised ingredients proves nothing",
+    (key) => {
+      expect(
+        assessAvoidance(product("Mehrkorn", PARTLY_READ), avoiding(key)),
+      ).toMatchObject({ allowed: false, rule: "allergen_unknown" });
+    },
+  );
+
+  it.each(["dairy_free", "gluten_free"] as const)(
+    "%s: needs every ingredient recognised",
+    (p) => {
+      expect(
+        assessAvoidance(product("Mehrkorn", PARTLY_READ), pattern(p)),
+      ).toMatchObject({ allowed: false, rule: "pattern_unverified" });
+      // An OFF palm-oil tag we have never seen is not proof either.
+      expect(
+        allowed(
+          product("Mehrkorn", ["en:palm-oil-something-new", "en:vegan"]),
+          pattern(p),
+        ),
+      ).toBe(false);
+    },
+  );
+
+  it.each(["palm-oil-free", "palm-oil", "may-contain-palm-oil"])(
+    "accepts a list built from ingredients tagged %s",
+    (tag) => {
+      const row = product("Linsen", [`en:${tag}`, "en:vegan"]);
+      expect(allowed(row, avoiding("gluten"))).toBe(true);
+      expect(allowed(row, pattern("gluten_free"))).toBe(true);
     },
   );
 
@@ -790,7 +893,10 @@ describe("curatedPoolConstraints", () => {
     ]) {
       expect(curatedPoolConstraints(prefs)).toMatchObject({
         requireKnownAllergens: true,
-        excludedAnalysisTags: ["en:vegan-status-unknown"],
+        excludedAnalysisTags: [
+          "en:vegan-status-unknown",
+          "en:palm-oil-content-unknown",
+        ],
       });
     }
   });

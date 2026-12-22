@@ -12,7 +12,7 @@
  *
  * Names are never used for allergens, in either market. In Germany an allergen
  * list also has to be one OFF could actually build: see
- * {@link INGREDIENTS_UNREAD_TAG} and {@link INGREDIENTS_READ_MARKER}.
+ * {@link INGREDIENTS_UNREAD_TAG} and {@link INGREDIENTS_READ_TAGS}.
  */
 
 import {
@@ -78,7 +78,7 @@ const MEAT_AND_SEAFOOD_CATEGORIES = [
   "en:gelatin",
 ] as const;
 
-const DAIRY_CATEGORIES = [
+export const DAIRY_CATEGORIES = [
   "en:dairies",
   "en:cheeses",
   "en:milks",
@@ -109,13 +109,22 @@ const EGG_CATEGORIES = [
 export const INGREDIENTS_UNREAD_TAG = "en:vegan-status-unknown";
 
 /**
- * In every OFF palm-oil tag ("en:palm-oil-free", "en:may-contain-palm-oil").
- * OFF adds one whenever it had ingredients to read, so a row without one got its
- * verdict from a label and its empty allergen list means nothing. In the
- * 22 Dec 2026 dump that is 8,057 German rows, and only 6 of the 258 vegan breads,
- * pastas, biscuits and cakes among them list gluten, against 83% of the others.
+ * The same sign from OFF's palm-oil check. It matters beside a vegan LABEL,
+ * which replaces the tag above: "Naan bread" is vegan with no gluten listed.
  */
-export const INGREDIENTS_READ_MARKER = "palm-oil";
+export const INGREDIENTS_PARTLY_READ_TAG = "en:palm-oil-content-unknown";
+
+/**
+ * Proof that OFF had ingredients and recognised them. An allow-list, so a
+ * missing or unfamiliar tag fails closed. Share of vegan breads, pastas,
+ * biscuits and cakes that list gluten, in the 22 Dec 2026 dump: 86-92% with
+ * these tags, 30% with {@link INGREDIENTS_PARTLY_READ_TAG}, 2% with none.
+ */
+export const INGREDIENTS_READ_TAGS: ReadonlySet<string> = new Set([
+  "en:palm-oil-free",
+  "en:palm-oil",
+  "en:may-contain-palm-oil",
+]);
 
 const GLUTEN_CATEGORIES = [
   "en:breads",
@@ -232,7 +241,7 @@ export const SEAFOOD_ALLERGENS = ["fish", "crustaceans", "molluscs"] as const;
 
 /**
  * Categories that explain an allergen's category away, and only together with a
- * vegan verdict: soya yoghurt is filed under `en:yogurts` as well as
+ * vegan verdict and ingredients OFF read: soya yoghurt is filed under `en:yogurts` as well as
  * `en:non-dairy-yogurts`. A verdict alone is not enough, because the dump has
  * them on feta, butter and skyr. No allergen outside this list has an excuse.
  *

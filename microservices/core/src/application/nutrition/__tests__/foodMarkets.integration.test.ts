@@ -385,8 +385,18 @@ describe("Mealprint pool", () => {
       analysis: VEGAN,
       categories: ["en:yogurts", "en:non-dairy-yogurts"],
     });
+    // Partly recognised ingredients: fine for a vegan, no proof on allergens.
+    await load("Mehrkorn Baguettes", [DE], {
+      analysis: ["en:palm-oil-content-unknown", "en:vegan", "en:vegetarian"],
+    });
     const everything = await pool(prefs());
-    expect(everything).toHaveLength(9);
+    expect(everything).toHaveLength(10);
+    expect(names(await pool(prefs({ dietaryPatterns: ["vegan"] })))).toContain(
+      "Mehrkorn Baguettes",
+    );
+    expect(
+      names(await pool(prefs({ avoidAllergens: ["gluten"] }))),
+    ).not.toContain("Mehrkorn Baguettes");
     const cases = [
       ...DIETARY_PATTERNS.map((p) => prefs({ dietaryPatterns: [p] })),
       ...AVOID_ALLERGENS.map((a) => prefs({ avoidAllergens: [a] })),

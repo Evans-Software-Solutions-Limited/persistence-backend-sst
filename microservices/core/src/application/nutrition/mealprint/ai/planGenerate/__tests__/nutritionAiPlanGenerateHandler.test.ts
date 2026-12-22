@@ -295,7 +295,10 @@ describe("POST /nutrition/ai/plan-generate", () => {
       locale: "de-DE",
       requireKnownAllergens: true,
       requiredAnalysisTags: ["en:vegan"],
-      excludedAnalysisTags: ["en:vegan-status-unknown"],
+      excludedAnalysisTags: [
+        "en:vegan-status-unknown",
+        "en:palm-oil-content-unknown",
+      ],
     });
   });
 
