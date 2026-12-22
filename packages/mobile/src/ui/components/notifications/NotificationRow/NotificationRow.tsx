@@ -118,6 +118,9 @@ export function notificationVisual(type: WireNotificationType): Visual {
     // A wire-only type: never on the preferences list.
     case "coach_message":
       return { Icon: IconMessage, tone: "trainer" };
+    // PER-254: a workout a partner logged for me, or one I sent. Wire-only.
+    case "sent_workout":
+      return { Icon: IconDumbbell, tone: "primary" };
     default:
       return { Icon: IconBell, tone: "neutral" };
   }

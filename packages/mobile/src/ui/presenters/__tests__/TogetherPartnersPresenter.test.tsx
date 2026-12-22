@@ -150,6 +150,60 @@ it("removes, blocks and reports from the partner sheet (G3)", () => {
   expect(p.onSelect).toHaveBeenCalledWith(null);
 });
 
+it("closing a person's sheet clears them, but its late close never clears the next person", () => {
+  const p = props();
+  const show = (selected: typeof mia | null) => (
+    <TogetherPartnersPresenter {...p} selected={selected} />
+  );
+  const r = renderWithTheme(show(null));
+  for (const [first, next] of [
+    [mia, kemi],
+    [kemi, mia],
+  ]) {
+    r.rerender(show(first!));
+    const open = () =>
+      r
+        .UNSAFE_getAllByType(BottomSheet)
+        .find((sheet) => sheet.props.visible as boolean)!.props
+        .onClose as () => void;
+    const held = open();
+    held();
+    expect(p.onSelect).toHaveBeenCalledTimes(1);
+    expect(p.onSelect).toHaveBeenCalledWith(null);
+    jest.mocked(p.onSelect).mockClear();
+    r.rerender(show(null));
+    held();
+    r.rerender(show(next!));
+    held();
+    expect(p.onSelect).not.toHaveBeenCalled();
+    open()();
+    expect(p.onSelect).toHaveBeenCalledTimes(1);
+    jest.mocked(p.onSelect).mockClear();
+  }
+});
+it.each([
+  ["scan", "onCancelScan", { scanner: <React.Fragment key="camera" /> }],
+  ["find", "onFinding", { finding: true }],
+  ["shared plan", "onOffer", { selectedOffer: offer }],
+] as const)(
+  "the %s sheet hears its own close, and no late one",
+  (_name, heard, opened) => {
+    const p = props();
+    const r = render({ ...p, ...opened });
+    const held = r
+      .UNSAFE_getAllByType(BottomSheet)
+      .find((sheet) => sheet.props.visible as boolean)!.props
+      .onClose as () => void;
+    held();
+    expect(p[heard]).toHaveBeenCalledTimes(1);
+    r.rerender(<TogetherPartnersPresenter {...p} />);
+    held();
+    r.rerender(<TogetherPartnersPresenter {...p} {...opened} />);
+    held();
+    expect(p[heard]).toHaveBeenCalledTimes(1);
+  },
+);
+
 it("offers no Remove for someone who isn't a partner, and is honest about a missing name", () => {
   const r = render(props({ selected: { ...kemi, displayName: null } }));
   expect(r.queryByText("Remove partner")).toBeNull();
@@ -252,7 +306,14 @@ it("saves an authorised plan as your own copy", () => {
 
 it("keeps the tabs and all four sheets outside the scrolling list", () => {
   const camera = <React.Fragment key="camera" />;
-  const p = props({ tab: "Add", scanner: camera });
+  // All open: a hidden sheet's close is ignored.
+  const p = props({
+    tab: "Add",
+    scanner: camera,
+    finding: true,
+    selected: mia,
+    selectedOffer: offer,
+  });
   const r = render(p);
   const scroll = r.UNSAFE_getByType(ScrollView);
   const sheets = r.UNSAFE_getAllByType(BottomSheet);
@@ -293,4 +354,63 @@ it("draws partner photos with expo-image (PER-163)", () => {
       cachePolicy: "memory-disk",
       accessibilityLabel: "Mia Osei",
     });
+});
+
+it("offers a partner's one-phone choices, and only the server's rows (PER-254)", () => {
+  const p = props();
+  const onePhone = {
+    muted: null,
+    numbers: {
+      person: mia,
+      allowed: false,
+      allowedSince: null,
+      sharesWithMe: false,
+    },
+    busy: false,
+    onMute: jest.fn(),
+    onNumbers: jest.fn(),
+  };
+  const r = renderWithTheme(
+    <TogetherPartnersPresenter {...p} selected={mia} />,
+  );
+  expect(r.queryByText("Mute workouts from Mia")).toBeNull();
+  // Removing or blocking a partner also deletes what waits (canvas S5).
+  expect(
+    r.getByText("Also removes any workouts waiting between you."),
+  ).toBeTruthy();
+  expect(
+    r.getByText("Takes effect now. Waiting workouts are deleted."),
+  ).toBeTruthy();
+  r.rerender(
+    <TogetherPartnersPresenter {...p} selected={mia} onePhone={onePhone} />,
+  );
+  fireEvent.press(r.getByText("Mute workouts from Mia"));
+  expect(onePhone.onMute).toHaveBeenCalledWith(true);
+  const numbers = r.getByLabelText("Show my previous numbers");
+  expect(numbers.props.accessibilityState.checked).toBe(false);
+  fireEvent.press(numbers);
+  expect(onePhone.onNumbers).toHaveBeenCalledWith(true);
+  r.rerender(
+    <TogetherPartnersPresenter
+      {...p}
+      selected={mia}
+      onePhone={{
+        ...onePhone,
+        muted: { person: mia, mutedSince: "2026-12-09T12:00:00Z" },
+        notice: "Nope",
+      }}
+    />,
+  );
+  expect(r.getByText("Muted 9 Dec")).toBeTruthy();
+  expect(r.getByText("Nope")).toBeTruthy();
+  fireEvent.press(r.getByText("Unmute"));
+  expect(onePhone.onMute).toHaveBeenLastCalledWith(false);
+
+  // Somebody who isn't a partner yet has neither row.
+  r.rerender(
+    <TogetherPartnersPresenter {...p} selected={kemi} onePhone={onePhone} />,
+  );
+  expect(r.queryByText(/^Mute workouts/)).toBeNull();
+  expect(r.queryByLabelText("Show my previous numbers")).toBeNull();
+  expect(r.getByText(/Ends shared access both ways/)).toBeTruthy();
 });

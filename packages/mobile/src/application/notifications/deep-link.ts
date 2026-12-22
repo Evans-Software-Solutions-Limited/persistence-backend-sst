@@ -110,8 +110,20 @@ function splitHostAndQuery(rest: string): { host: string; query: string } {
  */
 const FORM_LINK_RE = /^forms\/([A-Za-z0-9-]{1,64})$/;
 
+/**
+ * PER-254: a workout a partner logged for me opens its review. The sender's
+ * own `sent/<clientWorkoutId>` link has no screen yet and goes Home.
+ */
+const SENT_WORKOUT_LINK_RE = /^together\/sent-workouts\/([A-Za-z0-9-]{1,64})$/;
+function sentWorkoutRoute(host: string): string | null {
+  const id = host.match(SENT_WORKOUT_LINK_RE)?.[1];
+  return id && id !== "sent" ? `/(app)/together/sent-workouts/${id}` : null;
+}
+
 function resolveSchemeLink(rest: string): string {
   const { host, query } = splitHostAndQuery(rest);
+  const sent = sentWorkoutRoute(host);
+  if (sent) return sent;
   const form = host.match(FORM_LINK_RE);
   if (form) return `/(app)/forms/${form[1]}`;
   const base = SCHEME_HOSTS[host];
@@ -197,6 +209,8 @@ export function redirectSystemPathForDeepLink(
   if (pathOnly === AUTH_CALLBACK_HOST) return AUTH_CALLBACK_ROUTE;
 
   const { host, query } = splitHostAndQuery(candidate);
+  const sent = sentWorkoutRoute(host);
+  if (sent) return sent;
   const base = SCHEME_HOSTS[host];
   if (!base) return path;
   return query ? `${base}${query}` : base;
