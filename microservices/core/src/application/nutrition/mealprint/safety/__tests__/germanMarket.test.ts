@@ -671,6 +671,34 @@ describe("German names on a person's own foods", () => {
     // "-frei" can also start a longer word.
     ["Bio Ei-Freilandhaltung", "vegan"],
     ["Gans-Freiland Keule", "vegetarian"],
+    // "-freie" clears the ingredient it is attached to and nothing else.
+    ["Laktosefreie Milch", "dairy_free"],
+    ["Zuckerfreier Joghurt", "dairy_free"],
+    ["Glutenfreie Salami", "vegetarian"],
+    ["Gelatinefreie Schinkenpfanne", "vegetarian"],
+    ["Milchzuckerfreier Drink", "dairy_free"],
+    ["Weizenalkoholfrei", "gluten_free"],
+    ["Käsekokosmilchfrei", "dairy_free"],
+    ["Nicht gelatinefreie Gummibärchen", "vegetarian"],
+    ["Kein gelatinefreies Dessert", "vegetarian"],
+    // Umlauts typed as "ae", "oe" and "ue".
+    ["Haehnchenbrust", "vegetarian"],
+    ["Gefluegelsalat", "vegetarian"],
+    ["Doener", "vegetarian"],
+    ["Kaesebroetchen", "dairy_free"],
+    ["Spaetzle", "gluten_free"],
+    ["Ruehrei", "vegan"],
+    ["Gluehwein", "halal"],
+    // Plurals of words matched whole, and "contains" claims.
+    ["Aale", "vegetarian"],
+    ["Rehe", "vegetarian"],
+    ["Mayos", "vegan"],
+    ["Weißbiere", "halal"],
+    ["Weizenbiere", "halal"],
+    ["Glutenhaltiger Riegel", "gluten_free"],
+    ["Gluten-haltige Riegel", "gluten_free"],
+    ["Eihaltige Pasta", "vegan"],
+    ["Alkoholhaltiges Dessert", "halal"],
     // A claim that is one of several alternatives doesn't cover the others.
     ["Burger Rind/vegan", "vegetarian"],
     ["Burger Rind + vegan", "vegetarian"],
@@ -694,6 +722,18 @@ describe("German names on a person's own foods", () => {
     ["Vegane Bratwurst mit Paprika", "vegan"],
     ["Milch-freier Drink", "dairy_free"],
     ["Schinken-frei", "vegetarian"],
+    ["Gelatinefreie Gummibärchen", "vegetarian"],
+    ["Speck-freie Erbsensuppe", "vegetarian"],
+    ["Speckfreie Erbsensuppe", "vegetarian"],
+    ["Schweinefleischfrei", "halal"],
+    ["Schweinefleischfreier Eintopf", "halal"],
+    ["Hühnerfreies Frikassee", "vegetarian"],
+    ["Haehnchenfreie Suppe", "vegetarian"],
+    ["Weizenfreie Suppe", "gluten_free"],
+    ["Brotglutenfrei", "gluten_free"],
+    // The "ue" in "sauer" is not an umlaut.
+    ["Milchsauer vergorenes Gemüse", "dairy_free"],
+    ["Fleischlosen Eintopf", "vegetarian"],
     ["Haferdrink mit Ananas-Kokos", "vegan"],
     ["Kokosmilch", "dairy_free"],
     ["Erdnussbutter Crunchy", "vegan"],
@@ -876,6 +916,14 @@ describe("a claim clears only the word directly beside it", () => {
     }
 
     for (const stem of stems) {
+      for (const ending of ["", "e", "em", "en", "er", "es"]) {
+        for (const free of [`${stem}frei${ending}`, `${stem}-frei${ending}`]) {
+          expectClear(`${free} Tofu`);
+          expectHit(`${free} Tofu ${stem}`);
+        }
+        expectHit(`zuckerfrei${ending} ${stem}`);
+        expectHit(`${stem} frei${ending} Tofu`);
+      }
       expectHit(stem);
       const capital = stem.charAt(0).toUpperCase() + stem.slice(1);
       for (const amount of GLUED_AMOUNTS) {

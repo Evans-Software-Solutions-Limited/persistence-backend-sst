@@ -375,7 +375,7 @@ export const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
       "hirsch",
       "wildschwein",
     ],
-    wholeWord: ["hack", "ente", "gans", "reh"],
+    wholeWord: ["hack", "ente", "gans", "reh", "rehe"],
     except: [...PORK.except, "fruchtfleisch", "fleischtomate"],
     clearedBy: MEAT_FREE,
   },
@@ -402,7 +402,7 @@ export const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
       "zander",
       "surimi",
     ],
-    wholeWord: ["aal", ...SHELLFISH.wholeWord],
+    wholeWord: ["aal", "aale", ...SHELLFISH.wholeWord],
     except: SHELLFISH.except,
     clearedBy: SHELLFISH.clearedBy,
   },
@@ -454,8 +454,8 @@ export const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
   },
   egg: {
     anywhere: ["ruhrei", "spiegelei", "omelett", "mayonnaise", "eigelb"],
-    wordStart: ["eier", "eiweiss", "baiser", "remoulade"],
-    wholeWord: ["ei", "mayo"],
+    wordStart: ["eier", "eihaltig", "eiweiss", "baiser", "remoulade"],
+    wholeWord: ["ei", "mayo", "mayos"],
     // "Eiweiß" is also the everyday word for protein: "Eiweißpulver".
     except: ["eiweissriegel", "eiweisspulver", "eiweissshake", "eiweissbrot"],
     clearedBy: PLANT_BASED,
@@ -489,7 +489,7 @@ export const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
       "semmel",
       "grunkern",
     ],
-    wordStart: ["hafer", "toast", "seitan", "malz"],
+    wordStart: ["glutenhaltig", "hafer", "toast", "seitan", "malz"],
     wholeWord: [],
     except: [
       "buchweizenmehl",
@@ -511,8 +511,14 @@ export const GERMAN_NAME_AXES: Readonly<Record<string, GermanNameAxis>> = {
   },
   alcohol: {
     anywhere: ["rotwein", "weisswein", "gluhwein", "schnaps", "likor"],
-    wordStart: ["bier", "wein", "sekt"],
-    wholeWord: ["weizenbier", "weissbier", "radler"],
+    wordStart: ["alkoholhaltig", "bier", "wein", "sekt"],
+    wholeWord: [
+      "weizenbier",
+      "weizenbiere",
+      "weissbier",
+      "weissbiere",
+      "radler",
+    ],
     except: [
       "weintraube",
       "weinessig",
@@ -541,6 +547,19 @@ const DENYING_WORDS: ReadonlySet<string> = new Set([
   "non",
   "not",
 ]);
+
+/** Adjective endings: "vegane", "freier", "haltiges". */
+const INFLECTION = "(?:e[mnrs]?)?";
+/** "-frei" in any form. Shared, so both spellings of a compound agree. */
+const FREE_FROM = `frei${INFLECTION}`;
+const INFLECTED_END = new RegExp(`${INFLECTION}$`, "u");
+const FREE_FROM_END = new RegExp(`${FREE_FROM}$`, "u");
+const HYPHENATED_CLAIM = new RegExp(
+  `(\\p{L})-(${FREE_FROM}|haltig${INFLECTION})(?![\\p{L}\\p{N}-])`,
+  "giu",
+);
+/** What can join a noun to "frei": "hühnerfrei", "schweinefleischfrei". */
+const COMPOUND_JOIN = /^(?:e|en|er|n|s)?(?:fleisch)?$/u;
 
 /** Units that can be glued to a number: "500g", "2x", "3er". */
 const UNITS: readonly string[] = [
@@ -575,7 +594,7 @@ function nameWords(name: string): NameWord[] {
     .normalize("NFC")
     // "Gelatine-frei" is one word. The "frei" in "Hähnchen frei von
     // Antibiotika" and "Ei-Freilandhaltung" says nothing about the word before.
-    .replace(/(\p{L})-(frei(?:e[mnrs]?)?)(?![\p{L}\p{N}-])/giu, "$1$2")
+    .replace(HYPHENATED_CLAIM, "$1$2")
     .replace(/auf\s+pflanzenbasis/giu, "aufpflanzenbasis")
     .replace(/plant[\s-]based/giu, "plantbased");
 
@@ -642,13 +661,71 @@ export function matchGermanAxisNames(
     const hit = words.find(
       (word, index) =>
         matchingReadings(word, axis).length > 0 &&
-        !word.text.endsWith("frei") &&
-        !(word.followsDirectly && NEGATING_WORDS.has(words[index - 1].text)) &&
+        !isFreeFrom(words, index, axis) &&
+        !isNegated(words, index) &&
         !isCleared(words, index, axis),
     );
     if (hit !== undefined) return hit.text;
   }
   return null;
+}
+
+/** "ohne Speck". Not "kein gelatinefreies": two negatives make no claim. */
+function isNegated(words: readonly NameWord[], index: number): boolean {
+  const word = words[index];
+  return (
+    word.followsDirectly &&
+    NEGATING_WORDS.has(words[index - 1].text) &&
+    !FREE_FROM_END.test(word.text)
+  );
+}
+
+/**
+ * "Gelatinefreie": the word says it has none of the ingredient. "frei" speaks
+ * only for what it is attached to, so "Milchzuckerfrei" (lactose-free) is still
+ * dairy, and "nicht gelatinefrei" is no claim at all.
+ */
+function isFreeFrom(
+  words: readonly NameWord[],
+  index: number,
+  axis: GermanNameAxis,
+): boolean {
+  if (index > 0 && DENYING_WORDS.has(words[index - 1].text)) return false;
+  const matches = matchingReadings(words[index], axis);
+  return (
+    matches.length > 0 &&
+    matches.every(
+      (reading) =>
+        FREE_FROM_END.test(reading) &&
+        // "Brotglutenfrei" ends in the axis's own claim.
+        (axis.clearedBy.some((claim) =>
+          withoutExceptions(reading, axis)
+            .replace(INFLECTED_END, "")
+            .endsWith(claim),
+        ) ||
+          spellings(reading.replace(FREE_FROM_END, "")).some((ingredient) =>
+            endsWithStem(ingredient, axis),
+          )),
+    )
+  );
+}
+
+function endsWithStem(word: string, axis: GermanNameAxis): boolean {
+  const ingredient = withoutExceptions(word, axis);
+  return (
+    axis.anywhere.some((stem) => {
+      const start = ingredient.lastIndexOf(stem);
+      return (
+        start !== -1 &&
+        COMPOUND_JOIN.test(ingredient.slice(start + stem.length))
+      );
+    }) ||
+    [...axis.wordStart, ...axis.wholeWord].some(
+      (stem) =>
+        ingredient.startsWith(stem) &&
+        COMPOUND_JOIN.test(ingredient.slice(stem.length)),
+    )
+  );
 }
 
 function isCleared(
@@ -685,7 +762,7 @@ function isClaim(
   index: number,
   markers: readonly string[],
 ): boolean {
-  const bare = words[index].text.replace(/e[mnrs]?$/u, "");
+  const bare = words[index].text.replace(INFLECTED_END, "");
   return (
     markers.some((marker) => marker === bare || marker === words[index].text) &&
     !(index > 0 && DENYING_WORDS.has(words[index - 1].text))
@@ -704,15 +781,31 @@ function matchingReadings(word: NameWord, axis: GermanNameAxis): string[] {
       const start = word.text.indexOf(entry);
       return start !== -1 && start < cut && cut < start + entry.length;
     });
-    return !cutsException && matchesStem(reading, axis);
+    return (
+      !cutsException &&
+      spellings(reading).some((spelling) => matchesStem(spelling, axis))
+    );
   });
 }
 
-function matchesStem(word: string, axis: GermanNameAxis): boolean {
-  const rest = axis.except.reduce(
+/**
+ * The word as written, plus with "ae", "oe" and "ue" read as umlauts, so that
+ * "Haehnchen" is chicken. The "ue" in "sauer", "neue" and "Quelle" is
+ * not an umlaut. Only ever adds a match.
+ */
+function spellings(word: string): string[] {
+  return [word, word.replace(/([ao]|(?<![aeq])u)e/gu, "$1")];
+}
+
+function withoutExceptions(word: string, axis: GermanNameAxis): string {
+  return axis.except.reduce(
     (text, exception) => text.replaceAll(exception, " "),
     word,
   );
+}
+
+function matchesStem(word: string, axis: GermanNameAxis): boolean {
+  const rest = withoutExceptions(word, axis);
   return (
     axis.anywhere.some((stem) => rest.includes(stem)) ||
     axis.wordStart.some((stem) => rest.startsWith(stem)) ||
