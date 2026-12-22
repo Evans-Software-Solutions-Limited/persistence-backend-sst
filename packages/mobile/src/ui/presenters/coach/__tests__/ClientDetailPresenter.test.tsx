@@ -1,7 +1,10 @@
 import { act, fireEvent } from "@testing-library/react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import {
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../../__tests__/test-utils";
 import {
   ClientDetailPresenter,
   initialsOf,
@@ -226,8 +229,9 @@ function testIdsInOrder(node: unknown, out: string[] = []): string[] {
 
 describe("ClientDetailPresenter — loader / error", () => {
   it("shows the loader when loading with no data", () => {
-    const { getByTestId } = render({ detail: null, isLoading: true });
-    expect(getByTestId("client-detail-loader")).toBeTruthy();
+    const view = render({ detail: null, isLoading: true });
+    expect(view.getByTestId("client-detail-loader")).toBeTruthy();
+    expect(rawTextOutsideText(view)).toEqual([]);
   });
 
   it("shows the error state when errored with no data", () => {

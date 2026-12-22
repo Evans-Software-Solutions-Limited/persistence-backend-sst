@@ -50,9 +50,8 @@ export function AthleteProgramPresenter({
         testID="athlete-program-loader"
       >
         <View flex={1} alignItems="center" justifyContent="center">
-          {" "}
           <PLogoDrawLoader />
-        </View>{" "}
+        </View>
       </ScreenShell>
     );
   }

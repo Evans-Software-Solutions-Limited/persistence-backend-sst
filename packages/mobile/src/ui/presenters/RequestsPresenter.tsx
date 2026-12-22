@@ -141,9 +141,8 @@ export function RequestsPresenter(props: RequestsPresenterProps) {
         testID="requests-loader"
       >
         <View flex={1} alignItems="center" justifyContent="center">
-          {" "}
           <PLogoDrawLoader />
-        </View>{" "}
+        </View>
       </ScreenShell>
     );
   }

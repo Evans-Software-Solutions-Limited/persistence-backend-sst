@@ -1,5 +1,8 @@
 import { fireEvent } from "@testing-library/react-native";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import {
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../../__tests__/test-utils";
 import {
   AVOID_ALLERGENS,
   DIETARY_PATTERNS,
@@ -667,12 +670,13 @@ describe("MealprintPreferencesPresenter", () => {
   });
 
   it("shows the loader instead of the form on a cold cache", () => {
-    const { queryByTestId } = renderWithTheme(
+    const view = renderWithTheme(
       <MealprintPreferencesPresenter
         {...prefProps({ isLoadingInitial: true })}
       />,
     );
-    expect(queryByTestId("mealprint-preferences-save")).toBeNull();
+    expect(view.queryByTestId("mealprint-preferences-save")).toBeNull();
+    expect(rawTextOutsideText(view)).toEqual([]);
   });
 
   it("surfaces the server's error message rather than a generic one", () => {

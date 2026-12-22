@@ -221,9 +221,8 @@ export function MealprintPreferencesPresenter({
         testID={testID}
       >
         <View flex={1} alignItems="center" justifyContent="center">
-          {" "}
           <PLogoDrawLoader />
-        </View>{" "}
+        </View>
       </ScreenShell>
     );
   }

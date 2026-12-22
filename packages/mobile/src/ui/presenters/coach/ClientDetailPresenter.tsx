@@ -214,9 +214,8 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
         testID="client-detail-loader"
       >
         <View flex={1} alignItems="center" justifyContent="center">
-          {" "}
           <PLogoDrawLoader />
-        </View>{" "}
+        </View>
         {props.bottomBar}
       </ScreenShell>
     );

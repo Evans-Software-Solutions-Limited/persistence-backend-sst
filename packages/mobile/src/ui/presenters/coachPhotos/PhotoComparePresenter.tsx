@@ -399,6 +399,7 @@ function ComparePage(
     onOpenDates(slot: CompareSlot): void;
   },
 ) {
+  const insets = useSafeAreaInsets();
   const accent = p.tone;
   const [photoHeight, setPhotoHeight] = useState(0);
   const [viewHeight, setViewHeight] = useState(0);
@@ -416,201 +417,205 @@ function ComparePage(
       backTestID="photo-compare-back"
       testID="photo-compare"
     >
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20 }}
-        // Fixed when it fits, so a wipe drag never scrolls the page; it
-        // scrolls only when the rows can't fit (a small phone, offline,
-        // larger Text Size) so nothing is cut off. The wipe keeps its drag.
-        scrollEnabled={!wiping && contentHeight > viewHeight + 1}
-        onLayout={(e: LayoutChangeEvent) =>
-          setViewHeight(e.nativeEvent.layout.height)
-        }
-        onContentSizeChange={(_w: number, h: number) => setContentHeight(h)}
-        showsVerticalScrollIndicator={false}
-        testID="photo-compare-scroll"
-      >
-        {p.state === "loading" ? (
-          <View paddingTop={24} alignItems="center">
-            <LoadingSpinner size="sm" />
-          </View>
-        ) : !p.ready ? (
-          <CompareState {...p} state={p.state} accentColor={accent.base} />
-        ) : (
-          <>
-            {p.offline ? (
-              <Note testID="photo-compare-offline">{PHOTOS_OFFLINE_NOTE}</Note>
-            ) : null}
-            <View marginTop={p.offline ? 10 : 0}>
-              <ModeSwitch mode={p.mode} accent={accent} onMode={p.onMode} />
+      <View flex={1} paddingBottom={Math.max(insets.bottom, 12)}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20 }}
+          // Fixed when it fits, so a wipe drag never scrolls the page; it
+          // scrolls only when the rows can't fit (a small phone, offline,
+          // larger Text Size) so nothing is cut off. The wipe keeps its drag.
+          scrollEnabled={!wiping && contentHeight > viewHeight + 1}
+          onLayout={(e: LayoutChangeEvent) =>
+            setViewHeight(e.nativeEvent.layout.height)
+          }
+          onContentSizeChange={(_w: number, h: number) => setContentHeight(h)}
+          showsVerticalScrollIndicator={false}
+          testID="photo-compare-scroll"
+        >
+          {p.state === "loading" ? (
+            <View paddingTop={24} alignItems="center">
+              <LoadingSpinner size="sm" />
             </View>
-            <View
-              flexDirection="row"
-              gap={4}
-              marginTop={6}
-              marginBottom={10}
-              borderBottomWidth={1}
-              borderBottomColor="rgba(255,255,255,0.08)"
-              accessibilityRole="tablist"
-            >
-              {POSES.map((pose) => {
-                const on = pose === p.pose;
-                return (
+          ) : !p.ready ? (
+            <CompareState {...p} state={p.state} accentColor={accent.base} />
+          ) : (
+            <>
+              {p.offline ? (
+                <Note testID="photo-compare-offline">
+                  {PHOTOS_OFFLINE_NOTE}
+                </Note>
+              ) : null}
+              <View marginTop={p.offline ? 10 : 0}>
+                <ModeSwitch mode={p.mode} accent={accent} onMode={p.onMode} />
+              </View>
+              <View
+                flexDirection="row"
+                gap={4}
+                marginTop={6}
+                marginBottom={10}
+                borderBottomWidth={1}
+                borderBottomColor="rgba(255,255,255,0.08)"
+                accessibilityRole="tablist"
+              >
+                {POSES.map((pose) => {
+                  const on = pose === p.pose;
+                  return (
+                    <Pressable
+                      key={pose}
+                      onPress={() => p.onPose(pose)}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected: on }}
+                      testID={`photo-compare-pose-${pose}`}
+                    >
+                      <View
+                        height={36}
+                        paddingHorizontal={14}
+                        justifyContent="center"
+                        borderBottomWidth={2}
+                        borderBottomColor={on ? accent.hex : "transparent"}
+                      >
+                        <Text
+                          fontFamily="$body"
+                          fontWeight="600"
+                          fontSize={13.5}
+                          color={on ? "$text" : "$text3"}
+                        >
+                          {pose}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View
+                flex={1}
+                minHeight={140}
+                onLayout={(e: LayoutChangeEvent) =>
+                  setPhotoHeight(e.nativeEvent.layout.height)
+                }
+                testID="photo-compare-photos"
+              >
+                {p.mode === "wipe" ? (
+                  <Wipe
+                    height={photoHeight}
+                    left={p.left!}
+                    right={p.right!}
+                    pose={p.pose}
+                    wipe={p.wipe}
+                    accent={accent}
+                    onWipe={p.onWipe}
+                    onWiping={setWiping}
+                  />
+                ) : (
+                  <View flexDirection="row" gap={8}>
+                    {SLOTS.map((slot) => {
+                      const side = sideOf(slot);
+                      return (
+                        <View
+                          key={slot}
+                          flex={1}
+                          borderRadius={14}
+                          borderWidth={2}
+                          borderColor={
+                            p.active === slot ? accent.base : "transparent"
+                          }
+                          testID={`photo-compare-tile-${slot}`}
+                        >
+                          <CoachPhotoTile
+                            photo={side.photo}
+                            label={`${p.pose} · ${side.dateLabel}`}
+                            height={Math.max(0, photoHeight - 4)}
+                            radius={12}
+                            testID={`photo-compare-side-${side.id}`}
+                          />
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
+              </View>
+              <View flexDirection="row" gap={8} marginTop={8}>
+                <DateButton
+                  slot="left"
+                  side={p.left!}
+                  on={p.active === "left"}
+                  open={p.picking === "left"}
+                  accent={accent}
+                  onPress={() => p.onOpenDates("left")}
+                />
+                <SwapButton accent={accent} onSwap={p.onSwap} />
+                <DateButton
+                  slot="right"
+                  side={p.right!}
+                  on={p.active === "right"}
+                  open={p.picking === "right"}
+                  accent={accent}
+                  onPress={() => p.onOpenDates("right")}
+                />
+              </View>
+              <View marginTop={10}>
+                <CompareStripRow strip={p.strip!} />
+              </View>
+              <PhotosEyebrow
+                title={`All dates · ${p.thumbs.length} sets`}
+                marginTop={8}
+              />
+              <Text
+                marginTop={-4}
+                marginBottom={6}
+                fontFamily="$body"
+                fontSize={11.5}
+                lineHeight={16}
+                color="$text3"
+                testID="photo-compare-hint"
+              >
+                {`Tap a date to change it. A thumbnail fills the ${SLOT_LABEL[p.active].toLowerCase()} photo.`}
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ flexGrow: 0 }}
+                contentContainerStyle={{ gap: 6 }}
+              >
+                {p.thumbs.map((t) => (
                   <Pressable
-                    key={pose}
-                    onPress={() => p.onPose(pose)}
-                    accessibilityRole="tab"
-                    accessibilityState={{ selected: on }}
-                    testID={`photo-compare-pose-${pose}`}
+                    key={t.id}
+                    onPress={() => p.onPick(p.active, t.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: t.selected }}
+                    accessibilityLabel={`${t.dateLabel}: show on the ${SLOT_LABEL[p.active].toLowerCase()}`}
+                    testID={`photo-compare-thumb-${t.id}`}
                   >
                     <View
-                      height={36}
-                      paddingHorizontal={14}
-                      justifyContent="center"
-                      borderBottomWidth={2}
-                      borderBottomColor={on ? accent.hex : "transparent"}
+                      borderRadius={9}
+                      borderWidth={1}
+                      borderColor={t.selected ? accent.base : "transparent"}
                     >
-                      <Text
-                        fontFamily="$body"
-                        fontWeight="600"
-                        fontSize={13.5}
-                        color={on ? "$text" : "$text3"}
-                      >
-                        {pose}
-                      </Text>
+                      <CoachPhotoTile
+                        photo={t.photo}
+                        label={t.dateLabel}
+                        width={48}
+                        height={62}
+                        radius={8}
+                      />
                     </View>
                   </Pressable>
-                );
-              })}
-            </View>
-            <View
-              flex={1}
-              minHeight={140}
-              onLayout={(e: LayoutChangeEvent) =>
-                setPhotoHeight(e.nativeEvent.layout.height)
-              }
-              testID="photo-compare-photos"
-            >
-              {p.mode === "wipe" ? (
-                <Wipe
-                  height={photoHeight}
-                  left={p.left!}
-                  right={p.right!}
-                  pose={p.pose}
-                  wipe={p.wipe}
-                  accent={accent}
-                  onWipe={p.onWipe}
-                  onWiping={setWiping}
-                />
-              ) : (
-                <View flexDirection="row" gap={8}>
-                  {SLOTS.map((slot) => {
-                    const side = sideOf(slot);
-                    return (
-                      <View
-                        key={slot}
-                        flex={1}
-                        borderRadius={14}
-                        borderWidth={2}
-                        borderColor={
-                          p.active === slot ? accent.base : "transparent"
-                        }
-                        testID={`photo-compare-tile-${slot}`}
-                      >
-                        <CoachPhotoTile
-                          photo={side.photo}
-                          label={`${p.pose} · ${side.dateLabel}`}
-                          height={Math.max(0, photoHeight - 4)}
-                          radius={12}
-                          testID={`photo-compare-side-${side.id}`}
-                        />
-                      </View>
-                    );
-                  })}
-                </View>
-              )}
-            </View>
-            <View flexDirection="row" gap={8} marginTop={8}>
-              <DateButton
-                slot="left"
-                side={p.left!}
-                on={p.active === "left"}
-                open={p.picking === "left"}
-                accent={accent}
-                onPress={() => p.onOpenDates("left")}
-              />
-              <SwapButton accent={accent} onSwap={p.onSwap} />
-              <DateButton
-                slot="right"
-                side={p.right!}
-                on={p.active === "right"}
-                open={p.picking === "right"}
-                accent={accent}
-                onPress={() => p.onOpenDates("right")}
-              />
-            </View>
-            <View marginTop={10}>
-              <CompareStripRow strip={p.strip!} />
-            </View>
-            <PhotosEyebrow
-              title={`All dates · ${p.thumbs.length} sets`}
-              marginTop={8}
-            />
-            <Text
-              marginTop={-4}
-              marginBottom={6}
-              fontFamily="$body"
-              fontSize={11.5}
-              lineHeight={16}
-              color="$text3"
-              testID="photo-compare-hint"
-            >
-              {`Tap a date to change it. A thumbnail fills the ${SLOT_LABEL[p.active].toLowerCase()} photo.`}
-            </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ flexGrow: 0 }}
-              contentContainerStyle={{ gap: 6 }}
-            >
-              {p.thumbs.map((t) => (
-                <Pressable
-                  key={t.id}
-                  onPress={() => p.onPick(p.active, t.id)}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: t.selected }}
-                  accessibilityLabel={`${t.dateLabel}: show on the ${SLOT_LABEL[p.active].toLowerCase()}`}
-                  testID={`photo-compare-thumb-${t.id}`}
-                >
-                  <View
-                    borderRadius={9}
-                    borderWidth={1}
-                    borderColor={t.selected ? accent.base : "transparent"}
-                  >
-                    <CoachPhotoTile
-                      photo={t.photo}
-                      label={t.dateLabel}
-                      width={48}
-                      height={62}
-                      radius={8}
-                    />
-                  </View>
-                </Pressable>
-              ))}
-            </ScrollView>
-            <Text
-              marginTop={8}
-              fontFamily="$body"
-              fontSize={11.5}
-              lineHeight={16}
-              color="$text3"
-            >
-              {p.footnote ??
-                `Only ${p.clientFirst} and your other coaches see these. They disappear for you if coaching ends.`}
-            </Text>
-          </>
-        )}
-      </ScrollView>
+                ))}
+              </ScrollView>
+              <Text
+                marginTop={8}
+                fontFamily="$body"
+                fontSize={11.5}
+                lineHeight={16}
+                color="$text3"
+              >
+                {p.footnote ??
+                  `Only ${p.clientFirst} and your other coaches see these. They disappear for you if coaching ends.`}
+              </Text>
+            </>
+          )}
+        </ScrollView>
+      </View>
     </ScreenShell>
   );
 }
