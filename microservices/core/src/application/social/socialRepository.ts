@@ -392,7 +392,11 @@ export const socialRepository = {
               title: "Training partner request",
               message:
                 "You have a new training partner request. Review it in Persistence.",
-              data: { deepLink: "/(app)/together/partners" },
+              // The id lets an open app show this request at once (PER-253).
+              data: {
+                deepLink: "/(app)/together/partners",
+                requestId: row.id,
+              },
               relatedEntityType: "friendship",
               relatedEntityId: row.id,
             },
