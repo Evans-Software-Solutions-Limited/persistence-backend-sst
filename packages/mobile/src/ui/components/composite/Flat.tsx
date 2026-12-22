@@ -17,6 +17,7 @@ export type FlatTone =
   | "trainer"
   | "gold"
   | "danger"
+  | "success"
   | "neutral"
   | "muted";
 
@@ -25,6 +26,7 @@ const INK: Record<FlatTone, string> = {
   trainer: color.$accentTrainer,
   gold: color.$gold,
   danger: "#F87171",
+  success: color.$success,
   neutral: color.$text2,
   muted: color.$text3,
 };
@@ -34,6 +36,7 @@ const FILL: Record<FlatTone, string> = {
   trainer: "rgba(167,139,250,0.14)",
   gold: "rgba(245,197,24,0.12)",
   danger: "rgba(248,113,113,0.10)",
+  success: "rgba(52,211,153,0.12)",
   neutral: color.$surface2,
   muted: color.$surface2,
 };
@@ -107,6 +110,58 @@ export function SectionHeading(p: {
       ) : (
         (p.note ?? null)
       )}
+    </View>
+  );
+}
+
+/** Canvas `.sub2`: second-level tabs under a header, underlined in grey. */
+export function SubTabs<T extends string>(p: {
+  options: readonly T[];
+  value: T;
+  onChange(value: T): void;
+  testID?: string;
+}) {
+  return (
+    <View
+      flexDirection="row"
+      gap={18}
+      paddingHorizontal={16}
+      borderBottomWidth={1}
+      accessibilityRole="tablist"
+      style={{ borderBottomColor: FLAT_HAIRLINE }}
+      testID={p.testID}
+    >
+      {p.options.map((option) => {
+        const on = option === p.value;
+        return (
+          <Pressable
+            key={option}
+            onPress={() => p.onChange(option)}
+            accessibilityRole="tab"
+            accessibilityLabel={option}
+            accessibilityState={{ selected: on }}
+            hitSlop={{ top: 3, bottom: 3, left: 8, right: 8 }}
+          >
+            <View
+              height={38}
+              justifyContent="center"
+              borderBottomWidth={1.5}
+              style={{
+                borderBottomColor: on ? color.$text2 : "transparent",
+              }}
+            >
+              <Text
+                fontFamily="$display"
+                fontWeight={on ? "600" : "500"}
+                fontSize={13}
+                color={on ? "$text2" : "$text3"}
+              >
+                {option}
+              </Text>
+            </View>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -312,5 +367,108 @@ export function InitialsDisc(p: {
         {p.initials}
       </Text>
     </View>
+  );
+}
+
+/** Canvas `.sbtn`: one of a pair of 44pt outlined buttons. */
+export function OutlineButton(p: {
+  children: string;
+  icon?: ComponentType<GlyphProps>;
+  onPress(): void;
+  disabled?: boolean;
+  testID?: string;
+}) {
+  const Icon = p.icon;
+  return (
+    <Pressable
+      onPress={p.onPress}
+      disabled={p.disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!p.disabled }}
+      testID={p.testID}
+      style={({ pressed }) => ({
+        flex: 1,
+        opacity: p.disabled ? 0.45 : pressed ? 0.7 : 1,
+      })}
+    >
+      <View
+        height={44}
+        borderRadius={12}
+        borderWidth={1}
+        borderColor="$border2"
+        flexDirection="row"
+        alignItems="center"
+        justifyContent="center"
+        gap={8}
+      >
+        {Icon ? (
+          <Icon size={16} color={color.$text} strokeWidth={1.75} />
+        ) : null}
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={14}
+          color="$text"
+        >
+          {p.children}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const BUTTON = {
+  primary: { fill: color.$primary, ink: color.$primaryInk, line: null },
+  soft: { fill: FILL.primary, ink: color.$primary, line: null },
+  danger: { fill: INK.danger, ink: "#0B0C12", line: null },
+  outline: { fill: "transparent", ink: color.$text, line: color.$border2 },
+} as const;
+
+/** Canvas `.cta`: a page's or sheet's full-width 48pt button. */
+export function PageButton(p: {
+  children: string;
+  onPress(): void;
+  look?: keyof typeof BUTTON;
+  icon?: ComponentType<GlyphProps>;
+  disabled?: boolean;
+  testID?: string;
+}) {
+  const look = BUTTON[p.look ?? "primary"];
+  const off = !!p.disabled;
+  const ink = off ? color.$text3 : look.ink;
+  const Icon = p.icon;
+  return (
+    <Pressable
+      onPress={p.onPress}
+      disabled={off}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: off }}
+      testID={p.testID}
+      style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+    >
+      <View
+        height={48}
+        borderRadius={14}
+        flexDirection="row"
+        alignItems="center"
+        justifyContent="center"
+        gap={8}
+        borderWidth={look.line ? 1 : 0}
+        style={{
+          backgroundColor: off ? color.$surface3 : look.fill,
+          borderColor: look.line ?? "transparent",
+        }}
+      >
+        {Icon ? <Icon size={18} color={ink} strokeWidth={2} /> : null}
+        <Text
+          fontFamily="$display"
+          fontWeight="600"
+          fontSize={15}
+          style={{ color: ink }}
+        >
+          {p.children}
+        </Text>
+      </View>
+    </Pressable>
   );
 }

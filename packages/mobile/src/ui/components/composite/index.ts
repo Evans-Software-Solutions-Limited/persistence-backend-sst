@@ -35,9 +35,12 @@ export type { GoalCardProps } from "./GoalCard";
 export {
   FlatRow,
   InitialsDisc,
+  OutlineButton,
+  PageButton,
   RowChevron,
   RowIcon,
   SectionHeading,
+  SubTabs,
   TextAction,
 } from "./Flat";
 export type { FlatTone } from "./Flat";

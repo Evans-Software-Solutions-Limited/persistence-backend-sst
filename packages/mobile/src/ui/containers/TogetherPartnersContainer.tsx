@@ -2,23 +2,22 @@ import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresent
 import { CameraView, useCameraPermissions } from "expo-camera";
 import QRCode from "react-native-qrcode-svg";
 import * as Clipboard from "expo-clipboard";
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Share } from "react-native";
-import { View } from "@tamagui/core";
+import * as Linking from "expo-linking";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { randomUUID } from "expo-crypto";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import {
+  PARTNER_LINK_PATH,
+  partnerCodeFrom,
+} from "@/domain/services/partnerLink";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import {
   TogetherPartnersPresenter,
   type PartnerRow,
+  type PartnersTab,
 } from "@/ui/presenters/TogetherPartnersPresenter";
 import type {
   TogetherSocialApi,
@@ -30,13 +29,13 @@ import type { CloudResult } from "@/domain/ports/togetherCloud.port";
 /** Delay before the single automatic retry of a transient cold-start load failure. */
 export const TRANSIENT_RETRY_MS = 4_000;
 
+/** A link this build of the app opens: Training partners with that person found. */
+const linkTo = (code: string) =>
+  Linking.createURL(PARTNER_LINK_PATH, { queryParams: { code } });
+
 /** A keyed account boundary removes rendered personal data immediately on account changes. */
-export function TogetherPartnersContainer({
-  header,
-  embedded = false,
-  onRefresh,
-}: { header?: ReactNode; embedded?: boolean; onRefresh?: () => void } = {}) {
-  const { api, storage } = useAdapters();
+export function TogetherPartnersContainer() {
+  const { api } = useAdapters();
   const { session } = useAuth();
   const userId = session?.userId ?? null;
   const boundary = useRef(0);
@@ -52,19 +51,6 @@ export function TogetherPartnersContainer({
   return (
     <PartnersAccount
       key={`${userId ?? "signed-out"}:${boundary.current}`}
-      header={header}
-      embedded={embedded}
-      onRefreshHub={onRefresh}
-      ownName={
-        userId
-          ? storage
-              .getCachedProfilePage(userId)
-              ?.payload.profile.fullName?.trim() ||
-            storage
-              .getCachedProfilePage(userId)
-              ?.payload.profile.username?.trim()
-          : undefined
-      }
       userId={userId}
       api={api.togetherSocial}
       current={() => active.current === scope}
@@ -75,23 +61,16 @@ function PartnersAccount({
   userId,
   api,
   current,
-  header,
-  embedded,
-  ownName,
-  onRefreshHub,
 }: {
   userId: string | null;
   api: TogetherSocialApi | undefined;
   current(): boolean;
-  header?: ReactNode;
-  embedded?: boolean;
-  ownName?: string;
-  onRefreshHub?: () => void;
 }) {
   const [permission, requestPermission] = useCameraPermissions();
-  // `?code=1` (the hub's My code button, PER-60) opens the code sheet on arrival.
+  // `?code=1` opens the Add tab with your QR; a partner's link carries their
+  // code, and opens it with them found.
   const params = useLocalSearchParams<{ code?: string }>();
-  const [codeVisible, setCodeVisible] = useState(params.code === "1");
+  const linkedCode = partnerCodeFrom(params.code);
   const [code, setCode] = useState(""),
     [ownCode, setOwnCode] = useState<{
       code: string;
@@ -128,7 +107,8 @@ function PartnersAccount({
   const mounted = useRef(false),
     lock = useRef(false),
     searchVersion = useRef(0);
-  const [tab, setTab] = useState("Partners"),
+  const [tab, setTab] = useState<PartnersTab>(params.code ? "Add" : "Partners"),
+    [finding, setFinding] = useState(false),
     [query, setQuery] = useState("");
   const [friends, setFriends] = useState<PartnerRow[]>([]),
     [requests, setRequests] = useState<PartnerRow[]>([]),
@@ -137,8 +117,7 @@ function PartnersAccount({
   const [reporting, setReporting] = useState(false);
   const [selected, setSelected] = useState<PartnerRow | null>(null),
     [selectedOffer, setSelectedOffer] = useState<TemplateOffer | null>(null);
-  const [discoverable, setDiscoverable] = useState<boolean | null>(null),
-    [busy, setBusy] = useState(false),
+  const [busy, setBusy] = useState(false),
     [loading, setLoading] = useState(false),
     [refreshing, setRefreshing] = useState(false),
     [error, setError] = useState(""),
@@ -185,11 +164,10 @@ function PartnersAccount({
         } while (cursor);
         return values;
       };
-      const [f, r, o, profile] = await Promise.all([
+      const [f, r, o] = await Promise.all([
         pages(api.friends.bind(api)),
         pages(api.requests.bind(api)),
         pages(api.offers.bind(api)),
-        unwrap(api.getProfile()),
       ]);
       if (!live()) return;
       const partners = f.map(row);
@@ -209,7 +187,6 @@ function PartnersAccount({
           : value,
       );
       setOffers(o.filter((x) => !x.revoked && x.recipientId === userId));
-      setDiscoverable(profile.discoverable);
       transientFailures.current = 0;
     } catch (failure) {
       if (!live()) return;
@@ -263,33 +240,46 @@ function PartnersAccount({
       };
     }, []),
   );
-  // Arriving from the hub's My code button: once the first load has released
-  // the mutation lock, prepare the code the way the button would, so the open
-  // sheet is not left on "Preparing".
-  const [codeRequested, setCodeRequested] = useState(params.code === "1");
+  // The Add tab shows your QR, so its code is issued on arrival, once: a new
+  // code replaces the last one. Both wait for the first load to release the
+  // mutation lock. A partner's link is looked up first.
+  const [pendingLink, setPendingLink] = useState(linkedCode);
+  const codeAsked = useRef(false);
+  const prepareCode = () => {
+    codeAsked.current = true;
+    void mutate("person-code", (key) => api!.personCode(key), "", {
+      accept: (value) =>
+        setOwnCode(value as { code: string; expiresAt: string }),
+      quiet: true,
+    });
+  };
   useEffect(() => {
-    if (!codeRequested || loading || lock.current || !api || !userId) return;
-    setCodeRequested(false);
-    void mutate(
-      "person-code",
-      (key) => api.personCode(key),
-      "Your code is ready.",
-      (value) => setOwnCode(value as { code: string; expiresAt: string }),
-    );
-    // `mutate` is a stable component-scope function declaration.
+    if (loading || busy || lock.current || !api || !userId) return;
+    if (pendingLink) {
+      setPendingLink(null);
+      void resolveCode(pendingLink);
+    } else if (tab === "Add" && !ownCode && !codeAsked.current) prepareCode();
+    // `prepareCode` and `resolveCode` are component-scope functions that read
+    // the state listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codeRequested, loading, api, userId]);
+  }, [pendingLink, tab, ownCode, loading, busy, api, userId]);
   async function mutate(
     action: string,
     run: (key: string) => CloudResult<unknown>,
     success: string,
-    accept?: (value: unknown) => void,
+    options: {
+      accept?: (value: unknown) => void;
+      /** Issuing your code: leaves the results, messages and lists alone. */
+      quiet?: boolean;
+    } = {},
   ) {
     if (!api || !userId || !live() || lock.current) return;
     lock.current = true;
     setBusy(true);
-    setError("");
-    setNotice("");
+    if (!options.quiet) {
+      setError("");
+      setNotice("");
+    }
     const storageKey = `together.social.retry.v1:${userId}:${action}`;
     try {
       let key = await AsyncStorage.getItem(storageKey);
@@ -303,7 +293,8 @@ function PartnersAccount({
       // Remove only our account's completed command. Ambiguous failures retain its key for retry.
       await AsyncStorage.removeItem(storageKey);
       if (!live()) return;
-      accept?.(result);
+      options.accept?.(result);
+      if (options.quiet) return;
       setNotice(success);
       setSelected(null);
       setSelectedOffer(null);
@@ -357,8 +348,8 @@ function PartnersAccount({
   }
   async function resolveCode(value = code) {
     if (!api || !userId || !live() || lock.current) return;
-    const normalized = value.trim();
-    if (!/^[A-Za-z0-9_-]{32}$/.test(normalized)) {
+    const normalized = partnerCodeFrom(value);
+    if (!normalized) {
       setError("That is not a partner code.");
       return;
     }
@@ -413,61 +404,47 @@ function PartnersAccount({
   const available = !!api && !!userId;
   return (
     <TogetherPartnersPresenter
-      header={header}
-      embedded={embedded}
-      ownName={ownName}
-      onEditProfile={() => router.push("/(app)/profile/edit" as never)}
-      codeVisible={codeVisible}
-      onCloseCode={() => setCodeVisible(false)}
-      onShowCode={() => {
-        setCodeVisible(true);
-        if (!ownCode)
-          void mutate(
-            "person-code",
-            (key) => api!.personCode(key),
-            "Your code is ready.",
-            (value) => setOwnCode(value as { code: string; expiresAt: string }),
-          );
+      codeReady={!!ownCode}
+      onRetryCode={() => {
+        setError("");
+        prepareCode();
       }}
       code={code}
-      ownCode={ownCode}
+      codeValid={partnerCodeFrom(code) !== null}
       onCode={(value) => {
         setCode(value);
         searchVersion.current++;
         setResults([]);
       }}
       onResolve={() => void resolveCode()}
-      onNewCode={() =>
-        void mutate(
-          "person-code",
-          (key) => api!.personCode(key),
-          "Your new code is ready. Previous codes no longer work.",
-          (value) => setOwnCode(value as { code: string; expiresAt: string }),
-        )
-      }
-      onCopyCode={() => {
+      onCopyLink={() => {
         if (ownCode && live())
-          void Clipboard.setStringAsync(ownCode.code).catch(() => {
-            if (live()) setError("Could not copy the code.");
+          void Clipboard.setStringAsync(linkTo(ownCode.code)).catch(() => {
+            if (live()) setError("Could not copy the link.");
           });
       }}
-      onShareCode={() => {
+      onShareLink={() => {
         if (ownCode && live())
-          void Share.share({ message: ownCode.code }).catch(() => {
-            if (live()) setError("Could not share the code. Copy it instead.");
+          void Share.share({ message: linkTo(ownCode.code) }).catch(() => {
+            if (live()) setError("Could not share the link. Copy it instead.");
           });
+      }}
+      finding={finding}
+      onFinding={(value) => {
+        setFinding(value);
+        searchVersion.current++;
+        setResults([]);
+        setNotice("");
+        setError("");
       }}
       onScan={() => void scan()}
       qr={
         ownCode ? (
-          <View
-            padding={10}
-            backgroundColor="white"
-            alignSelf="center"
-            borderRadius={14}
-          >
-            <QRCode value={ownCode.code} size={152} />
-          </View>
+          <QRCode
+            value={ownCode.code}
+            size={140}
+            backgroundColor="transparent"
+          />
         ) : undefined
       }
       onCancelScan={() => {
@@ -520,7 +497,6 @@ function PartnersAccount({
       onReporting={setReporting}
       selected={selected}
       selectedOffer={selectedOffer}
-      discoverable={discoverable}
       onTab={(value) => {
         scanGeneration.current++;
         setScanning(false);
@@ -528,6 +504,7 @@ function PartnersAccount({
         searchVersion.current++;
         setResults([]);
         setNotice("");
+        setFinding(false);
       }}
       onQuery={(value) => {
         setQuery(value);
@@ -537,7 +514,6 @@ function PartnersAccount({
       }}
       onSearch={() => void search()}
       onRefresh={() => {
-        onRefreshHub?.();
         void load(true);
       }}
       onBack={() => router.back()}
@@ -590,15 +566,6 @@ function PartnersAccount({
               reason,
             }),
           "Report sent privately to the Persistence team.",
-        )
-      }
-      onDiscoverable={(value) =>
-        void mutate(
-          `profile:${value}`,
-          (key) => api!.profile(key, value),
-          value
-            ? "People can find you by name."
-            : "You are hidden from name search.",
         )
       }
       onOffer={setSelectedOffer}
