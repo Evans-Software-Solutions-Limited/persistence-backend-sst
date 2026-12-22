@@ -11,8 +11,11 @@ export const TAB_BAR_CONTENT_HEIGHT = 66;
 /** Gap between the tab bar's top edge and the floating workout bar. */
 export const ACTIVE_WORKOUT_BAR_GAP = 12;
 
-/** An iPhone's home indicator area, the one the canvas is drawn on. */
-const IPHONE_INSET = 34;
+/**
+ * From here up, a home indicator area is deep enough for the bar to dip into:
+ * the canvas's 34pt iPhone, and any that reports a point or two either side.
+ */
+const DEEP_INSET = 30;
 
 /**
  * Space under the bar. The canvas draws 28 on an iPhone with a 34pt home
@@ -23,7 +26,7 @@ const IPHONE_INSET = 34;
  */
 export function tabBarBottomGap(insetBottom: number): number {
   if (Platform.OS === "android") return insetBottom + 12;
-  if (insetBottom === IPHONE_INSET) return 28;
+  if (insetBottom >= DEEP_INSET) return insetBottom - 6;
   return insetBottom > 0 ? insetBottom + 12 : 16;
 }
 
