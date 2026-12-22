@@ -15,6 +15,7 @@ import {
   type CoachTabPlanVM,
   type Known,
 } from "@/domain/services/coachTabPlan.service";
+import { homeWorkFromCoach } from "@/domain/services/homeCoach.service";
 import {
   homeReadSentAt,
   isUnsettledRead,
@@ -54,9 +55,11 @@ export type CoachTabPlan = {
  */
 export function useCoachTabPlan(input: {
   coach: { trainerId: string; name: string; firstName: string } | null;
+  /** The athlete's other coaches, to tell two with the same name apart. */
+  otherCoaches: readonly { name: string }[];
   online: boolean;
 }): CoachTabPlan {
-  const { coach, online } = input;
+  const { coach, otherCoaches, online } = input;
   const router = useRouter();
   const { storage } = useAdapters();
   const { session } = useAuth();
@@ -122,13 +125,13 @@ export function useCoachTabPlan(input: {
     // The relationship read isn't here: the cached Home payload, only when
     // its programme is this coach's.
     const home = userId ? storage.getCachedHome(userId) : null;
-    const hp = home?.activeProgramme ?? null;
-    if (hp && hp.assignedByName === coach.name) {
+    const theirs = homeWorkFromCoach(home, coach, otherCoaches);
+    if (theirs.programme) {
       return {
         state: "known",
         value: {
-          programme: hp,
-          rows: home!.todaysTraining,
+          programme: theirs.programme,
+          rows: theirs.rows,
           readAt: homeReadSentAt(userId!) ?? storage.getHomeAge(userId!),
           fullOrder: false,
         },
@@ -142,6 +145,7 @@ export function useCoachTabPlan(input: {
     };
   }, [
     coach,
+    otherCoaches,
     relationships.data,
     relationships.isLoading,
     relationships.error,

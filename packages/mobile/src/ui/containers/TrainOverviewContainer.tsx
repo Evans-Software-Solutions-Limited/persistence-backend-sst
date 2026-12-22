@@ -9,6 +9,7 @@ import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import { useTrainingLog } from "@/ui/hooks/useTrainingLog";
 import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
+import { homeWorkFromCoach } from "@/domain/services/homeCoach.service";
 import {
   homeReadSentAt,
   isUnsettledRead,
@@ -52,7 +53,7 @@ export function TrainOverviewContainer({
 }: {
   /** Shows this coach's work, inside a page that scrolls and refreshes. */
   coach?: PlanCoachRef;
-  /** The athlete's other coaches: their programme isn't this coach's. */
+  /** The athlete's other coaches, to tell two with the same name apart. */
   otherCoaches?: readonly PlanCoachRef[];
   /** Goes up each time the page around it is pulled to refresh. */
   pulls?: number;
@@ -74,16 +75,21 @@ export function TrainOverviewContainer({
       : relationships.data[0]) ?? null;
   const assignment = activeRelationship?.assignment ?? null;
   // The relationship read is network-only; until it's here the cached Home
-  // payload stands in, unless its programme came from another coach.
-  const homeProgramme = home.data?.activeProgramme ?? null;
-  const homeIsOthers = otherCoaches.some(
-    (c) => c.name === homeProgramme?.assignedByName,
+  // payload stands in: on a coach's page, only for what that coach set.
+  const homeData = home.data;
+  const fromHome = useMemo(
+    () =>
+      coach
+        ? homeWorkFromCoach(homeData, coach, otherCoaches)
+        : {
+            programme: homeData?.activeProgramme ?? null,
+            rows: homeData?.todaysTraining ?? [],
+          },
+    [homeData, coach, otherCoaches],
   );
-  const activeProgramme = homeIsOthers ? null : homeProgramme;
-  const homeTraining = homeIsOthers ? null : home.data?.todaysTraining;
   const resolvedActiveProgramme = assignment
     ? assignment.activeProgramme
-    : activeProgramme;
+    : fromHome.programme;
   const refreshRelationships = relationships.refresh;
   const enabledHabits = useMemo(
     () => (assignment?.habits ?? habitConfig.configs).filter((c) => c.enabled),
@@ -126,8 +132,8 @@ export function TrainOverviewContainer({
   }, []);
   const log = useTrainingLog(userId, recent);
   const rows = useMemo(
-    () => assignment?.upcomingWorkouts ?? homeTraining ?? [],
-    [assignment?.upcomingWorkouts, homeTraining],
+    () => assignment?.upcomingWorkouts ?? fromHome.rows,
+    [assignment?.upcomingWorkouts, fromHome.rows],
   );
   // When the shown read was requested, not when it arrived (#598).
   const readAt = useMemo(

@@ -1,10 +1,14 @@
 import type { AthleteFormRequest } from "@/domain/models/athleteForms";
 import type { MyCoachSession } from "@/domain/models/coachCalendar";
 import type { MyCoach } from "@/domain/models/myCoaching";
-import type { TodaysTrainingItem } from "@/domain/models/progress";
+import type {
+  ActiveProgramme,
+  TodaysTrainingItem,
+} from "@/domain/models/progress";
 import {
   homeCoachSections,
   homeSessionDetail,
+  homeWorkFromCoach,
   isFromCoach,
 } from "../homeCoach.service";
 
@@ -187,5 +191,62 @@ describe("isFromCoach", () => {
     ).toBe(false);
     expect(isFromCoach({ assignedByName: "Jordan Reed" }, jordan)).toBe(true);
     expect(isFromCoach({ assignedByName: null }, jordan)).toBe(false);
+  });
+});
+
+describe("homeWorkFromCoach", () => {
+  const programme = (over: Partial<ActiveProgramme>): ActiveProgramme => ({
+    assignmentId: "pa-1",
+    programId: "p-1",
+    name: "Strength block",
+    week: 1,
+    totalWeeks: 8,
+    endDate: null,
+    startDate: "2026-11-01",
+    ...over,
+  });
+  const named = (assignmentId: string, assignedByName: string | null) => ({
+    assignmentId,
+    workoutId: `w-${assignmentId}`,
+    name: "Upper A",
+    estimatedDurationMinutes: null,
+    dueDate: null,
+    assignedByType: null,
+    assignedByName,
+  });
+
+  it("is empty without a Home read", () => {
+    expect(homeWorkFromCoach(null, jordan, [])).toEqual({
+      programme: null,
+      rows: [],
+    });
+  });
+
+  it("goes by name on an older read, unless another coach shares it", () => {
+    const home = {
+      activeProgramme: programme({ assignedByName: "Jordan Reed" }),
+      todaysTraining: [named("a", "Jordan Reed"), named("b", null)],
+    };
+    const own = homeWorkFromCoach(home, jordan, [{ name: "Sam Patel" }]);
+    expect(own.programme).toBe(home.activeProgramme);
+    expect(own.rows.map((r) => r.assignmentId)).toEqual(["a"]);
+    expect(homeWorkFromCoach(home, jordan, [{ name: "Jordan Reed" }])).toEqual({
+      programme: null,
+      rows: [],
+    });
+  });
+
+  it("gives Next to whoever set the programme, whatever the names say", () => {
+    const home = {
+      activeProgramme: programme({
+        assignedById: "someone-else",
+        assignedByName: "Jordan Reed",
+        nextAssignmentId: "a",
+      }),
+      todaysTraining: [named("a", "Jordan Reed"), named("b", "Jordan Reed")],
+    };
+    const work = homeWorkFromCoach(home, jordan, []);
+    expect(work.programme).toBeNull();
+    expect(work.rows.map((r) => r.assignmentId)).toEqual(["b"]);
   });
 });

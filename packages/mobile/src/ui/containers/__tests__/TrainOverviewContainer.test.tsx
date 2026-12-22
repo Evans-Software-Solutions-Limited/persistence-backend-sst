@@ -9,7 +9,11 @@ import { InMemoryNetInfoAdapter } from "@/adapters/netInfo/__tests__/InMemoryNet
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import type { TrainOverviewPresenterProps } from "@/ui/presenters/TrainOverviewPresenter";
-import type { HomePayload, TodaysTrainingItem } from "@/domain/models/progress";
+import type {
+  ActiveProgramme,
+  HomePayload,
+  TodaysTrainingItem,
+} from "@/domain/models/progress";
 import type { WorkoutSession } from "@/domain/models/session";
 import { noteSessionSynced } from "@/domain/services/programmeOrder.service";
 
@@ -746,40 +750,164 @@ describe("<TrainOverviewContainer> inside a coach's page (PER-242)", () => {
     expect(props().embedded).toBe(true);
   });
 
-  it("offline, another coach's cached programme and workouts aren't shown as this one's", async () => {
-    const { adapters, storage } = makeAdapters();
-    // An account of its own: relationship reads are remembered per user.
-    const auth = adapters.auth as InMemoryAuthAdapter;
-    auth.currentSession = { ...auth.currentSession!, userId: "u-offline" };
-    // Home's cached programme is Coach Jane's.
-    storage.cacheHome("u-offline", {
-      ...homePayload(),
-      todaysTraining: [seqRow(0, "w-1", "Upper A")],
+  describe("offline, with no relationship read", () => {
+    // Reads never come back, so only the cached Home payload can show.
+    async function offline(
+      user: string,
+      home: Partial<HomePayload>,
+      ui: ReactNode,
+    ) {
+      const { adapters, storage } = makeAdapters();
+      // An account of its own: relationship reads are remembered per user.
+      const auth = adapters.auth as InMemoryAuthAdapter;
+      auth.currentSession = { ...auth.currentSession!, userId: user };
+      storage.cacheHome(user, { ...homePayload(), ...home });
+      jest
+        .spyOn(adapters.api, "getClientRelationships")
+        .mockReturnValue(new Promise(() => {}));
+      jest
+        .spyOn(adapters.api, "getHome")
+        .mockReturnValue(new Promise(() => {}));
+      const view = render(page(adapters, ui));
+      await act(async () => {});
+      return {
+        show: async (next: ReactNode) => {
+          view.rerender(page(adapters, next));
+          await act(async () => {});
+        },
+      };
+    }
+    const programme = (over: Partial<ActiveProgramme>): ActiveProgramme => ({
+      ...homePayload().activeProgramme!,
+      scheduleMode: "sequence",
+      nextAssignmentId: "wa-0",
+      ...over,
     });
-    jest
-      .spyOn(adapters.api, "getClientRelationships")
-      .mockReturnValue(new Promise(() => {}));
-    jest.spyOn(adapters.api, "getHome").mockReturnValue(new Promise(() => {}));
-    const view = render(
-      page(
-        adapters,
+    const next = (assignedByName: string | null) => ({
+      ...seqRow(0, "w-1", "Upper A"),
+      assignedByName,
+    });
+    const names = () => props().inOrder?.map((r) => r.name);
+
+    it("another coach's programme and workouts aren't shown as this one's", async () => {
+      const view = await offline(
+        "u-other",
+        {
+          activeProgramme: programme({ assignedByName: "Coach Jane" }),
+          todaysTraining: [next("Coach Jane")],
+        },
         <TrainOverviewContainer coach={ELLIE} otherCoaches={[JANE]} />,
-      ),
-    );
-    await act(async () => {});
-    expect(props().activeProgramme).toBeNull();
-    expect(props().inOrder).toEqual([]);
-    // Coach Jane's own page does show it.
-    view.rerender(
-      page(
-        adapters,
+      );
+      expect(props().activeProgramme).toBeNull();
+      expect(names()).toEqual([]);
+      // Coach Jane's own page does show it.
+      await view.show(
         <TrainOverviewContainer coach={JANE} otherCoaches={[ELLIE]} />,
-      ),
-    );
-    await waitFor(() =>
-      expect(props().activeProgramme?.name).toBe("Strength Foundations"),
-    );
-    expect(props().inOrder).toHaveLength(1);
+      );
+      expect(props().activeProgramme?.name).toBe("Strength Foundations");
+      expect(names()).toEqual(["Upper A"]);
+    });
+
+    it("the athlete's own programme isn't shown as the coach's", async () => {
+      await offline(
+        "u-own",
+        {
+          activeProgramme: programme({
+            assignedById: "u-own",
+            assignedByName: "Sam Patel",
+          }),
+          todaysTraining: [next("Sam Patel")],
+        },
+        <TrainOverviewContainer coach={ELLIE} />,
+      );
+      expect(props().activeProgramme).toBeNull();
+      expect(names()).toEqual([]);
+    });
+
+    it("a programme from another coach with no name isn't shown as this one's", async () => {
+      const NAMELESS = { trainerId: "coach-c", name: "Your coach" };
+      const view = await offline(
+        "u-nameless",
+        {
+          activeProgramme: programme({
+            assignedById: "coach-c",
+            assignedByName: null,
+          }),
+          todaysTraining: [next(null)],
+        },
+        <TrainOverviewContainer coach={ELLIE} otherCoaches={[NAMELESS]} />,
+      );
+      expect(props().activeProgramme).toBeNull();
+      expect(names()).toEqual([]);
+      // Their own page still has it, with Next.
+      await view.show(
+        <TrainOverviewContainer coach={NAMELESS} otherCoaches={[ELLIE]} />,
+      );
+      expect(props().activeProgramme?.name).toBe("Strength Foundations");
+      expect(names()).toEqual(["Upper A"]);
+    });
+
+    it("the coach's own programme still shows, without anyone else's workouts", async () => {
+      await offline(
+        "u-ellie",
+        {
+          activeProgramme: programme({
+            assignedById: "coach-a",
+            assignedByName: "Ellie Hart",
+          }),
+          todaysTraining: [
+            next("Ellie Hart"),
+            { ...DATED, assignedByName: "Ellie Hart" },
+            { ...DATED, assignmentId: "wa-j", assignedByName: "Coach Jane" },
+          ],
+        },
+        <TrainOverviewContainer coach={ELLIE} otherCoaches={[JANE]} />,
+      );
+      expect(props().activeProgramme?.name).toBe("Strength Foundations");
+      expect(names()).toEqual(["Upper A"]);
+      expect(props().todaysTraining.map((r) => r.assignmentId)).toEqual([
+        "wa-dated",
+      ]);
+    });
+
+    it("a workout this coach set shows beside the athlete's own programme", async () => {
+      await offline(
+        "u-single",
+        {
+          activeProgramme: programme({
+            assignedById: "u-single",
+            assignedByName: "Sam Patel",
+          }),
+          todaysTraining: [next("Sam Patel"), DATED],
+        },
+        <TrainOverviewContainer coach={ELLIE} />,
+      );
+      expect(props().activeProgramme).toBeNull();
+      expect(names()).toEqual([]);
+      expect(props().todaysTraining).toEqual([DATED]);
+    });
+
+    it("tells two coaches with the same name apart", async () => {
+      const OTHER_ELLIE = { trainerId: "coach-d", name: "Ellie Hart" };
+      const view = await offline(
+        "u-same",
+        {
+          activeProgramme: programme({
+            assignedById: "coach-d",
+            assignedByName: "Ellie Hart",
+          }),
+          todaysTraining: [next("Ellie Hart")],
+        },
+        <TrainOverviewContainer coach={ELLIE} otherCoaches={[OTHER_ELLIE]} />,
+      );
+      expect(props().activeProgramme).toBeNull();
+      expect(names()).toEqual([]);
+      await view.show(
+        <TrainOverviewContainer coach={OTHER_ELLIE} otherCoaches={[ELLIE]} />,
+      );
+      expect(props().activeProgramme?.name).toBe("Strength Foundations");
+      expect(names()).toEqual(["Upper A"]);
+    });
   });
 
   it("reads again when the page around it is pulled, once per pull", async () => {
