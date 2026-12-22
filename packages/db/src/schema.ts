@@ -447,6 +447,11 @@ export const profiles = pgTable("profiles", {
   // M4: IANA timezone identifier for user-local streak period rollover
   // (cross-cuts § 3.4). Migration 20260607120100_m4_progress_schema.sql.
   timezone: text("timezone").notNull().default("Europe/London"),
+  // PER-246: 'en-GB' | 'de-DE' | null — the food market for search and
+  // Mealprint, NOT the app language. NULL = never set (see
+  // `resolveNutritionMarket`). CHECK-constrained in migration
+  // 20261222150000_food_markets.sql.
+  nutritionMarket: text("nutrition_market"),
   isProfilePublic: boolean("is_profile_public").default(false),
   // User-facing workout-library preference. Existing and new users retain
   // the current behaviour unless they explicitly hide bundled templates.
@@ -2713,6 +2718,10 @@ export const foods = pgTable(
     allergenTags: text("allergen_tags").array(),
     categoryTags: text("category_tags").array(),
     localeTags: text("locale_tags").array(),
+    // PER-246: OFF `ingredients_analysis_tags` ('en:vegan', …). NULL = unknown,
+    // which the German market never treats as vegan or vegetarian. Added by
+    // supabase/migrations/20261222150000_food_markets.sql.
+    ingredientsAnalysisTags: text("ingredients_analysis_tags").array(),
     // External nutrition rows are fail-closed. OFF occasionally publishes kcal
     // and kJ values that contradict each other; those rows remain auditable in
     // the catalogue but cannot be searched, logged, or offered by Mealprint.

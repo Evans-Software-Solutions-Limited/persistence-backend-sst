@@ -26,12 +26,9 @@ import {
   describeAssembly,
 } from "../../candidates/assembleCandidates";
 import {
-  forbiddenAllergenTags,
-  forbiddenPatternAllergenTags,
-  hasAllergenConstraint,
   assessAvoidance,
+  curatedPoolConstraints,
 } from "../../safety/avoidanceFilter";
-import { isSupportedLocale } from "../../preferences/vocabulary";
 import type { MealprintCandidate } from "../../../../repositories/mealprintCandidateRepository";
 import {
   composeDayPlan,
@@ -169,25 +166,14 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
           );
         }
 
-        const locale = isSupportedLocale(preferences.locale)
-          ? preferences.locale
-          : "en-GB";
-
-        const requireKnownAllergens = hasAllergenConstraint(preferences);
-        const forbidden = [
-          ...new Set([
-            ...forbiddenAllergenTags(preferences.avoidAllergens),
-            ...forbiddenPatternAllergenTags(preferences.dietaryPatterns),
-          ]),
-        ];
+        const poolConstraints = curatedPoolConstraints(preferences);
+        const { locale } = poolConstraints;
         const maxServingKcal = remaining.kcal * DEFAULT_MAX_SERVING_FRACTION;
 
         const [curated, ownFoods, ownRecipes, ownMeals] = await Promise.all([
           ctx.MealprintCandidateRepository.listCuratedCandidates({
-            locale,
+            ...poolConstraints,
             maxServingKcal,
-            forbiddenAllergenTags: forbidden,
-            requireKnownAllergens,
           }),
           ctx.MealprintCandidateRepository.listOwnFoodCandidates(
             userId,
@@ -544,7 +530,7 @@ export function verifySwapMeal(
 
 const normalise = (text: string) =>
   text
-    .toLocaleLowerCase("en-GB")
+    .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
