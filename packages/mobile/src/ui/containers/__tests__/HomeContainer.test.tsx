@@ -11,7 +11,7 @@ import type { Adapters } from "@/shared/types";
 import type { HomePresenterProps } from "@/ui/presenters/HomePresenter";
 import { AdapterProvider } from "@/ui/hooks/useAdapters";
 import { PROFILE_PAGE_FIXTURE } from "@/adapters/api/__tests__/fixtures/profile-page.fixture";
-import { setWaterCommand } from "@/application/commands/nutrition.command";
+import { addWaterCommand } from "@/application/commands/waterLog.command";
 import { useHealthSync } from "@/state/health-sync";
 import { useHomeSheets } from "@/state/home-sheets";
 import { useUserMode } from "@/state/user-mode";
@@ -700,7 +700,7 @@ describe("HomeContainer (V2)", () => {
     act(() => mockProbe.last?.onLogHabit.water?.());
     expect(useHomeSheets.getState().sheet).toBe("water");
     await act(async () => {
-      setWaterCommand(
+      addWaterCommand(
         { storage, userId: USER, idFactory: () => "w1" },
         localDayISO(),
         8,

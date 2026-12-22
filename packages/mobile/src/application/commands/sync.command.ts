@@ -30,6 +30,12 @@ import {
 } from "./template-preference-queue";
 import { isUnrecordableSessionPayload } from "./session/complete-session.command";
 import type { UserMeal } from "@/domain/models/userMeals";
+import { localIdFactory } from "./localId";
+import {
+  applyWaterSynced,
+  sendWaterLog,
+  WATER_LOG_ENTITY,
+} from "./waterLog.command";
 import { applyUserMealsResponse, USER_MEALS_ENTITY } from "./userMeals.command";
 import {
   applyNutritionPlanConflict,
@@ -749,7 +755,9 @@ export function isMutationEligible(
   if (
     (entry.entityType === NUTRITION_PLAN_ENTITY ||
       entry.entityType === SHOPPING_LIST_PLAN_ENTITY ||
-      entry.entityType === NUTRITION_PLAN_ASSIGNMENT_ENTITY) &&
+      entry.entityType === NUTRITION_PLAN_ASSIGNMENT_ENTITY ||
+      // PER-247: each water write is built on the total the last one left.
+      entry.entityType === WATER_LOG_ENTITY) &&
     entry.entityId !== null
   ) {
     // The drain's snapshot may predate an id swap earlier in this drain;
@@ -1067,11 +1075,14 @@ export async function processSyncQueue(
       // it stays safe) and after the claim, which may legitimately lose a race.
       storage.markMutationDispatched(entry.id);
 
-      const response = await fetch(`${apiBaseUrl}${entry.endpoint}`, {
-        method: entry.method,
-        headers,
-        body: entry.method !== "DELETE" ? body : undefined,
-      });
+      const response =
+        entry.entityType === WATER_LOG_ENTITY
+          ? await sendWaterLog(storage, entry, apiBaseUrl, headers)
+          : await fetch(`${apiBaseUrl}${entry.endpoint}`, {
+              method: entry.method,
+              headers,
+              body: entry.method !== "DELETE" ? body : undefined,
+            });
 
       if (!response.ok) {
         const body = await response.text();
@@ -1140,6 +1151,30 @@ export async function processSyncQueue(
           response.status,
           `HTTP ${response.status}: ${body}`,
         );
+      }
+
+      // PER-247: water logged elsewhere shows up in the total sent back.
+      // Non-fatal, like the captures below: the write already succeeded.
+      if (entry.entityType === WATER_LOG_ENTITY) {
+        try {
+          const { data } = (await response.json()) as {
+            data?: { cups?: unknown };
+          };
+          const session = await auth.getSession();
+          if (session.ok && session.value && typeof data?.cups === "number") {
+            applyWaterSynced(
+              {
+                storage,
+                userId: session.value.userId,
+                idFactory: localIdFactory,
+              },
+              entry,
+              data.cups,
+            );
+          }
+        } catch (err) {
+          console.warn("[sync] water saved but its total wasn't read:", err);
+        }
       }
 
       // M3 Phase 3b: capture the `/sessions/record` augmented response
