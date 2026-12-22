@@ -99,10 +99,13 @@ export function sessionRows(
  */
 export function CoachCalendarContainer({
   onShowQueue,
+  openSessionId = null,
   now = () => new Date(),
 }: {
   /** PER-195: the Queue tab. */
   onShowQueue(): void;
+  /** Opens on this session (a row in the queue). */
+  openSessionId?: string | null;
   now?: () => Date;
 }) {
   const router = useRouter();
@@ -119,7 +122,7 @@ export function CoachCalendarContainer({
     onLocalWrite: calendar.reload,
   });
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(openSessionId);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);

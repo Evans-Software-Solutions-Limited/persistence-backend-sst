@@ -6,6 +6,7 @@ import { COACH_TODAY_ACTIONED_ENTITY } from "@/application/commands/coachNotific
 import { useUserMode } from "@/state/user-mode";
 import { CoachTodayContainer } from "@/ui/containers/CoachTodayContainer";
 import { TabChromeProvider } from "@/ui/navigation/TabChrome";
+import { session } from "@/domain/services/__tests__/coachCalendarFixtures";
 import {
   ME,
   NOW,
@@ -114,21 +115,7 @@ function setUp(online = true) {
         client_accepted: 1,
       },
     },
-    schedule: [
-      {
-        id: "s1",
-        kind: "video",
-        startsAt: at(25, 15),
-        endsAt: at(25, 16),
-        durationMin: 60,
-        location: null,
-        workout: null,
-        cancelledAt: null,
-        attendees: [
-          { clientId: "c1", name: "Priya Shah", status: "confirmed" },
-        ],
-      },
-    ],
+    schedule: [],
     strip: { training: { done: 9, target: 12, clients: 3 } },
   };
   h.api.coachFeed = {
@@ -146,7 +133,7 @@ const feedWritten = (h: ReturnType<typeof setUp>) =>
   act(() => h.storage.emitChange("cached_coach_notifications"));
 
 describe("CoachTodayContainer (C2b)", () => {
-  it("shows the header, strip, next booking, chips and five rows", async () => {
+  it("shows the header, strip, chips and five rows", async () => {
     const h = setUp();
     const v = h.render(
       <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
@@ -157,8 +144,7 @@ describe("CoachTodayContainer (C2b)", () => {
     expect(v.getByLabelText("2/20 Clients")).toBeTruthy();
     expect(v.getByLabelText("9/12 Training")).toBeTruthy();
     expect(v.queryByTestId("coach-today-cell-calories")).toBeNull();
-    expect(v.getByText(/· Priya Shah$/)).toBeTruthy();
-    expect(v.getByText("Video call")).toBeTruthy();
+    expect(v.queryByTestId("coach-today-chip-sessions")).toBeNull();
     expect(v.getByLabelText("All, 7")).toBeTruthy();
     expect(v.getByLabelText("Flags, 2")).toBeTruthy();
     expect(v.getByTestId("coach-today-row-t5")).toBeTruthy();
@@ -310,7 +296,7 @@ describe("CoachTodayContainer (C2b)", () => {
     expect(v.queryByTestId("coach-today-person-t5")).toBeNull();
   });
 
-  it("Calendar is a tab, and the Next row opens it", async () => {
+  it("Calendar is a tab", async () => {
     const h = setUp();
     const v = h.render(
       <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
@@ -320,11 +306,7 @@ describe("CoachTodayContainer (C2b)", () => {
     mockShowCalendar.mockClear();
     fireEvent.press(v.getByTestId("today-tabs-calendar"));
     expect(mockShowCalendar).toHaveBeenCalledTimes(1);
-    // PER-186 (C2b): the Next row opens the day's schedule.
-    const pushes = mockPush.mock.calls.length;
-    fireEvent.press(v.getByTestId("coach-today-next"));
-    expect(mockShowCalendar).toHaveBeenCalledTimes(2);
-    expect(mockPush.mock.calls.length).toBe(pushes);
+    expect(mockShowCalendar).toHaveBeenCalledWith();
     fireEvent(v.getByTestId("coach-today-scroll"), "refresh");
     await settle();
   });
@@ -380,7 +362,6 @@ describe("CoachTodayContainer (C2b)", () => {
         v.getByText("Nothing needs you right now.").props.style,
       ).color,
     );
-    expect(v.queryByTestId("coach-today-next")).toBeNull();
     expect(v.getByLabelText("Notifications")).toBeTruthy();
     expect(v.queryByTestId("coach-today-notifications-badge")).toBeNull();
   });
@@ -439,5 +420,157 @@ describe("CoachTodayContainer (C2b)", () => {
     const [scroll] = v.UNSAFE_root.findAll((n) => !!n.props.refreshControl);
     await act(async () => scroll!.props.refreshControl.props.onRefresh());
     expect(v.getByLabelText("3 Need you")).toBeTruthy();
+  });
+});
+
+/** PER-247 (canvas C4, C5). It is Wed 25 Nov, 14:00. */
+describe("CoachTodayContainer: sessions booked today", () => {
+  const person = (
+    clientId: string,
+    name: string,
+    status: "accepted" | "invited",
+  ) => ({
+    clientId,
+    relationshipId: `r-${clientId}`,
+    name,
+    avatarUrl: null,
+    status,
+    remindedAt: null,
+  });
+  const today = () => [
+    session({
+      id: "tom",
+      startsAt: at(25, 21, 30),
+      endsAt: at(25, 22, 30),
+      attendees: [person("c-tom", "Tom Reid", "invited")],
+    }),
+    session({
+      id: "priya",
+      kind: "video",
+      startsAt: at(25, 16),
+      endsAt: at(25, 16, 45),
+      workout: { id: "w", name: "Lower Body check-in" },
+      attendees: [person("c-priya", "Priya Shah", "accepted")],
+    }),
+    session({ id: "gone", startsAt: at(25, 8), endsAt: at(25, 9) }),
+    session({ id: "later", startsAt: at(26, 8), endsAt: at(26, 9) }),
+  ];
+  const labels = (v: ReturnType<ReturnType<typeof harness>["render"]>) => [
+    ...new Set(
+      v
+        .getAllByTestId(/^coach-today-row-/)
+        .map((n) => String(n.props.testID).replace("coach-today-row-", "")),
+    ),
+  ];
+
+  it("lead the queue in time order, and count in Need you, All and the fold", async () => {
+    const h = setUp();
+    h.api.calendarSessions = today();
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
+    await settle();
+    expect(labels(v)).toEqual([
+      "session-priya",
+      "session-tom",
+      "t1",
+      "t2",
+      "t3",
+    ]);
+    expect(v.getByLabelText("9 Need you")).toBeTruthy();
+    expect(v.getByLabelText("All, 9")).toBeTruthy();
+    expect(v.getByLabelText("Sessions, 2")).toBeTruthy();
+    expect(v.getByText("in 2 h")).toBeTruthy();
+    expect(v.getByText(/^\+4 more/)).toBeTruthy();
+
+    fireEvent.press(v.getByTestId("coach-today-chip-sessions"));
+    expect(labels(v)).toEqual(["session-priya", "session-tom"]);
+    fireEvent.press(v.getByTestId("coach-today-chip-check-ins"));
+    expect(labels(v)).toEqual(["t1"]);
+  });
+
+  it("Open goes to the session in Calendar; Message to who hasn't accepted", async () => {
+    mockShowCalendar.mockClear();
+    const h = setUp();
+    h.api.calendarSessions = today();
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
+    await settle();
+    fireEvent.press(v.getByTestId("coach-today-action-session-priya"));
+    expect(mockShowCalendar).toHaveBeenLastCalledWith("priya");
+    expect(mockPush).not.toHaveBeenCalled();
+
+    fireEvent.press(v.getByTestId("coach-today-action-session-tom"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/chat/[channelId]",
+      params: { channelId: "client-c-tom", back: "Today" },
+    });
+    // Neither one is an event to mark done.
+    expect(h.storage.getUncompletedMutations()).toEqual([]);
+    fireEvent.press(v.getByTestId("coach-today-person-session-tom"));
+    expect(mockShowCalendar).toHaveBeenLastCalledWith("tom");
+  });
+
+  it("folds sessions past the fifth, and Show more brings them back", async () => {
+    const h = setUp();
+    h.api.calendarSessions = [15, 16, 17, 18, 19, 20].map((hour) =>
+      session({
+        id: `h${hour}`,
+        startsAt: at(25, hour),
+        endsAt: at(25, hour + 1),
+      }),
+    );
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
+    await settle();
+    expect(labels(v)).toHaveLength(5);
+    expect(v.getByText("+8 more")).toBeTruthy();
+    fireEvent.press(v.getByTestId("coach-today-more"));
+    expect(labels(v)).toHaveLength(13);
+  });
+
+  it("a session drops off once it ends, without a refresh", async () => {
+    const h = setUp();
+    h.api.calendarSessions = today();
+    let clock = NOW;
+    const ui = () => (
+      <CoachTodayContainer
+        now={() => clock}
+        onShowCalendar={mockShowCalendar}
+      />
+    );
+    jest.useFakeTimers({ now: NOW });
+    try {
+      const v = h.render(ui());
+      await settle();
+      expect(v.getByTestId("coach-today-row-session-priya")).toBeTruthy();
+      clock = new Date(2026, 10, 25, 16, 45);
+      act(() => jest.advanceTimersByTime(60_000));
+      expect(v.queryByTestId("coach-today-row-session-priya")).toBeNull();
+      expect(v.getByLabelText("8 Need you")).toBeTruthy();
+      v.unmount();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("offline: the calendar on the phone still gives today's sessions", async () => {
+    const h = setUp(false);
+    h.storage.cacheCoachToday(ME, h.api.coachToday!);
+    h.storage.cacheCoachCalendar(ME, {
+      from: at(9, 0),
+      to: new Date(2026, 11, 14).toISOString(),
+      sessions: today(),
+      formsDue: [],
+      asOf: at(24, 9),
+    });
+    h.api.shouldFail = true;
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
+    await settle();
+    expect(labels(v).slice(0, 2)).toEqual(["session-priya", "session-tom"]);
   });
 });

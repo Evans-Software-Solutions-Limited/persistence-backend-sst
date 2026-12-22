@@ -1,7 +1,6 @@
 import type {
   CoachEvent,
   CoachFeedPage,
-  CoachScheduleSession,
   CoachTodayItem,
   CoachTodayPayload,
 } from "@/domain/models/coachNotifications";
@@ -23,7 +22,6 @@ import {
   isFiltered,
   markAllTarget,
   moreSummary,
-  nextSession,
   quietSummary,
   sessionKindLabel,
   shortDate,
@@ -510,6 +508,10 @@ describe("describeToday (C2b)", () => {
 
   it("chips, filtering and removing items", () => {
     const byKind = { check_in_completed: 2, form_missed: 1 };
+    expect(todayFilterCounts(byKind, 5, 2).slice(0, 2)).toEqual([
+      { id: "all", label: "All", count: 5 },
+      { id: "sessions", label: "Sessions", count: 2 },
+    ]);
     expect(todayFilterCounts(byKind, 3)).toEqual([
       { id: "all", label: "All", count: 3 },
       { id: "check-ins", label: "Check-ins", count: 2 },
@@ -520,6 +522,7 @@ describe("describeToday (C2b)", () => {
       item({ eventId: "b", kind: "form_missed" }),
     ];
     expect(filterToday(queue, "all")).toBe(queue);
+    expect(filterToday(queue, "sessions")).toEqual([]);
     expect(filterToday(queue, "flags").map((i) => i.eventId)).toEqual(["b"]);
     expect(filterToday(queue, "nope" as never)).toBe(queue);
 
@@ -551,6 +554,9 @@ describe("describeToday (C2b)", () => {
       ]),
     ).toBe("+2 more · a record and a programme ending");
     expect(moreSummary([item({ kind: "odd" })])).toBe("+1 more · an update");
+    expect(moreSummary([item({ kind: "record_hit" })], 2)).toBe(
+      "+3 more · a session and a record",
+    );
     expect(
       moreSummary([
         item({ kind: "form_missed" }),
@@ -611,70 +617,6 @@ describe("describeToday (C2b)", () => {
     // No cap (lapsed or unknown plan), or a zero cap: just the count.
     expect(stripCells(7, 14, {}, null)[1]?.of).toBeNull();
     expect(stripCells(7, 14, {}, 0)[1]?.of).toBeNull();
-  });
-
-  it("the next booking: not ended, not cancelled, soonest", () => {
-    const s = (over: Partial<CoachScheduleSession>): CoachScheduleSession => ({
-      id: "s",
-      kind: "video",
-      startsAt: at(25, 15),
-      endsAt: at(25, 16),
-      durationMin: 60,
-      location: null,
-      workout: null,
-      cancelledAt: null,
-      attendees: [{ clientId: "c1", name: "Priya Shah", status: "confirmed" }],
-      ...over,
-    });
-    expect(
-      nextSession(
-        [
-          s({ id: "late", startsAt: at(25, 17), endsAt: at(25, 18) }),
-          s({ id: "done", startsAt: at(25, 7), endsAt: at(25, 8) }),
-          s({ id: "x", cancelledAt: at(25, 1) }),
-          s({ id: "soon", startsAt: at(25, 12, 30), endsAt: at(25, 15) }),
-        ],
-        NOW,
-      ),
-    ).toEqual({
-      time: "12:30",
-      title: "Priya Shah",
-      kind: "Video call",
-      video: true,
-    });
-    expect(
-      nextSession(
-        [
-          s({
-            kind: "own_training",
-            workout: { id: "w", name: "Upper A" },
-            attendees: [],
-          }),
-        ],
-        NOW,
-      )?.title,
-    ).toBe("Upper A");
-    expect(
-      nextSession([s({ kind: "own_training", attendees: [] })], NOW)?.title,
-    ).toBe("Your training");
-    expect(
-      nextSession(
-        [
-          s({
-            kind: "in_person",
-            attendees: [
-              { clientId: "c1", name: null, status: "confirmed" },
-              { clientId: "c2", name: "Gone", status: "declined" },
-            ],
-          }),
-        ],
-        NOW,
-      )?.title,
-    ).toBe("A client");
-    expect(
-      nextSession([s({ kind: "check_in_call", attendees: [] })], NOW),
-    ).toMatchObject({ title: "Check-in call", video: false });
-    expect(nextSession([], NOW)).toBeNull();
   });
 });
 
