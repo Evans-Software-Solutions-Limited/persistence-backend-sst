@@ -128,7 +128,7 @@ it("while the profile and counts load it shows placeholders, and a notice is an 
   ).toBe(true);
 });
 
-it("Blocked people lists everyone with Unblock, and says when nobody is blocked", () => {
+it("Blocked lists everyone with Unblock, and says when nobody is blocked", () => {
   const onUnblock = jest.fn();
   const r = renderWithTheme(
     <TogetherBlockedPresenter
@@ -140,7 +140,12 @@ it("Blocked people lists everyone with Unblock, and says when nobody is blocked"
       onBack={jest.fn()}
     />,
   );
-  expect(r.getByText("Blocked people")).toBeTruthy();
+  expect(r.getByText("Blocked")).toBeTruthy();
+  expect(
+    r.getByText(
+      "Blocked people can’t find you, invite you or join your sessions.",
+    ),
+  ).toBeTruthy();
   expect(r.getByText("Alex Mori")).toBeTruthy();
   fireEvent.press(r.getByLabelText("Unblock Alex Mori"));
   expect(onUnblock).toHaveBeenCalledWith("a");
@@ -160,7 +165,7 @@ it("Blocked people lists everyone with Unblock, and says when nobody is blocked"
       onBack={jest.fn()}
     />,
   );
-  expect(r.getByText("Loading…")).toBeTruthy();
+  expect(r.getByLabelText("Loading blocked people")).toBeTruthy();
   expect(r.getByRole("alert")).toBeTruthy();
 });
 

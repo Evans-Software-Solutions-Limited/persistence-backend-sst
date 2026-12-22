@@ -461,8 +461,10 @@ export class InMemoryApiAdapter implements ApiPort {
         return w.visibility === "public" && w.createdBy !== "test-user";
       return true; // assigned: in-memory fake doesn't track assignments
     });
+    // The server's default page is 20 rows.
+    const from = params?.offset ?? 0;
     return this.mayFail<GetWorkoutsResult>({
-      workouts: filtered,
+      workouts: filtered.slice(from, from + (params?.limit ?? 20)),
       total: filtered.length,
       quota: type === "mine" ? this.workoutQuota : null,
     });
@@ -577,8 +579,15 @@ export class InMemoryApiAdapter implements ApiPort {
     return this.mayFail(undefined);
   }
 
-  async getSessions(_params?: PaginationParams) {
-    return this.mayFail(this.sessions);
+  async getSessions(
+    params?: PaginationParams & { status?: ApiSession["status"] },
+  ) {
+    const from = params?.offset ?? 0;
+    return this.mayFail(
+      this.sessions
+        .filter((s) => !params?.status || s.status === params.status)
+        .slice(from, from + (params?.limit ?? 20)),
+    );
   }
 
   async getSession(id: string) {

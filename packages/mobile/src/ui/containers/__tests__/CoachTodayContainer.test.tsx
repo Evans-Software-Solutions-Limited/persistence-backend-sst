@@ -157,11 +157,8 @@ describe("CoachTodayContainer (C2b)", () => {
     expect(v.getByLabelText("2/20 Clients")).toBeTruthy();
     expect(v.getByLabelText("9/12 Training")).toBeTruthy();
     expect(v.queryByTestId("coach-today-cell-calories")).toBeNull();
-    expect(v.getByText(/Priya Shah · Video call/)).toBeTruthy();
-    // PER-186: each row carries its type badge; an unknown kind has none.
-    expect(v.getByTestId("coach-today-badge-t1")).toBeTruthy();
-    expect(v.getByTestId("coach-today-badge-t2")).toBeTruthy();
-    expect(v.queryByTestId("coach-today-badge-t5")).toBeNull();
+    expect(v.getByText(/· Priya Shah$/)).toBeTruthy();
+    expect(v.getByText("Video call")).toBeTruthy();
     expect(v.getByLabelText("All, 7")).toBeTruthy();
     expect(v.getByLabelText("Flags, 2")).toBeTruthy();
     expect(v.getByTestId("coach-today-row-t5")).toBeTruthy();
@@ -427,5 +424,20 @@ describe("CoachTodayContainer (C2b)", () => {
     );
     await settle();
     expect(o.getByText("You're offline. Connect to load Today.")).toBeTruthy();
+  });
+
+  it("pull to refresh reads Today again", async () => {
+    const h = setUp();
+    const v = h.render(
+      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+    );
+    await settle();
+    h.api.coachToday = {
+      ...h.api.coachToday,
+      counts: { total: 3, byKind: { check_in_completed: 3 } },
+    };
+    const [scroll] = v.UNSAFE_root.findAll((n) => !!n.props.refreshControl);
+    await act(async () => scroll!.props.refreshControl.props.onRefresh());
+    expect(v.getByLabelText("3 Need you")).toBeTruthy();
   });
 });

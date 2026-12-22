@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { renderHook, act, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { useAuth } from "../useAuth";
@@ -94,6 +95,27 @@ describe("useAuth", () => {
       await result.current.signOut();
     });
     expect(result.current.session).toBeNull();
+  });
+
+  it("sign-out clears the kept partner code and workout counts from the phone", async () => {
+    const { adapters } = createTestAdapters();
+    const remove = jest.spyOn(AsyncStorage, "removeItem");
+    const { result } = renderHook(() => useAuth(), {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <AdapterProvider adapters={adapters}>{children}</AdapterProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await act(async () => {
+      await result.current.signIn("test@example.com", "password");
+    });
+    remove.mockClear();
+    await act(async () => {
+      await result.current.signOut();
+    });
+    const gone = remove.mock.calls.map(([key]) => key);
+    expect(gone).toContain("persistence.together.partner-code.v1");
+    expect(gone).toContain("persistence.home.workout-use.v1");
   });
 
   it("unregisters this device's push token BEFORE revoking the session", async () => {

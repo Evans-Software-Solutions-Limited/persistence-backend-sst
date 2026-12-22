@@ -351,7 +351,7 @@ export interface ApiPort extends ReferralsPort {
 
   // -- Sessions --
   getSessions(
-    params?: PaginationParams,
+    params?: PaginationParams & { status?: ApiSession["status"] },
   ): Promise<Result<ApiSession[], ApiError>>;
   getSession(
     id: string,
@@ -2802,6 +2802,8 @@ export type ApiSession = {
   personalRecords?: readonly import("./storage.port").RecordResponseSummaryPR[];
   workoutsThisMonth?: number | null;
   id: string;
+  /** The id the phone that recorded it gave it (`RecordSessionInput`). */
+  clientSessionId?: string | null;
   userId: string;
   workoutId: string | null;
   name: string | null;

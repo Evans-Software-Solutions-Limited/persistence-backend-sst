@@ -197,6 +197,13 @@ export function TogetherHubContainer() {
       refreshing={refreshing}
       onRefresh={() => reload(true)}
       onPartner={() => router.push("/(app)/together/partners" as never)}
+      onAddPartner={() =>
+        router.push({
+          pathname: "/(app)/together/partners",
+          params: { code: "1" },
+        } as never)
+      }
+      onSettings={() => router.push("/(app)/together/settings" as never)}
       onJoinOnline={(sessionId) => {
         if (live || !focused.current || owner.current.userId !== userId) return;
         router.push({

@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import type { EquipmentPickerGroup } from "@/domain/services/loadout.service";
 import { itemLabel } from "@/shared/utils";
@@ -112,9 +113,9 @@ export function LoadoutManualStep({
       }
     >
       {isLoading && groups.length === 0 ? (
-        <Text style={styles.loading} testID="loadout-manual-loading">
-          Loading the equipment list…
-        </Text>
+        <View style={styles.loader} testID="loadout-manual-loading">
+          <LoadingSpinner accessibilityLabel="Loading the equipment list" />
+        </View>
       ) : null}
 
       {!isLoading && groups.length === 0 ? (
@@ -134,6 +135,7 @@ export function LoadoutManualStep({
 }
 
 const styles = StyleSheet.create({
+  loader: { paddingVertical: space.$2xl, alignItems: "center" },
   loading: { fontSize: 13, color: color.$text3, lineHeight: 19 },
   footer: { flex: 1, gap: space.$sm },
   nameRow: { flexDirection: "row", alignItems: "center", gap: space.$sm },
