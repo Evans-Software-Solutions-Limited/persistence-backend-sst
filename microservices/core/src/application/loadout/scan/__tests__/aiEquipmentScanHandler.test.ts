@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
@@ -529,11 +533,13 @@ describe("POST /ai/equipment-scan", () => {
   });
 
   it("writes a usage row on success with sizes and duration", async () => {
+    scanMock.mockImplementationOnce(billed(scanMock.getMockImplementation()!));
     await call(validBody);
 
     expect(usageLogRecordMock).toHaveBeenCalledTimes(1);
     const row = usageLogRecordMock.mock.calls[0][0] as any;
     expect(row.userId).toBe("user-a");
+    expect(row.usage).toEqual(BILLED_USAGE);
     expect(row.endpoint).toBe("/ai/equipment-scan");
     expect(row.requestSizeBytes).toBeGreaterThan(0);
     expect(row.responseSizeBytes).toBeGreaterThan(0);

@@ -1,3 +1,4 @@
+import { AiUsageMeter } from "../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../ai/aiBudget";
 import Elysia, { t } from "elysia";
 import { WorkoutService } from "../../repositories/workoutService";
@@ -121,6 +122,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
       const { savedGymId, equipmentTypeIds } = ctx.body;
 
       const startedAt = Date.now();
+      const meter = new AiUsageMeter();
       const requestSizeBytes = Buffer.byteLength(JSON.stringify(ctx.body));
       let responseSizeBytes: number | null = null;
       // Usage rows record ACTUAL inferences (success, 422, 503) — never
@@ -424,15 +426,17 @@ export const workoutLoadoutPreviewHandler = new Elysia()
           // DB blip silently burns one of the user's daily adaptations for an
           // inference that never happened.
           reachedModel = true;
-          const result = await selectSubstitutes(
-            {
-              workoutName: parent.name,
-              plan,
-              candidates: offered,
-              equipmentTypeIds: context,
-              lookups,
-            },
-            { timeoutMs: attemptMs },
+          const result = await meter.run(() =>
+            selectSubstitutes(
+              {
+                workoutName: parent.name,
+                plan,
+                candidates: offered,
+                equipmentTypeIds: context,
+                lookups,
+              },
+              { timeoutMs: attemptMs },
+            ),
           );
           selections = result.selections;
           modelId = result.usage.modelId;
@@ -497,6 +501,7 @@ export const workoutLoadoutPreviewHandler = new Elysia()
               requestSizeBytes,
               responseSizeBytes,
               ms: Date.now() - startedAt,
+              usage: meter.total(),
             });
           }
         } catch (logError) {

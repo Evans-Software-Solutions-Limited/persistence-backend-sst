@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { resolveModelId } from "../../../ai/provider/aiProvider";
 import {
   buildRemapPrompt,
   capReason,
@@ -116,7 +117,7 @@ describe("remapModelId", () => {
 
   it("defaults to the Haiku-class EU inference profile", () => {
     delete process.env.AI_LOADOUT_REMAP_MODEL_ID;
-    expect(remapModelId()).toBe(DEFAULT_REMAP_MODEL_ID);
+    expect(remapModelId()).toBe(resolveModelId(DEFAULT_REMAP_MODEL_ID));
   });
 
   it("never routes outside the EU by default", () => {
@@ -127,10 +128,10 @@ describe("remapModelId", () => {
 
   it("honours the env override, ignoring blank values", () => {
     process.env.AI_LOADOUT_REMAP_MODEL_ID = "eu.anthropic.something-else";
-    expect(remapModelId()).toBe("eu.anthropic.something-else");
+    expect(remapModelId()).toBe(resolveModelId("eu.anthropic.something-else"));
 
     process.env.AI_LOADOUT_REMAP_MODEL_ID = "   ";
-    expect(remapModelId()).toBe(DEFAULT_REMAP_MODEL_ID);
+    expect(remapModelId()).toBe(resolveModelId(DEFAULT_REMAP_MODEL_ID));
   });
 });
 

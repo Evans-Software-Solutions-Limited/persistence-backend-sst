@@ -10,7 +10,7 @@ describe("AI cost table", () => {
   it("prices a call from its token shape at list price", () => {
     expect(
       costPerCall({
-        model: "opus",
+        model: "claude-opus-4-6",
         inputTokens: 1_000_000,
         outputTokens: 1_000_000,
         measured: false,
@@ -19,7 +19,7 @@ describe("AI cost table", () => {
     ).toBe(30);
     expect(
       costPerCall({
-        model: "haiku",
+        model: "claude-haiku-4-5",
         inputTokens: 1_000_000,
         outputTokens: 0,
         measured: false,

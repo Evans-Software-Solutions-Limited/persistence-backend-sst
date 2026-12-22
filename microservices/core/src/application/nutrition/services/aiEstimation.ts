@@ -191,6 +191,7 @@ export async function estimateFromPhoto(
     messages: [{ role: "user", content }],
     tools: [REPORT_PHOTO_ESTIMATE_TOOL],
     tool_choice: { type: "tool", name: TOOL_NAME },
+    effort: "low",
   });
 
   return parseEstimateResponse(response, { boxes: true });
@@ -215,6 +216,7 @@ export async function estimateFromText(
     messages: [{ role: "user", content }],
     tools: [REPORT_ESTIMATE_TOOL],
     tool_choice: { type: "tool", name: TOOL_NAME },
+    effort: "low",
   });
 
   return parseEstimateResponse(response);

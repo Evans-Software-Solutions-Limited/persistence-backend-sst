@@ -1,7 +1,21 @@
 import { AnthropicBedrock } from "@anthropic-ai/bedrock-sdk";
+import Anthropic from "@anthropic-ai/sdk";
+import {
+  activeAiProvider,
+  buildProviderRequest,
+  type AiEffort,
+  type AiProvider,
+  type AiRequest,
+} from "../../ai/provider/aiProvider";
+import { currentAiUsageMeter } from "../../ai/provider/aiUsageMeter";
 
 /**
- * Task-agnostic Claude-on-Bedrock primitives, extracted from
+ * The one client seam for every Claude call, on Bedrock or the Claude API
+ * (PER-104). `AI_PROVIDER` picks the provider; `ai/provider/aiProvider.ts` maps
+ * model ids and words the request for each model. The file and type names
+ * predate the switch.
+ *
+ * Task-agnostic primitives, extracted from
  * `nutrition/services/aiEstimation.ts` (M9.5) so the Recipes AI
  * extraction/resolution services (recipeExtraction.ts) can reuse the same
  * client seam, retry policy, and tool-use parsing scaffolding rather than
@@ -10,12 +24,13 @@ import { AnthropicBedrock } from "@anthropic-ai/bedrock-sdk";
  * original rationale — everything below is unchanged behaviour, just
  * relocated.
  *
- * Auth is IAM SigV4 from the Lambda execution role (no API-key secret —
- * see `infra/api.ts`'s `bedrock:InvokeModel` permissions on the route).
- * Structured output uses FORCED TOOL USE (`tool_choice: { type: 'tool',
- * name: '<tool>' }`) rather than `output_config.format` — structured-
+ * Bedrock auth is IAM SigV4 from the Lambda execution role (see
+ * `infra/api.ts`'s `bedrock:InvokeModel` permissions on the route); the Claude
+ * API uses the `AnthropicApiKey` secret. Structured output uses FORCED TOOL USE
+ * (`tool_choice: { type: 'tool', name: '<tool>' }`) rather than `output_config.format` — structured-
  * outputs support is fragmented across Bedrock endpoints/models while
- * tool-forcing works on every Claude model on every rail.
+ * tool-forcing works on every Claude model we ran at the time. Opus 5.5 rejects
+ * it, so `buildProviderRequest` turns it into a strict tool there.
  *
  * The client is injectable (`deps.client`) — the exact same seam as
  * `nutrition/barcode/services/openFoodFacts.ts`'s `deps.fetcher` — so
@@ -168,7 +183,13 @@ export type ToolUseResponseBlock = {
 
 type TextResponseBlock = { type: "text"; text: string };
 
-type ResponseContentBlock = ToolUseResponseBlock | TextResponseBlock;
+/** Models that think return these ahead of the answer; nothing reads them. */
+type ThinkingResponseBlock = { type: "thinking" };
+
+type ResponseContentBlock =
+  | ToolUseResponseBlock
+  | TextResponseBlock
+  | ThinkingResponseBlock;
 
 export type MessagesCreateParams = {
   model: string;
@@ -176,11 +197,19 @@ export type MessagesCreateParams = {
   messages: Array<{ role: "user"; content: ContentBlockParam[] }>;
   tools: Array<{ name: string; input_schema: Record<string, unknown> }>;
   tool_choice: { type: "tool"; name: string };
+  /** How hard the model works. Sent only to models that take it. */
+  effort?: AiEffort;
 };
 
 export type MessagesCreateResponse = {
   content: ResponseContentBlock[];
   stop_reason: string | null;
+  usage?: {
+    input_tokens?: number;
+    output_tokens?: number;
+    cache_read_input_tokens?: number | null;
+    cache_creation_input_tokens?: number | null;
+  };
 };
 
 export type MinimalBedrockClient = {
@@ -221,13 +250,58 @@ export class AiUnavailableError extends Error {
   }
 }
 
-let cachedClient: MinimalBedrockClient | null = null;
+let cachedClient: {
+  provider: AiProvider;
+  client: MinimalBedrockClient;
+} | null = null;
+
+/** The slice of either SDK client the seam calls. */
+type SdkClient = {
+  messages: {
+    create: (
+      body: unknown,
+      options?: { timeout?: number },
+    ) => Promise<MessagesCreateResponse>;
+  };
+};
 
 /**
- * Lazily construct the real `AnthropicBedrock` client. Cached across
- * calls within a warm Lambda so we don't rebuild the credential-provider
- * chain on every invocation. Never constructed in tests — they always
- * pass `deps.client`.
+ * Wrap an SDK client so each call is worded for its model and its usage is
+ * reported to the request's meter.
+ */
+function wrapSdkClient(
+  provider: AiProvider,
+  sdk: SdkClient,
+): MinimalBedrockClient {
+  return {
+    messages: {
+      create: async (params, options) => {
+        const body = buildProviderRequest(
+          params as AiRequest,
+          provider,
+          maxTokensForBudget(options?.timeout ?? CLIENT_TIMEOUT_MS),
+        );
+        const meter = currentAiUsageMeter();
+        meter?.started(provider, body.model);
+        const response = await sdk.messages.create(body, options);
+        if (meter && response.usage) {
+          meter.finished(provider, body.model, {
+            inputTokens: response.usage.input_tokens ?? 0,
+            outputTokens: response.usage.output_tokens ?? 0,
+            cacheReadTokens: response.usage.cache_read_input_tokens ?? 0,
+            cacheWriteTokens: response.usage.cache_creation_input_tokens ?? 0,
+          });
+        }
+        return response;
+      },
+    },
+  };
+}
+
+/**
+ * The client for the active provider. Cached across calls within a warm Lambda
+ * so we don't rebuild the credential-provider chain on every invocation. Unit
+ * tests of the callers pass `deps.client` instead.
  *
  * ## ⚠ `maxRetries: 0` is load-bearing. Do not remove it.
  *
@@ -248,13 +322,19 @@ let cachedClient: MinimalBedrockClient | null = null;
  * resilience — it is an unbounded budget.
  */
 export function getDefaultClient(): MinimalBedrockClient {
-  if (!cachedClient) {
-    cachedClient = new AnthropicBedrock({
-      timeout: CLIENT_TIMEOUT_MS,
-      maxRetries: 0,
-    }) as unknown as MinimalBedrockClient;
+  const provider = activeAiProvider();
+  if (cachedClient?.provider !== provider) {
+    const options = { timeout: CLIENT_TIMEOUT_MS, maxRetries: 0 };
+    const sdk =
+      provider === "anthropic"
+        ? new Anthropic({ ...options, apiKey: process.env.ANTHROPIC_API_KEY })
+        : new AnthropicBedrock(options);
+    cachedClient = {
+      provider,
+      client: wrapSdkClient(provider, sdk as unknown as SdkClient),
+    };
   }
-  return cachedClient;
+  return cachedClient.client;
 }
 
 /** Test seam: drop the cached client so construction can be re-asserted. */
@@ -273,6 +353,7 @@ export function resetDefaultClientForTests(): void {
 export async function createWithRetry(
   client: MinimalBedrockClient,
   params: MessagesCreateParams,
+  errorPrefix = "ai_estimation_failed",
 ): Promise<MessagesCreateResponse> {
   try {
     return await client.messages.create(params, {
@@ -281,7 +362,7 @@ export async function createWithRetry(
   } catch (firstError) {
     if (!isRetryable(firstError)) {
       throw new AiUnavailableError(
-        `ai_estimation_failed: ${describeError(firstError)}`,
+        `${errorPrefix}: ${describeError(firstError)}`,
       );
     }
     try {
@@ -290,7 +371,7 @@ export async function createWithRetry(
       });
     } catch (secondError) {
       throw new AiUnavailableError(
-        `ai_estimation_failed_after_retry: ${describeError(secondError)}`,
+        `${errorPrefix}_after_retry: ${describeError(secondError)}`,
       );
     }
   }
@@ -554,6 +635,13 @@ export function findToolUse(
     (block): block is ToolUseResponseBlock =>
       block.type === "tool_use" && block.name === toolName,
   );
+
+  // Cut off mid-call, the input can still parse as a shorter, plausible answer.
+  if (response.stop_reason === "max_tokens") {
+    throw new AiUnreadableError(
+      `ai_response_truncated: model hit max_tokens before completing ${toolName}`,
+    );
+  }
 
   if (!toolUseBlock) {
     throw new AiUnreadableError(

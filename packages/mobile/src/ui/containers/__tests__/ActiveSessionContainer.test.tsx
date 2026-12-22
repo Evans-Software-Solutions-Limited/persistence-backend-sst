@@ -24,6 +24,8 @@ import {
   retrospectiveCompletedAtForDay,
 } from "@/ui/containers/ActiveSessionContainer";
 import { ActiveSessionPresenter } from "@/ui/presenters/ActiveSessionPresenter";
+import { completeSessionCommand } from "@/application/commands/session";
+import { processSyncQueue } from "@/application/commands/sync.command";
 import { useActiveWorkout } from "@/state/active-workout";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 // Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
@@ -1520,6 +1522,116 @@ describe("ActiveSessionContainer", () => {
     const cached = storage.getActiveSession("user-1");
     expect(cached?.workoutId).toBeNull();
     expect(cached?.exercises).toEqual([]);
+  });
+
+  describe("a workout started empty (PER-69)", () => {
+    /** Start with nothing, then add Bench Press with the Add exercise button. */
+    const startAndAddExercise = async () => {
+      const storage = new InMemoryStorageAdapter();
+      storage.cacheExercises([buildExercise()]);
+      const adapters = makeAdapters(new InMemoryApiAdapter(), storage);
+      const view = renderWithTheme(
+        withAdapters(adapters, <ActiveSessionContainer />),
+      );
+      fireEvent.press(await view.findByTestId("active-session-empty-add"));
+      fireEvent.press(await view.findByTestId("exercise-row-ex-bench"));
+      fireEvent.press(await view.findByTestId("add-exercises-button"));
+      await waitFor(() =>
+        expect(storage.getActiveSession("user-1")?.exercises).toHaveLength(1),
+      );
+      return { storage, adapters, view };
+    };
+
+    it("adds the first exercise, resumes after a restart, finishes offline and syncs once", async () => {
+      const { storage, adapters, view } = await startAndAddExercise();
+      const started = storage.getActiveSession("user-1")!;
+      expect(started).toMatchObject({ workoutId: null, status: "in_progress" });
+      expect(started.exercises[0]).toMatchObject({
+        exerciseId: "ex-bench",
+        exerciseName: "Bench Press",
+        category: "strength",
+      });
+
+      // Restart: a new screen over the same saved data opens the same workout.
+      view.unmount();
+      const resumed = renderWithTheme(
+        withAdapters(
+          makeAdapters(new InMemoryApiAdapter(), storage),
+          <ActiveSessionContainer />,
+        ),
+      );
+      const weight = (await resumed.findAllByTestId("set-logger-weight"))[0];
+      expect(storage.getActiveSession("user-1")).toEqual(started);
+
+      fireEvent.changeText(weight, "80");
+      fireEvent.changeText(
+        (await resumed.findAllByTestId("set-logger-reps"))[0],
+        "8",
+      );
+      fireEvent.press(await resumed.findByTestId("active-session-finish"));
+      expect(mockRouterPush).toHaveBeenCalledWith("/(app)/session/rate");
+
+      // What the rating screen's Submit runs, with the network down, then up.
+      expect(
+        completeSessionCommand({ storage, userId: "user-1" }, { rating: 6 }).ok,
+      ).toBe(true);
+      const realFetch = globalThis.fetch;
+      const fetchMock = jest
+        .fn()
+        .mockRejectedValueOnce(new TypeError("Network request failed"))
+        .mockResolvedValue(
+          new Response(JSON.stringify({ data: {} }), { status: 201 }),
+        );
+      globalThis.fetch = fetchMock as unknown as typeof fetch;
+      try {
+        const url = "https://api.example.com";
+        const offline = await processSyncQueue(storage, adapters.auth, url);
+        expect(offline.failed).toBe(1);
+        expect(storage.getUncompletedMutations()).toHaveLength(1);
+        const online = await processSyncQueue(storage, adapters.auth, url, {
+          now: () => Date.now() + 10 * 60_000,
+        });
+        expect(online.succeeded).toBe(1);
+        expect(storage.getUncompletedMutations()).toHaveLength(0);
+      } finally {
+        globalThis.fetch = realFetch;
+      }
+      const [sentTo, init] = fetchMock.mock.calls[1];
+      expect(String(sentTo)).toBe("https://api.example.com/sessions/record");
+      const body = JSON.parse(init.body);
+      expect(body).toMatchObject({ workoutId: null, status: "completed" });
+      expect(body.exercises[0].sets[0]).toMatchObject({
+        weightKg: 80,
+        reps: 8,
+        isCompleted: true,
+      });
+    });
+
+    it("Finish with nothing logged saves and queues nothing, so no result, PR or streak", async () => {
+      const alertSpy = jest.spyOn(Alert, "alert").mockImplementation(() => {});
+      const { storage, view } = await startAndAddExercise();
+      fireEvent.press(await view.findByTestId("active-session-finish"));
+
+      expect(alertSpy).toHaveBeenCalledWith(
+        "Add a set first",
+        expect.any(String),
+        expect.any(Array),
+      );
+      expect(mockRouterPush).not.toHaveBeenCalled();
+      expect(storage.getActiveSession("user-1")?.status).toBe("in_progress");
+      expect(storage.getUncompletedMutations()).toHaveLength(0);
+    });
+
+    it("End with exercises added but nothing logged queues nothing", async () => {
+      const { storage, view } = await startAndAddExercise();
+      fireEvent.press(await view.findByTestId("session-end"));
+      fireEvent.press(await view.findByTestId("end-confirm-dialog-end"));
+
+      expect(storage.getActiveSession("user-1")).toBeNull();
+      expect(storage.getLatestSession("user-1")?.status).toBe("cancelled");
+      expect(storage.getUncompletedMutations()).toHaveLength(0);
+      expect(mockRouterDismissAll).toHaveBeenCalled();
+    });
   });
 
   it("Notes button opens the popover; Save fires setExerciseNotesCommand", async () => {

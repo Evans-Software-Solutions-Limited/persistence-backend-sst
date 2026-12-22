@@ -5,7 +5,7 @@ import {
 } from "../complete-session.command";
 import { cancelSessionCommand } from "../cancel-session.command";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
-import type { WorkoutSession } from "@/domain/models/session";
+import type { ExerciseSet, WorkoutSession } from "@/domain/models/session";
 
 const buildSession = (
   overrides: Partial<WorkoutSession> = {},
@@ -442,6 +442,69 @@ describe("cancelSessionCommand", () => {
     const queue = storage.getPendingMutations();
     expect(queue).toHaveLength(1);
     expect(JSON.parse(queue[0].payload).exercises).toHaveLength(1);
+  });
+});
+
+describe("discarding a workout started empty (PER-69)", () => {
+  const blankSet: ExerciseSet = {
+    ...buildSession().exercises[0].sets[0],
+    weightKg: null,
+    reps: null,
+    rpe: null,
+    durationSeconds: null,
+    distanceMeters: null,
+    isCompleted: false,
+    completedAt: null,
+  };
+  const withSet = (
+    set: Partial<ExerciseSet>,
+    overrides: Partial<WorkoutSession> = {},
+  ) => {
+    const base = buildSession();
+    return buildSession({
+      workoutId: null,
+      name: "Quick Workout",
+      exercises: [{ ...base.exercises[0], sets: [{ ...blankSet, ...set }] }],
+      ...overrides,
+    });
+  };
+  const discard = (session: WorkoutSession, onBehalfClientId?: string) => {
+    const storage = new InMemoryStorageAdapter();
+    storage.cacheActiveSession("user-1", session);
+    const result = cancelSessionCommand(
+      { storage, userId: "user-1" },
+      { onBehalfClientId },
+    );
+    expect(result.ok).toBe(true);
+    expect(storage.getActiveSession("user-1")).toBeNull();
+    return storage.getUncompletedMutations();
+  };
+
+  it("queues nothing when exercises were added but nothing was entered", () => {
+    expect(discard(withSet({}))).toHaveLength(0);
+  });
+
+  it.each([
+    { reps: 8 },
+    { weightKg: 0 },
+    { durationSeconds: 60 },
+    { distanceMeters: 100 },
+    { rpe: 7 },
+    { isCompleted: true },
+  ])("still records the discard once a set holds %p", (set) => {
+    expect(discard(withSet(set))).toHaveLength(1);
+  });
+
+  it("still records an untouched discard of a template workout", () => {
+    expect(discard(withSet({}, { workoutId: "wk-1" }))).toHaveLength(1);
+  });
+
+  it("still records an untouched coach-run discard for the client", () => {
+    const queue = discard(withSet({}), "client-9");
+    expect(queue).toHaveLength(1);
+    expect(queue[0].endpoint).toBe(
+      "/trainers/me/clients/client-9/sessions/record",
+    );
   });
 });
 

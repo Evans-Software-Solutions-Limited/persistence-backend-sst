@@ -238,6 +238,15 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  await pg.exec(
+    await readFile(
+      new URL(
+        "../../../../../../supabase/migrations/20261222092100_together_sent_workouts.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   db = drizzle(pg, { schema });
   holder.db = db;
 });
@@ -1150,12 +1159,15 @@ it("commits a recipient partner-request notification and dispatches once across 
     userId: b,
     type: "friend_request",
     relatedEntityId: result.requestId,
-    data: { deepLink: "/(app)/together/partners" },
+    data: {
+      deepLink: "/(app)/together/partners",
+      requestId: result.requestId,
+    },
   });
   expect(mockDispatch).toHaveBeenCalledTimes(1);
   expect(mockDispatch).toHaveBeenCalledWith(
     b,
-    expect.objectContaining({ id: rows[0].id }),
+    expect.objectContaining({ id: rows[0].id, data: rows[0].data }),
   );
 });
 it("does not notify for a rejected private or blocked request", async () => {

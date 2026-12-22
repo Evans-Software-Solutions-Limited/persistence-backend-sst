@@ -211,6 +211,7 @@ export async function extractRecipeFromPhoto(
     messages: [{ role: "user", content }],
     tools: [REPORT_RECIPE_TOOL],
     tool_choice: { type: "tool", name: REPORT_RECIPE_TOOL_NAME },
+    effort: "low",
   });
 
   const rawInput = findToolUse(response, REPORT_RECIPE_TOOL_NAME);
@@ -242,6 +243,7 @@ export async function estimateFoodMacros(
     messages: [{ role: "user", content }],
     tools: [REPORT_FOOD_MACROS_TOOL],
     tool_choice: { type: "tool", name: REPORT_FOOD_MACROS_TOOL_NAME },
+    effort: "low",
   });
 
   const rawInput = findToolUse(response, REPORT_FOOD_MACROS_TOOL_NAME);
@@ -284,6 +286,7 @@ export async function estimateRecipeMacros(
     messages: [{ role: "user", content }],
     tools: [REPORT_RECIPE_MACROS_TOOL],
     tool_choice: { type: "tool", name: REPORT_RECIPE_MACROS_TOOL_NAME },
+    effort: "low",
   });
 
   const rawInput = findToolUse(response, REPORT_RECIPE_MACROS_TOOL_NAME);
