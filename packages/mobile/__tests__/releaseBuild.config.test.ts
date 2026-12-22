@@ -117,6 +117,20 @@ describe("Android release build (R8)", () => {
     }
   });
 
+  it("lets R8 ignore only the Firebase class that messaging leaves out", async () => {
+    await runMod("dangerous");
+    const rules = readFileSync(
+      path.join(projectRoot, "app/proguard-rules.pro"),
+      "utf8",
+    );
+    // A wider rule would hide a Firebase class that push really needs.
+    const ignored = [...rules.matchAll(/^-dontwarn (.+)$/gm)]
+      .map(([, name]) => name)
+      .filter((name) => /^(\*|com\.(\*|google\.(\*|firebase)))/.test(name));
+    expect(ignored).toEqual(["com.google.firebase.ktx.Firebase"]);
+    expect(rules).not.toMatch(/^-(dontwarn|ignorewarnings)\s*$/m);
+  });
+
   it("keeps the package each Together native module really declares", () => {
     const rules = buildPropertiesOptions().android.extraProguardRules;
     const packages = togetherPackages();

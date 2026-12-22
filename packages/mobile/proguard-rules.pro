@@ -34,3 +34,9 @@
 # Push: expo-notifications and the Firebase messaging it registers with.
 -keep class expo.modules.notifications.** { *; }
 -keep class com.google.firebase.** { *; }
+# firebase-messaging 25.0.1 brings in firebase-installations 18.0.0 without
+# firebase-common-ktx. Its old Kotlin helper (`InstallationsKt`) still names
+# that library's `Firebase` class, and the rule above keeps the helper, so R8
+# stops. Nothing calls the helper. Only this class: a missing class anywhere
+# else in Firebase should still fail the build.
+-dontwarn com.google.firebase.ktx.Firebase
