@@ -22,6 +22,8 @@ import { timeGreeting } from "@/shared/utils";
 import type { RingDatum } from "@/domain/models/progress";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { HomePresenter } from "@/ui/presenters/HomePresenter";
+import { HomeWaitingSection } from "./onePhone/OnePhoneSections";
+import { useRefreshOnePhoneWaiting } from "@/ui/hooks/useOnePhoneWaiting";
 import { useWorkoutUse } from "@/ui/hooks/useWorkoutUse";
 import { longDay } from "@/domain/services/coachCalendar.service";
 import { useHomeCoach } from "./home/useHomeCoach";
@@ -228,11 +230,20 @@ export function HomeContainer() {
   const reloadHabits = habitsState.reload;
   const refreshWorkouts = workoutsState.refresh;
   const refreshCoach = coach.refresh;
+  const refreshWaiting = useRefreshOnePhoneWaiting();
   const onRefresh = useCallback(() => {
     refreshCoach();
     refreshUse(true);
+    refreshWaiting();
     void Promise.all([refreshHome(), refreshHabits(), refreshWorkouts()]);
-  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoach, refreshUse]);
+  }, [
+    refreshHome,
+    refreshHabits,
+    refreshWorkouts,
+    refreshCoach,
+    refreshUse,
+    refreshWaiting,
+  ]);
 
   // Escape hatch for a stuck Home error state (see HomePresenter's
   // `error && !home` branch): when the initial load fails hard (e.g. a 401
@@ -385,6 +396,7 @@ export function HomeContainer() {
         onOpenPlan={onOpenPlan}
         onFillInForm={onFillInForm}
         onAnswerSession={coach.onAnswer}
+        waitingForYou={mode === "athlete" ? <HomeWaitingSection /> : null}
       />
     </>
   );

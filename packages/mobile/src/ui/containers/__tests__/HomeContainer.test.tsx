@@ -960,4 +960,22 @@ describe("HomeContainer (V2)", () => {
     act(() => mockProbe.last?.onManageHabits());
     expect(mockPush).toHaveBeenLastCalledWith("/(app)/habits-setup");
   });
+
+  it("PER-254: Waiting for you shows for an athlete, not a coach, and pulls fresh", async () => {
+    const { adapters } = makeAdapters();
+    const waiting = jest.fn(async () => ({ ok: true as const, value: [] }));
+    Object.assign(adapters.api, { onePhone: { waiting } });
+    render(
+      <Wrapper adapters={adapters}>
+        <HomeContainer />
+      </Wrapper>,
+    );
+    await waitFor(() => expect(mockProbe.last?.waitingForYou).toBeTruthy());
+    await act(async () => {
+      mockProbe.last?.onRefresh();
+    });
+    expect(waiting).toHaveBeenCalledTimes(1);
+    act(() => useUserMode.setState({ mode: "coach" }));
+    expect(mockProbe.last?.waitingForYou).toBeNull();
+  });
 });

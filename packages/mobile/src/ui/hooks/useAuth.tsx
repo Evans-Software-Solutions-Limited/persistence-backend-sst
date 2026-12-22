@@ -8,6 +8,7 @@ import { useCoachLibraryTab } from "@/state/coach-library-tab";
 import { usePendingInvite } from "@/state/pending-invite";
 import { usePendingTogetherJoin } from "@/state/pending-together-join";
 import { useTogetherSettings } from "@/state/together-settings";
+import { useOnePhoneWaitingStore } from "@/state/one-phone-waiting";
 import { usePasswordRecovery } from "@/state/password-recovery";
 import { keptPartnerCode } from "@/state/partner-code";
 import { keptWorkoutUse } from "@/state/workout-use";
@@ -251,6 +252,7 @@ export function useAuth(): AuthState {
     usePendingInvite.getState().reset();
     usePendingTogetherJoin.getState().reset();
     useTogetherSettings.getState().reset();
+    useOnePhoneWaitingStore.getState().reset();
     usePasswordRecovery.getState().reset();
     void keptPartnerCode.clear();
     void keptWorkoutUse.clear();

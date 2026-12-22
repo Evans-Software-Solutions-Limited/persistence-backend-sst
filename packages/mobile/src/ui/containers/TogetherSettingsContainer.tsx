@@ -7,6 +7,7 @@ import { useTogetherSettings } from "@/state/together-settings";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import type { TogetherLobbyAudience } from "@/domain/ports/togetherLobby.port";
 import { TogetherSettingsPresenter } from "@/ui/presenters/TogetherSettingsPresenter";
+import { OnePhoneSettings } from "./onePhone/OnePhoneSections";
 import { loadPartners } from "./TogetherHubContainer";
 import { useLiveTogetherSharing } from "@/ui/hooks/useLiveTogetherSharing";
 import type { TogetherSocialApi } from "@/domain/ports/togetherSocial.port";
@@ -114,6 +115,7 @@ export function TogetherSettingsContainer() {
       onSharing={(key, value) =>
         void settings.setDefaults({ sharing: { [key]: value } })
       }
+      onePhone={<OnePhoneSettings />}
       discoverable={discoverable}
       onDiscoverable={onDiscoverable}
       partnersCount={partnersCount}

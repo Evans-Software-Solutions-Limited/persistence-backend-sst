@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { RefreshControl, ScrollView } from "react-native";
 import { Text, View, useTheme } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -46,6 +47,10 @@ export function TogetherHubPresenter(p: {
   onSettings(): void;
   onJoinOnline(sessionId: string): void;
   refreshing: boolean;
+  /** Workouts a partner logged for me (PER-254); drawn above everything. */
+  waitingForYou?: ReactNode;
+  /** One line at the foot of the page. */
+  footnote?: ReactNode;
   onRefresh(): void;
   error?: string;
   activeWorkout?: boolean;
@@ -74,6 +79,8 @@ export function TogetherHubPresenter(p: {
       }}
       testID="together-hub-content"
     >
+      {/* Above the access gate: a waiting workout can still be read. */}
+      {p.waitingForYou}
       {p.accessState !== "allowed" ? (
         <AccessGate
           state={p.accessState}
@@ -175,6 +182,7 @@ export function TogetherHubPresenter(p: {
             detail="Who can find you, sharing"
             onPress={p.onSettings}
           />
+          {p.footnote}
         </>
       )}
     </ScrollView>

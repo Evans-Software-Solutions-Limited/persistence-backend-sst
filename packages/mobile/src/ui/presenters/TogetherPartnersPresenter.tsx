@@ -25,6 +25,11 @@ import {
 } from "@/ui/components/icons";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import { color } from "@/ui/theme/tokens";
+import { useSheetDismiss } from "@/ui/hooks/useSheetDismiss";
+import {
+  PartnerOnePhoneRows,
+  type PartnerOnePhone,
+} from "./onePhone/PartnerOnePhoneRows";
 import type {
   SocialPerson,
   TemplateOffer,
@@ -77,6 +82,8 @@ export interface TogetherPartnersPresenterProps {
   reporting: boolean;
   onReporting(value: boolean): void;
   selected: PartnerRow | null;
+  /** The selected partner's one-phone choices (PER-254). */
+  onePhone?: PartnerOnePhone;
   selectedOffer: TemplateOffer | null;
   onRefresh(): void;
   onBack(): void;
@@ -140,6 +147,16 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
   const incoming = p.requests.filter((r) => !r.outgoing);
   // People you invited sit with your partners until they answer.
   const partners = [...p.friends, ...p.requests.filter((r) => r.outgoing)];
+
+  // A sheet hidden from code must not clear what was opened after it.
+  const scanDismissed = useSheetDismiss(!!p.scanner, p.onCancelScan);
+  const findDismissed = useSheetDismiss(p.finding, () => p.onFinding(false));
+  const personDismissed = useSheetDismiss(p.selected !== null, () =>
+    p.onSelect(null),
+  );
+  const offerDismissed = useSheetDismiss(p.selectedOffer !== null, () =>
+    p.onOffer(null),
+  );
 
   const messages = (
     <>
@@ -399,7 +416,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
         <BottomSheet
           testID="together-partner-scan-sheet"
           visible={!!p.scanner}
-          onClose={p.onCancelScan}
+          onClose={scanDismissed}
           title="Scan partner QR"
           height="default"
           scrollable={false}
@@ -410,7 +427,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
         <BottomSheet
           testID="together-partner-find-sheet"
           visible={p.finding}
-          onClose={() => p.onFinding(false)}
+          onClose={findDismissed}
           title="Find by name"
           height="default"
         >
@@ -457,7 +474,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
         <BottomSheet
           testID="together-partner-sheet"
           visible={p.selected !== null}
-          onClose={() => p.onSelect(null)}
+          onClose={personDismissed}
           height="content"
         >
           {p.selected && (
@@ -465,6 +482,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
               person={p.selected}
               standing={standing(p.selected)}
               friend={isFriend(p.selected)}
+              onePhone={p.onePhone}
               disabled={disabled}
               reporting={p.reporting}
               onRemove={p.onRemove}
@@ -478,7 +496,7 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
 
         <BottomSheet
           visible={p.selectedOffer !== null}
-          onClose={() => p.onOffer(null)}
+          onClose={offerDismissed}
           title={p.selectedOffer?.plan.name}
           height="content"
         >
@@ -532,11 +550,12 @@ function Field(p: {
   );
 }
 
-/** Canvas G3: who they are, then Remove and Block. */
+/** Canvas G3 with S5's rows and wording for a partner. */
 function PartnerOptions(p: {
   person: PartnerRow;
   standing: string;
   friend: boolean;
+  onePhone?: PartnerOnePhone;
   disabled: boolean;
   reporting: boolean;
   onRemove(id: string): void;
@@ -594,13 +613,20 @@ function PartnerOptions(p: {
         </View>
       ) : (
         <View>
+          {p.friend && p.onePhone && (
+            <PartnerOnePhoneRows
+              name={p.person.displayName}
+              onePhone={p.onePhone}
+              disabled={p.disabled}
+            />
+          )}
           {p.friend && (
             <FlatRow
-              first
+              first={!p.onePhone}
               leading={<RowIcon icon={UserX} tone="danger" />}
               title="Remove partner"
               titleTone="danger"
-              detail="You both stop being partners. Unused invites and plan offers are cancelled."
+              detail="Also removes any workouts waiting between you."
               disabled={p.disabled}
               onPress={() => p.onRemove(id)}
               trailing={null}
@@ -611,7 +637,11 @@ function PartnerOptions(p: {
             leading={<RowIcon icon={Ban} tone="danger" />}
             title={first ? `Block ${first}` : "Block"}
             titleTone="danger"
-            detail="Takes effect now. Ends shared access both ways. Unblock in Together settings."
+            detail={
+              p.friend
+                ? "Takes effect now. Waiting workouts are deleted."
+                : "Takes effect now. Ends shared access both ways. Unblock in Together settings."
+            }
             disabled={p.disabled}
             onPress={() => p.onBlock(id)}
             trailing={null}
@@ -625,6 +655,7 @@ function PartnerOptions(p: {
           />
         </View>
       )}
+      {p.friend && !!p.onePhone?.notice && <Alert>{p.onePhone.notice}</Alert>}
       <PageButton look="outline" onPress={p.onDone}>
         Done
       </PageButton>

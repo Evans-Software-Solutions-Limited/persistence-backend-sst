@@ -76,6 +76,8 @@ export type HomePresenterProps = {
   onAnswerSession: (sessionId: string, answer: SessionAnswer) => void;
   /** Forwarded by the container for tab-press scroll-to-top. */
   scrollRef?: RefObject<ScrollViewInstance | null>;
+  /** "Waiting for you" (PER-254), under the rings. */
+  waitingForYou?: ReactNode;
 };
 
 export function HomePresenter(props: HomePresenterProps) {
@@ -186,8 +188,9 @@ export function HomePresenter(props: HomePresenterProps) {
           )}
         </View>
 
-        {/* PER-254 puts "Waiting for you" here, between the rings and the
-            coach. */}
+        {/* PER-254: workouts a partner logged for this athlete. They run out,
+            so they sit above the coach (canvas HW2). Hidden when none wait. */}
+        {props.waitingForYou}
 
         {coachSections.length > 0 && (
           <Animated.View style={[style(1), { gap: 22 }]} testID="home-coach">
