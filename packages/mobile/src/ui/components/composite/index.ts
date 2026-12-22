@@ -40,7 +40,8 @@ export {
   RowChevron,
   RowIcon,
   SectionHeading,
+  StatStrip,
   SubTabs,
   TextAction,
 } from "./Flat";
-export type { FlatTone } from "./Flat";
+export type { FlatTone, StatCell } from "./Flat";

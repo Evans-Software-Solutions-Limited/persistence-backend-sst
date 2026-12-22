@@ -238,6 +238,8 @@ export function RowChevron() {
  */
 export function FlatRow(p: {
   title: string;
+  /** Drawn in place of `title` when it has two tones; `title` is still read. */
+  titleNode?: ReactNode;
   detail?: string | null;
   /** The small uppercase line above the title. */
   eyebrow?: string | null;
@@ -282,7 +284,7 @@ export function FlatRow(p: {
             lineHeight={18}
             style={{ color: p.titleTone ? INK[p.titleTone] : color.$text }}
           >
-            {p.title}
+            {p.titleNode ?? p.title}
           </Text>
           {p.badge ?? null}
         </View>
@@ -337,6 +339,101 @@ export function FlatRow(p: {
         body
       )}
       {p.trailing ?? null}
+    </View>
+  );
+}
+
+export type StatCell = {
+  key: string;
+  value: string;
+  /** "/14" or "%", small after the number. */
+  unit?: string | null;
+  label: string;
+  /** The cell's own time window, where it differs from the strip's. */
+  window?: string;
+};
+
+/** Canvas `.mstats`: mono numbers over uppercase labels, between hairlines. */
+export function StatStrip(p: {
+  cells: readonly StatCell[];
+  testID: string;
+  /** Each cell's testID is this and its key; the strip's own by default. */
+  cellTestID?: string;
+}) {
+  const dense = p.cells.length > 4;
+  return (
+    <View
+      flexDirection="row"
+      paddingVertical={10}
+      borderTopWidth={1}
+      borderBottomWidth={1}
+      style={{ borderColor: FLAT_HAIRLINE }}
+      testID={p.testID}
+    >
+      {p.cells.map((c, i) => {
+        const id = `${p.cellTestID ?? p.testID}-${c.key}`;
+        return (
+          <View
+            key={c.key}
+            flex={1}
+            minWidth={0}
+            gap={2}
+            paddingLeft={i === 0 ? 0 : dense ? 8 : 12}
+            borderLeftWidth={i === 0 ? 0 : 1}
+            style={{ borderLeftColor: FLAT_HAIRLINE }}
+            accessible
+            accessibilityLabel={`${c.value}${c.unit ?? ""} ${c.label}${
+              c.window ? `, ${c.window.toLowerCase()}` : ""
+            }`}
+            testID={id}
+          >
+            <Text
+              fontFamily="$mono"
+              fontWeight="700"
+              fontSize={16}
+              lineHeight={20}
+              color="$text"
+              numberOfLines={1}
+            >
+              {c.value}
+              {c.unit ? (
+                <Text
+                  fontFamily="$mono"
+                  fontWeight="500"
+                  fontSize={11}
+                  color="$text3"
+                >
+                  {c.unit}
+                </Text>
+              ) : null}
+            </Text>
+            <Text
+              fontFamily="$display"
+              fontWeight="600"
+              fontSize={dense ? 9 : 9.5}
+              lineHeight={12}
+              letterSpacing={dense ? 0.6 : 1.2}
+              textTransform="uppercase"
+              color="$text3"
+              numberOfLines={1}
+            >
+              {c.label}
+            </Text>
+            {c.window ? (
+              <Text
+                fontFamily="$body"
+                fontSize={9.5}
+                lineHeight={12}
+                color="$text4"
+                numberOfLines={1}
+                testID={`${id}-window`}
+              >
+                {c.window}
+              </Text>
+            ) : null}
+          </View>
+        );
+      })}
     </View>
   );
 }

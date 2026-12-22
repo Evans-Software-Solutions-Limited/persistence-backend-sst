@@ -10,9 +10,12 @@ import {
   type CoachTodayPresenterProps,
   type TodayRowVM,
 } from "@/ui/presenters/coachNotifications/CoachTodayPresenter";
-import { renderWithTheme } from "../../../../../__tests__/test-utils";
+import {
+  rawTextOutsideText,
+  renderWithTheme,
+} from "../../../../../__tests__/test-utils";
 
-/** PER-186: the coach Today on iPhone follows canvas C2b. */
+/** PER-186: the coach Today on iPhone follows canvas C2b, flat since PER-247 (C1). */
 
 const noop = () => {};
 
@@ -21,8 +24,6 @@ const row = (over: Partial<TodayRowVM> = {}): TodayRowVM => ({
   name: "Sam Patel",
   initials: "SP",
   label: "Weekly check-in",
-  tone: "violet",
-  badge: "answers",
   facts: "82.4 kg (+0.4) · 4 of 4 sessions",
   time: "2h",
   unread: true,
@@ -56,11 +57,9 @@ function props(
         eventId: "r2",
         name: "Jade Moss",
         label: "Missed weekly check-in",
-        tone: "ember",
-        badge: "missed",
         actionLabel: "Message",
       }),
-      row({ eventId: "r3", badge: null }),
+      row({ eventId: "r3", canOpenPerson: false }),
     ],
     moreLabel: null,
     notice: null,
@@ -111,11 +110,11 @@ describe("CoachTodayPresenter (C2b, PER-186)", () => {
     const v = renderWithTheme(<CoachTodayPresenter {...props()} />);
     const label = textStyle(v.getByText("Training"));
     expect(label.textTransform).toBe("uppercase");
-    expect(label.letterSpacing).toBe(1.6);
-    expect(label.fontSize).toBe(10);
+    expect(label.letterSpacing).toBe(1.2);
+    expect(label.fontSize).toBe(9.5);
     const number = textStyle(v.getByText("9", { exact: false }));
     expect(String(number.fontFamily)).toMatch(/mono/i);
-    expect(number.fontSize).toBe(20);
+    expect(number.fontSize).toBe(16);
   });
 
   it("header: avatar and bell only; Search and Invite are on Clients (PER-242)", () => {
@@ -127,14 +126,25 @@ describe("CoachTodayPresenter (C2b, PER-186)", () => {
     expect(v.queryByLabelText("Invite client")).toBeNull();
   });
 
-  it("queue rows: uppercase eyebrow and a badge for known kinds", () => {
-    const v = renderWithTheme(<CoachTodayPresenter {...props()} />);
-    const eyebrow = textStyle(v.getByTestId("coach-today-label-r1"));
+  it("queue rows: a grey eyebrow, no type badge, the action as text (C1)", () => {
+    const onAction = jest.fn();
+    const onOpenPerson = jest.fn();
+    const v = renderWithTheme(
+      <CoachTodayPresenter {...props({ onAction, onOpenPerson })} />,
+    );
+    const eyebrow = textStyle(v.getByTestId("coach-today-label-r2"));
     expect(eyebrow.textTransform).toBe("uppercase");
-    expect(eyebrow.letterSpacing).toBe(1.4);
-    expect(v.getByTestId("coach-today-badge-r1")).toBeTruthy();
-    expect(v.getByTestId("coach-today-badge-r2")).toBeTruthy();
-    expect(v.queryByTestId("coach-today-badge-r3")).toBeNull();
+    expect(eyebrow.color).toBe("#8A8A98");
+    expect(v.queryByTestId(/^coach-today-badge/)).toBeNull();
+    fireEvent.press(
+      v.getByLabelText("Message: Jade Moss, Missed weekly check-in"),
+    );
+    expect(onAction).toHaveBeenCalledWith("r2");
+    fireEvent.press(v.getByTestId("coach-today-person-r1"));
+    expect(onOpenPerson).toHaveBeenCalledWith("r1");
+    // Nobody to open: the person isn't a button.
+    expect(v.queryByTestId("coach-today-person-r3")).toBeNull();
+    expect(rawTextOutsideText(v)).toEqual([]);
   });
 
   it("the Next row is a button with a chevron when it can open", () => {
@@ -161,7 +171,8 @@ describe("CoachTodayPresenter (C2b, PER-186)", () => {
     );
     expect(v.getByTestId("coach-today-next")).toBeTruthy();
     expect(v.queryByLabelText(/^Next 17:00/)).toBeNull();
-    expect(v.getByText(/Upper A · Your training/)).toBeTruthy();
+    expect(v.getByText(/· Upper A$/)).toBeTruthy();
+    expect(v.getByText("Your training")).toBeTruthy();
   });
 });
 
