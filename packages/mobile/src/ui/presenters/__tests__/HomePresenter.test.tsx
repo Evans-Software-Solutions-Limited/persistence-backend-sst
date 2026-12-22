@@ -1,3 +1,4 @@
+import { Text } from "react-native";
 import { fireEvent } from "@testing-library/react-native";
 import {
   expectOneVisibleGlow,
@@ -255,6 +256,19 @@ describe("HomePresenter (V2)", () => {
     items: [{ ...jordan.items[1]!, ...over } as (typeof jordan.items)[number]],
   });
 
+  it("PER-254: keeps Waiting for you above the coach (canvas HW2)", () => {
+    const view = render({
+      waitingForYou: <Text testID="waiting">waiting-section</Text>,
+      coachSections: [jordan],
+    });
+    const order = view.UNSAFE_root.findAll(
+      (n) => typeof n.type === "string" && !!n.props.testID,
+    )
+      .map((n) => n.props.testID as string)
+      .filter((id) => ["home-hero", "waiting", "home-coach"].includes(id));
+    expect([...new Set(order)]).toEqual(["home-hero", "waiting", "home-coach"]);
+  });
+
   it("lists what a coach has due, each with its action", () => {
     const view = render({ coachSections: [jordan] });
     expect(view.getByText(/From Jordan/)).toBeTruthy();
@@ -352,4 +366,15 @@ describe("HomePresenter (V2)", () => {
     expect(getAllByText("Coach assigned")).toHaveLength(1);
     expect(getAllByText("Most used")).toHaveLength(1);
   });
+});
+
+it("PER-254: draws Waiting for you under the rings and above Workouts", () => {
+  const r = render({ waitingForYou: <Text>waiting-section</Text> });
+  const drawn = r.UNSAFE_root.findAll((n) => typeof n.type === "string");
+  const at = (text: string) =>
+    drawn.findIndex(
+      (n) => n.props.testID === text || n.props.children === text,
+    );
+  expect(at("waiting-section")).toBeGreaterThan(at("home-hero"));
+  expect(at("waiting-section")).toBeLessThan(at("home-workouts"));
 });

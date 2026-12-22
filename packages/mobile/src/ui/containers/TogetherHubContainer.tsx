@@ -9,6 +9,11 @@ import { router, useFocusEffect } from "expo-router";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useRefreshOnePhoneWaiting } from "@/ui/hooks/useOnePhoneWaiting";
+import {
+  HubWaitingFootnote,
+  HubWaitingSection,
+} from "./onePhone/OnePhoneSections";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import {
   TogetherHubPresenter,
@@ -116,6 +121,7 @@ export function TogetherHubContainer() {
   const owner = useRef({ userId, cloud });
   owner.current = { userId, cloud };
   const generation = useRef(0);
+  const refreshWaiting = useRefreshOnePhoneWaiting();
   useEffect(() => {
     generation.current++;
     setPartners((current) => (current.length ? [] : current));
@@ -177,10 +183,11 @@ export function TogetherHubContainer() {
     useCallback(() => {
       focused.current = true;
       reload();
+      refreshWaiting();
       return () => {
         focused.current = false;
       };
-    }, [reload]),
+    }, [reload, refreshWaiting]),
   );
   return (
     <TogetherHubPresenter
@@ -195,7 +202,12 @@ export function TogetherHubContainer() {
       partners={partners}
       partnersError={partnersError}
       refreshing={refreshing}
-      onRefresh={() => reload(true)}
+      onRefresh={() => {
+        reload(true);
+        refreshWaiting();
+      }}
+      waitingForYou={<HubWaitingSection />}
+      footnote={<HubWaitingFootnote />}
       onPartner={() => router.push("/(app)/together/partners" as never)}
       onAddPartner={() =>
         router.push({
