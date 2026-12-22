@@ -1310,6 +1310,38 @@ describe("blocking and removing a partner", () => {
     },
   );
 
+  it.each(["sender", "recipient"] as const)(
+    "hides both people from each other's settled workouts when the %s blocks",
+    async (blocker) => {
+      const { id, body } = await send();
+      await call(recipient, "POST", `${W}/${id}/decline`, {});
+      await call(recipient, "PUT", `${P}/muted/${sender}`, { muted: true });
+      const reads = async () => ({
+        sent: (await call(sender, "GET", `${W}/sent/${body.clientWorkoutId}`))
+          .data,
+        received: (await call(recipient, "GET", `${W}/${id}`)).data,
+        muted: (await call(recipient, "GET", `${P}/settings`)).data.muted,
+      });
+      const before = await reads();
+      expect(before.sent[0].recipient.displayName).toBe("Jo Hart");
+      expect(before.received.sender.displayName).toBe("Bradley Evans");
+      expect(before.muted).toHaveLength(1);
+
+      const [actor, target] =
+        blocker === "sender" ? [sender, recipient] : [recipient, sender];
+      await social.block(actor, target, key(), true);
+      const blocked = await reads();
+      // The outcome stays; the person doesn't.
+      expect(blocked.sent).toEqual([{ ...before.sent[0], recipient: null }]);
+      expect(blocked.received).toEqual({ ...before.received, sender: null });
+      expect(blocked.muted).toEqual([]);
+
+      // Nothing was lost: lifting the block shows them, and the mute, again.
+      await social.block(actor, target, key(), false);
+      expect(await reads()).toEqual(before);
+    },
+  );
+
   it("leaves out a partner behind an old block", async () => {
     await db
       .insert(schema.socialBlocks)

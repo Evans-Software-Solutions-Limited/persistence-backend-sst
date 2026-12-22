@@ -11,7 +11,7 @@ import {
   type TogetherPlan,
 } from "@persistence/db/schema";
 import { evaluateTogetherEligibility } from "../entitlement/togetherEligibility";
-import { areFriends } from "../social/socialRepository";
+import { areFriends, canInteract } from "../social/socialRepository";
 import { TogetherCompletionRepository } from "./completionRepository";
 import { acceptsWorkoutsFrom } from "./onePhoneAccess";
 import { personColumns, sharesPreviousNumbers } from "./onePhoneRepository";
@@ -78,7 +78,9 @@ function senderStatus(row: SentWorkout) {
 }
 const hasWork = (execution: TogetherExecution) =>
   execution.exercises.some((e) => e.sets.some((s) => s.completed));
-async function person(tx: TogetherTx, userId: string) {
+/** Null behind a block, either way round: the status outlives the partnership. */
+async function person(tx: TogetherTx, viewer: string, userId: string) {
+  if (!(await canInteract(tx, viewer, userId))) return null;
   const [row] = await tx
     .select(personColumns)
     .from(profiles)
@@ -254,7 +256,10 @@ export class SentWorkoutRepository {
       const result = [];
       for (const row of rows) {
         const { recipientId, ...status } = senderStatus(row);
-        result.push({ ...status, recipient: await person(tx, recipientId) });
+        result.push({
+          ...status,
+          recipient: await person(tx, actor, recipientId),
+        });
       }
       return result;
     });
@@ -304,7 +309,7 @@ export class SentWorkoutRepository {
       return {
         id: row.id,
         status,
-        sender: await person(tx, row.senderId),
+        sender: await person(tx, actor, row.senderId),
         workoutName: row.workoutName,
         startedAt: row.startedAt.toISOString(),
         completedAt: row.completedAt.toISOString(),

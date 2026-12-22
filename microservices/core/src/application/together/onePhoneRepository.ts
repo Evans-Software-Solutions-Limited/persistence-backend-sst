@@ -48,7 +48,7 @@ export class OnePhoneRepository {
         .select()
         .from(settings)
         .where(eq(settings.userId, actor));
-      const muted = await tx
+      const rows = await tx
         .select({ ...personColumns, mutedSince: permissions.mutedSince })
         .from(permissions)
         .innerJoin(profiles, eq(profiles.id, permissions.partnerId))
@@ -60,12 +60,14 @@ export class OnePhoneRepository {
           ),
         )
         .orderBy(asc(permissions.mutedSince), asc(permissions.partnerId));
+      // A mute outlasts a block, but the person stays hidden while blocked.
+      const muted = [];
+      for (const { mutedSince, ...person } of rows)
+        if (await canInteract(tx, actor, person.userId))
+          muted.push({ person, mutedSince: mutedSince!.toISOString() });
       return {
         partnersCanLogForMe: own?.partnersCanLog ?? true,
-        muted: muted.map(({ mutedSince, ...person }) => ({
-          person,
-          mutedSince: mutedSince!.toISOString(),
-        })),
+        muted,
       };
     });
   }

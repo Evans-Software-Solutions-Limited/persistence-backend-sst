@@ -50,6 +50,8 @@ recipients.
   workout id (returned as it now stands); sender's access (`PAID_REQUIRED`); accepted
   partner and not blocked (`NOT_PARTNER` for both, so a block is not revealed);
   valid content; the recipient's switch and mute; then the caps.
+- Behind a block, either way round, status reads return `null` for the person and
+  the muted list leaves them out. The status and the mute stay.
 - A recipient with logging off, or who muted the sender, gets nothing. The sender
   gets a normal success with status `not_saved`. No code, log line or notification
   tells the sender why.
