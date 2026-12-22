@@ -23,7 +23,7 @@ import type {
   WeightView,
 } from "@/domain/services/coachClientOverview.service";
 import { FrameSlot } from "@/ui/presenters/coach/FrameSlot";
-import { coachTabBarHeight } from "@/ui/navigation/coachTabs";
+import { tabBarHeight } from "@/ui/navigation/tabBarGeometry";
 import {
   SheetPresenceContext,
   useSheetPresenceHost,
@@ -196,7 +196,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
     (detail?.client.name ?? clientName)?.trim().split(/\s+/)[0] ||
     "Your client";
   // PER-185: with the tab bar pinned, the footer and the scroll's end clear it.
-  const barHeight = props.bottomBar ? coachTabBarHeight(insets.bottom) : 0;
+  const barHeight = props.bottomBar ? tabBarHeight(insets.bottom) : 0;
   const scrollEnd = props.bottomBar ? barHeight + BAR_SCROLL_GAP : 100;
   // PER-185: the tabs mount their sheets in place, inside the scroll, so the
   // pinned bar (drawn after it) would paint over an open sheet's footer and
@@ -429,10 +429,7 @@ const FOOTER_SPACE = 72;
 /** PER-185: room between the last row and the top of the tab bar. */
 const BAR_SCROLL_GAP = 32;
 
-/**
- * PER-185: room between the tab footer and the bar (C3.8b). Clears the
- * bar's COACH tag, which rides 10pt above its top edge.
- */
+/** PER-185: room between the tab footer and the bar (C3.8b). */
 const BAR_FOOTER_GAP = 24;
 
 // ── ClientHeader ────────────────────────────────────────────────────────────

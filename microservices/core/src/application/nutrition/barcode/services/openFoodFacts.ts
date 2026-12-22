@@ -34,6 +34,7 @@ const OFF_BASE = "https://world.openfoodfacts.org/api/v2/product";
 const OFF_FIELDS =
   "product_name,brands,nutriments,serving_quantity,serving_size," +
   "allergens_tags,categories_tags,countries_tags,ingredients_text," +
+  "ingredients_analysis_tags," +
   "data_quality_tags,data_quality_errors_tags,data_quality_warnings_tags";
 const TIMEOUT_MS = 8000;
 // ODbL + politeness: a descriptive UA is mandatory; a generic/missing one gets
@@ -69,6 +70,8 @@ export type ResolvedFood = {
   allergenTags: string[] | null;
   categoryTags: string[] | null;
   localeTags: string[] | null;
+  /** `null` = no verdict, which the German market treats as unsafe. */
+  ingredientsAnalysisTags: string[] | null;
   nutritionDataValid: boolean;
   nutritionDataIssue: OffNutritionDataIssue | null;
 };
@@ -104,6 +107,7 @@ export function mapOffProduct(
     categories_tags?: string[];
     countries_tags?: string[];
     ingredients_text?: string;
+    ingredients_analysis_tags?: string[];
     data_quality_tags?: string[];
     data_quality_errors_tags?: string[];
     data_quality_warnings_tags?: string[];
@@ -140,6 +144,9 @@ export function mapOffProduct(
     allergenTags: mapOffAllergenTags(product),
     categoryTags: normaliseOffTags(product.categories_tags),
     localeTags: normaliseOffTags(product.countries_tags),
+    ingredientsAnalysisTags: normaliseOffTags(
+      product.ingredients_analysis_tags,
+    ),
     nutritionDataValid: energy.nutritionDataValid,
     nutritionDataIssue: energy.nutritionDataIssue,
   };

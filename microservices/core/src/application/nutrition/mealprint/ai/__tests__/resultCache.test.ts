@@ -28,7 +28,7 @@ const PREFS = {
   likedFoods: [] as string[],
   mealsPerDay: 3,
   effortLevel: "balanced" as const,
-  locale: "en-GB",
+  locale: "en-GB" as const,
   updatedAt: null,
   isDefault: false,
 };

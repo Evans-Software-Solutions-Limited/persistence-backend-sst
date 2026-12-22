@@ -1,5 +1,6 @@
 import Elysia, { t } from "elysia";
 import { ProfileService } from "../../repositories/profileService";
+import { SUPPORTED_LOCALES } from "../../nutrition/mealprint/preferences/vocabulary";
 import {
   getAuthUser,
   requireAuth,
@@ -75,6 +76,9 @@ export const profilesUpdateHandler = new Elysia()
         updateData.weightUnit = body.weightUnit;
       if (body.heightUnit !== undefined)
         updateData.heightUnit = body.heightUnit;
+      // PER-246: the food market for search and Mealprint, not the language.
+      if (body.nutritionMarket !== undefined)
+        updateData.nutritionMarket = body.nutritionMarket;
       if (body.isProfilePublic !== undefined)
         updateData.isProfilePublic = body.isProfilePublic;
       if (body.showTemplateWorkouts !== undefined)
@@ -127,6 +131,9 @@ export const profilesUpdateHandler = new Elysia()
         accessibilityNeeds: t.Optional(t.Array(t.String())),
         weightUnit: t.Optional(t.Union([t.Literal("kg"), t.Literal("lb")])),
         heightUnit: t.Optional(t.Union([t.Literal("cm"), t.Literal("ftin")])),
+        nutritionMarket: t.Optional(
+          t.Union(SUPPORTED_LOCALES.map((l) => t.Literal(l))),
+        ),
         isProfilePublic: t.Optional(t.Boolean()),
         showTemplateWorkouts: t.Optional(t.Boolean()),
       }),
