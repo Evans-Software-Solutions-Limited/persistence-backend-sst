@@ -10,12 +10,9 @@ import {
 import { useAthleteForms } from "@/ui/hooks/useAthleteForms";
 import { useAthleteFormHistory } from "@/ui/hooks/useAthleteFormHistory";
 import { useOnlineStatus } from "@/ui/hooks/useOnlineStatus";
-import { CoachTabPresenter } from "@/ui/presenters/CoachTabPresenter";
+import { CoachTabPresenter, PlanNote } from "@/ui/presenters/CoachTabPresenter";
 import { CoachSharingContainer } from "@/ui/containers/CoachSharingContainer";
-import {
-  CoachFormsDone,
-  CoachFormsToFill,
-} from "@/ui/presenters/athleteForms/CoachFormsSection";
+import { CoachFormsSection } from "@/ui/presenters/athleteForms/CoachFormsSection";
 import { resourcesFromCoach } from "@/domain/services/coachResources.service";
 import { useMyResources } from "@/ui/hooks/useCoachResources";
 import { useOpenResource } from "@/ui/containers/coachResources/useOpenResource";
@@ -29,7 +26,7 @@ import {
   outboxAsMessage,
   previewOf,
 } from "@/domain/services/chat.service";
-import { CoachMessageCard } from "@/ui/presenters/chat/CoachMessageCard";
+import { PlanMealPlan } from "@/ui/presenters/plan/PlanMealPlan";
 import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSection";
 import { TrainOverviewContainer } from "./TrainOverviewContainer";
 import { useCoachTabPlan } from "./coachTab/useCoachTabPlan";
@@ -55,9 +52,8 @@ export function latestFromCoach(
 }
 
 /**
- * C2e "Coaching you since August · Lean bulk": the header adds the
- * programme this coach set, when one is known (PER-180), as the coach's
- * preview of this screen does (C11s).
+ * "Coaching you since August · Lean bulk", for a coach with Messages off: the
+ * header names the programme this coach set, when one is known (PER-180).
  */
 export function withProgramme(
   subtitle: string,
@@ -74,17 +70,13 @@ export function withProgramme(
  * `cached_my_coaches`, so it works offline; refreshes on focus. Which coach
  * shows is {@link usePlanCoach}'s, because the Train header needs it too.
  *
- * PER-130: the selected coach's due forms lead the page (C10p/r), from
- * `cached_form_requests` so they show offline. PER-154: "Done and missed"
- * adds the server's history (`cached_form_history`): the coach's reply,
- * missed and paused forms, and a chevron to a past response. While that coach's joining
- * forms are untouched, C10q opens by itself once, when the page is in view.
+ * PER-130: the selected coach's due forms come from `cached_form_requests`,
+ * so they show offline. PER-154: the done ones come from the server's history
+ * (`cached_form_history`): the coach's reply, missed and paused forms, and a
+ * chevron to a past response. While that coach's joining forms are untouched,
+ * C10q opens by itself once, when the page is in view.
  *
- * PER-170: "Your plan from <coach>" (`useCoachTabPlan`): that coach's
- * programme with Next (no weekday) and meal plan, refreshed with the page.
- *
- * PER-180: the order of C2e / C10p (see the presenter), and the header
- * names the programme ("Coaching you since August · Lean bulk").
+ * PER-170: that coach's meal plan (`useCoachTabPlan`), refreshed with the page.
  */
 export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   const router = useRouter();
@@ -107,7 +99,6 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   const sessions = useMyCoachSessionsSection({
     sessions: mySessions,
     coachId: selected?.trainerId ?? null,
-    showCoach: false,
     online,
     highlightId: planCoach.pushedSessionId,
     testID: "coach-tab-sessions",
@@ -121,7 +112,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   );
   const plan = useCoachTabPlan({ coach: selected, otherCoaches, online });
   const refreshPlan = plan.refresh;
-  const programmeName = plan.vm.programme?.title;
+  const programmeName = plan.vm.programme;
   const shown = useMemo(
     () =>
       selected
@@ -206,6 +197,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
       ? {
           preview: previewOf(last, chat.userId ?? ""),
           time: listTime(last.createdAt, new Date()),
+          quoted: last.userId !== chat.userId && last.text.trim() !== "",
         }
       : null;
   }, [thread, chat.outbox, chat.userId]);
@@ -238,30 +230,34 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
             coach={selected}
             otherCoaches={otherCoaches}
             pulls={pulls}
+            mealPlan={
+              plan.vm.mealPlan ? (
+                <PlanMealPlan
+                  plan={plan.vm.mealPlan}
+                  onOpen={plan.onOpenMealPlan}
+                />
+              ) : plan.vm.noteFor === "mealPlan" ? (
+                <PlanNote note={plan.vm.note} />
+              ) : null
+            }
           />
         ) : null
       }
-      plan={plan.vm}
-      onOpenProgramme={plan.onOpenProgramme}
-      onOpenMealPlan={plan.onOpenMealPlan}
-      onMessage={showMessages ? openThread : null}
-      messages={
-        showMessages && selected ? (
-          <CoachMessageCard
-            coachFirstName={selected.firstName}
-            latest={latest}
-            unread={thread?.unread ?? 0}
-            available={thread !== null}
-            onOpen={() => openThread?.()}
-            afterForms={(view?.toFill.length ?? 0) > 0}
-            beforeDone={(view?.done.length ?? 0) > 0}
-          />
+      planNote={
+        plan.vm.noteFor === "programme" ? (
+          <PlanNote note={plan.vm.note} />
         ) : null
+      }
+      messages={
+        showMessages
+          ? { latest, unread: (thread?.unread ?? 0) > 0, onOpen: openThread }
+          : null
       }
       forms={
         view ? (
-          <CoachFormsToFill
+          <CoachFormsSection
             toFill={view.toFill}
+            done={view.done}
             offlineNote={
               !online &&
               (view.toFill.length > 0 || view.waitingTitles.length > 0)
@@ -274,13 +270,6 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
                 params: { id: requestId },
               } as never)
             }
-          />
-        ) : null
-      }
-      formsDone={
-        view ? (
-          <CoachFormsDone
-            done={view.done}
             onOpenPast={(requestId) =>
               router.push({
                 pathname: "/(app)/forms/past/[id]",
@@ -295,6 +284,7 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
       sharing={
         selected && selectedSharing ? (
           <CoachSharingContainer
+            key={selected.id}
             relationshipId={selected.id}
             firstName={coachLabel(selected.firstName)}
             sharing={selectedSharing}

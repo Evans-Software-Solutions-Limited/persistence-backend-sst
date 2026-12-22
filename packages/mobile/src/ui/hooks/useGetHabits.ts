@@ -29,6 +29,11 @@ export type HabitsState = CachedResourceState<HabitCompletion[]> & {
    *  the grid header so the two halves share one source and can never drift
    *  apart (e.g. across a midnight refresh). */
   weekDates: string[];
+  /**
+   * Gym and Calories days are worked out by the server and never cached, so
+   * before a read lands (offline, say) an unticked day proves nothing.
+   */
+  derivedKnown: boolean;
 };
 
 function dayISO(value: string | Date): string {
@@ -177,6 +182,8 @@ export function useGetHabits(): HabitsState {
   // change calorie/gym derivation, so persisting them across the reload is
   // correct. `refresh()` reconciles with the server.
   const derivedRowsRef = useRef<HabitCompletion[]>([]);
+  // The week (its Monday) they were last read for.
+  const derivedReadRef = useRef<string | null>(null);
 
   // Drop a prior user's derived rows on a session change so they can't flash
   // under the newly signed-in user before their first fetch lands.
@@ -184,6 +191,7 @@ export function useGetHabits(): HabitsState {
   if (derivedUserRef.current !== userId) {
     derivedUserRef.current = userId;
     derivedRowsRef.current = [];
+    derivedReadRef.current = null;
   }
 
   const res = useCachedResource<HabitCompletion[]>({
@@ -204,6 +212,7 @@ export function useGetHabits(): HabitsState {
       // they survive the cache-backed reload() the toggle path triggers.
       if (result.ok) {
         derivedRowsRef.current = result.value.filter(isDerivedRow);
+        derivedReadRef.current = weekStartMondayISO(localDayISO());
       }
       return result;
     },
@@ -262,5 +271,10 @@ export function useGetHabits(): HabitsState {
       configs,
     );
   }, [res.data, weekDates, configs, userId]);
-  return { ...res, habits, weekDates };
+  const derivedKnown =
+    derivedReadRef.current === weekDates[0] ||
+    (userId !== null &&
+      recallBootstrapSection(userId, "habitCompletions", BOOTSTRAP_FRESH_MS) !=
+        null);
+  return { ...res, habits, weekDates, derivedKnown };
 }

@@ -91,6 +91,7 @@ export function CoachSharingContainer(p: {
   return (
     <CoachSharingSection
       firstName={p.firstName}
+      saved={p.sharing}
       areas={areas}
       onToggle={onToggle}
       onToggleAll={onToggleAll}
