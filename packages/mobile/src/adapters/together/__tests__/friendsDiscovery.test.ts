@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { randomBytes } from "node:crypto";
 import { FriendsGuestExchange, FriendsHostExchange } from "../friendsDiscovery";
 import {

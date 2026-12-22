@@ -3,6 +3,7 @@ import { AppUpdateGate } from "@/ui/containers/AppUpdateGate";
 import { useEffect, useMemo } from "react";
 import { View } from "react-native";
 import {
+  enableLegacyHeaderAppearance,
   Slot,
   useGlobalSearchParams,
   useRouter,
@@ -56,6 +57,10 @@ initSentry();
 // Staging and development builds send one "Sentry check" per build, so a
 // build whose events never arrive is visible (PER-60). Production never does.
 void sendSentryCheck(AsyncStorage);
+
+// SDK 58 draws native Stack headers as transparent Liquid Glass on iOS 26+, with
+// content running underneath. Keep the opaque header the design uses.
+enableLegacyHeaderAppearance();
 
 /**
  * Foreground-display behaviour for local notifications fired by the

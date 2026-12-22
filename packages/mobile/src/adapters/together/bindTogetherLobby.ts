@@ -3,7 +3,7 @@ import type { NetInfoPort } from "@/domain/ports/netInfo.port";
 import type { TogetherLobbyPort } from "@/domain/ports/togetherLobby.port";
 
 type Lifecycle = {
-  currentState: string | null;
+  currentState?: string | null;
   addEventListener(
     type: "change",
     callback: (state: string) => void,

@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
     left: 0,
   },
   gestureContainer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   labelContainer: {
     position: "absolute",

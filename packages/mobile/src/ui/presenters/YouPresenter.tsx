@@ -1,5 +1,10 @@
 import { useId, type ReactNode, type RefObject } from "react";
-import { Pressable, RefreshControl, ScrollView } from "react-native";
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, {
   Circle,
@@ -149,7 +154,7 @@ export type YouPresenterProps = {
   onOpenGallery?: () => void;
   onOpenGalleryPhoto?: (setId: string, pose: PhotoPoseLabel) => void;
   onAddPhotos?: () => void;
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 };
 
 export function YouPresenter(p: YouPresenterProps) {

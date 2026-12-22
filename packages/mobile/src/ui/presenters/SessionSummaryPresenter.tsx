@@ -54,6 +54,7 @@ import {
   getDifficultyColor,
   getDifficultyMessage,
 } from "./WorkoutRatingPresenter";
+import { carouselPan } from "@/ui/components/carouselPan";
 
 export type SummaryTogether = {
   /** The athlete's own name, for their face. */
@@ -256,7 +257,7 @@ export function SessionSummaryPresenter(p: SessionSummaryPresenterProps) {
             }}
             onConfigurePanGesture={(g) => {
               // Sideways only: a vertical drag never moves the pages.
-              g.activeOffsetX([-10, 10]);
+              carouselPan(g).activeOffsetX([-10, 10]);
             }}
             renderItem={({ item, index: i }) => page(item, i)}
           />

@@ -1,5 +1,10 @@
 import { useRef, type ReactNode } from "react";
-import { RefreshControl, ScrollView, Pressable } from "react-native";
+import {
+  RefreshControl,
+  ScrollView,
+  Pressable,
+  type ScrollViewInstance,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import {
@@ -181,7 +186,7 @@ export function ClientDetailPresenter(props: ClientDetailProps) {
 
   const insets = useSafeAreaInsets();
   const slots = props.overviewSlots ?? {};
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const { onOpenTab } = props;
   // A section link sits far down the Overview. Without this the new tab
   // opens at the old offset, header off-screen. The tab strip keeps its

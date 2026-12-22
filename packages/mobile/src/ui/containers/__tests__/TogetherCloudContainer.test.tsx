@@ -2021,7 +2021,7 @@ it("Start opens one sheet: the QR, code, Share and Copy, who's in and End", asyn
   expect(r.getByText("No one has joined yet.")).toBeTruthy();
   const share = jest
     .spyOn(Share, "share")
-    .mockResolvedValue({ action: Share.sharedAction });
+    .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
   await act(async () => {
     fireEvent.press(r.getByText("Share"));
   });
@@ -2140,7 +2140,7 @@ it("invalidates the single-use invitation after admission and after expiry", asy
   const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 120_000);
   const share = jest
     .spyOn(Share, "share")
-    .mockResolvedValue({ action: Share.sharedAction });
+    .mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
   await act(async () => {
     fireEvent.press(r.getByText("Share"));
   });

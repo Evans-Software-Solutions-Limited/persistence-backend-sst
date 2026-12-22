@@ -439,7 +439,7 @@ describe("SessionSummaryContainer", () => {
   it("shares a picture of the page on screen, and the workout details as text", async () => {
     const share = jest
       .spyOn(Share, "share")
-      .mockResolvedValue({ action: "sharedAction" });
+      .mockResolvedValue({ action: "sharedAction", activityType: undefined });
     mockCaptureRef.mockClear();
     mockShareAsync.mockClear();
     const storage = new InMemoryStorageAdapter();

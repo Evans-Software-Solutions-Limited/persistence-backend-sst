@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { randomUUID } from "node:crypto";
 import { createCloudApis } from "../cloudApi";
 import { cloudSnapshot, consent, previous } from "../cloudSchema";

@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { randomUUID } from "node:crypto";
 import { draft } from "./cloudDraft.fixture";
 import {

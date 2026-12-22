@@ -1,6 +1,10 @@
 import { Text, View } from "@tamagui/core";
 import React, { type RefObject } from "react";
-import { RefreshControl, ScrollView } from "react-native";
+import {
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+} from "react-native";
 
 import type { Workout } from "@/domain/models/workout";
 import type { WorkoutSplit } from "@/domain/services/workoutSplit";
@@ -55,7 +59,7 @@ export interface WorkoutsListPresenterProps {
   onRetry: () => void;
   onRefresh: () => void;
   /** Forwarded by the container for tab-press scroll-to-top. */
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 }
 
 export function WorkoutsListPresenter({

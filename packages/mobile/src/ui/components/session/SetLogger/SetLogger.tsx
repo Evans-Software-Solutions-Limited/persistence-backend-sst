@@ -11,7 +11,12 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import { Text, TouchableOpacity, View } from "react-native";
+import {
+  Text,
+  TouchableOpacity,
+  View,
+  type TextInputInstance,
+} from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 import { styles } from "./styles";
@@ -109,7 +114,7 @@ export function SetLogger(props: SetLoggerProps) {
         : activityDistanceFromMeters(props.set.distanceMeters, preferredUnits);
     return Number(value.toFixed(2)).toString();
   });
-  const weightInputRef = useRef<TextInput | null>(null);
+  const weightInputRef = useRef<TextInputInstance | null>(null);
   const durationInputFocusedRef = useRef(false);
   const distanceInputFocusedRef = useRef(false);
 

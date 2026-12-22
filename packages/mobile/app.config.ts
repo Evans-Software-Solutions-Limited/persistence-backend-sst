@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
@@ -184,6 +184,35 @@ const IOS_META_PRIVACY_MANIFESTS = {
 };
 
 /**
+ * Adds the R8 keep rules in `proguard-rules.pro` to app.json's
+ * `expo-build-properties` entry. They live in their own file because JSON has
+ * no comments or multi-line strings.
+ */
+export function withProguardRules(
+  plugins: NonNullable<ExpoConfig["plugins"]>,
+): NonNullable<ExpoConfig["plugins"]> {
+  return plugins.map((plugin) => {
+    if (!Array.isArray(plugin) || plugin[0] !== "expo-build-properties") {
+      return plugin;
+    }
+    const options = plugin[1];
+    return [
+      plugin[0],
+      {
+        ...options,
+        android: {
+          ...options?.android,
+          extraProguardRules: readFileSync(
+            path.resolve(__dirname, "proguard-rules.pro"),
+            "utf8",
+          ),
+        },
+      },
+    ];
+  });
+}
+
+/**
  * Expo dynamic config. Expo loads `app.json` first and hands its `expo`
  * object in as `config`, so spreading `...config` and overriding ONLY the
  * per-variant fields below preserves everything else untouched — infoPlist,
@@ -288,7 +317,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     runtimeVersion: { policy: "appVersion" },
     plugins: [
       "./modules/together-nearby/plugin/withTogetherNearby.js",
-      ...(config.plugins ?? []),
+      ...withProguardRules(config.plugins ?? []),
       ...((config.plugins ?? []).some((plugin) =>
         Array.isArray(plugin)
           ? plugin[0] === "@react-native-community/datetimepicker"

@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, type ScrollView } from "react-native";
+import { Alert, type ScrollViewInstance } from "react-native";
 import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
 
 import { deleteWorkoutCommand } from "@/application/commands/delete-workout.command";
@@ -43,7 +43,7 @@ export function WorkoutsListContainer() {
   const totalCapGate = useWorkoutTotalCapGate();
   const loadoutGate = useLoadoutGate();
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   useScrollToTopOnTabPress(scrollRef);
 
   // Re-read the cache on focus so workouts created/edited in the modal

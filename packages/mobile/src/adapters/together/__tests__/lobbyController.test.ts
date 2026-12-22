@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import type { WorkoutSession } from "../../../domain/models/session";
 import { bindTogetherLobby } from "../bindTogetherLobby";
 import { TogetherProvisioning } from "../provisioning/togetherProvisioning";

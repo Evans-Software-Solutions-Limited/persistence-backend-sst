@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import type { TogetherOfflineApi } from "@/domain/ports/togetherOfflineApi.port";
 
 const mockLoads: string[] = [];

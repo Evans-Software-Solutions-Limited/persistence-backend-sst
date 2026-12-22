@@ -9,6 +9,7 @@ import {
 import Carousel from "react-native-reanimated-carousel";
 import { color } from "@/ui/theme/tokens";
 import { WorkoutCard, type WorkoutCardWorkout } from "./WorkoutCard";
+import { carouselPan } from "@/ui/components/carouselPan";
 
 /**
  * Horizontal parallax workout carousel. Ported verbatim from
@@ -91,8 +92,7 @@ export function YourWorkoutsSection({
         }}
         scrollAnimationDuration={500}
         onConfigurePanGesture={(gesture) => {
-          gesture.activeOffsetX([-10, 10]);
-          gesture.failOffsetY([-5, 5]);
+          carouselPan(gesture).activeOffsetX([-10, 10]).failOffsetY([-5, 5]);
         }}
       />
     </View>

@@ -346,7 +346,7 @@ function Harness() {
 describe("Athlete resources (Coach tab)", () => {
   let openSpy: jest.SpyInstance;
   beforeEach(() => {
-    openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+    openSpy = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   });
   afterEach(() => openSpy.mockRestore());
 

@@ -5,8 +5,9 @@ import {
   useRef,
   useState,
   type ForwardedRef,
+  type Ref,
 } from "react";
-import type { LayoutChangeEvent, View } from "react-native";
+import type { LayoutChangeEvent, View, ViewInstance } from "react-native";
 import {
   KeyboardAvoidingView,
   KeyboardEvents,
@@ -51,7 +52,7 @@ function assignRef<T>(ref: ForwardedRef<T>, value: T | null) {
   else if (ref) ref.current = value;
 }
 
-export const KeyboardAvoider = forwardRef<View, KeyboardAvoiderProps>(
+export const KeyboardAvoider = forwardRef<ViewInstance, KeyboardAvoiderProps>(
   function KeyboardAvoider(
     {
       behavior = KEYBOARD_AVOIDER_BEHAVIOR,
@@ -61,7 +62,7 @@ export const KeyboardAvoider = forwardRef<View, KeyboardAvoiderProps>(
     },
     ref,
   ) {
-    const node = useRef<View | null>(null);
+    const node = useRef<ViewInstance | null>(null);
     // The view's y inside its parent, as the library sees it.
     const layoutY = useRef(0);
     // How far the parent itself sits below the top of the window.
@@ -82,7 +83,7 @@ export const KeyboardAvoider = forwardRef<View, KeyboardAvoiderProps>(
     }, [measure]);
 
     const setNode = useCallback(
-      (value: View | null) => {
+      (value: ViewInstance | null) => {
         node.current = value;
         assignRef(ref, value);
       },
@@ -108,6 +109,10 @@ export const KeyboardAvoider = forwardRef<View, KeyboardAvoiderProps>(
       onLayout: handleLayout,
     } as KeyboardAvoidingViewProps;
 
-    return <KeyboardAvoidingView ref={setNode} {...props} />;
+    // The library still types its ref as `View`, which RN 0.88 made the
+    // component's type rather than the instance's.
+    return (
+      <KeyboardAvoidingView ref={setNode as unknown as Ref<View>} {...props} />
+    );
   },
 );

@@ -1,5 +1,4 @@
 import { MAX_PROJECTED_ROWS } from "../sharedTransfer";
-/** @jest-environment node */
 import { DatabaseSync } from "node:sqlite";
 import { completeTogetherSession } from "../../../application/commands/session/complete-together-session.command";
 import { calculateSummary } from "../../../domain/services/sessionService";
