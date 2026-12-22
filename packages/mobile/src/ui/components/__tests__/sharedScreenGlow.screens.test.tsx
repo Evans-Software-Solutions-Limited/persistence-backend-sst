@@ -42,6 +42,8 @@ describe("athlete screens show the cyan glow", () => {
           isRefreshing={false}
           onSelect={noop}
           onRefresh={noop}
+          onLeave={noop}
+          isLeaving={false}
         />,
       ),
     );

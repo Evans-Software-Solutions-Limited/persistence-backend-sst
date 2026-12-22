@@ -78,6 +78,8 @@ describe("InvitePreviewPresenter (C11j)", () => {
     expect(getAllByTestId("checkbox-off")).toHaveLength(8);
     expect(queryAllByTestId("checkbox-on")).toHaveLength(0);
     expect(getByText("Accept and start")).toBeTruthy();
+    // Leave coach is at the bottom of their page in Train › Plan.
+    expect(getByText("You can leave any time from Train › Plan.")).toBeTruthy();
     expect(getByText("Not now")).toBeTruthy();
   });
 
@@ -258,6 +260,8 @@ describe("CoachTabPresenter", () => {
     isRefreshing: false,
     onSelect: jest.fn(),
     onRefresh: jest.fn(),
+    onLeave: jest.fn(),
+    isLeaving: false,
   };
 
   it("before anything is cached: a loader, then nothing", () => {
@@ -312,6 +316,8 @@ describe("CoachTabPresenter — order (PER-247, T1 to T3)", () => {
     isRefreshing: false,
     onSelect: jest.fn(),
     onRefresh: jest.fn(),
+    onLeave: jest.fn(),
+    isLeaving: false,
   };
 
   /** Every testID in render order (depth first). */
@@ -331,7 +337,7 @@ describe("CoachTabPresenter — order (PER-247, T1 to T3)", () => {
     return out;
   }
 
-  it("orders the page as the canvas: coach, check-ins, sessions, training, resources, sharing", () => {
+  it("orders the page as the canvas: coach, check-ins, sessions, training, resources, sharing, leave", () => {
     const ORDER = [
       "coach-tab-header",
       "slot-forms",
@@ -340,6 +346,7 @@ describe("CoachTabPresenter — order (PER-247, T1 to T3)", () => {
       "slot-training",
       "coach-tab-resources",
       "slot-sharing",
+      "coach-tab-leave",
     ];
     const utils = renderWithTheme(
       <CoachTabPresenter
@@ -364,5 +371,25 @@ describe("CoachTabPresenter — order (PER-247, T1 to T3)", () => {
     expect(
       utils.getByText("Coaching you since August · Lean bulk"),
     ).toBeTruthy();
+  });
+
+  it("Leave coach is a button, and can't be pressed while leaving", () => {
+    const onLeave = jest.fn();
+    const v = renderWithTheme(
+      <CoachTabPresenter {...props} onLeave={onLeave} />,
+    );
+    fireEvent.press(v.getByRole("button", { name: "Leave coach" }));
+    expect(onLeave).toHaveBeenCalledTimes(1);
+
+    const busy = renderWithTheme(
+      <CoachTabPresenter {...props} onLeave={onLeave} isLeaving />,
+    );
+    const button = busy.getByTestId("coach-tab-leave");
+    expect(button.props.accessibilityState).toEqual({
+      disabled: true,
+      busy: true,
+    });
+    fireEvent.press(button);
+    expect(onLeave).toHaveBeenCalledTimes(1);
   });
 });

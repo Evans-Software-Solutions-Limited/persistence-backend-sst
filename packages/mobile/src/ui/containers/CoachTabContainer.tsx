@@ -30,6 +30,7 @@ import { PlanMealPlan } from "@/ui/presenters/plan/PlanMealPlan";
 import { useMyCoachSessionsSection } from "./coachCalendar/useMyCoachSessionsSection";
 import { TrainOverviewContainer } from "./TrainOverviewContainer";
 import { useCoachTabPlan } from "./coachTab/useCoachTabPlan";
+import { useLeaveCoach } from "./coachTab/useLeaveCoach";
 import type { PlanCoach } from "./coachTab/usePlanCoach";
 
 /** The newest message in a thread, counting this phone's unsent ones. */
@@ -203,9 +204,25 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
   }, [thread, chat.outbox, chat.userId]);
   const showMessages = selected?.messages === true;
   // PER-212: what the athlete lets the selected coach see.
-  const selectedSharing = selected
-    ? my.coaches.find((c) => c.relationshipId === selected.id)?.sharing
+  const selectedCoach = selected
+    ? my.coaches.find((c) => c.relationshipId === selected.id)
     : undefined;
+  const selectedSharing = selectedCoach?.sharing;
+
+  // Read again what leaving changed. A read already out was sent before it.
+  const afterLeaving = { silent: true, waitForInFlight: true };
+  const { leave, isLeaving } = useLeaveCoach({
+    onLeft: () => {
+      void refresh(afterLeaving);
+      void refreshForms(afterLeaving);
+      void history.refresh(afterLeaving);
+      void resources.refresh(afterLeaving);
+      void mySessions.refresh(afterLeaving);
+      refreshPlan({ silent: true });
+    },
+    // The answer may have been lost after the server ended it.
+    onFailed: () => void refresh(afterLeaving),
+  });
 
   return (
     <CoachTabPresenter
@@ -292,6 +309,10 @@ export function CoachTabContainer({ planCoach }: { planCoach: PlanCoach }) {
           />
         ) : null
       }
+      onLeave={() => {
+        if (selectedCoach) leave(selectedCoach);
+      }}
+      isLeaving={isLeaving}
     />
   );
 }
