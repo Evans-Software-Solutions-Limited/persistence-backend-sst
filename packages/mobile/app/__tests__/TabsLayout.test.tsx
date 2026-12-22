@@ -134,6 +134,12 @@ jest.mock("../../src/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: mockChat.threads }),
 }));
 
+// PER-254: workouts a partner logged, waiting to be saved.
+const mockWaiting = { count: 0 };
+jest.mock("../../src/ui/hooks/useOnePhoneWaiting", () => ({
+  useOnePhoneWaitingCount: () => mockWaiting.count,
+}));
+
 // eslint-disable-next-line import/first
 import { fireEvent, render, within } from "@testing-library/react-native";
 // eslint-disable-next-line import/first
@@ -290,6 +296,7 @@ describe("TabsLayout — a coached athlete (PER-242, D1–D8)", () => {
   });
   afterEach(() => {
     mockChat.threads = [];
+    mockWaiting.count = 0;
   });
 
   it("has the same four tabs, with no Coach tab", () => {
@@ -313,6 +320,25 @@ describe("TabsLayout — a coached athlete (PER-242, D1–D8)", () => {
     const { getByTestId } = renderLayout();
     expect(
       within(getByTestId("tabbar-tab-train-badge")).getByText("3"),
+    ).toBeTruthy();
+  });
+
+  it("Train adds the workouts waiting on Together to the unread messages", () => {
+    mockCoaches.list = [coach("ellie")];
+    mockChat.threads = [thread("ellie", 2)];
+    mockWaiting.count = 3;
+    const { getByTestId } = renderLayout();
+    expect(
+      within(getByTestId("tabbar-tab-train-badge")).getByText("5"),
+    ).toBeTruthy();
+  });
+
+  it("an athlete with no coach still gets the count of workouts waiting", () => {
+    mockCoaches.list = [];
+    mockWaiting.count = 1;
+    const { getByTestId } = renderLayout();
+    expect(
+      within(getByTestId("tabbar-tab-train-badge")).getByText("1"),
     ).toBeTruthy();
   });
 

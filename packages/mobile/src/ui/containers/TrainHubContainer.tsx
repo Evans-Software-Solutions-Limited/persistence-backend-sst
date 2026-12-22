@@ -7,6 +7,7 @@ import { coachLabel } from "@/domain/models/myCoaching";
 import { LIBRARY_SEGMENTS, useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useClientRelationships } from "@/ui/hooks/useClientRelationships";
 import { useGetHome } from "@/ui/hooks/useGetHome";
+import { useTogetherGate } from "@/ui/hooks/useTogetherGate";
 import { useTrainCounts } from "@/ui/hooks/useTrainCounts";
 import {
   HeaderIconButton,
@@ -120,6 +121,13 @@ export function TrainHubContainer() {
     );
   };
 
+  // Together lists its own Add a partner and Together settings rows, but only
+  // with access. Without it, these buttons are the one way to them.
+  const togetherAccess = useTogetherGate().state;
+  const showTogetherActions =
+    page === "Together" &&
+    (togetherAccess === "locked" || togetherAccess === "unavailable");
+
   const { selected, thread, openThread } = planCoach;
   const unread = thread?.unread ?? 0;
   const messages =
@@ -161,11 +169,11 @@ export function TrainHubContainer() {
           testID="train-library-tabs"
         />
       ) : null}
-      {page === "Together" ? <TogetherActions /> : null}
+      {showTogetherActions ? <TogetherActions /> : null}
       <View
-        flex={1} // The coach's page and the Together row bring their own.
+        flex={1} // The coach's page and the Together buttons bring their own.
         paddingTop={
-          (isCoached && page === "Training") || page === "Together" ? 0 : 12
+          (isCoached && page === "Training") || showTogetherActions ? 0 : 12
         }
       >
         {page === "Training" ? (
@@ -189,9 +197,10 @@ export function TrainHubContainer() {
 }
 
 /**
- * My code and Together settings. The canvas has them as rows in the page
- * (G1), which PER-247 (#706) adds: remove this once that has merged. They
- * can't stay in the header, where three tabs leave no room for them.
+ * My code and Together settings, for an athlete whose Together page shows only
+ * its access message: who can find them, what they share and who they've
+ * blocked must stay within reach. Three header tabs leave no room for them
+ * there.
  */
 function TogetherActions() {
   return (

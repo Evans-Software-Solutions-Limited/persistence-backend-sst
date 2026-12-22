@@ -44,6 +44,9 @@ jest.mock("@/ui/navigation/TabChrome", () => ({
 jest.mock("@/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: [] }),
 }));
+jest.mock("@/ui/hooks/useOnePhoneWaiting", () => ({
+  useOnePhoneWaitingCount: () => 0,
+}));
 jest.mock("@/ui/hooks/useChatSession", () => ({ useChatSession: () => {} }));
 const mockCoaches = { coaches: [{ relationshipId: "r-1" }] };
 jest.mock("@/ui/hooks/useMyCoaches", () => ({

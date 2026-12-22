@@ -302,7 +302,7 @@ Sub-routes under `(app)/workouts/`, `(app)/exercises/`, `(app)/session/`, `(app)
 > - `useTrainSegment` still holds one flat, saved segment, so saved values and existing callers keep working: `"Training"` is Plan; `"Workouts"`, `"Exercises"` and `"Gyms"` are Library. `librarySegment` remembers which library page to return to.
 > - Plan with a coach is `<CoachTabContainer>` (the old Coach tab) with `<TrainOverviewContainer coach>` inside it; with only one's own programme it is `<TrainOverviewContainer>`.
 > - `usePlanCoach()` belongs to the hub: the header's Messages button and the page must agree on the coach, and the choice survives switching tabs.
-> - Links to Plan use `trainPlanRoute({ coachId?, sessionId? })`, which also primes the segment. Plan's tab shows unread messages from coaches; Together's count is reserved for PER-254.
+> - Links to Plan use `trainPlanRoute({ coachId?, sessionId? })`, which also primes the segment. Plan's tab shows unread messages from coaches; Together's shows workouts a partner logged that are waiting to be saved (`useOnePhoneWaitingCount`, PER-254).
 
 ```tsx
 // packages/mobile/src/ui/containers/TrainHubContainer.tsx

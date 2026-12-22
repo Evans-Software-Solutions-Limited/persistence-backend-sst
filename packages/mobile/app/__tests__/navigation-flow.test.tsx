@@ -85,6 +85,9 @@ jest.mock("../../src/ui/hooks/useChatSession", () => ({
 jest.mock("../../src/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: [] }),
 }));
+jest.mock("../../src/ui/hooks/useOnePhoneWaiting", () => ({
+  useOnePhoneWaitingCount: () => 0,
+}));
 // eslint-disable-next-line import/first
 import { useUserMode } from "../../src/state/user-mode";
 // eslint-disable-next-line import/first

@@ -123,6 +123,12 @@ jest.mock("@/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: mockThreads.list }),
 }));
 
+// Workouts a partner logged, waiting to be saved (PER-254).
+const mockWaiting = { count: 0 };
+jest.mock("@/ui/hooks/useOnePhoneWaiting", () => ({
+  useOnePhoneWaitingCount: () => mockWaiting.count,
+}));
+
 // Athlete "has an active coach" signal — drives the Training-segment gate.
 // Default: one active coach, resolved (so the Training-tab tests below hold);
 // the gate tests flip `current`/`loading`.
@@ -178,6 +184,7 @@ beforeEach(() => {
   homeProgramme.current = null;
   mockCoaches.list = [];
   mockThreads.list = [];
+  mockWaiting.count = 0;
   mockSessions.list = [];
   mockParams = {};
   // Reset the segment store to its default each test.
@@ -423,15 +430,48 @@ describe("Messages and counts (D1)", () => {
   });
 });
 
-it("Together keeps My code and Together settings", () => {
-  open("Together");
+it("workouts waiting are counted on Together, from any page, apart from Plan's", () => {
+  mockCoaches.list = [JORDAN];
+  mockThreads.list = [thread("jordan", 2)];
+  mockWaiting.count = 3;
+  open("Workouts");
   const v = renderWithTheme(<TrainHubContainer />);
-  expect(v.getByTestId("together-body")).toBeTruthy();
-  fireEvent.press(v.getByLabelText("My code"));
-  expect(mockPush).toHaveBeenLastCalledWith({
-    pathname: "/(app)/together/partners",
-    params: { code: "1" },
-  });
-  fireEvent.press(v.getByLabelText("Together settings"));
-  expect(mockPush).toHaveBeenLastCalledWith("/(app)/together/settings");
+  expect(v.getByLabelText("Together, 3 waiting")).toBeTruthy();
+  expect(v.getByLabelText("Plan, 2 unread")).toBeTruthy();
 });
+
+it("nothing waiting: Together has no count", () => {
+  const v = renderWithTheme(<TrainHubContainer />);
+  expect(v.getByLabelText("Together")).toBeTruthy();
+  expect(v.queryByTestId("train-tab-together-badge")).toBeNull();
+});
+
+it.each(["locked", "unavailable"] as const)(
+  "Together %s: My code and Together settings stay within reach",
+  (state) => {
+    mockTogetherGate.state = state;
+    open("Together");
+    const v = renderWithTheme(<TrainHubContainer />);
+    fireEvent.press(v.getByLabelText("My code"));
+    expect(mockPush).toHaveBeenLastCalledWith({
+      pathname: "/(app)/together/partners",
+      params: { code: "1" },
+    });
+    fireEvent.press(v.getByLabelText("Together settings"));
+    expect(mockPush).toHaveBeenLastCalledWith("/(app)/together/settings");
+    fireEvent.press(v.getByTestId("train-tab-library"));
+    expect(v.queryByLabelText("My code")).toBeNull();
+  },
+);
+
+it.each(["allowed", "pending"] as const)(
+  "Together %s: the page's own rows, no buttons above them",
+  (state) => {
+    mockTogetherGate.state = state;
+    open("Together");
+    const v = renderWithTheme(<TrainHubContainer />);
+    expect(v.getByTestId("together-body")).toBeTruthy();
+    expect(v.queryByLabelText("My code")).toBeNull();
+    expect(v.queryByLabelText("Together settings")).toBeNull();
+  },
+);
