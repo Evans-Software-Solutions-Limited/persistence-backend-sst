@@ -44,6 +44,8 @@ export type {
   HeaderTab,
   HeaderTabsProps,
 } from "./HeaderBar";
+export { SideMenu } from "./SideMenu";
+export type { SideMenuProps } from "./SideMenu";
 export { BottomSheet } from "./BottomSheet";
 export type {
   BottomSheetProps,

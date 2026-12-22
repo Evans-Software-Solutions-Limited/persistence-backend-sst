@@ -164,9 +164,9 @@ it("shows the bar on a tab screen when a session is live, floating above the tab
   await waitFor(() => {
     expect(getByTestId("active-workout-bar")).toBeTruthy();
   });
-  // tabBarHeight(34) + gap + glow clearance = 60 + 34 + 8 + 12 + 10 = 124
+  // tabBarHeight(34) + gap + glow clearance = 66 + 28 + 12 + 10 = 116
   const overlay = getByTestId("active-workout-overlay");
-  expect(overlay.props.style.bottom).toBe(124);
+  expect(overlay.props.style.bottom).toBe(116);
 });
 
 it("floats just above the home indicator on a pushed-over (non-tab) screen", async () => {
@@ -194,7 +194,7 @@ it("floats above the coach tab bar on the client screen (PER-185)", async () => 
     expect(getByTestId("active-workout-overlay")).toBeTruthy();
   });
   // Same lift as a tab screen: the client screen draws the tab bar.
-  expect(getByTestId("active-workout-overlay").props.style.bottom).toBe(124);
+  expect(getByTestId("active-workout-overlay").props.style.bottom).toBe(116);
 });
 
 it("sits above the home indicator on a client sub-screen, which has no tab bar (PER-185)", async () => {

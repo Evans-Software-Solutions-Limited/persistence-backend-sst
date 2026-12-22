@@ -72,8 +72,8 @@ it("floats clear of the home indicator, pinned to the bottom", () => {
     {},
   );
   expect(style).toMatchObject({ position: "absolute", bottom: 0 });
-  // insets.bottom 34 + 8, as on the tab layout.
-  expect(style.paddingBottom).toBe(42);
+  // 28 on a 34pt inset, as on the tab layout.
+  expect(style.paddingBottom).toBe(28);
 });
 
 it("badges Messages with the unread thread count", () => {

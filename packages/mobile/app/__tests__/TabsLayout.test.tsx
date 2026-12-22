@@ -157,15 +157,11 @@ import { TamaguiProvider } from "@tamagui/core";
 import config from "../../tamagui.config";
 // eslint-disable-next-line import/first
 import TabsLayout, {
-  ACTIVE_WORKOUT_BAR_GAP,
   ATHLETE_TABS,
   COACH_TABS,
   NavTabBar,
   athleteTabsWithCoach,
   coachTabsWithUnread,
-  TAB_BAR_BOTTOM_GAP,
-  TAB_BAR_CONTENT_HEIGHT,
-  tabBarHeight,
 } from "../(app)/(tabs)/_layout";
 
 const safeAreaMetrics = {
@@ -425,32 +421,21 @@ describe("TabsLayout — visible tab spec (STORY-009 AC 9.3)", () => {
     }
   });
 
-  it("shows the COACH chrome dot only in coach mode", () => {
+  it("names the mode on the tab bar", () => {
     mockMode.mockReturnValue("coach");
     const coach = renderLayout();
-    expect(coach.getByTestId("tabbar-coach-dot")).toBeTruthy();
+    expect(coach.getByText("COACH")).toBeTruthy();
+    expect(coach.queryByText("ATHLETE")).toBeNull();
 
     capturedScreens.length = 0;
     mockMode.mockReturnValue("athlete");
     const athlete = renderLayout();
-    expect(athlete.queryByTestId("tabbar-coach-dot")).toBeNull();
+    expect(athlete.getByText("ATHLETE")).toBeTruthy();
+    expect(athlete.queryByText("COACH")).toBeNull();
   });
 });
 
 describe("tab-bar safe-area contract (Phase 14.8)", () => {
-  it("tabBarHeight = content (60) + inset + gap (8)", () => {
-    expect(tabBarHeight(0)).toBe(TAB_BAR_CONTENT_HEIGHT + TAB_BAR_BOTTOM_GAP);
-    expect(tabBarHeight(34)).toBe(
-      TAB_BAR_CONTENT_HEIGHT + 34 + TAB_BAR_BOTTOM_GAP,
-    );
-  });
-
-  it("exposes the documented contract constants for 05-active-session", () => {
-    expect(TAB_BAR_CONTENT_HEIGHT).toBe(60);
-    expect(TAB_BAR_BOTTOM_GAP).toBe(8);
-    expect(ACTIVE_WORKOUT_BAR_GAP).toBe(12);
-  });
-
   function renderNavTabBar(insetBottom: number) {
     const props = {
       state: { index: 0, routes: [{ name: "index", key: "index-key" }] },
@@ -471,18 +456,15 @@ describe("tab-bar safe-area contract (Phase 14.8)", () => {
     );
   }
 
-  it("pads the tab bar by insets.bottom + 8 on a home-indicator device", () => {
-    const { getByTestId } = renderNavTabBar(34);
-    const safeArea = getByTestId("nav-tab-bar-safe-area");
-    expect(safeArea.props.style.paddingBottom).toBe(34 + TAB_BAR_BOTTOM_GAP);
+  it.each([
+    ["a home indicator", 34, 28],
+    ["no home indicator", 0, 16],
+  ])("floats the bar clear of the edge with %s", (_name, inset, gap) => {
+    const { getByTestId } = renderNavTabBar(inset);
+    expect(getByTestId("nav-tab-bar-safe-area").props.style.paddingBottom).toBe(
+      gap,
+    );
     expect(getByTestId("nav-tab-bar")).toBeTruthy();
-  });
-
-  it("pads naturally (no artificial inflation) on a no-home-indicator device", () => {
-    const { getByTestId } = renderNavTabBar(0);
-    const safeArea = getByTestId("nav-tab-bar-safe-area");
-    // bottom inset 0 → just the float gap, no inflation.
-    expect(safeArea.props.style.paddingBottom).toBe(TAB_BAR_BOTTOM_GAP);
   });
 });
 

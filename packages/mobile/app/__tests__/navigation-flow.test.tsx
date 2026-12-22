@@ -150,8 +150,10 @@ describe("navigation acceptance flow", () => {
     }
     expect(bar.queryByText("Train")).toBeNull();
     expect(bar.queryByText("Fuel")).toBeNull();
-    // Coach chrome dot is visible.
-    expect(getByTestId("tabbar-coach-dot")).toBeTruthy();
+    // The mode pill says COACH.
+    expect(
+      within(getByTestId("tabbar-mode-pill")).getByText("COACH"),
+    ).toBeTruthy();
   });
 
   it("a non-eligible athlete cannot switch to coach (stays athlete IA)", async () => {

@@ -23,6 +23,7 @@ import {
 } from "../../../src/ui/components/icons";
 import { TabChromeProvider } from "../../../src/ui/navigation/TabChrome";
 import { coachTabsWithUnread } from "../../../src/ui/navigation/coachTabs";
+import { tabBarBottomGap } from "../../../src/ui/navigation/tabBarGeometry";
 
 /** The props Expo Router hands the custom `tabBar` render callback. */
 type NavTabBarProps = Parameters<
@@ -48,12 +49,10 @@ type NavTabBarProps = Parameters<
  * programmatic router.replace). This generalises the M10.5 Wave 2 Clients-tab
  * gating pattern.
  *
- * The visual tab bar (glass surface, accent shift, COACH chrome dot, active
- * pill) is the <TabBar> foundation primitive (01-design-system). This layout
- * owns only the routing tree + mode selection. The cyan→violet accent
- * TRANSITION animation is Phase 14.6; the safe-area-inset formula refinement
- * + ActiveWorkoutBar height contract are Phase 14.8 (this PR applies a
- * baseline `paddingBottom: insets.bottom`).
+ * The visual tab bar (shape, accent shift, mode pill, active marker) is the
+ * <TabBar> foundation primitive (01-design-system), and where it sits is
+ * `src/ui/navigation/tabBarGeometry.ts`. This layout owns only the routing
+ * tree + mode selection.
  */
 
 export const ATHLETE_TABS: TabSpec[] = [
@@ -127,31 +126,10 @@ const COACH_TAB_OPTIONS = { title: "Coach" } as const;
 const COACH_TAB_HIDDEN_OPTIONS = { title: "Coach", href: null } as const;
 
 /**
- * Tab-bar layout contract (consumed by 05-active-session for the
- * <ActiveWorkoutBar> minimised-bar positioning — T-14.8.2).
- *
- * The visual <TabBar> content is ~60pt tall; the mount adds the safe-area
- * bottom inset + an 8pt gap so the bar floats clear of the home indicator
- * (AC 8.1). The minimised ActiveWorkoutBar floats at `tabBarHeight(insets) +
- * ACTIVE_WORKOUT_BAR_GAP` so it sits above the tab bar without overlapping it.
- */
-export const TAB_BAR_CONTENT_HEIGHT = 60;
-export const TAB_BAR_BOTTOM_GAP = 8;
-/** Gap between the tab bar top edge and the minimised ActiveWorkoutBar. */
-export const ACTIVE_WORKOUT_BAR_GAP = 12;
-
-/** Total tab-bar height including the safe-area bottom inset + float gap. */
-export function tabBarHeight(insetBottom: number): number {
-  return TAB_BAR_CONTENT_HEIGHT + insetBottom + TAB_BAR_BOTTOM_GAP;
-}
-
-/**
  * Custom tab-bar mount. Maps the active Expo Router route name to the
  * primitive's `active` id and forwards taps to `navigation.navigate`. Renders
  * the foundation <TabBar> inside a safe-area-padded container that floats the
- * bar clear of the home indicator (paddingBottom = insets.bottom + 8, AC 8.1).
- * On devices without a home indicator (insets.bottom === 0) the bar pads
- * naturally without artificial inflation (AC 8.3).
+ * bar clear of the home indicator (`tabBarBottomGap`, AC 8.1).
  */
 export function NavTabBar({
   props,
@@ -204,7 +182,7 @@ export function NavTabBar({
   return (
     <View
       testID="nav-tab-bar-safe-area"
-      style={{ paddingBottom: insets.bottom + TAB_BAR_BOTTOM_GAP }}
+      style={{ paddingBottom: tabBarBottomGap(insets.bottom) }}
     >
       <TabBar
         tabs={tabs}
