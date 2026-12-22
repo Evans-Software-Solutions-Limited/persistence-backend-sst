@@ -6,9 +6,10 @@ export type WorkoutUseRecord = {
   /** When the read began. */
   syncedAt: string;
   /**
-   * The sessions counted, as far back as the phone's log goes. A logged
-   * workout takes its server id once it uploads, so one missing here is not
-   * in `counts` yet.
+   * The sessions counted, as far back as the phone's log is read. Each is
+   * here under its server id and the id its phone gave it: a logged workout
+   * keeps the second until the upload's reply arrives, or for good if that is
+   * lost. One missing here is not in `counts` yet.
    */
   sessionIds: string[];
   counts: Record<string, WorkoutUse>;

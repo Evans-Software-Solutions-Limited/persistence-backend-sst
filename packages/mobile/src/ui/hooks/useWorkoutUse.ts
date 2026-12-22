@@ -155,7 +155,9 @@ export function useWorkoutUse(
         const from = logStart();
         const sessionIds = sessions
           .filter((s) => Date.parse(s.startedAt) >= from)
-          .map((s) => s.id);
+          .flatMap((s) =>
+            s.clientSessionId ? [s.id, s.clientSessionId] : [s.id],
+          );
         const value = { syncedAt, sessionIds, counts, moreIds };
         setKept({ userId, record: value });
         await keptWorkoutUse.write(userId, value);
