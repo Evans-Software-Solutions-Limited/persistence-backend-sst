@@ -14,14 +14,12 @@ import {
 } from "../nutritionPlans.service";
 import {
   coachLine,
-  hoursMinutes,
-  mealPlanRow,
+  mealPlanName,
   monthName,
   ownSessionToday,
   practiceCells,
   practiceDelta,
   programmeLine,
-  weekCells,
 } from "../coachYou.service";
 
 describe("monthName", () => {
@@ -75,7 +73,6 @@ describe("practiceCells", () => {
       ["Retention", "92", "%"],
       ["Records", "9", null],
     ]);
-    expect(cells.find((c) => c.key === "records")?.gold).toBe(true);
     // The month heading doesn't cover Today's rolling 7 days: say so.
     expect(cells.filter((c) => c.window).map((c) => [c.key, c.window])).toEqual(
       [
@@ -213,25 +210,8 @@ function programme(over: Partial<ActiveProgramme> = {}): ActiveProgramme {
 }
 
 describe("programmeLine", () => {
-  it("says set by you when the coach assigned it, by id", () => {
-    expect(
-      programmeLine(programme({ assignedByName: "Old name" }), "coach-1"),
-    ).toEqual({ text: "Strength block · week 3 of 8", setBy: "you" });
-  });
-
-  it("names another assigner, or nobody", () => {
-    expect(
-      programmeLine(
-        programme({ assignedById: "coach-2", assignedByName: "Sam " }),
-        "coach-1",
-      ),
-    ).toEqual({ text: "Strength block · week 3 of 8", setBy: "Sam" });
-    expect(
-      programmeLine(
-        programme({ assignedById: null, assignedByName: null }),
-        null,
-      ).setBy,
-    ).toBeNull();
+  it("says which week of the programme it is", () => {
+    expect(programmeLine(programme())).toBe("Strength block week 3 of 8");
   });
 
   it("follows Next for a sequence programme and handles no end", () => {
@@ -241,35 +221,8 @@ describe("programmeLine", () => {
           scheduleMode: "sequence",
           weekOfProgramme: { week: 5, of: null },
         }),
-        "coach-1",
-      ).text,
-    ).toBe("Strength block · week 5");
-  });
-});
-
-describe("weekCells", () => {
-  const totals = {
-    workouts: 3,
-    volumeKg: 14_200,
-    durationSeconds: 3 * 3600 + 10 * 60,
-    sets: 40,
-  };
-  it("shows tonnes and hours", () => {
-    expect(weekCells(totals, "kg").map((c) => [c.value, c.unit])).toEqual([
-      ["3", null],
-      ["14.2", "t"],
-      ["3:10", "h"],
-    ]);
-  });
-  it("shows pounds for an imperial coach", () => {
-    expect(weekCells(totals, "lb")[1]).toMatchObject({
-      value: "31,306",
-      unit: "lb",
-    });
-  });
-  it("pads minutes", () => {
-    expect(hoursMinutes(65 * 60)).toBe("1:05");
-    expect(hoursMinutes(-5)).toBe("0:00");
+      ),
+    ).toBe("Strength block week 5");
   });
 });
 
@@ -309,12 +262,12 @@ function fromCoach(
   };
 }
 
-describe("mealPlanRow", () => {
+describe("mealPlanName", () => {
   it("is null with no plan", () => {
-    expect(mealPlanRow(emptyPlansCache())).toBeNull();
+    expect(mealPlanName(emptyPlansCache())).toBeNull();
   });
 
-  it("shows the coach's own newest plan, set by you", () => {
+  it("shows the coach's own newest plan", () => {
     const cache = {
       ...emptyPlansCache(),
       mine: [
@@ -322,27 +275,17 @@ describe("mealPlanRow", () => {
         plan("new", "Training day plan", "2026-11-20T00:00:00.000Z"),
       ],
     };
-    expect(mealPlanRow(cache)).toEqual({
-      planId: "new",
-      name: "Training day plan",
-      macros: "2,500 kcal · 180 g protein",
-      setBy: "you",
-      editable: true,
-    });
+    expect(mealPlanName(cache)).toBe("Training day plan");
   });
 
-  it("shows a plan the coach's own coach set, read-only", () => {
+  it("shows a plan the coach's own coach set", () => {
     const cache = {
       ...emptyPlansCache(),
       fromCoaches: [
         fromCoach(plan("c", "Lean bulk", "2026-11-20T00:00:00.000Z"), "added"),
       ],
     };
-    expect(mealPlanRow(cache)).toMatchObject({
-      planId: "c",
-      setBy: "Sam",
-      editable: false,
-    });
+    expect(mealPlanName(cache)).toBe("Lean bulk");
   });
 
   it("shows a coach's plan as soon as it's assigned (no Add step)", () => {
@@ -352,7 +295,7 @@ describe("mealPlanRow", () => {
         fromCoach(plan("c", "Lean bulk", "2026-11-20T00:00:00.000Z"), "sent"),
       ],
     };
-    expect(mealPlanRow(cache)).toMatchObject({ planId: "c", setBy: "Sam" });
+    expect(mealPlanName(cache)).toBe("Lean bulk");
   });
 
   it("leaves out a coach's plan the person said Not now to", () => {
@@ -365,6 +308,6 @@ describe("mealPlanRow", () => {
         ),
       ],
     };
-    expect(mealPlanRow(cache)).toBeNull();
+    expect(mealPlanName(cache)).toBeNull();
   });
 });
