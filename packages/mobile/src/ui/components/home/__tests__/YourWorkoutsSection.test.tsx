@@ -15,10 +15,10 @@ jest.mock("react-native-reanimated-carousel", () => {
   // module under jest.
   return {
     __esModule: true,
-    default: ({ data, renderItem }: any) =>
+    default: ({ data, renderItem, onConfigurePanGesture }: any) =>
       React.createElement(
         View,
-        { testID: "carousel-mock" },
+        { testID: "carousel-mock", onConfigurePanGesture },
         data.map((item: any, index: number) =>
           React.createElement(
             View,
@@ -67,6 +67,21 @@ describe("YourWorkoutsSection", () => {
     expect(getByTestId("carousel-mock")).toBeTruthy();
     expect(getByText("Push Day")).toBeTruthy();
     expect(getByText("Your Workouts")).toBeTruthy();
+  });
+
+  it("leaves vertical drags to the page and swipes only past 10pt sideways", () => {
+    const pan = {
+      activeOffsetX: jest.fn().mockReturnThis(),
+      failOffsetY: jest.fn().mockReturnThis(),
+    };
+    const { getByTestId } = renderWithTheme(
+      <YourWorkoutsSection {...base} workouts={[workout()]} />,
+    );
+
+    getByTestId("carousel-mock").props.onConfigurePanGesture(pan);
+
+    expect(pan.activeOffsetX).toHaveBeenCalledWith([-10, 10]);
+    expect(pan.failOffsetY).toHaveBeenCalledWith([-5, 5]);
   });
 
   it("fires onViewAllPress from the header link", () => {
