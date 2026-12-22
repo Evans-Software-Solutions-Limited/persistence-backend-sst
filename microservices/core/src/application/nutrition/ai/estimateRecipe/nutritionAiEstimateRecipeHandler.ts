@@ -1,3 +1,4 @@
+import { AiUsageMeter } from "../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../ai/aiBudget";
 import Elysia, { t } from "elysia";
 import {
@@ -51,6 +52,7 @@ export const nutritionAiEstimateRecipeHandler = new Elysia()
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
       const startedAt = Date.now();
+      const meter = new AiUsageMeter();
       const requestSizeBytes = Buffer.byteLength(JSON.stringify(ctx.body));
       let responseSizeBytes: number | null = null;
       let reachedModel = false;
@@ -80,11 +82,13 @@ export const nutritionAiEstimateRecipeHandler = new Elysia()
         const { name, ingredients, servings } = ctx.body;
 
         reachedModel = true;
-        const macros = await estimateRecipeMacros({
-          name,
-          ingredients,
-          servings: servings ?? null,
-        });
+        const macros = await meter.run(() =>
+          estimateRecipeMacros({
+            name,
+            ingredients,
+            servings: servings ?? null,
+          }),
+        );
 
         const body = { data: macros };
         responseSizeBytes = Buffer.byteLength(JSON.stringify(body));
@@ -112,6 +116,7 @@ export const nutritionAiEstimateRecipeHandler = new Elysia()
               requestSizeBytes,
               responseSizeBytes,
               ms: Date.now() - startedAt,
+              usage: meter.total(),
             });
           }
         } catch (logError) {

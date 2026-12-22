@@ -29,6 +29,7 @@ import { describeMealContext, type MealPreferenceContext } from "./mealContext";
  * the risk is lower, but there is no reason to reintroduce the pattern.
  */
 
+import { resolveModelId } from "../../../ai/provider/aiProvider";
 import {
   createSingleAttempt,
   findToolUse,
@@ -104,9 +105,11 @@ export const DEFAULT_MEAL_MODEL_ID =
 
 export function mealModelId(): string {
   const configured = process.env.AI_MEAL_MODEL_ID;
-  return configured && configured.trim().length > 0
-    ? configured
-    : DEFAULT_MEAL_MODEL_ID;
+  return resolveModelId(
+    configured && configured.trim().length > 0
+      ? configured
+      : DEFAULT_MEAL_MODEL_ID,
+  );
 }
 
 /** One attempt, sized for ~600 output tokens with generous headroom. */
@@ -622,6 +625,7 @@ export async function composeSuggestions(
       },
     ],
     tool_choice: { type: "tool", name: TOOL_NAME },
+    effort: "low",
   };
 
   const startedAt = Date.now();
@@ -688,11 +692,7 @@ export async function composeSuggestions(
     );
   }
 
-  const usage = (
-    response as unknown as {
-      usage?: { input_tokens?: number; output_tokens?: number };
-    }
-  ).usage;
+  const { usage } = response;
 
   return {
     suggestions: usable,

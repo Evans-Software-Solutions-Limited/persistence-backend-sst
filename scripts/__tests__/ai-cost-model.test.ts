@@ -1,5 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
+
+const holder = vi.hoisted(() => ({ db: null as unknown }));
+vi.mock("@persistence/db/client", () => ({ getDb: () => holder.db }));
+
 import {
+  actualCostPerCall,
+  readUsageActuals,
+  type UsageActual,
   AI_ENDPOINTS,
   APPLE_COMMISSION,
   SMALL_BUSINESS_APPLE_COMMISSION,
@@ -41,7 +48,7 @@ describe("costPerCall", () => {
       costPerCall({
         inputTokens: 1_000_000,
         outputTokens: 1_000_000,
-        model: "haiku",
+        model: "claude-haiku-4-5",
         measured: false,
         basis: "test",
       }),
@@ -50,8 +57,16 @@ describe("costPerCall", () => {
 
   it("charges Opus 5× the input and 5× the output of Haiku", () => {
     const shape = { inputTokens: 1_000, outputTokens: 1_000, basis: "test" };
-    const haiku = costPerCall({ ...shape, model: "haiku", measured: false });
-    const opus = costPerCall({ ...shape, model: "opus", measured: false });
+    const haiku = costPerCall({
+      ...shape,
+      model: "claude-haiku-4-5",
+      measured: false,
+    });
+    const opus = costPerCall({
+      ...shape,
+      model: "claude-opus-4-6",
+      measured: false,
+    });
     expect(opus / haiku).toBeCloseTo(5, 6);
   });
 
@@ -437,5 +452,73 @@ describe("AI budget ceiling (PER-103)", () => {
     const out = report();
     expect(out).toContain("AI budget ceiling");
     expect(out).toContain("$4.89");
+  });
+});
+
+describe("recorded costs (--usage)", () => {
+  const actual = (over: Partial<UsageActual>): UsageActual => ({
+    endpoint: "/nutrition/ai/estimate",
+    provider: "anthropic",
+    model: "claude-opus-5-5",
+    calls: 1,
+    inputTokens: 1_000,
+    outputTokens: 200,
+    costUsd: 0.008,
+    ...over,
+  });
+
+  it("weights an endpoint's average by calls across models", () => {
+    const actuals = [
+      actual({ calls: 3, costUsd: 0.01 }),
+      actual({ calls: 1, costUsd: 0.02, model: "claude-opus-4-6" }),
+      actual({ endpoint: "resolve-ingredient", costUsd: 9 }),
+    ];
+    expect(actualCostPerCall("nutrition_photo", actuals)).toBeCloseTo(
+      0.0125,
+      10,
+    );
+    expect(actualCostPerCall("nutrition_text", actuals)).toBeUndefined();
+  });
+
+  it("replaces only the estimates it has recordings for", () => {
+    const plus = tier("premium_plus");
+    const row = (actuals: UsageActual[], label: string) =>
+      tierCost(plus, undefined, undefined, actuals).perEndpoint.find(
+        (e) => e.label === label,
+      )!;
+    const actuals = [actual({ costUsd: 0.5 })];
+    expect(row(actuals, "Snap AI — photo estimate")).toMatchObject({
+      perCallUsd: 0.5,
+      measured: true,
+    });
+    expect(row(actuals, "Snap AI — free-text estimate")).toEqual(
+      row([], "Snap AI — free-text estimate"),
+    );
+  });
+
+  it("shows the recordings and counts them as measured", () => {
+    const out = report([actual({ costUsd: 0.008 })]);
+    expect(out).toContain("Only 3 of 12 unit costs are MEASURED");
+    expect(out).toContain("claude-opus-5-5 · 1 calls · 1000 in / 200 out");
+    expect(report()).not.toContain("Recorded averages");
+  });
+
+  it("reads driver strings as numbers", async () => {
+    const rows = [
+      {
+        ...actual({}),
+        calls: "2",
+        inputTokens: "1000.5",
+        outputTokens: "200",
+        costUsd: "0.00800000",
+      },
+    ];
+    const groupBy = vi.fn().mockResolvedValue(rows);
+    holder.db = {
+      select: () => ({ from: () => ({ where: () => ({ groupBy }) }) }),
+    };
+    expect(await readUsageActuals()).toEqual([
+      actual({ calls: 2, inputTokens: 1000.5 }),
+    ]);
   });
 });

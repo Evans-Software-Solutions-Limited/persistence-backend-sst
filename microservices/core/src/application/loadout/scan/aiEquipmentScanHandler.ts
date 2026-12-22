@@ -1,3 +1,4 @@
+import { AiUsageMeter } from "../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../ai/aiBudget";
 import Elysia, { t } from "elysia";
 import { ExerciseService } from "../../repositories/exerciseService";
@@ -155,6 +156,7 @@ export const aiEquipmentScanHandler = new Elysia()
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
       const startedAt = Date.now();
+      const meter = new AiUsageMeter();
       const requestSizeBytes = Buffer.byteLength(JSON.stringify(ctx.body));
       let responseSizeBytes: number | null = null;
       // Usage rows record ACTUAL inferences (success, 422, 503) — never pre-model
@@ -255,11 +257,13 @@ export const aiEquipmentScanHandler = new Elysia()
         // must not write a usage row, or a DB blip burns one of six daily scans for
         // an inference that never happened.
         reachedModel = true;
-        const result = await scanEquipmentFromPhoto({
-          imageBase64,
-          mediaType,
-          catalogue,
-        });
+        const result = await meter.run(() =>
+          scanEquipmentFromPhoto({
+            imageBase64,
+            mediaType,
+            catalogue,
+          }),
+        );
 
         const nameById = new Map(
           catalogue.map((entry) => [entry.id, entry.name]),
@@ -355,6 +359,7 @@ export const aiEquipmentScanHandler = new Elysia()
               requestSizeBytes,
               responseSizeBytes,
               ms: Date.now() - startedAt,
+              usage: meter.total(),
             });
           }
         } catch (logError) {

@@ -122,6 +122,29 @@ describe("priceUsage", () => {
   });
 });
 
+describe("priceUsage with recorded costs", () => {
+  it("adds recorded cost to the estimate for calls that have none", () => {
+    expect(
+      priceUsage([
+        {
+          endpoint: "/nutrition/ai/estimate",
+          calls: "5",
+          pricedCalls: "3",
+          costUsd: "0.04200000",
+        },
+      ]),
+    ).toBeCloseTo(0.042 + 2 * PHOTO, 10);
+  });
+
+  it("follows the recorded cost alone once every call has one", () => {
+    expect(
+      priceUsage([
+        { endpoint: "/mystery", calls: 2, pricedCalls: 2, costUsd: "0.001" },
+      ]),
+    ).toBeCloseTo(0.001, 10);
+  });
+});
+
 describe("loadAiMonthlyBudgetUsd", () => {
   it("reads the live tier's budget", async () => {
     useDb([[sub({ budget: "7.26" })]]);

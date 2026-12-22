@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
@@ -595,10 +599,14 @@ describe("nutritionAiMealSuggestHandler", () => {
 
   it("writes exactly one usage row for a successful inference", async () => {
     const h = await handler();
+    composeSuggestionsMock.mockImplementationOnce(
+      billed(composeSuggestionsMock.getMockImplementation()!),
+    );
     await h.handle(post());
     expect(usageMocks.record).toHaveBeenCalledTimes(1);
     expect(usageMocks.record).toHaveBeenCalledWith(
       expect.objectContaining({
+        usage: BILLED_USAGE,
         userId: "test-user-id",
         endpoint: "/nutrition/ai/meal-suggest",
       }),

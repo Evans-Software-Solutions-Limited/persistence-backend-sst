@@ -1,3 +1,4 @@
+import { AiUsageMeter } from "../../../../ai/provider/aiUsageMeter";
 import { AI_BUDGET_EXHAUSTED_BODY, hasAiBudget } from "../../../../ai/aiBudget";
 import { notWantedMealsSchema, type NotWantedMeal } from "../mealContext";
 
@@ -98,6 +99,7 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
     async (ctx) => {
       const { sub: userId } = getUser(ctx);
       const startedAt = Date.now();
+      const meter = new AiUsageMeter();
       const requestSizeBytes = Buffer.byteLength(JSON.stringify(ctx.body));
       let responseSizeBytes: number | null = null;
       let reachedModel = false;
@@ -234,27 +236,29 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
         // Reuse the day composer with mealsPerDay = 1: one meal, fitting the
         // remaining budget. The prompt's "compose exactly 1 meal" is the swap.
         // `count: 3` (PER-119) asks the same call for 3 alternatives instead.
-        const result = await composeDayPlan(
-          {
-            target: remaining,
-            mealsPerDay: 1,
-            ...(optionCount > 1 ? { alternatives: optionCount } : {}),
-            maxMealKcal: mealKcalCeiling,
-            maxSnackKcal: mealKcalCeiling,
-            steer: steer ?? null,
-            candidates: assembly.candidates,
-            dietaryPatterns: preferences.dietaryPatterns,
-            avoidAllergens: preferences.avoidAllergens,
-            avoidFoods: preferences.avoidFoods,
-            notWantedMeals: ctx.body.notWantedMeals ?? [],
-            originalRequest: ctx.body.originalRequest,
-            targetLogSlot: logSlot,
-            likedFoods: preferences.likedFoods,
-            savedEffortLevel: preferences.effortLevel,
-            effortLevel: preferences.effortLevel,
-            locale,
-          },
-          { timeoutMs: attemptMs },
+        const result = await meter.run(() =>
+          composeDayPlan(
+            {
+              target: remaining,
+              mealsPerDay: 1,
+              ...(optionCount > 1 ? { alternatives: optionCount } : {}),
+              maxMealKcal: mealKcalCeiling,
+              maxSnackKcal: mealKcalCeiling,
+              steer: steer ?? null,
+              candidates: assembly.candidates,
+              dietaryPatterns: preferences.dietaryPatterns,
+              avoidAllergens: preferences.avoidAllergens,
+              avoidFoods: preferences.avoidFoods,
+              notWantedMeals: ctx.body.notWantedMeals ?? [],
+              originalRequest: ctx.body.originalRequest,
+              targetLogSlot: logSlot,
+              likedFoods: preferences.likedFoods,
+              savedEffortLevel: preferences.effortLevel,
+              effortLevel: preferences.effortLevel,
+              locale,
+            },
+            { timeoutMs: attemptMs },
+          ),
         );
 
         // Recompute from DB rows + avoidance re-run (defence in depth).
@@ -361,6 +365,7 @@ export const nutritionAiPlanMealSwapHandler = new Elysia()
               requestSizeBytes,
               responseSizeBytes,
               ms: Date.now() - startedAt,
+              usage: meter.total(),
             });
           }
         } catch (logError) {

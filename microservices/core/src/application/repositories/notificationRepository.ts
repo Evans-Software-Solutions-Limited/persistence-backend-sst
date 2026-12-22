@@ -103,7 +103,12 @@ export type NotificationType =
   // pushes the message itself). DB enum extended in
   // 20261210120100_coach_message_notification_type.sql. Off the preferences
   // list for the same reason as `coach_session`.
-  | "coach_message";
+  | "coach_message"
+  // One-phone partner workouts (PER-253): arrival and reminders to the
+  // recipient, the outcome to the sender (`data.action`). DB enum extended in
+  // 20261222092000_sent_workout_notification_type.sql. Off the preferences
+  // list for the same reason as `coach_session`.
+  | "sent_workout";
 
 export const NOTIFICATION_TYPES: readonly NotificationType[] = [
   "workout_assigned",

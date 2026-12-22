@@ -103,12 +103,18 @@ export const sessionsRecordHandler = new Elysia()
           throw new EntitlementError(lockVerdict, "create_workout");
         }
 
-        // Server-side entitlement gate (M10.5). Enforced UNLESS the
-        // recorded session references a workout template the calling
-        // user OWNS — i.e., the user already paid the entitlement-count
-        // for that workout at template-create time via POST /workouts.
+        // Server-side entitlement gate (M10.5). Runs only when the recorded
+        // session references a workout template the calling user does NOT
+        // own. An owned template already paid the entitlement-count at
+        // create time via POST /workouts.
         //
-        // Why workoutId alone is NOT a safe discriminator (Inspector
+        // No workoutId (a workout started empty, or "Log past workout")
+        // skips it too: nothing is added to the user's workouts, so it uses
+        // no slot, and a Free user at exactly the limit must be able to save
+        // what they logged (Brad, 22 Dec 2026, PER-69). The over-limit lock
+        // above still applies to them.
+        //
+        // Why a non-null workoutId alone is NOT a safe discriminator (Inspector
         // Brad PR #72 high-severity find — sweep #2):
         //   - `recordSession` inserts only into `workout_sessions` /
         //     `session_exercises` / `exercise_sets`. It does NOT insert
@@ -121,9 +127,9 @@ export const sessionsRecordHandler = new Elysia()
         //     else's private workout if they discovered the UUID) and
         //     bypass the gate. The session insert would succeed.
         //   - Therefore: only skip the gate when the workout is OWNED
-        //     by the caller (`workout.createdBy === userId`). A null
-        //     workoutId (ad-hoc session) or a non-owned workoutId
-        //     (someone else's template, a public workout) runs the gate.
+        //     by the caller (`workout.createdBy === userId`). A non-owned
+        //     workoutId (someone else's template, a public workout) runs
+        //     the gate.
         //
         // WorkoutRepository.getById applies visibility checks (private /
         // friends / public) so a malicious user can't discover workout
@@ -137,7 +143,7 @@ export const sessionsRecordHandler = new Elysia()
         // request never opens a Postgres transaction at all).
         //
         // Spec: specs/11-payments-subscriptions/requirements.md AC 9.4
-        let canSkipGate = false;
+        let canSkipGate = payload.workoutId == null;
         if (payload.workoutId !== undefined && payload.workoutId !== null) {
           const referencedWorkout = await ctx.WorkoutRepository.getById(
             payload.workoutId,

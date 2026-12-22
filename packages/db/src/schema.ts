@@ -224,6 +224,10 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   // from their coach (never pushed). Added in
   // 20261210120100_coach_message_notification_type.sql.
   "coach_message",
+  // One-phone partner workouts (PER-253): a workout a partner logged for you,
+  // its reminders, and the outcome of one you sent (`data.action`). Added in
+  // 20261222092000_sent_workout_notification_type.sql.
+  "sent_workout",
 ]);
 
 // M4 (06-progress-goals) — streak engine period types. cross-cuts § 3.1.
@@ -3363,7 +3367,8 @@ export const waterLog = pgTable(
   (t) => [uniqueIndex("water_log_user_date_uq").on(t.userId, t.loggedDate)],
 );
 
-// Contract stub — cross-cuts § 4.2. Table created in M9; written in M9.5.
+// One row per AI request (cross-cuts § 4.2). Daily ceilings count these rows and
+// the monthly budget sums their cost (`ai/aiBudget.ts`).
 export const aiUsageLog = pgTable(
   "ai_usage_log",
   {
@@ -3375,6 +3380,14 @@ export const aiUsageLog = pgTable(
     requestSizeBytes: integer("request_size_bytes"),
     responseSizeBytes: integer("response_size_bytes"),
     ms: integer("ms"),
+    // PER-104: what the call really cost. Null on older rows and on calls that
+    // failed before the provider reported usage. `inputTokens` counts cached
+    // prompt tokens too; `costUsd` prices them at their own rate.
+    provider: text("provider"),
+    model: text("model"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    costUsd: numeric("cost_usd", { precision: 12, scale: 8 }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   },
   (t) => [index("ai_usage_log_user_ts").on(t.userId, t.createdAt)],
@@ -4275,6 +4288,7 @@ export * from "./socialSchema";
 export * from "./coachSessionsSchema";
 
 export * from "./togetherOfflineSchema";
+export * from "./togetherSentSchema";
 // PER-121 (design F): progress photos and private media.
 export * from "./progressPhotosSchema";
 // PER-122 (design I): coach resources library and assignments.

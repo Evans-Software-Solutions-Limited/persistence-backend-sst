@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { AiUsageMeter } from "../../ai/provider/aiUsageMeter";
 import { hasAiBudget } from "../../ai/aiBudget";
 import Elysia, { t } from "elysia";
 import { safeRecipeFetch, RecipeFetchError } from "../services/url-fetch";
@@ -55,6 +57,7 @@ export const recipesImportHandler = new Elysia()
         );
         if (text) {
           try {
+            const reservationId = randomUUID();
             const verdict = await assertEntitlement(userId, "ai_access");
             if (
               verdict.allowed &&
@@ -66,9 +69,27 @@ export const recipesImportHandler = new Elysia()
                 endpoint: "/recipes/import",
                 limit: DAILY_LIMIT,
                 requestSizeBytes: Buffer.byteLength(text),
+                id: reservationId,
               }))
             ) {
-              parsed = await extractRecipeFromText(text);
+              const startedAt = Date.now();
+              const meter = new AiUsageMeter();
+              parsed = await meter.run(() => extractRecipeFromText(text));
+              await ctx.AiUsageLogRepository.recordReservedUsage({
+                userId,
+                id: reservationId,
+                ms: Date.now() - startedAt,
+                usage: meter.total(),
+              }).catch((logError: unknown) => {
+                // Best-effort: the parsed recipe must survive a failed write.
+                console.error(
+                  `[ai-usage-log] failed to record /recipes/import: ${
+                    logError instanceof Error
+                      ? logError.message
+                      : String(logError)
+                  }`,
+                );
+              });
             }
           } catch {
             // Fail closed if entitlement, quota storage or inference is unavailable.

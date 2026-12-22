@@ -1,5 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import {
+  billed,
+  BILLED_USAGE,
+} from "../../../../../ai/provider/__tests__/billedCall";
 
 // Per-user AI spend budget (spec-29 Phase 1). Allowed by default; a test flips
 // `aiBudget.allowed` to prove the 429 path.
@@ -347,8 +351,12 @@ describe("POST /nutrition/ai/plan-meal-swap", () => {
   });
 
   it("records a usage row once the model was reached", async () => {
+    composeDayPlanMock.mockImplementationOnce(
+      billed(composeDayPlanMock.getMockImplementation()!),
+    );
     await app.handle(post());
     expect(usageMocks.record).toHaveBeenCalledTimes(1);
+    expect(usageMocks.record.mock.calls[0]![0].usage).toEqual(BILLED_USAGE);
     expect(usageMocks.record.mock.calls[0]![0].endpoint).toBe(
       "/nutrition/ai/plan-meal-swap",
     );

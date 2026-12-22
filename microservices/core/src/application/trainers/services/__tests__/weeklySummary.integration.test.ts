@@ -53,20 +53,27 @@ vi.mock("../../../ai/aiBudget", () => ({
   AI_BUDGET_EXHAUSTED_BODY: { error: "ai_budget_exhausted" },
   hasAiBudget: async () => true,
 }));
-const sdk = vi.hoisted(() => ({
-  create: null as unknown as ReturnType<typeof import("vitest").vi.fn>,
-}));
-vi.mock("@anthropic-ai/bedrock-sdk", () => ({
-  AnthropicBedrock: class {
-    maxRetries = 0;
+const sdk = vi.hoisted(() => {
+  const state = {
+    create: null as unknown as ReturnType<typeof import("vitest").vi.fn>,
+  };
+  // The same answers whichever provider AI_PROVIDER picks.
+  class Client {
     messages = {
       create: (...args: unknown[]) =>
-        (sdk.create as (...a: unknown[]) => unknown)(...args),
+        (state.create as (...a: unknown[]) => unknown)(...args),
     };
-  },
-}));
+  }
+  return Object.assign(state, { Client });
+});
+vi.mock("@anthropic-ai/bedrock-sdk", () => ({ AnthropicBedrock: sdk.Client }));
+vi.mock("@anthropic-ai/sdk", () => ({ default: sdk.Client }));
 
 import Elysia from "elysia";
+import {
+  activeAiProvider,
+  resolveModelId,
+} from "../../../ai/provider/aiProvider";
 import { coreErrorHandler } from "../../../../shared/errorHandler";
 import { trainersMeGenerateClientAiSummaryHandler } from "../../clients/trainersMeGenerateClientAiSummaryHandler";
 import { resolveCoachScope } from "../../../relationships/resolveCoachScope";
@@ -237,6 +244,7 @@ function toolResponse(input: unknown) {
   return {
     stop_reason: "tool_use",
     content: [{ type: "tool_use", name: "report_summary", input }],
+    usage: { input_tokens: 3_000, output_tokens: 600 },
   };
 }
 
@@ -590,7 +598,21 @@ describe("POST /trainers/me/clients/:clientId/ai-summary", () => {
         refresh_count: 0,
       },
     ]);
-    expect(await count("ai_usage_log")).toBe(1);
+    const usage = await pg.query<Json>(
+      "select user_id, provider, model, input_tokens, output_tokens, cost_usd from ai_usage_log",
+    );
+    expect(usage.rows).toEqual([
+      {
+        user_id: COACH_A,
+        provider: activeAiProvider(),
+        model: resolveModelId("claude-haiku-4-5"),
+        input_tokens: 3_000,
+        output_tokens: 600,
+        // $1/$5 per million plus Bedrock's 10%.
+        cost_usd:
+          activeAiProvider() === "bedrock" ? "0.00660000" : "0.00600000",
+      },
+    ]);
 
     const again = await summary(COACH_A, ATHLETE_C);
     expect(again.json.data).toMatchObject({
