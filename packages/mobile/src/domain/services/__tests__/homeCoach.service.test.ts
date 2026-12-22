@@ -236,6 +236,28 @@ describe("homeWorkFromCoach", () => {
     });
   });
 
+  it.each([
+    ["has no name", null, "Your coach", []],
+    ["shares a name", "Jordan Reed", "Jordan Reed", [{ name: "Jordan Reed" }]],
+  ])(
+    "keeps a dated programme but not its workouts when the coach %s",
+    (_, setBy, name, others) => {
+      const home = {
+        activeProgramme: programme({
+          scheduleMode: "dated",
+          nextAssignmentId: null,
+          assignedById: "jordan",
+          assignedByName: setBy,
+        }),
+        todaysTraining: [{ ...named("a", setBy), dueDate: "2026-12-16" }],
+      };
+      // Nothing on the row says which coach it came from.
+      const work = homeWorkFromCoach(home, { ...jordan, name }, others);
+      expect(work.programme).toBe(home.activeProgramme);
+      expect(work.rows).toEqual([]);
+    },
+  );
+
   it("gives Next to whoever set the programme, whatever the names say", () => {
     const home = {
       activeProgramme: programme({
