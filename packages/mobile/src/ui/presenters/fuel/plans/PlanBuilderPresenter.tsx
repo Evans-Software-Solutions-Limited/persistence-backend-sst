@@ -1,10 +1,15 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import {
+  HeaderTextButton,
+  HeaderIconButton,
+} from "@/ui/components/foundation/HeaderBar";
 import { Pressable, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Copy, Utensils } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Btn } from "@/ui/components/foundation";
 import { IconMore, IconPlus, IconSearch } from "@/ui/components/icons";
-import { BackBtn, Chip, PlanTopBar, RoundIconBtn, TopLink } from "./PlanChrome";
+import { Chip } from "./PlanChrome";
 import {
   PlanTargetSummaryPresenter,
   type PlanTargetSummaryProps,
@@ -82,31 +87,36 @@ export function PlanBuilderPresenter({
 }: PlanBuilderProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <PlanTopBar
-        left={<BackBtn onPress={onBack} testID={`${testID}-back`} />}
-        eyebrow={mode === "new" ? "New plan" : "Edit plan"}
-        right={
-          mode === "new" ? (
-            <TopLink
-              label="Save"
-              onPress={onSave}
-              disabled={!canSave || saving}
-              testID={`${testID}-top-save`}
-            />
-          ) : (
-            <RoundIconBtn
-              label="Plan options"
-              onPress={onOptions}
-              testID={`${testID}-options`}
-            >
-              <IconMore size={20} color="#F4F4F8" />
-            </RoundIconBtn>
-          )
-        }
-      />
+    <ScreenShell
+      template="pushed"
+      title={mode === "new" ? "New plan" : "Edit plan"}
+      onBack={onBack}
+      backTestID={`${testID}-back`}
+      action={
+        mode === "new" ? (
+          <HeaderTextButton
+            label="Save"
+            onPress={onSave}
+            disabled={!canSave || saving}
+            testID={`${testID}-top-save`}
+          />
+        ) : (
+          <HeaderIconButton
+            icon={IconMore}
+            label="Plan options"
+            onPress={onOptions}
+            testID={`${testID}-options`}
+          />
+        )
+      }
+      testID={testID}
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 150 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 150,
+        }}
       >
         <Text
           fontFamily="$display"
@@ -320,6 +330,6 @@ export function PlanBuilderPresenter({
           {ctaLabel}
         </Btn>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

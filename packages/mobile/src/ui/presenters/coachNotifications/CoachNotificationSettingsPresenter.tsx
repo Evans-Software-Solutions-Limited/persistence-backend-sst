@@ -1,14 +1,14 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { Pressable, Switch } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import { IconCheck, IconChevronD, IconChevronUp } from "@/ui/components/icons";
 import type { CoachChannel } from "@/domain/models/coachNotifications";
 import { color } from "@/ui/theme/tokens";
-import { BackButton, NoteLine, Title } from "./kit";
+import { NoteLine } from "./kit";
 
 /**
  * <CoachNotificationSettingsPresenter> — notification settings on iPhone
@@ -132,7 +132,6 @@ function SectionLabel(p: { children: string }) {
 export function CoachNotificationSettingsPresenter(
   p: CoachNotificationSettingsPresenterProps,
 ) {
-  const insets = useSafeAreaInsets();
   let body: ReactNode;
   if (p.isLoading) {
     body = (
@@ -347,23 +346,27 @@ export function CoachNotificationSettingsPresenter(
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-settings">
+    <ScreenShell
+      template="pushed"
+      title="Notifications"
+      onBack={p.onBack}
+      backLabel={`Back to ${p.backLabel ?? "Notifications"}`}
+      backTestID="coach-settings-back"
+      testID="coach-settings"
+    >
       <KeyboardAwareScroll
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 60,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         {/* C6e: "You" when opened from Coach You (PER-216). Notifications'
             settings button still opens it until PER-187 removes it. */}
-        <View height={52} justifyContent="center">
-          <BackButton
-            label={p.backLabel ?? "Notifications"}
-            onPress={p.onBack}
-            testID="coach-settings-back"
-          />
-        </View>
-        <Title size="lg">Notifications</Title>
+
         {body}
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }

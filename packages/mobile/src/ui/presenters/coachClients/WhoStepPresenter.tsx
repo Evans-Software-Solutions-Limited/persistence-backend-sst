@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { TextInputInstance } from "react-native";
 import {
   clearFooter,
@@ -9,16 +10,8 @@ import { View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import type { WhoValues } from "@/ui/forms/clientProfileForms";
-import type { TextInput } from "@/ui/components/foundation/TextInput";
 import { FieldInput, FieldLabel } from "@/ui/presenters/coachForms/kit";
-import {
-  ErrorLine,
-  PageTitle,
-  PrimaryButton,
-  Steps,
-  TopBar,
-  UpdatedElsewhere,
-} from "./kit";
+import { ErrorLine, PrimaryButton, Steps, UpdatedElsewhere } from "./kit";
 
 /**
  * C11f — Add client · 1 Who. Only the first name is needed; the rest is
@@ -77,15 +70,24 @@ export function WhoStepPresenter(p: WhoStepPresenterProps) {
   const inputs = useRef<(TextInputInstance | null)[]>([]);
   return (
     <KeyboardAvoider style={{ flex: 1 }}>
-      <View flex={1} paddingTop={insets.top} testID="who-step">
-        <TopBar backLabel={p.backLabel} onBack={p.onBack} testID="who" />
+      <ScreenShell
+        template="pushed"
+        title={p.title}
+        onBack={p.onBack}
+        backLabel={p.backLabel === "Back" ? "Back" : `Back to ${p.backLabel}`}
+        backTestID="who-back"
+        testID="who-step"
+      >
         <KeyboardAwareScroll
           bottomOffset={clearFooter(68 + Math.max(insets.bottom, 16))}
           style={{ flex: 1 }}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 12,
+            paddingBottom: 24,
+          }}
           keyboardShouldPersistTaps="handled"
         >
-          <PageTitle>{p.title}</PageTitle>
           {p.mode === "add" ? (
             <View marginTop={4} marginBottom={2}>
               <Steps states={["current", "todo", "todo"]} />
@@ -141,7 +143,7 @@ export function WhoStepPresenter(p: WhoStepPresenterProps) {
             testID="who-next"
           />
         </View>
-      </View>
+      </ScreenShell>
     </KeyboardAvoider>
   );
 }

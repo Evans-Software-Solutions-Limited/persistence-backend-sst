@@ -228,7 +228,7 @@ it.each([
   fireEvent.press(r.getByText("Review my result"));
   expect(h.workout.review).not.toHaveBeenCalled();
   expect(props(r).error).not.toBe("");
-  fireEvent.press(r.getByText("Back"));
+  fireEvent.press(r.getByLabelText("Back"));
   expect(mockBack).toHaveBeenCalledTimes(1);
 });
 it.each([

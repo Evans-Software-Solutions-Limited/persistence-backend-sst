@@ -14,6 +14,7 @@ import {
 } from "expo-router";
 import { Button } from "@/ui/components/Button";
 import { ErrorState } from "@/ui/components/ErrorState";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { FeatureGatePrompt } from "@/ui/components/subscription/FeatureGatePrompt";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
 import {
@@ -261,15 +262,17 @@ export function ClientsContainer() {
   // never wait on the coach entitlement.
   if (subQuery.isPending) {
     return (
-      <View style={styles.loading} testID="clients-loading">
-        <LoadingSpinner size="lg" color={color.$primary} />
-        <Button
-          label="Switch to athlete mode"
-          onPress={onSwitchToAthlete}
-          variant="ghost"
-          testID="clients-loading-switch-athlete"
-        />
-      </View>
+      <ScreenShell template="tab" title="Clients">
+        <View style={styles.loading} testID="clients-loading">
+          <LoadingSpinner size="lg" color={color.$primary} />
+          <Button
+            label="Switch to athlete mode"
+            onPress={onSwitchToAthlete}
+            variant="ghost"
+            testID="clients-loading-switch-athlete"
+          />
+        </View>
+      </ScreenShell>
     );
   }
 
@@ -281,23 +284,27 @@ export function ClientsContainer() {
   // withheld (no roster renders without a verdict).
   if (subQuery.data === undefined) {
     return (
-      <View style={styles.errorWrapper} testID="clients-subscription-error">
-        <ErrorState
-          message="Couldn't load your subscription. Check your connection and try again."
-          onRetry={() => void subQuery.refetch()}
-          secondaryLabel="Switch to athlete mode"
-          onSecondary={onSwitchToAthlete}
-          testID="clients-subscription-error-state"
-        />
-      </View>
+      <ScreenShell template="tab" title="Clients">
+        <View style={styles.errorWrapper} testID="clients-subscription-error">
+          <ErrorState
+            message="Couldn't load your subscription. Check your connection and try again."
+            onRetry={() => void subQuery.refetch()}
+            secondaryLabel="Switch to athlete mode"
+            onSecondary={onSwitchToAthlete}
+            testID="clients-subscription-error-state"
+          />
+        </View>
+      </ScreenShell>
     );
   }
 
   if (!gate.allowed) {
     return (
-      <View style={styles.gateWrapper} testID="clients-gate">
-        <FeatureGatePrompt {...gate.gateProps} />
-      </View>
+      <ScreenShell template="tab" title="Clients">
+        <View style={styles.gateWrapper} testID="clients-gate">
+          <FeatureGatePrompt {...gate.gateProps} />
+        </View>
+      </ScreenShell>
     );
   }
 

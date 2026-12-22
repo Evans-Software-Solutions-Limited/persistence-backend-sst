@@ -8,7 +8,6 @@ import {
   IconTarget,
   IconWifiOff,
 } from "@/ui/components/icons";
-import { BackBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import { AMBER, BigIcon, MealprintPage } from "./MealprintChrome";
 
 /**
@@ -119,8 +118,9 @@ export function MealprintStatePresenter({
     <MealprintPage
       testID={`${testID}-${state}`}
       scroll={false}
-      left={<BackBtn onPress={onBack} testID={`${testID}-back`} />}
-      eyebrow="Mealprint"
+      title="Mealprint"
+      onBack={onBack}
+      backTestID={`${testID}-back`}
       footer={
         <>
           {copy.primary ? (

@@ -1,8 +1,8 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "@/ui/components/foundation";
-import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
 import { TogetherEyebrow } from "./TogetherEyebrow";
 
@@ -92,29 +92,22 @@ export function TogetherPickWorkoutPresenter(p: {
   );
   const empty = !p.today.length && !p.others.length;
   return (
-    <View flex={1} paddingTop={insets.top} testID="together-pick-workout">
+    <ScreenShell
+      template="pushed"
+      title="Pick a workout"
+      onBack={p.onBack}
+      testID="together-pick-workout"
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: 0,
+          paddingTop: 16,
           paddingBottom: insets.bottom + 30,
           gap: 14,
         }}
       >
-        <TogetherBackButton onPress={p.onBack} />
         <View gap={6}>
-          <TogetherEyebrow>Start a shared session</TogetherEyebrow>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={32}
-            lineHeight={38}
-            letterSpacing={-1}
-            color="$text"
-          >
-            Pick a workout
-          </Text>
           <Text fontFamily="$body" fontSize={13} lineHeight={19} color="$text2">
             Everyone trains this plan. Each person logs their own numbers.
           </Text>
@@ -146,6 +139,6 @@ export function TogetherPickWorkoutPresenter(p: {
           </Card>
         )}
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }

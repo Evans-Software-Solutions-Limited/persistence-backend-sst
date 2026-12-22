@@ -1,4 +1,6 @@
-import { Pressable, ScrollView } from "react-native";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
+import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
@@ -8,7 +10,6 @@ import type {
 } from "@/domain/services/nutritionPlans.service";
 import { Btn } from "@/ui/components/foundation";
 import {
-  BackLink,
   EditedElsewhere,
   EyebrowHead,
   Note,
@@ -65,43 +66,30 @@ export type CoachPlanViewProps = {
 export function CoachPlanViewPresenter(p: CoachPlanViewProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="coach-plan-view">
-      <View
-        flexDirection="row"
-        alignItems="center"
-        paddingHorizontal={20}
-        gap={8}
-      >
-        <View flex={1}>
-          <BackLink
-            label="Library"
-            onPress={p.onBack}
-            testID="coach-plan-view-back"
+    <ScreenShell
+      template="pushed"
+      title="Meal plan"
+      onBack={p.onBack}
+      backLabel="Back to Library"
+      backTestID="coach-plan-view-back"
+      action={
+        <>
+          <HeaderTextButton
+            label="Edit"
+            accessibilityLabel={`Edit ${p.name}`}
+            tone="trainer"
+            onPress={p.onEdit}
+            testID="coach-plan-view-edit"
           />
-        </View>
-        <Pressable
-          onPress={p.onEdit}
-          accessibilityRole="button"
-          accessibilityLabel={`Edit ${p.name}`}
-          hitSlop={6}
-          testID="coach-plan-view-edit"
-          style={{ minHeight: 44, justifyContent: "center" }}
-        >
-          <Text
-            fontFamily="$body"
-            fontWeight="600"
-            fontSize={15}
-            color="#A78BFA"
-          >
-            Edit
-          </Text>
-        </Pressable>
-        <MoreButton
-          label={`More actions for ${p.name}`}
-          onPress={p.onMore}
-          testID="coach-plan-view-more"
-        />
-      </View>
+          <MoreButton
+            label={`More actions for ${p.name}`}
+            onPress={p.onMore}
+            testID="coach-plan-view-more"
+          />
+        </>
+      }
+      testID="coach-plan-view"
+    >
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
         testID="coach-plan-view-scroll"
@@ -239,6 +227,6 @@ export function CoachPlanViewPresenter(p: CoachPlanViewProps) {
           </Text>
         ) : null}
       </View>
-    </View>
+    </ScreenShell>
   );
 }

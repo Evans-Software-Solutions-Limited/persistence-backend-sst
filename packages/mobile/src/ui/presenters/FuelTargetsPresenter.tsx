@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import type { FuelProfileField } from "@/ui/hooks/useFuelProfileEditor";
 /**
@@ -29,19 +30,17 @@ import type { FuelProfileField } from "@/ui/hooks/useFuelProfileEditor";
  */
 
 import { Pressable, StyleSheet } from "react-native";
-import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
+import {
+  clearFooter,
+  KeyboardAwareScroll,
+} from "@/ui/components/foundation/KeyboardAwareScroll";
+import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { LinearGradient } from "expo-linear-gradient";
 
-import {
-  Btn,
-  Card,
-  HeaderBar,
-  IconBtn,
-  Pill,
-} from "@/ui/components/foundation";
+import { Btn, Card, IconBtn, Pill } from "@/ui/components/foundation";
 import {
   NEUTRAL_HEX,
   toneHex,
@@ -54,7 +53,6 @@ import {
   IconMinus,
   IconPlus,
   IconSparkles,
-  IconX,
 } from "@/ui/components/icons";
 import { CoachAttribution } from "@/ui/components/composite";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
@@ -84,6 +82,8 @@ import {
 export type FuelTargetsPresenterProps = {
   isLoadingInitial: boolean;
   isSaving: boolean;
+  /** There is something to save: shows the Save bar. */
+  hasChanges: boolean;
   errorMessage: string | null;
   onCancel: () => void;
   onSave: () => void;
@@ -155,6 +155,7 @@ export type FuelTargetsPresenterProps = {
 export function FuelTargetsPresenter({
   isLoadingInitial,
   isSaving,
+  hasChanges,
   errorMessage,
   onCancel,
   onSave,
@@ -198,59 +199,27 @@ export function FuelTargetsPresenter({
   const splitValid = macroSplitSumsTo100(macroSplit);
   const canSave = !isSaving && splitValid && kcal !== null;
 
+  const shell = {
+    template: "pushed",
+    title: "Set targets",
+    onBack: onCancel,
+    backDisabled: isSaving,
+    backTestID: "fuel-targets-back",
+    testID,
+  } as const;
+
   if (isLoadingInitial) {
     return (
-      <View
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
-        paddingTop={insets.top}
-        testID={testID}
-      >
-        <PLogoDrawLoader />
-      </View>
+      <ScreenShell {...shell}>
+        <View flex={1} alignItems="center" justifyContent="center">
+          <PLogoDrawLoader />
+        </View>
+      </ScreenShell>
     );
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <HeaderBar
-        title="Set targets"
-        leading={
-          <Pressable
-            onPress={onCancel}
-            disabled={isSaving}
-            testID="fuel-targets-cancel"
-            accessibilityRole="button"
-            accessibilityLabel="Cancel"
-            style={({ pressed }) => ({
-              flexDirection: "row",
-              alignItems: "center",
-              gap: 4,
-              opacity: pressed ? 0.7 : 1,
-              paddingVertical: 6,
-            })}
-          >
-            <IconX size={18} color={color.$text2} />
-            <Text fontFamily="$body" fontSize={13.5} color="$text2">
-              Cancel
-            </Text>
-          </Pressable>
-        }
-        trailing={
-          <Btn
-            variant="filled"
-            tone="primary"
-            size="sm"
-            onPress={onSave}
-            disabled={!canSave}
-            testID="fuel-targets-save"
-          >
-            {isSaving ? "Saving…" : "Save"}
-          </Btn>
-        }
-      />
-
+    <ScreenShell {...shell}>
       <StickyPreview
         kcal={kcal}
         tdee={tdee}
@@ -261,105 +230,137 @@ export function FuelTargetsPresenter({
         manual={calorieMode === "manual"}
       />
 
-      <KeyboardAwareScroll
-        keyboardShouldPersistTaps="handled"
-        style={{ flex: 1 }}
-        contentContainerStyle={{
-          paddingHorizontal: 16,
-          paddingTop: 14,
-          paddingBottom: 40 + insets.bottom,
-          gap: 18,
-        }}
-        showsVerticalScrollIndicator={false}
-      >
-        {errorMessage ? (
-          <View
-            paddingHorizontal={14}
-            paddingVertical={10}
-            borderRadius={12}
-            backgroundColor="$errorDim"
-            borderWidth={1}
-            borderColor="$error"
-            testID="fuel-targets-error"
-          >
-            <Text
-              fontFamily="$body"
-              fontSize={13}
-              color="$error"
-              textAlign="center"
+      {/* The Save bar rides the keyboard: the calorie pad has no return key. */}
+      <KeyboardAvoider style={{ flex: 1 }}>
+        <KeyboardAwareScroll
+          keyboardShouldPersistTaps="handled"
+          bottomOffset={
+            hasChanges ? clearFooter(73 + insets.bottom) : undefined
+          }
+          style={{ flex: 1 }}
+          contentContainerStyle={{
+            paddingHorizontal: 16,
+            paddingTop: 14,
+            paddingBottom: hasChanges ? 24 : 40 + insets.bottom,
+            gap: 18,
+          }}
+          showsVerticalScrollIndicator={false}
+        >
+          {errorMessage ? (
+            <View
+              paddingHorizontal={14}
+              paddingVertical={10}
+              borderRadius={12}
+              backgroundColor="$errorDim"
+              borderWidth={1}
+              borderColor="$error"
+              testID="fuel-targets-error"
             >
-              {errorMessage}
-            </Text>
+              <Text
+                fontFamily="$body"
+                fontSize={13}
+                color="$error"
+                textAlign="center"
+              >
+                {errorMessage}
+              </Text>
+            </View>
+          ) : null}
+
+          {trainerName ? (
+            <CoachAttribution
+              variant="banner"
+              name={trainerName}
+              testID="fuel-targets-trainer-banner"
+            />
+          ) : null}
+
+          <CalorieModeToggle
+            value={calorieMode}
+            onChange={onCalorieModeChange}
+          />
+
+          {calorieMode === "manual" ? (
+            <ManualKcalSection
+              text={manualKcalText}
+              kcal={kcal}
+              onChange={onManualKcalTextChange}
+            />
+          ) : (
+            <>
+              <ProfileStrip
+                age={age}
+                gender={gender}
+                heightCm={heightCm}
+                weightKg={weightKg}
+                weightUnit={weightUnit}
+                heightUnit={heightUnit}
+                onOpenProfile={onOpenProfile}
+                onEditProfileField={onEditProfileField}
+              />
+
+              <ActivityChips value={activityId} onChange={onActivityChange} />
+
+              <GoalSliderSection
+                value={goal}
+                onChange={onGoalChange}
+                label={goalLabelInfo}
+                kcal={kcal}
+                tdee={tdee}
+              />
+            </>
+          )}
+
+          <MacroEditorSection
+            mode={macroMode}
+            onModeChange={onMacroModeChange}
+            split={macroSplit}
+            grams={macroGrams}
+            splitValid={splitValid}
+            onProteinPctChange={onProteinPctChange}
+            onCarbsPctChange={onCarbsPctChange}
+            onFatPctChange={onFatPctChange}
+          />
+
+          <WaterGoalSection
+            cups={waterCups}
+            onChange={onWaterCupsChange}
+            volumeUnit={volumeUnit}
+          />
+
+          {showFoodPreferences ? (
+            <FoodPreferencesRow
+              summary={foodPreferencesSummary}
+              onPress={onOpenFoodPreferences}
+            />
+          ) : null}
+        </KeyboardAwareScroll>
+        {hasChanges ? (
+          <View
+            paddingHorizontal={16}
+            paddingTop={12}
+            paddingBottom={insets.bottom + 12}
+            backgroundColor="$bg"
+            borderTopWidth={1}
+            borderColor="$border"
+            testID="fuel-targets-save-bar"
+          >
+            <Btn
+              variant="filled"
+              tone="primary"
+              size="lg"
+              full
+              onPress={onSave}
+              disabled={!canSave}
+              testID="fuel-targets-save"
+            >
+              {isSaving ? "Saving…" : "Save targets"}
+            </Btn>
           </View>
         ) : null}
-
-        {trainerName ? (
-          <CoachAttribution
-            variant="banner"
-            name={trainerName}
-            testID="fuel-targets-trainer-banner"
-          />
-        ) : null}
-
-        <CalorieModeToggle value={calorieMode} onChange={onCalorieModeChange} />
-
-        {calorieMode === "manual" ? (
-          <ManualKcalSection
-            text={manualKcalText}
-            kcal={kcal}
-            onChange={onManualKcalTextChange}
-          />
-        ) : (
-          <>
-            <ProfileStrip
-              age={age}
-              gender={gender}
-              heightCm={heightCm}
-              weightKg={weightKg}
-              weightUnit={weightUnit}
-              heightUnit={heightUnit}
-              onOpenProfile={onOpenProfile}
-              onEditProfileField={onEditProfileField}
-            />
-
-            <ActivityChips value={activityId} onChange={onActivityChange} />
-
-            <GoalSliderSection
-              value={goal}
-              onChange={onGoalChange}
-              label={goalLabelInfo}
-              kcal={kcal}
-              tdee={tdee}
-            />
-          </>
-        )}
-
-        <MacroEditorSection
-          mode={macroMode}
-          onModeChange={onMacroModeChange}
-          split={macroSplit}
-          grams={macroGrams}
-          splitValid={splitValid}
-          onProteinPctChange={onProteinPctChange}
-          onCarbsPctChange={onCarbsPctChange}
-          onFatPctChange={onFatPctChange}
-        />
-
-        <WaterGoalSection
-          cups={waterCups}
-          onChange={onWaterCupsChange}
-          volumeUnit={volumeUnit}
-        />
-
-        {showFoodPreferences ? (
-          <FoodPreferencesRow
-            summary={foodPreferencesSummary}
-            onPress={onOpenFoodPreferences}
-          />
-        ) : null}
-      </KeyboardAwareScroll>
+      </KeyboardAvoider>
       {profileEditor}
-    </View>
+    </ScreenShell>
   );
 }
 

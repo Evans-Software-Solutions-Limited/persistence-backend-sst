@@ -170,7 +170,6 @@ describe("HomeContainer (V2)", () => {
       </Wrapper>,
     );
     await waitFor(() => expect(mockProbe.last?.home).not.toBeNull());
-    expect(mockProbe.last?.user.initials).toBe("A"); // from alex@example.com
     expect(mockProbe.last?.weekDates).toHaveLength(7);
     expect(mockProbe.last?.showCoachPeek).toBe(false); // default athlete mode
   });
@@ -451,18 +450,6 @@ describe("HomeContainer (V2)", () => {
     await waitFor(() => expect(mockProbe.last).not.toBeNull());
     act(() => mockProbe.last?.onOpenTab("you"));
     expect(mockPush).toHaveBeenCalledWith("/(app)/(tabs)/you");
-  });
-
-  it("opens the notifications list via the header bell", async () => {
-    const { adapters } = makeAdapters();
-    render(
-      <Wrapper adapters={adapters}>
-        <HomeContainer />
-      </Wrapper>,
-    );
-    await waitFor(() => expect(mockProbe.last).not.toBeNull());
-    act(() => mockProbe.last?.onOpenNotifications());
-    expect(mockPush).toHaveBeenCalledWith("/(app)/notifications");
   });
 
   it("read-only grid: exposes habits and passes NO toggle handler", async () => {

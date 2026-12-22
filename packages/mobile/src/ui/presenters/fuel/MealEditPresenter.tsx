@@ -1,10 +1,10 @@
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { Btn, HeaderBar } from "@/ui/components/foundation";
-import { IconBack, IconX } from "@/ui/components/icons";
+import { IconX } from "@/ui/components/icons";
 
 /**
  * <MealEditPresenter> — Edit meal: the saved meal's name and its foods and
@@ -87,41 +87,28 @@ export function MealEditPresenter({
   onBack: () => void;
   testID?: string;
 }) {
-  const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <HeaderBar
-        title="Edit meal"
-        eyebrow="SAVED MEAL"
-        leading={
-          <Pressable
-            onPress={onBack}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            testID="meal-edit-back"
-            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          >
-            <IconBack size={18} color="#B8B8C4" />
-          </Pressable>
-        }
-        trailing={
-          <Btn
-            variant="filled"
-            tone="primary"
-            size="sm"
-            onPress={onSave}
-            disabled={!canSave || isSaving}
-            testID="meal-edit-save"
-          >
-            {isSaving ? "Saving…" : "Save"}
-          </Btn>
-        }
-        testID="meal-edit-header"
-      />
+    <ScreenShell
+      template="pushed"
+      title="Edit meal"
+      onBack={onBack}
+      backTestID="meal-edit-back"
+      action={
+        <HeaderTextButton
+          label={isSaving ? "Saving…" : "Save"}
+          onPress={onSave}
+          disabled={!canSave || isSaving}
+          testID="meal-edit-save"
+        />
+      }
+      testID={testID}
+      headerTestID="meal-edit-header"
+    >
       <KeyboardAwareScroll
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingHorizontal: 16,
+          paddingTop: 12,
           paddingBottom: 140,
           gap: 14,
         }}
@@ -261,6 +248,6 @@ export function MealEditPresenter({
           ))}
         </View>
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }

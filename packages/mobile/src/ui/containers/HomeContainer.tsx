@@ -7,7 +7,6 @@ import { useGetHome } from "@/ui/hooks/useGetHome";
 import { useHealthData } from "@/ui/hooks/useHealthData";
 import { useReflectStepsHabit } from "@/ui/hooks/useReflectStepsHabit";
 import { useHomeSheets } from "@/state/home-sheets";
-import { useUnreadNotificationCount } from "@/ui/hooks/useUnreadNotificationCount";
 import { useHealthSync } from "@/state/health-sync";
 import { useGetHabits } from "@/ui/hooks/useGetHabits";
 import { useRefreshOnFocus } from "@/ui/hooks/useRefreshOnFocus";
@@ -19,8 +18,7 @@ import { useLoadoutGate } from "@/ui/hooks/useLoadoutGate";
 import { useTrainSegment } from "@/ui/hooks/useTrainSegment";
 import { useStaggeredEntry } from "@/ui/hooks/useStaggeredEntry";
 import { useUserMode } from "@/state/user-mode";
-import { useDrawer } from "@/state/drawer";
-import { initialsOf, localDayISO, timeGreeting } from "@/shared/utils";
+import { localDayISO, timeGreeting } from "@/shared/utils";
 import type { RingDatum } from "@/domain/models/progress";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { useFuelSheets } from "@/state/fuel-sheets";
@@ -42,7 +40,6 @@ export function HomeContainer() {
   const router = useRouter();
   const { session, signOut } = useAuth();
   const { storage } = useAdapters();
-  const openDrawer = useDrawer((s) => s.openDrawer);
   const mode = useUserMode((s) => s.mode);
 
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -50,7 +47,6 @@ export function HomeContainer() {
 
   const home = useGetHome();
   const health = useHealthData();
-  const notificationCount = useUnreadNotificationCount();
   const habitsState = useGetHabits();
   const workoutsState = useWorkouts();
   const loadoutGate = useLoadoutGate();
@@ -192,19 +188,11 @@ export function HomeContainer() {
     }, [healthRevision, readHealth, refreshHealth]),
   );
 
-  // First name + initials from the cached profile (offline-first via
-  // useProfilePage); null until it resolves, so the header shows just the
-  // greeting meanwhile. Initials prefer the profile name (legacy parity) and
-  // only fall back to the email until the profile lands.
+  // First name from the cached profile (offline-first via useProfilePage);
+  // null until it resolves, so the header shows just the greeting meanwhile.
   const fullName = profile.payload?.profile.fullName ?? null;
   const firstName = fullName?.trim().split(/\s+/)[0] ?? null;
-  const user = useMemo(
-    () => ({
-      name: firstName,
-      initials: initialsOf(fullName ?? session?.email ?? "") || "?",
-    }),
-    [firstName, fullName, session?.email],
-  );
+  const user = useMemo(() => ({ name: firstName }), [firstName]);
   const greeting = timeGreeting();
 
   // Per-section staggered entry (hero, workouts, habits, quicklog, volume,
@@ -251,8 +239,7 @@ export function HomeContainer() {
 
   // Escape hatch for a stuck Home error state (see HomePresenter's
   // `error && !home` branch): when the initial load fails hard (e.g. a 401
-  // that Retry can't clear) the header/drawer avatar isn't rendered, so this
-  // is the only route back out. `signOut` clears local state and AuthGate
+  // that Retry can't clear) this is the way back out from the error itself. `signOut` clears local state and AuthGate
   // redirects to the login screen; a thrown error is captured by useAuth.
   // The ref guards against a double-tap firing two concurrent teardowns while
   // the redirect is in flight (mirrors ProfileContainer's isSigningOutRef).
@@ -346,13 +333,6 @@ export function HomeContainer() {
     router.push(`/(app)/programs/view/${activeProgrammeId}` as never);
   }, [router, activeProgrammeId]);
 
-  // Home bell → notifications list (home.jsx HomeHeader; the 09.5-intended
-  // entry point — the route docstring at app/(app)/notifications.tsx names the
-  // Home bell as its pusher). Pushes over the tab bar.
-  const onOpenNotifications = useCallback(() => {
-    router.push("/(app)/notifications" as never);
-  }, [router]);
-
   const noop = useCallback(() => {}, []);
   // The three quick-log sheets are root-mounted (siblings of the tab Stack) so
   // they overlay the tab bar and gorhom measures the window rather than the
@@ -413,9 +393,6 @@ export function HomeContainer() {
         animationStyles={animationStyles}
         onRefresh={onRefresh}
         onSignOut={onSignOut}
-        onOpenDrawer={openDrawer}
-        onOpenNotifications={onOpenNotifications}
-        notificationCount={notificationCount}
         onOpenWorkout={onOpenWorkout}
         onOpenWorkoutsList={onOpenWorkoutsList}
         onOpenTab={onOpenTab}

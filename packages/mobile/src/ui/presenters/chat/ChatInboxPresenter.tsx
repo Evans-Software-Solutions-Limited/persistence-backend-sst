@@ -1,9 +1,9 @@
 import { Pressable, RefreshControl } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
-
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderIconButton } from "@/ui/components/foundation";
 import { IconPlus, IconSearch, IconWifiOff } from "@/ui/components/icons";
 import {
   avatarTone,
@@ -13,7 +13,7 @@ import {
 
 /**
  * <ChatInboxPresenter> — the coach Messages tab (canvas C6c, PER-136,
- * PER-192). Title with the New message (+) button, search, All / Unread
+ * PER-192). The app header with New message (+), search, All / Unread
  * chips, then one row per client, newest first, each with its own avatar
  * tint; unread rows in bold with a violet count. A thread whose coaching
  * ended stays (read-only, C9d) and says so.
@@ -195,9 +195,20 @@ function Row(p: { row: InboxRow; onPress(): void }) {
 }
 
 export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
-  const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="chat-inbox">
+    <ScreenShell
+      template="tab"
+      title="Messages"
+      actions={
+        <HeaderIconButton
+          icon={IconPlus}
+          label="New message"
+          onPress={p.onNewMessage}
+          testID="chat-inbox-new"
+        />
+      }
+      testID="chat-inbox"
+    >
       <KeyboardAwareScroll
         contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
         keyboardShouldPersistTaps="handled"
@@ -205,39 +216,6 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
       >
-        <View flexDirection="row" alignItems="center" gap={8} marginTop={18}>
-          <Text
-            flex={1}
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={34}
-            lineHeight={40}
-            letterSpacing={-1}
-            color="$text"
-            accessibilityRole="header"
-          >
-            Messages
-          </Text>
-          <Pressable
-            onPress={p.onNewMessage}
-            accessibilityRole="button"
-            accessibilityLabel="New message"
-            testID="chat-inbox-new"
-          >
-            <View
-              width={44}
-              height={44}
-              borderRadius={9999}
-              borderWidth={1}
-              borderColor="rgba(167,139,250,0.4)"
-              backgroundColor="rgba(167,139,250,0.14)"
-              alignItems="center"
-              justifyContent="center"
-            >
-              <IconPlus size={18} color="#C4B5FD" />
-            </View>
-          </Pressable>
-        </View>
         <View
           marginTop={12}
           height={44}
@@ -319,6 +297,6 @@ export function ChatInboxPresenter(p: ChatInboxPresenterProps) {
           </Text>
         ) : null}
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }

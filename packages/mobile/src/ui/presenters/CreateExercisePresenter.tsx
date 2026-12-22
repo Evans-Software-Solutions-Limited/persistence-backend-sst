@@ -1,13 +1,12 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Text, View } from "@tamagui/core";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ScrollView } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
 } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { KeyboardAvoider } from "@/ui/components/foundation/KeyboardAvoider";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 import {
   ExerciseFormFields,
@@ -16,15 +15,9 @@ import {
   type LevelLabel,
   type NewExerciseInput,
 } from "@/ui/components/exercises/ExerciseFormFields";
-import {
-  Btn,
-  HeaderBar,
-  IconBtn,
-  Pill,
-  toneHex,
-} from "@/ui/components/foundation";
+import { Btn, Pill, toneHex } from "@/ui/components/foundation";
 import type { PillTone } from "@/ui/components/foundation";
-import { IconBack, IconCheck } from "@/ui/components/icons";
+import { IconCheck } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 
 /**
@@ -129,24 +122,13 @@ export function CreateExercisePresenter({
   const secondaries = value.secondaryMuscleLabels;
 
   return (
-    <SafeAreaView
-      style={{ flex: 1 }}
-      edges={["top", "bottom"]}
+    <ScreenShell
+      template="pushed"
+      bottomInset
+      title="New exercise"
+      onBack={handleClose}
       testID="create-exercise-screen"
     >
-      <HeaderBar
-        eyebrow="MY EXERCISES"
-        title="New exercise"
-        leading={
-          <IconBtn
-            icon={<IconBack size={22} />}
-            tone="ghost"
-            onPress={handleClose}
-            accessibilityLabel="Back"
-          />
-        }
-      />
-
       <KeyboardAvoider style={{ flex: 1 }}>
         <KeyboardAwareScroll
           bottomOffset={clearFooter(72)}
@@ -262,6 +244,6 @@ export function CreateExercisePresenter({
           </View>
         </View>
       </KeyboardAvoider>
-    </SafeAreaView>
+    </ScreenShell>
   );
 }

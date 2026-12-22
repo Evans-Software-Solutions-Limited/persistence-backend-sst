@@ -1,15 +1,11 @@
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { IconChevronL, IconX } from "@/ui/components/icons";
+import { IconX } from "@/ui/components/icons";
 
-/**
- * Shared pieces of the N5 screens (PER-133): the 52pt top bar (round icon
- * button · uppercase eyebrow · right slot), the round 44pt icon button and
- * the small outlined chip. Pure.
- */
+/** Shared pieces of the plan sheets and pages (PER-133). Pure. */
 
-export function RoundIconBtn({
+function RoundIconBtn({
   label,
   onPress,
   children,
@@ -43,20 +39,6 @@ export function RoundIconBtn({
   );
 }
 
-export function BackBtn({
-  onPress,
-  testID,
-}: {
-  onPress: () => void;
-  testID?: string;
-}) {
-  return (
-    <RoundIconBtn label="Back" onPress={onPress} testID={testID}>
-      <IconChevronL size={20} color="#F4F4F8" />
-    </RoundIconBtn>
-  );
-}
-
 export function CloseBtn({
   onPress,
   testID,
@@ -68,73 +50,6 @@ export function CloseBtn({
     <RoundIconBtn label="Close" onPress={onPress} testID={testID}>
       <IconX size={20} color="#F4F4F8" />
     </RoundIconBtn>
-  );
-}
-
-export function PlanTopBar({
-  left,
-  eyebrow,
-  right,
-}: {
-  left: ReactNode;
-  eyebrow: string;
-  right?: ReactNode;
-}) {
-  return (
-    <View
-      height={52}
-      paddingHorizontal={16}
-      flexDirection="row"
-      alignItems="center"
-      justifyContent="space-between"
-    >
-      {left ?? <View width={44} />}
-      <Text
-        fontFamily="$display"
-        fontSize={11}
-        fontWeight="600"
-        letterSpacing={2.6}
-        textTransform="uppercase"
-        color="$text3"
-        accessibilityRole="header"
-      >
-        {eyebrow}
-      </Text>
-      {right ?? <View width={44} />}
-    </View>
-  );
-}
-
-/** The cyan text button on the right of the top bar ("Save"). */
-export function TopLink({
-  label,
-  onPress,
-  disabled = false,
-  testID,
-}: {
-  label: string;
-  onPress: () => void;
-  disabled?: boolean;
-  testID?: string;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      testID={testID}
-      style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}
-    >
-      <Text
-        fontFamily="$body"
-        fontSize={15}
-        fontWeight="600"
-        color={disabled ? "$text4" : "$primary"}
-      >
-        {label}
-      </Text>
-    </Pressable>
   );
 }
 

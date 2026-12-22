@@ -1,7 +1,8 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Text, View } from "@tamagui/core";
+import { Text } from "@tamagui/core";
 
 import {
   isSetupSection,
@@ -29,7 +30,6 @@ import {
   useClientProfile,
   useCoachClientActions,
 } from "@/ui/hooks/useCoachClientProfiles";
-import { TopBar } from "@/ui/presenters/coachClients/kit";
 import {
   CheckinsBody,
   MealPlanBody,
@@ -91,21 +91,24 @@ export function SetupSectionContainer() {
   const router = useRouter();
   if (!section || !profile.data) {
     return (
-      <View flex={1} testID="section-missing">
-        <TopBar
-          backLabel="Set up"
-          onBack={() => router.back()}
-          testID="section-missing-bar"
-        />
+      <ScreenShell
+        template="pushed"
+        title="Set up"
+        onBack={() => router.back()}
+        backLabel="Back to Set up"
+        backTestID="section-missing-bar-back"
+        testID="section-missing"
+      >
         <Text
           paddingHorizontal={20}
+          paddingTop={12}
           fontFamily="$body"
           fontSize={14}
           color="$text3"
         >
           {profile.isRefreshing ? "Loading…" : "We couldn't find this section."}
         </Text>
-      </View>
+      </ScreenShell>
     );
   }
   return <SectionForm section={section} profile={profile.data} />;

@@ -1,3 +1,5 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { HeaderTextButton } from "@/ui/components/foundation/HeaderBar";
 import { useState } from "react";
 import { Pressable, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
@@ -10,10 +12,8 @@ import {
   ChecklistRow,
   ErrorLine,
   GhostButton,
-  PageTitle,
   PrimaryButton,
   Steps,
-  TopBar,
   UpdatedElsewhere,
 } from "./kit";
 
@@ -56,22 +56,32 @@ export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
   const insets = useSafeAreaInsets();
   const [copyOpen, setCopyOpen] = useState(false);
   return (
-    <View flex={1} paddingTop={insets.top} testID="setup-checklist">
-      <TopBar
-        backLabel={p.mode === "add" ? "Back" : "Clients"}
-        onBack={p.onBack}
-        right={
-          p.mode === "add"
-            ? { label: "Skip", onPress: p.onSkip, testID: "setup-skip" }
-            : null
-        }
-        testID="setup"
-      />
+    <ScreenShell
+      template="pushed"
+      title={`Set up ${p.clientFirst}`}
+      onBack={p.onBack}
+      backLabel={p.mode === "add" ? "Back" : "Back to Clients"}
+      backTestID="setup-back"
+      action={
+        p.mode === "add" ? (
+          <HeaderTextButton
+            label="Skip"
+            tone="quiet"
+            onPress={p.onSkip}
+            testID="setup-skip"
+          />
+        ) : undefined
+      }
+      testID="setup-checklist"
+    >
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 6,
+          paddingBottom: 24,
+        }}
       >
-        <PageTitle>{`Set up ${p.clientFirst}`}</PageTitle>
         <View
           flexDirection="row"
           alignItems="center"
@@ -197,6 +207,6 @@ export function SetupChecklistPresenter(p: SetupChecklistPresenterProps) {
           />
         </View>
       ) : null}
-    </View>
+    </ScreenShell>
   );
 }

@@ -3,15 +3,12 @@ import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { ErrorState, PLogoDrawLoader } from "@/ui/components";
 import {
-  IconBell,
   IconCalendar,
   IconChevronR,
   IconClipboardCheck,
   IconDumbbell,
   IconLayers,
   IconMessage,
-  IconPlus,
-  IconSearch,
   IconUser,
   IconVideo,
 } from "@/ui/components/icons";
@@ -22,8 +19,8 @@ import type {
   TodayFilterId,
   TodayTone,
 } from "@/domain/services/coachNotifications.service";
-import { Chip, HeaderIcon, Initials, NoteLine } from "./kit";
-import { TodayTabs } from "./TodayTabs";
+import { Chip, Initials, NoteLine } from "./kit";
+import { TodayDate, TodayShell } from "./TodayTabs";
 
 /**
  * <CoachTodayPresenter> — the coach's Today on iPhone (canvas C2b,
@@ -31,16 +28,13 @@ import { TodayTabs } from "./TodayTabs";
  * next booking, filter chips, and one queue of what needs the coach with one
  * action per row. Five rows show; the rest fold into "+N more".
  *
- * PER-186 (canvas C2b): 44px round header buttons, Search first; a
- * hairline strip with uppercase eyebrows and mono numbers; queue rows with an
+ * PER-186 (canvas C2b): a hairline strip with uppercase eyebrows and mono numbers; queue rows with an
  * uppercase eyebrow and a type badge on the avatar; a Next row with a
  * chevron. Adherence stays per area (Training x/y, Calories x/y) in the
  * strip's styling, never one blended cell (Brad, 3 Dec).
  *
- * Header icons: the bell stays (C10k: "Bell on Today") with its unread
- * count. PER-195 (C4b): the "Today" title is now the Queue | Calendar tabs
- * (`TodayTabs`), so the Calendar header icon is gone; the icons sit on the
- * tabs' line.
+ * Header (PER-242, canvas FC1): the app header with Queue | Calendar as its
+ * tabs. Search and Invite left it; both are on the Clients tab.
  *
  * Pure. Top safe-area inset is owned by the tab route.
  */
@@ -70,7 +64,6 @@ export type CoachTodayPresenterProps = {
   rows: TodayRowVM[];
   /** "+2 more · a record and a programme ending", or null. */
   moreLabel: string | null;
-  unreadCount: number;
   /** Offline line, or null. */
   notice: string | null;
   isLoading: boolean;
@@ -80,14 +73,10 @@ export type CoachTodayPresenterProps = {
   onRefresh(): void;
   onFilter(id: TodayFilterId): void;
   onShowMore(): void;
-  onOpenNotifications(): void;
-  /** PER-186: Search (C2b) opens the client list and its search. */
-  onOpenSearch?: () => void;
   /** PER-186: the Next row opens today's schedule. */
   onOpenNext?: () => void;
   /** PER-195 (C4b): the Calendar tab. */
   onShowCalendar(): void;
-  onInviteClient(): void;
   onOpenPerson(eventId: string): void;
   onAction(eventId: string): void;
 };
@@ -349,49 +338,6 @@ function NextRow(p: { next: NextSession; onPress?: () => void }) {
 }
 
 export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
-  const header = (
-    <TodayTabs
-      dateLabel={p.dateLabel}
-      active="queue"
-      onSelect={(view) => {
-        if (view === "calendar") p.onShowCalendar();
-      }}
-      trailing={
-        <>
-          {p.onOpenSearch ? (
-            <HeaderIcon
-              label="Search clients"
-              onPress={p.onOpenSearch}
-              testID="coach-today-search"
-            >
-              <IconSearch size={18} color="#F4F4F8" />
-            </HeaderIcon>
-          ) : null}
-          <HeaderIcon
-            label={
-              p.unreadCount > 0
-                ? `Notifications, ${p.unreadCount} unread`
-                : "Notifications"
-            }
-            onPress={p.onOpenNotifications}
-            badge={p.unreadCount}
-            testID="coach-today-notifications"
-          >
-            <IconBell size={18} color="#F4F4F8" />
-          </HeaderIcon>
-          <HeaderIcon
-            label="Invite client"
-            tone="trainer"
-            onPress={p.onInviteClient}
-            testID="coach-today-invite"
-          >
-            <IconPlus size={18} color="#C4B5FD" />
-          </HeaderIcon>
-        </>
-      }
-    />
-  );
-
   let body: ReactNode;
   if (p.isLoading) {
     body = (
@@ -490,7 +436,13 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
   }
 
   return (
-    <View flex={1} testID="coach-today">
+    <TodayShell
+      active="queue"
+      onSelect={(view) => {
+        if (view === "calendar") p.onShowCalendar();
+      }}
+      testID="coach-today"
+    >
       <ScrollView
         testID="coach-today-scroll"
         contentContainerStyle={{
@@ -502,12 +454,12 @@ export function CoachTodayPresenter(p: CoachTodayPresenterProps) {
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
       >
-        {header}
+        <TodayDate label={p.dateLabel} />
         {p.notice ? (
           <NoteLine text={p.notice} testID="coach-today-notice" />
         ) : null}
         {body}
       </ScrollView>
-    </View>
+    </TodayShell>
   );
 }

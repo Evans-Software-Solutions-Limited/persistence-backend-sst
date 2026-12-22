@@ -134,7 +134,6 @@ export function LoadoutReviewStep({
   return (
     <LoadoutScaffold
       title="Review adaptation"
-      eyebrow="LOADOUT"
       onBack={onBack}
       testID="loadout-review"
       footer={

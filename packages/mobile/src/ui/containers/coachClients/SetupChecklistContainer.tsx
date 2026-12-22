@@ -1,6 +1,7 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useMemo } from "react";
 import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
-import { Text, View } from "@tamagui/core";
+import { Text } from "@tamagui/core";
 
 import {
   IPHONE_SECTIONS,
@@ -19,7 +20,6 @@ import {
 } from "@/ui/hooks/useCoachClientProfiles";
 import { useGetTrainerClients } from "@/ui/hooks/useGetTrainerClients";
 import { SetupChecklistPresenter } from "@/ui/presenters/coachClients/SetupChecklistPresenter";
-import { TopBar } from "@/ui/presenters/coachClients/kit";
 import { coachClientRoutes, flowOf } from "./routes";
 import { useSetupLibrary } from "./useSetupLibrary";
 
@@ -66,17 +66,23 @@ export function SetupChecklistContainer() {
 
   if (!detail) {
     return (
-      <View flex={1} testID="setup-missing">
-        <TopBar backLabel="Clients" onBack={() => router.back()} />
+      <ScreenShell
+        template="pushed"
+        title="Set up"
+        onBack={() => router.back()}
+        backLabel="Back to Clients"
+        testID="setup-missing"
+      >
         <Text
           paddingHorizontal={20}
+          paddingTop={12}
           fontFamily="$body"
           fontSize={14}
           color="$text3"
         >
           {profile.isRefreshing ? "Loading…" : "We couldn't find this client."}
         </Text>
-      </View>
+      </ScreenShell>
     );
   }
   if (detail.status === "active" && detail.clientId) {

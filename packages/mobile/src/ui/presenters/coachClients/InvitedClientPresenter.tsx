@@ -1,7 +1,7 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { Pressable, RefreshControl, ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import {
   IconApple,
@@ -19,13 +19,7 @@ import {
   CLIENT_TAB_LABELS,
 } from "@/ui/presenters/coachForms/ClientTabStrip";
 import { ListRow, Note } from "@/ui/presenters/coachForms/kit";
-import {
-  ErrorLine,
-  GhostButton,
-  PrimaryButton,
-  TopBar,
-  UpdatedElsewhere,
-} from "./kit";
+import { ErrorLine, GhostButton, PrimaryButton, UpdatedElsewhere } from "./kit";
 
 /**
  * C11i — the invited client. It looks like their client page, but only
@@ -127,13 +121,22 @@ function LockedTabs() {
 }
 
 export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
-  const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID="invited-client">
-      <TopBar backLabel="Clients" onBack={p.onBack} testID="invited" />
+    <ScreenShell
+      template="pushed"
+      title="Client"
+      onBack={p.onBack}
+      backLabel="Back to Clients"
+      backTestID="invited-back"
+      testID="invited-client"
+    >
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 120,
+        }}
         refreshControl={
           <RefreshControl refreshing={p.isRefreshing} onRefresh={p.onRefresh} />
         }
@@ -322,6 +325,6 @@ export function InvitedClientPresenter(p: InvitedClientPresenterProps) {
         ) : null}
       </ScrollView>
       {p.declaration}
-    </View>
+    </ScreenShell>
   );
 }

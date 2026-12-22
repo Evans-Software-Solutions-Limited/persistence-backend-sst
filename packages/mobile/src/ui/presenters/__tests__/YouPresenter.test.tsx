@@ -30,7 +30,6 @@ function trainedProps(): YouPresenterProps {
   ]);
   return {
     ...handlers(),
-    initials: "BE",
     coaches: [
       {
         id: "r1",
@@ -149,7 +148,6 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     const p = trainedProps();
     const s = render(p);
     expect(s.getByText("You")).toBeTruthy();
-    expect(s.getByText("BE")).toBeTruthy();
     expect(s.getByText("COACHES")).toBeTruthy();
     expect(s.getByText("Ellie Hart")).toBeTruthy();
     expect(s.getByText("Personal Trainer · since Mar 2026")).toBeTruthy();
@@ -186,7 +184,6 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
   it("wires every action", () => {
     const p = { ...trainedProps(), onOpenCoach: jest.fn() };
     const s = render(p);
-    fireEvent.press(s.getByTestId("you-profile"));
     fireEvent.press(s.getByTestId("you-settings"));
     fireEvent.press(s.getByTestId("you-coach-r1"));
     // Coaches no longer show a QR: the code comes by email or message.
@@ -204,7 +201,6 @@ describe("YouPresenter — trained athlete (canvas Y1–Y1c)", () => {
     fireEvent.press(s.getByTestId("you-steps"));
     fireEvent.press(s.getByTestId("you-history"));
     fireEvent.press(s.getByTestId("you-recap"));
-    expect(p.onOpenDrawer).toHaveBeenCalled();
     expect(p.onOpenSettings).toHaveBeenCalled();
     expect(p.onOpenCoach).toHaveBeenCalledWith("r1");
     expect(p.onOpenAcceptInvite).toHaveBeenCalled();

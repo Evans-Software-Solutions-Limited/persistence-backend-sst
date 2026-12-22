@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
@@ -8,7 +9,7 @@ import { BottomSheet, Btn } from "@/ui/components/foundation";
 import { DateCalendarModal } from "@/ui/components/DatePickerField";
 import { IconChevronR } from "@/ui/components/icons";
 import { PLAN_NAME_MAX } from "@/domain/models/nutritionPlans";
-import { BackBtn, Eyebrow, PlanTopBar, SheetTitle } from "./PlanChrome";
+import { Eyebrow, SheetTitle } from "./PlanChrome";
 
 /**
  * <NewPlanPresenter> — canvas N28 "New plan" (PER-133): Name, Target (the
@@ -134,27 +135,22 @@ export function NewPlanPresenter({
 }: NewPlanProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <PlanTopBar
-        left={<BackBtn onPress={onBack} testID={`${testID}-back`} />}
-        eyebrow="New plan"
-      />
+    <ScreenShell
+      template="pushed"
+      title="New plan"
+      onBack={onBack}
+      backTestID={`${testID}-back`}
+      testID={testID}
+    >
       <KeyboardAwareScroll
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 140,
+        }}
         keyboardShouldPersistTaps="handled"
       >
-        <Text
-          fontFamily="$display"
-          fontSize={30}
-          lineHeight={36}
-          fontWeight="800"
-          letterSpacing={-0.8}
-          color="$text"
-          accessibilityRole="header"
-        >
-          New plan
-        </Text>
-        <Text fontFamily="$body" fontSize={14} color="$text2" marginTop={6}>
+        <Text fontFamily="$body" fontSize={14} color="$text2">
           A plan is a set of meals for a kind of day.
         </Text>
 
@@ -365,6 +361,6 @@ export function NewPlanPresenter({
           ))}
         </View>
       </BottomSheet>
-    </View>
+    </ScreenShell>
   );
 }

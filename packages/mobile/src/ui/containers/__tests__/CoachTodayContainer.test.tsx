@@ -3,7 +3,9 @@ import { act, fireEvent } from "@testing-library/react-native";
 import type { MySubscription } from "@/domain/models/subscription";
 import type { TrainerClient } from "@/domain/models/trainerClient";
 import { COACH_TODAY_ACTIONED_ENTITY } from "@/application/commands/coachNotifications.command";
+import { useUserMode } from "@/state/user-mode";
 import { CoachTodayContainer } from "@/ui/containers/CoachTodayContainer";
+import { TabChromeProvider } from "@/ui/navigation/TabChrome";
 import {
   ME,
   NOW,
@@ -45,7 +47,9 @@ beforeEach(() => {
   mockPush.mockReset();
   mockSync.mockClear();
   mockSubscription = PRO;
+  useUserMode.setState({ mode: "coach" });
 });
+afterEach(() => useUserMode.setState({ mode: "athlete" }));
 
 const roster = [
   { id: "c-sam", status: "active" },
@@ -137,6 +141,10 @@ function setUp(online = true) {
 
 const settle = () => act(async () => {});
 
+/** SQLite tells the bell its table was written; the fake leaves that to us. */
+const feedWritten = (h: ReturnType<typeof setUp>) =>
+  act(() => h.storage.emitChange("cached_coach_notifications"));
+
 describe("CoachTodayContainer (C2b)", () => {
   it("shows the header, strip, next booking, chips and five rows", async () => {
     const h = setUp();
@@ -145,8 +153,6 @@ describe("CoachTodayContainer (C2b)", () => {
     );
     await settle();
     expect(v.getByText("Wed 25 Nov")).toBeTruthy();
-    expect(v.getByLabelText("Notifications, 4 unread")).toBeTruthy();
-    expect(v.getByTestId("coach-today-notifications-badge")).toBeTruthy();
     expect(v.getByLabelText("7 Need you")).toBeTruthy();
     expect(v.getByLabelText("2/20 Clients")).toBeTruthy();
     expect(v.getByLabelText("9/12 Training")).toBeTruthy();
@@ -221,26 +227,37 @@ describe("CoachTodayContainer (C2b)", () => {
   it("a done mark reloads the feed, so the bell drops the event the server read", async () => {
     const h = setUp();
     const v = h.render(
-      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+      <TabChromeProvider>
+        <CoachTodayContainer
+          now={() => NOW}
+          onShowCalendar={mockShowCalendar}
+        />
+      </TabChromeProvider>,
     );
     await settle();
-    expect(v.getByLabelText("Notifications, 4 unread")).toBeTruthy();
+    expect(v.getByLabelText("Notifications, 4 new")).toBeTruthy();
 
     // The actioned POST also sets readAt server-side: the next feed is lower.
     h.api.coachFeed = { ...h.api.coachFeed!, unreadCount: 3 };
     fireEvent.press(v.getByTestId("coach-today-action-t5"));
     await settle();
     expect(mockSync).toHaveBeenCalled();
-    expect(v.getByLabelText("Notifications, 3 unread")).toBeTruthy();
+    feedWritten(h);
+    expect(v.getByLabelText("Notifications, 3 new")).toBeTruthy();
   });
 
   it("two quick Done taps: the second reload waits for the first, not dropped", async () => {
     const h = setUp();
     const v = h.render(
-      <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
+      <TabChromeProvider>
+        <CoachTodayContainer
+          now={() => NOW}
+          onShowCalendar={mockShowCalendar}
+        />
+      </TabChromeProvider>,
     );
     await settle();
-    expect(v.getByLabelText("Notifications, 4 unread")).toBeTruthy();
+    expect(v.getByLabelText("Notifications, 4 new")).toBeTruthy();
 
     // A's feed GET is still out (sent before B's mark landed) when B's
     // drain finishes and B asks for its own reload.
@@ -273,7 +290,8 @@ describe("CoachTodayContainer (C2b)", () => {
     });
     await settle();
     expect(calls).toBe(2);
-    expect(v.getByLabelText("Notifications, 2 unread")).toBeTruthy();
+    feedWritten(h);
+    expect(v.getByLabelText("Notifications, 2 new")).toBeTruthy();
   });
 
   it("tapping a person opens them; the practice row has no person to open", async () => {
@@ -295,28 +313,17 @@ describe("CoachTodayContainer (C2b)", () => {
     expect(v.queryByTestId("coach-today-person-t5")).toBeNull();
   });
 
-  it("header icons open Notifications and Add client", async () => {
+  it("Calendar is a tab, and the Next row opens it", async () => {
     const h = setUp();
     const v = h.render(
       <CoachTodayContainer now={() => NOW} onShowCalendar={mockShowCalendar} />,
     );
     await settle();
-    fireEvent.press(v.getByTestId("coach-today-notifications"));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/(app)/coach-notifications",
-    });
-    fireEvent.press(v.getByTestId("coach-today-invite"));
-    expect(mockPush).toHaveBeenLastCalledWith({
-      pathname: "/(app)/coach-clients/add",
-    });
     // PER-195 (C4b): Calendar is a tab now, not a page.
     mockShowCalendar.mockClear();
     fireEvent.press(v.getByTestId("today-tabs-calendar"));
     expect(mockShowCalendar).toHaveBeenCalledTimes(1);
-    // PER-186 (C2b): Search opens the client list; the Next row opens the
-    // day's schedule.
-    fireEvent.press(v.getByLabelText("Search clients"));
-    expect(mockPush).toHaveBeenLastCalledWith("/(app)/(tabs)/clients");
+    // PER-186 (C2b): the Next row opens the day's schedule.
     const pushes = mockPush.mock.calls.length;
     fireEvent.press(v.getByTestId("coach-today-next"));
     expect(mockShowCalendar).toHaveBeenCalledTimes(2);

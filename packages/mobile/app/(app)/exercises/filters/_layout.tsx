@@ -1,9 +1,8 @@
 import { Stack, useRouter } from "expo-router";
 import { useCallback, useMemo } from "react";
-import { Pressable, StyleSheet } from "react-native";
 import { View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button, Row, Text } from "../../../../src/ui/components";
+import { Button, Row } from "../../../../src/ui/components";
 import { getExercisesQuery } from "../../../../src/application/queries/exercises.query";
 import { useAdapters } from "../../../../src/ui/hooks/useAdapters";
 import { useExerciseFilters } from "../../../../src/ui/hooks/useExerciseFilters";
@@ -11,8 +10,13 @@ import {
   ExerciseFiltersPendingProvider,
   useExerciseFiltersPending,
 } from "../../../../src/ui/hooks/useExerciseFiltersPending";
+import {
+  HeaderBackButton,
+  HeaderTextButton,
+} from "../../../../src/ui/components/foundation";
+import { StackHeader } from "../../../../src/ui/navigation/StackHeader";
 import { useTrainSegment } from "../../../../src/ui/hooks/useTrainSegment";
-import { color, colorPalette } from "../../../../src/ui/theme";
+import { color } from "../../../../src/ui/theme";
 import { screenBackgroundLayout } from "../../../../src/ui/components/ScreenBackground";
 
 // PER-167: the shared canvas glow behind each filter page.
@@ -50,37 +54,6 @@ function FiltersLayoutInner() {
   const onClose = useCallback(() => {
     router.back();
   }, [router]);
-
-  /**
-   * Shared left-header renderer for both the filter-modal index and the
-   * nested axis screens (muscles / equipment / difficulty / created-by).
-   * The on-press behaviour is identical — `router.back()` either pops a
-   * nested screen off the stack OR dismisses the whole modal — only the
-   * label changes. "Close" reads correctly on the index where back-action
-   * means "dismiss the modal"; on nested screens "Back" is what the user
-   * expects since they're returning to the filter index, not leaving
-   * filtering entirely.
-   */
-  const renderHeaderLeft = useCallback(
-    (label: string, testID: string) => (
-      <Pressable
-        onPress={onClose}
-        hitSlop={headerHitSlop}
-        style={({ pressed }) => [
-          headerButtonStyles.button,
-          pressed && headerButtonStyles.pressed,
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel={`${label} filters`}
-        testID={testID}
-      >
-        <Text variant="bodySmall" color="$colorSecondary">
-          {label}
-        </Text>
-      </Pressable>
-    ),
-    [onClose],
-  );
 
   const onApply = useCallback(() => {
     applied.applyAdvanced({
@@ -147,85 +120,54 @@ function FiltersLayoutInner() {
     return getExercisesQuery(storage, effective).exercises.length;
   }, [applied, pending, storage]);
 
+  const anySelected =
+    pending.selectionCounts.muscleGroups +
+      pending.selectionCounts.equipment +
+      pending.selectionCounts.difficulties +
+      pending.selectionCounts.createdBy >
+    0;
+
   return (
     <View flex={1} backgroundColor="$background">
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colorPalette.neutral1000 },
-          headerTintColor: colorPalette.neutral0,
-          headerTitleStyle: { fontWeight: "600" },
           contentStyle: { backgroundColor: color.$bg },
-          // React Navigation's header area uses its own Pressable wrapper;
-          // using Tamagui's `<View onPress>` inside it double-wraps and
-          // produces a ripple/flash on press. A plain Pressable with an
-          // explicit pressed-state opacity matches the iOS-native header
-          // feel the legacy app had.
-          // Default for the index screen. Nested axis screens override
-          // below to render "Back" instead; same router.back() behaviour.
-          headerLeft: () => renderHeaderLeft("Close", "filters-close"),
-          headerRight: () => {
-            const anySelected =
-              pending.selectionCounts.muscleGroups +
-                pending.selectionCounts.equipment +
-                pending.selectionCounts.difficulties +
-                pending.selectionCounts.createdBy >
-              0;
+          // "Close" on the index, where going back dismisses the modal; "Back"
+          // on the axis screens, which return to the index.
+          header: ({ options, route }) => {
+            const isIndex = route.name === "index";
             return (
-              <Pressable
-                onPress={anySelected ? pending.clearAll : undefined}
-                disabled={!anySelected}
-                hitSlop={headerHitSlop}
-                style={({ pressed }) => [
-                  headerButtonStyles.button,
-                  pressed && anySelected && headerButtonStyles.pressed,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel="Clear all filters"
-                accessibilityState={{ disabled: !anySelected }}
-                testID="filters-clear"
-              >
-                <Text
-                  variant="bodySmall"
-                  color={anySelected ? "$primary" : "$colorDisabled"}
-                  fontWeight="600"
-                >
-                  Clear
-                </Text>
-              </Pressable>
+              <StackHeader
+                card
+                title={options.title}
+                leading={
+                  <HeaderBackButton
+                    kind={isIndex ? "close" : "back"}
+                    label={isIndex ? "Close filters" : "Back filters"}
+                    onPress={onClose}
+                    testID={isIndex ? "filters-close" : "filters-back"}
+                  />
+                }
+                action={
+                  <HeaderTextButton
+                    label="Clear"
+                    accessibilityLabel="Clear all filters"
+                    onPress={pending.clearAll}
+                    disabled={!anySelected}
+                    testID="filters-clear"
+                  />
+                }
+              />
             );
           },
         }}
         screenLayout={SCREEN_LAYOUT}
       >
         <Stack.Screen name="index" options={{ title: "Filters" }} />
-        <Stack.Screen
-          name="muscles"
-          options={{
-            title: "Muscle Groups",
-            headerLeft: () => renderHeaderLeft("Back", "filters-back"),
-          }}
-        />
-        <Stack.Screen
-          name="equipment"
-          options={{
-            title: "Equipment",
-            headerLeft: () => renderHeaderLeft("Back", "filters-back"),
-          }}
-        />
-        <Stack.Screen
-          name="difficulty"
-          options={{
-            title: "Difficulty",
-            headerLeft: () => renderHeaderLeft("Back", "filters-back"),
-          }}
-        />
-        <Stack.Screen
-          name="created-by"
-          options={{
-            title: "Created By",
-            headerLeft: () => renderHeaderLeft("Back", "filters-back"),
-          }}
-        />
+        <Stack.Screen name="muscles" options={{ title: "Muscle Groups" }} />
+        <Stack.Screen name="equipment" options={{ title: "Equipment" }} />
+        <Stack.Screen name="difficulty" options={{ title: "Difficulty" }} />
+        <Stack.Screen name="created-by" options={{ title: "Created By" }} />
       </Stack>
 
       {/* Sticky apply bar — lives outside the Stack so it persists across
@@ -259,17 +201,3 @@ function buildApplyLabel(count: number): string {
   if (count === 1) return "Show 1 exercise";
   return `Show ${count} exercises`;
 }
-
-const headerHitSlop = { top: 12, bottom: 12, left: 12, right: 12 };
-
-const headerButtonStyles = StyleSheet.create({
-  button: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    // Align text vertically inside React Navigation's header height.
-    justifyContent: "center",
-  },
-  pressed: {
-    opacity: 0.5,
-  },
-});

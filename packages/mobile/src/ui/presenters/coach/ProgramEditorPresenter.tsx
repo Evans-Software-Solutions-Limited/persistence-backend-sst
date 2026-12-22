@@ -1,18 +1,16 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { useState } from "react";
 import { Pressable } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation/Btn";
 import { Card } from "@/ui/components/foundation/Card";
-import { HeaderBar } from "@/ui/components/foundation/HeaderBar";
 import { IconBtn } from "@/ui/components/foundation/IconBtn";
 import { Pill } from "@/ui/components/foundation/Pill";
 import { Segmented } from "@/ui/components/foundation/Segmented";
 import { BottomSheet } from "@/ui/components/foundation/BottomSheet";
 import {
-  IconBack,
   IconChevronD,
   IconChevronUp,
   IconPlus,
@@ -232,50 +230,44 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
     testID,
   } = props;
 
-  const insets = useSafeAreaInsets();
   const [pickerOpen, setPickerOpen] = useState(false);
+
+  const shell = {
+    template: "pushed",
+    title: mode === "create" ? "New programme" : "Edit programme",
+    onBack,
+    backTestID: "program-editor-back",
+  } as const;
 
   if (isLoading) {
     return (
-      <View
-        flex={1}
-        alignItems="center"
-        justifyContent="center"
-        testID="program-editor-loader"
-      >
-        <PLogoDrawLoader />
-      </View>
+      <ScreenShell {...shell} testID="program-editor-loader">
+        <View flex={1} alignItems="center" justifyContent="center">
+          <PLogoDrawLoader />
+        </View>
+      </ScreenShell>
     );
   }
   if (loadError) {
     return (
-      <View flex={1} testID="program-editor-error">
+      <ScreenShell {...shell} testID="program-editor-error">
         <ErrorState
           message="Couldn't load this programme."
           onRetry={onRetryLoad ?? onBack}
         />
-      </View>
+      </ScreenShell>
     );
   }
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      <HeaderBar
-        title={mode === "create" ? "New programme" : "Edit programme"}
-        leading={
-          <IconBtn
-            icon={<IconBack size={20} />}
-            tone="ghost"
-            onPress={onBack}
-            accessibilityLabel="Back"
-            testID="program-editor-back"
-          />
-        }
-      />
-
+    <ScreenShell {...shell} testID={testID}>
       <KeyboardAwareScroll
         testID="program-editor-scroll"
-        contentContainerStyle={{ paddingBottom: 160, paddingHorizontal: 16 }}
+        contentContainerStyle={{
+          paddingTop: 12,
+          paddingBottom: 160,
+          paddingHorizontal: 16,
+        }}
         keyboardShouldPersistTaps="handled"
       >
         <View gap={16}>
@@ -622,6 +614,6 @@ export function ProgramEditorPresenter(props: ProgramEditorPresenterProps) {
           )}
         </View>
       </BottomSheet>
-    </View>
+    </ScreenShell>
   );
 }

@@ -1,9 +1,9 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { Link2 } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "@/ui/components/foundation";
-import { TogetherBackButton } from "./TogetherBackButton";
 import { TogetherBtn } from "./TogetherBtn";
 import { IconCheck, IconEyeOff } from "@/ui/components/icons";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
@@ -54,16 +54,20 @@ export function TogetherJoinConsentPresenter(p: {
     </View>
   );
   return (
-    <View flex={1} paddingTop={insets.top} testID="together-join-consent">
+    <ScreenShell
+      template="pushed"
+      title="Join this workout"
+      onBack={p.onBack}
+      testID="together-join-consent"
+    >
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingTop: 0,
+          paddingTop: 16,
           gap: 16,
         }}
       >
-        <TogetherBackButton onPress={p.onBack} />
         {p.cold && (
           <View
             flexDirection="row"
@@ -93,16 +97,6 @@ export function TogetherJoinConsentPresenter(p: {
           <TogetherEyebrow>
             {first ? `${first}’s session` : "Shared session"}
           </TogetherEyebrow>
-          <Text
-            fontFamily="$display"
-            fontWeight="800"
-            fontSize={32}
-            lineHeight={38}
-            letterSpacing={-1}
-            color="$text"
-          >
-            Join this workout
-          </Text>
         </View>
         <Card surface={0}>
           <View gap={12}>
@@ -248,6 +242,6 @@ export function TogetherJoinConsentPresenter(p: {
             : "Join and start"}
         </TogetherBtn>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

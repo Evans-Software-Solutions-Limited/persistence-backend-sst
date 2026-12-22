@@ -3,7 +3,6 @@ import { Text, View } from "@tamagui/core";
 import { Btn } from "@/ui/components/foundation";
 import { IconBasket, IconCalendar, IconCheck } from "@/ui/components/icons";
 import { PLAN_NAME_MAX } from "@/domain/models/nutritionPlans";
-import { CloseBtn } from "@/ui/presenters/fuel/plans/PlanChrome";
 import {
   BigIcon,
   MACRO_COLOURS,
@@ -47,9 +46,9 @@ export function MealprintSavedPresenter(p: MealprintSavedProps) {
   return (
     <MealprintPage
       testID={testID}
-      left={null}
-      eyebrow="Mealprint"
-      right={<CloseBtn onPress={p.onClose} testID={`${testID}-close`} />}
+      title="Mealprint"
+      onClose={p.onClose}
+      closeTestID={`${testID}-close`}
       footer={
         <>
           <Btn
@@ -196,9 +195,9 @@ export function MealprintLoggedPresenter(p: MealprintLoggedProps) {
   return (
     <MealprintPage
       testID={testID}
-      left={null}
-      eyebrow="Mealprint"
-      right={<CloseBtn onPress={p.onClose} testID={`${testID}-close`} />}
+      title="Mealprint"
+      onClose={p.onClose}
+      closeTestID={`${testID}-close`}
       footer={
         <>
           <Btn

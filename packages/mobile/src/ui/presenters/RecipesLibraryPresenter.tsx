@@ -1,17 +1,11 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { RefreshControl, Pressable, ScrollView } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import { Text, View } from "@tamagui/core";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  HeaderBar,
-  IconBtn,
-  Pill,
-  Segmented,
-} from "@/ui/components/foundation";
+import { HeaderIconButton, Pill, Segmented } from "@/ui/components/foundation";
 import { SearchBar } from "@/ui/components/composite/SearchBar";
 import { ErrorState, PLogoDrawLoader, EmptyState } from "@/ui/components";
 import {
-  IconBack,
   IconBook,
   IconChevronR,
   IconClipboard,
@@ -72,25 +66,6 @@ export type RecipesLibraryPresenterProps = {
   onBack: () => void;
   testID?: string;
 };
-
-function BackToFuel({ onBack }: { onBack: () => void }) {
-  return (
-    <Pressable
-      onPress={onBack}
-      accessibilityRole="button"
-      accessibilityLabel="Back to Fuel"
-      testID="recipes-library-back"
-      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-    >
-      <View flexDirection="row" alignItems="center" gap={4}>
-        <IconBack size={18} color="#B8B8C4" />
-        <Text fontFamily="$body" fontSize={13.5} color="$text2">
-          Fuel
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
 
 function MealRow({
   meal,
@@ -276,46 +251,43 @@ export function RecipesLibraryPresenter({
   onBack,
   testID = "recipes-library-screen",
 }: RecipesLibraryPresenterProps) {
-  const insets = useSafeAreaInsets();
-
-  const header = (
-    <HeaderBar
-      title="Library"
-      leading={<BackToFuel onBack={onBack} />}
-      trailing={
-        <IconBtn
-          icon={<IconPlus size={18} />}
-          tone="primary"
-          onPress={onAdd}
-          testID="recipes-library-add"
-          accessibilityLabel="Add to your library"
-        />
-      }
-      testID="recipes-library-header"
-    />
-  );
+  const shell = {
+    template: "pushed",
+    title: "Library",
+    onBack,
+    backLabel: "Back to Fuel",
+    backTestID: "recipes-library-back",
+    headerTestID: "recipes-library-header",
+    testID,
+    action: (
+      <HeaderIconButton
+        icon={IconPlus}
+        onPress={onAdd}
+        testID="recipes-library-add"
+        label="Add to your library"
+      />
+    ),
+  } as const;
 
   if (isLoading && !hasData) {
     return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        {header}
+      <ScreenShell {...shell}>
         <View flex={1} alignItems="center" justifyContent="center">
           <PLogoDrawLoader />
         </View>
-      </View>
+      </ScreenShell>
     );
   }
 
   if (error && !hasData) {
     return (
-      <View flex={1} paddingTop={insets.top} testID={testID}>
-        {header}
+      <ScreenShell {...shell}>
         <ErrorState
           message="Couldn't load your library. Pull to retry."
           onRetry={onRefresh}
           testID="recipes-library-error"
         />
-      </View>
+      </ScreenShell>
     );
   }
 
@@ -337,8 +309,7 @@ export function RecipesLibraryPresenter({
         : "Recipes you save will show up here.";
 
   return (
-    <View flex={1} paddingTop={insets.top} testID={testID}>
-      {header}
+    <ScreenShell {...shell}>
       <View paddingHorizontal={16} paddingBottom={12}>
         <Segmented
           testID="recipes-library-tabs"
@@ -417,6 +388,6 @@ export function RecipesLibraryPresenter({
           contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 140 }}
         />
       )}
-    </View>
+    </ScreenShell>
   );
 }

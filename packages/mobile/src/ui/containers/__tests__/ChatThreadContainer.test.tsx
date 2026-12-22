@@ -395,7 +395,7 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
     mockParams.back = "Priya Shah";
     mockParams.from = "client";
     const { v } = await open();
-    expect(v.getByText("Priya Shah")).toBeTruthy();
+    expect(v.getByLabelText("Back to Priya Shah")).toBeTruthy();
     expect(v.queryByTestId("chat-thread-action")).toBeNull();
     expect(v.getByText("Can we swap Thursday?")).toBeTruthy();
     // C3.6b: the quick replies show inside the client too.
@@ -412,7 +412,7 @@ describe("ChatThreadContainer (C6d / C3.6b)", () => {
       ],
     });
     const { v } = await open(h);
-    expect(v.getByText("Coach")).toBeTruthy();
+    expect(v.getByLabelText("Back to Coach")).toBeTruthy();
     expect(v.queryByTestId("chat-thread-action")).toBeNull();
     expect(v.getByPlaceholderText("Message Ellie")).toBeTruthy();
     mockPick.mockResolvedValueOnce("file:///p.jpg");

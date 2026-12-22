@@ -1,3 +1,4 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import React from "react";
 import {
   ScrollView,
@@ -7,10 +8,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PLogoDrawLoader } from "@/ui/components/PLogoDrawLoader";
-import { HeaderBar, IconBtn } from "@/ui/components/foundation";
-import { IconBack, IconChevronR, iconDefaults } from "@/ui/components/icons";
+import { IconChevronR, iconDefaults } from "@/ui/components/icons";
 import { color } from "@/ui/theme/tokens";
 
 // [08-profile-settings shell refresh 2026]
@@ -61,23 +60,6 @@ export type PrivacySettingsPresenterProps = {
   onSetShowTemplateWorkouts: (enabled: boolean) => void;
 };
 
-function PrivacySettingsHeader({ onBack }: { onBack: () => void }) {
-  return (
-    <HeaderBar
-      title="Privacy Settings"
-      leading={
-        <IconBtn
-          icon={<IconBack {...iconDefaults({ size: 20 })} />}
-          tone="ghost"
-          onPress={onBack}
-          accessibilityLabel="Go back"
-          testID="privacy-settings-back"
-        />
-      }
-    />
-  );
-}
-
 export function PrivacySettingsPresenter({
   isLoading,
   // `isProfilePublic` / `onUpdateVisibility` are intentionally not
@@ -93,23 +75,30 @@ export function PrivacySettingsPresenter({
   showTemplateWorkouts,
   onSetShowTemplateWorkouts,
 }: PrivacySettingsPresenterProps) {
-  const insets = useSafeAreaInsets();
-
   if (isLoading) {
     return (
-      <View style={[styles.container, { paddingTop: insets.top }]}>
-        <PrivacySettingsHeader onBack={onBack} />
+      <ScreenShell
+        template="pushed"
+        title="Privacy Settings"
+        onBack={onBack}
+        backLabel="Go back"
+        backTestID="privacy-settings-back"
+      >
         <View style={styles.loadingContainer} testID="privacy-settings-loader">
           <PLogoDrawLoader />
         </View>
-      </View>
+      </ScreenShell>
     );
   }
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <PrivacySettingsHeader onBack={onBack} />
-
+    <ScreenShell
+      template="pushed"
+      title="Privacy Settings"
+      onBack={onBack}
+      backLabel="Go back"
+      backTestID="privacy-settings-back"
+    >
       <ScrollView style={styles.content} testID="privacy-settings-scroll">
         {/* Profile Visibility section HIDDEN for v1 launch — its only choice
             was public discoverability (no discovery UI / moderation yet;
@@ -218,14 +207,11 @@ export function PrivacySettingsPresenter({
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </View>
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
   content: {
     flex: 1,
     padding: 16,

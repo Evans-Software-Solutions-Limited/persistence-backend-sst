@@ -1,13 +1,14 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { Pressable, ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Text, View } from "@tamagui/core";
 import { DatePickerField } from "@/ui/components/DatePickerField";
 import { LoadingSpinner } from "@/ui/components/LoadingSpinner";
-import { IconCamera, IconChevronL } from "@/ui/components/icons";
+import { IconCamera } from "@/ui/components/icons";
 import type { ProgressPhotoPose } from "@/domain/models/progressPhotos";
 import { color } from "@/ui/theme/tokens";
-import { IconButton, KeyValueRow, TopBar } from "../you/youKit";
+import { KeyValueRow } from "../you/youKit";
 import { PhotoImage, PoseChip, type PhotoPoseLabel } from "./PhotoTile";
 
 /**
@@ -117,18 +118,19 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
   const insets = useSafeAreaInsets();
   const enabled = p.canSave && !p.isSaving;
   return (
-    <View flex={1} paddingTop={insets.top} testID="add-photos-screen">
-      <TopBar
-        left={
-          <IconButton label="Back" onPress={p.onBack} testID="add-photos-back">
-            <IconChevronL size={20} color={color.$text} />
-          </IconButton>
-        }
-        title="Add photos"
-        right={<View width={44} />}
-      />
+    <ScreenShell
+      template="pushed"
+      title="Add photos"
+      onBack={p.onBack}
+      backTestID="add-photos-back"
+      testID="add-photos-screen"
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 140 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 140,
+        }}
       >
         <Text fontFamily="$body" fontSize={14} lineHeight={20} color="$text2">
           Take all three, same spot and light each time. Adding older photos?
@@ -232,6 +234,6 @@ export function AddProgressPhotosPresenter(p: AddProgressPhotosPresenterProps) {
           </View>
         </Pressable>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

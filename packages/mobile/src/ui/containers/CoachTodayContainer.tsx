@@ -29,20 +29,15 @@ import {
   CoachTodayPresenter,
   type TodayRowVM,
 } from "@/ui/presenters/coachNotifications/CoachTodayPresenter";
-import { coachClientRoutes } from "./coachClients/routes";
-import {
-  coachNotificationRoutes,
-  routeForTarget,
-} from "./coachNotifications/routes";
+import { routeForTarget } from "./coachNotifications/routes";
 
 /**
  * <CoachTodayContainer> — the coach's Today tab on iPhone (canvas C2b,
  * PER-131 part 2), replacing the old client-derived triage home.
  *
  * Reads `GET /trainers/me/today` cache-first (SQLite, so it opens offline),
- * the feed for the bell's unread count, and the roster and plan for the
- * Clients cell ("14/20", PER-186). Acting on a row opens the place to act and marks it done; a plain
- * Done only marks it. Done marks are queued, so they work offline too; once
+ * and the roster and plan for the Clients cell ("14/20", PER-186). Acting on
+ * a row opens the place to act and marks it done; a plain Done only marks it. Done marks are queued, so they work offline too; once
  * one drains the feed reloads, since the server also reads the event.
  */
 export function CoachTodayContainer({
@@ -55,7 +50,9 @@ export function CoachTodayContainer({
 }) {
   const router = useRouter();
   const today = useCoachToday();
-  const feed = useCoachFeed();
+  // The header's bell reads the feed (TabChrome). It's here only so a pull, a
+  // refocus or a done mark refetches it, into the cache the bell watches.
+  const feed = useCoachFeed({ enabled: false });
   const clients = useGetTrainerClients();
   const subscription = useMySubscription();
   const online = useOnlineStatus();
@@ -175,7 +172,6 @@ export function CoachTodayContainer({
       filter={shown}
       rows={rows}
       moreLabel={hidden.length > 0 ? moreSummary(hidden) : null}
-      unreadCount={feed.data?.unreadCount ?? 0}
       notice={
         !online && data ? "You're offline. This is Today as last loaded." : null
       }
@@ -194,13 +190,8 @@ export function CoachTodayContainer({
         setShowAll(false);
       }}
       onShowMore={() => setShowAll(true)}
-      onOpenNotifications={() =>
-        router.push(coachNotificationRoutes.notifications() as never)
-      }
-      onOpenSearch={() => router.push("/(app)/(tabs)/clients" as never)}
       onOpenNext={onShowCalendar}
       onShowCalendar={onShowCalendar}
-      onInviteClient={() => router.push(coachClientRoutes.add() as never)}
       onOpenPerson={onOpenPerson}
       onAction={onAction}
     />

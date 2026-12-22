@@ -1,13 +1,13 @@
+import { HeaderIconButton } from "@/ui/components/foundation/HeaderBar";
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import type { ReactNode } from "react";
 import { ScrollView } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ErrorState, PLogoDrawLoader, EmptyState } from "@/ui/components";
-import { IconBook } from "@/ui/components/icons";
+import { IconBook, IconEdit } from "@/ui/components/icons";
 import type { ApiError } from "@/shared/errors";
 import {
-  DetailBackButton,
-  DetailEditButton,
   DetailHero,
   IngredientRow,
   KcalTotal,
@@ -88,19 +88,16 @@ export function RecipeDetailPresenter({
   testID = "recipe-detail-screen",
 }: RecipeDetailPresenterProps) {
   const insets = useSafeAreaInsets();
-  const back = (
-    <DetailBackButton
-      onPress={onBack}
-      top={insets.top + 4}
-      testID="recipe-detail-back"
-    />
-  );
-
   const state = (body: ReactNode) => (
-    <View flex={1} paddingTop={insets.top + 56} testID={testID}>
-      {back}
+    <ScreenShell
+      template="pushed"
+      title="Recipe"
+      onBack={onBack}
+      backTestID="recipe-detail-back"
+      testID={testID}
+    >
       {body}
-    </View>
+    </ScreenShell>
   );
 
   if (isLoading && !found) {
@@ -133,7 +130,23 @@ export function RecipeDetailPresenter({
   }
 
   return (
-    <View flex={1} testID={testID}>
+    <ScreenShell
+      template="pushed"
+      title="Recipe"
+      onBack={onBack}
+      backTestID="recipe-detail-back"
+      action={
+        onEdit ? (
+          <HeaderIconButton
+            icon={IconEdit}
+            label="Edit recipe"
+            onPress={onEdit}
+            testID="recipe-detail-edit"
+          />
+        ) : undefined
+      }
+      testID={testID}
+    >
       <ScrollView
         contentContainerStyle={{
           paddingBottom: PINNED_BAR_SPACE + insets.bottom,
@@ -198,21 +211,12 @@ export function RecipeDetailPresenter({
           ) : null}
         </View>
       </ScrollView>
-      {back}
-      {onEdit ? (
-        <DetailEditButton
-          onPress={onEdit}
-          top={insets.top + 4}
-          label="Edit recipe"
-          testID="recipe-detail-edit"
-        />
-      ) : null}
       <PinnedActionBar
         onAddToPlan={onAddToPlan}
         onLog={onLog}
         bottomInset={insets.bottom}
         testID="recipe-detail"
       />
-    </View>
+    </ScreenShell>
   );
 }

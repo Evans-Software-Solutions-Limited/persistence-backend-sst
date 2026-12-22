@@ -1,14 +1,10 @@
-import { Pressable, ScrollView } from "react-native";
+import { ScreenShell } from "@/ui/components/ScreenShell";
+import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
 import { Btn } from "@/ui/components/foundation/Btn";
-import {
-  IconChevronL,
-  IconClipboard,
-  IconLock,
-  IconTimer,
-} from "@/ui/components/icons";
+import { IconClipboard, IconLock, IconTimer } from "@/ui/components/icons";
 
 /**
  * PER-130 — canvas C10q: every "when they join" form from one coach, in the
@@ -87,35 +83,19 @@ function Stat(p: {
 export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
   const insets = useSafeAreaInsets();
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <View
-        flexDirection="row"
-        alignItems="center"
-        paddingHorizontal={10}
-        height={52}
-      >
-        <Pressable
-          onPress={p.onLater}
-          accessibilityRole="button"
-          accessibilityLabel="Later"
-          style={{ minHeight: 44, justifyContent: "center" }}
-          testID="joining-later"
-        >
-          <View flexDirection="row" alignItems="center" gap={2}>
-            <IconChevronL size={18} color="#C2C2CE" />
-            <Text
-              fontFamily="$body"
-              fontWeight="500"
-              fontSize={14}
-              color="$text2"
-            >
-              Later
-            </Text>
-          </View>
-        </Pressable>
-      </View>
+    <ScreenShell
+      template="pushed"
+      title="Before you start"
+      onBack={p.onLater}
+      backLabel="Later"
+      backTestID="joining-later"
+    >
       <ScrollView
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 160 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 12,
+          paddingBottom: 160,
+        }}
         testID="joining-forms"
       >
         <Text
@@ -257,6 +237,6 @@ export function JoiningFormsPresenter(p: JoiningFormsPresenterProps) {
           Saved as you go. They wait on your Coach tab.
         </Text>
       </View>
-    </View>
+    </ScreenShell>
   );
 }

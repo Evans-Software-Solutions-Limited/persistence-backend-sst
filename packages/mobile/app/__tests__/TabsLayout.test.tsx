@@ -104,6 +104,11 @@ jest.mock("../../src/state/user-mode", () => ({
     selector({ mode: mockMode(), isTrainerEligible: mockMode() === "coach" }),
 }));
 
+// PER-242: the header's own data (name, unread counts) has its own test.
+jest.mock("../../src/ui/navigation/TabChrome", () => ({
+  TabChromeProvider: ({ children }: { children: unknown }) => children,
+}));
+
 // PER-126: the athlete's coaches decide whether the Coach tab shows.
 type MockCoach = { relationshipId: string; due: { forms: number } };
 const mockCoaches: { list: MockCoach[] } = { list: [] };

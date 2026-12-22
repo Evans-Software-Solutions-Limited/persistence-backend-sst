@@ -1,4 +1,4 @@
-import { fireEvent } from "@testing-library/react-native";
+import { fireEvent, within } from "@testing-library/react-native";
 import {
   StyleSheet,
   type StyleProp,
@@ -63,7 +63,6 @@ function props(
       row({ eventId: "r3", badge: null }),
     ],
     moreLabel: null,
-    unreadCount: 0,
     notice: null,
     isLoading: false,
     loadError: null,
@@ -71,9 +70,7 @@ function props(
     onRefresh: noop,
     onFilter: noop,
     onShowMore: noop,
-    onOpenNotifications: noop,
     onShowCalendar: noop,
-    onInviteClient: noop,
     onOpenPerson: noop,
     onAction: noop,
     ...over,
@@ -121,24 +118,13 @@ describe("CoachTodayPresenter (C2b, PER-186)", () => {
     expect(number.fontSize).toBe(20);
   });
 
-  it("header: 44px round Search, bell and invite; no Calendar icon (PER-195)", () => {
-    const onOpenSearch = jest.fn();
-    const v = renderWithTheme(
-      <CoachTodayPresenter {...props({ onOpenSearch, unreadCount: 3 })} />,
-    );
-    fireEvent.press(v.getByLabelText("Search clients"));
-    expect(onOpenSearch).toHaveBeenCalled();
-    expect(v.queryByTestId("coach-today-calendar")).toBeNull();
-    expect(v.getByLabelText("Notifications, 3 unread")).toBeTruthy();
-    const circle = viewStyle(v.getByTestId("coach-today-search-circle"));
-    expect(circle.width).toBe(44);
-    expect(circle.height).toBe(44);
-    expect(circle.borderRadius ?? circle.borderTopLeftRadius).toBe(9999);
-  });
-
-  it("without a search handler there is no Search button", () => {
+  it("header: avatar and bell only; Search and Invite are on Clients (PER-242)", () => {
     const v = renderWithTheme(<CoachTodayPresenter {...props()} />);
+    const header = within(v.getByTestId("tab-header"));
+    expect(header.getByTestId("header-avatar")).toBeTruthy();
+    expect(header.getByTestId("header-bell")).toBeTruthy();
     expect(v.queryByLabelText("Search clients")).toBeNull();
+    expect(v.queryByLabelText("Invite client")).toBeNull();
   });
 
   it("queue rows: uppercase eyebrow and a badge for known kinds", () => {
@@ -192,9 +178,9 @@ describe("CoachTodayPresenter — C4b Queue | Calendar tabs (PER-195)", () => {
     expect(
       v.getByTestId("today-tabs-calendar").props.accessibilityState,
     ).toEqual({ selected: false });
-    // Tabs, not pills: 24pt open, 18pt not.
-    expect(textStyle(v.getByText("Queue")).fontSize).toBe(24);
-    expect(textStyle(v.getByText("Calendar")).fontSize).toBe(18);
+    // PER-242 (FC1): the tabs are the header's, underlined when open.
+    expect(v.getByTestId("today-tabs-queue-underline")).toBeTruthy();
+    expect(v.queryByTestId("today-tabs-calendar-underline")).toBeNull();
     fireEvent.press(queue);
     expect(onShowCalendar).not.toHaveBeenCalled();
     fireEvent.press(v.getByTestId("today-tabs-calendar"));

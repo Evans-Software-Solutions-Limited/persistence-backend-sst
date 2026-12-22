@@ -3,11 +3,12 @@
  * edge-to-edge screen on Android, where a Together guest's Back and
  * "Discard without saving" sat under the status bar.
  */
-import { render } from "@testing-library/react-native";
+import { renderWithTheme } from "../../../../__tests__/test-utils";
 import { Platform, StyleSheet } from "react-native";
 import { WorkoutRatingPresenter } from "../WorkoutRatingPresenter";
 
 jest.mock("react-native-safe-area-context", () => ({
+  ...jest.requireActual("react-native-safe-area-context"),
   useSafeAreaInsets: () => ({ top: 48, bottom: 24, left: 0, right: 0 }),
 }));
 
@@ -19,10 +20,10 @@ afterEach(() => {
 
 it.each([
   ["android", 48],
-  ["ios", undefined],
+  ["ios", 0],
 ] as const)("on %s pads the header by %s", (os, expected) => {
   Platform.OS = os;
-  const { getByTestId } = render(
+  const { getByTestId } = renderWithTheme(
     <WorkoutRatingPresenter onSubmit={noop} onBack={noop} onDiscard={noop} />,
   );
   const style = StyleSheet.flatten(

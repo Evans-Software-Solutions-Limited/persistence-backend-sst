@@ -1,10 +1,10 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text, View } from "@tamagui/core";
 
 import { Btn } from "@/ui/components/foundation/Btn";
 import { IconCamera } from "@/ui/components/icons";
-import { BackLink } from "@/ui/presenters/coachForms/kit";
 import { PhotoImage } from "@/ui/presenters/progressPhotos/PhotoTile";
 import type { PastResponseView } from "@/domain/services/athleteFormHistory.service";
 
@@ -75,15 +75,13 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
   const insets = useSafeAreaInsets();
   const view = p.view;
   return (
-    <View flex={1} paddingTop={insets.top}>
-      <View
-        flexDirection="row"
-        alignItems="center"
-        paddingHorizontal={10}
-        height={52}
-      >
-        <BackLink label="Coach" onPress={p.onClose} testID="past-close" />
-      </View>
+    <ScreenShell
+      template="pushed"
+      title="Form"
+      onBack={p.onClose}
+      backLabel="Back to Coach"
+      backTestID="past-close"
+    >
       {p.state === "loading" ? (
         <View flex={1} testID="past-response-loading" />
       ) : p.state === "missing" || !view ? (
@@ -119,6 +117,7 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
         <ScrollView
           contentContainerStyle={{
             paddingHorizontal: 20,
+            paddingTop: 12,
             paddingBottom: Math.max(insets.bottom, 12) + 24,
           }}
           testID="past-response"
@@ -213,6 +212,6 @@ export function PastFormResponsePresenter(p: PastFormResponsePresenterProps) {
           </View>
         </ScrollView>
       )}
-    </View>
+    </ScreenShell>
   );
 }

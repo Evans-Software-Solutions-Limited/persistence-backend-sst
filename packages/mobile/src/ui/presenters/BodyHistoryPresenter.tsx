@@ -1,19 +1,11 @@
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { RefreshControl, ScrollView } from "react-native";
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from "react-native-safe-area-context";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { clearHomeIndicator } from "@/ui/components/foundation/clearHomeIndicator";
 import { Text, View } from "@tamagui/core";
-import {
-  Btn,
-  Card,
-  HeaderBar,
-  IconBtn,
-  Segmented,
-} from "@/ui/components/foundation";
+import { Btn, Card, Segmented } from "@/ui/components/foundation";
 import { EmptyState, ErrorState, PLogoDrawLoader } from "@/ui/components";
-import { IconBack, IconPlus } from "@/ui/components/icons";
+import { IconPlus } from "@/ui/components/icons";
 import {
   HISTORY_RANGE_OPTIONS,
   HISTORY_RANGE_LAST,
@@ -66,20 +58,7 @@ export function BodyHistoryPresenter({
 
   return (
     <View flex={1} testID={`${metric}-history-screen`}>
-      <SafeAreaView style={{ flex: 1 }} edges={["top"]}>
-        <HeaderBar
-          eyebrow="BODY"
-          title={title}
-          large
-          leading={
-            <IconBtn
-              icon={<IconBack size={20} />}
-              tone="ghost"
-              onPress={onBack}
-              accessibilityLabel="Back"
-            />
-          }
-        />
+      <ScreenShell template="pushed" title={title} onBack={onBack}>
         {isLoading && !hasEntries ? (
           <View
             flex={1}
@@ -184,7 +163,7 @@ export function BodyHistoryPresenter({
             </Btn>
           </View>
         ) : null}
-      </SafeAreaView>
+      </ScreenShell>
     </View>
   );
 }

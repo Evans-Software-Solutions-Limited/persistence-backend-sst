@@ -7,8 +7,7 @@
  *   - SemiCircleSlider drives the 1-10 difficulty scale (legacy uses
  *     a bespoke 250-LOC top-semicircle SVG slider; ported verbatim
  *     into `@/ui/components/workouts/SemiCircleSlider`).
- *   - "← Back" text-only back button (legacy parity — V2 had a
- *     chevron + "Back" before this phase).
+ *   - The app header (PER-242) in place of legacy's "← Back" text.
  *   - Difficulty band 3-4 uses `Colors.info.DEFAULT` (V2 was
  *     incorrectly using `Colors.primary.DEFAULT` before).
  *
@@ -19,6 +18,7 @@
  *       "Confirmation to save session"
  */
 
+import { ScreenShell } from "@/ui/components/ScreenShell";
 import { TogetherAthleteAvatar } from "./TogetherAthleteAvatar";
 import React, { useState } from "react";
 import {
@@ -31,7 +31,6 @@ import {
 } from "react-native";
 import { KeyboardAwareScroll } from "@/ui/components/foundation/KeyboardAwareScroll";
 import { TextInput } from "@/ui/components/foundation/TextInput";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { color } from "@/ui/theme/tokens";
 import { SemiCircleSlider } from "@/ui/components/workouts/SemiCircleSlider";
 
@@ -81,39 +80,16 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
   // iOS presents this route as a page sheet, already below the status bar.
   // Android presents a "modal" full screen and edge to edge, so the header
   // (Back and a Together athlete's Discard) sat under the status bar.
-  const insets = useSafeAreaInsets();
   return (
-    <View
-      style={[
-        styles.container,
-        Platform.OS === "android" && { paddingTop: insets.top },
-      ]}
+    <ScreenShell
+      template="pushed"
+      topInset={Platform.OS === "android"}
+      title="Save your workout"
+      onBack={props.onBack}
+      backLabel="Back to active session"
+      backTestID="workout-rating-back"
       testID="workout-rating-screen"
     >
-      {/* "← Back" text-only back button (legacy parity — the chevron-
-          icon variant V2 shipped before this phase didn't match the
-          rest of the legacy back-button language). */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={props.onBack}
-          style={styles.backButton}
-          accessibilityLabel="Back to active session"
-          testID="workout-rating-back"
-        >
-          <Text style={styles.backLabel}>← Back</Text>
-        </TouchableOpacity>
-        {props.onDiscard && (
-          <TouchableOpacity
-            onPress={props.onDiscard}
-            disabled={props.isLoading}
-            accessibilityLabel="Discard without saving"
-            testID="workout-rating-discard"
-          >
-            <Text style={{ color: color.$error }}>Discard without saving</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-
       {/* PER-68: this route is an iOS page-sheet modal, so the sheet sits
             below the top of the window. The keyboard-aware scroll measures the
             focused notes field in WINDOW coordinates, so it scrolls it clear
@@ -125,7 +101,17 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
         keyboardShouldPersistTaps="handled"
         testID="workout-rating-scroll"
       >
-        <Text style={styles.congrats}>Save your workout</Text>
+        {props.onDiscard && (
+          <TouchableOpacity
+            onPress={props.onDiscard}
+            disabled={props.isLoading}
+            accessibilityLabel="Discard without saving"
+            testID="workout-rating-discard"
+            style={styles.discard}
+          >
+            <Text style={{ color: color.$error }}>Discard without saving</Text>
+          </TouchableOpacity>
+        )}
         <Text style={styles.subtitle}>Review your effort before saving.</Text>
 
         {!!props.group?.length && (
@@ -233,28 +219,12 @@ export function WorkoutRatingPresenter(props: WorkoutRatingPresenterProps) {
           </Text>
         </TouchableOpacity>
       </KeyboardAwareScroll>
-    </View>
+    </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: {
-    flex: 1,
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingTop: 16,
-  },
-  backButton: {
-    paddingVertical: 4,
-  },
-  backLabel: {
-    fontSize: 16,
-    fontWeight: "400",
-    lineHeight: 24,
-    color: color.$text2,
-  },
   content: {
     width: "100%",
     paddingHorizontal: 24,
@@ -262,13 +232,7 @@ const styles = StyleSheet.create({
     gap: 16,
     paddingBottom: 32,
   },
-  congrats: {
-    fontSize: 32,
-    fontWeight: "700",
-    color: color.$text,
-    textAlign: "center",
-    paddingTop: 8,
-  },
+  discard: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center" },
   subtitle: {
     fontSize: 16,
     fontWeight: "400",

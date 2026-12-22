@@ -37,6 +37,10 @@ jest.mock("react-native-reanimated/mock", () => {
     withTiming: (value: number) => value,
   };
 });
+// PER-242: the header's own data (name, unread counts) has its own test.
+jest.mock("@/ui/navigation/TabChrome", () => ({
+  TabChromeProvider: ({ children }: { children: unknown }) => children,
+}));
 jest.mock("@/ui/hooks/useChat", () => ({
   useChatThreads: () => ({ threads: [] }),
 }));
