@@ -162,10 +162,15 @@ export function NavTabBar({
   mode: "athlete" | "coach";
 }) {
   const insets = useSafeAreaInsets();
-  const activeRoute = props.state.routeNames[props.state.index];
+  const { state, descriptors, emitter } = props;
+  const focusedRoute = state.routes[state.index]!;
+  const activeRoute = focusedRoute.name;
+  // Not `props.navigateToTab`: it re-sends the tab's old params, and a tab tap
+  // has always cleared them (Coach's `?sessionId=`, Clients' `?clientId=`).
+  const { navigation } = descriptors[focusedRoute.key]!;
   const activeInTabs =
     tabs.some((t) => t.id === activeRoute) ||
-    SELF_REDIRECTING_ROUTES[mode].includes(activeRoute ?? "");
+    SELF_REDIRECTING_ROUTES[mode].includes(activeRoute);
 
   // Stranded-route guard: when the mode flips (e.g. the eligibility watchdog
   // demotes coach→athlete while the user is on /clients or /programs), the
@@ -175,23 +180,23 @@ export function NavTabBar({
   // Redirect to Home (index) when that happens. (14-navigation review #87.)
   useEffect(() => {
     if (!activeInTabs) {
-      props.navigation.navigate("index");
+      navigation.navigate("index");
     }
-  }, [activeInTabs, props.navigation]);
+  }, [activeInTabs, navigation]);
 
   // React Navigation custom-tabBar contract: emit `tabPress` (cancellable)
   // before navigating so screens can register scroll-to-top / stack-reset
   // listeners, and skip the navigate when re-tapping the focused tab.
   const handleChange = (id: string) => {
-    const route = props.state.routes.find((r) => r.name === id);
+    const route = state.routes.find((r) => r.name === id);
     if (!route) return;
-    const event = props.navigation.emit({
+    const event = emitter.emit({
       type: "tabPress",
       target: route.key,
       canPreventDefault: true,
     });
     if (id !== activeRoute && !event.defaultPrevented) {
-      props.navigation.navigate(id);
+      navigation.navigate(id);
     }
   };
 

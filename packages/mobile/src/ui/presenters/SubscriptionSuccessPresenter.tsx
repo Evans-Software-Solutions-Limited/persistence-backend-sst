@@ -48,7 +48,7 @@ export function SubscriptionSuccessPresenter(
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={color.$bg} />
+      <StatusBar barStyle="light-content" />
 
       <ScrollView
         style={styles.scroll}

@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { deflateSync, strToU8 } from "fflate";
 import {
   createTogetherInvitationLink,

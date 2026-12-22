@@ -1,5 +1,9 @@
 import { type ReactNode, type RefObject } from "react";
-import { RefreshControl, ScrollView } from "react-native";
+import {
+  RefreshControl,
+  ScrollView,
+  type ScrollViewInstance,
+} from "react-native";
 import Animated from "react-native-reanimated";
 import { Text, View } from "@tamagui/core";
 import { Avatar, HeaderBar, IconBtn, Pill } from "@/ui/components/foundation";
@@ -101,7 +105,7 @@ export type HomePresenterProps = {
   onOpenProgramme?: () => void;
   onOpenCoach: () => void;
   /** Forwarded by the container for tab-press scroll-to-top. */
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   /** Injected today (YYYY-MM-DD) for deterministic due-label tests. */
   todayISO?: string;
   /** PER-144: upcoming sessions with the athlete's coaches; null hides it. */

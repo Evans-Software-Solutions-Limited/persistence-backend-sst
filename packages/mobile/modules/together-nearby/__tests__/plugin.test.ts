@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { compileModsAsync, type ExportedConfig } from "@expo/config-plugins";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";

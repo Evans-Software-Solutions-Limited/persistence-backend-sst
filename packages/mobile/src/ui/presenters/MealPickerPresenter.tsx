@@ -4,7 +4,7 @@ import {
   Pressable,
   ScrollView,
   useWindowDimensions,
-  type View as RNView,
+  type ViewInstance,
 } from "react-native";
 import { Text, View } from "@tamagui/core";
 import { IconCheck, IconChevronD } from "@/ui/components/icons";
@@ -86,7 +86,7 @@ export function MealPickerPresenter({
 }: MealPickerProps) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<Anchor | null>(null);
-  const triggerRef = useRef<RNView>(null);
+  const triggerRef = useRef<ViewInstance>(null);
   const window = useWindowDimensions();
   const label = meals.find((m) => m.key === value)?.label ?? "";
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
-import { Pressable, ScrollView } from "react-native";
+import { Pressable, ScrollView, type ScrollViewInstance } from "react-native";
 import { Text, View } from "@tamagui/core";
 
 /**
@@ -56,7 +56,7 @@ export function ClientTabStrip(p: {
   /** The strip under the compact header (every tab but Overview). */
   compact?: boolean;
 }) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const tabs = useRef<Partial<Record<ClientTab, { x: number; w: number }>>>({});
   const view = useRef({ width: 0, offset: 0 });
   const { active } = p;

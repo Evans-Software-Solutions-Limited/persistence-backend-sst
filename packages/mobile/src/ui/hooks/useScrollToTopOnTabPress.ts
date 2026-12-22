@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from "react";
 import { useNavigation } from "expo-router";
-import type { ScrollView } from "react-native";
+import type { ScrollViewInstance } from "react-native";
 
 /**
  * Scroll a tab screen's ScrollView back to the top whenever its tab is pressed
@@ -17,7 +17,7 @@ import type { ScrollView } from "react-native";
  * attaches the forwarded ref to its ScrollView.
  */
 export function useScrollToTopOnTabPress(
-  ref: RefObject<ScrollView | null>,
+  ref: RefObject<ScrollViewInstance | null>,
 ): void {
   const navigation = useNavigation();
   useEffect(() => {

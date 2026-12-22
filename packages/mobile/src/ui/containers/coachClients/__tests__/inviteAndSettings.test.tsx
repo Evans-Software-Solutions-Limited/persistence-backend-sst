@@ -46,7 +46,7 @@ jest.mock("@/lib/sentry", () => ({ captureSyncFailure: jest.fn() }));
 
 const share = jest
   .spyOn(Share, "share")
-  .mockResolvedValue({ action: "sharedAction" });
+  .mockResolvedValue({ action: "sharedAction", activityType: undefined });
 const alert = jest.spyOn(Alert, "alert");
 
 beforeEach(() => {
@@ -98,7 +98,10 @@ describe("C11h Invite", () => {
     expect(mockRouter.replace).not.toHaveBeenCalled();
 
     // A cancelled share stays on C11h.
-    share.mockResolvedValueOnce({ action: "dismissedAction" });
+    share.mockResolvedValueOnce({
+      action: "dismissedAction",
+      activityType: undefined,
+    });
     fireEvent.press(view.getByTestId("invite-share"));
     await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
     await act(async () => {});

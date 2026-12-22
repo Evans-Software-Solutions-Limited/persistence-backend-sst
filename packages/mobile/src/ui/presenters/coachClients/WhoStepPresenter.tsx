@@ -1,3 +1,4 @@
+import type { TextInputInstance } from "react-native";
 import {
   clearFooter,
   KeyboardAwareScroll,
@@ -73,7 +74,7 @@ const FIELDS: readonly {
 
 export function WhoStepPresenter(p: WhoStepPresenterProps) {
   const insets = useSafeAreaInsets();
-  const inputs = useRef<(TextInput | null)[]>([]);
+  const inputs = useRef<(TextInputInstance | null)[]>([]);
   return (
     <KeyboardAvoider style={{ flex: 1 }}>
       <View flex={1} paddingTop={insets.top} testID="who-step">

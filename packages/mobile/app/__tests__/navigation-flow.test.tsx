@@ -25,20 +25,18 @@ jest.mock("expo-router", () => {
     children: React.ReactNode;
     tabBar?: (p: unknown) => React.ReactNode;
   }) {
+    const names = ["index", "you", "train", "fuel", "clients", "programs"];
+    const navigation = { navigate: mockNavigate };
     const tabBarNode = props.tabBar
       ? props.tabBar({
           state: {
             index: 0,
-            routeNames: [
-              "index",
-              "you",
-              "train",
-              "fuel",
-              "clients",
-              "programs",
-            ],
+            routes: names.map((name) => ({ name, key: name })),
           },
-          navigation: { navigate: mockNavigate },
+          descriptors: Object.fromEntries(
+            names.map((name) => [name, { navigation }]),
+          ),
+          emitter: { emit: jest.fn(() => ({ defaultPrevented: false })) },
         })
       : null;
     return React.createElement(

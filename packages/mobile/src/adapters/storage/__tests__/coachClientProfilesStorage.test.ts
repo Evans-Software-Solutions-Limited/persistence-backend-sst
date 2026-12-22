@@ -1,4 +1,3 @@
-/** @jest-environment node */
 import { DatabaseSync } from "node:sqlite";
 import type { StoragePort } from "@/domain/ports/storage.port";
 import type {

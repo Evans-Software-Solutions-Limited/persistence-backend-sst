@@ -565,7 +565,7 @@ it("declines explicitly and filters self from search", async () => {
 it("shares the issued person code and closes its drawer without leaving partners", async () => {
   const share = jest
     .spyOn(Share, "share")
-    .mockResolvedValue({ action: "sharedAction" });
+    .mockResolvedValue({ action: "sharedAction", activityType: undefined });
   const r = renderWithTheme(<TogetherPartnersContainer />);
   await waitFor(() => expect(props(r).loading).toBe(false));
   act(() => props(r).onShowCode());

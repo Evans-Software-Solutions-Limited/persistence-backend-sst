@@ -1,6 +1,6 @@
 import { Text, View } from "@tamagui/core";
 import { useEffect, useRef, useState } from "react";
-import { type TextStyle } from "react-native";
+import { type TextStyle, type TextInputInstance } from "react-native";
 import { TextInput } from "@/ui/components/foundation/TextInput";
 import { focusNextInput } from "@/ui/components/foundation/KeyboardToolbar";
 
@@ -49,7 +49,7 @@ export function RepRange({
   minAccessibilityLabel = "Min reps",
   maxAccessibilityLabel = "Max reps",
 }: RepRangeProps) {
-  const maxInputRef = useRef<TextInput | null>(null);
+  const maxInputRef = useRef<TextInputInstance | null>(null);
   const [minBuffer, setMinBuffer] = useState(String(min));
   const [maxBuffer, setMaxBuffer] = useState(String(max));
 

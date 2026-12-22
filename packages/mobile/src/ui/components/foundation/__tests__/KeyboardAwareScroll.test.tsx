@@ -1,5 +1,5 @@
 import { createRef } from "react";
-import { ScrollView, Text } from "react-native";
+import { Text, type ScrollViewInstance } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { renderWithTheme } from "../../../../../__tests__/test-utils";
 import {
@@ -40,7 +40,7 @@ describe("KeyboardAwareScroll", () => {
   });
 
   it("forwards its ref to the scroll view", () => {
-    const ref = createRef<ScrollView>();
+    const ref = createRef<ScrollViewInstance>();
     renderWithTheme(<KeyboardAwareScroll ref={ref} />);
     expect(ref.current).not.toBeNull();
   });

@@ -150,7 +150,7 @@ it("hosts current workout, approves real peer IDs, copies invite and cleans up",
   await act(async () => {});
   const share = jest
     .spyOn(Share, "share")
-    .mockResolvedValue({ action: "sharedAction" });
+    .mockResolvedValue({ action: "sharedAction", activityType: undefined });
   jest.mocked(h.lobby.host).mockImplementation(async () => {
     h.publish({
       phase: "hosting",
@@ -1529,7 +1529,7 @@ it("starts and promotes the detail workout before showing the actual invitation,
   });
   const share = jest
     .spyOn(Share, "share")
-    .mockResolvedValue({ action: "sharedAction" });
+    .mockResolvedValue({ action: "sharedAction", activityType: undefined });
   const r = mountShared(h, { initialHostAudience: "invite-only" });
   await waitFor(() => expect(r.getByText("Invite people")).toBeTruthy());
   expect(h.workout.promote).toHaveBeenCalledWith(
