@@ -55,6 +55,14 @@ describe("HabitTile", () => {
     ).toBe(filled.backgroundColor);
   });
 
+  it.each(TONES)("draws an open %s cell's plus in a real colour", (tone) => {
+    // SVG can't resolve a theme token, so "$primary" would draw nothing.
+    const view = renderWithTheme(<HabitTile state="today" tone={tone} plus />);
+    const strokes = JSON.stringify(view.toJSON()).match(/"stroke":"[^"]*"/g);
+    expect(strokes?.length).toBeGreaterThan(0);
+    for (const s of strokes!) expect(s).toMatch(/"stroke":"#/);
+  });
+
   it("never becomes interactive when locked, even with onPress", () => {
     const onPress = jest.fn();
     const { getByTestId } = renderWithTheme(

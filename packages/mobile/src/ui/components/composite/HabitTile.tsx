@@ -1,7 +1,7 @@
 import { View } from "@tamagui/core";
 import { Pressable } from "react-native";
 
-import { toneTokens } from "../foundation/tones";
+import { toneHex, toneTokens } from "../foundation/tones";
 import { IconCheck, IconPlus } from "../icons";
 
 /**
@@ -116,7 +116,8 @@ export function HabitTile({
         <IconPlus
           size={iconSize}
           strokeWidth={size <= 24 ? 3 : 2}
-          color={isDone ? INK : t.base}
+          // An icon takes a colour, not a theme token.
+          color={isDone ? INK : toneHex(tone).base}
           testID={testID ? `${testID}-plus` : undefined}
         />
       ) : isDone ? (
