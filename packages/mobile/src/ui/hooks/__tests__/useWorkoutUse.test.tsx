@@ -133,14 +133,59 @@ describe("useWorkoutUse", () => {
     const { result } = show([own("push")]);
     await waitFor(() => expect(result.current.use.get("push")?.count).toBe(12));
 
-    // It uploads: the log takes the server's id, and the next read has it.
-    api.sessions = [done("push", 0.01, { id: "srv-new" }), ...older];
+    // The server has it, but the upload's reply hasn't reached the phone (or
+    // was lost): the log still holds it under the phone's id.
+    api.sessions = [
+      done("push", 0.01, { id: "srv-new", clientSessionId: "local-1" }),
+      ...older,
+    ];
+    await act(async () => result.current.refresh(true));
+    expect(result.current.use.get("push")?.count).toBe(12);
+
+    // The reply lands and the log takes the server's id, with no new read.
     act(() => {
       storage.linkTrainingLogSessionId("local-1", "srv-new");
       storage.emitChange("training_log");
     });
-    await act(async () => result.current.refresh(true));
+    expect(storage.getTrainingLogEntry(USER, "srv-new")).not.toBeNull();
     expect(result.current.use.get("push")?.count).toBe(12);
+  });
+
+  it("reads again over a record kept before it held session ids", async () => {
+    const { api, sessions, show } = setup();
+    api.sessions = [done("push", 1), done("push", 8)];
+    const first = show([own("push")]);
+    await waitFor(() =>
+      expect(first.result.current.use.get("push")?.count).toBe(2),
+    );
+    first.unmount();
+    // The same record as the last version wrote it, with a count to notice.
+    for (const [key, text] of disk)
+      disk.set(
+        key,
+        text
+          .replace(/"sessionIds":\[[^\]]*\],?/, "")
+          .replace(/"count":2/, '"count":9'),
+      );
+    expect([...disk.values()].join()).not.toContain("sessionIds");
+    expect([...disk.values()].join()).toContain('"count":9');
+    const { result } = show([own("push")]);
+    await waitFor(() => expect(result.current.use.get("push")?.count).toBe(2));
+    expect(sessions).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps ids only as far back as the phone's log is read", async () => {
+    const { api, show } = setup();
+    api.sessions = [
+      done("push", 3, { id: "srv-recent" }),
+      done("push", 200, { id: "srv-ancient" }),
+    ];
+    const { result } = show([own("push")]);
+    await waitFor(() => expect(result.current.use.get("push")?.count).toBe(2));
+    await waitFor(() => expect(disk.size).toBe(1));
+    const text = [...disk.values()].join();
+    expect(text).toContain("srv-recent");
+    expect(text).not.toContain("srv-ancient");
   });
 
   it("counts a workout finished and uploaded during the read once", async () => {
