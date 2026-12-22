@@ -15,6 +15,8 @@ jest.mock("@/ui/hooks/useLoadoutGate", () => ({
 // eslint-disable-next-line import/first
 import { renderWithTheme, waitFor } from "../../../../__tests__/test-utils";
 // eslint-disable-next-line import/first
+import { SafeAreaProvider } from "react-native-safe-area-context";
+// eslint-disable-next-line import/first
 import { act, fireEvent } from "@testing-library/react-native";
 // eslint-disable-next-line import/first
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
@@ -167,6 +169,30 @@ it("shows the bar on a tab screen when a session is live, floating above the tab
   // tabBarHeight(34) + gap + glow clearance = 66 + 28 + 12 + 10 = 116
   const overlay = getByTestId("active-workout-overlay");
   expect(overlay.props.style.bottom).toBe(116);
+});
+
+it("keeps the same gap above the tab bar on an iPad (20pt inset)", async () => {
+  const { adapters, storage, auth } = makeAdapters();
+  signIn(auth);
+  storage.cacheActiveSession(USER, makeSession());
+
+  const { getByTestId } = renderWithTheme(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 820, height: 1180 },
+        insets: { top: 24, left: 0, right: 0, bottom: 20 },
+      }}
+    >
+      <AdapterProvider adapters={adapters}>
+        <ActiveWorkoutOverlay />
+      </AdapterProvider>
+    </SafeAreaProvider>,
+  );
+  await waitFor(() => {
+    expect(getByTestId("active-workout-bar")).toBeTruthy();
+  });
+  // tabBarHeight(20) + gap + glow clearance = 66 + 32 + 12 + 10 = 120
+  expect(getByTestId("active-workout-overlay").props.style.bottom).toBe(120);
 });
 
 it("floats just above the home indicator on a pushed-over (non-tab) screen", async () => {

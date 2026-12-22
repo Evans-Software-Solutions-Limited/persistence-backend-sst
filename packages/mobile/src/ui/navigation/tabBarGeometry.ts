@@ -11,16 +11,20 @@ export const TAB_BAR_CONTENT_HEIGHT = 66;
 /** Gap between the tab bar's top edge and the floating workout bar. */
 export const ACTIVE_WORKOUT_BAR_GAP = 12;
 
+/** An iPhone's home indicator area, the one the canvas is drawn on. */
+const IPHONE_INSET = 34;
+
 /**
  * Space under the bar. The canvas draws 28 on an iPhone with a 34pt home
  * indicator area: the bar dips into it, and the pill still clears the
- * indicator. Android's inset can be real system buttons, so there the bar
- * stays wholly above it, with room for the pill.
+ * indicator. Any other inset is too shallow for that (an iPad's 20pt) or can
+ * be real system buttons (Android), so there the bar stays wholly above it,
+ * with room for the pill.
  */
 export function tabBarBottomGap(insetBottom: number): number {
-  return Platform.OS === "android"
-    ? insetBottom + 12
-    : Math.max(insetBottom - 6, 16);
+  if (Platform.OS === "android") return insetBottom + 12;
+  if (insetBottom === IPHONE_INSET) return 28;
+  return insetBottom > 0 ? insetBottom + 12 : 16;
 }
 
 /** Tab-bar height from the bottom of the screen to the bar's top edge. */

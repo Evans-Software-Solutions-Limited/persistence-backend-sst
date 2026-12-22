@@ -32,6 +32,8 @@ jest.mock("@/ui/components/foundation/TabBar", () => {
 // eslint-disable-next-line import/first
 import { fireEvent, within } from "@testing-library/react-native";
 // eslint-disable-next-line import/first
+import { SafeAreaProvider } from "react-native-safe-area-context";
+// eslint-disable-next-line import/first
 import { renderWithTheme } from "../../../../__tests__/test-utils";
 // eslint-disable-next-line import/first
 import { CoachStackTabBar } from "../CoachStackTabBar";
@@ -60,8 +62,21 @@ it("shows the coach tabs with Clients lit", () => {
   ).toMatchObject({ selected: false });
 });
 
-it("floats clear of the home indicator, pinned to the bottom", () => {
-  const { getByTestId } = renderWithTheme(<CoachStackTabBar />);
+it.each([
+  // 28 on a 34pt inset, as on the tab layout; an iPad's 20pt is cleared whole.
+  ["iPhone", 34, 28],
+  ["iPad", 20, 32],
+])("floats clear of the home indicator on an %s", (_device, inset, gap) => {
+  const { getByTestId } = renderWithTheme(
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 820, height: 1180 },
+        insets: { top: 24, left: 0, right: 0, bottom: inset },
+      }}
+    >
+      <CoachStackTabBar />
+    </SafeAreaProvider>,
+  );
   const wrap = getByTestId("coach-stack-tab-bar");
   // Tamagui may hand style as an object or an array.
   const style = [wrap.props.style].flat().reduce(
@@ -72,8 +87,7 @@ it("floats clear of the home indicator, pinned to the bottom", () => {
     {},
   );
   expect(style).toMatchObject({ position: "absolute", bottom: 0 });
-  // 28 on a 34pt inset, as on the tab layout.
-  expect(style.paddingBottom).toBe(28);
+  expect(style.paddingBottom).toBe(gap);
 });
 
 it("badges Messages with the unread thread count", () => {
