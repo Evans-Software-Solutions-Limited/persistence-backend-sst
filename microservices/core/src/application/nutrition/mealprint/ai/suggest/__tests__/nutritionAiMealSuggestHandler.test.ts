@@ -556,6 +556,28 @@ describe("nutritionAiMealSuggestHandler", () => {
     expect(args.forbiddenAllergenTags).toContain("en:milk");
   });
 
+  it("draws a German user's pool from Germany, on tag verdicts", async () => {
+    prefMocks.get.mockResolvedValue({
+      ...PREFS,
+      locale: "de-DE",
+      dietaryPatterns: ["vegan"],
+      avoidAllergens: ["milk"],
+    });
+    const h = await handler();
+    await h.handle(post());
+    expect(
+      candidateMocks.listCuratedCandidates.mock.calls[0]![0],
+    ).toMatchObject({
+      locale: "de-DE",
+      requireKnownAllergens: true,
+      requiredAnalysisTags: ["en:vegan"],
+      excludedAnalysisTags: [
+        "en:vegan-status-unknown",
+        "en:palm-oil-content-unknown",
+      ],
+    });
+  });
+
   it("does not require known allergens when no chip is set", async () => {
     const h = await handler();
     await h.handle(post());

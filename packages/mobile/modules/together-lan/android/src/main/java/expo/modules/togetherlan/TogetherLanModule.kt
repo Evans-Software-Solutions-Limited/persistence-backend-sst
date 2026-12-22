@@ -14,6 +14,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.DataInputStream
 import java.io.DataOutputStream
+import java.io.EOFException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
@@ -163,6 +164,14 @@ class TogetherLanModule : Module() {
   }
 
   private fun emit(vararg fields: Pair<String, Any>) { sendEvent("onEvent", mapOf(*fields)) }
+  /** SDK detail for the Together log (`type: "log"`); never a transport event. */
+  private fun log(message: String, vararg data: Pair<String, Any>) {
+    emit("type" to "log", "message" to message, "data" to mapOf(*data))
+  }
+  /** Java sockets have no numeric code: the exception's own class says which failure it was. */
+  private fun log(message: String, error: Exception) {
+    log(message, "error" to (error.message ?: ""), "domain" to "java.net", "errorCode" to error.javaClass.simpleName)
+  }
 
   private fun wifi(): Network {
     network?.let { existing ->
@@ -198,7 +207,10 @@ class TogetherLanModule : Module() {
       }
       override fun onServiceUnregistered(info: NsdServiceInfo) {}
       override fun onRegistrationFailed(info: NsdServiceInfo, code: Int) { post {
-        if (generation == token) { emit("type" to "error", "code" to "advertising_failed"); stopAll() }
+        if (generation == token) {
+          log("advertising failed", "domain" to "android.net.nsd", "errorCode" to code)
+          emit("type" to "error", "code" to "advertising_failed"); stopAll()
+        }
       } }
       override fun onUnregistrationFailed(info: NsdServiceInfo, code: Int) {}
     }
@@ -232,7 +244,10 @@ class TogetherLanModule : Module() {
       }
       override fun onDiscoveryStopped(type: String) {}
       override fun onStartDiscoveryFailed(type: String, code: Int) { post {
-        if (generation == token) { emit("type" to "error", "code" to "discovery_failed"); stopAll() }
+        if (generation == token) {
+          log("discovery failed", "domain" to "android.net.nsd", "errorCode" to code)
+          emit("type" to "error", "code" to "discovery_failed"); stopAll()
+        }
       } }
       override fun onStopDiscoveryFailed(type: String, code: Int) {}
       override fun onServiceFound(info: NsdServiceInfo) { post {
@@ -263,7 +278,10 @@ class TogetherLanModule : Module() {
       if (generation == token && resolveActive) { emit("type" to "error", "code" to "discovery_timeout"); stopAll() }
     }, 10, TimeUnit.SECONDS)
     val callback = object : NsdManager.ResolveListener {
-      override fun onResolveFailed(info: NsdServiceInfo, code: Int) { finish(null) }
+      override fun onResolveFailed(info: NsdServiceInfo, code: Int) {
+        post { if (generation == token) log("resolve failed", "domain" to "android.net.nsd", "errorCode" to code) }
+        finish(null)
+      }
       override fun onServiceResolved(info: NsdServiceInfo) { finish(info) }
       private fun finish(info: NsdServiceInfo?) { post {
         if (generation != token) return@post
@@ -310,7 +328,7 @@ class TogetherLanModule : Module() {
       try {
         socket.connect(InetSocketAddress(info.host, info.port), (CONNECT_DEADLINE_SECONDS * 1000).toInt())
         post { if (peers[id] === peer) ready(id, peer, false) }
-      } catch (_: Exception) { post { if (peers[id] === peer) drop(id, "connect_failed") } }
+      } catch (error: Exception) { post { if (peers[id] === peer) { log("connection failed", error); drop(id, "connect_failed") } } }
     }
   }
 
@@ -350,7 +368,11 @@ class TogetherLanModule : Module() {
             }
           }.get()
         }
-      } catch (_: Exception) { post { if (peers[id] === peer) drop(id, "read_failed") } }
+      } catch (error: Exception) { post { if (peers[id] === peer) {
+        // EOFException is the other phone closing the connection (it stopped, or its app left the foreground).
+        log(if (error is EOFException) "closed by peer" else "read failed", error)
+        drop(id, "read_failed")
+      } } }
     }
   }
 
@@ -373,7 +395,7 @@ class TogetherLanModule : Module() {
             if (peer.writes.isNotEmpty()) writeNext(id, peer)
           }
         }
-      } catch (_: Exception) { post { if (peers[id] === peer) drop(id, "send_failed") } }
+      } catch (error: Exception) { post { if (peers[id] === peer) { log("send failed", error); drop(id, "send_failed") } } }
     }
   }
 

@@ -1,2 +1,2 @@
-# Uncompressed OFF scratch (the committed source of truth is data/off-uk.jsonl.gz)
-data/off-uk.jsonl
+# Open Food Facts slices — loaded into the database, never committed
+data/off-*.jsonl

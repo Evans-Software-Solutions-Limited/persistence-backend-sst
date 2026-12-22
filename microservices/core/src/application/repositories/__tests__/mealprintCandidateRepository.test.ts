@@ -86,6 +86,8 @@ describe("MealprintCandidateRepository.buildCuratedWhere", () => {
         maxServingKcal: 600,
         forbiddenAllergenTags: [],
         requireKnownAllergens: false,
+        requiredAnalysisTags: [],
+        excludedAnalysisTags: [],
       }),
     );
     expect(sql).toContain('"source"');
@@ -107,6 +109,8 @@ describe("MealprintCandidateRepository.buildCuratedWhere", () => {
         maxServingKcal: 600,
         forbiddenAllergenTags: [],
         requireKnownAllergens: false,
+        requiredAnalysisTags: [],
+        excludedAnalysisTags: [],
       }),
     ).sql;
     const with_ = render(
@@ -115,6 +119,8 @@ describe("MealprintCandidateRepository.buildCuratedWhere", () => {
         maxServingKcal: 600,
         forbiddenAllergenTags: ["en:peanuts"],
         requireKnownAllergens: true,
+        requiredAnalysisTags: [],
+        excludedAnalysisTags: [],
       }),
     ).sql;
 
@@ -132,6 +138,8 @@ describe("MealprintCandidateRepository.buildCuratedWhere", () => {
         maxServingKcal: 600,
         forbiddenAllergenTags: ["en:peanuts", "en:nuts"],
         requireKnownAllergens: true,
+        requiredAnalysisTags: [],
+        excludedAnalysisTags: [],
       }),
     );
     expect(sql).toContain("NOT (");
@@ -155,6 +163,8 @@ describe("MealprintCandidateRepository.buildCuratedWhere", () => {
         maxServingKcal: 600,
         forbiddenAllergenTags: ["en:milk", "en:fish"],
         requireKnownAllergens: false,
+        requiredAnalysisTags: [],
+        excludedAnalysisTags: [],
       }),
     );
     expect(sql).toMatch(/"allergen_tags" is null or NOT \(/i);
@@ -169,6 +179,8 @@ describe("MealprintCandidateRepository.buildCuratedWhere", () => {
         maxServingKcal: 600,
         forbiddenAllergenTags: ["en:peanuts"],
         requireKnownAllergens: true,
+        requiredAnalysisTags: [],
+        excludedAnalysisTags: [],
       }),
     );
     expect(sql).toContain("is not null");
@@ -186,6 +198,8 @@ describe("MealprintCandidateRepository.buildCuratedWhere", () => {
         maxServingKcal: 620,
         forbiddenAllergenTags: [],
         requireKnownAllergens: false,
+        requiredAnalysisTags: [],
+        excludedAnalysisTags: [],
       }),
     );
     expect(sql).toContain("COALESCE");
@@ -219,6 +233,8 @@ describe("MealprintCandidateRepository queries", () => {
       maxServingKcal: 600,
       forbiddenAllergenTags: [],
       requireKnownAllergens: false,
+      requiredAnalysisTags: [],
+      excludedAnalysisTags: [],
     });
 
     expect(capture.orderBy).toHaveLength(4);
@@ -240,6 +256,8 @@ describe("MealprintCandidateRepository queries", () => {
       maxServingKcal: 600,
       forbiddenAllergenTags: [],
       requireKnownAllergens: false,
+      requiredAnalysisTags: [],
+      excludedAnalysisTags: [],
     });
 
     expect(chain.limit).toHaveBeenCalledWith(CURATED_FETCH_LIMIT);
@@ -332,6 +350,8 @@ describe("MealprintCandidateRepository row mapping", () => {
         maxServingKcal: 600,
         forbiddenAllergenTags: [],
         requireKnownAllergens: false,
+        requiredAnalysisTags: [],
+        excludedAnalysisTags: [],
       });
 
     expect(candidate.kcal).toBeCloseTo(170);
@@ -373,6 +393,8 @@ describe("MealprintCandidateRepository row mapping", () => {
         maxServingKcal: 600,
         forbiddenAllergenTags: [],
         requireKnownAllergens: false,
+        requiredAnalysisTags: [],
+        excludedAnalysisTags: [],
       });
     expect(candidate.kcal).toBeCloseTo(379);
     expect(candidate.servingBasis).toBe("reference");
@@ -729,6 +751,8 @@ it("diversifies tagged and untagged catalogue rows before the fetch cap without 
       maxServingKcal: 600,
       forbiddenAllergenTags: [],
       requireKnownAllergens: false,
+      requiredAnalysisTags: [],
+      excludedAnalysisTags: [],
     });
     const order = render(sql.join(capture.orderBy as any[], sql`, `));
     const result = await db.query<{ name: string }>(

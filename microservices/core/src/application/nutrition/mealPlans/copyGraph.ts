@@ -73,6 +73,7 @@ export async function foodForRecipient(
       allergenTags: food.allergenTags,
       categoryTags: food.categoryTags,
       localeTags: food.localeTags,
+      ingredientsAnalysisTags: food.ingredientsAnalysisTags,
       nutritionDataValid: food.nutritionDataValid,
       nutritionDataIssue: food.nutritionDataIssue,
       source: "user",

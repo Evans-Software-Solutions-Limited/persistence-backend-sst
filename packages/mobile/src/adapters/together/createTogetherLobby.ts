@@ -5,6 +5,7 @@ import type { TogetherRecoveryApi } from "@/domain/ports/togetherOfflineApi.port
 import type { TogetherSocialApi } from "@/domain/ports/togetherSocial.port";
 import type { TogetherLobbyControllerOptions } from "./lobbyController";
 import type { Exercise } from "@/domain/models/exercise";
+import { IPHONE_HOST_ADVERTISES_GOOGLE_NEARBY } from "@/domain/models/togetherNearby";
 import { ownCustomExercises } from "./ownCustomExercises";
 
 /** Explicit composition: the app-wide update gate owns native binary compatibility. */
@@ -45,6 +46,8 @@ export function createTogetherLobby(
       require("./lobbyDiscovery") as typeof import("./lobbyDiscovery");
     const { withNativeDiagnostics } =
       require("./nativeDiagnostics") as typeof import("./nativeDiagnostics");
+    const { TogetherSdkErrorLog } =
+      require("./sdkErrors") as typeof import("./sdkErrors");
     const { togetherLog } =
       require("@/diagnostics/together/togetherLog") as typeof import("@/diagnostics/together/togetherLog");
     // Error reporting is optional: a reporter that cannot load never takes
@@ -57,21 +60,35 @@ export function createTogetherLobby(
     } catch {
       report = undefined;
     }
+    const sdkErrors = new TogetherSdkErrorLog();
     const db = openDatabaseSync(
       `together-lobby-${requestHash(environment)}.db`,
     );
     try {
       const lan =
-        togetherLan && withNativeDiagnostics(togetherLan, togetherLog, "lan");
+        togetherLan &&
+        withNativeDiagnostics(togetherLan, togetherLog, "lan", Date.now, (e) =>
+          sdkErrors.observe("lan", e),
+        );
       let nearby =
         togetherNearby &&
-        withNativeDiagnostics(togetherNearby, togetherLog, "nearby");
-      if (nearby && platform === "android") {
-        const { withNearbyPermissionPrompt, requestNearbyPermissions } =
-          require("./nearbyPermissions") as typeof import("./nearbyPermissions");
-        nearby = withNearbyPermissionPrompt(nearby, () =>
-          requestNearbyPermissions(),
+        withNativeDiagnostics(
+          togetherNearby,
+          togetherLog,
+          "nearby",
+          Date.now,
+          (e) => sdkErrors.observe("nearby", e),
         );
+      let prompt:
+        | ReturnType<
+            typeof import("./nearbyPermissions").nearbyPermissionPrompt
+          >
+        | undefined;
+      if (nearby && platform === "android") {
+        const { androidNearbyPermissions, nearbyPermissionPrompt } =
+          require("./nearbyPermissions") as typeof import("./nearbyPermissions");
+        prompt = nearbyPermissionPrompt(androidNearbyPermissions());
+        nearby = prompt.googleOnly(nearby);
       }
       // One "Nearby" for every phone: both transports advertise and search,
       // so an iPhone and an Android phone find each other on whichever they
@@ -81,7 +98,12 @@ export function createTogetherLobby(
           require("./dualTransport") as typeof import("./dualTransport");
         const named = {
           lan: { name: "lan", native: lan },
-          nearby: { name: "nearby", native: nearby },
+          nearby: {
+            name: "nearby",
+            native: nearby,
+            advertise:
+              platform !== "ios" || IPHONE_HOST_ADVERTISES_GOOGLE_NEARBY,
+          },
         };
         nearby =
           platform === "ios"
@@ -92,10 +114,12 @@ export function createTogetherLobby(
         enabled: true,
         provisioning,
         native: lan,
-        nearby,
+        // Around both transports, so neither is on the air while Android asks.
+        nearby: prompt && nearby ? prompt.before(nearby) : nearby,
         database: db,
         diagnostics: togetherLog,
         report,
+        sdkErrors,
         randomBytes: getRandomBytes,
         randomUUID,
         recovery,
