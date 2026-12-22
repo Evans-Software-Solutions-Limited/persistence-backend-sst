@@ -67,6 +67,8 @@ export interface OnePhoneSentPartner extends OnePhonePerson {
   body: SendWorkoutBody | null;
   /** The server answered and isn't taking it yet: access ended, or too many waiting. */
   held?: boolean;
+  /** When to ask the server again after it refused (ms). */
+  retryAt?: number;
   /** They had it and turned it down, rather than it never reaching them. */
   declined?: boolean;
   serverId: string | null;

@@ -13,7 +13,7 @@ import { useAdapters } from "./useAdapters";
 import { useAppForeground } from "./useAppForeground";
 import { useOnlineStatus } from "./useOnlineStatus";
 
-/** How often a half the server couldn't take is tried again while the app is open. */
+/** How often unsent halves are looked at while the app is open. A refused one rests longer. */
 export const ONE_PHONE_RETRY_MS = 60_000;
 
 /** The one-phone session on top of this workout, if there is one. */
@@ -93,7 +93,7 @@ export async function recoverOnePhone(
 /**
  * Sends partners' halves: on launch, on each return to the app, when the
  * connection comes back, right after a workout finishes, and every minute
- * while any is left. Mount one per signed-in account.
+ * while any is left; one the server refused waits its own time. Mount one per signed-in account.
  */
 export function useOnePhoneSender(userId: string) {
   const { api, auth, storage } = useAdapters();

@@ -74,7 +74,13 @@ const restart = async (userId = ME) => {
 const statuses = () =>
   store.getState().sent.flatMap((w) => w.partners.map((p) => p.status));
 
+/** Time passes on this phone; `Date.now` is all the outbox reads. */
+let clock = 0;
+const wait = (minutes: number) => void (clock += minutes * 60_000);
+
 beforeEach(async () => {
+  clock = Date.now();
+  jest.spyOn(Date, "now").mockImplementation(() => clock);
   store.getState().reset();
   await AsyncStorage.clear();
   jest.clearAllMocks();
@@ -160,6 +166,7 @@ it("keeps a half on the phone when access has ended, and still tries the others"
   expect(statuses()).toEqual(["unsent", "waiting"]);
   expect(store.getState().sent[0]!.partners[0]).toMatchObject({ held: true });
   // Offline since: no longer something the server said.
+  wait(15);
   api.send.mockRejectedValueOnce(new Error("offline"));
   await send();
   expect(store.getState().sent[0]!.partners[0]).toMatchObject({
@@ -170,14 +177,95 @@ it("keeps a half on the phone when access has ended, and still tries the others"
   expect(statuses()).toEqual(["waiting", "waiting"]);
 });
 
-it("shows Not saved, for good, when the server will never take it", async () => {
+const partner = () => store.getState().sent[0]!.partners[0]!;
+const refusal = (code: string, status = 409) =>
+  ({
+    ok: false,
+    error: { kind: "api", code: "server", status, togetherCode: code },
+  }) as never;
+
+// Every refusal POST /together/sent-workouts can answer with.
+it.each([
+  ["NOT_PARTNER", 403],
+  ["EMPTY_WORKOUT", 422],
+  ["IDEMPOTENCY_MISMATCH", 409],
+])("shows Not saved after %s, and never asks again", async (code, status) => {
   await queue([jo]);
-  api.send.mockResolvedValueOnce(refuse("NOT_PARTNER"));
+  api.send.mockResolvedValue(refusal(code, status));
   await send();
-  await send();
+  expect(partner()).toMatchObject({ status: "not_saved", body: null });
+  expect(partner().declined).toBeUndefined();
+  for (let day = 0; day < 3; day++) {
+    wait(24 * 60);
+    await restart();
+    await send();
+  }
   expect(api.send).toHaveBeenCalledTimes(1);
-  expect(statuses()).toEqual(["not_saved"]);
-  expect(store.getState().sent[0]!.partners[0]!.declined).toBeUndefined();
+});
+
+it.each([
+  ["PAID_REQUIRED", 403, 15],
+  ["WAITING_LIMIT", 409, 15],
+  // A phone clock ahead of the server: accepted once real time catches up.
+  ["INVALID_SCHEMA", 400, 60],
+  // Train together switched off on the server.
+  ["NOT_FOUND", 404, 60],
+  ["EXERCISE_UNAVAILABLE", 409, 60],
+  ["TOO_MANY_PARTNERS", 409, 60],
+  ["A_CODE_FROM_A_LATER_SERVER", 418, 60],
+])(
+  "keeps the half after %s, rests, and sends it once the cause clears",
+  async (code, status, minutes) => {
+    const sent = await queue([jo]);
+    api.send.mockResolvedValue(refusal(code, status));
+    await send();
+    // The minute-by-minute look, and a restart, ask nothing until it's time.
+    for (let i = 1; i < minutes; i++) {
+      wait(1);
+      await send();
+    }
+    await restart();
+    await send();
+    expect(api.send).toHaveBeenCalledTimes(1);
+    expect(partner()).toMatchObject({
+      status: "unsent",
+      held: true,
+      body: sent.partners[0]!.body,
+    });
+    // Still refused: it rests again, however long this goes on.
+    wait(1);
+    await send();
+    wait(1);
+    await send();
+    expect(api.send).toHaveBeenCalledTimes(2);
+    expect(partner().body).toEqual(sent.partners[0]!.body);
+    api.send.mockReset();
+    api.send.mockImplementation(fakeApi().send);
+    wait(minutes);
+    await send();
+    expect(api.send.mock.calls).toEqual([
+      [sent.partners[0]!.key, sent.partners[0]!.body],
+    ]);
+    expect(partner()).toMatchObject({ status: "waiting", held: false });
+  },
+);
+
+it("sends the other halves while a refused one rests", async () => {
+  await queue([jo], "local-1");
+  api.send.mockResolvedValueOnce(refusal("WAITING_LIMIT"));
+  await send();
+  await queue([sam], "local-2");
+  await send();
+  expect(statuses()).toEqual(["waiting", "unsent"]);
+});
+
+it("doesn't rest for longer when the phone's clock is put back", async () => {
+  await queue([jo]);
+  api.send.mockResolvedValueOnce(refusal("INVALID_SCHEMA", 400));
+  await send();
+  wait(-24 * 60);
+  await send();
+  expect(statuses()).toEqual(["waiting"]);
 });
 
 it("sends the older workout first", async () => {
