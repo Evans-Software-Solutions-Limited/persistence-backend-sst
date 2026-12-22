@@ -61,7 +61,7 @@ export type FilterAxisDetailPresenterProps = {
 type FilterAxisRowProps = {
   item: FilterAxisItem;
   selected: boolean;
-  first?: boolean;
+  first: boolean;
   onToggle: (key: string) => void;
   testIDPrefix: string;
 };
@@ -69,7 +69,7 @@ type FilterAxisRowProps = {
 function FilterAxisRowBase({
   item,
   selected,
-  first = false,
+  first,
   onToggle,
   testIDPrefix,
 }: FilterAxisRowProps) {

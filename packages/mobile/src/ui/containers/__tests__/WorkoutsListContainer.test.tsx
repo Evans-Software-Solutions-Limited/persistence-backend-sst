@@ -82,6 +82,21 @@ function withAdapters(adapters: Adapters, ui: React.ReactElement) {
   );
 }
 
+// The real gate, unless a test puts the athlete over the free limit.
+const mockGate: { value: { isOverLimit: boolean; onLocked(): void } | null } = {
+  value: null,
+};
+jest.mock("@/ui/hooks/useWorkoutTotalCapGate", () => {
+  const actual = jest.requireActual("@/ui/hooks/useWorkoutTotalCapGate");
+  return {
+    ...actual,
+    useWorkoutTotalCapGate: () => {
+      const real = actual.useWorkoutTotalCapGate();
+      return mockGate.value ?? real;
+    },
+  };
+});
+
 const mockRouterPush = jest.fn();
 const mockUseLocalSearchParams = jest.fn(() => ({}));
 let mockLatestFocusEffect: React.EffectCallback | null = null;
@@ -454,6 +469,28 @@ describe("WorkoutsListContainer", () => {
     );
     fireEvent.press(await findByLabelText("Start an empty workout"));
     expect(mockRouterPush).toHaveBeenCalledWith("/(app)/session");
+  });
+
+  it("over the free limit, every way to start a workout is locked", async () => {
+    const onLocked = jest.fn();
+    mockGate.value = { isOverLimit: true, onLocked };
+    try {
+      const storage = new InMemoryStorageAdapter();
+      seedSlices(storage, { mine: [buildWorkout({ name: "Push Day" })] });
+      const { findByLabelText, getByLabelText, getByTestId } = renderWithTheme(
+        withAdapters(
+          makeAdapters(new InMemoryApiAdapter(), storage),
+          <WorkoutsListContainer />,
+        ),
+      );
+      fireEvent.press(await findByLabelText("Start Push Day"));
+      fireEvent.press(getByTestId("log-past-workout-cta"));
+      fireEvent.press(getByLabelText("Start an empty workout"));
+      expect(onLocked).toHaveBeenCalledTimes(3);
+      expect(mockRouterPush).not.toHaveBeenCalled();
+    } finally {
+      mockGate.value = null;
+    }
   });
 
   it("pull-to-refresh re-fetches the workouts from the API", async () => {

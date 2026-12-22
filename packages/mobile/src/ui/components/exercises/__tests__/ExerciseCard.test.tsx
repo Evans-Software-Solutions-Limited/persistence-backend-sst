@@ -207,4 +207,21 @@ describe("ExerciseCard (library)", () => {
     expect(queryByTestId("card-thumbnail")).toBeNull();
     expect(queryByTestId("card-video")).toBeNull();
   });
+
+  it("shows muscles or equipment alone, with no stray dot", () => {
+    const detail = (over: Partial<Exercise>) => {
+      const view = renderWithTheme(
+        <ExerciseCard
+          exercise={buildExercise(over)}
+          onPress={jest.fn()}
+          testID="card"
+        />,
+      );
+      const text = textOf(view.getByTestId("card-detail"));
+      view.unmount();
+      return text;
+    };
+    expect(detail({ equipmentLabels: [] })).toBe("Chest");
+    expect(detail({ primaryMuscleGroupLabels: [] })).toBe("Barbell");
+  });
 });
