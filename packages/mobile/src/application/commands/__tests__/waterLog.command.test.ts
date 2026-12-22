@@ -56,6 +56,8 @@ function server(cups: number) {
     /** Fail this many writes AFTER they've been saved. */
     loseReplies: 0,
     readStatus: 200,
+    /** Answer writes with this status, saving nothing. */
+    refuseWith: null as null | number,
     bodies: [] as unknown[],
     onRead: null as null | (() => void),
   };
@@ -75,6 +77,7 @@ function server(cups: number) {
       s.onRead?.();
       return answer;
     }
+    if (s.refuseWith !== null) return reply(s.refuseWith, {});
     const body = JSON.parse(init.body as string) as { cups: number };
     s.bodies.push(body);
     s.cups = body.cups;
@@ -190,6 +193,83 @@ describe("logging water never replaces what's already there", () => {
     s.cups = 10;
     await drain(storage);
     expect(s.cups).toBe(10);
+  });
+
+  /**
+   * +2 on 5 is refused until it gives up, a newer +1 goes through, then the
+   * first is retried from Sync issues.
+   */
+  const refusedThenRetried = async (status: number) => {
+    const storage = new InMemoryStorageAdapter();
+    const s = server(5);
+    s.refuseWith = status;
+    addWaterCommand(deps(storage), DATE, 2);
+    const [first] = queued(storage);
+    while (storage.getPendingMutations().length > 0) await drain(storage);
+    s.refuseWith = null;
+    addWaterCommand(deps(storage), DATE, 1);
+    await drain(storage);
+    expect(s.cups).toBe(6);
+    storage.resetFailedEntries([first!.id]);
+    await drain(storage);
+    expect(queued(storage)).toHaveLength(0);
+    return s.cups;
+  };
+
+  it.each([400, 401, 403, 404, 422, 429])(
+    "a %i proves nothing was saved, so its cups are added in full later",
+    async (status) => {
+      expect(await refusedThenRetried(status)).toBe(8);
+    },
+  );
+
+  it.each([500, 502, 503, 504])(
+    "a %i may have come after the save, so its cups are never added twice",
+    async (status) => {
+      expect(await refusedThenRetried(status)).toBe(7);
+    },
+  );
+
+  it("a refusal doesn't clear up an earlier send that may still have landed", async () => {
+    const storage = new InMemoryStorageAdapter();
+    const s = server(5);
+    addWaterCommand(deps(storage), DATE, 2);
+    s.refuseWith = 503;
+    await drain(storage);
+    s.refuseWith = 401;
+    await drain(storage);
+    // The first send's cups turn up late.
+    s.refuseWith = null;
+    s.cups = 7;
+    await drain(storage);
+    expect(s.cups).toBe(7);
+  });
+
+  it("the app closing before a refusal is noted leaves it as a maybe", async () => {
+    const storage = new InMemoryStorageAdapter();
+    const s = server(5);
+    s.refuseWith = 401;
+    addWaterCommand(deps(storage), DATE, 2);
+    // Closed as the refusal arrives: nothing after the send is written.
+    const save = storage.updateClaimedMutationPayload.bind(storage);
+    const spies = [
+      jest
+        .spyOn(storage, "updateClaimedMutationPayload")
+        .mockImplementationOnce(save)
+        .mockImplementation(() => {}),
+      jest.spyOn(storage, "markMutationFailed").mockImplementation(() => {}),
+    ];
+    await drain(storage);
+    spies.forEach((spy) => spy.mockRestore());
+    expect(queued(storage)[0]).toMatchObject({ status: "in_flight" });
+    expect(JSON.parse(queued(storage)[0]!.payload)).toMatchObject({ base: 5 });
+
+    storage.recoverInFlightMutations();
+    s.refuseWith = null;
+    s.cups = 6;
+    await drain(storage);
+    expect(s.cups).toBe(7);
+    expect(queued(storage)).toHaveLength(0);
   });
 
   it("a save that never arrived is sent again in full", async () => {

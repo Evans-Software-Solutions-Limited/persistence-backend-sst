@@ -16,6 +16,16 @@ import { setHabitCompletion } from "./toggle-habit.command";
 export const WATER_LOG_ENTITY = "water_log";
 const WATER_ENDPOINT = "/nutrition/water/today";
 
+/**
+ * Answers to a write that prove nothing was saved: the gateway's (403, 404,
+ * 429) come before the server runs, and the server's (400, 401, 404, 422)
+ * before it writes. Never a 5xx: a 500 can come after the save (the goal is
+ * read next), and the gateway's 503 is the same for "too busy" and "timed out".
+ */
+const REFUSED_BEFORE_SAVING: ReadonlySet<number> = new Set([
+  400, 401, 403, 404, 422, 429,
+]);
+
 type WaterWrite = {
   date: string;
   /** The day's total as this phone showed it; what goes on the wire. */
@@ -134,11 +144,22 @@ export async function sendWaterLog(
       base: current,
     });
   }
-  return fetch(url, {
+  const response = await fetch(url, {
     method: entry.method,
     headers,
     body: JSON.stringify({ date: write.date, cups }),
   });
+  // Refused outright: put the row back as it was, so its cups are added in
+  // full next time. Not if an earlier send went unanswered, as that one may
+  // still have landed.
+  if (
+    write.add !== undefined &&
+    write.base === undefined &&
+    REFUSED_BEFORE_SAVING.has(response.status)
+  ) {
+    storage.updateClaimedMutationPayload(entry.id, write);
+  }
+  return response;
 }
 
 /** The server's answer becomes the phone's day, under anything still queued. */
