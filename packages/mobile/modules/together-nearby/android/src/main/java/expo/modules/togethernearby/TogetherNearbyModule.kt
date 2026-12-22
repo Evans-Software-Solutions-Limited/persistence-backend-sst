@@ -3,6 +3,7 @@ package expo.modules.togethernearby
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import com.google.android.gms.common.api.ApiException
 import com.google.android.gms.nearby.Nearby
 import com.google.android.gms.nearby.connection.*
 import expo.modules.kotlin.modules.Module
@@ -41,8 +42,8 @@ class TogetherNearbyModule : Module() {
         require(UUID.fromString(lobbyId).toString() == lobbyId) { "invalid_lobby" }
         client.startAdvertising(lobbyId.toByteArray(), service, lifecycle(token),
           AdvertisingOptions.Builder().setStrategy(Strategy.P2P_STAR).build())
-          .addOnSuccessListener { if (generation == token) promise.resolve(null) else promise.reject("cancelled", "Nearby stopped", null) }
-          .addOnFailureListener { failure(token, promise, "advertising_failed") }
+          .addOnSuccessListener { if (generation == token) { log("advertising"); promise.resolve(null) } else promise.reject("cancelled", "Nearby stopped", null) }
+          .addOnFailureListener { error -> log("startAdvertising failed", *detail(error)); failure(token, promise, "advertising_failed") }
       }
     } }
     AsyncFunction("startDiscovery") { promise: Promise -> handler.post {
@@ -50,18 +51,22 @@ class TogetherNearbyModule : Module() {
         client.startDiscovery(service, object : EndpointDiscoveryCallback() {
           override fun onEndpointFound(id: String, info: DiscoveredEndpointInfo) {
             if (generation != token || info.serviceId != service || endpoints.size >= 64) return
-            val lobby = runCatching { strict(info.endpointInfo) }.getOrNull() ?: return
-            if (runCatching { UUID.fromString(lobby).toString() == lobby }.getOrDefault(false)) {
+            val lobby = runCatching { strict(info.endpointInfo) }.getOrNull()
+            val valid = lobby != null && runCatching { UUID.fromString(lobby).toString() == lobby }.getOrDefault(false)
+            log("endpoint found", "endpointId" to id, "valid" to valid, "known" to endpoints.size)
+            if (lobby != null && valid) {
               endpoints[id] = lobby
               emit("type" to "discovered", "endpointId" to id, "lobbyId" to lobby)
             }
           }
           override fun onEndpointLost(id: String) {
-            if (generation == token && endpoints.remove(id) != null) emit("type" to "lost", "endpointId" to id)
+            if (generation != token) return
+            log("endpoint lost", "endpointId" to id)
+            if (endpoints.remove(id) != null) emit("type" to "lost", "endpointId" to id)
           }
         }, DiscoveryOptions.Builder().setStrategy(Strategy.P2P_STAR).build())
-          .addOnSuccessListener { if (generation == token) promise.resolve(null) else promise.reject("cancelled", "Nearby stopped", null) }
-          .addOnFailureListener { failure(token, promise, "discovery_failed") }
+          .addOnSuccessListener { if (generation == token) { log("discovering"); promise.resolve(null) } else promise.reject("cancelled", "Nearby stopped", null) }
+          .addOnFailureListener { error -> log("startDiscovery failed", *detail(error)); failure(token, promise, "discovery_failed") }
       }
     } }
     AsyncFunction("connect") { id: String, promise: Promise -> handler.post {
@@ -69,10 +74,11 @@ class TogetherNearbyModule : Module() {
         check(mode == "guest" && endpoints.containsKey(id) && peers.isEmpty()) { "unknown_or_busy_endpoint" }
         val token = generation
         val peer = Peer(false); peers[id] = peer; deadline(id, peer, CONNECT_DEADLINE_MS)
+        log("requestConnection", "endpointId" to id)
         // Empty context reveals no account identity to an unverified endpoint.
         client.requestConnection(byteArrayOf(), id, lifecycle(token))
           .addOnSuccessListener { if (generation == token && peers[id] === peer) promise.resolve(null) else promise.reject("cancelled", "Nearby stopped", null) }
-          .addOnFailureListener { if (generation == token && peers[id] === peer) drop(id, "connect_failed"); promise.reject("connect_failed", "Nearby connection failed", null) }
+          .addOnFailureListener { error -> log("requestConnection failed", "endpointId" to id, *detail(error)); if (generation == token && peers[id] === peer) drop(id, "connect_failed"); promise.reject("connect_failed", "Nearby connection failed", null) }
       } catch (e: Exception) { promise.reject("connect_failed", e.message, e) }
     } }
     AsyncFunction("send") { id: String, frame: String, promise: Promise -> handler.post {
@@ -90,7 +96,7 @@ class TogetherNearbyModule : Module() {
           if (settled) return@addOnCompleteListener
           settled = true; handler.removeCallbacks(timeout); peer.writes--
           if (task.isSuccessful && generation == token && peers[id] === peer) promise.resolve(null)
-          else { if (peers[id] === peer) drop(id, "send_failed"); promise.reject("send_failed", "Nearby write failed", null) }
+          else { log("send failed", "peerId" to id, *detail(task.exception)); if (peers[id] === peer) drop(id, "send_failed"); promise.reject("send_failed", "Nearby write failed", null) }
         }
       }
     } }
@@ -101,8 +107,21 @@ class TogetherNearbyModule : Module() {
   private fun strict(bytes: ByteArray): String = Charsets.UTF_8.newDecoder()
     .onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
   private fun emit(vararg fields: Pair<String, Any>) { sendEvent("onEvent", mapOf(*fields)) }
+  /** SDK detail for the Together log (`type: "log"`); never a transport event. */
+  private fun log(message: String, vararg data: Pair<String, Any>) {
+    emit("type" to "log", "message" to message, "data" to mapOf(*data))
+  }
+  /** Play services report a status code (ConnectionsStatusCodes); anything else is named by its class. */
+  private fun detail(error: Exception?): Array<Pair<String, Any>> = when (error) {
+    null -> emptyArray()
+    is ApiException -> status(error.statusCode, error.message)
+    else -> arrayOf("error" to (error.message ?: ""), "domain" to error.javaClass.name, "errorCode" to 0)
+  }
+  private fun status(code: Int, message: String?): Array<Pair<String, Any>> = arrayOf(
+    "error" to (message ?: ConnectionsStatusCodes.getStatusCodeString(code)),
+    "domain" to "com.google.android.gms.nearby", "errorCode" to code)
   private fun permissions(targetSdk: Int): Array<String> = buildList {
-    if (Build.VERSION.SDK_INT <= 32) add("android.permission.ACCESS_FINE_LOCATION")
+    if (Build.VERSION.SDK_INT <= 32) addAll(listOf("android.permission.ACCESS_COARSE_LOCATION", "android.permission.ACCESS_FINE_LOCATION"))
     if (Build.VERSION.SDK_INT >= 31) addAll(listOf("android.permission.BLUETOOTH_SCAN", "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_ADVERTISE"))
     if (Build.VERSION.SDK_INT >= 33) add("android.permission.NEARBY_WIFI_DEVICES")
     if (Build.VERSION.SDK_INT >= 37 && targetSdk >= 37) add("android.permission.ACCESS_LOCAL_NETWORK")
@@ -127,22 +146,27 @@ class TogetherNearbyModule : Module() {
       if (generation != token) return
       val incoming = info.isIncomingConnection
       if ((incoming && (mode != "host" || peers.size >= 8 || peers.containsKey(id))) || (!incoming && peers[id] == null)) {
+        log("connection refused", "peerId" to id, "incoming" to incoming, "peers" to peers.size)
         client.rejectConnection(id); return
       }
+      log("connection initiated", "peerId" to id, "incoming" to incoming)
       val peer = peers[id] ?: Peer(true).also { peers[id] = it; deadline(id, it, CONNECT_DEADLINE_MS) }
       // This accepts an untrusted transport ONLY. No credential/consent/admission is implied.
-      client.acceptConnection(id, payload(token, peer)).addOnFailureListener {
+      client.acceptConnection(id, payload(token, peer)).addOnFailureListener { error ->
+        log("acceptConnection failed", "peerId" to id, *detail(error))
         if (generation == token && peers[id] === peer) drop(id, "accept_failed")
       }
     }
     override fun onConnectionResult(id: String, result: ConnectionResolution) {
       if (generation != token) return
+      if (result.status.isSuccess) log("connection result", "peerId" to id, "status" to result.status.statusCode)
+      else log("connection failed", "peerId" to id, *status(result.status.statusCode, result.status.statusMessage))
       val peer = peers[id] ?: return
       if (!result.status.isSuccess) { drop(id, "connect_failed"); return }
       peer.ready = true; deadline(id, peer, 30_000)
       emit("type" to "connected", "peerId" to id, "incoming" to peer.incoming)
     }
-    override fun onDisconnected(id: String) { if (generation == token) drop(id) }
+    override fun onDisconnected(id: String) { if (generation == token) { log("disconnected", "peerId" to id); drop(id) } }
   }
   private fun payload(token: Int, expected: Peer) = object : PayloadCallback() {
     override fun onPayloadReceived(id: String, payload: Payload) {
@@ -170,6 +194,7 @@ class TogetherNearbyModule : Module() {
     val peer = peers.remove(id) ?: return
     peer.deadline?.let { handler.removeCallbacks(it) }
     connectionsClient?.disconnectFromEndpoint(id)
+    log("drop", "peerId" to id, "code" to (code ?: ""), "ready" to peer.ready, "incoming" to peer.incoming)
     if (code != null) emit("type" to "error", "peerId" to id, "code" to code)
     emit("type" to "disconnected", "peerId" to id)
   }

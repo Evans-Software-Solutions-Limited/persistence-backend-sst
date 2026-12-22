@@ -132,6 +132,12 @@ const SAFE_KEYS = new Set([
   "incoming",
   "valid",
   "accept",
+  // The SDK's own error, and which transport it came from (PER-249).
+  "domain",
+  "errorCode",
+  "status",
+  "transport",
+  "next",
 ]);
 export function safeTogetherData(
   data: Record<string, unknown> | undefined,

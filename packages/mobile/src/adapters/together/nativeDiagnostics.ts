@@ -16,6 +16,8 @@ export function withNativeDiagnostics(
   log: TogetherLogSink,
   source: string,
   now: () => number = Date.now,
+  /** Sees every `log` event, for the SDK's own error domain and code. */
+  onLog?: (event: Extract<TogetherLanEvent, { type: "log" }>) => void,
 ): TogetherLanNative {
   const call = async <T>(
     name: string,
@@ -61,6 +63,7 @@ export function withNativeDiagnostics(
       return native.addListener(name, (event: TogetherLanEvent) => {
         if (event.type === "log") {
           log.record(source, event.message, event.data);
+          onLog?.(event);
           return;
         }
         if (event.type !== "frame") {
