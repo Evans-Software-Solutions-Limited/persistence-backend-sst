@@ -9,7 +9,6 @@ import { withSharedExerciseNames } from "@/adapters/together/adoptSharedPlan";
 import { invitationPayload } from "@/application/together/invitation";
 import { applyNearbyConsent } from "@/application/together/nearbyConsent";
 import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresenter";
-import { TogetherPreparingPresenter } from "@/ui/presenters/TogetherPreparingPresenter";
 import { TogetherStartRow } from "@/ui/presenters/TogetherStartRow";
 import {
   TogetherWorkoutRow,
@@ -40,10 +39,12 @@ import {
 } from "@/ui/presenters/TogetherLeaveSheet";
 import { rememberNearbyRoster } from "@/ui/state/togetherRosterSeen";
 import { TogetherToast } from "@/ui/presenters/TogetherToast";
+import { TOGETHER_INVITE_QR } from "@/ui/presenters/TogetherInvitePresenter";
 import {
-  TOGETHER_INVITE_QR,
-  TogetherInvitePresenter,
-} from "@/ui/presenters/TogetherInvitePresenter";
+  TogetherOnlineSheetPresenter,
+  togetherOnlineSheetTitle,
+  type TogetherOnlineSheetMode,
+} from "@/ui/presenters/TogetherOnlineSheetPresenter";
 import { TogetherStartSheet } from "@/ui/presenters/TogetherStartSheet";
 import { TOGETHER_NEARBY_ENABLED } from "@/domain/models/togetherNearby";
 import { TogetherJoinRequestBar } from "@/ui/presenters/TogetherJoinRequestBar";
@@ -229,6 +230,11 @@ export function TogetherLobbyContainer({
   const [sharingOpen, setSharingOpen] = useState(false);
   const [startingWorkout, setStartingWorkout] = useState(false);
   const [startFailed, setStartFailed] = useState(false);
+  /** The audience of the last Nearby start, for Try again; null once the athlete does something else. */
+  const [hostTried, setHostTried] = useState<TogetherLobbyAudience | null>(
+    null,
+  );
+  const hostSheet = useRef(false);
   const hostGeneration = useRef(0);
   const [code, setCode] = useState("");
   const [notice, setNotice] = useState("");
@@ -303,6 +309,7 @@ export function TogetherLobbyContainer({
     hostGeneration.current++;
     setStartingWorkout(false);
     setStartFailed(false);
+    setHostTried(null);
     generation.current++;
     setVisible(false);
     setScanning(false);
@@ -387,12 +394,14 @@ export function TogetherLobbyContainer({
     const current = generation.current;
     setNotice("");
     void (async () => action())().catch((error: unknown) => {
-      if (current === generation.current)
-        setNotice(
-          error instanceof Error && error.message === "workout-unsupported"
-            ? "This workout can’t be shared yet. Use a strength workout with weights and reps, without supersets, substitutions or RPE. You can keep logging personally."
-            : "Could not complete this action. Your personal workout is safe.",
-        );
+      if (current !== generation.current) return;
+      const copy =
+        error instanceof Error && error.message === "workout-unsupported"
+          ? "This workout can’t be shared yet. Use a strength workout with weights and reps, without supersets, substitutions or RPE. You can keep logging personally."
+          : "Could not complete this action. Your personal workout is safe.";
+      setNotice(copy);
+      // The host sheet has no line for a failed action, so it is said once.
+      if (hostSheet.current) showToast(copy);
     });
   };
   /** Grants (or revokes) what one person in the session may see; previous values are published right after. */
@@ -467,6 +476,7 @@ export function TogetherLobbyContainer({
     const draft = getWorkout?.();
     const promote = !!(lobby.workout && draft);
     setStartingWorkout(true);
+    setHostTried(selectedAudience);
     setStartFailed(false);
     setNotice("");
     try {
@@ -765,11 +775,26 @@ export function TogetherLobbyContainer({
         initialHostAudience === "friends" && initialHostConnection === "online"
       ));
   const showInvitation =
-    snapshot.phase === "hosting" &&
+    (snapshot.phase === "hosting" || snapshot.phase === "reconnecting") &&
     snapshot.role === "host" &&
     !!snapshot.invitation &&
     !startingWorkout &&
     !startFailed;
+  // The Online sheet (#682), for a Nearby host too. Guests have no sheet here.
+  const sheetMode: TogetherOnlineSheetMode | null = startingSession
+    ? "starting"
+    : showInvitation
+      ? "host"
+      : hostTried && snapshot.phase === "unavailable"
+        ? "start-failed"
+        : null;
+  hostSheet.current = visible && sheetMode === "host";
+  const invitationLink = () =>
+    togetherInvitationLink({
+      connection: "local",
+      invitation: snapshot.invitation!,
+      transport: snapshot.transport ?? "lan",
+    });
   /**
    * Nearby off: Start on the solo strip hosts Online at once for Training
    * partners, who join straight in; anyone else joins with the session code.
@@ -1016,7 +1041,7 @@ export function TogetherLobbyContainer({
       <BottomSheet
         visible={visible}
         onClose={() => {
-          if (startingSession) {
+          if (sheetMode === "starting" || sheetMode === "start-failed") {
             close();
             return;
           }
@@ -1027,59 +1052,87 @@ export function TogetherLobbyContainer({
           }
         }}
         title={
-          startingSession
-            ? "Starting Together"
-            : showInvitation
-              ? undefined
-              : snapshot.phase === "selected"
-                ? "Join this workout"
-                : screen === "join"
-                  ? "Join a session"
-                  : "Train together"
+          sheetMode
+            ? togetherOnlineSheetTitle(sheetMode, workoutName)
+            : snapshot.phase === "selected"
+              ? "Join this workout"
+              : screen === "join"
+                ? "Join a session"
+                : "Train together"
         }
-        eyebrow={showInvitation ? undefined : "TRAIN TOGETHER"}
-        height={showInvitation ? "content" : "tall"}
-        contentPadding={showInvitation ? { top: 4, bottom: 28 } : undefined}
-        footer={
-          startingSession ? (
-            <Btn full variant="outline" onPress={close}>
-              Cancel · keep my workout
-            </Btn>
-          ) : undefined
-        }
+        eyebrow="TRAIN TOGETHER"
+        height={sheetMode && sheetMode !== "host" ? "content" : "tall"}
+        contentPadding={sheetMode ? { top: 4, bottom: 28 } : undefined}
       >
-        {startingSession ? (
-          <TogetherPreparingPresenter />
-        ) : showInvitation ? (
-          <TogetherInvitePresenter
+        {sheetMode && sheetMode !== "starting" && shareDiagnostics && (
+          <Btn full variant="ghost" onPress={shareDiagnostics}>
+            Share Together log
+          </Btn>
+        )}
+        {sheetMode ? (
+          <TogetherOnlineSheetPresenter
+            mode={sheetMode}
+            workoutName={workoutName}
+            members={[...members]
+              .sort(
+                (a, b) =>
+                  Number(b.userId === accountId) -
+                  Number(a.userId === accountId),
+              )
+              .map((m) => ({
+                id: m.userId,
+                name: m.userId === accountId ? "You" : partnerName(m.userId),
+              }))}
             qr={
-              <TogetherInvitationQr
-                {...TOGETHER_INVITE_QR}
-                value={togetherInvitationLink({
-                  connection: "local",
-                  invitation: snapshot.invitation!,
-                  transport: snapshot.transport ?? "lan",
-                })}
-              />
+              snapshot.invitation ? (
+                <TogetherInvitationQr
+                  {...TOGETHER_INVITE_QR}
+                  value={invitationLink()}
+                />
+              ) : undefined
             }
-            connection="local"
-            audience={snapshot.audience}
             code={snapshot.invitationCode}
-            notice={notice || snapshot.error}
-            pendingCount={snapshot.pending.length}
-            onClose={dismiss}
+            reconnecting={snapshot.phase === "reconnecting"}
+            failedCopy={togetherErrorCopy(
+              snapshot.error ?? "unavailable",
+              snapshot.transport,
+            )}
+            requests={requests}
             onShare={() =>
               invoke(async () => {
-                const url = togetherInvitationLink({
-                  connection: "local",
-                  invitation: snapshot.invitation!,
-                  transport: snapshot.transport ?? "lan",
-                });
+                const url = invitationLink();
                 await Share.share(
                   Platform.OS === "ios" ? { url } : { message: url },
                 );
               })
             }
+            onCopy={() => {
+              if (!snapshot.invitationCode) return;
+              void Clipboard.setStringAsync(snapshot.invitationCode)
+                .then(() => showToast("Code copied"))
+                .catch(() => {});
+            }}
+            // The Nearby QR is there for as long as the session is.
+            onShowQr={() => {}}
+            onEnd={() => {
+              // A session without a workout behind it has nothing to keep.
+              if (!workoutStatus) return close();
+              dismiss();
+              setLeaveOpen(true);
+            }}
+            onRetry={() => {
+              const audience = hostTried ?? "invite-only";
+              const scope = generation.current;
+              setStartingWorkout(true);
+              void lobby
+                .cancel()
+                .catch(() => {})
+                .then(() => {
+                  if (scope === generation.current)
+                    return startLocalWorkout(audience);
+                });
+            }}
+            onCancel={close}
           />
         ) : (
           <>
@@ -1210,6 +1263,7 @@ export function TogetherLobbyContainer({
               onBrowse={() => {
                 generation.current++;
                 browsingIntent.current = true;
+                setHostTried(null);
                 setScanning(false);
                 invoke(() => lobby.browse());
               }}
@@ -1219,6 +1273,7 @@ export function TogetherLobbyContainer({
               onUseInvitation={() => {
                 browsingIntent.current = false;
                 setScreen("join");
+                setHostTried(null);
                 if (snapshot.phase !== "idle") invoke(() => lobby.cancel());
               }}
               onCodeChange={setCode}

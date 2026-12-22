@@ -2,7 +2,12 @@ import type {
   TogetherLanEvent,
   TogetherLanNative,
 } from "../../../../modules/together-lan";
-import { dualTransport, SECONDARY_DISCOVERY_DELAY_MS } from "../dualTransport";
+import { frameNearby } from "../../../../modules/together-nearby/framing";
+import {
+  dualTransport,
+  FALLBACK_AFTER_MS,
+  SECONDARY_DISCOVERY_DELAY_MS,
+} from "../dualTransport";
 
 const LOBBY = "8f8a2c8e-7f0b-4b5e-9a39-0c2f7d6f1a11";
 const OTHER = "1c7c3f1e-2b6a-4d0e-8f1f-5a8b2c3d4e5f";
@@ -181,4 +186,193 @@ it("stops both transports, drops pending offers and reports a failed stop", asyn
   sub.remove();
   lan.emit({ type: "log", message: "after" });
   expect(events).toHaveLength(1);
+});
+
+describe("listening across runs", () => {
+  it("still hears Google Nearby after a stop: a search, then the join that follows it", async () => {
+    // framing.ts ties a listener to the run it was added in. One listener for
+    // the app's lifetime left every search after the first stop deaf.
+    jest.useFakeTimers();
+    const lan = fake(),
+      raw = fake();
+    const dual = dualTransport(
+      { name: "lan", native: lan.native },
+      { name: "nearby", native: frameNearby(raw.native) },
+    );
+    const events: TogetherLanEvent[] = [];
+    dual.addListener("onEvent", (e) => events.push(e));
+    for (const run of ["search", "join"]) {
+      await dual.startDiscovery();
+      raw.emit({ type: "discovered", endpointId: run, lobbyId: LOBBY });
+      jest.advanceTimersByTime(SECONDARY_DISCOVERY_DELAY_MS);
+      expect(events.at(-1)).toEqual({
+        type: "discovered",
+        endpointId: `nearby:${run}`,
+        lobbyId: LOBBY,
+      });
+      await dual.stop();
+    }
+    expect(events.filter((e) => e.type === "discovered")).toHaveLength(2);
+  });
+});
+
+describe("a failed connect falls back to the other transport", () => {
+  const connected = (events: TogetherLanEvent[]) =>
+    events.filter((e) => e.type !== "log" && e.type !== "discovered");
+
+  it.each([
+    ["iPhone guest: Google Nearby fails, LAN connects", "nearby", "lan"],
+    ["Android guest: LAN fails, Google Nearby connects", "lan", "nearby"],
+  ])("%s", async (_name, first, second) => {
+    const { lan, nearby, dual, events } = setup();
+    const side = { lan, nearby } as Record<string, ReturnType<typeof fake>>;
+    await dual.startDiscovery();
+    side[first]!.emit({ type: "discovered", endpointId: "a", lobbyId: LOBBY });
+    side[second]!.emit({ type: "discovered", endpointId: "b", lobbyId: LOBBY });
+    side[second]!.emit({ type: "discovered", endpointId: "c", lobbyId: OTHER });
+    await dual.connect(`${first}:a`);
+    side[first]!.emit({ type: "error", code: "connect_failed", peerId: "p" });
+    side[first]!.emit({ type: "disconnected", peerId: "p" });
+    // The same lobby, never another one, and the caller hears nothing yet.
+    expect(side[second]!.native.connect).toHaveBeenCalledTimes(1);
+    expect(side[second]!.native.connect).toHaveBeenCalledWith("b");
+    expect(connected(events)).toEqual([]);
+    side[second]!.emit({ type: "connected", peerId: "q", incoming: false });
+    expect(connected(events)).toEqual([
+      { type: "connected", peerId: `${second}:q`, incoming: false },
+    ]);
+  });
+
+  it("falls back when the native call itself is rejected, counting its events and rejection once", async () => {
+    const { lan, nearby, dual, events } = setup();
+    await dual.startDiscovery();
+    lan.emit({ type: "discovered", endpointId: "l", lobbyId: LOBBY });
+    nearby.emit({ type: "discovered", endpointId: "n", lobbyId: LOBBY });
+    nearby.native.connect.mockImplementationOnce(async () => {
+      nearby.emit({ type: "error", code: "connect_failed", peerId: "n" });
+      nearby.emit({ type: "disconnected", peerId: "n" });
+      throw Object.assign(new Error("sdk"), { code: "connect_failed" });
+    });
+    await dual.connect("nearby:n");
+    expect(lan.native.connect).toHaveBeenCalledTimes(1);
+    lan.emit({ type: "connected", peerId: "p", incoming: false });
+    expect(connected(events)).toEqual([
+      { type: "connected", peerId: "lan:p", incoming: false },
+    ]);
+  });
+
+  it("reports one failure, with the native code, when no endpoint is left", async () => {
+    const { lan, nearby, dual, events } = setup();
+    await dual.startDiscovery();
+    lan.emit({ type: "discovered", endpointId: "l", lobbyId: LOBBY });
+    nearby.emit({ type: "discovered", endpointId: "n", lobbyId: LOBBY });
+    await dual.connect("lan:l");
+    // The LAN module closes a connection that never opened without a code.
+    lan.emit({ type: "disconnected", peerId: "p" });
+    nearby.emit({ type: "error", code: "connection_rejected", peerId: "n" });
+    nearby.emit({ type: "disconnected", peerId: "n" });
+    expect(connected(events)).toEqual([
+      { type: "error", code: "connection_rejected", peerId: "nearby:n" },
+    ]);
+    // A rejected native call with nothing left rejects the caller instead.
+    nearby.emit({ type: "lost", endpointId: "n" });
+    const refused = Object.assign(new Error("x"), { code: "peer_limit" });
+    lan.native.connect.mockRejectedValueOnce(refused);
+    await expect(dual.connect("lan:l")).rejects.toBe(refused);
+    // A connection that closed without a code still says what happened.
+    await dual.connect("lan:l");
+    lan.emit({ type: "disconnected", peerId: "p2" });
+    expect(connected(events).at(-1)).toEqual({
+      type: "error",
+      code: "connect_failed",
+      peerId: "lan:p2",
+    });
+  });
+
+  it("tries the other endpoint beside one that hangs, keeps whichever opens first and closes the late one", async () => {
+    const { lan, nearby, dual, events } = setup();
+    await dual.startDiscovery();
+    nearby.emit({ type: "discovered", endpointId: "n", lobbyId: LOBBY });
+    jest.advanceTimersByTime(SECONDARY_DISCOVERY_DELAY_MS);
+    await dual.connect("nearby:n");
+    jest.advanceTimersByTime(FALLBACK_AFTER_MS - 1);
+    // Found while the first connect is still pending.
+    lan.emit({ type: "discovered", endpointId: "l", lobbyId: LOBBY });
+    expect(lan.native.connect).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1);
+    expect(lan.native.connect).toHaveBeenCalledWith("l");
+    lan.emit({ type: "connected", peerId: "p", incoming: false });
+    nearby.emit({ type: "connected", peerId: "n", incoming: false });
+    expect(nearby.native.disconnect).toHaveBeenCalledWith("n");
+    nearby.emit({ type: "disconnected", peerId: "n" });
+    expect(connected(events)).toEqual([
+      { type: "connected", peerId: "lan:p", incoming: false },
+    ]);
+  });
+
+  it("a hanging connect that fails after the other opened says nothing", async () => {
+    const { lan, nearby, dual, events } = setup();
+    await dual.startDiscovery();
+    lan.emit({ type: "discovered", endpointId: "l", lobbyId: LOBBY });
+    nearby.emit({ type: "discovered", endpointId: "n", lobbyId: LOBBY });
+    await dual.connect("nearby:n");
+    jest.advanceTimersByTime(FALLBACK_AFTER_MS);
+    lan.emit({ type: "connected", peerId: "p", incoming: false });
+    nearby.emit({ type: "error", code: "read_timeout", peerId: "n" });
+    nearby.emit({ type: "disconnected", peerId: "n" });
+    expect(connected(events)).toEqual([
+      { type: "connected", peerId: "lan:p", incoming: false },
+    ]);
+    // The connection that is open still reports its own end.
+    lan.emit({ type: "error", code: "read_failed", peerId: "p" });
+    lan.emit({ type: "disconnected", peerId: "p" });
+    expect(connected(events).slice(1)).toEqual([
+      { type: "error", code: "read_failed", peerId: "lan:p" },
+      { type: "disconnected", peerId: "lan:p" },
+    ]);
+  });
+
+  it("offers the other transport's copy at once after the first could not connect", async () => {
+    const { lan, nearby, dual, events } = setup();
+    await dual.startDiscovery();
+    lan.emit({ type: "discovered", endpointId: "l", lobbyId: LOBBY });
+    await dual.connect("lan:l");
+    lan.emit({ type: "error", code: "connect_failed", peerId: "p" });
+    nearby.emit({ type: "discovered", endpointId: "n", lobbyId: LOBBY });
+    expect(events.at(-1)).toEqual({
+      type: "discovered",
+      endpointId: "nearby:n",
+      lobbyId: LOBBY,
+    });
+  });
+
+  it("a stop during a connect ends the attempt", async () => {
+    const { lan, nearby, dual, events } = setup();
+    await dual.startDiscovery();
+    lan.emit({ type: "discovered", endpointId: "l", lobbyId: LOBBY });
+    nearby.emit({ type: "discovered", endpointId: "n", lobbyId: LOBBY });
+    await dual.connect("lan:l");
+    await dual.stop();
+    lan.emit({ type: "disconnected", peerId: "p" });
+    jest.advanceTimersByTime(FALLBACK_AFTER_MS);
+    expect(nearby.native.connect).not.toHaveBeenCalled();
+    expect(connected(events)).toEqual([
+      { type: "disconnected", peerId: "lan:p" },
+    ]);
+  });
+});
+
+it("hosts only on the first transport when the other is told not to advertise, and still searches on both", async () => {
+  const lan = fake(),
+    nearby = fake();
+  const dual = dualTransport(
+    { name: "lan", native: lan.native },
+    { name: "nearby", native: nearby.native, advertise: false },
+  );
+  await dual.startHost(LOBBY);
+  expect(lan.native.startHost).toHaveBeenCalledWith(LOBBY);
+  expect(nearby.native.startHost).not.toHaveBeenCalled();
+  await dual.stop();
+  await dual.startDiscovery();
+  expect(nearby.native.startDiscovery).toHaveBeenCalled();
 });

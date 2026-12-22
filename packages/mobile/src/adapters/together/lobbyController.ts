@@ -32,6 +32,7 @@ import {
   type TogetherJournalDatabase,
 } from "../storage/togetherJournal";
 import { TogetherLocalStore, type HostPin } from "./localStore";
+import type { TogetherSdkError, TogetherSdkErrors } from "./sdkErrors";
 import { TogetherLocalLobby, type LocalJoinRequest } from "./localLobby";
 import { TogetherLanSession, type LanSessionEvent } from "./lanSession";
 import { LocalSecureChannel } from "./security/channel";
@@ -82,6 +83,8 @@ export interface TogetherLobbyControllerOptions {
   diagnostics?: TogetherLogSink;
   /** A Nearby/LAN failure with its stage, for error reporting (Sentry). */
   report?: (failure: TogetherFailure) => void;
+  /** What the native SDKs said about recent failures, for `report`. */
+  sdkErrors?: TogetherSdkErrors;
   /**
    * The account's own custom exercises among `ids`, from its library. A host
    * shares these with admitted guests (PER-60).
@@ -104,6 +107,8 @@ export interface TogetherFailure {
   mode: TogetherTransport;
   stage: TogetherFailureStage;
   code: string;
+  /** The native SDKs' own errors since this attempt began, oldest first. */
+  sdk?: readonly TogetherSdkError[];
 }
 interface Resources {
   shared?: TogetherSharedSession;
@@ -116,6 +121,17 @@ interface Resources {
 /** Foreground, explicit-action coordinator. Discovery routes bytes only after a signed pin. */
 /** Time to find the host after a join starts; BLE scanning can take well over 10 s (PER-64). */
 export const SEARCH_DEADLINE_MS = 30_000;
+/** Pause before a host that could not be connected is tried again, while the search deadline runs (PER-249). */
+export const CONNECT_RETRY_MS = 2_000;
+/**
+ * Pause between searches for a host this athlete is already in a session
+ * with. Its phone going to the background or locking closes the link and
+ * withdraws the advert until it is opened again, which can take far longer
+ * than one search (the 9 Dec drop, PER-249).
+ */
+export const REJOIN_RETRY_MS = 5_000;
+/** How long the search that found a picked session keeps its connection while the athlete reads the join card. */
+export const SELECTED_DEADLINE_MS = 60_000;
 /** Join a session searches on open and stops by itself after this long, keeping what it found (PER-60). */
 export const BROWSE_DEADLINE_MS = 30_000;
 export class TogetherLobbyController implements TogetherLobbyPort {
@@ -195,6 +211,9 @@ export class TogetherLobbyController implements TogetherLobbyPort {
   private pruneTimer?: ReturnType<typeof setInterval>;
   private expiry?: ReturnType<typeof setTimeout>;
   private reconnectTimer?: ReturnType<typeof setTimeout>;
+  private connectRetry?: ReturnType<typeof setTimeout>;
+  /** This guest's search for its host: past its deadline a failure is final. */
+  private search: { expired: boolean; failure?: unknown } = { expired: true };
   constructor(private readonly options: TogetherLobbyControllerOptions) {
     this.workout = new TogetherWorkoutCheckpoint(
       options.database,
@@ -296,8 +315,10 @@ export class TogetherLobbyController implements TogetherLobbyPort {
       return "handshake";
     switch (this.snapshot.phase) {
       case "browsing":
-      case "searching":
         return "discover";
+      case "searching":
+        // Found, but no connection to it ever opened.
+        return this.search.failure ? "connect" : "discover";
       case "connecting":
         return "connect";
       case "pending-approval":
@@ -312,11 +333,13 @@ export class TogetherLobbyController implements TogetherLobbyPort {
     }
   }
   private report(code: string) {
+    const sdk = this.options.sdkErrors?.recent() ?? [];
     try {
       this.options.report?.({
         mode: this.transport,
         stage: this.stage(code),
         code,
+        ...(sdk.length ? { sdk } : {}),
       });
     } catch {
       /* Reporting can never break the lobby. */
@@ -473,6 +496,25 @@ export class TogetherLobbyController implements TogetherLobbyPort {
     void this.enqueue(async () => {
       await resources.session?.stop();
     }).catch(() => {});
+    // The athletes are still in the session: keep looking for each other
+    // while this app is open, not for one search only.
+    const shared = resources.shared?.getSnapshot();
+    if (
+      shared?.closures.some((c) => c.userId === resources.lobby.pin.hostUserId)
+    )
+      return;
+    this.rejoinAfter(REJOIN_RETRY_MS, resources, generation);
+  }
+  private rejoinAfter(ms: number, resources: Resources, generation: number) {
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = undefined;
+      if (
+        this.current(generation) &&
+        this.resources === resources &&
+        this.snapshot.phase === "reconnecting"
+      )
+        void this.reconnect();
+    }, ms);
   }
   /** Re-issue this owner's current grants to reconnected members as fresh revisions. */
   private async regrant(
@@ -502,6 +544,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
     clearTimeout(this.expiry);
     clearTimeout(this.reconnectTimer);
     this.reconnectTimer = undefined;
+    clearTimeout(this.connectRetry);
   }
   async cancel(): Promise<void> {
     const cancelledGeneration = ++this.generation;
@@ -585,6 +628,7 @@ export class TogetherLobbyController implements TogetherLobbyPort {
     const generation = this.generation;
     await cleanup;
     if (!this.allowed() || !this.current(generation)) return;
+    this.options.sdkErrors?.clear();
     this.publish({ phase: "preparing", error: undefined });
     return generation;
   }
@@ -703,9 +747,19 @@ export class TogetherLobbyController implements TogetherLobbyPort {
           for (const summary of summaries)
             if (!this.deniedHost(summary.hostUserId))
               this.discovered.set(summary.sessionId, summary);
-          this.publish({ discovered: this.discoveredRows() });
+          // Once a session is picked its card no longer depends on the search.
+          if (this.snapshot.phase === "browsing")
+            this.publish({ discovered: this.discoveredRows() });
         },
-        onError: (code) => this.failure(new Error(code), generation),
+        onUnreachable: () => {
+          if (this.current(generation)) this.report("unreachable-host");
+        },
+        onError: (code) => {
+          if (this.snapshot.phase === "browsing")
+            this.failure(new Error(code), generation);
+          // Picked already: the join searches again by itself.
+          else if (this.browser === browser) this.stopBrowser(browser);
+        },
       });
       this.browser = browser;
       this.publish({
@@ -749,6 +803,10 @@ export class TogetherLobbyController implements TogetherLobbyPort {
       this.failure(error, generation);
     }
   }
+  private stopBrowser(browser: TogetherLobbyBrowser) {
+    this.browser = undefined;
+    void this.enqueue(() => browser.stop()).catch(() => {});
+  }
   private discoveredRows() {
     return [...this.discovered.values()].map(
       ({
@@ -789,15 +847,16 @@ export class TogetherLobbyController implements TogetherLobbyPort {
         this.identity.trustedKeys,
         this.now(),
       );
+      // The search keeps this host's connection for the join (PER-249).
       const browser = this.browser;
-      this.browser = undefined;
-      await this.enqueue(async () => {
-        await browser?.stop();
-      });
-      if (!this.current(generation)) return;
-      if (summary.expiresAt <= this.now()) throw new Error("discovery-expired");
-      if (this.deniedHost(summary.hostUserId))
-        throw new Error("host-unavailable");
+      if (browser) {
+        browser.select(sessionId);
+        clearTimeout(this.browseTimer);
+        this.browseTimer = setTimeout(() => {
+          if (this.current(generation) && this.browser === browser)
+            this.stopBrowser(browser);
+        }, SELECTED_DEADLINE_MS);
+      }
       this.selected = {
         kind: "together-invitation-v2",
         audience: summary.audience,
@@ -898,6 +957,9 @@ export class TogetherLobbyController implements TogetherLobbyPort {
     this.publish({ phase: "preparing", error: undefined });
     try {
       this.assertNotLeft(selected.sessionId);
+      // Blocked since the session was picked.
+      if (this.deniedHost(selected.hostUserId))
+        throw new Error("host-unavailable");
       verifyCredential(selected.credential, identity.trustedKeys, this.now());
       const friendship =
         this.reusableFriendship(selected.hostUserId, identity) ??
@@ -1153,16 +1215,85 @@ export class TogetherLobbyController implements TogetherLobbyPort {
         this.selected?.credential.payload.expiresAt ?? Infinity,
         generation,
       );
-      if (resources.lobby.isHost) await session.startHost();
-      else {
-        this.publish({ phase: "searching" });
-        this.timer = setTimeout(
-          () => this.recoverable(new Error("unreachable-host"), generation),
-          SEARCH_DEADLINE_MS,
-        );
-        await session.startDiscovery();
+      if (resources.lobby.isHost) {
+        await session.startHost();
+        return;
       }
+      const search: typeof this.search = { expired: false };
+      this.search = search;
+      this.publish({ phase: "searching" });
+      this.timer = setTimeout(() => {
+        search.expired = true;
+        // A connect still under way has its own deadline.
+        if (this.snapshot.phase === "searching")
+          this.recoverable(
+            search.failure ?? new Error("unreachable-host"),
+            generation,
+          );
+      }, SEARCH_DEADLINE_MS);
+      const browser = this.browser;
+      if (browser) {
+        await browser.whenIdle();
+        // Overtaken: `cancel` holds this browser and stops it next.
+        if (!this.current(generation)) return;
+        this.browser = undefined;
+        const handoff = browser.handOver();
+        if (handoff) {
+          this.log("continuing the search's discovery", {
+            ready: !!handoff.peerId,
+          });
+          if (handoff.peerId) this.publish({ phase: "connecting" });
+          await session.resume(handoff, resources.request!);
+          return;
+        }
+        await browser.stop();
+        if (!this.current(generation)) return;
+      }
+      await session.startDiscovery();
     });
+  }
+  private connectTo(
+    endpointId: string,
+    resources: Resources,
+    generation: number,
+  ) {
+    this.publish({ phase: "connecting" });
+    // A resuming guest commonly reaches the host before its accept is up.
+    void resources
+      .session!.connect(endpointId, resources.request!)
+      .catch((error) => this.connectFailed(error, resources, generation));
+  }
+  /**
+   * No transport could open a connection. The search is still running, so it
+   * goes on until its deadline: a new endpoint is connected as soon as it is
+   * found, and a known one is tried again after a pause (PER-249).
+   */
+  private connectFailed(
+    error: unknown,
+    resources: Resources,
+    generation: number,
+  ) {
+    if (!this.current(generation)) return;
+    if (
+      this.search.expired ||
+      this.snapshot.phase !== "connecting" ||
+      TERMINAL.has(togetherErrorCode(error))
+    ) {
+      this.recoverable(error, generation);
+      return;
+    }
+    this.log("connect failed; still searching", {
+      code: togetherErrorCode(error),
+    });
+    this.search.failure = error;
+    this.publish({ phase: "searching" });
+    clearTimeout(this.connectRetry);
+    this.connectRetry = setTimeout(() => {
+      if (!this.current(generation) || this.snapshot.phase !== "searching")
+        return;
+      const endpointId = resources.session?.knownEndpoint;
+      if (endpointId) this.connectTo(endpointId, resources, generation);
+    }, CONNECT_RETRY_MS);
   }
   private watchExpiry(
     identity: ReadyIdentity,
@@ -1209,14 +1340,11 @@ export class TogetherLobbyController implements TogetherLobbyPort {
       });
     if (event.type === "receipt") this.workout.changed();
     if (event.type === "discovered" && this.snapshot.phase === "searching") {
+      clearTimeout(this.connectRetry);
+      this.connectTo(event.endpointId, resources, generation);
+    } else if (event.type === "authenticated") {
       clearTimeout(this.timer);
-      this.publish({ phase: "connecting" });
-      // A resuming guest commonly reaches the host before its accept is up;
-      // `recoverable` keeps the roster and falls through to `failure` for a
-      // never-admitted join (D17).
-      void resources
-        .session!.connect(event.endpointId, resources.request!)
-        .catch((error) => this.recoverable(error, generation));
+      this.search.expired = true;
     } else if (event.type === "approval-required") {
       if (resources.lobby.isHost && event.request)
         this.publish({
@@ -1255,6 +1383,15 @@ export class TogetherLobbyController implements TogetherLobbyPort {
         this.snapshot.members.some((m) => m.userId === this.account)
       )
         this.publish({ phase: "joined", error: undefined });
+    } else if (
+      event.type === "disconnected" &&
+      !resources.lobby.isHost &&
+      !this.search.expired
+    ) {
+      // Closed before the host proved itself. After an error the search is
+      // already going again; a bare closure is a failed connect.
+      if (this.snapshot.phase === "connecting")
+        this.connectFailed(new Error("disconnected"), resources, generation);
     } else if (event.type === "disconnected") {
       const admitted = ["joined", "reconnecting"].includes(this.snapshot.phase);
       const cause = this.snapshot.error;
@@ -1269,17 +1406,8 @@ export class TogetherLobbyController implements TogetherLobbyPort {
         // request) leaves no other trace on the guest's phone.
         if (!admitted) this.report(cause ?? "disconnected");
         this.publish({ phase: "reconnecting", error: cause ?? "disconnected" });
-        if (admitted && !this.reconnectTimer) {
-          this.reconnectTimer = setTimeout(() => {
-            this.reconnectTimer = undefined;
-            if (
-              this.current(generation) &&
-              this.resources === resources &&
-              this.snapshot.phase === "reconnecting"
-            )
-              void this.reconnect();
-          }, 1_000);
-        }
+        if (admitted && !this.reconnectTimer)
+          this.rejoinAfter(1_000, resources, generation);
       }
     } else if (event.type === "full" || event.type === "declined") {
       if (!resources.lobby.isHost)
@@ -1304,6 +1432,12 @@ export class TogetherLobbyController implements TogetherLobbyPort {
         ].includes(event.code)
       )
         this.publish({ error: event.code });
+      else if (
+        event.peerId &&
+        !resources.lobby.isHost &&
+        !/handshake|channel|protocol/.test(event.code)
+      )
+        this.connectFailed(new Error(event.code), resources, generation);
       else this.recoverable(new Error(event.code), generation);
     }
   }

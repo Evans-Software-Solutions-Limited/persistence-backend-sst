@@ -257,8 +257,92 @@ beforeEach(() => {
   });
 });
 
-it("searches as soon as it opens, lists verified partners, non-partners and full sessions, and stops at 30 s keeping the results", async () => {
+/** The athlete chooses Nearby: only now may the radio start and the phone ask. */
+const findNearby = (r: ReturnType<typeof renderWithTheme>) =>
+  fireEvent.press(r.getByText("Find an open lobby nearby"));
+
+it("opening lists partners' Online sessions and touches no radio, so no Nearby permission prompt can appear until it is asked for (PER-249)", async () => {
+  mockFriends.mockResolvedValue(
+    page([
+      {
+        sessionId: "s-tom",
+        host: { userId: "tom", displayName: "Tom Vance", avatarUrl: null },
+        occupancy: 2,
+        expiresAt: "x",
+        workoutName: "Push A",
+      },
+    ]),
+  );
   const r = renderWithTheme(<TogetherJoinContainer />);
+  await waitFor(() => expect(r.getByLabelText("Join Tom Vance")).toBeTruthy());
+  // The QR comes first; searching is the fallback under it.
+  expect(r.getByText("Scan a QR code")).toBeTruthy();
+  await act(async () =>
+    r
+      .getByTestId("together-join-scroll")
+      .props.refreshControl.props.onRefresh(),
+  );
+  expect(mockFriends).toHaveBeenCalledTimes(2);
+  for (const call of ["browse", "join", "selectInvite"])
+    expect(mockLobby[call]).not.toHaveBeenCalled();
+  findNearby(r);
+  expect(mockLobby.browse).toHaveBeenCalledTimes(1);
+  expect(r.queryByText("Find an open lobby nearby")).toBeNull();
+});
+it("a scanned Nearby QR goes straight to Join this workout without a search, and Back leaves the radio off", async () => {
+  mockRequest.mockResolvedValue({ granted: true });
+  const r = renderWithTheme(<TogetherJoinContainer />);
+  fireEvent.press(r.getByText("Scan a QR code"));
+  await waitFor(() => r.getByTestId("together-join-camera"));
+  await act(async () =>
+    r.getByTestId("together-join-camera").props.onBarcodeScanned({
+      data: "persistencemobile://together/join?connection=local&invitation=signed&transport=nearby",
+    }),
+  );
+  await waitFor(() => expect(r.getByText("Join this workout")).toBeTruthy());
+  expect(mockLobby.browse).not.toHaveBeenCalled();
+  fireEvent.press(r.getByLabelText("Back"));
+  await waitFor(() => expect(r.getByText("Join a session")).toBeTruthy());
+  expect(mockLobby.browse).not.toHaveBeenCalled();
+});
+it.each([
+  ["paid-required", /needs a qualifying paid subscription to train together/],
+  ["offline-unprepared", /Connect to the internet once to prepare Together/],
+  ["expired", /Your offline access has expired/],
+  ["device-revoked", /access for this device was revoked/],
+  ["service-unavailable", /access is unavailable for this account/],
+  ["authentication-required", /Sign in again to prepare Together/],
+])(
+  "%s is said in its own words after a scan, after a search and after Join (PER-249)",
+  async (error, line) => {
+    const refuse = async () => {
+      publish({ phase: "unavailable", error, searching: undefined });
+    };
+    mockLobby.selectInvite.mockImplementationOnce(refuse);
+    mockParams = { connection: "local", invitation: "signed" };
+    const r = renderWithTheme(<TogetherJoinContainer />);
+    await waitFor(() => expect(r.getByText(line)).toBeTruthy());
+    expect(r.queryByText(/Could not connect|Wi-Fi is off/)).toBeNull();
+    expect(mockReport).not.toHaveBeenCalled();
+    mockLobby.browse.mockImplementationOnce(refuse);
+    findNearby(r);
+    await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
+    expect(r.getByText(line)).toBeTruthy();
+    expect(r.queryByText(/Wi-Fi is off/)).toBeNull();
+    r.unmount();
+    publish({ phase: "idle", error: undefined });
+    mockLobby.join.mockImplementationOnce(refuse);
+    const again = renderWithTheme(<TogetherJoinContainer />);
+    await waitFor(() =>
+      expect(again.getByText("Join this workout")).toBeTruthy(),
+    );
+    fireEvent.press(again.getByText("Join and start"));
+    await waitFor(() => expect(again.getByText(line)).toBeTruthy());
+  },
+);
+it("searches once Nearby is chosen, lists verified partners, non-partners and full sessions, and stops at 30 s keeping the results", async () => {
+  const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalledTimes(1));
   expect(r.getByText(/Searching nearby/)).toBeTruthy();
   publish({
@@ -290,6 +374,7 @@ it("searches as soon as it opens, lists verified partners, non-partners and full
 });
 it("says nothing found after a search with no results and can't search when the radio is off", async () => {
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({ searching: false });
   expect(r.getByText("No sessions nearby")).toBeTruthy();
@@ -311,6 +396,7 @@ it("says nothing found after a search with no results and can't search when the 
 });
 it("joins a verified partner's nearby session: consent → connecting → admitted → plan adopted → workout", async () => {
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({ discovered: [discovered("s-brad", "brad", 3)] });
   await waitFor(() => expect(r.getByText("Brad Evans")).toBeTruthy());
@@ -356,6 +442,7 @@ it.each([
       throw new Error("invalid");
     });
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({ discovered: [discovered("s-brad", "brad", 3)] });
   await waitFor(() => expect(r.getByText("Brad Evans")).toBeTruthy());
@@ -377,6 +464,7 @@ it("admission before the host's plan arrives keeps connecting, then opens the wo
   // The roster frame admits the guest; the host's plan follows in later frames.
   mockSharedPlan = null;
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({ discovered: [discovered("s-brad", "brad", 3)] });
   await waitFor(() => expect(r.getByText("Brad Evans")).toBeTruthy());
@@ -451,6 +539,7 @@ it("an admission while another action holds the lock is adopted once the lock fr
     () => new Promise<void>((resolve) => (release = resolve)),
   );
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({ discovered: [discovered("s-brad", "brad", 3)] });
   await waitFor(() => expect(r.getByText("Brad Evans")).toBeTruthy());
@@ -520,6 +609,7 @@ it("a join that ends on the generic line sends its real code to Sentry; specific
 });
 it("a non-partner asks to join and waits for the host; cancel returns to the list", async () => {
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({ discovered: [discovered("s-kai", "kai")] });
   await waitFor(() =>
@@ -540,6 +630,7 @@ it("a non-partner asks to join and waits for the host; cancel returns to the lis
 });
 it("a refused or full join comes back to the list with the reason", async () => {
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({ discovered: [discovered("s-brad", "brad")] });
   await waitFor(() => expect(r.getByText("Brad Evans")).toBeTruthy());
@@ -576,6 +667,7 @@ it("a cold-start link lands on Join this workout, clears the stash, and never jo
 });
 it("a pasted online link and a scanned QR select without a mode choice; camera denial keeps paste", async () => {
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   expect(r.queryByText("Nearby")).toBeNull();
   expect(r.queryByText("Online")).toBeNull();
@@ -612,6 +704,7 @@ it("a pasted online link and a scanned QR select without a mode choice; camera d
 });
 it("cancelling a pending Online join withdraws the request even while the nearby search runs (inspector lead)", async () => {
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   // The join screen's own search leaves the lobby browsing behind the Online target.
   publish({ phase: "browsing", discovered: [] });
@@ -634,6 +727,7 @@ it("cancelling a pending Online join withdraws the request even while the nearby
 it("scans a QR once and selects it; a malformed scan reports without creating a workout", async () => {
   mockRequest.mockResolvedValue({ granted: true });
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   fireEvent.press(r.getByText("Scan a QR code"));
   const camera = await r.findByTestId("together-join-camera");
@@ -717,6 +811,7 @@ it("keeps logged sets and appends the plan when a solo workout is open", async (
   };
   mockStorage.getActiveSession.mockReturnValue(mockActive);
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({ discovered: [discovered("s-brad", "brad")] });
   await waitFor(() => expect(r.getByText("Brad Evans")).toBeTruthy());
@@ -746,6 +841,7 @@ it("ignores a late selection after the account changes", async () => {
     new Promise<void>((r) => (resolve = r)),
   );
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({ discovered: [discovered("s-brad", "brad")] });
   await waitFor(() => expect(r.getByText("Brad Evans")).toBeTruthy());
@@ -769,6 +865,7 @@ it("a typed code that a nearby host advertised selects it without the internet (
     });
   });
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({
     discovered: [
@@ -794,6 +891,7 @@ it("a typed code that a nearby host advertised selects it without the internet (
 it("a typed code nobody nearby answers to is previewed Online, then joins with the code (PER-60)", async () => {
   mockCloud.preview.mockResolvedValue({ ok: true, value: preview });
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   fireEvent.changeText(r.getByLabelText("Session code"), "4KQ-928");
   fireEvent.press(r.getByText("Continue"));
@@ -815,6 +913,7 @@ it("a code the backend cannot find, or cannot be checked offline, says so (PER-6
     error: { kind: "api", code: "not_found", message: "no" },
   });
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   fireEvent.changeText(r.getByLabelText("Session code"), "ZZZ-ZZZ");
   fireEvent.press(r.getByText("Continue"));
@@ -841,6 +940,7 @@ it("a mistyped code says not found within the short wait, not after the whole se
     error: { kind: "api", code: "not_found", message: "no" },
   });
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   jest.useFakeTimers();
   try {
@@ -872,6 +972,7 @@ it("a Nearby code typed before the search has verified its host is not reported 
     });
   });
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   fireEvent.changeText(r.getByLabelText("Session code"), "4KQ-928");
   fireEvent.press(r.getByText("Continue"));
@@ -904,6 +1005,7 @@ it("a row picked after a code miss opens its card without the miss (TestFlight 3
     ]),
   );
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({ searching: false });
   fireEvent.changeText(r.getByLabelText("Session code"), "ZZZ-ZZZ");
@@ -921,6 +1023,7 @@ it("a pasted Online link fills the consent card in from the preview (PER-60)", a
     value: { ...preview, partner: true },
   });
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   fireEvent.changeText(
     r.getByLabelText("Session code"),
@@ -959,6 +1062,7 @@ it("a row that expired before it was picked says so and offers Search again, not
     });
   });
   const r = renderWithTheme(<TogetherJoinContainer />);
+  findNearby(r);
   await waitFor(() => expect(mockLobby.browse).toHaveBeenCalled());
   publish({
     discovered: [

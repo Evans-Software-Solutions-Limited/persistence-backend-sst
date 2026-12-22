@@ -21,6 +21,7 @@ import { TogetherJoinConsentPresenter } from "@/ui/presenters/TogetherJoinConsen
 import { TogetherJoiningPresenter } from "@/ui/presenters/TogetherJoiningPresenter";
 import { TogetherScannerPresenter } from "@/ui/presenters/TogetherScannerPresenter";
 import {
+  TOGETHER_FALLBACK_COPY,
   togetherErrorCopy,
   togetherWorkoutCopy,
 } from "@/ui/presenters/TogetherLobbyPresenter";
@@ -133,6 +134,22 @@ const ONLINE_CODE_COPY: Record<string, string> = {
 const codeCopy = (code: string): string | undefined =>
   (TOGETHER_NEARBY_ENABLED ? NEARBY_CODE_COPY : ONLINE_CODE_COPY)[code];
 
+/**
+ * The Nearby controller refused this selection (no paid plan, no internet yet,
+ * device revoked…): its own line. The Online table has other words for some of
+ * the same codes and none for the rest.
+ */
+function nearbyRefusalCopy(
+  lobby: TogetherLobbyPort | undefined,
+  code: string,
+): string | undefined {
+  const s = lobby?.getSnapshot();
+  if (!TOGETHER_NEARBY_ENABLED || s?.phase !== "unavailable") return undefined;
+  if (!code || s.error !== code) return undefined;
+  const copy = togetherErrorCopy(code, s.transport);
+  return copy === TOGETHER_FALLBACK_COPY ? undefined : copy;
+}
+
 /** Canvas row 1: Join a session → Join this workout → Joining → the workout. */
 export function TogetherJoinContainer() {
   const {
@@ -164,7 +181,13 @@ export function TogetherJoinContainer() {
   const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [searched, setSearched] = useState(false);
+  /**
+   * The athlete asked for Nearby on this screen. Until then the radio stays off
+   * and no local-network or Bluetooth prompt appears (PER-249).
+   */
+  const [nearby, setNearby] = useState(false);
+  const nearbyRef = useRef(nearby);
+  nearbyRef.current = nearby;
   const [elapsed, setElapsed] = useState(0);
   const [partners, setPartners] = useState<Record<string, Partner>>({});
   const [online, setOnline] = useState<PartnerOnlineSession[]>([]);
@@ -206,7 +229,7 @@ export function TogetherJoinContainer() {
     setScanning(false);
     setCode("");
     setNotice("");
-    setSearched(false);
+    setNearby(false);
     setTarget(null);
     setJoining(false);
     setAsked(false);
@@ -260,7 +283,9 @@ export function TogetherJoinContainer() {
         const specific =
           code === "workout-already-sharing"
             ? "You already have a live session. Your workout has been kept."
-            : codeCopy(code) || togetherCloudErrorCopy(code);
+            : codeCopy(code) ||
+              nearbyRefusalCopy(lobby, code) ||
+              togetherCloudErrorCopy(code);
         // A generic line hides the real code from everyone: send it to Sentry.
         if (!specific)
           reportTogetherFailure({
@@ -305,16 +330,18 @@ export function TogetherJoinContainer() {
       })
       .catch(() => {});
   }, [cloud, userId]);
-  /** Searches nearby and refreshes partners' Online sessions; the controller stops the radio at 30 s. */
+  /**
+   * Refreshes partners' Online sessions and, once the athlete has chosen
+   * Nearby, searches nearby too; the controller stops the radio at 30 s.
+   */
   const search = useCallback(
-    (pull = false) => {
+    (pull = false, radio = nearbyRef.current) => {
       if (!userId || !gate.allowed || blocked) return;
-      setSearched(true);
       setNotice("");
       loadPartnerNames();
       const isCurrent = current(scope.current, generation.current);
-      // Nearby off: only partners' Online sessions; the radio never starts.
-      if (!TOGETHER_NEARBY_ENABLED) {
+      // Nearby off, or not chosen yet: only partners' Online sessions.
+      if (!TOGETHER_NEARBY_ENABLED || !radio || !lobby) {
         if (pull) setRefreshing(true);
         void loadOnline().finally(() => {
           if (isCurrent() && pull) setRefreshing(false);
@@ -322,7 +349,6 @@ export function TogetherJoinContainer() {
         return;
       }
       void loadOnline();
-      if (!lobby) return;
       if (pull) setRefreshing(true);
       void lobby
         .browse()
@@ -338,7 +364,8 @@ export function TogetherJoinContainer() {
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      // Opening the screen is the search; nothing starts without it.
+      // Opening the screen lists partners' Online sessions. Coming back to it
+      // also resumes a Nearby search the athlete had asked for.
       if (
         !incoming.current &&
         !params.invitation &&
@@ -862,13 +889,17 @@ export function TogetherJoinContainer() {
       ? "unavailable"
       : searching
         ? "searching"
-        : failedCode && searched
-          ? "failed"
-          : rows.length
-            ? "found"
-            : searched && (snapshot.phase === "browsing" || selectionFailed)
-              ? "empty"
-              : "searching";
+        : !nearby
+          ? "online"
+          : failedCode
+            ? "failed"
+            : rows.length
+              ? "found"
+              : snapshot.phase === "browsing" || selectionFailed
+                ? "empty"
+                : snapshot.phase === "preparing"
+                  ? "searching"
+                  : "online";
   return (
     <TogetherJoinPresenter
       code={code}
@@ -882,6 +913,14 @@ export function TogetherJoinContainer() {
       failure={failedCode ? togetherSearchFailure(failedCode) : undefined}
       refreshing={refreshing}
       onRefresh={() => search(true)}
+      onFindNearby={
+        TOGETHER_NEARBY_ENABLED
+          ? () => {
+              setNearby(true);
+              search(false, true);
+            }
+          : undefined
+      }
       onOpenSettings={() => void Linking.openSettings().catch(() => undefined)}
       onSelect={(id) => {
         const found = online.find((s) => s.sessionId === id);

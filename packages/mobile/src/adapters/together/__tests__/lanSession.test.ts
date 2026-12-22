@@ -700,6 +700,79 @@ describe("LAN session lifecycle with actual crypto and SQLite", () => {
     });
     expect(guest.native.disconnect).toHaveBeenCalledWith("unsolicited");
   });
+  describe("a probe's connection becomes the join's (PER-249)", () => {
+    const probe = () =>
+      JSON.stringify({
+        kind: "together-probe-v1",
+        nonce: randomBytes(32).toString("base64url"),
+      });
+    function probedHost() {
+      const host = setup(1, { probeSummary: () => "summary" });
+      const say = async (frame: string) => {
+        host.native.emit({ type: "frame", peerId: "peer", frame });
+        await settle();
+      };
+      return { host, say };
+    }
+    it("the host keeps the socket after its summary and admits the guest over it", async () => {
+      const { host, say } = probedHost(),
+        guest = setup(2);
+      await host.session.startHost();
+      host.native.targets.set("peer", { native: guest.native, peerId: "peer" });
+      guest.native.targets.set("peer", { native: host.native, peerId: "peer" });
+      host.native.emit({ type: "connected", peerId: "peer", incoming: true });
+      await say(probe());
+      expect(host.native.send).toHaveBeenLastCalledWith("peer", "summary");
+      expect(host.native.disconnect).not.toHaveBeenCalled();
+      // Longer than one deadline after connecting, still inside the summary's.
+      jest.advanceTimersByTime(AUTHENTICATION_DEADLINE_MS - 1);
+      await guest.session.resume(
+        { endpointIds: ["e"], peerId: "peer" },
+        request(2, true),
+      );
+      await settle();
+      expect(guest.events).toContainEqual(
+        expect.objectContaining({ type: "authenticated" }),
+      );
+      expect(guest.native.startDiscovery).not.toHaveBeenCalled();
+      expect(guest.native.connect).not.toHaveBeenCalled();
+      expect(host.native.disconnect).not.toHaveBeenCalled();
+    });
+    it("a guest that only looked is closed at the deadline, and one that keeps asking is cut off", async () => {
+      const { host, say } = probedHost();
+      await host.session.startHost();
+      host.native.emit({ type: "connected", peerId: "peer", incoming: true });
+      await say(probe());
+      jest.advanceTimersByTime(AUTHENTICATION_DEADLINE_MS);
+      await settle();
+      expect(host.native.disconnect).toHaveBeenCalledWith("peer");
+      host.native.disconnect.mockClear();
+      host.native.send.mockClear();
+      host.native.emit({ type: "connected", peerId: "peer", incoming: true });
+      for (let i = 0; i < 20; i++) await say(probe());
+      expect(host.native.send).toHaveBeenCalledTimes(12);
+      expect(host.native.disconnect).toHaveBeenCalledWith("peer");
+    });
+    it("without a kept connection the join is offered the endpoints the search still sees", async () => {
+      const guest = setup(2);
+      await guest.session.resume({ endpointIds: ["e1", "e2"] }, request());
+      expect(guest.session.knownEndpoint).toBe("e1");
+      expect(guest.events).toEqual([
+        { type: "discovered", endpointId: "e1", lobbyId: pin.sessionId },
+        { type: "discovered", endpointId: "e2", lobbyId: pin.sessionId },
+      ]);
+      guest.native.emit({ type: "lost", endpointId: "e1" });
+      expect(guest.session.knownEndpoint).toBe("e2");
+    });
+    it("never joins as someone else, and stops the radio when it refuses", async () => {
+      const guest = setup(2);
+      await expect(
+        guest.session.resume({ endpointIds: ["e"], peerId: "p" }, request(3)),
+      ).rejects.toThrow("Wrong joining identity");
+      expect(guest.native.stop).toHaveBeenCalledTimes(1);
+      expect(guest.native.send).not.toHaveBeenCalled();
+    });
+  });
 
   it("limits unactioned admission and frame queues", async () => {
     const host = setup(1),

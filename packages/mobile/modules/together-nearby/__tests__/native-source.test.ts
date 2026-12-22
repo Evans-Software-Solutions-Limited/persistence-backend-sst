@@ -129,3 +129,27 @@ it("holds a connecting peer for 30 s on both platforms, above the SDK's 12 s BLE
   expect(kotlinSource.match(/CONNECT_DEADLINE_MS\)/g)?.length).toBe(2);
   expect(kotlinSource).not.toMatch(/deadline\(id, (peer|it), 10_000\)/);
 });
+
+it("Android sends the SDK's results and status codes as log events too (PER-249)", () => {
+  const kotlin = readFileSync(
+    join(
+      __dirname,
+      "../android/src/main/java/expo/modules/togethernearby/TogetherNearbyModule.kt",
+    ),
+    "utf8",
+  );
+  for (const line of [
+    'emit("type" to "log", "message" to message, "data" to mapOf(*data))',
+    'log("startAdvertising failed", *detail(error))',
+    'log("startDiscovery failed", *detail(error))',
+    'log("endpoint found", "endpointId" to id, "valid" to valid',
+    'log("endpoint lost", "endpointId" to id)',
+    'log("requestConnection failed", "endpointId" to id, *detail(error))',
+    'log("connection failed", "peerId" to id, *status(result.status.statusCode',
+    'log("drop", "peerId" to id, "code" to (code ?: "")',
+    "is ApiException -> status(error.statusCode, error.message)",
+    '"domain" to "com.google.android.gms.nearby", "errorCode" to code',
+  ])
+    expect(kotlin).toContain(line);
+  expect(kotlin).not.toMatch(/log\([^\n]*"frame"/);
+});

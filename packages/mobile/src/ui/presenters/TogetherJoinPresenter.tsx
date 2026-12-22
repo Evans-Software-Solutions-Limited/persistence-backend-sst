@@ -35,10 +35,10 @@ export type TogetherJoinSearch =
   | "empty"
   | "failed"
   | "unavailable"
-  /** Nearby off (TOGETHER_NEARBY_ENABLED): partners' Online sessions only, no search. */
+  /** Partners' Online sessions only: Nearby is off, or not chosen yet. */
   | "online";
 
-/** Canvas row 1: Join a session. Searches on open, stops at 30 s, refreshes on pull-down. */
+/** Canvas row 1: Join a session. A Nearby search starts when asked for, stops at 30 s, refreshes on pull-down. */
 export function TogetherJoinPresenter(p: {
   code: string;
   onCode(value: string): void;
@@ -52,6 +52,8 @@ export function TogetherJoinPresenter(p: {
   failure?: string;
   refreshing: boolean;
   onRefresh(): void;
+  /** Starts the Nearby search, and with it the phone's permission prompts. Omitted while Nearby is off. */
+  onFindNearby?(): void;
   onOpenSettings(): void;
   onSelect(id: string): void;
   busy?: boolean;
@@ -126,7 +128,7 @@ export function TogetherJoinPresenter(p: {
                 : "Nearby · the host lets you in",
             )}
           {r.kind === "online" &&
-            p.search !== "online" &&
+            (p.search !== "online" || !!p.onFindNearby) &&
             stat(
               <Globe size={16} color={color.$text3} strokeWidth={1.75} />,
               "Online · internet required",
@@ -382,6 +384,16 @@ export function TogetherJoinPresenter(p: {
               </Text>
             </View>
           </Card>
+        )}
+        {p.search === "online" && p.onFindNearby && (
+          <TogetherBtn
+            size="md"
+            variant="quiet"
+            disabled={p.busy}
+            onPress={p.onFindNearby}
+          >
+            Find an open lobby nearby
+          </TogetherBtn>
         )}
         {p.search === "empty" && (
           <Card surface={0} pad={0} padX={20} padY={24}>

@@ -1,5 +1,5 @@
 import type { TogetherSharedSession, SharedEnvelope } from "./sharedSession";
-import { readProbe } from "./lobbyDiscovery";
+import { readProbe, type DiscoveryHandoff } from "./lobbyDiscovery";
 import type {
   TogetherLanNative,
   TogetherLanEvent,
@@ -34,6 +34,8 @@ interface Connection {
   link: TogetherLocalLink;
   authenticated: boolean;
   received: boolean;
+  /** Probes answered on this connection; it stays open between them for a join. */
+  probes: number;
   /** A Training partners hint was sent: the remaining frames belong to its exchange. */
   friends?: FriendsProbe;
   admitted: boolean;
@@ -74,6 +76,12 @@ export interface FriendsProbe {
 export const CONNECT_DEADLINE_MS = 35_000;
 /** From `connected` until the authenticated handshake completes; the credential exchange is a few KB, slow over BLE GATT. */
 export const AUTHENTICATION_DEADLINE_MS = 20_000;
+/**
+ * Probes one anonymous connection may make before the host closes it. A guest
+ * refreshes every 10 s, so this covers a full search and the time to read the
+ * join card; after it the guest connects again.
+ */
+export const MAX_PROBES_PER_CONNECTION = 12;
 export class TogetherLanSession {
   private mode?: "host" | "guest";
   private generation = 0;
@@ -141,6 +149,51 @@ export class TogetherLanSession {
     }
   }
 
+  /**
+   * Continues the search that found this lobby: its discovery is still running
+   * and its connection may still be open, so the join needs no second search
+   * and, with the connection, no second connect (PER-249).
+   */
+  async resume(
+    handoff: DiscoveryHandoff,
+    request: LocalJoinRequest,
+  ): Promise<void> {
+    const sessionId = this.options.lobby.pin.sessionId;
+    try {
+      this.begin("guest");
+      for (const endpointId of handoff.endpointIds)
+        this.endpoints.set(endpointId, sessionId);
+      if (handoff.peerId) {
+        this.expectOwnIdentity(request);
+        this.request = JSON.parse(JSON.stringify(request));
+        this.connecting = true;
+        this.connected({
+          type: "connected",
+          peerId: handoff.peerId,
+          incoming: false,
+        });
+      } else
+        for (const endpointId of handoff.endpointIds)
+          this.emit({ type: "discovered", endpointId, lobbyId: sessionId });
+    } catch (error) {
+      await this.stop();
+      throw error;
+    }
+  }
+
+  /** An endpoint of this lobby that discovery still sees. */
+  get knownEndpoint(): string | undefined {
+    return this.endpoints.keys().next().value;
+  }
+
+  private expectOwnIdentity(request: LocalJoinRequest) {
+    if (
+      requestHash(request.credential) !==
+      requestHash(this.options.lobby.ownCredential)
+    )
+      throw new Error("Wrong joining identity");
+  }
+
   async connect(endpointId: string, request: LocalJoinRequest): Promise<void> {
     if (
       this.mode !== "guest" ||
@@ -149,11 +202,7 @@ export class TogetherLanSession {
       this.endpoints.get(endpointId) !== this.options.lobby.pin.sessionId
     )
       throw new Error("Unknown or busy lobby endpoint");
-    if (
-      requestHash(request.credential) !==
-      requestHash(this.options.lobby.ownCredential)
-    )
-      throw new Error("Wrong joining identity");
+    this.expectOwnIdentity(request);
     this.request = JSON.parse(JSON.stringify(request));
     this.connecting = true;
     this.connectDeadline = setTimeout(() => {
@@ -355,10 +404,13 @@ export class TogetherLanSession {
     connection.processing = connection.processing
       .then(async () => {
         if (this.links.get(event.peerId) !== connection) return;
-        if (this.mode === "host" && !connection.received) {
-          connection.received = true;
+        if (
+          this.mode === "host" &&
+          !connection.received &&
+          !connection.friends
+        ) {
           const nonce = readProbe(event.frame);
-          if (nonce) {
+          if (nonce && ++connection.probes <= MAX_PROBES_PER_CONNECTION) {
             const summary = this.options.probeSummary?.(nonce);
             const friends = summary
               ? undefined
@@ -368,17 +420,33 @@ export class TogetherLanSession {
               await this.options.native!.send(event.peerId, friends.hint);
               return;
             }
-            if (summary) await this.options.native!.send(event.peerId, summary);
+            if (summary) {
+              await this.options.native!.send(event.peerId, summary);
+              this.awaitNext(event.peerId, connection);
+              return;
+            }
+          }
+          if (nonce) {
             this.drop(event.peerId);
             await this.disconnect(event.peerId);
             return;
           }
+          // A guest that found this lobby is joining over the same connection.
+          connection.received = true;
+          if (connection.probes) this.awaitNext(event.peerId, connection);
         }
         if (connection.friends) {
-          // One partners exchange per hinted socket; it never reaches the secure channel.
-          const reply = connection.friends.receive(event.frame);
+          // One partners exchange per probe; its frames never reach the secure channel.
+          const friends = connection.friends;
+          const reply = friends.receive(event.frame);
           if (reply) await this.options.native!.send(event.peerId, reply);
-          if (reply && !connection.friends.finished) return;
+          if (reply && !friends.finished) return;
+          if (reply) {
+            friends.dispose();
+            connection.friends = undefined;
+            this.awaitNext(event.peerId, connection);
+            return;
+          }
           this.drop(event.peerId);
           await this.disconnect(event.peerId);
           return;
@@ -444,6 +512,16 @@ export class TogetherLanSession {
       });
   }
 
+  /** Restarts the pre-authentication deadline: after a summary, and as a join begins. */
+  private awaitNext(peerId: string, connection: Connection): void {
+    if (this.links.get(peerId) !== connection) return;
+    clearTimeout(connection.deadline);
+    connection.deadline = setTimeout(
+      () => this.fail(peerId, "authentication_timeout", connection),
+      AUTHENTICATION_DEADLINE_MS,
+    );
+  }
+
   private connected(
     event: Extract<TogetherLanEvent, { type: "connected" }>,
   ): void {
@@ -478,6 +556,7 @@ export class TogetherLanSession {
         link,
         authenticated: false,
         received: false,
+        probes: 0,
         admitted: false,
         frames: 0,
         processing: Promise.resolve(),

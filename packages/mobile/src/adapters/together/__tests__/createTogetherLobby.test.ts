@@ -84,6 +84,26 @@ it("wires failures to the Sentry reporter, and runs without one that cannot load
   expect(mockConstruct.mock.calls.at(-1)[0].report).toBeUndefined();
   jest.dontMock("@/diagnostics/together/togetherReport");
 });
+it("keeps what either SDK said for the failure report", () => {
+  create(provisioning, "https://api.test", true);
+  const { native, sdkErrors } = mockConstruct.mock.calls[0][0];
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- the module registry is reset per test
+  const { togetherLan } = require("../../../../modules/together-lan");
+  let emit!: (event: unknown) => void;
+  togetherLan.addListener = (_name: string, next: typeof emit) => {
+    emit = next;
+    return { remove: jest.fn() };
+  };
+  native.addListener("onEvent", jest.fn());
+  emit({
+    type: "log",
+    message: "connection failed",
+    data: { domain: "NWError.posix", errorCode: 60 },
+  });
+  expect(sdkErrors.recent()).toEqual([
+    { transport: "lan", domain: "NWError.posix", code: 60 },
+  ]);
+});
 it("closes failed construction and isolates unavailable native storage", () => {
   mockConstruct.mockImplementation(() => {
     throw Error("failure");
@@ -151,10 +171,19 @@ it("gives every phone one Nearby that runs both transports, preferring LAN on iO
   const [ios, android, other] = dual.mock.calls as unknown as {
     name: string;
     native: unknown;
+    advertise?: boolean;
   }[][];
   expect(ios.map((t) => t.name)).toEqual(["lan", "nearby"]);
   expect(android.map((t) => t.name)).toEqual(["nearby", "lan"]);
   expect(other.map((t) => t.name)).toEqual(["nearby", "lan"]);
+  // Whether an iPhone host is on Google Nearby too is the one constant.
+  const { IPHONE_HOST_ADVERTISES_GOOGLE_NEARBY } = jest.requireActual<
+    typeof import("@/domain/models/togetherNearby")
+  >("@/domain/models/togetherNearby");
+  const advertised = (call: { name: string; advertise?: boolean }[]) =>
+    call.find((t) => t.name === "nearby")!.advertise;
+  expect(advertised(ios)).toBe(IPHONE_HOST_ADVERTISES_GOOGLE_NEARBY);
+  expect(advertised(android)).toBe(true);
   // Only Android asks for the Nearby permissions up front.
   expect(prompt).toHaveBeenCalledTimes(1);
   expect(android[0].native).toEqual({ prompted: expect.anything() });

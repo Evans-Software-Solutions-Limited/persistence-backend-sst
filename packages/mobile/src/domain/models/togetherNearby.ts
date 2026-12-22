@@ -16,3 +16,15 @@
  * once it works: set it to true.
  */
 export const TOGETHER_NEARBY_ENABLED: boolean = false;
+
+/**
+ * Whether an iPhone host is also advertised on Google Nearby, beside its own
+ * LAN and peer-to-peer Wi-Fi advert (PER-249).
+ *
+ * On: it is the only way an Android guest finds an iPhone with no shared
+ * Wi-Fi. An iPhone guest may be offered the Google Nearby copy when the LAN
+ * one is slow to appear; a connect that fails there falls back to LAN.
+ * Turn off if the device tests show the extra advert doing harm: iPhone to
+ * iPhone and shared Wi-Fi keep working, Android with no network does not.
+ */
+export const IPHONE_HOST_ADVERTISES_GOOGLE_NEARBY: boolean = true;
