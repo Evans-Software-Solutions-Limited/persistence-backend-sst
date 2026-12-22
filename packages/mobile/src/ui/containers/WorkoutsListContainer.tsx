@@ -6,11 +6,15 @@ import { useScrollToTopOnTabPress } from "@/ui/hooks/useScrollToTopOnTabPress";
 import { deleteWorkoutCommand } from "@/application/commands/delete-workout.command";
 import type { Workout } from "@/domain/models/workout";
 import {
-  classifyWorkoutSplit,
-  type WorkoutSplit,
-} from "@/domain/services/workoutSplit";
+  workoutLibrary,
+  workoutLine,
+} from "@/domain/services/workoutLibrary.service";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
+import { useCoachPlans } from "@/ui/hooks/useCoachPlans";
+import { useGetHome } from "@/ui/hooks/useGetHome";
+import { useMyCoaches } from "@/ui/hooks/useMyCoaches";
+import { useStartEmptyWorkout } from "@/ui/hooks/useStartEmptyWorkout";
 import { useWorkouts } from "@/ui/hooks/useWorkouts";
 import { useWorkoutLibrary } from "@/ui/hooks/useWorkoutLibrary";
 import { useWorkoutTotalCapGate } from "@/ui/hooks/useWorkoutTotalCapGate";
@@ -20,8 +24,8 @@ import { readShowTemplateWorkouts } from "@/application/queries/show-template-wo
 
 /**
  * Train > Workouts segment container. Owns data fetching (useWorkouts),
- * derives the two list sections — "saved" (mine + assigned) and
- * "templates" (public defaults) — and the navigation + mutation handlers.
+ * splits the lists into Assigned, My workouts and Templates (PER-247, canvas
+ * T4), and holds the navigation and mutation handlers.
  * Renders as a headerless body under <TrainHubContainer>.
  *
  * Spec: specs/04-workout-management/design.md § <WorkoutsListPresenter>
@@ -59,56 +63,54 @@ export function WorkoutsListContainer() {
     }, [rereadCache, storage, userId]),
   );
 
-  // "MY WORKOUTS" = mine + assigned (the prototype shows a single saved
-  // section); "TEMPLATES" = public defaults.
-  const saved = useMemo(
-    () =>
-      [...workouts.mine.workouts, ...workouts.assigned.workouts].filter(
-        (workout) => loadoutGate.allowed || workout.variationKind !== "loadout",
-      ),
-    [loadoutGate.allowed, workouts.mine, workouts.assigned],
-  );
+  // The coaches' programmes name and order what they assigned.
+  const { coaches } = useMyCoaches();
+  const { plans, refresh: refreshPlans } = useCoachPlans({
+    userId,
+    coaches,
+    enabled: coaches.length > 0,
+    home: useGetHome().data,
+  });
+  const library = useMemo(() => {
+    const allowed = (list: Workout[]) =>
+      list.filter((w) => loadoutGate.allowed || w.variationKind !== "loadout");
+    return workoutLibrary({
+      mine: allowed(workouts.mine.workouts),
+      assigned: allowed(workouts.assigned.workouts),
+      coaches,
+      plans,
+      userId,
+    });
+  }, [
+    loadoutGate.allowed,
+    workouts.mine,
+    workouts.assigned,
+    coaches,
+    plans,
+    userId,
+  ]);
   const templates = useMemo(
-    () => (showTemplateWorkouts ? workouts.default.workouts : []),
+    () =>
+      (showTemplateWorkouts ? workouts.default.workouts : []).map(
+        (workout) => ({
+          workout,
+          detail: workoutLine(workout),
+        }),
+      ),
     [showTemplateWorkouts, workouts.default.workouts],
   );
   const quota = workouts.mine.quota;
-
-  // Derive each workout's split (colored tile + badge) by joining its
-  // exerciseIds against the cached exercise library for muscle groups. The
-  // trimmed workout-exercise ref carries no muscles, so this is the only
-  // client-side source; workouts whose exercises aren't cached yet simply
-  // don't get a split (neutral tile, no badge). Recomputes when the workout
-  // lists change (which a focus rereadCache ticks).
-  const splits = useMemo(() => {
-    // `primaryMuscleGroups` are DB UUIDs at runtime; the readable names are
-    // in `primaryMuscleGroupLabels`. Pass both — the classifier resolves
-    // labels + enum keys and ignores UUIDs.
-    const tokensById = new Map<string, readonly string[]>();
-    for (const ex of storage.getCachedExercises()) {
-      tokensById.set(ex.id, [
-        ...(ex.primaryMuscleGroupLabels ?? []),
-        ...ex.primaryMuscleGroups,
-      ]);
-    }
-    const getMuscleTokens = (id: string) => tokensById.get(id);
-    const map = new Map<string, WorkoutSplit>();
-    for (const w of [...saved, ...templates]) {
-      const split = classifyWorkoutSplit(w, getMuscleTokens);
-      if (split) map.set(w.id, split);
-    }
-    return map;
-  }, [saved, templates, storage]);
 
   const used = quota?.used ?? 0;
   const limit = quota?.limit ?? null;
   const isAtLimit = limit !== null && used >= limit;
 
   const workoutsRefresh = workouts.refresh;
-  const onRefresh = useCallback(
-    () => void workoutsRefresh(),
-    [workoutsRefresh],
-  );
+  const onRefresh = useCallback(() => {
+    void workoutsRefresh();
+    refreshPlans();
+  }, [workoutsRefresh, refreshPlans]);
+  const onStartEmpty = useStartEmptyWorkout();
 
   const onUpgrade = useCallback(() => {
     router.push("/(auth)/subscription-selection" as never);
@@ -212,7 +214,10 @@ export function WorkoutsListContainer() {
   );
 
   const isInitialLoading =
-    workouts.isRefreshing && saved.length === 0 && templates.length === 0;
+    workouts.isRefreshing &&
+    library.assigned.length === 0 &&
+    library.mine.length === 0 &&
+    templates.length === 0;
 
   return (
     <WorkoutsListPresenter
@@ -220,12 +225,14 @@ export function WorkoutsListContainer() {
       isInitialLoading={isInitialLoading}
       error={workouts.error}
       isRefreshing={workouts.isRefreshing}
-      saved={saved}
+      assigned={library.assigned}
+      assignedFrom={library.assignedFrom}
+      mine={library.mine}
       templates={templates}
-      splits={splits}
       userWorkoutLimit={limit ?? undefined}
       isAtLimit={isAtLimit}
       currentUserId={userId ?? undefined}
+      onStartEmpty={onStartEmpty}
       onCreate={onCreate}
       onLogPast={onLogPast}
       onUpgrade={onUpgrade}
