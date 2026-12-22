@@ -170,7 +170,7 @@ export function TrainOverviewPresenter({
           }
           habits={habits}
           hits={habitHits}
-          onManage={onManageHabits}
+          onManage={coaching ? onManageHabits : undefined}
         />
       ) : coaching ? (
         <CoachingEmpty

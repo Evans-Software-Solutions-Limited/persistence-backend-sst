@@ -115,9 +115,15 @@ describe("<TrainOverviewPresenter>", () => {
   });
 
   it("shows the targets card with enabled habits as an informative sheet", () => {
-    const { getByTestId, getByText } = renderWithTheme(
-      <TrainOverviewPresenter {...baseProps()} habits={ENABLED_HABITS} />,
+    const { getByTestId, getByText, queryByLabelText } = renderWithTheme(
+      <TrainOverviewPresenter
+        {...baseProps()}
+        habits={ENABLED_HABITS}
+        onManageHabits={jest.fn()}
+      />,
     );
+    // Manage is part of the coach's page only.
+    expect(queryByLabelText("Manage habits")).toBeNull();
     expect(getByTestId("train-targets-card")).toBeTruthy();
     expect(getByText(/^Your targets/)).toBeTruthy();
     // Water row
