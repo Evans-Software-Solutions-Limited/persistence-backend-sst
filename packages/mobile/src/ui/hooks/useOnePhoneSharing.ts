@@ -28,7 +28,11 @@ export function useOnePhoneSharing() {
     null,
   );
   const [failed, setFailed] = useState(false);
-  const [notice, setNotice] = useState("");
+  /** The last refused change, with the partner it was about (null: nobody). */
+  const [refused, setRefused] = useState<{
+    personId: string | null;
+    text: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const generation = useRef(0);
   const locked = useRef(false);
@@ -56,6 +60,7 @@ export function useOnePhoneSharing() {
     useCallback(() => {
       locked.current = false;
       setBusy(false);
+      setRefused(null);
       void load();
       return () => {
         generation.current++;
@@ -64,6 +69,7 @@ export function useOnePhoneSharing() {
   );
 
   const change = async <T>(
+    personId: string | null,
     next: Sharing,
     send: (key: string) => OnePhoneResult<T>,
     confirm: (value: T, shown: Sharing) => Sharing,
@@ -73,7 +79,7 @@ export function useOnePhoneSharing() {
     locked.current = true;
     const mine = ++generation.current;
     setBusy(true);
-    setNotice("");
+    setRefused(null);
     setHeld({ userId, value: next });
     const result = await send(randomUUID()).catch(() => null);
     if (mine !== generation.current) return;
@@ -82,7 +88,10 @@ export function useOnePhoneSharing() {
     if (result?.ok) setHeld({ userId, value: confirm(result.value, next) });
     else {
       setHeld({ userId, value: before });
-      setNotice("Could not change that. Check your connection and try again.");
+      setRefused({
+        personId,
+        text: "Could not change that. Check your connection and try again.",
+      });
     }
   };
 
@@ -93,6 +102,7 @@ export function useOnePhoneSharing() {
       settings: { ...s.settings, partnersCanLogForMe: on },
     });
     void change(
+      null,
       apply(value, state),
       (key) => api.setPartnersCanLog(key, value),
       (saved, shown) => apply(saved.partnersCanLogForMe, shown),
@@ -115,6 +125,7 @@ export function useOnePhoneSharing() {
       };
     };
     void change(
+      person.userId,
       apply(value, state),
       (key) => api.setMuted(person.userId, key, value),
       (saved, shown) => apply(saved.muted, shown),
@@ -135,11 +146,14 @@ export function useOnePhoneSharing() {
       ),
     });
     void change(
+      person.userId,
       apply(value, value ? new Date().toISOString() : null, state),
       (key) => api.setPreviousNumbers(person.userId, key, value),
       (saved, shown) => apply(saved.allowed, saved.allowedSince, shown),
     );
   };
+
+  const clearNotice = useCallback(() => setRefused(null), []);
 
   return {
     /** False in a build or test without the port: draw nothing. */
@@ -148,7 +162,12 @@ export function useOnePhoneSharing() {
     permissions: state?.permissions ?? null,
     failed,
     busy,
-    notice,
+    /** For a page that shows everyone. */
+    notice: refused?.text ?? "",
+    /** For one partner's sheet: only what was refused about them. */
+    noticeFor: (personId: string) =>
+      refused?.personId === personId ? refused.text : "",
+    clearNotice,
     reload: load,
     setPartnersCanLog,
     setMuted,
