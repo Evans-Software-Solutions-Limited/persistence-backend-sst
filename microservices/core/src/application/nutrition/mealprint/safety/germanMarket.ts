@@ -433,13 +433,34 @@ const DENYING_WORDS: ReadonlySet<string> = new Set([
   "not",
 ]);
 
+/** Units that can be glued to a number: "500g", "2x", "3er". */
+const UNITS: readonly string[] = [
+  "g",
+  "gr",
+  "kg",
+  "mg",
+  "ml",
+  "cl",
+  "dl",
+  "l",
+  "cm",
+  "x",
+  "er",
+  "st",
+  "stk",
+  "stuck",
+];
+
 interface NameWord {
   text: string;
+  /** `text`, plus what is left of it without a unit glued to its front. */
+  readings: readonly string[];
   /** Only white space between this word and the previous one. */
   followsDirectly: boolean;
 }
 
-/** The words of a name. Amounts ("200g", "100%") are left out. */
+/** The words of a name. Amounts ("200g", "100%") are left out, but
+ * not a word glued to one: "2Hähnchenbrustfilets". */
 function nameWords(name: string): NameWord[] {
   const joined = name
     .normalize("NFC")
@@ -452,15 +473,34 @@ function nameWords(name: string): NameWord[] {
   const words: NameWord[] = [];
   let end = 0;
   let onlySpace = true;
+  let afterNumber = false;
   for (const match of joined.matchAll(
-    /\d[\p{L}\p{N}]*(?:[.,]\d+)*%?|[\p{L}\p{M}\p{N}]+/gu,
+    /\p{N}+(?:[.,]\p{N}+)*%?|\p{L}[\p{L}\p{M}]*/gu,
   )) {
     // Read from the raw text: normalising would drop "·" as if it were an accent.
-    onlySpace &&= /^\s*$/u.test(joined.slice(end, match.index));
+    const gap = joined.slice(end, match.index);
+    onlySpace &&= /^\s*$/u.test(gap);
     end = match.index + match[0].length;
-    if (/^\d/u.test(match[0])) continue;
+    if (/^\p{N}/u.test(match[0])) {
+      afterNumber = true;
+      continue;
+    }
+
+    const text = normaliseFoodText(match[0]);
+    const mayHoldUnit = afterNumber && /^\s*$/u.test(gap);
+    afterNumber = false;
+    if (mayHoldUnit && gap === "" && UNITS.includes(text)) continue;
     words.push({
-      text: normaliseFoodText(match[0]),
+      text,
+      // "500gHack" is hack, but "2Gans" is not "ans", so keep both readings.
+      readings: [
+        text,
+        ...(mayHoldUnit
+          ? UNITS.filter((unit) => text.startsWith(unit)).map((unit) =>
+              text.slice(unit.length),
+            )
+          : []),
+      ],
       followsDirectly: onlySpace && words.length > 0,
     });
     onlySpace = true;
@@ -492,7 +532,7 @@ export function matchGermanAxisNames(
     const axis = GERMAN_NAME_AXES[key];
     const hit = words.find(
       (word, index) =>
-        matchesStem(word.text, axis) &&
+        word.readings.some((reading) => matchesStem(reading, axis)) &&
         !word.text.endsWith("frei") &&
         !(word.followsDirectly && NEGATING_WORDS.has(words[index - 1].text)) &&
         !isCleared(words, index, axis.clearedBy),

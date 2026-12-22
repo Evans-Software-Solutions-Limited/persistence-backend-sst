@@ -376,6 +376,16 @@ describe("German names on a person's own foods", () => {
     ["Vegane Mayo Käse Sandwich", "dairy_free"],
     ["Vegan halb Rind Burger", "vegetarian"],
     ["Burger Rind-vegan", "vegetarian"],
+    // An amount glued to the food word.
+    ["2Hähnchenbrustfilets", "vegetarian"],
+    ["1Lachsfilet", "vegetarian"],
+    ["500gHackfleisch", "vegetarian"],
+    ["500 gHack", "vegetarian"],
+    ["2Toastbrot", "gluten_free"],
+    // "2 g ans" and "1 l achs" are not how these read.
+    ["2Gans", "vegetarian"],
+    ["1Lachs", "vegetarian"],
+    ["Ei2x", "vegan"],
     // Next to the chicken, but describing the sauce.
     ["Hähnchen vegane Soße", "vegetarian"],
     // A compound vouches for itself, not for its neighbour.
@@ -469,6 +479,20 @@ describe("a claim clears only the word directly beside it", () => {
   ];
   const JOINERS = [" oder ", " bzw. ", " or ", " mit ", " xyz "];
   const FILLERS = ["Tofu", "Tofu Rewe"];
+  const GLUED_AMOUNTS = [
+    "2",
+    "1,5",
+    "½",
+    "100%",
+    "2x",
+    "500g",
+    "1kg",
+    "250ml",
+    "1l",
+    "4Stk",
+    "3er",
+    "2x90g",
+  ];
 
   it.each(Object.keys(GERMAN_NAME_AXES))("%s", (key) => {
     const axis = GERMAN_NAME_AXES[key];
@@ -486,12 +510,27 @@ describe("a claim clears only the word directly beside it", () => {
 
     for (const stem of stems) {
       expectHit(stem);
+      const capital = stem.charAt(0).toUpperCase() + stem.slice(1);
+      for (const amount of GLUED_AMOUNTS) {
+        expectHit(`${amount}${stem}`);
+        expectHit(`${amount}${capital} Tofu`);
+        expectHit(`Tofu ${stem}${amount}`);
+        expectHit(`${stem}${amount}Tofu`);
+      }
       for (const claim of claims) {
         expectClear(`${claim} ${stem}`);
         expectClear(`${stem} ${claim}`);
         expectClear(`${claim} 200g ${stem}`);
         expectClear(`${stem} 200g ${claim}`);
         expectClear(`Tofu ${claim} ${stem} Tofu`);
+        for (const amount of GLUED_AMOUNTS) {
+          expectClear(`${claim} ${amount}${stem}`);
+          expectClear(`${stem}${amount} ${claim}`);
+          expectHit(`${claim} Tofu ${amount}${stem}`);
+          expectHit(`${claim} ${amount}Tofu ${stem}`);
+          expectHit(`${stem}${amount} Tofu ${claim}`);
+          expectHit(`${stem} ${amount}Tofu ${claim}`);
+        }
 
         // The claim is directly beside the word but belongs to the next one.
         expectHit(`${stem} ${claim} Tofu`);
