@@ -410,6 +410,7 @@ describe("German names on a person's own foods", () => {
     "Bratwurst vegetarisch vegan",
     "Vegane 4 Bratwurst",
     "Veganschnitzel",
+    "2xVeganschnitzel",
     "Reis mit veganem Hähnchen und Paprika",
   ])("%s is meat-free", (name) => {
     expect(allowed(own(name), pattern("vegetarian"))).toBe(true);
@@ -507,6 +508,32 @@ describe("a claim clears only the word directly beside it", () => {
     const expectHit = (name: string) => {
       if (match(name) === null) wrong.push(`should match: ${name}`);
     };
+
+    // A number in front must not undo an exception ("2 Glasnudelsalat" is not
+    // "g" + "lasnudelsalat"), nor hide a real match behind one.
+    for (const exception of axis.except) {
+      for (const amount of ["2", "2 ", "2x", "500g", "500 g"]) {
+        expectClear(`${amount}${exception}`);
+        expectClear(`${amount}${exception}salat`);
+        for (const stem of axis.anywhere) {
+          // "Buchweizen" + "mehl" is an exception itself.
+          if (match(`${exception}${stem}`) !== null) {
+            expectHit(`${amount}${exception}${stem}`);
+          }
+          expectHit(`${amount}${exception} ${stem}`);
+        }
+      }
+    }
+    // A compound claim clears its own word with an amount in front, too.
+    for (const claim of axis.clearedBy) {
+      for (const stem of axis.anywhere) {
+        for (const amount of ["2", "2x", "500g", "500 g"]) {
+          expectClear(`${amount}${claim}${stem}`);
+          expectHit(`${amount}${claim}${stem} Tofu ${stem}`);
+          if (!claim.endsWith("frei")) expectHit(`${amount}${stem}${claim}`);
+        }
+      }
+    }
 
     for (const stem of stems) {
       expectHit(stem);

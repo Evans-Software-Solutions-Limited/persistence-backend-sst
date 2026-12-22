@@ -532,10 +532,10 @@ export function matchGermanAxisNames(
     const axis = GERMAN_NAME_AXES[key];
     const hit = words.find(
       (word, index) =>
-        word.readings.some((reading) => matchesStem(reading, axis)) &&
+        matchingReadings(word, axis).length > 0 &&
         !word.text.endsWith("frei") &&
         !(word.followsDirectly && NEGATING_WORDS.has(words[index - 1].text)) &&
-        !isCleared(words, index, axis.clearedBy),
+        !isCleared(words, index, axis),
     );
     if (hit !== undefined) return hit.text;
   }
@@ -545,11 +545,18 @@ export function matchGermanAxisNames(
 function isCleared(
   words: readonly NameWord[],
   index: number,
-  markers: readonly string[],
+  axis: GermanNameAxis,
 ): boolean {
   const word = words[index];
+  const markers = axis.clearedBy;
   // "Veganschnitzel", "Fleischersatz": a compound vouches for itself.
-  if (markers.some((marker) => word.text.startsWith(marker))) return true;
+  if (
+    matchingReadings(word, axis).some((reading) =>
+      markers.some((marker) => reading.startsWith(marker)),
+    )
+  ) {
+    return true;
+  }
 
   if (word.followsDirectly && isClaim(words, index - 1, markers)) return true;
 
@@ -574,6 +581,22 @@ function isClaim(
     markers.some((marker) => marker === bare || marker === words[index].text) &&
     !(index > 0 && DENYING_WORDS.has(words[index - 1].text))
   );
+}
+
+/**
+ * The readings of `word` that belong to `axis`. Taking a unit off mustn't cut
+ * into an exception: "2 Glasnudelsalat" is not "g" + "lasnudelsalat", nor
+ * "500gReismehl" "gr" + "eismehl". The whole word is always read.
+ */
+function matchingReadings(word: NameWord, axis: GermanNameAxis): string[] {
+  return word.readings.filter((reading) => {
+    const cut = word.text.length - reading.length;
+    const cutsException = axis.except.some((entry) => {
+      const start = word.text.indexOf(entry);
+      return start !== -1 && start < cut && cut < start + entry.length;
+    });
+    return !cutsException && matchesStem(reading, axis);
+  });
 }
 
 function matchesStem(word: string, axis: GermanNameAxis): boolean {
