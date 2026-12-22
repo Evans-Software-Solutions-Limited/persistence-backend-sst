@@ -679,6 +679,11 @@ describe("German names on a person's own foods", () => {
     ["Milchzuckerfreier Drink", "dairy_free"],
     ["Weizenalkoholfrei", "gluten_free"],
     ["Käsekokosmilchfrei", "dairy_free"],
+    ["Putensalamischweinefrei", "vegetarian"],
+    ["Haehnchenschweinefrei", "vegetarian"],
+    ["Käsesahnefrei", "dairy_free"],
+    ["Lachsgarnelenfrei", "vegetarian"],
+    ["Dinkelbrotglutenfrei", "gluten_free"],
     ["Nicht gelatinefreie Gummibärchen", "vegetarian"],
     ["Kein gelatinefreies Dessert", "vegetarian"],
     // Umlauts typed as "ae", "oe" and "ue".
@@ -730,7 +735,6 @@ describe("German names on a person's own foods", () => {
     ["Hühnerfreies Frikassee", "vegetarian"],
     ["Haehnchenfreie Suppe", "vegetarian"],
     ["Weizenfreie Suppe", "gluten_free"],
-    ["Brotglutenfrei", "gluten_free"],
     // The "ue" in "sauer" is not an umlaut.
     ["Milchsauer vergorenes Gemüse", "dairy_free"],
     ["Fleischlosen Eintopf", "vegetarian"],
@@ -910,7 +914,7 @@ describe("a claim clears only the word directly beside it", () => {
         for (const amount of ["2", "2x", "500g", "500 g"]) {
           expectClear(`${amount}${claim}${stem}`);
           expectHit(`${amount}${claim}${stem} Tofu ${stem}`);
-          if (!claim.endsWith("frei")) expectHit(`${amount}${stem}${claim}`);
+          expectHit(`${amount}${stem}${claim}`);
         }
       }
     }

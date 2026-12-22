@@ -682,8 +682,8 @@ function isNegated(words: readonly NameWord[], index: number): boolean {
 
 /**
  * "Gelatinefreie": the word says it has none of the ingredient. "frei" speaks
- * only for what it is attached to, so "Milchzuckerfrei" (lactose-free) is still
- * dairy, and "nicht gelatinefrei" is no claim at all.
+ * only for what it is attached to, so "Milchzuckerfrei" (lactose-free) and
+ * "Käsesahnefrei" are still dairy, and "nicht gelatinefrei" is no claim at all.
  */
 function isFreeFrom(
   words: readonly NameWord[],
@@ -697,27 +697,25 @@ function isFreeFrom(
     matches.every(
       (reading) =>
         FREE_FROM_END.test(reading) &&
-        // "Brotglutenfrei" ends in the axis's own claim.
-        (axis.clearedBy.some((claim) =>
-          withoutExceptions(reading, axis)
-            .replace(INFLECTED_END, "")
-            .endsWith(claim),
-        ) ||
-          spellings(reading.replace(FREE_FROM_END, "")).some((ingredient) =>
-            endsWithStem(ingredient, axis),
-          )),
+        spellings(reading.replace(FREE_FROM_END, "")).some((ingredient) =>
+          isOnlyStem(ingredient, axis),
+        ),
     )
   );
 }
 
-function endsWithStem(word: string, axis: GermanNameAxis): boolean {
+/** Ends with a stem, and nothing before that stem belongs to the axis too. */
+function isOnlyStem(word: string, axis: GermanNameAxis): boolean {
   const ingredient = withoutExceptions(word, axis);
   return (
     axis.anywhere.some((stem) => {
       const start = ingredient.lastIndexOf(stem);
       return (
         start !== -1 &&
-        COMPOUND_JOIN.test(ingredient.slice(start + stem.length))
+        COMPOUND_JOIN.test(ingredient.slice(start + stem.length)) &&
+        !spellings(ingredient.slice(0, start)).some((earlier) =>
+          matchesStem(earlier, axis),
+        )
       );
     }) ||
     [...axis.wordStart, ...axis.wholeWord].some(
