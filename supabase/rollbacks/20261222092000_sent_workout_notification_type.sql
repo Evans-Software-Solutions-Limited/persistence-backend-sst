@@ -1,0 +1,7 @@
+-- Rollback note for 20261222092000_sent_workout_notification_type.sql.
+--
+-- The notification_type value 'sent_workout' stays: Postgres can't drop an
+-- enum value without rebuilding the type, and an unused value is harmless.
+-- To clear the rows written so far, if ever wanted:
+--
+--   DELETE FROM notifications WHERE type = 'sent_workout';
