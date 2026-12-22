@@ -48,6 +48,8 @@ export interface TogetherPartnersPresenterProps {
   /** Your QR, once your code is ready. */
   qr?: ReactNode;
   codeReady: boolean;
+  /** False on a partner's link with no code of your own yet: no QR block. */
+  codeOffered: boolean;
   onRetryCode(): void;
   onCopyLink(): void;
   onShareLink(): void;
@@ -316,59 +318,63 @@ export function TogetherPartnersPresenter(p: TogetherPartnersPresenterProps) {
             </>
           ) : (
             <>
-              <View gap={10} alignItems="center">
-                <View
-                  width={168}
-                  height={168}
-                  borderRadius={16}
-                  alignItems="center"
-                  justifyContent="center"
-                  style={{
-                    backgroundColor: p.qr ? "#F4F4F8" : color.$surface2,
-                  }}
-                  testID="together-partner-qr"
-                >
-                  {p.qr ??
-                    (p.error !== "" && !p.busy ? (
-                      <TextAction
-                        disabled={!p.available}
-                        onPress={p.onRetryCode}
-                      >
-                        Try again
-                      </TextAction>
-                    ) : (
-                      <LoadingSpinner
-                        size="md"
-                        accessibilityLabel="Preparing your code"
-                      />
-                    ))}
-                </View>
-                <Text
-                  fontFamily="$body"
-                  fontSize={12}
-                  lineHeight={17}
-                  color="$text3"
-                  textAlign="center"
-                >
-                  They scan this with Persistence to add you.
-                </Text>
-              </View>
-              <View flexDirection="row" gap={8}>
-                <OutlineButton
-                  icon={IconShareUp}
-                  disabled={!p.codeReady}
-                  onPress={p.onShareLink}
-                >
-                  Share
-                </OutlineButton>
-                <OutlineButton
-                  icon={CopyIcon}
-                  disabled={!p.codeReady}
-                  onPress={p.onCopyLink}
-                >
-                  Copy link
-                </OutlineButton>
-              </View>
+              {p.codeOffered ? (
+                <>
+                  <View gap={10} alignItems="center">
+                    <View
+                      width={168}
+                      height={168}
+                      borderRadius={16}
+                      alignItems="center"
+                      justifyContent="center"
+                      style={{
+                        backgroundColor: p.qr ? "#F4F4F8" : color.$surface2,
+                      }}
+                      testID="together-partner-qr"
+                    >
+                      {p.qr ??
+                        (p.error !== "" && !p.busy ? (
+                          <TextAction
+                            disabled={!p.available}
+                            onPress={p.onRetryCode}
+                          >
+                            Try again
+                          </TextAction>
+                        ) : (
+                          <LoadingSpinner
+                            size="md"
+                            accessibilityLabel="Preparing your code"
+                          />
+                        ))}
+                    </View>
+                    <Text
+                      fontFamily="$body"
+                      fontSize={12}
+                      lineHeight={17}
+                      color="$text3"
+                      textAlign="center"
+                    >
+                      They scan this with Persistence to add you.
+                    </Text>
+                  </View>
+                  <View flexDirection="row" gap={8}>
+                    <OutlineButton
+                      icon={IconShareUp}
+                      disabled={!p.codeReady}
+                      onPress={p.onShareLink}
+                    >
+                      Share
+                    </OutlineButton>
+                    <OutlineButton
+                      icon={CopyIcon}
+                      disabled={!p.codeReady}
+                      onPress={p.onCopyLink}
+                    >
+                      Copy link
+                    </OutlineButton>
+                  </View>
+                </>
+              ) : null}
               {!p.finding && results}
               <View>
                 <FlatRow

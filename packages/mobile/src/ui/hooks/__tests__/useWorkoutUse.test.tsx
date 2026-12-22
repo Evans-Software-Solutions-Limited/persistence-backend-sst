@@ -1,19 +1,46 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 import { InMemoryApiAdapter } from "@/adapters/api/__tests__/in-memory-api.adapter";
 import { InMemoryStorageAdapter } from "@/adapters/storage/__tests__/in-memory-storage.adapter";
-import type { WorkoutHistory } from "@/domain/models/workout";
+import type { Workout } from "@/domain/models/workout";
+import type { ApiSession } from "@/domain/ports/api.port";
 import { session as finished } from "@/domain/services/__tests__/youFixtures";
 import type { Adapters } from "@/shared/types";
 import { AdapterProvider } from "../useAdapters";
-import { useRefreshWorkoutHistory, useWorkoutUse } from "../useWorkoutUse";
+import { useWorkoutUse } from "../useWorkoutUse";
 
 const USER = "u1";
-const history = (count: number, lastAt: string | null): WorkoutHistory => ({
-  completedCount: count,
-  lastCompletedAt: lastAt,
-  avgDurationSeconds: null,
-  lastSession: null,
+const ago = (days: number) =>
+  new Date(Date.now() - days * 86_400_000).toISOString();
+const own = (id: string) =>
+  ({
+    id,
+    name: id,
+    createdBy: "test-user",
+    exercises: [],
+  }) as unknown as Workout;
+let n = 0;
+const done = (workoutId: string | null, daysAgo: number, over = {}) =>
+  ({
+    id: `srv-${n++}`,
+    userId: USER,
+    workoutId,
+    status: "completed",
+    startedAt: ago(daysAgo),
+    completedAt: ago(daysAgo),
+    ...over,
+  }) as unknown as ApiSession;
+
+const disk = new Map<string, string>();
+beforeEach(() => {
+  disk.clear();
+  jest
+    .spyOn(AsyncStorage, "getItem")
+    .mockImplementation(async (key) => disk.get(key) ?? null);
+  jest.spyOn(AsyncStorage, "setItem").mockImplementation(async (key, value) => {
+    disk.set(key, value);
+  });
 });
 
 function setup() {
@@ -24,87 +51,147 @@ function setup() {
       {children}
     </AdapterProvider>
   );
-  const log = (id: string, workoutId: string, daysAgo: number) => {
-    const at = new Date(Date.now() - daysAgo * 86_400_000).toISOString();
-    storage.saveTrainingLogEntry(USER, {
-      ...finished(id, at, {}),
-      workoutId,
-      completedAt: at,
+  const log = (id: string, workoutId: string, at: string) =>
+    act(() => {
+      storage.saveTrainingLogEntry(USER, {
+        ...finished(id, at, {}),
+        workoutId,
+        completedAt: at,
+      });
+      // SQLite announces its writes; the fake leaves that to the test.
+      storage.emitChange("training_log");
     });
-    return at;
-  };
-  return { api, storage, wrapper, log };
+  const sessions = jest.spyOn(api, "getSessions");
+  const show = (mine: Workout[], userId: string | null = USER) =>
+    renderHook(
+      (p: { mine: Workout[]; userId: string | null }) =>
+        useWorkoutUse(p.userId, p.mine),
+      { wrapper, initialProps: { mine, userId } },
+    );
+  return { api, storage, log, sessions, show };
 }
 
 describe("useWorkoutUse", () => {
-  it("counts this phone's finished workouts, with the latest day", () => {
-    const { wrapper, log } = setup();
-    log("s1", "push", 9);
-    const last = log("s2", "push", 2);
-    log("s3", "other", 1);
-    const { result } = renderHook(() => useWorkoutUse(USER, ["push"]), {
-      wrapper,
-    });
-    expect([...result.current.use]).toEqual([
-      ["push", { count: 2, lastAt: last }],
-    ]);
+  it("counts every finished workout on a new phone, in one call", async () => {
+    const { api, sessions, show } = setup();
+    api.sessions = [
+      ...Array.from({ length: 30 }, (_, i) => done("push", i + 3)),
+      done("legs", 1),
+      done("legs", 0, { status: "cancelled" }),
+      done(null, 2),
+    ];
+    const { result } = show([own("legs"), own("push"), own("never")]);
+    expect(result.current.use.size).toBe(0);
+    await waitFor(() => expect(result.current.use.get("push")?.count).toBe(30));
+    expect(result.current.use.get("legs")?.count).toBe(1);
+    expect(result.current.use.has("never")).toBe(false);
+    expect(sessions).toHaveBeenCalledTimes(1);
   });
 
-  it("takes the server's count when it is larger, and the later day", () => {
-    const { storage, wrapper, log } = setup();
-    const last = log("s1", "push", 1);
-    storage.cacheWorkoutHistory(USER, "push", history(12, "2026-01-01"));
-    storage.cacheWorkoutHistory(USER, "never", history(0, null));
-    const { result } = renderHook(
-      () => useWorkoutUse(USER, ["push", "never"]),
-      { wrapper },
+  it("reads on past 200 finished workouts", async () => {
+    const { api, sessions, show } = setup();
+    api.sessions = Array.from({ length: 230 }, () => done("push", 9));
+    const { result } = show([own("push")]);
+    await waitFor(() =>
+      expect(result.current.use.get("push")?.count).toBe(230),
     );
-    expect([...result.current.use]).toEqual([
-      ["push", { count: 12, lastAt: last }],
-    ]);
+    expect(sessions).toHaveBeenCalledTimes(2);
   });
 
-  it("is empty with nobody signed in", () => {
-    const { wrapper } = setup();
-    const { result } = renderHook(() => useWorkoutUse(null, ["push"]), {
-      wrapper,
+  it("claims nothing until the history has been read, whatever this phone logged", async () => {
+    const { api, log, show } = setup();
+    log("s1", "push", ago(1));
+    api.shouldFail = true;
+    const { result } = show([own("push")]);
+    await act(async () => {});
+    expect(result.current.use.size).toBe(0);
+    api.shouldFail = false;
+    api.sessions = [done("push", 1), done("push", 8)];
+    await act(async () => result.current.refresh());
+    expect(result.current.use.get("push")?.count).toBe(2);
+  });
+
+  it("adds what was finished here since, and counts nothing twice", async () => {
+    const { api, log, show } = setup();
+    log("s1", "push", ago(1));
+    api.sessions = [done("push", 1), done("push", 8)];
+    const { result } = show([own("push")]);
+    await waitFor(() => expect(result.current.use.get("push")?.count).toBe(2));
+    const now = new Date(Date.now() + 1000).toISOString();
+    log("s2", "push", now);
+    expect(result.current.use.get("push")).toEqual({ count: 3, lastAt: now });
+  });
+
+  it("keeps the counts across a restart, reads again only when old or pulled", async () => {
+    const { api, sessions, show } = setup();
+    api.sessions = [done("push", 1)];
+    const first = show([own("push")]);
+    await waitFor(() => expect(first.result.current.use.size).toBe(1));
+    first.unmount();
+
+    const { result } = show([own("push")]);
+    await waitFor(() => expect(result.current.use.size).toBe(1));
+    await act(async () => result.current.refresh());
+    expect(sessions).toHaveBeenCalledTimes(1);
+    await act(async () => result.current.refresh(true));
+    expect(sessions).toHaveBeenCalledTimes(2);
+    const clock = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 360_000);
+    act(() => result.current.refresh());
+    clock.mockRestore();
+    await act(async () => {});
+    expect(sessions).toHaveBeenCalledTimes(3);
+  });
+
+  it("finds a much-used workout the 20-row list leaves out, until it is deleted", async () => {
+    const { api, storage, sessions, show } = setup();
+    const listed = Array.from({ length: 20 }, (_, i) => own(`w${i}`));
+    api.workouts = [...listed, own("old-favourite"), own("old-unused")];
+    api.sessions = [
+      done("w1", 1),
+      done("old-favourite", 2),
+      done("old-favourite", 5),
+    ];
+    const lists = jest.spyOn(api, "getWorkouts");
+    // The list comes out while the first read is under way.
+    const { result, rerender } = show([]);
+    rerender({ mine: listed, userId: USER });
+    await waitFor(() =>
+      expect(result.current.mine.map((w) => w.id).slice(20)).toEqual([
+        "old-favourite",
+      ]),
+    );
+    expect(result.current.use.get("old-favourite")?.count).toBe(2);
+    expect(lists).toHaveBeenCalledTimes(1);
+    expect(sessions.mock.calls.length).toBeLessThanOrEqual(2);
+    act(() => storage.removeCachedWorkout(USER, "old-favourite"));
+    rerender({ mine: [...listed], userId: USER });
+    expect(result.current.mine).toHaveLength(20);
+  });
+
+  it("ranks nothing when the rest of a full list can't be read", async () => {
+    const { api, show } = setup();
+    api.sessions = [done("w1", 1)];
+    jest.spyOn(api, "getWorkouts").mockResolvedValue({
+      ok: false,
+      error: { kind: "api", code: "network", message: "offline" },
     });
+    const { result } = show(Array.from({ length: 20 }, (_, i) => own(`w${i}`)));
+    await act(async () => {});
     expect(result.current.use.size).toBe(0);
   });
-});
 
-describe("useRefreshWorkoutHistory", () => {
-  it("fetches each shown workout once, skipping fresh and unsynced ones", async () => {
-    const { api, storage, wrapper } = setup();
-    const spy = jest.spyOn(api, "getWorkoutHistory");
-    api.workoutHistory.set("push", history(4, "2026-12-01T10:00:00Z"));
-    storage.cacheWorkoutHistory(USER, "fresh", history(1, null));
-    const { result, rerender } = renderHook(
-      ({ ids }: { ids: string[] }) => {
-        const state = useWorkoutUse(USER, ids);
-        useRefreshWorkoutHistory(USER, ids, state.reload);
-        return state.use;
-      },
-      {
-        wrapper,
-        initialProps: { ids: ["push", "fresh", "local-1"] },
-      },
-    );
-    await waitFor(() => expect(result.current.get("push")?.count).toBe(4));
-    rerender({ ids: ["push", "local-1"] });
-    await act(async () => {});
-    expect(spy.mock.calls).toEqual([["push"]]);
-  });
-
-  it("leaves the phone's count standing when the read fails", async () => {
-    const { api, storage, wrapper } = setup();
+  it("gives one account's counts to nobody else", async () => {
+    const { api, show } = setup();
+    api.sessions = [done("shared", 1)];
+    const mine = [own("shared")];
+    const { result, rerender } = show(mine);
+    await waitFor(() => expect(result.current.use.size).toBe(1));
     api.shouldFail = true;
-    const onWrite = jest.fn();
-    renderHook(() => useRefreshWorkoutHistory(USER, ["push"], onWrite), {
-      wrapper,
-    });
+    rerender({ mine, userId: "u2" });
+    expect(result.current.use.size).toBe(0);
     await act(async () => {});
-    expect(onWrite).not.toHaveBeenCalled();
-    expect(storage.getCachedWorkoutHistory(USER, "push")).toBeNull();
+    expect(result.current.use.size).toBe(0);
+    rerender({ mine, userId: null });
+    expect(result.current.use.size).toBe(0);
   });
 });

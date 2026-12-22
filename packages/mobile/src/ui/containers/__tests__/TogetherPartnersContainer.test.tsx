@@ -59,14 +59,29 @@ const friend = {
   updatedAt: "2026-10-01",
   person: { userId: "f", displayName: "Mia", avatarUrl: null },
 };
+const DAY = 86_400_000;
+const CODES = ["a", "b", "d", "e"].map((c) => c.repeat(32));
+let issued = 0;
+const issue = (days = 7) => ({
+  code: CODES[issued++]!,
+  expiresAt: new Date(Date.now() + days * DAY).toISOString(),
+});
+/** What the screen shares: the link with your code in it. */
+async function sharedCode(r: ReturnType<typeof renderWithTheme>) {
+  (Clipboard.setStringAsync as jest.Mock).mockClear();
+  await act(async () => props(r).onCopyLink());
+  const link = (Clipboard.setStringAsync as jest.Mock).mock.calls[0]?.[0];
+  return (link as string | undefined)?.split("code=")[1];
+}
+/** The phone's storage, which the shared mock doesn't keep. */
+const disk = new Map<string, string>();
 function setup() {
   mockUser = "u";
   mockPermission = { granted: false };
   mockRequestPermission.mockResolvedValue({ granted: true });
   mockApi = {
-    personCode: jest.fn(async () =>
-      ok({ code: "a".repeat(32), expiresAt: "2026-10-12T00:00:00Z" }),
-    ),
+    // As the server: each issue is a new code, and cancels the last.
+    personCode: jest.fn(async () => ok(issue())),
     resolvePersonCode: jest.fn(async () =>
       ok({ userId: "private", displayName: "Private person", avatarUrl: null }),
     ),
@@ -104,7 +119,17 @@ beforeEach(async () => {
   jest
     .spyOn(AppState, "addEventListener")
     .mockReturnValue({ remove: jest.fn() });
-  await AsyncStorage.clear();
+  issued = 0;
+  disk.clear();
+  jest
+    .spyOn(AsyncStorage, "getItem")
+    .mockImplementation(async (key) => disk.get(key) ?? null);
+  jest.spyOn(AsyncStorage, "setItem").mockImplementation(async (key, value) => {
+    disk.set(key, value);
+  });
+  jest.spyOn(AsyncStorage, "removeItem").mockImplementation(async (key) => {
+    disk.delete(key);
+  });
 });
 it("loads real relationship names and sends deliberate accept once", async () => {
   const api = setup();
@@ -286,15 +311,123 @@ it("opens a partner's link with them found, and invites only when asked", async 
   expect(props(r).tab).toBe("Add");
   expect(api.resolvePersonCode).toHaveBeenCalledWith("c".repeat(32));
   expect(api.request).not.toHaveBeenCalled();
-  // Your own code follows, and leaves the person on screen.
-  await waitFor(() => expect(props(r).codeReady).toBe(true));
-  expect(props(r).results).toHaveLength(1);
+  // Someone else's link never issues a code of yours, so no QR is waiting.
+  await waitFor(() => expect(props(r).busy).toBe(false));
+  await act(async () => {});
+  expect(api.personCode).not.toHaveBeenCalled();
+  expect(props(r).codeReady).toBe(false);
+  expect(r.queryByTestId("together-partner-qr")).toBeNull();
   await act(async () => props(r).onRequest("private"));
   expect(api.request).toHaveBeenCalledWith(
     expect.any(String),
     "private",
     "c".repeat(32),
   );
+});
+it("keeps your code across visits, so a shared link goes on working", async () => {
+  const api = setup();
+  const first = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(first).loading).toBe(false));
+  act(() => props(first).onTab("Add"));
+  await waitFor(() => expect(props(first).codeReady).toBe(true));
+  const shared = await sharedCode(first);
+  expect(shared).toBe(CODES[0]);
+  first.unmount();
+
+  // The screen again, as after a restart: only the phone's storage is left.
+  mockParams = { code: "1" };
+  const again = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(again).codeReady).toBe(true));
+  await waitFor(() => expect(props(again).loading).toBe(false));
+  expect(await sharedCode(again)).toBe(shared);
+  expect(api.personCode).toHaveBeenCalledTimes(1);
+  again.unmount();
+
+  // Offline it still shows.
+  (api.friends as jest.Mock).mockRejectedValue(new Error("offline"));
+  (api.personCode as jest.Mock).mockRejectedValue(new Error("offline"));
+  const offline = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() =>
+    expect(props(offline).error).toMatch(/Could not refresh/),
+  );
+  expect(props(offline).codeReady).toBe(true);
+  offline.unmount();
+
+  // And on someone else's link, beside them.
+  mockParams = { code: "c".repeat(32) };
+  const linked = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(linked).results).toHaveLength(1));
+  expect(linked.getByTestId("together-partner-qr")).toBeTruthy();
+  expect(api.personCode).toHaveBeenCalledTimes(1);
+});
+it("a tap on Add after someone else's link does issue yours", async () => {
+  mockParams = { code: "c".repeat(32) };
+  const api = setup();
+  const r = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(r).results).toHaveLength(1));
+  await waitFor(() => expect(props(r).busy).toBe(false));
+  act(() => props(r).onTab("Add"));
+  await waitFor(() => expect(props(r).codeReady).toBe(true));
+  expect(api.personCode).toHaveBeenCalledTimes(1);
+});
+it("replaces an expired code, kept or on screen", async () => {
+  mockParams = { code: "1" };
+  const api = setup();
+  (api.personCode as jest.Mock).mockImplementationOnce(async () =>
+    ok(issue(1)),
+  );
+  const first = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(first).codeReady).toBe(true));
+  first.unmount();
+
+  const clock = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 2 * DAY);
+  const r = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(r).codeReady).toBe(true));
+  expect(await sharedCode(r)).toBe(CODES[1]);
+  expect(api.personCode).toHaveBeenCalledTimes(2);
+
+  // Past its end while the screen is open: never copied or shared.
+  clock.mockReturnValue(Date.now() + 8 * DAY);
+  expect(await sharedCode(r)).toBeUndefined();
+  clock.mockRestore();
+});
+it("takes the next code by itself when one runs out on screen", async () => {
+  mockParams = { code: "1" };
+  const api = setup();
+  (api.personCode as jest.Mock).mockImplementationOnce(async () =>
+    ok(issue(400 / DAY)),
+  );
+  const r = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(api.personCode).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(props(r).codeReady).toBe(true));
+  expect(await sharedCode(r)).toBe(CODES[1]);
+});
+it("doesn't show a code that had expired when it came, and asks on Try again", async () => {
+  mockParams = { code: "1" };
+  const api = setup();
+  (api.personCode as jest.Mock).mockImplementationOnce(async () =>
+    ok(issue(-1)),
+  );
+  const r = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(r).error).toMatch(/Could not confirm/));
+  await act(async () => {});
+  expect(props(r).codeReady).toBe(false);
+  expect(api.personCode).toHaveBeenCalledTimes(1);
+  await act(async () => props(r).onRetryCode());
+  expect(await sharedCode(r)).toBe(CODES[1]);
+});
+it("never gives one account's code to another on the same phone", async () => {
+  mockParams = { code: "1" };
+  const api = setup();
+  const r = renderWithTheme(<TogetherPartnersContainer />);
+  await waitFor(() => expect(props(r).codeReady).toBe(true));
+  expect(await sharedCode(r)).toBe(CODES[0]);
+  mockUser = "v";
+  r.rerender(<TogetherPartnersContainer />);
+  expect(props(r).codeReady).toBe(false);
+  await waitFor(() => expect(props(r).codeReady).toBe(true));
+  expect(await sharedCode(r)).toBe(CODES[1]);
+  expect(api.personCode).toHaveBeenCalledTimes(2);
 });
 it("starts Find by name clean, and closing it clears what it found", async () => {
   setup();

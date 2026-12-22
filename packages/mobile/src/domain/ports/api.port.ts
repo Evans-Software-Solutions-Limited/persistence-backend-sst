@@ -351,7 +351,7 @@ export interface ApiPort extends ReferralsPort {
 
   // -- Sessions --
   getSessions(
-    params?: PaginationParams,
+    params?: PaginationParams & { status?: ApiSession["status"] },
   ): Promise<Result<ApiSession[], ApiError>>;
   getSession(
     id: string,

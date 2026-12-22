@@ -117,6 +117,7 @@ export function HabitsGridPresenter({
                 <HabitTile
                   state={state}
                   tone={h.tone}
+                  current={iso === todayISO}
                   size={CELL}
                   accessibilityLabel={`${h.label} ${iso} ${
                     done ? "done" : "not done"

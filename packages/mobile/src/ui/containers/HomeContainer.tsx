@@ -22,10 +22,7 @@ import { timeGreeting } from "@/shared/utils";
 import type { RingDatum } from "@/domain/models/progress";
 import { useProfilePage } from "@/ui/hooks/useProfilePage";
 import { HomePresenter } from "@/ui/presenters/HomePresenter";
-import {
-  useRefreshWorkoutHistory,
-  useWorkoutUse,
-} from "@/ui/hooks/useWorkoutUse";
+import { useWorkoutUse } from "@/ui/hooks/useWorkoutUse";
 import { longDay } from "@/domain/services/coachCalendar.service";
 import { useHomeCoach } from "./home/useHomeCoach";
 
@@ -75,19 +72,16 @@ export function HomeContainer() {
       }
     }, [storage, session?.userId]),
   );
-  const myWorkoutIds = useMemo(
-    () => workoutsState.mine.workouts.map((w) => w.id),
-    [workoutsState.mine.workouts],
-  );
-  const { use: workoutUse, reload: reloadWorkoutUse } = useWorkoutUse(
-    userId,
-    myWorkoutIds,
-  );
+  const {
+    use: workoutUse,
+    mine: ownWorkouts,
+    refresh: refreshUse,
+  } = useWorkoutUse(userId, workoutsState.mine.workouts);
   const plans = coach.plans;
   const workoutItems = useMemo(
     () =>
       homeCarouselWorkouts({
-        mine: workoutsState.mine.workouts,
+        mine: ownWorkouts,
         assigned: workoutsState.assigned.workouts,
         templates: workoutsState.default.workouts,
         showTemplates: showTemplateWorkouts,
@@ -100,16 +94,11 @@ export function HomeContainer() {
       plans,
       loadoutGate.allowed,
       showTemplateWorkouts,
-      workoutsState.mine.workouts,
+      ownWorkouts,
       workoutsState.assigned.workouts,
       workoutsState.default.workouts,
     ],
   );
-  const shownOwnIds = useMemo(() => {
-    const own = new Set(myWorkoutIds);
-    return workoutItems.map((w) => w.id).filter((id) => own.has(id));
-  }, [myWorkoutIds, workoutItems]);
-  useRefreshWorkoutHistory(userId, shownOwnIds, reloadWorkoutUse);
   // Loading posture: actively fetching, OR stale with no error yet (cold
   // start). Crucially NOT "stale && empty" — useWorkouts leaves `isStale: true`
   // when a fetch FAILS (it only clears on success), so that would spin the
@@ -241,8 +230,9 @@ export function HomeContainer() {
   const refreshCoach = coach.refresh;
   const onRefresh = useCallback(() => {
     refreshCoach();
+    refreshUse(true);
     void Promise.all([refreshHome(), refreshHabits(), refreshWorkouts()]);
-  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoach]);
+  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoach, refreshUse]);
 
   // Escape hatch for a stuck Home error state (see HomePresenter's
   // `error && !home` branch): when the initial load fails hard (e.g. a 401
@@ -268,12 +258,13 @@ export function HomeContainer() {
   // refresh spinner on every tab return.
   const onFocusRefresh = useCallback(() => {
     refreshCoach();
+    refreshUse();
     void Promise.all([
       refreshHome({ silent: true }),
       refreshHabits({ silent: true }),
       refreshWorkouts({ silent: true }),
     ]);
-  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoach]);
+  }, [refreshHome, refreshHabits, refreshWorkouts, refreshCoach, refreshUse]);
   useRefreshOnFocus(onFocusRefresh);
 
   // Steps has no explicit "log" action — it reflects into the Steps habit

@@ -828,16 +828,25 @@ describe("HomeContainer (V2)", () => {
     expect(mockProbe.last?.workouts[0]?.coachAssigned).toBe(true);
   });
 
-  it("orders own workouts by how often each was done", async () => {
+  it("ranks a much-used workout outside the first four first, in one call", async () => {
     const { adapters, api } = makeAdapters();
-    api.workouts = [workout("rare", "Rare"), workout("often", "Often")];
+    api.workouts = ["w1", "w2", "w3", "w4", "w5", "often"].map((id) =>
+      workout(id, id),
+    );
     withNoAssigned(api);
-    api.workoutHistory.set("often", {
-      completedCount: 12,
-      lastCompletedAt: "2026-01-01T00:00:00Z",
-      avgDurationSeconds: null,
-      lastSession: null,
-    });
+    const sessions = jest.spyOn(api, "getSessions");
+    const perWorkout = jest.spyOn(api, "getWorkoutHistory");
+    api.sessions = Array.from(
+      { length: 12 },
+      (_, i) =>
+        ({
+          id: `s${i}`,
+          workoutId: "often",
+          status: "completed",
+          startedAt: "2026-01-01T00:00:00Z",
+          completedAt: "2026-01-01T00:00:00Z",
+        }) as InMemoryApiAdapter["sessions"][number],
+    );
     render(
       <Wrapper adapters={adapters}>
         <HomeContainer />
@@ -846,10 +855,16 @@ describe("HomeContainer (V2)", () => {
     await waitFor(() =>
       expect(mockProbe.last?.workouts.map((w) => [w.id, w.chips])).toEqual([
         ["often", ["Most used"]],
-        ["rare", []],
+        ["w1", []],
+        ["w2", []],
+        ["w3", []],
       ]),
     );
     expect(mockProbe.last?.workouts[0]?.sub).toBe("Used 12 times");
+    expect(sessions).toHaveBeenCalledTimes(1);
+    expect(perWorkout).not.toHaveBeenCalled();
+    await act(async () => mockProbe.last?.onRefresh());
+    expect(sessions).toHaveBeenCalledTimes(2);
   });
 
   it("opens the coach's plan and a form", async () => {

@@ -12,6 +12,11 @@ import {
   PARTNER_LINK_PATH,
   partnerCodeFrom,
 } from "@/domain/services/partnerLink";
+import {
+  isPartnerCodeLive,
+  keptPartnerCode,
+  type PartnerCode,
+} from "@/state/partner-code";
 import { useAdapters } from "@/ui/hooks/useAdapters";
 import { useAuth } from "@/ui/hooks/useAuth";
 import {
@@ -72,11 +77,10 @@ function PartnersAccount({
   const params = useLocalSearchParams<{ code?: string }>();
   const linkedCode = partnerCodeFrom(params.code);
   const [code, setCode] = useState(""),
-    [ownCode, setOwnCode] = useState<{
-      code: string;
-      expiresAt: string;
-    } | null>(null),
+    // Undefined until the phone has been asked for the one it kept.
+    [kept, setKept] = useState<PartnerCode | null | undefined>(undefined),
     [scanning, setScanning] = useState(false);
+  const ownCode = kept && isPartnerCodeLive(kept) ? kept : null;
   const focused = useRef(false);
   const reloadRef = useRef<() => Promise<void>>(async () => {});
   const scanGeneration = useRef(0),
@@ -240,29 +244,71 @@ function PartnersAccount({
       };
     }, []),
   );
-  // The Add tab shows your QR, so its code is issued on arrival, once: a new
-  // code replaces the last one. Both wait for the first load to release the
-  // mutation lock. A partner's link is looked up first.
+  // The Add tab shows your QR. Issuing a code cancels the last one and any
+  // link shared with it, so the one this phone kept is used until it expires,
+  // and one is issued only when there is none. Issuing waits for the first
+  // load to release the mutation lock. A partner's link is looked up first,
+  // and never issues a code: that takes a tap on Add.
   const [pendingLink, setPendingLink] = useState(linkedCode);
+  const [viaLink, setViaLink] = useState(
+    params.code !== undefined && params.code !== "1",
+  );
   const codeAsked = useRef(false);
-  const prepareCode = () => {
+  const readKept = async () => {
+    const value = userId ? await keptPartnerCode.read(userId) : null;
+    if (live()) setKept(value);
+    return value;
+  };
+  const prepareCode = async () => {
     codeAsked.current = true;
-    void mutate("person-code", (key) => api!.personCode(key), "", {
-      accept: (value) =>
-        setOwnCode(value as { code: string; expiresAt: string }),
+    // Again, as another copy of this screen may have issued one since.
+    const again = await readKept();
+    if (!live()) return;
+    if (again || lock.current) {
+      codeAsked.current = false;
+      return;
+    }
+    await mutate("person-code", (key) => api!.personCode(key), "", {
+      accept: (value) => {
+        const issued = value as PartnerCode;
+        setKept(issued);
+        // An answer replayed after it expired is not a code to show: "Try
+        // again" asks for a new one.
+        if (!isPartnerCodeLive(issued)) {
+          setError(
+            "Could not confirm that change. Connect and retry the same action to check safely.",
+          );
+          return;
+        }
+        codeAsked.current = false;
+        void keptPartnerCode.write(userId!, issued);
+      },
       quiet: true,
     });
   };
+  useEffect(() => {
+    void readKept();
+    // Once per account: the keyed boundary remounts this component.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // A code that runs out while it is on screen goes, and the next is issued.
+  useEffect(() => {
+    if (!kept) return;
+    const left = Date.parse(kept.expiresAt) - Date.now();
+    const timer = setTimeout(() => setKept(null), Math.max(0, left));
+    return () => clearTimeout(timer);
+  }, [kept]);
   useEffect(() => {
     if (loading || busy || lock.current || !api || !userId) return;
     if (pendingLink) {
       setPendingLink(null);
       void resolveCode(pendingLink);
-    } else if (tab === "Add" && !ownCode && !codeAsked.current) prepareCode();
+    } else if (tab === "Add" && !viaLink && kept === null && !codeAsked.current)
+      void prepareCode();
     // `prepareCode` and `resolveCode` are component-scope functions that read
     // the state listed here.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingLink, tab, ownCode, loading, busy, api, userId]);
+  }, [pendingLink, tab, viaLink, kept, loading, busy, api, userId]);
   async function mutate(
     action: string,
     run: (key: string) => CloudResult<unknown>,
@@ -405,9 +451,10 @@ function PartnersAccount({
   return (
     <TogetherPartnersPresenter
       codeReady={!!ownCode}
+      codeOffered={!viaLink || !!ownCode}
       onRetryCode={() => {
         setError("");
-        prepareCode();
+        void prepareCode();
       }}
       code={code}
       codeValid={partnerCodeFrom(code) !== null}
@@ -418,13 +465,13 @@ function PartnersAccount({
       }}
       onResolve={() => void resolveCode()}
       onCopyLink={() => {
-        if (ownCode && live())
+        if (ownCode && isPartnerCodeLive(ownCode) && live())
           void Clipboard.setStringAsync(linkTo(ownCode.code)).catch(() => {
             if (live()) setError("Could not copy the link.");
           });
       }}
       onShareLink={() => {
-        if (ownCode && live())
+        if (ownCode && isPartnerCodeLive(ownCode) && live())
           void Share.share({ message: linkTo(ownCode.code) }).catch(() => {
             if (live()) setError("Could not share the link. Copy it instead.");
           });
@@ -501,6 +548,7 @@ function PartnersAccount({
         scanGeneration.current++;
         setScanning(false);
         setTab(value);
+        if (value === "Add") setViaLink(false);
         searchVersion.current++;
         setResults([]);
         setNotice("");

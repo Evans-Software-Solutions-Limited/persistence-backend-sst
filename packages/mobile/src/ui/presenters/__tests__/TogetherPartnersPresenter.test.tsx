@@ -41,6 +41,7 @@ function props(
     onTab: jest.fn(),
     onCancelScan: jest.fn(),
     codeReady: false,
+    codeOffered: true,
     onRetryCode: jest.fn(),
     onCopyLink: jest.fn(),
     onShareLink: jest.fn(),
