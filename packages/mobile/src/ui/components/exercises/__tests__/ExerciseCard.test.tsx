@@ -64,7 +64,8 @@ describe("ExerciseCard (library)", () => {
   it("marks your own exercise MINE", () => {
     const { getByText, getByTestId } = renderWithTheme(
       <ExerciseCard
-        exercise={buildExercise({ isCustom: true })}
+        exercise={buildExercise()}
+        mine
         onPress={jest.fn()}
         testID="card"
       />,

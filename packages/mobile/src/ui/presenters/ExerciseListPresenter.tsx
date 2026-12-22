@@ -28,6 +28,8 @@ import { NEUTRAL_HEX, toneHex } from "@/ui/components/foundation/tones";
 
 export type ExerciseListPresenterProps = {
   exercises: Exercise[];
+  /** Whose exercises read MINE. */
+  currentUserId?: string | null;
   searchInput: string;
   selectedQuickFilters: QuickFilterId[];
   hasAdvancedFilters: boolean;
@@ -73,6 +75,7 @@ function keyExtractor(exercise: Exercise): string {
 
 export function ExerciseListPresenter({
   exercises,
+  currentUserId = null,
   searchInput,
   selectedQuickFilters,
   hasAdvancedFilters,
@@ -100,11 +103,12 @@ export function ExerciseListPresenter({
         exercise={item}
         onPress={onSelectExercise}
         onLongPress={onLongPressExercise}
+        mine={currentUserId !== null && item.createdBy === currentUserId}
         first={index === 0}
         testID={`exercise-card-${item.id}`}
       />
     ),
-    [onSelectExercise, onLongPressExercise],
+    [onSelectExercise, onLongPressExercise, currentUserId],
   );
 
   const renderListEmpty = useCallback(() => {

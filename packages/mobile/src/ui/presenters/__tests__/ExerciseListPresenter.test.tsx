@@ -74,6 +74,28 @@ describe("ExerciseListPresenter", () => {
     expect(getByTestId("exercise-card-b")).toBeTruthy();
   });
 
+  it("marks only the athlete's own exercises, not a coach's", () => {
+    const { getByTestId } = renderWithTheme(
+      <ExerciseListPresenter
+        {...makeProps({
+          currentUserId: "me",
+          exercises: [
+            makeExercise({ id: "own", isCustom: true, createdBy: "me" }),
+            makeExercise({ id: "coach", isCustom: true, createdBy: "t1" }),
+            makeExercise({ id: "stock" }),
+          ],
+        })}
+      />,
+    );
+    const mine = (id: string) =>
+      within(getByTestId(`exercise-card-${id}`)).queryByText("MINE") !== null;
+    expect([mine("own"), mine("coach"), mine("stock")]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
   it("fires onSearchChange when the search input changes", () => {
     const onSearchChange = jest.fn();
     const { getByTestId } = renderWithTheme(

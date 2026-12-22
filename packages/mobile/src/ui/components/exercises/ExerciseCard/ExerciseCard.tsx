@@ -62,6 +62,8 @@ export type ExerciseCardProps = {
   onPress: (id: string) => void;
   /** Owner-only long-press → destructive-delete confirm (AC 7.17). */
   onLongPress?: (id: string) => void;
+  /** The athlete made it. `isCustom` is also true for a coach's exercise. */
+  mine?: boolean;
   /** The list's first row draws no hairline above it. */
   first?: boolean;
   testID?: string;
@@ -71,6 +73,7 @@ function ExerciseCardBase({
   exercise,
   onPress,
   onLongPress,
+  mine = false,
   first = false,
   testID,
 }: ExerciseCardProps) {
@@ -91,7 +94,7 @@ function ExerciseCardBase({
       accessibilityRole="button"
       accessibilityLabel={[
         `Open ${exercise.name}`,
-        exercise.isCustom ? "yours" : "",
+        mine ? "yours" : "",
         exercise.difficulty,
         muscles,
         equipment,
@@ -147,7 +150,7 @@ function ExerciseCardBase({
             >
               {exercise.name}
             </Text>
-            {exercise.isCustom ? (
+            {mine ? (
               <View
                 borderWidth={1}
                 borderRadius={5}
