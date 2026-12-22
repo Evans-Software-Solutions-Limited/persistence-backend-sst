@@ -10,7 +10,7 @@ there is no automatic LAN/Nearby/cloud switch.
 
 The podspec registers Google's `NearbyConnections` product using React Native's
 `spm_dependency`, pinned to `8b96295426de02266e59efb7b28d6846704c8c97`.
-React Native 0.83.4's `react_native_post_install` invokes its SPM manager, which
+React Native's `react_native_post_install` (checked against 0.88.2) invokes its SPM manager, which
 owns package registration and the CocoaPods target's Swift import paths. Expo's
 config plugin only configures permissions; it no longer injects registration into
 the Podfile. The podspec fails explicitly if the React Native helper is unavailable.
@@ -101,8 +101,14 @@ and the rest all rendered identically, and no layer kept a record.
   previous lowercase entry may have been rejected by iOS local-network policy,
   which would have left BLE as the only medium.
 
-The Android module does not emit `log` events yet; its calls and events are
-still recorded by the JS wrapper.
+Since PER-249 (22 December 2026) the Android module emits the same `log` events:
+start results, every endpoint found or lost, connection requests, results with
+their `ConnectionsStatusCodes` value, and every drop. Both LAN modules log the
+framework's error as well. A failure line carries `domain` and `errorCode`;
+`src/adapters/together/sdkErrors.ts` keeps the last six of an attempt and
+`togetherReport.ts` sends them to Sentry as `together.sdk_transport`,
+`together.sdk_domain` and `together.sdk_code` (all of them in
+`together.sdk_errors`).
 
 ## Evidence and remaining native gate
 

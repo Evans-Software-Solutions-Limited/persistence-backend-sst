@@ -14,8 +14,8 @@ import { useLoadoutFlow } from "@/state/loadout-flow";
 import { WorkoutDetailPresenter } from "@/ui/presenters/WorkoutDetailPresenter";
 import { WorkoutDetailContainer } from "@/ui/containers/WorkoutDetailContainer";
 import { renderWithTheme } from "../../../../__tests__/test-utils";
-// Nearby is off in the app (TOGETHER_NEARBY_ENABLED). These tests cover the
-// Nearby code kept behind the flag; tests for the shipped Online-only flow set
+// Nearby is on in the app (TOGETHER_NEARBY_ENABLED). Switching it off is the
+// fallback, so the Online-only flow stays covered: those tests set
 // mockNearby.enabled = false.
 const mockNearby = { enabled: true };
 jest.mock("@/domain/models/togetherNearby", () => ({

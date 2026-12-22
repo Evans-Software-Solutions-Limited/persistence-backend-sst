@@ -46,6 +46,7 @@ describe("mapOffProduct", () => {
       allergenTags: ["en:gluten"],
       categoryTags: ["en:breakfast-cereals"],
       localeTags: ["en:united-kingdom"],
+      ingredientsAnalysisTags: null,
       nutritionDataValid: true,
       nutritionDataIssue: null,
     });

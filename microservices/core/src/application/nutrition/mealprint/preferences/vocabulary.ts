@@ -139,17 +139,40 @@ export function isEffortLevel(value: string): value is EffortLevel {
 
 // ── Locale ──────────────────────────────────────────────────────────────────
 
-/** v1 ships en-GB only (locked decision 5); the column exists so adding one is data. */
-export const SUPPORTED_LOCALES = ["en-GB"] as const;
+/**
+ * The nutrition MARKETS: which country's catalogue food search and Mealprint
+ * draw from. Not the app language — a German speaker in the UK needs UK foods.
+ * `profiles.nutrition_market` has a CHECK listing the same values.
+ */
+export const SUPPORTED_LOCALES = ["en-GB", "de-DE"] as const;
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 const LOCALE_SET: ReadonlySet<string> = new Set(SUPPORTED_LOCALES);
 export function isSupportedLocale(value: string): value is SupportedLocale {
   return LOCALE_SET.has(value);
 }
 
+export const DEFAULT_LOCALE: SupportedLocale = "en-GB";
+
+/**
+ * A user's market: the first usable value, most deliberate first.
+ *
+ * ⚠ Pass `profiles.nutrition_market` BEFORE `nutrition_preferences.locale`.
+ * Installed app versions send a constant `locale: "en-GB"` with every Mealprint
+ * preferences save, so the preferences value must never beat a chosen market.
+ */
+export function resolveNutritionMarket(
+  ...values: ReadonlyArray<string | null | undefined>
+): SupportedLocale {
+  for (const value of values) {
+    if (value != null && isSupportedLocale(value)) return value;
+  }
+  return DEFAULT_LOCALE;
+}
+
 /** The OFF `countries_tags` value a locale's curated catalogue is drawn from. */
 export const LOCALE_OFF_TAG: Readonly<Record<SupportedLocale, string>> = {
   "en-GB": "en:united-kingdom",
+  "de-DE": "en:germany",
 };
 
 // ── Name axes (the heuristic channel) ───────────────────────────────────────
@@ -864,7 +887,9 @@ export const HARD_TO_FIND_PREFIX = "hardtofind:";
 
 /**
  * Canonicalise a free-text food name for comparison: strip accents, lowercase,
- * collapse whitespace. Applied on WRITE (so the stored dislike is already
+ * collapse whitespace, and write "ß" as "ss" (it has no accent to strip, and
+ * {@link tokeniseFoodName} would otherwise split "Weißbrot" into "wei" and
+ * "brot"). Applied on WRITE (so the stored dislike is already
  * canonical) and on READ of a candidate name, so matching is a comparison rather
  * than a guess.
  */
@@ -873,6 +898,7 @@ export function normaliseFoodText(raw: string): string {
     .normalize("NFD")
     .replace(/\p{Diacritic}/gu, "")
     .toLowerCase()
+    .replace(/ß/g, "ss")
     .trim()
     .replace(/\s+/g, " ");
 }

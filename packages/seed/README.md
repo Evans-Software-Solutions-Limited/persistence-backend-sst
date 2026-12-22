@@ -1,14 +1,15 @@
 # @persistence/seed
 
-Reproducible seed data for the gym app, so the DB can be rebuilt from the repo
-instead of relying on what happens to be in prod. Two independent seeds:
+Reproducible seed data for the gym app, so the DB can be rebuilt instead of
+relying on what happens to be in prod. Two independent seeds:
 
-| Seed          | Source of truth                          | Rows   | Command                  |
-| ------------- | ---------------------------------------- | ------ | ------------------------ |
-| **Exercises** | `data/exercises.json` + `reference.json` | ~2,281 | `bun run seed:exercises` |
-| **Foods**     | `data/off-uk.jsonl.gz` (Open Food Facts) | ~146k  | `bun run seed:foods`     |
+| Seed          | Source of truth                          | Rows                   | Command                  |
+| ------------- | ---------------------------------------- | ---------------------- | ------------------------ |
+| **Exercises** | `data/exercises.json` + `reference.json` | ~2,281                 | `bun run seed:exercises` |
+| **Foods**     | Open Food Facts dump, downloaded live    | ~148k UK, ~233k German | `bun run seed:foods`     |
 
-Run both: `bun run seed`. (All commands also work from the repo root via the
+`bun run seed` runs exercises and workouts. Foods are a separate, multi-gigabyte
+load (below). (All commands also work from the repo root via the
 `seed` / `seed:exercises` / `seed:foods` scripts.)
 
 ## Prerequisites
@@ -44,19 +45,31 @@ catalogue.
 
 ## Foods (`seed:foods`)
 
-Curated UK subset of [Open Food Facts](https://world.openfoodfacts.org/), filtered
-to products with complete macros and deduped by barcode. Committed gzipped at
-`data/off-uk.jsonl.gz`. `src/seedFoods.sh` decompresses it and runs the tested
+Products sold in the UK and Germany from [Open Food Facts](https://world.openfoodfacts.org/),
+filtered to rows with an energy value and deduped by barcode. **No food data is kept
+in this repo.** `src/loadOffMarkets.sh` downloads the current Parquet dump (~7.9 GB),
+filters one slice per market with DuckDB, and upserts each through the tested
 `microservices/core/src/scripts/seedOpenFoodFacts.ts` loader.
 
-**ODbL:** this dataset is licensed under the Open Database License — see
+**Normal route:** GitHub → Actions → **Load Foods (Open Food Facts)** → pick the
+environment and market. Deploy first, so the database has every column the loader
+writes. It is idempotent and never deletes a row.
+
+**By hand** (needs DuckDB 2.x and ~12 GB free disk):
+
+```bash
+bun run seed:foods          # UK and Germany
+bun run seed:foods de       # one market
+EXTRACT_DIR=/some/dir bun run seed:foods   # filter only, no database
+```
+
+Use the **session** pooler (port 5432) for this load. `OFF_PARQUET=<path>` reuses a
+dump already on disk. To add a market, add its country tag to `market_config` in the
+script and its locale to `SUPPORTED_LOCALES` / `LOCALE_OFF_TAG` in
+`mealprint/preferences/vocabulary.ts`.
+
+**ODbL:** the data is licensed under the Open Database License, see
 `data/ATTRIBUTION-openfoodfacts.md`. Keep attribution on any redistribution.
-
-### Refreshing the foods dataset
-
-`bun run refresh:foods` (`src/refreshOffDump.sh`) downloads the current OFF parquet
-(~7.6 GB; needs `duckdb` + ~10 GB free disk), re-filters, and rewrites
-`data/off-uk.jsonl.gz`. Commit the updated file, then `bun run seed:foods`.
 
 ## Staging demo data (`seed:demo`) — STAGING ONLY
 
